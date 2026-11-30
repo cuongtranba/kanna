@@ -48,12 +48,22 @@ export interface TodoWriteToolCall
 
 
 export interface TaskCreateToolCall
-  extends ToolCallBase<"task_create", { subject: string; description: string; activeForm?: string }> { }
+  extends ToolCallBase<"task_create", { subject: string; description: string; activeForm?: string; metadata?: JsonObject }> { }
 
 export interface TaskUpdateToolCall
   extends ToolCallBase<
     "task_update",
-    { taskId: string; subject?: string; activeForm?: string; status?: TaskStatus | "deleted" }
+    {
+      taskId: string
+      subject?: string
+      description?: string
+      activeForm?: string
+      status?: TaskStatus | "deleted"
+      owner?: string
+      addBlocks?: string[]
+      addBlockedBy?: string[]
+      metadata?: JsonObject
+    }
   > { }
 
 export interface TaskGetToolCall

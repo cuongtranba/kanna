@@ -1,6 +1,6 @@
 import { claudeCodeModeOf, type AgentAppSettingsView } from "./agent-app-settings-view"
 import type { SlashCommand } from "@anthropic-ai/claude-agent-sdk"
-import type { ChatTaskStorePort } from "./kanna-mcp"
+import type { LoopTaskPort } from "./kanna-mcp"
 
 import type { JsonValue } from "../shared/json"
 import type {
@@ -82,8 +82,7 @@ export interface SpawnClaudeTurnDeps {
   tunnelGateway: TunnelGateway | null
 
   isLoopArmed: (chatId: string) => LoopState | null
-  isRunAlive: (chatId: string, runId: string) => boolean
-  chatTaskStore?: ChatTaskStorePort
+  loopTasks?: LoopTaskPort
   boardRegistry?: BoardRegistry
   inboxRegistry?: InboxRegistry
   beaconRegistry?: BeaconRegistry
@@ -222,8 +221,7 @@ export async function spawnClaudeTurn(
           stopLoop: () => deps.stopLoop(chatIdForCtx, "goal_met"),
           resumeLoop: () => deps.resumeLoop(chatIdForCtx),
           getArmedLoop: (id) => toArmedLoopInfo(deps.isLoopArmed(id)),
-          isRunAlive: deps.isRunAlive,
-          chatTaskStore: deps.chatTaskStore,
+          loopTasks: deps.loopTasks,
           boardRegistry: deps.boardRegistry,
           inboxRegistry: deps.inboxRegistry,
           beaconRegistry: deps.beaconRegistry,

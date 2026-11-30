@@ -51,7 +51,7 @@ function makeMeta(overrides?: Partial<ChatSnapshot>): ChatSnapshot {
     tunnels: {},
     liveTunnelId: null,
     subagentRuns: {},
-    loopProgress: { chatId: "chat-1", armed: false, rows: [], rateLimit: null, completed: 0, total: 0 },
+    loopProgress: { chatId: "chat-1", armed: false, rows: [], rateLimit: null, completed: 0, total: 0, legacyUnfinished: 0 },
     cronJobs: [],
     ...overrides,
   }

@@ -45,14 +45,7 @@ export const EXPOSE_PORT_TOOL_NAME = kannaToolName("expose_port")
 export const QUERY_TRACKING_FILE_TOOL_NAME = kannaToolName("query_tracking_file")
 export const APPEND_TRACKING_ROW_TOOL_NAME = kannaToolName("append_tracking_row")
 export const REPLACE_TRACKING_SECTION_TOOL_NAME = kannaToolName("replace_tracking_section")
-export const TASK_CREATE_TOOL_NAME = kannaToolName("task_create")
-export const TASK_UPDATE_TOOL_NAME = kannaToolName("task_update")
-export const TASK_LIST_TOOL_NAME = kannaToolName("task_list")
-export const TASK_GET_TOOL_NAME = kannaToolName("task_get")
-export const TASK_NOTE_TOOL_NAME = kannaToolName("task_note")
-export const TASK_CLAIM_TOOL_NAME = kannaToolName("task_claim")
-export const TASK_SETTLE_TOOL_NAME = kannaToolName("task_settle")
-export const TASK_INTEGRATE_TOOL_NAME = kannaToolName("task_integrate")
+export const INTEGRATE_LOOP_BRANCHES_TOOL_NAME = kannaToolName("integrate_loop_branches")
 export const DELEGATE_SUBAGENT_TOOL_NAME = kannaToolName("delegate_subagent")
 export const STOP_LOOP_TOOL_NAME = kannaToolName("stop_loop")
 export const SETUP_LOOP_TOOL_NAME = kannaToolName("setup_loop")
@@ -73,6 +66,16 @@ export const EXIT_PLAN_MODE_TOOL_NAME = kannaToolName("exit_plan_mode")
 export const CLAUDE_ASK_USER_QUESTION_TOOL_NAME = "AskUserQuestion"
 export const CLAUDE_EXIT_PLAN_MODE_TOOL_NAME = "ExitPlanMode"
 export const CLAUDE_TODO_WRITE_TOOL_NAME = "TodoWrite"
+export const CLAUDE_TASK_CREATE_TOOL_NAME = "TaskCreate"
+export const CLAUDE_TASK_UPDATE_TOOL_NAME = "TaskUpdate"
+export const CLAUDE_TASK_GET_TOOL_NAME = "TaskGet"
+export const CLAUDE_TASK_LIST_TOOL_NAME = "TaskList"
+export const CLAUDE_TASK_TOOL_NAMES: readonly string[] = [
+  CLAUDE_TASK_CREATE_TOOL_NAME,
+  CLAUDE_TASK_UPDATE_TOOL_NAME,
+  CLAUDE_TASK_GET_TOOL_NAME,
+  CLAUDE_TASK_LIST_TOOL_NAME,
+]
 export const CARD_MOVE_TOOL_NAME = kannaToolName("card_move")
 export const SEND_CHAT_MESSAGE_TOOL_NAME = kannaToolName(SEND_CHAT_MESSAGE_TOOL)
 export const WAIT_FOR_CHAT_MESSAGE_TOOL_NAME = kannaToolName(WAIT_FOR_CHAT_MESSAGE_TOOL)
@@ -83,6 +86,18 @@ function asRecord(value: JsonValue | undefined): JsonObject | null {
 
 function isTaskUpdateStatus(value: JsonValue | undefined): value is TaskUpdateToolCall["input"]["status"] {
   return isTaskStatus(value) || value === "deleted"
+}
+
+function readActiveForm(input: JsonObject): string | null {
+  for (const key of ["activeForm", "active_form"]) {
+    const value = input[key]
+    if (typeof value === "string") return value
+  }
+  return null
+}
+
+function readStringArray(value: JsonValue | undefined): string[] {
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : []
 }
 
 function readTaskId(input: JsonObject): string {
@@ -176,22 +191,34 @@ export function normalizeToolCall(args: {
             )
           : [],
       })
-    case "TaskCreate":
+    case CLAUDE_TASK_CREATE_TOOL_NAME: {
+      const activeForm = readActiveForm(input)
       return call("task_create", {
         subject: stringInput(input, "subject"),
         description: stringInput(input, "description"),
-        ...(typeof input.activeForm === "string" ? { activeForm: input.activeForm } : {}),
+        ...(activeForm !== null ? { activeForm } : {}),
+        ...(isJsonObject(input.metadata) ? { metadata: input.metadata } : {}),
       })
-    case "TaskUpdate":
+    }
+    case CLAUDE_TASK_UPDATE_TOOL_NAME: {
+      const activeForm = readActiveForm(input)
+      const addBlocks = readStringArray(input.addBlocks)
+      const addBlockedBy = readStringArray(input.addBlockedBy)
       return call("task_update", {
         taskId: readTaskId(input),
         ...(typeof input.subject === "string" ? { subject: input.subject } : {}),
-        ...(typeof input.activeForm === "string" ? { activeForm: input.activeForm } : {}),
+        ...(typeof input.description === "string" ? { description: input.description } : {}),
+        ...(activeForm !== null ? { activeForm } : {}),
         ...(isTaskUpdateStatus(input.status) ? { status: input.status } : {}),
+        ...(typeof input.owner === "string" ? { owner: input.owner } : {}),
+        ...(addBlocks.length > 0 ? { addBlocks } : {}),
+        ...(addBlockedBy.length > 0 ? { addBlockedBy } : {}),
+        ...(isJsonObject(input.metadata) ? { metadata: input.metadata } : {}),
       })
-    case "TaskGet":
+    }
+    case CLAUDE_TASK_GET_TOOL_NAME:
       return call("task_get", { taskId: readTaskId(input) })
-    case "TaskList":
+    case CLAUDE_TASK_LIST_TOOL_NAME:
       return call("task_list", {})
     case "Skill":
       return call("skill", { skill: stringInput(input, "skill") })

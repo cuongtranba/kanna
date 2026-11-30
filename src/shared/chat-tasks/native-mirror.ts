@@ -2,167 +2,177 @@ import { isJsonObject, type JsonObject, type JsonValue } from "../json"
 import { isTaskStatus, type NormalizedToolCall } from "../tool-call-types"
 import {
   CHAT_TASK_EVENT_VERSION,
-  nativeTaskId,
-  type ChatTaskEvent,
-  type ChatTaskNativeRow,
-  type ChatTaskPatch,
+  type NativeTaskDetail,
+  type NativeTaskEvent,
+  type NativeTaskPatch,
+  type NativeTaskRow,
 } from "./types"
 
-export const MIRRORED_NATIVE_TOOL_KINDS: readonly NormalizedToolCall["toolKind"][] = [
+export const OBSERVED_NATIVE_TOOL_KINDS: ReadonlySet<NormalizedToolCall["toolKind"]> = new Set<NormalizedToolCall["toolKind"]>([
   "task_create",
   "task_update",
+  "task_get",
   "task_list",
-]
+])
 
-export function isMirroredNativeToolKind(kind: NormalizedToolCall["toolKind"]): boolean {
-  return MIRRORED_NATIVE_TOOL_KINDS.includes(kind)
-}
-
-export interface NativeMirrorInput {
+export interface NativeTaskObservation {
   readonly chatId: string
+  readonly listId: string
   readonly timestamp: number
   readonly tool: NormalizedToolCall
-  readonly raw: JsonValue
+  readonly structured: JsonValue | null
+  readonly text: string
   readonly isError: boolean
   readonly toolUseId: string
-  readonly originRunId: string | null
-  readonly scope: string | null
-  readonly knownTaskIds: ReadonlySet<string>
+  readonly runId: string | null
 }
 
 const CREATED_TASK_TEXT = /^Task #(\S+) created successfully/
-
-function base(input: NativeMirrorInput): {
-  v: typeof CHAT_TASK_EVENT_VERSION
-  timestamp: number
-  chatId: string
-} {
-  return { v: CHAT_TASK_EVENT_VERSION, timestamp: input.timestamp, chatId: input.chatId }
-}
+const UPDATED_TASK_TEXT = /^Updated task #(\S+)/
 
 function readString(bag: JsonObject, key: string): string | null {
   const value = bag[key]
   return typeof value === "string" ? value : null
 }
 
-function readCreatedTask(raw: JsonValue): { id: string; subject: string } | null {
-  if (typeof raw === "string") {
-    const id = CREATED_TASK_TEXT.exec(raw)?.[1]
-    return id === undefined ? null : { id, subject: "" }
-  }
-  if (!isJsonObject(raw)) return null
-  const task = raw.task
-  if (!isJsonObject(task)) return null
-  const id = readString(task, "id")
-  if (id === null || id.length === 0) return null
-  return { id, subject: readString(task, "subject") ?? "" }
+function readIds(bag: JsonObject, key: string): readonly string[] {
+  const value = bag[key]
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : []
 }
 
-function readUpdateAck(raw: JsonValue): { success: boolean; taskId: string } | null {
-  if (!isJsonObject(raw)) return null
-  if (!("success" in raw)) return null
-  return { success: raw.success !== false, taskId: readString(raw, "taskId") ?? "" }
-}
-
-function readListedRows(raw: JsonValue): ChatTaskNativeRow[] {
-  if (!isJsonObject(raw)) return []
-  const listed = raw.tasks
-  if (!Array.isArray(listed)) return []
-  const rows: ChatTaskNativeRow[] = []
-  for (const entry of listed) {
-    if (!isJsonObject(entry)) continue
-    const nativeId = readString(entry, "id")
-    if (nativeId === null || nativeId.length === 0) continue
-    const status = readString(entry, "status")
-    rows.push({
-      nativeId,
-      subject: readString(entry, "subject") ?? "",
-      status: isTaskStatus(status) ? status : "pending",
-    })
-  }
-  return rows
-}
-
-function nativeCreatedEvent(
-  input: NativeMirrorInput,
-  taskId: string,
-  subject: string,
-  activeForm?: string,
-  description?: string,
-): ChatTaskEvent {
+function base(o: NativeTaskObservation): {
+  v: typeof CHAT_TASK_EVENT_VERSION
+  timestamp: number
+  chatId: string
+  listId: string
+  sourceToolUseId: string
+  runId: string | null
+} {
   return {
-    ...base(input),
-    type: "chat_task_created",
-    taskId,
-    subject,
-    source: "native",
-    sourceToolUseId: input.toolUseId,
-    ...(activeForm ? { activeForm } : {}),
-    ...(description ? { description } : {}),
-    ...(input.originRunId !== null ? { originRunId: input.originRunId } : {}),
+    v: CHAT_TASK_EVENT_VERSION,
+    timestamp: o.timestamp,
+    chatId: o.chatId,
+    listId: o.listId,
+    sourceToolUseId: o.toolUseId,
+    runId: o.runId,
   }
 }
 
-function mirrorCreate(input: NativeMirrorInput): readonly ChatTaskEvent[] {
-  if (input.tool.toolKind !== "task_create") return []
-  const created = readCreatedTask(input.raw)
+function createdTask(o: NativeTaskObservation): { id: string; subject: string | null; description: string | null } | null {
+  if (isJsonObject(o.structured) && isJsonObject(o.structured.task)) {
+    const id = readString(o.structured.task, "id")
+    if (id === null || id.length === 0) return null
+    return { id, subject: readString(o.structured.task, "subject"), description: readString(o.structured.task, "description") }
+  }
+  const id = CREATED_TASK_TEXT.exec(o.text)?.[1]
+  return id === undefined ? null : { id, subject: null, description: null }
+}
+
+function observeCreate(o: NativeTaskObservation): readonly NativeTaskEvent[] {
+  if (o.tool.toolKind !== "task_create") return []
+  const created = createdTask(o)
   if (!created) return []
-  const taskId = nativeTaskId(created.id, input.scope)
-  if (input.knownTaskIds.has(taskId)) return []
-  const subject = input.tool.input.subject.length > 0 ? input.tool.input.subject : created.subject
-  return [nativeCreatedEvent(input, taskId, subject, input.tool.input.activeForm, input.tool.input.description)]
-}
-
-function mirrorUpdate(input: NativeMirrorInput): readonly ChatTaskEvent[] {
-  if (input.tool.toolKind !== "task_update") return []
-  const ack = readUpdateAck(input.raw)
-  if (ack && !ack.success) return []
-  const rawId = input.tool.input.taskId.length > 0 ? input.tool.input.taskId : (ack?.taskId ?? "")
-  if (rawId.length === 0) return []
-  const taskId = nativeTaskId(rawId, input.scope)
-
-  if (input.tool.input.status === "deleted") {
-    return [{ ...base(input), type: "chat_task_deleted", taskId, sourceToolUseId: input.toolUseId }]
-  }
-
-  const patch: ChatTaskPatch = {
-    ...(input.tool.input.subject !== undefined ? { subject: input.tool.input.subject } : {}),
-    ...(input.tool.input.activeForm !== undefined ? { activeForm: input.tool.input.activeForm } : {}),
-    ...(input.tool.input.status !== undefined ? { status: input.tool.input.status } : {}),
-  }
-
-  if (!input.knownTaskIds.has(taskId)) {
-    return [nativeCreatedEvent(input, taskId, input.tool.input.subject ?? rawId, input.tool.input.activeForm), {
-      ...base(input),
-      type: "chat_task_updated",
-      taskId,
-      patch,
-      sourceToolUseId: input.toolUseId,
-    }]
-  }
-
-  return [{ ...base(input), type: "chat_task_updated", taskId, patch, sourceToolUseId: input.toolUseId }]
-}
-
-function mirrorList(input: NativeMirrorInput): readonly ChatTaskEvent[] {
-  if (input.tool.toolKind !== "task_list") return []
-  const rows = readListedRows(input.raw)
-  if (rows.length === 0) return []
+  const input = o.tool.input
+  const subject = input.subject.length > 0 ? input.subject : (created.subject ?? "")
+  const description = created.description ?? (input.description.length > 0 ? input.description : null)
   return [{
-    ...base(input),
-    type: "chat_task_native_synced",
-    rows,
-    ...(input.scope !== null ? { scope: input.scope } : {}),
-    sourceToolUseId: input.toolUseId,
+    ...base(o),
+    type: "native_task_created",
+    nativeId: created.id,
+    subject,
+    ...(description !== null ? { description } : {}),
+    ...(input.activeForm ? { activeForm: input.activeForm } : {}),
+    ...(input.metadata ? { metadata: input.metadata } : {}),
   }]
 }
 
-export function mirrorNativeTaskCall(input: NativeMirrorInput): readonly ChatTaskEvent[] {
-  if (input.isError) return []
-  switch (input.tool.toolKind) {
-    case "task_create": return mirrorCreate(input)
-    case "task_update": return mirrorUpdate(input)
-    case "task_list": return mirrorList(input)
+function updateSucceeded(o: NativeTaskObservation): { taskId: string | null; statusTo: string | null } | null {
+  if (isJsonObject(o.structured)) {
+    if (o.structured.success !== true) return null
+    const change = o.structured.statusChange
+    return {
+      taskId: readString(o.structured, "taskId"),
+      statusTo: isJsonObject(change) ? readString(change, "to") : null,
+    }
+  }
+  const id = UPDATED_TASK_TEXT.exec(o.text)?.[1]
+  return id === undefined ? null : { taskId: id, statusTo: null }
+}
+
+function observeUpdate(o: NativeTaskObservation): readonly NativeTaskEvent[] {
+  if (o.tool.toolKind !== "task_update") return []
+  const ack = updateSucceeded(o)
+  if (!ack) return []
+  const input = o.tool.input
+  const nativeId = input.taskId.length > 0 ? input.taskId : (ack.taskId ?? "")
+  if (nativeId.length === 0) return []
+  if (input.status === "deleted" || ack.statusTo === "deleted") {
+    return [{ ...base(o), type: "native_task_deleted", nativeId }]
+  }
+  const status = isTaskStatus(ack.statusTo) ? ack.statusTo : input.status
+  const patch: NativeTaskPatch = {
+    ...(input.subject !== undefined ? { subject: input.subject } : {}),
+    ...(input.description !== undefined ? { description: input.description } : {}),
+    ...(input.activeForm !== undefined ? { activeForm: input.activeForm } : {}),
+    ...(status !== undefined ? { status } : {}),
+    ...(input.owner !== undefined ? { owner: input.owner } : {}),
+    ...(input.addBlocks && input.addBlocks.length > 0 ? { addBlocks: input.addBlocks } : {}),
+    ...(input.addBlockedBy && input.addBlockedBy.length > 0 ? { addBlockedBy: input.addBlockedBy } : {}),
+    ...(input.metadata ? { metadata: input.metadata } : {}),
+  }
+  return [{ ...base(o), type: "native_task_updated", nativeId, patch }]
+}
+
+function readRow(entry: JsonValue): NativeTaskRow | null {
+  if (!isJsonObject(entry)) return null
+  const nativeId = readString(entry, "id")
+  const status = readString(entry, "status")
+  if (nativeId === null || nativeId.length === 0 || !isTaskStatus(status)) return null
+  const owner = readString(entry, "owner")
+  return {
+    nativeId,
+    subject: readString(entry, "subject") ?? "",
+    status,
+    ...(owner !== null ? { owner } : {}),
+    blockedBy: readIds(entry, "blockedBy"),
+  }
+}
+
+function observeList(o: NativeTaskObservation): readonly NativeTaskEvent[] {
+  if (o.tool.toolKind !== "task_list") return []
+  if (!isJsonObject(o.structured) || !Array.isArray(o.structured.tasks)) return []
+  const rows = o.structured.tasks.flatMap((entry) => {
+    const row = readRow(entry)
+    return row === null ? [] : [row]
+  })
+  if (rows.length !== o.structured.tasks.length) return []
+  return [{ ...base(o), type: "native_task_listed", rows }]
+}
+
+function readDetail(entry: JsonValue): NativeTaskDetail | null {
+  const row = readRow(entry)
+  if (row === null || !isJsonObject(entry)) return null
+  return { ...row, description: readString(entry, "description") ?? "", blocks: readIds(entry, "blocks") }
+}
+
+function observeGet(o: NativeTaskObservation): readonly NativeTaskEvent[] {
+  if (o.tool.toolKind !== "task_get") return []
+  if (!isJsonObject(o.structured) || !("task" in o.structured)) return []
+  const nativeId = o.tool.input.taskId
+  if (nativeId.length === 0) return []
+  if (o.structured.task === null) return [{ ...base(o), type: "native_task_fetched", nativeId, task: null }]
+  const task = readDetail(o.structured.task)
+  if (task === null || task.nativeId !== nativeId) return []
+  return [{ ...base(o), type: "native_task_fetched", nativeId, task }]
+}
+
+export function observeNativeTaskCall(o: NativeTaskObservation): readonly NativeTaskEvent[] {
+  if (o.isError) return []
+  switch (o.tool.toolKind) {
+    case "task_create": return observeCreate(o)
+    case "task_update": return observeUpdate(o)
+    case "task_list": return observeList(o)
+    case "task_get": return observeGet(o)
     default: return []
   }
 }

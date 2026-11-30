@@ -42,6 +42,7 @@ function makeAgent(overrides: Partial<ChatAgentDep> = {}): ChatAgentDep {
   return {
     send: vi.fn(async () => ({ chatId: "chat-1" })),
     forkChat: vi.fn(async () => ({ chatId: "forked-1" })),
+    recreateLegacyTasks: async () => {},
     cancel: vi.fn(async () => {}),
     cancelAutoContinue: vi.fn(async () => {}),
     listLiveSchedules: vi.fn(() => []),

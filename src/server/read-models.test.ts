@@ -1050,7 +1050,6 @@ describe("deriveChatSnapshot loopProgress", () => {
         subagentId: "sa-1",
         prompt: "Do the next chunk",
         workdirAbs: "/p1",
-        trackingFileRel: "PROGRESS.md",
       },
     ] as never)
     return state
@@ -1060,17 +1059,17 @@ describe("deriveChatSnapshot loopProgress", () => {
 
   test("an armed loop with no tasks yet reports an empty, armed panel", () => {
     const snap = deriveChatSnapshot(seedArmedLoopChat(), "c1", { getMessages: noMessages, getTunnelEvents: () => [] })
-    expect(snap?.loopProgress).toEqual({ chatId: "c1", armed: true, rows: [], rateLimit: null, completed: 0, total: 0 })
+    expect(snap?.loopProgress).toEqual({ chatId: "c1", armed: true, rows: [], rateLimit: null, completed: 0, total: 0, legacyUnfinished: 0 })
   })
 
-  test("the chat's durable tasks become rows", () => {
+  test("the chat's native tasks become rows, and retired Kanna tasks only count as unfinished history", () => {
     const state = seedArmedLoopChat()
     state.chatTasksByChatId.set("c1", [
-      { v: 3, timestamp: 101, chatId: "c1", type: "chat_task_created", taskId: "k:1", subject: "chunk one", source: "kanna" },
-      { v: 3, timestamp: 102, chatId: "c1", type: "chat_task_created", taskId: "k:2", subject: "chunk two", source: "kanna" },
-      { v: 3, timestamp: 103, chatId: "c1", type: "chat_task_claimed", taskId: "k:1", claimId: "c1a" },
-      { v: 3, timestamp: 104, chatId: "c1", type: "chat_task_settled", taskId: "k:1", claimId: "c1a", outcome: "done" },
-    ] as never)
+      { v: 3, timestamp: 90, chatId: "c1", type: "chat_task_created", taskId: "k:old", subject: "retired step", source: "kanna" },
+      { v: 3, timestamp: 101, chatId: "c1", listId: "kanna-c1", sourceToolUseId: "t101", runId: null, type: "native_task_created", nativeId: "1", subject: "chunk one" },
+      { v: 3, timestamp: 102, chatId: "c1", listId: "kanna-c1", sourceToolUseId: "t102", runId: null, type: "native_task_created", nativeId: "2", subject: "chunk two" },
+      { v: 3, timestamp: 103, chatId: "c1", listId: "kanna-c1", sourceToolUseId: "t103", runId: null, type: "native_task_updated", nativeId: "1", patch: { status: "completed" } },
+    ])
     const snap = deriveChatSnapshot(state, "c1", { getMessages: noMessages, getTunnelEvents: () => [] })
     expect(snap?.loopProgress.rows.map((r) => [r.status, r.label])).toEqual([
       ["done", "chunk one"],
@@ -1078,6 +1077,7 @@ describe("deriveChatSnapshot loopProgress", () => {
     ])
     expect(snap?.loopProgress.completed).toBe(1)
     expect(snap?.loopProgress.total).toBe(2)
+    expect(snap?.loopProgress.legacyUnfinished).toBe(1)
   })
 })
 
@@ -1205,15 +1205,15 @@ describe("computeChatActivity", () => {
     state.autoContinueEventsByChatId.set("c1", [{
       kind: "loop_armed", chatId: "c1", timestamp: 100,
       subagentId: "sa-1", prompt: "Do next chunk",
-      workdirAbs: "/p1", trackingFileRel: "PROGRESS.md",
+      workdirAbs: "/p1",
     }] as never)
     state.chatTasksByChatId.set("c1", [
-      { v: 3, timestamp: 101, chatId: "c1", type: "chat_task_created", taskId: "k:1", subject: "chunk 1", source: "kanna" },
-      { v: 3, timestamp: 102, chatId: "c1", type: "chat_task_created", taskId: "k:2", subject: "chunk 2", source: "kanna" },
-      { v: 3, timestamp: 103, chatId: "c1", type: "chat_task_created", taskId: "k:3", subject: "chunk 3", source: "kanna" },
-      { v: 3, timestamp: 104, chatId: "c1", type: "chat_task_settled", taskId: "k:1", claimId: "a", outcome: "done" },
-      { v: 3, timestamp: 105, chatId: "c1", type: "chat_task_settled", taskId: "k:2", claimId: "b", outcome: "done" },
-    ] as never)
+      { v: 3, timestamp: 101, chatId: "c1", listId: "kanna-c1", sourceToolUseId: "t101", runId: null, type: "native_task_created", nativeId: "1", subject: "chunk 1" },
+      { v: 3, timestamp: 102, chatId: "c1", listId: "kanna-c1", sourceToolUseId: "t102", runId: null, type: "native_task_created", nativeId: "2", subject: "chunk 2" },
+      { v: 3, timestamp: 103, chatId: "c1", listId: "kanna-c1", sourceToolUseId: "t103", runId: null, type: "native_task_created", nativeId: "3", subject: "chunk 3" },
+      { v: 3, timestamp: 104, chatId: "c1", listId: "kanna-c1", sourceToolUseId: "t104", runId: null, type: "native_task_updated", nativeId: "1", patch: { status: "completed" } },
+      { v: 3, timestamp: 105, chatId: "c1", listId: "kanna-c1", sourceToolUseId: "t105", runId: null, type: "native_task_updated", nativeId: "2", patch: { status: "completed" } },
+    ])
     const result = computeChatActivity("c1", baseDeps({ state }))
     expect(result.loop).toEqual({ done: 2, total: 3 })
   })
@@ -1223,17 +1223,17 @@ describe("computeChatActivity", () => {
     state.autoContinueEventsByChatId.set("c1", [{
       kind: "loop_armed", chatId: "c1", timestamp: 100,
       subagentId: "sa-1", prompt: "Do next chunk",
-      workdirAbs: "/p1", trackingFileRel: "PROGRESS.md",
+      workdirAbs: "/p1",
     }] as never)
     const runMap = new Map([
       ["r1", { runId: "r1", chatId: "c1", subagentId: "s1", subagentName: "a", provider: "claude", model: "m", status: "running", parentUserMessageId: "u1", parentRunId: null, depth: 0, startedAt: 1, finishedAt: null, finalText: null, error: null, usage: null, entries: [], entriesDropped: 0, pendingTool: null }],
     ])
     state.subagentRunsByChatId.set("c1", runMap as never)
     state.chatTasksByChatId.set("c1", [
-      { v: 3, timestamp: 101, chatId: "c1", type: "chat_task_created", taskId: "k:1", subject: "chunk 1", source: "kanna" },
-      { v: 3, timestamp: 102, chatId: "c1", type: "chat_task_created", taskId: "k:2", subject: "chunk 2", source: "kanna" },
-      { v: 3, timestamp: 103, chatId: "c1", type: "chat_task_settled", taskId: "k:1", claimId: "a", outcome: "done" },
-    ] as never)
+      { v: 3, timestamp: 101, chatId: "c1", listId: "kanna-c1", sourceToolUseId: "t101", runId: null, type: "native_task_created", nativeId: "1", subject: "chunk 1" },
+      { v: 3, timestamp: 102, chatId: "c1", listId: "kanna-c1", sourceToolUseId: "t102", runId: null, type: "native_task_created", nativeId: "2", subject: "chunk 2" },
+      { v: 3, timestamp: 103, chatId: "c1", listId: "kanna-c1", sourceToolUseId: "t103", runId: null, type: "native_task_updated", nativeId: "1", patch: { status: "completed" } },
+    ])
     const result = computeChatActivity("c1", baseDeps({ state }))
     expect(result.loop).toEqual({ done: 1, total: 2 })
   })

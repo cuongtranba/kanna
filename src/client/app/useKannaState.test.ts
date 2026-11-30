@@ -255,7 +255,7 @@ describe("getActiveChatSnapshot", () => {
       tunnels: {},
       liveTunnelId: null,
       subagentRuns: {},
-      loopProgress: { chatId: "c", armed: false, rows: [], rateLimit: null, completed: 0, total: 0 },
+      loopProgress: { chatId: "c", armed: false, rows: [], rateLimit: null, completed: 0, total: 0, legacyUnfinished: 0 },
     cronJobs: [],
     }
 
@@ -292,7 +292,7 @@ describe("getActiveChatSnapshot", () => {
       tunnels: {},
       liveTunnelId: null,
       subagentRuns: {},
-      loopProgress: { chatId: "c", armed: false, rows: [], rateLimit: null, completed: 0, total: 0 },
+      loopProgress: { chatId: "c", armed: false, rows: [], rateLimit: null, completed: 0, total: 0, legacyUnfinished: 0 },
     cronJobs: [],
     }
 

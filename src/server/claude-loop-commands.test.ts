@@ -14,6 +14,8 @@ import {
 } from "./claude-loop-commands"
 
 import { makeDeps, makeStore } from "./test-helpers/loop-command-fakes"
+import { deriveChatTasks } from "../shared/chat-tasks/read-model"
+import { claudeTaskListId, type NativeTaskEvent, type NativeTaskPatch } from "../shared/chat-tasks/types"
 
 describe("module surface", () => {
   test("exports only the loop + delivery handlers", async () => {
@@ -193,7 +195,6 @@ describe("setupLoop — arms in the chat's own tree", () => {
     const store = makeStore()
     store.chats.set(chat.id, chat as never)
     const verifyCalls: { cwd: string }[] = []
-    const seeded: string[] = []
     const emitted: ChatAutomationEvent[] = []
     const deps = makeDeps({
       store,
@@ -206,11 +207,8 @@ describe("setupLoop — arms in the chat's own tree", () => {
         verifyCalls.push({ cwd: args.cwd })
         return { exitCode: 1, output: "not done", timedOut: false, durationMs: 1 }
       },
-      seedChatTasks: async (_chatId, tasks) => {
-        seeded.push(...tasks.map((task) => task.subject))
-      },
     })
-    return { deps, store, emitted, verifyCalls, seeded }
+    return { deps, store, emitted, verifyCalls }
   }
 
   const worktreeChat = {
@@ -232,13 +230,26 @@ describe("setupLoop — arms in the chat's own tree", () => {
     expect(verifyCalls).toEqual([{ cwd: "/repo/.worktrees/feat" }])
   })
 
-  test("the chunk hint is seeded into the task list", async () => {
-    const { deps, seeded } = depsForChat(worktreeChat)
+  test("the chunk hint becomes a native TaskCreate step in the first loop turn, not a Kanna-written task", async () => {
+    const { deps, emitted } = depsForChat(worktreeChat)
     await setupLoop(deps, {
       chatId: "chat-1",
       input: { ...validInput, chunkHint: "start with src/client" },
     })
-    expect(seeded).toEqual(["start with src/client"])
+    const firstTurn = emitted.find((e) => e.kind === "auto_continue_accepted")
+    if (firstTurn?.kind !== "auto_continue_accepted") throw new Error("expected the first loop turn")
+    expect(firstTurn.prompt).toContain('shows no task with the subject "start with src/client"')
+    expect(firstTurn.prompt).toContain('TaskCreate({ subject: "start with src/client"')
+  })
+
+  test("arming over unfinished native tasks from an earlier plan is refused unless forced", async () => {
+    const { deps } = depsForChat(worktreeChat)
+    deps.getChatTaskProjection = (chatId) => deriveChatTasks(chatId, [nativeCreated(chatId, "1", "Leftover step")])
+    const refused = await setupLoop(deps, { chatId: "chat-1", input: validInput })
+    const forced = await setupLoop(deps, { chatId: "chat-1", input: { ...validInput, force: true } })
+
+    expect(refused.ok === false && refused.errors[0]).toContain("#1 Leftover step")
+    expect(forced.ok).toBe(true)
   })
 
   test("a solo chat with no bindings is unchanged", async () => {
@@ -332,7 +343,6 @@ describe("stopLoop", () => {
     if (card?.kind !== "loop_disarmed") throw new Error("expected a loop_disarmed card")
     expect(card.reason).toBe("user_send")
     expect(card.resumable).toBe(true)
-    expect(card.trackingFileRel).toBe("PROGRESS.md")
     expect(card.workdirAbs).toBe("/repo")
   })
 
@@ -363,7 +373,6 @@ function armedEvent(): ChatAutomationEvent {
     prompt: "ORCHESTRATOR loop prompt",
     verifyCommand: "sh verify.sh",
     workdirAbs: "/repo",
-    trackingFileRel: "PROGRESS.md",
   }
 }
 
@@ -376,6 +385,20 @@ function disarmedEvent(): ChatAutomationEvent {
     chatId: "chat-1",
     scheduleId: "ld-1",
     reason: "user_send",
+  }
+}
+
+function nativeCreated(chatId: string, nativeId: string, subject: string): NativeTaskEvent {
+  return {
+    v: 3, type: "native_task_created", timestamp: 1, chatId, listId: claudeTaskListId(chatId),
+    sourceToolUseId: `create-${nativeId}`, runId: null, nativeId, subject,
+  }
+}
+
+function nativeUpdated(chatId: string, nativeId: string, patch: NativeTaskPatch): NativeTaskEvent {
+  return {
+    v: 3, type: "native_task_updated", timestamp: 2, chatId, listId: claudeTaskListId(chatId),
+    sourceToolUseId: `update-${nativeId}`, runId: null, nativeId, patch,
   }
 }
 
@@ -395,10 +418,34 @@ describe("deliverSubagentToMain — naming the plan when no loop is armed", () =
     return accepted.prompt ?? ""
   }
 
-  test("points a disarmed loop's plan at the task list, not a tracking file", async () => {
+  test("points a disarmed loop's plan at the native task list, not a tracking file", async () => {
     const prompt = await deliver([armedEvent(), disarmedEvent()])
-    expect(prompt).toContain("mcp__kanna__task_list")
+    expect(prompt).toContain("TaskList")
+    expect(prompt).not.toContain("mcp__kanna__task_list")
     expect(prompt).not.toContain("PROGRESS.md")
+  })
+
+  test("an armed wake shows which in-progress tasks' owner runs are still running, as a read-only view", async () => {
+    const store = makeStore()
+    store.events.push(armedEvent())
+    store.getSubagentRuns = () => ({ "run-live": { status: "running" }, "run-dead": { status: "failed" } })
+    const emitted: ChatAutomationEvent[] = []
+    const deps = makeDeps({
+      store,
+      emitAutoContinueEvent: async (e) => { emitted.push(e) },
+      getChatTaskProjection: (chatId) => deriveChatTasks(chatId, [
+        nativeCreated(chatId, "1", "Live work"),
+        nativeCreated(chatId, "2", "Dead work"),
+        nativeUpdated(chatId, "1", { status: "in_progress", owner: "run-live" }),
+        nativeUpdated(chatId, "2", { status: "in_progress", owner: "run-dead" }),
+      ]),
+    })
+    await deliverSubagentToMain(deps, "chat-1", "run-dead", { status: "failed", runId: "run-dead", errorCode: "TIMEOUT", errorMessage: "slow" })
+    const wake = emitted.find((e) => e.kind === "auto_continue_accepted")
+    if (wake?.kind !== "auto_continue_accepted") throw new Error("expected a wake")
+    expect(wake.prompt).toContain("read-only view")
+    expect(wake.prompt).toContain("#1 Live work — owner run-live (running)")
+    expect(wake.prompt).toContain("#2 Dead work — owner run-dead (finished)")
   })
 
   test("names no file at all when the chat never ran a loop", async () => {

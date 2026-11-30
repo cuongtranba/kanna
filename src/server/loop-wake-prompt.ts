@@ -1,64 +1,37 @@
-import type { ChatTaskNote, ChatTaskRecord } from "../shared/chat-tasks/types"
+import type { NativeTaskRecord } from "../shared/chat-tasks/read-model"
+import { readLoopTaskWorkspace } from "../shared/loop-progress"
+import { CLAUDE_TASK_LIST_TOOL_NAME } from "../shared/tools"
 
-const MAX_TASK_ROWS = 40
-const MAX_FAILURE_NOTES = 5
+const MAX_IN_PROGRESS_ROWS = 20
 const MAX_SUBJECT = 80
+
+export type LoopRunLiveness = "running" | "finished" | "unknown"
 
 function cap(text: string): string {
   return text.length <= MAX_SUBJECT ? text : `${text.slice(0, MAX_SUBJECT - 1).trimEnd()}…`
 }
 
-function mark(task: ChatTaskRecord): string {
-  if (task.status === "completed") return "x"
-  return task.status === "in_progress" ? "~" : " "
-}
-
-function suffix(task: ChatTaskRecord): string {
-  const parts: string[] = []
-  if (task.needs.length > 0) parts.push(`needs ${task.needs.join(", ")}`)
-  if (task.runId !== null) parts.push(`run ${task.runId}`)
-  else if (task.claimId !== null) parts.push("claimed")
-  return parts.length > 0 ? `  (${parts.join("; ")})` : ""
-}
-
-function taskRows(tasks: readonly ChatTaskRecord[]): string[] {
-  if (tasks.length <= MAX_TASK_ROWS) {
-    return tasks.map((task) => `- [${mark(task)}] ${task.id} ${cap(task.subject)}${suffix(task)}`)
-  }
-  const head = tasks.slice(0, MAX_TASK_ROWS - 10)
-  const tail = tasks.slice(tasks.length - 10)
-  return [
-    ...head.map((task) => `- [${mark(task)}] ${task.id} ${cap(task.subject)}${suffix(task)}`),
-    `- … ${String(tasks.length - MAX_TASK_ROWS)} more tasks elided …`,
-    ...tail.map((task) => `- [${mark(task)}] ${task.id} ${cap(task.subject)}${suffix(task)}`),
-  ]
+function inProgressRow(task: NativeTaskRecord, liveness: (runId: string) => LoopRunLiveness): string {
+  const owner = task.owner === null ? "no owner" : `owner ${task.owner} (${liveness(task.owner)})`
+  const { worktree } = readLoopTaskWorkspace(task.description)
+  return `- #${task.nativeId} ${cap(task.subject)} — ${owner}${worktree === null ? "" : `; worktree ${worktree}`}`
 }
 
 export function renderLoopStateBlock(args: {
-  goal: string | null
-  tasks: readonly ChatTaskRecord[]
-  notes: readonly ChatTaskNote[]
+  tasks: readonly NativeTaskRecord[]
+  runLiveness: (runId: string) => LoopRunLiveness
 }): string {
-  const completed = args.tasks.filter((task) => task.status === "completed").length
-  const running = args.tasks.filter((task) => task.status === "in_progress").length
-  const pending = args.tasks.filter((task) => task.status === "pending").length
-
-  const lines: string[] = ["<loop-state>"]
-  if (args.goal !== null && args.goal.trim().length > 0) lines.push(`Goal: ${args.goal.trim()}`)
-  lines.push(
-    `Tasks (${String(args.tasks.length)}): ${String(completed)} completed · `
-    + `${String(running)} in progress · ${String(pending)} pending`,
-  )
-  lines.push(...taskRows(args.tasks))
-
-  const failures = args.notes
-    .filter((note) => note.noteKind === "failed_approach")
-    .slice(-MAX_FAILURE_NOTES)
-  if (failures.length > 0) {
-    lines.push("Recent failures:")
-    for (const note of failures) {
-      lines.push(`- ${note.taskId ?? "plan"} — ${cap(note.text)}`)
-    }
+  const count = (predicate: (task: NativeTaskRecord) => boolean): number => args.tasks.filter(predicate).length
+  const missing = count((task) => task.availability === "missing")
+  const inProgress = args.tasks.filter((task) => task.status === "in_progress" && task.availability === "live")
+  const lines = [
+    "<loop-state>",
+    `Kanna's read-only view of this chat's native task list as last observed; ${CLAUDE_TASK_LIST_TOOL_NAME} is the authority.`,
+    `Tasks (${String(args.tasks.length)}): ${String(count((task) => task.status === "completed"))} completed · ${String(inProgress.length)} in progress · ${String(count((task) => task.status === "pending"))} pending${missing > 0 ? ` · ${String(missing)} missing from the last native read` : ""}`,
+  ]
+  if (inProgress.length > 0) {
+    lines.push("In progress:")
+    lines.push(...inProgress.slice(0, MAX_IN_PROGRESS_ROWS).map((task) => inProgressRow(task, args.runLiveness)))
   }
   lines.push("</loop-state>")
   return lines.join("\n")
@@ -67,11 +40,10 @@ export function renderLoopStateBlock(args: {
 export function composeLoopWakePrompt(args: {
   notice: string
   prompt: string
-  goal: string | null
-  tasks: readonly ChatTaskRecord[]
-  notes: readonly ChatTaskNote[]
+  tasks: readonly NativeTaskRecord[]
+  runLiveness: (runId: string) => LoopRunLiveness
 }): string {
   if (args.tasks.length === 0) return `${args.notice}\n\n${args.prompt}`
-  const block = renderLoopStateBlock({ goal: args.goal, tasks: args.tasks, notes: args.notes })
+  const block = renderLoopStateBlock({ tasks: args.tasks, runLiveness: args.runLiveness })
   return `${args.notice}\n\n${block}\n\n${args.prompt}`
 }

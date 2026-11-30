@@ -1,7 +1,6 @@
-import { type ChatTaskStorePort, type SetupLoopHandlerResult } from "./kanna-mcp"
-import { buildSeedTaskEvents } from "../shared/chat-tasks/seed"
-import type { ChatTaskProjection } from "../shared/chat-tasks/read-model"
-import { readDoc } from "./structured-doc-io.adapter"
+import { type LoopTaskPort, type SetupLoopHandlerResult } from "./kanna-mcp"
+import { unmigratedLegacyTasks, type ChatTaskProjection } from "../shared/chat-tasks/read-model"
+import { renderLegacyTaskMigrationPrompt } from "../shared/chat-tasks/legacy-migration"
 import { chatToolEventObserver, PendingToolSlots } from "./pending-tool-slot"
 import type { LoopSetupInput } from "./loop-template"
 import type {
@@ -523,7 +522,7 @@ export class AgentCoordinator {
   }
 
   private projectChatTasks(chatId: string): ChatTaskProjection {
-    return this.store.getChatTasks(chatId, { now: Date.now() })
+    return this.store.getChatTasks(chatId)
   }
 
   private loopCommandDeps(): LoopCommandDeps {
@@ -544,19 +543,7 @@ export class AgentCoordinator {
       readOracleScript,
       isLoopArmed: (chatId) => this.isLoopArmed(chatId),
       isChatBusy: (chatId) => isChatBusy(this.sendCommandDeps(), chatId),
-      getChatTasks: (chatId) => this.projectChatTasks(chatId).tasks,
       getChatTaskProjection: (chatId) => this.projectChatTasks(chatId),
-      seedChatTasks: async (chatId, tasks, failedApproaches) => {
-        await this.store.appendChatTaskEvents(buildSeedTaskEvents({
-          chatId,
-          now: Date.now(),
-          tasks,
-          failedApproaches,
-          newId: () => crypto.randomUUID().slice(0, 8),
-        }))
-        this.emitStateChange(chatId)
-      },
-      readTrackingFileForImport: (absPath) => readDoc(absPath),
     }
   }
 
@@ -676,8 +663,6 @@ export class AgentCoordinator {
       readLlmProvider: () => this.readLlmProvider(),
       getCustomProviderCredential: (id) => this.getCustomProviderCredential(id),
       getArmedLoop: (chatId) => toArmedLoopInfo(this.isLoopArmed(chatId)),
-      isRunAlive: (chatId, runId) => this.isRunAlive(chatId, runId),
-      chatTaskStore: this.chatTaskStore(),
       peerMessenger: this.peerMessenger ?? undefined,
       beaconRegistry: this.beaconRegistry ?? undefined,
       getBeacons: this.getBeacons,
@@ -884,30 +869,16 @@ export class AgentCoordinator {
     return this.store.getLastUserMessageId(chatId)
   }
 
-  private chatTaskStore(): ChatTaskStorePort {
+  private loopTasks(): LoopTaskPort {
     return {
-      appendEvents: async (events) => {
-        await this.store.appendChatTaskEvents(events)
-        for (const chatId of new Set(events.map((event) => event.chatId))) this.emitStateChange(chatId)
-      },
-      project: (chatId, ctx) => this.store.getChatTasks(chatId, ctx),
-      decide: async (chatId, ctx, fn) => {
-        const { events, result } = await this.store.decideChatTaskEvents(chatId, ctx, fn)
-        if (events.length > 0) this.emitStateChange(chatId)
-        return result
-      },
+      project: (chatId) => this.projectChatTasks(chatId),
       mergeBranch: (workdir, branch) => mergeLoopBranch(workdir, branch),
     }
   }
 
-  private isRunAlive(chatId: string, runId: string): boolean {
-    return this.store.getSubagentRuns(chatId)[runId]?.status === "running"
-  }
-
   private spawnClaudeTurnDeps(): SpawnClaudeTurnDeps {
     return {
-      isRunAlive: (chatId, runId) => this.isRunAlive(chatId, runId),
-      chatTaskStore: this.chatTaskStore(),
+      loopTasks: this.loopTasks(),
       claudeSessions: this.claudeSessions,
       activeTurns: this.activeTurns,
       mentionedSubagentIdsByChat: this.mentionedSubagentIdsByChat,
@@ -998,6 +969,19 @@ export class AgentCoordinator {
 
   async forkChat(chatId: string) {
     return forkChatFn(this.chatManagementDeps(), chatId)
+  }
+
+  async recreateLegacyTasks(chatId: string): Promise<void> {
+    const chat = this.store.getChat(chatId)
+    if (!chat) throw new Error(`chat ${chatId} not found`)
+    if (chat.provider !== null && chat.provider !== "claude") {
+      throw new Error("Recreating retired tasks needs a Claude chat: the native task tools belong to Claude sessions.")
+    }
+    const projection = this.projectChatTasks(chatId)
+    const tasks = unmigratedLegacyTasks(projection)
+    if (tasks.length === 0) return
+    await this.enqueueMessage(chatId, renderLegacyTaskMigrationPrompt(tasks, projection.legacy.notes), [])
+    await this.maybeStartNextQueuedMessage(chatId)
   }
 
   private runClaudeSessionDeps(): RunClaudeSessionDeps {

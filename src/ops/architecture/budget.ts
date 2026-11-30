@@ -42,10 +42,10 @@ export const PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "deps-bundles",
     include: ["src/server/"],
     pattern: "interface [A-Za-z]*Deps\\b|type [A-Za-z]*Deps\\b *=|deps: \\{$",
-    max: 82,
+    max: 81,
     issue: 893,
     rationale:
-      "Each deps bundle is a hand-maintained slice of the coordinator's fields. Every field is optional, so a builder that omits one compiles and the consumer's fallback is indistinguishable from the feature being off — this is how getArmedLoop shipped declared-but-never-passed. Respelling a bundle as a type alias or an inline parameter object removes nothing, so all three spellings count. Re-baselined 85 → 83 when the file-based loop tracking (TaskQueueToolDeps and its adapters) was replaced by the event-sourced chat-task store, whose one bundle is ChatTaskToolDeps.",
+      "Each deps bundle is a hand-maintained slice of the coordinator's fields. Every field is optional, so a builder that omits one compiles and the consumer's fallback is indistinguishable from the feature being off — this is how getArmedLoop shipped declared-but-never-passed. Respelling a bundle as a type alias or an inline parameter object removes nothing, so all three spellings count. Re-baselined 85 → 83 when the file-based loop tracking (TaskQueueToolDeps and its adapters) was replaced by the event-sourced chat-task store, whose one bundle is ChatTaskToolDeps. Lowered 82 → 81 when that store was retired in favour of Claude's native task list, which Kanna only observes.",
   },
   {
     id: "coordinator-passthroughs",
@@ -220,7 +220,7 @@ export const COUNT_BUDGETS: readonly CountBudget[] = [
   },
   {
     id: "code-clones",
-    max: 78,
+    max: 74,
     issue: 1379,
     rationale:
       "Maximal runs of duplicated 8-line windows (whitespace-normalized, structural lines skipped) across production modules. A copied block is a rule with several owners: a fix lands in one copy and the others drift. Give the rule one home and call it.",

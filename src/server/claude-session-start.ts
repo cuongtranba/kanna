@@ -28,7 +28,7 @@ import {
 } from "./claude-session-config"
 import { toSdkEffort } from "./claude-prompt-helpers"
 import { buildInboxGuardMatcher, type InboxToolPolicy } from "./claude-inbox-guard"
-import { withAdditionalDirectoryMemory } from "./claude-spawn-helpers"
+import { withAdditionalDirectoryMemory, withChatTaskList } from "./claude-spawn-helpers"
 import type { SdkEndpointEnv } from "./sdk-endpoint"
 import { AsyncMessageQueue, toClaudeMessageStream, type ClaudeQueryPort } from "./claude-sdk-queue"
 import { createClaudeHarnessStream } from "./claude-harness-stream"
@@ -251,11 +251,14 @@ export async function startClaudeSession(
       settingSources: ["user", "project", "local"],
       pathToClaudeCodeExecutable: process.env.CLAUDE_EXECUTABLE?.replace(/^~(?=\/|$)/, homedir()) || undefined,
       env: withAdditionalDirectoryMemory(
-        _deps.buildClaudeEnv(
-          process.env,
-          args.oauthToken,
-          args.endpoint ?? null,
-          args.oauthBaseUrl,
+        withChatTaskList(
+          _deps.buildClaudeEnv(
+            process.env,
+            args.oauthToken,
+            args.endpoint ?? null,
+            args.oauthBaseUrl,
+          ),
+          args.chatId,
         ),
         args.additionalDirectories,
       ),

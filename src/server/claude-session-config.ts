@@ -1,6 +1,6 @@
 
 import type { McpServerConfig, ProjectInstructionBlock, ResolvedStackBinding } from "../shared/types"
-import { KANNA_MCP_SERVER_NAME } from "../shared/tools"
+import { CLAUDE_TASK_TOOL_NAMES, KANNA_MCP_SERVER_NAME } from "../shared/tools"
 import type { ChatRecord } from "./events"
 import type { BackgroundRunOutcome } from "./subagent-orchestrator"
 
@@ -109,7 +109,7 @@ export function resolveProjectInstructions(
 
 const CLAUDE_CODE_TOOL_PRESET = { type: "preset", preset: "claude_code" } as const
 
-const TOOLS_THE_PRESET_LEAVES_OUT = ["Grep", "Glob", "TaskCreate", "TaskUpdate", "TaskGet", "TaskList"] as const
+const TOOLS_THE_PRESET_LEAVES_OUT = ["Grep", "Glob", ...CLAUDE_TASK_TOOL_NAMES]
 
 const CLI_TOOLS_KANNA_OWNS = [
   "CronCreate",
@@ -132,10 +132,7 @@ const PATH_CONFINED_TOOLSET = [
   "Workflow",
   "ToolSearch",
   "TodoWrite",
-  "TaskCreate",
-  "TaskUpdate",
-  "TaskGet",
-  "TaskList",
+  ...CLAUDE_TASK_TOOL_NAMES,
   "TaskStop",
   "AskUserQuestion",
   "EnterPlanMode",

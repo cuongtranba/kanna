@@ -10,7 +10,7 @@ import type { ProviderRunStart } from "./subagent-orchestrator"
 import { AntigravityAcpManager } from "./antigravity-acp"
 import type { Subagent } from "../shared/subagent-types"
 import type { ToolCallbackService } from "./tool-callback"
-import { buildKannaMcpTools, type ChatTaskStorePort, type KannaMcpDelegationContext } from "./kanna-mcp"
+import { buildKannaMcpTools, type KannaMcpDelegationContext } from "./kanna-mcp"
 import type { PeerChatOrigin } from "../shared/command-origin"
 import { PeerMessenger, type PeerChatInfo } from "./peer-messaging/peer-messenger"
 
@@ -362,19 +362,11 @@ describe("the kanna tools a Claude subagent session receives", () => {
     now: () => 0,
     newId: () => "msg-1",
   })
-  const taskStore: ChatTaskStorePort = {
-    appendEvents: async () => {},
-    project: () => { throw new Error("not used") },
-    decide: async () => { throw new Error("not used") },
-    mergeBranch: async () => ({ ok: true, conflicts: [], detail: "" }),
-  }
 
   async function subagentTools() {
     const captured: Parameters<SubagentWiringDeps["startClaudeSessionFn"]>[0][] = []
     const starter = buildClaudeSubagentStarter(
       makeDeps({
-        chatTaskStore: taskStore,
-        isRunAlive: () => true,
         peerMessenger: messenger,
         startClaudeSessionFn: async (a) => {
           captured.push(a)
@@ -395,9 +387,9 @@ describe("the kanna tools a Claude subagent session receives", () => {
     return buildKannaMcpTools({ ...kannaMcp, projectId: "proj", localPath: "/tmp/x", chatId: PARENT_CHAT })
   }
 
-  test("a subagent can use the parent chat's task tools", async () => {
+  test("a subagent gets no Kanna task tools: it shares the parent chat's native task list instead", async () => {
     const names = (await subagentTools()).map((t) => t.name)
-    expect(names).toEqual(expect.arrayContaining(["task_create", "task_update", "task_list"]))
+    expect(names.filter((name) => name.startsWith("task_"))).toEqual([])
   })
 
   test("a subagent can message other chats, and the message names the subagent run that sent it", async () => {

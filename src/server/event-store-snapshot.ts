@@ -141,7 +141,7 @@ export async function loadSnapshotIntoState(
 
     if (parsed.chatTasks?.length) {
       for (const entry of parsed.chatTasks) {
-        state.chatTasksByChatId.set(entry.chatId, compactChatTaskEvents([...entry.events]))
+        state.chatTasksByChatId.set(entry.chatId, compactChatTaskEvents(entry.chatId, [...entry.events]))
       }
     }
 

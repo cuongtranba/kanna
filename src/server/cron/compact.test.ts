@@ -248,7 +248,6 @@ describe("compactCronRunEvents — invariants", () => {
       subagentId: "agent-1",
       prompt: "do the work",
       verifyCommand: "bun run lint",
-      trackingFileRel: "PROGRESS.md",
     }
     const loopOutcomes: ChatAutomationEvent[] = Array.from({ length: 200 }, (_, i) => ({
       v: AUTO_CONTINUE_EVENT_VERSION,

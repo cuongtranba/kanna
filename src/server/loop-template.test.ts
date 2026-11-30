@@ -1,12 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import path from "node:path"
-import { LOOP_SECTIONS } from "../shared/loop-progress"
 import {
-  TASK_CLAIM_TOOL_NAME,
-  TASK_INTEGRATE_TOOL_NAME,
-  TASK_LIST_TOOL_NAME,
-  TASK_SETTLE_TOOL_NAME,
-  TASK_UPDATE_TOOL_NAME,
+  CLAUDE_TASK_LIST_TOOL_NAME,
+  CLAUDE_TASK_UPDATE_TOOL_NAME,
+  INTEGRATE_LOOP_BRANCHES_TOOL_NAME,
 } from "../shared/tools"
 import {
   auditOracle,
@@ -40,8 +36,6 @@ describe("validateLoopSetup — happy path", () => {
     if (!result.ok) throw new Error(`expected ok, got errors: ${result.errors.join(", ")}`)
     expect(result.resolved.goal).toBe("eslint --max-warnings=0 passes")
     expect(result.resolved.verifyCommand).toBe("bun run lint")
-    expect(result.resolved.trackingFileRel).toBe("PROGRESS.md")
-    expect(result.resolved.trackingFileAbs).toBe(path.join(cwd, "PROGRESS.md"))
     expect(result.resolved.chunkHint).toBe("start with warnings in src/client/**")
     expect(result.resolved.subagentId).toBe("sub-1")
     expect(result.resolved.prompt).not.toContain("PROGRESS.md")
@@ -67,36 +61,6 @@ describe("validateLoopSetup — happy path", () => {
     if (!result.ok) throw new Error(result.errors.join(", "))
     expect(result.resolved.subagentId).toBe("sub-2")
     expect(result.resolved.prompt).toContain("sub-2")
-  })
-
-  test("respects custom relative tracking file path inside cwd", () => {
-    const result = validateLoopSetup(
-      {
-        goal: "tests pass",
-        verifyCommand: "bun test",
-        trackingFile: "docs/LOOP-STATE.md",
-      },
-      cwd,
-      CTX,
-    )
-    if (!result.ok) throw new Error(result.errors.join(", "))
-    expect(result.resolved.trackingFileRel).toBe(path.join("docs", "LOOP-STATE.md"))
-    expect(result.resolved.trackingFileAbs).toBe(path.join(cwd, "docs", "LOOP-STATE.md"))
-    expect(result.resolved.prompt).not.toContain(path.join("docs", "LOOP-STATE.md"))
-  })
-
-  test("respects an absolute tracking file path when inside cwd", () => {
-    const result = validateLoopSetup(
-      {
-        goal: "green",
-        verifyCommand: "make check",
-        trackingFile: path.join(cwd, "sub", "PROG.md"),
-      },
-      cwd,
-      CTX,
-    )
-    if (!result.ok) throw new Error(result.errors.join(", "))
-    expect(result.resolved.trackingFileRel).toBe(path.join("sub", "PROG.md"))
   })
 
   test("chunkHint is omitted from resolved when blank/whitespace", () => {
@@ -189,45 +153,6 @@ describe("validateLoopSetup — rejections", () => {
     expect(result.errors.some((e) => e.includes("verifyCommand"))).toBe(true)
   })
 
-  test("rejects when trackingFile escapes cwd via ..", () => {
-    const result = validateLoopSetup(
-      { goal: "g", verifyCommand: "true", trackingFile: "../escaped.md" },
-      cwd,
-      CTX,
-    )
-    expect(result.ok).toBe(false)
-    if (result.ok) throw new Error("expected reject")
-    expect(result.errors.some((e) => e.includes("resolve inside"))).toBe(true)
-  })
-
-  test("rejects an absolute trackingFile path outside cwd", () => {
-    const result = validateLoopSetup(
-      { goal: "g", verifyCommand: "true", trackingFile: "/etc/passwd" },
-      cwd,
-      CTX,
-    )
-    expect(result.ok).toBe(false)
-    if (result.ok) throw new Error("expected reject")
-  })
-
-  test("rejects a trackingFile that resolves to cwd itself (empty relative)", () => {
-    const result = validateLoopSetup(
-      { goal: "g", verifyCommand: "true", trackingFile: cwd },
-      cwd,
-      CTX,
-    )
-    expect(result.ok).toBe(false)
-  })
-
-  test("rejects when trackingFile contains a NUL byte", () => {
-    const result = validateLoopSetup(
-      { goal: "g", verifyCommand: "true", trackingFile: "PROG\0RESS.md" },
-      cwd,
-      CTX,
-    )
-    expect(result.ok).toBe(false)
-  })
-
   test("collects multiple errors in one pass (does not fail-fast)", () => {
     const result = validateLoopSetup(
       { goal: "", verifyCommand: "" },
@@ -237,19 +162,6 @@ describe("validateLoopSetup — rejections", () => {
     expect(result.ok).toBe(false)
     if (result.ok) throw new Error("expected reject")
     expect(result.errors.length).toBeGreaterThanOrEqual(2)
-  })
-})
-
-describe("resolveTrackingFile edge cases", () => {
-  test("blank string trackingFile is rejected explicitly", () => {
-    const r = __testing.resolveTrackingFile("   ", "/tmp/x")
-    expect("error" in r).toBe(true)
-  })
-
-  test("Windows-style separators normalize to POSIX before confining", () => {
-    const r = __testing.resolveTrackingFile("docs\\PROG.md", "/tmp/x")
-    if ("error" in r) throw new Error(r.error)
-    expect(r.rel).toBe(path.join("docs", "PROG.md"))
   })
 })
 
@@ -275,7 +187,8 @@ describe("renderLoopPrompt structural invariants", () => {
     expect(prompt).not.toContain("query_tracking_file")
     expect(prompt).not.toContain("append_tracking_row")
     expect(prompt).not.toContain("replace_tracking_section")
-    expect(prompt).toContain(TASK_LIST_TOOL_NAME)
+    expect(prompt).toContain(CLAUDE_TASK_LIST_TOOL_NAME)
+    expect(prompt).not.toContain("mcp__kanna__task_")
   })
 
   test("GOAL MET is gated on the plan being exhausted, not the exit code alone", () => {
@@ -289,14 +202,13 @@ describe("renderLoopPrompt structural invariants", () => {
     const prompt = __testing.renderLoopPrompt(BASE)
     expect(prompt).toContain("TERMINAL CHECK")
     expect(prompt).toContain("EVERY task")
-    expect(prompt).toContain("with NO status filter")
     expect(prompt).toMatch(/TERMINAL CHECK[\s\S]*ORACLE TOO WEAK/)
   })
 
   test("progress may only be recorded through the task tools", () => {
     const prompt = __testing.renderLoopPrompt(BASE)
     expect(prompt).toContain("Record progress ONLY through")
-    expect(prompt).toContain(TASK_UPDATE_TOOL_NAME)
+    expect(prompt).toContain(CLAUDE_TASK_UPDATE_TOOL_NAME)
   })
 
   test("worker re-reads the whole plan before it may finish the last task", () => {
@@ -312,14 +224,14 @@ describe("renderLoopPrompt structural invariants", () => {
 
   test("the worker completes its task by status, which cannot pile up the way a log could", () => {
     const prompt = __testing.renderLoopPrompt(BASE)
-    expect(prompt).toMatch(/task_update\(\{ task_id: [^}]*status: [^}]*completed/)
+    expect(prompt).toMatch(/TaskUpdate\(\{ taskId: [^}]*status: [^}]*completed/)
     expect(prompt).not.toContain("position: ")
   })
 
   test("carries an infra-vs-work retry policy so a transient failure does not kill the loop", () => {
     const prompt = __testing.renderLoopPrompt(BASE)
     expect(prompt).toContain("AUTH_REQUIRED")
-    expect(prompt).toContain("failed_approach")
+    expect(prompt).toContain("Failed approach:")
     expect(prompt).toContain("do NOT call stop_loop")
   })
 
@@ -329,7 +241,7 @@ describe("renderLoopPrompt structural invariants", () => {
     expect(prompt).not.toContain("[parallel]")
   })
 
-  test("parallelism > 1 renders the claim protocol over the task queue", () => {
+  test("parallelism > 1 renders orchestrator-assigned work over the native task list", () => {
     const prompt = __testing.renderLoopPrompt({
       ...BASE,
       parallelism: 3,
@@ -337,9 +249,9 @@ describe("renderLoopPrompt structural invariants", () => {
     })
     expect(prompt).toContain("at most 3 workers")
     expect(prompt).toContain("its OWN git worktree")
-    expect(prompt).toContain(TASK_CLAIM_TOOL_NAME)
-    expect(prompt).toContain(TASK_SETTLE_TOOL_NAME)
-    expect(prompt).toContain(TASK_INTEGRATE_TOOL_NAME)
+    expect(prompt).toContain(INTEGRATE_LOOP_BRANCHES_TOOL_NAME)
+    expect(prompt).toContain("READY")
+    expect(prompt).not.toContain("mcp__kanna__task_")
   })
 
   test("the parallel prompt names WAIT and QUEUE BLOCKED as distinct, non-stopping outcomes", () => {
@@ -349,10 +261,10 @@ describe("renderLoopPrompt structural invariants", () => {
     expect(prompt).toContain("QUEUE BLOCKED")
   })
 
-  test("the parallel worker is told to bind its claim and to release it on failure", () => {
+  test("a started task is owned by its worker's run, and a failed worker returns it to the plan", () => {
     const prompt = __testing.renderLoopPrompt({ ...BASE, parallelism: 2 })
-    expect(prompt).toContain("claim_id is REQUIRED")
-    expect(prompt).toContain("outcome: \\\"release\\\"")
+    expect(prompt).toContain("owner: \"<the run_id delegate_subagent returned>\"")
+    expect(prompt).toContain("status: \\\"pending\\\", owner: \\\"\\\"")
     expect(prompt).toContain("git -C <worktree>")
   })
 
@@ -402,26 +314,6 @@ describe("validateLoopSetup — workdir + parallelism", () => {
     if (!result.ok) throw new Error(result.errors.join(", "))
     expect(result.resolved.workdirAbs).toBe(cwd)
     expect(result.resolved.parallelism).toBe(1)
-  })
-
-  test("an explicit workdir becomes the tracking-file base and is echoed in the prompt", () => {
-    const result = validateLoopSetup(
-      { goal: "g", verifyCommand: "true", workdir: "/tmp/kanna-wt-feature", trackingFile: "PROGRESS.md" },
-      cwd,
-      CTX,
-    )
-    if (!result.ok) throw new Error(result.errors.join(", "))
-    expect(result.resolved.workdirAbs).toBe("/tmp/kanna-wt-feature")
-    expect(result.resolved.trackingFileAbs).toBe("/tmp/kanna-wt-feature/PROGRESS.md")
-  })
-
-  test("rejects a tracking file that escapes the workdir", () => {
-    const result = validateLoopSetup(
-      { goal: "g", verifyCommand: "true", workdir: "/tmp/kanna-wt-feature", trackingFile: "../escape.md" },
-      cwd,
-      CTX,
-    )
-    expect(result.ok).toBe(false)
   })
 
   test("rejects a non-absolute workdir", () => {
@@ -544,23 +436,3 @@ describe("auditOracle", () => {
   })
 })
 
-describe("LOOP_SECTIONS constants", () => {
-  test("section names are stable string values consumed by the prompt", () => {
-    expect(LOOP_SECTIONS.nextChunk).toBe("Next chunk")
-    expect(LOOP_SECTIONS.progress).toBe("Progress")
-    expect(LOOP_SECTIONS.failedApproaches).toBe("Failed approaches")
-  })
-
-  test("the rendered prompt names the task tools, not tracking-file sections", () => {
-    const prompt = __testing.renderLoopPrompt({
-      goal: "green build",
-      verifyCommand: "make check",
-      subagentId: "sub-1",
-      parallelism: 1,
-      workdirRel: ".",
-    })
-    expect(prompt).not.toContain(LOOP_SECTIONS.nextChunk)
-    expect(prompt).toContain(TASK_LIST_TOOL_NAME)
-    expect(prompt).toContain(TASK_UPDATE_TOOL_NAME)
-  })
-})

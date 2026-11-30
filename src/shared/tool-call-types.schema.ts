@@ -32,12 +32,22 @@ export const normalizedToolCallSchema = z.discriminatedUnion("toolKind", [
   toolCall("todo_write", z.object({
     todos: z.array(z.object({ content: z.string(), status: taskStatusSchema, activeForm: z.string() })),
   })),
-  toolCall("task_create", z.object({ subject: z.string(), description: z.string(), activeForm: z.string().optional() })),
+  toolCall("task_create", z.object({
+    subject: z.string(),
+    description: z.string(),
+    activeForm: z.string().optional(),
+    metadata: jsonObjectSchema.optional(),
+  })),
   toolCall("task_update", z.object({
     taskId: z.string(),
     subject: z.string().optional(),
+    description: z.string().optional(),
     activeForm: z.string().optional(),
     status: z.union([taskStatusSchema, z.literal("deleted")]).optional(),
+    owner: z.string().optional(),
+    addBlocks: z.array(z.string()).optional(),
+    addBlockedBy: z.array(z.string()).optional(),
+    metadata: jsonObjectSchema.optional(),
   })),
   toolCall("task_get", z.object({ taskId: z.string() })),
   toolCall("task_list", z.record(z.string(), z.never())),

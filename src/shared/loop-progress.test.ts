@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { buildLoopProgress, deriveChunkLabel, parseChunkMarker } from "./loop-progress"
-import type { ChatTaskRecord } from "./chat-tasks/types"
+import { buildLoopProgress, deriveChunkLabel, parseChunkMarker, readLoopTaskWorkspace } from "./loop-progress"
+import type { NativeTaskRecord } from "./chat-tasks/read-model"
 import type { SubagentRunSnapshot } from "./types"
 
 function run(overrides: Partial<SubagentRunSnapshot>): SubagentRunSnapshot {
@@ -89,23 +89,19 @@ describe("parseChunkMarker", () => {
   })
 })
 
-function task(overrides: Partial<ChatTaskRecord>): ChatTaskRecord {
+function task(overrides: Partial<NativeTaskRecord>): NativeTaskRecord {
   return {
-    id: "k:1",
+    nativeId: "1",
     subject: "A task",
-    activeForm: null,
     description: null,
+    activeForm: null,
     status: "pending",
-    source: "kanna",
-    needs: [],
-    worktree: null,
-    branch: null,
-    integrated: false,
-    claimId: null,
-    claimedAt: null,
-    runId: null,
-    epoch: 0,
-    originRunId: null,
+    owner: null,
+    blocks: [],
+    blockedBy: [],
+    metadata: {},
+    availability: "live",
+    lastRunId: null,
     createdAt: 1_000,
     updatedAt: 1_000,
     completedAt: null,
@@ -113,99 +109,97 @@ function task(overrides: Partial<ChatTaskRecord>): ChatTaskRecord {
   }
 }
 
+const BASE = { chatId: "c1", rateLimit: null, legacyUnfinished: 0 } as const
+
 describe("buildLoopProgress", () => {
-  test("each task becomes a row with its status, and completed/total are counted", () => {
+  test("each native task becomes a row with its status, and completed/total are counted", () => {
     const snapshot = buildLoopProgress({
-      chatId: "c1",
+      ...BASE,
       armed: true,
       loopArmedAt: 0,
-      rateLimit: null,
       runs: [],
       tasks: [
-        task({ id: "k:1", subject: "one", status: "completed", completedAt: 20 }),
-        task({ id: "k:2", subject: "two", status: "in_progress" }),
-        task({ id: "k:3", subject: "three", status: "pending" }),
+        task({ nativeId: "1", subject: "one", status: "completed", completedAt: 20 }),
+        task({ nativeId: "2", subject: "two", status: "in_progress" }),
+        task({ nativeId: "3", subject: "three", status: "pending" }),
       ],
     })
     expect(snapshot.rows.map((r) => [r.runId, r.status, r.label])).toEqual([
-      ["task:k:1", "done", "one"],
-      ["task:k:2", "running", "two"],
-      ["task:k:3", "pending", "three"],
+      ["task:1", "done", "one"],
+      ["task:2", "running", "two"],
+      ["task:3", "pending", "three"],
     ])
-    expect(snapshot.completed).toBe(1)
-    expect(snapshot.total).toBe(3)
+    expect([snapshot.completed, snapshot.total]).toEqual([1, 3])
   })
 
-  test("a pending task whose needs are unmet renders as blocked", () => {
+  test("a pending task blocked by an unfinished task renders as blocked", () => {
     const rows = buildLoopProgress({
-      chatId: "c1",
+      ...BASE,
       armed: true,
       loopArmedAt: 0,
-      rateLimit: null,
       runs: [],
       tasks: [
-        task({ id: "k:1", subject: "dep", status: "pending" }),
-        task({ id: "k:2", subject: "needs dep", status: "pending", needs: ["k:1"] }),
+        task({ nativeId: "1", subject: "dep", status: "pending" }),
+        task({ nativeId: "2", subject: "waits", status: "pending", blockedBy: ["1"] }),
       ],
     }).rows
     expect(rows.map((r) => [r.runId, r.status])).toEqual([
-      ["task:k:1", "pending"],
-      ["task:k:2", "blocked"],
+      ["task:1", "pending"],
+      ["task:2", "blocked"],
     ])
+  })
+
+  test("a task the last native read no longer returned is shown as missing, not as done", () => {
+    const rows = buildLoopProgress({
+      ...BASE,
+      armed: false,
+      loopArmedAt: null,
+      runs: [],
+      tasks: [task({ nativeId: "5", subject: "gone", status: "in_progress", availability: "missing" })],
+    }).rows
+    expect(rows.map((r) => [r.status, r.label])).toEqual([["missing", "gone (not in the last native task list)"]])
   })
 
   test("an in-progress task shows its activeForm when set", () => {
     const rows = buildLoopProgress({
-      chatId: "c1",
+      ...BASE,
       armed: true,
       loopArmedAt: 0,
-      rateLimit: null,
       runs: [],
-      tasks: [task({ id: "k:1", subject: "Wire the store", activeForm: "Wiring the store", status: "in_progress" })],
+      tasks: [task({ subject: "Wire the store", activeForm: "Wiring the store", status: "in_progress" })],
     }).rows
     expect(rows[0]?.label).toBe("Wiring the store")
   })
 
-  test("an errored run not bound to any task is shown when armed", () => {
+  test("an errored run that owns no task is shown when armed, and a run that owns one is not duplicated", () => {
     const rows = buildLoopProgress({
-      chatId: "c1",
+      ...BASE,
       armed: true,
       loopArmedAt: 100,
-      rateLimit: null,
-      runs: [run({ runId: "boom", status: "failed", label: "chunk two", startedAt: 200 })],
-      tasks: [task({ id: "k:1", subject: "one", status: "completed" })],
+      runs: [
+        run({ runId: "boom", status: "failed", label: "chunk two", startedAt: 200 }),
+        run({ runId: "owner", status: "failed", startedAt: 300 }),
+      ],
+      tasks: [task({ nativeId: "1", subject: "one", status: "in_progress", owner: "owner" })],
     }).rows
     expect(rows.map((r) => [r.runId, r.status])).toEqual([
-      ["task:k:1", "done"],
+      ["task:1", "running"],
       ["boom", "failed"],
     ])
   })
 
   test("errored runs are ignored when the loop is not armed", () => {
     const rows = buildLoopProgress({
-      chatId: "c1",
+      ...BASE,
       armed: false,
       loopArmedAt: null,
-      rateLimit: null,
       runs: [run({ runId: "boom", status: "failed", startedAt: 200 })],
-      tasks: [task({ id: "k:1", subject: "one", status: "pending" })],
+      tasks: [task({ nativeId: "1", subject: "one", status: "pending" })],
     }).rows
-    expect(rows.map((r) => r.runId)).toEqual(["task:k:1"])
+    expect(rows.map((r) => r.runId)).toEqual(["task:1"])
   })
 
-  test("a run bound to a task is not duplicated as an errored row", () => {
-    const rows = buildLoopProgress({
-      chatId: "c1",
-      armed: true,
-      loopArmedAt: 100,
-      rateLimit: null,
-      runs: [run({ runId: "r1", status: "failed", startedAt: 200 })],
-      tasks: [task({ id: "k:1", subject: "one", status: "in_progress", runId: "r1" })],
-    }).rows
-    expect(rows.map((r) => r.runId)).toEqual(["task:k:1"])
-  })
-
-  test("passes rate-limit through and reflects the armed flag with no tasks", () => {
+  test("passes rate-limit and the retired-task count through", () => {
     const snapshot = buildLoopProgress({
       chatId: "c1",
       armed: false,
@@ -213,10 +207,18 @@ describe("buildLoopProgress", () => {
       rateLimit: { scheduleId: "s1", resetAt: 123, tz: "Asia/Saigon", scheduled: false },
       runs: [],
       tasks: [],
+      legacyUnfinished: 4,
     })
-    expect(snapshot.armed).toBe(false)
-    expect(snapshot.rateLimit).toEqual({ scheduleId: "s1", resetAt: 123, tz: "Asia/Saigon", scheduled: false })
-    expect(snapshot.rows).toEqual([])
-    expect(snapshot.total).toBe(0)
+    expect([snapshot.armed, snapshot.rows, snapshot.rateLimit?.scheduleId, snapshot.legacyUnfinished]).toEqual([false, [], "s1", 4])
+  })
+})
+
+describe("readLoopTaskWorkspace", () => {
+  test("reads the worktree and branch lines a parallel loop task carries in its description", () => {
+    expect(readLoopTaskWorkspace("Split the store\nworktree: /wt/store\nBranch: loop/store")).toEqual({
+      worktree: "/wt/store",
+      branch: "loop/store",
+    })
+    expect(readLoopTaskWorkspace(null)).toEqual({ worktree: null, branch: null })
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { ToolRequest } from "../shared/permission-policy"
-import type { ChatTaskEvent } from "../shared/chat-tasks/types"
+import { claudeTaskListId, type NativeTaskEvent } from "../shared/chat-tasks/types"
 import { EventStore, type TurnTerminalListener } from "./event-store"
 import { storeLayoutFor } from "./event-logs"
 import { InMemoryStorageBackend } from "./storage/in-memory-storage"
@@ -14,8 +14,11 @@ async function bootStore(storage: InMemoryStorageBackend): Promise<EventStore> {
   return store
 }
 
-function taskCreated(chatId: string, taskId: string): ChatTaskEvent {
-  return { v: 3, type: "chat_task_created", timestamp: 1, chatId, taskId, subject: taskId, source: "kanna" }
+function taskCreated(chatId: string, nativeId: string): NativeTaskEvent {
+  return {
+    v: 3, type: "native_task_created", timestamp: 1, chatId, listId: claudeTaskListId(chatId),
+    sourceToolUseId: `toolu-${nativeId}`, runId: null, nativeId, subject: nativeId,
+  }
 }
 
 function toolRequest(chatId: string, id: string): ToolRequest {
@@ -74,38 +77,6 @@ describe("turn terminal listeners", () => {
   })
 })
 
-describe("decideChatTaskEvents", () => {
-  test("persists the decided events and returns the decision's result", async () => {
-    const storage = new InMemoryStorageBackend()
-    const store = await bootStore(storage)
-
-    const decision = await store.decideChatTaskEvents("chat-1", { now: 1 }, () => ({
-      events: [taskCreated("chat-1", "k:one")],
-      result: "decided",
-    }))
-
-    expect(decision.result).toBe("decided")
-    expect(decision.events).toHaveLength(1)
-    expect(store.getChatTaskEvents("chat-1")).toHaveLength(1)
-    const logged = await storage.readText(storeLayoutFor(DATA_DIR).logPath("chat-tasks"))
-    expect(logged.trim().split("\n")).toHaveLength(1)
-  })
-
-  test("concurrent decisions each see the events the earlier one committed", async () => {
-    const store = await bootStore(new InMemoryStorageBackend())
-    const seen: number[] = []
-
-    await Promise.all(["k:a", "k:b", "k:c"].map((taskId) =>
-      store.decideChatTaskEvents("chat-1", { now: 1 }, (projection) => {
-        seen.push(projection.tasks.length)
-        return { events: [taskCreated("chat-1", taskId)], result: null }
-      }),
-    ))
-
-    expect(seen).toEqual([0, 1, 2])
-  })
-})
-
 describe("pruneStaleEmptyChats", () => {
   test("drops the pruned chat's pending tool requests, as deleteChat does", async () => {
     const store = await bootStore(new InMemoryStorageBackend())
@@ -126,7 +97,7 @@ describe("storage reset", () => {
     const store = await bootStore(storage)
     const project = await store.openProject("/tmp/p")
     const chat = await store.createChat(project.id)
-    await store.appendChatTaskEvents([taskCreated(chat.id, "k:one")])
+    await store.appendNativeTaskEvents([taskCreated(chat.id, "1")])
     await store.appendPushEvent({ kind: "project_mute_set", ts: 1, localPath: "/tmp/p", muted: true })
     await store.snapshotAndTruncateLogs()
     return { chat }

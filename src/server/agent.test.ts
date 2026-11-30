@@ -14,7 +14,7 @@ import {
   parseConfiguredContextWindowFromModelId,
   resolveFinalTurnUsage,
 } from "./claude-usage-math"
-import { EMPTY_CHAT_TASK_PROJECTION } from "../shared/chat-tasks/read-model"
+import { deriveChatTasks } from "../shared/chat-tasks/read-model"
 import { getLatestContextWindowUsage } from "./proactive-compact"
 import type { ChatPermissionPolicy } from "../shared/permission-policy"
 import { POLICY_DEFAULT } from "../shared/permission-policy"
@@ -3665,7 +3665,7 @@ describe("AgentCoordinator claude integration", () => {
       },
     })
 
-    coordinator.isLoopArmed = () => (armed ? { subagentId: "sa-1", prompt: "loop prompt", armedAt: 0, consecutiveFailures: 0, verifyCommand: null, workdirAbs: null, trackingFileRel: null, parallelism: 1 } : null)
+    coordinator.isLoopArmed = () => (armed ? { subagentId: "sa-1", prompt: "loop prompt", armedAt: 0, consecutiveFailures: 0, verifyCommand: null, workdirAbs: null, parallelism: 1 } : null)
 
     const sendTurn = async (content: string, expectedFinished: number) => {
       await coordinator.send({
@@ -3742,10 +3742,9 @@ function createFakeStore() {
       return getLatestContextWindowUsage(this.messages)
     },
     async setChatModel() {},
-    getChatTasks() {
-      return EMPTY_CHAT_TASK_PROJECTION
+    getChatTasks(chatId: string) {
+      return deriveChatTasks(chatId, [])
     },
-    async appendChatTaskEvents() {},
     getLastUserMessageId(_chatId: string) {
       const last = [...this.messages].reverse().find((e) => e.kind === "user_prompt")
       return last?._id ?? null
@@ -4390,7 +4389,8 @@ describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
       if (!ev || ev.kind !== "auto_continue_accepted") throw new Error("expected accepted")
       expect(ev.source).toBe("subagent_background")
       expect(ev.prompt).not.toContain("PROGRESS.md")
-      expect(ev.prompt).toContain("mcp__kanna__task_list")
+      expect(ev.prompt).toContain("TaskList")
+      expect(ev.prompt).toContain('TaskCreate({ subject: "start with src/client"')
       expect(ev.prompt).toContain("bun run lint")
       expect(ev.prompt).toContain("delegate_subagent")
       expect(ev.prompt).toContain("GOAL MET")
@@ -4592,13 +4592,12 @@ describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
         input: {
           goal: "",
           verifyCommand: "echo 'unclosed",
-          trackingFile: "../escaped.md",
         },
       })
 
       expect(result.ok).toBe(false)
       if (result.ok) throw new Error("expected reject")
-      expect(result.errors.length).toBeGreaterThanOrEqual(3)
+      expect(result.errors.length).toBeGreaterThanOrEqual(2)
 
       expect(store.messages.filter((m) => m.kind === "context_cleared")).toHaveLength(0)
       expect(store.getAutoContinueEvents("chat-1")).toHaveLength(0)
@@ -4929,15 +4928,17 @@ describe("AgentCoordinator subagent mention gating", () => {
     expect(runs[0].error?.code).toBe("UNKNOWN_SUBAGENT")
   })
 
-  test("a delegated subagent session is started with the parent chat's task tools", async () => {
+  test("a delegated subagent session runs on the parent chat, sharing its native task list, with no Kanna task tools", async () => {
     const store = createFakeStore()
     let toolNames: string[] = []
+    let sessionChatId: string | undefined
     const coordinator = new AgentCoordinator({
       store: store as never,
       onStateChange: () => {},
       getSubagents: () => [makeSubagentRecord({ id: "sa-1", name: "alpha" })],
       getAppSettingsSnapshot: () => ({}),
       startClaudeSession: async (args) => {
+        sessionChatId = args.chatId
         if (args.kannaMcp) {
           toolNames = buildKannaMcpTools({ ...args.kannaMcp, projectId: args.projectId, localPath: args.localPath, chatId: args.chatId }).map((t) => t.name)
         }
@@ -4966,7 +4967,9 @@ describe("AgentCoordinator subagent mention gating", () => {
       prompt: "go",
     })
 
-    expect(toolNames).toEqual(expect.arrayContaining(["task_create", "task_update", "task_list"]))
+    expect(sessionChatId).toBe("chat-1")
+    expect(toolNames.length).toBeGreaterThan(0)
+    expect(toolNames.filter((name) => name.startsWith("task_"))).toEqual([])
   })
 
   test("subagent AskUserQuestion forwards via subagent_tool_pending and respondSubagentTool resolves it", async () => {

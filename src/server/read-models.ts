@@ -22,7 +22,7 @@ import { mergeCustomModels, SUBAGENT_RECENT_ENTRY_LIMIT } from "../shared/types"
 import type { ProviderCatalogEntry } from "../shared/provider-model-types"
 import { withCustomProviders, type CustomProviderPublic } from "../shared/custom-providers"
 import { buildLoopProgress } from "../shared/loop-progress"
-import { deriveChatTasks, type ChatTaskProjection } from "../shared/chat-tasks/read-model"
+import { currentNativeTasks, deriveChatTasks, unmigratedLegacyTasks, type ChatTaskProjection } from "../shared/chat-tasks/read-model"
 import type { ChatRecord, ChatTimingState, StoreState } from "./events"
 import { resolveLocalPath } from "./paths"
 import { resolveSpawnPaths, resolveStackProjects } from "./claude-session-config"
@@ -52,14 +52,8 @@ function summarizeSubagentRun(run: SubagentRunSnapshot): SubagentRunSummary {
   }
 }
 
-function projectChatTasksFromState(state: StoreState, chatId: string, nowMs: number): ChatTaskProjection {
-  const events = state.chatTasksByChatId.get(chatId) ?? []
-  if (events.length === 0) return deriveChatTasks(events, { now: nowMs })
-  const runs = state.subagentRunsByChatId.get(chatId)
-  return deriveChatTasks(events, {
-    now: nowMs,
-    isRunAlive: (runId) => runs?.get(runId)?.status === "running",
-  })
+function projectChatTasksFromState(state: StoreState, chatId: string): ChatTaskProjection {
+  return deriveChatTasks(chatId, state.chatTasksByChatId.get(chatId) ?? [])
 }
 
 export interface ComputeChatActivityDeps {
@@ -92,8 +86,8 @@ export function computeChatActivity(chatId: string, deps: ComputeChatActivityDep
   const loopState = deriveLoopState(autoContinueEvents, chatId)
   let loop: ChatActivity["loop"] = null
   if (loopState !== null) {
-    const projection = projectChatTasksFromState(state, chatId, nowMs)
-    loop = { done: projection.completedCount, total: projection.tasks.length }
+    const tasks = currentNativeTasks(projectChatTasksFromState(state, chatId))
+    loop = { done: tasks.filter((task) => task.status === "completed").length, total: tasks.length }
   }
 
   const backgroundTasks = backgroundTasksByChatId?.get(chatId)?.length ?? 0
@@ -544,13 +538,15 @@ export function deriveChatSnapshot(
           scheduled: liveSchedule.state === "scheduled",
         }
       : null
+  const chatTasks = projectChatTasksFromState(state, chat.id)
   const loopProgress = buildLoopProgress({
     chatId: chat.id,
     armed: loopState !== null,
     loopArmedAt: loopState?.armedAt ?? null,
     runs: subagentRunsMap ? [...subagentRunsMap.values()] : [],
     rateLimit,
-    tasks: projectChatTasksFromState(state, chat.id, nowMs).tasks,
+    tasks: currentNativeTasks(chatTasks),
+    legacyUnfinished: unmigratedLegacyTasks(chatTasks).length,
   })
   const derivedCronJobs = deriveCronJobs(autoContinueEvents, chat.id, nowMs).map((job) => ({
     ...job,

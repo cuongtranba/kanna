@@ -116,7 +116,7 @@ export async function handleFailedLoopTurn(
 }
 
 export type ResumeLoopResult =
-  | { resumed: true; trackingFileRel: string | null; workdirAbs: string | null }
+  | { resumed: true; workdirAbs: string | null }
   | { resumed: false; reason: "already_armed" | "no_previous_loop" }
 
 export async function resumeLoop(
@@ -138,10 +138,9 @@ export async function resumeLoop(
     prompt: spec.prompt,
     ...(spec.verifyCommand !== null ? { verifyCommand: spec.verifyCommand } : {}),
     ...(spec.workdirAbs !== null ? { workdirAbs: spec.workdirAbs } : {}),
-    ...(spec.trackingFileRel !== null ? { trackingFileRel: spec.trackingFileRel } : {}),
     parallelism: spec.parallelism,
   })
 
   await rearmLoopWakeIfLost(deps, chatId, "user_resume")
-  return { resumed: true, trackingFileRel: spec.trackingFileRel, workdirAbs: spec.workdirAbs }
+  return { resumed: true, workdirAbs: spec.workdirAbs }
 }

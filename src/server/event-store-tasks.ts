@@ -1,11 +1,7 @@
 import { compactChatTaskEvents } from "../shared/chat-tasks/compact"
-import {
-  isMirroredNativeToolKind,
-  mirrorNativeTaskCall,
-} from "../shared/chat-tasks/native-mirror"
+import { OBSERVED_NATIVE_TOOL_KINDS, observeNativeTaskCall } from "../shared/chat-tasks/native-mirror"
 import { deriveChatTasks, type ChatTaskProjection } from "../shared/chat-tasks/read-model"
-import type { ChatTaskScheduleContext } from "../shared/chat-tasks/schedule"
-import { CHAT_TASK_EVENT_VERSION, type ChatTaskEvent } from "../shared/chat-tasks/types"
+import { claudeTaskListId, type ChatTaskEvent, type NativeTaskEvent } from "../shared/chat-tasks/types"
 import { isJsonObject, type JsonValue } from "../shared/json"
 import type { NormalizedToolCall } from "../shared/tool-call-types"
 import type { TranscriptEntry } from "../shared/types"
@@ -18,24 +14,14 @@ export function applyChatTaskEvent(
 ): void {
   const existing = chatTasksByChatId.get(event.chatId) ?? []
   existing.push(event)
-  chatTasksByChatId.set(event.chatId, compactChatTaskEvents(existing))
+  chatTasksByChatId.set(event.chatId, compactChatTaskEvents(event.chatId, existing))
 }
 
 export function projectChatTasks(
-  chatTasksByChatId: Map<string, ChatTaskEvent[]>,
-  chatId: string,
-  ctx: ChatTaskScheduleContext,
-): ChatTaskProjection {
-  return deriveChatTasks(chatTasksByChatId.get(chatId) ?? [], ctx)
-}
-
-export function clearChatTaskListEvents(
   chatTasksByChatId: ReadonlyMap<string, readonly ChatTaskEvent[]>,
   chatId: string,
-  now: number,
-): readonly ChatTaskEvent[] {
-  if ((chatTasksByChatId.get(chatId) ?? []).length === 0) return []
-  return [{ v: CHAT_TASK_EVENT_VERSION, timestamp: now, chatId, type: "chat_task_list_cleared" }]
+): ChatTaskProjection {
+  return deriveChatTasks(chatId, chatTasksByChatId.get(chatId) ?? [])
 }
 
 export type PendingNativeTaskCalls = Map<string, NormalizedToolCall>
@@ -49,11 +35,6 @@ function rememberPendingCall(pending: PendingNativeTaskCalls, tool: NormalizedTo
   }
 }
 
-interface NativeResultFrame {
-  readonly raw: JsonValue
-  readonly scope: string | null
-}
-
 function parseDebugRaw(debugRaw: string | undefined): JsonValue {
   if (debugRaw === undefined) return null
   try {
@@ -64,61 +45,43 @@ function parseDebugRaw(debugRaw: string | undefined): JsonValue {
   }
 }
 
-function nativeResultFrameOf(entry: Extract<TranscriptEntry, { kind: "tool_result" }>): NativeResultFrame {
+function structuredResultOf(entry: Extract<TranscriptEntry, { kind: "tool_result" }>): JsonValue | null {
   const frame = parseDebugRaw(entry.debugRaw)
-  if (!isJsonObject(frame)) return { raw: entry.content ?? null, scope: null }
-  const parent = frame.parent_tool_use_id
-  return {
-    raw: frame.tool_use_result !== undefined ? frame.tool_use_result : (entry.content ?? null),
-    scope: typeof parent === "string" && parent.length > 0 ? parent : null,
-  }
+  if (!isJsonObject(frame) || frame.tool_use_result === undefined) return null
+  return frame.tool_use_result
 }
 
-export interface MirrorTranscriptEntryArgs {
+function resultTextOf(entry: Extract<TranscriptEntry, { kind: "tool_result" }>): string {
+  return typeof entry.content === "string" ? entry.content : ""
+}
+
+export interface ObserveNativeTaskEntryArgs {
   readonly pending: PendingNativeTaskCalls
-  readonly chatTasksByChatId: Map<string, ChatTaskEvent[]>
   readonly chatId: string
+  readonly runId: string | null
   readonly entry: TranscriptEntry
   readonly now: number
 }
 
-export function mirrorTranscriptEntry(args: MirrorTranscriptEntryArgs): readonly ChatTaskEvent[] {
+export function observeNativeTaskEntry(args: ObserveNativeTaskEntryArgs): readonly NativeTaskEvent[] {
   const { entry } = args
-
-  if (entry.kind === "context_cleared") {
-    const events = args.chatTasksByChatId.get(args.chatId) ?? []
-    if (events.length === 0) return []
-    const current = deriveChatTasks(events, { now: args.now })
-    return [{
-      v: CHAT_TASK_EVENT_VERSION,
-      timestamp: args.now,
-      chatId: args.chatId,
-      type: "chat_task_epoch_advanced",
-      epoch: current.epoch + 1,
-    }]
-  }
-
   if (entry.kind === "tool_call") {
-    if (isMirroredNativeToolKind(entry.tool.toolKind)) rememberPendingCall(args.pending, entry.tool)
+    if (OBSERVED_NATIVE_TOOL_KINDS.has(entry.tool.toolKind)) rememberPendingCall(args.pending, entry.tool)
     return []
   }
-
   if (entry.kind !== "tool_result") return []
   const tool = args.pending.get(entry.toolId)
   if (!tool) return []
   args.pending.delete(entry.toolId)
-
-  const projection = projectChatTasks(args.chatTasksByChatId, args.chatId, { now: args.now })
-  const frame = nativeResultFrameOf(entry)
-  return mirrorNativeTaskCall({
+  return observeNativeTaskCall({
     chatId: args.chatId,
+    listId: claudeTaskListId(args.chatId),
     timestamp: args.now,
     tool,
-    raw: frame.raw,
+    structured: structuredResultOf(entry),
+    text: resultTextOf(entry),
     isError: entry.isError === true,
     toolUseId: entry.toolId,
-    originRunId: null,
-    scope: frame.scope,
-    knownTaskIds: new Set(projection.tasks.map((task) => task.id)),
+    runId: args.runId,
   })
 }
