@@ -58,15 +58,22 @@ the word "inline" or "spawn", wrap it in double quotes:
 
 A chat can hold **any number of jobs**, each with its own id, schedule, and mode.
 
-A job remembers the model of the chat that armed it, and every run starts on
-that model: the chat itself for `inline`, the new chat for `spawn`. Without
-this, a spawned run would start on the provider default.
+A job remembers the provider and model of the chat that armed it, and every
+run starts on that model: the chat itself for `inline`, the new chat for
+`spawn`. Without this, a spawned run would start on the provider default, and
+a job armed as a chat's first message could run on a different provider than
+the one its model belongs to.
 
 ## Editing a job
 
-Change a job's instruction, mode or schedule with `/cron update`, the pencil
-button on a job row, or the model's `update_cron` tool. The job keeps its id,
-its run history and its pause state.
+Change a job's instruction, mode, schedule, model or effort with `/cron update`,
+the pencil button on a job row, or the model's `update_cron` tool. The job keeps
+its id, its run history and its pause state.
+
+The pencil button's dialog has a **Model** section with the same model, effort
+and context-window pickers as the chat composer. It lists the models of the
+provider the job runs on, which it shows but does not let you change. A job
+armed without a model follows the chat's model until you choose one here.
 
 `/cron update <id> model <modelId>` switches the model every later run starts
 on, and `/cron update <id> effort <low|medium|high|xhigh|max>` sets the Claude

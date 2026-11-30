@@ -1,6 +1,6 @@
 
 import type { AgentProvider, ChatAttachment, ContextWindowUsageSnapshot, CustomModelEntry, QueuedChatMessage, TranscriptEntry } from "../shared/types"
-import { resolveClaudeApiModelId } from "../shared/types"
+import { FALLBACK_AGENT_PROVIDER, resolveClaudeApiModelId } from "../shared/types"
 import type { ClientCommand } from "../shared/protocol"
 import {
   logSendToStartingProfile,
@@ -112,7 +112,7 @@ export interface SendCommandDeps {
 
   clearChatContext(chatId: string): Promise<void>
 
-  runCronCommand(chatId: string, result: import("../shared/cron/types").CronParseResult, model?: string): Promise<string | null>
+  runCronCommand(chatId: string, result: import("../shared/cron/types").CronParseResult, selection?: import("./cron/commands").CronModelSelection): Promise<string | null>
 
   expandSlashCommand(chatId: string, content: string): SlashCommandExpansion | null
 
@@ -124,7 +124,7 @@ export function resolveProvider(
   options: SendMessageOptions,
   currentProvider: AgentProvider | null,
 ): AgentProvider {
-  return options.provider ?? currentProvider ?? "claude"
+  return options.provider ?? currentProvider ?? FALLBACK_AGENT_PROVIDER
 }
 
 export interface ProviderSettings {
@@ -270,7 +270,7 @@ export async function runBuiltinCommand(
   }
 
   if (command.name === "cron") {
-    await deps.runCronCommand(chatId, command.result, settings.model)
+    await deps.runCronCommand(chatId, command.result, { provider, model: settings.model })
     await onCommitted?.()
     return
   }

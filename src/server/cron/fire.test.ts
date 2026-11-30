@@ -15,7 +15,7 @@ interface EnqueuedRecord {
   options?: SendMessageOptions
 }
 
-function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; now?: number; chatProvider?: AgentProvider } = {}) {
+function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; now?: number; chatProvider?: AgentProvider | null } = {}) {
   const entries: Array<{ chatId: string; entry: TranscriptEntry }> = []
   const events: ChatAutomationEvent[] = []
   const cleared: string[] = []
@@ -47,7 +47,7 @@ function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; 
     emitStateChange: () => {},
     now: () => clock.now,
     newJobId: () => "cron-abc",
-    getChatRecord: (chatId) => (chatId === CHAT ? { projectId: "proj-1", provider: opts.chatProvider ?? "claude" } : null),
+    getChatRecord: (chatId) => (chatId === CHAT ? { projectId: "proj-1", provider: opts.chatProvider === undefined ? "claude" : opts.chatProvider } : null),
     isChatBusy: (chatId) => busy.has(chatId),
     holdsBackgroundWork: (chatId) => background.has(chatId),
     clearChatContext: async (chatId) => {
@@ -83,10 +83,10 @@ function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; 
   return { deps, entries, events, cleared, tasksCleared, enqueued, drained, createdChats, busy, background, clock, queuedByChatId }
 }
 
-async function armJob(deps: CronFireDeps, line: string, model?: string) {
+async function armJob(deps: CronFireDeps, line: string, model?: string, provider: AgentProvider = "claude") {
   const parsed = parseCronCommand(line)
   if (!parsed) throw new Error("not a cron line")
-  await runCronCommand(deps, CHAT, parsed, model)
+  await runCronCommand(deps, CHAT, parsed, model === undefined ? undefined : { provider, model })
 }
 
 describe("fireCronJob — inline", () => {
@@ -211,11 +211,20 @@ describe("fireCronJob — armed model", () => {
 
   test("a spawned run starts its new chat on the armed model and the provider that owns it", async () => {
     const { deps, enqueued } = makeDeps({ chatProvider: "codex" })
-    await armJob(deps, "/cron nightly report spawn @daily", "gpt-5.5")
+    await armJob(deps, "/cron nightly report spawn @daily", "gpt-5.5", "codex")
 
     await fireCronJob(deps, CHAT, "cron-abc")
 
     expect(enqueued[0]).toMatchObject({ chatId: "spawned-1" })
+    expect(enqueued[0]!.options).toMatchObject({ model: "gpt-5.5", provider: "codex" })
+  })
+
+  test("a job armed on codex fires on codex even when the chat has no provider yet", async () => {
+    const { deps, enqueued } = makeDeps({ chatProvider: null })
+    await armJob(deps, "/cron check ci inline every 5m", "gpt-5.5", "codex")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
     expect(enqueued[0]!.options).toMatchObject({ model: "gpt-5.5", provider: "codex" })
   })
 

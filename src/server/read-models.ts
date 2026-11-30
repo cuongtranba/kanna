@@ -30,6 +30,7 @@ import { aggregateStackActivity } from "../shared/stack-activity"
 import { SERVER_PROVIDERS } from "./provider-catalog"
 import { deriveChatSchedules, deriveLoopState } from "./auto-continue/read-model"
 import { deriveCronJobs } from "./cron/read-model"
+import { cronJobRunProvider } from "../shared/cron/types"
 import type { CronJobSnapshot } from "../shared/cron/types"
 import type { WorkflowRegistry } from "./workflow-registry"
 
@@ -551,7 +552,10 @@ export function deriveChatSnapshot(
     rateLimit,
     tasks: projectChatTasksFromState(state, chat.id, nowMs).tasks,
   })
-  const derivedCronJobs = deriveCronJobs(autoContinueEvents, chat.id, nowMs)
+  const derivedCronJobs = deriveCronJobs(autoContinueEvents, chat.id, nowMs).map((job) => ({
+    ...job,
+    provider: cronJobRunProvider(job, chat.provider),
+  }))
   const cronJobs = derivedCronJobs.length > 0 ? derivedCronJobs : EMPTY_CRON_JOBS
 
   return {

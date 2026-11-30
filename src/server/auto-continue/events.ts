@@ -1,4 +1,5 @@
 import type { CronMode, CronSchedule, CronSkipReason } from "../../shared/cron/types"
+import type { AgentProvider } from "../../shared/core-types"
 import type { ModelOptions } from "../../shared/provider-model-types"
 
 export const AUTO_CONTINUE_EVENT_VERSION = 3 as const
@@ -71,6 +72,7 @@ export type CronEvent =
       mode: CronMode
       scheduleText: string
       schedule: CronSchedule
+      provider?: AgentProvider
       model?: string
       modelOptions?: ModelOptions
       paused?: boolean
@@ -81,6 +83,7 @@ export type CronEvent =
       mode: CronMode
       scheduleText: string
       schedule: CronSchedule
+      provider?: AgentProvider
       model?: string
       modelOptions?: ModelOptions
     })

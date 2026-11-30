@@ -30,6 +30,7 @@ export function foldCronJobs(events: readonly ChatAutomationEvent[], chatId: str
             schedule: event.schedule,
             paused: event.paused ?? false,
             armedAt: event.timestamp,
+            ...(event.provider !== undefined ? { provider: event.provider } : {}),
             ...(event.model !== undefined ? { model: event.model } : {}),
             ...(event.modelOptions !== undefined ? { modelOptions: event.modelOptions } : {}),
           },
@@ -43,6 +44,7 @@ export function foldCronJobs(events: readonly ChatAutomationEvent[], chatId: str
         accum.job.mode = event.mode
         accum.job.scheduleText = event.scheduleText
         accum.job.schedule = event.schedule
+        if (event.provider !== undefined) accum.job.provider = event.provider
         if (event.model !== undefined) accum.job.model = event.model
         if (event.modelOptions !== undefined) accum.job.modelOptions = event.modelOptions
         break

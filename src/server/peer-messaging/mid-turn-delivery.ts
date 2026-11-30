@@ -2,7 +2,7 @@ import { isPeerChatOrigin, type PeerChatOrigin } from "../../shared/command-orig
 import { PEER_MID_TURN_LIMIT } from "../../shared/peer-messaging/limits"
 import { renderPeerPrompt } from "../../shared/peer-messaging/render-prompt"
 import { timestamped } from "../../shared/transcript-entry"
-import type { AgentProvider, QueuedChatMessage, TranscriptEntry } from "../../shared/types"
+import { FALLBACK_AGENT_PROVIDER, type AgentProvider, type QueuedChatMessage, type TranscriptEntry } from "../../shared/types"
 import type { ActiveTurn, ClaudeSessionState } from "../claude-session-state"
 import type { TurnRunConfig } from "../events"
 import { isClaudeSdkProvider } from "../provider-catalog"
@@ -117,7 +117,7 @@ export function createMidTurnDelivery(ports: MidTurnDeliveryPorts): MidTurnDeliv
 
   const adoptCliStartedTurn = async (session: ClaudeSessionState, queued: PeerQueuedMessage): Promise<void> => {
     const entry = userPromptOf(queued)
-    const provider = store.getChat(session.chatId)?.provider ?? "claude"
+    const provider = store.getChat(session.chatId)?.provider ?? FALLBACK_AGENT_PROVIDER
     ports.activeTurns.set(session.chatId, adoptedTurn(session, provider, entry._id))
     session.injectedPromptIds.delete(queued.id)
     await store.appendMessage(session.chatId, entry)

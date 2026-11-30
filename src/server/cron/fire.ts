@@ -1,7 +1,7 @@
 
 import { type AgentProvider, type ChatAttachment, type QueuedChatMessage } from "../../shared/types"
 import { splitClaudeApiModelId, type ModelOptions } from "../../shared/provider-model-types"
-import { hasActiveRun, type CronJobSnapshot, type CronRunSnapshot, type CronRunTag } from "../../shared/cron/types"
+import { cronJobRunProvider, hasActiveRun, type CronJobSnapshot, type CronRunSnapshot, type CronRunTag } from "../../shared/cron/types"
 import type { SendMessageOptions } from "../claude-turn-starter-types"
 import { chatAutomationEnvelope } from "../auto-continue/events"
 import { deriveLoopState } from "../auto-continue/read-model"
@@ -203,7 +203,7 @@ async function writeSkip(
   await appendCronEntry(deps, chatId, { kind: "cron_run_skipped", jobId, reason, ...missed })
 }
 
-function cronRunOptions(job: CronJobSnapshot, cronRun: CronRunTag, provider: AgentProvider | null): SendMessageOptions {
+function cronRunOptions(job: CronJobSnapshot, cronRun: CronRunTag, chatProvider: AgentProvider | null): SendMessageOptions {
   if (job.model === undefined && job.modelOptions === undefined) return { cronRun }
   const split = job.model !== undefined ? splitClaudeApiModelId(job.model) : null
   const modelOptions: ModelOptions | undefined =
@@ -212,7 +212,7 @@ function cronRunOptions(job: CronJobSnapshot, cronRun: CronRunTag, provider: Age
       : job.modelOptions
   return {
     cronRun,
-    ...(split ? { model: split.modelId, ...(provider ? { provider } : {}) } : {}),
+    ...(split ? { model: split.modelId, provider: cronJobRunProvider(job, chatProvider) } : {}),
     ...(modelOptions !== undefined ? { modelOptions } : {}),
   }
 }

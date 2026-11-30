@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { CRON_MODES, type CronField, type CronJobPatch, type CronSchedule } from "./types"
+import { agentProviderSchema } from "../core-types.schema"
 import { strictModelOptionsSchema } from "../provider-model-types.schema"
 import { assertParity } from "../type-parity"
 
@@ -29,6 +30,7 @@ export const cronJobPatchSchema = z.strictObject({
   mode: cronModeSchema.optional(),
   schedule: cronScheduleSchema.optional(),
   scheduleText: z.string().optional(),
+  provider: agentProviderSchema.optional(),
   model: z.string().min(1).optional(),
   modelOptions: strictModelOptionsSchema.optional(),
 })

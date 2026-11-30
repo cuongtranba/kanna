@@ -1,6 +1,6 @@
 ---
 id: c3-233
-c3-seal: a86f9c8f7970f19e2973da9e0625f11ee332660b5650aa9c4a6aafde54ba3520
+c3-seal: 9dc4b31560ff2da3d6b752e3b22c9c498f3de194723163a3d8375fa33f9c69f5
 title: cron-scheduler
 type: component
 category: feature
@@ -60,6 +60,12 @@ the existing armed job's schedule and re-arms it unless paused, so the next
 fire is re-timed at once and `runFire` re-arms the same object. The fire path
 reads the job at fire time, so the change applies from the next tick. The `update_cron` MCP tool
 wraps the update dispatch (schedule, mode, instruction, model, effort); a `cron.update` WS command exposes it from the UI.
+A job owns the provider its model belongs to: a typed `/cron` arm records the
+provider that resolved for the arming turn with its model, `cron_updated` keeps
+`patch.provider ?? job.provider`, and `cronJobRunProvider` (the job's provider,
+else the chat's, else `FALLBACK_AGENT_PROVIDER`) is the one answer fire and the
+chat and global snapshots use, so a stored model never fires on another
+provider and the client never recomputes it.
 `createCronRepair` is the repair offer: when the parser produced no suggestion of
 its own it enqueues a repair prompt and drains the queue (`/cron` starts no
 turn, so nothing else would), bounded to arm-shaped failures, one ask per

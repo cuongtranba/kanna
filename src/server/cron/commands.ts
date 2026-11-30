@@ -1,6 +1,7 @@
 
 import type { TranscriptEntry } from "../../shared/types"
 import type { CronParseError, CronParseResult } from "../../shared/cron/types"
+import type { AgentProvider } from "../../shared/core-types"
 import type { ModelOptions } from "../../shared/provider-model-types"
 import type { CronRepair } from "./repair"
 import type { CronConfirm } from "./confirm"
@@ -14,6 +15,11 @@ export interface CronCommandStore {
   appendMessage(chatId: string, entry: TranscriptEntry): Promise<void>
   appendAutoContinueEvent(event: ChatAutomationEvent): Promise<void>
   getAutoContinueEvents(chatId: string): ChatAutomationEvent[]
+}
+
+export interface CronModelSelection {
+  provider: AgentProvider
+  model: string
 }
 
 export interface CronCommandDeps {
@@ -43,7 +49,7 @@ export async function runCronCommand(
   deps: CronCommandDeps,
   chatId: string,
   result: CronParseResult,
-  model?: string,
+  selection?: CronModelSelection,
 ): Promise<string | null> {
   if (!result.ok) {
     await refuseCronCommand(deps, chatId, result.error)
@@ -61,7 +67,7 @@ export async function runCronCommand(
     case "arm": {
       const now = deps.now()
       const cwd = deps.resolveChatCwd?.(chatId)
-      const plan = planCronArm(command, now, { model, cwd })
+      const plan = planCronArm(command, now, { model: selection?.model, cwd })
       if (!plan.ok) {
         await refuseCronCommand(deps, chatId, {
           part: "schedule",
@@ -80,7 +86,7 @@ export async function runCronCommand(
         mode: command.mode,
         scheduleText: command.scheduleText,
         schedule: command.schedule,
-        ...(model !== undefined ? { model } : {}),
+        ...(selection !== undefined ? { provider: selection.provider, model: selection.model } : {}),
       })
       await appendCronEntry(deps, chatId, {
         kind: "cron_armed",
@@ -90,7 +96,7 @@ export async function runCronCommand(
         scheduleText: command.scheduleText,
         scheduleHuman: summary.scheduleHuman,
         nextFireAt: summary.upcomingFires[0] ?? null,
-        ...(model !== undefined ? { model } : {}),
+        ...(selection !== undefined ? { model: selection.model } : {}),
         upcomingFires: summary.upcomingFires,
         ...(cwd !== undefined ? { cwd } : {}),
       })
@@ -164,6 +170,7 @@ export async function runCronCommand(
       const mode = patch.mode ?? job.mode
       const schedule = patch.schedule ?? job.schedule
       const scheduleText = patch.scheduleText ?? job.scheduleText
+      const updatedProvider = patch.provider ?? job.provider
       const updatedModel = patch.model ?? job.model
       const updatedModelOptions = mergeCronModelOptions(job.modelOptions, patch.modelOptions)
       await emitCronEvent(deps, {
@@ -173,6 +180,7 @@ export async function runCronCommand(
         mode,
         schedule,
         scheduleText,
+        ...(updatedProvider !== undefined ? { provider: updatedProvider } : {}),
         ...(updatedModel !== undefined ? { model: updatedModel } : {}),
         ...(updatedModelOptions !== undefined ? { modelOptions: updatedModelOptions } : {}),
       })

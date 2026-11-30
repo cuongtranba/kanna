@@ -1,3 +1,4 @@
+import { FALLBACK_AGENT_PROVIDER, type AgentProvider } from "../core-types"
 import type { ModelOptions } from "../provider-model-types"
 import { oneOf } from "../vocab"
 
@@ -40,6 +41,7 @@ export interface CronJobPatch {
   mode?: CronMode
   schedule?: CronSchedule
   scheduleText?: string
+  provider?: AgentProvider
   model?: string
   modelOptions?: ModelOptions
 }
@@ -85,6 +87,7 @@ export interface CronJobSnapshot {
   schedule: CronSchedule
   paused: boolean
   armedAt: number
+  provider?: AgentProvider
   model?: string
   modelOptions?: ModelOptions
   nextFireAt: number | null
@@ -93,6 +96,13 @@ export interface CronJobSnapshot {
 }
 
 export const MAX_RECENT_CRON_RUNS = 20
+
+export function cronJobRunProvider(
+  job: Pick<CronJobSnapshot, "provider">,
+  chatProvider: AgentProvider | null,
+): AgentProvider {
+  return job.provider ?? chatProvider ?? FALLBACK_AGENT_PROVIDER
+}
 
 export function hasActiveRun(job: CronJobSnapshot): boolean {
   for (const run of job.recentRuns) {

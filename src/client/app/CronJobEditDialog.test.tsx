@@ -129,6 +129,24 @@ describe("CronJobEditDialog", () => {
     }
   })
 
+  test("choosing a model sends it with the job's provider", async () => {
+    const harness = await mount(job({ provider: "claude", model: "claude-opus-4-7" }))
+    try {
+      await click(namedButton("Opus 4.7"))
+      await click(namedButton("Sonnet 5"))
+      await click(namedButton("Save"))
+      expect(harness.saved).toEqual([
+        {
+          provider: "claude",
+          model: "claude-sonnet-5",
+          modelOptions: { claude: { reasoningEffort: "high", contextWindow: "200k" } },
+        },
+      ])
+    } finally {
+      await harness.unmount()
+    }
+  })
+
   test("a schedule change always travels with its scheduleText", async () => {
     const harness = await mount()
     try {
