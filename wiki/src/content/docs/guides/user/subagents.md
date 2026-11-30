@@ -56,6 +56,6 @@ The main agent picks how to run a subagent through `delegate_subagent`:
 
 Overlapping `send_subagent_message` calls to one keep-alive session run one after another, and each caller gets its own reply.
 
-Subagents share their chat's task list: a subagent's `task_*` calls (`task_note`, `task_settle` and the rest) land on the parent chat's Progress list.
+Claude subagents share their chat's native task list: a subagent's `TaskCreate` and `TaskUpdate` calls land on the same list the main agent reads with `TaskList`, and on the chat's Tasks card. Codex and Antigravity subagents have no native task tools.
 
 Claude subagents can also message other chats and receive replies while they run; Codex and Antigravity subagents cannot. See [Messaging between chats](/guides/user/peer-messaging/#subagents).

@@ -1,6 +1,6 @@
 ---
 name: kanna-loop
-description: Autonomous long-horizon loops — the notification-driven orchestration pattern, setup_loop, the verify oracle and its arm-time gates, the durable per-chat task list (mcp__kanna__task_* tools) that IS the loop's plan, loop-armed tool blocking, the Progress panel, and loop wake recovery. Use whenever a task involves /loop, setup_loop, stop_loop, resume_loop, run_verify, task_create/task_update/task_list/task_claim/task_settle/task_integrate/task_note, an armed loop, a loop that stopped waking or stalled, a loop that declared GOAL MET too early or kept going after the work was done, loop_armed / loop_disarmed / loop_run_outcome events, chat_task_* events, or the chunk labels and rows in the chat footer's Progress card. Read it before changing the rendered loop prompt, since several of its phrases are asserted structurally and dropping one fails validation.
+description: Autonomous long-horizon loops — the notification-driven orchestration pattern, setup_loop, the verify oracle and its arm-time gates, the chat's native Claude task list (TaskCreate, TaskUpdate, TaskGet, TaskList under one per-chat CLAUDE_CODE_TASK_LIST_ID) that IS the loop's plan and that Kanna only observes, loop-armed tool blocking, the Progress panel, and loop wake recovery. Use whenever a task involves /loop, setup_loop, stop_loop, resume_loop, run_verify, integrate_loop_branches, native task events (native_task_*), the retired Kanna task tools (task_create, task_claim and the rest), an armed loop, a loop that stopped waking or stalled, a loop that declared GOAL MET too early or kept going after the work was done, loop_armed / loop_disarmed / loop_run_outcome events, or the chunk labels and rows in the chat footer's Progress card. Read it before changing the rendered loop prompt, since several of its phrases are asserted structurally and dropping one fails validation.
 ---
 
 # Notification-driven loop orchestration
@@ -11,30 +11,36 @@ on the main agent's Claude session. Nothing wakes the orchestrator on a timer:
 each iteration starts from a worker's completion notification (this pattern
 supersedes `adr-20260603-agent-self-scheduled-wake`).
 
-**The plan is the chat's durable task list, not a markdown file.** Its plan lives in event-sourced per-chat task
-state (`src/shared/chat-tasks/**`, folded at `event-store-tasks.ts`, on the
-`chat-tasks` log), read and written through the `mcp__kanna__task_*` tools. That
-state survives `/clear`, a server restart, and the transcript tail window. The markdown
-tracking tools (`query_tracking_file` / `append_tracking_row` /
-`replace_tracking_section`) remain for the NON-loop durable-document use
-described in kanna-sessions; the loop simply does not use them.
+**The plan is the chat's native Claude task list, not a markdown file and not a
+Kanna store.** Every Claude session Kanna starts for a chat — main turns and that
+chat's Claude subagent workers — runs with `CLAUDE_CODE_TASK_LIST_ID=kanna-<chatId>`
+(`withChatTaskList`, `claude-spawn-helpers.ts`; the id comes from
+`claudeTaskListId` in `src/shared/chat-tasks/types.ts`). The CLI keeps that list
+under `~/.claude/tasks/kanna-<chatId>/`, so it survives Kanna's `/clear` (a new
+session id), compaction and a server restart, and every writer shares it. Only the
+model mutates it, through the native `TaskCreate` / `TaskUpdate` / `TaskGet` /
+`TaskList` tools. Kanna OBSERVES the successful results (see "Native task
+projection" below) and never writes task state. The markdown tracking tools
+(`query_tracking_file` / `append_tracking_row` / `replace_tracking_section`)
+are documents only (see kanna-sessions); the loop does not use them.
 
 **Roles:**
 - **Main agent = orchestrator; stateless-in-context, stateful-in-tasks.**
   Every subagent completion delivery to an ARMED loop /clears the main-agent
   Claude session (wipes `session_token`, appends `context_cleared` transcript
-  entry). The next main turn is a FRESH Claude spawn that re-reads the plan with
-  `mcp__kanna__task_list`. An un-armed delivery does not clear anything.
+  entry). The next main turn is a FRESH Claude spawn on the SAME native list,
+  and re-reads the plan with `TaskList`. An un-armed delivery does not clear
+  anything.
 - **Subagent = worker per iteration.** Fresh Claude spawn per delegation
   (`sessionToken: null, forkSession: false` — enforced in `runClaudeSubagent`,
-  `subagent-provider-run.ts`). Subagent does one task and records its
-  outcome by SETTING the task's status (`mcp__kanna__task_update` /
-  `task_settle`), not by appending to a log.
-- **The task list** is the ONLY durability contract. Main context is
+  `subagent-provider-run.ts`), started with the PARENT chat's id, so it writes
+  the parent's native list. It does one task and records the outcome by SETTING
+  the task's status with `TaskUpdate`, not by appending to a log. A worker
+  without the native tools (Codex) cannot record it; the orchestrator then reads
+  the run's result and settles the task itself (step 5 of the prompt).
+- **The native task list** is the ONLY durability contract. Main context is
   intentionally ephemeral. Because a task's status is set rather than appended,
-  a completed task cannot pile up and be redone — the bug class the old
-  "replace, never append the Next chunk" rule guarded against is now
-  structurally impossible.
+  a completed task cannot pile up and be redone.
 
 **Wake path:** the model calls
 `mcp__kanna__delegate_subagent({run_in_background: true, prompt: ...})` and
@@ -44,12 +50,14 @@ existing permit pool + timeout + event-source plumbing; on terminal, its
 which /clears the main session (armed loops only) and emits an
 `auto_continue_accepted` event with `source: "subagent_background"`. The wake prompt is the validated static
 loop template PLUS a freshly-rendered `<loop-state>` block
-(`loop-wake-prompt.ts`, `composeLoopWakePrompt`) that lists the current tasks,
-their counts and recent failure notes — a free deterministic prime that
-survives the model skipping step 1. `fireAutoContinue` → `enqueueMessage`
-delivers it through the normal queue.
+(`loop-wake-prompt.ts`, `composeLoopWakePrompt`): Kanna's READ-ONLY view of the
+native list as last observed — counts, tasks missing from the last native read,
+and each in-progress task's owner run with its liveness from
+`store.getSubagentRuns`. It says `TaskList` is the authority; it exists so a
+parallel orchestrator can tell a dead worker from a live one.
+`fireAutoContinue` → `enqueueMessage` delivers it through the normal queue.
 
-**Loop termination:** absence of delegation. When the model calls `task_list`,
+**Loop termination:** absence of delegation. When the model calls `TaskList`,
 runs the TERMINAL CHECK, and sees every task completed with the oracle green,
 it does not delegate. The main goes idle. No timer to disarm, no wake cap to
 worry about.
@@ -62,60 +70,54 @@ it — the CLI cron is a dead-letter under Kanna's spawn model and there is no
 Kanna replacement. The native `/loop` slash command therefore has no way to
 schedule; use `delegate_subagent({run_in_background: true})` instead.
 
-**Example task list (what `mcp__kanna__task_list` returns):**
+**Example native task list (what `TaskList` returns, structured):**
 ```json
 {
   "tasks": [
-    { "id": "k:a1", "subject": "no-empty-function chunk 4/8", "status": "completed" },
-    { "id": "k:b2", "subject": "no-empty-function chunk 5/8", "status": "in_progress", "claimId": "c-9" },
-    { "id": "k:c3", "subject": "no-empty-function chunk 6/8", "status": "pending" }
-  ],
-  "total": 3, "completed": 1, "elided": 0
+    { "id": "4", "subject": "no-empty-function chunk 4/8", "status": "completed", "blockedBy": [] },
+    { "id": "5", "subject": "no-empty-function chunk 5/8", "status": "in_progress", "owner": "run-9", "blockedBy": [] },
+    { "id": "6", "subject": "no-empty-function chunk 6/8", "status": "pending", "blockedBy": ["5"] }
+  ]
 }
 ```
-A failed approach is a `task_note({ kind: "failed_approach", … })`, read back
-via `task_get`; it is the one loop concept a task's own fields cannot hold, so
-it lives as a note (task-scoped or plan-scoped) and is re-injected into the wake
-`<loop-state>` block so the next iteration does not repeat a dead end.
+A failed approach is a `Failed approach: …` line the worker (or orchestrator)
+appends to the task's description with `TaskUpdate`, read back with `TaskGet`
+(`LOOP_FAILED_APPROACH_LABEL`, `loop-progress.ts`). There is no separate note
+store.
 
 **Example `/loop` recurring prompt:**
 ```
-task_list. If every task is completed and the oracle is green → STOP (do not
-delegate). Else: mark the next pending task in_progress, then
+TaskList. If every task is completed and the oracle is green → STOP (do not
+delegate). Else: TaskUpdate the next pending task to in_progress, then
 delegate_subagent({run_in_background: true, prompt: "<that task>; verify oracle;
-task_update status completed then terminate"}). End this turn.
+TaskUpdate status completed then terminate"}). End this turn.
 ```
 
 ## setup_loop MCP tool (validated template)
 
 Instead of writing the recurring prompt by hand, the user can say "set up a
 /loop with goal X, verify command Y" and the model calls
-`mcp__kanna__setup_loop({ goal, verify_command, chunk_hint?, tracking_file?, subagent_id?, workdir?, parallelism?, force? })`.
+`mcp__kanna__setup_loop({ goal, verify_command, chunk_hint?, subagent_id?, workdir?, parallelism?, force? })`.
 The server owns the template so the prompt is deterministic.
 
 - **Pure validator** (`src/server/loop-template.ts`): rejects blank goal /
-  unparseable verify command (unbalanced quotes) / `trackingFile` outside cwd
-  / NUL byte. Returns a flat error list (does not fail-fast); the tool
-  surfaces the list as `isError`. (There is intentionally NO length cap on
-  `goal` / `chunkHint`.)
-- **Seeds the task list, writes no file.** The arm path creates the plan as
-  tasks: the internal `tasks?` input (`{ subject, worktree?, branch? }[]`, no
-  `needs`; not an MCP parameter) seeds a plan in advance, else `chunk_hint`
-  seeds a single task, else the plan starts empty and the orchestrator writes
-  the first step itself. `reconcileTrackingFile` / `assertTrackingFileSafe` /
-  `ensureTrackingFile` are gone from arming — there is no file to reconcile or
-  clobber.
-- **`tracking_file` is a one-time import hint, kept for back-compat.** If it is
-  passed and the file exists with a `## Task queue` or `## Next chunk`,
-  `importTrackingFileAsPlan` (`src/shared/chat-tasks/import-tracking.ts`) reads
-  it into tasks once (progress → done, failed approaches → notes); the file is
-  then left untouched on disk and never written again. Passing it and having it
-  missing is a no-op. Rejecting it would break every saved prompt and skill that
-  passes it, so it is accepted, not refused.
-- **Re-arm safety.** Arming refuses (unless `force: true`) when the chat still
-  has incomplete tasks from an earlier plan, listing them — the task-era analog
-  of the old "don't silently clobber a previous loop's tracking file" gate.
-- **Coordinator entry** (`AgentCoordinator.setupLoop`): after validation +
+  unparseable verify command (unbalanced quotes), an unknown or manual-trigger
+  subagent, a relative workdir and an out-of-range parallelism. Returns a flat
+  error list (does not fail-fast); the tool surfaces the list as `isError`.
+  (There is intentionally NO length cap on `goal` / `chunkHint`.)
+- **Writes no task and no file.** Kanna cannot call the native tools, so arming
+  never creates tasks. `chunk_hint` becomes a seeding step prepended to the FIRST
+  loop turn only (`seedPlanPrompt`, `claude-loop-commands.ts`): "if `TaskList`
+  shows no task with this subject, create it with `TaskCreate`" — idempotent
+  if that turn is re-fired. Without a hint the orchestrator writes the first
+  step itself (case (d)).
+- **`tracking_file` is refused.** It used to import a markdown checklist into
+  Kanna's own task store; that silently turned a document into tasks, so the
+  parameter now fails with "tracking_file is retired" rather than being ignored.
+- **Re-arm safety.** Arming refuses (unless `force: true`) when the chat's native
+  list, as last observed, still has unfinished tasks from an earlier plan
+  (`currentNativeTasks`), listing them as `#<id> <subject>`.
+- **Coordinator entry** (`AgentCoordinator.setupLoop`): after validation,
   seeding, wipes the chat's Claude `session_token`, appends `context_cleared`,
   and emits `auto_continue_accepted` with the templated prompt (source
   `subagent_background`). Codex untouched.
@@ -140,7 +142,7 @@ therefore four cases over TWO signals, not one:
 | exit 0 | no pending / in_progress task | TERMINAL CHECK (below) → `GOAL MET` → `stop_loop` |
 | exit 0 | still has an unfinished task | `ORACLE TOO WEAK` → `stop_loop`, hand to a human |
 | non-zero | a task is pending | delegate (normal case) |
-| non-zero | no pending task | write the next task itself (`task_create`), then delegate |
+| non-zero | no pending task | write the next task itself (`TaskCreate`), then delegate |
 
 The oracle-green-but-plan-full case deliberately STOPS rather than continuing:
 the loop cannot tell a stale plan from a weak oracle, and only a human can
@@ -148,7 +150,7 @@ retighten the definition of done.
 
 **TERMINAL CHECK.** The oracle alone is not enough to declare victory — a
 grep-shaped oracle can flip green while real work remains. Before GOAL MET the
-orchestrator must call `mcp__kanna__task_list` with NO status filter and confirm
+orchestrator must call `TaskList` (it always returns the whole list) and confirm
 EVERY task is completed; any pending or in_progress task is case (b). The worker
 brief carries the mirror rule: before it marks the LAST task completed it runs
 the same check, and if any task remains it leaves that task for the orchestrator
@@ -162,8 +164,9 @@ these used to surface an iteration later, or not at all:
   `MANUAL_ONLY` then fired only at the first delegation);
 - the verify command **already exits 0** (the loop would declare GOAL MET
   having done nothing — either the goal is met or the oracle is too weak);
-- the chat still has **incomplete tasks from an earlier plan** (arming over
-  them would mix two plans) — listed in the error; `force: true` overrides;
+- the chat's native task list still has **unfinished tasks from an earlier
+  plan**, as last observed (arming over them would mix two plans) — listed in
+  the error; `force: true` overrides;
 - `workdir` is not the project checkout or a worktree of the same repo;
 - `parallelism` outside 1..`MAX_PARALLELISM` (3).
 
@@ -175,67 +178,64 @@ for a parallel loop, the integration tree branches merge into. Defaults to the
 project cwd; point it at a sibling git worktree so the work sits beside the
 branch it describes. Bounded by `isWorktreeOfSameRepo` (compares `git rev-parse
 --git-common-dir`, which makes worktrees of one repo compare equal while an
-unrelated repo does not). The task tools resolve the integration workdir from the
-armed loop **per call**, not per spawn — tools are built at spawn and
-`setup_loop` arms mid-turn.
+unrelated repo does not). `integrate_loop_branches` resolves the integration
+workdir from the armed loop **per call**, not per spawn — tools are built at spawn
+and `setup_loop` arms mid-turn.
 
 **`parallelism`** (default 1, max `MAX_PARALLELISM` = 3) switches the loop to the
-claim protocol below. The cap is 3, not 4, because `DEFAULT_MAX_PARALLEL` is the
+orchestrator-assigned protocol below. The cap is 3, not 4, because `DEFAULT_MAX_PARALLEL` is the
 whole server's subagent permit pool — a loop allowed to take all 4 starves every
 other chat, and exhaustion does not fail, it queues silently.
 
-## Parallel loops — the task store IS the lock
+## Parallel loops — the orchestrator assigns, the native list records
+(adr-20261130-native-claude-task-authority)
 
-For `parallelism > 1` the plan is the same task list, and its per-task fields
-(`needs`, `worktree`, `branch`, `claimId`, `runId`) are the concurrency control.
-A worker takes work with `mcp__kanna__task_claim` and returns it with
-`task_settle`; there are no checkboxes to hand-edit.
+For `parallelism > 1` the plan is the same native task list. Kanna's old claim
+protocol (`task_claim` / `task_settle` / `claim_id`, an atomic lease in Kanna's
+own store) is gone: it was a second writable task authority. The native fields do
+the job instead:
 
-**A task is claimable only when it is pending (or a stale lease), every id in
-`needs` is completed, and its worktree is not held by a lease whose run is still
-alive.** That one rule (`selectClaimableTask` in
-`src/shared/chat-tasks/schedule.ts`) is the whole scheduler: with `t2 needs:
-t1`, `t1` and an independent `t3` run in parallel while `t2` waits, and a pure
-foundation phase degenerates to one worker.
+- **Dependencies** are `blockedBy` (`TaskUpdate({ addBlockedBy })`).
+- **Ownership** is `owner`. The orchestrator starts each task in this order:
+  `TaskUpdate({ status: "in_progress", owner: "kanna-loop" })`, then
+  `delegate_subagent`, then `TaskUpdate({ owner: <run_id> })`. Setting the run
+  id only after the delegation returns cannot undo a worker that already
+  finished, because that last call changes the owner, not the status.
+- **Worktree and branch** are `worktree:` and `branch:` lines in the task's
+  description (`LOOP_TASK_WORKTREE_LABEL` / `LOOP_TASK_BRANCH_LABEL`, read by
+  `readLoopTaskWorkspace`), because `TaskGet` returns the description but not
+  `metadata`.
 
-**The claim is atomic in one process** — `EventStore.decideChatTaskEvents` runs
-the read-decide-append inside the store's per-chat write chain, so two concurrent
-`task_claim` calls can never lease the same task. This replaces the old
-file-lock read-modify-write, which existed only because the markdown tools
-had an `await` between reading and writing the file.
+**There is no lock because there is one scheduler.** Only the orchestrator starts
+work, and its turns are serialised per chat. A task is READY when it is pending,
+every `blockedBy` task is completed, its description names a worktree, and no
+in-progress task with a RUNNING owner holds that worktree.
 
-**Reclaim is keyed on run liveness, NEVER on a wall clock** — this is the defect
-that made the first design unshippable. A worker that FAILS never calls
-`task_settle`, so its lease is still fresh when its own failure-wake arrives; an
-orchestrator that reads "a live lease exists" then takes WAIT, ends the turn, and
-**nothing ever wakes that chat again**, because only a run completion produces a
-wake. A TTL cannot save this: TTL expiry generates no wake. So
-`delegate_subagent` takes a `claim_id`, the server records `runId` on the task
-(`chat_task_run_bound`), and `task_claim` reclaims every in-progress task whose
-run is absent from `store.getSubagentRuns(chatId)` or not `running`. A wall-clock
-grace (`CHAT_TASK_CLAIM_GRACE_MS`, 2 min) survives ONLY for a claim that never
-bound a run — the orchestrator dying between claiming and delegating, a
-one-tool-call window. Do not reintroduce a lease TTL as the primary recovery
-path.
+**Reclaim is keyed on run liveness, NEVER on a wall clock.** A worker that fails
+cannot be trusted to release its task, and only a run completion produces a wake.
+So the wake's `<loop-state>` block lists every in-progress task's owner run with
+its liveness (`running` / `finished` / `unknown`), and the prompt tells the
+orchestrator to return an in-progress task whose owner is not running to pending
+with `TaskUpdate({ status: "pending", owner: "" })` before it picks work. A TTL
+cannot do this: TTL expiry generates no wake.
 
-**Tools** (`kanna-mcp-tools/chat-tasks.ts`): `task_claim`, `task_settle`
-(`done` | `release`), and `task_integrate`, which merges each completed,
-not-yet-integrated task's branch into the integration workdir (`mergeLoopBranch`,
-`loop-integrate-io.adapter.ts`) and records `chat_task_integrated`. Integration
-is a SERVER tool, not prompt-level git: the orchestrator is a fresh context every
-turn, and a multi-step stateful git operation driven by prompt discipline is the
-least reliable place to put it.
+**Integration** is the server tool `integrate_loop_branches`
+(`kanna-mcp-tools/loop-integrate.ts`). It reads the native projection, merges
+the branch of every completed task into the integration workdir
+(`mergeLoopBranch`, `loop-integrate-io.adapter.ts`) and records nothing:
+merging an already-integrated branch is a no-op, so no `integrated` flag is
+needed. It stays a SERVER tool, not prompt-level git, because a multi-step
+stateful git operation driven by prompt discipline is the least reliable place
+to put it.
 
-**Decision table gains two rows.** `WAIT` (nothing claimable, a live run holds a
-lease) ends the turn without delegating or stopping — the finishing worker wakes
-it. `QUEUE BLOCKED` (nothing claimable, no live run, unfinished tasks) stops for
-a human: a cycle, an unknown `needs` id, or a task with no worktree
-(`validateChatTasks`'s four problem kinds).
+**Decision table gains two rows.** `WAIT` (nothing READY, a running worker holds
+work the rest depend on) ends the turn without delegating or stopping — the
+finishing worker wakes it. `QUEUE BLOCKED` (nothing READY, no running worker,
+unfinished tasks) stops for a human: a cycle, a `blockedBy` naming a missing
+task, or a task with no worktree.
 
-**Arm-time / claim refusals:** a parallel loop merges branches into `workdir`, so
-each task must name its OWN git worktree; a task with no worktree, or one naming
-the loop workdir itself, is refused at claim. The integration branch defaults to
-the branch checked out in `workdir` at arm time.
+The integration branch defaults to the branch checked out in `workdir` at arm
+time.
 
 **The failure budget scales** — `loopFailureBudget(parallelism)` is
 `MAX_CONSECUTIVE_LOOP_FAILURES + parallelism - 1`. At a flat 3 with three
@@ -248,7 +248,7 @@ because they increment one counter.
 `clearClaudeSessionContext` only closed the session when `!isSessionInUse`, so a
 worker completing during another worker's wake-turn silently no-opped the clear
 and the next orchestrator turn ran inside the previous turn's context — breaking
-"fresh context, the file is the only state" exactly where the claim design needs
+"fresh context, the task list is the only state" exactly where the parallel design needs
 it. It now sets `session.contextClearPending`, which `spawnClaudeTurn` reads as a
 respawn trigger beside `loopArmedAtSpawn`.
 
@@ -258,8 +258,8 @@ could be served a sibling's cached result. The worker prompt tells it to run the
 verify command with Bash inside its own worktree instead.
 
 **`LOOP_PARALLEL_STEP_INVARIANTS` is a SEPARATE, complete list** from
-`LOOP_STEP_INVARIANTS`. Adding the parallel phrases (`task_claim`,
-`task_settle`, `task_integrate`, `WAIT`, `QUEUE BLOCKED`, `git -C`) to the
+`LOOP_STEP_INVARIANTS`. Adding the parallel phrases (`integrate_loop_branches`,
+`READY`, `owner`, `run_id`, `WAIT`, `QUEUE BLOCKED`, `git -C`) to the
 serial list would require them in the serial prompt too; the two lists move
 independently so serial and parallel prompts can each change alone.
 
@@ -332,48 +332,75 @@ chunk identity instead: the worker prompt opens with
 `[chunk: <the subject of the task you are delegating>]`, the ONE substitution
 step 4 asks the orchestrator to make. `parseChunkMarker` (shared, pure) returns
 null for an unsubstituted `<…>` body so template noise never reaches the UI;
-pinned by `"[chunk:"` in the template's `requiredSubstrings`. The claimed task's
+pinned by `"[chunk:"` in the template's `requiredSubstrings`. The delegated task's
 own subject is the label; an unsubstituted marker yields no label (the run falls back to the
 subagent name). The label rides `delegateRun({label})` → `spawnRun`.
 
 (The Progress card ROWS themselves are task-sourced — see the next section — so
-`deriveChunkLabel` now matters only for the per-run label on an errored,
-task-unbound run.)
+`deriveChunkLabel` now matters only for the per-run label on an errored run that
+owns no task.)
+
+## Native task projection — Kanna observes, never writes
+
+`src/shared/chat-tasks/` is a READ-ONLY projection of each chat's native list,
+for the UI, history and reconnect. It is not a second task state:
+
+- **Observation, successful results only.** `observeNativeTaskEntry`
+  (`event-store-tasks.ts`) pairs a `TaskCreate` / `TaskUpdate` / `TaskGet` /
+  `TaskList` `tool_call` with its `tool_result` by `tool_use_id`; an error result,
+  a `TaskUpdate` whose structured result is not `success: true`, or a call with
+  no result changes nothing. It runs for the main transcript (`appendMessage`)
+  AND for every Claude subagent run's entries (`appendSubagentEvent`), because
+  workers write the parent chat's list. Code Mode is no exception: the CLI emits
+  the nested `toolu_cc_*` frames as ordinary tool calls.
+- **Events** (`native_task_created` / `_updated` / `_deleted` / `_listed` /
+  `_fetched`, `types.ts`) carry `listId` and `sourceToolUseId`, and use
+  `v: STORE_VERSION` like every store event — replay resets the WHOLE local
+  history on any other version. The fold applies one tool call once (dedup by
+  `sourceToolUseId`), ignores an update for a task it never saw created (no
+  fabrication), and only folds events whose `listId` is this chat's
+  (`claudeTaskListId`), so chats and old session-scoped lists never mix.
+- **Reconciliation.** A `TaskList` result is authoritative for the whole list: a
+  listed task is upserted; an absent completed task becomes `cleared` (the CLI
+  resets a list once every task is completed); an absent unfinished task becomes
+  `missing` and is never marked completed by Kanna. `TaskGet` reconciles one
+  task the same way. In-process subagents share the session's list in SDK
+  0.3.332 (verified live: a subagent's `TaskCreate` took the next id of the
+  parent's list), and their results carry no structured `tool_use_result`, so a
+  create's id is read from the text `Task #<id> created successfully`.
+- **Legacy.** Events from Kanna's retired store (`k:` tasks, claims, notes) and
+  the old session-scoped mirror (`n:` ids) stay on disk and replay into
+  `projection.legacy`, read-only. Nothing writes them any more.
+  `unmigratedLegacyTasks` counts the unfinished ones; the Tasks card shows that
+  count with a **Recreate as native tasks** button (`chat.recreateLegacyTasks`),
+  which queues a visible prompt asking the agent to recreate the ones that still
+  matter with `TaskCreate` and `metadata: { kannaLegacyTaskId }`. A native task
+  carrying that key marks the legacy task as moved, so a second click lists only
+  what is left.
 
 ## Loop Progress panel — task-sourced steps
 
 The chat footer's Progress card lists the loop's WHOLE plan, derived from the
-chat's task projection (`buildLoopProgress` in `src/shared/loop-progress.ts`,
-fed by `deriveChatTasks` off `state.chatTasksByChatId` in
-`read-models.ts`). The unified card (`src/client/app/LoopProgressSection.tsx`,
-which absorbed the old `TaskProgressSection`) is titled "Progress" when a loop is
+chat's native projection (`buildLoopProgress` in `src/shared/loop-progress.ts`,
+fed by `currentNativeTasks` in `read-models.ts`). The unified card
+(`src/client/app/LoopProgressSection.tsx`) is titled "Progress" when a loop is
 armed and "Tasks" otherwise, showing a `completed/total` tally in the latter.
 
-- **One row per task**, in plan (creation) order: completed → `done`,
-  in_progress → `running`, pending → `pending`, and a pending task whose `needs`
-  are unmet → `blocked` (`isBlockedByNeeds`). When armed, an errored subagent run
-  NOT bound to any task is appended as a `failed` row so a crash before the task
-  settled is still visible; a run bound to a task (`runId`) is not duplicated.
-- **Native CLI Task tool calls appear too**, mirrored under the `n:` id
-  namespace (Kanna-minted tasks are `k:`), so an ordinary non-loop chat gets a
-  working Tasks card that — unlike the old client reducer — survives `/clear`
-  (native tasks go `stale`, not deleted) and the transcript tail window.
-  A subagent keeps its OWN native task counter (its first task is `#1` even when
-  the parent already has a `#1`), so its tasks are scoped `n:<parent_tool_use_id>:<id>`
-  and its `TaskList` resync replaces only that scope. Its tool results also carry
-  no structured `tool_use_result`, so `TaskCreate`'s id is read from the result
-  text (`Task #<id> created successfully`); without that fallback every create
-  is dropped and the next `TaskUpdate` adopts the task under its bare id, which
-  renders as a task titled "1" with no description.
+- **One row per task**, in creation order: completed → `done`, in_progress →
+  `running`, pending → `pending`, a pending task blocked by an unfinished task →
+  `blocked` (`isBlockedNativeTask`), and a task the last native read no longer
+  returned → `missing`. `cleared` tasks are history and not shown. When armed,
+  an errored subagent run that owns no task is appended as a `failed` row; a run
+  that owns one (`owner`) is not duplicated.
 - **Transport:** no new WS topic and no file watcher. `loopProgress` rides the
-  existing `ChatSnapshot`; the coordinator's chat-task store port emits a chat
-  state change after every task write, which re-pushes the chat topic.
+  existing `ChatSnapshot`, re-pushed when the transcript or a subagent run
+  changes.
 
-## Structured tracking-file access — kept for NON-loop use only
+## Structured tracking-file access — documents only
 
-The loop does not use a tracking file. The structured tracking-document tools
-serve the durable-document use kanna-sessions documents
-(a repo-resident file the user reads, commits and diffs):
+The loop does not use a tracking file, and no tracking file is a task list. The
+structured tracking-document tools serve the durable-document use kanna-sessions
+documents (a repo-resident file the user reads, commits and diffs):
 
 - **Pure engine** (`src/shared/structured-doc/`): a format-agnostic port
   (`StructuredDoc`: `sections` / `query` / `listItems` / `append` / `replace`) +
@@ -384,8 +411,8 @@ serve the durable-document use kanna-sessions documents
   the confined absolute path with `createKeyedLanes()` from `serial-lane.ts`.
 - **MCP tools** (`kanna-mcp.ts`, `buildTrackingDocToolList`): `query_tracking_file`,
   `append_tracking_row`, `replace_tracking_section`, registered whenever a
-  `chatId` is present. Outside a loop a missing file is seeded from
-  `renderTaskDocSkeleton`.
+  `chatId` is present. A missing file is always an error; the old task-state
+  skeleton (Completed / Remaining sections) was a competing task file and is gone.
 
 ## Loop-armed state + hard tool-block (adr-20260712-loop-orchestration-hardening)
 
@@ -494,8 +521,9 @@ Any user `chat.send` disarms an armed loop as a takeover
 
 - **`compactLoopWakeEvents` retains the last `loop_armed` + `loop_disarmed`
   PAIR** as a tombstone. `loop_armed` is the sole carrier of `subagentId`, the
-  rendered prompt, `verifyCommand`, `workdirAbs` and `trackingFileRel`; dropping
-  it left nothing to re-arm from and nothing to name the loop's real plan with.
+  rendered prompt, `verifyCommand`, `workdirAbs` and `parallelism`; dropping
+  it left nothing to re-arm from. (Old tombstones may still carry a
+  `trackingFileRel`; it is read by nothing and no longer written.)
   **Both halves or neither** — keeping the arm alone replays through
   `deriveLoopState` as a still-ARMED loop, silently re-arming a loop the user
   stopped (pinned by "deriveLoopState returns null after disarmed-loop
@@ -505,7 +533,8 @@ Any user `chat.send` disarms an armed loop as a takeover
   returning null after a disarm; `deriveLastLoopSpec` answers "what loop did
   this chat last run" and survives it. Do not merge them.
 - **`loop_disarmed` is a transcript entry**, rendered by `LoopDisarmedMessage`
-  with the plan + worktree it recorded. Written for `goal_met`, `user_send` and
+  with the worktree it recorded (and, for loops armed before the native task
+  list, the old tracking file's name). Written for `goal_met`, `user_send` and
   `repeated_failures`; skipped for `chat_deleted` (no transcript left to read
   it in). The append is wrapped — the durable disarm already landed, so losing
   the card costs visibility while throwing would fail the user's send.
@@ -530,9 +559,8 @@ blank line, then the plan sentence (if any) and "Then decide the next action." �
 and names what the last loop left behind, for the case where the next turn is
 a fresh spawn anyway (restart, idle reap). A delivery after `stop_loop` resumes
 the last orchestrator session, because `stopLoop` never clears; a user message
-after a disarm already behaves that way. The chat's tasks survive a disarm, so
-`describeLastPlan(deriveLastLoopSpec(...))` points at `mcp__kanna__task_list`
-for every disarmed loop, and a post-loop review reads exactly what was completed
-and what was left. `trackingFileRel` is optional on the `loop_armed` /
-`loop_disarmed` tombstone and is never named in the pointer. The run's
+after a disarm already behaves that way. The chat's native task list survives a
+disarm, so `describeLastPlan(deriveLastLoopSpec(...))` points at `TaskList` for
+every disarmed loop, and a post-loop review reads exactly what was completed and
+what was left. The run's
 `<result>` rides the notification regardless.

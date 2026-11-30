@@ -7,7 +7,7 @@ description: The /cron feature — parser and refusal path, validate_cron / arm_
 
 ## Inline runs clear the task list
 
-`fireCronJob` clears the chat's context and then, unless the chat's automation events show an armed loop (`deriveLoopState`), its durable task list (`store.clearChatTaskList`, one `chat_task_list_cleared` event, written only when the chat has task events). The event is a compaction barrier, so it also sweeps the epoch events each context clear emits. Manual `/clear` and loop wakes keep the list; an armed loop's plan is that list, so cron never wipes it. Spawn runs clear nothing.
+`fireCronJob` clears the chat's context (a new Claude session) and touches no task state: the chat's native Claude task list is keyed by chat (`CLAUDE_CODE_TASK_LIST_ID=kanna-<chatId>`), so an inline run sees what the previous run left unfinished, and the CLI itself resets a list once every task in it is completed. Kanna no longer owns a task list to wipe (adr-20261130-native-claude-task-authority). Spawn runs start in a new chat, so they start with that chat's own, empty list.
 
 ## `/cron` Self-Repair (KANNA_CRON_REPAIR)
 

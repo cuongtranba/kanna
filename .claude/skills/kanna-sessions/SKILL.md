@@ -244,33 +244,29 @@ data, which `rules.test.ts` requires a paused rule to justify.
 
 **`PreCompact` deliberately does not checkpoint task state.** The harness cannot
 author it — only the model knows the task — so the hook records
-`kanna.compaction.started` and returns. The checkpointing discipline is carried
-by the durable-state paragraph in `KANNA_SYSTEM_PROMPT_BASE` instead, which is
-why that paragraph is part of this feature rather than optional polish.
+`kanna.compaction.started` and returns. Task state does not need a checkpoint:
+it is the chat's native Claude task list (`CLAUDE_CODE_TASK_LIST_ID=kanna-<chatId>`
+on every spawn), which the CLI keeps on disk across compaction, `/clear` and
+restarts and re-reminds the model of. `KANNA_SYSTEM_PROMPT_BASE` tells the model
+to track work with the native tools and to call `TaskList` after a context reset;
+see kanna-loop, "Native task projection", for what Kanna observes.
 
-### A tracking document is durable task state, and works outside a loop
+### A tracking document is a document, never a task list
 
 `append_tracking_row` / `replace_tracking_section` / `query_tracking_file` are a
-repo-resident, git-diffable, human-readable durable-document surface: a file the
-user reads, commits, and travels with a worktree, holding prose (Decisions,
-Unresolved errors). They create the file on a missing path, seeded from
-`renderTaskDocSkeleton` (`shared/task-doc.ts`): Objective, Acceptance criteria,
-Status, Completed, Remaining, Decisions, Failed approaches, Unresolved errors.
-No new store and no new IO — `writeDoc` already `mkdir -p`s, and the same
-`StructuredDoc` engine reads it back by section.
+repo-resident, git-diffable, human-readable document surface: a file the user
+reads, commits, and travels with a worktree, holding prose (decisions, failed
+approaches, validation results). They edit an EXISTING file; a missing path is an
+error ("create it with Write first"). The old task-state skeleton
+(`renderTaskDocSkeleton`, with Completed and Remaining sections) was a second,
+hand-written task list beside the native one and was removed
+(adr-20261130-native-claude-task-authority).
 
-**This is a DIFFERENT surface from the loop's task list.** A loop's plan lives in
-the chat-scoped, event-sourced task store (`mcp__kanna__task_*`, see kanna-loop), which is
-not in git and holds structured rows; this tracking document is on disk and holds
-prose. Use `mcp__kanna__task_*` for a structured checklist for THIS chat that
-survives `/clear` and compaction and shows in the footer; use the tracking
-document for a durable repo-resident record the user will read, commit and diff.
-The loop does not use these tools.
-
-**The skeleton says `## Objective`, never `## Goal`.** The default filename is
-`PROGRESS.md`. Because the loop reads and writes no tracking file, a
-document created this way can never collide with a loop's plan or reach the
-Progress panel.
+**Work items live only in the native task list.** Use `TaskCreate` / `TaskUpdate`
+for a checklist for THIS chat that survives `/clear` and compaction and shows in
+the footer's Tasks card; use a tracking document only for a durable repo-resident
+record the user will read, commit and diff. The loop does not use these tools.
+The default filename is `PROGRESS.md`.
 
 ## Local skills on every provider — `/name` expansion + the Codex roster
 

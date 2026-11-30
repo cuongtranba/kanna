@@ -24,7 +24,7 @@ to the repo root, so `Read` works even if the skill does not auto-trigger.
 | Editing `.tsx`/`.ts` under `src/client/**` — components, hooks, formatting helpers, layout, tooltips | `.claude/skills/kanna-react-style/SKILL.md` |
 | Writing a test, running tests, a green-locally-red-on-CI failure, lint / ast-grep / design-gate errors, "how do I verify this" | `.claude/skills/kanna-test/SKILL.md` |
 | Where new code belongs, module and interface design, a structural review, a `check:arch` breach | `.claude/skills/kanna-design/SKILL.md` |
-| `/loop`, `setup_loop`, `run_verify`, the `mcp__kanna__task_*` tools, an armed loop, a loop that stalled or declared GOAL MET too early | `.claude/skills/kanna-loop/SKILL.md` |
+| `/loop`, `setup_loop`, `run_verify`, the native Claude task list (`TaskCreate`/`TaskList`) and Kanna's read-only projection of it, the Tasks card, an armed loop, a loop that stalled or declared GOAL MET too early | `.claude/skills/kanna-loop/SKILL.md` |
 | `delegate_subagent`, `keep_alive` / `run_in_background`, a run that failed `AUTH_REQUIRED` / `CAP_EXCEEDED` / `MAX_TURNS`, the permit pool | `.claude/skills/kanna-subagents/SKILL.md` |
 | Session/turn lifecycle: `/clear` `/compact`, compaction, a chat stuck busy, a lost queued message, background-task keep-alive, live blocks, the idle reaper, `CLAUDE_TOOLSET`, a `PROGRESS.md` tracking document (`append_tracking_row` and friends) | `.claude/skills/kanna-sessions/SKILL.md` |
 | `/cron`, `arm_cron`, a cron job that never fired or stayed running | `.claude/skills/kanna-cron/SKILL.md` |
