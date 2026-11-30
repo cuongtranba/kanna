@@ -308,6 +308,11 @@ export function ChatTabContent({
     await surfaceCommandError(() => socket.command({ type: "autoContinue.resumeNow", chatId: activeChatId, scheduleId }))
   }, [activeChatId, socket])
 
+  const handleRecreateLegacyTasks = useCallback(async () => {
+    if (!activeChatId) return
+    await surfaceCommandError(() => socket.command({ type: "chat.recreateLegacyTasks", chatId: activeChatId }))
+  }, [activeChatId, socket])
+
   const handleCronRemove = useCallback((jobId: string) => {
     if (!activeChatId) return
     runPendingAction(
@@ -366,6 +371,7 @@ export function ChatTabContent({
     onAutoContinueAccept: handleAutoContinueAccept,
     onAutoContinueReschedule: handleAutoContinueReschedule,
     onAutoContinueResumeNow: handleAutoContinueResumeNow,
+    onRecreateLegacyTasks: handleRecreateLegacyTasks,
     onAutoContinueCancel: handleAutoContinueCancel,
     onRetryFailedTurn: handleRetryFailedTurn,
     onCronRemove: handleCronRemove,
@@ -408,6 +414,7 @@ export function ChatTabContent({
     handleAutoContinueAccept,
     handleAutoContinueReschedule,
     handleAutoContinueResumeNow,
+    handleRecreateLegacyTasks,
     handleAutoContinueCancel,
     handleRetryFailedTurn,
     handleCronRemove,

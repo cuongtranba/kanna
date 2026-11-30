@@ -18,7 +18,6 @@ function loopArmed(scheduleId: string, timestamp: number): ChatAutomationEvent {
     prompt: "loop prompt",
     verifyCommand: "bun test",
     workdirAbs: "/tmp",
-    trackingFileRel: "PROGRESS.md",
   }
 }
 

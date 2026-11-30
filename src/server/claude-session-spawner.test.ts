@@ -107,7 +107,6 @@ function makeDeps(overrides: Partial<SpawnClaudeTurnDeps> = {}): SpawnClaudeTurn
   const fakeHandle = makeFakeHandle()
 
   return {
-    isRunAlive: () => false,
     claudeSessions,
     activeTurns,
     mentionedSubagentIdsByChat,

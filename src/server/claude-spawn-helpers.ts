@@ -7,6 +7,7 @@ import { toJsonObject } from "./json-boundary"
 import { projectProcessEnv } from "./project-process-env"
 import type { SdkEndpointEnv } from "./sdk-endpoint"
 import { claudeCredentialKind } from "../shared/claude-credential"
+import { claudeTaskListId } from "../shared/chat-tasks/types"
 
 export const LOOP_BLOCKED_NATIVE_TOOLS: readonly string[] = [
   "Edit",
@@ -101,6 +102,11 @@ export function buildCanUseTool(
 }
 
 export const ADDITIONAL_DIRECTORY_MEMORY_ENV = "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD"
+
+export function withChatTaskList(env: NodeJS.ProcessEnv, chatId: string | undefined): NodeJS.ProcessEnv {
+  const { CLAUDE_CODE_TASK_LIST_ID: _inherited, ...rest } = env
+  return chatId === undefined ? rest : { ...rest, CLAUDE_CODE_TASK_LIST_ID: claudeTaskListId(chatId) }
+}
 
 export function withAdditionalDirectoryMemory(
   env: NodeJS.ProcessEnv,

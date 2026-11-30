@@ -217,7 +217,6 @@ describe("resumeLoop", () => {
       prompt: "ORCHESTRATOR loop prompt",
       verifyCommand: "sh verify.sh",
       workdirAbs: "/repo/worktree",
-      trackingFileRel: "PROGRESS-plugin.md",
       parallelism: 1,
     }
   }
@@ -243,7 +242,6 @@ describe("resumeLoop", () => {
 
     expect(result).toEqual({
       resumed: true,
-      trackingFileRel: "PROGRESS-plugin.md",
       workdirAbs: "/repo/worktree",
     })
     const armed = emitted.find((e) => e.kind === "loop_armed")
@@ -252,7 +250,6 @@ describe("resumeLoop", () => {
     expect(armed.prompt).toBe("ORCHESTRATOR loop prompt")
     expect(armed.verifyCommand).toBe("sh verify.sh")
     expect(armed.workdirAbs).toBe("/repo/worktree")
-    expect(armed.trackingFileRel).toBe("PROGRESS-plugin.md")
   })
 
   test("refuses when a loop is already armed", async () => {

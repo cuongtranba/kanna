@@ -78,6 +78,11 @@ export const STORE_EVENT_SUBJECT = {
   chat_task_epoch_advanced: BUS_SUBJECT_SUFFIX.taskEpochAdvanced,
   chat_task_list_cleared: BUS_SUBJECT_SUFFIX.taskListCleared,
   chat_task_native_synced: BUS_SUBJECT_SUFFIX.taskNativeSynced,
+  native_task_created: BUS_SUBJECT_SUFFIX.taskCreated,
+  native_task_updated: BUS_SUBJECT_SUFFIX.taskUpdated,
+  native_task_deleted: BUS_SUBJECT_SUFFIX.taskDeleted,
+  native_task_listed: BUS_SUBJECT_SUFFIX.taskListed,
+  native_task_fetched: BUS_SUBJECT_SUFFIX.taskFetched,
 } satisfies Record<StoreEventKind, string | null>
 
 export const TRANSCRIPT_BUS_KINDS: ReadonlySet<TranscriptEntry["kind"]> = new Set<TranscriptEntry["kind"]>([
@@ -147,6 +152,13 @@ export function storeEventEntityId(event: StoreEvent): string {
       return event.taskId
     case "chat_task_note":
       return event.noteId
+    case "native_task_created":
+    case "native_task_updated":
+    case "native_task_deleted":
+    case "native_task_fetched":
+      return `${event.listId}:${event.nativeId}`
+    case "native_task_listed":
+      return event.listId
     default:
       return event.chatId
   }

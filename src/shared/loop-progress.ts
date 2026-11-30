@@ -5,26 +5,43 @@ import type {
   LoopRowStatus,
   SubagentRunSnapshot,
 } from "./types"
-import type { ChatTaskRecord } from "./chat-tasks/types"
-import { isBlockedByNeeds } from "./chat-tasks/schedule"
+import { isBlockedNativeTask, type NativeTaskRecord } from "./chat-tasks/read-model"
 import {
+  CLAUDE_TASK_CREATE_TOOL_NAME,
+  CLAUDE_TASK_LIST_TOOL_NAME,
+  CLAUDE_TASK_UPDATE_TOOL_NAME,
   DELEGATE_SUBAGENT_TOOL_NAME,
+  INTEGRATE_LOOP_BRANCHES_TOOL_NAME,
   STOP_LOOP_TOOL_NAME,
-  TASK_CLAIM_TOOL_NAME,
-  TASK_CREATE_TOOL_NAME,
-  TASK_INTEGRATE_TOOL_NAME,
-  TASK_LIST_TOOL_NAME,
-  TASK_NOTE_TOOL_NAME,
-  TASK_SETTLE_TOOL_NAME,
-  TASK_UPDATE_TOOL_NAME,
 } from "./tools"
 
-export const LOOP_SECTIONS = {
-  nextChunk: "Next chunk",
-  progress: "Progress",
-  failedApproaches: "Failed approaches",
-  taskQueue: "Task queue",
-} as const
+export const LOOP_FAILED_APPROACH_LABEL = "Failed approach:"
+export const LOOP_TASK_WORKTREE_LABEL = "worktree:"
+export const LOOP_TASK_BRANCH_LABEL = "branch:"
+export const LOOP_WORKER_OWNER_PLACEHOLDER = "kanna-loop"
+
+export interface LoopTaskWorkspace {
+  readonly worktree: string | null
+  readonly branch: string | null
+}
+
+function labelledLine(lines: readonly string[], label: string): string | null {
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (!trimmed.toLowerCase().startsWith(label)) continue
+    const value = trimmed.slice(label.length).trim()
+    return value.length > 0 ? value : null
+  }
+  return null
+}
+
+export function readLoopTaskWorkspace(description: string | null): LoopTaskWorkspace {
+  const lines = (description ?? "").split("\n")
+  return {
+    worktree: labelledLine(lines, LOOP_TASK_WORKTREE_LABEL),
+    branch: labelledLine(lines, LOOP_TASK_BRANCH_LABEL),
+  }
+}
 
 export const MAX_CONSECUTIVE_LOOP_FAILURES = 3
 
@@ -38,28 +55,28 @@ export interface LoopStepInvariant {
 }
 
 const SHARED_STEP_INVARIANTS = {
-  readPlan: { id: "read-plan", requires: [TASK_LIST_TOOL_NAME] },
+  readPlan: { id: "read-plan", requires: [CLAUDE_TASK_LIST_TOOL_NAME] },
   delegate: { id: "delegate", requires: [DELEGATE_SUBAGENT_TOOL_NAME, "run_in_background: true", "[chunk:", "END THIS TURN"] },
   stop: { id: "stop", requires: [STOP_LOOP_TOOL_NAME] },
   hardRules: { id: "hard-rules", requires: ["NEVER edit code yourself", "/clear"] },
-  retry: { id: "retry", requires: ["AUTH_REQUIRED", "do NOT call stop_loop", "failed_approach"] },
+  retry: { id: "retry", requires: ["AUTH_REQUIRED", "do NOT call stop_loop", LOOP_FAILED_APPROACH_LABEL] },
 } satisfies Record<string, LoopStepInvariant>
 
 export const LOOP_STEP_INVARIANTS: readonly LoopStepInvariant[] = [
   SHARED_STEP_INVARIANTS.readPlan,
-  { id: "decide", requires: ["BOTH", "GOAL MET", "ORACLE TOO WEAK", "TERMINAL CHECK", "EVERY task", "with NO status filter", "loop-end summary"] },
+  { id: "decide", requires: ["BOTH", "GOAL MET", "ORACLE TOO WEAK", "TERMINAL CHECK", "EVERY task", "loop-end summary"] },
   SHARED_STEP_INVARIANTS.delegate,
   SHARED_STEP_INVARIANTS.stop,
-  { id: "worker", requires: [TASK_UPDATE_TOOL_NAME, TASK_NOTE_TOOL_NAME, "Before you mark the last task completed", "git add -A"] },
-  { id: "plan", requires: [TASK_CREATE_TOOL_NAME] },
+  { id: "worker", requires: [CLAUDE_TASK_UPDATE_TOOL_NAME, LOOP_FAILED_APPROACH_LABEL, "Before you mark the last task completed", "git add -A"] },
+  { id: "plan", requires: [CLAUDE_TASK_CREATE_TOOL_NAME] },
   SHARED_STEP_INVARIANTS.hardRules,
   SHARED_STEP_INVARIANTS.retry,
 ]
 
 export const LOOP_PARALLEL_STEP_INVARIANTS: readonly LoopStepInvariant[] = [
   SHARED_STEP_INVARIANTS.readPlan,
-  { id: "integrate", requires: [TASK_INTEGRATE_TOOL_NAME, "BEFORE you claim"] },
-  { id: "claim", requires: [TASK_CLAIM_TOOL_NAME, "claim_id"] },
+  { id: "integrate", requires: [INTEGRATE_LOOP_BRANCHES_TOOL_NAME, "BEFORE you start"] },
+  { id: "start", requires: ["owner", "run_id", "READY"] },
   {
     id: "decide",
     requires: [
@@ -67,7 +84,6 @@ export const LOOP_PARALLEL_STEP_INVARIANTS: readonly LoopStepInvariant[] = [
       "ORACLE TOO WEAK",
       "TERMINAL CHECK",
       "EVERY task",
-      "with NO status filter",
       "loop-end summary",
       "WAIT",
       "QUEUE BLOCKED",
@@ -78,9 +94,9 @@ export const LOOP_PARALLEL_STEP_INVARIANTS: readonly LoopStepInvariant[] = [
   SHARED_STEP_INVARIANTS.stop,
   {
     id: "worker-settle",
-    requires: [TASK_SETTLE_TOOL_NAME, "release", TASK_NOTE_TOOL_NAME],
+    requires: [CLAUDE_TASK_UPDATE_TOOL_NAME, LOOP_FAILED_APPROACH_LABEL, "returns to the plan"],
   },
-  { id: "worktree", requires: ["its OWN git worktree", "git -C"] },
+  { id: "worktree", requires: ["its OWN git worktree", "git -C", LOOP_TASK_WORKTREE_LABEL, LOOP_TASK_BRANCH_LABEL] },
   SHARED_STEP_INVARIANTS.hardRules,
   SHARED_STEP_INVARIANTS.retry,
 ]
@@ -131,7 +147,8 @@ export interface BuildLoopProgressInput {
   loopArmedAt: number | null
   runs: readonly SubagentRunSnapshot[]
   rateLimit: LoopRateLimitInfo | null
-  tasks: readonly ChatTaskRecord[]
+  tasks: readonly NativeTaskRecord[]
+  legacyUnfinished: number
 }
 
 function runRow(run: SubagentRunSnapshot): LoopRow {
@@ -144,18 +161,24 @@ function runRow(run: SubagentRunSnapshot): LoopRow {
   }
 }
 
-function taskStatus(task: ChatTaskRecord, all: readonly ChatTaskRecord[]): LoopRowStatus {
+function taskStatus(task: NativeTaskRecord, all: readonly NativeTaskRecord[]): LoopRowStatus {
+  if (task.availability === "missing") return "missing"
   if (task.status === "completed") return "done"
   if (task.status === "in_progress") return "running"
-  return isBlockedByNeeds(task, all) ? "blocked" : "pending"
+  return isBlockedNativeTask(task, all) ? "blocked" : "pending"
 }
 
-function taskRow(task: ChatTaskRecord, all: readonly ChatTaskRecord[]): LoopRow {
+function taskLabel(task: NativeTaskRecord): string {
+  if (task.availability === "missing") return `${task.subject} (not in the last native task list)`
+  return task.status === "in_progress" && task.activeForm ? task.activeForm : task.subject
+}
+
+function taskRow(task: NativeTaskRecord, all: readonly NativeTaskRecord[]): LoopRow {
   return {
-    runId: `task:${task.id}`,
-    label: task.status === "in_progress" && task.activeForm ? task.activeForm : task.subject,
+    runId: `task:${task.nativeId}`,
+    label: taskLabel(task),
     status: taskStatus(task, all),
-    startedAt: task.claimedAt ?? task.createdAt,
+    startedAt: task.createdAt,
     finishedAt: task.completedAt,
   }
 }
@@ -169,11 +192,11 @@ export function buildLoopProgress(input: BuildLoopProgressInput): LoopProgressSn
   const rows: LoopRow[] = tasks.map((task) => taskRow(task, tasks))
 
   if (input.armed) {
-    const boundRunIds = new Set(
-      tasks.map((task) => task.runId).filter((id): id is string => id !== null),
+    const ownerRunIds = new Set(
+      tasks.map((task) => task.owner).filter((id): id is string => id !== null),
     )
     const errored = runs.filter(
-      (run) => run.status !== "running" && run.status !== "completed" && !boundRunIds.has(run.runId),
+      (run) => run.status !== "running" && run.status !== "completed" && !ownerRunIds.has(run.runId),
     )
     rows.push(...errored.map(runRow))
   }
@@ -185,5 +208,6 @@ export function buildLoopProgress(input: BuildLoopProgressInput): LoopProgressSn
     rateLimit: input.rateLimit,
     completed: tasks.filter((task) => task.status === "completed").length,
     total: tasks.length,
+    legacyUnfinished: input.legacyUnfinished,
   }
 }

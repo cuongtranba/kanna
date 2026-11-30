@@ -230,13 +230,20 @@ describe("buildKannaSystemPromptAppend", () => {
   })
 
   test("KANNA_SYSTEM_PROMPT_BASE makes durable state conditional, so no doc is created unasked", () => {
-    expect(KANNA_SYSTEM_PROMPT_BASE).toContain("when a tracking document already exists")
+    expect(KANNA_SYSTEM_PROMPT_BASE).toContain("When a tracking document already exists")
     expect(KANNA_SYSTEM_PROMPT_BASE).toContain("working memory, not the record")
   })
 
   test("KANNA_SYSTEM_PROMPT_BASE puts repository truth above the document and the summary", () => {
-    expect(KANNA_SYSTEM_PROMPT_BASE).toContain("outrank both that document and any summary")
+    expect(KANNA_SYSTEM_PROMPT_BASE).toContain("outrank the task list, that document and any summary")
     expect(KANNA_SYSTEM_PROMPT_BASE).toContain("re-run the checks against the current tree")
+  })
+
+  test("KANNA_SYSTEM_PROMPT_BASE sends task tracking to the native task tools and names no Kanna task tool", () => {
+    for (const tool of ["TaskCreate", "TaskUpdate", "TaskGet", "TaskList"]) expect(KANNA_SYSTEM_PROMPT_BASE).toContain(tool)
+    expect(KANNA_SYSTEM_PROMPT_BASE).not.toContain("task_create")
+    expect(KANNA_SYSTEM_PROMPT_BASE).not.toContain("mcp__kanna__task_")
+    expect(KANNA_SYSTEM_PROMPT_BASE).toContain("never keep a task checklist in it")
   })
 
   test("KANNA_SYSTEM_PROMPT_BASE does not duplicate the delegation guidance", () => {

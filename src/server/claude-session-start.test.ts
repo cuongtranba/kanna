@@ -206,6 +206,31 @@ describe("startClaudeSession", () => {
     await startClaudeSession(BASE_ARGS, isolatedEnvDeps())
     expect(envOfSpawn().CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD).toBeUndefined()
   })
+
+  test("every session of a chat uses that chat's own native task list, whatever the server inherited", async () => {
+    const inheritedListDeps = (): StartClaudeSessionDeps => ({
+      ...makeFakeDeps(),
+      buildClaudeEnv: (env) => ({ ...env, CLAUDE_CODE_TASK_LIST_ID: "shared-by-accident" }),
+    })
+    await startClaudeSession({ ...BASE_ARGS, chatId: "chat-a" }, inheritedListDeps())
+    const first = envOfSpawn().CLAUDE_CODE_TASK_LIST_ID
+    await startClaudeSession({ ...BASE_ARGS, chatId: "chat-a", sessionToken: null }, inheritedListDeps())
+    const afterClear = envOfSpawn().CLAUDE_CODE_TASK_LIST_ID
+    await startClaudeSession({ ...BASE_ARGS, chatId: "chat-b" }, inheritedListDeps())
+    const otherChat = envOfSpawn().CLAUDE_CODE_TASK_LIST_ID
+
+    expect(first).toBe("kanna-chat-a")
+    expect(afterClear).toBe(first)
+    expect(otherChat).toBe("kanna-chat-b")
+  })
+
+  test("a session with no chat inherits no task list id", async () => {
+    await startClaudeSession(BASE_ARGS, {
+      ...makeFakeDeps(),
+      buildClaudeEnv: (env) => ({ ...env, CLAUDE_CODE_TASK_LIST_ID: "shared-by-accident" }),
+    })
+    expect(envOfSpawn().CLAUDE_CODE_TASK_LIST_ID).toBeUndefined()
+  })
 })
 
 describe("startClaudeSession compaction hooks", () => {

@@ -1,4 +1,4 @@
-import { EMPTY_CHAT_TASK_PROJECTION } from "../../shared/chat-tasks/read-model"
+import { deriveChatTasks } from "../../shared/chat-tasks/read-model"
 
 import type { ChatAutomationEvent } from "../auto-continue/events"
 import type { TranscriptEntry } from "../../shared/types"
@@ -73,10 +73,7 @@ export function makeDeps(overrides: Partial<LoopCommandDeps> = {}): LoopCommandD
     claudeSessions: new Map<string, ClaudeSessionState>(),
     activeTurns: new Map<string, unknown>(),
     startingTurns: new Map<string, unknown>(),
-    getChatTasks: () => [],
-    getChatTaskProjection: () => EMPTY_CHAT_TASK_PROJECTION,
-    seedChatTasks: async () => {},
-    readTrackingFileForImport: async () => null,
+    getChatTaskProjection: (chatId: string) => deriveChatTasks(chatId, []),
     getSubagents: () => [],
     getAppSettingsSnapshot: () => ({}),
     closeClaudeSession: (chatId) => {
@@ -110,7 +107,6 @@ export function armedLoop(prompt = "ORCHESTRATOR loop prompt") {
     consecutiveFailures: 0,
     verifyCommand: "sh verify.sh",
     workdirAbs: "/repo",
-    trackingFileRel: "PROGRESS.md",
     parallelism: 1,
   }
 }

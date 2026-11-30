@@ -52,7 +52,6 @@ export type LoopLifecycleEvent =
       prompt: string
       verifyCommand?: string
       workdirAbs?: string
-      trackingFileRel?: string
       parallelism?: number
     })
   | (ChatAutomationEventBase & {

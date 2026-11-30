@@ -96,6 +96,11 @@ export const EVENT_ROUTES = {
   chat_task_epoch_advanced: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
   chat_task_list_cleared: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
   chat_task_native_synced: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
+  native_task_created: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
+  native_task_updated: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
+  native_task_deleted: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
+  native_task_listed: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
+  native_task_fetched: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
 } satisfies Record<StoreEventKind, EventRoute>
 
 type KindsOfFamily<F extends EventFamily> = {

@@ -49,7 +49,7 @@ import { domAdapter } from "../../adapters/dom.adapter"
 import { timerAdapter } from "../../adapters/timer.adapter"
 import type { DomPort } from "../../ports/domPort"
 import type { TimerPort } from "../../ports/timerPort"
-import { LoopProgressSection } from "../LoopProgressSection"
+import { hasLoopProgressContent, LoopProgressSection } from "../LoopProgressSection"
 import { BackgroundTasksSection } from "../BackgroundTasksSection"
 import { PluginsFooterSlot } from "../PluginsFooterSlot"
 import { useArrivingRows } from "./useArrivingRows"
@@ -163,6 +163,7 @@ export const ChatTranscriptViewport = memo(({
     schedules,
     cronJobs,
     onAutoContinueResumeNow,
+    onRecreateLegacyTasks,
     tunnels,
     liveTunnelId,
     onTunnelAccept,
@@ -377,11 +378,12 @@ export const ChatTranscriptViewport = memo(({
   const listFooter = (
     <div className="mx-auto w-full max-w-[800px] pt-4">
       <PluginsFooterSlot />
-      {loopProgress && (loopProgress.armed || loopProgress.rows.length > 0 || loopProgress.rateLimit) ? (
+      {loopProgress && hasLoopProgressContent(loopProgress) ? (
         <div className="pb-4">
           <LoopProgressSection
             loopProgress={loopProgress}
             onResume={onAutoContinueResumeNow}
+            onRecreateLegacyTasks={onRecreateLegacyTasks}
           />
         </div>
       ) : null}

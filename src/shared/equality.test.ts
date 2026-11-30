@@ -28,7 +28,7 @@ function createMinimalChatSnapshot(overrides: Partial<ChatSnapshot> = {}): ChatS
     tunnels: {},
     liveTunnelId: null,
     subagentRuns: {},
-    loopProgress: { chatId: "c", armed: false, rows: [], rateLimit: null, completed: 0, total: 0 },
+    loopProgress: { chatId: "c", armed: false, rows: [], rateLimit: null, completed: 0, total: 0, legacyUnfinished: 0 },
     cronJobs: [],
     ...overrides,
   }
@@ -211,7 +211,7 @@ describe("sameChatSnapshotCore subagent fields", () => {
 describe("sameChatSnapshotCore loop progress rows", () => {
   function progress(rows: import("./types").LoopRow[]) {
     return createMinimalChatSnapshot({
-      loopProgress: { chatId: "c", armed: true, rows, rateLimit: null, completed: 0, total: 0 },
+      loopProgress: { chatId: "c", armed: true, rows, rateLimit: null, completed: 0, total: 0, legacyUnfinished: 0 },
     })
   }
 

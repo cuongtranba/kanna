@@ -1,5 +1,5 @@
 import { StateMark } from "../components/ui/state-mark"
-import { Check, CircleDashed, Clock, ListChecks, Loader2, Lock, TriangleAlert } from "lucide-react"
+import { Archive, Check, CircleDashed, CircleHelp, Clock, ListChecks, Loader2, Lock, TriangleAlert } from "lucide-react"
 import type { LoopProgressSnapshot, LoopRowStatus } from "../../shared/types"
 import { formatLocal } from "../lib/autoContinueTime"
 import { Button } from "../components/ui/button"
@@ -15,6 +15,7 @@ const ROW_STATUS_CONFIG: Record<
   pending: { Icon: CircleDashed, iconClass: "text-muted-foreground", textClass: "text-muted-foreground" },
   blocked: { Icon: Lock, iconClass: "text-muted-foreground/60", textClass: "text-muted-foreground/60" },
   failed: { Icon: TriangleAlert, iconClass: "text-destructive", textClass: "text-muted-foreground line-through decoration-destructive/40" },
+  missing: { Icon: CircleHelp, iconClass: "text-muted-foreground", textClass: "text-muted-foreground italic" },
 }
 
 function liveWorkerLabel(rows: LoopProgressSnapshot["rows"]): string {
@@ -52,6 +53,35 @@ function HeaderAccessory({
 interface Props {
   loopProgress: LoopProgressSnapshot
   onResume?: (scheduleId: string) => Promise<void>
+  onRecreateLegacyTasks?: () => Promise<void>
+}
+
+function legacyTasksLabel(count: number): string {
+  return count === 1
+    ? "1 unfinished task in Kanna's retired task list"
+    : `${String(count)} unfinished tasks in Kanna's retired task list`
+}
+
+function RecreateLegacyTasksButton({
+  chatId,
+  onRecreate,
+}: {
+  chatId: string
+  onRecreate: () => Promise<void>
+}) {
+  const pendingKey = pendingActionKey("chat.recreateLegacyTasks", chatId)
+  const pending = usePendingAction(pendingKey)
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      className="ml-auto shrink-0"
+      pending={pending}
+      onClick={() => runPendingAction(pendingKey, onRecreate)}
+    >
+      Recreate as native tasks
+    </Button>
+  )
 }
 
 function ResumeNowButton({
@@ -76,9 +106,13 @@ function ResumeNowButton({
   )
 }
 
-export function LoopProgressSection({ loopProgress, onResume }: Props) {
-  const { armed, rows, rateLimit, completed, total } = loopProgress
-  if (!armed && rows.length === 0 && !rateLimit) return null
+export function hasLoopProgressContent(loopProgress: LoopProgressSnapshot): boolean {
+  return loopProgress.armed || loopProgress.rows.length > 0 || loopProgress.rateLimit !== null || loopProgress.legacyUnfinished > 0
+}
+
+export function LoopProgressSection({ loopProgress, onResume, onRecreateLegacyTasks }: Props) {
+  const { armed, rows, rateLimit, completed, total, legacyUnfinished } = loopProgress
+  if (!hasLoopProgressContent(loopProgress)) return null
 
   return (
     <div className="w-full">
@@ -101,11 +135,23 @@ export function LoopProgressSection({ loopProgress, onResume }: Props) {
           </div>
         ) : null}
 
-        {rows.length === 0 ? (
+        {legacyUnfinished > 0 ? (
+          <div className="flex items-center gap-3 px-4 py-2.5 bg-background border-b border-border">
+            <Archive className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
+            <span className="min-w-0 text-sm text-muted-foreground truncate">{legacyTasksLabel(legacyUnfinished)}</span>
+            {onRecreateLegacyTasks ? (
+              <RecreateLegacyTasksButton chatId={loopProgress.chatId} onRecreate={onRecreateLegacyTasks} />
+            ) : null}
+          </div>
+        ) : null}
+
+        {rows.length === 0 && armed ? (
           <div className="px-4 py-3 text-sm text-muted-foreground bg-background">
             Waiting for the first chunk…
           </div>
-        ) : (
+        ) : null}
+
+        {rows.length === 0 ? null : (
           <div>
             {rows.map((row, index) => {
               const isLast = index === rows.length - 1

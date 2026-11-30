@@ -6,9 +6,8 @@ import { FsStorageBackend } from "./storage/fs-storage.adapter"
 import type { AgentProvider, ChatHistoryPage, ModelOptions, QueuedChatMessage, StackBinding, SubagentRunSnapshot, TranscriptEntry } from "../shared/types"
 import type { ChatAutomationEvent } from "./auto-continue/events"
 import * as ChatTasks from "./event-store-tasks"
-import type { ChatTaskEvent } from "../shared/chat-tasks/types"
+import type { ChatTaskEvent, NativeTaskEvent } from "../shared/chat-tasks/types"
 import type { ChatTaskProjection } from "../shared/chat-tasks/read-model"
-import type { ChatTaskScheduleContext } from "../shared/chat-tasks/schedule"
 import {
   type ChatToolEvent,
   type PendingChatTool,
@@ -101,11 +100,6 @@ import {
   buildTurnStartedEvent,
   computeNewSidebarOrder,
 } from "./event-store-write-ops"
-
-export interface ChatTaskDecision<R> {
-  events: readonly ChatTaskEvent[]
-  result: R
-}
 
 export type TurnOutcome = "finished" | "failed" | "cancelled"
 
@@ -389,14 +383,7 @@ export class EventStore implements PushEventStore {
   async appendMessage(chatId: string, entry: TranscriptEntry) {
     await TranscriptWrite.appendMessage(this.chatTranscriptDeps, chatId, entry)
     this.tap?.onEntryAppended(chatId, entry)
-    const taskEvents = ChatTasks.mirrorTranscriptEntry({
-      pending: this.pendingNativeTaskCalls,
-      chatTasksByChatId: this.state.chatTasksByChatId,
-      chatId,
-      entry,
-      now: Date.now(),
-    })
-    if (taskEvents.length > 0) await this.appendChatTaskEvents(taskEvents)
+    await this.observeNativeTasks(chatId, null, entry)
     if (entry.kind === "user_prompt") {
       this.lastUserMessageIdByChatId.set(chatId, entry._id)
     }
@@ -448,7 +435,23 @@ export class EventStore implements PushEventStore {
     this.notifyTurnTerminal(chatId, "cancelled")
   }
 
-  async appendSubagentEvent(event: SubagentRunEvent) { return appendSubagentEventFn(this.appendSubagentDeps, event) }
+  async appendSubagentEvent(event: SubagentRunEvent) {
+    await appendSubagentEventFn(this.appendSubagentDeps, event)
+    if (event.type !== "subagent_entry_appended") return
+    if (this.state.subagentRunsByChatId.get(event.chatId)?.get(event.runId)?.provider !== "claude") return
+    await this.observeNativeTasks(event.chatId, event.runId, event.entry)
+  }
+
+  private async observeNativeTasks(chatId: string, runId: string | null, entry: TranscriptEntry): Promise<void> {
+    const events = ChatTasks.observeNativeTaskEntry({
+      pending: this.pendingNativeTaskCalls,
+      chatId,
+      runId,
+      entry,
+      now: Date.now(),
+    })
+    if (events.length > 0) await this.appendNativeTaskEvents(events)
+  }
 
   appendChatToolEvent(event: ChatToolEvent): void {
     this.applyEvent(event)
@@ -549,30 +552,8 @@ export class EventStore implements PushEventStore {
 
   async appendAutoContinueEvent(event: ChatAutomationEvent) { return this.commit(event) }
 
-  async appendChatTaskEvents(events: readonly ChatTaskEvent[]): Promise<void> {
+  async appendNativeTaskEvents(events: readonly NativeTaskEvent[]): Promise<void> {
     for (const event of events) await this.commit(event)
-  }
-
-  async decideChatTaskEvents<R>(
-    chatId: string,
-    ctx: ChatTaskScheduleContext,
-    decide: (projection: ChatTaskProjection) => ChatTaskDecision<R>,
-  ): Promise<ChatTaskDecision<R>> {
-    return this.writer.serialize(async () => {
-      const decision = decide(ChatTasks.projectChatTasks(this.state.chatTasksByChatId, chatId, ctx))
-      for (const event of decision.events) {
-        await this.writer.appendInsideStep(this.layout.logPath(logOfEvent(event)), event, () => { this.applyEvent(event) })
-      }
-      return decision
-    })
-  }
-
-  async clearChatTaskList(chatId: string, now: number): Promise<void> {
-    await this.writer.serialize(async () => {
-      for (const event of ChatTasks.clearChatTaskListEvents(this.state.chatTasksByChatId, chatId, now)) {
-        await this.writer.appendInsideStep(this.layout.logPath(logOfEvent(event)), event, () => { this.applyEvent(event) })
-      }
-    })
   }
 
   getChatTaskEvents(chatId: string): ChatTaskEvent[] {
@@ -580,8 +561,8 @@ export class EventStore implements PushEventStore {
     return list ? [...list] : []
   }
 
-  getChatTasks(chatId: string, ctx: ChatTaskScheduleContext): ChatTaskProjection {
-    return ChatTasks.projectChatTasks(this.state.chatTasksByChatId, chatId, ctx)
+  getChatTasks(chatId: string): ChatTaskProjection {
+    return ChatTasks.projectChatTasks(this.state.chatTasksByChatId, chatId)
   }
 
   getAutoContinueEvents(chatId: string): ChatAutomationEvent[] {

@@ -34,6 +34,7 @@ export interface ChatToolCallbackServiceDep {
 export interface ChatAgentDep {
   send(command: Extract<ClientCommand, { type: "chat.send" }>): Promise<CommandResult<Extract<ClientCommand, { type: "chat.send" }>>>
   forkChat(chatId: string): Promise<{ chatId: string }>
+  recreateLegacyTasks(chatId: string): Promise<void>
   cancel(chatId: string): Promise<void>
   cancelAutoContinue(chatId: string, scheduleId: string, reason: string): Promise<void>
   listLiveSchedules(chatId: string): Iterable<string>
@@ -110,6 +111,12 @@ export async function handleChatCommand(
       const result = await agent.forkChat(command.chatId)
       send(ackResult(id, command, result))
       await broadcastSidebar()
+      return true
+    }
+    case "chat.recreateLegacyTasks": {
+      await agent.recreateLegacyTasks(command.chatId)
+      send(ackResult(id, command))
+      await broadcastChatAndSidebar(command.chatId)
       return true
     }
     case "chat.rename": {

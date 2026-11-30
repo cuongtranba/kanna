@@ -36,6 +36,7 @@
     "build": "bun run build:client",
     "build:client": "vp build",
     "build:beacon-desktop": "bun run ./scripts/build-beacon-desktop.ts",
+    "verify:native-tasks": "bun run ./scripts/verify-native-task-list.ts",
     "icons:beacon-desktop": "bun run ./scripts/beacon-desktop-icons.ts",
     "typecheck": "vp check --no-lint",
     "check": "vp check --deny-warnings && bun run lint:comments && bun run lint:flex-overflow && bun run build:client && bun run check:bundle",

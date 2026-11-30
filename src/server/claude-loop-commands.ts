@@ -6,11 +6,8 @@ import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent } from "./auto-co
 import { deriveChatSchedules, deriveLastLoopSpec, deriveLoopState, type LoopSpec, type LoopState } from "./auto-continue/read-model"
 import { clearClaudeSessionContext } from "./claude-context-commands"
 import { timestamped } from "../shared/transcript-entry"
-import { importTrackingFileAsPlan, type ImportedPlan } from "../shared/chat-tasks/import-tracking"
-import type { ChatTaskRecord } from "../shared/chat-tasks/types"
-import type { SeedTaskInput } from "../shared/chat-tasks/seed"
-import { composeLoopWakePrompt } from "./loop-wake-prompt"
-import type { ChatTaskProjection } from "../shared/chat-tasks/read-model"
+import { composeLoopWakePrompt, type LoopRunLiveness } from "./loop-wake-prompt"
+import { currentNativeTasks, type ChatTaskProjection } from "../shared/chat-tasks/read-model"
 import { buildTaskNotification, resolveSpawnPaths } from "./claude-session-config"
 import {
   auditOracle,
@@ -24,7 +21,7 @@ import type { ClaudeSessionState } from "./claude-session-state"
 import type { ArmedLoopInfo, SetupLoopHandlerResult } from "./kanna-mcp"
 import type { ChatRecord } from "./events"
 import { log } from "../shared/log"
-import { TASK_LIST_TOOL_NAME } from "../shared/tools"
+import { CLAUDE_TASK_CREATE_TOOL_NAME, CLAUDE_TASK_LIST_TOOL_NAME } from "../shared/tools"
 import { withSpan } from "./observability"
 
 
@@ -77,17 +74,7 @@ export interface LoopCommandDeps {
 
   isChatBusy(chatId: string): boolean
 
-  getChatTasks(chatId: string): readonly ChatTaskRecord[]
-
   getChatTaskProjection(chatId: string): ChatTaskProjection
-
-  seedChatTasks(
-    chatId: string,
-    tasks: readonly SeedTaskInput[],
-    failedApproaches: readonly string[],
-  ): Promise<void>
-
-  readTrackingFileForImport(absPath: string): Promise<string | null>
 }
 
 
@@ -97,34 +84,6 @@ export { clearClaudeSessionContext } from "./claude-context-commands"
 export { MAX_CONSECUTIVE_LOOP_FAILURES } from "../shared/loop-progress"
 
 const ARM_VERIFY_TIMEOUT_MS = 300_000
-
-async function importSeedPlan(
-  deps: LoopCommandDeps,
-  absPath: string,
-): Promise<ImportedPlan | null> {
-  try {
-    const content = await deps.readTrackingFileForImport(absPath)
-    if (content === null || content.trim().length === 0) return null
-    return importTrackingFileAsPlan(content)
-  } catch {
-    return null
-  }
-}
-
-function seedsFromImportOrHint(
-  imported: ImportedPlan | null,
-  chunkHint: string | null,
-): readonly SeedTaskInput[] {
-  const fromFile = (imported?.tasks ?? [])
-    .filter((task) => !task.completed)
-    .map((task) => ({
-      subject: task.subject,
-      ...(task.worktree !== null ? { worktree: task.worktree } : {}),
-      ...(task.branch !== null ? { branch: task.branch } : {}),
-    }))
-  if (fromFile.length > 0) return fromFile
-  return chunkHint !== null && chunkHint.trim().length > 0 ? [{ subject: chunkHint.trim() }] : []
-}
 
 async function clearMainContext(deps: LoopCommandDeps, chatId: string): Promise<void> {
   await clearClaudeSessionContext(deps, chatId)
@@ -158,13 +117,12 @@ async function appendLoopDisarmedCard(
   deps: LoopCommandDeps,
   chatId: string,
   reason: "goal_met" | "user_send" | "repeated_failures",
-  armed: Pick<LoopState, "trackingFileRel" | "workdirAbs"> | null,
+  armed: Pick<LoopState, "workdirAbs"> | null,
 ): Promise<void> {
   await deps.store.appendMessage(chatId, timestamped({
     kind: "loop_disarmed",
     reason,
     resumable: true,
-    ...(armed?.trackingFileRel != null ? { trackingFileRel: armed.trackingFileRel } : {}),
     ...(armed?.workdirAbs != null ? { workdirAbs: armed.workdirAbs } : {}),
   }))
 }
@@ -216,8 +174,8 @@ export async function deliverSubagentToMain(
 
 function describeLastPlan(spec: LoopSpec | null): string {
   if (spec === null) return ""
-  return ` This chat's most recent loop recorded its plan in the task list;`
-    + ` read what it completed and left with \`${TASK_LIST_TOOL_NAME}\`.`
+  return ` This chat's most recent loop recorded its plan in this chat's native task list;`
+    + ` read what it completed and left with \`${CLAUDE_TASK_LIST_TOOL_NAME}\`.`
 }
 
 async function deliverSubagentToMainInner(
@@ -256,13 +214,11 @@ async function deliverSubagentToMainInner(
 
   let prompt: string
   if (armed) {
-    const projection = deps.getChatTaskProjection(chatId)
     prompt = composeLoopWakePrompt({
       notice: notification,
       prompt: armed.prompt,
-      goal: null,
-      tasks: projection.tasks,
-      notes: projection.notes,
+      tasks: currentNativeTasks(deps.getChatTaskProjection(chatId)),
+      runLiveness: (ownerRunId) => runLiveness(deps, chatId, ownerRunId),
     })
   } else {
     const plan = describeLastPlan(
@@ -279,6 +235,23 @@ async function deliverSubagentToMainInner(
   } catch (err) {
     log.warn(`[kanna] deliverSubagentToMain failed`, { chatId, runId, err })
   }
+}
+
+function runLiveness(deps: LoopCommandDeps, chatId: string, runId: string): LoopRunLiveness {
+  const run = deps.store.getSubagentRuns(chatId)[runId]
+  if (!run) return "unknown"
+  return run.status === "running" ? "running" : "finished"
+}
+
+function seedPlanPrompt(chunkHint: string | null, prompt: string): string {
+  if (chunkHint === null) return prompt
+  const subject = JSON.stringify(chunkHint)
+  return [
+    `Before step 1, seed the plan: if ${CLAUDE_TASK_LIST_TOOL_NAME}({}) shows no task with the subject ${subject},`,
+    `create it with ${CLAUDE_TASK_CREATE_TOOL_NAME}({ subject: ${subject}, description: ${subject} }).`,
+    "",
+    prompt,
+  ].join("\n")
 }
 
 async function withResolvedIntegrationBranch(
@@ -328,16 +301,16 @@ export async function setupLoop(
     }
   }
 
-  const existingTasks = deps.getChatTasks(args.chatId)
-  const unfinished = existingTasks.filter((task) => task.status !== "completed")
+  const unfinished = currentNativeTasks(deps.getChatTaskProjection(args.chatId))
+    .filter((task) => task.status !== "completed")
   if (unfinished.length > 0 && args.input.force !== true) {
-    const names = unfinished.slice(0, 5).map((task) => `${task.id} ${task.subject}`).join("; ")
+    const names = unfinished.slice(0, 5).map((task) => `#${task.nativeId} ${task.subject}`).join("; ")
     return {
       ok: false,
       errors: [
-        `this chat still has ${String(unfinished.length)} unfinished task(s) from an earlier`
-        + ` plan (${names}). Arming over them would mix two plans in one list. Finish or`
-        + " delete them, or pass force: true to arm anyway.",
+        `this chat's native task list still has ${String(unfinished.length)} unfinished task(s) from an earlier`
+        + ` plan (${names}), as last observed. Arming over them would mix two plans in one list. Finish or`
+        + " delete them with TaskUpdate, or pass force: true to arm anyway.",
       ],
     }
   }
@@ -368,19 +341,6 @@ export async function setupLoop(
     scriptPath,
     scriptContent,
   })
-  const imported = await importSeedPlan(deps, resolved.trackingFileAbs)
-  const seeds: readonly SeedTaskInput[] = args.input.tasks && args.input.tasks.length > 0
-    ? args.input.tasks
-    : seedsFromImportOrHint(imported, resolved.chunkHint)
-  try {
-    await deps.seedChatTasks(args.chatId, seeds, imported?.failedApproaches ?? [])
-  } catch (err) {
-    return {
-      ok: false,
-      errors: [`seeding the task list failed: ${err instanceof Error ? err.message : String(err)}`],
-    }
-  }
-
   try {
     await clearMainContext(deps, args.chatId)
     await deps.emitAutoContinueEvent({
@@ -393,10 +353,9 @@ export async function setupLoop(
       prompt: resolved.prompt,
       verifyCommand: resolved.verifyCommand,
       workdirAbs: resolved.workdirAbs,
-      trackingFileRel: resolved.trackingFileRel,
       parallelism: resolved.parallelism,
     })
-    await enqueueSystemWake(deps, args.chatId, resolved.prompt, { clearContext: false })
+    await enqueueSystemWake(deps, args.chatId, seedPlanPrompt(resolved.chunkHint, resolved.prompt), { clearContext: false })
   } catch (err) {
     return {
       ok: false,
@@ -406,7 +365,6 @@ export async function setupLoop(
 
   return {
     ok: true,
-    imported: imported === null ? null : { trackingFileRel: resolved.trackingFileRel, taskCount: seeds.length },
     oracleWarnings,
     prompt: resolved.prompt,
   }
@@ -421,7 +379,6 @@ export function toArmedLoopInfo(state: LoopState | null): ArmedLoopInfo | null {
   return {
     verifyCommand: state.verifyCommand,
     workdirAbs: state.workdirAbs,
-    trackingFileRel: state.trackingFileRel,
     parallelism: state.parallelism,
   }
 }

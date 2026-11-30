@@ -19,6 +19,7 @@ export interface TranscriptActionsContextValue {
   onAutoContinueAccept: (scheduleId: string, scheduledAt: number) => Promise<void>
   onAutoContinueReschedule: (scheduleId: string, scheduledAt: number) => Promise<void>
   onAutoContinueResumeNow: (scheduleId: string) => Promise<void>
+  onRecreateLegacyTasks: () => Promise<void>
   onAutoContinueCancel: (scheduleId: string) => Promise<void>
   onRetryFailedTurn: ((resultMessageId: string) => void | Promise<void>) | undefined
   onCronRemove: ((jobId: string) => void) | undefined
@@ -66,6 +67,7 @@ export const DEFAULT_TRANSCRIPT_ACTIONS: TranscriptActionsContextValue = {
   onAutoContinueAccept: ASYNC_NOOP,
   onAutoContinueReschedule: ASYNC_NOOP,
   onAutoContinueResumeNow: ASYNC_NOOP,
+  onRecreateLegacyTasks: ASYNC_NOOP,
   onAutoContinueCancel: ASYNC_NOOP,
   onRetryFailedTurn: undefined,
   onCronRemove: undefined,

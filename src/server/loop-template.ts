@@ -1,13 +1,17 @@
 
 import path from "node:path"
 
-import { DELEGATE_SUBAGENT_TOOL_NAME, STOP_LOOP_TOOL_NAME, TASK_CREATE_TOOL_NAME, TASK_LIST_TOOL_NAME, TASK_NOTE_TOOL_NAME, TASK_UPDATE_TOOL_NAME } from "../shared/tools"
-import { LOOP_PARALLEL_STEP_INVARIANTS, LOOP_STEP_INVARIANTS } from "../shared/loop-progress"
-import type { SeedTaskInput } from "../shared/chat-tasks/seed"
-import { confinePathToDir, shellCommandIsParseable } from "./input-validation"
+import {
+  CLAUDE_TASK_CREATE_TOOL_NAME,
+  CLAUDE_TASK_GET_TOOL_NAME,
+  CLAUDE_TASK_LIST_TOOL_NAME,
+  CLAUDE_TASK_UPDATE_TOOL_NAME,
+  DELEGATE_SUBAGENT_TOOL_NAME,
+  STOP_LOOP_TOOL_NAME,
+} from "../shared/tools"
+import { LOOP_FAILED_APPROACH_LABEL, LOOP_PARALLEL_STEP_INVARIANTS, LOOP_STEP_INVARIANTS } from "../shared/loop-progress"
+import { shellCommandIsParseable } from "./input-validation"
 import { renderParallelLoopPrompt } from "./loop-prompt-parallel"
-
-const DEFAULT_TRACKING_FILE = "PROGRESS.md"
 
 export const MAX_PARALLELISM = 3
 
@@ -16,14 +20,12 @@ export const DEFAULT_INTEGRATION_BRANCH = "HEAD"
 export interface LoopSetupInput {
   goal: string
   verifyCommand: string
-  trackingFile?: string
   chunkHint?: string
   subagentId?: string
   workdir?: string
   parallelism?: number
   integrationBranch?: string
   force?: boolean
-  tasks?: readonly SeedTaskInput[]
 }
 
 export interface LoopSetupContext {
@@ -36,8 +38,6 @@ export interface ResolvedLoopSetup {
   verifyCommand: string
   workdirAbs: string
   workdirRel: string
-  trackingFileAbs: string
-  trackingFileRel: string
   chunkHint: string | null
   subagentId: string
   parallelism: number
@@ -53,13 +53,6 @@ function isNonBlankString<T>(v: T): v is T & string {
   return typeof v === "string" && v.trim().length > 0
 }
 
-function resolveTrackingFile(
-  input: string | undefined,
-  workdir: string,
-): { abs: string; rel: string } | { error: string } {
-  return confinePathToDir(input ?? DEFAULT_TRACKING_FILE, workdir, "trackingFile")
-}
-
 function renderLoopPrompt(args: {
   goal: string
   verifyCommand: string
@@ -71,22 +64,23 @@ function renderLoopPrompt(args: {
   if (args.parallelism > 1) return renderParallelLoopPrompt(args)
   const { goal, verifyCommand, subagentId, workdirRel } = args
   const workdirPhrase = workdirRel === "." ? "the project root" : workdirRel
+  const list = CLAUDE_TASK_LIST_TOOL_NAME
+  const get = CLAUDE_TASK_GET_TOOL_NAME
+  const update = CLAUDE_TASK_UPDATE_TOOL_NAME
+  const create = CLAUDE_TASK_CREATE_TOOL_NAME
   const workerPrompt = [
     "[chunk: <the subject of the task you are delegating>]",
-    `Do the task named below. All work happens in ${workdirPhrase}.`,
-    `To see the plan, call ${TASK_LIST_TOOL_NAME}({}) — the task list IS the plan; there is no file to read.`,
+    `Do task <the task id> of this chat's native task list. All work happens in ${workdirPhrase}.`,
+    `Read it in full with ${get}({ taskId: \\"<the task id>\\" }) and see the whole plan with ${list}({}) — the native task list IS the plan, shared with the orchestrator; there is no file to read.`,
     `Verify your work with \`${verifyCommand}\` before you report success.`,
-    "On success: commit all changes — run `git add -A && git commit -m \"<one-line task summary>\"` in the work directory; then call",
-    `${TASK_UPDATE_TOOL_NAME}({ task_id: \\"<the task id>\\", status: \\"completed\\" })`,
-    "and record what you did with",
-    `${TASK_NOTE_TOOL_NAME}({ task_id: \\"<the task id>\\", kind: \\"progress\\", text: \\"<what changed>\\" }).`,
+    "On success: commit all changes — run `git add -A && git commit -m \\\"<one-line task summary>\\\"` in the work directory; then call",
+    `${update}({ taskId: \\"<the task id>\\", status: \\"completed\\" }).`,
     "Before you mark the last task completed, run the TERMINAL CHECK: call",
-    `${TASK_LIST_TOOL_NAME}({}) with NO status filter and confirm EVERY task is completed.`,
+    `${list}({}) and confirm EVERY task is completed.`,
     "If any remains, leave it and let the orchestrator delegate it.",
     "If the work reveals a step nobody has planned yet, add it with",
-    `${TASK_CREATE_TOOL_NAME}({ subject: \\"<the new step>\\" }) instead of doing it silently.`,
-    "On failure: call",
-    `${TASK_NOTE_TOOL_NAME}({ task_id: \\"<the task id>\\", kind: \\"failed_approach\\", text: \\"<what you tried and why it failed>\\" })`,
+    `${create}({ subject: \\"<the new step>\\", description: \\"<what it involves>\\" }) instead of doing it silently.`,
+    `On failure: call ${get} for the task, then ${update}({ taskId: \\"<the task id>\\", description: \\"<its description>\\n${LOOP_FAILED_APPROACH_LABEL} <what you tried and why it failed>\\" })`,
     "so the next iteration does not repeat it, and leave the task's status alone.",
     "Terminate when done.",
   ].join(" ")
@@ -95,16 +89,17 @@ function renderLoopPrompt(args: {
     "You orchestrate an autonomous loop: you delegate the work rather than",
     "doing it yourself. Each turn, follow these steps in order:",
     "",
-    `1. Read the current plan: call ${TASK_LIST_TOOL_NAME}({}).`,
-    "   The task list is your ONLY durable state. It survives the /clear between",
-    "   turns, so it is where the plan lives — there is no tracking file.",
+    `1. Read the current plan: call ${list}({}).`,
+    "   This chat's native task list is your ONLY durable state. Kanna keeps it",
+    "   under one list id for the whole chat, so it survives the /clear between",
+    "   turns and a server restart — there is no tracking file.",
     `2. Run the verify command (the ORACLE) with Bash, from ${workdirPhrase}:`,
     `   \`${verifyCommand}\`. Check its exit code.`,
     "3. Decide, using BOTH signals — the oracle is only a proxy, the plan is the",
     "   authority. Four cases:",
     "   (a) oracle exited 0 AND no task is pending or in progress → run the",
     "       TERMINAL CHECK before declaring victory: call",
-    `       ${TASK_LIST_TOOL_NAME}({}) with NO status filter and scan EVERY task.`,
+    `       ${list}({}) again and scan EVERY task.`,
     "       Any task still pending or in progress → treat as case (b).",
     `       Only if the whole plan is exhausted: run \`git log --oneline -20\` in`,
     `       ${workdirPhrase} to count the commits, then print a loop-end summary:`,
@@ -121,10 +116,10 @@ function renderLoopPrompt(args: {
     "   (c) oracle failed AND a task is pending → normal case, go to step 4.",
     "   (d) oracle failed BUT no task is pending → the plan ran out while the",
     "       goal is unmet. Write the next step yourself with",
-    `       ${TASK_CREATE_TOOL_NAME}({ subject: "<one concrete next step>" })`,
+    `       ${create}({ subject: "<one concrete next step>", description: "<what it involves>" })`,
     "       then go to step 4.",
     "4. Mark the task you are about to delegate as in progress with",
-    `   ${TASK_UPDATE_TOOL_NAME}({ task_id: "<id>", status: "in_progress" }), then`,
+    `   ${update}({ taskId: "<id>", status: "in_progress" }), then`,
     "   delegate it with EXACTLY this call (the subagent is fixed by",
     "   configuration), making the ONE substitution marked below:",
     "",
@@ -139,26 +134,29 @@ function renderLoopPrompt(args: {
     "   the prompt body wherever `<the task id>` appears. Those are the only",
     "   edits you make to that prompt — leave every other word verbatim.",
     "",
-    "5. If THIS turn began with a task-notification reporting a FAILED run, class",
-    "   the failure before you re-delegate:",
+    "5. If THIS turn began with a task-notification, settle what it reports",
+    "   before you re-delegate:",
     "   - INFRA (AUTH_REQUIRED, CAP_EXCEEDED, DEPTH_EXCEEDED, timeout, spawn",
     "     failure): the work was never attempted. Re-delegate the SAME task",
     "     unchanged and do NOT call stop_loop — Kanna disarms the loop itself",
     "     after repeated failures, so stopping here just costs a human round-trip.",
-    "   - WORK (the worker ran and could not finish): record it with",
-    `     ${TASK_NOTE_TOOL_NAME}({ task_id: "<id>", kind: "failed_approach", text: "<reason>" })`,
+    "   - WORK (the worker ran and could not finish): record it by appending a",
+    `     "${LOOP_FAILED_APPROACH_LABEL} <reason>" line to the task's description with ${update},`,
     "     then delegate a DIFFERENT approach to the same task.",
+    "   - COMPLETED but the task is still in progress (a worker without the task",
+    "     tools cannot record it): read the run's <result>. Mark the task",
+    `     completed with ${update} only if the result says the task was finished`,
+    "     and committed; otherwise set it back to pending.",
     "6. End your turn. Kanna will /clear your context and re-fire this exact",
-    "   prompt after the worker completes. Your ONLY durable state is the task",
-    "   list — nothing you keep in your head survives.",
+    "   prompt after the worker completes. Your ONLY durable state is the native",
+    "   task list — nothing you keep in your head survives.",
     "",
     "Rules:",
     "- You are the orchestrator. NEVER edit code yourself: do NOT use Edit,",
     "  Write, MultiEdit, or the Task/Agent tool. Kanna blocks these tools in",
     "  loop turns; attempting them wastes the turn.",
-    `- Record progress ONLY through ${TASK_UPDATE_TOOL_NAME} and`,
-    `  ${TASK_NOTE_TOOL_NAME}. A task's status cannot pile up the way a hand-`,
-    "  written log could, which is why completed work never gets redone here.",
+    `- Record progress ONLY through ${update}. A task's status is set, not`,
+    "  appended, so completed work cannot pile up and be redone.",
     "- Exactly ONE delegate_subagent per turn, then END THE TURN immediately.",
     "",
     `Goal (for reference): ${goal}`,
@@ -286,11 +284,7 @@ export function validateLoopSetup(
     errors.push(`parallelism must be an integer between 1 and ${MAX_PARALLELISM}`)
   }
 
-  const resolved = resolveTrackingFile(input.trackingFile, workdirAbs)
-  if ("error" in resolved) errors.push(resolved.error)
-
   if (errors.length > 0) return { ok: false, errors }
-  if ("error" in resolved) return { ok: false, errors: [resolved.error] }
   if (requestedSubagentId === null) return { ok: false, errors: ["internal: subagentId unresolved"] }
   const subagentId = requestedSubagentId
   const workdirRel = workdirAbs === cwd ? "." : (path.relative(cwd, workdirAbs) || ".")
@@ -331,8 +325,6 @@ export function validateLoopSetup(
       verifyCommand,
       workdirAbs,
       workdirRel,
-      trackingFileAbs: resolved.abs,
-      trackingFileRel: resolved.rel,
       chunkHint,
       subagentId,
       parallelism,
@@ -342,4 +334,4 @@ export function validateLoopSetup(
   }
 }
 
-export const __testing = { renderLoopPrompt, resolveTrackingFile }
+export const __testing = { renderLoopPrompt }

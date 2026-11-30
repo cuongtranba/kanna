@@ -6,7 +6,6 @@ import type { TranscriptEntry } from "../shared/types"
 import type { CronJobPatch } from "../shared/cron/types"
 import { buildDelegateProgressEmitter, buildKannaMcpTools, resolveOfferDownload, resolveWorkspaceFile } from "./kanna-mcp"
 import { POLICY_DEFAULT } from "../shared/permission-policy"
-import { TASK_DOC_SECTIONS } from "../shared/task-doc"
 import type { SubagentOrchestrator } from "./subagent-orchestrator"
 import type { ArmedLoopInfo, KannaMcpDelegationContext, SetupLoopHandlerResult } from "./kanna-mcp"
 import type { MermaidParsePort } from "../shared/mermaid-validation"
@@ -378,7 +377,6 @@ describe("setup_loop tool", () => {
       chatId: undefined,
       setupLoop: async () => ({
         ok: true,
-        imported: null,
         oracleWarnings: [],
         prompt: "x",
       }),
@@ -394,7 +392,6 @@ describe("setup_loop tool", () => {
         calls.push({ ...input })
         return {
           ok: true,
-          imported: null,
           oracleWarnings: [],
           prompt: "the rendered loop prompt",
         }
@@ -410,7 +407,6 @@ describe("setup_loop tool", () => {
     expect(calls[0]).toEqual({
       goal: "eslint passes",
       verifyCommand: "bun run lint",
-      trackingFile: undefined,
       chunkHint: "start with src/client",
     })
     expect(res.content[0].text).toContain("Loop armed")
@@ -418,22 +414,23 @@ describe("setup_loop tool", () => {
     expect(res.content[0].text).not.toContain("Imported")
   })
 
-  test("an imported tracking file: message reports how many tasks entered the task list", async () => {
+  test("a tracking_file is refused rather than imported as a second plan", async () => {
+    let armed = 0
     const tools = toolMap(buildKannaMcpTools({
       ...baseArgs,
-      setupLoop: async () => ({
-        ok: true,
-        imported: { trackingFileRel: "docs/PROGRESS.md", taskCount: 3 },
-        oracleWarnings: [],
-        prompt: "p",
-      }),
+      setupLoop: async () => {
+        armed += 1
+        return { ok: true, oracleWarnings: [], prompt: "p" }
+      },
     }))
     const res = await tools.get("setup_loop")!.handler({
       goal: "g",
       verify_command: "true",
+      tracking_file: "docs/PROGRESS.md",
     })
-    expect(res.isError).toBeUndefined()
-    expect(res.content[0].text).toContain("Imported 3 task(s) from docs/PROGRESS.md into the task list")
+    expect(res.isError).toBe(true)
+    expect(res.content[0].text).toContain("tracking_file is retired")
+    expect(armed).toBe(0)
   })
 
   test("oracle audit warnings are appended to the success text", async () => {
@@ -441,7 +438,6 @@ describe("setup_loop tool", () => {
       ...baseArgs,
       setupLoop: async () => ({
         ok: true,
-        imported: null,
         oracleWarnings: ["the oracle contains 3 file-existence/grep check(s), tighten it"],
         prompt: "p",
       }),
@@ -460,7 +456,6 @@ describe("setup_loop tool", () => {
       ...baseArgs,
       setupLoop: async () => ({
         ok: true,
-        imported: null,
         oracleWarnings: [],
         prompt: "p",
       }),
@@ -600,55 +595,25 @@ describe("query_tracking_file + append_tracking_row tools", () => {
     await rm(scratch, { recursive: true, force: true })
   })
 
-  test("outside a loop, append seeds a task document instead of dead-ending", async () => {
-    const scratch = await mkdtemp(path.join(os.tmpdir(), "kanna-trackdoc-seed-"))
+  test("a missing document is an error and is never seeded with a task checklist", async () => {
+    const scratch = await mkdtemp(path.join(os.tmpdir(), "kanna-trackdoc-missing-"))
     const tools = toolMap(buildKannaMcpTools(argsFor(scratch)))
 
-    const res = await tools.get("append_tracking_row")!.handler({
-      section: TASK_DOC_SECTIONS.decisions,
-      entry: "- single-flight refresh, because it needs no API change",
-    })
+    const appended = await tools.get("append_tracking_row")!.handler({ section: "decisions", entry: "- x" })
+    const replaced = await tools.get("replace_tracking_section")!.handler({ section: "status", body: "y" })
 
-    expect(res.isError).toBeUndefined()
-    expect(res.content[0].text).toContain(`created ${path.join(scratch, "PROGRESS.md")}`)
-    const onDisk = await readFile(path.join(scratch, "PROGRESS.md"), "utf8")
-    expect(onDisk).toContain(`## ${TASK_DOC_SECTIONS.objective}`)
-    expect(onDisk).toContain("single-flight refresh")
+    expect(appended.isError).toBe(true)
+    expect(replaced.isError).toBe(true)
+    expect(appended.content[0].text).toContain("create it with Write first")
+    await expect(readFile(path.join(scratch, "PROGRESS.md"), "utf8")).rejects.toThrow()
     await rm(scratch, { recursive: true, force: true })
   })
 
-  test("outside a loop, replace seeds the same document", async () => {
-    const scratch = await mkdtemp(path.join(os.tmpdir(), "kanna-trackdoc-seed2-"))
-    const tools = toolMap(buildKannaMcpTools(argsFor(scratch)))
-
-    const res = await tools.get("replace_tracking_section")!.handler({
-      section: TASK_DOC_SECTIONS.status,
-      body: "in_progress — implementation",
-    })
-
-    expect(res.isError).toBeUndefined()
-    const onDisk = await readFile(path.join(scratch, "PROGRESS.md"), "utf8")
-    expect(onDisk).toContain("in_progress — implementation")
-    expect(onDisk).toContain(`## ${TASK_DOC_SECTIONS.remaining}`)
-    await rm(scratch, { recursive: true, force: true })
-  })
-
-  test("inside an armed loop, a missing file still errors so a typo cannot become a phantom", async () => {
-    const armed = {
-      ...argsFor(dir),
-      getArmedLoop: () => ({ verifyCommand: "bun run lint", workdirAbs: dir, trackingFileRel: "PROGRESS.md", parallelism: 1 }),
+  test("a Claude chat gets no writable Kanna task tools: the native task list is the only one", () => {
+    const names = buildKannaMcpTools(argsFor(dir)).map((t) => t.name)
+    for (const retired of ["task_create", "task_update", "task_list", "task_get", "task_note", "task_claim", "task_settle", "task_integrate"]) {
+      expect(names).not.toContain(retired)
     }
-    const tools = toolMap(buildKannaMcpTools(armed))
-
-    const res = await tools.get("append_tracking_row")!.handler({
-      file: "PROGESS.md",
-      section: "progress",
-      entry: "- x",
-    })
-
-    expect(res.isError).toBe(true)
-    expect(res.content[0].text).toContain("must already exist")
-    await expect(readFile(path.join(dir, "PROGESS.md"), "utf8")).rejects.toThrow()
   })
 
   describe("delegate_subagent chunk-label fallback", () => {
@@ -664,7 +629,6 @@ describe("query_tracking_file + append_tracking_row tools", () => {
           getArmedLoop: () => ({
             verifyCommand: "bun run lint",
             workdirAbs: dir,
-            trackingFileRel: "PROGRESS.md",
             parallelism: 1,
             ...overrides,
           }),
@@ -683,13 +647,6 @@ describe("query_tracking_file + append_tracking_row tools", () => {
         subagent_id: "s1",
         prompt: "[chunk: Wire session tabs] Do the next chunk in PROGRESS.md.",
       })
-      expect(fakeOrch.lastDelegate?.label).toBeUndefined()
-    })
-
-    test("legacy loop with no recorded tracking file → no label, no failure", async () => {
-      const { tools, fakeOrch } = withArmedLoop({ trackingFileRel: null })
-      const res = await tools.get("delegate_subagent")!.handler({ subagent_id: "s1", prompt: LOOP_PROMPT })
-      expect(res.isError).toBeFalsy()
       expect(fakeOrch.lastDelegate?.label).toBeUndefined()
     })
 

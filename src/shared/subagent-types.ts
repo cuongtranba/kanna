@@ -145,7 +145,7 @@ export type SubagentRunSummary = Omit<SubagentRunSnapshot, "entries" | "entriesD
   recentEntries: TranscriptEntry[]
 }
 
-export type LoopRowStatus = "pending" | "blocked" | "running" | "done" | "failed"
+export type LoopRowStatus = "pending" | "blocked" | "running" | "done" | "failed" | "missing"
 
 export interface LoopRow {
   runId: string
@@ -169,6 +169,7 @@ export interface LoopProgressSnapshot {
   rateLimit: LoopRateLimitInfo | null
   completed: number
   total: number
+  legacyUnfinished: number
 }
 
 

@@ -15,7 +15,6 @@ export interface LoopState {
   consecutiveFailures: number
   verifyCommand: string | null
   workdirAbs: string | null
-  trackingFileRel: string | null
   parallelism: number
 }
 
@@ -28,7 +27,6 @@ function loopSpecOf(event: LoopArmedEvent): LoopSpec {
     armedAt: event.timestamp,
     verifyCommand: event.verifyCommand ?? null,
     workdirAbs: event.workdirAbs ?? null,
-    trackingFileRel: event.trackingFileRel ?? null,
     parallelism: event.parallelism ?? 1,
   }
 }
