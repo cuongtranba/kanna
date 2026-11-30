@@ -6,8 +6,11 @@ pull request the owner reviews. The run never merges.
 ## Preconditions (stop at the first failure)
 
 1. The constitution's status line authorizes Phase 2 or later.
-2. `gh` acts as the KSEP bot identity, not the owner: `gh api user --jq .login`
-   must print a login listed in the repository variable `KSEP_BOT_LOGINS`.
+2. Every `gh` and `git` call acts as the implementation app, not the owner: run
+   `export GH_TOKEN=$(~/.ksep/bin/ksep-gh-token implement)` first, then
+   `gh api installation/repositories --jq '[.repositories[].full_name]'` must print
+   only `cuongtranba/kanna`. The token lasts one hour; mint a new one when it
+   expires. Never print it.
 3. No other KSEP pull request is open and unreviewed (`gh pr list --repo
    cuongtranba/kanna --search "head:ksep/"`).
 
