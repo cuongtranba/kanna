@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.117.0](https://github.com/cuongtranba/kanna/compare/v1.116.0...v1.117.0) (2026-11-30)
+
+
+### Features
+
+* **cron:** choose a job's model and effort in the Edit dialog ([#1553](https://github.com/cuongtranba/kanna/issues/1553)) ([e51cea5](https://github.com/cuongtranba/kanna/commit/e51cea5b6de0d58e40d74d2a5cf1738ff6d1dd9a))
+
 ## [1.116.0](https://github.com/cuongtranba/kanna/compare/v1.115.3...v1.116.0) (2026-11-27)
 
 
