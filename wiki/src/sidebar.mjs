@@ -50,6 +50,7 @@ export const sidebar = [
       { label: 'Env Vars', slug: 'reference/env-vars' },
       { label: 'Keybindings', slug: 'reference/keybindings' },
       { label: 'Performance Alerts', slug: 'reference/performance-alerts' },
+      { label: 'KSEP Self-Evolution', slug: 'reference/ksep' },
     ],
   },
   {
