@@ -82,10 +82,10 @@ describe("runCronCommand", () => {
     })
   })
 
-  test("arm records model on cron_armed when provided", async () => {
+  test("arm records provider and model on cron_armed when provided", async () => {
     const { deps, events } = makeDeps({ jobIds: ["cron-abc"] })
-    await runCronCommand(deps, CHAT, parsed("/cron check ci inline every 5m"), "claude-sonnet-5")
-    expect(events[0]).toMatchObject({ kind: "cron_armed", model: "claude-sonnet-5" })
+    await runCronCommand(deps, CHAT, parsed("/cron check ci inline every 5m"), { provider: "claude", model: "claude-sonnet-5" })
+    expect(events[0]).toMatchObject({ kind: "cron_armed", provider: "claude", model: "claude-sonnet-5" })
   })
 
   test("arm omits model from cron_armed when not provided", async () => {
@@ -97,7 +97,7 @@ describe("runCronCommand", () => {
 
   test("arm includes model and upcomingFires (3 fires) on the transcript entry", async () => {
     const { deps, entries } = makeDeps({ jobIds: ["cron-abc"], now: 1_000_000 })
-    await runCronCommand(deps, CHAT, parsed("/cron check ci inline every 5m"), "claude-sonnet-5")
+    await runCronCommand(deps, CHAT, parsed("/cron check ci inline every 5m"), { provider: "claude", model: "claude-sonnet-5" })
     const entry = entries[0]
     expect(entry).toMatchObject({ kind: "cron_armed", model: "claude-sonnet-5" })
     if (entry?.kind !== "cron_armed") throw new Error("expected cron_armed entry")
@@ -302,7 +302,7 @@ describe("update command", () => {
 
   test("a model update changes the job's model and keeps its instruction and schedule", async () => {
     const { deps, events } = makeDeps({ jobIds: ["cron-a1"] })
-    await runCronCommand(deps, CHAT, parsed("/cron check ci inline every 5m"), "claude-haiku-4-5")
+    await runCronCommand(deps, CHAT, parsed("/cron check ci inline every 5m"), { provider: "claude", model: "claude-haiku-4-5" })
     await runCronCommand(deps, CHAT, parsed("/cron update cron-a1 model claude-sonnet-5-5"))
     const [job] = deriveCronJobs(events, CHAT, 2_000_000)
     expect(job).toMatchObject({

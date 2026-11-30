@@ -8,8 +8,12 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { Input } from "../components/ui/input"
 import { SegmentedControl, type SegmentedOption } from "../components/ui/segmented-control"
 import { Textarea } from "../components/ui/textarea"
+import { ChatPreferenceControls } from "../components/chat-ui/ChatPreferenceControls"
+import { selectCustomModels, useAppSettingsStore } from "../stores/appSettingsStore"
+import { useChatPreferencesStore } from "../stores/chatPreferencesStore"
 import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import { CronJobEditStore } from "./CronJobEditDialog.store"
+import { CronJobEditStore, cronModelPatch } from "./CronJobEditDialog.store"
+import { useProviderCatalog } from "./useProviderCatalog"
 
 interface Props {
   job: CronJobSnapshot
@@ -32,6 +36,11 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
   const setInstruction = CronJobEditStore.useScopedStore((state) => state.setInstruction)
   const setScheduleText = CronJobEditStore.useScopedStore((state) => state.setScheduleText)
   const setMode = CronJobEditStore.useScopedStore((state) => state.setMode)
+  const modelDraft = CronJobEditStore.useScopedStore((state) => state.modelDraft)
+  const initialModelDraft = CronJobEditStore.useScopedStore((state) => state.initialModelDraft)
+  const setModel = CronJobEditStore.useScopedStore((state) => state.setModel)
+  const applyModelOptionChange = CronJobEditStore.useScopedStore((state) => state.applyModelOptionChange)
+  const availableProviders = useProviderCatalog()
 
   const parsed = useMemo(() => parseSchedule(scheduleText.trim()), [scheduleText])
 
@@ -45,8 +54,8 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
       next.schedule = parsed.schedule
       next.scheduleText = trimmedSchedule
     }
-    return next
-  }, [instruction, job.instruction, job.mode, job.scheduleText, mode, parsed, scheduleText])
+    return { ...next, ...cronModelPatch(modelDraft, initialModelDraft) }
+  }, [initialModelDraft, instruction, job.instruction, job.mode, job.scheduleText, mode, modelDraft, parsed, scheduleText])
 
   const instructionEmpty = instruction.trim().length === 0
   const canSave = !instructionEmpty && parsed.ok && Object.keys(patch).length > 0
@@ -119,6 +128,25 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
             <SegmentedControl value={mode} onValueChange={setMode} options={MODE_OPTIONS} size="sm" />
             <p className="text-xs text-muted-foreground">{cronModeConsequence(mode)}</p>
           </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-sm font-medium text-foreground">Model</span>
+            <ChatPreferenceControls
+              availableProviders={availableProviders}
+              selectedProvider={modelDraft.provider}
+              model={modelDraft.model}
+              modelOptions={modelDraft.modelOptions}
+              onModelChange={(_, model) => setModel(model)}
+              onModelOptionChange={applyModelOptionChange}
+              includePlanMode={false}
+              className="justify-start flex-wrap"
+            />
+            <p className="text-xs text-muted-foreground">
+              {job.model === undefined
+                ? "Follows the chat's model until you choose one."
+                : "Every run uses this model and effort."}
+            </p>
+          </div>
         </DialogBody>
         <DialogFooter>
           <Button variant="ghost" size="sm" onClick={handleCancel}>
@@ -134,8 +162,10 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
 }
 
 export function CronJobEditDialog(props: Props) {
+  const defaults = useChatPreferencesStore((state) => state.providerDefaults)
+  const customModels = useAppSettingsStore(selectCustomModels)
   return (
-    <CronJobEditStore.Provider init={props.job}>
+    <CronJobEditStore.Provider init={{ job: props.job, defaults, customModels }}>
       <CronJobEditForm {...props} />
     </CronJobEditStore.Provider>
   )

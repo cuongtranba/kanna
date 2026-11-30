@@ -1,6 +1,6 @@
 ---
 id: c3-120
-c3-seal: 310dcae5e39d976899f3e68933a0968ac7dc20d527e86ab4b132d111948614d2
+c3-seal: 251e90c860205e6354aa3b26ff9b49fc398243ed7b28f304be131f810bcecb32
 title: cron-ui
 type: component
 category: feature
@@ -47,7 +47,10 @@ immutable), CronRunSkippedMessage and CronJobChangeMessage one-liners, and
 CronListMessage (renders the CURRENT job list, not a frozen copy).
 CronJobsSection is the live footer panel (humanized schedule, mode, next-fire
 countdown in tabular-nums, last-run status, controls issuing
-cron.pause/resume/remove WS commands). CronJobsPage at /cron consumes the
+cron.pause/resume/remove WS commands). The pencil opens CronJobEditDialog, which
+edits instruction, schedule, mode and the job's model and effort through
+ChatPreferenceControls with the server-stamped provider shown read-only, and
+sends only the changed fields as one cron.update patch. CronJobsPage at /cron consumes the
 global cron-jobs topic through cronJobsStore (stable EMPTY ref), grouped by
 project with chat links; a sidebar nav entry reaches it. Non-goals: any cron
 domain logic (c3-311) or scheduling (c3-233); the client never computes

@@ -650,7 +650,7 @@ export class AgentCoordinator {
       emitStateChange: (chatId) => this.emitStateChange(chatId),
       startTurnForChat: (args) => this.startTurnForChat(args),
       clearChatContext: (chatId) => this.clearChatContext(chatId),
-      runCronCommand: (chatId, result, model) => this.runCronCommand(chatId, result, model),
+      runCronCommand: (chatId, result, selection) => this.runCronCommand(chatId, result, selection),
       expandSlashCommand: (chatId, content) => this.skillAccess.expandSlashCommand(chatId, content),
       expandMcpSkillCommand: (chatId, content) => this.mcpSkills?.expandSlashCommand(chatId, content) ?? null,
     }
@@ -1116,9 +1116,9 @@ export class AgentCoordinator {
   async runCronCommand(
     chatId: string,
     result: import("../shared/cron/types").CronParseResult,
-    model?: string,
+    selection?: import("./cron/commands").CronModelSelection,
   ): Promise<string | null> {
-    return runCronCommandFn(this.cronCommandDeps(), chatId, result, model)
+    return runCronCommandFn(this.cronCommandDeps(), chatId, result, selection)
   }
 
   async armCron(chatId: string, command: string): Promise<{ jobId: string }> {

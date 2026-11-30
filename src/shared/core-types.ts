@@ -13,6 +13,7 @@ export function isUntitledChat(title: string): boolean {
 export const AGENT_PROVIDERS = ["claude", "codex", "antigravity", "openrouter", "custom"] as const
 export type AgentProvider = (typeof AGENT_PROVIDERS)[number]
 export const isAgentProvider = oneOf(AGENT_PROVIDERS)
+export const FALLBACK_AGENT_PROVIDER: AgentProvider = "claude"
 export const LLM_PROVIDER_KINDS = ["openai", "openrouter", "custom"] as const
 export type LlmProviderKind = (typeof LLM_PROVIDER_KINDS)[number]
 export const APP_THEME_PREFERENCES = ["light", "dark", "system"] as const

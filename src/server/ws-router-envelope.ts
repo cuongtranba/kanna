@@ -6,6 +6,7 @@ import type { ServerEnvelope, ServerSnapshot, SubscriptionTopic } from "../share
 import type { ServerWebSocket } from "bun"
 import { catalogSourcesOf, deriveChatSnapshot, deriveLocalProjectsSnapshot, deriveSidebarData, type ChatRuntimeView } from "./read-models"
 import { deriveCronJobs } from "./cron/read-model"
+import { cronJobRunProvider } from "../shared/cron/types"
 import type { CronJobsGlobalRow } from "../shared/cron/types"
 import { localCommandsForCwd } from "./claude-slash-commands"
 import { resolveChatCwd } from "./claude-session-config"
@@ -344,7 +345,7 @@ function buildCronJobsGlobalRows(store: EventStore): CronJobsGlobalRow[] {
         projectPath: project.localPath,
         chatId,
         chatTitle: chat.title,
-        job,
+        job: { ...job, provider: cronJobRunProvider(job, chat.provider) },
       })
     }
   }

@@ -1,23 +1,155 @@
 import { createScopedStore } from "../lib/createScopedStore"
-import type { CronJobSnapshot, CronMode } from "../../shared/cron/types"
+import { cronJobRunProvider, type CronJobPatch, type CronJobSnapshot, type CronMode } from "../../shared/cron/types"
+import {
+  normalizeClaudePreference,
+  normalizeCodexPreference,
+} from "../../shared/settings/provider-defaults"
+import {
+  splitClaudeApiModelId,
+  type AntigravityModelOptions,
+  type ChatProviderPreferences,
+  type ClaudeModelOptions,
+  type CodexModelOptions,
+  type CustomModelEntry,
+  type OpenRouterModelOptions,
+} from "../../shared/types"
+import type { ModelOptionChange } from "../components/chat-ui/ChatPreferenceControls"
+
+export type CronModelDraft =
+  | { provider: "claude"; model: string; modelOptions: ClaudeModelOptions }
+  | { provider: "codex"; model: string; modelOptions: CodexModelOptions }
+  | { provider: "antigravity"; model: string; modelOptions: AntigravityModelOptions }
+  | { provider: "openrouter" | "custom"; model: string; modelOptions: OpenRouterModelOptions }
+
+export interface CronJobEditInit {
+  job: CronJobSnapshot
+  defaults: ChatProviderPreferences
+  customModels: readonly CustomModelEntry[]
+}
 
 export interface CronJobEditDraft {
   instruction: string
   scheduleText: string
   mode: CronMode
+  modelDraft: CronModelDraft
+  initialModelDraft: CronModelDraft
+  customModels: readonly CustomModelEntry[]
   setInstruction: (instruction: string) => void
   setScheduleText: (scheduleText: string) => void
   setMode: (mode: CronMode) => void
+  setModel: (model: string) => void
+  applyModelOptionChange: (change: ModelOptionChange) => void
 }
 
-export const CronJobEditStore = createScopedStore<CronJobSnapshot, CronJobEditDraft>(
+function initialModelDraft({ job, defaults }: CronJobEditInit): CronModelDraft {
+  const provider = cronJobRunProvider(job, null)
+  switch (provider) {
+    case "claude": {
+      const split = job.model === undefined ? null : splitClaudeApiModelId(job.model)
+      return {
+        provider,
+        model: split?.modelId ?? defaults.claude.model,
+        modelOptions: {
+          ...defaults.claude.modelOptions,
+          ...job.modelOptions?.claude,
+          ...(split?.contextWindow === "1m" ? { contextWindow: "1m" } : {}),
+        },
+      }
+    }
+    case "codex":
+      return {
+        provider,
+        model: job.model ?? defaults.codex.model,
+        modelOptions: { ...defaults.codex.modelOptions, ...job.modelOptions?.codex },
+      }
+    case "antigravity":
+      return {
+        provider,
+        model: job.model ?? defaults.antigravity.model,
+        modelOptions: { ...defaults.antigravity.modelOptions, ...job.modelOptions?.antigravity },
+      }
+    case "openrouter":
+    case "custom":
+      return {
+        provider,
+        model: job.model ?? defaults[provider].model,
+        modelOptions: {},
+      }
+  }
+}
+
+function withModel(draft: CronModelDraft, model: string, customModels: readonly CustomModelEntry[]): CronModelDraft {
+  if (draft.provider === "claude") {
+    const normalized = normalizeClaudePreference({ model, modelOptions: draft.modelOptions }, customModels)
+    return { provider: "claude", model: normalized.model, modelOptions: normalized.modelOptions }
+  }
+  if (draft.provider === "codex") {
+    const normalized = normalizeCodexPreference({ model, modelOptions: draft.modelOptions }, customModels)
+    return { provider: "codex", model, modelOptions: normalized.modelOptions }
+  }
+  return { ...draft, model }
+}
+
+function withOptionChange(draft: CronModelDraft, change: ModelOptionChange): CronModelDraft {
+  if (draft.provider === "claude") {
+    if (change.type === "claudeReasoningEffort") {
+      return { ...draft, modelOptions: { ...draft.modelOptions, reasoningEffort: change.effort } }
+    }
+    if (change.type === "contextWindow") {
+      return { ...draft, modelOptions: { ...draft.modelOptions, contextWindow: change.contextWindow } }
+    }
+  }
+  if (draft.provider === "codex") {
+    if (change.type === "codexReasoningEffort") {
+      return { ...draft, modelOptions: { ...draft.modelOptions, reasoningEffort: change.effort } }
+    }
+    if (change.type === "fastMode") {
+      return { ...draft, modelOptions: { ...draft.modelOptions, fastMode: change.fastMode } }
+    }
+  }
+  if (draft.provider === "antigravity" && change.type === "antigravityReasoningEffort") {
+    return { ...draft, modelOptions: { ...draft.modelOptions, reasoningEffort: change.effort } }
+  }
+  return draft
+}
+
+export function cronModelPatch(
+  draft: CronModelDraft,
+  initial: CronModelDraft,
+): Pick<CronJobPatch, "provider" | "model" | "modelOptions"> | null {
+  if (draft.model === initial.model && JSON.stringify(draft.modelOptions) === JSON.stringify(initial.modelOptions)) {
+    return null
+  }
+  const base = { provider: draft.provider, model: draft.model }
+  switch (draft.provider) {
+    case "claude":
+      return { ...base, modelOptions: { claude: draft.modelOptions } }
+    case "codex":
+      return { ...base, modelOptions: { codex: draft.modelOptions } }
+    case "antigravity":
+      return { ...base, modelOptions: { antigravity: draft.modelOptions } }
+    case "openrouter":
+    case "custom":
+      return { ...base, modelOptions: { [draft.provider]: draft.modelOptions } }
+  }
+}
+
+export const CronJobEditStore = createScopedStore<CronJobEditInit, CronJobEditDraft>(
   "CronJobEditDialog",
-  (job) => (set) => ({
-    instruction: job.instruction,
-    scheduleText: job.scheduleText,
-    mode: job.mode,
-    setInstruction: (instruction) => set({ instruction }),
-    setScheduleText: (scheduleText) => set({ scheduleText }),
-    setMode: (mode) => set({ mode }),
-  }),
+  (init) => (set, get) => {
+    const initial = initialModelDraft(init)
+    return {
+      instruction: init.job.instruction,
+      scheduleText: init.job.scheduleText,
+      mode: init.job.mode,
+      modelDraft: initial,
+      initialModelDraft: initial,
+      customModels: init.customModels,
+      setInstruction: (instruction) => set({ instruction }),
+      setScheduleText: (scheduleText) => set({ scheduleText }),
+      setMode: (mode) => set({ mode }),
+      setModel: (model) => set({ modelDraft: withModel(get().modelDraft, model, get().customModels) }),
+      applyModelOptionChange: (change) => set({ modelDraft: withOptionChange(get().modelDraft, change) }),
+    }
+  },
 )
