@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.118.0](https://github.com/cuongtranba/kanna/compare/v1.117.0...v1.118.0) (2026-11-30)
+
+
+### Features
+
+* **claude:** run Claude sessions in Code Mode and bypassPermissions ([#1552](https://github.com/cuongtranba/kanna/issues/1552)) ([88dffb9](https://github.com/cuongtranba/kanna/commit/88dffb98727fdf65d758d337f91214de613529a2))
+
 ## [1.117.0](https://github.com/cuongtranba/kanna/compare/v1.116.0...v1.117.0) (2026-11-30)
 
 
