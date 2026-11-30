@@ -7,7 +7,8 @@ pull request the owner reviews. The run never merges.
 
 1. The constitution's status line authorizes Phase 2 or later.
 2. Every `gh` and `git` call acts as the implementation app, not the owner: run
-   `export GH_TOKEN=$(~/.ksep/bin/ksep-gh-token implement)` first, then
+   `export GH_TOKEN=$(ksep-gh-token implement)` first (inside the KSEP container
+   this asks `ksep-tokens`; git pushes already use it), then
    `gh api installation/repositories --jq '[.repositories[].full_name]'` must print
    only `cuongtranba/kanna`. The token lasts one hour; mint a new one when it
    expires. Never print it.

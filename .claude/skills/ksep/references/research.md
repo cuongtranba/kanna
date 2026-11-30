@@ -10,7 +10,7 @@ the issues-only identity.
 - The constitution's status line authorizes Phase 1a or later.
 - `git fetch origin` succeeds; record `git rev-parse origin/main` as the base.
 - Model and effort are pinned by the cron job; do not change them.
-- Phase 1b only: before `gh issue create`, run `export GH_TOKEN=$(~/.ksep/bin/ksep-gh-token research)`
+- Phase 1b only: before `gh issue create`, run `export GH_TOKEN=$(ksep-gh-token research)`
   so the issue is filed by the research app. That identity can write issues and
   nothing else.
 
@@ -28,7 +28,8 @@ the issues-only identity.
 ## For each candidate
 
 1. Confirm it applies to the code at the base commit: the owning C3 component
-   (`c3x lookup <file>`), a `file:line`, and a reproduction or measurement.
+   (`c3x lookup <file>` where c3x is installed; inside the KSEP container read
+   `.c3/code-map.yaml` instead), a `file:line`, and a reproduction or measurement.
 2. Search for duplicates: `gh issue list --repo cuongtranba/kanna --state all
    --search "<distinctive terms>"`, open and closed pull requests, and
    `rg -l "<terms>" .c3/adr`. A match ends the candidate; mention it instead.

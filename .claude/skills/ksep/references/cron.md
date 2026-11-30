@@ -1,20 +1,20 @@
 # KSEP cron specifications
 
-Neither job is armed. Arming needs the owner's go for the phase and a KSEP
-project whose `.claude/settings.local.json` carries the deny rules and sandbox
-listed in the constitution. Both lines below were checked with
+Both jobs are armed only in the `ksep-kanna` container's own Kanna, never in the
+owner's Kanna, and only with the owner's go for the phase. The research job is
+armed for Phase 1a; the implementation job is not armed. Both lines below were checked with
 `validate_cron` only.
 
 ## Jobs
 
 | Job | Line | Mode | Model |
 | --- | --- | --- | --- |
-| Research | `/cron KSEP research run: follow .claude/skills/ksep/references/research.md from origin/main spawn 0 2 * * *` | spawn | pinned when armed; a Claude SDK path model with Code Mode allowed |
+| Research | `/cron KSEP research run: follow .claude/skills/ksep/references/research.md from origin/main spawn 0 5 * * *` | spawn | pinned when armed; a Claude SDK path model with Code Mode allowed |
 | Implementation | `/cron KSEP implementation run: follow .claude/skills/ksep/references/implement.md from origin/main spawn */30 * * * *` | spawn | pinned when armed |
 
-`0 2 * * *` fires at 02:00 in the server's local time zone (`next-fire.ts` passes
-no zone to `CronTime`). The current host is UTC+07:00, so this is 02:00
-Asia/Ho_Chi_Minh. Moving Kanna to a host in another zone moves the run.
+`0 5 * * *` fires at 05:00 in the server's local time zone (`next-fire.ts` passes
+no zone to `CronTime`). The container sets `TZ=Asia/Ho_Chi_Minh`, after the
+Claude quota resets at 04:00.
 
 ## Budgets and what enforces them
 
@@ -37,5 +37,5 @@ when issues wait.
 1. `/cron pause <jobId>` or `/cron remove <jobId>`, or the remote MCP tools
    `pause_cron_job` and `remove_cron_job`. This stops future fires only.
 2. Stop the running chat. This ends the current fire as `cancelled`.
-3. Revoke the KSEP bot identity's token or uninstall its app. This works even
-   when Kanna itself is down.
+3. `docker stop ksep-kanna`, or uninstall the KSEP apps on GitHub. Either works
+   even when the container's Kanna does not respond.
