@@ -1,7 +1,8 @@
 # KSEP cron specifications
 
-Neither job is armed. Arming needs the owner's go for the phase and the
-isolation requirements in the constitution. Both lines below were checked with
+Neither job is armed. Arming needs the owner's go for the phase and a KSEP
+project whose `.claude/settings.local.json` carries the deny rules and sandbox
+listed in the constitution. Both lines below were checked with
 `validate_cron` only.
 
 ## Jobs

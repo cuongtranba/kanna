@@ -1,6 +1,6 @@
 ---
 id: adr-20261130-ksep-phase0-governance
-c3-seal: 65f0656a3540f58a53ff6a78c066a3b7ab0d1667507cd7ff93c7705526ee57ca
+c3-seal: 55a6b8df4bff23e3d8d27790569c66552e71fe5302f17e0c89fcd4f3129dadda
 title: ksep-phase0-governance
 type: adr
 goal: 'Govern KSEP, the Kanna Self-Evolution Protocol, before any of it runs: two native cron jobs that research Kanna and propose changes to it through GitHub issues and pull requests. Phase 0 adds the constitution, the KSEP skill with its prompts and cron specifications, CODEOWNERS as the protected-path list, a ksep-guard workflow for KSEP pull requests, a main-protection ruleset and five ksep labels, and records the permission-boundary tests that decide what must exist before a job is armed.'
@@ -18,7 +18,7 @@ Kanna already has the pieces KSEP needs: cron with skip-and-record overlap, GitH
 
 ## Decision
 
-Reuse instead of build. KSEP state lives in GitHub labels and comments, the schedule in Kanna's cron log, the prompts in the ksep skill, and the rules on the wiki page reference/ksep. CODEOWNERS is the single list of protected paths: ksep-guard reads it from the base commit and fails any pull request from a KSEP identity or a ksep/ branch that touches one, deletes a test, comes from a fork, or lacks the owner's approval on its head commit; every other pull request passes untouched. The main-protection ruleset requires a pull request and a green test check for everyone but the owner, and blocks force-push and deletion. A probe on a throwaway branch showed that a restrict-updates rule makes the owner's plain gh pr merge fail, so approval and update restrictions stay off the ruleset and merge separation comes from ksep-guard plus the KSEP identity's permissions. No job is armed: isolation is not demonstrated, and arming needs a separate OS user or container, a separate GitHub identity, and egress and connector settings that Kanna can only pass through the SDK settings option.
+Reuse instead of build. KSEP state lives in GitHub labels and comments, the schedule in Kanna's cron log, the prompts in the ksep skill, and the rules on the wiki page reference/ksep. CODEOWNERS is the single list of protected paths: ksep-guard reads it from the base commit and fails any pull request from a KSEP identity or a ksep/ branch that touches one, deletes a test, comes from a fork, or lacks the owner's approval on its head commit; every other pull request passes untouched. The main-protection ruleset requires a pull request and a green test check for everyone but the owner, and blocks force-push and deletion. A probe on a throwaway branch showed that a restrict-updates rule makes the owner's plain gh pr merge fail, so approval and update restrictions stay off the ruleset and merge separation comes from ksep-guard plus the KSEP identity's permissions. No job is armed. The owner later waived a separate OS user or container: KSEP runs in the owner's Kanna under per-project deny rules and sandbox settings and its own GitHub app identities, accepting open egress, the owner's claude.ai connectors and visible keychain item names, which Kanna can only close through the SDK settings option.
 
 ## Affected Topology
 
