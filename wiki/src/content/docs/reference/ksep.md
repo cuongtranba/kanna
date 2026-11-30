@@ -3,8 +3,8 @@ title: KSEP Self-Evolution Protocol
 description: The constitution, gates, state and phases under which Kanna's own cron jobs may research and change Kanna.
 ---
 
-**Status: Phase 0 (governance and foundation). No KSEP cron job is armed, and no
-KSEP identity exists.** The owner authorizes each phase separately; nothing on this
+**Status: Phase 1a (research dry-run, drafts in the chat only) from 2026-12-01 05:00
+Asia/Ho_Chi_Minh, in the `ksep-kanna` container. The implementation job is not armed.** The owner authorizes each phase separately; nothing on this
 page authorizes the next one.
 
 KSEP lets two native `/cron` jobs improve Kanna. A daily research run turns
@@ -81,31 +81,46 @@ never eligible by their label.
 | No force-push or deletion of `main`; changes only through pull requests with a green `test` check, except for the owner | `main-protection` ruleset | active since Phase 0 |
 | Lint, types, comments, flex overflow, ratchets, limits, build, bundle, tests, commit messages | `.github/workflows/test.yml` | active |
 | KSEP pull requests: no protected path, no deleted test, not from a fork, owner approval on the head commit | `.github/workflows/ksep-guard.yml` | runs after it reaches `main`; required check only after the owner adds it to the ruleset |
-| KSEP identity cannot change workflows, merge, or administer | token or app permissions | not yet: no identity exists |
+| KSEP identities cannot change workflows, push to `main`, merge, approve themselves, or administer | GitHub apps `kanna-ksep-research` and `kanna-ksep-implement`, installed on this repository only; tokens from `~/.ksep/bin/ksep-gh-token` | verified 2026-11-30 on probe PR #1561 |
 | Owner reviews and merges | the owner | always, until a later phase says otherwise |
 
-## Isolation required before any job is armed
+## Isolation: KSEP runs in a container
 
-Phase 0 tested the permission boundary with a scripted fake model endpoint, so each
-tool call was fixed in advance and the result came from the CLI itself. With
-`bypassPermissions`, as Kanna runs Claude sessions:
+KSEP runs in its own Kanna, inside OrbStack on the owner's Mac, never in the
+owner's Kanna. Three containers share one internal Docker network that has no
+route out:
 
-| Control | Result |
+| Container | Networks | Holds | Role |
+| --- | --- | --- | --- |
+| `ksep-kanna` | internal only | Kanna 1.119.0 (self-update off), user `ksep` (uid 1500), a clone of this repository, the Claude token labelled `me` | runs the cron jobs |
+| `ksep-egress` | internal and outside | an allowlist proxy (Anthropic, GitHub, npm and a short list of documentation and discussion sites) | the only way out of `ksep-kanna`; also forwards the UI to `127.0.0.1:3399` on the Mac |
+| `ksep-tokens` | internal and outside | the private keys of the two KSEP GitHub apps | hands `ksep-kanna` one-hour installation tokens for `cuongtranba/kanna` only |
+
+`ksep-kanna` has no host mounts, no Docker socket, no `~/.ssh`, no owner `gh`
+login, no keychain and no claude.ai connectors
+(`ENABLE_CLAUDEAI_MCP_SERVERS=false`). Checked from inside it on 2026-11-30:
+
+| Check | Result |
 | --- | --- |
-| Project `permissions.deny` on file tools and on shell writes into protected paths | holds, in subagents as well; the settings file cannot be rewritten |
-| Project `permissions.deny` on `arm_cron`, `update_cron` and `setup_loop` | holds |
-| Shell writes outside the working directory, the owner's `gh` login through `sh -c`, network egress | allowed with deny rules alone |
-| Project `sandbox` settings | block outside writes, `gh` and `~/.ssh`; egress to any host still allowed, because `strictAllowlist` is ignored in project settings |
-| `strictAllowlist` passed through the SDK `settings` option | blocks egress to hosts not on the allowlist |
-| claude.ai connectors (Gmail send, Drive share) | loaded in every session; turning them off works from the process environment or the SDK `settings` option, not from project settings |
-| Keychain item metadata | visible inside the sandbox |
-| Code Mode | not tested: the Claude subscription had hit its weekly limit |
+| `example.com` through the proxy, and with the proxy bypassed | refused (403); no route |
+| The owner's Kanna on the Mac (`host.docker.internal`) | unreachable |
+| `api.github.com`, `api.anthropic.com`, `news.ycombinator.com` | reachable |
+| Implementation token | sees only `cuongtranba/kanna` |
+| Research token creating a branch | refused (403) |
+| Claude CLI with the `me` token | reaches Anthropic; quota resets 04:00 |
 
-Deny rules are not a security boundary. Before a job is armed, it must run as a
-separate operating-system user or container with no owner credentials, under its
-own GitHub identity, with egress restricted and claude.ai connectors off. Kanna
-can pass the egress and connector settings only through the SDK `settings` option,
-which it uses today for Code Mode alone.
+The project's `.claude/settings.local.json` in the clone adds deny rules for
+protected paths, merging, pushing to `main`, repository settings and the cron
+and loop tools.
+
+**Residual risks:**
+- A prompt-injected run can drive its own Kanna through its local API.
+- It can read the `me` token inside the container.
+- It can request tokens for either KSEP app.
+- It can write to the allowlisted sites, for example a GitHub issue.
+
+None of these reach the owner's Mac, credentials or Kanna, and the
+`main-protection` ruleset and `ksep-guard` still decide every merge.
 
 ## Recovery and rollback
 
@@ -119,7 +134,7 @@ in the `ksep` skill's `references/cron.md`.
 | Phase | Allows | Go when |
 | --- | --- | --- |
 | 0 | Governance, tests of the boundary, baselines | done when the owner accepts the Phase 0 report |
-| 1a | Research run, drafts in the chat only | isolation demonstrated, model pinned, owner go |
+| 1a | Research run, drafts in the chat only | KSEP container verified, model pinned, owner go |
 | 1b | Research run files `ksep:draft` issues | issues-only identity, a week of 1a drafts the owner rates useful, owner go |
 | 2 | Implementation run opens pull requests | implementation identity without merge rights, `ksep-guard` required, owner go |
 | 3 | Merge of low-risk pull requests by policy | separate written authorization |
