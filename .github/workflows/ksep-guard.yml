@@ -1,0 +1,91 @@
+name: KSEP Guard
+
+# Gates pull requests opened by the KSEP bot identity: the repository variable
+# KSEP_BOT_LOGINS (comma-separated logins), or any branch named ksep/*. Every
+# other pull request passes at once. The job reads metadata through the API
+# only; it never checks out or runs pull request code. Protected paths are the
+# patterns in .github/CODEOWNERS as it is on the base commit, so a pull request
+# cannot shrink the list it is checked against. A KSEP pull request fails when
+# it touches a protected path, deletes a test file, comes from a fork, or lacks
+# the repository owner's approval on its current head commit.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ksep-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ksep-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Gate KSEP pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          OWNER: ${{ github.repository_owner }}
+          BOTS: ${{ vars.KSEP_BOT_LOGINS }}
+        run: |
+          set -euo pipefail
+          is_ksep=false
+          case "$HEAD_REF" in ksep/*) is_ksep=true ;; esac
+          IFS=',' read -ra bots <<< "${BOTS:-}"
+          for bot in "${bots[@]}"; do
+            if [ -n "$bot" ] && [ "$bot" = "$AUTHOR" ]; then is_ksep=true; fi
+          done
+          if [ "$is_ksep" != true ]; then
+            echo "Not a KSEP pull request (author $AUTHOR, branch $HEAD_REF); nothing to gate."
+            exit 0
+          fi
+          failed=false
+          if [ "$HEAD_REPO" != "$REPO" ]; then
+            echo "::error::A KSEP pull request must come from a branch of $REPO, not $HEAD_REPO."
+            failed=true
+          fi
+          gh api "repos/$REPO/contents/.github/CODEOWNERS?ref=$BASE_SHA" --jq .content | base64 -d \
+            | sed -e 's/#.*//' | awk 'NF { print $1 }' > "$RUNNER_TEMP/protected.patterns"
+          if [ ! -s "$RUNNER_TEMP/protected.patterns" ]; then
+            echo "::error::.github/CODEOWNERS at $BASE_SHA lists no protected path; failing closed."
+            exit 1
+          fi
+          gh api --paginate "repos/$REPO/pulls/$PR/files" \
+            --jq '.[] | [.status, .filename, (.previous_filename // "")] | @tsv' > "$RUNNER_TEMP/changed.tsv"
+          cut -f2,3 "$RUNNER_TEMP/changed.tsv" | tr '\t' '\n' | awk 'NF' | sort -u > "$RUNNER_TEMP/paths.txt"
+          git init -q "$RUNNER_TEMP/match"
+          hits=$(git -C "$RUNNER_TEMP/match" -c core.excludesFile="$RUNNER_TEMP/protected.patterns" \
+            check-ignore --no-index --stdin < "$RUNNER_TEMP/paths.txt" || true)
+          if [ -n "$hits" ]; then
+            echo "::error::KSEP pull request touches protected paths; the owner must review and merge it by hand:"
+            printf '%s\n' "$hits"
+            failed=true
+          fi
+          removed_tests=$(awk -F '\t' '$1 == "removed" && $2 ~ /\.test\.tsx?$/ { print $2 }' "$RUNNER_TEMP/changed.tsv")
+          if [ -n "$removed_tests" ]; then
+            echo "::error::KSEP pull request deletes test files:"
+            printf '%s\n' "$removed_tests"
+            failed=true
+          fi
+          last=$(gh api --paginate "repos/$REPO/pulls/$PR/reviews" \
+            --jq '.[] | [.user.login, .state, .commit_id] | @tsv' \
+            | awk -F '\t' -v owner="$OWNER" '$1 == owner && $2 != "COMMENTED"' | tail -n 1)
+          state=$(printf '%s' "$last" | cut -f2)
+          commit=$(printf '%s' "$last" | cut -f3)
+          if [ "$state" != "APPROVED" ] || [ "$commit" != "$HEAD_SHA" ]; then
+            echo "::error::KSEP pull request needs $OWNER's approval on head commit $HEAD_SHA (latest owner review: ${state:-none} on ${commit:-none})."
+            failed=true
+          fi
+          if [ "$failed" = true ]; then exit 1; fi
+          echo "KSEP pull request passes the guard at $HEAD_SHA."

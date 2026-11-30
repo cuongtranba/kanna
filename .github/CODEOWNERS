@@ -1,0 +1,39 @@
+# KSEP protected paths. See wiki/src/content/docs/reference/ksep.md.
+# The ksep-guard workflow reads this file from the base branch and fails any
+# pull request from the KSEP bot identity that adds, changes, renames or
+# deletes a path matched here. Pull requests from anyone else are not gated;
+# GitHub only requests the owner's review on them.
+
+/.github/ @cuongtranba
+/.claude/ @cuongtranba
+/CLAUDE.md @cuongtranba
+/AGENTS.md @cuongtranba
+/.c3/rules/ @cuongtranba
+/.c3/refs/ @cuongtranba
+/.c3/adr/adr-*-ksep-*.md @cuongtranba
+/wiki/src/content/docs/reference/ksep.md @cuongtranba
+
+/src/ops/ @cuongtranba
+/rules/ @cuongtranba
+/rule-tests/ @cuongtranba
+/scripts/check-*.ts @cuongtranba
+/lint.config.ts @cuongtranba
+/sgconfig.yml @cuongtranba
+/.gitleaks.toml @cuongtranba
+/tsconfig.json @cuongtranba
+/vite.config.ts @cuongtranba
+/package.json @cuongtranba
+/bun.lock @cuongtranba
+
+/src/server/auth*.ts @cuongtranba
+/src/server/remote-mcp/ @cuongtranba
+/src/server/oauth-pool/ @cuongtranba
+/src/server/webhooks/webhook-auth.ts @cuongtranba
+/src/shared/permission-policy.ts @cuongtranba
+/src/server/claude-session-start.ts @cuongtranba
+/src/server/claude-session-config.ts @cuongtranba
+/src/server/kanna-mcp.ts @cuongtranba
+/src/server/cron/ @cuongtranba
+/src/shared/cron/ @cuongtranba
+/src/server/event-store* @cuongtranba
+/src/**/*.adapter.ts @cuongtranba
