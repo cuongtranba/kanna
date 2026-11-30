@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.119.0](https://github.com/cuongtranba/kanna/compare/v1.118.0...v1.119.0) (2026-11-30)
+
+
+### Features
+
+* **tasks:** make Claude's native task list the only task authority ([#1556](https://github.com/cuongtranba/kanna/issues/1556)) ([958f699](https://github.com/cuongtranba/kanna/commit/958f699cd9a14fcce76763c8ccb784a81e888c02))
+
 ## [1.118.0](https://github.com/cuongtranba/kanna/compare/v1.117.0...v1.118.0) (2026-11-30)
 
 
