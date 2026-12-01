@@ -922,6 +922,18 @@ describe("arm_cron", () => {
     expect(armed).toEqual([])
   })
 
+  test("result and description offer the same confirm options, within the AskUserQuestion limit of four", async () => {
+    const found = build().find((t) => t.name === "arm_cron")
+    if (!found) throw new Error("arm_cron not registered")
+    const offeredOptions = (text: string) => /these exact options: (.+)\.$/m.exec(text)?.[1]?.split(" / ") ?? []
+    const result = await invoke({ command: "/cron check ci inline 0 9 * * *" })
+
+    const fromResult = offeredOptions(result.content[0]?.text ?? "")
+    expect(fromResult).toContain("Confirm")
+    expect(fromResult.length).toBeLessThanOrEqual(4)
+    expect(offeredOptions((found as { description: string }).description)).toEqual(fromResult)
+  })
+
   test("description covers pre-arm ambiguity and post-arm review", () => {
     const found = build().find((t) => t.name === "arm_cron")
     if (!found) throw new Error("arm_cron not registered")

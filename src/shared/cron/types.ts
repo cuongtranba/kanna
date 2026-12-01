@@ -6,6 +6,9 @@ export const CRON_MODES = ["inline", "spawn"] as const
 export type CronMode = (typeof CRON_MODES)[number]
 export const isCronMode = oneOf(CRON_MODES)
 
+export const CRON_UPDATE_FIELDS = ["schedule", "mode", "instruction", "model", "effort"] as const
+export type CronUpdateField = (typeof CRON_UPDATE_FIELDS)[number]
+
 export type CronField = { kind: "any" } | { kind: "values"; values: readonly number[] }
 
 export type CronSchedule =
