@@ -5,6 +5,7 @@ import {
   isNativeTaskEvent,
   type ChatTaskEvent,
   type LegacyChatTaskEvent,
+  type LegacyTasksDismissedEvent,
   type NativeTaskEvent,
 } from "./types"
 
@@ -38,7 +39,7 @@ function compactLegacyNotes(events: readonly ChatTaskEvent[]): ChatTaskEvent[] {
   return events.filter((_, index) => !drop.has(index))
 }
 
-function isLegacy(event: ChatTaskEvent): event is LegacyChatTaskEvent {
+function isLegacy(event: ChatTaskEvent): event is LegacyChatTaskEvent | LegacyTasksDismissedEvent {
   return !isNativeTaskEvent(event)
 }
 

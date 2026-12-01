@@ -15,6 +15,7 @@ function legacy(overrides: Partial<LegacyTaskRecord>): LegacyTaskRecord {
     createdAt: 1,
     updatedAt: 1,
     migratedTo: null,
+    dismissed: false,
     ...overrides,
   }
 }

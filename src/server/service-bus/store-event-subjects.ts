@@ -83,6 +83,7 @@ export const STORE_EVENT_SUBJECT = {
   native_task_deleted: BUS_SUBJECT_SUFFIX.taskDeleted,
   native_task_listed: BUS_SUBJECT_SUFFIX.taskListed,
   native_task_fetched: BUS_SUBJECT_SUFFIX.taskFetched,
+  legacy_tasks_dismissed: BUS_SUBJECT_SUFFIX.taskLegacyDismissed,
 } satisfies Record<StoreEventKind, string | null>
 
 export const TRANSCRIPT_BUS_KINDS: ReadonlySet<TranscriptEntry["kind"]> = new Set<TranscriptEntry["kind"]>([

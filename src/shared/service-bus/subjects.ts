@@ -68,6 +68,7 @@ export const BUS_SUBJECT_SUFFIX = {
   taskNativeSynced: "task.nativeSynced",
   taskListed: "task.listed",
   taskFetched: "task.fetched",
+  taskLegacyDismissed: "task.legacyDismissed",
 } as const
 
 export type BusSubjectName = keyof typeof BUS_SUBJECT_SUFFIX

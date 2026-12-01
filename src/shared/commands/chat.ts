@@ -64,6 +64,13 @@ export const chatCommands = defineCommands(
     risk: "write",
     remote: REMOTE_ALLOWED,
   }),
+  defineCommand("chat.dismissLegacyTasks", {
+    result: noResult,
+    params: chatIdParams,
+    summary: "Stop counting the chat's unfinished tasks from Kanna's retired task list; they stay readable as history.",
+    risk: "write",
+    remote: REMOTE_ALLOWED,
+  }),
   defineCommand("chat.rename", {
     result: noResult,
     params: z.object({ ...chatIdShape, title: z.string().describe("New title") }),

@@ -239,3 +239,35 @@ test("tasks from Kanna's retired list stay readable and flagged until the agent 
   expect(unmigratedLegacyTasks(after)).toEqual([])
   expect(after.legacy.tasks.find((task) => task.id === "k:open")?.migratedTo).toBe("1")
 })
+
+test("a retired copy of an old native task is history, not unfinished Kanna work", async () => {
+  const { store, dir } = await openStore()
+  const chat = await newChat(store)
+  const oldMirror = [
+    { v: 3, timestamp: 1, chatId: chat.id, type: "chat_task_created", taskId: "n:toolu_parent:8", subject: "probe", source: "native" },
+    { v: 3, timestamp: 2, chatId: chat.id, type: "chat_task_created", taskId: "k:open", subject: "Still open", source: "kanna" },
+  ]
+  await appendFile(join(dir, "chat-tasks.jsonl"), `${oldMirror.map((event) => JSON.stringify(event)).join("\n")}\n`)
+  const reloaded = (await openStore(dir)).store
+
+  const projection = reloaded.getChatTasks(chat.id)
+  expect(projection.legacy.tasks.map((task) => task.id)).toEqual(["n:toolu_parent:8", "k:open"])
+  expect(unmigratedLegacyTasks(projection).map((task) => task.id)).toEqual(["k:open"])
+})
+
+test("dismissing the retired tasks clears them from the count, keeps them as history, and survives a restart", async () => {
+  const { store, dir } = await openStore()
+  const chat = await newChat(store)
+  const legacy = [
+    { v: 3, timestamp: 1, chatId: chat.id, type: "chat_task_created", taskId: "k:skip", subject: "Already done elsewhere", source: "kanna" },
+  ]
+  await appendFile(join(dir, "chat-tasks.jsonl"), `${legacy.map((event) => JSON.stringify(event)).join("\n")}\n`)
+  const reloaded = (await openStore(dir)).store
+
+  expect(await reloaded.dismissLegacyTasks(chat.id)).toEqual(["k:skip"])
+  const restarted = (await openStore(dir)).store
+
+  const projection = restarted.getChatTasks(chat.id)
+  expect(unmigratedLegacyTasks(projection)).toEqual([])
+  expect(projection.legacy.tasks.map((task) => [task.id, task.dismissed])).toEqual([["k:skip", true]])
+})
