@@ -4,6 +4,7 @@ import {
   claudeTaskListId,
   isNativeTaskEvent,
   type LegacyChatTaskEvent,
+  type LegacyTasksDismissedEvent,
   type LegacyChatTaskNoteKind,
   type LegacyChatTaskStatus,
   type NativeTaskEvent,
@@ -51,6 +52,7 @@ export interface LegacyTaskRecord {
   readonly createdAt: number
   readonly updatedAt: number
   readonly migratedTo: string | null
+  readonly dismissed: boolean
 }
 
 export interface ChatTaskProjection {
@@ -243,11 +245,19 @@ interface LegacyMutable {
   updatedAt: number
 }
 
-function foldLegacy(events: readonly LegacyChatTaskEvent[]): { tasks: LegacyMutable[]; notes: LegacyTaskNote[] } {
+function foldLegacy(events: readonly (LegacyChatTaskEvent | LegacyTasksDismissedEvent)[]): {
+  tasks: LegacyMutable[]
+  notes: LegacyTaskNote[]
+  dismissed: ReadonlySet<string>
+} {
   const tasks = new Map<string, LegacyMutable>()
   const notes: LegacyTaskNote[] = []
+  const dismissed = new Set<string>()
   for (const event of events) {
     switch (event.type) {
+      case "legacy_tasks_dismissed":
+        for (const id of event.taskIds) dismissed.add(id)
+        break
       case "chat_task_created":
         if (!tasks.has(event.taskId)) {
           tasks.set(event.taskId, {
@@ -312,7 +322,7 @@ function foldLegacy(events: readonly LegacyChatTaskEvent[]): { tasks: LegacyMuta
         break
     }
   }
-  return { tasks: [...tasks.values()], notes }
+  return { tasks: [...tasks.values()], notes, dismissed }
 }
 
 function migrationTargets(tasks: readonly NativeTaskRecord[]): ReadonlyMap<string, string> {
@@ -327,7 +337,7 @@ function migrationTargets(tasks: readonly NativeTaskRecord[]): ReadonlyMap<strin
 export function deriveChatTasks(chatId: string, events: readonly ChatTaskEvent[]): ChatTaskProjection {
   const listId = claudeTaskListId(chatId)
   const native = new NativeFold()
-  const legacyEvents: LegacyChatTaskEvent[] = []
+  const legacyEvents: (LegacyChatTaskEvent | LegacyTasksDismissedEvent)[] = []
   for (const event of events) {
     if (!isNativeTaskEvent(event)) legacyEvents.push(event)
     else if (event.listId === listId) native.apply(event)
@@ -340,7 +350,11 @@ export function deriveChatTasks(chatId: string, events: readonly ChatTaskEvent[]
     tasks,
     observedAt: native.observedAt,
     legacy: {
-      tasks: legacy.tasks.map((task) => ({ ...task, migratedTo: migrated.get(task.id) ?? null })),
+      tasks: legacy.tasks.map((task) => ({
+        ...task,
+        migratedTo: migrated.get(task.id) ?? null,
+        dismissed: legacy.dismissed.has(task.id),
+      })),
       notes: legacy.notes,
     },
   }
@@ -360,5 +374,6 @@ export function isBlockedNativeTask(task: NativeTaskRecord, tasks: readonly Nati
 }
 
 export function unmigratedLegacyTasks(projection: ChatTaskProjection): readonly LegacyTaskRecord[] {
-  return projection.legacy.tasks.filter((task) => task.status !== "completed" && task.migratedTo === null)
+  return projection.legacy.tasks.filter((task) =>
+    task.source === "kanna" && task.status !== "completed" && task.migratedTo === null && !task.dismissed)
 }

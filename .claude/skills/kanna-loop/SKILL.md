@@ -370,13 +370,18 @@ for the UI, history and reconnect. It is not a second task state:
   create's id is read from the text `Task #<id> created successfully`.
 - **Legacy.** Events from Kanna's retired store (`k:` tasks, claims, notes) and
   the old session-scoped mirror (`n:` ids) stay on disk and replay into
-  `projection.legacy`, read-only. Nothing writes them any more.
-  `unmigratedLegacyTasks` counts the unfinished ones; the Tasks card shows that
-  count with a **Recreate as native tasks** button (`chat.recreateLegacyTasks`),
-  which queues a visible prompt asking the agent to recreate the ones that still
-  matter with `TaskCreate` and `metadata: { kannaLegacyTaskId }`. A native task
-  carrying that key marks the legacy task as moved, so a second click lists only
-  what is left.
+  `projection.legacy`, read-only. `unmigratedLegacyTasks` counts only
+  Kanna-owned (`k:`) tasks that are unfinished, not moved and not dismissed: an
+  old `n:` row was only Kanna's copy of a native task, whose truth lived in a
+  session list, so it is history and never "unfinished work" (the old mirror's
+  subagent mis-scoping left such rows stuck as pending). The Tasks card shows the
+  count with **Recreate as native tasks** (`chat.recreateLegacyTasks`), which
+  queues a visible prompt asking the agent to recreate the ones that still matter
+  with `TaskCreate` and `metadata: { kannaLegacyTaskId }` (a native task
+  carrying that key marks the legacy task as moved), and **Dismiss**
+  (`chat.dismissLegacyTasks`), which appends one `legacy_tasks_dismissed`
+  event so tasks the agent skipped stop counting. That event is the only one
+  Kanna writes about legacy tasks; it hides, it never deletes.
 
 ## Loop Progress panel — task-sourced steps
 

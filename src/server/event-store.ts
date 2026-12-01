@@ -6,8 +6,8 @@ import { FsStorageBackend } from "./storage/fs-storage.adapter"
 import type { AgentProvider, ChatHistoryPage, ModelOptions, QueuedChatMessage, StackBinding, SubagentRunSnapshot, TranscriptEntry } from "../shared/types"
 import type { ChatAutomationEvent } from "./auto-continue/events"
 import * as ChatTasks from "./event-store-tasks"
-import type { ChatTaskEvent, NativeTaskEvent } from "../shared/chat-tasks/types"
-import type { ChatTaskProjection } from "../shared/chat-tasks/read-model"
+import { CHAT_TASK_EVENT_VERSION, type ChatTaskEvent, type NativeTaskEvent } from "../shared/chat-tasks/types"
+import { unmigratedLegacyTasks, type ChatTaskProjection } from "../shared/chat-tasks/read-model"
 import {
   type ChatToolEvent,
   type PendingChatTool,
@@ -554,6 +554,13 @@ export class EventStore implements PushEventStore {
 
   async appendNativeTaskEvents(events: readonly NativeTaskEvent[]): Promise<void> {
     for (const event of events) await this.commit(event)
+  }
+
+  async dismissLegacyTasks(chatId: string): Promise<readonly string[]> {
+    const taskIds = unmigratedLegacyTasks(this.getChatTasks(chatId)).map((task) => task.id)
+    if (taskIds.length === 0) return []
+    await this.commit({ v: CHAT_TASK_EVENT_VERSION, type: "legacy_tasks_dismissed", timestamp: Date.now(), chatId, taskIds })
+    return taskIds
   }
 
   getChatTaskEvents(chatId: string): ChatTaskEvent[] {

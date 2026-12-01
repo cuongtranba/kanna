@@ -31,6 +31,7 @@ const DEFAULT_ACTIONS: TranscriptActionsContextValue = {
   onAutoContinueReschedule: ASYNC_NOOP,
   onAutoContinueResumeNow: ASYNC_NOOP,
   onRecreateLegacyTasks: ASYNC_NOOP,
+  onDismissLegacyTasks: ASYNC_NOOP,
   onAutoContinueCancel: ASYNC_NOOP,
   onRetryFailedTurn: undefined,
   onCronRemove: undefined,

@@ -984,6 +984,12 @@ export class AgentCoordinator {
     await this.maybeStartNextQueuedMessage(chatId)
   }
 
+  async dismissLegacyTasks(chatId: string): Promise<void> {
+    if (!this.store.getChat(chatId)) throw new Error(`chat ${chatId} not found`)
+    const dismissed = await this.store.dismissLegacyTasks(chatId)
+    if (dismissed.length > 0) this.emitStateChange(chatId)
+  }
+
   private runClaudeSessionDeps(): RunClaudeSessionDeps {
     return {
       endpointFirstEntryTimeoutMs: this.endpointFirstEntryTimeoutMs,

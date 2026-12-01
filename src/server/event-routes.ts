@@ -101,6 +101,7 @@ export const EVENT_ROUTES = {
   native_task_deleted: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
   native_task_listed: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
   native_task_fetched: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
+  legacy_tasks_dismissed: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
 } satisfies Record<StoreEventKind, EventRoute>
 
 type KindsOfFamily<F extends EventFamily> = {

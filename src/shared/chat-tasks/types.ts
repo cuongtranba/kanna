@@ -165,7 +165,15 @@ export type LegacyChatTaskEvent =
     readonly sourceToolUseId?: string
   })
 
-export type ChatTaskEvent = NativeTaskEvent | LegacyChatTaskEvent
+export interface LegacyTasksDismissedEvent {
+  readonly v: typeof CHAT_TASK_EVENT_VERSION
+  readonly type: "legacy_tasks_dismissed"
+  readonly timestamp: number
+  readonly chatId: string
+  readonly taskIds: readonly string[]
+}
+
+export type ChatTaskEvent = NativeTaskEvent | LegacyChatTaskEvent | LegacyTasksDismissedEvent
 
 export type ChatTaskEventType = ChatTaskEvent["type"]
 

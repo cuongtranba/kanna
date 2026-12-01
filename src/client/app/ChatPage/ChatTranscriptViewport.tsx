@@ -164,6 +164,7 @@ export const ChatTranscriptViewport = memo(({
     cronJobs,
     onAutoContinueResumeNow,
     onRecreateLegacyTasks,
+    onDismissLegacyTasks,
     tunnels,
     liveTunnelId,
     onTunnelAccept,
@@ -384,6 +385,7 @@ export const ChatTranscriptViewport = memo(({
             loopProgress={loopProgress}
             onResume={onAutoContinueResumeNow}
             onRecreateLegacyTasks={onRecreateLegacyTasks}
+            onDismissLegacyTasks={onDismissLegacyTasks}
           />
         </div>
       ) : null}
