@@ -3,8 +3,9 @@ title: KSEP Self-Evolution Protocol
 description: The constitution, gates, state and phases under which Kanna's own cron jobs may research and change Kanna.
 ---
 
-**Status: Phase 1a (research dry-run, drafts in the chat only) from 2026-12-01 05:00
-Asia/Ho_Chi_Minh, in the `ksep-kanna` container. The implementation job is not armed.** The owner authorizes each phase separately; nothing on this
+**Status: Phases 1b and 2 from 2026-12-01, in the `ksep-kanna` container. The research
+run files issues and the implementation run opens pull requests; the owner merges
+every one. Phase 3 (merging without the owner) is not authorized.** The owner authorizes each phase separately; nothing on this
 page authorizes the next one.
 
 KSEP lets two native `/cron` jobs improve Kanna. A daily research run turns
@@ -59,8 +60,8 @@ GitHub holds all KSEP state; Kanna's cron log holds the schedule.
 
 | Label | Meaning | Who sets it |
 | --- | --- | --- |
-| `ksep:draft` | Research draft, not eligible | research identity (Phase 1b) |
-| `ksep:ready` | Eligible for implementation | the owner only; checked in the issue timeline |
+| `ksep:draft` | Filed by the research run; eligible for implementation on its own only when it is low risk | research identity |
+| `ksep:ready` | Eligible for implementation whatever its risk | the owner only; checked in the issue timeline |
 | `ksep:claimed` | An implementation run holds a claim | implementation identity |
 | `ksep:blocked` | A run stopped; the reason is in a comment | implementation identity |
 | `ksep:noop` | Verified that no change is needed | implementation identity; the owner closes |
@@ -71,6 +72,12 @@ apart. Labels and claim comments are recoverable state, not a distributed lock: 
 claim older than three hours with no open pull request may be taken over, and the
 branch name `ksep/issue-<n>` makes a retried fire find its own earlier work.
 Running a second host or a second implementation job breaks this assumption.
+An issue is eligible for implementation when it is open, not `ksep:blocked`,
+`ksep:noop` or `wontfix`, and either the owner applied `ksep:ready`, or the
+`kanna-ksep-research` app filed it with `ksep:draft` and its `Risk:` line says
+`low`. Low risk means the fix touches no path in `.github/CODEOWNERS`; the research
+run decides it by matching the files it names against that list, and `ksep-guard`
+checks the real diff again. Closing an issue or adding `ksep:blocked` takes it out.
 `agent-fix` issues from the perf-alert workflow are candidates for research,
 never eligible by their label.
 
@@ -134,8 +141,8 @@ in the `ksep` skill's `references/cron.md`.
 | Phase | Allows | Go when |
 | --- | --- | --- |
 | 0 | Governance, tests of the boundary, baselines | done when the owner accepts the Phase 0 report |
-| 1a | Research run, drafts in the chat only | KSEP container verified, model pinned, owner go |
-| 1b | Research run files `ksep:draft` issues | issues-only identity, a week of 1a drafts the owner rates useful, owner go |
-| 2 | Implementation run opens pull requests | implementation identity without merge rights, `ksep-guard` required, owner go |
+| 1a | Research run, drafts in the chat only | done 2026-12-01 05:00, one draft |
+| 1b | Research run files `ksep:draft` issues | active since 2026-12-01, owner go |
+| 2 | Implementation run opens pull requests for owner-ready issues and low-risk research issues | active since 2026-12-01, owner go |
 | 3 | Merge of low-risk pull requests by policy | separate written authorization |
 | 4 | Tuning from telemetry | data |
