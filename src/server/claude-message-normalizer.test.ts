@@ -388,3 +388,78 @@ describe("normalizeClaudeStreamMessage compact_boundary", () => {
     expect(entry.compactMetadata).toEqual({ trigger: "auto" })
   })
 })
+
+describe("normalizeClaudeStreamMessage SDK warnings", () => {
+  function statusEntriesOf(message: ClaudeRawSdkMessage) {
+    return normalizeClaudeStreamMessage(message).map((entry) => {
+      if (entry.kind !== "status") throw new Error(`expected a status entry, got ${entry.kind}`)
+      return entry
+    })
+  }
+
+  test("an informational warning yields one persistent status carrying its content", () => {
+    const entries = statusEntriesOf({
+      type: "system",
+      subtype: "informational",
+      level: "warning",
+      content: "Settings file .claude/settings.json is not in effect: invalid JSON",
+      uuid: "11111111-1111-4111-8111-111111111111",
+      session_id: "s",
+    })
+    expect(entries).toHaveLength(1)
+    expect(entries[0].status).toBe("Settings file .claude/settings.json is not in effect: invalid JSON")
+    expect(entries[0].persistent).toBe(true)
+    expect(entries[0].debugRaw).toBeDefined()
+  })
+
+  test("an informational suggestion is shown too", () => {
+    const entries = statusEntriesOf({ type: "system", subtype: "informational", level: "suggestion", content: "Try /compact" })
+    expect(entries).toHaveLength(1)
+    expect(entries[0].persistent).toBe(true)
+  })
+
+  test("informational info and notice lines stay out of the transcript", () => {
+    expect(normalizeClaudeStreamMessage({ type: "system", subtype: "informational", level: "info", content: "progress" })).toEqual([])
+    expect(normalizeClaudeStreamMessage({ type: "system", subtype: "informational", level: "notice", content: "gray" })).toEqual([])
+  })
+
+  test("an informational line that prevents continuation is shown whatever its level", () => {
+    const entries = statusEntriesOf({
+      type: "system",
+      subtype: "informational",
+      level: "info",
+      content: "Stop hook prevented continuation",
+      prevent_continuation: true,
+    })
+    expect(entries).toHaveLength(1)
+    expect(entries[0].status).toBe("Stop hook prevented continuation")
+    expect(entries[0].persistent).toBe(true)
+  })
+
+  test("session_writes_lost yields one persistent status naming the error code and what was lost", () => {
+    const entries = statusEntriesOf({
+      type: "system",
+      subtype: "session_writes_lost",
+      error_code: "ENOSPC",
+      lost: ["transcript"],
+      uuid: "33333333-3333-4333-8333-333333333333",
+      session_id: "s",
+    })
+    expect(entries).toHaveLength(1)
+    expect(entries[0].status).toContain("ENOSPC")
+    expect(entries[0].status).toContain("transcript")
+    expect(entries[0].persistent).toBe(true)
+  })
+
+  test("session_writes_lost names the global config when that was lost", () => {
+    const [entry] = statusEntriesOf({ type: "system", subtype: "session_writes_lost", error_code: "EDQUOT", lost: ["global_config"] })
+    expect(entry.status).toContain("EDQUOT")
+    expect(entry.status).toContain("~/.claude.json")
+    expect(entry.status).not.toContain("transcript")
+  })
+
+  test("a plain status message is not marked persistent", () => {
+    const entries = statusEntriesOf({ type: "system", subtype: "status", status: "compacting" })
+    expect(entries[0].persistent).toBeUndefined()
+  })
+})

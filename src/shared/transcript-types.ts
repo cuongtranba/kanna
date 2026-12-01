@@ -141,6 +141,7 @@ export interface ResultEntry extends TranscriptEntryBase {
 export interface StatusEntry extends TranscriptEntryBase {
   kind: "status"
   status: string
+  persistent?: boolean
   backgroundTaskId?: string
   backgroundTaskIdsSnapshot?: string[]
   backgroundTasksSnapshot?: { id: string; taskType: string | null; description: string | null }[]

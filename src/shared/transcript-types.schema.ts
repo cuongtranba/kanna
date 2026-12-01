@@ -136,6 +136,7 @@ export const transcriptEntrySchema = z.discriminatedUnion("kind", [
   }),
   entry("status", {
     status: z.string(),
+    persistent: z.boolean().optional(),
     backgroundTaskId: z.string().optional(),
     backgroundTaskIdsSnapshot: z.array(z.string()).optional(),
     backgroundTasksSnapshot: z.array(z.object({
