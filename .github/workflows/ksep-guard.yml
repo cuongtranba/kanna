@@ -15,6 +15,7 @@ on:
     types: [submitted, dismissed]
 
 permissions:
+  actions: write
   contents: read
   pull-requests: read
 
@@ -89,3 +90,23 @@ jobs:
           fi
           if [ "$failed" = true ]; then exit 1; fi
           echo "KSEP pull request passes the guard at $HEAD_SHA."
+
+      # Each event starts its own workflow run, and GitHub keeps every run's
+      # ksep-guard check on the head commit. The run from opening the pull
+      # request failed for want of approval and would keep the pull request
+      # blocked after the owner approves, so a passing review re-runs it; the
+      # re-run reads the current reviews and passes too.
+      - name: Re-run this commit's earlier failed guard runs
+        if: github.event_name == 'pull_request_review'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/actions/workflows/ksep-guard.yml/runs?head_sha=$HEAD_SHA&status=failure" \
+            --jq '.workflow_runs[] | select(.event == "pull_request") | .id' \
+            | while read -r id; do
+                echo "Re-running failed guard run $id"
+                gh run rerun "$id" --repo "$REPO" --failed
+              done
