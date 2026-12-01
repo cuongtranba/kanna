@@ -24,7 +24,7 @@ are protected paths in `.github/CODEOWNERS`, so a KSEP run cannot change them.
 
 | Fire | Reference |
 | --- | --- |
-| Daily research run (dry-run in Phase 1a) | `references/research.md` |
+| Daily research run (files issues in Phase 1b) | `references/research.md` |
 | Implementation run (Phase 2 and later) | `references/implement.md` |
 | Arming, budgets, schedules, kill switch | `references/cron.md` |
 

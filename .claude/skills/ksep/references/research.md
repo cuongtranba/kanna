@@ -1,18 +1,20 @@
 # KSEP research run
 
 The research run looks for evidence-backed problems and opportunities in Kanna and
-writes them as issue drafts. In Phase 1a it publishes nothing: the drafts are the
-run's final message. Publishing (Phase 1b) needs the owner's separate approval and
-the issues-only identity.
+files them as GitHub issues through the `kanna-ksep-research` app (Phase 1b). It
+never edits code, pushes, comments on pull requests or changes anything but the
+issues it files.
 
 ## Preconditions
 
-- The constitution's status line authorizes Phase 1a or later.
+- The constitution's status line authorizes Phase 1b or later. If it says only
+  Phase 1a, write the drafts in the final message and file nothing.
 - `git fetch origin` succeeds; record `git rev-parse origin/main` as the base.
 - Model and effort are pinned by the cron job; do not change them.
-- Phase 1b only: before `gh issue create`, run `export GH_TOKEN=$(ksep-gh-token research)`
-  so the issue is filed by the research app. That identity can write issues and
-  nothing else.
+- Run `export GH_TOKEN=$(ksep-gh-token research)` before the first `gh` call and use
+  it for every read and for filing. That identity can read the repository and
+  write issues, nothing else. The token lasts one hour; mint a new one when it
+  expires. Never print it.
 
 ## Sources, in this order
 
@@ -28,17 +30,23 @@ the issues-only identity.
 ## For each candidate
 
 1. Confirm it applies to the code at the base commit: the owning C3 component
-   (`c3x lookup <file>` where c3x is installed; inside the KSEP container read
-   `.c3/code-map.yaml` instead), a `file:line`, and a reproduction or measurement.
+   (`c3x lookup <file>`), a `file:line`, and a reproduction or measurement.
 2. Search for duplicates: `gh issue list --repo cuongtranba/kanna --state all
    --search "<distinctive terms>"`, open and closed pull requests, and
    `rg -l "<terms>" .c3/adr`. A match ends the candidate; mention it instead.
 3. Rank by value, strength of evidence, risk and cost. Prefer deleting redundant
    code, then adopting a native SDK capability, then reuse, then simplification,
    then extension. A new module comes last.
-4. Draft it with the `github-issue` skill's bug or feature template, then add the
-   `## KSEP evidence` block below. Skip that skill's step 6 (asking to file):
-   in Phase 1a nothing is filed.
+4. Decide the risk: list the files the fix will change, and match them against
+   `.github/CODEOWNERS` at the base commit: `sed -e 's/#.*//' .github/CODEOWNERS |
+   awk 'NF { print $1 }' > /tmp/protected`, then pipe the paths, one per line, to
+   `git -c core.excludesFile=/tmp/protected check-ignore --no-index --stdin`.
+   Any match makes it `high`, as does a fix you cannot pin to files. Otherwise it is
+   `low`. A low-risk issue is implemented without the owner choosing it, so be
+   conservative.
+5. Draft it with the `github-issue` skill's bug or feature template, then add the
+   `## KSEP evidence` block below. The owner approved filing in Phase 1b, so skip
+   that skill's step 6 (asking before filing).
 
 ## KSEP evidence block
 
@@ -49,7 +57,7 @@ the issues-only identity.
 - Owner: <c3 id and title>; code: <file:line>
 - Baseline: <command and the numbers it printed>
 - Affected providers: <provider list from the registry, or none and why>
-- Risk: <low or high; high when it touches a CODEOWNERS path>
+- Risk: <low or high>; files to change: <paths>; CODEOWNERS matches: <none or the paths>
 - Acceptance: <exact commands and the result that proves it>
 - Not in scope: <what this issue must not change>
 - Rejected alternatives: <alternative and why>
@@ -59,6 +67,8 @@ the issues-only identity.
 
 ## Output
 
-At most three drafts, best first, each with its title, labels (`ksep:draft` plus
-the github-issue skill's type label) and body. If nothing qualifies, say so and
-list the sources checked. A day with no draft is a valid result.
+File at most three issues, best first: `gh issue create --repo cuongtranba/kanna
+--title <title> --label ksep:draft --label <bug|enhancement|performance>
+--body-file <file>`, with the body written to a file first. The final message lists
+each issue's number, title and risk, the candidates dropped and why, and the
+sources checked. A day with no issue is a valid result.

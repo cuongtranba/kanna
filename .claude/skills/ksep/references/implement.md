@@ -17,12 +17,20 @@ pull request the owner reviews. The run never merges.
 
 ## Pick one issue
 
-An issue is eligible only when it is open, carries `ksep:ready`, and the most
-recent `labeled` event for `ksep:ready` in
-`gh api repos/cuongtranba/kanna/issues/<n>/timeline` was made by the repository
-owner. The label alone proves nothing. Skip issues carrying `ksep:claimed` with a
-claim comment younger than three hours, or with an open pull request from branch
-`ksep/issue-<n>`. Take the oldest remaining issue.
+Leave out issues that are closed or carry `ksep:blocked`, `ksep:noop` or `wontfix`.
+An open issue is eligible in one of two ways:
+
+1. **Owner-ready:** it carries `ksep:ready`, and the most recent `labeled` event
+   for `ksep:ready` in `gh api repos/cuongtranba/kanna/issues/<n>/timeline` was made
+   by the repository owner. The label alone proves nothing.
+2. **Low-risk research issue:** `gh issue view <n> --json author,labels,body`
+   shows author `app/kanna-ksep-research`, the label `ksep:draft`, and a `## KSEP
+   evidence` block whose `Risk:` line says `low`.
+
+Skip issues carrying `ksep:claimed` with a claim comment younger than three hours,
+or with an open pull request from branch `ksep/issue-<n>`. Take the oldest
+owner-ready issue; if there is none, the oldest low-risk research issue. If
+nothing is eligible, say so and stop: a fire with no work is a correct fire.
 
 ## Claim
 
@@ -35,16 +43,22 @@ apart.
 ## Work
 
 1. `git fetch origin`, then `git worktree add -b ksep/issue-<n>
-   <worktrees-dir>/ksep-issue-<n> origin/main`. Reuse the branch if it exists.
+   ~/work/worktrees/ksep-issue-<n> origin/main` (reuse the branch if it exists),
+   copy `.claude/settings.local.json` from `~/work/kanna` into it, and run
+   `bun install --frozen-lockfile` there.
 2. Reproduce the issue first. If the code at the base commit already behaves as
    the issue asks, comment the evidence, add `ksep:noop`, release the claim and
    stop.
 3. Write the failing test through the public seam (`kanna-test` skill), then the
    smallest change that passes it. Follow `kanna-design` and the hard rules in
    `CLAUDE.md`. Run `/c3 change` if a boundary changed.
+   For a low-risk research issue, if the change turns out to need a path in
+   `.github/CODEOWNERS`, stop: comment why, add `ksep:blocked`, and leave it for the
+   owner.
 4. Run on the base commit and on your branch: `bun run check`, `bun run
    check:arch`, `bun run lint:limits`, `bun run lint:usestate`, `bun run test`,
-   and the issue's acceptance commands. For a performance claim, run the workload
+   and the issue's acceptance commands. A test that fails the same way on base and
+   branch is an environment failure, not yours; list it. For a performance claim, run the workload
    alternately on base and branch at least five times each after one warmup and
    report the median and spread; do not report a p99 from fewer than 100 samples.
 5. Count production lines with the exclusions in `src/ops/architecture/budget.ts`
