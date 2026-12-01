@@ -1,6 +1,7 @@
 
 import {
   CRON_MODES,
+  CRON_UPDATE_FIELDS,
   isCronMode,
   type CronCommand,
   type CronJobPatch,
@@ -22,7 +23,7 @@ type Outcome =
   | { ok: false; error: Omit<CronParseError, "input"> }
 
 const MODE_HINT = "`inline` (runs in this chat, cleared each cycle) or `spawn` (a new chat per run)"
-const UPDATE_FIELDS_HINT = "`schedule`, `mode`, `instruction`, `model`, or `effort`"
+const UPDATE_FIELDS_HINT = `${CRON_UPDATE_FIELDS.slice(0, -1).map((field) => `\`${field}\``).join(", ")}, or \`${CRON_UPDATE_FIELDS.at(-1)}\``
 const ARM_SHAPE = "`/cron <instruction> <inline|spawn> <schedule>`"
 
 export const CRON_USAGE_LINES: readonly string[] = [

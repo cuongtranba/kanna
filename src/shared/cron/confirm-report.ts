@@ -1,16 +1,31 @@
 import { formatCronArmSummary } from "./arm-summary"
-import type { CronArmSummary } from "./types"
+import { CRON_UPDATE_FIELDS, type CronArmSummary, type CronUpdateField } from "./types"
+
+const CONFIRM_CHANGE_FIELDS = ["schedule", "instruction"] as const satisfies readonly CronUpdateField[]
+
+const CHANGE_OPTIONS = CONFIRM_CHANGE_FIELDS.map((field) => `Change ${field}`)
+const CONFIRM_OPTIONS = ["Confirm", ...CHANGE_OPTIONS, "Disarm"]
+
+function isConfirmChangeField(field: CronUpdateField): boolean {
+  return CONFIRM_CHANGE_FIELDS.some((changeField) => changeField === field)
+}
+
+export function formatCronConfirmChoices(jobId: string): string {
+  const otherFields = CRON_UPDATE_FIELDS.filter((field) => !isConfirmChangeField(field)).join(", ")
+  return [
+    `Call AskUserQuestion with one question and these exact options: ${CONFIRM_OPTIONS.join(" / ")}.`,
+    "- Confirm: acknowledge and stop — the job is live.",
+    `- ${CHANGE_OPTIONS.join(" or ")}: call update_cron with jobId "${jobId}" and that field — no need to remove and re-arm.`,
+    `- Other (free text): the user describes any other change; map it to the matching update_cron field (${otherFields}) and call update_cron with jobId "${jobId}".`,
+    `- Disarm: remove the job with \`/cron remove ${jobId}\` and tell them it was removed.`,
+  ].join("\n")
+}
 
 export function formatCronConfirmRequest(summary: CronArmSummary): string {
   return [
     "The user just armed a cron job by typing a `/cron` command. Present the full configuration and ask them to confirm:",
     formatCronArmSummary(summary),
-    "Call AskUserQuestion with these exact options: Confirm / Change schedule / Change mode / Change instruction / Disarm.",
-    [
-      `- If they confirm, acknowledge and stop — the job is live.`,
-      `- If they choose a change, call update_cron with the jobId and the field to change (schedule, mode, or instruction) — no need to remove and re-arm.`,
-      `- If they disarm, remove the job with \`/cron remove ${summary.jobId ?? "<jobId>"}\` and tell them it was removed.`,
-    ].join("\n"),
+    formatCronConfirmChoices(summary.jobId ?? "<jobId>"),
     "Note: the job is already running. If it fires before the user answers, the Disarm option removes it.",
   ].join("\n\n")
 }

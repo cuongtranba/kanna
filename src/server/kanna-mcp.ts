@@ -31,6 +31,8 @@ import {
 } from "./kanna-mcp-tools/delegate-subagent"
 import { formatCronArmSummary } from "../shared/cron/arm-summary"
 import { parseCronCommand } from "../shared/cron/parse-command"
+import { formatCronConfirmChoices } from "../shared/cron/confirm-report"
+import { CRON_UPDATE_FIELDS } from "../shared/cron/types"
 import { previewCronCommand } from "./cron/preview"
 import type { SubagentOrchestrator } from "./subagent-orchestrator"
 import type { LoopSetupInput } from "./loop-template"
@@ -726,10 +728,7 @@ const ARM_CRON_DESCRIPTION =
   + "(the mode is neither stated nor implied, the time could mean more than one "
   + "thing), ask them with AskUserQuestion before arming — do not guess. "
   + "Post-arm: after a successful arm, present the full configuration to the user "
-  + "and confirm it with AskUserQuestion — options: Confirm / Change schedule / "
-  + "Change mode / Change instruction / Disarm. If they choose a change, call "
-  + "update_cron with the job id and the field to change; if they disarm, "
-  + "remove the job with `/cron remove <jobId>`."
+  + `and confirm it.\n${formatCronConfirmChoices("<jobId>")}`
 
 function buildCronToolList(args: {
   chatId: string | null
@@ -765,9 +764,8 @@ function buildCronToolList(args: {
         `Armed as ${jobId}.`,
         formatCronArmSummary(preview.summary),
         "",
-        "Now show this configuration to the user and confirm it with AskUserQuestion —",
-        "options: Confirm / Change schedule / Change mode / Change instruction / Disarm.",
-        `If they choose a change, call update_cron with jobId "${jobId}" and the field to change — no need to remove and re-arm.`,
+        "Now show this configuration to the user and confirm it.",
+        formatCronConfirmChoices(jobId),
       ].join("\n")
       return ok(text)
     }),
@@ -785,7 +783,7 @@ function buildCronToolList(args: {
         {
           jobId: z.string().describe("The job ID returned by arm_cron or listed by /cron list."),
           field: z
-            .enum(["schedule", "mode", "instruction", "model", "effort"])
+            .enum(CRON_UPDATE_FIELDS)
             .describe("Which field to change."),
           value: z
             .string()

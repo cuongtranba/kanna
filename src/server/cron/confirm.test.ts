@@ -15,6 +15,10 @@ const SUMMARY: CronArmSummary = {
   cwd: null,
 }
 
+function offeredOptions(prompt: string): string[] {
+  return /these exact options: (.+)\.$/m.exec(prompt)?.[1]?.split(" / ") ?? []
+}
+
 interface Harness {
   sent: { chatId: string; content: string; scheduleId: string | undefined }[]
   drained: string[]
@@ -52,6 +56,16 @@ describe("createCronConfirm", () => {
     expect(sent[0]?.content).toContain("Confirm")
     expect(sent[0]?.content).toContain("Disarm")
     expect(sent[0]?.scheduleId).toBe("cron-confirm-cron-abc123")
+  })
+
+  test("offers at most four options, the AskUserQuestion limit, so the first call is not rejected", async () => {
+    const { sent, confirm } = harness()
+    await confirm.offer("c1", "cron-abc123", SUMMARY)
+
+    const options = offeredOptions(sent[0]?.content ?? "")
+    expect(options).toContain("Confirm")
+    expect(options).toContain("Disarm")
+    expect(options.length).toBeLessThanOrEqual(4)
   })
 
   test("drains the queue so the confirm turn actually starts", async () => {
