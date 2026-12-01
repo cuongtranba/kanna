@@ -9,7 +9,7 @@ owner's Kanna, and only with the owner's go for the phase. Both are armed from
 | Job | Line | Mode | Model |
 | --- | --- | --- | --- |
 | Research | `/cron KSEP research run: follow .claude/skills/ksep/references/research.md from origin/main spawn 0 5 * * *` | spawn | `claude-opus-5-5`, high |
-| Implementation | `/cron KSEP implementation run: follow .claude/skills/ksep/references/implement.md from origin/main spawn 0 */2 * * *` | spawn | `claude-opus-5-5`, high |
+| Implementation | `/cron KSEP implementation run: follow .claude/skills/ksep/references/implement.md from origin/main spawn 0 6,13,19 * * *` | spawn | `claude-opus-5-5`, high |
 
 `0 5 * * *` fires at 05:00 in the server's local time zone (`next-fire.ts` passes
 no zone to `CronTime`). The container sets `TZ=Asia/Ho_Chi_Minh`, after the
@@ -28,8 +28,10 @@ Claude quota resets at 04:00.
 
 The empty-backlog check is not deterministic: every fire starts a model turn
 (`fire.ts` always enqueues the instruction). On a 30-minute schedule that is 48
-turns a day even with no eligible issue, so the job runs every two hours; shorten
-it only when issues wait.
+turns a day even with no eligible issue. The implementation job therefore runs at
+06:00, after the research run has filed its issues, and at 13:00 and 19:00 to pick up
+work after the owner reviews or marks an issue `ksep:ready`. A run waits while a
+KSEP pull request is unreviewed, so this allows at most three pull requests a day.
 
 ## Kill switch, in order
 
