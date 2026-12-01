@@ -6,13 +6,13 @@ pull request the owner reviews. The run never merges.
 ## Preconditions (stop at the first failure)
 
 1. The constitution's status line authorizes Phase 2 or later.
-2. Every `gh` and `git` call acts as the implementation app, not the owner: run
-   `export GH_TOKEN=$(ksep-gh-token implement)` first (inside the KSEP container
-   this asks `ksep-tokens`; git pushes already use it), then
-   `gh api installation/repositories --jq '[.repositories[].full_name]'` must print
-   only `cuongtranba/kanna`. The token lasts one hour; mint a new one when it
-   expires. Never print it.
-3. No other KSEP pull request is open and unreviewed (`gh pr list --repo
+2. Every GitHub command runs as `ksep-gh implement <gh arguments>`; `git push`
+   already authenticates as the implementation app. `ksep-gh implement api
+   installation/repositories --jq '[.repositories[].full_name]'` must print only
+   `cuongtranba/kanna`. The wrapper fetches the token inside the `gh` process:
+   never call `ksep-gh-token` yourself and never put a token in a command, a
+   variable or the transcript.
+3. No other KSEP pull request is open and unreviewed (`ksep-gh implement pr list --repo
    cuongtranba/kanna --search "head:ksep/"`).
 
 ## Pick one issue
@@ -21,9 +21,9 @@ Leave out issues that are closed or carry `ksep:blocked`, `ksep:noop` or `wontfi
 An open issue is eligible in one of two ways:
 
 1. **Owner-ready:** it carries `ksep:ready`, and the most recent `labeled` event
-   for `ksep:ready` in `gh api repos/cuongtranba/kanna/issues/<n>/timeline` was made
+   for `ksep:ready` in `ksep-gh implement api repos/cuongtranba/kanna/issues/<n>/timeline` was made
    by the repository owner. The label alone proves nothing.
-2. **Low-risk research issue:** `gh issue view <n> --json author,labels,body`
+2. **Low-risk research issue:** `ksep-gh implement issue view <n> --json author,labels,body`
    shows author `app/kanna-ksep-research`, the label `ksep:draft`, and a `## KSEP
    evidence` block whose `Risk:` line says `low`.
 

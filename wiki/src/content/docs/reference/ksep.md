@@ -88,7 +88,7 @@ never eligible by their label.
 | No force-push or deletion of `main`; changes only through pull requests with a green `test` check, except for the owner | `main-protection` ruleset | active since Phase 0 |
 | Lint, types, comments, flex overflow, ratchets, limits, build, bundle, tests, commit messages | `.github/workflows/test.yml` | active |
 | KSEP pull requests: no protected path, no deleted test, not from a fork, owner approval on the head commit | `.github/workflows/ksep-guard.yml` | runs after it reaches `main`; required check only after the owner adds it to the ruleset |
-| KSEP identities cannot change workflows, push to `main`, merge, approve themselves, or administer | GitHub apps `kanna-ksep-research` and `kanna-ksep-implement`, installed on this repository only; tokens from `~/.ksep/bin/ksep-gh-token` | verified 2026-11-30 on probe PR #1561 |
+| KSEP identities cannot change workflows, push to `main`, merge, approve themselves, or administer | GitHub apps `kanna-ksep-research` and `kanna-ksep-implement`, installed on this repository only; commands run through `ksep-gh research|implement`, which fetches the app token inside the `gh` process | verified 2026-11-30 on probe PR #1561 |
 | Owner reviews and merges | the owner | always, until a later phase says otherwise |
 
 ## Isolation: KSEP runs in a container

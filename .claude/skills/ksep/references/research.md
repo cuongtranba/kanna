@@ -11,10 +11,12 @@ issues it files.
   Phase 1a, write the drafts in the final message and file nothing.
 - `git fetch origin` succeeds; record `git rev-parse origin/main` as the base.
 - Model and effort are pinned by the cron job; do not change them.
-- Run `export GH_TOKEN=$(ksep-gh-token research)` before the first `gh` call and use
-  it for every read and for filing. That identity can read the repository and
-  write issues, nothing else. The token lasts one hour; mint a new one when it
-  expires. Never print it.
+- Run every GitHub command as `ksep-gh research <gh arguments>`, for example
+  `ksep-gh research issue list --repo cuongtranba/kanna`. The wrapper fetches the
+  research app's token inside the `gh` process, so no token ever appears in a
+  command, a variable or the transcript. Never call `ksep-gh-token` yourself and
+  never put a token in a command. That identity can read the repository and write
+  issues, nothing else.
 
 ## Sources, in this order
 
@@ -31,14 +33,14 @@ issues it files.
 
 1. Confirm it applies to the code at the base commit: the owning C3 component
    (`c3x lookup <file>`), a `file:line`, and a reproduction or measurement.
-2. Search for duplicates: `gh issue list --repo cuongtranba/kanna --state all
+2. Search for duplicates: `ksep-gh research issue list --repo cuongtranba/kanna --state all
    --search "<distinctive terms>"`, open and closed pull requests, and
    `rg -l "<terms>" .c3/adr`. A match ends the candidate; mention it instead.
 3. Rank by value, strength of evidence, risk and cost. Prefer deleting redundant
    code, then adopting a native SDK capability, then reuse, then simplification,
    then extension. A new module comes last.
 4. Decide the risk: list the files the fix will change, and match them against
-   `.github/CODEOWNERS` at the base commit: `sed -e 's/#.*//' .github/CODEOWNERS |
+   `.github/CODEOWNERS` at the base commit: `cat .github/CODEOWNERS | sed -e 's/#.*//' |
    awk 'NF { print $1 }' > /tmp/protected`, then pipe the paths, one per line, to
    `git -c core.excludesFile=/tmp/protected check-ignore --no-index --stdin`.
    Any match makes it `high`, as does a fix you cannot pin to files. Otherwise it is
@@ -67,7 +69,7 @@ issues it files.
 
 ## Output
 
-File at most three issues, best first: `gh issue create --repo cuongtranba/kanna
+File at most three issues, best first: `ksep-gh research issue create --repo cuongtranba/kanna
 --title <title> --label ksep:draft --label <bug|enhancement|performance>
 --body-file <file>`, with the body written to a file first. The final message lists
 each issue's number, title and risk, the candidates dropped and why, and the
