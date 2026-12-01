@@ -8,6 +8,18 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.120.0](https://github.com/cuongtranba/kanna/compare/v1.119.2...v1.120.0) (2026-12-01)
+
+
+### Features
+
+* **prompt:** tell Claude to ask the user through AskUserQuestion ([#1575](https://github.com/cuongtranba/kanna/issues/1575)) ([548cb8c](https://github.com/cuongtranba/kanna/commit/548cb8c33b227dc21a4eb744316e89accd6395a8))
+
+
+### Bug Fixes
+
+* **cron:** offer four post-arm confirm options so AskUserQuestion accepts them ([#1576](https://github.com/cuongtranba/kanna/issues/1576)) ([7616d46](https://github.com/cuongtranba/kanna/commit/7616d46588445eea39fe7e152b48cee0dde16a64)), closes [#1572](https://github.com/cuongtranba/kanna/issues/1572)
+
 ## [1.119.2](https://github.com/cuongtranba/kanna/compare/v1.119.1...v1.119.2) (2026-12-01)
 
 
