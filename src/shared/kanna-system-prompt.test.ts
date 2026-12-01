@@ -1,6 +1,7 @@
 import { describe, test, expect } from "vite-plus/test"
 import {
   APPEND_TRACKING_ROW_TOOL_NAME,
+  CLAUDE_ASK_USER_QUESTION_TOOL_NAME,
   DELEGATE_SUBAGENT_TOOL_NAME,
   QUERY_TRACKING_FILE_TOOL_NAME,
   REPLACE_TRACKING_SECTION_TOOL_NAME,
@@ -206,6 +207,11 @@ describe("buildKannaSystemPromptAppend", () => {
   test("KANNA_SYSTEM_PROMPT_BASE includes preview_file proactivity nudge", () => {
     expect(KANNA_SYSTEM_PROMPT_BASE).toContain("mcp__kanna__preview_file")
     expect(KANNA_SYSTEM_PROMPT_BASE).toContain("pasting or summarizing its content")
+  })
+
+  test("KANNA_SYSTEM_PROMPT_BASE tells the agent to ask the user through AskUserQuestion, not in prose", () => {
+    expect(KANNA_SYSTEM_PROMPT_BASE).toContain(`call \`${CLAUDE_ASK_USER_QUESTION_TOOL_NAME}\` instead of writing the question in your reply`)
+    expect(KANNA_SYSTEM_PROMPT_BASE).toContain("Never end a turn with a question written in prose.")
   })
 
   test("KANNA_SYSTEM_PROMPT_BASE names the mermaid link spellings that parse", () => {
