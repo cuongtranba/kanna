@@ -257,6 +257,29 @@ Please check the latest error first.`,
     expect(html).not.toContain("working")
   })
 
+  test("keeps a persistent warning status visible after later messages, without the pulse", () => {
+    const html = renderTranscript([
+      {
+        id: "status-warning",
+        kind: "status",
+        status: "Claude Code could not save the session transcript (ENOSPC)",
+        persistent: true,
+        timestamp: new Date().toISOString(),
+      },
+      {
+        id: "status-later",
+        kind: "status",
+        status: "compacting",
+        timestamp: new Date().toISOString(),
+      },
+    ])
+
+    expect(countRowWrappers(html)).toBe(2)
+    expect(html).toContain("could not save the session transcript")
+    const warningRow = html.slice(html.indexOf("status-warning"), html.indexOf("status-later"))
+    expect(warningRow).not.toContain("animate-pulse")
+  })
+
   test("does not render a wrapper for results hidden by context cleared", () => {
     const html = renderTranscript([
       {

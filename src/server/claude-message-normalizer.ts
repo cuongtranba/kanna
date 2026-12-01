@@ -116,6 +116,11 @@ export interface ClaudeRawSdkMessage {
   task_id?: string
   output_file?: string
   tool_use_id?: string
+  content?: string
+  level?: string
+  prevent_continuation?: boolean
+  error_code?: string
+  lost?: string[]
   compact_metadata?: ClaudeRawCompactMetadata
   compactMetadata?: ClaudeRawCompactMetadata
 }
@@ -136,6 +141,29 @@ function stringOrUndefined(...candidates: readonly (JsonValue | undefined)[]): s
 
 function durationMsOf(message: ClaudeRawSdkMessage): number {
   return numberOrUndefined(message.duration_ms, message.durationMs) ?? 0
+}
+
+const SHOWN_INFORMATIONAL_LEVELS: ReadonlySet<string> = new Set(["warning", "suggestion"])
+
+function isInformationalShown(message: ClaudeRawSdkMessage): boolean {
+  if (message.prevent_continuation === true) return true
+  return typeof message.level === "string" && SHOWN_INFORMATIONAL_LEVELS.has(message.level)
+}
+
+const LOST_WRITE_LABELS: Record<string, string> = {
+  transcript: "the session transcript",
+  global_config: "~/.claude.json",
+}
+
+function sessionWritesLostText(message: ClaudeRawSdkMessage): string {
+  const lost = Array.isArray(message.lost) ? message.lost : []
+  const labels = lost.map((item) => LOST_WRITE_LABELS[item] ?? item)
+  const what = labels.length > 0 ? labels.join(" and ") : "session data"
+  const code = typeof message.error_code === "string" ? message.error_code : "unknown error"
+  const resumeNote = lost.includes("transcript")
+    ? " Resuming this session may miss part of its conversation."
+    : ""
+  return `Claude Code could not save ${what} (${code}).${resumeNote}`
 }
 
 function isFailedResult(message: ClaudeRawSdkMessage): boolean {
@@ -345,6 +373,18 @@ export function normalizeClaudeStreamMessage(message: ClaudeRawSdkMessage): Tran
 
   if (message.type === "system" && message.subtype === "status" && typeof message.status === "string") {
     return [timestamped({ kind: "status", messageId, status: message.status, debugRaw })]
+  }
+
+  if (message.type === "system" && message.subtype === "informational") {
+    if (!isInformationalShown(message)) return []
+    const text = typeof message.content === "string" && message.content.length > 0
+      ? message.content
+      : "Claude Code stopped the turn"
+    return [timestamped({ kind: "status", messageId, status: text, persistent: true, debugRaw })]
+  }
+
+  if (message.type === "system" && message.subtype === "session_writes_lost") {
+    return [timestamped({ kind: "status", messageId, status: sessionWritesLostText(message), persistent: true, debugRaw })]
   }
 
   if (message.type === "system" && message.subtype === "task_notification") {

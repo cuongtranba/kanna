@@ -114,7 +114,7 @@ function isMessageVisible(
     case "context_window_updated":
       return false
     case "status":
-      return index === messages.length - 1
+      return message.persistent === true || index === messages.length - 1
     default:
       return true
   }

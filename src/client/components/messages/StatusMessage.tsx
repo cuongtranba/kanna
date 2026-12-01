@@ -1,4 +1,4 @@
-import { Minimize } from "lucide-react"
+import { Minimize, TriangleAlert } from "lucide-react"
 import type { TranscriptMessageOf } from "../../../shared/types"
 import { MetaRow, MetaLabel } from "./shared"
 
@@ -11,6 +11,7 @@ const STATUS_LABELS: Record<string, string> = {
 }
 
 export function StatusMessage({ message }: Props) {
+  if (message.persistent === true) return <PersistentStatusMessage status={message.status} />
   const label = STATUS_LABELS[message.status] || message.status
 
   return (
@@ -24,6 +25,17 @@ export function StatusMessage({ message }: Props) {
       <MetaLabel className={`text-left transition-opacity duration-200 truncate`}>{label}</MetaLabel>
 
 
+    </MetaRow>
+  )
+}
+
+function PersistentStatusMessage({ status }: { status: string }) {
+  return (
+    <MetaRow className="grid grid-cols-[auto_1fr] items-start gap-1.5 text-sm">
+      <div className="w-5 h-5 relative flex items-center justify-center">
+        <TriangleAlert className="h-4 w-4 text-warning-text" />
+      </div>
+      <MetaLabel className="text-left min-w-0 break-words text-warning-text">{status}</MetaLabel>
     </MetaRow>
   )
 }
