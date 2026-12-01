@@ -173,4 +173,27 @@ describe("LoopProgressSection", () => {
       await result.cleanup()
     }
   })
+
+  test("retired tasks the agent skipped can be dismissed from the card", async () => {
+    let dismissed = 0
+    const result = await renderForLoopCheck(
+      <LoopProgressSection
+        loopProgress={snapshot({ armed: false, rows: [], completed: 0, total: 0, legacyUnfinished: 1 })}
+        onRecreateLegacyTasks={() => Promise.resolve()}
+        onDismissLegacyTasks={() => {
+          dismissed += 1
+          return Promise.resolve()
+        }}
+      />,
+    )
+    try {
+      const button = [...document.body.querySelectorAll("button")].find((b) => (b.textContent ?? "") === "Dismiss")
+      await act(async () => {
+        button!.dispatchEvent(new MouseEvent("click", { bubbles: true }))
+      })
+      expect(dismissed).toBe(1)
+    } finally {
+      await result.cleanup()
+    }
+  })
 })
