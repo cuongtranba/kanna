@@ -8,6 +8,14 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.119.2](https://github.com/cuongtranba/kanna/compare/v1.119.1...v1.119.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **ci:** re-run the stale ksep-guard failure when the owner approves ([#1573](https://github.com/cuongtranba/kanna/issues/1573)) ([09ccd07](https://github.com/cuongtranba/kanna/commit/09ccd07fff7ca9a615d3e754f7357d7d15a3e158))
+* **claude:** surface SDK warnings and lost session writes in the transcript ([#1570](https://github.com/cuongtranba/kanna/issues/1570)) ([145db2d](https://github.com/cuongtranba/kanna/commit/145db2d75392b7366685bb1646ed80ef81d3c27e)), closes [#1568](https://github.com/cuongtranba/kanna/issues/1568)
+
 ## [1.119.1](https://github.com/cuongtranba/kanna/compare/v1.119.0...v1.119.1) (2026-12-01)
 
 
