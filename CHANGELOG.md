@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.119.1](https://github.com/cuongtranba/kanna/compare/v1.119.0...v1.119.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **tasks:** count only Kanna-owned retired tasks and let skipped ones be dismissed ([#1565](https://github.com/cuongtranba/kanna/issues/1565)) ([b0ad79b](https://github.com/cuongtranba/kanna/commit/b0ad79b4889138b7c0f5ab86a54682cb1cf98004))
+
 ## [1.119.0](https://github.com/cuongtranba/kanna/compare/v1.118.0...v1.119.0) (2026-11-30)
 
 
