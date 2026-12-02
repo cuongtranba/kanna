@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:cf2d75d5cbea0ce6f3e239b8de0030e16053230d8333d6e0936990a40ed9c7df -->
+<!-- hash: sha256:52ce8f76deae5411d9e9d2604b692c57ba8b7ec54ffab841852346409c3ed436 -->
 
 ## c3-0 — Kanna (system)
 
@@ -59,7 +59,7 @@ files: src/client/components/chat-ui/**/*.ts, src/client/components/chat-ui/**/*
 ## c3-116 — settings-page (component)
 container: c3-1 | context: c3-0
 refs: ref-local-first-data, ref-zustand-store, rule-zustand-store
-files: src/client/app/AutoResumeToggleSection.test.tsx, src/client/app/AutoResumeToggleSection.tsx, src/client/app/BeaconAliasEditor.tsx, src/client/app/BeaconScopeEditor.tsx, src/client/app/BeaconsSection.test.tsx, src/client/app/BeaconsSection.tsx, src/client/app/ChangelogSection.test.tsx, src/client/app/ChangelogSection.tsx, src/client/app/ChangelogSettingsBranch.tsx, src/client/app/CustomProvidersSection.test.tsx, src/client/app/CustomProvidersSection.tsx, src/client/app/GeneralAppearanceRows.test.tsx, src/client/app/GeneralAppearanceRows.tsx, src/client/app/GeneralPrivacyRows.tsx, src/client/app/GeneralSettingsBranch.tsx, src/client/app/GeneralShareRow.tsx, src/client/app/GeneralTerminalRows.tsx, src/client/app/GeneralTunnelRows.tsx, src/client/app/GlobalInstructionsSection.tsx, src/client/app/KeybindingsSection.tsx, src/client/app/McpServerRow.tsx, src/client/app/McpServersSection.test.tsx, src/client/app/McpServersSection.tsx, src/client/app/ModelsSection.test.tsx, src/client/app/ModelsSection.tsx, src/client/app/PendingSegmentedControl.tsx, src/client/app/ProvidersSettingsBranch.tsx, src/client/app/QuickResponseRow.tsx, src/client/app/SettingsNumberRow.tsx, src/client/app/SettingsPage.tsx, src/client/app/SkillsSection.tsx, src/client/app/SubagentFormRow.tsx, src/client/app/SubagentScopeFields.tsx, src/client/app/SubagentsSection.test.tsx, src/client/app/SubagentsSection.tsx, src/client/app/TextSnippetsSection.test.tsx, src/client/app/TextSnippetsSection.tsx, src/client/app/appSettingsCrud.ts, src/client/app/legacyProviderDefaults.ts, src/client/app/settingsEditorForm.ts, src/client/app/useAppSettingsWriter.ts, src/client/app/useChangelog.ts, src/client/app/useProviderCatalog.ts, src/client/app/usePushDeviceActions.ts, src/client/components/settings/CliPluginPackagesSection.tsx, src/client/components/settings/PackageUpdateBadge.tsx, src/client/components/settings/PushNotificationsSection.tsx, src/client/components/settings/SettingsList.tsx, src/client/components/settings/SkillCard.tsx, src/client/lib/customProviderDraft.ts, src/client/lib/llmProviderDraft.ts, src/client/stores/beaconsStore.test.ts, src/client/stores/beaconsStore.ts, src/client/stores/customProvidersSectionStore.ts
+files: src/client/app/AutoResumeToggleSection.test.tsx, src/client/app/AutoResumeToggleSection.tsx, src/client/app/BeaconAliasEditor.tsx, src/client/app/BeaconScopeEditor.tsx, src/client/app/BeaconsSection.test.tsx, src/client/app/BeaconsSection.tsx, src/client/app/ChangelogSection.test.tsx, src/client/app/ChangelogSection.tsx, src/client/app/ChangelogSettingsBranch.tsx, src/client/app/CustomProvidersSection.test.tsx, src/client/app/CustomProvidersSection.tsx, src/client/app/GeneralAppearanceRows.test.tsx, src/client/app/GeneralAppearanceRows.tsx, src/client/app/GeneralPrivacyRows.tsx, src/client/app/GeneralSettingsBranch.tsx, src/client/app/GeneralShareRow.tsx, src/client/app/GeneralTerminalRows.tsx, src/client/app/GeneralTunnelRows.tsx, src/client/app/GlobalInstructionsSection.tsx, src/client/app/KeybindingsSection.tsx, src/client/app/McpOAuthSignInPanel.tsx, src/client/app/McpServerRow.tsx, src/client/app/McpServersSection.test.tsx, src/client/app/McpServersSection.tsx, src/client/app/ModelsSection.test.tsx, src/client/app/ModelsSection.tsx, src/client/app/PendingSegmentedControl.tsx, src/client/app/ProvidersSettingsBranch.tsx, src/client/app/QuickResponseRow.tsx, src/client/app/SettingsNumberRow.tsx, src/client/app/SettingsPage.tsx, src/client/app/SkillsSection.tsx, src/client/app/SubagentFormRow.tsx, src/client/app/SubagentScopeFields.tsx, src/client/app/SubagentsSection.test.tsx, src/client/app/SubagentsSection.tsx, src/client/app/TextSnippetsSection.test.tsx, src/client/app/TextSnippetsSection.tsx, src/client/app/appSettingsCrud.ts, src/client/app/legacyProviderDefaults.ts, src/client/app/settingsEditorForm.ts, src/client/app/useAppSettingsWriter.ts, src/client/app/useChangelog.ts, src/client/app/useProviderCatalog.ts, src/client/app/usePushDeviceActions.ts, src/client/components/settings/CliPluginPackagesSection.tsx, src/client/components/settings/PackageUpdateBadge.tsx, src/client/components/settings/PushNotificationsSection.tsx, src/client/components/settings/SettingsList.tsx, src/client/components/settings/SkillCard.tsx, src/client/lib/customProviderDraft.ts, src/client/lib/llmProviderDraft.ts, src/client/stores/beaconsStore.test.ts, src/client/stores/beaconsStore.ts, src/client/stores/customProvidersSectionStore.ts
 
 ## c3-117 — local-projects-page (component)
 container: c3-1 | context: c3-0
@@ -238,7 +238,7 @@ files: src/server/claude-oauth-probe.adapter.ts, src/server/oauth-pool/**/*.ts
 ## c3-226 — kanna-mcp-host (component)
 container: c3-2 | context: c3-0
 refs: ref-local-first-data, ref-strong-typing, ref-tool-hydration, rule-colocated-bun-test, rule-strong-typing
-files: src/server/canonical-args.ts, src/server/kanna-mcp-beacon-transfer.test.ts, src/server/kanna-mcp-beacon-transfer.ts, src/server/kanna-mcp-beacon.test.ts, src/server/kanna-mcp-beacon.ts, src/server/kanna-mcp-skills.ts, src/server/kanna-mcp-tool.ts, src/server/kanna-mcp-tools/**/*.ts, src/server/kanna-mcp.test.ts, src/server/kanna-mcp.ts, src/server/mcp-bearer.ts, src/server/mcp-oauth.adapter.ts, src/server/mcp-server-test.ts, src/server/mcp-skills/**/*.ts, src/server/mcp-validator.ts, src/server/oauth-errors.ts, src/server/permission-gate.test.ts, src/server/permission-gate.ts, src/server/structured-doc-io.adapter.ts, src/server/tool-callback.test.ts, src/server/tool-callback.ts, src/shared/mcp-skills/**/*.ts, src/shared/structured-doc/**/*.ts
+files: src/server/canonical-args.ts, src/server/chatgpt/**/*.ts, src/server/kanna-mcp-beacon-transfer.test.ts, src/server/kanna-mcp-beacon-transfer.ts, src/server/kanna-mcp-beacon.test.ts, src/server/kanna-mcp-beacon.ts, src/server/kanna-mcp-skills.ts, src/server/kanna-mcp-tool.ts, src/server/kanna-mcp-tools/**/*.ts, src/server/kanna-mcp.test.ts, src/server/kanna-mcp.ts, src/server/mcp-bearer.ts, src/server/mcp-oauth-callback-page.ts, src/server/mcp-oauth-callback.adapter.ts, src/server/mcp-oauth-callback.test.ts, src/server/mcp-oauth.adapter.ts, src/server/mcp-server-test.ts, src/server/mcp-skills/**/*.ts, src/server/mcp-validator.ts, src/server/oauth-errors.ts, src/server/permission-gate.test.ts, src/server/permission-gate.ts, src/server/structured-doc-io.adapter.ts, src/server/test-helpers/chatgpt-harness.ts, src/server/test-helpers/fake-openai.ts, src/server/tool-callback.test.ts, src/server/tool-callback.ts, src/shared/mcp-skills/**/*.ts, src/shared/structured-doc/**/*.ts
 
 ## c3-227 — auto-continue (component)
 container: c3-2 | context: c3-0
@@ -601,6 +601,7 @@ src/client/app/GeneralTerminalRows.tsx → c3-116
 src/client/app/GeneralTunnelRows.tsx → c3-116
 src/client/app/GlobalInstructionsSection.tsx → c3-116
 src/client/app/KeybindingsSection.tsx → c3-116
+src/client/app/McpOAuthSignInPanel.tsx → c3-116
 src/client/app/McpServerRow.tsx → c3-116
 src/client/app/McpServersSection.test.tsx → c3-116
 src/client/app/McpServersSection.tsx → c3-116
@@ -1044,6 +1045,7 @@ src/server/cloudflare-tunnel/**/*.ts → c3-223
 src/server/claude-oauth-probe.adapter.ts → c3-224
 src/server/oauth-pool/**/*.ts → c3-224
 src/server/canonical-args.ts → c3-226
+src/server/chatgpt/**/*.ts → c3-226
 src/server/kanna-mcp-beacon-transfer.test.ts → c3-226
 src/server/kanna-mcp-beacon-transfer.ts → c3-226
 src/server/kanna-mcp-beacon.test.ts → c3-226
@@ -1054,6 +1056,9 @@ src/server/kanna-mcp-tools/**/*.ts → c3-226
 src/server/kanna-mcp.test.ts → c3-226
 src/server/kanna-mcp.ts → c3-226
 src/server/mcp-bearer.ts → c3-226
+src/server/mcp-oauth-callback-page.ts → c3-226
+src/server/mcp-oauth-callback.adapter.ts → c3-226
+src/server/mcp-oauth-callback.test.ts → c3-226
 src/server/mcp-oauth.adapter.ts → c3-226
 src/server/mcp-server-test.ts → c3-226
 src/server/mcp-skills/**/*.ts → c3-226
@@ -1062,6 +1067,8 @@ src/server/oauth-errors.ts → c3-226
 src/server/permission-gate.test.ts → c3-226
 src/server/permission-gate.ts → c3-226
 src/server/structured-doc-io.adapter.ts → c3-226
+src/server/test-helpers/chatgpt-harness.ts → c3-226
+src/server/test-helpers/fake-openai.ts → c3-226
 src/server/tool-callback.test.ts → c3-226
 src/server/tool-callback.ts → c3-226
 src/shared/mcp-skills/**/*.ts → c3-226
