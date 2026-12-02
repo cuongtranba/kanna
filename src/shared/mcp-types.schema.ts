@@ -110,7 +110,7 @@ export const mcpServerTestCommandResultSchema = z.object({
 
 export const mcpOAuthStartResultSchema = z.union([
   z.object({ ok: z.literal(false), error: z.string() }),
-  z.object({ ok: z.literal(true), authorizationUrl: z.string() }),
+  z.object({ ok: z.literal(true), authorizationUrl: z.string(), callbackListening: z.boolean() }),
   z.object({ ok: z.literal(true), alreadyAuthenticated: z.literal(true) }),
 ])
 

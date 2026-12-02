@@ -29,10 +29,14 @@ export interface McpOAuthPreRegisteredClient {
 }
 
 export const MCP_OAUTH_DEFAULT_CALLBACK_PORT = 8765
+export const MCP_OAUTH_CALLBACK_PATH = "/callback"
+
+export function mcpOAuthCallbackPort(preRegisteredClient?: Pick<McpOAuthPreRegisteredClient, "callbackPort">): number {
+  return preRegisteredClient?.callbackPort ?? MCP_OAUTH_DEFAULT_CALLBACK_PORT
+}
 
 export function mcpOAuthRedirectUri(preRegisteredClient?: Pick<McpOAuthPreRegisteredClient, "callbackPort">): string {
-  const port = preRegisteredClient?.callbackPort ?? MCP_OAUTH_DEFAULT_CALLBACK_PORT
-  return `http://localhost:${port}/callback`
+  return `http://localhost:${mcpOAuthCallbackPort(preRegisteredClient)}${MCP_OAUTH_CALLBACK_PATH}`
 }
 
 export interface McpOAuthState {

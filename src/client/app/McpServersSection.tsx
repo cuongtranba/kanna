@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, type ChangeEvent } from "react"
-import { Check, Plug, Plus, ExternalLink, Copy, KeyRound } from "lucide-react"
+import { Plug, Plus, KeyRound } from "lucide-react"
 import { Button } from "../components/ui/button"
 import { Input } from "../components/ui/input"
 import { Spinner } from "../components/ui/spinner"
 import { Textarea } from "../components/ui/textarea"
-import { HoverHint } from "../components/ui/truncated-text"
 import { SettingsList } from "../components/settings/SettingsList"
 import {
   Select,
@@ -37,6 +36,7 @@ import type { ClipboardPort } from "../ports/clipboardPort"
 import { clipboardAdapter } from "../adapters/clipboard.adapter"
 import type { DomPort } from "../ports/domPort"
 import { McpRow, OAuthPill } from "./McpServerRow"
+import { McpOAuthSignInPanel, McpOAuthSignInResult, mcpOAuthSignInStage, mcpOAuthStartLabel } from "./McpOAuthSignInPanel"
 
 const MCP_TRANSPORT_SET = new Set<string>(["stdio", "http", "sse", "ws"])
 function isMcpServerTransport(v: string): v is McpServerTransport {
@@ -53,12 +53,6 @@ interface McpServersSectionHandlers
 }
 
 const NEW_SERVER_ID = "new"
-
-function CopyAuthUrlIcon({ pending, copied }: { pending: boolean; copied: boolean }) {
-  if (pending) return <Spinner className="size-3" />
-  if (copied) return <Check className="h-3 w-3 text-success-text" />
-  return <Copy className="h-3 w-3" />
-}
 
 interface McpServersSectionProps {
   servers: readonly McpServerConfig[]
@@ -162,6 +156,8 @@ function McpServerEditor({
     error,
     oauthEnabled,
     authFlowUrl,
+    callbackListening,
+    showCallbackPaste,
     callbackInput,
     oauthError,
     authenticating,
@@ -188,7 +184,7 @@ function McpServerEditor({
       patchEditorForm(
         enabled
           ? { oauthEnabled: true }
-          : { oauthEnabled: false, authFlowUrl: null, callbackInput: "", oauthError: null },
+          : { oauthEnabled: false, authFlowUrl: null, callbackListening: false, showCallbackPaste: false, callbackInput: "", oauthError: null },
       )
       if (initial) {
         await handlers.onUpdate(initial.id, {
@@ -207,7 +203,9 @@ function McpServerEditor({
       if (!result.ok) {
         patchEditorForm({ oauthError: result.error })
       } else {
-        patchEditorForm({ authFlowUrl: "authorizationUrl" in result ? result.authorizationUrl : null })
+        patchEditorForm("authorizationUrl" in result
+          ? { authFlowUrl: result.authorizationUrl, callbackListening: result.callbackListening, showCallbackPaste: false, callbackInput: "" }
+          : { authFlowUrl: null })
       }
     } finally {
       patchEditorForm({ authenticating: false })
@@ -220,7 +218,7 @@ function McpServerEditor({
     try {
       const result = await handlers.onCompleteMcpOAuth(initial.id, callbackInput)
       if (result.ok) {
-        patchEditorForm({ authFlowUrl: null, callbackInput: "" })
+        patchEditorForm({ callbackInput: "" })
       } else {
         patchEditorForm({ oauthError: result.error })
       }
@@ -241,6 +239,14 @@ function McpServerEditor({
   const onCompleteAuthClick = useCallback(() => {
     runPendingAction(pendingActionKey("settings.completeMcpOAuth", serverKeyId), completeAuth)
   }, [completeAuth, serverKeyId])
+
+  const onShowCallbackPaste = useCallback(() => {
+    patchEditorForm({ showCallbackPaste: true })
+  }, [patchEditorForm])
+
+  const onCallbackInputChange = useCallback((value: string) => {
+    patchEditorForm({ callbackInput: value })
+  }, [patchEditorForm])
 
   const onCopyAuthUrlClick = useCallback(() => {
     if (!authFlowUrl) return
@@ -285,6 +291,7 @@ function McpServerEditor({
   ])
 
   const redirectUri = mcpOAuthRedirectUriFromDraft(editorForm)
+  const signInStage = mcpOAuthSignInStage(authFlowUrl, currentOauth)
 
   const onSubmitClick = useCallback(() => {
     runPendingAction(saveKey, submit)
@@ -475,7 +482,7 @@ function McpServerEditor({
                 <>
                   <div className="flex items-center gap-2">
                     <OAuthPill oauth={currentOauth} />
-                    {currentOauth?.status === "authenticated" && (
+                    {currentOauth?.status === "authenticated" && signInStage !== "waiting" && (
                       <Button
                         variant="ghost"
                         size="sm"
@@ -486,67 +493,38 @@ function McpServerEditor({
                       </Button>
                     )}
                   </div>
-                  {(currentOauth?.status !== "authenticated" || authFlowUrl) && (
-                    !authFlowUrl ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-fit"
-                        onClick={onStartAuthClick}
-                        pending={authenticating}
-                      >
-                        {authenticating ? "Starting…" : "Authenticate"}
-                      </Button>
-                    ) : (
-                      <div className="flex flex-col gap-2">
-                        <div className="flex items-center gap-1">
-                          <a
-                            href={authFlowUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 text-xs text-blue-600 underline"
-                          >
-                            Open authorization URL
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                          <HoverHint label={authUrlCopied ? "Copied" : "Copy URL"}>
-                            <button
-                              type="button"
-                              onClick={onCopyAuthUrlClick}
-                              disabled={copyAuthUrlPending}
-                              aria-busy={copyAuthUrlPending || undefined}
-                              className="ml-1 text-muted-foreground hover:text-foreground"
-                              aria-label={authUrlCopied ? "Copied" : "Copy authorization URL"}
-                            >
-                              <CopyAuthUrlIcon pending={copyAuthUrlPending} copied={authUrlCopied} />
-                            </button>
-                          </HoverHint>
-                        </div>
-                        <div className="grid gap-1">
-                          <span className="text-xs text-muted-foreground">
-                            After authorizing, paste the callback URL here:
-                          </span>
-                          <Input
-                            value={callbackInput}
-                            onChange={(e) => patchEditorForm({ callbackInput: e.target.value })}
-                            placeholder="http://localhost:…/callback?code=…"
-                            className="font-mono text-xs"
-                          />
-                        </div>
+                  {signInStage === "waiting" && authFlowUrl ? (
+                    <McpOAuthSignInPanel
+                      authFlowUrl={authFlowUrl}
+                      redirectUri={redirectUri}
+                      callbackListening={callbackListening}
+                      showCallbackPaste={showCallbackPaste}
+                      callbackInput={callbackInput}
+                      completing={completing}
+                      copyPending={copyAuthUrlPending}
+                      copied={authUrlCopied}
+                      onCopyUrl={onCopyAuthUrlClick}
+                      onShowPaste={onShowCallbackPaste}
+                      onCallbackInputChange={onCallbackInputChange}
+                      onComplete={onCompleteAuthClick}
+                    />
+                  ) : (
+                    <>
+                      <McpOAuthSignInResult stage={signInStage} errorMessage={currentOauth?.errorMessage} />
+                      {currentOauth?.status !== "authenticated" && (
                         <Button
                           variant="outline"
                           size="sm"
                           className="w-fit"
-                          onClick={onCompleteAuthClick}
-                          pending={completing}
-                          disabled={callbackInput.length === 0}
+                          onClick={onStartAuthClick}
+                          pending={authenticating}
                         >
-                          {completing ? "Completing…" : "Complete"}
+                          {mcpOAuthStartLabel(authenticating, signInStage)}
                         </Button>
-                      </div>
-                    )
+                      )}
+                    </>
                   )}
-                  {oauthError && <p className="text-xs text-red-600">{oauthError}</p>}
+                  {oauthError && <p className="text-xs text-destructive-text">{oauthError}</p>}
                 </>
               )}
             </div>

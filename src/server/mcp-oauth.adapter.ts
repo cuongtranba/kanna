@@ -203,6 +203,12 @@ export async function completeMcpOAuth(
   if (!oauth || !flow) throw new Error("no pending OAuth flow; start authentication first")
   const params = new URL(callbackUrl).searchParams
   if (params.get("state") !== flow.state) throw new Error("OAuth state mismatch (possible CSRF)")
+  const providerError = params.get("error")
+  if (providerError) {
+    const message = `authorization was not granted: ${params.get("error_description") ?? providerError}`
+    deps.persist({ ...oauth, status: "error", errorMessage: message, flow: undefined })
+    return { status: "error", testedAt: new Date().toISOString(), message }
+  }
   const code = params.get("code")
   if (!code) throw new Error("callback URL missing authorization code")
   const client = resolveClient(oauth, flow.issuer)

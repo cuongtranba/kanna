@@ -7,6 +7,8 @@ export interface EditorFormState extends McpServerDraft {
   error: string | null
   oauthEnabled: boolean
   authFlowUrl: string | null
+  callbackListening: boolean
+  showCallbackPaste: boolean
   callbackInput: string
   oauthError: string | null
   authenticating: boolean
@@ -22,6 +24,8 @@ function createEditorFormFromInitial(initial: McpServerConfig | null): EditorFor
         ? (initial.oauth?.enabled ?? false)
         : false,
     authFlowUrl: null,
+    callbackListening: false,
+    showCallbackPaste: false,
     callbackInput: "",
     oauthError: null,
     authenticating: false,

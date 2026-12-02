@@ -1,6 +1,9 @@
 import type {
   AppSettingsPatch,
   AppSettingsSnapshot,
+  McpOAuthState,
+  McpServerConfig,
+  McpServerTestResult,
   LlmProviderSnapshot,
   LlmProviderValidationResult,
   OpenRouterModel,
@@ -18,6 +21,10 @@ import { validateMcpServer } from "./mcp-validator"
 import { testMcpServer } from "./mcp-server-test"
 import { testOAuthToken } from "./claude-oauth-probe.adapter"
 import { startMcpOAuth, completeMcpOAuth } from "./mcp-oauth.adapter"
+import type { McpOAuthCallbackCatcher } from "./mcp-oauth-callback.adapter"
+import type { McpOAuthCallbackOutcome } from "./mcp-oauth-callback-page"
+import { mcpOAuthCallbackPort } from "../shared/types"
+import { toError } from "../shared/errors"
 import { fetchGitHubReleases } from "./diff-store"
 import { log } from "../shared/log"
 import {
@@ -47,6 +54,7 @@ export interface SettingsCommandDeps {
   packageUpdateManager?: PackageUpdateManager
   beaconRegistry?: Pick<BeaconRegistry, "requestUpdate">
   authEnabled?: boolean
+  mcpOAuthCallback?: Pick<McpOAuthCallbackCatcher, "arm">
   send: (envelope: ServerEnvelope) => void
 }
 
@@ -57,6 +65,58 @@ export function isSubagentValidationError(
   value: Subagent | SubagentValidationError,
 ): value is SubagentValidationError {
   return "code" in value && "message" in value
+}
+
+type McpOAuthSettings = Pick<ResolvedAppSettings, "getSnapshot" | "writePatch">
+
+async function persistingOAuthState<T>(
+  settings: McpOAuthSettings,
+  id: string,
+  run: (persist: (oauth: McpOAuthState) => void) => Promise<T>,
+): Promise<T> {
+  const writes: Promise<AppSettingsSnapshot>[] = []
+  try {
+    return await run((oauth) => {
+      writes.push(settings.writePatch({ customMcpServers: { setOAuthState: { id, oauth } } }))
+    })
+  } finally {
+    await Promise.all(writes)
+  }
+}
+
+function completeMcpOAuthFor(settings: McpOAuthSettings, entry: McpServerConfig, callbackUrl: string): Promise<McpServerTestResult> {
+  return persistingOAuthState(settings, entry.id, (persist) => completeMcpOAuth(entry, callbackUrl, {
+    persist,
+    listTools: async (_serverUrl, accessToken) => {
+      const r = await validateMcpServer(entry, { bearer: accessToken })
+      return r.status === "ok" ? r.toolCount : 0
+    },
+  }))
+}
+
+function pendingOAuthOf(entry: McpServerConfig): McpOAuthState | undefined {
+  return entry.transport === "stdio" ? undefined : entry.oauth
+}
+
+export async function catchMcpOAuthCallback(settings: McpOAuthSettings, callbackUrl: string): Promise<McpOAuthCallbackOutcome> {
+  const state = new URL(callbackUrl).searchParams.get("state")
+  const entry = settings.getSnapshot().customMcpServers.find((s) => state !== null && pendingOAuthOf(s)?.flow?.state === state)
+  const oauth = entry ? pendingOAuthOf(entry) : undefined
+  if (!entry || !oauth) return { kind: "expired" }
+  try {
+    const result = await completeMcpOAuthFor(settings, entry, callbackUrl)
+    const after = settings.getSnapshot().customMcpServers.find((s) => s.id === entry.id)
+    if ((after ? pendingOAuthOf(after)?.status : undefined) !== "authenticated") {
+      return { kind: "failed", serverName: entry.name, message: result.status === "error" ? result.message : "sign-in did not finish" }
+    }
+    return result.status === "ok"
+      ? { kind: "connected", serverName: entry.name, toolCount: result.toolCount }
+      : { kind: "connected", serverName: entry.name, toolCount: null, warning: result.status === "error" ? result.message : undefined }
+  } catch (err) {
+    const message = toError(err).message
+    await settings.writePatch({ customMcpServers: { setOAuthState: { id: entry.id, oauth: { ...oauth, status: "error", errorMessage: message, flow: undefined } } } })
+    return { kind: "failed", serverName: entry.name, message }
+  }
 }
 
 export async function runMcpAutoTest<TWriteResult>(
@@ -91,7 +151,7 @@ export async function handleSettingsCommand(
   command: ClientCommand,
   id: string,
 ): Promise<boolean> {
-  const { keybindings, resolvedAppSettings, resolvedAnalytics, resolvedLlmProvider, listOpenRouterModels, packageUpdateManager, beaconRegistry, authEnabled, send } = deps
+  const { keybindings, resolvedAppSettings, resolvedAnalytics, resolvedLlmProvider, listOpenRouterModels, packageUpdateManager, beaconRegistry, authEnabled, mcpOAuthCallback, send } = deps
 
   switch (command.type) {
     case "settings.readKeybindings": {
@@ -220,11 +280,13 @@ export async function handleSettingsCommand(
         return true
       }
       try {
-        const result = await startMcpOAuth(entry, {
-          persist: (oauth) => void resolvedAppSettings.writePatch({ customMcpServers: { setOAuthState: { id: entry.id, oauth } } }),
-        })
+        const result = await persistingOAuthState(resolvedAppSettings, entry.id, (persist) => startMcpOAuth(entry, { persist }))
         send(ackResult(id, command, result.kind === "authorizationUrl"
-          ? { ok: true, authorizationUrl: result.authorizationUrl }
+          ? {
+            ok: true,
+            authorizationUrl: result.authorizationUrl,
+            callbackListening: mcpOAuthCallback?.arm(mcpOAuthCallbackPort(entry.oauth?.preRegisteredClient)) ?? false,
+          }
           : { ok: true, alreadyAuthenticated: true }))
       } catch (err) {
         send(ackResult(id, command, { ok: false, error: err instanceof Error ? err.message : "oauth start failed" }))
@@ -239,13 +301,7 @@ export async function handleSettingsCommand(
         return true
       }
       try {
-        const result = await completeMcpOAuth(entry, command.callbackUrl, {
-          persist: (oauth) => void resolvedAppSettings.writePatch({ customMcpServers: { setOAuthState: { id: entry.id, oauth } } }),
-          listTools: async (_serverUrl, accessToken) => {
-            const r = await validateMcpServer(entry, { bearer: accessToken })
-            return r.status === "ok" ? r.toolCount : 0
-          },
-        })
+        const result = await completeMcpOAuthFor(resolvedAppSettings, entry, command.callbackUrl)
         send(ackResult(id, command, { ok: true, testResult: result }))
       } catch (err) {
         send(ackResult(id, command, { ok: false, error: err instanceof Error ? err.message : "oauth complete failed" }))
