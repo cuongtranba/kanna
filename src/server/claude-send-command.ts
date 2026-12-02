@@ -49,6 +49,7 @@ interface SendCommandStore {
   removeQueuedMessage(chatId: string, queuedMessageId: string): Promise<void>
   getQueuedMessages(chatId: string): readonly QueuedChatMessage[]
   getMessages(chatId: string): readonly TranscriptEntry[]
+  getRecentRawEntries(chatId: string, limit: number): readonly TranscriptEntry[]
   getLatestContextWindowUsage(chatId: string): ContextWindowUsageSnapshot | null
 }
 
@@ -350,7 +351,7 @@ export async function dequeueAndStartQueuedMessage(
     && queuedMessage.content === "continue"
   const alreadyAppended = options?.replay === true
     && !options.steered
-    && isPromptAlreadyAppended(deps.store.getMessages(chatId), queuedMessage)
+    && isPromptAlreadyAppended(deps.store.getRecentRawEntries(chatId, 1), queuedMessage)
 
   const expansion = literalText
     ? null
