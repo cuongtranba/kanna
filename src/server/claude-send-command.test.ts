@@ -164,6 +164,7 @@ function makeDeps(opts: DepsOptions = {}): SendCommandDeps & { startTurnCalled: 
       },
       getQueuedMessages: (_chatId: string) => queuedMessages,
       getMessages: (_chatId: string) => opts.transcript ?? [],
+      getRecentRawEntries: (_chatId: string, limit: number) => (opts.transcript ?? []).slice(-limit),
       getLatestContextWindowUsage: (_chatId: string) => null,
     },
     activeTurns: {
@@ -422,6 +423,19 @@ describe("dequeueAndStartQueuedMessage", () => {
       ] as TranscriptEntry[],
     })
     await dequeueAndStartQueuedMessage(deps, "chat-1", queued, { replay: true })
+    expect(deps.startTurnCalled[0]?.appendUserPrompt).toBe(false)
+  })
+
+  test("detects an already-appended prompt from the transcript tail, never the whole transcript", async () => {
+    const deps = makeDeps({
+      chatProvider: "claude",
+      transcript: [
+        { _id: "e1", createdAt: 1, kind: "context_cleared" },
+        { _id: "e2", createdAt: 2, kind: "user_prompt", content: "hello", attachments: [] },
+      ] as TranscriptEntry[],
+    })
+    deps.store.getMessages = () => { throw new Error("must not read the whole transcript") }
+    await dequeueAndStartQueuedMessage(deps, "chat-1", makeQueuedMessage({ content: "hello" }), { replay: true })
     expect(deps.startTurnCalled[0]?.appendUserPrompt).toBe(false)
   })
 
