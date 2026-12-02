@@ -1,12 +1,15 @@
+import { homedir } from "node:os"
 import process from "node:process"
 import { hasCommand, spawnDetached, spawnSyncCapture } from "./process-utils.adapter"
 import { log } from "../shared/log"
-import { APP_NAME, CLI_COMMAND, getDataDirDisplay, LOG_PREFIX, PACKAGE_NAME } from "../shared/branding"
+import { APP_NAME, CLI_COMMAND, getDataDir, getDataDirDisplay, LOG_PREFIX, PACKAGE_NAME } from "../shared/branding"
 import type { ShareMode } from "../shared/share"
 import { assertNoHostOverride, getShareCliFlag, isShareEnabled, isTokenShareMode } from "../shared/share"
 import type { UpdateInstallErrorCode } from "../shared/types"
 import { PROD_SERVER_PORT } from "../shared/ports"
 import { runPluginCli } from "./plugin-cli-dispatch"
+import { openChatGptAdvisor, type ChatGptAdvisor } from "./chatgpt/chatgpt-advisor"
+import { runChatGptCli } from "./chatgpt/chatgpt-cli"
 import { configurePluginService } from "./plugins/plugin-service-host"
 import { createInstalledPluginStore } from "./plugins/installed-plugin-store"
 import { AppSettingsManager } from "./app-settings"
@@ -61,6 +64,7 @@ export interface CliRuntimeDeps {
   log: (message: string) => void
   warn: (message: string) => void
   preparePluginService?: () => Promise<void>
+  chatgptAdvisor?: ChatGptAdvisor
   renderShareQr?: (url: string) => Promise<string>
   startShareTunnel?: (localUrl: string, shareMode: Exclude<ShareMode, false>) => Promise<StartedShareTunnel>
 }
@@ -77,6 +81,7 @@ type ParsedArgs =
   | { kind: "help" }
   | { kind: "version" }
   | { kind: "plugin"; args: string[] }
+  | { kind: "chatgpt"; args: string[] }
 
 const MINIMUM_BUN_VERSION = "1.3.5"
 
@@ -98,6 +103,12 @@ Commands:
   plugin reload <id>   Restart a plugin, picking up a rebuilt bundle
   plugin logs <id> [--tail <n>]
                        Print a plugin's most recent log lines
+  chatgpt login [--new] [--port <number>]
+                       Sign in with ChatGPT so agents can ask GPT on your plan
+  chatgpt status       Show the host ID, profiles and plan usage state
+  chatgpt select <profileId>
+                       Choose which signed-in profile agents use
+  chatgpt logout       Revoke the selected profile's refresh token
 
 Options:
   --port <number>      Port to listen on (default: ${PROD_SERVER_PORT})
@@ -116,6 +127,9 @@ Options:
 export function parseArgs(argv: string[]): ParsedArgs {
   if (argv[0] === "plugin") {
     return { kind: "plugin", args: argv.slice(1) }
+  }
+  if (argv[0] === "chatgpt") {
+    return { kind: "chatgpt", args: argv.slice(1) }
   }
 
   let port = PROD_SERVER_PORT
@@ -286,6 +300,10 @@ export async function runCli(argv: string[], deps: CliRuntimeDeps): Promise<CliR
   if (parsedArgs.kind === "plugin") {
     await (deps.preparePluginService ?? preparePluginServiceFromSettings)()
     return { kind: "exited", code: await runPluginCli(parsedArgs.args, { log: deps.log, warn: deps.warn }) }
+  }
+  if (parsedArgs.kind === "chatgpt") {
+    const advisor = deps.chatgptAdvisor ?? openChatGptAdvisor(getDataDir(homedir()))
+    return { kind: "exited", code: await runChatGptCli(parsedArgs.args, { advisor, openUrl: deps.openUrl, log: deps.log, warn: deps.warn }) }
   }
 
   if (compareVersions(deps.bunVersion, MINIMUM_BUN_VERSION) < 0) {

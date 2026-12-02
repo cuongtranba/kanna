@@ -1,6 +1,7 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js"
 import type { createSdkMcpServer, InferShape } from "@anthropic-ai/claude-agent-sdk"
 import type { z } from "zod"
+import { isRecord } from "../shared/errors"
 
 export interface ToolResult extends CallToolResult {
   content: { type: "text"; text: string }[]
@@ -34,3 +35,9 @@ export type KannaToolFactory<TTool, TExtra = SdkToolExtra> = <TShape extends z.Z
   schema: TShape,
   handler: (input: ToolInput<TShape>, extra?: TExtra) => Promise<ToolResult>,
 ) => TTool
+
+export function abortSignalOf<TExtra>(extra: TExtra | undefined): AbortSignal | undefined {
+  if (!isRecord(extra)) return undefined
+  const signal = extra.signal
+  return signal instanceof AbortSignal ? signal : undefined
+}

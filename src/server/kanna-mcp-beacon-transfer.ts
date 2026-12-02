@@ -2,14 +2,14 @@ import { z } from "zod"
 import type { BeaconConfig } from "../shared/beacon-config"
 import type { BeaconRequest } from "../shared/beacon-protocol"
 import { SHA256_HEX } from "../shared/beacon-transfer"
-import { errorMessage, isRecord } from "../shared/errors"
+import { errorMessage } from "../shared/errors"
 import { isJsonObject, type JsonValue } from "../shared/json"
 import type { BeaconToolArgs } from "../shared/beacon-tool-request"
 import type { ChatPermissionPolicy } from "../shared/permission-policy"
 import type { BeaconDispatchOptions, BeaconDispatchOutcome } from "./kanna-mcp-beacon"
 import type { BeaconTransferFiles } from "./beacon-transfer-files"
 import type { BeaconTransferTickets, TicketEndReason, TransferTicket } from "./beacon-transfer-tickets"
-import { ok, fail, type KannaToolFactory, type ToolInput, type ToolResult } from "./kanna-mcp-tool"
+import { abortSignalOf, ok, fail, type KannaToolFactory, type ToolInput, type ToolResult } from "./kanna-mcp-tool"
 import { pathMatchesDeny } from "./permission-gate"
 
 export interface BeaconTransferToolContext {
@@ -62,12 +62,6 @@ const END_MESSAGES: Record<TicketEndReason, string> = {
   failed: "the server rejected the transfer (size or checksum did not match)",
   revoked: "the transfer was cancelled",
   idle: "no data moved within the idle timeout, so the transfer was abandoned",
-}
-
-function abortSignalOf<TExtra>(extra: TExtra | undefined): AbortSignal | undefined {
-  if (!isRecord(extra)) return undefined
-  const signal = extra.signal
-  return signal instanceof AbortSignal ? signal : undefined
 }
 
 function interruptOnEnd(tickets: BeaconTransferTickets, token: string, signal: AbortSignal | undefined) {
