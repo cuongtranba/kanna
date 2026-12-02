@@ -148,6 +148,7 @@ async function verifyIdToken(
       issuer: env.endpoints.issuer,
       audience: clientId,
       algorithms: ["RS256"],
+      requiredClaims: ["exp", "iat"],
       currentDate: new Date(env.now()),
     })
     if (payload.nonce !== nonce) return "the ID token nonce does not match this sign-in"
