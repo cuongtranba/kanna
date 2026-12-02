@@ -48,7 +48,8 @@ import type { BoardSync } from "./board-sync"
 import type { SubagentTranscriptRegistry } from "./subagent-transcript-registry"
 import type { FollowedSessionRegistry } from "./followed-session-registry"
 import { buildFallbackDiffStore, buildFallbackLlmProvider, buildResolvedAppSettings } from "./ws-router-defaults"
-import { handleSettingsCommand } from "./ws-router-settings"
+import { catchMcpOAuthCallback, handleSettingsCommand } from "./ws-router-settings"
+import { createMcpOAuthCallbackCatcher, type McpOAuthCallbackCatcher } from "./mcp-oauth-callback.adapter"
 import { handleDiffCommand } from "./ws-router-diff"
 import { handleObservabilityCommand } from "./ws-router-observability"
 import { handleAgentCtrlCommand } from "./ws-router-agent-ctrl"
@@ -136,6 +137,7 @@ interface CreateWsRouterArgs {
   inboxActions?: InboxActions
   serviceBus?: Pick<ServiceBusController, "status" | "resetStore">
   authEnabled?: boolean
+  mcpOAuthCallback?: McpOAuthCallbackCatcher
   plugins?: PluginsHostDep
   scheduleChatCheck?: BroadcastManagerDeps["scheduleChatCheck"]
   referencedChatIds?: BroadcastManagerDeps["referencedChatIds"]
@@ -179,6 +181,7 @@ export function createWsRouter({
   inboxActions,
   serviceBus,
   authEnabled,
+  mcpOAuthCallback,
   plugins,
   scheduleChatCheck,
   referencedChatIds,
@@ -188,6 +191,9 @@ export function createWsRouter({
   const resolvedAppSettings = buildResolvedAppSettings(appSettings)
   const resolvedPlugins = plugins ?? createPluginsHost(resolvedAppSettings)
   const resolvedAnalytics = analytics ?? NoopAnalyticsReporter
+  const resolvedMcpOAuthCallback = mcpOAuthCallback ?? createMcpOAuthCallbackCatcher(
+    (callbackUrl) => catchMcpOAuthCallback(resolvedAppSettings, callbackUrl),
+  )
 
   const envelopeBuilder = createEnvelopeBuilder({
     store,
@@ -341,6 +347,7 @@ export function createWsRouter({
           packageUpdateManager,
           beaconRegistry,
           authEnabled,
+          mcpOAuthCallback: resolvedMcpOAuthCallback,
           send: sendToClient,
         },
         command,
@@ -577,6 +584,7 @@ export function createWsRouter({
     dispose() {
       broadcast.dispose()
       unsubscribeMcpSources?.()
+      resolvedMcpOAuthCallback.dispose()
     },
   }
 }

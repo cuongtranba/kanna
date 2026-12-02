@@ -36,6 +36,9 @@ const PAGE_STYLE = `
   --primary: oklch(20% 0.012 13);
   --primary-foreground: oklch(98% 0.005 13);
   --destructive-text: oklch(56% 0.18 13);
+  --destructive-fill: oklch(95% 0.03 13);
+  --success-text: oklch(37% 0.1 155);
+  --success-fill: oklch(95% 0.04 155);
   --radius: 0.5rem;
 }
 @media (prefers-color-scheme: dark) {
@@ -48,6 +51,9 @@ const PAGE_STYLE = `
     --primary: oklch(98% 0.003 13);
     --primary-foreground: oklch(18% 0.01 13);
     --destructive-text: oklch(78% 0.18 13);
+    --destructive-fill: oklch(30% 0.06 13);
+    --success-text: oklch(82% 0.12 155);
+    --success-fill: oklch(30% 0.05 155);
   }
 }
 * { box-sizing: border-box; }
@@ -100,9 +106,22 @@ button {
 button.primary { color: var(--primary-foreground); background: var(--primary); border-color: var(--primary); }
 .error { color: var(--destructive-text); font-weight: 600; }
 .uri { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 0.875rem; }
+.mark { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin-bottom: 1rem; border-radius: 9999px; }
+.mark svg { width: 1.25rem; height: 1.25rem; }
+.mark.success { color: var(--success-text); background: var(--success-fill); }
+.mark.failure { color: var(--destructive-text); background: var(--destructive-fill); }
+.detail { padding: 0.5rem 0.75rem; overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 0.8125rem; color: var(--foreground); background: var(--background); border: 1px solid var(--border); border-radius: var(--radius); }
+.next { margin: 0; padding-top: 1rem; font-size: 0.875rem; border-top: 1px solid var(--border); }
 `
 
-function renderPage(title: string, body: string): string {
+export const OAUTH_PAGE_HEADERS: Readonly<Record<string, string>> = {
+  "content-type": "text/html; charset=utf-8",
+  "cache-control": "no-store",
+  "x-frame-options": "DENY",
+  "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+}
+
+export function renderPage(title: string, body: string): string {
   return `<!doctype html>
 <html lang="en">
 <head>

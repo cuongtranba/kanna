@@ -63,11 +63,30 @@ Anthropic design MCP) serve the AS metadata only at the OpenID path
 HTML at the RFC8414 path — breaking auto-discovery. `mcp-oauth.adapter.ts`
 probes the OpenID path first, then falls back to RFC8414.
 
-**Two-step paste UX.** Kanna has no redirect server, so after the AS redirects
-the browser to `http://localhost:8765/callback?code=…` (the port is
-`callbackPort` when a pre-registered client sets one), the user copies that
-URL from the browser address bar and pastes it into the Settings UI. The
-`completeMcpOAuth` WS command exchanges the code via PKCE and stores tokens.
+**Kanna catches the redirect itself; pasting is the fallback.** When
+`settings.startMcpOAuth` returns an authorization URL, the router arms the
+`McpOAuthCallbackCatcher` (`mcp-oauth-callback.adapter.ts`, one instance per
+router, disposed with it) on the redirect port: `mcpOAuthCallbackPort`, i.e.
+`callbackPort` or 8765. It binds `127.0.0.1` (required) and `::1` (best effort,
+because Bun's `hostname: "localhost"` binds only one family and a second process
+can then take the other), waits up to `MCP_OAUTH_CALLBACK_WAIT_MS` (10 min), and
+re-arming an open port only resets the timer. A `GET /callback` is matched to the
+server entry whose pending `flow.state` equals the redirect's `state`
+(`catchMcpOAuthCallback`, `ws-router-settings.ts`), completed through the same
+`completeMcpOAuthFor` as the paste path, and answered with the page from
+`mcp-oauth-callback-page.ts` (connected, failed or expired, styled by
+`renderPage` from `remote-mcp/oauth-pages.ts`). An unknown state answers
+"expired" and keeps listening; any matched redirect closes the port. The start ack
+carries `callbackListening`: `false` when `127.0.0.1:<port>` is taken, and the
+editor then shows the paste box at once. A Kanna server on another machine still
+binds its own loopback, so the browser's redirect never reaches it; that user
+pastes the URL. The editor derives its stage from the snapshot
+(`mcpOAuthSignInStage`): waiting while `oauth.flow.authorizationUrl` equals the URL
+it started, then signed-in or failed. That holds only because the start and complete
+paths await their `setOAuthState` writes (`persistingOAuthState`) before acking, so
+the snapshot carrying the flow reaches the socket before the ack does. A provider
+redirect carrying `error` (the user pressed Deny) ends the flow as `status: "error"`
+with the provider's description instead of failing on the missing code.
 
 **A pre-registered client wins over DCR.** A server whose AS has no
 `registration_endpoint` (Slack, `https://mcp.slack.com/mcp`) cannot use DCR, so

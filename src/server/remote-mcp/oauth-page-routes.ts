@@ -1,17 +1,11 @@
 import { isJsonObject, safeJsonParse } from "../../shared/json"
 import type { AuthBackend } from "../auth-backend"
 import type { AuthManager } from "../auth"
-import { renderOAuthConsentPage, renderOAuthLoginPage } from "./oauth-pages"
+import { OAUTH_PAGE_HEADERS, renderOAuthConsentPage, renderOAuthLoginPage } from "./oauth-pages"
 import { OAUTH_CONSENT_PATH, OAUTH_LOGIN_PATH } from "./oauth-paths"
 
 const DEFAULT_SCOPES = ["kanna"]
 const UNKNOWN_CLIENT_NAME = "An application"
-const PAGE_HEADERS: Readonly<Record<string, string>> = {
-  "content-type": "text/html; charset=utf-8",
-  "cache-control": "no-store",
-  "x-frame-options": "DENY",
-  "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
-}
 
 export interface OAuthPageServices {
   auth: AuthManager
@@ -20,7 +14,7 @@ export interface OAuthPageServices {
 }
 
 function htmlResponse(html: string, status = 200): Response {
-  return new Response(html, { status, headers: PAGE_HEADERS })
+  return new Response(html, { status, headers: OAUTH_PAGE_HEADERS })
 }
 
 function textResponse(message: string, status: number): Response {

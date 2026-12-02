@@ -47,7 +47,11 @@ function stdio(
 
 async function mount(
   props: Parameters<typeof McpServersSection>[0],
-): Promise<{ container: HTMLDivElement; cleanup: () => Promise<void> }> {
+): Promise<{
+  container: HTMLDivElement
+  rerender: (next: Parameters<typeof McpServersSection>[0]) => Promise<void>
+  cleanup: () => Promise<void>
+}> {
   const container = document.createElement("div")
   document.body.appendChild(container)
   const root = createRoot(container)
@@ -56,6 +60,11 @@ async function mount(
   })
   return {
     container,
+    rerender: async (next) => {
+      await act(async () => {
+        root.render(<McpServersSection {...next} />)
+      })
+    },
     cleanup: async () => {
       await act(async () => {
         root.unmount()
@@ -239,6 +248,85 @@ describe("McpServersSection — OAuth controls", () => {
     expect(authBtn).toBeDefined()
     await act(async () => { authBtn!.click() })
     expect(calledIds).toEqual(["design"])
+    await cleanup()
+  })
+})
+
+describe("McpServersSection — OAuth sign-in redirect", () => {
+  const AUTH_URL = "https://as.example/authorize?state=s1"
+  const waiting = httpServer("design", {
+    enabled: true,
+    status: "unauthenticated",
+    flow: {
+      codeVerifier: "v",
+      state: "s1",
+      issuer: "https://as.example",
+      authorizationUrl: AUTH_URL,
+      metadata: { issuer: "https://as.example", authorization_endpoint: "https://as.example/authorize", token_endpoint: "https://as.example/token", response_types_supported: ["code"] },
+    },
+  })
+
+  function startingSignIn(callbackListening: boolean) {
+    return {
+      ...listProps,
+      servers: [waiting],
+      editing: { kind: "edit", id: "design" } as const,
+      handlers: {
+        ...noopHandlers,
+        onStartMcpOAuth: async () => ({ ok: true as const, authorizationUrl: AUTH_URL, callbackListening }),
+      },
+    }
+  }
+
+  test("while Kanna listens for the redirect, the editor waits instead of asking for a pasted URL", async () => {
+    const { container, cleanup } = await mount(startingSignIn(true))
+    await clickText(container, "Authenticate")
+
+    expect(container.textContent).toContain("Waiting for the provider to send you back")
+    expect(container.querySelector(`a[href="${AUTH_URL}"]`)?.textContent).toContain("Open sign-in page")
+    expect(container.querySelector('input[aria-label="Redirect URL"]')).toBeNull()
+
+    await clickText(container, "Not redirected? Paste the URL instead")
+    expect(container.querySelector('input[aria-label="Redirect URL"]')).not.toBeNull()
+    await cleanup()
+  })
+
+  test("when Kanna cannot listen on the callback port, the paste box shows at once and says why", async () => {
+    const { container, cleanup } = await mount(startingSignIn(false))
+    await clickText(container, "Authenticate")
+
+    expect(container.textContent).toContain("Kanna could not listen on http://localhost:8765/callback")
+    expect(container.querySelector('input[aria-label="Redirect URL"]')).not.toBeNull()
+    await cleanup()
+  })
+
+  test("once the redirect is caught, the waiting panel gives way to a signed-in notice", async () => {
+    const props = startingSignIn(true)
+    const { container, rerender, cleanup } = await mount(props)
+    await clickText(container, "Authenticate")
+
+    await rerender({
+      ...props,
+      servers: [httpServer("design", { enabled: true, status: "authenticated", tokens: { access_token: "AT", token_type: "Bearer" } })],
+    })
+
+    expect(container.textContent).toContain("Signed in. Kanna received the redirect and saved the token.")
+    expect(container.textContent).not.toContain("Waiting for the provider")
+    await cleanup()
+  })
+
+  test("a refused sign-in replaces the waiting panel with the reason and a retry", async () => {
+    const props = startingSignIn(true)
+    const { container, rerender, cleanup } = await mount(props)
+    await clickText(container, "Authenticate")
+
+    await rerender({
+      ...props,
+      servers: [httpServer("design", { enabled: true, status: "error", errorMessage: "authorization was not granted: access_denied" })],
+    })
+
+    expect(container.textContent).toContain("Sign-in did not finish: authorization was not granted: access_denied")
+    expect([...container.querySelectorAll("button")].some((b) => b.textContent === "Try again")).toBe(true)
     await cleanup()
   })
 })
