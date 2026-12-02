@@ -241,6 +241,7 @@ export async function startClaudeSession(
         }),
         ..._deps.buildUserMcpServers(args.customMcpServers ?? [], args.oauthBearers),
       },
+      mcpServersDelivery: "initialize",
       systemPrompt: args.systemPromptOverride != null
         ? args.systemPromptOverride
         : {

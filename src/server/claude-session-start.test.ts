@@ -125,6 +125,12 @@ describe("startClaudeSession", () => {
     expect(info).toBeNull()
   })
 
+  test("custom MCP servers reach Claude Code over stdin, never on its command line", async () => {
+    await startClaudeSession(BASE_ARGS, makeFakeDeps())
+    const args = capturedQueryArgs as { options: { mcpServersDelivery?: string } }
+    expect(args.options.mcpServersDelivery).toBe("initialize")
+  })
+
   test("SDK options include the model passed to startClaudeSession", async () => {
     await startClaudeSession({ ...BASE_ARGS, model: "claude-sonnet-4-5" }, makeFakeDeps())
     const args = capturedQueryArgs as { options: { model: string } }
