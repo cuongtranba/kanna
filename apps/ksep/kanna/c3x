@@ -1,0 +1,2 @@
+#!/bin/sh
+exec env C3X_MODE="${C3X_MODE:-agent}" C3X_VERSION=11.14.5 bun /home/ksep/.bun/install/global/node_modules/@cuongtran001/c3x-cli/dist/cli.mjs "$@"

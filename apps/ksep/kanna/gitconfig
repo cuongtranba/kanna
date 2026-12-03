@@ -1,0 +1,5 @@
+[credential "https://github.com"]
+	helper = "!f() { echo username=x-access-token; echo \"password=$(ksep-gh-token implement)\"; }; f"
+[user]
+	name = kanna-ksep-implement[bot]
+	email = 363035454+kanna-ksep-implement[bot]@users.noreply.github.com

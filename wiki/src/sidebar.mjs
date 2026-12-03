@@ -51,6 +51,7 @@ export const sidebar = [
       { label: 'Keybindings', slug: 'reference/keybindings' },
       { label: 'Performance Alerts', slug: 'reference/performance-alerts' },
       { label: 'KSEP Self-Evolution', slug: 'reference/ksep' },
+      { label: 'KSEP Runbook', slug: 'reference/ksep-runbook' },
     ],
   },
   {

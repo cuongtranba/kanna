@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+role=${1:?usage: ksep-gh-token research|implement}
+cfg="$HOME/.ksep/apps/$role.json"
+app_id=$(jq -r .id "$cfg")
+b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+now=$(date +%s)
+header=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
+payload=$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' $((now - 60)) $((now + 540)) "$app_id" | b64url)
+sig=$(printf '%s.%s' "$header" "$payload" | openssl dgst -sha256 -sign <(security find-generic-password -s "ksep-github-app-$role" -a private-key -w | base64 -d) | b64url)
+jwt="$header.$payload.$sig"
+api() { printf 'Authorization: Bearer %s\n' "$jwt" | curl -fsS -m 20 -H @- -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' "$@"; }
+if [ "${2:-}" = "--app" ]; then api https://api.github.com/app; exit 0; fi
+inst=$(jq -r '.installation_id // empty' "$cfg")
+if [ -z "$inst" ]; then
+  inst=$(api https://api.github.com/app/installations | jq -r '.[] | select(.account.login == "cuongtranba") | .id' | head -1)
+  [ -n "$inst" ] || { echo "ksep-gh-token: $role app is not installed for cuongtranba" >&2; exit 1; }
+  tmp=$(mktemp); jq --argjson i "$inst" '.installation_id = $i' "$cfg" > "$tmp" && mv "$tmp" "$cfg"
+fi
+api -X POST -d '{"repositories":["kanna"]}' "https://api.github.com/app/installations/$inst/access_tokens" | jq -r .token
