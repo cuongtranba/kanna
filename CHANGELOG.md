@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.122.0](https://github.com/cuongtranba/kanna/compare/v1.121.0...v1.122.0) (2026-12-03)
+
+
+### Features
+
+* **chatgpt:** let agents consult GPT on the owner's ChatGPT plan through chatgpt_ask ([#1586](https://github.com/cuongtranba/kanna/issues/1586)) ([f50f1b6](https://github.com/cuongtranba/kanna/commit/f50f1b6e96ff6359f95e577b2c229c22d785a3ab))
+
 ## [1.121.0](https://github.com/cuongtranba/kanna/compare/v1.120.0...v1.121.0) (2026-12-03)
 
 
