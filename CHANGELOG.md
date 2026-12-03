@@ -8,6 +8,25 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.121.0](https://github.com/cuongtranba/kanna/compare/v1.120.0...v1.121.0) (2026-12-03)
+
+
+### Features
+
+* **mcp-oauth:** catch the OAuth redirect on localhost so sign-in completes without pasting ([#1585](https://github.com/cuongtranba/kanna/issues/1585)) ([1fc2ff6](https://github.com/cuongtranba/kanna/commit/1fc2ff64ff1d4abb35d093c247ca5ba514989662))
+* **remote-mcp:** follow one operation and notify ChatGPT through MCP Events ([#1592](https://github.com/cuongtranba/kanna/issues/1592)) ([4157429](https://github.com/cuongtranba/kanna/commit/4157429fe1b2b7505ae1384c33236b8757b05412))
+
+
+### Bug Fixes
+
+* **claude:** send custom MCP servers to Claude Code over stdin ([#1587](https://github.com/cuongtranba/kanna/issues/1587)) ([2b3c592](https://github.com/cuongtranba/kanna/commit/2b3c5920d1210008619ec36e7a5281648ba087ed)), closes [#1582](https://github.com/cuongtranba/kanna/issues/1582)
+* **deps:** override vitest to 5.1.2 so vp test runs under Bun again ([#1583](https://github.com/cuongtranba/kanna/issues/1583)) ([4a622b2](https://github.com/cuongtranba/kanna/commit/4a622b2114d2722e3ac43ac02b0471d4d5097d84)), closes [#1581](https://github.com/cuongtranba/kanna/issues/1581)
+
+
+### Performance Improvements
+
+* **queue:** read only the transcript tail when replaying a queued message ([70fc078](https://github.com/cuongtranba/kanna/commit/70fc0787ae237e9ef58a21850c5544c82888d3a1)), closes [#1590](https://github.com/cuongtranba/kanna/issues/1590)
+
 ## [1.120.0](https://github.com/cuongtranba/kanna/compare/v1.119.2...v1.120.0) (2026-12-01)
 
 
