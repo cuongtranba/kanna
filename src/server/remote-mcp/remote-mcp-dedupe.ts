@@ -8,6 +8,7 @@ export type DedupeScope = "send" | "enqueue"
 export interface DedupeRecord {
   chatId: string
   queuedMessageId?: string
+  operationId?: string
   baseline: number
 }
 

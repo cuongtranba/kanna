@@ -6,7 +6,10 @@ import type { AppSettingsManager } from "../app-settings"
 import type { EventStore } from "../event-store"
 import type { RemoteMcpAuditSink } from "./remote-mcp-audit"
 import type { DedupeStore } from "./remote-mcp-dedupe"
+import type { EventDelivery } from "./remote-mcp-event-delivery"
 import type { EventFeed } from "./remote-mcp-event-feed"
+import { EVENTS_EXTENSION_KEY } from "./remote-mcp-event-protocol"
+import { registerEventMethods } from "./remote-mcp-events-methods"
 import { withEgressRedaction } from "./remote-mcp-egress-redaction"
 import { REMOTE_MCP_INSTRUCTIONS } from "./remote-mcp-instructions"
 import { registerKannaResources } from "./remote-mcp-resources"
@@ -26,6 +29,7 @@ export interface RemoteMcpHost {
   audit: RemoteMcpAuditSink
   dedupe: DedupeStore
   eventFeed: EventFeed
+  eventDelivery: EventDelivery
   pollIntervalMs?: number
   skills?: SkillCatalog | null
 }
@@ -33,7 +37,9 @@ export interface RemoteMcpHost {
 export function buildRemoteMcpServer(rawHost: RemoteMcpHost): McpServer {
   const host = withEgressRedaction(rawHost)
   const server = new McpServer({ name: "kanna", version: APP_VERSION }, { instructions: REMOTE_MCP_INSTRUCTIONS })
-  server.server.registerCapabilities({ resources: { subscribe: true } })
+  const capabilities = { resources: { subscribe: true }, events: {}, extensions: { [EVENTS_EXTENSION_KEY]: {} } }
+  server.server.registerCapabilities(capabilities)
+  registerEventMethods(server, host)
   host.skills?.attach(server)
   const tools = createToolRegistrar(server, { era: host.era, authInfo: host.authInfo, audit: host.audit })
   for (const tool of REMOTE_TOOLS) tool.register(tools, host)

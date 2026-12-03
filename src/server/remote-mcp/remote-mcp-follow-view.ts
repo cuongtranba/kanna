@@ -33,7 +33,7 @@ export function resolveWaitLimit(requestedSeconds: number | undefined, channel: 
     clamp: {
       requestedSeconds: requested,
       appliedSeconds: ceiling,
-      reason: "This connection cannot stream progress, so one call may wait at most this long before the proxy closes it. Call wait_for_chat again to keep following.",
+      reason: "This connection cannot stream progress, so one call may wait at most this long before the proxy closes it. Call the same wait tool again to keep following.",
     },
   }
 }
@@ -63,10 +63,11 @@ function nextStep(result: FollowResult, duplicateVia: DuplicateVia | null): stri
   return `${duplicate}The turn is finished and assistantText holds the reply. Reply to the user, or continue the conversation with send_message using chatId "${result.chatId}".`
 }
 
-export function followReport(result: FollowResult, extras: { duplicateVia?: DuplicateVia | null; clamp?: WaitClamp } = {}): JsonObject {
+export function followReport(result: FollowResult, extras: { duplicateVia?: DuplicateVia | null; clamp?: WaitClamp; operationId?: string } = {}): JsonObject {
   const duplicateVia = extras.duplicateVia ?? null
   const report: Record<string, JsonValue> = {
     chatId: result.chatId,
+    ...(extras.operationId ? { operationId: extras.operationId } : {}),
     status: result.status ?? null,
     busy: result.busy,
     done: result.done,

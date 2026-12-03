@@ -17,7 +17,11 @@ import { createDedupeStore } from "./remote-mcp-dedupe"
 import { createRemoteMcpSkillFiles } from "./remote-mcp-skill-files.adapter"
 import { createRemoteMcpSkills } from "./remote-mcp-skills"
 import type { LocalCatalogService } from "../local-catalog"
+import { createEventDelivery } from "./remote-mcp-event-delivery"
 import { createEventFeed, EVENT_FEED_SUBJECTS } from "./remote-mcp-event-feed"
+import { createEventSubscriptionFile } from "./remote-mcp-event-subscriptions.adapter"
+import { readOperation } from "./remote-mcp-operations"
+import { createWebhookEgress, type WebhookEgress } from "./webhook-egress.adapter"
 import type { RemoteMcpBearerVerifier } from "./remote-mcp-bearer"
 import { createRemoteMcpBearerVerifier } from "./remote-mcp-bearer"
 import { handleRemoteMcpRequest } from "./remote-mcp-http-routes"
@@ -29,6 +33,11 @@ export interface RemoteMcpRuntime {
   handle(req: Request, url: URL, socketIp: string | null, extendIdleTimeout?: (seconds: number) => void): Promise<Response | null>
   start(boundPort: number): void
   stop(): Promise<void>
+}
+
+export interface RemoteMcpOverrides {
+  webhookEgress?: WebhookEgress
+  webhookRetryDelaysMs?: readonly number[]
 }
 
 export interface RemoteMcpRuntimeSources {
@@ -43,6 +52,7 @@ export interface RemoteMcpRuntimeSources {
   bus: Pick<ServiceBus, "subscribe">
   storage?: StorageBackend
   localCatalog?: Pick<LocalCatalogService, "skillSources" | "homeDir"> | null
+  overrides?: RemoteMcpOverrides
 }
 
 const REMOTE_MCP_IDLE_TIMEOUT_SECONDS = 130
@@ -57,11 +67,18 @@ function joinSubscriptions(subscriptions: Array<() => void>): () => void {
   }
 }
 
-export function createRemoteMcpRuntime({ auth, appSettings, store, commands, refreshDiscovery, bus, storage, localCatalog }: RemoteMcpRuntimeSources): RemoteMcpRuntime {
+export function createRemoteMcpRuntime({ auth, appSettings, store, commands, refreshDiscovery, bus, storage, localCatalog, overrides }: RemoteMcpRuntimeSources): RemoteMcpRuntime {
   const machineName = getMachineDisplayName()
   const audit = createRemoteMcpAuditLog({ storage: storage ?? new FsStorageBackend(), dataDir: store.dataDir })
   const dedupe = createDedupeStore({ now: Date.now })
   const eventFeed = createEventFeed()
+  const eventDelivery = createEventDelivery({
+    egress: overrides?.webhookEgress ?? createWebhookEgress(),
+    storage: createEventSubscriptionFile(store.dataDir),
+    enabled: () => appSettings.getSnapshot().remoteMcp.enabled,
+    readOperation: (operationId) => readOperation({ readSnapshot: commands.readSnapshot, store }, operationId),
+    retryDelaysMs: overrides?.webhookRetryDelaysMs,
+  })
   const dispatchCommand = (command: ClientCommand) => commands.dispatchCommand(command, currentRemoteMcpOrigin())
   const publicOrigin = () => {
     const resource = auth?.backend.remoteMcpResource() ?? null
@@ -90,6 +107,7 @@ export function createRemoteMcpRuntime({ auth, appSettings, store, commands, ref
       audit,
       dedupe,
       eventFeed,
+      eventDelivery,
       skills: await skills?.current(),
     }),
     { onerror: (error) => log.warn("[remote-mcp] handler error", error.message) },
@@ -141,7 +159,13 @@ export function createRemoteMcpRuntime({ auth, appSettings, store, commands, ref
       })
     },
     start(boundPort) {
-      unsubscribeFeed = joinSubscriptions(EVENT_FEED_SUBJECTS.map((subject) => bus.subscribe(subject, admit)))
+      void eventDelivery.start()
+      unsubscribeFeed = joinSubscriptions(
+        EVENT_FEED_SUBJECTS.map((subject) => bus.subscribe(subject, (envelope) => {
+          admit(envelope)
+          eventDelivery.handleEnvelope(envelope)
+        })),
+      )
       applyOrigin(boundPort)
       unsubscribe = appSettings.onChange(() => applyOrigin(boundPort))
     },
@@ -151,6 +175,7 @@ export function createRemoteMcpRuntime({ auth, appSettings, store, commands, ref
       unsubscribeFeed?.()
       unsubscribeFeed = null
       admitted = []
+      await eventDelivery.stop()
       await mcp.close()
       await audit.flush()
     },
