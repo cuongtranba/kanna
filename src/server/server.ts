@@ -395,6 +395,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     () => appSettings.getSnapshot().peerMessagesInbound,
     resolveCustomMcpServers,
     mcpSkills.host,
+    store.dataDir,
   )
   agent = new AgentCoordinator({
     store,

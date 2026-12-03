@@ -61,6 +61,7 @@
         "elkjs": "0.12.2",
         "file-type": "^22.0.0",
         "fractional-indexing": "4.0.0",
+        "jose": "^6.2.3",
         "lexical": "^0.53.0",
         "mdast-util-from-markdown": "^2.0.3",
         "mdast-util-gfm": "^3.1.0",

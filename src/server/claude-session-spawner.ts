@@ -22,7 +22,7 @@ import { inboxToolPolicyOf } from "./claude-inbox-guard"
 import type { PeerMessenger } from "./peer-messaging/peer-messenger"
 import { ClaudeSessionState } from "./claude-session-state"
 import type { ActiveTurn, SessionBackgroundTask } from "./claude-session-state"
-import type { KannaMcpDelegationContext, SetupLoopHandlerResult } from "./kanna-mcp"
+import type { KannaMcpArgs, KannaMcpDelegationContext, SetupLoopHandlerResult } from "./kanna-mcp"
 import type { LoopSetupInput } from "./loop-template"
 import type { BoardRegistry } from "./board-registry"
 import type { InboxRegistry } from "./inbox/inbox-registry"
@@ -87,6 +87,7 @@ export interface SpawnClaudeTurnDeps {
   inboxRegistry?: InboxRegistry
   beaconRegistry?: BeaconRegistry
   peerMessenger?: PeerMessenger
+  chatgpt?: KannaMcpArgs["chatgpt"]
   mcpSkills?: McpSkillAccess
   getBeacons?: () => readonly BeaconConfig[]
   closeClaudeSession: (chatId: string, session: ClaudeSessionState) => void
@@ -227,6 +228,7 @@ export async function spawnClaudeTurn(
           beaconRegistry: deps.beaconRegistry,
           getBeacons: deps.getBeacons,
           peerMessenger: deps.peerMessenger,
+          chatgpt: deps.chatgpt,
           mcpSkills: deps.mcpSkills?.host,
         },
         toolCallback: deps.toolCallback ?? undefined,

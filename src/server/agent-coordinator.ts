@@ -238,6 +238,7 @@ export class AgentCoordinator {
   readonly inboxRegistry: import("./inbox/inbox-registry").InboxRegistry | null
   readonly beaconRegistry: import("./beacon-registry").BeaconRegistry | null
   readonly peerMessenger: import("./peer-messaging/peer-messenger").PeerMessenger | null
+  readonly chatgpt: import("./chatgpt/chatgpt-advisor").ChatGptAdvisor | null
   readonly mcpSkills: import("./mcp-skills/mcp-skill-access").McpSkillAccess | null
   readonly getBeacons: () => readonly import("../shared/beacon-config").BeaconConfig[]
   readonly backgroundTaskOutputRegistry: import("./background-task-output-registry").BackgroundTaskOutputRegistry | null
@@ -360,6 +361,7 @@ export class AgentCoordinator {
     this.inboxRegistry = args.inboxRegistry ?? null
     this.beaconRegistry = args.beaconRegistry ?? null
     this.peerMessenger = args.peerMessenger ?? null
+    this.chatgpt = args.chatgpt ?? null
     this.mcpSkills = args.mcpSkills ?? null
     this.getBeacons = args.getBeacons ?? (() => [])
     this.backgroundTaskOutputRegistry = args.backgroundTaskOutputRegistry ?? null
@@ -664,6 +666,7 @@ export class AgentCoordinator {
       getCustomProviderCredential: (id) => this.getCustomProviderCredential(id),
       getArmedLoop: (chatId) => toArmedLoopInfo(this.isLoopArmed(chatId)),
       peerMessenger: this.peerMessenger ?? undefined,
+      chatgpt: this.chatgpt ?? undefined,
       beaconRegistry: this.beaconRegistry ?? undefined,
       getBeacons: this.getBeacons,
       toolCallback: this.toolCallback,
@@ -893,6 +896,7 @@ export class AgentCoordinator {
       inboxRegistry: this.inboxRegistry ?? undefined,
       beaconRegistry: this.beaconRegistry ?? undefined,
       peerMessenger: this.peerMessenger ?? undefined,
+      chatgpt: this.chatgpt ?? undefined,
       getBeacons: this.getBeacons,
       closeClaudeSession: (chatId, session) => this.closeClaudeSession(chatId, session),
       enforceClaudeSessionBudget: (protectedChatId?) => this.enforceClaudeSessionBudget(protectedChatId),

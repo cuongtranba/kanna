@@ -76,6 +76,7 @@ export interface SubagentWiringDeps {
   getCustomProviderCredential: (id: string) => CustomProviderCredential | null
   getArmedLoop?: (chatId: string) => ArmedLoopInfo | null
   peerMessenger?: KannaMcpArgs["peerMessenger"]
+  chatgpt?: KannaMcpArgs["chatgpt"]
   beaconRegistry?: BeaconRegistry
   getBeacons?: () => readonly BeaconConfig[]
   toolCallback?: ToolCallbackService | null
@@ -118,6 +119,7 @@ export function buildClaudeSubagentStarter(
         delegationContext: scope.delegationContext,
         getArmedLoop: deps.getArmedLoop,
         peerMessenger: deps.peerMessenger,
+        chatgpt: deps.chatgpt,
         beaconRegistry: deps.beaconRegistry,
         getBeacons: deps.getBeacons,
         beaconToolsAllowed: scope.beaconToolsAllowed,
