@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+role=${1:?usage: ksep-gh-token research|implement}
+exec curl -fsS -m 20 --noproxy ksep-tokens "http://ksep-tokens:8080/token/$role"

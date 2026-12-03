@@ -12,6 +12,8 @@
 /.c3/refs/ @cuongtranba
 /.c3/adr/adr-*-ksep-*.md @cuongtranba
 /wiki/src/content/docs/reference/ksep.md @cuongtranba
+/wiki/src/content/docs/reference/ksep-runbook.md @cuongtranba
+/apps/ksep/ @cuongtranba
 
 /src/ops/ @cuongtranba
 /rules/ @cuongtranba

@@ -116,7 +116,8 @@ login, no keychain and no claude.ai connectors
 | Research token creating a branch | refused (403) |
 | Claude CLI with the `me` token | reaches Anthropic; quota resets 04:00 |
 
-The project's `.claude/settings.local.json` in the clone adds deny rules for
+The files that build these containers are in `apps/ksep/`, and the [KSEP Runbook](/reference/ksep-runbook/)
+says how to rebuild and operate them. The project's `.claude/settings.local.json` in the clone adds deny rules for
 protected paths, merging, pushing to `main`, repository settings and the cron
 and loop tools.
 

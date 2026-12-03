@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+role=${1:?usage: ksep-gh research|implement <gh arguments>}
+shift
+case "$role" in research|implement) ;; *) echo "ksep-gh: role must be research or implement" >&2; exit 64 ;; esac
+token=$(ksep-gh-token "$role")
+GH_TOKEN="$token" exec gh "$@"
