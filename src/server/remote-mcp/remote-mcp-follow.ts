@@ -8,6 +8,7 @@ import type { DedupeRecord } from "./remote-mcp-dedupe"
 import { followReport, MS_PER_SECOND, resolveWaitLimit, type DuplicateVia } from "./remote-mcp-follow-view"
 import type { RemoteMcpHost } from "./remote-mcp-server"
 import { guardedDispatch, type GuardedOutcome } from "./remote-mcp-send-guard"
+import { operationIdOf } from "./remote-mcp-operations"
 import { jsonResult, runCommand, stringFieldOf } from "./remote-mcp-views"
 import { dispatchSend, followChat, type SendCommand } from "./send-and-wait"
 
@@ -19,7 +20,12 @@ export function callerClientId(): string {
   return currentRemoteMcpOrigin()?.clientId ?? UNKNOWN_CLIENT_ID
 }
 
-function progressReporter(ctx: ServerContext): ((message: string) => void) | undefined {
+function currentOperationId(chatId: string): { operationId?: string } {
+  const callId = currentRemoteMcpOrigin()?.callId
+  return callId === undefined ? {} : { operationId: operationIdOf(chatId, callId) }
+}
+
+export function progressReporter(ctx: ServerContext): ((message: string) => void) | undefined {
   const progressToken = ctx.mcpReq._meta?.progressToken
   if (progressToken === undefined) return undefined
   let progress = 0
@@ -36,6 +42,7 @@ export interface FollowReplyOptions {
   baseline: number
   queuedMessageId?: string
   queuedContent?: string
+  operationId?: string
   wait: boolean
   timeoutSeconds?: number
   duplicateVia?: DuplicateVia | null
@@ -55,7 +62,7 @@ export async function followReply(host: RemoteMcpHost, ctx: ServerContext, optio
     signal: ctx.mcpReq.signal,
     onProgress,
   })
-  return jsonResult(followReport(result, { duplicateVia: options.duplicateVia, clamp: limit.clamp }))
+  return jsonResult(followReport(result, { duplicateVia: options.duplicateVia, clamp: limit.clamp, operationId: options.operationId }))
 }
 
 export function guardedChatSend(host: RemoteMcpHost, command: SendCommand, idempotencyKey?: string): Promise<GuardedOutcome> {
@@ -65,7 +72,7 @@ export function guardedChatSend(host: RemoteMcpHost, command: SendCommand, idemp
     idempotencyKey,
     async () => {
       const outcome = await dispatchSend(host, command)
-      return outcome.ok ? { ok: true, record: outcome.sent } : outcome
+      return outcome.ok ? { ok: true, record: { ...outcome.sent, ...currentOperationId(outcome.sent.chatId) } } : outcome
     },
   )
 }
@@ -80,7 +87,7 @@ export async function guardedEnqueue(host: RemoteMcpHost, command: EnqueueComman
       const outcome = await runCommand(host, command)
       if (!outcome.ok) return outcome
       const queuedMessageId = stringFieldOf(outcome.result, "queuedMessageId")
-      return { ok: true, record: { chatId, baseline: 0, ...(queuedMessageId ? { queuedMessageId } : {}) } }
+      return { ok: true, record: { chatId, baseline: 0, ...(queuedMessageId ? { queuedMessageId } : {}), ...currentOperationId(chatId) } }
     },
   )
 }
@@ -99,6 +106,7 @@ export function acceptedReport(record: DedupeRecord, duplicateVia: DuplicateVia 
   const queued = record.queuedMessageId !== undefined
   return jsonResult({
     chatId: record.chatId,
+    ...(record.operationId ? { operationId: record.operationId } : {}),
     ...(queued ? { queued: true, queuedMessageId: record.queuedMessageId } : {}),
     ...(duplicateVia === null ? {} : { duplicate: true, duplicateOf: record.chatId, duplicateVia }),
     next: acceptedNext(queued, duplicateVia),

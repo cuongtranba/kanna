@@ -133,7 +133,7 @@ their MCP counterpart is:
 | --- | --- |
 | Generic | `ping`, `kanna_commands`, `kanna_command`, `kanna_read` |
 | Projects | `list_projects`, `open_project`, `create_project`, `list_chats`, `search`, `fetch` |
-| Chats | `create_chat`, `get_chat`, `send_message`, `wait_for_chat`, `enqueue_message`, `cancel_chat`, `rename_chat`, `archive_chat`, `unarchive_chat`, `fork_chat`, `delete_chat` |
+| Chats | `create_chat`, `get_chat`, `send_message`, `wait_for_chat`, `enqueue_message`, `get_operation`, `wait_for_operation`, `cancel_operation`, `cancel_chat`, `rename_chat`, `archive_chat`, `unarchive_chat`, `fork_chat`, `delete_chat` |
 | Tool requests | `list_pending_tool_requests`, `answer_tool_request`, `respond_tool` |
 | Git | `get_git_status`, `commit_changes`, `list_branches`, `checkout_branch`, `sync_branch` |
 | Boards | `list_boards`, `get_board`, `create_card`, `move_card`, `comment_card`, `start_work_on_card` |
@@ -180,6 +180,18 @@ below the idle limits of Bun (10 seconds by default, raised to 130 seconds for
 `/mcp`) and of a Cloudflare tunnel (125 seconds); a shorter wait is reported in
 `timeoutClamp`. Clients on the 2025 protocol revisions keep the connection open
 with SSE pings and may wait up to 600 seconds.
+
+## Following one piece of work
+
+`send_message` and `enqueue_message` return an `operationId` (`op.<chatId>.<callId>`) that names exactly the work that call started. A retried call with the same `idempotencyKey` returns the original `operationId`, so one request is one operation however often a client repeats it.
+
+| Tool | What it does |
+| --- | --- |
+| `wait_for_operation` | Long-polls one operation and returns when its status changes, it finishes or it needs input. Works in every client, because it needs no push channel |
+| `get_operation` | Reads the operation now |
+| `cancel_operation` | Cancels only that operation: a queued one leaves the queue, a running one stops its turn, a finished one stays as it is |
+
+`status` is `queued`, `working`, `input_required` (the reply lists `pendingToolRequests`), `completed`, `failed` or `cancelled`. A cancelled or failed operation carries a `reason` (`interrupted` when the turn was cancelled or cut by a restart, `turn_failed` when the turn ended in an error), and a finished one may carry `resultText`. Unlike `wait_for_chat`, which reports a chat as idle after a cancel, an operation stays `cancelled`. Kanna reads the state from the transcript, so it survives a restart; an operation cancelled while still queued leaves no record, and `get_operation` then answers that it was not found.
 
 ## Following events
 
@@ -256,6 +268,38 @@ last cursor and `timeoutSeconds` (default 45, at most 100). It returns the same
 `{ cursor, reset, dropped, events }` as soon as an event arrives, or an empty
 `events` list when the time runs out. Without `after` it waits for the next
 event from now. Call it again with the returned `cursor` to keep following.
+
+## Notifications in ChatGPT Work and dots (MCP Events)
+
+ChatGPT Work chats and ChatGPT dots can ask Kanna to tell them when work finishes, using MCP Events with webhook delivery. When you ask ChatGPT to monitor Kanna work, it calls `events/subscribe` on `/mcp` with a callback URL and a signing secret, and Kanna posts a signed event to that URL. Claude clients do not support MCP Events, so nothing changes for them.
+
+**What is supported.** Webhook delivery only; a subscription that asks for any other delivery mode is refused. It works in ChatGPT Work chats on the web, in Work and Cloud on desktop, and in dots. Ordinary ChatGPT chat does not use Events. Claude Desktop, claude.ai and Claude Code use `wait_for_operation`, or listen on `kanna://chats` as described above.
+
+| Event | Fires when | Arguments | Payload |
+| --- | --- | --- | --- |
+| `kanna.operation.updated` | One operation needs input, completes, fails or is cancelled. A queued message removed before it ran reports `cancelled` with reason `dequeued` | `operationId` (required) | `operationId`, `chatId`, `status`, `reason` when there is one, `updatedAt` |
+| `kanna.chat.updated` | A chat's turn starts (`working`), finishes (`completed`), fails (`failed`), is cancelled (`cancelled`) or waits for an answer (`input_required`) | `chatId` and `projectId`, both optional; omit both for every chat | `chatId`, `projectId` when known, `status` |
+
+`events/list` returns both events with their JSON Schemas. A payload carries ids and a status only, never transcript text, tool input or error text, so a prompt injected into a chat cannot ride out through a webhook. Read `get_operation` or `get_chat` for details. Subscribing to an operation that has already finished or is waiting for input delivers that state once.
+
+**Security.**
+
+- The callback must be an absolute `https` URL without credentials or a fragment. Before a subscription is active, Kanna posts a signed verification challenge and requires the endpoint to answer `2xx` with the same challenge; an endpoint that does not is refused with error `-32015` and a `reason` such as `challenge_failed`, `timeout`, `tls_error` or `destination_not_allowed`.
+- Kanna sends only to public addresses. It resolves the host name on every attempt, refuses it unless every address is publicly routable (no loopback, private, link-local, carrier-grade NAT, documentation or multicast ranges, in IPv4 or IPv6), connects to the address it checked and still verifies the certificate for the host name.
+- Redirects are never followed and responses are read up to 64 KiB.
+- Every delivery is signed with Standard Webhooks: `webhook-id` is the event id, `webhook-timestamp` is the time of that attempt in unix seconds, and `webhook-signature` is `v1,` plus the base64 HMAC-SHA256 of `id.timestamp.body` with the key from the `whsec_` secret. `X-MCP-Subscription-Id` names the subscription. When a client changes its secret, Kanna signs with both the new and the old one for an hour.
+- A failed delivery is retried at once, then after 5 seconds, 30 seconds, 2 minutes and 10 minutes, each attempt with a fresh timestamp and signature and the same event id. A `410` or `413` answer, a redirect and a refused address end the attempts.
+- Subscriptions last up to 24 hours and the client refreshes them by subscribing again. They are stored with their secrets in `remote-mcp-event-subscriptions.json` in the data directory with mode 0600, survive a restart, and deliver only while the remote MCP server is enabled in Settings. After a restart Kanna checks every stored operation subscription and delivers what changed while it was down.
+- `events/unsubscribe` always answers `{}`, whether or not the subscription existed.
+
+**How each client learns that work finished.**
+
+| Client | How |
+| --- | --- |
+| ChatGPT Work chats and dots | Subscribes to `kanna.operation.updated` or `kanna.chat.updated` and receives a webhook |
+| Claude Desktop and claude.ai | Calls `wait_for_operation` with the `operationId`, or listens on `kanna://chats/<chatId>` and reads it after each update |
+| Claude Code | Calls `wait_for_operation`, or listens on `kanna://events` |
+| Any client without a push channel | Calls `wait_for_operation` again after each timeout, or `get_operation` |
 
 ## Skills
 

@@ -7,7 +7,7 @@ import { getRuntimeProfile } from "../shared/branding"
 import { CLOUDFLARE_TUNNEL_DEFAULTS, type McpOAuthState } from "../shared/types"
 import type { ShareMode } from "../shared/share"
 import { createPasswordAuth, type PasswordAuth } from "./better-auth.adapter"
-import { createRemoteMcpRuntime } from "./remote-mcp/remote-mcp-boot"
+import { createRemoteMcpRuntime, type RemoteMcpOverrides } from "./remote-mcp/remote-mcp-boot"
 import { EventStore } from "./event-store"
 import { Lifetime } from "./lifetime"
 import { PushManager, realWebPushSender } from "./push/push-manager"
@@ -142,6 +142,7 @@ export interface StartKannaServerOptions {
     codexLimitDetector?: LimitDetector
     startClaudeSession?: AgentCoordinatorArgs["startClaudeSession"]
   }
+  remoteMcpOverrides?: RemoteMcpOverrides
 }
 
 interface ApplicationServices {
@@ -642,7 +643,7 @@ export async function startKannaServer(options: StartKannaServerOptions = {}) {
   const services = await createApplicationServices(options)
   const { store, diffStore, updateManager, appSettings, auth, sessionShareService, router, refreshDiscovery, beacon, analytics } = services
 
-  const remoteMcp = createRemoteMcpRuntime({ auth, appSettings, store, commands: router, refreshDiscovery, bus: services.bus, localCatalog: services.agent.localCatalog })
+  const remoteMcp = createRemoteMcpRuntime({ auth, appSettings, store, commands: router, refreshDiscovery, bus: services.bus, localCatalog: services.agent.localCatalog, overrides: options.remoteMcpOverrides })
   const distDir = options.distDir ?? path.join(import.meta.dirname, "..", "..", "dist", "client")
   const hostname = options.host ?? "127.0.0.1"
   const trustProxy = options.trustProxy ?? false

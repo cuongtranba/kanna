@@ -96,7 +96,8 @@ export const chatTools: readonly RemoteTool[] = [
     description:
       "Send a prompt to a chat, or start a new chat in a project with projectId, and run a turn. Send ONCE per user request and pass an idempotencyKey: repeating the same request never starts duplicate work. "
       + `Waits up to timeoutSeconds (default ${DEFAULT_WAIT_SECONDS}) for the turn and returns done, assistantText, activity, a cursor and a \`next\` instruction. `
-      + "If done is false the turn is still running: do NOT send again, call wait_for_chat with the chatId and cursor. "
+      + "The result carries an operationId naming this piece of work: follow or cancel exactly it with wait_for_operation, get_operation and cancel_operation. "
+      + "If done is false the turn is still running: do NOT send again, call wait_for_operation with the operationId (or wait_for_chat with the chatId and cursor). "
       + "A status of waiting_for_user means a tool request needs answer_tool_request or respond_tool. If the chat is busy the message is queued behind the running turn (queued: true).",
     command: "chat.send",
     input: (params) =>
@@ -119,6 +120,7 @@ export const chatTools: readonly RemoteTool[] = [
         baseline: guarded.record.baseline,
         queuedMessageId: guarded.record.queuedMessageId,
         queuedContent: command.content,
+        operationId: guarded.record.operationId,
         wait: wait ?? true,
         timeoutSeconds,
         duplicateVia: guarded.duplicateVia,
@@ -153,7 +155,7 @@ export const chatTools: readonly RemoteTool[] = [
     title: "Queue a message",
     description:
       "Queue a message to run when the chat becomes idle, instead of interrupting the running turn. Identical content already queued in the chat is not queued twice, and an idempotencyKey makes a repeated call return the original. "
-      + "Follow it with wait_for_chat; do not send it again.",
+      + "The result carries an operationId: follow it with wait_for_operation; do not send it again.",
     command: "message.enqueue",
     input: (params) => params.omit({ origin: true }).extend({ idempotencyKey: IDEMPOTENCY_KEY_FIELD }),
     hidden: { origin: ORIGIN_REASON },
