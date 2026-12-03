@@ -25,6 +25,7 @@ export interface ChatGptHarness {
   newAdvisor(options?: { askTimeoutMs?: number }): ChatGptAdvisor
   ask(args?: JsonObject): Promise<{ isError: boolean; body: JsonObject }>
   signIn(args?: string[], advisor?: ChatGptAdvisor): Promise<SignInReport>
+  signInByPaste(pastes: (callbackUrl: string) => string[]): Promise<SignInReport>
   authState(): Promise<ChatGptAuthState>
   authFileMode(): Promise<number>
   stop(): Promise<void>
@@ -68,6 +69,23 @@ async function startHarness(overrides: Partial<FakeOpenAiBehavior>): Promise<Cha
         waitMs: 20_000,
       })
       await Promise.all(visits)
+      return report
+    },
+    async signInByPaste(pastes) {
+      const report: SignInReport = { code: 0, log: [], warn: [] }
+      const landed = Promise.withResolvers<string>()
+      report.code = await runChatGptCli(["login", "--port", String(await freeLoopbackPort())], {
+        advisor,
+        openUrl: (url) => {
+          void fetch(url, { redirect: "manual" }).then((response) => landed.resolve(response.headers.get("location") ?? ""))
+        },
+        async *readPastedLines() {
+          for (const line of pastes(await landed.promise)) yield line
+        },
+        log: (message) => report.log.push(message),
+        warn: (message) => report.warn.push(message),
+        waitMs: 20_000,
+      })
       return report
     },
     authState: () => store.auth.load(),

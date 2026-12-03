@@ -1,8 +1,10 @@
 import { CLI_COMMAND } from "../../shared/branding"
+import { toError } from "../../shared/errors"
 import type { LoopbackCallbackCatcher } from "../mcp-oauth-callback.adapter"
 import type { ChatGptAdvisor, ChatGptLoginOutcome, ChatGptStatus } from "./chatgpt-advisor"
 import { createChatGptCallbackCatcher } from "./chatgpt-callback.adapter"
 import { CHATGPT_DEFAULT_PORT, CHATGPT_LOGIN_WAIT_MS } from "./chatgpt-endpoints"
+import { readStdinLines } from "./chatgpt-paste.adapter"
 
 export interface ChatGptCliPorts {
   advisor: ChatGptAdvisor
@@ -10,6 +12,7 @@ export interface ChatGptCliPorts {
   log: (message: string) => void
   warn: (message: string) => void
   createCatcher?: (complete: (callbackUrl: string) => Promise<ChatGptLoginOutcome>) => LoopbackCallbackCatcher
+  readPastedLines?: (signal: AbortSignal) => AsyncIterable<string>
   waitMs?: number
 }
 
@@ -79,14 +82,45 @@ function describeOutcome(outcome: ChatGptLoginOutcome): { ok: boolean; lines: st
   return { ok: false, lines: [outcome.kind === "failed" ? `Sign-in failed: ${outcome.message}` : "Sign-in link expired."] }
 }
 
+function hasAuthorizationResult(line: string): boolean {
+  if (!URL.canParse(line)) return false
+  const query = new URL(line).searchParams
+  return query.has("code") || query.has("error")
+}
+
+async function listenForPastedCallback(
+  lines: AsyncIterable<string>,
+  complete: (callbackUrl: string) => Promise<ChatGptLoginOutcome>,
+  finish: (outcome: ChatGptLoginOutcome) => void,
+  warn: (message: string) => void,
+): Promise<void> {
+  for await (const raw of lines) {
+    const line = raw.trim()
+    if (line === "") continue
+    if (!hasAuthorizationResult(line)) {
+      warn("That is not a sign-in redirect address: paste the whole address from the browser, including its code= or error= part.")
+      continue
+    }
+    try {
+      if ((await complete(line)).kind === "expired") {
+        warn("That address belongs to another or an already used sign-in; paste the address from the latest attempt.")
+      }
+    } catch (error) {
+      finish({ kind: "failed", message: toError(error).message })
+    }
+  }
+}
+
 async function runLogin(command: Extract<ChatGptCommand, { kind: "login" }>, deps: ChatGptCliPorts): Promise<number> {
   const start = await deps.advisor.beginLogin({ newAccount: command.newAccount, port: command.port })
   const finished = Promise.withResolvers<ChatGptLoginOutcome>()
-  const catcher = (deps.createCatcher ?? createChatGptCallbackCatcher)(async (callbackUrl) => {
+  const stopListening = new AbortController()
+  const complete = async (callbackUrl: string): Promise<ChatGptLoginOutcome> => {
     const outcome = await deps.advisor.completeLogin(callbackUrl)
     if (outcome.kind !== "expired") finished.resolve(outcome)
     return outcome
-  })
+  }
+  const catcher = (deps.createCatcher ?? createChatGptCallbackCatcher)(complete)
   if (!catcher.arm(command.port)) {
     deps.warn(`Port ${command.port} is busy. Re-run with --port <number> to pick another one.`)
     return 1
@@ -99,11 +133,14 @@ async function runLogin(command: Extract<ChatGptCommand, { kind: "login" }>, dep
     deps.log(start.reauthorizing ? "Re-authorizing the selected ChatGPT profile in your browser." : "Signing in to ChatGPT in your browser.")
     deps.openUrl(start.authorizeUrl)
     deps.log(`If the browser did not open, visit:\n${withoutIdTokenHint(start.authorizeUrl)}`)
+    deps.log(`If your browser is on another machine, approve there, then paste the full ${start.redirectUri}?... address it lands on here and press Enter.`)
+    listenForPastedCallback((deps.readPastedLines ?? readStdinLines)(stopListening.signal), complete, finished.resolve, deps.warn).catch(() => undefined)
     const outcome = describeOutcome(await finished.promise)
     for (const line of outcome.lines) (outcome.ok ? deps.log : deps.warn)(line)
     return outcome.ok ? 0 : 1
   } finally {
     clearTimeout(timer)
+    stopListening.abort()
     catcher.dispose()
   }
 }

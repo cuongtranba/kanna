@@ -20,6 +20,34 @@ test("a new sign-in through the loopback redirect connects, stores 0600 credenti
   expect(h.advisor.toolsVisible()).toBe(true)
 })
 
+test("a callback address pasted into the terminal completes the sign-in when the browser redirect never reaches the loopback catcher", async () => {
+  const h = await harnesses.start()
+
+  const report = await h.signInByPaste((callbackUrl) => [`  ${callbackUrl}  `])
+
+  expect(report.code).toBe(0)
+  expect(report.log.some((line) => line.includes("/auth/callback?... address"))).toBe(true)
+  expect((await h.advisor.status()).profiles).toMatchObject([{ email: "owner@example.test", state: "plan_usage_enabled" }])
+})
+
+test("a pasted address that is blank, not a redirect or from an older sign-in is warned about and the next valid paste still connects", async () => {
+  const h = await harnesses.start()
+  let code = ""
+
+  const report = await h.signInByPaste((callbackUrl) => {
+    const landed = new URL(callbackUrl)
+    code = landed.searchParams.get("code") ?? ""
+    landed.searchParams.set("state", "an-older-attempt")
+    return ["", "not an address", landed.toString(), callbackUrl]
+  })
+
+  expect(report.code).toBe(0)
+  expect(report.warn).toHaveLength(2)
+  expect(report.warn.join("\n")).not.toContain(code)
+  expect(h.fake.requestsTo("/token")).toHaveLength(1)
+  expect((await h.advisor.status()).profiles).toMatchObject([{ state: "plan_usage_enabled" }])
+})
+
 test("the authorize and token requests carry the documented PKCE and agent-host parameters", async () => {
   const h = await harnesses.start()
 

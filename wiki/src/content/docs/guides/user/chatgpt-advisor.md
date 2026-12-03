@@ -40,6 +40,14 @@ Kanna opens your browser at OpenAI's sign-in page and waits for the redirect on
 `http://127.0.0.1:1457/auth/callback` (pick another port with `--port`). Approve
 the ChatGPT plan usage request. The terminal then reports the connected account.
 
+**Browser on another machine.** If you reach the machine through SSH or a tunnel, the
+browser's redirect lands on its own `127.0.0.1` and fails to load. Approve the request
+there anyway, copy the full address of that failed page
+(`http://127.0.0.1:1457/auth/callback?...`), paste it into the terminal where
+`kanna chatgpt login` is waiting and press Enter. Kanna finishes the sign-in from the
+pasted address exactly as if the browser had reached it. Paste it within a few minutes:
+the code is single use, and an address from an older attempt is ignored with a warning.
+
 The tools appear in agent sessions that start after you sign in. They stay hidden while you are
 signed out, and also when you signed in but declined plan usage: run
 `kanna chatgpt login` again and approve it.
