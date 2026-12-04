@@ -3,7 +3,7 @@ import { type ClaudeRawSdkMessage, isSdkToClaudeMessage } from "./claude-message
 
 export type ClaudeQuery = Pick<
   Query,
-  "accountInfo" | "interrupt" | "close" | "setModel" | "setPermissionMode" | "supportedCommands"
+  "accountInfo" | "interrupt" | "close" | "setModel" | "setPermissionMode" | "supportedCommands" | "getContextUsage"
 > & AsyncIterable<SDKMessage>
 
 export type ClaudeQueryPort = (params: Parameters<typeof query>[0]) => ClaudeQuery

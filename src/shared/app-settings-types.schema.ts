@@ -11,6 +11,7 @@ import type {
   SubagentRuntimeSettings,
 } from "./app-settings-types"
 import { KEYBINDING_ACTIONS } from "./app-settings-types"
+import { CLAUDE_AUTO_COMPACT_WINDOW_AUTO } from "./settings/claude-auto-compact-window"
 import { PACKAGE_KINDS } from "./packages/types"
 import {
   appThemePreferenceSchema,
@@ -103,9 +104,12 @@ const collectionPatchShape = <I extends z.ZodType, P extends z.ZodType>(input: I
 })
 const setEnabledShape = { setEnabled: z.object({ id: z.string(), enabled: z.boolean() }).optional() }
 
+const claudeAutoCompactWindowSchema = z.union([z.literal(CLAUDE_AUTO_COMPACT_WINDOW_AUTO), z.number()])
+
 export const appSettingsPatchSchema = z.object({
   analyticsEnabled: z.boolean().optional(),
   claudeCodeMode: z.boolean().optional(),
+  claudeAutoCompactWindow: claudeAutoCompactWindowSchema.optional(),
   browserSettingsMigrated: z.boolean().optional(),
   theme: appThemePreferenceSchema.optional(),
   typography: typographySettingsSchema.partial().optional(),
@@ -188,6 +192,7 @@ export const keybindingsSnapshotSchema = z.object({
 export const appSettingsSnapshotSchema = z.object({
   analyticsEnabled: z.boolean(),
   claudeCodeMode: z.boolean(),
+  claudeAutoCompactWindow: claudeAutoCompactWindowSchema,
   browserSettingsMigrated: z.boolean(),
   theme: appThemePreferenceSchema,
   typography: typographySettingsSchema,

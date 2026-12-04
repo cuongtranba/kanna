@@ -30,6 +30,7 @@ export interface ContextWindowUsageSnapshot {
   usedTokens: number
   totalProcessedTokens?: number
   maxTokens?: number
+  autoCompactThreshold?: number
   inputTokens?: number
   cachedInputTokens?: number
   outputTokens?: number

@@ -18,8 +18,8 @@ export function ContextWindowMeter({ usage }: { usage: ContextWindowSnapshot }) 
           type="button"
           className="group inline-flex h-9 w-9 cursor-pointer touch-manipulation items-center justify-center rounded-full transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={
-            usage.maxTokens !== undefined && usedPercentage
-              ? `Context window ${usedPercentage} used`
+            usage.limitTokens !== null && usedPercentage
+              ? `${usage.compactsAtLimit ? "Auto-compact window" : "Context window"} ${usedPercentage} used`
               : `Context window ${formatContextWindowTokens(usage.usedTokens)} tokens used`
           }
         >
@@ -66,19 +66,26 @@ export function ContextWindowMeter({ usage }: { usage: ContextWindowSnapshot }) 
       </PopoverTrigger>
       <PopoverContent side="top" align="center" className="w-max max-w-none px-3 py-2">
         <div className="space-y-1.5 leading-tight">
-          {usage.maxTokens !== undefined && usedPercentage ? (
+          {usage.limitTokens !== null && usedPercentage ? (
             <div className="whitespace-nowrap text-xs font-medium text-foreground">
               <span>{usedPercentage}</span>
               <span className="mx-1">·</span>
               <span>{formatContextWindowTokens(usage.usedTokens)}</span>
               <span>/</span>
-              <span>{formatContextWindowTokens(usage.maxTokens)} context used</span>
+              <span>
+                {formatContextWindowTokens(usage.limitTokens)} {usage.compactsAtLimit ? "auto-compact" : "context used"}
+              </span>
             </div>
           ) : (
             <div className="text-sm text-foreground">
               {formatContextWindowTokens(usage.usedTokens)} tokens used so far
             </div>
           )}
+          {usage.compactsAtLimit && usage.maxTokens !== undefined ? (
+            <div className="whitespace-nowrap text-xs text-muted-foreground">
+              {formatContextWindowTokens(usage.maxTokens)} context window
+            </div>
+          ) : null}
         </div>
       </PopoverContent>
     </Popover>

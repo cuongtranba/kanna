@@ -698,6 +698,23 @@ describe("Code Mode setting wiring", () => {
     expect(forwarded).toEqual([true, false])
   })
 
+  test("a spawn forwards a configured auto-compact window and sends none for auto", async () => {
+    const forwarded: (number | undefined)[] = []
+    const settings: { claudeAutoCompactWindow?: "auto" | number } = {}
+    const deps = makeDeps({
+      getAppSettingsSnapshot: () => settings,
+      startClaudeSessionFn: async (a) => { forwarded.push(a.autoCompactWindow); return makeFakeHandle() },
+    })
+
+    await spawnClaudeTurn(deps, makeArgs({ chatId: "chat-unset" }))
+    settings.claudeAutoCompactWindow = "auto"
+    await spawnClaudeTurn(deps, makeArgs({ chatId: "chat-auto" }))
+    settings.claudeAutoCompactWindow = 600_000
+    await spawnClaudeTurn(deps, makeArgs({ chatId: "chat-600k" }))
+
+    expect(forwarded).toEqual([undefined, undefined, 600_000])
+  })
+
   test("toggling the setting does not respawn a live session", async () => {
     let starts = 0
     const settings: { claudeCodeMode?: boolean } = { claudeCodeMode: true }

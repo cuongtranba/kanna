@@ -1,0 +1,35 @@
+import type { JsonValue } from "../shared/json"
+import {
+  CLAUDE_AUTO_COMPACT_WINDOW_AUTO,
+  isClaudeAutoCompactWindow,
+  type ClaudeAutoCompactWindow,
+} from "../shared/settings/claude-auto-compact-window"
+import { normalizeBooleanSetting } from "./app-settings-boolean"
+
+export interface ClaudeSessionSettingsFile {
+  claudeCodeMode?: boolean
+  claudeAutoCompactWindow?: JsonValue
+}
+
+export interface ClaudeSessionSettings {
+  claudeCodeMode: boolean
+  claudeAutoCompactWindow: ClaudeAutoCompactWindow
+}
+
+function normalizeClaudeAutoCompactWindow(value: JsonValue | undefined, warnings: string[]): ClaudeAutoCompactWindow {
+  if (isClaudeAutoCompactWindow(value)) return value
+  if (value !== undefined) {
+    warnings.push(`claudeAutoCompactWindow must be "auto" or a multiple of 100000 from 100000 to 1000000; using "auto"`)
+  }
+  return CLAUDE_AUTO_COMPACT_WINDOW_AUTO
+}
+
+export function normalizeClaudeSessionSettings(
+  source: ClaudeSessionSettingsFile | null,
+  warnings: string[],
+): ClaudeSessionSettings {
+  return {
+    claudeCodeMode: normalizeBooleanSetting("claudeCodeMode", source?.claudeCodeMode, true, warnings),
+    claudeAutoCompactWindow: normalizeClaudeAutoCompactWindow(source?.claudeAutoCompactWindow, warnings),
+  }
+}

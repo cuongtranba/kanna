@@ -19,6 +19,7 @@ const defaultFakeQ = (): ClaudeQuery => ({
   setModel: async () => {},
   setPermissionMode: async (mode) => { permissionModesSet.push(mode) },
   supportedCommands: async () => [],
+  getContextUsage: async () => { throw new Error("no context usage in this fake") },
   [Symbol.asyncIterator]: () => (async function* () {})(),
 })
 
@@ -189,6 +190,45 @@ describe("startClaudeSession", () => {
     await startClaudeSession({ ...BASE_ARGS, codeMode: false }, makeFakeDeps())
     const args = capturedQueryArgs as { options: Record<string, unknown> }
     expect("settings" in args.options).toBe(false)
+  })
+
+  test("an auto auto-compact window sends no autoCompactWindow, so the CLI picks its tuned window", async () => {
+    await startClaudeSession({ ...BASE_ARGS, codeMode: true, autoCompactWindow: undefined }, makeFakeDeps())
+    const args = capturedQueryArgs as { options: { settings?: Record<string, unknown> } }
+    expect(args.options.settings).toBeDefined()
+    expect(args.options.settings && "autoCompactWindow" in args.options.settings).toBe(false)
+  })
+
+  test("a configured auto-compact window reaches the CLI's flag-layer settings", async () => {
+    await startClaudeSession({ ...BASE_ARGS, codeMode: false, autoCompactWindow: 600_000 }, makeFakeDeps())
+    const args = capturedQueryArgs as { options: { settings?: unknown } }
+    expect(args.options.settings).toEqual({ autoCompactWindow: 600_000 })
+  })
+
+  test("Code Mode and a configured auto-compact window are both sent; neither replaces the other", async () => {
+    await startClaudeSession({ ...BASE_ARGS, codeMode: true, autoCompactWindow: 600_000 }, makeFakeDeps())
+    const args = capturedQueryArgs as { options: { settings?: unknown } }
+    expect(args.options.settings).toEqual({
+      env: { CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1" },
+      autoCompactWindow: 600_000,
+    })
+  })
+
+  test("the stream reads the CLI's auto-compact threshold and knows the configured window", async () => {
+    let streamOptions: Parameters<StartClaudeSessionDeps["createClaudeHarnessStream"]>[1]
+    mockQueryFn = () => ({
+      ...defaultFakeQ(),
+      getContextUsage: async (opts) => ({ autoCompactThreshold: opts?.detail === "summary" ? 567_000 : 0 }) as never,
+    })
+    await startClaudeSession({ ...BASE_ARGS, autoCompactWindow: 600_000 }, {
+      ...makeFakeDeps(),
+      createClaudeHarnessStream: (_q, options) => {
+        streamOptions = options
+        return (async function* () {})()
+      },
+    })
+    expect(streamOptions?.autoCompactWindow).toBe(600_000)
+    expect(await streamOptions?.readAutoCompactThreshold?.()).toBe(567_000)
   })
 
   function envOfSpawn(): NodeJS.ProcessEnv {

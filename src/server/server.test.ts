@@ -23,6 +23,7 @@ function makeSnapshot(overrides: Partial<AppSettingsSnapshot> = {}): AppSettings
   return {
     analyticsEnabled: true,
     claudeCodeMode: true,
+    claudeAutoCompactWindow: "auto",
     browserSettingsMigrated: false,
     theme: "system",
     typography: TYPOGRAPHY_DEFAULTS,
@@ -152,6 +153,7 @@ describe("buildAgentAppSettingsView", () => {
   test("returns exactly the keys the AgentCoordinator consumes", () => {
     const view = buildAgentAppSettingsView(makeSnapshot())
     expect(Object.keys(view).sort()).toEqual([
+      "claudeAutoCompactWindow",
       "claudeCodeMode",
       "claudeDriver",
       "customMcpServers",

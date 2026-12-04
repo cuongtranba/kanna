@@ -61,6 +61,28 @@ Kanna detects that refusal and reruns the turn on a fresh session primed with th
 chat history, the same recovery it uses when a Claude session file has been
 deleted.
 
+### Auto-compact window
+
+Claude compacts a conversation as it nears its **auto-compact window**. The
+window is chosen in **Settings → Providers → "Auto-compact window"**:
+**Auto (recommended)**, or a fixed size from 100K to 1M in steps of 100K. Auto
+sends nothing, so Claude Code picks the window tuned for each model; Claude Code
+calls it strongly recommended for cost and performance, and from Claude Code
+2.1.334 it is about 400K on most 1M models. A fixed size is passed to Claude
+Code as its `autoCompactWindow` setting, and Claude Code caps it at the model's
+maximum, so 600K on a 200K model still compacts near 200K. Like Code Mode, the
+setting applies to new Claude sessions, subagent runs included, and a live
+session keeps the window it started with.
+
+The context meter counts against the point where Claude Code will compact, which
+Kanna reads from Claude Code's own context report, so a chat that compacts near
+400K reads close to 100% there rather than 40% of 1M. The popover shows the
+tokens used over that auto-compact point, with the model's full context window
+underneath. When Claude Code has not reported the point yet, the meter uses the
+configured window, or the model window under Auto. With
+`KANNA_PROACTIVE_COMPACT=enabled`, Kanna's own pre-send compaction uses the same
+reported point.
+
 Claude chats run in `bypassPermissions` ("yolo") mode, so tool calls run without
 an approval prompt. Plan mode still plans first, and `AskUserQuestion` still asks.
 When Kanna runs as root and the environment is not marked as a sandbox

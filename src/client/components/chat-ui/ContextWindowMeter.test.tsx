@@ -7,6 +7,8 @@ function snapshot(partial: Partial<ContextWindowSnapshot>): ContextWindowSnapsho
   return {
     usedTokens: 0,
     compactsAutomatically: false,
+    limitTokens: null,
+    compactsAtLimit: false,
     remainingTokens: null,
     usedPercentage: null,
     remainingPercentage: null,
@@ -18,7 +20,7 @@ function snapshot(partial: Partial<ContextWindowSnapshot>): ContextWindowSnapsho
 describe("ContextWindowMeter", () => {
   test("renders a tappable popover trigger (>=36px tap target, touch-manipulation)", () => {
     const html = renderToStaticMarkup(
-      <ContextWindowMeter usage={snapshot({ usedTokens: 50_000, maxTokens: 200_000, usedPercentage: 25 })} />,
+      <ContextWindowMeter usage={snapshot({ usedTokens: 50_000, maxTokens: 200_000, limitTokens: 200_000, usedPercentage: 25 })} />,
     )
     expect(html).toContain("cursor-pointer")
     expect(html).toContain("touch-manipulation")
@@ -29,9 +31,26 @@ describe("ContextWindowMeter", () => {
 
   test("renders percentage label inside the visible circle", () => {
     const html = renderToStaticMarkup(
-      <ContextWindowMeter usage={snapshot({ usedTokens: 50_000, maxTokens: 200_000, usedPercentage: 25 })} />,
+      <ContextWindowMeter usage={snapshot({ usedTokens: 50_000, maxTokens: 200_000, limitTokens: 200_000, usedPercentage: 25 })} />,
     )
     expect(html).toContain(">25<")
     expect(html).toContain("aria-label=\"Context window 25% used\"")
+  })
+
+  test("labels the auto-compact window as the limit and keeps the model window visible", () => {
+    const html = renderToStaticMarkup(
+      <ContextWindowMeter
+        usage={snapshot({
+          usedTokens: 200_000,
+          maxTokens: 1_000_000,
+          autoCompactThreshold: 400_000,
+          limitTokens: 400_000,
+          compactsAtLimit: true,
+          usedPercentage: 50,
+        })}
+      />,
+    )
+    expect(html).toContain("aria-label=\"Auto-compact window 50% used\"")
+    expect(html).toContain(">50<")
   })
 })

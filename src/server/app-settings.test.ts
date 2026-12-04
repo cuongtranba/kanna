@@ -43,6 +43,7 @@ function expectedSettingsSnapshot(filePath: string, overrides: Partial<AppSettin
   return {
     analyticsEnabled: true,
     claudeCodeMode: true,
+    claudeAutoCompactWindow: "auto",
     browserSettingsMigrated: false,
     theme: "system",
     typography: TYPOGRAPHY_DEFAULTS,
@@ -166,6 +167,28 @@ describe("AppSettingsManager", () => {
     expect(payload.claudeCodeMode).toBe(false)
 
     manager.dispose()
+  })
+
+  test("claudeAutoCompactWindow defaults to auto and a whole-100K window round-trips through writePatch", async () => {
+    const filePath = await createTempFilePath()
+    const manager = trackManager(new AppSettingsManager(filePath))
+
+    await manager.initialize()
+    expect(manager.getSnapshot().claudeAutoCompactWindow).toBe("auto")
+
+    const snapshot = await manager.writePatch({ claudeAutoCompactWindow: 600_000 })
+    const payload = JSON.parse(await readFile(filePath, "utf8")) as { claudeAutoCompactWindow: number }
+
+    expect(snapshot.claudeAutoCompactWindow).toBe(600_000)
+    expect(payload.claudeAutoCompactWindow).toBe(600_000)
+    expect(snapshot.warning).toBeNull()
+  })
+
+  test.each([50_000, 1_234_567, 150_000, "400k"])("claudeAutoCompactWindow %s falls back to auto with a warning", async (value) => {
+    const filePath = await writeSettingsFile({ claudeAutoCompactWindow: value })
+    const snapshot = await readAppSettingsSnapshot(filePath)
+    expect(snapshot.claudeAutoCompactWindow).toBe("auto")
+    expect(snapshot.warning).toContain("claudeAutoCompactWindow")
   })
 
   test("writes analyticsEnabled without replacing the stored user id", async () => {

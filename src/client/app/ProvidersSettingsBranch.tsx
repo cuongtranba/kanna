@@ -1,6 +1,11 @@
 import { useEffect } from "react"
 import { CLAUDE_IDLE_TIMEOUT_MS_BOUND, CLAUDE_MAX_CONCURRENT_BOUND } from "../../shared/settings/bounds"
 import {
+  CLAUDE_AUTO_COMPACT_WINDOW_AUTO,
+  CLAUDE_AUTO_COMPACT_WINDOW_CHOICES,
+  type ClaudeAutoCompactWindow,
+} from "../../shared/settings/claude-auto-compact-window"
+import {
   CLAUDE_LIFECYCLE_DEFAULTS,
   isAgentProvider,
   type AgentProvider,
@@ -9,8 +14,10 @@ import { ChatPreferenceControls } from "../components/chat-ui/ChatPreferenceCont
 import { OAuthTokenPoolCard } from "../components/chat-ui/OAuthTokenPoolCard"
 import { SettingsRow } from "../components/settings/SettingsList"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select"
+import { Spinner } from "../components/ui/spinner"
 import { resolveNumberCommit } from "../lib/numberDraft"
 import { useAppSettingsStore } from "../stores/appSettingsStore"
+import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
 import { useChatPreferencesStore } from "../stores/chatPreferencesStore"
 import { useGeneralSettingsStore } from "../stores/generalSettingsStore"
 import { useProvidersSectionStore } from "../stores/providersSectionStore"
@@ -49,6 +56,56 @@ function ClaudeCodeModeRow({ state }: { state: Pick<KannaState, "handleWriteAppS
         options={codeModeOptions}
         size="sm"
       />
+    </SettingsRow>
+  )
+}
+
+const AUTO_COMPACT_WINDOW_PENDING_KEY = "settings.claudeAutoCompactWindow"
+
+const autoCompactWindowOptions = [
+  { value: CLAUDE_AUTO_COMPACT_WINDOW_AUTO, label: "Auto (recommended)" },
+  ...CLAUDE_AUTO_COMPACT_WINDOW_CHOICES.map((tokens) => ({
+    value: String(tokens),
+    label: tokens >= 1_000_000 ? `${tokens / 1_000_000}M` : `${tokens / 1_000}K`,
+  })),
+]
+
+function autoCompactWindowFromOption(value: string): ClaudeAutoCompactWindow {
+  return CLAUDE_AUTO_COMPACT_WINDOW_CHOICES.find((tokens) => String(tokens) === value) ?? CLAUDE_AUTO_COMPACT_WINDOW_AUTO
+}
+
+function ClaudeAutoCompactWindowRow({ state }: { state: Pick<KannaState, "handleWriteAppSettings"> }) {
+  const { writeAsync } = useAppSettingsWriter(state)
+  const autoCompactWindow = useAppSettingsStore((s) => s.settings?.claudeAutoCompactWindow)
+  const pending = usePendingAction(AUTO_COMPACT_WINDOW_PENDING_KEY)
+  return (
+    <SettingsRow
+      title="Auto-compact window"
+      description="Claude compacts the conversation as it nears this size, or the model's maximum if smaller. Auto picks a window tuned for each model and is strongly recommended for cost and performance. Applies to new Claude sessions; existing sessions keep the window they started with."
+    >
+      <div className="inline-flex items-center gap-2" aria-busy={pending || undefined}>
+        {pending ? <Spinner className="text-muted-foreground" /> : null}
+        <Select
+          value={String(autoCompactWindow ?? CLAUDE_AUTO_COMPACT_WINDOW_AUTO)}
+          disabled={pending}
+          onValueChange={(next) => runPendingAction(AUTO_COMPACT_WINDOW_PENDING_KEY, async () => {
+            await writeAsync({ claudeAutoCompactWindow: autoCompactWindowFromOption(next) })
+          })}
+        >
+          <SelectTrigger className="min-w-[180px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {autoCompactWindowOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </div>
     </SettingsRow>
   )
 }
@@ -299,6 +356,7 @@ export function ProvidersSettingsBranch({ state }: { state: KannaState }) {
       </SettingsRow>
 
       <ClaudeCodeModeRow state={state} />
+      <ClaudeAutoCompactWindowRow state={state} />
       <ClaudeLifecycleRows state={state} />
       <ProviderDefaultRows state={state} />
       <QuickResponseRow state={state} />

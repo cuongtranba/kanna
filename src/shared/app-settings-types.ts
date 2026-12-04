@@ -18,6 +18,7 @@ import type { BeaconScope } from "./beacon-scope"
 import type { McpSource, McpSourceInput, McpSourcePatch } from "./mcp-sources/types"
 import type { PackageKind } from "./packages/types"
 import type { AuthSettings } from "./settings/auth"
+import type { ClaudeAutoCompactWindow } from "./settings/claude-auto-compact-window"
 import {
   AUTH_DEFAULTS,
   AUTH_SESSION_MAX_AGE_DAYS_MAX,
@@ -278,6 +279,7 @@ export interface KeybindingsSnapshot {
 export interface AppSettingsSnapshot {
   analyticsEnabled: boolean
   claudeCodeMode: boolean
+  claudeAutoCompactWindow: ClaudeAutoCompactWindow
   browserSettingsMigrated: boolean
   theme: AppThemePreference
   typography: TypographySettings
@@ -364,6 +366,7 @@ interface SetEnabledPatch {
 export interface AppSettingsPatch {
   analyticsEnabled?: boolean
   claudeCodeMode?: boolean
+  claudeAutoCompactWindow?: ClaudeAutoCompactWindow
   browserSettingsMigrated?: boolean
   theme?: AppThemePreference
   typography?: Partial<TypographySettings>

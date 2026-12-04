@@ -46,6 +46,7 @@ const contextWindowUsageSnapshotSchema = z.object({
   usedTokens: z.number(),
   totalProcessedTokens: z.number().optional(),
   maxTokens: z.number().optional(),
+  autoCompactThreshold: z.number().optional(),
   inputTokens: z.number().optional(),
   cachedInputTokens: z.number().optional(),
   outputTokens: z.number().optional(),
