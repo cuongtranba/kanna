@@ -900,6 +900,83 @@ describe("runClaudeSession", () => {
     expect(session.backgroundTasks.get("known1")?.outputPath).toBe("/tmp/known1.output")
   })
 
+  test("a Bash command Claude Code moved to the background itself enriches the snapshot task with its output path once", async () => {
+    const session = makeSession()
+    const toolCallEntry: TranscriptEntry = {
+      _id: "tc-auto-bg",
+      createdAt: Date.now(),
+      kind: "tool_call",
+      tool: { kind: "tool", toolKind: "bash", toolName: "Bash", toolId: "toolu_auto1",
+        input: { command: "npm run build", description: "Build the app" } },
+    }
+    const snapshotEntry: TranscriptEntry = {
+      _id: "snap-auto-bg",
+      createdAt: Date.now(),
+      kind: "status",
+      status: "Background tasks: 1 running",
+      hidden: true,
+      backgroundTaskIdsSnapshot: ["bauto7q2"],
+      backgroundTasksSnapshot: [
+        { id: "bauto7q2", taskType: "local_bash", description: "Build the app" },
+      ],
+    }
+    const toolResultEntry: TranscriptEntry = {
+      _id: "tr-auto-bg",
+      createdAt: Date.now(),
+      kind: "tool_result",
+      toolId: "toolu_auto1",
+      content: "Command did not complete within its 120s timeout and was moved to the background (ID: bauto7q2). Output is being written to: /tmp/claude/tasks/bauto7q2.output. If it exits while you are still working you will be notified.",
+    }
+
+    const launched: Array<{ id: string; outputPath: string | null }> = []
+    const deps = makeDeps(session, {
+      onBackgroundTaskLaunch: (_chatId, id, outputPath) => launched.push({ id, outputPath }),
+    })
+    session.session.stream = fakeStream([
+      { type: "transcript", entry: toolCallEntry },
+      { type: "transcript", entry: snapshotEntry },
+      { type: "transcript", entry: toolResultEntry },
+    ])
+
+    await runClaudeSession(deps, session)
+
+    expect(launched).toEqual([{ id: "bauto7q2", outputPath: "/tmp/claude/tasks/bauto7q2.output" }])
+    expect(session.backgroundTasks.get("bauto7q2")?.outputPath).toBe("/tmp/claude/tasks/bauto7q2.output")
+  })
+
+  test("a foreground Bash result that quotes a launch notice inside its output starts no background task", async () => {
+    const session = makeSession()
+    const toolCallEntry: TranscriptEntry = {
+      _id: "tc-quote",
+      createdAt: Date.now(),
+      kind: "tool_call",
+      tool: { kind: "tool", toolKind: "bash", toolName: "Bash", toolId: "toolu_quote1",
+        input: { command: "rg 'background with ID' src" } },
+    }
+    const toolResultEntry: TranscriptEntry = {
+      _id: "tr-quote",
+      createdAt: Date.now(),
+      kind: "tool_result",
+      toolId: "toolu_quote1",
+      content: 'src/a.test.ts:12:    const t = "Command running in background with ID: abc123"',
+    }
+
+    const launched: string[] = []
+    const deps = makeDeps(session, {
+      onBackgroundTaskLaunch: (_chatId, id) => launched.push(id),
+    })
+    session.session.stream = fakeStream([
+      { type: "transcript", entry: toolCallEntry },
+      { type: "transcript", entry: toolResultEntry },
+    ])
+
+    await runClaudeSession(deps, session)
+
+    expect(launched).toEqual([])
+    expect(session.backgroundTasks.size).toBe(0)
+    expect(session.backgroundTaskDeadlineAt).toBe(0)
+  })
+
   test("self-wake: model entries with no active turn arm selfWakeActive; result disarms", async () => {
     const session = makeSession()
     const observed: boolean[] = []

@@ -64,7 +64,7 @@ export function toSdkEffort(effort: string | undefined): "low" | "medium" | "hig
 
 
 const BACKGROUND_TASK_LAUNCH_RE =
-  /Command running in background with ID:\s*(\w+)\.?\s*(?:Output is being written to:\s*(.+?)(?=\. [A-Z]|\n|$))?/g
+  /^Command (?:running in background with ID:|was manually backgrounded by user with ID:|(?:did not complete within its \d+s timeout and )?was moved to the background \(ID:)\s*(\w+)(?:[^\n]*?\s*Output is being written to:\s*(.+?)(?=\.?$|\.\s+[A-Z]))?/gm
 
 const ASYNC_AGENT_LAUNCH_MARKER = "Async agent launched successfully"
 const ASYNC_AGENT_ID_RE = /agentId:\s*(\w+)/g
