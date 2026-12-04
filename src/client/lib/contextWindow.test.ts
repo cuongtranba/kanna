@@ -54,6 +54,41 @@ describe("deriveLatestContextWindowSnapshot", () => {
   })
 })
 
+describe("auto-compact threshold", () => {
+  test("a reported threshold, not the model window, is the meter's limit", () => {
+    const snapshot = deriveLatestContextWindowSnapshot([
+      entry({ kind: "context_window_updated", usage: { usedTokens: 200_000, maxTokens: 1_000_000, autoCompactThreshold: 400_000, compactsAutomatically: false } }),
+    ])
+
+    expect(snapshot?.limitTokens).toBe(400_000)
+    expect(snapshot?.compactsAtLimit).toBe(true)
+    expect(snapshot?.maxTokens).toBe(1_000_000)
+    expect(snapshot?.usedPercentage).toBe(50)
+    expect(snapshot?.remainingTokens).toBe(200_000)
+  })
+
+  test("a staged model window smaller than the threshold becomes the limit", () => {
+    const base = deriveLatestContextWindowSnapshot([
+      entry({ kind: "context_window_updated", usage: { usedTokens: 100_000, maxTokens: 1_000_000, autoCompactThreshold: 967_000, compactsAutomatically: false } }),
+    ])
+
+    const staged = overrideContextWindowMaxTokens(base, 200_000)
+
+    expect(staged?.limitTokens).toBe(200_000)
+    expect(staged?.compactsAtLimit).toBe(false)
+    expect(staged?.usedPercentage).toBe(50)
+  })
+
+  test("without a threshold the model window stays the limit", () => {
+    const snapshot = deriveLatestContextWindowSnapshot([
+      entry({ kind: "context_window_updated", usage: { usedTokens: 50_000, maxTokens: 200_000, compactsAutomatically: false } }),
+    ])
+
+    expect(snapshot?.limitTokens).toBe(200_000)
+    expect(snapshot?.compactsAtLimit).toBe(false)
+  })
+})
+
 describe("formatContextWindowTokens", () => {
   test("formats raw and abbreviated token counts", () => {
     expect(formatContextWindowTokens(999)).toBe("999")

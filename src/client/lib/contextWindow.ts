@@ -1,10 +1,16 @@
 import type { ContextWindowUsageSnapshot, ProviderUsage, TranscriptEntry } from "../../shared/types"
 
 export interface ContextWindowSnapshot extends ContextWindowUsageSnapshot {
+  limitTokens: number | null
+  compactsAtLimit: boolean
   remainingTokens: number | null
   usedPercentage: number | null
   remainingPercentage: number | null
   updatedAt: string
+}
+
+function positiveTokens(value: number | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null
 }
 
 function withDerivedMetrics(
@@ -12,14 +18,15 @@ function withDerivedMetrics(
   updatedAt: string,
   compactsAutomatically: boolean,
 ): ContextWindowSnapshot {
-  const maxTokens = typeof usage.maxTokens === "number" && Number.isFinite(usage.maxTokens)
-    ? usage.maxTokens
+  const maxTokens = positiveTokens(usage.maxTokens)
+  const autoCompactThreshold = positiveTokens(usage.autoCompactThreshold)
+  const compactsAtLimit = autoCompactThreshold !== null && (maxTokens === null || autoCompactThreshold <= maxTokens)
+  const limitTokens = compactsAtLimit ? autoCompactThreshold : maxTokens
+  const usedPercentage = limitTokens !== null
+    ? Math.min(100, (usage.usedTokens / limitTokens) * 100)
     : null
-  const usedPercentage = maxTokens && maxTokens > 0
-    ? Math.min(100, (usage.usedTokens / maxTokens) * 100)
-    : null
-  const remainingTokens = maxTokens !== null
-    ? Math.max(0, Math.round(maxTokens - usage.usedTokens))
+  const remainingTokens = limitTokens !== null
+    ? Math.max(0, Math.round(limitTokens - usage.usedTokens))
     : null
   const remainingPercentage = usedPercentage !== null
     ? Math.max(0, 100 - usedPercentage)
@@ -29,6 +36,8 @@ function withDerivedMetrics(
     ...usage,
     compactsAutomatically: usage.compactsAutomatically || compactsAutomatically,
     maxTokens: maxTokens ?? undefined,
+    limitTokens,
+    compactsAtLimit,
     remainingTokens,
     usedPercentage,
     remainingPercentage,

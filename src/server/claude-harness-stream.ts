@@ -16,6 +16,8 @@ import {
 } from "./claude-usage-math"
 import { ClaudeLimitDetector } from "./auto-continue/limit-detector"
 import { createLiveBlockAccumulator } from "./claude-live-block"
+import { log } from "../shared/log"
+import { toError } from "../shared/errors"
 
 function turnCostFromRunningTotal(runningTotalUsd: number, previousTotalUsd: number): number {
   return runningTotalUsd >= previousTotalUsd ? runningTotalUsd - previousTotalUsd : runningTotalUsd
@@ -23,6 +25,8 @@ function turnCostFromRunningTotal(runningTotalUsd: number, previousTotalUsd: num
 
 export interface HarnessStreamOptions {
   contextWindow?: number
+  autoCompactWindow?: number
+  readAutoCompactThreshold?: () => Promise<number | undefined>
   turnPrice?: ModelPrice | null
   costBaselineUsd?: number
 }
@@ -84,6 +88,19 @@ function accountForResult(input: ResultAccountingInput): {
   return { contextWindow, contextUsage, accounting: { usage, costUsd, cumulativeCostUsd } }
 }
 
+function configuredAutoCompactThreshold(options: HarnessStreamOptions): number | undefined {
+  const { autoCompactWindow, contextWindow } = options
+  if (autoCompactWindow === undefined) return undefined
+  return contextWindow === undefined ? autoCompactWindow : Math.min(autoCompactWindow, contextWindow)
+}
+
+function withAutoCompactThreshold(
+  usage: ContextWindowUsageSnapshot,
+  autoCompactThreshold: number | undefined,
+): ContextWindowUsageSnapshot {
+  return autoCompactThreshold === undefined ? usage : { ...usage, autoCompactThreshold }
+}
+
 export async function* createClaudeHarnessStream(
   q: AsyncIterable<ClaudeRawSdkMessage>,
   options: HarnessStreamOptions = {},
@@ -97,6 +114,16 @@ export async function* createClaudeHarnessStream(
 
   let unreportedResult: ResultAccounting | null = null
   const accumulateLiveBlock = createLiveBlockAccumulator()
+  let autoCompactThreshold = configuredAutoCompactThreshold(options)
+  const refreshAutoCompactThreshold = () => {
+    const read = options.readAutoCompactThreshold
+    if (!read) return
+    read().then((threshold) => {
+      if (threshold !== undefined && threshold > 0) autoCompactThreshold = threshold
+    }).catch((error) => {
+      log.debug("[kanna/claude] auto-compact threshold read failed", toError(error).message)
+    })
+  }
 
   for await (const sdkMessage of q) {
     if (sdkMessage?.type === "stream_event") {
@@ -108,6 +135,7 @@ export async function* createClaudeHarnessStream(
     }
 
     if (sdkMessage?.type === "system" && sdkMessage.subtype === "thinking_tokens") continue
+    if (sdkMessage?.type === "system" && sdkMessage.subtype === "init") refreshAutoCompactThreshold()
 
     if (sdkMessage?.type === "user" && sdkMessage.isReplay === true) {
       if (typeof sdkMessage.uuid === "string") yield { type: "prompt_delivered", promptId: sdkMessage.uuid }
@@ -128,10 +156,11 @@ export async function* createClaudeHarnessStream(
 
     if (sdkMessage?.type === "assistant") {
       const usageId = getClaudeAssistantMessageUsageId(sdkMessage)
-      const usageSnapshot = normalizeClaudeUsageSnapshot(
+      const normalizedUsage = normalizeClaudeUsageSnapshot(
         sdkMessage.message?.usage ?? sdkMessage.usage,
         lastKnownContextWindow,
       )
+      const usageSnapshot = normalizedUsage && withAutoCompactThreshold(normalizedUsage, autoCompactThreshold)
       if (usageId && usageSnapshot && !seenAssistantUsageIds.has(usageId)) {
         seenAssistantUsageIds.add(usageId)
         latestUsageSnapshot = usageSnapshot
@@ -161,10 +190,11 @@ export async function* createClaudeHarnessStream(
           type: "transcript",
           entry: timestamped({
             kind: "context_window_updated",
-            usage: contextUsage,
+            usage: withAutoCompactThreshold(contextUsage, autoCompactThreshold),
           }),
         }
       }
+      refreshAutoCompactThreshold()
 
       seenAssistantUsageIds = new Set<string>()
       latestUsageSnapshot = null

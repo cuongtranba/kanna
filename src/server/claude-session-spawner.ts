@@ -1,4 +1,4 @@
-import { claudeCodeModeOf, type AgentAppSettingsView } from "./agent-app-settings-view"
+import { claudeAutoCompactWindowOf, claudeCodeModeOf, type AgentAppSettingsView } from "./agent-app-settings-view"
 import type { SlashCommand } from "@anthropic-ai/claude-agent-sdk"
 import type { LoopTaskPort } from "./kanna-mcp"
 
@@ -97,7 +97,7 @@ export interface SpawnClaudeTurnDeps {
   buildPoolUnavailableMessage: (reservedFor: string, scopeSuffix: string) => string
   listOpenRouterModelsFn: (() => Promise<OpenRouterModel[]>) | null
   getSubagents: () => Subagent[]
-  getAppSettingsSnapshot: () => Partial<Pick<AgentAppSettingsView, "globalPromptAppend" | "mcpSources" | "customMcpServers" | "claudeCodeMode">>
+  getAppSettingsSnapshot: () => Partial<Pick<AgentAppSettingsView, "globalPromptAppend" | "mcpSources" | "customMcpServers" | "claudeCodeMode" | "claudeAutoCompactWindow">>
   getEnabledCustomMcpServers: () => readonly McpServerConfig[]
   buildOAuthBearers: (servers: readonly McpServerConfig[]) => Promise<OAuthBearers>
   setupLoop: (chatId: string, input: LoopSetupInput) => Promise<SetupLoopHandlerResult>
@@ -195,6 +195,7 @@ export async function spawnClaudeTurn(
         effort: args.effort,
         planMode: args.planMode,
         codeMode: claudeCodeModeOf(deps.getAppSettingsSnapshot()),
+        autoCompactWindow: claudeAutoCompactWindowOf(deps.getAppSettingsSnapshot()),
         sessionToken: args.sessionToken,
         forkSession: args.forkSession,
         oauthToken: picked?.token ?? null,

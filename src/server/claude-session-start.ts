@@ -45,6 +45,16 @@ export const CLAUDE_CODE_MODE_SETTINGS = {
   env: { CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1" },
 }
 
+function claudeFlagSettings(codeMode: boolean, autoCompactWindow: number | undefined) {
+  if (!codeMode && autoCompactWindow === undefined) return {}
+  return {
+    settings: {
+      ...(codeMode ? CLAUDE_CODE_MODE_SETTINGS : {}),
+      ...(autoCompactWindow !== undefined ? { autoCompactWindow } : {}),
+    },
+  }
+}
+
 function claudePermissionMode(planMode: boolean, bypassAllowed: boolean): PermissionMode {
   if (planMode) return "plan"
   return bypassAllowed ? "bypassPermissions" : "acceptEdits"
@@ -166,6 +176,7 @@ export interface StartClaudeSessionArgs {
   effort?: string
   planMode: boolean
   codeMode: boolean
+  autoCompactWindow?: number
   sessionToken: string | null
   forkSession: boolean
   oauthToken: string | null
@@ -220,7 +231,7 @@ export async function startClaudeSession(
       forkSession: args.forkSession,
       permissionMode: claudePermissionMode(args.planMode, bypassAllowed),
       ...(bypassAllowed ? { allowDangerouslySkipPermissions: true } : {}),
-      ...(args.codeMode ? { settings: CLAUDE_CODE_MODE_SETTINGS } : {}),
+      ...claudeFlagSettings(args.codeMode, args.autoCompactWindow),
       canUseTool,
       ...(sessionHooks ? { hooks: sessionHooks } : {}),
       ...(args.maxTurns !== undefined ? { maxTurns: args.maxTurns } : {}),
@@ -315,6 +326,8 @@ export async function startClaudeSession(
     provider: "claude",
     stream: _deps.createClaudeHarnessStream(_deps.toClaudeMessageStream(q, onCliCommands), {
       contextWindow: args.contextWindowOverride ?? _deps.parseConfiguredContextWindowFromModelId(args.model),
+      autoCompactWindow: args.autoCompactWindow,
+      readAutoCompactThreshold: async () => (await q.getContextUsage({ detail: "summary" })).autoCompactThreshold,
       turnPrice: args.turnPrice,
       costBaselineUsd: args.costBaselineUsd,
     }),

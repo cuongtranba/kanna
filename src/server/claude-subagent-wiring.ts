@@ -18,7 +18,8 @@ import type { CodexAppServerManager } from "./codex-app-server"
 import type { AntigravityAcpManager } from "./antigravity-acp"
 import type { RealpathFn } from "./paths"
 import { resolveSubagentRoots } from "./paths"
-import { claudeCodeModeOf } from "./agent-app-settings-view"
+import { claudeAutoCompactWindowOf, claudeCodeModeOf } from "./agent-app-settings-view"
+import type { ClaudeAutoCompactWindow } from "../shared/settings/claude-auto-compact-window"
 import { toJsonObject } from "./json-boundary"
 import { subagentPendingKey } from "./claude-subagent-tool-response"
 import { resolveProjectInstructions, resolveSpawnPaths, resolveStackProjects } from "./claude-session-config"
@@ -71,6 +72,7 @@ export interface SubagentWiringDeps {
     globalPromptAppend?: string
     customModels?: readonly CustomModelEntry[]
     claudeCodeMode?: boolean
+    claudeAutoCompactWindow?: ClaudeAutoCompactWindow
   }
   readLlmProvider: () => Promise<LlmProviderSnapshot>
   getCustomProviderCredential: (id: string) => CustomProviderCredential | null
@@ -111,6 +113,7 @@ export function buildClaudeSubagentStarter(
     return deps.startClaudeSessionFn({
       ...a,
       codeMode: claudeCodeModeOf(deps.getAppSettingsSnapshot()),
+      autoCompactWindow: claudeAutoCompactWindowOf(deps.getAppSettingsSnapshot()),
       customMcpServers: enabledMcpServers,
       oauthBearers,
       toolCallback: scope.beaconToolsAllowed ? (deps.toolCallback ?? undefined) : undefined,

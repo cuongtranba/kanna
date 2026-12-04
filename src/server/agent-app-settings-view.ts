@@ -3,6 +3,7 @@ import type { AppSettingsSnapshot } from "../shared/types"
 export interface AgentAppSettingsView {
   claudeDriver: AppSettingsSnapshot["claudeDriver"]
   claudeCodeMode: AppSettingsSnapshot["claudeCodeMode"]
+  claudeAutoCompactWindow: AppSettingsSnapshot["claudeAutoCompactWindow"]
   globalPromptAppend: AppSettingsSnapshot["globalPromptAppend"]
   customMcpServers: AppSettingsSnapshot["customMcpServers"]
   mcpSources: AppSettingsSnapshot["mcpSources"]
@@ -16,6 +17,7 @@ export function buildAgentAppSettingsView(snapshot: AppSettingsSnapshot): AgentA
   return {
     claudeDriver: snapshot.claudeDriver,
     claudeCodeMode: snapshot.claudeCodeMode,
+    claudeAutoCompactWindow: snapshot.claudeAutoCompactWindow,
     globalPromptAppend: snapshot.globalPromptAppend,
     customMcpServers: snapshot.customMcpServers,
     mcpSources: snapshot.mcpSources,
@@ -28,4 +30,11 @@ export function buildAgentAppSettingsView(snapshot: AppSettingsSnapshot): AgentA
 
 export function claudeCodeModeOf(settings: Partial<Pick<AgentAppSettingsView, "claudeCodeMode">>): boolean {
   return settings.claudeCodeMode !== false
+}
+
+export function claudeAutoCompactWindowOf(
+  settings: Partial<Pick<AgentAppSettingsView, "claudeAutoCompactWindow">>,
+): number | undefined {
+  const window = settings.claudeAutoCompactWindow
+  return typeof window === "number" ? window : undefined
 }

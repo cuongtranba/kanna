@@ -25,6 +25,18 @@ const compactBoundary = (createdAt = 0): TranscriptEntry => ({
   kind: "compact_boundary",
 } as TranscriptEntry)
 
+describe("proactive compact against the CLI's reported threshold", () => {
+  test("a reported auto-compact threshold decides, not the model window", () => {
+    expect(shouldProactivelyCompact({ usedTokens: 366_999, maxTokens: 1_000_000, autoCompactThreshold: 367_000 })).toBe(false)
+    expect(shouldProactivelyCompact({ usedTokens: 367_000, maxTokens: 1_000_000, autoCompactThreshold: 367_000 })).toBe(true)
+  })
+
+  test("without a reported threshold the model-window formula still applies", () => {
+    expect(shouldProactivelyCompact({ usedTokens: 400_000, maxTokens: 1_000_000 })).toBe(false)
+    expect(shouldProactivelyCompact({ usedTokens: getAutoCompactThreshold(1_000_000), maxTokens: 1_000_000 })).toBe(true)
+  })
+})
+
 describe("proactive-compact thresholds", () => {
   test("effective window subtracts the reserved summary tokens", () => {
     expect(getEffectiveContextWindow(200_000)).toBe(200_000 - MAX_OUTPUT_TOKENS_FOR_SUMMARY)

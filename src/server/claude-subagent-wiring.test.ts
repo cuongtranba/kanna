@@ -149,6 +149,34 @@ describe("buildClaudeSubagentStarter", () => {
     expect(args.oauthBearers).toBeInstanceOf(Map)
   })
 
+  test("a subagent session gets the configured auto-compact window", async () => {
+    const forwarded: (number | undefined)[] = []
+    const settings: { claudeAutoCompactWindow?: "auto" | number } = { claudeAutoCompactWindow: 600_000 }
+    const deps = makeDeps({
+      getAppSettingsSnapshot: () => settings,
+      startClaudeSessionFn: async (a) => {
+        forwarded.push(a.autoCompactWindow)
+        return {} as never
+      },
+    })
+    const starter = buildClaudeSubagentStarter(deps, { delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed: false })
+    const sessionArgs = {
+      projectId: "proj",
+      localPath: "/tmp/x",
+      model: "claude-opus-4-5",
+      planMode: false,
+      sessionToken: null,
+      forkSession: false,
+      oauthToken: null,
+      onToolRequest: async () => null,
+    }
+    await starter(sessionArgs)
+    settings.claudeAutoCompactWindow = "auto"
+    await starter(sessionArgs)
+
+    expect(forwarded).toEqual([600_000, undefined])
+  })
+
   const PARENT_TOOL_CALLBACK: ToolCallbackService = {
     submit: async () => ({ status: "answered", decision: { kind: "deny", reason: "unused" } }),
     answer: async () => {},

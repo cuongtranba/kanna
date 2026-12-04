@@ -33,14 +33,17 @@ export function getAutoCompactThreshold(
 }
 
 export function shouldProactivelyCompact(
-  usage: Pick<ContextWindowUsageSnapshot, "usedTokens" | "maxTokens"> | null,
+  usage: Pick<ContextWindowUsageSnapshot, "usedTokens" | "maxTokens" | "autoCompactThreshold"> | null,
   maxOutputTokens: number = MAX_OUTPUT_TOKENS_FOR_SUMMARY,
 ): boolean {
   if (!usage) return false
   const max = usage.maxTokens
   const used = usage.usedTokens
-  if (typeof max !== "number" || max <= 0) return false
   if (typeof used !== "number" || used <= 0) return false
+  if (typeof usage.autoCompactThreshold === "number" && usage.autoCompactThreshold > 0) {
+    return used >= usage.autoCompactThreshold
+  }
+  if (typeof max !== "number" || max <= 0) return false
   return used >= getAutoCompactThreshold(max, maxOutputTokens)
 }
 

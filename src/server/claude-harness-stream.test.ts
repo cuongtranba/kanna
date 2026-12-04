@@ -617,3 +617,66 @@ describe("createClaudeHarnessStream live blocks", () => {
     expect(ordinary.filter((e) => e.type === "session_token")).toHaveLength(2)
   })
 })
+
+describe("auto-compact threshold", () => {
+  const assistantWithUsage = {
+    type: "assistant",
+    session_id: "sess-ac",
+    message: { id: "m-ac", role: "assistant", content: [{ type: "text", text: "hi" }] },
+    usage: { input_tokens: 412_000, output_tokens: 10 },
+  }
+  const resultMessage = {
+    type: "result",
+    subtype: "success",
+    session_id: "sess-ac",
+    is_error: false,
+    duration_ms: 1,
+    uuid: "r-ac",
+    modelUsage: { "claude-opus-5-5[1m]": { contextWindow: 1_000_000 } },
+  }
+
+  function thresholdsOf(events: HarnessEvent[]): (number | undefined)[] {
+    return events.flatMap((e) =>
+      e.type === "transcript" && e.entry?.kind === "context_window_updated"
+        ? [e.entry.usage.autoCompactThreshold]
+        : [],
+    )
+  }
+
+  async function run(
+    messages: (() => AsyncGenerator<ClaudeRawSdkMessage>),
+    options: Parameters<typeof createClaudeHarnessStream>[1],
+  ): Promise<HarnessEvent[]> {
+    const events: HarnessEvent[] = []
+    for await (const ev of createClaudeHarnessStream(messages(), options)) events.push(ev)
+    return events
+  }
+
+  test("usage snapshots carry the threshold the CLI reports once the session starts", async () => {
+    const reported = Promise.resolve(367_000)
+    const events = await run(async function* () {
+      yield { type: "system", subtype: "init", session_id: "sess-ac" } as ClaudeRawSdkMessage
+      await reported
+      yield assistantWithUsage as ClaudeRawSdkMessage
+      yield resultMessage as ClaudeRawSdkMessage
+    }, { contextWindow: 1_000_000, readAutoCompactThreshold: () => reported })
+
+    expect(thresholdsOf(events)).toEqual([367_000, 367_000])
+  })
+
+  test("before the CLI answers, a configured window stands in, capped at the model's window", async () => {
+    const messages = async function* () {
+      yield assistantWithUsage as ClaudeRawSdkMessage
+    }
+    expect(thresholdsOf(await run(messages, { contextWindow: 1_000_000, autoCompactWindow: 600_000 }))).toEqual([600_000])
+    expect(thresholdsOf(await run(messages, { contextWindow: 200_000, autoCompactWindow: 600_000 }))).toEqual([200_000])
+  })
+
+  test("auto with no reported threshold leaves the snapshot measured against the model window", async () => {
+    const events = await run(async function* () {
+      yield assistantWithUsage as ClaudeRawSdkMessage
+    }, { contextWindow: 1_000_000, readAutoCompactThreshold: async () => { throw new Error("unsupported") } })
+
+    expect(thresholdsOf(events)).toEqual([undefined])
+  })
+})

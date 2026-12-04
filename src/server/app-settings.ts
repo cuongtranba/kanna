@@ -12,6 +12,7 @@ import { clampScrollback } from "../shared/terminal-scrollback"
 import { clampTerminalMinColumnWidth } from "../shared/terminal-column-width"
 import { applyMcpSourceSetters, checkMcpSourceServers, MCP_SOURCE_CRUD, normalizeMcpSources } from "./mcp-sources-settings"
 import { normalizeBooleanSetting } from "./app-settings-boolean"
+import { normalizeClaudeSessionSettings, type ClaudeSessionSettingsFile } from "./app-settings-claude-session"
 import { normalizePackageUpdateSettings } from "./app-settings-package-updates"
 import { mergeInstalledPluginsPatch, normalizePluginState } from "./plugins/plugin-settings"
 import {
@@ -112,9 +113,8 @@ type StatusPatch = Partial<Pick<OAuthTokenEntry,
   "status" | "limitedUntil" | "lastUsedAt" | "lastErrorAt" | "lastErrorMessage"
 >>
 
-interface AppSettingsFile {
+interface AppSettingsFile extends ClaudeSessionSettingsFile {
   analyticsEnabled?: boolean
-  claudeCodeMode?: boolean
   analyticsUserId?: string
   browserSettingsMigrated?: boolean
   theme?: string
@@ -703,7 +703,7 @@ function normalizeAppSettings<T>(
   const editorPreset = normalizeEditorPreset(source?.editor?.preset)
   const state: AppSettingsState = {
     analyticsEnabled: normalizeBooleanSetting("analyticsEnabled", source?.analyticsEnabled, true, warnings),
-    claudeCodeMode: normalizeBooleanSetting("claudeCodeMode", source?.claudeCodeMode, true, warnings),
+    ...normalizeClaudeSessionSettings(source, warnings),
     analyticsUserId,
     browserSettingsMigrated: source?.browserSettingsMigrated === true,
     theme: normalizeTheme(source?.theme),
