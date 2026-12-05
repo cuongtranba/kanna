@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.124.1](https://github.com/cuongtranba/kanna/compare/v1.124.0...v1.124.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **mcp-oauth:** ask Google for offline access so Gmail MCP keeps a refresh token ([#1609](https://github.com/cuongtranba/kanna/issues/1609)) ([d6e616a](https://github.com/cuongtranba/kanna/commit/d6e616a31c1042c65dc6463291eb0f693ce31926))
+
 ## [1.124.0](https://github.com/cuongtranba/kanna/compare/v1.123.1...v1.124.0) (2026-12-05)
 
 
