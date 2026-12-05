@@ -74,6 +74,13 @@ export type NativeTaskEvent =
     readonly nativeId: string
     readonly task: NativeTaskDetail | null
   })
+  | {
+    readonly v: typeof CHAT_TASK_EVENT_VERSION
+    readonly type: "native_task_list_reset"
+    readonly timestamp: number
+    readonly chatId: string
+    readonly listId: string
+  }
 
 export type LegacyChatTaskStatus = "pending" | "in_progress" | "completed"
 export type LegacyChatTaskNoteKind = "progress" | "failed_approach" | "decision"
@@ -184,6 +191,7 @@ export function isNativeTaskEvent(event: ChatTaskEvent): event is NativeTaskEven
     case "native_task_deleted":
     case "native_task_listed":
     case "native_task_fetched":
+    case "native_task_list_reset":
       return true
     default:
       return false

@@ -215,6 +215,31 @@ test("native tasks stay live across /clear and survive a server restart", async 
   ])
 })
 
+test("a reset list shows none of its earlier tasks, finished or not, and only what is created after it, across a restart", async () => {
+  const { store, dir } = await openStore()
+  const chat = await newChat(store)
+  await createTask(store, chat.id, "t1", "1", "Earlier run, finished")
+  await updateTask(store, chat.id, "t2", { taskId: "1", status: "completed" }, "pending", "completed")
+  await createTask(store, chat.id, "t3", "2", "Earlier run, abandoned")
+
+  await store.recordNativeTaskListReset(chat.id)
+  await createTask(store, chat.id, "t4", "3", "This run")
+  const reloaded = (await openStore(dir)).store
+
+  expect(currentNativeTasks(reloaded.getChatTasks(chat.id)).map((task) => task.subject)).toEqual(["This run"])
+})
+
+test("a chat reset on every cron run keeps one reset in its task log, not one per run", async () => {
+  const { store } = await openStore()
+  const chat = await newChat(store)
+  for (const run of ["1", "2", "3"]) {
+    await createTask(store, chat.id, `t${run}`, run, `Run ${run}`)
+    await store.recordNativeTaskListReset(chat.id)
+  }
+
+  expect(store.getChatTaskEvents(chat.id).filter((event) => event.type === "native_task_list_reset")).toHaveLength(1)
+})
+
 test("tasks from Kanna's retired list stay readable and flagged until the agent recreates them natively", async () => {
   const { store, dir } = await openStore()
   const chat = await newChat(store)

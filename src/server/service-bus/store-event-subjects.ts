@@ -83,6 +83,7 @@ export const STORE_EVENT_SUBJECT = {
   native_task_deleted: BUS_SUBJECT_SUFFIX.taskDeleted,
   native_task_listed: BUS_SUBJECT_SUFFIX.taskListed,
   native_task_fetched: BUS_SUBJECT_SUFFIX.taskFetched,
+  native_task_list_reset: BUS_SUBJECT_SUFFIX.taskListReset,
   legacy_tasks_dismissed: BUS_SUBJECT_SUFFIX.taskLegacyDismissed,
 } satisfies Record<StoreEventKind, string | null>
 
@@ -159,6 +160,7 @@ export function storeEventEntityId(event: StoreEvent): string {
     case "native_task_fetched":
       return `${event.listId}:${event.nativeId}`
     case "native_task_listed":
+    case "native_task_list_reset":
       return event.listId
     default:
       return event.chatId

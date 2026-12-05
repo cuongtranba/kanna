@@ -6,8 +6,8 @@ import { FsStorageBackend } from "./storage/fs-storage.adapter"
 import type { AgentProvider, ChatHistoryPage, ModelOptions, QueuedChatMessage, StackBinding, SubagentRunSnapshot, TranscriptEntry } from "../shared/types"
 import type { ChatAutomationEvent } from "./auto-continue/events"
 import * as ChatTasks from "./event-store-tasks"
-import { CHAT_TASK_EVENT_VERSION, type ChatTaskEvent, type NativeTaskEvent } from "../shared/chat-tasks/types"
-import { unmigratedLegacyTasks, type ChatTaskProjection } from "../shared/chat-tasks/read-model"
+import { CHAT_TASK_EVENT_VERSION, claudeTaskListId, type ChatTaskEvent, type NativeTaskEvent } from "../shared/chat-tasks/types"
+import { currentNativeTasks, unmigratedLegacyTasks, type ChatTaskProjection } from "../shared/chat-tasks/read-model"
 import {
   type ChatToolEvent,
   type PendingChatTool,
@@ -554,6 +554,11 @@ export class EventStore implements PushEventStore {
 
   async appendNativeTaskEvents(events: readonly NativeTaskEvent[]): Promise<void> {
     for (const event of events) await this.commit(event)
+  }
+
+  async recordNativeTaskListReset(chatId: string): Promise<void> {
+    if (currentNativeTasks(this.getChatTasks(chatId)).length === 0) return
+    await this.commit({ v: CHAT_TASK_EVENT_VERSION, type: "native_task_list_reset", timestamp: Date.now(), chatId, listId: claudeTaskListId(chatId) })
   }
 
   async dismissLegacyTasks(chatId: string): Promise<readonly string[]> {
