@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.123.1](https://github.com/cuongtranba/kanna/compare/v1.123.0...v1.123.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **client:** stop browsers autofilling saved logins into secret fields ([#1603](https://github.com/cuongtranba/kanna/issues/1603)) ([b9e22d1](https://github.com/cuongtranba/kanna/commit/b9e22d1565daf9f2c4fea9e259d08fddcb006b8f))
+
 ## [1.123.0](https://github.com/cuongtranba/kanna/compare/v1.122.0...v1.123.0) (2026-12-05)
 
 
