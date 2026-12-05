@@ -201,6 +201,7 @@ export function QuickResponseRow({ state }: { state: QuickResponseState }) {
           ) : null}
           <Input
             type="password"
+            notLoginCredential
             value={draft.apiKey}
             onChange={(event) => setDraft({ ...draft, apiKey: event.target.value })}
             onBlur={() => save()}

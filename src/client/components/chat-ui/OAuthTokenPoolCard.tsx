@@ -356,6 +356,7 @@ function AddTokenForm({
             value={addToken}
             onChange={(e) => setAddToken(e.target.value)}
             type="password"
+            notLoginCredential
             placeholder="sk-ant-oat01-… or sk-ant-api03-…"
             maxLength={1024}
             className="text-sm font-mono"
