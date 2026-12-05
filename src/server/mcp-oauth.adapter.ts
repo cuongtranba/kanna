@@ -78,6 +78,16 @@ interface ResolvedAuthServer {
 
 const REFRESH_SCOPE = "offline_access"
 
+const GOOGLE_ISSUER_ORIGIN = "https://accounts.google.com"
+const GOOGLE_REFRESH_PARAMS: Readonly<Record<string, string>> = { access_type: "offline", prompt: "consent" }
+
+function withRefreshTokenRequest(issuer: string, authorizationUrl: URL): URL {
+  if (new URL(issuer).origin !== GOOGLE_ISSUER_ORIGIN) return authorizationUrl
+  const url = new URL(authorizationUrl)
+  for (const [name, value] of Object.entries(GOOGLE_REFRESH_PARAMS)) url.searchParams.set(name, value)
+  return url
+}
+
 function requestedScope(resourceScopes: readonly string[], metadata: AuthorizationServerMetadata): string {
   const offersRefresh = metadata.scopes_supported?.includes(REFRESH_SCOPE) === true
   const scopes = offersRefresh && !resourceScopes.includes(REFRESH_SCOPE)
@@ -156,7 +166,7 @@ export async function startMcpOAuth(
     client = registeredClient
   }
   const state = crypto.randomUUID()
-  const { authorizationUrl, codeVerifier } = await startAuthorization(issuer, {
+  const started = await startAuthorization(issuer, {
     metadata,
     clientInformation: client,
     redirectUrl: redirectUri,
@@ -164,6 +174,8 @@ export async function startMcpOAuth(
     state,
     resource: new URL(serverUrl),
   })
+  const authorizationUrl = withRefreshTokenRequest(issuer, started.authorizationUrl)
+  const codeVerifier = started.codeVerifier
   const next: McpOAuthState = {
     enabled: true,
     status: "unauthenticated",

@@ -159,6 +159,14 @@ expired and no refresh token` a quarter hour after every connect. The MCP SDK
 (1.29) does not add the scope itself. An entry authenticated before this fix
 holds no refresh token and must reconnect once.
 
+**Google ignores `offline_access`; it wants `access_type=offline`.** Google's
+AS metadata lists only `openid email profile`, and Google returns a refresh token
+only when the authorize URL carries `access_type=offline`, and again after a
+first consent only with `prompt=consent`. `withRefreshTokenRequest` adds both
+when the issuer's origin is `https://accounts.google.com` (the Gmail MCP server
+at `gmailmcp.googleapis.com` names that issuer). Without them every Gmail entry
+fell to `access token expired and no refresh token` an hour after sign-in.
+
 **A dead token is not "authenticated", in either direction.** On an expired
 access token with no refresh token, the refresh path persists `status: "error"`
 before throwing, and `startMcpOAuth` answers `alreadyAuthenticated` only while
