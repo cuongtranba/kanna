@@ -1,6 +1,7 @@
 import { type LoopTaskPort, type SetupLoopHandlerResult } from "./kanna-mcp"
 import { unmigratedLegacyTasks, type ChatTaskProjection } from "../shared/chat-tasks/read-model"
 import { renderLegacyTaskMigrationPrompt } from "../shared/chat-tasks/legacy-migration"
+import { claudeTaskListId } from "../shared/chat-tasks/types"
 import { chatToolEventObserver, PendingToolSlots } from "./pending-tool-slot"
 import type { LoopSetupInput } from "./loop-template"
 import type {
@@ -168,6 +169,7 @@ import {
 } from "./loop-template-io.adapter"
 import { currentBranchName, mergeLoopBranch } from "./loop-integrate-io.adapter"
 import { runVerifyCommand } from "./loop-verify-io.adapter"
+import { resetClaudeTaskList } from "./claude-task-list.adapter"
 import { homedir } from "node:os"
 import { isClaudeSdkProvider } from "./provider-catalog"
 import type { TurnEndGuard } from "./turn-end-guard"
@@ -576,6 +578,9 @@ export class AgentCoordinator {
           || (session?.isHoldingWork(Date.now()) === true)
       },
       clearChatContext: (chatId) => this.clearChatContext(chatId),
+      resetChatTaskList: async (chatId) => {
+        if (await resetClaudeTaskList(claudeTaskListId(chatId))) await this.store.recordNativeTaskListReset(chatId)
+      },
       createChat: (projectId) => this.store.createChat(projectId),
       enqueueMessage: (chatId, content, attachments, options) =>
         this.enqueueMessage(chatId, content, attachments, options),

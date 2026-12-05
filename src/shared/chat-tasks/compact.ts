@@ -10,6 +10,7 @@ import {
 } from "./types"
 
 function nativeIdsOf(event: NativeTaskEvent): readonly string[] {
+  if (event.type === "native_task_list_reset") return []
   return event.type === "native_task_listed" ? event.rows.map((row) => row.nativeId) : [event.nativeId]
 }
 
@@ -24,6 +25,7 @@ function evictableNativeIds(chatId: string, events: readonly ChatTaskEvent[]): R
 }
 
 function withoutEvicted(event: NativeTaskEvent, evicted: ReadonlySet<string>): NativeTaskEvent | null {
+  if (event.type === "native_task_list_reset") return event
   if (event.type !== "native_task_listed") return evicted.has(event.nativeId) ? null : event
   const rows = event.rows.filter((row) => !evicted.has(row.nativeId))
   return rows.length === event.rows.length ? event : { ...event, rows }
@@ -43,13 +45,26 @@ function isLegacy(event: ChatTaskEvent): event is LegacyChatTaskEvent | LegacyTa
   return !isNativeTaskEvent(event)
 }
 
+function lastResetOf(events: readonly ChatTaskEvent[]): ChatTaskEvent | null {
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index]
+    if (event?.type === "native_task_list_reset") return event
+  }
+  return null
+}
+
 export function compactChatTaskEvents(chatId: string, events: readonly ChatTaskEvent[]): ChatTaskEvent[] {
   const deleted = new Set(events.flatMap((event) => (event.type === "native_task_deleted" ? [event.nativeId] : [])))
   const evicted = new Set([...deleted, ...evictableNativeIds(chatId, events)])
+  const lastReset = lastResetOf(events)
   const kept: ChatTaskEvent[] = []
   for (const event of events) {
     if (isLegacy(event)) {
       kept.push(event)
+      continue
+    }
+    if (event.type === "native_task_list_reset") {
+      if (event === lastReset) kept.push(event)
       continue
     }
     if (event.type === "native_task_deleted" || nativeIdsOf(event).length === 0) {

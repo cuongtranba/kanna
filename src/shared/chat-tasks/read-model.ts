@@ -102,6 +102,11 @@ class NativeFold {
   observedAt: number | null = null
 
   apply(event: NativeTaskEvent): void {
+    if (event.type === "native_task_list_reset") {
+      this.observedAt = event.timestamp
+      this.clearAll()
+      return
+    }
     const key = `${event.sourceToolUseId}:${event.type}`
     if (this.applied.has(key)) return
     this.applied.add(key)
@@ -205,6 +210,12 @@ class NativeFold {
       updatedAt: at,
       completedAt: completedAtFor(row.status, task?.completedAt ?? null, at),
     })
+  }
+
+  private clearAll(): void {
+    for (const [id, task] of this.tasks) {
+      if (task.availability !== "cleared") this.tasks.set(id, { ...task, availability: "cleared" })
+    }
   }
 
   private markAbsent(nativeId: string): void {

@@ -361,8 +361,10 @@ for the UI, history and reconnect. It is not a second task state:
   fabrication), and only folds events whose `listId` is this chat's
   (`claudeTaskListId`), so chats and old session-scoped lists never mix.
 - **Reconciliation.** A `TaskList` result is authoritative for the whole list: a
-  listed task is upserted; an absent completed task becomes `cleared` (the CLI
-  resets a list once every task is completed); an absent unfinished task becomes
+  listed task is upserted; an absent completed task becomes `cleared` (the
+  interactive CLI resets an all-completed list, a headless session never does,
+  and an inline cron fire resets it through `native_task_list_reset`, which
+  clears every task); an absent unfinished task becomes
   `missing` and is never marked completed by Kanna. `TaskGet` reconciles one
   task the same way. In-process subagents share the session's list in SDK
   0.3.332 (verified live: a subagent's `TaskCreate` took the next id of the
