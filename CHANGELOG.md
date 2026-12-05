@@ -8,6 +8,18 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.124.0](https://github.com/cuongtranba/kanna/compare/v1.123.1...v1.124.0) (2026-12-05)
+
+
+### Features
+
+* **chatgpt:** connect the ChatGPT advisor from Settings ([#1606](https://github.com/cuongtranba/kanna/issues/1606)) ([6921e99](https://github.com/cuongtranba/kanna/commit/6921e9940cd9ac2423ca2cdace0b6c41026ebef9))
+
+
+### Bug Fixes
+
+* **claude:** stream output of Bash commands Claude Code backgrounds itself ([#1608](https://github.com/cuongtranba/kanna/issues/1608)) ([0333c31](https://github.com/cuongtranba/kanna/commit/0333c314ffc310336736d367044456584fa0755c))
+
 ## [1.123.1](https://github.com/cuongtranba/kanna/compare/v1.123.0...v1.123.1) (2026-12-05)
 
 
