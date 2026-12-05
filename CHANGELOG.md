@@ -8,6 +8,18 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.123.0](https://github.com/cuongtranba/kanna/compare/v1.122.0...v1.123.0) (2026-12-05)
+
+
+### Features
+
+* **claude:** add an Auto-compact window setting and meter the real compaction point ([#1598](https://github.com/cuongtranba/kanna/issues/1598)) ([f1356a6](https://github.com/cuongtranba/kanna/commit/f1356a67bc10c974cba6c24daf2f95fba959708d)), closes [#1597](https://github.com/cuongtranba/kanna/issues/1597)
+
+
+### Bug Fixes
+
+* **cron:** reset the native task list when an inline run clears context ([#1602](https://github.com/cuongtranba/kanna/issues/1602)) ([ec59acd](https://github.com/cuongtranba/kanna/commit/ec59acd7b1cabbb26a60e9e5feab1a34ba9ec645))
+
 ## [1.122.0](https://github.com/cuongtranba/kanna/compare/v1.121.0...v1.122.0) (2026-12-03)
 
 
