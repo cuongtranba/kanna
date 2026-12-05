@@ -97,7 +97,7 @@ function ConnectionSettings({ state }: { state: ServiceBusSectionState }) {
           <Input
             aria-label="Token"
             type="password"
-            autoComplete="off"
+            notLoginCredential
             value={draft.token}
             placeholder={settings.tokenHint ? "Enter a new token to replace it" : "Token"}
             onChange={(event) => editConnection(base, { token: event.target.value })}

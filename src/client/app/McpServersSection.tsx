@@ -443,7 +443,7 @@ function McpServerEditor({
                       value={oauthClientId}
                       onChange={(e) => patchEditorForm({ oauthClientId: e.target.value })}
                       className="font-mono text-xs"
-                      autoComplete="off"
+                      notLoginCredential
                     />
                   </div>
                   <div className="grid gap-1">
@@ -453,7 +453,7 @@ function McpServerEditor({
                       value={oauthClientSecret}
                       onChange={(e) => patchEditorForm({ oauthClientSecret: e.target.value })}
                       className="font-mono text-xs"
-                      autoComplete="off"
+                      notLoginCredential
                     />
                   </div>
                   <div className="grid gap-1">

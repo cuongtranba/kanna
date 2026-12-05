@@ -317,7 +317,7 @@ function ProviderEditor({
         <span className="text-sm font-medium">API key</span>
         <Input
           type="password"
-          autoComplete="off"
+          notLoginCredential
           value={form.apiKey}
           onChange={(event) => patchEditorForm({ apiKey: event.target.value })}
           maxLength={CUSTOM_PROVIDER_API_KEY_MAX}
