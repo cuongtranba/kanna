@@ -702,6 +702,51 @@ test("a pre-registered client skips dynamic registration and carries its id, sec
   expect(persisted.at(-1)?.preRegisteredClient).toEqual(preRegisteredClient)
 })
 
+function googleLikeFetch(): typeof fetch {
+  const json = (body: object) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } })
+  return (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input.toString()
+    if (url === "https://gmail.test/mcp/v1" && init?.method === "POST") {
+      return new Response("unauthorized", {
+        status: 401,
+        headers: { "www-authenticate": 'Bearer resource_metadata="https://gmail.test/.well-known/oauth-protected-resource/mcp/v1"' },
+      })
+    }
+    if (url === "https://gmail.test/.well-known/oauth-protected-resource/mcp/v1") {
+      return json({ authorization_servers: ["https://accounts.google.com/"], scopes_supported: ["https://mail.google.com/"] })
+    }
+    if (url === "https://accounts.google.com/.well-known/openid-configuration") {
+      return json({
+        issuer: "https://accounts.google.com",
+        authorization_endpoint: "https://accounts.google.com/o/oauth2/v2/auth",
+        token_endpoint: "https://oauth2.googleapis.com/token",
+        response_types_supported: ["code"],
+        code_challenge_methods_supported: ["S256"],
+        scopes_supported: ["openid", "email", "profile"],
+      })
+    }
+    return new Response("not found", { status: 404 })
+  }) as typeof fetch
+}
+
+test("a Google sign-in asks for offline access with fresh consent, so Google returns a refresh token and the server stays signed in past one hour", async () => {
+  const config: McpServerConfig = {
+    ...baseConfig(),
+    url: "https://gmail.test/mcp/v1",
+    transport: "http",
+    headers: {},
+    oauth: { enabled: true, status: "unauthenticated", preRegisteredClient: { clientId: "google-app-id", clientSecret: "google-app-secret" } },
+  }
+
+  const started = await startMcpOAuth(config, { fetchFn: googleLikeFetch(), persist: () => {} })
+
+  if (started.kind !== "authorizationUrl") throw new Error("expected an authorization URL")
+  const authorization = new URL(started.authorizationUrl)
+  expect(authorization.origin + authorization.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth")
+  expect(authorization.searchParams.get("access_type")).toBe("offline")
+  expect(authorization.searchParams.get("prompt")).toBe("consent")
+})
+
 test("an authorization server without dynamic registration and no pre-registered client says which client to enter", async () => {
   const as = slackLikeAs()
 
