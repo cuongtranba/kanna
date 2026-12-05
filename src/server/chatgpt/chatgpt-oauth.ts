@@ -71,6 +71,18 @@ function randomToken(bytes: number): string {
   return randomBytes(bytes).toString("base64url")
 }
 
+export function hasAuthorizationResult(address: string): boolean {
+  if (!URL.canParse(address)) return false
+  const query = new URL(address).searchParams
+  return query.has("code") || query.has("error")
+}
+
+export function withoutIdTokenHint(authorizeUrl: string): string {
+  const url = new URL(authorizeUrl)
+  url.searchParams.delete("id_token_hint")
+  return url.toString()
+}
+
 export function isAccessTokenFresh(profile: ChatGptProfile, now: number): boolean {
   return profile.accessToken !== null && profile.expiresAt !== null && profile.expiresAt - REFRESH_SKEW_MS > now
 }
@@ -166,7 +178,7 @@ function clientIdProblem(attempt: LoginAttempt, callbackClientId: string | null)
       : "the sign-in did not return an issued client_id"
   }
   return callbackClientId !== null && callbackClientId !== attempt.retained.clientId
-    ? "the sign-in returned a different client_id than this profile; use \"kanna chatgpt login --new\" for another account"
+    ? "the sign-in returned a different client_id than this profile; use \"kanna chatgpt login --new\" or Add another account in Settings → ChatGPT"
     : null
 }
 
@@ -200,7 +212,7 @@ export async function finishLogin(attempt: LoginAttempt, callbackUrl: string, en
   const identity = await verifyIdToken(env, tokens.data.id_token, clientId, attempt.nonce)
   if (typeof identity === "string") return { kind: "rejected", message: identity }
   if (attempt.retained !== null && identity.sub !== attempt.retained.sub) {
-    return { kind: "rejected", message: "this ChatGPT account differs from the profile being re-authorized; use \"kanna chatgpt login --new\" to add another account" }
+    return { kind: "rejected", message: "this ChatGPT account differs from the profile being re-authorized; use \"kanna chatgpt login --new\" or Add another account in Settings → ChatGPT" }
   }
   const email = identity.email ?? attempt.retained?.email
   return {

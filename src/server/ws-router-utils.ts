@@ -172,6 +172,7 @@ const TOPIC_FILTER: TopicFilterTable = {
   "inbox": REFRESHED_ON_EVERY_BROADCAST,
   "mcp-sources": REFRESHED_ON_EVERY_BROADCAST,
   "service-bus": REFRESHED_ON_EVERY_BROADCAST,
+  "chatgpt": REFRESHED_ON_EVERY_BROADCAST,
 }
 
 function matchesTopicFilter<K extends keyof TopicByType>(

@@ -25,6 +25,8 @@ import type { InboxRegistry } from "./inbox/inbox-registry"
 import type { McpSourcesTopic } from "./mcp-sources/mcp-sources-boot"
 import type { WebhookRegistry } from "./webhooks/webhook-registry"
 import type { ServiceBusController } from "./service-bus/service-bus-boot"
+import type { ChatGptAdvisor } from "./chatgpt/chatgpt-advisor"
+import { EMPTY_CHATGPT_OVERVIEW } from "../shared/chatgpt/types.schema"
 import { DISABLED_SERVICE_BUS_STATUS } from "../shared/service-bus/jetstream-config"
 import { idleUpdateSnapshot, type UpdateManager } from "./update-manager"
 import type { PackageUpdateManager } from "./package-update-manager"
@@ -72,6 +74,7 @@ export interface EnvelopeDeps {
   inbox?: InboxRegistry
   mcpSources?: McpSourcesTopic
   serviceBus?: Pick<ServiceBusController, "status">
+  chatgpt?: Pick<ChatGptAdvisor, "overview">
   machineDisplayName: string
   updateManager: UpdateManager | null
   packageUpdateManager?: PackageUpdateManager
@@ -178,6 +181,7 @@ export function createEnvelopeBuilder(deps: EnvelopeDeps): EnvelopeBuilder {
     inbox,
     mcpSources,
     serviceBus,
+    chatgpt,
     machineDisplayName,
     updateManager,
     packageUpdateManager,
@@ -289,6 +293,8 @@ export function createEnvelopeBuilder(deps: EnvelopeDeps): EnvelopeBuilder {
         return { type: "mcp-sources", data: mcpSources?.snapshot() ?? { sources: [] } }
       case "service-bus":
         return { type: "service-bus", data: serviceBus?.status() ?? DISABLED_SERVICE_BUS_STATUS }
+      case "chatgpt":
+        return { type: "chatgpt", data: chatgpt?.overview() ?? EMPTY_CHATGPT_OVERVIEW }
       case "beacons":
         return {
           type: "beacons",

@@ -6,6 +6,7 @@ code:
   - src/server/mcp-oauth-callback.test.ts
   - src/server/mcp-oauth-callback-page.ts
   - src/server/chatgpt/**/*.ts
+  - src/shared/chatgpt/**/*.ts
   - src/server/test-helpers/fake-openai.ts
   - src/server/test-helpers/chatgpt-harness.ts
   - src/server/mcp-validator.ts

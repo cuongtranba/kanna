@@ -95,6 +95,8 @@ c3-115:
 c3-116:
   - src/client/app/McpServersSection.test.tsx
   - src/client/app/McpServersSection.tsx
+  - src/client/app/ChatGptSection.test.tsx
+  - src/client/app/ChatGptSection.tsx
   - src/client/app/McpServerRow.tsx
   - src/client/app/McpOAuthSignInPanel.tsx
   - src/client/app/PendingSegmentedControl.tsx
@@ -286,6 +288,8 @@ c3-208:
   - src/server/ws-router-misc.ts
   - src/server/ws-router-project.ts
   - src/server/ws-router-settings.ts
+  - src/server/ws-router-chatgpt.test.ts
+  - src/server/ws-router-chatgpt.ts
   - src/server/ws-router-skills.ts
   - src/server/ws-router-utils.ts
   - src/server/ws-router-plugins.ts
@@ -495,6 +499,7 @@ c3-226:
   - src/server/mcp-oauth-callback.test.ts
   - src/server/mcp-oauth-callback-page.ts
   - src/server/chatgpt/**/*.ts
+  - src/shared/chatgpt/**/*.ts
   - src/server/test-helpers/fake-openai.ts
   - src/server/test-helpers/chatgpt-harness.ts
   - src/server/mcp-validator.ts

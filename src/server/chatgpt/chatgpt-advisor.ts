@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto"
+import { CHATGPT_USAGE_SETTINGS_HINT, CHATGPT_USAGE_SETTINGS_URL } from "../../shared/chatgpt/usage-settings"
+import type { ChatGptLoginOutcome, ChatGptLogoutResult, ChatGptOverview, ChatGptProfileState } from "../../shared/chatgpt/types.schema"
 import { createKeyedLanes } from "../serial-lane"
 import {
   createChatGptCredentialStore,
@@ -14,8 +16,7 @@ import {
 import {
   CHATGPT_DEFAULT_PORT,
   CHATGPT_ENDPOINTS,
-  CHATGPT_USAGE_SETTINGS_HINT,
-  CHATGPT_USAGE_SETTINGS_URL,
+  CHATGPT_SIGN_IN_STEPS,
   type ChatGptEndpoints,
 } from "./chatgpt-endpoints"
 import { finishLogin, isAccessTokenFresh, refreshProfile, revokeRefreshToken, startLogin, type LoginAttempt } from "./chatgpt-oauth"
@@ -26,11 +27,6 @@ const ASK_TIMEOUT_MS = 300_000
 const MODELS_TIMEOUT_MS = 30_000
 const STORE_LANE = "auth-store"
 
-export type ChatGptLoginOutcome =
-  | { kind: "connected"; profileId: string; email: string | null; planUsage: boolean }
-  | { kind: "failed"; message: string }
-  | { kind: "expired" }
-
 export interface ChatGptLoginStart {
   authorizeUrl: string
   redirectUri: string
@@ -38,16 +34,10 @@ export interface ChatGptLoginStart {
   reauthorizing: boolean
 }
 
-export type ChatGptProfileState = "plan_usage_enabled" | "plan_usage_disabled" | "reauth_required"
-
-export interface ChatGptStatus {
+export interface ChatGptStatus extends ChatGptOverview {
   hostId: string
-  selectedProfileId: string | null
-  profiles: { id: string; email: string | null; state: ChatGptProfileState; accessTokenExpiresAt: number | null }[]
   usageSettings: string
 }
-
-export type ChatGptLogoutOutcome = { ok: true; signedOut: boolean } | { ok: false; message: string }
 
 export interface ChatGptAskInput {
   prompt: string
@@ -56,11 +46,13 @@ export interface ChatGptAskInput {
 
 export interface ChatGptAdvisor {
   toolsVisible(): boolean
+  overview(): ChatGptOverview
+  subscribe(listener: () => void): () => void
   status(): Promise<ChatGptStatus>
   beginLogin(options: { newAccount: boolean; port?: number }): Promise<ChatGptLoginStart>
   completeLogin(callbackUrl: string): Promise<ChatGptLoginOutcome>
   select(profileId: string): Promise<boolean>
-  logout(): Promise<ChatGptLogoutOutcome>
+  logout(): Promise<ChatGptLogoutResult>
   listModels(signal?: AbortSignal): Promise<ChatGptModelsResult>
   ask(input: ChatGptAskInput, signal?: AbortSignal): Promise<ChatGptAskResult>
 }
@@ -92,6 +84,27 @@ export function createChatGptAdvisor(deps: ChatGptAdvisorOptions): ChatGptAdviso
   const wait = deps.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
   const lanes = createKeyedLanes()
   let pending: LoginAttempt | null = null
+  let lastLogin: ChatGptOverview["lastLogin"] = null
+  const listeners = new Set<() => void>()
+
+  function notify(): void {
+    for (const listener of listeners) listener()
+  }
+
+  function overview(): ChatGptOverview {
+    const state = store.auth.loadSync()
+    return {
+      selectedProfileId: state.selectedProfileId,
+      profiles: state.profiles.map((profile) => ({
+        id: profile.id,
+        email: profile.email ?? null,
+        state: stateOf(profile),
+        accessTokenExpiresAt: profile.expiresAt,
+      })),
+      loginPending: pending !== null,
+      lastLogin,
+    }
+  }
 
   async function hostId(): Promise<string> {
     const existing = await store.host.load()
@@ -104,6 +117,7 @@ export function createChatGptAdvisor(deps: ChatGptAdvisorOptions): ChatGptAdviso
     return lanes.run(STORE_LANE, async () => {
       const next = change(await store.auth.load())
       await store.auth.save(next)
+      notify()
       return next
     })
   }
@@ -114,14 +128,14 @@ export function createChatGptAdvisor(deps: ChatGptAdvisorOptions): ChatGptAdviso
 
   async function accessToken(): Promise<{ token: string } | ChatGptFailure> {
     const selectedId = selectedProfile(await store.auth.load())?.id
-    if (selectedId === undefined) return failure("not_connected", "ChatGPT is not connected. Run \"kanna chatgpt login\".")
+    if (selectedId === undefined) return failure("not_connected", `ChatGPT is not connected. To connect it, ${CHATGPT_SIGN_IN_STEPS}.`)
     return lanes.run(selectedId, async () => {
       const profile = (await store.auth.load()).profiles.find((candidate) => candidate.id === selectedId)
       if (profile === undefined || !hasTokens(profile) || profile.accessToken === null) {
-        return failure("not_connected", "ChatGPT is not connected. Run \"kanna chatgpt login\".")
+        return failure("not_connected", `ChatGPT is not connected. To connect it, ${CHATGPT_SIGN_IN_STEPS}.`)
       }
       if (!planUsageEnabled(profile)) {
-        return failure("plan_usage_disabled", "ChatGPT plan usage was not granted for this sign-in. Run \"kanna chatgpt login\" again and approve it.")
+        return failure("plan_usage_disabled", `ChatGPT plan usage was not granted for this sign-in. To fix it, ${CHATGPT_SIGN_IN_STEPS}, sign in again and approve plan usage.`)
       }
       if (isAccessTokenFresh(profile, now())) return { token: profile.accessToken }
       const refreshed = await refreshProfile(profile, env)
@@ -131,7 +145,7 @@ export function createChatGptAdvisor(deps: ChatGptAdvisorOptions): ChatGptAdviso
       }
       if (refreshed.kind === "reauth_required") {
         await replaceProfile(withoutTokens(profile))
-        return failure("reauth_required", "The ChatGPT sign-in expired. Run \"kanna chatgpt login\" again.")
+        return failure("reauth_required", `The ChatGPT sign-in expired. To sign in again, ${CHATGPT_SIGN_IN_STEPS}.`)
       }
       return failure("error", refreshed.message)
     })
@@ -160,17 +174,17 @@ export function createChatGptAdvisor(deps: ChatGptAdvisorOptions): ChatGptAdviso
       const profile = selectedProfile(store.auth.loadSync())
       return profile !== null && planUsageEnabled(profile)
     },
+    overview,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
     async status() {
-      const state = await store.auth.load()
       return {
         hostId: await hostId(),
-        selectedProfileId: state.selectedProfileId,
-        profiles: state.profiles.map((profile) => ({
-          id: profile.id,
-          email: profile.email ?? null,
-          state: stateOf(profile),
-          accessTokenExpiresAt: profile.expiresAt,
-        })),
+        ...overview(),
         usageSettings: `${CHATGPT_USAGE_SETTINGS_HINT}: ${CHATGPT_USAGE_SETTINGS_URL}`,
       }
     },
@@ -185,6 +199,8 @@ export function createChatGptAdvisor(deps: ChatGptAdvisorOptions): ChatGptAdviso
         forceConsent: retained !== null && !planUsageEnabled(retained),
       })
       pending = started.attempt
+      lastLogin = null
+      notify()
       return { authorizeUrl: started.url, redirectUri: started.attempt.redirectUri, port, reauthorizing: retained !== null }
     },
     async completeLogin(callbackUrl) {
@@ -193,14 +209,21 @@ export function createChatGptAdvisor(deps: ChatGptAdvisorOptions): ChatGptAdviso
       const result = await finishLogin(attempt, callbackUrl, env)
       if (result.kind === "unknown_state") return { kind: "expired" }
       pending = null
-      if (result.kind === "rejected") return { kind: "failed", message: result.message }
-      await update((state) => upsertProfile(state, result.profile, true))
-      return {
-        kind: "connected",
+      if (result.kind === "rejected") {
+        lastLogin = { kind: "failed", message: result.message }
+        notify()
+        return lastLogin
+      }
+      const connected = {
+        kind: "connected" as const,
         profileId: result.profile.id,
         email: result.profile.email ?? null,
         planUsage: planUsageEnabled(result.profile),
       }
+      await update((state) => upsertProfile(state, result.profile, true))
+      lastLogin = connected
+      notify()
+      return connected
     },
     async select(profileId) {
       const state = await update((current) =>

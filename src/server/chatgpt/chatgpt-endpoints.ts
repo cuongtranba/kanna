@@ -1,3 +1,5 @@
+import { CLI_COMMAND } from "../../shared/branding"
+
 export interface ChatGptEndpoints {
   issuer: string
   authorize: string
@@ -26,5 +28,4 @@ export const CHATGPT_AGENT_NAME = "Kanna"
 export const CHATGPT_DEFAULT_PORT = 1457
 export const CHATGPT_CALLBACK_PATH = "/auth/callback"
 export const CHATGPT_LOGIN_WAIT_MS = 10 * 60_000
-export const CHATGPT_USAGE_SETTINGS_URL = "https://chatgpt.com/#settings"
-export const CHATGPT_USAGE_SETTINGS_HINT = "ChatGPT Settings → Usage"
+export const CHATGPT_SIGN_IN_STEPS = `run "${CLI_COMMAND} chatgpt login" or open Settings → ChatGPT`

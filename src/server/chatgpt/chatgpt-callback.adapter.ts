@@ -1,5 +1,5 @@
 import { createLoopbackCallbackCatcher, type LoopbackCallbackCatcher } from "../mcp-oauth-callback.adapter"
-import type { ChatGptLoginOutcome } from "./chatgpt-advisor"
+import type { ChatGptLoginOutcome } from "../../shared/chatgpt/types.schema"
 import { renderChatGptCallbackPage } from "./chatgpt-callback-page"
 import { CHATGPT_CALLBACK_PATH, CHATGPT_LOGIN_WAIT_MS } from "./chatgpt-endpoints"
 
