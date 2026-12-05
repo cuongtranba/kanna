@@ -265,7 +265,7 @@ export async function runClaudeSession(
         }
         const tool = event.entry.tool
         if (
-          (tool.toolKind === "bash" && tool.input.runInBackground === true) ||
+          tool.toolKind === "bash" ||
           tool.toolKind === "subagent_task" ||
           tool.toolKind === "workflow"
         ) {

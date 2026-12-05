@@ -308,3 +308,41 @@ describe("findLastUserMessageId", () => {
     expect(findLastUserMessageId([])).toBeNull()
   })
 })
+
+
+describe("backgroundTaskLaunchesFromToolResult: every Claude Code 2.1.332 Bash launch wording", () => {
+  const path = "/tmp/claude-1500/-work/tasks/b7x2k9q1.output"
+  const wordings: ReadonlyArray<readonly [string, string]> = [
+    ["explicit run_in_background", `Command running in background with ID: b7x2k9q1. Output is being written to: ${path}.`],
+    ["timeout auto-background", `Command did not complete within its 120s timeout and was moved to the background (ID: b7x2k9q1). Output is being written to: ${path}.`],
+    ["message arrived mid-command", `Command was moved to the background (ID: b7x2k9q1) so that a message that arrived while it was running can reach you; it was not interrupted. Output is being written to: ${path}.`],
+    ["subagent cap", `Command was moved to the background (ID: b7x2k9q1) after running for 600s. Output is being written to: ${path}.`],
+    ["user Ctrl+B", `Command was manually backgrounded by user with ID: b7x2k9q1. Output is being written to: ${path}.`],
+  ]
+
+  test.each(wordings)("%s, text ending right after the path", (_case, text) => {
+    expect(backgroundTaskLaunchesFromToolResult(text)).toEqual([{ id: "b7x2k9q1", outputPath: path }])
+  })
+
+  test.each(wordings)("%s, text going on after the path", (_case, text) => {
+    const full = `${text} If it exits while you are still working you will be notified.`
+    expect(backgroundTaskLaunchesFromToolResult(full)).toEqual([{ id: "b7x2k9q1", outputPath: path }])
+  })
+
+  test.each(wordings)("%s, after partial output on earlier lines", (_case, text) => {
+    expect(backgroundTaskLaunchesFromToolResult(`building...\nstep 1 of 3\n${text}`)).toEqual([{ id: "b7x2k9q1", outputPath: path }])
+  })
+
+  test("a notice quoted inside a line of ordinary output is not a launch", () => {
+    const grepOutput =
+      'src/a.test.ts:12:    const t = "Command running in background with ID: abc123"\n' +
+      "src/b.test.ts:40:  Command did not complete within its 5s timeout and was moved to the background (ID: def456). Output is being written to: /tmp/d.output."
+    expect(backgroundTaskLaunchesFromToolResult(grepOutput)).toEqual([])
+  })
+
+  test("the refusal for a command already running in the background is not a launch", () => {
+    const refusal =
+      "Not started: this same command, in this directory, was moved to the background and has been running for 300s (ID: b7x2k9q1). Its output is being written to: /tmp/b7x2k9q1.output. Let it finish."
+    expect(backgroundTaskLaunchesFromToolResult(refusal)).toEqual([])
+  })
+})
