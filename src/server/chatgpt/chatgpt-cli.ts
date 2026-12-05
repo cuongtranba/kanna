@@ -1,9 +1,11 @@
 import { CLI_COMMAND } from "../../shared/branding"
 import { toError } from "../../shared/errors"
 import type { LoopbackCallbackCatcher } from "../mcp-oauth-callback.adapter"
-import type { ChatGptAdvisor, ChatGptLoginOutcome, ChatGptStatus } from "./chatgpt-advisor"
+import type { ChatGptLoginOutcome } from "../../shared/chatgpt/types.schema"
+import type { ChatGptAdvisor, ChatGptStatus } from "./chatgpt-advisor"
 import { createChatGptCallbackCatcher } from "./chatgpt-callback.adapter"
 import { CHATGPT_DEFAULT_PORT, CHATGPT_LOGIN_WAIT_MS } from "./chatgpt-endpoints"
+import { hasAuthorizationResult, withoutIdTokenHint } from "./chatgpt-oauth"
 import { readStdinLines } from "./chatgpt-paste.adapter"
 
 export interface ChatGptCliPorts {
@@ -60,12 +62,6 @@ export function parseChatGptCommand(argv: readonly string[]): ChatGptCommand {
   return { kind: "error", message: name === undefined ? "Missing chatgpt command" : `Unknown or incomplete chatgpt command: ${argv.join(" ")}` }
 }
 
-function withoutIdTokenHint(authorizeUrl: string): string {
-  const url = new URL(authorizeUrl)
-  url.searchParams.delete("id_token_hint")
-  return url.toString()
-}
-
 function describeOutcome(outcome: ChatGptLoginOutcome): { ok: boolean; lines: string[] } {
   if (outcome.kind === "connected") {
     const who = outcome.email ?? "your ChatGPT account"
@@ -80,12 +76,6 @@ function describeOutcome(outcome: ChatGptLoginOutcome): { ok: boolean; lines: st
     }
   }
   return { ok: false, lines: [outcome.kind === "failed" ? `Sign-in failed: ${outcome.message}` : "Sign-in link expired."] }
-}
-
-function hasAuthorizationResult(line: string): boolean {
-  if (!URL.canParse(line)) return false
-  const query = new URL(line).searchParams
-  return query.has("code") || query.has("error")
 }
 
 async function listenForPastedCallback(

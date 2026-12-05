@@ -38,6 +38,7 @@ export const subscriptionTopicSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("inbox") }),
   z.object({ type: z.literal("mcp-sources") }),
   z.object({ type: z.literal("service-bus") }),
+  z.object({ type: z.literal("chatgpt") }),
 ])
 
 assertParity<z.output<typeof subscriptionTopicSchema>, SubscriptionTopic>()

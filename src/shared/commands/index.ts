@@ -2,6 +2,7 @@ import { z } from "zod"
 import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "../json"
 import { boardCommands } from "./board"
 import { chatCommands } from "./chat"
+import { chatgptCommands } from "./chatgpt"
 import { defineCommands, noResult, type CommandRisk, type ParseOutcome, type RemotePolicy } from "./define"
 import { gitCommands } from "./git"
 import { inboxCommands } from "./inbox"
@@ -18,6 +19,7 @@ export const COMMAND_REGISTRY = defineCommands(
   ...projectCommands,
   ...systemCommands,
   ...settingsCommands,
+  ...chatgptCommands,
   ...chatCommands,
   ...gitCommands,
   ...boardCommands,

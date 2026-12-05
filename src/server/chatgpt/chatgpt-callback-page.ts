@@ -1,9 +1,10 @@
 import { escapeHtml, renderPage } from "../remote-mcp/oauth-pages"
-import type { ChatGptLoginOutcome } from "./chatgpt-advisor"
+import type { ChatGptLoginOutcome } from "../../shared/chatgpt/types.schema"
+import { CHATGPT_SIGN_IN_STEPS } from "./chatgpt-endpoints"
 
 const CHECK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`
 const ALERT_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><path d="M12 16.5v.01"/></svg>`
-const RETRY_STEP = "Go back to your terminal and run kanna chatgpt login to try again."
+const RETRY_STEP = `To try again, ${CHATGPT_SIGN_IN_STEPS}.`
 
 function mark(tone: "success" | "failure"): string {
   return `<div class="mark ${tone}" aria-hidden="true">${tone === "success" ? CHECK_ICON : ALERT_ICON}</div>`
@@ -14,7 +15,7 @@ export function renderChatGptCallbackPage(outcome: ChatGptLoginOutcome): string 
     const account = outcome.email === null ? "your ChatGPT account" : escapeHtml(outcome.email)
     const usage = outcome.planUsage
       ? "Agents in Kanna can now ask GPT on your ChatGPT plan."
-      : "Plan usage was not granted, so agents cannot use it yet. Run kanna chatgpt login again and approve it."
+      : `Plan usage was not granted, so agents cannot use it yet. To fix it, ${CHATGPT_SIGN_IN_STEPS}, sign in again and approve plan usage.`
     return renderPage("Signed in to ChatGPT", `${mark("success")}
 <h1>Signed in to ChatGPT</h1>
 <p>Kanna signed in as <strong>${account}</strong>. ${usage}</p>

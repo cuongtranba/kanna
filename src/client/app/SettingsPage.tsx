@@ -18,6 +18,7 @@ import {
   Network,
   Radio,
   Settings2,
+  Sparkles,
   LogOut,
   Type,
   Antenna,
@@ -35,6 +36,7 @@ import { selectPluginsEnabled, useAppSettingsStore } from "../stores/appSettings
 import { useAuthStatusStore } from "../stores/authStatusStore"
 import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
 import { BeaconsSettingsBranch } from "./BeaconsSection"
+import { ChatGptSettingsBranch } from "./ChatGptSection"
 import { ChangelogSettingsBranch } from "./ChangelogSettingsBranch"
 import { GeneralSettingsBranch } from "./GeneralSettingsBranch"
 import { GlobalInstructionsSection } from "./GlobalInstructionsSection"
@@ -96,6 +98,12 @@ const sidebarItems = [
     label: "Subagents",
     icon: Bot,
     subtitle: "Define reusable agent personas. Mention them in chat with @agent/<name>.",
+  },
+  {
+    id: "chatgpt",
+    label: "ChatGPT",
+    icon: Sparkles,
+    subtitle: "Sign in with ChatGPT so agents can ask GPT for a second opinion on your plan.",
   },
   {
     id: "mcp-servers",
@@ -163,6 +171,7 @@ const SETTINGS_PAGES: Record<SidebarPageId, ComponentType<{ state: KannaState }>
   providers: ProvidersSettingsBranch,
   models: ModelsSettingsBranch,
   subagents: SubagentsSettingsBranch,
+  chatgpt: ChatGptSettingsBranch,
   "mcp-servers": McpServersSettingsBranch,
   "mcp-sources": McpSourcesSettingsBranch,
   "remote-mcp": RemoteMcpSection,

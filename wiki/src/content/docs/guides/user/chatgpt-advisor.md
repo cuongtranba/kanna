@@ -25,12 +25,41 @@ which lets ChatGPT drive Kanna.
 
 - A ChatGPT **Plus or Pro** account with plan usage for apps allowed. Plus shares one
   five-hour limit across every app that uses the plan.
-- A browser on the machine where you run `kanna chatgpt login`.
+- A browser to approve the sign-in. It can be on another machine than the Kanna server:
+  you then paste one address back (see below).
 - Your own Kanna instance. OpenAI allows plan usage for open-source and locally run
   apps; do **not** turn this on for a paid or multi-user hosted Kanna unless OpenAI
   has approved that deployment.
 
-## Sign in
+## Sign in from Settings
+
+Open **Settings → ChatGPT** and press **Connect ChatGPT**. Kanna shows a sign-in page
+link, which you open in your browser and use to approve the ChatGPT plan usage request.
+Kanna listens for OpenAI's redirect on `http://127.0.0.1:1457/auth/callback` on the
+machine that runs the Kanna server, for ten minutes.
+
+- **Browser on the Kanna machine.** The redirect reaches Kanna by itself. The Settings
+  page switches from *Waiting* to the connected account without a refresh.
+- **Browser on another machine**, for example when you open Kanna through a tunnel such
+  as `https://kanna.example.com`. OpenAI only allows a `127.0.0.1` redirect, so after you
+  approve, the browser lands on its own `127.0.0.1:1457` and the page fails to load.
+  That is expected. Copy the full address of the failed page
+  (`http://127.0.0.1:1457/auth/callback?code=...&state=...`), choose **Not redirected?
+  Paste the URL instead** in Settings, paste it and press **Complete**. Kanna finishes the
+  sign-in from the pasted address exactly as if the browser had reached it. Paste it within
+  a few minutes: the code is single use, and an address from an older attempt is answered
+  as expired.
+- **Port already in use on the server.** Settings then shows the paste field straight away.
+
+The same page lists your accounts with their plan-usage state, lets you pick the account
+agents use (**Use this account**), add another one (**Add another account**),
+re-authorize one whose plan usage was declined or whose session expired, and **Sign out**.
+
+The tools appear in agent sessions that start after you sign in. They stay hidden while you are
+signed out, and also when you signed in but declined plan usage: re-authorize and approve it,
+then check ChatGPT Settings → Usage.
+
+## Sign in from the terminal
 
 ```bash
 kanna chatgpt login
@@ -48,10 +77,6 @@ there anyway, copy the full address of that failed page
 pasted address exactly as if the browser had reached it. Paste it within a few minutes:
 the code is single use, and an address from an older attempt is ignored with a warning.
 
-The tools appear in agent sessions that start after you sign in. They stay hidden while you are
-signed out, and also when you signed in but declined plan usage: run
-`kanna chatgpt login` again and approve it.
-
 | Command | What it does |
 | --- | --- |
 | `kanna chatgpt login` | Sign in again with the selected account |
@@ -63,12 +88,17 @@ signed out, and also when you signed in but declined plan usage: run
 ## Run Kanna on your own server
 
 The sign-in redirect goes to `127.0.0.1` on the computer running the browser, so a
-remote server cannot catch it. Follow OpenAI's documented transfer instead:
+browser that is not on the server cannot reach the server's listener. The simplest fix is
+the paste step above: sign in from **Settings → ChatGPT** in your laptop's browser and paste
+the failed redirect address. The server then holds its own session and its own host ID.
+
+Alternatively follow OpenAI's documented transfer:
 
 1. On the server, run `kanna chatgpt status` once. It creates the server's own host ID.
 2. On your laptop, run `kanna chatgpt login` with the same ChatGPT account.
-3. Copy `~/.kanna/chatgpt-auth.json` to the server's `~/.kanna/` over SSH
-   (`scp`), keeping its `0600` permissions. Do not copy `chatgpt-host.json`.
+3. Copy `~/.kanna/data/chatgpt-auth.json` from your laptop into the server's Kanna data
+   directory (`~/.kanna/data/` by default) over SSH (`scp`), keeping its `0600`
+   permissions. Do not copy `chatgpt-host.json`.
 4. The server refreshes the tokens from then on.
 
 OpenAI does not yet support per-host usage attribution or revoking only a
@@ -100,11 +130,11 @@ plan. A call that did not finish never returns half an answer as if it were comp
 
 ## Security
 
-- Tokens live in `~/.kanna/chatgpt-auth.json` with `0600` permissions and never
-  appear in tool results, logs or URLs.
+- Tokens live in `~/.kanna/data/chatgpt-auth.json` (the Kanna data directory) with
+  `0600` permissions and never appear in tool results, logs, URLs or the Settings page.
 - Whatever an agent puts in the prompt leaves your machine for OpenAI. The tool asks
   agents not to send secrets, and every call is visible in the transcript. To block
   it in Claude chats, add a Claude Code permission rule denying
   `mcp__kanna__chatgpt_ask`.
 - If you think the tokens leaked, disconnect Kanna in ChatGPT Settings and run
-  `kanna chatgpt logout`.
+  **Sign out** in Settings → ChatGPT or run `kanna chatgpt logout`.

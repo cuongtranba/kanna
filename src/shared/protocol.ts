@@ -25,6 +25,7 @@ import type { InboxSnapshot } from "./inbox/types"
 import type { McpSourcesSnapshot } from "./mcp-sources/types"
 import type { WebhooksSnapshot } from "./webhooks/types"
 import type { ServiceBusStatus } from "./service-bus/jetstream-config"
+import type { ChatGptOverview } from "./chatgpt/types.schema"
 
 export type { EditorPreset }
 
@@ -53,6 +54,7 @@ export type SubscriptionTopic =
   | { type: "inbox" }
   | { type: "mcp-sources" }
   | { type: "service-bus" }
+  | { type: "chatgpt" }
 
 export interface TerminalSnapshot {
   terminalId: string
@@ -153,6 +155,7 @@ export type ServerSnapshot =
   | { type: "inbox"; data: InboxSnapshot }
   | { type: "mcp-sources"; data: McpSourcesSnapshot }
   | { type: "service-bus"; data: ServiceBusStatus }
+  | { type: "chatgpt"; data: ChatGptOverview }
 
 export interface BoardsSnapshot {
   ownerKind: BoardOwnerKind

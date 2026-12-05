@@ -69,6 +69,9 @@ import { handleWebhooksCommand } from "./ws-router-webhooks"
 import type { InboxRegistry } from "./inbox/inbox-registry"
 import type { McpSourcesTopic } from "./mcp-sources/mcp-sources-boot"
 import { handleServiceBusCommand } from "./ws-router-service-bus"
+import { handleChatGptCommand } from "./ws-router-chatgpt"
+import { createChatGptCallbackCatcher } from "./chatgpt/chatgpt-callback.adapter"
+import { CHATGPT_DEFAULT_PORT } from "./chatgpt/chatgpt-endpoints"
 import type { ServiceBusController } from "./service-bus/service-bus-boot"
 import type { WebhookRegistry } from "./webhooks/webhook-registry"
 import type { GenUIDatasetService } from "./genui/dataset-service"
@@ -138,6 +141,7 @@ interface CreateWsRouterArgs {
   serviceBus?: Pick<ServiceBusController, "status" | "resetStore">
   authEnabled?: boolean
   mcpOAuthCallback?: McpOAuthCallbackCatcher
+  chatgptLoginPort?: number
   plugins?: PluginsHostDep
   scheduleChatCheck?: BroadcastManagerDeps["scheduleChatCheck"]
   referencedChatIds?: BroadcastManagerDeps["referencedChatIds"]
@@ -182,6 +186,7 @@ export function createWsRouter({
   serviceBus,
   authEnabled,
   mcpOAuthCallback,
+  chatgptLoginPort = CHATGPT_DEFAULT_PORT,
   plugins,
   scheduleChatCheck,
   referencedChatIds,
@@ -195,7 +200,14 @@ export function createWsRouter({
     (callbackUrl) => catchMcpOAuthCallback(resolvedAppSettings, callbackUrl),
   )
 
+  const chatgpt = agent.chatgpt ?? undefined
+  const chatgptCallback = createChatGptCallbackCatcher(async (callbackUrl) => {
+    if (chatgpt === undefined) return { kind: "expired" }
+    return chatgpt.completeLogin(callbackUrl)
+  })
+
   const envelopeBuilder = createEnvelopeBuilder({
+    chatgpt,
     store,
     agent,
     resolvedAppSettings,
@@ -236,6 +248,7 @@ export function createWsRouter({
     referencedChatIds,
   })
   const unsubscribeMcpSources = mcpSources?.onStatus(() => { broadcast.pushMcpSources() })
+  const unsubscribeChatGpt = chatgpt?.subscribe(() => { broadcast.pushChatGpt() })
 
   function resolveChatRepoPath(chatId: string): string {
     const cwd = resolveChatCwd(store, chatId)
@@ -353,6 +366,7 @@ export function createWsRouter({
         command,
         id,
       ),
+      () => handleChatGptCommand({ chatgpt, callback: chatgptCallback, port: chatgptLoginPort, send: sendToClient }, command, id),
       () => handleBoardCommand(
         {
           boardRegistry,
@@ -584,7 +598,9 @@ export function createWsRouter({
     dispose() {
       broadcast.dispose()
       unsubscribeMcpSources?.()
+      unsubscribeChatGpt?.()
       resolvedMcpOAuthCallback.dispose()
+      chatgptCallback.dispose()
     },
   }
 }
