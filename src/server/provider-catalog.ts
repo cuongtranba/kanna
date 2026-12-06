@@ -119,6 +119,10 @@ export function providerCompactsNatively(provider: AgentProvider): boolean {
   return isClaudeSdkProvider(provider) || provider === "antigravity"
 }
 
+export function providerForksNatively(provider: AgentProvider): boolean {
+  return isClaudeSdkProvider(provider) || provider === "codex"
+}
+
 export function openrouterAuthReady(snapshot: LlmProviderSnapshot): boolean {
   return snapshot.provider === "openrouter" && snapshot.enabled && snapshot.apiKey.length > 0
 }
