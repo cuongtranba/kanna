@@ -86,14 +86,17 @@ function makeFakeProjectRecord() {
   }
 }
 
-function makeDeps(overrides: Partial<StartTurnDeps> = {}): StartTurnDeps {
+function makeDeps(
+  overrides: Partial<StartTurnDeps> = {},
+  fixture: { chat?: ReturnType<typeof makeFakeChatRecord>; entries?: readonly TranscriptEntry[] } = {},
+): StartTurnDeps {
   const activeTurns = new Map<string, ActiveTurn>()
   const startingTurns = new Map<string, StartingTurn>()
   const claudeSessions = new Map<string, ClaudeSessionState>()
   const drainingStreams = new Map<string, { turn: HarnessTurn }>()
   const mentionedSubagentIdsByChat = new Map<string, string[]>()
 
-  const chat = makeFakeChatRecord()
+  const chat = fixture.chat ?? makeFakeChatRecord()
   const project = makeFakeProjectRecord()
 
   const fakeTurn = makeFakeTurn()
@@ -108,7 +111,7 @@ function makeDeps(overrides: Partial<StartTurnDeps> = {}): StartTurnDeps {
     store: {
       requireChat: vi.fn(() => chat),
       getMessages: vi.fn(() => []),
-      getRecentRawEntries: vi.fn(() => [] as readonly TranscriptEntry[]),
+      getRecentRawEntries: vi.fn(() => fixture.entries ?? []),
       getProject: vi.fn(() => project),
       appendMessage: vi.fn(async () => {}),
       setChatProvider: vi.fn(async () => {}),
@@ -639,6 +642,98 @@ describe("history primer loading", () => {
 
     expect(capturedLimits.length).toBeGreaterThan(0)
     expect(capturedLimits[0]).toBeGreaterThanOrEqual(500)
+  })
+})
+
+describe("forked chat primer", () => {
+  const sourceTranscript: TranscriptEntry[] = [
+    { _id: "u-1", kind: "user_prompt", createdAt: 100, content: "SOURCE-QUESTION" },
+    { _id: "a-1", kind: "assistant_text", createdAt: 200, text: "SOURCE-ANSWER" },
+  ]
+
+  function forkedChat(overrides: Record<string, unknown>) {
+    return makeFakeChatRecord({ title: "Fork of Source", hasMessages: true, sessionTokensByProvider: {}, ...overrides })
+  }
+
+  function firstCallArg(fn: unknown): Record<string, unknown> {
+    return (fn as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] ?? {}
+  }
+
+  test("a forked Codex chat sends only the new message, because thread/fork already carries the history", async () => {
+    const chat = forkedChat({ pendingForkSessionToken: { provider: "codex", token: "thread-source" } })
+    const deps = makeDeps({}, { chat, entries: sourceTranscript })
+
+    await startTurnForChat(deps, makeArgs({ provider: "codex", content: "NEW-QUESTION" }))
+
+    expect(firstCallArg(deps.codexManager.startSession).pendingForkSessionToken).toBe("thread-source")
+    expect(firstCallArg(deps.codexManager.startTurn).content).toBe("NEW-QUESTION")
+  })
+
+  test.each(["claude", "openrouter", "custom"] as const)(
+    "a forked %s chat sends only the new message, because the SDK fork already carries the history",
+    async (provider) => {
+      const chat = forkedChat({ provider, pendingForkSessionToken: { provider, token: "sess-source" } })
+      const claudeStarts: StartClaudeTurnArgs[] = []
+      const sentPrompts: string[] = []
+      const deps = makeDeps({}, { chat, entries: sourceTranscript })
+      deps.startClaudeTurn = async (startArgs) => {
+        claudeStarts.push(startArgs)
+        deps.claudeSessions.set("chat-1", makeSdkSession({
+          sendPrompt: async (content: string) => { sentPrompts.push(content) },
+          getAccountInfo: undefined,
+        }))
+        return makeFakeTurn()
+      }
+
+      await startTurnForChat(deps, makeArgs({ provider, model: "claude-opus-4-5", content: "NEW-QUESTION" }))
+
+      expect(claudeStarts.map((start) => [start.sessionToken, start.forkSession])).toEqual([["sess-source", true]])
+      expect(sentPrompts).toEqual(["NEW-QUESTION"])
+    },
+  )
+
+  test("a forked Antigravity chat still gets the primer, because agy starts a fresh session", async () => {
+    const agent: FakeAcpAgent = new FakeAcpAgent((request) => {
+      if (agent.answerSetup(request)) return
+      if (request.method === "session/prompt" && request.id !== null) {
+        agent.respond(request.id, { stopReason: "end_turn" })
+      }
+    })
+    const chat = forkedChat({ provider: "antigravity", pendingForkSessionToken: { provider: "antigravity", token: "agy-source" } })
+    const deps = makeDeps(
+      { antigravityManager: new AntigravityAcpManager({ spawnProcess: () => agent }) },
+      { chat, entries: sourceTranscript },
+    )
+
+    await startTurnForChat(deps, makeArgs({ provider: "antigravity", model: "gemini-3.8-flash", content: "NEW-QUESTION" }))
+
+    await waitFor(() => agent.methods().includes("session/prompt"), 2000, "the prompt to reach the agent")
+    const prompt = JSON.stringify(agent.requests.find((request) => request.method === "session/prompt")?.params)
+    expect(prompt).toContain("BEGIN PRIOR CONVERSATION")
+    expect(prompt).toContain("SOURCE-ANSWER")
+    expect(prompt).toContain("NEW-QUESTION")
+  })
+
+  test("a chat forked from another provider still primes the provider it switched to", async () => {
+    const chat = forkedChat({ pendingForkSessionToken: { provider: "claude", token: "sess-source" } })
+    const deps = makeDeps({}, { chat, entries: sourceTranscript })
+
+    await startTurnForChat(deps, makeArgs({ provider: "codex", content: "NEW-QUESTION" }))
+
+    expect(firstCallArg(deps.codexManager.startSession).pendingForkSessionToken).toBeNull()
+    expect(String(firstCallArg(deps.codexManager.startTurn).content)).toContain("BEGIN PRIOR CONVERSATION")
+  })
+
+  test("a chat with history but no session token and no fork still gets the primer", async () => {
+    const chat = forkedChat({ title: "Established Chat" })
+    const deps = makeDeps({}, { chat, entries: sourceTranscript })
+
+    await startTurnForChat(deps, makeArgs({ provider: "codex", content: "NEW-QUESTION" }))
+
+    const content = String(firstCallArg(deps.codexManager.startTurn).content)
+    expect(content).toContain("BEGIN PRIOR CONVERSATION")
+    expect(content).toContain("SOURCE-ANSWER")
+    expect(content.endsWith("NEW-QUESTION")).toBe(true)
   })
 })
 

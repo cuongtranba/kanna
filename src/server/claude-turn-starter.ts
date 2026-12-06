@@ -302,7 +302,7 @@ async function startTurnAfterTurnStarted(
     ? chat.pendingForkSessionToken.token
     : null
   const shouldPrime = shouldInjectPrimer(
-    chat.sessionTokensByProvider,
+    chat,
     targetProvider,
     Boolean(args.userClearedContext),
   )

@@ -1,14 +1,19 @@
 import type { AgentProvider, TranscriptEntry } from "../shared/types"
+import type { ChatRecord } from "./events"
+import { providerForksNatively } from "./provider-catalog"
 
 export const PRIMER_MAX_CHARS = 60_000
 
 export function shouldInjectPrimer(
-  sessionTokensByProvider: Partial<Record<AgentProvider, string | null>>,
+  chat: Pick<ChatRecord, "sessionTokensByProvider" | "pendingForkSessionToken">,
   targetProvider: AgentProvider,
   userClearedContext: boolean,
 ): boolean {
   if (userClearedContext) return true
-  return sessionTokensByProvider[targetProvider] == null
+  if (chat.sessionTokensByProvider[targetProvider] != null) return false
+  const forksNativelyThisTurn = providerForksNatively(targetProvider)
+    && chat.pendingForkSessionToken?.provider === targetProvider
+  return !forksNativelyThisTurn
 }
 
 interface RenderedEntry {
