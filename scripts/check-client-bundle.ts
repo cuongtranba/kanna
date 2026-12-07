@@ -1,21 +1,15 @@
 import { readFileSync } from "node:fs"
-import { gzipSync } from "node:zlib"
 import { join } from "node:path"
+import { measureFirstLoad } from "./first-load-bundle"
 
 const clientDir = join(import.meta.dirname, "..", "dist", "client")
 const html = readFileSync(join(clientDir, "index.html"), "utf8")
-const entryMatch = html.match(/src="\/assets\/([^"]+\.js)"/)
+const firstLoad = measureFirstLoad(html, (path) => readFileSync(join(clientDir, path)))
+const maximumGzipBytes = 700_000
+const summary = `${firstLoad.gzipBytes} gzip bytes in ${firstLoad.files.length} files`
 
-if (!entryMatch) {
-  throw new Error("Client entry script was not found in dist/client/index.html")
+if (firstLoad.gzipBytes > maximumGzipBytes) {
+  throw new Error(`Client first load is ${summary}; budget is ${maximumGzipBytes}`)
 }
 
-const entryPath = join(clientDir, "assets", entryMatch[1])
-const gzipBytes = gzipSync(readFileSync(entryPath)).byteLength
-const maximumGzipBytes = 350_000
-
-if (gzipBytes > maximumGzipBytes) {
-  throw new Error(`Client entry is ${gzipBytes} gzip bytes; budget is ${maximumGzipBytes}`)
-}
-
-console.log(`Client entry: ${gzipBytes} gzip bytes (budget ${maximumGzipBytes})`)
+console.log(`Client first load (entry + modulepreloads): ${summary} (budget ${maximumGzipBytes})`)
