@@ -301,20 +301,17 @@ async function startTurnAfterTurnStarted(
   const pendingForkToken = chat.pendingForkSessionToken?.provider === targetProvider
     ? chat.pendingForkSessionToken.token
     : null
-  const shouldPrime = shouldInjectPrimer(
-    chat,
-    targetProvider,
-    Boolean(args.userClearedContext),
-  )
   const promptBody = isPeerChatOrigin(args.origin) ? renderPeerPrompt(args.content, args.origin) : args.content
   const typedPromptText = buildPromptText(args.promptOverride ?? promptBody, args.attachments)
   const userPromptText = providerUsesSdkSession(args.provider)
     ? withBeaconMentions(typedPromptText, args.content, deps.getBeacons(), deps.isBeaconOnline)
     : typedPromptText
-  const primer = shouldPrime
-    ? buildHistoryPrimer(loadExistingMessages(), userPromptText)
-    : null
-  const promptContent = primer ?? userPromptText
+  const promptFor = (forkedNatively: boolean): string => {
+    const primer = shouldInjectPrimer(chat, targetProvider, Boolean(args.userClearedContext), forkedNatively)
+      ? buildHistoryPrimer(loadExistingMessages(), userPromptText)
+      : null
+    return primer ?? userPromptText
+  }
 
   const lookupProject = (id: string) => {
     const p = deps.store.getProject(id)
@@ -331,7 +328,9 @@ async function startTurnAfterTurnStarted(
   })
 
   let turn: HarnessTurn
+  let promptContent: string
   if (isClaudeSdkProvider(args.provider)) {
+    promptContent = promptFor(pendingForkToken != null)
     logSendToStartingProfile(args.profile, "start_turn.provider_boot.begin", {
       chatId: args.chatId,
       provider: args.provider,
@@ -364,10 +363,11 @@ async function startTurnAfterTurnStarted(
       provider: args.provider,
       model: args.model,
     })
-    await deps.antigravityManager.startSession({
+    const session = await deps.antigravityManager.startSession({
       chatId: args.chatId,
       cwd: resolveSpawnPaths(chat, project.localPath).cwd,
       sessionToken: pendingForkToken ? null : existingToken,
+      pendingForkSessionToken: pendingForkToken,
       developerInstructions: buildCodexDeveloperInstructions({
         ...instructionOptions,
         stackProjects,
@@ -377,9 +377,10 @@ async function startTurnAfterTurnStarted(
         peerMessaging: deps.antigravityManager.offersKannaTools,
       }),
     })
-    if (pendingForkToken) {
+    if (pendingForkToken && session.sessionToken) {
       await deps.store.setPendingForkSessionToken(args.chatId, null)
     }
+    promptContent = promptFor(session.forked)
     logSendToStartingProfile(args.profile, "start_turn.session_ready", {
       chatId: args.chatId,
       provider: args.provider,
@@ -425,6 +426,7 @@ async function startTurnAfterTurnStarted(
     if (pendingForkToken && sessionToken) {
       await deps.store.setPendingForkSessionToken(args.chatId, null)
     }
+    promptContent = promptFor(pendingForkToken != null)
     logSendToStartingProfile(args.profile, "start_turn.session_ready", {
       chatId: args.chatId,
       provider: args.provider,

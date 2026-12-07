@@ -1,6 +1,6 @@
 ---
 id: c3-250
-c3-seal: 91e3a9e99806ef1bb46cf1c5b0d8f6f10cf3bc2fbcd1666f80dab2ee9f1ec20c
+c3-seal: 49d47c3b31ab5bfb2096d3be08fffa680d46182531c2694e52fe3b0601dedc12
 title: antigravity-acp
 type: component
 category: feature
@@ -38,7 +38,7 @@ Spawns agy acp with --dangerously-skip-permissions, speaks Agent Client Protocol
 | Precondition | agy v1.5.9 or newer is on PATH and logged in; Kanna never injects credentials | c3-2 |
 | Input — stdio port | StdioProcess is the child-process port shared with the Codex driver; only antigravity-spawn.adapter.ts touches child\_process | c3-209 |
 | Input — protocol | Typed ACP envelopes decoded with JsonValue narrowing, no casts | c3-301 |
-| Initialization | Lazy spawn on the first Antigravity turn; session/new carries developer instructions in \_meta.antigravity.systemPrompt.append; session/new and session/resume mcpServers carry every enabled custom MCP server from the injected ResolveCustomMcpServers port (stdio and http only, every scope), followed by the agent-tools bridge grant for a main scope only (see adr-20261119-custom-mcp-for-codex-and-antigravity) | c3-210 |
+| Initialization | Lazy spawn on the first Antigravity turn; session/new and session/fork carry developer instructions in \_meta.antigravity.systemPrompt.append; session/new, session/fork and session/resume mcpServers carry every enabled custom MCP server from the injected ResolveCustomMcpServers port (stdio and http only, every scope), followed by the agent-tools bridge grant for a main scope only (see adr-20261119-custom-mcp-for-codex-and-antigravity) | c3-210 |
 
 ## Business Flow
 
@@ -49,7 +49,7 @@ Spawns agy acp with --dangerously-skip-permissions, speaks Agent Client Protocol
 | Alternate — plan mode | session/set\_mode enters plan mode; the write\_file artifact whose ArtifactMetadata.RequestFeedback is true is the plan document and is proposed through ExitPlanMode | c3-210 |
 | Alternate — cancel | session/cancel ends the running turn with a cancelled result | c3-210 |
 | Alternate — compaction | agy compacts natively, so /compact is passed through as a prompt instead of a Kanna-driven summary (providerCompactsNatively) | c3-210 |
-| Alternate — no fork, no steer | A fork starts a new session and the protocol has no steer request, so peer messages and queued messages wait for the turn to end | c3-249 |
+| Alternate — fork, no steer | A forked chat sends session/fork from the source session when initialize advertises agentCapabilities.sessionCapabilities.fork (agy 1.5.23 and later), and startSession reports that it forked so c3-210 sends the first prompt without the history primer; an older agy, or a fork that fails with a recoverable error, starts session/new and the primer carries the history (see adr-20261207-antigravity-native-fork). The protocol has no steer request, so peer messages and queued messages wait for the turn to end | c3-249 |
 | Failure — child crash | The session is closed, its bearer grant revoked and an error result is surfaced | c3-209 |
 
 ## Governance

@@ -1,19 +1,17 @@
 import type { AgentProvider, TranscriptEntry } from "../shared/types"
 import type { ChatRecord } from "./events"
-import { providerForksNatively } from "./provider-catalog"
 
 export const PRIMER_MAX_CHARS = 60_000
 
 export function shouldInjectPrimer(
-  chat: Pick<ChatRecord, "sessionTokensByProvider" | "pendingForkSessionToken">,
+  chat: Pick<ChatRecord, "sessionTokensByProvider">,
   targetProvider: AgentProvider,
   userClearedContext: boolean,
+  forkedNatively: boolean,
 ): boolean {
   if (userClearedContext) return true
   if (chat.sessionTokensByProvider[targetProvider] != null) return false
-  const forksNativelyThisTurn = providerForksNatively(targetProvider)
-    && chat.pendingForkSessionToken?.provider === targetProvider
-  return !forksNativelyThisTurn
+  return !forkedNatively
 }
 
 interface RenderedEntry {

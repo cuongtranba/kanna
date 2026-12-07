@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { createInterface } from "node:readline"
 import { errorMessage, toError } from "../shared/errors"
-import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "../shared/json"
+import { isJsonObject, objectField, safeJsonParse, type JsonObject, type JsonValue } from "../shared/json"
 import { log } from "../shared/log"
 import type { AntigravityReasoningEffort } from "../shared/provider-model-types"
 import { timestamped } from "../shared/transcript-entry"
@@ -55,7 +55,13 @@ export interface StartAntigravitySessionArgs {
   scope?: AntigravitySessionScope
   cwd: string
   sessionToken: string | null
+  pendingForkSessionToken?: string | null
   developerInstructions?: string
+}
+
+export interface AntigravitySessionStart {
+  sessionToken: string | null
+  forked: boolean
 }
 
 export interface StartAntigravityTurnArgs {
@@ -94,6 +100,7 @@ interface SessionContext {
   pendingRequests: Map<AcpRequestId, PendingRequest>
   pendingTurn: PendingTurn | null
   sessionToken: string | null
+  forkedFrom: string | null
   grant: AntigravityToolGrant | null
   mcpUsableUntil: number | null
   config: AcpConfigState
@@ -141,6 +148,12 @@ function isRecoverableResumeError(error: Error): boolean {
     .some((snippet) => message.includes(snippet))
 }
 
+function agentForks(initializeResult: JsonValue): boolean {
+  const capabilities = isJsonObject(initializeResult) ? objectField(initializeResult, "agentCapabilities") : null
+  const session = capabilities === null ? null : objectField(capabilities, "sessionCapabilities")
+  return session !== null && objectField(session, "fork") !== null
+}
+
 function textPrompt(sessionId: string, text: string): JsonObject {
   return { sessionId, prompt: [{ type: "text", text }] }
 }
@@ -177,7 +190,7 @@ export class AntigravityAcpManager {
     return this.toolBridge !== undefined
   }
 
-  async startSession(args: StartAntigravitySessionArgs): Promise<string | null> {
+  async startSession(args: StartAntigravitySessionArgs): Promise<AntigravitySessionStart> {
     const scope: AntigravitySessionScope = args.scope ?? "main"
     const key = AntigravityAcpManager.keyFor(args.chatId, scope)
     const existing = this.sessions.get(key)
@@ -187,7 +200,7 @@ export class AntigravityAcpManager {
       && existing.cwd === args.cwd
       && (existing.pendingTurn !== null || existing.mcpUsableUntil === null || this.now() < existing.mcpUsableUntil)
     ) {
-      return existing.sessionToken
+      return { sessionToken: existing.sessionToken, forked: existing.forkedFrom !== null && existing.forkedFrom === args.pendingForkSessionToken }
     }
     if (existing) this.stopSession(args.chatId, scope)
 
@@ -200,6 +213,7 @@ export class AntigravityAcpManager {
       pendingRequests: new Map(),
       pendingTurn: null,
       sessionToken: null,
+      forkedFrom: null,
       grant: null,
       mcpUsableUntil: null,
       config: { model: null, thoughtLevel: null },
@@ -214,17 +228,18 @@ export class AntigravityAcpManager {
     this.attachListeners(context)
 
     try {
-      await this.request(context, "initialize", { protocolVersion: 1, clientCapabilities: {} })
+      const initialized = await this.request(context, "initialize", { protocolVersion: 1, clientCapabilities: {} })
       const customMcp = this.resolveCustomMcpServers ? await this.resolveCustomMcpServers() : NO_CUSTOM_MCP_SERVERS
       context.mcpUsableUntil = customMcp.usableUntil
-      const setup = await this.openSession(context, args, customMcp)
+      const forkFrom = agentForks(initialized) ? args.pendingForkSessionToken ?? null : null
+      const setup = await this.openSession(context, args, customMcp, forkFrom)
       context.sessionToken = setup.sessionId
       context.config = setup.config
+      return { sessionToken: setup.sessionId, forked: context.forkedFrom !== null }
     } catch (error) {
       this.stopSession(args.chatId, scope)
       throw error
     }
-    return context.sessionToken
   }
 
   async startTurn(args: StartAntigravityTurnArgs): Promise<HarnessTurn> {
@@ -308,8 +323,21 @@ export class AntigravityAcpManager {
     context: SessionContext,
     args: StartAntigravitySessionArgs,
     customMcp: CustomMcpServerGrant,
+    forkFrom: string | null,
   ): Promise<AcpSessionSetup> {
     const mcpServers = [...acpMcpServerEntries(customMcp), ...(context.grant ? [context.grant.server] : [])]
+    const instructions = args.developerInstructions?.trim()
+    const instructionsMeta: JsonObject = instructions ? { _meta: { antigravity: { systemPrompt: { append: instructions } } } } : {}
+    if (forkFrom) {
+      try {
+        const forked = await this.request(context, "session/fork", { sessionId: forkFrom, cwd: args.cwd, mcpServers, ...instructionsMeta })
+        const setup = decodeSessionSetup(forked, null)
+        context.forkedFrom = forkFrom
+        return setup
+      } catch (error) {
+        if (!isRecoverableResumeError(toError(error))) throw error
+      }
+    }
     if (args.sessionToken) {
       try {
         const resumed = await this.request(context, "session/resume", {
@@ -322,12 +350,7 @@ export class AntigravityAcpManager {
         if (!isRecoverableResumeError(toError(error))) throw error
       }
     }
-    const instructions = args.developerInstructions?.trim()
-    const created = await this.request(context, "session/new", {
-      cwd: args.cwd,
-      mcpServers,
-      ...(instructions ? { _meta: { antigravity: { systemPrompt: { append: instructions } } } } : {}),
-    })
+    const created = await this.request(context, "session/new", { cwd: args.cwd, mcpServers, ...instructionsMeta })
     return decodeSessionSetup(created, null)
   }
 

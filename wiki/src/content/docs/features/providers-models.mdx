@@ -139,11 +139,13 @@ app-server` process serves a Codex chat.
   server. See [Messaging between chats](/guides/user/peer-messaging/#antigravity-chats).
 - **Subagents** — an [Antigravity subagent](/guides/user/subagents/) runs in its
   own `agy` session. It does not get the messaging tools.
+- **Fork** — with `agy` 1.5.23 or later, forking an Antigravity chat branches the
+  original `agy` conversation, so the fork keeps everything the agent read and
+  did. An older `agy` starts a new session, and Kanna sends a text summary of
+  the earlier messages with the first prompt instead.
 
 Limits to know about:
 
-- **No fork.** Forking an Antigravity chat starts a new `agy` session; it does not
-  continue the original one.
 - **No steering.** A message sent mid-turn waits in the queue and runs when the
   turn ends; it cannot redirect the running turn.
 - **No custom models.** Settings → Models cannot add Antigravity models.
