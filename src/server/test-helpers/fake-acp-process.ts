@@ -16,6 +16,7 @@ export class FakeAcpAgent extends EventEmitter implements StdioProcess {
   readonly stderr = new PassThrough()
   readonly requests: FakeAcpRequest[] = []
   killed = false
+  agentCapabilities: JsonObject = {}
   private model = "gemini-4-carbon"
   private thoughtLevel = "medium"
 
@@ -53,10 +54,13 @@ export class FakeAcpAgent extends EventEmitter implements StdioProcess {
     if (request.id === null) return false
     switch (request.method) {
       case "initialize":
-        this.respond(request.id, { protocolVersion: 1 })
+        this.respond(request.id, { protocolVersion: 1, agentCapabilities: this.agentCapabilities })
         return true
       case "session/new":
         this.respond(request.id, { sessionId: this.sessionId, configOptions: this.configOptions() })
+        return true
+      case "session/fork":
+        this.respond(request.id, { sessionId: `fork-of-${stringField(request.params, "sessionId") ?? ""}`, configOptions: this.configOptions() })
         return true
       case "session/resume":
         this.respond(request.id, { sessionId: stringField(request.params, "sessionId") ?? this.sessionId, configOptions: this.configOptions() })

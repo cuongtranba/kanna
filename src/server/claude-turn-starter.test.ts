@@ -692,13 +692,14 @@ describe("forked chat primer", () => {
     },
   )
 
-  test("a forked Antigravity chat still gets the primer, because agy starts a fresh session", async () => {
+  async function forkedAntigravityPrompt(forks: boolean): Promise<{ agent: FakeAcpAgent; prompt: string }> {
     const agent: FakeAcpAgent = new FakeAcpAgent((request) => {
       if (agent.answerSetup(request)) return
       if (request.method === "session/prompt" && request.id !== null) {
         agent.respond(request.id, { stopReason: "end_turn" })
       }
     })
+    if (forks) agent.agentCapabilities = { sessionCapabilities: { fork: {} } }
     const chat = forkedChat({ provider: "antigravity", pendingForkSessionToken: { provider: "antigravity", token: "agy-source" } })
     const deps = makeDeps(
       { antigravityManager: new AntigravityAcpManager({ spawnProcess: () => agent }) },
@@ -709,6 +710,22 @@ describe("forked chat primer", () => {
 
     await waitFor(() => agent.methods().includes("session/prompt"), 2000, "the prompt to reach the agent")
     const prompt = JSON.stringify(agent.requests.find((request) => request.method === "session/prompt")?.params)
+    return { agent, prompt }
+  }
+
+  test("a forked Antigravity chat sends only the new message when agy forks the source conversation", async () => {
+    const { agent, prompt } = await forkedAntigravityPrompt(true)
+
+    expect(agent.methods()).toContain("session/fork")
+    expect(agent.methods()).not.toContain("session/new")
+    expect(prompt).not.toContain("BEGIN PRIOR CONVERSATION")
+    expect(prompt).toContain("NEW-QUESTION")
+  })
+
+  test("a forked Antigravity chat gets the primer when agy cannot fork and starts a fresh session", async () => {
+    const { agent, prompt } = await forkedAntigravityPrompt(false)
+
+    expect(agent.methods()).toContain("session/new")
     expect(prompt).toContain("BEGIN PRIOR CONVERSATION")
     expect(prompt).toContain("SOURCE-ANSWER")
     expect(prompt).toContain("NEW-QUESTION")

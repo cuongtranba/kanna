@@ -12,42 +12,31 @@ function assistantEntry(text: string, createdAt: number): TranscriptEntry {
 
 describe("shouldInjectPrimer", () => {
   test("true when target provider has no token", () => {
-    expect(shouldInjectPrimer({ sessionTokensByProvider: { claude: "x" } }, "codex", false)).toBe(true)
+    expect(shouldInjectPrimer({ sessionTokensByProvider: { claude: "x" } }, "codex", false, false)).toBe(true)
   })
 
   test("false when target provider has a token", () => {
-    expect(shouldInjectPrimer({ sessionTokensByProvider: { claude: "x" } }, "claude", false)).toBe(false)
+    expect(shouldInjectPrimer({ sessionTokensByProvider: { claude: "x" } }, "claude", false, false)).toBe(false)
   })
 
   test("true when userClearedContext is true regardless of token", () => {
-    expect(shouldInjectPrimer({ sessionTokensByProvider: { claude: "x" } }, "claude", true)).toBe(true)
+    expect(shouldInjectPrimer({ sessionTokensByProvider: { claude: "x" } }, "claude", true, false)).toBe(true)
   })
 
   test("true for first-ever chat (empty map)", () => {
-    expect(shouldInjectPrimer({ sessionTokensByProvider: {} }, "claude", false)).toBe(true)
+    expect(shouldInjectPrimer({ sessionTokensByProvider: {} }, "claude", false, false)).toBe(true)
   })
 
-  test.each(["claude", "openrouter", "custom", "codex"] as const)(
-    "false for a %s fork that resumes the source session natively",
-    (provider) => {
-      const chat = { sessionTokensByProvider: {}, pendingForkSessionToken: { provider, token: "source" } }
-      expect(shouldInjectPrimer(chat, provider, false)).toBe(false)
-    },
-  )
-
-  test("true for an antigravity fork, which starts a fresh session", () => {
-    const chat = { sessionTokensByProvider: {}, pendingForkSessionToken: { provider: "antigravity" as const, token: "source" } }
-    expect(shouldInjectPrimer(chat, "antigravity", false)).toBe(true)
+  test("false for a fork that resumed the source session natively", () => {
+    expect(shouldInjectPrimer({ sessionTokensByProvider: {} }, "antigravity", false, true)).toBe(false)
   })
 
-  test("true when the pending fork belongs to another provider", () => {
-    const chat = { sessionTokensByProvider: {}, pendingForkSessionToken: { provider: "claude" as const, token: "source" } }
-    expect(shouldInjectPrimer(chat, "codex", false)).toBe(true)
+  test("true for a fork that fell back to a fresh session", () => {
+    expect(shouldInjectPrimer({ sessionTokensByProvider: {} }, "antigravity", false, false)).toBe(true)
   })
 
-  test("true when userClearedContext is true on a pending fork", () => {
-    const chat = { sessionTokensByProvider: {}, pendingForkSessionToken: { provider: "claude" as const, token: "source" } }
-    expect(shouldInjectPrimer(chat, "claude", true)).toBe(true)
+  test("true when userClearedContext is true on a native fork", () => {
+    expect(shouldInjectPrimer({ sessionTokensByProvider: {} }, "claude", true, true)).toBe(true)
   })
 })
 

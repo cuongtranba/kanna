@@ -141,9 +141,9 @@ describe("AntigravityAcpManager", () => {
     })
     const manager = managerFor(agent)
 
-    const token = await manager.startSession({ chatId: "chat-1", cwd: "/tmp/project", sessionToken: "known-session" })
+    const session = await manager.startSession({ chatId: "chat-1", cwd: "/tmp/project", sessionToken: "known-session" })
 
-    expect(token).toBe("known-session")
+    expect(session).toEqual({ sessionToken: "known-session", forked: false })
     expect(agent.methods()).toEqual(["initialize", "session/resume"])
   })
 
@@ -157,10 +157,83 @@ describe("AntigravityAcpManager", () => {
     })
     const manager = managerFor(agent)
 
-    const token = await manager.startSession({ chatId: "chat-1", cwd: "/tmp/project", sessionToken: "known-session" })
+    const session = await manager.startSession({ chatId: "chat-1", cwd: "/tmp/project", sessionToken: "known-session" })
 
-    expect(token).toBe("sess-1")
+    expect(session).toEqual({ sessionToken: "sess-1", forked: false })
     expect(agent.methods()).toEqual(["initialize", "session/resume", "session/new"])
+  })
+
+  test("forks the source conversation with the chat's cwd and MCP servers when the agent advertises session/fork", async () => {
+    const bridge = bridgeFixture()
+    const agent: FakeAcpAgent = new FakeAcpAgent((request) => {
+      agent.answerSetup(request)
+    })
+    agent.agentCapabilities = { sessionCapabilities: { fork: {} } }
+    const manager = new AntigravityAcpManager({ spawnProcess: () => agent, toolBridge: bridge })
+
+    const session = await manager.startSession({
+      chatId: "chat-1",
+      cwd: "/tmp/project",
+      sessionToken: null,
+      pendingForkSessionToken: "agy-source",
+      developerInstructions: "Be brief.",
+    })
+
+    expect(session).toEqual({ sessionToken: "fork-of-agy-source", forked: true })
+    expect(agent.methods()).toEqual(["initialize", "session/fork"])
+    const fork = agent.requests.find((request) => request.method === "session/fork")?.params
+    expect(fork?.sessionId).toBe("agy-source")
+    expect(fork?.cwd).toBe("/tmp/project")
+    const servers = fork?.mcpServers
+    expect(servers !== undefined && isJsonArray(servers) ? servers.length : 0).toBe(1)
+    expect(fork?._meta).toEqual({ antigravity: { systemPrompt: { append: "Be brief." } } })
+  })
+
+  test("starts a new session for a fork when the agent does not advertise session/fork", async () => {
+    const agent: FakeAcpAgent = new FakeAcpAgent((request) => {
+      agent.answerSetup(request)
+    })
+    const manager = managerFor(agent)
+
+    const session = await manager.startSession({ chatId: "chat-1", cwd: "/tmp/project", sessionToken: null, pendingForkSessionToken: "agy-source" })
+
+    expect(session).toEqual({ sessionToken: "sess-1", forked: false })
+    expect(agent.methods()).toEqual(["initialize", "session/new"])
+  })
+
+  test("falls back to a new session when the source conversation cannot be forked", async () => {
+    const agent: FakeAcpAgent = new FakeAcpAgent((request) => {
+      if (request.method === "session/fork" && request.id !== null) {
+        agent.fail(request.id, "Unknown session agy-source")
+        return
+      }
+      agent.answerSetup(request)
+    })
+    agent.agentCapabilities = { sessionCapabilities: { fork: {} } }
+    const manager = managerFor(agent)
+
+    const session = await manager.startSession({ chatId: "chat-1", cwd: "/tmp/project", sessionToken: null, pendingForkSessionToken: "agy-source" })
+
+    expect(session).toEqual({ sessionToken: "sess-1", forked: false })
+    expect(agent.methods()).toEqual(["initialize", "session/fork", "session/new"])
+  })
+
+  test("an unrecoverable fork failure fails the start instead of hiding it behind a new session", async () => {
+    const agent: FakeAcpAgent = new FakeAcpAgent((request) => {
+      if (request.method === "session/fork" && request.id !== null) {
+        agent.fail(request.id, "Permission denied")
+        return
+      }
+      agent.answerSetup(request)
+    })
+    agent.agentCapabilities = { sessionCapabilities: { fork: {} } }
+    const manager = managerFor(agent)
+
+    await expect(
+      manager.startSession({ chatId: "chat-1", cwd: "/tmp/project", sessionToken: null, pendingForkSessionToken: "agy-source" }),
+    ).rejects.toThrow("session/fork failed: Permission denied")
+    expect(agent.methods()).not.toContain("session/new")
+    expect(manager.hasSession("chat-1")).toBe(false)
   })
 
   test("interrupt cancels the running prompt and the turn ends cancelled", async () => {
