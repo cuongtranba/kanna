@@ -345,7 +345,7 @@ A second surface in the same world: one 460×700 window and a tray icon, built f
 - **Mobile settings:** settings use a sticky labeled section selector. The chat composer keeps preference controls behind a single 44 px “Chat settings” trigger and bottom sheet; closing the sheet restores focus to that trigger.
 - **Interaction targets:** coarse-pointer controls are at least 44×44 px. Dense desktop icon controls are at least 32×32 px unless they qualify as inline text controls.
 - **Overflow:** scrollable navigation and content expose a native scrollbar or replace overflow with a selector or sheet. Hidden-scrollbar utilities are prohibited.
-- **Route boundaries:** non-chat routes and the diff renderer load behind lazy feature boundaries. The initial client entry must remain at or below **350,000 gzip bytes**, enforced by `bun run check:bundle` as part of `bun run check`.
+- **Route boundaries:** non-chat routes and the diff renderer load behind lazy feature boundaries. The first load, the client entry plus every `modulepreload` file in `index.html`, must remain at or below **700,000 gzip bytes**, enforced by `bun run check:bundle` as part of `bun run check`.
 - **Source contracts:** `transition-all`, sub-12 px utility type, operational all-caps, hidden-scrollbar utilities, and raw black/white interaction surfaces are build-blocking regressions.
 
 ### Motion
