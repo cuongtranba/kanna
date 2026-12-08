@@ -4,6 +4,7 @@ import { datasetFreezeKey, datasetDeclSchema } from "../../shared/genui"
 import { CHAT_SNAPSHOT_VERSION, type FrozenDataset } from "../../shared/session-share/types"
 import type { TranscriptEntry } from "../../shared/transcript-types"
 import { buildChatSnapshot, type SnapshotSources } from "./snapshot-builder"
+import { createSnapshotSources, type SnapshotChatStore, type SnapshotDatasetFreezer } from "./snapshot-sources"
 
 const SALES_DATASET = { source: "file", path: "reports/sales.csv", metrics: { revenue: { format: "number" } }, dimensions: { region: {} } }
 
@@ -47,7 +48,7 @@ function sources(frozen: FrozenDataset = { status: "ok", rows: [{ region: "north
   const frozenDecls: DatasetDecl[] = []
   return {
     frozenDecls,
-    getChatMeta: () => ({ id: "c1", title: "t", model: "claude-opus", createdAt: 1 }),
+    getChat: () => ({ id: "c1", title: "t", createdAt: 1 }),
     getTranscript: () => TRANSCRIPT,
     freezeDataset: (_chatId, decl) => {
       frozenDecls.push(decl)
@@ -88,7 +89,44 @@ describe("buildChatSnapshot", () => {
   })
 
   test("returns null when the chat is unknown", async () => {
-    const src: SnapshotSources = { ...sources(), getChatMeta: () => null }
+    const src: SnapshotSources = { ...sources(), getChat: () => null }
     expect(await buildChatSnapshot(src, "missing")).toBeNull()
+  })
+})
+
+describe("buildChatSnapshot over createSnapshotSources", () => {
+  function countingStore(chat: { id: string; title?: string | null; createdAt?: number } | null, transcript: TranscriptEntry[]) {
+    const reads: string[] = []
+    const store: SnapshotChatStore = {
+      getChat: () => chat,
+      getMessages: (chatId) => {
+        reads.push(chatId)
+        return transcript
+      },
+    }
+    const datasets: SnapshotDatasetFreezer = { freeze: () => Promise.resolve({ status: "ok", rows: [] }) }
+    return { reads, sources: createSnapshotSources(store, datasets) }
+  }
+
+  const secondInit: TranscriptEntry = { kind: "system_init", _id: "e9", createdAt: 9, provider: "claude", model: "claude-later", tools: [], agents: [], slashCommands: [], mcpServers: [] }
+
+  test("reads the transcript once and reports the model of the first system_init", async () => {
+    const { reads, sources: src } = countingStore({ id: "c1", title: "Report", createdAt: 7 }, [...TRANSCRIPT, secondInit])
+    const snap = await builtSnapshot(src, "c1")
+    expect(reads).toEqual(["c1"])
+    expect(snap.chatMeta).toEqual({ id: "c1", title: "Report", model: "claude-opus", createdAt: 7 })
+  })
+
+  test("reports an unknown model and an untitled chat when the transcript has no system_init", async () => {
+    const { reads, sources: src } = countingStore({ id: "c1" }, TRANSCRIPT.filter((entry) => entry.kind !== "system_init"))
+    const snap = await builtSnapshot(src, "c1")
+    expect(reads).toEqual(["c1"])
+    expect(snap.chatMeta).toEqual({ id: "c1", title: "Untitled chat", model: "unknown", createdAt: 0 })
+  })
+
+  test("returns null for an unknown chat without reading any transcript", async () => {
+    const { reads, sources: src } = countingStore(null, TRANSCRIPT)
+    expect(await buildChatSnapshot(src, "missing")).toBeNull()
+    expect(reads).toEqual([])
   })
 })
