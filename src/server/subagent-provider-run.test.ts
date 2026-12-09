@@ -457,10 +457,31 @@ describe("buildSubagentProviderRun – Codex", () => {
     })
     const run = buildSubagentProviderRun(args)
     await run.start(() => {}, () => {})
-    expect(captured?.developerInstructions).toBe("## Workspace instructions\n\nBe terse.")
+    expect(captured?.developerInstructions).toBe("You are alpha.\n\n## Workspace instructions\n\nBe terse.")
   })
 
-  test("omits developerInstructions on startSession when globalPromptAppend missing", async () => {
+  test("a codex subagent's own system prompt leads its developerInstructions instead of being dropped", async () => {
+    let captured: StartCodexSessionArgs | undefined
+    const args = makeArgs({
+      subagent: makeSubagent({ provider: "codex", model: "gpt-5.5", systemPrompt: "You are the researcher." }),
+      runId: "run-role",
+      globalPromptAppend: "Be terse.",
+      codexManager: {
+        startSession: async (sessionArgs: StartCodexSessionArgs) => {
+          captured = sessionArgs
+        },
+        startTurn: async (_turnArgs: StartCodexTurnArgs) => {
+          return makeHarnessTurn([makeTextEvent("ok")])
+        },
+        stopSession: () => {},
+      } as unknown as BuildSubagentProviderRunArgs["codexManager"],
+    })
+    const run = buildSubagentProviderRun(args)
+    await run.start(() => {}, () => {})
+    expect(captured?.developerInstructions?.startsWith("You are the researcher.\n\n## Workspace instructions")).toBe(true)
+  })
+
+  test("a codex subagent with no other instructions gets just its system prompt as developerInstructions", async () => {
     let captured: StartCodexSessionArgs | undefined
     const args = makeArgs({
       subagent: makeSubagent({ provider: "codex", model: "gpt-5.5" }),
@@ -477,7 +498,7 @@ describe("buildSubagentProviderRun – Codex", () => {
     })
     const run = buildSubagentProviderRun(args)
     await run.start(() => {}, () => {})
-    expect(captured?.developerInstructions).toBeUndefined()
+    expect(captured?.developerInstructions).toBe("You are alpha.")
   })
 
   test("stopSession runs even when startTurn throws", async () => {

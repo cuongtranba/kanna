@@ -114,10 +114,22 @@ export function composeSubagentSystemPrompt(
 ): string {
   const stackBlock = renderStackProjectsBlock(options.stackProjects ?? [])
   const instructionSections = renderInstructionSections(options)
-  const sections = [subagentSystemPrompt.trimEnd()]
-  if (instructionSections.length > 0) sections.push(instructionSections.join("\n"))
-  if (stackBlock) sections.push(stackBlock)
-  return sections.filter((s) => s !== "").join("\n\n")
+  return withSubagentRole(
+    subagentSystemPrompt,
+    instructionSections.join("\n"),
+    stackBlock,
+  )
+}
+
+function composeSubagentDeveloperInstructions(args: BuildSubagentProviderRunArgs): string {
+  return withSubagentRole(
+    args.subagent.systemPrompt,
+    buildCodexDeveloperInstructions(subagentPromptOptions(args)) ?? "",
+  )
+}
+
+function withSubagentRole(role: string, ...sections: string[]): string {
+  return [role.trimEnd(), ...sections].filter((s) => s !== "").join("\n\n")
 }
 
 export function composeInitialPrompt(
@@ -235,7 +247,7 @@ async function runCodexSubagent(opts: {
     model: args.subagent.model,
     serviceTier: undefined,
     sessionToken: null,
-    developerInstructions: buildCodexDeveloperInstructions(subagentPromptOptions(args)),
+    developerInstructions: composeSubagentDeveloperInstructions(args),
   })
   try {
     const turn = await args.codexManager.startTurn({
@@ -270,7 +282,7 @@ async function runAntigravitySubagent(opts: {
     scope,
     cwd: args.cwd,
     sessionToken: null,
-    developerInstructions: buildCodexDeveloperInstructions(subagentPromptOptions(args)),
+    developerInstructions: composeSubagentDeveloperInstructions(args),
   })
   try {
     const { modelOptions } = args.subagent
