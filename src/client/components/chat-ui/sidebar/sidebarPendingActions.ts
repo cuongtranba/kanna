@@ -12,6 +12,7 @@ const PROJECT_ACTIONS = [
   "project.remove",
   "project.delete",
   "project.setInstructions",
+  "project.setHarness",
 ] as const
 
 export type ProjectAction = (typeof PROJECT_ACTIONS)[number]

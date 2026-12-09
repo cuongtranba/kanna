@@ -27,8 +27,15 @@ import {
   claudeToolOptions,
 } from "./claude-session-config"
 import { toSdkEffort } from "./claude-prompt-helpers"
+import {
+  buildBoundaryGuardMatcher,
+  claudeSandboxSettings,
+  type BoundaryFs,
+} from "./claude-boundary"
+import type { HarnessBoundary } from "./harness-boundary"
+import { boundaryFsAdapter } from "./claude-boundary-fs.adapter"
 import { buildInboxGuardMatcher, type InboxToolPolicy } from "./claude-inbox-guard"
-import { withAdditionalDirectoryMemory, withChatTaskList } from "./claude-spawn-helpers"
+import { withAdditionalDirectoryMemory, withChatTaskList, withStartupFailureResults } from "./claude-spawn-helpers"
 import type { SdkEndpointEnv } from "./sdk-endpoint"
 import { AsyncMessageQueue, toClaudeMessageStream, type ClaudeQueryPort } from "./claude-sdk-queue"
 import { createClaudeHarnessStream } from "./claude-harness-stream"
@@ -118,6 +125,7 @@ function buildLoopGuardMatcher(isLoopArmed: () => boolean, blockedTools: readonl
 
 function buildSessionHooks(
   args: {
+    boundaryGuard?: HookCallbackMatcher
     chatId?: string
     onCompaction?: (event: CompactionEvent) => void
     isLoopArmed?: () => boolean
@@ -126,6 +134,7 @@ function buildSessionHooks(
   blockedTools: readonly string[],
 ): Partial<Record<HookEvent, HookCallbackMatcher[]>> | undefined {
   const preToolUse: HookCallbackMatcher[] = [
+    ...(args.boundaryGuard ? [args.boundaryGuard] : []),
     ...(args.isLoopArmed ? [buildLoopGuardMatcher(args.isLoopArmed, blockedTools)] : []),
     ...(args.inboxToolPolicy ? [buildInboxGuardMatcher(args.inboxToolPolicy)] : []),
   ]
@@ -147,6 +156,7 @@ export type StartClaudeSessionDeps = {
   readonly createClaudeHarnessStream: typeof createClaudeHarnessStream
   readonly parseConfiguredContextWindowFromModelId: typeof parseConfiguredContextWindowFromModelId
   readonly buildUserMcpServers: typeof buildUserMcpServers
+  readonly boundaryFs: BoundaryFs
 }
 
 export function buildStartClaudeSessionDeps(): StartClaudeSessionDeps {
@@ -161,6 +171,7 @@ export function buildStartClaudeSessionDeps(): StartClaudeSessionDeps {
     createClaudeHarnessStream,
     parseConfiguredContextWindowFromModelId,
     buildUserMcpServers,
+    boundaryFs: boundaryFsAdapter,
   }
 }
 
@@ -186,13 +197,13 @@ export interface StartClaudeSessionArgs {
   chatId?: string
   onToolRequest: (request: HarnessToolRequest) => Promise<JsonValue>
   systemPromptAppend?: string
-  systemPromptOverride?: string
   initialPrompt?: string
   toolCallback?: ToolCallbackService
   chatPolicy?: ChatPermissionPolicy
   customMcpServers?: readonly McpServerConfig[]
   oauthBearers?: ReadonlyMap<string, string>
   restrictedAllowedPaths?: string[]
+  boundary?: HarnessBoundary
   kannaMcp?: KannaMcpCapabilities
   isLoopArmed?: () => boolean
   inboxToolPolicy?: () => InboxToolPolicy | null
@@ -213,8 +224,12 @@ export async function startClaudeSession(
   const canUseTool = _deps.buildCanUseTool({ onToolRequest: args.onToolRequest })
 
   const promptQueue = new _deps.AsyncMessageQueueCtor<SDKUserMessage>()
-  const sessionHooks = buildSessionHooks(args, _deps.loopBlockedNativeTools)
-  const bypassAllowed = _deps.isBypassPermissionsAllowed()
+  const { boundary } = args
+  const sessionHooks = buildSessionHooks(
+    { ...args, boundaryGuard: boundary ? buildBoundaryGuardMatcher(boundary, _deps.boundaryFs) : undefined },
+    _deps.loopBlockedNativeTools,
+  )
+  const bypassAllowed = boundary === undefined && _deps.isBypassPermissionsAllowed()
 
   const q = _deps.query({
     prompt: promptQueue,
@@ -231,6 +246,7 @@ export async function startClaudeSession(
       forkSession: args.forkSession,
       permissionMode: claudePermissionMode(args.planMode, bypassAllowed),
       ...(bypassAllowed ? { allowDangerouslySkipPermissions: true } : {}),
+      ...(boundary ? { sandbox: claudeSandboxSettings(boundary, _deps.boundaryFs) } : {}),
       ...claudeFlagSettings(args.codeMode, args.autoCompactWindow),
       canUseTool,
       ...(sessionHooks ? { hooks: sessionHooks } : {}),
@@ -253,26 +269,27 @@ export async function startClaudeSession(
         ..._deps.buildUserMcpServers(args.customMcpServers ?? [], args.oauthBearers),
       },
       mcpServersDelivery: "initialize",
-      systemPrompt: args.systemPromptOverride != null
-        ? args.systemPromptOverride
-        : {
-            type: "preset",
-            preset: "claude_code",
-            append: args.systemPromptAppend ?? KANNA_SYSTEM_PROMPT_BASE,
-          },
+      systemPrompt: {
+        type: "preset",
+        preset: "claude_code",
+        append: args.systemPromptAppend ?? KANNA_SYSTEM_PROMPT_BASE,
+      },
       settingSources: ["user", "project", "local"],
       pathToClaudeCodeExecutable: process.env.CLAUDE_EXECUTABLE?.replace(/^~(?=\/|$)/, homedir()) || undefined,
-      env: withAdditionalDirectoryMemory(
-        withChatTaskList(
-          _deps.buildClaudeEnv(
-            process.env,
-            args.oauthToken,
-            args.endpoint ?? null,
-            args.oauthBaseUrl,
+      env: withStartupFailureResults(
+        withAdditionalDirectoryMemory(
+          withChatTaskList(
+            _deps.buildClaudeEnv(
+              process.env,
+              args.oauthToken,
+              args.endpoint ?? null,
+              args.oauthBaseUrl,
+            ),
+            args.chatId,
           ),
-          args.chatId,
+          args.additionalDirectories,
         ),
-        args.additionalDirectories,
+        boundary !== undefined,
       ),
     },
   })

@@ -206,6 +206,8 @@ export function createWsRouter({
     return chatgpt.completeLogin(callbackUrl)
   })
 
+  let lastProblemChats = ""
+
   const envelopeBuilder = createEnvelopeBuilder({
     chatgpt,
     store,
@@ -269,6 +271,7 @@ export function createWsRouter({
       broadcastAll: () => broadcast.broadcastSnapshots(),
       followedSessionRegistry,
       shares: sessionShare,
+      inbox,
     }
   }
 
@@ -533,7 +536,15 @@ export function createWsRouter({
     pushFollowedSessions: () => broadcast.pushFollowedSessions(),
     pushCronJobs: () => broadcast.pushCronJobs(),
     pushWebhooks: () => broadcast.pushWebhooks(),
-    pushInbox: () => broadcast.pushInbox(),
+    pushInbox: () => {
+      broadcast.pushInbox()
+      const problemChats = [...(inbox?.unreadProblemChatIds() ?? [])].sort().join(",")
+      if (problemChats === lastProblemChats) return
+      lastProblemChats = problemChats
+      broadcast.broadcastFilteredSnapshots({ includeSidebar: true }).catch((error) => {
+        log.warn("[ws-router] sidebar refresh after an Inbox problem change failed", { error })
+      })
+    },
     pushServiceBus: () => broadcast.pushServiceBus(),
     async handleMessage(ws: ServerWebSocket<ClientState>, raw: string | Buffer | ArrayBuffer | Uint8Array) {
       const json: JsonValue | null = safeJsonParse(String(raw))

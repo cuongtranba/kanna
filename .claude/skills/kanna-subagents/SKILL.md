@@ -30,6 +30,17 @@ the main model then synthesizes it into its own response.
   `{status:"completed", text}` or `{status:"failed", errorCode, errorMessage}`.
   Used by the MCP tool; also exposed via
   `AgentCoordinator.getSubagentOrchestrator()` for tests.
+- **Time limits shown to the run.** `runTimeoutMs` is a stall watchdog, not a
+  total deadline: `PausableTimeout` resets on every chunk or entry and pauses
+  while a tool waits for the user's answer. The orchestrator passes it to
+  `ProviderRunStart.start` as `stallLimitMs` and `composeInitialPrompt` states it
+  (`subagentTimeLimitNotice`, `src/shared/run-time.ts`) for every provider. Every
+  finished run carries `durationMs` (`BackgroundRunOutcome`), surfaced as "ran 4m
+  12s" in `delegate_subagent` results and `<task-notification>` summaries.
+- **Claude subagents keep the `claude_code` preset.** `runClaudeSubagent` passes the
+  composed role, instructions and stack as `systemPromptAppend`, so the session
+  sets `{type:"preset", preset:"claude_code", append}` and the subagent has the
+  date, cwd and tool guidance; there is no whole-prompt override option.
 - **Cancellation:** `cancelChat` / `cancelRun` cascade through delegated
   runs as before. Each `delegateRun` registers a `RunState` and obeys
   the same permit / timeout / abort wiring as the legacy
@@ -168,3 +179,15 @@ with `keep_alive` (the MCP host rejects both set). Works for any provider
 
 The un-armed delivery prompt's filename discipline, and what an ARMED delivery
 does differently, are in `.claude/skills/kanna-loop/SKILL.md`.
+
+## Path-confined subagents (`allowedPaths`)
+
+A subagent with `allowedPaths` is a boundary of its own, whatever the project's harness boundary is.
+`buildSubagentProviderRunForChat` (`claude-subagent-wiring.ts`) gives it `confinedBoundary(harness, allowedPaths)`
+(`harness-boundary.ts`): the SDK sandbox writes only those paths and denies reading the home directory outside them (`denyRead: [homedir()]` plus `allowRead`; a live
+run showed Bash can still read system paths outside home, so Bash reads are NOT confined machine-wide), and `buildBoundaryGuardMatcher`
+(`claude-boundary.ts`, a PreToolUse hook) refuses `Edit`/`Write`/`MultiEdit`/`NotebookEdit`, and `Read`/`Glob`/`Grep`,
+outside them, resolving `..` and symlinks. It keeps the `claude_code` preset minus `LSP` and `Monitor` (the guard cannot see
+what they touch), has no stack `additionalDirectories`, and gets no `subagentOrchestrator`, so it cannot delegate to
+a run that would not inherit its paths. The old closed `PATH_CONFINED_TOOLSET` is gone: confinement is the sandbox plus the guard,
+not the removal of Read/Edit/Bash. Codex runs get `workspace-write` limited to the same paths; Antigravity is refused.

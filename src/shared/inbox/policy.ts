@@ -18,6 +18,7 @@ export const ATTENTION_SUBJECTS: ReadonlySet<string> = new Set([
   namedBusSubject("turnFailed"),
   TOOL_REQUEST_PUT,
   namedBusSubject("subagentFailed"),
+  namedBusSubject("harnessProblem"),
   ...OUTCOME_SUBJECTS,
 ])
 
@@ -35,6 +36,10 @@ export function isAttention(envelope: SubjectPayload): boolean {
   }
   if (!OUTCOME_SUBJECTS.has(envelope.subject)) return true
   return isJsonObject(envelope.payload) && envelope.payload.ok === false
+}
+
+export function isUnreadHarnessProblem(item: Pick<InboxActivityItem, "subject" | "unread">): boolean {
+  return item.unread && item.subject === namedBusSubject("harnessProblem")
 }
 
 export function settledToolRequestId(envelope: SubjectPayload): string | null {

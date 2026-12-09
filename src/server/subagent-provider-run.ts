@@ -27,7 +27,10 @@ import type { ClaudeSessionHandle } from "./harness-types"
 import type { LiveTurnSource, ProviderRunStart } from "./subagent-orchestrator"
 import type { RunInjection } from "./subagent-run-injection"
 import type { StartClaudeSessionArgs } from "./claude-session-start"
+import { boundaryRefusal, type HarnessBoundary } from "./harness-boundary"
 import { log } from "../shared/log"
+import { unattendedFraming } from "../shared/harness-problem"
+import { subagentTimeLimitNotice } from "../shared/run-time"
 import { ToolCallMeter } from "./tool-call-meter"
 
 export type SubagentSessionArgs = Pick<
@@ -46,11 +49,12 @@ export type SubagentSessionArgs = Pick<
   | "additionalDirectories"
   | "chatId"
   | "onToolRequest"
-  | "systemPromptOverride"
+  | "systemPromptAppend"
   | "initialPrompt"
   | "restrictedAllowedPaths"
   | "keepAlive"
   | "maxTurns"
+  | "boundary"
 >
 
 export interface BuildSubagentProviderRunArgs {
@@ -63,6 +67,7 @@ export interface BuildSubagentProviderRunArgs {
   cwd: string
   additionalDirectories?: string[]
   allowedPaths?: string[]
+  boundary?: HarnessBoundary
   startClaudeSession: (args: SubagentSessionArgs) => Promise<ClaudeSessionHandle>
   codexManager: CodexAppServerManager
   antigravityManager: AntigravityAcpManager
@@ -95,7 +100,10 @@ export function buildSubagentProviderRun(args: BuildSubagentProviderRunArgs): Pr
     nativeMaxTurns: args.subagent.provider === "claude",
     authReady: async () => args.authReady(args.subagent.provider),
     async start(onChunk, onEntry, opts) {
-      const initialPrompt = composeInitialPrompt(args.subagent, args.primer, args.userInstruction)
+      const initialPrompt = composeInitialPrompt(args.subagent, args.primer, args.userInstruction, {
+        background: opts?.background === true,
+        stallLimitMs: opts?.stallLimitMs,
+      })
       const keepAlive = Boolean(opts?.keepAlive) && args.subagent.provider === "claude"
       if (args.subagent.provider === "claude" || isEndpointProvider(args.subagent.provider)) {
         const endpoint = await args.resolveEndpoint?.(args.subagent.provider, args.subagent.model) ?? null
@@ -134,6 +142,19 @@ function withSubagentRole(role: string, ...sections: string[]): string {
 }
 
 export function composeInitialPrompt(
+  subagent: Subagent,
+  primer: string | null,
+  userInstruction: string | null,
+  options: { background?: boolean; stallLimitMs?: number } = {},
+): string {
+  const notes = [
+    options.background === true ? unattendedFraming("background_subagent", subagent.provider) : null,
+    options.stallLimitMs === undefined ? null : subagentTimeLimitNotice(options.stallLimitMs),
+  ].filter((note) => note !== null)
+  return [...notes, composeInitialPromptBody(subagent, primer, userInstruction)].join("\n\n")
+}
+
+function composeInitialPromptBody(
   subagent: Subagent,
   primer: string | null,
   userInstruction: string | null,
@@ -182,9 +203,10 @@ async function runClaudeSubagent(opts: {
     contextWindowOverride: endpoint?.contextWindow ?? undefined,
     chatId: args.chatId,
     onToolRequest: args.onToolRequest,
-    systemPromptOverride: composeSubagentSystemPrompt(args.subagent.systemPrompt, subagentPromptOptions(args)),
+    systemPromptAppend: composeSubagentSystemPrompt(args.subagent.systemPrompt, subagentPromptOptions(args)),
     initialPrompt,
     restrictedAllowedPaths: args.allowedPaths,
+    boundary: args.boundary,
     keepAlive: keepAlive || injection !== undefined,
     maxTurns: args.subagent.maxTurns,
   })
@@ -249,6 +271,7 @@ async function runCodexSubagent(opts: {
     serviceTier: undefined,
     sessionToken: null,
     developerInstructions: composeSubagentDeveloperInstructions(args),
+    ...(args.boundary ? { boundary: args.boundary } : {}),
   })
   try {
     const turn = await args.codexManager.startTurn({
@@ -276,6 +299,8 @@ async function runAntigravitySubagent(opts: {
   onEntry: (entry: TranscriptEntry) => void
 }): Promise<{ text: string; usage?: ProviderUsage }> {
   const { args, initialPrompt, onChunk, onEntry } = opts
+  const refusal = boundaryRefusal(args.boundary, "antigravity")
+  if (refusal !== null) throw new Error(refusal)
   const scope = `sub:${args.runId}` as const
   args.abortSignal.addEventListener("abort", () => { args.antigravityManager.stopSession(args.chatId, scope) }, { once: true })
   await args.antigravityManager.startSession({

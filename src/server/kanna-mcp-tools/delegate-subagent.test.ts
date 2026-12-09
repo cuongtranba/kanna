@@ -61,6 +61,7 @@ describe("createDelegateSubagentTool", () => {
       status: "completed",
       runId: "run-1",
       text: "sub said hi",
+      durationMs: 252_000,
     })
     const tool = createDelegateSubagentTool({ orchestrator: fake })
     const result = await tool.handler(
@@ -85,7 +86,7 @@ describe("createDelegateSubagentTool", () => {
     })
     expect(result.isError).toBeFalsy()
     const payload = JSON.parse(result.content[0].text)
-    expect(payload).toEqual({ status: "completed", run_id: "run-1", reply: "sub said hi" })
+    expect(payload).toEqual({ status: "completed", run_id: "run-1", duration: "ran 4m 12s", reply: "sub said hi" })
   })
 
   test("returns isError=true with error metadata when the run fails", async () => {
@@ -94,6 +95,7 @@ describe("createDelegateSubagentTool", () => {
       runId: "run-2",
       errorCode: "PROVIDER_ERROR",
       errorMessage: "boom",
+      durationMs: 252_000,
     })
     const tool = createDelegateSubagentTool({ orchestrator: fake })
     const result = await tool.handler(
@@ -105,13 +107,14 @@ describe("createDelegateSubagentTool", () => {
     expect(payload).toEqual({
       status: "failed",
       run_id: "run-2",
+      duration: "ran 4m 12s",
       error_code: "PROVIDER_ERROR",
       error_message: "boom",
     })
   })
 
   test("refuses to delegate when no active turn is bound (parentUserMessageId is null)", async () => {
-    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "x", text: "" })
+    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "x", text: "", durationMs: 1_000 })
     const tool = createDelegateSubagentTool({ orchestrator: fake })
     const result = await tool.handler(
       { subagent_id: "sa-1", prompt: "x" },
@@ -123,7 +126,7 @@ describe("createDelegateSubagentTool", () => {
   })
 
   test("threads sub-spawn-sub context (depth, ancestor, parentRunId) into the orchestrator call", async () => {
-    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "r", text: "" })
+    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "r", text: "", durationMs: 1_000 })
     const tool = createDelegateSubagentTool({ orchestrator: fake })
     await tool.handler(
       { subagent_id: "sa-c", prompt: "child" },
@@ -161,7 +164,7 @@ describe("createDelegateSubagentTool", () => {
 
   test("rejects an unresolvable subagent_id with the roster BEFORE delegating — no run record persisted", async () => {
     const { fake, calls } = makeFakeOrchestrator(
-      { status: "completed", runId: "x", text: "" },
+      { status: "completed", runId: "x", text: "", durationMs: 1_000 },
       { unknownSubagent: true },
     )
     const tool = createDelegateSubagentTool({ orchestrator: fake })
@@ -176,7 +179,7 @@ describe("createDelegateSubagentTool", () => {
   })
 
   test("rejects run_in_background combined with keep_alive without calling the orchestrator", async () => {
-    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "x", text: "" })
+    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "x", text: "", durationMs: 1_000 })
     const tool = createDelegateSubagentTool({ orchestrator: fake })
     const result = await tool.handler(
       { subagent_id: "sa-1", prompt: "x", keep_alive: true, run_in_background: true },
@@ -192,7 +195,7 @@ describe("createDelegateSubagentTool", () => {
     const orchestrator = {
       delegateRun: async (a: { mentionedSubagentIds: string[] }) => {
         calls.push({ mentionedSubagentIds: a.mentionedSubagentIds })
-        return { status: "completed" as const, runId: "r1", text: "ok" }
+        return { status: "completed" as const, runId: "r1", text: "ok", durationMs: 1_000 }
       },
       findSubagent: (id: string) => ({ id, name: id }),
       describeUnknownSubagent: (requested: string) => `Subagent "${requested}" not found.`,
@@ -226,7 +229,7 @@ describe("createDelegateSubagentTool", () => {
       },
     ]
     const { fake, calls } = makeFakeOrchestrator(
-      { status: "completed", runId: "r", text: "done" },
+      { status: "completed", runId: "r", text: "done", durationMs: 1_000 },
       { fireEntries: fakeEntries },
     )
     const tool = createDelegateSubagentTool({ orchestrator: fake })
@@ -247,7 +250,7 @@ describe("createDelegateSubagentTool — chunk label", () => {
     + " Do the next chunk in PROGRESS.md. All work happens in the project root."
 
   test("marker present → no override; the orchestrator derives it from the prompt", async () => {
-    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "r", text: "ok" })
+    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "r", text: "ok", durationMs: 1_000 })
     const tool = createDelegateSubagentTool({ orchestrator: fake })
     await tool.handler(
       { subagent_id: "sa-1", prompt: "[chunk: Wire session tabs] Do the next chunk in PROGRESS.md." },
@@ -257,7 +260,7 @@ describe("createDelegateSubagentTool — chunk label", () => {
   })
 
   test("marker unsubstituted → falls back to the plan's Next chunk", async () => {
-    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "r", text: "ok" })
+    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "r", text: "ok", durationMs: 1_000 })
     const tool = createDelegateSubagentTool({ orchestrator: fake })
     await tool.handler(
       { subagent_id: "sa-1", prompt: LOOP_PROMPT },
@@ -267,14 +270,14 @@ describe("createDelegateSubagentTool — chunk label", () => {
   })
 
   test("no resolver (no loop armed) → no override", async () => {
-    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "r", text: "ok" })
+    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "r", text: "ok", durationMs: 1_000 })
     const tool = createDelegateSubagentTool({ orchestrator: fake })
     await tool.handler({ subagent_id: "sa-1", prompt: "ad-hoc work" }, baseCtx())
     expect(calls[0].label).toBeUndefined()
   })
 
   test("a throwing resolver never fails the delegation — a label is cosmetic", async () => {
-    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "r", text: "ok" })
+    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "r", text: "ok", durationMs: 1_000 })
     const tool = createDelegateSubagentTool({ orchestrator: fake })
     const result = await tool.handler(
       { subagent_id: "sa-1", prompt: LOOP_PROMPT },

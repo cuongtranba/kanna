@@ -35,8 +35,11 @@ import type { SubagentOrchestrator } from "./subagent-orchestrator"
 import type { TunnelGateway } from "./cloudflare-tunnel/gateway"
 import type { ToolCallbackService } from "./tool-callback"
 import type { startClaudeSession as StartClaudeSessionFn, CompactionEvent } from "./claude-session-start"
+import { FULL_ACCESS_HARNESS } from "../shared/harness-profile"
+import { harnessSpawnKey, type HarnessBoundary } from "./harness-boundary"
 import type { OAuthBearers } from "./claude-session-config-helpers"
 import { isGenUIEnabled } from "./genui/genui-config"
+import { chatProblemOrigin, reportHarnessProblem, type HarnessProblemPort } from "./harness-problem-reporter"
 import { endpointEnvOf, endpointKeyOf, endpointSpawnFingerprint, resolveSdkEndpoint } from "./sdk-endpoint"
 import type { CustomProviderCredential } from "../shared/custom-providers"
 import type { McpSkillAccess } from "./mcp-skills/mcp-skill-access"
@@ -58,6 +61,7 @@ export interface SpawnClaudeTurnArgs {
   additionalDirectories?: string[]
   stackProjects?: ResolvedStackBinding[]
   instructions?: Omit<KannaSystemPromptOptions, "stackProjects">
+  boundary?: HarnessBoundary
   model: string
   effort?: string
   planMode: boolean
@@ -69,6 +73,7 @@ export interface SpawnClaudeTurnArgs {
 
 
 export interface SpawnClaudeTurnDeps {
+  store: HarnessProblemPort["store"]
   claudeSessions: Map<string, ClaudeSessionState>
   activeTurns: Map<string, ActiveTurn>
   mentionedSubagentIdsByChat: Map<string, string[]>
@@ -125,6 +130,8 @@ export async function spawnClaudeTurn(
   const endpointKey = endpointKeyOf(endpoint)
   const endpointFingerprint = endpointSpawnFingerprint(endpoint)
   const sdkModel = endpoint?.vendorModel ?? args.model
+  const harness = args.instructions?.harness ?? FULL_ACCESS_HARNESS
+  const harnessKey = harnessSpawnKey(harness, args.boundary)
 
   if (
     !session ||
@@ -134,6 +141,7 @@ export async function spawnClaudeTurn(
     args.forkSession ||
     session.additionalDirectories.join("|") !== (args.additionalDirectories ?? []).join("|") ||
     session.loopArmedAtSpawn !== loopArmedNow ||
+    session.harnessKey !== harnessKey ||
     session.contextClearPending ||
     session.mcpBearersStale(Date.now())
   ) {
@@ -202,6 +210,7 @@ export async function spawnClaudeTurn(
         oauthBaseUrl: picked?.baseUrl ?? null,
         endpoint: endpointEnvOf(endpoint),
         additionalDirectories: args.additionalDirectories,
+        boundary: args.boundary,
         chatId: args.chatId,
         streamLiveBlocks: true,
         onToolRequest: args.onToolRequest,
@@ -217,6 +226,10 @@ export async function spawnClaudeTurn(
           delegationContext,
           setupLoop: (input) => deps.setupLoop(chatIdForCtx, input),
           armCron: (command: string) => deps.armCron(chatIdForCtx, command),
+          reportProblem: (input) => reportHarnessProblem(deps, chatIdForCtx, {
+            ...input,
+            origin: chatProblemOrigin(deps.activeTurns.get(chatIdForCtx), deps.isLoopArmed(chatIdForCtx) !== null),
+          }),
           updateCron: deps.updateCron
             ? (jobId, patch) => deps.updateCron!(chatIdForCtx, jobId, patch)
             : undefined,
@@ -277,6 +290,7 @@ export async function spawnClaudeTurn(
       recentToolDescriptions: new Map<string, string>(),
       backgroundLaunchToolIds: new Set<string>(),
       loopArmedAtSpawn: loopArmedNow,
+      harnessKey,
       cancelledResultPending: 0,
       suppressSessionTokenPersist: false,
       backgroundTaskWakeSuppressed: false,

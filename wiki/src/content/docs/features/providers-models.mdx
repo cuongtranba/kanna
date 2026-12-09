@@ -83,11 +83,15 @@ configured window, or the model window under Auto. With
 `KANNA_PROACTIVE_COMPACT=enabled`, Kanna's own pre-send compaction uses the same
 reported point.
 
-Claude chats run in `bypassPermissions` ("yolo") mode, so tool calls run without
-an approval prompt. Plan mode still plans first, and `AskUserQuestion` still asks.
-When Kanna runs as root and the environment is not marked as a sandbox
-(`IS_SANDBOX=1` or `CLAUDE_CODE_BUBBLEWRAP`), Claude Code refuses that mode, so
-Kanna falls back to `acceptEdits`.
+Claude chats in a project with **Full access** run in `bypassPermissions` ("yolo")
+mode, so tool calls run without an approval prompt. Plan mode still plans first,
+and `AskUserQuestion` still asks. Projects created after the
+[project harness](/guides/user/harness-profile/) shipped start with the
+**Workspace** boundary instead: Claude runs in `acceptEdits` with a command
+sandbox and a check on file edits, and Codex runs sandboxed and asks before
+leaving the sandbox. When Kanna runs as root and the environment is not marked as
+a sandbox (`IS_SANDBOX=1` or `CLAUDE_CODE_BUBBLEWRAP`), Claude Code refuses
+`bypassPermissions`, so Kanna falls back to `acceptEdits`.
 
 ## Codex
 
@@ -127,8 +131,10 @@ app-server` process serves a Codex chat.
   way it does for Claude.
 - **Approvals** — `agy` is started with `--dangerously-skip-permissions`, so tool
   calls run without a permission card. This matches Codex running with its
-  approval policy set to never; the agent can edit files and run commands in the
-  chat's directory without asking.
+  approval policy set to never in a Full access project; the agent can edit files
+  and run commands in the chat's directory without asking. Because of that, Kanna
+  refuses to start Antigravity in a project with the Workspace
+  [boundary](/guides/user/harness-profile/).
 - **Resume** — a chat keeps its `agy` session and resumes it after the process
   or Kanna restarts. If `agy` no longer has that session, Kanna starts a new one
   with the same instructions, and the model does not remember the earlier turns.

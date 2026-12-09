@@ -1,7 +1,8 @@
 import { z } from "zod"
-import { defineCommand, defineCommands, noParams, noResult, REMOTE_ALLOWED } from "./define"
+import { defineCommand, defineCommands, noParams, noResult, REMOTE_ALLOWED, remoteExcluded } from "./define"
 import { projectIdParams, projectIdShape } from "./fragments"
 import { diffPatchResultSchema } from "../git-diff-types.schema"
+import { harnessProfileSchema } from "../harness-profile.schema"
 import {
   importClaudeSessionsResultSchema,
   importSessionsByIdsResultSchema,
@@ -58,6 +59,13 @@ export const projectCommands = defineCommands(
     summary: "Set the standing instructions added to every chat in the project.",
     risk: "write",
     remote: REMOTE_ALLOWED,
+  }),
+  defineCommand("project.setHarness", {
+    result: noResult,
+    params: z.object({ ...projectIdShape, harness: harnessProfileSchema }),
+    summary: "Set the project's harness profile: the boundary agents run inside, network access, prompt sections, identity and defaults.",
+    risk: "destructive",
+    remote: remoteExcluded("It can lift the boundary that confines agents, so only the local UI may change it"),
   }),
   defineCommand("project.readDiffPatch", {
     params: z.object({ ...projectIdShape, path: z.string(), chatId: z.string().optional() }),

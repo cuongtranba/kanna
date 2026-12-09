@@ -28,6 +28,11 @@ describe("chatStatusIndicator", () => {
     expect(chatStatusIndicator({ status: "failed", unread: true })?.tone).toBe("destructive")
   })
 
+  test("an idle chat with a reported problem needs the user, and a live status still wins", () => {
+    expect(chatStatusIndicator({ status: "idle", unread: true, hasProblem: true })).toEqual({ tone: "warning", label: "Needs you" })
+    expect(chatStatusIndicator({ status: "failed", unread: true, hasProblem: true })?.tone).toBe("destructive")
+  })
+
   test("an idle chat with a running background agent gets a warning indicator labelled with the agent count", () => {
     const activity = { ...EMPTY_CHAT_ACTIVITY, agents: 1 }
     expect(chatStatusIndicator({ status: "idle", unread: false, activity })).toEqual({ tone: "warning", label: "1 agent" })

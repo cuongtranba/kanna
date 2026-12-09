@@ -129,6 +129,26 @@ describe("CronJobEditDialog", () => {
     }
   })
 
+  test("setting a time budget sends it, and clearing the field removes it", async () => {
+    const harness = await mount()
+    try {
+      await typeInto("cron-edit-time-budget", "45")
+      await click(namedButton("Save"))
+    } finally {
+      await harness.unmount()
+    }
+    expect(harness.saved).toEqual([{ timeBudgetMinutes: 45 }])
+
+    const budgeted = await mount(job({ timeBudgetMinutes: 45 }))
+    try {
+      await typeInto("cron-edit-time-budget", "")
+      await click(namedButton("Save"))
+      expect(budgeted.saved).toEqual([{ timeBudgetMinutes: null }])
+    } finally {
+      await budgeted.unmount()
+    }
+  })
+
   test("choosing a model sends it with the job's provider", async () => {
     const harness = await mount(job({ provider: "claude", model: "claude-opus-4-7" }))
     try {

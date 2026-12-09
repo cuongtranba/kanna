@@ -31,6 +31,10 @@ export function inboxReplyScheduleId(threadId: string, replyNumber: number): str
   return `${REPLY_PREFIX}${threadId}-${replyNumber}`
 }
 
+export function isInboxHandlerScheduleId(scheduleId: string | undefined): boolean {
+  return inboxHandlerTurnKind(scheduleId) !== null
+}
+
 export function isInboxInstructScheduleId(scheduleId: string | undefined): boolean {
   return inboxHandlerTurnKind(scheduleId) === "ask"
 }

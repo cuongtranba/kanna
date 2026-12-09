@@ -17,6 +17,7 @@ import {
   type SkillRosterEntry,
 } from "./kanna-system-prompt"
 import type { ResolvedStackBinding, Subagent } from "./types"
+import { FULL_ACCESS_HARNESS } from "./harness-profile"
 
 function fakeBinding(overrides: Partial<ResolvedStackBinding> = {}): ResolvedStackBinding {
   return {
@@ -475,5 +476,54 @@ describe("buildCodexDeveloperInstructions — skills", () => {
   test("instructions come before the roster — rules first, then capabilities", () => {
     const out = buildCodexDeveloperInstructions({ globalPromptAppend: "Always TDD.", skills }) ?? ""
     expect(out.indexOf("Always TDD.")).toBeLessThan(out.indexOf("## Skills"))
+  })
+})
+
+describe("the project's harness profile shapes the system prompt", () => {
+  const MERMAID_RULE = "Kanna renders Mermaid diagrams inline"
+  const WORKFLOW_RULE = "resumeFromRunId"
+  const CODING_LINE = "You are the Kanna coding agent helping a trusted developer"
+
+  test("a project with no profile gets the prompt exactly as before: coding identity and every section", () => {
+    const prompt = buildKannaSystemPromptAppend([], { genui: true })
+
+    expect(prompt).toBe(buildKannaSystemPromptAppend([], { genui: true, harness: FULL_ACCESS_HARNESS }))
+    expect(prompt).toContain(CODING_LINE)
+    expect(prompt).toContain(MERMAID_RULE)
+    expect(prompt).toContain(WORKFLOW_RULE)
+    expect(prompt).toContain("kanna-ui")
+  })
+
+  test("switching Mermaid off removes its paragraph and nothing else", () => {
+    const prompt = buildKannaSystemPromptAppend([], { harness: { ...FULL_ACCESS_HARNESS, sections: { genui: true, mermaid: false, workflow: true } } })
+
+    expect(prompt).not.toContain(MERMAID_RULE)
+    expect(prompt).toContain(WORKFLOW_RULE)
+  })
+
+  test("switching the Workflow paragraph off removes it and nothing else", () => {
+    const prompt = buildKannaSystemPromptAppend([], { harness: { ...FULL_ACCESS_HARNESS, sections: { genui: true, mermaid: true, workflow: false } } })
+
+    expect(prompt).not.toContain(WORKFLOW_RULE)
+    expect(prompt).toContain(MERMAID_RULE)
+  })
+
+  test("switching Generative UI off drops the block for Claude and Codex, though the environment switch is on", () => {
+    const harness = { ...FULL_ACCESS_HARNESS, sections: { genui: false, mermaid: true, workflow: true } }
+
+    expect(buildKannaSystemPromptAppend([], { genui: true, harness })).not.toContain("kanna-ui")
+    expect(buildCodexDeveloperInstructions({ genui: true, harness }) ?? "").not.toContain("kanna-ui")
+  })
+
+  test("the environment kill switch still wins when the project leaves Generative UI on", () => {
+    expect(buildKannaSystemPromptAppend([], { genui: false, harness: FULL_ACCESS_HARNESS })).not.toContain("kanna-ui")
+  })
+
+  test("the general identity swaps the coding line for a neutral one and keeps the rest of the paragraph", () => {
+    const prompt = buildKannaSystemPromptAppend([], { harness: { ...FULL_ACCESS_HARNESS, identity: "general" } })
+
+    expect(prompt).not.toContain("coding agent")
+    expect(prompt).toContain("You are the Kanna agent helping a trusted user")
+    expect(prompt).toContain("Decline only a clearly malicious request")
   })
 })

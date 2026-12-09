@@ -2,6 +2,7 @@ import type { CommandOrigin } from "./command-origin"
 import type { JsonValue } from "./json"
 import type { ChatPermissionPolicyOverride } from "./permission-policy"
 import type { PeerInboundMode } from "./peer-messaging/inbound"
+import type { HarnessProfile } from "./harness-profile"
 
 export * from "./core-types"
 export * from "./provider-model-types"
@@ -185,6 +186,7 @@ export interface ProjectSummary {
   createdAt: number
   updatedAt: number
   instructions?: string
+  harness?: HarnessProfile
 }
 
 export interface Stack {
@@ -251,6 +253,7 @@ export interface SidebarChatRow {
   hasPolicyOverride?: boolean
   peerInbound?: PeerInboundMode
   pinnedAt?: number
+  hasProblem?: boolean
 }
 
 export interface SidebarProjectGroup {
@@ -264,6 +267,7 @@ export interface SidebarProjectGroup {
   starredAt?: number
   sourceProvider?: AgentProvider | null
   instructions?: string
+  harness?: HarnessProfile
 }
 
 export interface SidebarData {

@@ -240,6 +240,13 @@ describe("update subcommand", () => {
     })
   })
 
+  test("time_budget takes whole minutes or off, and refuses anything else", () => {
+    expect(commandOf("/cron update cron-a1 time_budget 45")).toMatchObject({ sub: "update", patch: { timeBudgetMinutes: 45 } })
+    expect(commandOf("/cron update cron-a1 time_budget off")).toMatchObject({ sub: "update", patch: { timeBudgetMinutes: null } })
+    expect(errorOf("/cron update cron-a1 time_budget 0").part).toBe("subcommand")
+    expect(errorOf("/cron update cron-a1 time_budget soon").part).toBe("subcommand")
+  })
+
   test("arm disambiguation: /cron update the docs inline @daily still arms", () => {
     const command = commandOf("/cron update the docs inline @daily")
     expect(command).toMatchObject({ sub: "arm", instruction: "update the docs", mode: "inline" })

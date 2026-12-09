@@ -2,10 +2,13 @@ import { describe, expect, test } from "vite-plus/test"
 import type { AgentProvider, ChatAttachment, QueuedChatMessage, TranscriptEntry } from "../../shared/types"
 import { chatAutomationEnvelope, type ChatAutomationEvent } from "../auto-continue/events"
 import { parseCronCommand } from "../../shared/cron/parse-command"
+import { REPORT_PROBLEM_TOOL_NAME } from "../../shared/harness-problem"
 import type { SendMessageOptions } from "../claude-turn-starter-types"
 import { runCronCommand } from "./commands"
 import { fireCronJob, recordCronTurnOutcome, reconcileCronRunsAtBoot, type CronFireDeps } from "./fire"
 import { CronSkipCoalescer, SKIP_FLUSH_WINDOW_MS } from "./skip-coalescer"
+import { createCronBudgetWatch } from "./budget-watch"
+import { FULL_ACCESS_HARNESS } from "../../shared/harness-profile"
 
 const CHAT = "chat-1"
 
@@ -15,7 +18,7 @@ interface EnqueuedRecord {
   options?: SendMessageOptions
 }
 
-function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; now?: number; chatProvider?: AgentProvider | null } = {}) {
+function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; now?: number; chatProvider?: AgentProvider | null; projectBudgetMinutes?: number } = {}) {
   const entries: Array<{ chatId: string; entry: TranscriptEntry }> = []
   const events: ChatAutomationEvent[] = []
   const cleared: string[] = []
@@ -28,9 +31,26 @@ function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; 
   const background = new Set(opts.backgroundChatIds ?? [])
   const clock = { now: opts.now ?? 1_000_000 }
   const skipCoalescer = new CronSkipCoalescer()
+  const budgetTimers: Array<{ fire: () => void; delayMs: number }> = []
+  const cancelledTurns: Array<{ chatId: string; runId: string }> = []
+  const activeTurns = new Map<string, { cronRun?: { runId: string } }>()
+  const budgetWatch = createCronBudgetWatch(
+    {
+      getActiveTurnMap: () => activeTurns,
+      cancel: async (chatId) => {
+        const runId = activeTurns.get(chatId)?.cronRun?.runId
+        if (runId !== undefined) cancelledTurns.push({ chatId, runId })
+      },
+    },
+    (fire, delayMs) => {
+      budgetTimers.push({ fire, delayMs })
+      return () => {}
+    },
+  )
   let chatSeq = 0
   const deps: CronFireDeps & { getQueuedMessages: (chatId: string) => QueuedChatMessage[] } = {
     skipCoalescer,
+    budgetWatch,
     store: {
       appendMessage: async (chatId, entry) => {
         entries.push({ chatId, entry })
@@ -39,6 +59,7 @@ function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; 
         events.push(event)
       },
       getAutoContinueEvents: (chatId) => events.filter((event) => event.chatId === chatId),
+      getProject: () => opts.projectBudgetMinutes === undefined ? undefined : { harness: { ...FULL_ACCESS_HARNESS, unattendedTimeBudgetMinutes: opts.projectBudgetMinutes } },
     },
     cronScheduler: null,
     emitStateChange: () => {},
@@ -80,7 +101,7 @@ function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; 
     },
     getQueuedMessages: (chatId) => queuedByChatId.get(chatId) ?? [],
   }
-  return { deps, entries, events, cleared, tasksReset, enqueued, drained, createdChats, busy, background, clock, queuedByChatId }
+  return { deps, entries, events, cleared, tasksReset, enqueued, drained, createdChats, busy, background, clock, queuedByChatId, budgetTimers, cancelledTurns, activeTurns }
 }
 
 async function armJob(deps: CronFireDeps, line: string, model?: string, provider: AgentProvider = "claude") {
@@ -100,7 +121,7 @@ describe("fireCronJob — inline", () => {
     const started = events.find((event) => event.kind === "cron_run_started")
     expect(started).toMatchObject({ chatId: CHAT, scheduleId: "cron-abc" })
     expect(enqueued).toHaveLength(1)
-    expect(enqueued[0]).toMatchObject({ chatId: CHAT, content: "check ci" })
+    expect(enqueued[0]).toMatchObject({ chatId: CHAT, content: expect.stringMatching(/^check ci\n\n/) })
     expect(enqueued[0]!.options?.cronRun).toMatchObject({ jobId: "cron-abc", originChatId: CHAT })
     expect(drained).toEqual([CHAT])
   })
@@ -209,6 +230,36 @@ describe("fireCronJob — armed model", () => {
     expect(enqueued[0]!.options).toMatchObject({ model: "claude-haiku-4-5", provider: "claude" })
   })
 
+  test("a Claude run is told it is unattended and to call report_problem", async () => {
+    const { deps, enqueued } = makeDeps()
+    await armJob(deps, "/cron check ci inline every 5m")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(enqueued[0]!.content).toContain("unattended")
+    expect(enqueued[0]!.content).toContain(REPORT_PROBLEM_TOOL_NAME)
+  })
+
+  test("a Codex run has no Kanna tools, so it is told to state the problem in its reply instead", async () => {
+    const { deps, enqueued } = makeDeps({ chatProvider: "codex" })
+    await armJob(deps, "/cron check ci inline every 5m", "gpt-5.5", "codex")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(enqueued[0]!.content).toContain("unattended")
+    expect(enqueued[0]!.content).not.toContain("report_problem")
+    expect(enqueued[0]!.content).toContain("top of your final reply")
+  })
+
+  test("a /compact instruction stays a bare command so it still parses", async () => {
+    const { deps, enqueued } = makeDeps()
+    await armJob(deps, "/cron /compact inline every 5m")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(enqueued[0]!.content).toBe("/compact")
+  })
+
   test("a spawned run starts its new chat on the armed model and the provider that owns it", async () => {
     const { deps, enqueued } = makeDeps({ chatProvider: "codex" })
     await armJob(deps, "/cron nightly report spawn @daily", "gpt-5.5", "codex")
@@ -292,7 +343,7 @@ describe("fireCronJob — spawn", () => {
     const card = entries.find((record) => record.entry.kind === "cron_run")
     expect(card?.chatId).toBe(CHAT)
     expect(card?.entry).toMatchObject({ instruction: "nightly report", spawnedChatId: "spawned-1" })
-    expect(enqueued[0]).toMatchObject({ chatId: "spawned-1", content: "nightly report" })
+    expect(enqueued[0]).toMatchObject({ chatId: "spawned-1", content: expect.stringMatching(/^nightly report\n\n/) })
     expect(enqueued[0]!.options?.cronRun).toMatchObject({ originChatId: CHAT })
   })
 
@@ -571,5 +622,58 @@ describe("reconcileCronRunsAtBoot", () => {
 
     const outcome = events.find((e) => e.kind === "cron_run_outcome")
     expect(outcome).toMatchObject({ ok: false, errorCode: "orphaned" })
+  })
+})
+
+
+describe("a cron job with a time budget", () => {
+  test("states the budget in the run's prompt and cancels a run that outlives it, recording the time-budget reason", async () => {
+    const { deps, events, enqueued, budgetTimers, cancelledTurns, activeTurns } = makeDeps()
+    await armJob(deps, "/cron check ci inline every 5m")
+    await armJob(deps, "/cron update cron-abc time_budget 30")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(enqueued[0]!.content).toContain("time budget of 30m")
+    expect(budgetTimers.map((timer) => timer.delayMs)).toEqual([30 * 60_000])
+
+    const tag = enqueued[0]!.options?.cronRun
+    if (tag === undefined) throw new Error("expected a tagged run")
+    activeTurns.set(CHAT, { cronRun: tag })
+    budgetTimers[0]!.fire()
+    expect(cancelledTurns).toEqual([{ chatId: CHAT, runId: tag.runId }])
+
+    await recordCronTurnOutcome(deps, tag, "cancelled")
+    expect(events.find((event) => event.kind === "cron_run_outcome")).toMatchObject({ ok: false, errorCode: "time_budget" })
+  })
+
+  test("a job with no budget of its own takes the project's unattended budget", async () => {
+    const { deps, enqueued, budgetTimers } = makeDeps({ projectBudgetMinutes: 20 })
+    await armJob(deps, "/cron check ci inline every 5m")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(enqueued[0]!.content).toContain("time budget of 20m")
+    expect(budgetTimers.map((timer) => timer.delayMs)).toEqual([20 * 60_000])
+  })
+
+  test("a job's own budget wins over the project's", async () => {
+    const { deps, budgetTimers } = makeDeps({ projectBudgetMinutes: 20 })
+    await armJob(deps, "/cron check ci inline every 5m")
+    await armJob(deps, "/cron update cron-abc time_budget 30")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(budgetTimers.map((timer) => timer.delayMs)).toEqual([30 * 60_000])
+  })
+
+  test("a job with no budget starts no timer and its run is never cut", async () => {
+    const { deps, enqueued, budgetTimers } = makeDeps()
+    await armJob(deps, "/cron check ci inline every 5m")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(budgetTimers).toEqual([])
+    expect(enqueued[0]!.content).not.toContain("time budget")
   })
 })

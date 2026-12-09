@@ -152,6 +152,19 @@ describe("normalizeClaudeStreamMessage", () => {
     expect(r.result).toBe("all good")
   })
 
+  test("a session that could not start for want of the required sandbox ends as an error that says how to fix it", () => {
+    const msg: ClaudeRawSdkMessage = {
+      type: "result",
+      subtype: "error_during_execution",
+      is_error: true,
+      startup_failure_reason: "sandbox_required_unavailable",
+      duration_ms: 0,
+    }
+    const [entry] = normalizeClaudeStreamMessage(msg)
+    expect(entry).toMatchObject({ kind: "result", subtype: "error", isError: true })
+    expect(entry).toMatchObject({ result: expect.stringContaining("Harness boundary") })
+  })
+
   test("carries the SDK's startup_failure_reason onto the result entry", () => {
     const msg: ClaudeRawSdkMessage = {
       type: "result",

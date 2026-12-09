@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { ToolRequest } from "../shared/permission-policy"
 import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "../shared/app-settings-types"
+import { WORKSPACE_HARNESS } from "../shared/harness-profile"
 import type { ChatRecord, ProjectRecord, StackRecord } from "./events"
 import {
   buildAddProjectToStackEvent,
@@ -101,7 +102,7 @@ describe("buildOpenProjectResult", () => {
       projectsById: new Map([["proj-1", existing]]),
       projectIdsByPath: new Map([[existing.localPath, "proj-1"]]),
     }
-    const result = buildOpenProjectResult(state, "/tmp/proj-1")
+    const result = buildOpenProjectResult(state, "/tmp/proj-1", WORKSPACE_HARNESS)
     expect(result.kind).toBe("existing")
     if (result.kind === "existing") {
       expect(result.project).toBe(existing)
@@ -113,7 +114,7 @@ describe("buildOpenProjectResult", () => {
       projectsById: new Map<string, ProjectRecord>(),
       projectIdsByPath: new Map<string, string>(),
     }
-    const result = buildOpenProjectResult(state, "/tmp/new-project", "My Project")
+    const result = buildOpenProjectResult(state, "/tmp/new-project", WORKSPACE_HARNESS, "My Project")
     expect(result.kind).toBe("new")
     if (result.kind === "new") {
       expect(result.event.type).toBe("project_opened")
@@ -126,7 +127,7 @@ describe("buildOpenProjectResult", () => {
       projectsById: new Map<string, ProjectRecord>(),
       projectIdsByPath: new Map<string, string>(),
     }
-    const result = buildOpenProjectResult(state, "/home/user/my-repo")
+    const result = buildOpenProjectResult(state, "/home/user/my-repo", WORKSPACE_HARNESS)
     expect(result.kind).toBe("new")
     if (result.kind === "new") {
       expect(result.event.title).toBe("my-repo")

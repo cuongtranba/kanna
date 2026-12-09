@@ -14,6 +14,8 @@ import {
   type OpenRouterModelOptions,
 } from "../../shared/types"
 import type { ModelOptionChange } from "../components/chat-ui/ChatPreferenceControls"
+import { boundViolation } from "../../shared/numeric"
+import { TIME_BUDGET_MINUTES_BOUND } from "../../shared/run-time"
 
 export type CronModelDraft =
   | { provider: "claude"; model: string; modelOptions: ClaudeModelOptions }
@@ -31,12 +33,14 @@ export interface CronJobEditDraft {
   instruction: string
   scheduleText: string
   mode: CronMode
+  timeBudgetText: string
   modelDraft: CronModelDraft
   initialModelDraft: CronModelDraft
   customModels: readonly CustomModelEntry[]
   setInstruction: (instruction: string) => void
   setScheduleText: (scheduleText: string) => void
   setMode: (mode: CronMode) => void
+  setTimeBudgetText: (timeBudgetText: string) => void
   setModel: (model: string) => void
   applyModelOptionChange: (change: ModelOptionChange) => void
 }
@@ -134,6 +138,16 @@ export function cronModelPatch(
   }
 }
 
+export type TimeBudgetDraft = { ok: true; minutes: number | null } | { ok: false; message: string }
+
+export function parseTimeBudgetDraft(text: string): TimeBudgetDraft {
+  const trimmed = text.trim()
+  if (trimmed === "") return { ok: true, minutes: null }
+  const minutes = /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN
+  const violation = boundViolation(TIME_BUDGET_MINUTES_BOUND, minutes)
+  return violation === null ? { ok: true, minutes } : { ok: false, message: violation }
+}
+
 export const CronJobEditStore = createScopedStore<CronJobEditInit, CronJobEditDraft>(
   "CronJobEditDialog",
   (init) => (set, get) => {
@@ -142,12 +156,14 @@ export const CronJobEditStore = createScopedStore<CronJobEditInit, CronJobEditDr
       instruction: init.job.instruction,
       scheduleText: init.job.scheduleText,
       mode: init.job.mode,
+      timeBudgetText: init.job.timeBudgetMinutes === undefined ? "" : String(init.job.timeBudgetMinutes),
       modelDraft: initial,
       initialModelDraft: initial,
       customModels: init.customModels,
       setInstruction: (instruction) => set({ instruction }),
       setScheduleText: (scheduleText) => set({ scheduleText }),
       setMode: (mode) => set({ mode }),
+      setTimeBudgetText: (timeBudgetText) => set({ timeBudgetText }),
       setModel: (model) => set({ modelDraft: withModel(get().modelDraft, model, get().customModels) }),
       applyModelOptionChange: (change) => set({ modelDraft: withOptionChange(get().modelDraft, change) }),
     }

@@ -1,0 +1,87 @@
+import type { HarnessBoundary } from "./harness-boundary"
+import type {
+  CodexApprovalPolicy,
+  CodexSandboxMode,
+  CodexSandboxPolicy,
+  CommandExecutionApprovalDecision,
+  CommandExecutionRequestApprovalParams,
+  FileChangeApprovalDecision,
+  FileChangeRequestApprovalParams,
+  ToolRequestUserInputQuestion,
+} from "./codex-app-server-protocol"
+
+export const CODEX_APPROVAL_ALLOW_ONCE = "Allow once"
+export const CODEX_APPROVAL_ALLOW_SESSION = "Allow for this session"
+export const CODEX_APPROVAL_DENY = "Deny"
+
+export interface CodexThreadPolicy {
+  approvalPolicy: CodexApprovalPolicy
+  sandbox: CodexSandboxMode
+}
+
+export function codexThreadPolicy(boundary: HarnessBoundary | undefined): CodexThreadPolicy {
+  if (boundary === undefined) return { approvalPolicy: "never", sandbox: "danger-full-access" }
+  return { approvalPolicy: "on-request", sandbox: "workspace-write" }
+}
+
+export function codexTurnPolicy(boundary: HarnessBoundary | undefined): {
+  approvalPolicy: CodexApprovalPolicy
+  sandboxPolicy?: CodexSandboxPolicy
+} {
+  if (boundary === undefined) return { approvalPolicy: "never" }
+  return {
+    approvalPolicy: "on-request",
+    sandboxPolicy: {
+      type: "workspaceWrite",
+      writableRoots: [...boundary.writeRoots],
+      networkAccess: boundary.allowedDomains === null,
+      excludeTmpdirEnvVar: false,
+      excludeSlashTmp: false,
+    },
+  }
+}
+
+export function codexBoundaryKey(boundary: HarnessBoundary | undefined): string {
+  return JSON.stringify(boundary ?? null)
+}
+
+export type CodexApprovalRequest =
+  | { kind: "command_execution"; params: CommandExecutionRequestApprovalParams }
+  | { kind: "file_change"; params: FileChangeRequestApprovalParams }
+
+function describeApproval(request: CodexApprovalRequest): string {
+  const reason = request.params.reason ? ` Reason: ${request.params.reason}` : ""
+  if (request.kind === "command_execution") {
+    const where = request.params.cwd ? ` in ${request.params.cwd}` : ""
+    return `Codex wants to run ${request.params.command ?? "a command"}${where} outside its workspace sandbox.${reason}`
+  }
+  const root = request.params.grantRoot ? ` under ${request.params.grantRoot}` : ""
+  return `Codex wants to change files${root} outside its workspace sandbox.${reason}`
+}
+
+export function codexApprovalQuestion(request: CodexApprovalRequest): ToolRequestUserInputQuestion {
+  return {
+    id: request.params.itemId,
+    header: "Codex approval",
+    question: describeApproval(request),
+    isOther: false,
+    isSecret: false,
+    options: [
+      { label: CODEX_APPROVAL_ALLOW_ONCE, description: "Run this one action." },
+      { label: CODEX_APPROVAL_ALLOW_SESSION, description: "Also allow the same kind of action for the rest of this session." },
+      { label: CODEX_APPROVAL_DENY, description: "Do not run it." },
+    ],
+  }
+}
+
+export function codexApprovalDecision(
+  answers: readonly string[],
+): CommandExecutionApprovalDecision & FileChangeApprovalDecision {
+  if (answers[0] === CODEX_APPROVAL_ALLOW_ONCE) return "accept"
+  if (answers[0] === CODEX_APPROVAL_ALLOW_SESSION) return "acceptForSession"
+  return "decline"
+}
+
+export function answersFor(response: { answers: Record<string, { answers: string[] }> }, questionId: string): string[] {
+  return response.answers[questionId]?.answers ?? []
+}

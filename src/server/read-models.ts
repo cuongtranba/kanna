@@ -199,11 +199,13 @@ export function deriveSidebarData(
     sidebarProjectOrder?: string[]
     discoveredProvidersByPath?: Map<string, AgentProvider[]>
     workflowRegistry?: Pick<WorkflowRegistry, "snapshot">
+    problemChatIds?: ReadonlySet<string>
   }
 ): SidebarData {
   const { activeStatuses, drainingChatIds, claudeSessionStates, backgroundTasksByChatId, nowMs } =
     completeRuntimeView(partialRuntime)
   const discoveredProvidersByPath = options?.discoveredProvidersByPath ?? new Map<string, AgentProvider[]>()
+  const problemChatIds = options?.problemChatIds ?? new Set<string>()
   const activityDeps: ComputeChatActivityDeps = {
     state,
     activeStatuses,
@@ -259,6 +261,7 @@ export function deriveSidebarData(
         hasPolicyOverride: chat.policyOverride != null,
         ...(chat.peerInbound != null ? { peerInbound: chat.peerInbound } : {}),
         ...(chat.pinnedAt !== undefined ? { pinnedAt: chat.pinnedAt } : {}),
+        ...(problemChatIds.has(chat.id) ? { hasProblem: true } : {}),
       }))
   }
 
@@ -280,6 +283,7 @@ export function deriveSidebarData(
       ...(project.starredAt != null ? { starredAt: project.starredAt } : {}),
       ...(sourceProvider != null ? { sourceProvider } : {}),
       ...(project.instructions ? { instructions: project.instructions } : {}),
+      ...(project.harness ? { harness: project.harness } : {}),
     }
   })
 

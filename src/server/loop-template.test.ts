@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
+import { REPORT_PROBLEM_TOOL_NAME } from "../shared/harness-problem"
 import {
   CLAUDE_TASK_LIST_TOOL_NAME,
   CLAUDE_TASK_UPDATE_TOOL_NAME,
@@ -14,11 +15,27 @@ import {
 
 const CTX: LoopSetupContext = {
   roster: [
-    { id: "sub-1", name: "worker", triggerMode: "auto" },
-    { id: "sub-2", name: "reviewer", triggerMode: "auto" },
+    { id: "sub-1", name: "worker", triggerMode: "auto", provider: "claude" },
+    { id: "sub-2", name: "reviewer", triggerMode: "auto", provider: "claude" },
   ],
   defaultLoopSubagentId: "sub-1",
 }
+
+describe("validateLoopSetup — time budget", () => {
+  const input = { goal: "lint passes", verifyCommand: "bun run lint" }
+
+  test("a whole number of minutes is carried onto the resolved loop; none means no limit", () => {
+    const withBudget = validateLoopSetup({ ...input, timeBudgetMinutes: 90 }, "/tmp/p", CTX)
+    const without = validateLoopSetup(input, "/tmp/p", CTX)
+    expect(withBudget.ok && withBudget.resolved.timeBudgetMinutes).toBe(90)
+    expect(without.ok && without.resolved.timeBudgetMinutes).toBeNull()
+  })
+
+  test("a zero or fractional budget is refused rather than rounded", () => {
+    expect(validateLoopSetup({ ...input, timeBudgetMinutes: 0 }, "/tmp/p", CTX).ok).toBe(false)
+    expect(validateLoopSetup({ ...input, timeBudgetMinutes: 1.5 }, "/tmp/p", CTX).ok).toBe(false)
+  })
+})
 
 describe("validateLoopSetup — happy path", () => {
   const cwd = "/tmp/kanna-loop-test-project"
@@ -85,7 +102,7 @@ describe("validateLoopSetup — subagent resolution", () => {
     const result = validateLoopSetup(
       { goal: "g", verifyCommand: "true" },
       cwd,
-      { roster: [{ id: "sub-1", name: "worker", triggerMode: "auto" }], defaultLoopSubagentId: null },
+      { roster: [{ id: "sub-1", name: "worker", triggerMode: "auto", provider: "claude" }], defaultLoopSubagentId: null },
     )
     expect(result.ok).toBe(false)
     if (result.ok) throw new Error("expected reject")
@@ -107,7 +124,7 @@ describe("validateLoopSetup — subagent resolution", () => {
     const result = validateLoopSetup(
       { goal: "g", verifyCommand: "true" },
       cwd,
-      { roster: [{ id: "sub-1", name: "worker", triggerMode: "auto" }], defaultLoopSubagentId: "stale-id" },
+      { roster: [{ id: "sub-1", name: "worker", triggerMode: "auto", provider: "claude" }], defaultLoopSubagentId: "stale-id" },
     )
     expect(result.ok).toBe(false)
     if (result.ok) throw new Error("expected reject")
@@ -166,10 +183,11 @@ describe("validateLoopSetup — rejections", () => {
 })
 
 describe("renderLoopPrompt structural invariants", () => {
-  const BASE = {
+  const BASE: Parameters<typeof __testing.renderLoopPrompt>[0] = {
     goal: "green build",
     verifyCommand: "make check",
     subagentId: "sub-1",
+    workerProvider: "claude",
     parallelism: 1,
     workdirRel: ".",
   }
@@ -241,6 +259,18 @@ describe("renderLoopPrompt structural invariants", () => {
     expect(prompt).not.toContain("[parallel]")
   })
 
+  test("the worker prompt tells a Claude worker to report problems and a Codex worker to state them in its reply", () => {
+    for (const parallelism of [1, 2]) {
+      const claude = __testing.renderLoopPrompt({ ...BASE, parallelism })
+      const codex = __testing.renderLoopPrompt({ ...BASE, parallelism, workerProvider: "codex" })
+
+      expect(claude).toContain("This run is unattended")
+      expect(claude).toContain(REPORT_PROBLEM_TOOL_NAME)
+      expect(codex).toContain("This run is unattended")
+      expect(codex).not.toContain("report_problem")
+    }
+  })
+
   test("parallelism > 1 renders orchestrator-assigned work over the native task list", () => {
     const prompt = __testing.renderLoopPrompt({
       ...BASE,
@@ -285,8 +315,8 @@ describe("validateLoopSetup — worker trigger mode", () => {
   test("rejects a manual-trigger subagent instead of arming a loop that cannot delegate", () => {
     const result = validateLoopSetup({ goal: "g", verifyCommand: "true", subagentId: "manual-1" }, cwd, {
       roster: [
-        { id: "sub-1", name: "worker", triggerMode: "auto" },
-        { id: "manual-1", name: "handy", triggerMode: "manual" },
+        { id: "sub-1", name: "worker", triggerMode: "auto", provider: "claude" },
+        { id: "manual-1", name: "handy", triggerMode: "manual", provider: "claude" },
       ],
       defaultLoopSubagentId: "sub-1",
     })
@@ -297,7 +327,7 @@ describe("validateLoopSetup — worker trigger mode", () => {
 
   test("rejects a manual-trigger subagent that arrives via the configured default", () => {
     const result = validateLoopSetup({ goal: "g", verifyCommand: "true" }, cwd, {
-      roster: [{ id: "manual-1", name: "handy", triggerMode: "manual" }],
+      roster: [{ id: "manual-1", name: "handy", triggerMode: "manual", provider: "claude" }],
       defaultLoopSubagentId: "manual-1",
     })
     expect(result.ok).toBe(false)

@@ -808,7 +808,7 @@ export function useAppGlobalState(
     const result = await socket.command({ type: "chat.create", projectId })
     useNewSessionStore.getState().markSpawned(result.chatId)
     runDetached("fly chat title to tab", flyChatTitleToTab(result.chatId))
-    adoptNewChat(chatNavigator, { chatId: result.chatId, projectId, sourceState: sourceComposerState, providerHint })
+    adoptNewChat(chatNavigator, { chatId: result.chatId, projectId, sourceState: sourceComposerState, providerHint, project: sidebarProjectGroups.find((group) => group.groupKey === projectId) })
   }, [activeChatId, chatNavigator, sidebarProjectGroups, socket])
 
   const resolveProjectIdForStartChat = useCallback(async (intent: StartChatIntent): Promise<{ projectId: string; localPath?: string }> => {
@@ -1002,9 +1002,9 @@ export function useAppGlobalState(
         stackId,
         stackBindings,
       })
-      adoptNewChat(chatNavigator, { chatId: result.chatId, projectId: primaryProjectId, sourceState: sourceComposerState })
+      adoptNewChat(chatNavigator, { chatId: result.chatId, projectId: primaryProjectId, sourceState: sourceComposerState, project: sidebarProjectGroups.find((group) => group.groupKey === primaryProjectId) })
     })
-  }, [activeChatId, chatNavigator, socket])
+  }, [activeChatId, chatNavigator, sidebarProjectGroups, socket])
 
   const handleListStackWorktrees = useCallback(async (projectId: string): Promise<GitWorktree[]> => {
     const result = await surfaceCommandError(() => socket.command({ type: "stack.listWorktrees", projectId }))

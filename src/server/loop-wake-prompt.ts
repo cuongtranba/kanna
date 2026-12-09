@@ -20,6 +20,7 @@ function inProgressRow(task: NativeTaskRecord, liveness: (runId: string) => Loop
 export function renderLoopStateBlock(args: {
   tasks: readonly NativeTaskRecord[]
   runLiveness: (runId: string) => LoopRunLiveness
+  timeNotice: string | null
 }): string {
   const count = (predicate: (task: NativeTaskRecord) => boolean): number => args.tasks.filter(predicate).length
   const missing = count((task) => task.availability === "missing")
@@ -29,6 +30,7 @@ export function renderLoopStateBlock(args: {
     `Kanna's read-only view of this chat's native task list as last observed; ${CLAUDE_TASK_LIST_TOOL_NAME} is the authority.`,
     `Tasks (${String(args.tasks.length)}): ${String(count((task) => task.status === "completed"))} completed · ${String(inProgress.length)} in progress · ${String(count((task) => task.status === "pending"))} pending${missing > 0 ? ` · ${String(missing)} missing from the last native read` : ""}`,
   ]
+  if (args.timeNotice !== null) lines.push(args.timeNotice)
   if (inProgress.length > 0) {
     lines.push("In progress:")
     lines.push(...inProgress.slice(0, MAX_IN_PROGRESS_ROWS).map((task) => inProgressRow(task, args.runLiveness)))
@@ -42,8 +44,9 @@ export function composeLoopWakePrompt(args: {
   prompt: string
   tasks: readonly NativeTaskRecord[]
   runLiveness: (runId: string) => LoopRunLiveness
+  timeNotice: string | null
 }): string {
-  if (args.tasks.length === 0) return `${args.notice}\n\n${args.prompt}`
-  const block = renderLoopStateBlock({ tasks: args.tasks, runLiveness: args.runLiveness })
+  if (args.tasks.length === 0 && args.timeNotice === null) return `${args.notice}\n\n${args.prompt}`
+  const block = renderLoopStateBlock({ tasks: args.tasks, runLiveness: args.runLiveness, timeNotice: args.timeNotice })
   return `${args.notice}\n\n${block}\n\n${args.prompt}`
 }

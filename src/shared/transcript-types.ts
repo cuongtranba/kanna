@@ -189,11 +189,8 @@ export interface LoopDisarmedEntry extends TranscriptEntryBase {
   workdirAbs?: string
 }
 
-export type LoopDisarmReason =
-  | "goal_met"
-  | "user_send"
-  | "chat_deleted"
-  | "repeated_failures"
+export const LOOP_DISARM_REASONS = ["goal_met", "user_send", "chat_deleted", "repeated_failures", "time_budget"] as const
+export type LoopDisarmReason = (typeof LOOP_DISARM_REASONS)[number]
 
 export interface MemoryLoadedEntry extends TranscriptEntryBase {
   kind: "memory_loaded"

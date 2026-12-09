@@ -25,12 +25,14 @@ export function applyProjectEvent(state: ProjectLifecycleState, event: ProjectEv
   switch (event.type) {
     case "project_opened": {
       const localPath = resolveLocalPath(event.localPath)
+      const hiddenHarness = state.projectsById.get(event.projectId)?.harness
       const project: ProjectRecord = {
         id: event.projectId,
         localPath,
         title: event.title,
         createdAt: event.timestamp,
         updatedAt: event.timestamp,
+        ...(hiddenHarness ? { harness: hiddenHarness } : {}),
       }
       state.projectsById.set(project.id, project)
       state.projectIdsByPath.set(localPath, project.id)
@@ -74,6 +76,13 @@ export function applyProjectEvent(state: ProjectLifecycleState, event: ProjectEv
       } else {
         project.instructions = event.instructions
       }
+      project.updatedAt = event.timestamp
+      break
+    }
+    case "project_harness_set": {
+      const project = state.projectsById.get(event.projectId)
+      if (!project) break
+      project.harness = event.harness
       project.updatedAt = event.timestamp
       break
     }
@@ -299,6 +308,13 @@ export function applyChatLifecycleEvent(
       const chat = state.chatsById.get(event.chatId)
       if (!chat) break
       chat.unread = event.unread
+      chat.updatedAt = event.timestamp
+      break
+    }
+    case "harness_problem_reported": {
+      const chat = state.chatsById.get(event.chatId)
+      if (!chat) break
+      chat.unread = true
       chat.updatedAt = event.timestamp
       break
     }

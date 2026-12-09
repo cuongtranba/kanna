@@ -7,6 +7,8 @@ import {
   INTEGRATE_LOOP_BRANCHES_TOOL_NAME,
   STOP_LOOP_TOOL_NAME,
 } from "../shared/tools"
+import { unattendedFraming } from "../shared/harness-problem"
+import type { AgentProvider } from "../shared/core-types"
 import {
   LOOP_FAILED_APPROACH_LABEL,
   LOOP_TASK_BRANCH_LABEL,
@@ -18,6 +20,7 @@ export interface ParallelPromptArgs {
   goal: string
   verifyCommand: string
   subagentId: string
+  workerProvider: AgentProvider
   parallelism: number
   workdirRel: string
   integrationBranch?: string
@@ -32,6 +35,7 @@ function renderWorkerPrompt(args: ParallelPromptArgs, integrationBranch: string)
   const { verifyCommand } = args
   return [
     "[chunk: <the subject of the task you are starting>]",
+    unattendedFraming("loop_worker", args.workerProvider),
     "Do exactly task <the task id> of this chat's native task list: <the task subject>.",
     "All your work happens in its OWN git worktree at <the task's worktree>.",
     "Every git call MUST be `git -C <worktree> …` and every path you touch must be",

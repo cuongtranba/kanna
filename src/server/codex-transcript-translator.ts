@@ -623,7 +623,7 @@ function inferQuestionAllowsMultiple(question: ToolRequestUserInputQuestion): bo
   return MULTI_SELECT_HINT_PATTERN.test(combinedText)
 }
 
-export function toAskUserQuestionItems(params: ToolRequestUserInputParams): AskUserQuestionItem[] {
+export function toAskUserQuestionItems(params: Pick<ToolRequestUserInputParams, "questions">): AskUserQuestionItem[] {
   return params.questions.map((question) => ({
     id: question.id,
     question: question.question,

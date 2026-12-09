@@ -29,7 +29,8 @@ import { fallbackTitleFromMessage } from "./generate-title"
 import { parseMentions, type ParsedMention } from "./mention-parser"
 import { decideMentionedProjectBindings } from "./project-mention-attach"
 import { pathExists } from "./project-paths-io.adapter"
-import { resolveProjectInstructions, resolveSpawnPaths, resolveStackProjects } from "./claude-session-config"
+import { resolveChatHarness, resolveProjectInstructions, resolveSpawnPaths, resolveStackProjects } from "./claude-session-config"
+import { boundaryRefusal, workspaceBoundary } from "./harness-boundary"
 import { buildCodexDeveloperInstructions } from "../shared/kanna-system-prompt"
 import { isPeerChatOrigin } from "../shared/command-origin"
 import { renderPeerPrompt } from "../shared/peer-messaging/render-prompt"
@@ -317,7 +318,9 @@ async function startTurnAfterTurnStarted(
     const p = deps.store.getProject(id)
     return p ? { title: p.title, instructions: p.instructions } : undefined
   }
+  const harness = resolveChatHarness(chat, (id) => deps.store.getProject(id) ?? undefined)
   const instructionOptions = {
+    harness,
     globalPromptAppend: deps.getAppSettingsSnapshot().globalPromptAppend,
     stackInstructions: chat.stackId ? deps.store.getStack(chat.stackId)?.instructions : undefined,
     projectInstructions: resolveProjectInstructions(chat, lookupProject),
@@ -326,6 +329,14 @@ async function startTurnAfterTurnStarted(
     const p = lookupProject(id)
     return p ? { title: p.title, active: true } : undefined
   })
+  const spawn = resolveSpawnPaths(chat, project.localPath)
+  const boundary = workspaceBoundary(harness, {
+    projectRoot: project.localPath,
+    cwd: spawn.cwd,
+    additionalDirectories: spawn.additionalDirectories,
+  })
+  const refusal = boundaryRefusal(boundary, args.provider)
+  if (refusal !== null) throw new Error(refusal)
 
   let turn: HarnessTurn
   let promptContent: string
@@ -336,7 +347,6 @@ async function startTurnAfterTurnStarted(
       provider: args.provider,
       model: args.model,
     })
-    const spawn = resolveSpawnPaths(chat, project.localPath)
     turn = await deps.startClaudeTurn({
       chatId: args.chatId,
       projectId: project.id,
@@ -344,6 +354,7 @@ async function startTurnAfterTurnStarted(
       additionalDirectories: spawn.additionalDirectories,
       stackProjects,
       instructions: instructionOptions,
+      ...(boundary ? { boundary } : {}),
       model: args.model,
       effort: args.effort,
       planMode: args.planMode,
@@ -365,7 +376,7 @@ async function startTurnAfterTurnStarted(
     })
     const session = await deps.antigravityManager.startSession({
       chatId: args.chatId,
-      cwd: resolveSpawnPaths(chat, project.localPath).cwd,
+      cwd: spawn.cwd,
       sessionToken: pendingForkToken ? null : existingToken,
       pendingForkSessionToken: pendingForkToken,
       developerInstructions: buildCodexDeveloperInstructions({
@@ -407,8 +418,9 @@ async function startTurnAfterTurnStarted(
     })
     const sessionToken = await deps.codexManager.startSession({
       chatId: args.chatId,
-      cwd: resolveSpawnPaths(chat, project.localPath).cwd,
+      cwd: spawn.cwd,
       projectId: project.id,
+      ...(boundary ? { boundary } : {}),
       model: args.model,
       serviceTier: args.serviceTier,
       sessionToken: existingToken,

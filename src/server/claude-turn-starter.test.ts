@@ -5,6 +5,9 @@ import { ClaudeSessionState, type ActiveTurn, type StartingTurn } from "./claude
 import { PendingToolSlots } from "./pending-tool-slot"
 import type { ClaudeSessionHandle, HarnessTurn } from "./harness-types"
 import type { TranscriptEntry } from "../shared/types"
+import { WORKSPACE_HARNESS, type HarnessProfile } from "../shared/harness-profile"
+import type { ProjectRecord } from "./events"
+import { CodexAppServerManager, type StartCodexSessionArgs } from "./codex-app-server"
 import { renderGenUIPromptSection } from "../shared/genui"
 import { CODEX_PLAN_PROGRESS_SECTION } from "../shared/kanna-system-prompt"
 import type { BeaconConfig } from "../shared/beacon-config"
@@ -166,6 +169,34 @@ function makeArgs(overrides: Partial<StartTurnForChatArgs> = {}): StartTurnForCh
 }
 
 
+const projectWith = (harness?: HarnessProfile): ProjectRecord => ({
+  id: "proj-1",
+  localPath: "/tmp/project",
+  title: "Test Project",
+  createdAt: 0,
+  updatedAt: 0,
+  ...(harness ? { harness } : {}),
+})
+
+function depsIn(project: ProjectRecord, extra: Partial<StartTurnDeps> = {}) {
+  const deps = makeDeps(extra)
+  Object.assign(deps.store, { getProject: () => project })
+  return deps
+}
+
+async function startedClaude(project: ProjectRecord) {
+  const started: StartClaudeTurnArgs[] = []
+  const deps = depsIn(project, {
+    startClaudeTurn: async (args) => {
+      started.push(args)
+      deps.claudeSessions.set("chat-1", makeSdkSession({}))
+      return makeFakeTurn()
+    },
+  })
+  await startTurnForChat(deps, makeArgs({ provider: "claude", model: "claude-opus-4-5" }))
+  return started[0]
+}
+
 describe("startTurnForChat", () => {
   test("1. closes a draining stream before starting a new turn", async () => {
     const deps = makeDeps()
@@ -276,6 +307,49 @@ describe("startTurnForChat", () => {
     await startTurnForChat(deps, makeArgs({ provider: "codex", model: "gpt-4o" }))
     expect(deps.codexManager.startTurn as ReturnType<typeof vi.fn>).toHaveBeenCalledTimes(1)
     expect(deps.startClaudeTurn as ReturnType<typeof vi.fn>).not.toHaveBeenCalled()
+  })
+
+  test("a Claude chat in a project with no profile starts with no boundary, as before", async () => {
+    expect((await startedClaude(projectWith()))?.boundary).toBeUndefined()
+  })
+
+  test("a Claude chat in a new project starts inside the project's workspace boundary", async () => {
+    const started = await startedClaude(projectWith(WORKSPACE_HARNESS))
+
+    expect(started?.boundary?.kind).toBe("workspace")
+    expect(started?.boundary?.writeRoots).toContain("/tmp/project")
+    expect(started?.instructions?.harness?.boundary).toBe("workspace")
+  })
+
+  test("a Codex chat in a new project starts its session inside the workspace boundary, and with none otherwise", async () => {
+    const sessions: StartCodexSessionArgs[] = []
+    class RecordingCodex extends CodexAppServerManager {
+      override async startSession(args: StartCodexSessionArgs) {
+        sessions.push(args)
+        return undefined
+      }
+      override async startTurn() {
+        return makeFakeTurn()
+      }
+    }
+    const codexManager = new RecordingCodex()
+
+    await startTurnForChat(depsIn(projectWith(WORKSPACE_HARNESS), { codexManager }), makeArgs())
+    await startTurnForChat(depsIn(projectWith(), { codexManager }), makeArgs())
+
+    expect(sessions[0]?.boundary?.writeRoots).toContain("/tmp/project")
+    expect(sessions[1]?.boundary).toBeUndefined()
+  })
+
+  test("an Antigravity chat in a workspace project is refused and the turn is recorded as failed, with a message saying why", async () => {
+    const failures: string[] = []
+    const deps = depsIn(projectWith(WORKSPACE_HARNESS))
+    Object.assign(deps.store, { recordTurnFailed: async (_chatId: string, message: string) => { failures.push(message) } })
+
+    await expect(startTurnForChat(deps, makeArgs({ provider: "antigravity", model: "gemini-4-carbon" }))).rejects.toThrow("Antigravity")
+
+    expect(failures).toHaveLength(1)
+    expect(failures[0]).toContain("Harness boundary")
   })
 
   test("names a chat whose only prior entry is a webhook delivery card", async () => {

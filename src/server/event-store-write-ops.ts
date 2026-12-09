@@ -6,6 +6,8 @@ import { STORE_VERSION, DEFAULT_CHAT_TITLE } from "../shared/types"
 import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "../shared/app-settings-types"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
 import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
+import type { HarnessProblemReport } from "../shared/harness-problem"
+import { harnessOf, type HarnessProfile } from "../shared/harness-profile"
 import type {
   ChatEvent,
   ChatRecord,
@@ -26,11 +28,16 @@ import { liveRecord, requireLiveChat, requireLiveProject, requireLiveStack } fro
 
 export type OpenProjectResult =
   | { kind: "existing"; project: ProjectRecord }
-  | { kind: "new"; event: Extract<ProjectEvent, { type: "project_opened" }> }
+  | {
+      kind: "new"
+      event: Extract<ProjectEvent, { type: "project_opened" }>
+      harnessEvent?: Extract<ProjectEvent, { type: "project_harness_set" }>
+    }
 
 export function buildOpenProjectResult(
   state: Pick<StoreState, "projectsById" | "projectIdsByPath">,
   localPath: string,
+  newProjectHarness: HarnessProfile,
   title?: string,
 ): OpenProjectResult {
   const normalized = resolveLocalPath(localPath)
@@ -50,7 +57,15 @@ export function buildOpenProjectResult(
     localPath: normalized,
     title: title?.trim() || path.basename(normalized) || normalized,
   }
-  return { kind: "new", event }
+  if (hiddenProject) return { kind: "new", event }
+  const harnessEvent: Extract<ProjectEvent, { type: "project_harness_set" }> = {
+    v: STORE_VERSION,
+    type: "project_harness_set",
+    timestamp: event.timestamp,
+    projectId,
+    harness: newProjectHarness,
+  }
+  return { kind: "new", event, harnessEvent }
 }
 
 export function buildRemoveProjectEvent(
@@ -145,6 +160,16 @@ export function buildSetProjectInstructionsEvent(
   const next = normalizeInstructionsEdit(project.instructions, instructions)
   if (next === null) return null
   return { v: STORE_VERSION, type: "project_instructions_set", timestamp: Date.now(), projectId, instructions: next }
+}
+
+export function buildSetProjectHarnessEvent(
+  projectsById: Map<string, ProjectRecord>,
+  projectId: string,
+  harness: HarnessProfile,
+): ProjectEvent | null {
+  const project = requireLiveProject(projectsById, projectId)
+  if (JSON.stringify(harness) === JSON.stringify(harnessOf(project))) return null
+  return { v: STORE_VERSION, type: "project_harness_set", timestamp: Date.now(), projectId, harness }
 }
 
 export function buildSetStackInstructionsEvent(
@@ -372,6 +397,21 @@ export function buildCompactFailuresEvent(
   return {
     v: STORE_VERSION, type: "chat_compact_failures_set", timestamp: Date.now(),
     chatId, compactFailureCount,
+  }
+}
+
+export function buildHarnessProblemEvent(
+  chatsById: Map<string, ChatRecord>,
+  chatId: string,
+  report: HarnessProblemReport,
+): ChatEvent {
+  requireLiveChat(chatsById, chatId)
+  const { origin, runId, kind, summary, detail, path: problemPath } = report
+  return {
+    v: STORE_VERSION, type: "harness_problem_reported", timestamp: Date.now(), chatId, origin, problemKind: kind, summary,
+    ...(runId === undefined ? {} : { runId }),
+    ...(detail === undefined ? {} : { detail }),
+    ...(problemPath === undefined ? {} : { path: problemPath }),
   }
 }
 

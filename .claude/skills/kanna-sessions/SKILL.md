@@ -311,8 +311,8 @@ truncating long descriptions. **Reading the named file IS the invocation:**
 Codex's app-server protocol has no way to declare a tool — `ThreadStartParams`
 carries no `mcpServers`, `TurnStartParams` no `tools`, and an unknown dynamic
 tool call is answered `Unsupported dynamic tool call` — so `developerInstructions`
-is the only injection point there. It works because the thread runs
-`sandbox: "danger-full-access"`, which makes a personal or plugin skill outside
+is the only injection point there. It works because a Full-access project's thread runs
+`sandbox: "danger-full-access"` (a workspace-boundary thread is `workspace-write`, see `codex-boundary.ts`), which makes a personal or plugin skill outside
 the project cwd reachable by absolute path. The roster is the ONE consumer of
 `KannaSystemPromptOptions.skills`; the Claude suffix ignores it, since the CLI
 loads a skill on demand and this only inlines a pointer.

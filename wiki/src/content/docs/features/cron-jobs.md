@@ -43,7 +43,7 @@ spawned chat, and a status pill that goes **Running → Completed / Failed** liv
 /cron remove <id>                               disarm one job
 /cron pause <id>                                stop firing, keep the job
 /cron resume <id>                               start firing again
-/cron update <id> <schedule|mode|instruction|model|effort> <value>   change one field in place
+/cron update <id> <schedule|mode|instruction|model|effort|time_budget> <value>   change one field in place
 /cron                                           usage help
 ```
 
@@ -83,6 +83,15 @@ model options, so it keeps the context window the job already has. The
 (the shape `chat.send` takes) and rejects a patch that carries any key it does
 not know, at the top level or inside `modelOptions`, rather than acknowledging
 it and changing nothing.
+
+## Time budget
+
+A job can carry a wall-clock budget for each run, off by default. Set it with
+`/cron update <id> time_budget <minutes>`, the **Time budget** field in the
+pencil dialog, or the model's `update_cron` tool; `off` (or an empty field)
+removes it. A run with a budget is told so in its unattended note, and Kanna
+cancels the turn when the budget is spent. The run is recorded as failed with
+the `time_budget` reason, not a generic error.
 
 You can edit a job **while a run is in flight**. The run in progress finishes
 with the instruction and mode it started with; the change applies from the

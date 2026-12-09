@@ -22,6 +22,7 @@ function makeStore(overrides: Partial<ProjectStoreDep> = {}): ProjectStoreDep {
     getChat: vi.fn(() => null),
     setProjectStar: vi.fn(async () => {}),
     setProjectInstructions: vi.fn(async () => {}),
+    setProjectHarness: async () => {},
     setSidebarProjectOrder: vi.fn(async () => {}),
     ...overrides,
   }

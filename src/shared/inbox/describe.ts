@@ -1,8 +1,10 @@
 import { isJsonObject, type JsonValue } from "../json"
 import type { BusEnvelope } from "../service-bus/envelope"
 import { namedBusSubject } from "../service-bus/subjects"
+import { HARNESS_PROBLEM_KIND_LABELS, isHarnessProblemKind } from "../harness-problem"
 import { INBOX_MESSAGE_TEXT_MAX_CHARS, INBOX_PREVIEW_MAX_CHARS } from "./types"
 
+const HARNESS_PROBLEM = namedBusSubject("harnessProblem")
 const CRON_RUN_OUTCOME = namedBusSubject("cronRunOutcome")
 const LOOP_RUN_OUTCOME = namedBusSubject("loopRunOutcome")
 
@@ -38,9 +40,19 @@ function outcomeOk(payload: JsonValue): boolean | null {
   return isJsonObject(payload) && typeof payload.ok === "boolean" ? payload.ok : null
 }
 
+function harnessProblemTitle(payload: JsonValue): string {
+  const kind = isJsonObject(payload) ? payload.problemKind : undefined
+  return typeof kind === "string" && isHarnessProblemKind(kind) ? `${HARNESS_PROBLEM_KIND_LABELS[kind]} problem reported` : "Problem reported"
+}
+
+function harnessProblemSummary(payload: JsonValue): string | null {
+  return isJsonObject(payload) && typeof payload.summary === "string" ? payload.summary : null
+}
+
 function titleFor(envelope: BusEnvelope): string {
   const fixed = FIXED_TITLES[envelope.subject]
   if (fixed !== undefined) return fixed
+  if (envelope.subject === HARNESS_PROBLEM) return harnessProblemTitle(envelope.payload)
   if (envelope.subject === CRON_RUN_OUTCOME || envelope.subject === LOOP_RUN_OUTCOME) {
     const family = envelope.subject === CRON_RUN_OUTCOME ? "Cron run" : "Loop run"
     const ok = outcomeOk(envelope.payload)
@@ -69,7 +81,7 @@ function fullTextOf(payload: JsonValue): string {
 }
 
 export function describeEnvelope(envelope: BusEnvelope): { title: string; preview: string } {
-  const keyed = keyedText(envelope.payload)
+  const keyed = envelope.subject === HARNESS_PROBLEM ? harnessProblemSummary(envelope.payload) : keyedText(envelope.payload)
   return { title: titleFor(envelope), preview: keyed === null ? envelope.subject : truncate(keyed) }
 }
 

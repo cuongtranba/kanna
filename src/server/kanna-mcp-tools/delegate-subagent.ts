@@ -3,6 +3,7 @@ import type { TranscriptEntry } from "../../shared/types"
 import type { SubagentOrchestrator } from "../subagent-orchestrator"
 import { parseChunkMarker } from "../../shared/loop-progress"
 import { fail, ok, type ToolResult } from "../kanna-mcp-tool"
+import { ranFor } from "../../shared/run-time"
 
 const InputSchema = z.object({
   subagent_id: z.string().min(1).describe(
@@ -107,12 +108,13 @@ export function createDelegateSubagentTool(deps: {
         return ok(JSON.stringify({ status: "async_launched", run_id: outcome.runId }))
       }
       if (outcome.status === "completed") {
-        const reply = JSON.stringify({ status: "completed", run_id: outcome.runId, reply: outcome.text })
+        const reply = JSON.stringify({ status: "completed", run_id: outcome.runId, duration: ranFor(outcome.durationMs), reply: outcome.text })
         return ok(input.keep_alive ? reply + KEEP_ALIVE_HINT(outcome.runId) : reply)
       }
       return fail(JSON.stringify({
         status: "failed",
         run_id: outcome.runId,
+        duration: ranFor(outcome.durationMs),
         error_code: outcome.errorCode,
         error_message: outcome.errorMessage,
       }))

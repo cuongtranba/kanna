@@ -114,9 +114,8 @@ The server owns the template so the prompt is deterministic.
 - **`tracking_file` is refused.** It used to import a markdown checklist into
   Kanna's own task store; that silently turned a document into tasks, so the
   parameter now fails with "tracking_file is retired" rather than being ignored.
-- **Re-arm safety.** Arming refuses (unless `force: true`) when the chat's native
-  list, as last observed, still has unfinished tasks from an earlier plan
-  (`currentNativeTasks`), listing them as `#<id> <subject>`.
+- **Re-arm safety.** Arming refuses (unless `force: true`) when the chat's native list, as last observed, still has unfinished tasks from an earlier plan (`currentNativeTasks`), listing them as `#<id> <subject>`.
+- **Time budget.** Optional `time_budget_minutes`; see [references/time-budget.md](references/time-budget.md).
 - **Coordinator entry** (`AgentCoordinator.setupLoop`): after validation,
   seeding, wipes the chat's Claude `session_token`, appends `context_cleared`,
   and emits `auto_continue_accepted` with the templated prompt (source

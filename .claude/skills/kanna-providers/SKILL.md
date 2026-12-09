@@ -241,7 +241,8 @@ server on stdio. c3 component `c3-250`, ADR `adr-20261117-antigravity-acp-provid
   for the turn to end, `mid-turn-delivery.ts` returns false), no custom models,
   no fast mode, no context-window picker, no `keep_alive` subagents.
 - Approvals are auto-granted by the spawn flag, parity with Codex `approvalPolicy: "never"`.
-  Do not add a permission card without revisiting the ADR.
+  Do not add a permission card without revisiting the ADR. A project whose harness boundary is
+  `workspace` refuses to start it (`boundaryRefusal`, `harness-boundary.ts`), since it cannot be confined.
 - `ask_question` arrives as plain text; `list_dir`, `grep_search` and `find_by_name`
   render as generic tool entries.
 - Effort is `low | medium | high`, default `medium`; default model `gemini-4-carbon`.

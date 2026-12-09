@@ -17,6 +17,8 @@ import type { ChatTaskEvent } from "../shared/chat-tasks/types"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
 import type { JsonArray, JsonObject } from "../shared/json"
 import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
+import type { HarnessProblemKind, HarnessProblemOrigin } from "../shared/harness-problem"
+import type { HarnessProfile } from "../shared/harness-profile"
 import type { STORE_VERSION } from "../shared/types"
 
 type StoreVersion = typeof STORE_VERSION
@@ -136,6 +138,12 @@ export type ProjectEvent = {
   timestamp: number
   projectId: string
   instructions: string
+} | {
+  v: StoreVersion
+  type: "project_harness_set"
+  timestamp: number
+  projectId: string
+  harness: HarnessProfile
 }
 
 export type ChatEvent =
@@ -244,6 +252,18 @@ export type ChatEvent =
       timestamp: number
       chatId: string
       compactFailureCount: number
+    }
+  | {
+      v: StoreVersion
+      type: "harness_problem_reported"
+      timestamp: number
+      chatId: string
+      runId?: string
+      origin: HarnessProblemOrigin
+      problemKind: HarnessProblemKind
+      summary: string
+      detail?: string
+      path?: string
     }
 
 export type MessageEvent = {

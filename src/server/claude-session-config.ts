@@ -1,6 +1,8 @@
 
 import type { McpServerConfig, ProjectInstructionBlock, ResolvedStackBinding } from "../shared/types"
+import { harnessOf, type HarnessProfile } from "../shared/harness-profile"
 import { CLAUDE_TASK_TOOL_NAMES, KANNA_MCP_SERVER_NAME } from "../shared/tools"
+import { ranFor } from "../shared/run-time"
 import type { ChatRecord } from "./events"
 import type { BackgroundRunOutcome } from "./subagent-orchestrator"
 
@@ -88,6 +90,19 @@ export function resolveStackProjects(
   })
 }
 
+export function resolveChatHarness(
+  chat: Pick<ChatRecord, "projectId" | "stackBindings">,
+  lookupProject: (projectId: string) => { harness?: HarnessProfile } | undefined,
+): HarnessProfile {
+  const own = harnessOf(lookupProject(chat.projectId))
+  if (own.boundary === "workspace") return own
+  const confining = (chat.stackBindings ?? [])
+    .map((binding) => harnessOf(lookupProject(binding.projectId)))
+    .find((profile) => profile.boundary === "workspace")
+  if (!confining) return own
+  return { ...own, boundary: "workspace", network: confining.network, allowedDomains: confining.allowedDomains }
+}
+
 export function resolveProjectInstructions(
   chat: Pick<ChatRecord, "projectId" | "stackBindings">,
   lookupProject: (projectId: string) => { title: string; instructions?: string } | undefined,
@@ -123,21 +138,7 @@ const CLI_TOOLS_KANNA_OWNS = [
   "ListAgents",
 ] as const
 
-const PATH_CONFINED_TOOLSET = [
-  "Skill",
-  "WebSearch",
-  "Task",
-  "TaskOutput",
-  "SendMessage",
-  "Workflow",
-  "ToolSearch",
-  "TodoWrite",
-  ...CLAUDE_TASK_TOOL_NAMES,
-  "TaskStop",
-  "AskUserQuestion",
-  "EnterPlanMode",
-  "ExitPlanMode",
-] as const
+const TOOLS_THE_PATH_GUARD_CANNOT_SEE = ["LSP", "Monitor"] as const
 
 export type ClaudeToolOptions = {
   tools: string[] | typeof CLAUDE_CODE_TOOL_PRESET
@@ -146,16 +147,14 @@ export type ClaudeToolOptions = {
 }
 
 export function claudeToolOptions(args: { pathConfined: boolean; loopBlocked: readonly string[] }): ClaudeToolOptions {
-  if (args.pathConfined) {
-    return {
-      tools: [...PATH_CONFINED_TOOLSET],
-      ...(args.loopBlocked.length > 0 ? { disallowedTools: [...args.loopBlocked] } : {}),
-    }
-  }
   return {
     tools: CLAUDE_CODE_TOOL_PRESET,
     allowedTools: [...TOOLS_THE_PRESET_LEAVES_OUT],
-    disallowedTools: [...CLI_TOOLS_KANNA_OWNS, ...args.loopBlocked],
+    disallowedTools: [
+      ...CLI_TOOLS_KANNA_OWNS,
+      ...(args.pathConfined ? TOOLS_THE_PATH_GUARD_CANNOT_SEE : []),
+      ...args.loopBlocked,
+    ],
   }
 }
 
@@ -176,9 +175,10 @@ export function buildTaskNotification(
   opts: { includeResult: boolean },
 ): string {
   const status = outcome.status === "completed" ? "completed" : "failed"
+  const ran = ranFor(outcome.durationMs)
   const summary = outcome.status === "completed"
-    ? `Background subagent run ${runId} completed`
-    : `Background subagent run ${runId} failed (${outcome.errorCode}): ${outcome.errorMessage}`
+    ? `Background subagent run ${runId} completed (${ran})`
+    : `Background subagent run ${runId} failed (${outcome.errorCode}, ${ran}): ${outcome.errorMessage}`
   let resultSection = ""
   if (opts.includeResult) {
     const body = outcome.status === "completed" ? outcome.text : outcome.errorMessage

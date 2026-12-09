@@ -1,4 +1,4 @@
-import { CircleCheck, CircleSlash, Hand, TriangleAlert } from "lucide-react"
+import { CircleCheck, CircleSlash, Clock, Hand, TriangleAlert } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { cn } from "../../lib/utils"
 import { TruncatedText } from "../ui/truncated-text"
@@ -29,6 +29,13 @@ const DISARM_COPY: Record<TranscriptMessageOf<"loop_disarmed">["reason"], Disarm
     title: "Loop stopped after repeated failures",
     detail:
       "Kanna disarmed the loop because its iterations kept failing. Read the failed approaches in the tracking file before re-arming it.",
+  },
+  time_budget: {
+    Icon: Clock,
+    iconClass: "text-muted-foreground",
+    title: "Loop stopped at its time budget",
+    detail:
+      "The loop used up the time budget it was armed with, so Kanna disarmed it. The task list shows what was finished; resume the loop to continue with a fresh budget.",
   },
   goal_met: {
     Icon: CircleCheck,

@@ -56,6 +56,8 @@ import { useComposerArrival } from "./ComposerArrival"
 import { useComposerUploads } from "./useComposerUploads"
 import { CHAT_INPUT_ATTRIBUTE } from "../../app/chatFocusPolicy"
 import { toSendOptions } from "../../lib/composerSendOptions"
+import type { HarnessProfile } from "../../../shared/harness-profile"
+import { useComposerState } from "./useComposerState"
 import { ChatPreferenceControls, type ModelLock } from "./ChatPreferenceControls"
 import { ContextWindowMeter } from "./ContextWindowMeter"
 import { SessionTokenPill } from "./SessionTokenPill"
@@ -134,6 +136,7 @@ interface Props {
   canCancel?: boolean
   chatId?: string | null
   projectId?: string | null
+  harness?: HarnessProfile
   inputElementRef?: React.Ref<HTMLTextAreaElement>
   activeProvider: AgentProvider | null
   availableProviders: ProviderCatalogEntry[]
@@ -274,6 +277,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     canCancel,
     chatId,
     projectId,
+    harness,
     inputElementRef: _inputElementRef,
     activeProvider,
     availableProviders,
@@ -294,19 +298,14 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     clearDraft,
   } = useChatInputStore()
   const {
-    getComposerState,
     initializeComposerForChat,
-    setChatComposerModel,
     setChatComposerPlanMode,
     resetChatComposerFromProvider,
   } = useChatPreferencesStore()
 
   const composerChatId = chatId ?? NEW_CHAT_COMPOSER_ID
   const composerArrival = useComposerArrival(chatId ?? null)
-  const storedComposerState = useChatPreferencesStore(
-    (state) => state.chatStates[composerChatId],
-  )
-  const composerState = storedComposerState ?? getComposerState(composerChatId)
+  const { composerState, chooseModel } = useComposerState(chatId, harness)
   const isStandalone = useIsStandalone()
 
   const currentText = ChatTabScopedStore.useScopedStore((state) => state.currentText)
@@ -577,7 +576,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
         model={providerPrefs.model}
         modelOptions={providerPrefs.modelOptions}
         onProviderChange={(provider) => resetChatComposerFromProvider(composerChatId, provider)}
-        onModelChange={(_, model) => setChatComposerModel(composerChatId, model)}
+        onModelChange={(_, model) => chooseModel(model)}
         modelLock={hasUnpausedCronJob ? CRON_MODEL_LOCK : null}
         onModelOptionChange={(change) => {
           switch (change.type) {

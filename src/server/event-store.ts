@@ -26,6 +26,9 @@ import { liveRecord, requireLiveChat } from "./event-store-lookup"
 import { SeenMessageIds } from "./seen-message-ids"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
 import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
+import type { HarnessProblemReport } from "../shared/harness-problem"
+import { newProjectHarness, type HarnessProfile } from "../shared/harness-profile"
+import { claudeSandboxSupported } from "./claude-sandbox-support.adapter"
 import type { CloudflareTunnelEvent } from "./cloudflare-tunnel/events"
 import type { PushEvent, PushEventStore } from "./push/events"
 import type { ShareEvent } from "./session-share/share-projection"
@@ -76,6 +79,7 @@ import {
   buildAttachChatProjectsEvent,
   buildChatSourceHashEvent,
   buildCompactFailuresEvent,
+  buildHarnessProblemEvent,
   buildCreateChatEvent,
   buildCreateStackEvent,
   buildEnqueueMessageResult,
@@ -89,6 +93,7 @@ import {
   buildRemoveStackEvent,
   buildRenameStackEvent,
   buildSetProjectInstructionsEvent,
+  buildSetProjectHarnessEvent,
   buildSetStackInstructionsEvent,
   buildRenameChatEvent,
   buildSessionTokenEvent,
@@ -132,9 +137,16 @@ export class EventStore implements PushEventStore {
   private readonly toolRequestDeps: ToolRequestWriteDeps
   private readonly appendSubagentDeps: AppendSubagentDeps
 
-  constructor(dataDir = getDataDir(homedir()), storage: StorageBackend = new FsStorageBackend()) {
+  private readonly sandboxSupported: boolean
+
+  constructor(
+    dataDir = getDataDir(homedir()),
+    storage: StorageBackend = new FsStorageBackend(),
+    sandboxSupported: boolean = claudeSandboxSupported(),
+  ) {
     this.dataDir = dataDir
     this.storage = storage
+    this.sandboxSupported = sandboxSupported
     this.layout = storeLayoutFor(dataDir)
     this.writer = new LogWriter(storage)
 
@@ -221,10 +233,12 @@ export class EventStore implements PushEventStore {
     const result = buildOpenProjectResult(
       { projectsById: this.state.projectsById, projectIdsByPath: this.state.projectIdsByPath },
       localPath,
+      newProjectHarness(this.sandboxSupported),
       title,
     )
     if (result.kind === "existing") return result.project
     await this.commit(result.event)
+    if (result.harnessEvent) await this.commit(result.harnessEvent)
     return this.state.projectsById.get(result.event.projectId)!
   }
 
@@ -262,6 +276,11 @@ export class EventStore implements PushEventStore {
 
   async setProjectInstructions(projectId: string, instructions: string): Promise<void> {
     const event = buildSetProjectInstructionsEvent(this.state.projectsById, projectId, instructions)
+    if (event) await this.commit(event)
+  }
+
+  async setProjectHarness(projectId: string, harness: HarnessProfile): Promise<void> {
+    const event = buildSetProjectHarnessEvent(this.state.projectsById, projectId, harness)
     if (event) await this.commit(event)
   }
 
@@ -365,6 +384,10 @@ export class EventStore implements PushEventStore {
   async setCompactFailureCount(chatId: string, compactFailureCount: number) {
     const ev = buildCompactFailuresEvent(this.state.chatsById, chatId, compactFailureCount)
     if (ev) await this.commit(ev)
+  }
+
+  async recordHarnessProblem(chatId: string, report: HarnessProblemReport) {
+    await this.commit(buildHarnessProblemEvent(this.state.chatsById, chatId, report))
   }
 
   async setChatReadState(chatId: string, unread: boolean) {

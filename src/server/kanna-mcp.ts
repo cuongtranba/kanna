@@ -2,6 +2,8 @@ import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk"
 import type { ResumeLoopResult } from "./loop-wake-recovery"
 import { buildBoardToolList } from "./kanna-mcp-boards"
 import { buildInboxToolList } from "./kanna-mcp-inbox"
+import { buildHarnessToolList } from "./kanna-mcp-harness"
+import type { HarnessProblemInput } from "../shared/harness-problem"
 import { buildMcpSkillToolList, type McpSkillTools } from "./kanna-mcp-skills"
 import { buildBeaconToolList } from "./kanna-mcp-beacon"
 import { buildPeerToolList } from "./kanna-mcp-peer"
@@ -84,6 +86,7 @@ export interface KannaMcpArgs extends OfferDownloadArgs {
   subagentOrchestrator?: SubagentOrchestrator
   delegationContext?: KannaMcpDelegationContext
   restrictedAllowedPaths?: readonly string[]
+  reportProblem?: (input: HarnessProblemInput) => Promise<void>
   setupLoop?: (input: LoopSetupInput) => Promise<SetupLoopHandlerResult>
   stopLoop?: () => Promise<void>
   resumeLoop?: () => Promise<ResumeLoopResult>
@@ -397,6 +400,13 @@ function buildSetupLoopToolList(args: {
           .describe(
             "Chunks the orchestrator may delegate per turn (1-4, default 1). Above 1 only chunks the plan marks [parallel] fan out, each in its own worktree.",
           ),
+        time_budget_minutes: z
+          .number()
+          .int()
+          .optional()
+          .describe(
+            "Optional wall-clock budget for the whole loop, in minutes. Unset means no limit. When set, every turn is told the budget and the time elapsed since arming, and Kanna disarms the loop at the first iteration boundary after the budget is spent.",
+          ),
         force: z
           .boolean()
           .optional()
@@ -418,6 +428,7 @@ function buildSetupLoopToolList(args: {
           subagentId: input.subagent_id,
           workdir: input.workdir,
           parallelism: input.parallelism,
+          timeBudgetMinutes: input.time_budget_minutes,
           force: input.force,
         })
         if (!result.ok) {
@@ -779,7 +790,7 @@ function buildCronToolList(args: {
     tools.push(
       tool(
         "update_cron",
-        "Edit one field (schedule, mode, instruction, model, or effort) of an already-armed cron job in place. " +
+        "Edit one field (schedule, mode, instruction, model, effort, or time_budget) of an already-armed cron job in place. " +
           "Use instead of arm_cron + /cron remove when the user wants to change a single field. " +
           "Call validate_cron first when changing the schedule. An update made while a run is in flight leaves that run untouched and applies from the next fire. " +
           "After a successful update, show the user what changed and confirm with AskUserQuestion.",
@@ -791,7 +802,7 @@ function buildCronToolList(args: {
           value: z
             .string()
             .describe(
-              "New value: a cron expression / shortcut / interval for schedule, 'inline' or 'spawn' for mode, free text for instruction, a model id for model, or low / medium / high / xhigh / max for effort.",
+              "New value: a cron expression / shortcut / interval for schedule, 'inline' or 'spawn' for mode, free text for instruction, a model id for model, low / medium / high / xhigh / max for effort, or whole minutes (or off) for time_budget — the wall-clock budget each run is told about and cancelled at.",
             ),
         },
         async (input) => {
@@ -855,6 +866,7 @@ export function buildKannaMcpTools(args: KannaMcpArgs): KannaSdkToolList {
     ...buildTrackingDocToolList({ cwd, chatId, getArmedLoop: args.getArmedLoop }),
     ...buildBoardToolList<KannaSdkTool>({ boardRegistry: args.boardRegistry, chatId, projectId: args.projectId ?? null }, tool),
     ...buildInboxToolList<KannaSdkTool>(args.inboxRegistry, chatId, args.delegationContext?.depth ?? 0, tool),
+    ...buildHarnessToolList<KannaSdkTool>(args.reportProblem, tool),
     ...buildBeaconToolList<KannaSdkTool, SdkToolExtra>({
       beaconRegistry: args.beaconRegistry,
       getBeacons: args.getBeacons ?? (() => []),

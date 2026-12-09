@@ -3676,7 +3676,7 @@ describe("AgentCoordinator claude integration", () => {
       },
     })
 
-    coordinator.isLoopArmed = () => (armed ? { subagentId: "sa-1", prompt: "loop prompt", armedAt: 0, consecutiveFailures: 0, verifyCommand: null, workdirAbs: null, parallelism: 1 } : null)
+    coordinator.isLoopArmed = () => (armed ? { subagentId: "sa-1", prompt: "loop prompt", armedAt: 0, consecutiveFailures: 0, verifyCommand: null, workdirAbs: null, parallelism: 1, timeBudgetMinutes: null } : null)
 
     const sendTurn = async (content: string, expectedFinished: number) => {
       await coordinator.send({
@@ -4132,8 +4132,8 @@ describe("AgentCoordinator.deliverSubagentToMain (notification-driven /clear)", 
     chatId: string,
     runId: string,
     outcome:
-      | { status: "completed"; runId: string; text: string }
-      | { status: "failed"; runId: string; errorCode: string; errorMessage: string },
+      | { status: "completed"; runId: string; text: string; durationMs: number }
+      | { status: "failed"; runId: string; errorCode: string; errorMessage: string; durationMs: number },
   ) => Promise<void>
 
   test("an un-armed background delivery keeps main's conversation and wakes it with the result", async () => {
@@ -4149,7 +4149,7 @@ describe("AgentCoordinator.deliverSubagentToMain (notification-driven /clear)", 
     await (coordinator as unknown as { deliverSubagentToMain: DeliverFn }).deliverSubagentToMain(
       "chat-1",
       "run-bg",
-      { status: "completed", runId: "run-bg", text: "the answer" },
+      { status: "completed", runId: "run-bg", text: "the answer", durationMs: 1_000 },
     )
 
     expect(store.chat.sessionTokensByProvider.claude).toBe("prior-session-uuid")
@@ -4230,7 +4230,7 @@ describe("AgentCoordinator.deliverSubagentToMain (notification-driven /clear)", 
     await (coordinator as unknown as { deliverSubagentToMain: DeliverFn }).deliverSubagentToMain(
       "chat-1",
       "run-bg",
-      { status: "completed", runId: "run-bg", text: "the answer" },
+      { status: "completed", runId: "run-bg", text: "the answer", durationMs: 1_000 },
     )
 
     expect(closeCount).toBeGreaterThanOrEqual(1)
@@ -4260,7 +4260,7 @@ describe("AgentCoordinator.deliverSubagentToMain (notification-driven /clear)", 
     await (coordinator as unknown as { deliverSubagentToMain: DeliverFn }).deliverSubagentToMain(
       "chat-1",
       "run-loop",
-      { status: "completed", runId: "run-loop", text: "iteration output that must not leak" },
+      { status: "completed", runId: "run-loop", text: "iteration output that must not leak", durationMs: 1_000 },
     )
 
     const acEvents = store.getAutoContinueEvents("chat-1").filter((e) => e.kind === "auto_continue_accepted")
@@ -4292,6 +4292,7 @@ describe("AgentCoordinator.deliverSubagentToMain (notification-driven /clear)", 
         runId: "run-fail",
         errorCode: "TIMEOUT",
         errorMessage: "exceeded deadline",
+        durationMs: 1_000,
       },
     )
 
@@ -4321,7 +4322,7 @@ describe("AgentCoordinator.deliverSubagentToMain (notification-driven /clear)", 
     await (coordinator as unknown as { deliverSubagentToMain: DeliverFn }).deliverSubagentToMain(
       "does-not-exist",
       "run-x",
-      { status: "completed", runId: "run-x", text: "irrelevant" },
+      { status: "completed", runId: "run-x", text: "irrelevant", durationMs: 1_000 },
     )
 
     expect(store.getAutoContinueEvents("does-not-exist")).toHaveLength(0)
@@ -5298,7 +5299,7 @@ describe("buildTaskNotification", () => {
     const long = "x".repeat(5_000)
     const xml = buildTaskNotification(
       "run-1",
-      { status: "completed", runId: "run-1", text: long },
+      { status: "completed", runId: "run-1", text: long, durationMs: 1_000 },
       { includeResult: true },
     )
     expect(xml).toContain("<task-notification>")
@@ -5312,7 +5313,7 @@ describe("buildTaskNotification", () => {
   test("includeResult false omits the <result> body entirely", () => {
     const xml = buildTaskNotification(
       "run-2",
-      { status: "completed", runId: "run-2", text: "secret loop output" },
+      { status: "completed", runId: "run-2", text: "secret loop output", durationMs: 1_000 },
       { includeResult: false },
     )
     expect(xml).not.toContain("<result>")
@@ -5323,7 +5324,7 @@ describe("buildTaskNotification", () => {
   test("failed outcome carries errorCode + message in summary", () => {
     const xml = buildTaskNotification(
       "run-3",
-      { status: "failed", runId: "run-3", errorCode: "MAX_TURNS", errorMessage: "exceeded 50 tool calls" },
+      { status: "failed", runId: "run-3", errorCode: "MAX_TURNS", errorMessage: "exceeded 50 tool calls", durationMs: 1_000 },
       { includeResult: true },
     )
     expect(xml).toContain("<status>failed</status>")

@@ -76,6 +76,7 @@ export interface ChatCommandDeps {
   broadcastAll: () => Promise<void>
   followedSessionRegistry?: { stop(chatId: string, reason: "user_takeover" | "chat_deleted"): void }
   shares?: { revokeSharesForChat(chatId: string): Promise<void> }
+  inbox?: { markChatProblemsRead(chatId: string): Promise<void> }
 }
 
 
@@ -159,6 +160,7 @@ export async function handleChatCommand(
     }
     case "chat.markRead": {
       await store.setChatReadState(command.chatId, false)
+      await deps.inbox?.markChatProblemsRead(command.chatId)
       send(ackResult(id, command))
       await broadcastChatAndSidebar(command.chatId)
       return true

@@ -43,6 +43,8 @@ import { describeShareFailure } from "../../components/share/describeShareFailur
 import { surfaceCommandError, withCommandFeedback } from "../../lib/commandFeedback"
 import type { EditorOpenSettings, OpenExternalAction } from "../../../shared/protocol"
 import { isUntitledChat } from "../../../shared/core-types"
+import { harnessOf } from "../../../shared/harness-profile"
+import { allProjectGroups } from "../../../shared/sidebar-data"
 
 const EMPTY_MUTED_CHAT_IDS: string[] = []
 const EMPTY_SUBAGENT_RUNS: Record<string, SubagentRunSummary> = {}
@@ -205,6 +207,10 @@ export function ChatTabContent({
   }, [setToolGroupExpanded])
 
   const projectId = state.activeProjectId
+  const projectHarness = useMemo(
+    () => harnessOf(allProjectGroups(state.sidebarData).find((group) => group.groupKey === projectId)),
+    [projectId, state.sidebarData],
+  )
   const { showTerminalPane, showRightSidebar } = useProjectPanelVisibility(projectId)
   const editorPreset = useAppSettingsStore(selectEditorPreset)
   const editorCommandTemplate = useAppSettingsStore(selectEditorCommandTemplate)
@@ -649,6 +655,7 @@ export function ChatTabContent({
             canCancel={state.canCancel}
             chatId={state.activeChatId}
             projectId={projectId}
+            harness={projectHarness}
             activeProvider={state.runtime?.provider ?? null}
             availableProviders={state.availableProviders}
             contextWindowSnapshot={contextWindowSnapshot}

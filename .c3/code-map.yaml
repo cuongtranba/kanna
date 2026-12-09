@@ -361,7 +361,12 @@ c3-210:
   - src/server/claude-session-error-handler.ts
   - src/server/claude-session-spawner.ts
   - src/server/claude-session-start.ts
+  - src/server/claude-boundary.ts
+  - src/server/claude-boundary-fs.adapter.ts
+  - src/server/harness-boundary.ts
+  - src/server/harness-boundary.test.ts
   - src/server/claude-bypass-permissions.adapter.ts
+  - src/server/claude-sandbox-support.adapter.ts
   - src/server/claude-spawn-helpers.ts
   - src/server/claude-task-list.adapter.ts
   - src/server/claude-steer-log.ts
@@ -405,6 +410,7 @@ c3-211:
   - src/server/codex-app-server-protocol.ts
   - src/server/codex-app-server.test.ts
   - src/server/codex-app-server.ts
+  - src/server/codex-boundary.ts
   - src/server/async-queue.ts
   - src/server/codex-pending-turn.ts
   - src/server/codex-app-server-decode.ts
@@ -598,6 +604,8 @@ c3-301:
   - src/shared/json.test.ts
   - src/shared/kanna-system-prompt.test.ts
   - src/shared/kanna-system-prompt.ts
+  - src/shared/harness-profile.ts
+  - src/shared/harness-profile.schema.ts
   - src/shared/mask-oauth-key.test.ts
   - src/shared/mask-oauth-key.ts
   - src/shared/mention-pattern.ts

@@ -8,6 +8,7 @@ import type {
 } from "./ws-router-chat"
 import { handleChatCommand } from "./ws-router-chat"
 import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
+import { createInboxHarness, publishHarnessProblem } from "./test-helpers/inbox-harness"
 
 
 function makeStore(overrides: Partial<ChatStoreDep> = {}): ChatStoreDep {
@@ -108,6 +109,17 @@ function makeDeps(
 
 
 describe("handleChatCommand", () => {
+
+  test("chat.markRead — also marks the chat's problem report read in the Inbox", async () => {
+    const { inbox, bus } = await createInboxHarness()
+    publishHarnessProblem(bus, "chat-1")
+    await inbox.flush()
+    const deps = { ...makeDeps(), inbox }
+
+    await handleChatCommand(deps, { type: "chat.markRead", chatId: "chat-1" }, "r-read")
+
+    expect(inbox.unreadProblemChatIds().size).toBe(0)
+  })
 
   test("returns false for a non-chat command", async () => {
     const deps = makeDeps()

@@ -1,7 +1,9 @@
 import { useCallback } from "react"
 import { allProjectGroups, type SidebarGroupLists } from "../../shared/sidebar-data"
-import type { AgentProvider, SidebarData } from "../../shared/types"
+import type { AgentProvider, SidebarData, SidebarProjectGroup } from "../../shared/types"
 import { clearCommandError, surfaceCommandError } from "../lib/commandFeedback"
+import { composerWithHarnessDefaults } from "../lib/harnessDefaults"
+import { harnessOf } from "../../shared/harness-profile"
 import { useChatPreferencesStore, type ComposerState } from "../stores/chatPreferencesStore"
 import { useKannaStateStore } from "../stores/kannaStateStore"
 import type { ChatNavigatorPort } from "./chatNavigator"
@@ -53,11 +55,12 @@ export interface AdoptedChat {
   projectId?: string
   sourceState: ComposerState
   providerHint?: AgentProvider | null
+  project?: Pick<SidebarProjectGroup, "harness">
 }
 
 export function adoptNewChat(chatNavigator: ChatNavigatorPort, chat: AdoptedChat): void {
   useChatPreferencesStore.getState().initializeComposerForChat(chat.chatId, {
-    sourceState: chat.sourceState,
+    sourceState: composerWithHarnessDefaults(chat.sourceState, harnessOf(chat.project)),
     providerHint: chat.providerHint,
   })
   const store = useKannaStateStore.getState()

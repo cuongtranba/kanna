@@ -5,7 +5,8 @@ import { renderToStaticMarkup } from "react-dom/server"
 import "../../lib/testing/setupHappyDom"
 import { PROVIDERS } from "../../../shared/types"
 import { ChatTabScopedStore } from "../../stores/chatTabScopedStore"
-import { useChatPreferencesStore } from "../../stores/chatPreferencesStore"
+import { NEW_CHAT_COMPOSER_ID, useChatPreferencesStore } from "../../stores/chatPreferencesStore"
+import { FULL_ACCESS_HARNESS } from "../../../shared/harness-profile"
 import { renderClientMarkup } from "../../lib/testing/renderClientMarkup"
 import { createAgentMentionRegex } from "../../../shared/mention-pattern"
 import {
@@ -133,6 +134,62 @@ describe("ChatInput", () => {
     try {
       expect(rendered.html).toContain(labelOf("claude", claudeModel))
       expect(rendered.html).not.toContain(labelOf("codex", codexModel))
+    } finally {
+      await rendered.cleanup()
+      useChatPreferencesStore.setState(useChatPreferencesStore.getInitialState())
+    }
+  })
+
+  const labelOf = (id: string) =>
+    PROVIDERS.find((entry) => entry.id === "claude")?.models.find((model) => model.id === id)?.label ?? id
+
+  async function renderHomeComposer(projectModel: string) {
+    const harness = { ...FULL_ACCESS_HARNESS, defaults: { claude: { model: projectModel } } }
+    return renderClientMarkup(
+      createElement(ChatTabScopedStore.Provider, {
+        init: undefined as void,
+        children: createElement(ChatInput, {
+          onSubmit: async () => undefined,
+          disabled: false,
+          canCancel: false,
+          projectId: "project-1",
+          harness,
+          activeProvider: null,
+          availableProviders: PROVIDERS,
+        }),
+      }),
+    )
+  }
+
+  function otherClaudeModel(than: string): string {
+    const model = PROVIDERS.find((entry) => entry.id === "claude")?.models.find((entry) => entry.id !== than)
+    if (!model) throw new Error("catalog needs two Claude models")
+    return model.id
+  }
+
+  test("a new chat in a project with harness defaults starts on the project's model when the composer was left untouched", async () => {
+    const projectModel = otherClaudeModel(useChatPreferencesStore.getState().providerDefaults.claude.model)
+
+    const rendered = await renderHomeComposer(projectModel)
+    try {
+      expect(rendered.html).toContain(labelOf(projectModel))
+    } finally {
+      await rendered.cleanup()
+      useChatPreferencesStore.setState(useChatPreferencesStore.getInitialState())
+    }
+  })
+
+  test("a new chat in a project with harness defaults keeps the model the user picked in the composer over the project's", async () => {
+    const store = useChatPreferencesStore.getState()
+    const defaultModel = store.providerDefaults.claude.model
+    const projectModel = otherClaudeModel(defaultModel)
+    store.initializeComposerForChat(NEW_CHAT_COMPOSER_ID, {})
+    store.setChatComposerModel(NEW_CHAT_COMPOSER_ID, defaultModel)
+
+    const rendered = await renderHomeComposer(projectModel)
+    try {
+      expect(rendered.html).toContain(labelOf(defaultModel))
+      expect(rendered.html).not.toContain(labelOf(projectModel))
     } finally {
       await rendered.cleanup()
       useChatPreferencesStore.setState(useChatPreferencesStore.getInitialState())

@@ -10,6 +10,7 @@ import {
   isAttention,
   isSnoozable,
   isSnoozed,
+  isUnreadHarnessProblem,
   raisesNotification,
 } from "../../shared/inbox/policy"
 import {
@@ -174,6 +175,18 @@ export class InboxRegistry {
       if (thread.report !== undefined) chatIds.push(thread.report.chatId)
     }
     return chatIds
+  }
+
+  unreadProblemChatIds(): ReadonlySet<string> {
+    const chatIds = new Set<string>()
+    for (const item of this.state.items) {
+      if (item.chatId !== undefined && isUnreadHarnessProblem(item)) chatIds.add(item.chatId)
+    }
+    return chatIds
+  }
+
+  async markChatProblemsRead(chatId: string): Promise<void> {
+    await this.markRead(this.state.items.filter((item) => item.chatId === chatId && isUnreadHarnessProblem(item)).map((item) => item.id))
   }
 
   unreadCount(): number {

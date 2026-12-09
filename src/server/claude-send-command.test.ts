@@ -15,6 +15,7 @@ import {
 import type { CommandOrigin } from "../shared/command-origin"
 import type { QueuedChatMessage, ChatAttachment, CustomModelEntry, TranscriptEntry } from "../shared/types"
 import type { ChatProviderPreferences, ModelOptions } from "../shared/provider-model-types"
+import { FULL_ACCESS_HARNESS, type HarnessProfile } from "../shared/harness-profile"
 import type { StartTurnForChatArgs } from "./claude-turn-starter"
 import { ClaudeSessionState } from "./claude-session-state"
 import { buildCodexCompactPrompt } from "../shared/builtin-commands"
@@ -88,6 +89,7 @@ type DepsOptions = {
   chatProvider?: "claude" | "openrouter" | "codex" | "antigravity" | null
   chatModel?: string
   chatModelOptions?: ModelOptions
+  projectHarness?: HarnessProfile
   providerDefaults?: ChatProviderPreferences
   setChatModelCalls?: Array<{ chatId: string; model: string; modelOptions?: ModelOptions }>
   chatCompactFailures?: number
@@ -133,10 +135,12 @@ function makeDeps(opts: DepsOptions = {}): SendCommandDeps & { startTurnCalled: 
         return { id }
       },
       requireChat: (_chatId: string) => ({
+        projectId: "proj-1",
         provider: opts.chatProvider ?? null,
         model: opts.chatModel,
         modelOptions: opts.chatModelOptions,
       }),
+      getProject: (_projectId: string) => (opts.projectHarness ? { harness: opts.projectHarness } : undefined),
       setChatModel: async (chatId: string, model: string, modelOptions?: ModelOptions) => {
         opts.setChatModelCalls?.push({ chatId, model, modelOptions })
       },
@@ -1148,6 +1152,30 @@ describe("model resolution for server-originated turns", () => {
       makeQueuedMessage({ cronRun: { jobId: "j", runId: "r", originChatId: "chat-1" } }),
     )
     expect(deps.startTurnCalled[0]!.model).toBe("claude-opus-5[1m]")
+  })
+
+  test("a cron turn in a project with default models starts on the project's model and effort, ahead of the global default", async () => {
+    const projectHarness = { ...FULL_ACCESS_HARNESS, defaults: { claude: { model: "claude-sonnet-5-5", effort: "low" } } }
+    const deps = makeDeps({ chatProvider: "claude", providerDefaults: CLAUDE_DEFAULTS, projectHarness })
+    await dequeueAndStartQueuedMessage(
+      deps,
+      "chat-1",
+      makeQueuedMessage({ cronRun: { jobId: "j", runId: "r", originChatId: "chat-1" } }),
+    )
+    expect(deps.startTurnCalled[0]!.model).toBe("claude-sonnet-5-5")
+    expect(deps.startTurnCalled[0]!.effort).toBe("low")
+  })
+
+  test("the chat's own model still wins over the project's default", async () => {
+    const projectHarness = { ...FULL_ACCESS_HARNESS, defaults: { claude: { model: "claude-sonnet-5-5" } } }
+    const deps = makeDeps({
+      chatProvider: "claude",
+      chatModel: "claude-opus-4-8",
+      chatModelOptions: { claude: { reasoningEffort: "high", contextWindow: "1m" } },
+      projectHarness,
+    })
+    await dequeueAndStartQueuedMessage(deps, "chat-1", makeQueuedMessage({}))
+    expect(deps.startTurnCalled[0]!.model).toBe("claude-opus-4-8[1m]")
   })
 
   test("an explicit model on the queued message still wins over the chat's model", async () => {

@@ -112,6 +112,7 @@ function buildSidebarSnapshotCacheEntry(
     sidebarProjectOrder: store.getSidebarProjectOrder(),
     discoveredProvidersByPath,
     workflowRegistry,
+    problemChatIds: deps.inbox?.unreadProblemChatIds(),
   })
   const observed = data.projectGroups.flatMap((group) =>
     group.chats.map((chat) => ({

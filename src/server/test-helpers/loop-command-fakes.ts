@@ -4,17 +4,18 @@ import type { ChatAutomationEvent } from "../auto-continue/events"
 import type { TranscriptEntry } from "../../shared/types"
 import type { ClaudeSessionState } from "../claude-session-state"
 import type { LoopCommandDeps } from "../claude-loop-commands"
+import type { HarnessProfile } from "../../shared/harness-profile"
 
 
 export interface FakeStore {
   events: ChatAutomationEvent[]
   messages: { chatId: string; entry: TranscriptEntry }[]
   chats: Map<string, { id: string; projectId: string }>
-  projects: Map<string, { id: string; localPath: string }>
+  projects: Map<string, { id: string; localPath: string; harness?: HarnessProfile }>
   sessionTokensSet: { chatId: string; provider: string; token: string | null }[]
   getAutoContinueEvents(chatId: string): ChatAutomationEvent[]
   getChat(chatId: string): { id: string; projectId: string } | null
-  getProject(projectId: string): { id: string; localPath: string } | null
+  getProject(projectId: string): { id: string; localPath: string; harness?: HarnessProfile } | null
   setSessionTokenForProvider(chatId: string, provider: "claude", token: string | null): Promise<void>
   appendMessage(chatId: string, entry: TranscriptEntry): Promise<void>
   queuedByChat: Map<string, { id: string }[]>
@@ -79,6 +80,7 @@ export function makeDeps(overrides: Partial<LoopCommandDeps> = {}): LoopCommandD
     closeClaudeSession: (chatId) => {
       closedSessions.push(chatId)
     },
+    now: () => Date.now(),
     emitAutoContinueEvent: async (event) => {
       emittedEvents.push(event)
       store.events.push(event)
@@ -108,5 +110,6 @@ export function armedLoop(prompt = "ORCHESTRATOR loop prompt") {
     verifyCommand: "sh verify.sh",
     workdirAbs: "/repo",
     parallelism: 1,
+    timeBudgetMinutes: null,
   }
 }

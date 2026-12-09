@@ -1,5 +1,5 @@
 import { type LoopTaskPort, type SetupLoopHandlerResult } from "./kanna-mcp"
-import { unmigratedLegacyTasks, type ChatTaskProjection } from "../shared/chat-tasks/read-model"
+import { unmigratedLegacyTasks } from "../shared/chat-tasks/read-model"
 import { renderLegacyTaskMigrationPrompt } from "../shared/chat-tasks/legacy-migration"
 import { claudeTaskListId } from "../shared/chat-tasks/types"
 import { chatToolEventObserver, PendingToolSlots } from "./pending-tool-slot"
@@ -116,6 +116,7 @@ import {
   type CronFireDeps,
 } from "./cron/fire"
 import { CronSkipCoalescer } from "./cron/skip-coalescer"
+import { createCronBudgetWatch } from "./cron/budget-watch"
 import {
   cancelChat as cancelChatFn,
   type CancelHandlerDeps,
@@ -208,6 +209,7 @@ export class AgentCoordinator {
   readonly scheduleManager: ScheduleManager | null
   readonly cronScheduler: import("./cron/scheduler").CronScheduler | null
   readonly cronSkipCoalescer = new CronSkipCoalescer()
+  private readonly cronBudgetWatch = createCronBudgetWatch(this)
   private readonly cronOutcomes = new DetachedWork()
   private readonly sessionRuns = new DetachedWork()
   private readonly unsubscribeTurnTerminal: () => void
@@ -301,7 +303,7 @@ export class AgentCoordinator {
     const turnEndGuards = createCoordinatorTurnEndGuards({
       genuiDatasets: args.genuiDatasets,
       buildEscalation: (opts) => this._buildModelEscalation(opts),
-      mermaidGuardEnabled: config.mermaidGuardEnabled,
+      mermaidGuardEnabled: config.mermaidGuardEnabled, store: this.store,
     })
     this._turnEndGuard = turnEndGuards.claude
     this._codexTurnEndGuard = turnEndGuards.codex
@@ -434,7 +436,7 @@ export class AgentCoordinator {
     if (outcome === "failed") void handleFailedLoopTurn(this.loopCommandDeps(), chatId)
     const tag = active?.cronRun
     if (!tag) return
-    this.cronOutcomes.track("[kanna/cron] failed to record run outcome:", recordCronTurnOutcomeFn(this.cronCommandDeps(), tag, outcome))
+    this.cronOutcomes.track("[kanna/cron] failed to record run outcome:", recordCronTurnOutcomeFn(this.cronFireDeps(), tag, outcome))
   }
 
   async dispose(gracefulTimeoutMs = 20_000): Promise<void> {
@@ -518,10 +520,6 @@ export class AgentCoordinator {
     }
   }
 
-  private projectChatTasks(chatId: string): ChatTaskProjection {
-    return this.store.getChatTasks(chatId)
-  }
-
   private loopCommandDeps(): LoopCommandDeps {
     return {
       store: this.store,
@@ -533,6 +531,7 @@ export class AgentCoordinator {
       getSubagents: () => this.getSubagents(),
       getAppSettingsSnapshot: () => this.getAppSettingsSnapshot(),
       closeClaudeSession: (chatId, session) => this.closeClaudeSession(chatId, session),
+      now: () => Date.now(),
       emitAutoContinueEvent: (event) => this.emitAutoContinueEvent(event),
       isWorktreeOfSameRepo,
       currentBranchName,
@@ -540,7 +539,7 @@ export class AgentCoordinator {
       readOracleScript,
       isLoopArmed: (chatId) => this.isLoopArmed(chatId),
       isChatBusy: (chatId) => isChatBusy(this.sendCommandDeps(), chatId),
-      getChatTaskProjection: (chatId) => this.projectChatTasks(chatId),
+      getChatTaskProjection: (chatId) => this.store.getChatTasks(chatId),
     }
   }
 
@@ -562,6 +561,7 @@ export class AgentCoordinator {
     return {
       ...this.cronCommandDeps(),
       skipCoalescer: this.cronSkipCoalescer,
+      budgetWatch: this.cronBudgetWatch,
       getChatRecord: (chatId) => this.store.getChat(chatId),
       isChatBusy: (chatId) => isChatBusy(this.sendCommandDeps(), chatId),
       holdsBackgroundWork: (chatId) => {
@@ -872,13 +872,14 @@ export class AgentCoordinator {
 
   private loopTasks(): LoopTaskPort {
     return {
-      project: (chatId) => this.projectChatTasks(chatId),
+      project: (chatId) => this.store.getChatTasks(chatId),
       mergeBranch: (workdir, branch) => mergeLoopBranch(workdir, branch),
     }
   }
 
   private spawnClaudeTurnDeps(): SpawnClaudeTurnDeps {
     return {
+      store: this.store,
       loopTasks: this.loopTasks(),
       claudeSessions: this.claudeSessions,
       activeTurns: this.activeTurns,
@@ -900,8 +901,7 @@ export class AgentCoordinator {
       enforceClaudeSessionBudget: (protectedChatId?) => this.enforceClaudeSessionBudget(protectedChatId),
       readLlmProvider: () => this.readLlmProvider(),
       getCustomProviderCredential: (id) => this.getCustomProviderCredential(id),
-      buildPoolUnavailableMessage: (reservedFor, scopeSuffix) =>
-        buildPoolUnavailableMessageFn(this.sessionLifecycle, reservedFor, scopeSuffix),
+      buildPoolUnavailableMessage: (reservedFor, scopeSuffix) => buildPoolUnavailableMessageFn(this.sessionLifecycle, reservedFor, scopeSuffix),
       listOpenRouterModelsFn: this.listOpenRouterModelsFn,
       getSubagents: () => this.getSubagents(),
       getAppSettingsSnapshot: () => this.getAppSettingsSnapshot(),
@@ -979,7 +979,7 @@ export class AgentCoordinator {
     if (chat.provider !== null && chat.provider !== "claude") {
       throw new Error("Recreating retired tasks needs a Claude chat: the native task tools belong to Claude sessions.")
     }
-    const projection = this.projectChatTasks(chatId)
+    const projection = this.store.getChatTasks(chatId)
     const tasks = unmigratedLegacyTasks(projection)
     if (tasks.length === 0) return
     await this.enqueueMessage(chatId, renderLegacyTaskMigrationPrompt(tasks, projection.legacy.notes), [])

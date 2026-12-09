@@ -5,6 +5,7 @@ import { isRecord } from "../shared/errors"
 import { toJsonArray, toJsonObject } from "./json-boundary"
 import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "../shared/json"
 import { normalizeToolCall } from "../shared/tools"
+import { SANDBOX_UNAVAILABLE_MESSAGE } from "../shared/harness-profile"
 import { timestamped } from "../shared/transcript-entry"
 
 
@@ -235,6 +236,11 @@ function isSdkToClaudeMessage(m: object): m is ClaudeRawSdkMessage {
 export { isSdkToClaudeMessage }
 
 
+function resultTextOf(message: ClaudeRawSdkMessage): string {
+  if (message.startup_failure_reason === "sandbox_required_unavailable") return SANDBOX_UNAVAILABLE_MESSAGE
+  return typeof message.result === "string" ? message.result : stringFromUnknown(message.result)
+}
+
 export function normalizeClaudeStreamMessage(message: ClaudeRawSdkMessage): TranscriptEntry[] {
   const debugRaw = JSON.stringify(message)
   const messageId = typeof message.uuid === "string" ? message.uuid : undefined
@@ -367,7 +373,7 @@ export function normalizeClaudeStreamMessage(message: ClaudeRawSdkMessage): Tran
         subtype: isFailedResult(message) ? "error" : "success",
         isError: isFailedResult(message),
         durationMs: durationMsOf(message),
-        result: typeof message.result === "string" ? message.result : stringFromUnknown(message.result),
+        result: resultTextOf(message),
         ...(startupFailureReason !== undefined ? { startupFailureReason } : {}),
         debugRaw,
       }),

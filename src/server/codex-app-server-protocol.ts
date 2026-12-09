@@ -29,6 +29,14 @@ export type CodexApprovalPolicy = "never" | "on-request" | "on-failure" | "untru
 
 export type CodexSandboxMode = "read-only" | "workspace-write" | "danger-full-access"
 
+export type CodexSandboxPolicy = {
+  type: "workspaceWrite"
+  writableRoots: string[]
+  networkAccess: boolean
+  excludeTmpdirEnvVar: boolean
+  excludeSlashTmp: boolean
+}
+
 export interface ThreadPolicyParams {
   model?: string | null
   cwd?: string | null
@@ -85,6 +93,7 @@ export interface TurnStartParams {
   threadId: string
   input: CodexUserInput[]
   approvalPolicy?: CodexApprovalPolicy | null
+  sandboxPolicy?: CodexSandboxPolicy | null
   model?: string | null
   effort?: ReasoningEffort | null
   serviceTier?: ServiceTier | null
