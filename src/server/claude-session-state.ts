@@ -44,6 +44,7 @@ export interface ActiveTurn {
   compactionTurn?: CompactionTurnKind
   cronRun?: import("../shared/cron/types").CronRunTag
   usage?: import("../shared/subagent-types").ProviderUsage
+  codexErrorInfo?: import("../shared/codex-error-classification").CodexErrorInfoTag
   userMessageId: string | null
   scheduleId?: string
   midTurnInjections?: number

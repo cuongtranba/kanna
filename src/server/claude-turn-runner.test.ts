@@ -1,8 +1,12 @@
-import { describe, test, expect, vi } from "vite-plus/test"
+import { afterEach, describe, test, expect, vi } from "vite-plus/test"
 import { runTurn, type RunTurnDeps } from "./claude-turn-runner"
 import type { ActiveTurn } from "./claude-session-state"
 import type { HarnessTurn, HarnessEvent } from "./harness-types"
 import type { TranscriptEntry } from "../shared/types"
+import { normalizeToolCall } from "../shared/tools"
+import { timestamped } from "../shared/transcript-entry"
+import { TOOL_CALL_DURATION_MS } from "./observability"
+import { startMetricRecorder, type MetricRecorder } from "./test-helpers/metric-recorder"
 
 
 function makeFakeTurn(events: HarnessEvent[] = []): HarnessTurn {
@@ -129,6 +133,22 @@ describe("runTurn", () => {
 
     expect(deps.store.recordTurnFailed).toHaveBeenCalledWith("chat-1", "Something went wrong")
     expect(deps.store.recordTurnFinished).not.toHaveBeenCalled()
+  })
+
+  test("keeps the Codex error tag of a failed result on the active turn for the failure metric", async () => {
+    const failed: TranscriptEntry = timestamped({
+      kind: "result",
+      subtype: "error",
+      isError: true,
+      durationMs: 0,
+      result: "",
+      codexErrorInfo: "serverOverloaded",
+    })
+    const active = makeActiveTurn({}, makeFakeTurn([{ type: "transcript", entry: failed }]))
+
+    await runTurn(makeDeps(), active)
+
+    expect(active.codexErrorInfo).toBe("serverOverloaded")
   })
 
   test("sets hasFinalResult=true and moves to drainingStreams on result", async () => {
@@ -439,5 +459,61 @@ describe("runTurn — codex summarize turn", () => {
 
     expect(h.appended.filter((e) => e.kind === "assistant_text")).toHaveLength(1)
     expect(h.appended.map((e) => e.kind)).not.toContain("compact_summary")
+  })
+})
+
+describe("runTurn tool-call metric", () => {
+  let recorder: MetricRecorder | null = null
+
+  afterEach(async () => {
+    await recorder?.dispose()
+    recorder = null
+  })
+
+  function toolCall(toolName: string, toolId: string, createdAt: number): TranscriptEntry {
+    return timestamped({ kind: "tool_call", tool: normalizeToolCall({ toolName, toolId, input: {} }) }, createdAt)
+  }
+
+  function toolResult(toolId: string, createdAt: number): TranscriptEntry {
+    return timestamped({ kind: "tool_result", toolId, content: "done" }, createdAt)
+  }
+
+  function turnResult(createdAt: number): TranscriptEntry {
+    return timestamped({ kind: "result", subtype: "success", isError: false, durationMs: 0, result: "Done" }, createdAt)
+  }
+
+  test("times a finished tool call and reports a call the turn ended without a result as unfinished", async () => {
+    recorder = startMetricRecorder()
+    const turn = makeFakeTurn([
+      { type: "transcript", entry: toolCall("Bash", "t1", 1_000) },
+      { type: "transcript", entry: toolResult("t1", 1_500) },
+      { type: "transcript", entry: toolCall("Read", "t2", 2_000) },
+      { type: "transcript", entry: turnResult(2_600) },
+    ])
+
+    await runTurn(makeDeps(), makeActiveTurn({}, turn))
+
+    const points = (await recorder.histogram(TOOL_CALL_DURATION_MS))
+      .map((point) => ({ attributes: point.attributes, sum: point.sum }))
+      .sort((a, b) => a.sum - b.sum)
+    expect(points).toEqual([
+      { attributes: { provider: "codex", scope: "chat", tool: "bash", outcome: "ok" }, sum: 500 },
+      { attributes: { provider: "codex", scope: "chat", tool: "read_file", outcome: "unfinished" }, sum: 600 },
+    ])
+  })
+
+  test("labels another MCP server's tool 'mcp' so a user's server and tool names never leave the machine, and Kanna's own tool by name", async () => {
+    recorder = startMetricRecorder()
+    const turn = makeFakeTurn([
+      { type: "transcript", entry: toolCall("mcp__acme-crm__lookup_customer", "t1", 1_000) },
+      { type: "transcript", entry: toolResult("t1", 1_100) },
+      { type: "transcript", entry: toolCall("mcp__kanna__arm_cron", "t2", 2_000) },
+      { type: "transcript", entry: toolResult("t2", 2_200) },
+    ])
+
+    await runTurn(makeDeps(), makeActiveTurn({}, turn))
+
+    const tools = (await recorder.histogram(TOOL_CALL_DURATION_MS)).map((point) => point.attributes.tool).sort()
+    expect(tools).toEqual(["mcp", "mcp__kanna__arm_cron"])
   })
 })

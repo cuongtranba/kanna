@@ -3,6 +3,7 @@ import type { ClaudeSessionState, ActiveTurn } from "./claude-session-state"
 import type { TokenUnavailability } from "./oauth-pool/oauth-token-pool"
 import { computeWorkflowsDir } from "./claude-projects-path.adapter"
 import { isSessionInUse } from "./claude-session-state-queries"
+import { OAUTH_POOL_UNAVAILABLE_PREFIX } from "./oauth-errors"
 
 interface LifecycleOAuthPool {
   release(chatId: string): void
@@ -140,7 +141,7 @@ export function buildPoolUnavailableMessage(
 ): string {
   const pool = deps.oauthPool
   if (!pool) {
-    return `All OAuth tokens are unavailable${scopeSuffix} (rate-limited, errored, or in use).`
+    return `${OAUTH_POOL_UNAVAILABLE_PREFIX}${scopeSuffix} (rate-limited, errored, or in use).`
   }
   const now = Date.now()
   const fmtTime = (ms: number): string => {
@@ -170,7 +171,7 @@ export function buildPoolUnavailableMessage(
       lines.push(`  - ${label}: disabled`)
     }
   }
-  const header = `All OAuth tokens are unavailable${scopeSuffix}:`
+  const header = `${OAUTH_POOL_UNAVAILABLE_PREFIX}${scopeSuffix}:`
   const footer = "Close the chat holding a contested token, wait for the rate-limit to reset, or add another token."
   return [header, ...lines, footer].join("\n")
 }

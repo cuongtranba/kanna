@@ -34,6 +34,11 @@ export function endpointKeyOf(endpoint: SdkEndpoint | null): SessionEndpointKey 
   return endpoint ? endpoint.key : ANTHROPIC_ENDPOINT_KEY
 }
 
+export function providerOfEndpointKey(key: SessionEndpointKey): AgentProvider {
+  if (key === ANTHROPIC_ENDPOINT_KEY) return "claude"
+  return key === "openrouter" ? "openrouter" : "custom"
+}
+
 export function endpointSpawnFingerprint(endpoint: SdkEndpoint | null): string {
   if (!endpoint) return ANTHROPIC_ENDPOINT_KEY
   return JSON.stringify([endpoint.key, endpoint.baseUrl, endpoint.apiKey, endpoint.aliasModel, endpoint.contextWindow])

@@ -180,8 +180,7 @@ import { createModelEscalation, type ModelEscalation } from "./model-escalation"
 import { resolveChatCwd } from "./claude-session-config"
 import { createLocalSkillAccess, type LocalSkillAccess } from "./skill-invocation"
 import { readCatalogFileBody } from "./local-catalog-io.adapter"
-import { recordHistogram, TURN_DURATION_MS } from "./observability"
-import { recordTurnSpend } from "./turn-spend"
+import { recordTurnTerminalMetrics } from "./turn-metrics"
 import type {
   AgentCoordinatorArgs,
   ClaudeSessionLifecycleOptions,
@@ -307,8 +306,8 @@ export class AgentCoordinator {
     this._turnEndGuard = turnEndGuards.claude
     this._codexTurnEndGuard = turnEndGuards.codex
     const onTurnOutcome = args.onTurnOutcome
-    this.unsubscribeTurnTerminal = this.store.subscribeTurnTerminal((chatId, outcome) => {
-      this.handleTurnTerminal(chatId, outcome, onTurnOutcome)
+    this.unsubscribeTurnTerminal = this.store.subscribeTurnTerminal((chatId, outcome, error) => {
+      this.handleTurnTerminal(chatId, outcome, error, onTurnOutcome)
     })
     this.getAutoResumePreference = args.getAutoResumePreference ?? (() => false)
     this.endpointFirstEntryTimeoutMs = config.endpointFirstEntryTimeoutMs
@@ -426,18 +425,12 @@ export class AgentCoordinator {
   private handleTurnTerminal(
     chatId: string,
     outcome: TurnOutcome,
+    error: string | undefined,
     onTurnOutcome: AgentCoordinatorArgs["onTurnOutcome"],
   ): void {
     onTurnOutcome?.(chatId, outcome)
     const active = this.activeTurns.get(chatId)
-    if (active) {
-      recordHistogram(TURN_DURATION_MS, Date.now() - active.startedAt, {
-        provider: active.provider,
-        model: active.model,
-        outcome,
-      })
-      recordTurnSpend(active)
-    }
+    if (active) recordTurnTerminalMetrics(active, outcome, error)
     if (outcome === "failed") void handleFailedLoopTurn(this.loopCommandDeps(), chatId)
     const tag = active?.cronRun
     if (!tag) return

@@ -724,7 +724,7 @@ describe("drainOneTurn", () => {
     const it = makeIterator(events)
     const chunks: string[] = []
     const entries: TranscriptEntry[] = []
-    const out = await drainOneTurn(it, (c) => chunks.push(c), (e) => entries.push(e))
+    const out = await drainOneTurn(it, (c) => chunks.push(c), (e) => entries.push(e), "claude")
 
     expect(out.text).toBe("hello world")
     expect(chunks).toEqual(["hello ", "world"])
@@ -755,7 +755,7 @@ describe("drainOneTurn", () => {
         } as TranscriptEntry,
       },
     ])
-    const out = await drainOneTurn(it, () => {}, () => {})
+    const out = await drainOneTurn(it, () => {}, () => {}, "claude")
     expect(out.usage?.inputTokens).toBe(10)
     expect(out.usage?.outputTokens).toBe(5)
     expect(out.usage?.cachedInputTokens).toBe(2)
@@ -776,7 +776,7 @@ describe("drainOneTurn", () => {
         } as TranscriptEntry,
       },
     ])
-    await expect(drainOneTurn(it, () => {}, () => {})).rejects.toThrow("API Error: 529 overloaded")
+    await expect(drainOneTurn(it, () => {}, () => {}, "claude")).rejects.toThrow("API Error: 529 overloaded")
   })
 
   test("skips non-transcript events", async () => {
@@ -800,7 +800,7 @@ describe("drainOneTurn", () => {
       },
     ])
     const chunks: string[] = []
-    const out = await drainOneTurn(it, (c) => chunks.push(c), () => {})
+    const out = await drainOneTurn(it, (c) => chunks.push(c), () => {}, "claude")
     expect(chunks).toEqual(["hi"])
     expect(out.text).toBe("hi")
     expect(out.sawResult).toBe(true)
@@ -808,7 +808,7 @@ describe("drainOneTurn", () => {
 
   test("empty/premature-close: done before any result → not a successful turn", async () => {
     const it = makeIterator([])
-    const out = await drainOneTurn(it, () => {}, () => {})
+    const out = await drainOneTurn(it, () => {}, () => {}, "claude")
     expect(out.text).toBe("")
     expect(out.usage).toBeUndefined()
     expect(out.sawResult).toBe(false)

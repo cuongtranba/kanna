@@ -50,6 +50,8 @@ export const TURN_DURATION_MS = "kanna.turn.duration_ms"
 
 export const SUBAGENT_RUN_DURATION_MS = "kanna.subagent.run.duration_ms"
 
+export const TOOL_CALL_DURATION_MS = "kanna.tool_call.duration_ms"
+
 export const TURN_TOKENS = "kanna.turn.tokens"
 
 export const TURN_COST_USD = "kanna.turn.cost_usd"
@@ -95,6 +97,11 @@ export const GENUI_TOOL_APPROVED = "kanna.genui.dataset.tool_approved"
 export const DURATION_BUCKETS_MS: readonly number[] = [
   1_000, 2_000, 5_000, 10_000, 20_000, 30_000,
   60_000, 120_000, 300_000, 600_000, 1_200_000, 1_800_000,
+]
+
+export const TOOL_CALL_DURATION_BUCKETS_MS: readonly number[] = [
+  10, 50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000, 30_000,
+  60_000, 120_000, 300_000, 600_000, 1_800_000,
 ]
 
 export const COMPACTION_TOKEN_BUCKETS: readonly number[] = [
