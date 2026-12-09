@@ -1,6 +1,10 @@
+export interface FollowedSessionTail {
+  pull(): Promise<void>
+}
+
 export interface FollowedSessionRegistryDeps {
   statFile: (path: string) => { size: number; mtimeMs: number } | null
-  runDelta: (chatId: string, sourcePath: string) => Promise<void>
+  openTail: (chatId: string, sourcePath: string) => FollowedSessionTail
   isTurnActive: (chatId: string) => boolean
   now: () => number
   onChange: (followedChatIds: string[]) => void
@@ -18,6 +22,7 @@ export interface FollowedSessionRegistry {
 
 interface FollowedEntry {
   sourcePath: string
+  tail: FollowedSessionTail
   lastSize: number
   lastGrowthAt: number
 }
@@ -38,6 +43,7 @@ export function createFollowedSessionRegistry(deps: FollowedSessionRegistryDeps)
       const stat = deps.statFile(info.sourcePath)
       entries.set(info.chatId, {
         sourcePath: info.sourcePath,
+        tail: deps.openTail(info.chatId, info.sourcePath),
         lastSize: stat ? stat.size : 0,
         lastGrowthAt: deps.now(),
       })
@@ -62,7 +68,7 @@ export function createFollowedSessionRegistry(deps: FollowedSessionRegistryDeps)
         if (deps.isTurnActive(chatId)) continue
         if (stat.size > entry.lastSize) {
           try {
-            await deps.runDelta(chatId, entry.sourcePath)
+            await entry.tail.pull()
           } catch {
           }
           entry.lastSize = stat.size

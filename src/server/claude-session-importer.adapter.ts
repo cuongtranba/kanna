@@ -2,25 +2,17 @@ import { statSync } from "node:fs"
 import { homedir } from "node:os"
 import type { EventStore } from "./event-store"
 import type { ChatRecord } from "./events"
-import { mapClaudeRecordsToEntries, sourceUuidOfEntryId } from "./claude-session-mapper"
+import { mapClaudeRecordsToEntries, sourceUuidsOfEntries } from "./claude-session-mapper"
+import { foldTitleSources, importedChatTitle, importedTitleBackfill } from "./claude-session-title"
 import { log } from "../shared/log"
 import { scanClaudeSessions, locateClaudeSessionFile } from "./claude-session-scanner.adapter"
 import { parseClaudeSessionFile } from "./claude-session-parser.adapter"
 import { extractSessionId } from "../shared/claude-session-id"
 import type { ImportSessionsByIdsResult, SingleImportResultRow } from "../shared/protocol"
 import type { ImportClaudeSessionsResult } from "../shared/commands/results/project"
-import type {
-  ClaudeSessionCustomTitleRecord,
-  ClaudeSessionSummaryRecord,
-  ClaudeSessionUserRecord,
-  ParsedClaudeSession,
-} from "./claude-session-types"
-import { DEFAULT_CHAT_TITLE } from "../shared/types"
+import type { ParsedClaudeSession } from "./claude-session-types"
 
 export type { ImportClaudeSessionsResult }
-
-const IMPORTED_SESSION_TITLE = "Imported session"
-const TITLE_MAX_LENGTH = 60
 
 export interface ImportClaudeSessionsArgs {
   store: EventStore
@@ -37,105 +29,15 @@ function cwdExists(cwd: string): boolean {
   }
 }
 
-function extractUserText(content: ClaudeSessionUserRecord["content"]): string | null {
-  if (typeof content === "string") {
-    const trimmed = content.trim()
-    return trimmed ? trimmed : null
-  }
-  for (const block of content) {
-    if (block.type !== "text") continue
-    const trimmed = block.text.trim()
-    if (trimmed) return trimmed
-  }
-  return null
-}
-
-function extractSummaryText(record: ClaudeSessionSummaryRecord): string | null {
-  const trimmed = record.summary?.trim()
-  return trimmed ? trimmed : null
-}
-
-function extractCustomTitleText(record: ClaudeSessionCustomTitleRecord): string | null {
-  const trimmed = record.customTitle?.trim()
-  return trimmed ? trimmed : null
-}
-
-function truncateTitle(text: string): string {
-  return text.slice(0, TITLE_MAX_LENGTH).trim()
-}
-
-function deriveCustomTitle(session: ParsedClaudeSession): string | null {
-  for (let i = session.records.length - 1; i >= 0; i -= 1) {
-    const record = session.records[i]
-    if (record.type !== "custom-title") continue
-    const text = extractCustomTitleText(record)
-    if (text) return truncateTitle(text)
-  }
-  return null
-}
-
-function deriveSummaryTitle(session: ParsedClaudeSession): string | null {
-  for (let i = session.records.length - 1; i >= 0; i -= 1) {
-    const record = session.records[i]
-    if (record.type !== "summary") continue
-    const text = extractSummaryText(record)
-    if (text) return truncateTitle(text)
-  }
-  return null
-}
-
-const SYNTHETIC_OPENER_TAGS = ["<local-command-caveat>", "<command-message>"] as const
-
-function isSyntheticClaudeUserText(text: string): boolean {
-  return SYNTHETIC_OPENER_TAGS.some((tag) => text.startsWith(tag))
-}
-
-function deriveUserTitle(session: ParsedClaudeSession): string | null {
-  for (const record of session.records) {
-    if (record.type !== "user") continue
-    const text = extractUserText(record.content)
-    if (text && !isSyntheticClaudeUserText(text)) return truncateTitle(text)
-  }
-  return null
-}
-
-function deriveTitle(session: ParsedClaudeSession): string {
-  return deriveCustomTitle(session)
-    ?? deriveSummaryTitle(session)
-    ?? deriveUserTitle(session)
-    ?? IMPORTED_SESSION_TITLE
-}
-
-function legacyImportedTitleCandidates(session: ParsedClaudeSession): Set<string> {
-  const userTitle = deriveUserTitle(session)
-  const summaryTitle = deriveSummaryTitle(session)
-  return new Set([
-    summaryTitle ?? userTitle ?? IMPORTED_SESSION_TITLE,
-    userTitle ?? IMPORTED_SESSION_TITLE,
-    IMPORTED_SESSION_TITLE,
-    DEFAULT_CHAT_TITLE,
-  ])
-}
-
 async function backfillImportedChatTitle(
   store: EventStore,
   chat: ChatRecord,
   session: ParsedClaudeSession,
 ): Promise<boolean> {
-  const title = deriveTitle(session)
-  if (chat.title === title) return false
-  if (!legacyImportedTitleCandidates(session).has(chat.title)) return false
+  const title = importedTitleBackfill(chat.title, foldTitleSources(session.records))
+  if (!title) return false
   await store.renameChat(chat.id, title)
   return true
-}
-
-function collectExistingUuids(store: EventStore, chatId: string): Set<string> {
-  const seen = new Set<string>()
-  for (const entry of store.getMessages(chatId)) {
-    const uuid = sourceUuidOfEntryId(entry._id)
-    if (uuid) seen.add(uuid)
-  }
-  return seen
 }
 
 async function applyDelta(
@@ -143,7 +45,7 @@ async function applyDelta(
   chatId: string,
   session: ParsedClaudeSession,
 ): Promise<number> {
-  const seen = collectExistingUuids(store, chatId)
+  const seen = sourceUuidsOfEntries(store.getMessages(chatId))
   const newRecords = session.records.filter(
     (record) => !record.uuid || !seen.has(record.uuid),
   )
@@ -212,7 +114,7 @@ export async function importOneSession(
 
     const chat = await store.createChat(project.id)
     await store.setChatProvider(chat.id, "claude")
-    await store.renameChat(chat.id, deriveTitle(session))
+    await store.renameChat(chat.id, importedChatTitle(foldTitleSources(session.records)))
 
     for (const entry of entries) {
       await store.appendMessage(chat.id, entry)

@@ -36,6 +36,15 @@ export function sourceUuidOfEntryId(entryId: string): string | null {
   return ENTRY_ID_PATTERN.exec(entryId)?.[1] ?? null
 }
 
+export function sourceUuidsOfEntries(entries: readonly TranscriptEntry[]): Set<string> {
+  const uuids = new Set<string>()
+  for (const entry of entries) {
+    const uuid = sourceUuidOfEntryId(entry._id)
+    if (uuid) uuids.add(uuid)
+  }
+  return uuids
+}
+
 function mapUserRecord(record: ClaudeSessionUserRecord): TranscriptEntry[] {
   const createdAt = toMillis(record.timestamp)
   const content = record.content

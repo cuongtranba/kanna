@@ -83,8 +83,7 @@ import { statSessionFile } from "./followed-session-io.adapter"
 import { createBackgroundTaskOutputRegistry } from "./background-task-output-registry"
 import { createLiveBlockHub } from "./live-block-throttle"
 import { backgroundTaskOutputIo } from "./background-task-output-io.adapter"
-import { importOneSession } from "./claude-session-importer.adapter"
-import { parseClaudeSessionFile } from "./claude-session-parser.adapter"
+import { createClaudeSessionTail } from "./claude-session-tail"
 import { listWorkflowRunDirs, readWorkflowDir, readWorkflowRunJournal, watchWorkflowDir, watchWorkflowRunDirs } from "./workflow-watch-io.adapter"
 import { readWorkflowAgentTranscriptLines } from "./workflow-agent-transcript-io.adapter"
 import { SnapshotStore } from "./session-share/snapshot-store.adapter"
@@ -524,10 +523,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
 
   const followedSessionRegistry = createFollowedSessionRegistry({
     statFile: statSessionFile,
-    runDelta: async (_chatId, sourcePath) => {
-      const session = parseClaudeSessionFile(sourcePath)
-      if (session) await importOneSession(store, session)
-    },
+    openTail: (chatId, sourcePath) => createClaudeSessionTail({ chatId, sourcePath, store }),
     isTurnActive: (chatId) => agent.hasActiveTurn(chatId),
     now: Date.now,
     onChange: () => pushFollowedSessions?.(),
