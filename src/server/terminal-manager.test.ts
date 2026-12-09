@@ -7,6 +7,8 @@ import { TerminalManager, resolveShellArgs } from "./terminal-manager"
 const SHELL_START_TIMEOUT_MS = 5_000
 const COMMAND_TIMEOUT_MS = 5_000
 const FOCUS_IN_SEQUENCE = "\x1b[I"
+const SHELL_PROMPT_MARKER = "__KANNA_PROMPT__ "
+const SET_SHELL_PROMPT_MARKER_COMMAND = "PS1='__KANNA_''PROMPT__ '\r"
 const RAW_READ_HEX_COMMAND = `python3 -c "exec('import os,sys,tty,termios,select\\nfd=sys.stdin.fileno()\\nold=termios.tcgetattr(fd)\\ntty.setraw(fd)\\ntry:\\n    sys.stdout.write("__RAW_READY__\\\\n")\\n    sys.stdout.flush()\\n    r,_,_=select.select([fd],[],[],1)\\n    data=os.read(fd,8) if r else b""\\n    print(data.hex() or "__EMPTY__")\\nfinally:\\n    termios.tcsetattr(fd, termios.TCSADRAIN, old)')"\r`
 
 const isSupportedPlatform = process.platform !== "win32" && typeof Bun.Terminal === "function"
@@ -114,9 +116,9 @@ async function createSession(terminalId: string) {
     scrollback: 1_000,
   })
 
-  manager.write(terminalId, "printf '__KANNA_READY__\\n'\r")
+  manager.write(terminalId, SET_SHELL_PROMPT_MARKER_COMMAND)
   try {
-    await waitFor(() => output.includes("__KANNA_READY__\r\n"), SHELL_START_TIMEOUT_MS)
+    await waitFor(() => output.includes(SHELL_PROMPT_MARKER), SHELL_START_TIMEOUT_MS)
   } catch (error) {
     manager.close(terminalId)
     throw error
@@ -404,8 +406,8 @@ describeIfSupported("TerminalManager", () => {
         rows: 24,
         scrollback: 1_000,
       })
-      manager.write(terminalId, "printf '__KANNA_READY__\\n'\r")
-      await waitForOutputToContain(() => getOutput(terminalId), "__KANNA_READY__", SHELL_START_TIMEOUT_MS)
+      manager.write(terminalId, SET_SHELL_PROMPT_MARKER_COMMAND)
+      await waitForOutputToContain(() => getOutput(terminalId), SHELL_PROMPT_MARKER, SHELL_START_TIMEOUT_MS)
     }
 
     try {
