@@ -20,7 +20,7 @@ const AUTH_ERROR_PATTERNS = [
   /"error"\s*:\s*"authentication_failed"/i,
 ] as const
 
-function isAuthErrorText(text: string): boolean {
+export function isAuthErrorText(text: string): boolean {
   return AUTH_ERROR_PATTERNS.some((pattern) => pattern.test(text))
 }
 

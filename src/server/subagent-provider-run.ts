@@ -28,6 +28,7 @@ import type { LiveTurnSource, ProviderRunStart } from "./subagent-orchestrator"
 import type { RunInjection } from "./subagent-run-injection"
 import type { StartClaudeSessionArgs } from "./claude-session-start"
 import { log } from "../shared/log"
+import { ToolCallMeter } from "./tool-call-meter"
 
 export type SubagentSessionArgs = Pick<
   StartClaudeSessionArgs,
@@ -180,7 +181,7 @@ async function runClaudeSubagent(opts: {
   if (!keepAlive) {
     injection?.openTurn((promptId, text) => session.injectPrompt?.(promptId, text) ?? false, onEntry)
     try {
-      return await drainHarnessTurn(session, onChunk, onEntry, injection)
+      return await drainHarnessTurn(session, onChunk, onEntry, args.subagent.provider, injection)
     } finally {
       injection?.closeTurn()
       session.close()
@@ -190,7 +191,7 @@ async function runClaudeSubagent(opts: {
   const iterator = session.stream[Symbol.asyncIterator]()
   let first: { text: string; usage?: ProviderUsage; sawResult: boolean }
   try {
-    first = await drainOneTurn(iterator, onChunk, onEntry)
+    first = await drainOneTurn(iterator, onChunk, onEntry, args.subagent.provider)
   } catch (err) {
     session.close()
     throw err
@@ -208,7 +209,7 @@ async function runClaudeSubagent(opts: {
   const live: LiveTurnSource = {
     async runTurn(prompt, oc, oe) {
       await pushChannelPrompt(prompt)
-      const result = await drainOneTurn(iterator, oc, oe)
+      const result = await drainOneTurn(iterator, oc, oe, args.subagent.provider)
       return { text: result.text, usage: result.usage }
     },
     async close() {
@@ -250,7 +251,7 @@ async function runCodexSubagent(opts: {
       planMode: false,
       onToolRequest: args.onToolRequest,
     })
-    return await drainHarnessTurn(turn, onChunk, onEntry)
+    return await drainHarnessTurn(turn, onChunk, onEntry, args.subagent.provider)
   } finally {
     args.codexManager.stopSession(args.chatId, scope)
   }
@@ -283,7 +284,7 @@ async function runAntigravitySubagent(opts: {
       planMode: false,
       onToolRequest: args.onToolRequest,
     })
-    return await drainHarnessTurn(turn, onChunk, onEntry)
+    return await drainHarnessTurn(turn, onChunk, onEntry, args.subagent.provider)
   } finally {
     args.antigravityManager.stopSession(args.chatId, scope)
   }
@@ -293,8 +294,10 @@ export async function drainOneTurn(
   iterator: AsyncIterator<HarnessEvent>,
   onChunk: (chunk: string) => void,
   onEntry: (entry: TranscriptEntry) => void,
+  provider: AgentProvider,
   injection?: RunInjection,
 ): Promise<{ text: string; usage?: ProviderUsage; sawResult: boolean }> {
+  const toolCalls = new ToolCallMeter({ provider, scope: "subagent" })
   let accumulated = ""
   let usage: ProviderUsage | undefined
   let sawResult = false
@@ -314,6 +317,7 @@ export async function drainOneTurn(
       }
       case "transcript": {
         onEntry(event.entry)
+        toolCalls.observe(event.entry)
         if (event.entry.kind === "assistant_text") {
           const fragment = event.entry.text
           accumulated += fragment
@@ -351,10 +355,11 @@ async function drainHarnessTurn(
   turn: HarnessTurn,
   onChunk: (chunk: string) => void,
   onEntry: (entry: TranscriptEntry) => void,
+  provider: AgentProvider,
   injection?: RunInjection,
 ): Promise<{ text: string; usage?: ProviderUsage }> {
   const iterator = turn.stream[Symbol.asyncIterator]()
-  const { text, usage, sawResult } = await drainOneTurn(iterator, onChunk, onEntry, injection)
+  const { text, usage, sawResult } = await drainOneTurn(iterator, onChunk, onEntry, provider, injection)
   log.info("[kanna/subagent] drainHarnessTurn finished", {
     accumulatedChars: text.length,
     sawResult,

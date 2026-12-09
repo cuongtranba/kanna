@@ -92,6 +92,45 @@ describe("kanna.turn.duration_ms", () => {
     expect(outcomes).toEqual(["failed", "finished"])
   })
 
+  test("tags a failed turn with why it failed so a rate limit is not lost in the failed count", async () => {
+    recorder = startMetricRecorder()
+    const store: TerminalStore = { onTurnTerminal: null }
+    const coordinator = buildCoordinator(store)
+    coordinator.getActiveTurnMap().set("chat-1", activeTurn({ startedAt: Date.now() - 1_000 }))
+
+    store.onTurnTerminal?.("chat-1", "failed", "rate_limit")
+
+    const [point] = await recorder.histogram(TURN_DURATION_MS)
+    expect(point?.attributes.failure_kind).toBe("rate_limit")
+  })
+
+  test("tags a failed turn whose result text was empty as empty_result", async () => {
+    recorder = startMetricRecorder()
+    const store: TerminalStore = { onTurnTerminal: null }
+    const coordinator = buildCoordinator(store)
+    coordinator.getActiveTurnMap().set("chat-1", activeTurn({ startedAt: Date.now() - 1_000 }))
+
+    store.onTurnTerminal?.("chat-1", "failed", "Turn failed")
+
+    const [point] = await recorder.histogram(TURN_DURATION_MS)
+    expect(point?.attributes.failure_kind).toBe("empty_result")
+  })
+
+  test("classifies a Codex failure from its error tag even when the message says nothing", async () => {
+    recorder = startMetricRecorder()
+    const store: TerminalStore = { onTurnTerminal: null }
+    const coordinator = buildCoordinator(store)
+    coordinator.getActiveTurnMap().set(
+      "chat-1",
+      activeTurn({ provider: "codex", codexErrorInfo: "serverOverloaded", startedAt: Date.now() - 1_000 }),
+    )
+
+    store.onTurnTerminal?.("chat-1", "failed", "")
+
+    const [point] = await recorder.histogram(TURN_DURATION_MS)
+    expect(point?.attributes.failure_kind).toBe("provider_unavailable")
+  })
+
   test("records nothing when no turn is active", async () => {
     recorder = startMetricRecorder()
     const store: TerminalStore = { onTurnTerminal: null }

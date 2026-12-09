@@ -140,12 +140,13 @@ what you want while the cause is still live.
 | `kanna_process_rss_ratio` | RSS as a fraction of this install's own memory ceiling |
 | `kanna_process_memory_ceiling_bytes` | The lower of the 2 GiB process-manager clamp and 80% of the machine's RAM |
 | `kanna_host_memory_total_bytes` | Total RAM of the machine the install runs on |
-| `kanna_turn_duration_ms` | End-to-end wall clock of one chat turn, spawn included |
+| `kanna_turn_duration_ms` | End-to-end wall clock of one chat turn, spawn included; a failed turn also carries `failure_kind` |
 | `kanna_subagent_run_duration_ms` | End-to-end wall clock of one delegated subagent run |
 | `kanna_subagent_run_finished_total` | Subagent runs, labelled by outcome |
 | `kanna_turn_tokens_total` | Tokens billed for a chat turn, labelled by `provider`, `model` and `kind` |
 | `kanna_turn_cost_usd_total` | What the provider said a turn cost, labelled by `provider` and `model` |
 | `kanna_subagent_tokens_total` | Tokens billed for a delegated subagent run, labelled by `provider` and `kind` |
+| `kanna_tool_call_duration_ms` | Wall clock of one agent tool call, labelled by `provider`, `scope`, `tool` and `outcome` |
 
 All carry `service_name` (`kanna-<machine name>`) and, from 1.38.0,
 `service_version`.
@@ -175,3 +176,33 @@ that looks idle in `kanna_turn_tokens_total` shows up in
 result entry reports no usage, and not every provider reports a price — so
 `kanna_turn_cost_usd_total` is deliberately sparser than the token counters.
 Derive spend from tokens and your own rates when the cost is absent.
+
+### Reading why turns fail
+
+A failed turn's `failure_kind` is one of `rate_limit`, `auth`,
+`provider_unavailable`, `provider_rejected`, `context`,
+`session_unresumable`, `oauth_pool_unavailable`, `stream_ended`,
+`process_exit`, `disk_full`, `empty_result` (the provider reported an error
+with no text) or `other`. Finished and cancelled turns carry no
+`failure_kind`. The raw error message never leaves the machine; read it in the
+chat's transcript.
+
+```promql
+sort_desc(sum by (failure_kind, model) (increase(kanna_turn_duration_ms_count{outcome="failed"}[7d])))
+```
+
+### Reading tool calls
+
+`kanna_tool_call_duration_ms` records one point per tool call an agent makes,
+in a chat (`scope="chat"`) or a delegated subagent (`scope="subagent"`).
+`tool` is the tool's kind (`bash`, `edit_file`, `read_file`, `unknown_tool` and so on); a call to
+Kanna's own MCP server keeps its name (`mcp__kanna__arm_cron`), and a call to
+any other MCP server is labelled `mcp`, so your server and tool names stay on
+your machine. `outcome` is `ok`, `error`, or `unfinished` when the turn
+ended before the tool returned. The duration includes any time the call waited
+for your approval.
+
+```promql
+sort_desc(sum by (tool, outcome) (increase(kanna_tool_call_duration_ms_count[7d])))
+histogram_quantile(0.95, sum by (tool, le) (rate(kanna_tool_call_duration_ms_bucket[1d])))
+```

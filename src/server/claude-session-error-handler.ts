@@ -8,6 +8,7 @@ import { log } from "../shared/log"
 import type { OAuthTokenEntry } from "../shared/types"
 import type { ActiveTurn, ClaudeSessionState } from "./claude-session-state"
 import { timestamped } from "../shared/transcript-entry"
+import { AUTH_FAILURE_LABEL, RATE_LIMIT_FAILURE_LABEL } from "./claude-turn-failure"
 
 
 export const TOKEN_ROTATION_SCHEDULE_DELAY_MS = 100
@@ -183,7 +184,7 @@ export async function handleLimitDetection(
     }),
     tz: detection.tz,
     rotationResetAt: () => detection.resetAt,
-    failureLabel: "rate_limit",
+    failureLabel: RATE_LIMIT_FAILURE_LABEL,
     fallbackEvent: (base, now) => limitWaitEvent(deps, detection, loop, base, now),
   })
 }
@@ -235,7 +236,7 @@ export async function handleAuthFailure(
     logFields: (tokenId) => ({ markedErrorTokenId: tokenId, reason: detection.reason }),
     tz: "system",
     rotationResetAt: (now) => now,
-    failureLabel: "auth_error",
+    failureLabel: AUTH_FAILURE_LABEL,
     fallbackEvent: (base, now) => ({
       ...base,
       kind: "auto_continue_proposed",

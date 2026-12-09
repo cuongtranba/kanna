@@ -8,6 +8,8 @@ import type { LimitDetector } from "./auto-continue/limit-detector"
 import type { StartTurnForChatArgs } from "./claude-turn-starter"
 import { timestamped } from "../shared/transcript-entry"
 import { recordTurnError } from "./claude-turn-outcome"
+import { ToolCallMeter } from "./tool-call-meter"
+import { RATE_LIMIT_FAILURE_LABEL, TURN_FAILED_FALLBACK_REASON } from "./claude-turn-failure"
 import type { TurnEndGuard } from "./turn-end-guard"
 
 
@@ -69,6 +71,7 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
   const isCodexSummary = active.compactionTurn === "codex_summary"
   const summaryParts: string[] = []
   const assistantText: string[] = []
+  const toolCalls = new ToolCallMeter({ provider: active.provider, scope: "chat" })
   try {
     for await (const event of active.turn.stream) {
       if (active.cancelRequested) break
@@ -100,6 +103,7 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
           }
 
           await deps.store.appendMessage(active.chatId, event.entry)
+          toolCalls.observe(event.entry)
           if (event.entry.kind === "assistant_text") assistantText.push(event.entry.text)
 
           if (event.entry.kind === "system_init") {
@@ -109,8 +113,9 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
           if (event.entry.kind === "result") {
             active.hasFinalResult = true
             active.usage = billedUsageOfResult(event.entry)
+            active.codexErrorInfo = event.entry.codexErrorInfo
             if (event.entry.isError) {
-              await deps.store.recordTurnFailed(active.chatId, event.entry.result || "Turn failed")
+              await deps.store.recordTurnFailed(active.chatId, event.entry.result || TURN_FAILED_FALLBACK_REASON)
             } else if (!active.cancelRequested) {
               await deps.store.recordTurnFinished(active.chatId)
               await finalizeCodexSummary(deps, active, summaryParts)
@@ -138,7 +143,7 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
         const message = error.message
         await recordTurnError(deps.store, active.chatId, message)
       } else {
-        await deps.store.recordTurnFailed(active.chatId, "rate_limit")
+        await deps.store.recordTurnFailed(active.chatId, RATE_LIMIT_FAILURE_LABEL)
       }
     }
   } finally {

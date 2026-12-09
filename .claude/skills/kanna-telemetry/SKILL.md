@@ -90,8 +90,9 @@ beyond the recipes below.
   `kanna.loop.wake.deliver`; counters `kanna.subagent.run.finished`,
   `kanna.autocontinue.fired`, `kanna.queued_message.recovered`,
   `kanna.loop.wake.recovered`, `kanna.turn.tokens`, `kanna.turn.cost_usd`,
-  `kanna.subagent.tokens`; histograms `kanna.turn.duration_ms`,
-  `kanna.subagent.run.duration_ms`; gauges `kanna.process.rss_bytes`,
+  `kanna.subagent.tokens`; histograms `kanna.turn.duration_ms` (failed turns
+  add `failure_kind`), `kanna.subagent.run.duration_ms`,
+  `kanna.tool_call.duration_ms{provider,scope,tool,outcome}`; gauges `kanna.process.rss_bytes`,
   `kanna.process.heap_used_bytes`, `kanna.process.heap_total_bytes`,
   `kanna.process.external_bytes`, `kanna.event_loop.delay_p50_ms`,
   `kanna.event_loop.delay_p99_ms`, `kanna.event_loop.delay_max_ms`,
@@ -246,6 +247,7 @@ Instrumented so far: `kanna.turn.start` (spawn pipeline), `kanna.subagent.run`
 `kanna.subagent.run.finished`, `kanna.autocontinue.fired`,
 `kanna.queued_message.recovered`, `kanna.loop.wake.recovered`,
 `kanna.turn.tokens`, `kanna.turn.cost_usd`, `kanna.subagent.tokens`,
+`kanna.tool_call.duration_ms`,
 `kanna.compaction.started` / `kanna.compaction.finished` with the
 `kanna.compaction.pre_tokens` / `.post_tokens` histograms (see **Compaction
 observability** in the `kanna-sessions` skill), and process-memory gauges. Spans nest via
@@ -296,7 +298,14 @@ persists. `ActiveTurn.startedAt` is REQUIRED and carried over from the
 `StartingTurn`, so the measurement includes spawn cost. A terminal with no
 ActiveTurn (a background-task self-wake) records nothing rather than a
 fabricated duration. Do NOT widen the `subscribeTurnTerminal` listener's signature to carry this —
-every subscriber would ripple to serve one observer.
+every subscriber would ripple to serve one observer. The listener already carries
+`error?`; the coordinator passes it to `recordTurnTerminalMetrics`
+(`turn-metrics.ts`), the one place turn duration, `failure_kind` and spend are
+recorded.
+
+Failure kinds and tool-call timing (`failure_kind`, `kanna.tool_call.duration_ms`,
+the privacy rule on the `tool` label) are in
+[references/failures-and-tool-calls.md](references/failures-and-tool-calls.md).
 
 **`DURATION_BUCKETS_MS` is load-bearing.** OTel's default explicit boundaries
 stop at 10s and a turn runs seconds to tens of minutes, so without the adapter's
@@ -306,8 +315,8 @@ durations land in distinct finite buckets.
 
 **Metric names are constants, because an alert query reads them back.**
 `PROCESS_RSS_BYTES`, `SUBAGENT_RUN_FINISHED`, `TURN_DURATION_MS`,
-`SUBAGENT_RUN_DURATION_MS`, `TURN_TOKENS`, `TURN_COST_USD` and
-`SUBAGENT_TOKENS` live in `observability.ts` and are consumed by
+`SUBAGENT_RUN_DURATION_MS`, `TURN_TOKENS`, `TURN_COST_USD`,
+`SUBAGENT_TOKENS` and `TOOL_CALL_DURATION_MS` live in `observability.ts` and are consumed by
 `src/ops/alerting/rules.ts`. A rule naming a metric that does not exist selects
 no series and therefore never fires — indistinguishable from a healthy fleet —
 so `rules.test.ts` asserts every `kanna_*` token in a query resolves to an

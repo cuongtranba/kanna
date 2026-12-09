@@ -6,9 +6,11 @@ import type { AgentProvider, Subagent, TranscriptEntry } from "../shared/types"
 import type { LimitDetector, LimitDetection } from "./auto-continue/limit-detector"
 import type { AuthErrorDetection } from "./auto-continue/auth-error-detector"
 import { backgroundTaskLaunchesFromToolResult, toolCallDescription } from "./claude-prompt-helpers"
-import { settleFailedTurn, type AuthErrorDetectable, type FailureOutcome, type FailureSettlement } from "./claude-turn-failure"
+import { settleFailedTurn, STREAM_ENDED_WITHOUT_RESULT_REASON, type AuthErrorDetectable, type FailureOutcome, type FailureSettlement } from "./claude-turn-failure"
 import { recordTurnError } from "./claude-turn-outcome"
 import { logClaudeSteer } from "./claude-steer-log"
+import { ToolCallMeter } from "./tool-call-meter"
+import { providerOfEndpointKey } from "./sdk-endpoint"
 import type { ClaudeSessionState, ActiveTurn } from "./claude-session-state"
 import type { HarnessEvent } from "./harness-types"
 import { isProactiveCompactTurn } from "./claude-session-state"
@@ -153,6 +155,7 @@ export async function runClaudeSession(
 ): Promise<void> {
   const isEndpointSession = session.endpointModel !== null
   let turnAssistantText: string[] = []
+  const toolCalls = new ToolCallMeter({ provider: providerOfEndpointKey(session.endpointKey), scope: "chat" })
   let retryAfterTeardown: (() => Promise<void>) | undefined
   let firstEntrySeen = false
   let firstEntryWatchdog: ReturnType<typeof setTimeout> | null = null
@@ -249,6 +252,7 @@ export async function runClaudeSession(
         }
       }
       await deps.store.appendMessage(session.chatId, event.entry)
+      toolCalls.observe(event.entry)
       session.lastUsedAt = Date.now()
       if (event.entry.kind === "assistant_text") {
         turnAssistantText.push(event.entry.text)
@@ -440,7 +444,7 @@ export async function runClaudeSession(
         await deps.store.recordTurnCancelled(session.chatId)
       } else if (!active.hasFinalResult) {
         log.warn("[kanna/agent] stream ended with no final result — recording turn failure", { chatId: session.chatId, sessionId: session.id })
-        await deps.store.recordTurnFailed(session.chatId, "session stream ended without a result")
+        await deps.store.recordTurnFailed(session.chatId, STREAM_ENDED_WITHOUT_RESULT_REASON)
       }
       deps.activeTurns.delete(session.chatId)
     }

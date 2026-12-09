@@ -26,7 +26,12 @@ type FailedTurn =
   | { kind: "result"; text: string; debugRaw: string }
   | { kind: "thrown"; error: Error }
 
-type HandledFailureLabel = "rate_limit" | "auth_error"
+export const RATE_LIMIT_FAILURE_LABEL = "rate_limit"
+export const AUTH_FAILURE_LABEL = "auth_error"
+export const TURN_FAILED_FALLBACK_REASON = "Turn failed"
+export const STREAM_ENDED_WITHOUT_RESULT_REASON = "session stream ended without a result"
+
+type HandledFailureLabel = typeof RATE_LIMIT_FAILURE_LABEL | typeof AUTH_FAILURE_LABEL
 
 function classifyResultFailure(
   detectors: FailureDetectors,
@@ -79,8 +84,8 @@ async function handleDetectedFailure(
   session: ClaudeSessionState,
   failure: TurnFailure,
 ): Promise<HandledFailureLabel | null> {
-  if (failure.limit) return (await handlers.handleLimitDetection(session.chatId, failure.limit)) ? "rate_limit" : null
-  if (failure.auth) return (await handlers.handleAuthFailure(session, failure.auth)) ? "auth_error" : null
+  if (failure.limit) return (await handlers.handleLimitDetection(session.chatId, failure.limit)) ? RATE_LIMIT_FAILURE_LABEL : null
+  if (failure.auth) return (await handlers.handleAuthFailure(session, failure.auth)) ? AUTH_FAILURE_LABEL : null
   return null
 }
 

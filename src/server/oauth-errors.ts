@@ -1,4 +1,6 @@
 
+export const OAUTH_POOL_UNAVAILABLE_PREFIX = "All OAuth tokens are unavailable"
+
 export class OAuthPoolUnavailableError extends Error {
   readonly kind = "oauth_pool_unavailable" as const
   constructor(message: string) {
