@@ -43,6 +43,7 @@ function expectedSettingsSnapshot(filePath: string, overrides: Partial<AppSettin
   return {
     analyticsEnabled: true,
     claudeCodeMode: true,
+    workspaceBoundaryForNewProjects: false,
     claudeAutoCompactWindow: "auto",
     browserSettingsMigrated: false,
     theme: "system",
@@ -149,6 +150,22 @@ describe("AppSettingsManager", () => {
     expect(payload.analyticsEnabled).toBe(true)
     expect(payload.analyticsUserId).toMatch(/^anon_/)
     expect(manager.getSnapshot()).toEqual(expectedSettingsSnapshot(filePath))
+
+    manager.dispose()
+  })
+
+  test("workspaceBoundaryForNewProjects defaults to off and round-trips through writePatch", async () => {
+    const filePath = await createTempFilePath()
+    const manager = trackManager(new AppSettingsManager(filePath))
+
+    await manager.initialize()
+    expect(manager.getSnapshot().workspaceBoundaryForNewProjects).toBe(false)
+
+    const snapshot = await manager.writePatch({ workspaceBoundaryForNewProjects: true })
+    const payload = JSON.parse(await readFile(filePath, "utf8")) as { workspaceBoundaryForNewProjects: boolean }
+
+    expect(snapshot.workspaceBoundaryForNewProjects).toBe(true)
+    expect(payload.workspaceBoundaryForNewProjects).toBe(true)
 
     manager.dispose()
   })

@@ -13,12 +13,12 @@ wider access than the new setting allows.
 
 | Project | Boundary |
 | --- | --- |
-| Created after the harness profile shipped, on macOS or Linux | **Workspace** |
-| Created after the harness profile shipped, on native Windows | **Full access**, because Windows has no Claude sandbox. Switch it to Workspace in the dialog only if you run Kanna where the sandbox exists. |
+| Created after the harness profile shipped, with **Confine new projects to their folder** on (Settings → Providers) and the Claude sandbox installed | **Workspace** |
+| Created after the harness profile shipped, with that setting off (the default) or no sandbox on the machine | **Full access**. Kanna checks for the sandbox when it creates the project: on Linux it needs `bubblewrap` and `socat`, and native Windows has none. |
 | Created earlier, with no profile | **Full access**, exactly as before. Kanna does not migrate them. |
 | Any project you switch | Whatever you choose in the dialog |
 
-Hiding a project and opening its folder again keeps the profile it had.
+The setting only decides the boundary of projects created after you turn it on. It never changes an existing project. Hiding a project and opening its folder again keeps the profile it had.
 
 ## The profile
 

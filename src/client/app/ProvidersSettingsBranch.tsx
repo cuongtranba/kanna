@@ -34,7 +34,7 @@ const MAX_IDLE_MINUTES = Math.round(CLAUDE_IDLE_TIMEOUT_MS_BOUND.max / 60_000)
 const IDLE_MINUTES_RANGE = { min: MIN_IDLE_MINUTES, max: MAX_IDLE_MINUTES } as const
 const DEFAULT_IDLE_MINUTES = Math.round(CLAUDE_LIFECYCLE_DEFAULTS.idleTimeoutMs / 60_000)
 
-const codeModeOptions = [
+const offOnOptions = [
   { value: "disabled" as const, label: "Off" },
   { value: "enabled" as const, label: "On" },
 ]
@@ -53,7 +53,28 @@ function ClaudeCodeModeRow({ state }: { state: Pick<KannaState, "handleWriteAppS
         onValueChange={async (next) => {
           await writeAsync({ claudeCodeMode: next === "enabled" })
         }}
-        options={codeModeOptions}
+        options={offOnOptions}
+        size="sm"
+      />
+    </SettingsRow>
+  )
+}
+
+function WorkspaceBoundaryForNewProjectsRow({ state }: { state: Pick<KannaState, "handleWriteAppSettings"> }) {
+  const { writeAsync } = useAppSettingsWriter(state)
+  const workspaceBoundaryForNewProjects = useAppSettingsStore((s) => s.settings?.workspaceBoundaryForNewProjects)
+  return (
+    <SettingsRow
+      title="Confine new projects to their folder"
+      description="New projects start with the Workspace boundary: commands run in the Claude sandbox and edits outside the project are refused. On Linux this needs bubblewrap and socat; where the sandbox is missing, a new project gets full access. Existing projects keep their boundary and are changed from the project's Harness menu."
+    >
+      <PendingSegmentedControl
+        pendingKey="settings.workspaceBoundaryForNewProjects"
+        value={workspaceBoundaryForNewProjects === true ? "enabled" : "disabled"}
+        onValueChange={async (next) => {
+          await writeAsync({ workspaceBoundaryForNewProjects: next === "enabled" })
+        }}
+        options={offOnOptions}
         size="sm"
       />
     </SettingsRow>
@@ -356,6 +377,7 @@ export function ProvidersSettingsBranch({ state }: { state: KannaState }) {
       </SettingsRow>
 
       <ClaudeCodeModeRow state={state} />
+      <WorkspaceBoundaryForNewProjectsRow state={state} />
       <ClaudeAutoCompactWindowRow state={state} />
       <ClaudeLifecycleRows state={state} />
       <ProviderDefaultRows state={state} />

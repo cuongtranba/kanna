@@ -23,6 +23,7 @@ function makeSnapshot(overrides: Partial<AppSettingsSnapshot> = {}): AppSettings
   return {
     analyticsEnabled: true,
     claudeCodeMode: true,
+    workspaceBoundaryForNewProjects: false,
     claudeAutoCompactWindow: "auto",
     browserSettingsMigrated: false,
     theme: "system",
