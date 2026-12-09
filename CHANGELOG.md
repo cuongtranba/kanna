@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.126.0](https://github.com/cuongtranba/kanna/compare/v1.125.2...v1.126.0) (2026-12-09)
+
+
+### Features
+
+* **harness:** per-project boundary in code, problem reports, and real time limits for agents ([#1636](https://github.com/cuongtranba/kanna/issues/1636)) ([8b697e8](https://github.com/cuongtranba/kanna/commit/8b697e820f3732bd79e1bd2bd33cdd5ea8ec520c))
+
 ## [1.125.2](https://github.com/cuongtranba/kanna/compare/v1.125.1...v1.125.2) (2026-12-09)
 
 
