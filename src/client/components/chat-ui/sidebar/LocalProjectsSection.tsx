@@ -33,6 +33,9 @@ import { openContextMenuFromButton } from "../../../lib/openContextMenuFromButto
 import { cn } from "../../../lib/utils"
 import { ProjectSectionMenu } from "./Menus"
 import { InstructionsDialog } from "./InstructionsDialog"
+import { HarnessDialog } from "./HarnessDialog"
+import { useSetProjectHarness } from "../../../app/useSetProjectHarness"
+import { harnessOf, type HarnessProfile } from "../../../../shared/harness-profile"
 import { useKannaSidebarStore } from "../../../stores/kannaSidebarStore"
 import { runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
 import {
@@ -201,6 +204,13 @@ const SortableProjectGroup = memo(({
     (open: boolean) => setInstructionsProjectId(open ? groupKey : null),
     [groupKey, setInstructionsProjectId],
   )
+  const onSetHarness = useSetProjectHarness()
+  const harnessOpen = useKannaSidebarStore((s) => s.harnessProjectId === groupKey)
+  const setHarnessProjectId = useKannaSidebarStore((s) => s.setHarnessProjectId)
+  const handleHarnessOpenChange = useCallback(
+    (open: boolean) => setHarnessProjectId(open ? groupKey : null),
+    [groupKey, setHarnessProjectId],
+  )
   const projectPending = useProjectPending(groupKey)
   const newChatPending = usePendingAction(createChatKey(groupKey)) || startingLocalPath === localPath
   const launch = useCallback((action: ProjectAction, run: () => Promise<void>) => {
@@ -214,6 +224,11 @@ const SortableProjectGroup = memo(({
     if (!onSetInstructions) return
     launch("project.setInstructions", () => onSetInstructions(groupKey, instructions))
   }, [groupKey, launch, onSetInstructions])
+
+  const handleSaveHarness = useCallback((harness: HarnessProfile) => {
+    if (!onSetHarness) return
+    launch("project.setHarness", () => onSetHarness(groupKey, harness))
+  }, [groupKey, launch, onSetHarness])
 
   const {
     attributes,
@@ -294,6 +309,7 @@ const SortableProjectGroup = memo(({
                   onOpenInEditor={() => { if (onOpenExternalPath) launch("project.openEditor", () => onOpenExternalPath("open_editor", localPath)) }}
                   onToggleStar={() => { if (onToggleStar) launch("project.setStar", () => onToggleStar(groupKey, group.starredAt === undefined)) }}
                   onEditInstructions={onSetInstructions ? () => setInstructionsProjectId(groupKey) : undefined}
+                  onEditHarness={onSetHarness ? () => setHarnessProjectId(groupKey) : undefined}
                   onHide={() => { if (onHideProject) launch("project.remove", () => onHideProject(groupKey)) }}
                   onDelete={onDeleteProject ? () => launch("project.delete", () => onDeleteProject(groupKey)) : undefined}
                   onOpenBoards={onOpenBoards ? () => onOpenBoards(groupKey) : undefined}
@@ -365,6 +381,16 @@ const SortableProjectGroup = memo(({
           description="Conventions for this project. Every chat that can write it — including a stack chat rooted elsewhere — is told these."
           initialValue={group.instructions ?? ""}
           onSave={handleSaveInstructions}
+        />
+      ) : null}
+
+      {onSetHarness ? (
+        <HarnessDialog
+          open={harnessOpen}
+          onOpenChange={handleHarnessOpenChange}
+          title={fileNameOfPath(localPath)}
+          profile={harnessOf(group)}
+          onSave={handleSaveHarness}
         />
       ) : null}
 

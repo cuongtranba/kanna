@@ -96,6 +96,7 @@ interface KannaSidebarState {
   stackEditId: string | null
   stackDeleteConfirmId: string | null
   instructionsProjectId: string | null
+  harnessProjectId: string | null
   stackChatCreateId: string | null
   stackChatWorktrees: Map<string, GitWorktree[]>
   stackChatLoading: boolean
@@ -120,6 +121,7 @@ interface KannaSidebarState {
   closeStackPanel: () => void
   setStackDeleteConfirmId: (id: string | null) => void
   setInstructionsProjectId: (projectId: string | null) => void
+  setHarnessProjectId: (projectId: string | null) => void
 
   beginStackChatCreate: (stackId: string) => void
   finishStackChatCreate: (worktrees: Map<string, GitWorktree[]>) => void
@@ -149,6 +151,7 @@ export const useKannaSidebarStore = create<KannaSidebarState>()((set) => ({
   stackEditId: null,
   stackDeleteConfirmId: null,
   instructionsProjectId: null,
+  harnessProjectId: null,
   stackChatCreateId: null,
   stackChatWorktrees: EMPTY_STACK_CHAT_WORKTREES,
   stackChatLoading: false,
@@ -269,6 +272,7 @@ export const useKannaSidebarStore = create<KannaSidebarState>()((set) => ({
   setStackDeleteConfirmId: (id) => set({ stackDeleteConfirmId: id }),
 
   setInstructionsProjectId: (projectId) => set({ instructionsProjectId: projectId }),
+  setHarnessProjectId: (projectId) => set({ harnessProjectId: projectId }),
 
   beginStackChatCreate: (stackId) =>
     set({ stackChatCreateId: stackId, stackChatLoading: true }),

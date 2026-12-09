@@ -1,5 +1,5 @@
 import { type ReactNode } from "react"
-import { Archive, Code, Copy, EyeOff, FolderOpen, MessageSquare, MessageSquareOff, Pencil, Pin, PinOff, ScrollText, ShieldAlert, Split, SquareKanban, Star, StarOff, Trash2 } from "lucide-react"
+import { Archive, Code, Copy, EyeOff, FolderOpen, MessageSquare, MessageSquareOff, Pencil, Pin, PinOff, ScrollText, ShieldAlert, ShieldCheck, Split, SquareKanban, Star, StarOff, Trash2 } from "lucide-react"
 import { ContextMenu, ContextMenuTrigger } from "../../ui/context-menu"
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover"
 import { InputPopoverStore } from "../InputPopover.store"
@@ -32,6 +32,7 @@ export function ProjectSectionMenu({
   onOpenInEditor,
   onToggleStar,
   onEditInstructions,
+  onEditHarness,
   onHide,
   onDelete,
   children,
@@ -45,6 +46,7 @@ export function ProjectSectionMenu({
   onOpenInEditor: () => void
   onToggleStar: () => void
   onEditInstructions?: () => void
+  onEditHarness?: () => void
   onHide: () => void
   onDelete?: () => void
   children: ReactNode
@@ -61,6 +63,9 @@ export function ProjectSectionMenu({
     },
     ...(onEditInstructions
       ? [{ id: "instructions", label: "Edit instructions", icon: ScrollText, run: onEditInstructions }]
+      : []),
+    ...(onEditHarness
+      ? [{ id: "harness", label: "Harness", icon: ShieldCheck, run: onEditHarness }]
       : []),
     { id: "copy-path", label: "Copy Path", icon: Copy, run: onCopyPath },
     { id: "show-archived", label: "Show Archived", icon: Archive, run: onShowArchived },
