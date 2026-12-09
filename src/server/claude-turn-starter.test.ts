@@ -5,7 +5,7 @@ import { ClaudeSessionState, type ActiveTurn, type StartingTurn } from "./claude
 import { PendingToolSlots } from "./pending-tool-slot"
 import type { ClaudeSessionHandle, HarnessTurn } from "./harness-types"
 import type { TranscriptEntry } from "../shared/types"
-import { NEW_PROJECT_HARNESS, type HarnessProfile } from "../shared/harness-profile"
+import { WORKSPACE_HARNESS, type HarnessProfile } from "../shared/harness-profile"
 import type { ProjectRecord } from "./events"
 import { CodexAppServerManager, type StartCodexSessionArgs } from "./codex-app-server"
 import { renderGenUIPromptSection } from "../shared/genui"
@@ -314,7 +314,7 @@ describe("startTurnForChat", () => {
   })
 
   test("a Claude chat in a new project starts inside the project's workspace boundary", async () => {
-    const started = await startedClaude(projectWith(NEW_PROJECT_HARNESS))
+    const started = await startedClaude(projectWith(WORKSPACE_HARNESS))
 
     expect(started?.boundary?.kind).toBe("workspace")
     expect(started?.boundary?.writeRoots).toContain("/tmp/project")
@@ -334,7 +334,7 @@ describe("startTurnForChat", () => {
     }
     const codexManager = new RecordingCodex()
 
-    await startTurnForChat(depsIn(projectWith(NEW_PROJECT_HARNESS), { codexManager }), makeArgs())
+    await startTurnForChat(depsIn(projectWith(WORKSPACE_HARNESS), { codexManager }), makeArgs())
     await startTurnForChat(depsIn(projectWith(), { codexManager }), makeArgs())
 
     expect(sessions[0]?.boundary?.writeRoots).toContain("/tmp/project")
@@ -343,7 +343,7 @@ describe("startTurnForChat", () => {
 
   test("an Antigravity chat in a workspace project is refused and the turn is recorded as failed, with a message saying why", async () => {
     const failures: string[] = []
-    const deps = depsIn(projectWith(NEW_PROJECT_HARNESS))
+    const deps = depsIn(projectWith(WORKSPACE_HARNESS))
     Object.assign(deps.store, { recordTurnFailed: async (_chatId: string, message: string) => { failures.push(message) } })
 
     await expect(startTurnForChat(deps, makeArgs({ provider: "antigravity", model: "gemini-4-carbon" }))).rejects.toThrow("Antigravity")

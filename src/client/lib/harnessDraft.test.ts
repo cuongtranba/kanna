@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { FULL_ACCESS_HARNESS, NEW_PROJECT_HARNESS, type HarnessProfile } from "../../shared/harness-profile"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS, type HarnessProfile } from "../../shared/harness-profile"
 import { draftFromHarness, harnessFromDraft } from "./harnessDraft"
 
 const EDITED: HarnessProfile = {
@@ -15,7 +15,7 @@ const EDITED: HarnessProfile = {
 describe("harness draft", () => {
   test("a profile survives editing and saving untouched", () => {
     expect(harnessFromDraft(draftFromHarness(EDITED))).toEqual({ ok: true, profile: EDITED })
-    expect(harnessFromDraft(draftFromHarness(NEW_PROJECT_HARNESS))).toEqual({ ok: true, profile: NEW_PROJECT_HARNESS })
+    expect(harnessFromDraft(draftFromHarness(WORKSPACE_HARNESS))).toEqual({ ok: true, profile: WORKSPACE_HARNESS })
   })
 
   test("domains may be typed one per line or comma separated, in any case", () => {

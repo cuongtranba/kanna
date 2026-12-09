@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises"
 import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { confinedBoundary, workspaceBoundary } from "./harness-boundary"
-import { FULL_ACCESS_HARNESS, NEW_PROJECT_HARNESS } from "../shared/harness-profile"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "../shared/harness-profile"
 import {
   startClaudeSession,
   type CompactionEvent,
@@ -548,7 +548,7 @@ describe("startClaudeSession boundary", () => {
 
   async function startInWorkspace(extra: Partial<StartClaudeSessionArgs> = {}, bypassAllowed = true) {
     const { project, outside } = await makeWorkspace()
-    const boundary = workspaceBoundary(NEW_PROJECT_HARNESS, { projectRoot: project, cwd: project, additionalDirectories: [] })
+    const boundary = workspaceBoundary(WORKSPACE_HARNESS, { projectRoot: project, cwd: project, additionalDirectories: [] })
     await startClaudeSession({ ...BASE_ARGS, localPath: project, boundary: boundary ?? undefined, ...extra }, makeFakeDeps(bypassAllowed))
     return { project, outside }
   }
@@ -571,7 +571,7 @@ describe("startClaudeSession boundary", () => {
 
   test("a workspace boundary keeps plan mode, and leaving it returns to acceptEdits rather than bypass", async () => {
     const { project } = await makeWorkspace()
-    const boundary = workspaceBoundary(NEW_PROJECT_HARNESS, { projectRoot: project, cwd: project, additionalDirectories: [] })
+    const boundary = workspaceBoundary(WORKSPACE_HARNESS, { projectRoot: project, cwd: project, additionalDirectories: [] })
     const handle = await startClaudeSession({ ...BASE_ARGS, localPath: project, planMode: true, boundary: boundary ?? undefined }, makeFakeDeps(true))
     await handle.setPermissionMode?.(false)
 
@@ -596,7 +596,7 @@ describe("startClaudeSession boundary", () => {
 
   test("a network allowlist reaches the sandbox as a strict list", async () => {
     const { project } = await makeWorkspace()
-    const profile = { ...NEW_PROJECT_HARNESS, network: "allowlist" as const, allowedDomains: ["github.com"] }
+    const profile = { ...WORKSPACE_HARNESS, network: "allowlist" as const, allowedDomains: ["github.com"] }
     const boundary = workspaceBoundary(profile, { projectRoot: project, cwd: project, additionalDirectories: [] })
     await startClaudeSession({ ...BASE_ARGS, localPath: project, boundary: boundary ?? undefined }, makeFakeDeps())
 
@@ -659,7 +659,7 @@ describe("startClaudeSession boundary", () => {
 
   test("a stack root next to the project is writable", async () => {
     const { project, outside } = await makeWorkspace()
-    const boundary = workspaceBoundary(NEW_PROJECT_HARNESS, { projectRoot: project, cwd: project, additionalDirectories: [outside] })
+    const boundary = workspaceBoundary(WORKSPACE_HARNESS, { projectRoot: project, cwd: project, additionalDirectories: [outside] })
     await startClaudeSession({ ...BASE_ARGS, localPath: project, boundary: boundary ?? undefined }, makeFakeDeps())
 
     expect(await decide("Write", { file_path: join(outside, "from-stack.txt") }, project)).toBeUndefined()
@@ -668,7 +668,7 @@ describe("startClaudeSession boundary", () => {
 
   test("with a network allowlist, WebFetch to a listed or wildcard domain passes and any other host is denied", async () => {
     const { project } = await makeWorkspace()
-    const profile = { ...NEW_PROJECT_HARNESS, network: "allowlist" as const, allowedDomains: ["github.com", "*.npmjs.org"] }
+    const profile = { ...WORKSPACE_HARNESS, network: "allowlist" as const, allowedDomains: ["github.com", "*.npmjs.org"] }
     const boundary = workspaceBoundary(profile, { projectRoot: project, cwd: project, additionalDirectories: [] })
     await startClaudeSession({ ...BASE_ARGS, localPath: project, boundary: boundary ?? undefined }, makeFakeDeps())
 

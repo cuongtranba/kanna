@@ -13,7 +13,8 @@ wider access than the new setting allows.
 
 | Project | Boundary |
 | --- | --- |
-| Created after the harness profile shipped | **Workspace** |
+| Created after the harness profile shipped, on macOS or Linux | **Workspace** |
+| Created after the harness profile shipped, on native Windows | **Full access**, because Windows has no Claude sandbox. Switch it to Workspace in the dialog only if you run Kanna where the sandbox exists. |
 | Created earlier, with no profile | **Full access**, exactly as before. Kanna does not migrate them. |
 | Any project you switch | Whatever you choose in the dialog |
 
@@ -27,7 +28,7 @@ Hiding a project and opening its folder again keeps the profile it had.
 | Network | Open, Allowlist | With Workspace only. An allowlist limits which domains the agent's commands and `WebFetch` can reach. |
 | Identity | Coding, General | General swaps the opening line about being a coding agent for a neutral one, for projects that are not code. |
 | Prompt sections | Generative UI, Mermaid diagrams, Workflow resume rule | Each one you switch off removes its rules from the prompt and stops its end-of-turn check. The `KANNA_GENUI` and `KANNA_MERMAID_GUARD` switches still turn a feature off everywhere. |
-| Defaults for new chats | Model and effort for Claude, Codex and Antigravity | A new chat in the project starts on them. A chat can still pick its own. |
+| Defaults for new chats | Model and effort for Claude, Codex and Antigravity | A new chat in the project starts on them, including one you start by typing in the home composer. A model or effort you pick in the composer for that message wins over them. |
 | Unattended time budget | Minutes, or none | Cron jobs and loops in the project use it when they set no budget of their own. |
 
 ## What Workspace enforces

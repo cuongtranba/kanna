@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { join } from "node:path"
-import { FULL_ACCESS_HARNESS, NEW_PROJECT_HARNESS } from "../shared/harness-profile"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "../shared/harness-profile"
 import { boundaryRefusal, confinedBoundary, workspaceBoundary } from "./harness-boundary"
 
 describe("harness boundary", () => {
@@ -9,7 +9,7 @@ describe("harness boundary", () => {
   })
 
   test("a workspace boundary can write the project, its Kanna worktrees, the chat's checkout and its stack roots, and nothing else", () => {
-    const boundary = workspaceBoundary(NEW_PROJECT_HARNESS, {
+    const boundary = workspaceBoundary(WORKSPACE_HARNESS, {
       projectRoot: "/work/app",
       cwd: "/work/.kanna-worktrees/app/card-1",
       additionalDirectories: ["/work/lib"],
@@ -24,8 +24,8 @@ describe("harness boundary", () => {
   test("an allowlisted project passes its domains on, an open one leaves the network unrestricted", () => {
     const paths = { projectRoot: "/work/app", cwd: "/work/app", additionalDirectories: [] }
 
-    const listed = workspaceBoundary({ ...NEW_PROJECT_HARNESS, network: "allowlist", allowedDomains: ["github.com"] }, paths)
-    const open = workspaceBoundary(NEW_PROJECT_HARNESS, paths)
+    const listed = workspaceBoundary({ ...WORKSPACE_HARNESS, network: "allowlist", allowedDomains: ["github.com"] }, paths)
+    const open = workspaceBoundary(WORKSPACE_HARNESS, paths)
 
     expect(listed?.allowedDomains).toEqual(["github.com"])
     expect(open?.allowedDomains).toBeNull()
@@ -40,7 +40,7 @@ describe("harness boundary", () => {
   })
 
   test("Antigravity is refused inside any boundary, because it approves every request itself, and allowed without one", () => {
-    const boundary = workspaceBoundary(NEW_PROJECT_HARNESS, { projectRoot: "/work/app", cwd: "/work/app", additionalDirectories: [] })
+    const boundary = workspaceBoundary(WORKSPACE_HARNESS, { projectRoot: "/work/app", cwd: "/work/app", additionalDirectories: [] })
 
     expect(boundaryRefusal(boundary, "antigravity")).toContain("Harness boundary")
     expect(boundaryRefusal(confinedBoundary(FULL_ACCESS_HARNESS, ["/work/app"]), "antigravity")).not.toBeNull()

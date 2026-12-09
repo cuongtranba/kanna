@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { FULL_ACCESS_HARNESS, NEW_PROJECT_HARNESS } from "../shared/harness-profile"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "../shared/harness-profile"
 import {
   buildUserMcpServers,
   buildTaskNotification,
@@ -279,7 +279,7 @@ describe("claudeToolOptions", () => {
 })
 
 describe("resolveChatHarness", () => {
-  const WORKSPACE = { ...NEW_PROJECT_HARNESS, network: "allowlist" as const, allowedDomains: ["github.com"] }
+  const WORKSPACE = { ...WORKSPACE_HARNESS, network: "allowlist" as const, allowedDomains: ["github.com"] }
   const projects = new Map([["full", { harness: FULL_ACCESS_HARNESS }], ["locked", { harness: WORKSPACE }], ["legacy", {}]])
   const lookup = (id: string) => projects.get(id)
 

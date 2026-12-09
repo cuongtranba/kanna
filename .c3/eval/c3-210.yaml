@@ -65,6 +65,7 @@ code:
   - src/server/harness-boundary.ts
   - src/server/harness-boundary.test.ts
   - src/server/claude-bypass-permissions.adapter.ts
+  - src/server/claude-sandbox-support.adapter.ts
   - src/server/claude-spawn-helpers.ts
   - src/server/claude-task-list.adapter.ts
   - src/server/claude-steer-log.ts

@@ -54,7 +54,11 @@ export const FULL_ACCESS_HARNESS: HarnessProfile = {
   defaults: {},
 }
 
-export const NEW_PROJECT_HARNESS: HarnessProfile = { ...FULL_ACCESS_HARNESS, boundary: "workspace" }
+export const WORKSPACE_HARNESS: HarnessProfile = { ...FULL_ACCESS_HARNESS, boundary: "workspace" }
+
+export function newProjectHarness(sandboxSupported: boolean): HarnessProfile {
+  return sandboxSupported ? WORKSPACE_HARNESS : FULL_ACCESS_HARNESS
+}
 
 export const SANDBOX_UNAVAILABLE_MESSAGE =
   "This project's workspace boundary needs a command sandbox, and this machine cannot run one, so Kanna did not start the session without it."

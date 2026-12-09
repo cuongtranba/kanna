@@ -7,7 +7,7 @@ import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "../shared/app-settings-types"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
 import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
 import type { HarnessProblemReport } from "../shared/harness-problem"
-import { harnessOf, NEW_PROJECT_HARNESS, type HarnessProfile } from "../shared/harness-profile"
+import { harnessOf, type HarnessProfile } from "../shared/harness-profile"
 import type {
   ChatEvent,
   ChatRecord,
@@ -37,6 +37,7 @@ export type OpenProjectResult =
 export function buildOpenProjectResult(
   state: Pick<StoreState, "projectsById" | "projectIdsByPath">,
   localPath: string,
+  newProjectHarness: HarnessProfile,
   title?: string,
 ): OpenProjectResult {
   const normalized = resolveLocalPath(localPath)
@@ -62,7 +63,7 @@ export function buildOpenProjectResult(
     type: "project_harness_set",
     timestamp: event.timestamp,
     projectId,
-    harness: NEW_PROJECT_HARNESS,
+    harness: newProjectHarness,
   }
   return { kind: "new", event, harnessEvent }
 }

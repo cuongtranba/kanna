@@ -7,7 +7,7 @@ import {
   type BuildSubagentProviderRunForChatArgs,
 } from "./claude-subagent-wiring"
 import type { ProviderRunStart } from "./subagent-orchestrator"
-import { NEW_PROJECT_HARNESS, type HarnessProfile } from "../shared/harness-profile"
+import { WORKSPACE_HARNESS, type HarnessProfile } from "../shared/harness-profile"
 import { AntigravityAcpManager } from "./antigravity-acp"
 import type { Subagent } from "../shared/subagent-types"
 import type { ToolCallbackService } from "./tool-callback"
@@ -401,7 +401,7 @@ describe("a Claude subagent's boundary", () => {
   })
 
   test("a subagent in a workspace project starts inside the project's workspace boundary", async () => {
-    const started = await startedWith({ harness: NEW_PROJECT_HARNESS })
+    const started = await startedWith({ harness: WORKSPACE_HARNESS })
 
     expect(started?.boundary?.kind).toBe("workspace")
     expect(started?.boundary?.writeRoots).toContain("/tmp/test-project")

@@ -1,7 +1,7 @@
 
 
 import { describe, test, expect } from "vite-plus/test"
-import { FULL_ACCESS_HARNESS, NEW_PROJECT_HARNESS } from "../shared/harness-profile"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "../shared/harness-profile"
 import { harnessSpawnKey, workspaceBoundary } from "./harness-boundary"
 import { spawnClaudeTurn, type SpawnClaudeTurnArgs, type SpawnClaudeTurnDeps } from "./claude-session-spawner"
 import { OAuthPoolUnavailableError } from "./oauth-errors"
@@ -442,8 +442,8 @@ describe("spawnClaudeTurn", () => {
       const existingSession = makeSession()
       deps.claudeSessions.set("chat-1", existingSession)
 
-      const boundary = workspaceBoundary(NEW_PROJECT_HARNESS, { projectRoot: "/tmp/project", cwd: "/tmp/project", additionalDirectories: [] }) ?? undefined
-      await spawnClaudeTurn(deps, makeArgs({ boundary, instructions: { harness: NEW_PROJECT_HARNESS } }))
+      const boundary = workspaceBoundary(WORKSPACE_HARNESS, { projectRoot: "/tmp/project", cwd: "/tmp/project", additionalDirectories: [] }) ?? undefined
+      await spawnClaudeTurn(deps, makeArgs({ boundary, instructions: { harness: WORKSPACE_HARNESS } }))
 
       expect(closedSession).toBe(existingSession)
     })

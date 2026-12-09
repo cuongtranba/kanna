@@ -1,7 +1,7 @@
 import { act } from "react"
 import { describe, expect, test } from "vite-plus/test"
 import { renderClientMarkup } from "../../../lib/testing/renderClientMarkup"
-import { FULL_ACCESS_HARNESS, NEW_PROJECT_HARNESS, type HarnessProfile } from "../../../../shared/harness-profile"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS, type HarnessProfile } from "../../../../shared/harness-profile"
 import { HarnessDialog } from "./HarnessDialog"
 
 function props(overrides: Partial<Parameters<typeof HarnessDialog>[0]> = {}) {
@@ -9,7 +9,7 @@ function props(overrides: Partial<Parameters<typeof HarnessDialog>[0]> = {}) {
     open: true,
     onOpenChange: () => undefined,
     title: "Backend API",
-    profile: NEW_PROJECT_HARNESS,
+    profile: WORKSPACE_HARNESS,
     onSave: () => undefined,
     ...overrides,
   }
@@ -61,7 +61,7 @@ describe("HarnessDialog", () => {
     try {
       await act(async () => { buttonLabelled("Full access")?.click() })
       await act(async () => { buttonLabelled("Save")?.click() })
-      expect(saved).toEqual([{ ...NEW_PROJECT_HARNESS, boundary: "full" }])
+      expect(saved).toEqual([{ ...WORKSPACE_HARNESS, boundary: "full" }])
       expect(closed).toEqual([false])
     } finally {
       await cleanup()

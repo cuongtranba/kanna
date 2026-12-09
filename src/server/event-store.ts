@@ -27,7 +27,8 @@ import { SeenMessageIds } from "./seen-message-ids"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
 import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
 import type { HarnessProblemReport } from "../shared/harness-problem"
-import type { HarnessProfile } from "../shared/harness-profile"
+import { newProjectHarness, type HarnessProfile } from "../shared/harness-profile"
+import { claudeSandboxSupported } from "./claude-sandbox-support.adapter"
 import type { CloudflareTunnelEvent } from "./cloudflare-tunnel/events"
 import type { PushEvent, PushEventStore } from "./push/events"
 import type { ShareEvent } from "./session-share/share-projection"
@@ -136,9 +137,16 @@ export class EventStore implements PushEventStore {
   private readonly toolRequestDeps: ToolRequestWriteDeps
   private readonly appendSubagentDeps: AppendSubagentDeps
 
-  constructor(dataDir = getDataDir(homedir()), storage: StorageBackend = new FsStorageBackend()) {
+  private readonly sandboxSupported: boolean
+
+  constructor(
+    dataDir = getDataDir(homedir()),
+    storage: StorageBackend = new FsStorageBackend(),
+    sandboxSupported: boolean = claudeSandboxSupported(),
+  ) {
     this.dataDir = dataDir
     this.storage = storage
+    this.sandboxSupported = sandboxSupported
     this.layout = storeLayoutFor(dataDir)
     this.writer = new LogWriter(storage)
 
@@ -225,6 +233,7 @@ export class EventStore implements PushEventStore {
     const result = buildOpenProjectResult(
       { projectsById: this.state.projectsById, projectIdsByPath: this.state.projectIdsByPath },
       localPath,
+      newProjectHarness(this.sandboxSupported),
       title,
     )
     if (result.kind === "existing") return result.project

@@ -12,10 +12,10 @@ afterEach(async () => {
   await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 })
 
-async function openStore(dataDir?: string) {
+async function openStore(dataDir?: string, sandboxSupported = true) {
   const dir = dataDir ?? await mkdtemp(join(tmpdir(), "kanna-harness-store-"))
   if (dataDir === undefined) tempDirs.push(dir)
-  const store = new EventStore(dir)
+  const store = new EventStore(dir, undefined, sandboxSupported)
   await store.initialize()
   return { store, dir }
 }
@@ -29,6 +29,14 @@ describe("a project's harness profile", () => {
 
     expect(project.harness?.boundary).toBe("workspace")
     expect(reloaded.getProject(project.id)?.harness).toEqual(project.harness)
+  })
+
+  test("a project created on a machine with no sandbox starts with full access, so Claude can start there", async () => {
+    const { store } = await openStore(undefined, false)
+
+    const project = await store.openProject("/tmp/kanna-harness-no-sandbox")
+
+    expect(project.harness?.boundary).toBe("full")
   })
 
   test("a saved profile survives a restart with every field", async () => {
