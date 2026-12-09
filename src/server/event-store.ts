@@ -27,8 +27,7 @@ import { SeenMessageIds } from "./seen-message-ids"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
 import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
 import type { HarnessProblemReport } from "../shared/harness-problem"
-import { newProjectHarness, type HarnessProfile } from "../shared/harness-profile"
-import { claudeSandboxSupported } from "./claude-sandbox-support.adapter"
+import { FULL_ACCESS_HARNESS, type HarnessProfile } from "../shared/harness-profile"
 import type { CloudflareTunnelEvent } from "./cloudflare-tunnel/events"
 import type { PushEvent, PushEventStore } from "./push/events"
 import type { ShareEvent } from "./session-share/share-projection"
@@ -137,16 +136,16 @@ export class EventStore implements PushEventStore {
   private readonly toolRequestDeps: ToolRequestWriteDeps
   private readonly appendSubagentDeps: AppendSubagentDeps
 
-  private readonly sandboxSupported: boolean
+  private readonly newProjectProfile: () => HarnessProfile
 
   constructor(
     dataDir = getDataDir(homedir()),
     storage: StorageBackend = new FsStorageBackend(),
-    sandboxSupported: boolean = claudeSandboxSupported(),
+    newProjectProfile: () => HarnessProfile = () => FULL_ACCESS_HARNESS,
   ) {
     this.dataDir = dataDir
     this.storage = storage
-    this.sandboxSupported = sandboxSupported
+    this.newProjectProfile = newProjectProfile
     this.layout = storeLayoutFor(dataDir)
     this.writer = new LogWriter(storage)
 
@@ -233,7 +232,7 @@ export class EventStore implements PushEventStore {
     const result = buildOpenProjectResult(
       { projectsById: this.state.projectsById, projectIdsByPath: this.state.projectIdsByPath },
       localPath,
-      newProjectHarness(this.sandboxSupported),
+      this.newProjectProfile(),
       title,
     )
     if (result.kind === "existing") return result.project

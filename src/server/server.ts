@@ -9,6 +9,8 @@ import type { ShareMode } from "../shared/share"
 import { createPasswordAuth, type PasswordAuth } from "./better-auth.adapter"
 import { createRemoteMcpRuntime, type RemoteMcpOverrides } from "./remote-mcp/remote-mcp-boot"
 import { EventStore } from "./event-store"
+import { claudeSandboxSupported } from "./claude-sandbox-support.adapter"
+import { newProjectHarness } from "../shared/harness-profile"
 import { Lifetime } from "./lifetime"
 import { PushManager, realWebPushSender } from "./push/push-manager"
 import { loadOrGenerateVapidKeys } from "./push/vapid.adapter"
@@ -168,7 +170,7 @@ interface ApplicationServices {
 
 async function createApplicationServices(options: StartKannaServerOptions): Promise<ApplicationServices> {
   const runtimeProfile = getRuntimeProfile()
-  const store = new EventStore(options.dataDir)
+  const store = new EventStore(options.dataDir, undefined, () => newProjectHarness({ workspaceBoundaryEnabled: appSettings.getSnapshot().workspaceBoundaryForNewProjects, sandboxAvailable: claudeSandboxSupported() }))
   const machineDisplayName = getMachineDisplayName()
   await store.initialize()
   const lifetime = new Lifetime()

@@ -56,8 +56,13 @@ export const FULL_ACCESS_HARNESS: HarnessProfile = {
 
 export const WORKSPACE_HARNESS: HarnessProfile = { ...FULL_ACCESS_HARNESS, boundary: "workspace" }
 
-export function newProjectHarness(sandboxSupported: boolean): HarnessProfile {
-  return sandboxSupported ? WORKSPACE_HARNESS : FULL_ACCESS_HARNESS
+export interface NewProjectHarnessFacts {
+  workspaceBoundaryEnabled: boolean
+  sandboxAvailable: boolean
+}
+
+export function newProjectHarness(facts: NewProjectHarnessFacts): HarnessProfile {
+  return facts.workspaceBoundaryEnabled && facts.sandboxAvailable ? WORKSPACE_HARNESS : FULL_ACCESS_HARNESS
 }
 
 export const SANDBOX_UNAVAILABLE_MESSAGE =

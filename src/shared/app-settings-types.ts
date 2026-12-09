@@ -279,6 +279,7 @@ export interface KeybindingsSnapshot {
 export interface AppSettingsSnapshot {
   analyticsEnabled: boolean
   claudeCodeMode: boolean
+  workspaceBoundaryForNewProjects: boolean
   claudeAutoCompactWindow: ClaudeAutoCompactWindow
   browserSettingsMigrated: boolean
   theme: AppThemePreference
@@ -366,6 +367,7 @@ interface SetEnabledPatch {
 export interface AppSettingsPatch {
   analyticsEnabled?: boolean
   claudeCodeMode?: boolean
+  workspaceBoundaryForNewProjects?: boolean
   claudeAutoCompactWindow?: ClaudeAutoCompactWindow
   browserSettingsMigrated?: boolean
   theme?: AppThemePreference

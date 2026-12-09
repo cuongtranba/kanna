@@ -109,6 +109,7 @@ const claudeAutoCompactWindowSchema = z.union([z.literal(CLAUDE_AUTO_COMPACT_WIN
 export const appSettingsPatchSchema = z.object({
   analyticsEnabled: z.boolean().optional(),
   claudeCodeMode: z.boolean().optional(),
+  workspaceBoundaryForNewProjects: z.boolean().optional(),
   claudeAutoCompactWindow: claudeAutoCompactWindowSchema.optional(),
   browserSettingsMigrated: z.boolean().optional(),
   theme: appThemePreferenceSchema.optional(),
@@ -192,6 +193,7 @@ export const keybindingsSnapshotSchema = z.object({
 export const appSettingsSnapshotSchema = z.object({
   analyticsEnabled: z.boolean(),
   claudeCodeMode: z.boolean(),
+  workspaceBoundaryForNewProjects: z.boolean(),
   claudeAutoCompactWindow: claudeAutoCompactWindowSchema,
   browserSettingsMigrated: z.boolean(),
   theme: appThemePreferenceSchema,

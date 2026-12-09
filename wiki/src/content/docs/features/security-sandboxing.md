@@ -93,7 +93,10 @@ at once.
 ## Isolation between agents
 
 A project's [harness profile](/guides/user/harness-profile/) sets how much of your
-machine its agents can write. Projects created with the **Workspace** boundary
+machine its agents can write. New projects start with full access; turn on
+**Confine new projects to their folder** under **Settings → Providers** and new
+projects get the **Workspace** boundary when the sandbox is installed on the machine.
+Projects with the **Workspace** boundary
 confine writes to the project, its worktrees and its stack folders: Claude's
 commands run in the Claude Code sandbox, a check refuses `Edit` and `Write` outside
 those folders (following `..` and symlinks), and Codex runs in its

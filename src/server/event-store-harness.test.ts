@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { STORE_VERSION } from "../shared/types"
-import { FULL_ACCESS_HARNESS, harnessOf, type HarnessProfile } from "../shared/harness-profile"
+import { FULL_ACCESS_HARNESS, harnessOf, newProjectHarness, type HarnessProfile } from "../shared/harness-profile"
 import { EventStore } from "./event-store"
 
 const tempDirs: string[] = []
@@ -12,17 +12,25 @@ afterEach(async () => {
   await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 })
 
-async function openStore(dataDir?: string, sandboxSupported = true) {
+async function openStore(dataDir?: string, newProjectProfile?: () => HarnessProfile) {
   const dir = dataDir ?? await mkdtemp(join(tmpdir(), "kanna-harness-store-"))
   if (dataDir === undefined) tempDirs.push(dir)
-  const store = new EventStore(dir, undefined, sandboxSupported)
+  const store = new EventStore(dir, undefined, newProjectProfile)
   await store.initialize()
   return { store, dir }
 }
 
 describe("a project's harness profile", () => {
-  test("a project created now starts confined to its workspace, and replay after a restart keeps that", async () => {
-    const { store, dir } = await openStore()
+  test("a project created with no new-project profile configured starts with full access", async () => {
+    const { store } = await openStore()
+
+    const project = await store.openProject("/tmp/kanna-harness-default")
+
+    expect(project.harness?.boundary).toBe("full")
+  })
+
+  test("a project created with the workspace boundary enabled and a sandbox available starts confined, and replay keeps that", async () => {
+    const { store, dir } = await openStore(undefined, () => newProjectHarness({ workspaceBoundaryEnabled: true, sandboxAvailable: true }))
     const project = await store.openProject("/tmp/kanna-harness-new")
 
     const reloaded = (await openStore(dir)).store
@@ -31,8 +39,8 @@ describe("a project's harness profile", () => {
     expect(reloaded.getProject(project.id)?.harness).toEqual(project.harness)
   })
 
-  test("a project created on a machine with no sandbox starts with full access, so Claude can start there", async () => {
-    const { store } = await openStore(undefined, false)
+  test("a project created with the workspace boundary enabled on a machine with no sandbox starts with full access, so Claude can start there", async () => {
+    const { store } = await openStore(undefined, () => newProjectHarness({ workspaceBoundaryEnabled: true, sandboxAvailable: false }))
 
     const project = await store.openProject("/tmp/kanna-harness-no-sandbox")
 

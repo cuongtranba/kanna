@@ -8,11 +8,13 @@ import { normalizeBooleanSetting } from "./app-settings-boolean"
 
 export interface ClaudeSessionSettingsFile {
   claudeCodeMode?: boolean
+  workspaceBoundaryForNewProjects?: boolean
   claudeAutoCompactWindow?: JsonValue
 }
 
 export interface ClaudeSessionSettings {
   claudeCodeMode: boolean
+  workspaceBoundaryForNewProjects: boolean
   claudeAutoCompactWindow: ClaudeAutoCompactWindow
 }
 
@@ -30,6 +32,7 @@ export function normalizeClaudeSessionSettings(
 ): ClaudeSessionSettings {
   return {
     claudeCodeMode: normalizeBooleanSetting("claudeCodeMode", source?.claudeCodeMode, true, warnings),
+    workspaceBoundaryForNewProjects: normalizeBooleanSetting("workspaceBoundaryForNewProjects", source?.workspaceBoundaryForNewProjects, false, warnings),
     claudeAutoCompactWindow: normalizeClaudeAutoCompactWindow(source?.claudeAutoCompactWindow, warnings),
   }
 }
