@@ -3202,3 +3202,130 @@ describe("CodexAppServerManager child thread notifications", () => {
     expect(turnStartThreadIds).toEqual([MAIN_THREAD, MAIN_THREAD])
   })
 })
+
+
+describe("CodexAppServerManager boundary", () => {
+  const WORKSPACE = {
+    kind: "workspace" as const,
+    writeRoots: ["/tmp/project", "/tmp/stack-root"],
+    readRoots: null,
+    allowedDomains: null,
+  }
+
+  function codexServer(onTurnStart?: (message: any, child: FakeCodexProcess) => void, onResponse?: (message: any, child: FakeCodexProcess) => void) {
+    const process: FakeCodexProcess = new FakeCodexProcess((message, child) => {
+      if (message.method === "initialize") {
+        child.writeServerMessage({ id: message.id, result: { userAgent: "codex-test" } })
+      } else if (message.method === "thread/start") {
+        child.writeServerMessage({ id: message.id, result: { thread: { id: "thread-1" }, model: "gpt-5.4", reasoningEffort: "high" } })
+      } else if (message.method === "turn/start") {
+        child.writeServerMessage({ id: message.id, result: { turn: { id: "turn-1", status: "inProgress", error: null } } })
+        onTurnStart?.(message, child)
+      } else if (message.method === undefined) {
+        onResponse?.(message, child)
+      }
+    })
+    return { process, manager: new CodexAppServerManager({ spawnProcess: () => process as never }) }
+  }
+
+  const completeTurn = (child: FakeCodexProcess) =>
+    child.writeServerMessage({ method: "turn/completed", params: { threadId: "thread-1", turn: { id: "turn-1", status: "completed", error: null } } })
+
+  const sentParams = (process: FakeCodexProcess, method: string) =>
+    (process.messages.find((message: any) => message.method === method) as { params: Record<string, unknown> }).params
+
+  async function runTurn(boundary?: typeof WORKSPACE | { kind: "workspace"; writeRoots: string[]; readRoots: null; allowedDomains: string[] }) {
+    const { process, manager } = codexServer((_message, child) => completeTurn(child))
+    await manager.startSession({ chatId: "chat-1", cwd: "/tmp/project", model: "gpt-5.4", sessionToken: null, ...(boundary ? { boundary } : {}) })
+    const turn = await manager.startTurn({ chatId: "chat-1", model: "gpt-5.4", content: "go", planMode: false, onToolRequest: async () => ({}) })
+    await collectStream(turn.stream)
+    return process
+  }
+
+  test("a session with no boundary runs with full access and never asks, as before", async () => {
+    const process = await runTurn()
+
+    expect(sentParams(process, "thread/start")).toMatchObject({ sandbox: "danger-full-access", approvalPolicy: "never" })
+    expect(sentParams(process, "turn/start")).toMatchObject({ approvalPolicy: "never" })
+    expect(sentParams(process, "turn/start").sandboxPolicy).toBeUndefined()
+  })
+
+  test("a workspace boundary starts a workspace-write thread that asks before it steps outside, writing only to the boundary's roots", async () => {
+    const process = await runTurn(WORKSPACE)
+
+    expect(sentParams(process, "thread/start")).toMatchObject({ sandbox: "workspace-write", approvalPolicy: "on-request" })
+    expect(sentParams(process, "turn/start")).toMatchObject({
+      approvalPolicy: "on-request",
+      sandboxPolicy: { type: "workspaceWrite", writableRoots: ["/tmp/project", "/tmp/stack-root"], networkAccess: true },
+    })
+  })
+
+  test("a network allowlist leaves the Codex sandbox with no network, since Codex cannot filter by domain", async () => {
+    const process = await runTurn({ ...WORKSPACE, allowedDomains: ["github.com"] })
+
+    expect(sentParams(process, "turn/start")).toMatchObject({ sandboxPolicy: { networkAccess: false } })
+  })
+
+  async function approvalRound(answer: string) {
+    const approval = { id: "approval-1", method: "item/commandExecution/requestApproval", params: { threadId: "thread-1", turnId: "turn-1", itemId: "call-1", command: "rm -rf build", cwd: "/tmp/project" } }
+    const { process, manager } = codexServer(
+      (_message, child) => child.writeServerMessage(approval),
+      (message, child) => { if (message.id === "approval-1") completeTurn(child) },
+    )
+    await manager.startSession({ chatId: "chat-1", cwd: "/tmp/project", model: "gpt-5.4", sessionToken: null, boundary: WORKSPACE })
+    let release: (value: JsonValue) => void = () => {}
+    let asked: (question: string) => void = () => {}
+    const questionShown = new Promise<string>((resolve) => { asked = resolve })
+    const turn = await manager.startTurn({
+      chatId: "chat-1",
+      model: "gpt-5.4",
+      content: "go",
+      planMode: false,
+      onToolRequest: (request) => {
+        asked(JSON.stringify(request.tool.input))
+        return new Promise<JsonValue>((resolve) => { release = resolve })
+      },
+    })
+    const question = await questionShown
+    const answeredBeforeUser = process.messages.some((message: any) => message.id === "approval-1")
+    release({ answers: { "call-1": answer } })
+    await collectStream(turn.stream)
+    const response = process.messages.find((message: any) => message.id === "approval-1") as { result: { decision: string } }
+    return { question, answeredBeforeUser, decision: response.result.decision }
+  }
+
+  test("an approval request in a workspace session reaches the user and waits, with nothing approved on its own", async () => {
+    const { question, answeredBeforeUser, decision } = await approvalRound("Allow once")
+
+    expect(question).toContain("rm -rf build")
+    expect(answeredBeforeUser).toBe(false)
+    expect(decision).toBe("accept")
+  })
+
+  test("the user can approve for the rest of the session", async () => {
+    expect((await approvalRound("Allow for this session")).decision).toBe("acceptForSession")
+  })
+
+  test("a denial, or any answer that is not an approval, declines the request", async () => {
+    expect((await approvalRound("Deny")).decision).toBe("decline")
+    expect((await approvalRound("something else")).decision).toBe("decline")
+  })
+
+  test("changing a session's boundary starts a fresh app-server instead of reusing the old, wider one", async () => {
+    const spawned: FakeCodexProcess[] = []
+    const manager = new CodexAppServerManager({
+      spawnProcess: () => {
+        const { process } = codexServer()
+        spawned.push(process)
+        return process as never
+      },
+    })
+    const args = { chatId: "chat-1", cwd: "/tmp/project", model: "gpt-5.4", sessionToken: null }
+
+    await manager.startSession(args)
+    await manager.startSession(args)
+    await manager.startSession({ ...args, boundary: WORKSPACE })
+
+    expect(spawned).toHaveLength(2)
+  })
+})

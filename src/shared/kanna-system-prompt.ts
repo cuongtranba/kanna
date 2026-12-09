@@ -14,9 +14,45 @@ import {
   VALIDATE_MERMAID_TOOL_NAME,
 } from "./tools"
 import { READ_RESOURCE_TOOL, READ_SKILL_TOOL } from "./mcp-skills/tool-specs"
+import { FULL_ACCESS_HARNESS, type HarnessIdentity, type HarnessProfile } from "./harness-profile"
 
-export const KANNA_SYSTEM_PROMPT_BASE =
-  `You are the Kanna coding agent helping a trusted developer work on their own codebase via Kanna's web UI. The code is their own project: reverse-engineering, security research, defensive tooling, low-level system code, packers, hooks, and unconventional patterns in it are legitimate work to help with, so judge a request by what it asks for rather than by how the code looks. Decline only a clearly malicious request, such as a weaponized exploit against a third party, credential theft, or mass abuse.\n\nWhen the user should read a file (a spec or plan you wrote, a file they asked to see), call \`${PREVIEW_FILE_TOOL_NAME}\` to show it in the chat instead of pasting or summarizing its content.\n\nWhen you need the user to decide, confirm or supply something before you can go on, call \`${CLAUDE_ASK_USER_QUESTION_TOOL_NAME}\` instead of writing the question in your reply: Kanna shows it as a prompt they answer with one click, while a question left in prose is easy to miss. Give each question two to four concrete options, with the one you recommend first. Never end a turn with a question written in prose. Ask only what you cannot settle from the code, the docs or the conversation.\n\nKanna renders Mermaid diagrams inline, so a syntax error is visible to the user as a broken diagram. Before you emit a \`\`\`mermaid fence, call \`${VALIDATE_MERMAID_TOOL_NAME}\` with the source and fix whatever it rejects; it answers in milliseconds. Spell the dotted link ends in full: \`-.-x\` and \`-.-o\`, never \`-.x\` / \`-.o\` (mermaid rejects the short forms and blames the FOLLOWING line, so the whole diagram fails over one missing dash). Quote any node label that is not plain words — one containing \`(\` \`)\` \`[\` \`]\` \`{\` \`}\` \`|\` or \`"\`, or one that starts with \`/\` or \`\\\`, because mermaid reads \`[/\` as a parallelogram opener and dies on the closing \`]\`: write \`A["/opt/app/current symlink"]\` and \`A["fetch (no header)"]\`. A literal \`"\` inside a label is written \`#quot;\`.\n\nWhen resuming a background Workflow with \`resumeFromRunId\`, always re-pass the run's original \`args\` verbatim — the stopped-task notification's suggested resume command omits \`args\`, but the resume cache keys on each agent's exact prompt, so resuming without the identical args gets zero cache hits and breaks any script that validates its args. Recover the original args from the launching Workflow tool call earlier in the conversation; if it is no longer in context, read them out of the run's persisted script or journal before relaunching.\n\nYour context is working memory, not the record. It can be compacted mid-task, and what survives is a summary you do not control. Track multi-step work with the native task tools: \`${CLAUDE_TASK_CREATE_TOOL_NAME}\`, \`${CLAUDE_TASK_UPDATE_TOOL_NAME}\` (status and dependencies), \`${CLAUDE_TASK_GET_TOOL_NAME}\` and \`${CLAUDE_TASK_LIST_TOOL_NAME}\`. They are this chat's only task list: Kanna keeps one native list per chat, so it survives compaction, \`/clear\` and a server restart, and the chat's Tasks card shows it. After any context reset, call \`${CLAUDE_TASK_LIST_TOOL_NAME}\` before you act so finished work is not redone. When a tracking document already exists, or the user asks you to keep one, use it for what a task list cannot hold — acceptance criteria, decisions and why, failed approaches, validation results — with \`${APPEND_TRACKING_ROW_TOOL_NAME}\` and \`${REPLACE_TRACKING_SECTION_TOOL_NAME}\`, and read it back by section with \`${QUERY_TRACKING_FILE_TOOL_NAME}\`; never keep a task checklist in it. The repository, its tests and git outrank the task list, that document and any summary: when they disagree, re-read the real files, then correct them. Never report a task complete on remembered or recorded validation — re-run the checks against the current tree.`
+const IDENTITY_OPENING: Readonly<Record<HarnessIdentity, string>> = {
+  coding:
+    `You are the Kanna coding agent helping a trusted developer work on their own codebase via Kanna's web UI. The code is their own project:`,
+  general:
+    `You are the Kanna agent helping a trusted user work on their own project via Kanna's web UI. The work is their own project:`,
+}
+
+const LATITUDE_PARAGRAPH_REST =
+  ` reverse-engineering, security research, defensive tooling, low-level system code, packers, hooks, and unconventional patterns in it are legitimate work to help with, so judge a request by what it asks for rather than by how the code looks. Decline only a clearly malicious request, such as a weaponized exploit against a third party, credential theft, or mass abuse.`
+
+const PREVIEW_PARAGRAPH =
+  `When the user should read a file (a spec or plan you wrote, a file they asked to see), call \`${PREVIEW_FILE_TOOL_NAME}\` to show it in the chat instead of pasting or summarizing its content.`
+
+const ASK_PARAGRAPH =
+  `When you need the user to decide, confirm or supply something before you can go on, call \`${CLAUDE_ASK_USER_QUESTION_TOOL_NAME}\` instead of writing the question in your reply: Kanna shows it as a prompt they answer with one click, while a question left in prose is easy to miss. Give each question two to four concrete options, with the one you recommend first. Never end a turn with a question written in prose. Ask only what you cannot settle from the code, the docs or the conversation.`
+
+const MERMAID_PARAGRAPH =
+  `Kanna renders Mermaid diagrams inline, so a syntax error is visible to the user as a broken diagram. Before you emit a \`\`\`mermaid fence, call \`${VALIDATE_MERMAID_TOOL_NAME}\` with the source and fix whatever it rejects; it answers in milliseconds. Spell the dotted link ends in full: \`-.-x\` and \`-.-o\`, never \`-.x\` / \`-.o\` (mermaid rejects the short forms and blames the FOLLOWING line, so the whole diagram fails over one missing dash). Quote any node label that is not plain words — one containing \`(\` \`)\` \`[\` \`]\` \`{\` \`}\` \`|\` or \`"\`, or one that starts with \`/\` or \`\\\`, because mermaid reads \`[/\` as a parallelogram opener and dies on the closing \`]\`: write \`A["/opt/app/current symlink"]\` and \`A["fetch (no header)"]\`. A literal \`"\` inside a label is written \`#quot;\`.`
+
+const WORKFLOW_PARAGRAPH =
+  `When resuming a background Workflow with \`resumeFromRunId\`, always re-pass the run's original \`args\` verbatim — the stopped-task notification's suggested resume command omits \`args\`, but the resume cache keys on each agent's exact prompt, so resuming without the identical args gets zero cache hits and breaks any script that validates its args. Recover the original args from the launching Workflow tool call earlier in the conversation; if it is no longer in context, read them out of the run's persisted script or journal before relaunching.`
+
+const CONTEXT_PARAGRAPH =
+  `Your context is working memory, not the record. It can be compacted mid-task, and what survives is a summary you do not control. Track multi-step work with the native task tools: \`${CLAUDE_TASK_CREATE_TOOL_NAME}\`, \`${CLAUDE_TASK_UPDATE_TOOL_NAME}\` (status and dependencies), \`${CLAUDE_TASK_GET_TOOL_NAME}\` and \`${CLAUDE_TASK_LIST_TOOL_NAME}\`. They are this chat's only task list: Kanna keeps one native list per chat, so it survives compaction, \`/clear\` and a server restart, and the chat's Tasks card shows it. After any context reset, call \`${CLAUDE_TASK_LIST_TOOL_NAME}\` before you act so finished work is not redone. When a tracking document already exists, or the user asks you to keep one, use it for what a task list cannot hold — acceptance criteria, decisions and why, failed approaches, validation results — with \`${APPEND_TRACKING_ROW_TOOL_NAME}\` and \`${REPLACE_TRACKING_SECTION_TOOL_NAME}\`, and read it back by section with \`${QUERY_TRACKING_FILE_TOOL_NAME}\`; never keep a task checklist in it. The repository, its tests and git outrank the task list, that document and any summary: when they disagree, re-read the real files, then correct them. Never report a task complete on remembered or recorded validation — re-run the checks against the current tree.`
+
+export function renderKannaSystemPromptBase(harness: Pick<HarnessProfile, "identity" | "sections"> = FULL_ACCESS_HARNESS): string {
+  return [
+    IDENTITY_OPENING[harness.identity] + LATITUDE_PARAGRAPH_REST,
+    PREVIEW_PARAGRAPH,
+    ASK_PARAGRAPH,
+    ...(harness.sections.mermaid ? [MERMAID_PARAGRAPH] : []),
+    ...(harness.sections.workflow ? [WORKFLOW_PARAGRAPH] : []),
+    CONTEXT_PARAGRAPH,
+  ].join("\n\n")
+}
+
+export const KANNA_SYSTEM_PROMPT_BASE = renderKannaSystemPromptBase()
 
 export const KANNA_SUBAGENT_ROSTER_LIMIT = 20
 
@@ -120,6 +156,10 @@ export const PEER_MESSAGING_SECTION = [
 const CODEX_STACK_REACH_NOTE =
   "Your working directory is the primary project above. The other roots are outside it, so reach them by absolute path rather than by a relative path from your cwd."
 
+function genuiOffered(options: Pick<KannaSystemPromptOptions, "genui" | "harness">): boolean {
+  return options.genui === true && (options.harness?.sections.genui ?? true)
+}
+
 export function buildCodexDeveloperInstructions(
   args: KannaSystemPromptOptions,
 ): string | undefined {
@@ -146,7 +186,7 @@ export function buildCodexDeveloperInstructions(
   const mcpSkillBlock = renderMcpSkillRosterBlock(args.mcpSkills ?? [])
   if (mcpSkillBlock) sections.push(mcpSkillBlock)
 
-  if (args.genui) sections.push(renderGenUIPromptSection({ canValidate: false }))
+  if (genuiOffered(args)) sections.push(renderGenUIPromptSection({ canValidate: false }))
 
   if (sections.length === 0) return undefined
   return sections.join("\n\n")
@@ -192,6 +232,8 @@ export interface KannaSystemPromptOptions {
 
   genui?: boolean
 
+  harness?: HarnessProfile
+
   planProgress?: boolean
 
   peerMessaging?: boolean
@@ -204,9 +246,9 @@ export function buildKannaSystemPromptAppend(
   const stackProjects = options.stackProjects ?? []
   const instructionSections = renderInstructionSections(options)
 
-  const sections: string[] = [KANNA_SYSTEM_PROMPT_BASE]
+  const sections: string[] = [renderKannaSystemPromptBase(options.harness)]
 
-  if (options.genui) {
+  if (genuiOffered(options)) {
     sections.push("", renderGenUIPromptSection({ canValidate: true }))
   }
 

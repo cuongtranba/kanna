@@ -15,6 +15,7 @@ import {
 
 import { makeDeps, makeStore } from "./test-helpers/loop-command-fakes"
 import { deriveChatTasks } from "../shared/chat-tasks/read-model"
+import { FULL_ACCESS_HARNESS } from "../shared/harness-profile"
 import { claudeTaskListId, type NativeTaskEvent, type NativeTaskPatch } from "../shared/chat-tasks/types"
 
 describe("module surface", () => {
@@ -522,6 +523,23 @@ describe("a loop armed with a time budget", () => {
     if (wake?.kind !== "auto_continue_accepted") throw new Error("expected a wake")
     return wake.prompt ?? ""
   }
+
+  test("a loop that sets no budget takes the project's unattended budget, and one that sets its own keeps it", async () => {
+    const armWith = async (timeBudgetMinutes: number | undefined) => {
+      const store = makeStore({ projects: new Map([["proj-1", { id: "proj-1", localPath: "/repo", harness: { ...FULL_ACCESS_HARNESS, unattendedTimeBudgetMinutes: 15 } }]]) })
+      const emitted: ChatAutomationEvent[] = []
+      const deps = makeDeps({
+        store,
+        getSubagents: () => [{ id: "sub-1", name: "Worker", triggerMode: "auto", provider: "claude" } as never],
+        emitAutoContinueEvent: async (event) => { emitted.push(event); store.events.push(event) },
+      })
+      await setupLoop(deps, { chatId: "chat-1", input: { goal: "lint passes", verifyCommand: "bun run lint", subagentId: "sub-1", timeBudgetMinutes } })
+      return emitted.find((event) => event.kind === "loop_armed")
+    }
+
+    expect(await armWith(undefined)).toMatchObject({ timeBudgetMinutes: 15 })
+    expect(await armWith(45)).toMatchObject({ timeBudgetMinutes: 45 })
+  })
 
   test("each turn states the budget and the time elapsed since arming", async () => {
     const { deps, emitted, advance } = await armBudgetedLoop()

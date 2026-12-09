@@ -22,7 +22,8 @@ import { claudeAutoCompactWindowOf, claudeCodeModeOf } from "./agent-app-setting
 import type { ClaudeAutoCompactWindow } from "../shared/settings/claude-auto-compact-window"
 import { toJsonObject } from "./json-boundary"
 import { subagentPendingKey } from "./claude-subagent-tool-response"
-import { resolveProjectInstructions, resolveSpawnPaths, resolveStackProjects } from "./claude-session-config"
+import { resolveChatHarness, resolveProjectInstructions, resolveSpawnPaths, resolveStackProjects } from "./claude-session-config"
+import { confinedBoundary, workspaceBoundary } from "./harness-boundary"
 import { openrouterAuthReady, claudeAuthReady } from "./provider-catalog"
 import { resolveSdkEndpoint } from "./sdk-endpoint"
 import { parseCustomModelId, type CustomProviderCredential } from "../shared/custom-providers"
@@ -122,7 +123,7 @@ export function buildClaudeSubagentStarter(
       oauthBearers,
       toolCallback: scope.beaconToolsAllowed ? (deps.toolCallback ?? undefined) : undefined,
       kannaMcp: {
-        subagentOrchestrator: deps.subagentOrchestrator,
+        subagentOrchestrator: a.restrictedAllowedPaths?.length ? undefined : deps.subagentOrchestrator,
         delegationContext: scope.delegationContext,
         getArmedLoop: deps.getArmedLoop,
         reportProblem: (input) => reportHarnessProblem(deps, scope.chatId, {
@@ -157,6 +158,15 @@ export function buildSubagentProviderRunForChat(
           deps.realpath,
         )
       : null
+
+  const harness = resolveChatHarness(chat, (id) => deps.store.getProject(id) ?? undefined)
+  const boundary = restriction
+    ? confinedBoundary(harness, restriction.allowedPaths)
+    : workspaceBoundary(harness, {
+        projectRoot: project.localPath,
+        cwd: spawn.cwd,
+        additionalDirectories: spawn.additionalDirectories,
+      })
 
   const onToolRequest = async (request: HarnessToolRequest): Promise<JsonValue> => {
     if (
@@ -206,7 +216,8 @@ export function buildSubagentProviderRunForChat(
     runId: args.runId,
     abortSignal: args.abortSignal,
     cwd: restriction?.cwd ?? spawn.cwd,
-    additionalDirectories: spawn.additionalDirectories,
+    additionalDirectories: restriction ? [] : spawn.additionalDirectories,
+    ...(boundary ? { boundary } : {}),
     stackProjects: restriction
       ? []
       : resolveStackProjects(chat, (id) => {

@@ -22,6 +22,7 @@ import type { CodexAppServerManager } from "./codex-app-server"
 import type { AntigravityAcpManager } from "./antigravity-acp"
 import type { SubagentOrchestrator } from "./subagent-orchestrator"
 import type { SendToStartingProfile } from "./claude-steer-log"
+import type { HarnessBoundary } from "./harness-boundary"
 
 export interface SendMessageOptions {
   provider?: AgentProvider
@@ -41,6 +42,7 @@ export interface StartClaudeTurnArgs {
   additionalDirectories?: string[]
   stackProjects?: ResolvedStackBinding[]
   instructions?: Omit<KannaSystemPromptOptions, "stackProjects">
+  boundary?: HarnessBoundary
   model: string
   effort?: string
   planMode: boolean

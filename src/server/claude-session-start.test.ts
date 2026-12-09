@@ -1,4 +1,9 @@
-import { describe, test, expect, beforeEach } from "vite-plus/test"
+import { describe, test, expect, beforeEach, afterEach } from "vite-plus/test"
+import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises"
+import { homedir, tmpdir } from "node:os"
+import { join } from "node:path"
+import { confinedBoundary, workspaceBoundary } from "./harness-boundary"
+import { FULL_ACCESS_HARNESS, NEW_PROJECT_HARNESS } from "../shared/harness-profile"
 import {
   startClaudeSession,
   type CompactionEvent,
@@ -7,6 +12,7 @@ import {
 } from "./claude-session-start"
 import type { ClaudeQuery } from "./claude-sdk-queue"
 import { LOOP_BLOCKED_NATIVE_TOOLS } from "./claude-spawn-helpers"
+import { boundaryFsAdapter } from "./claude-boundary-fs.adapter"
 
 let mockQueryFn: () => ClaudeQuery
 let capturedQueryArgs: unknown
@@ -59,6 +65,7 @@ function makeFakeDeps(bypassAllowed = false): StartClaudeSessionDeps {
     createClaudeHarnessStream: () => (async function* () {})(),
     parseConfiguredContextWindowFromModelId: () => undefined,
     buildUserMcpServers: () => ({}),
+    boundaryFs: boundaryFsAdapter,
   }
 }
 
@@ -480,5 +487,224 @@ describe("startClaudeSession injected prompts", () => {
     expect(handle.injectPrompt?.("not-a-uuid", "peer text")).toBe(false)
 
     expect(pushedMessages()).toEqual([])
+  })
+})
+
+
+describe("startClaudeSession boundary", () => {
+  type GuardOutput = { hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string } }
+  type GuardHook = (
+    input: { hook_event_name: "PreToolUse"; tool_name: string; tool_input: object; session_id: string; cwd: string },
+    toolUseId: string | undefined,
+    options: { signal: AbortSignal },
+  ) => Promise<GuardOutput>
+  type SessionOptions = {
+    permissionMode: string
+    allowDangerouslySkipPermissions?: boolean
+    sandbox?: {
+      enabled?: boolean
+      failIfUnavailable?: boolean
+      autoAllowBashIfSandboxed?: boolean
+      allowUnsandboxedCommands?: boolean
+      filesystem?: { allowWrite?: string[]; denyRead?: string[]; allowRead?: string[] }
+      network?: { allowedDomains?: string[]; strictAllowlist?: boolean }
+    }
+    hooks?: { PreToolUse?: { hooks: GuardHook[] }[] }
+    env?: Record<string, string | undefined>
+  }
+
+  const tempDirs: string[] = []
+  afterEach(async () => {
+    await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
+  })
+
+  const sessionOptions = () => (capturedQueryArgs as { options: SessionOptions }).options
+
+  async function makeWorkspace() {
+    const base = await mkdtemp(join(tmpdir(), "kanna-boundary-"))
+    tempDirs.push(base)
+    const project = join(base, "project")
+    const outside = join(base, "outside")
+    await mkdir(project)
+    await mkdir(outside)
+    await symlink(outside, join(project, "link"))
+    await symlink(join(outside, "missing.txt"), join(project, "dangling"))
+    return { project, outside }
+  }
+
+  async function decide(toolName: string, toolInput: object, cwd: string) {
+    for (const matcher of sessionOptions().hooks?.PreToolUse ?? []) {
+      for (const hook of matcher.hooks) {
+        const output = await hook(
+          { hook_event_name: "PreToolUse", tool_name: toolName, tool_input: toolInput, session_id: "sess-1", cwd },
+          "tool-use-1",
+          { signal: AbortSignal.timeout(1_000) },
+        )
+        if (output.hookSpecificOutput?.permissionDecision) return output.hookSpecificOutput
+      }
+    }
+    return undefined
+  }
+
+  async function startInWorkspace(extra: Partial<StartClaudeSessionArgs> = {}, bypassAllowed = true) {
+    const { project, outside } = await makeWorkspace()
+    const boundary = workspaceBoundary(NEW_PROJECT_HARNESS, { projectRoot: project, cwd: project, additionalDirectories: [] })
+    await startClaudeSession({ ...BASE_ARGS, localPath: project, boundary: boundary ?? undefined, ...extra }, makeFakeDeps(bypassAllowed))
+    return { project, outside }
+  }
+
+  test("a session with no boundary keeps today's options: bypass permissions and no sandbox", async () => {
+    await startClaudeSession(BASE_ARGS, makeFakeDeps(true))
+
+    expect(sessionOptions().permissionMode).toBe("bypassPermissions")
+    expect(sessionOptions().allowDangerouslySkipPermissions).toBe(true)
+    expect(sessionOptions().sandbox).toBeUndefined()
+    expect(sessionOptions().env?.CLAUDE_CODE_STARTUP_FAILURE_RESULTS).toBeUndefined()
+  })
+
+  test("a workspace boundary asks for acceptEdits and never opts in to skipping permissions, even where bypass is allowed", async () => {
+    await startInWorkspace()
+
+    expect(sessionOptions().permissionMode).toBe("acceptEdits")
+    expect(sessionOptions().allowDangerouslySkipPermissions).toBeUndefined()
+  })
+
+  test("a workspace boundary keeps plan mode, and leaving it returns to acceptEdits rather than bypass", async () => {
+    const { project } = await makeWorkspace()
+    const boundary = workspaceBoundary(NEW_PROJECT_HARNESS, { projectRoot: project, cwd: project, additionalDirectories: [] })
+    const handle = await startClaudeSession({ ...BASE_ARGS, localPath: project, planMode: true, boundary: boundary ?? undefined }, makeFakeDeps(true))
+    await handle.setPermissionMode?.(false)
+
+    expect(sessionOptions().permissionMode).toBe("plan")
+    expect(permissionModesSet).toEqual(["acceptEdits"])
+  })
+
+  test("a workspace boundary turns the SDK sandbox on, refuses to run without it, and bounds writes to the project", async () => {
+    const { project } = await startInWorkspace()
+    const { sandbox } = sessionOptions()
+
+    expect(sandbox).toMatchObject({
+      enabled: true,
+      failIfUnavailable: true,
+      autoAllowBashIfSandboxed: true,
+      allowUnsandboxedCommands: false,
+    })
+    expect(sandbox?.filesystem?.allowWrite).toContain(project)
+    expect(sandbox?.network).toBeUndefined()
+    expect(sessionOptions().env?.CLAUDE_CODE_STARTUP_FAILURE_RESULTS).toBe("1")
+  })
+
+  test("a network allowlist reaches the sandbox as a strict list", async () => {
+    const { project } = await makeWorkspace()
+    const profile = { ...NEW_PROJECT_HARNESS, network: "allowlist" as const, allowedDomains: ["github.com"] }
+    const boundary = workspaceBoundary(profile, { projectRoot: project, cwd: project, additionalDirectories: [] })
+    await startClaudeSession({ ...BASE_ARGS, localPath: project, boundary: boundary ?? undefined }, makeFakeDeps())
+
+    expect(sessionOptions().sandbox?.network).toEqual({ allowedDomains: ["github.com"], strictAllowlist: true })
+  })
+
+  test("the write guard allows file edits inside the project, including a new file in a new folder", async () => {
+    const { project } = await startInWorkspace()
+
+    for (const [tool, input] of [
+      ["Edit", { file_path: join(project, "a.ts") }],
+      ["Write", { file_path: join(project, "new", "deep", "b.ts") }],
+      ["MultiEdit", { file_path: "relative.ts" }],
+      ["NotebookEdit", { notebook_path: join(project, "n.ipynb") }],
+    ] as const) {
+      expect(await decide(tool, input, project)).toBeUndefined()
+    }
+  })
+
+  test("the write guard denies an edit outside the project and names the boundary and the allowed roots", async () => {
+    const { project, outside } = await startInWorkspace()
+
+    const decision = await decide("Edit", { file_path: join(outside, "secret.txt") }, project)
+
+    expect(decision?.permissionDecision).toBe("deny")
+    expect(decision?.permissionDecisionReason).toContain("workspace boundary")
+    expect(decision?.permissionDecisionReason).toContain(project)
+  })
+
+  test("the write guard denies a path that climbs out of the project with ..", async () => {
+    const { project } = await startInWorkspace()
+
+    const decision = await decide("Write", { file_path: join(project, "..", "escaped.txt") }, project)
+
+    expect(decision?.permissionDecision).toBe("deny")
+  })
+
+  test("the write guard denies a new file created through a symlinked folder that leads outside", async () => {
+    const { project } = await startInWorkspace()
+
+    const decision = await decide("Write", { file_path: join(project, "link", "planted.txt") }, project)
+
+    expect(decision?.permissionDecision).toBe("deny")
+  })
+
+  test("the write guard denies a write through a dangling symlink, which would create its target outside", async () => {
+    const { project } = await startInWorkspace()
+
+    const decision = await decide("Write", { file_path: join(project, "dangling") }, project)
+
+    expect(decision?.permissionDecision).toBe("deny")
+  })
+
+  test("the write guard lets reads and commands through, which the sandbox owns", async () => {
+    const { project, outside } = await startInWorkspace()
+
+    expect(await decide("Read", { file_path: join(outside, "secret.txt") }, project)).toBeUndefined()
+    expect(await decide("Bash", { command: "ls" }, project)).toBeUndefined()
+  })
+
+  test("a stack root next to the project is writable", async () => {
+    const { project, outside } = await makeWorkspace()
+    const boundary = workspaceBoundary(NEW_PROJECT_HARNESS, { projectRoot: project, cwd: project, additionalDirectories: [outside] })
+    await startClaudeSession({ ...BASE_ARGS, localPath: project, boundary: boundary ?? undefined }, makeFakeDeps())
+
+    expect(await decide("Write", { file_path: join(outside, "from-stack.txt") }, project)).toBeUndefined()
+    expect(sessionOptions().sandbox?.filesystem?.allowWrite).toContain(outside)
+  })
+
+  test("with a network allowlist, WebFetch to a listed or wildcard domain passes and any other host is denied", async () => {
+    const { project } = await makeWorkspace()
+    const profile = { ...NEW_PROJECT_HARNESS, network: "allowlist" as const, allowedDomains: ["github.com", "*.npmjs.org"] }
+    const boundary = workspaceBoundary(profile, { projectRoot: project, cwd: project, additionalDirectories: [] })
+    await startClaudeSession({ ...BASE_ARGS, localPath: project, boundary: boundary ?? undefined }, makeFakeDeps())
+
+    expect(await decide("WebFetch", { url: "https://github.com/x/y" }, project)).toBeUndefined()
+    expect(await decide("WebFetch", { url: "https://registry.npmjs.org/p" }, project)).toBeUndefined()
+    expect((await decide("WebFetch", { url: "https://evil.example.com/" }, project))?.permissionDecision).toBe("deny")
+    expect((await decide("WebFetch", { url: "https://github.com.evil.example/" }, project))?.permissionDecision).toBe("deny")
+  })
+
+  test("a path-confined boundary confines reads as well as writes, and applies even when the project has full access", async () => {
+    const { project, outside } = await makeWorkspace()
+    const allowed = join(project, "src")
+    await mkdir(allowed)
+    const boundary = confinedBoundary(FULL_ACCESS_HARNESS, [allowed])
+    await startClaudeSession({ ...BASE_ARGS, localPath: project, boundary, restrictedAllowedPaths: [allowed] }, makeFakeDeps(true))
+
+    expect(sessionOptions().permissionMode).toBe("acceptEdits")
+    expect(sessionOptions().sandbox?.filesystem?.allowWrite).toContain(allowed)
+    expect(sessionOptions().sandbox?.filesystem?.allowRead).toContain(allowed)
+    expect(sessionOptions().sandbox?.filesystem?.denyRead).toEqual([homedir()])
+    expect(await decide("Read", { file_path: join(allowed, "a.ts") }, project)).toBeUndefined()
+    expect(await decide("Edit", { file_path: join(allowed, "a.ts") }, project)).toBeUndefined()
+    expect((await decide("Read", { file_path: join(outside, "secret.txt") }, project))?.permissionDecision).toBe("deny")
+    expect((await decide("Edit", { file_path: join(project, "root.ts") }, project))?.permissionDecision).toBe("deny")
+  })
+
+  test("a confined Grep or Glob with no path is judged by where it would search from", async () => {
+    const { project } = await makeWorkspace()
+    const allowed = join(project, "src")
+    await mkdir(allowed)
+    const boundary = confinedBoundary(FULL_ACCESS_HARNESS, [allowed])
+    await startClaudeSession({ ...BASE_ARGS, localPath: project, boundary }, makeFakeDeps())
+
+    expect((await decide("Grep", { pattern: "x" }, project))?.permissionDecision).toBe("deny")
+    expect(await decide("Grep", { pattern: "x" }, allowed)).toBeUndefined()
+    expect(await decide("Glob", { pattern: "**/*.ts" }, allowed)).toBeUndefined()
+    expect((await decide("Glob", { pattern: "/etc/**/*.conf" }, allowed))?.permissionDecision).toBe("deny")
   })
 })

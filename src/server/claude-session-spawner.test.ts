@@ -1,6 +1,8 @@
 
 
 import { describe, test, expect } from "vite-plus/test"
+import { FULL_ACCESS_HARNESS, NEW_PROJECT_HARNESS } from "../shared/harness-profile"
+import { harnessSpawnKey, workspaceBoundary } from "./harness-boundary"
 import { spawnClaudeTurn, type SpawnClaudeTurnArgs, type SpawnClaudeTurnDeps } from "./claude-session-spawner"
 import { OAuthPoolUnavailableError } from "./oauth-errors"
 import { POLICY_DEFAULT } from "../shared/permission-policy"
@@ -77,6 +79,7 @@ function makeSession(overrides: Partial<ConstructorParameters<typeof ClaudeSessi
     backgroundTaskWakeCount: 0,
     backgroundTasksLevelSourced: false,
     loopArmedAtSpawn: false,
+    harnessKey: harnessSpawnKey(FULL_ACCESS_HARNESS, undefined),
     cancelledResultPending: 0,
     suppressSessionTokenPersist: false,
     backgroundTaskWakeSuppressed: false,
@@ -429,6 +432,32 @@ describe("spawnClaudeTurn", () => {
       expect(closedSession).toBe(existingSession)
       const newSession = deps.claudeSessions.get("chat-1")
       expect(newSession?.loopArmedAtSpawn).toBe(true)
+    })
+
+    test("respawns a warm session when its project's boundary changes, so the old session's access cannot outlive the new setting", async () => {
+      let closedSession: ClaudeSessionState | undefined
+      const deps = makeDeps({
+        closeClaudeSession: (_, session) => { closedSession = session },
+      })
+      const existingSession = makeSession()
+      deps.claudeSessions.set("chat-1", existingSession)
+
+      const boundary = workspaceBoundary(NEW_PROJECT_HARNESS, { projectRoot: "/tmp/project", cwd: "/tmp/project", additionalDirectories: [] }) ?? undefined
+      await spawnClaudeTurn(deps, makeArgs({ boundary, instructions: { harness: NEW_PROJECT_HARNESS } }))
+
+      expect(closedSession).toBe(existingSession)
+    })
+
+    test("keeps a warm session when only a project default such as the model changes, since nothing about the session depends on it", async () => {
+      let closedSession: ClaudeSessionState | undefined
+      const deps = makeDeps({
+        closeClaudeSession: (_, session) => { closedSession = session },
+      })
+      deps.claudeSessions.set("chat-1", makeSession())
+
+      await spawnClaudeTurn(deps, makeArgs({ instructions: { harness: { ...FULL_ACCESS_HARNESS, defaults: { claude: { model: "claude-sonnet-5-5" } } } } }))
+
+      expect(closedSession).toBeUndefined()
     })
 
     test("respawns a warm session whose MCP bearers are no longer usable, so the new process gets a fresh token", async () => {

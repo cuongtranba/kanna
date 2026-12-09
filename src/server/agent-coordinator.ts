@@ -303,7 +303,7 @@ export class AgentCoordinator {
     const turnEndGuards = createCoordinatorTurnEndGuards({
       genuiDatasets: args.genuiDatasets,
       buildEscalation: (opts) => this._buildModelEscalation(opts),
-      mermaidGuardEnabled: config.mermaidGuardEnabled,
+      mermaidGuardEnabled: config.mermaidGuardEnabled, store: this.store,
     })
     this._turnEndGuard = turnEndGuards.claude
     this._codexTurnEndGuard = turnEndGuards.codex

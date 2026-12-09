@@ -7,6 +7,7 @@ import {
   type BuildSubagentProviderRunForChatArgs,
 } from "./claude-subagent-wiring"
 import type { ProviderRunStart } from "./subagent-orchestrator"
+import { NEW_PROJECT_HARNESS, type HarnessProfile } from "../shared/harness-profile"
 import { AntigravityAcpManager } from "./antigravity-acp"
 import type { Subagent } from "../shared/subagent-types"
 import type { ToolCallbackService } from "./tool-callback"
@@ -369,6 +370,58 @@ describe("buildSubagentProviderRunForChat — custom endpoint session", () => {
 
     expect(started?.endpoint).toBeNull()
     expect(started?.contextWindowOverride).toBeUndefined()
+  })
+})
+
+
+describe("a Claude subagent's boundary", () => {
+  async function startedWith(opts: { harness?: HarnessProfile; allowedPaths?: string[] }) {
+    const captured: Parameters<SubagentWiringDeps["startClaudeSessionFn"]>[0][] = []
+    const base = makeDeps()
+    const deps = makeDeps({
+      store: {
+        ...base.store,
+        getProject: () => ({ id: "proj-1", localPath: "/tmp/test-project", title: "P", createdAt: 0, updatedAt: 0, harness: opts.harness } as never),
+      },
+      subagentOrchestrator: { notifySubagentToolPending: () => {} } as never,
+      startClaudeSessionFn: async (a) => {
+        captured.push(a)
+        return { provider: "claude", stream: (async function* () {})(), interrupt: async () => {}, close: () => {}, closed: Promise.resolve() } as never
+      },
+    })
+    await buildSubagentProviderRunForChat(deps, {
+      ...BASE_ARGS,
+      subagent: { ...BASE_SUBAGENT, allowedPaths: opts.allowedPaths },
+    }).start(() => {}, () => {})
+    return captured[0]
+  }
+
+  test("a subagent in a full-access project starts with no boundary", async () => {
+    expect((await startedWith({}))?.boundary).toBeUndefined()
+  })
+
+  test("a subagent in a workspace project starts inside the project's workspace boundary", async () => {
+    const started = await startedWith({ harness: NEW_PROJECT_HARNESS })
+
+    expect(started?.boundary?.kind).toBe("workspace")
+    expect(started?.boundary?.writeRoots).toContain("/tmp/test-project")
+  })
+
+  test("a path-confined subagent is bound to its paths for writes and reads, even in a full-access project, and gets no stack directories", async () => {
+    const started = await startedWith({ allowedPaths: ["src"] })
+
+    expect(started?.boundary?.writeRoots).toEqual(["/tmp/test-project/src"])
+    expect(started?.boundary?.readRoots).toEqual(["/tmp/test-project/src"])
+    expect(started?.restrictedAllowedPaths).toEqual(["/tmp/test-project/src"])
+    expect(started?.additionalDirectories).toEqual([])
+  })
+
+  test("a path-confined subagent cannot delegate, so a child run cannot escape its paths", async () => {
+    const confined = await startedWith({ allowedPaths: ["src"] })
+    const free = await startedWith({})
+
+    expect(confined?.kannaMcp?.subagentOrchestrator).toBeUndefined()
+    expect(free?.kannaMcp?.subagentOrchestrator).toBeDefined()
   })
 })
 

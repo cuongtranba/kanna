@@ -27,6 +27,7 @@ import { SeenMessageIds } from "./seen-message-ids"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
 import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
 import type { HarnessProblemReport } from "../shared/harness-problem"
+import type { HarnessProfile } from "../shared/harness-profile"
 import type { CloudflareTunnelEvent } from "./cloudflare-tunnel/events"
 import type { PushEvent, PushEventStore } from "./push/events"
 import type { ShareEvent } from "./session-share/share-projection"
@@ -91,6 +92,7 @@ import {
   buildRemoveStackEvent,
   buildRenameStackEvent,
   buildSetProjectInstructionsEvent,
+  buildSetProjectHarnessEvent,
   buildSetStackInstructionsEvent,
   buildRenameChatEvent,
   buildSessionTokenEvent,
@@ -227,6 +229,7 @@ export class EventStore implements PushEventStore {
     )
     if (result.kind === "existing") return result.project
     await this.commit(result.event)
+    if (result.harnessEvent) await this.commit(result.harnessEvent)
     return this.state.projectsById.get(result.event.projectId)!
   }
 
@@ -264,6 +267,11 @@ export class EventStore implements PushEventStore {
 
   async setProjectInstructions(projectId: string, instructions: string): Promise<void> {
     const event = buildSetProjectInstructionsEvent(this.state.projectsById, projectId, instructions)
+    if (event) await this.commit(event)
+  }
+
+  async setProjectHarness(projectId: string, harness: HarnessProfile): Promise<void> {
+    const event = buildSetProjectHarnessEvent(this.state.projectsById, projectId, harness)
     if (event) await this.commit(event)
   }
 

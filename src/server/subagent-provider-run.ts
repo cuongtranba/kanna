@@ -27,6 +27,7 @@ import type { ClaudeSessionHandle } from "./harness-types"
 import type { LiveTurnSource, ProviderRunStart } from "./subagent-orchestrator"
 import type { RunInjection } from "./subagent-run-injection"
 import type { StartClaudeSessionArgs } from "./claude-session-start"
+import { boundaryRefusal, type HarnessBoundary } from "./harness-boundary"
 import { log } from "../shared/log"
 import { unattendedFraming } from "../shared/harness-problem"
 import { subagentTimeLimitNotice } from "../shared/run-time"
@@ -53,6 +54,7 @@ export type SubagentSessionArgs = Pick<
   | "restrictedAllowedPaths"
   | "keepAlive"
   | "maxTurns"
+  | "boundary"
 >
 
 export interface BuildSubagentProviderRunArgs {
@@ -65,6 +67,7 @@ export interface BuildSubagentProviderRunArgs {
   cwd: string
   additionalDirectories?: string[]
   allowedPaths?: string[]
+  boundary?: HarnessBoundary
   startClaudeSession: (args: SubagentSessionArgs) => Promise<ClaudeSessionHandle>
   codexManager: CodexAppServerManager
   antigravityManager: AntigravityAcpManager
@@ -203,6 +206,7 @@ async function runClaudeSubagent(opts: {
     systemPromptAppend: composeSubagentSystemPrompt(args.subagent.systemPrompt, subagentPromptOptions(args)),
     initialPrompt,
     restrictedAllowedPaths: args.allowedPaths,
+    boundary: args.boundary,
     keepAlive: keepAlive || injection !== undefined,
     maxTurns: args.subagent.maxTurns,
   })
@@ -267,6 +271,7 @@ async function runCodexSubagent(opts: {
     serviceTier: undefined,
     sessionToken: null,
     developerInstructions: composeSubagentDeveloperInstructions(args),
+    ...(args.boundary ? { boundary: args.boundary } : {}),
   })
   try {
     const turn = await args.codexManager.startTurn({
@@ -294,6 +299,8 @@ async function runAntigravitySubagent(opts: {
   onEntry: (entry: TranscriptEntry) => void
 }): Promise<{ text: string; usage?: ProviderUsage }> {
   const { args, initialPrompt, onChunk, onEntry } = opts
+  const refusal = boundaryRefusal(args.boundary, "antigravity")
+  if (refusal !== null) throw new Error(refusal)
   const scope = `sub:${args.runId}` as const
   args.abortSignal.addEventListener("abort", () => { args.antigravityManager.stopSession(args.chatId, scope) }, { once: true })
   await args.antigravityManager.startSession({

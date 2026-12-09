@@ -14,7 +14,9 @@ import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "./harness-ty
 import {
   type ContextCompactedNotification,
   type CodexRequestId,
+  type CommandExecutionApprovalDecision,
   type CommandExecutionRequestApprovalResponse,
+  type FileChangeApprovalDecision,
   type FileChangeRequestApprovalResponse,
   type InitializeParams,
   type ItemCompletedNotification,
@@ -27,6 +29,8 @@ import {
   type ThreadForkParams,
   type ThreadStartParams,
   type ThreadTokenUsageUpdatedNotification,
+  type ToolRequestUserInputQuestion,
+  type ToolRequestUserInputResponse,
   type TurnPlanUpdatedNotification,
   type TurnCompletedNotification,
   type TurnInterruptParams,
@@ -59,6 +63,8 @@ import {
   DEFERRED_DYNAMIC_TOOLS,
 } from "./codex-transcript-translator"
 import { toAskUserQuestionRawInput, toToolRequestUserInputResponse } from "./codex-tool-payloads"
+import { answersFor, codexApprovalDecision, codexApprovalQuestion, codexBoundaryKey, codexThreadPolicy, codexTurnPolicy } from "./codex-boundary"
+import type { HarnessBoundary } from "./harness-boundary"
 import { answerDynamicToolCall, type CodexKannaTools } from "./codex-dynamic-tool-call"
 import { decodeNestedId, type CodexRequestParams, type OutgoingCodexMessage } from "./codex-app-server-decode"
 export { normalizeCodexTokenUsage } from "./codex-transcript-translator"
@@ -67,11 +73,7 @@ export type SpawnCodexAppServer = (cwd: string) => StdioProcess
 
 const CODEX_THREAD_CONFIG: JsonObject = { "tools.update_plan": { enabled: true } }
 
-const KANNA_THREAD_POLICY = {
-  approvalPolicy: "never",
-  sandbox: "danger-full-access",
-  persistExtendedHistory: false,
-} as const
+const KANNA_THREAD_PERSISTENCE = { persistExtendedHistory: false } as const
 
 const NO_CUSTOM_MCP_SERVERS: CustomMcpServerGrant = { servers: [], usableUntil: null }
 
@@ -116,6 +118,7 @@ interface SessionContext {
   pendingTurn: PendingTurn | null
   sessionToken: string | null
   mcpUsableUntil: number | null
+  boundary: HarnessBoundary | undefined
   stderrLines: string[]
   closed: boolean
 }
@@ -132,6 +135,7 @@ export interface StartCodexSessionArgs {
   sessionToken: string | null
   pendingForkSessionToken?: string | null
   developerInstructions?: string
+  boundary?: HarnessBoundary
 }
 
 export interface StartCodexTurnArgs {
@@ -207,6 +211,7 @@ export class CodexAppServerManager {
       existing
       && !existing.closed
       && existing.cwd === args.cwd
+      && codexBoundaryKey(existing.boundary) === codexBoundaryKey(args.boundary)
       && !args.pendingForkSessionToken
       && (existing.pendingTurn !== null || existing.mcpUsableUntil === null || this.now() < existing.mcpUsableUntil)
     ) {
@@ -228,6 +233,7 @@ export class CodexAppServerManager {
       pendingTurn: null,
       sessionToken: null,
       mcpUsableUntil: null,
+      boundary: args.boundary,
       stderrLines: [],
       closed: false,
     }
@@ -250,7 +256,7 @@ export class CodexAppServerManager {
 
     const customMcp = this.resolveCustomMcpServers ? await this.resolveCustomMcpServers() : NO_CUSTOM_MCP_SERVERS
     context.mcpUsableUntil = customMcp.usableUntil
-    const policy = { ...KANNA_THREAD_POLICY, config: { ...CODEX_THREAD_CONFIG, ...codexMcpServerEntries(customMcp) } }
+    const policy = { ...KANNA_THREAD_PERSISTENCE, ...codexThreadPolicy(args.boundary), config: { ...CODEX_THREAD_CONFIG, ...codexMcpServerEntries(customMcp) } }
 
     const threadParams = {
       ...policy,
@@ -336,7 +342,7 @@ export class CodexAppServerManager {
             text_elements: [],
           },
         ],
-        approvalPolicy: "never",
+        ...codexTurnPolicy(context.boundary),
         model: args.model,
         effort: args.effort,
         serviceTier: args.serviceTier,
@@ -561,30 +567,9 @@ export class CodexAppServerManager {
     }
 
     if (request.method === "item/tool/requestUserInput") {
-      const questions = toAskUserQuestionItems(request.params)
-      const toolId = request.params.itemId
-      const toolRequest: HarnessToolRequest = {
-        tool: {
-          kind: "tool",
-          toolKind: "ask_user_question",
-          toolName: "AskUserQuestion",
-          toolId,
-          input: { questions },
-          rawInput: toAskUserQuestionRawInput(request.params.questions),
-        },
-      }
-      pendingTurn.queue.push({
-        type: "transcript",
-        entry: timestamped({
-          kind: "tool_call",
-          tool: toolRequest.tool,
-        }),
-      })
-
-      const result = await pendingTurn.onToolRequest(toolRequest)
       this.writeMessage(context, {
         id: request.id,
-        result: toToolRequestUserInputResponse(result, request.params.questions),
+        result: await this.askUser(pendingTurn, request.params.itemId, request.params.questions),
       })
       return
     }
@@ -602,11 +587,11 @@ export class CodexAppServerManager {
     }
 
     if (request.method === "item/commandExecution/requestApproval") {
-      const decision = await pendingTurn.onApprovalRequest?.({
+      const decision = await this.decideApproval(context, pendingTurn, {
         requestId: request.id,
         kind: "command_execution",
         params: request.params,
-      }) ?? "decline"
+      })
       this.writeMessage(context, {
         id: request.id,
         result: {
@@ -616,17 +601,54 @@ export class CodexAppServerManager {
       return
     }
 
-    const decision = await pendingTurn.onApprovalRequest?.({
+    const decision = await this.decideApproval(context, pendingTurn, {
       requestId: request.id,
       kind: "file_change",
       params: request.params,
-    }) ?? "decline"
+    })
     this.writeMessage(context, {
       id: request.id,
       result: {
         decision,
       } satisfies FileChangeRequestApprovalResponse,
     })
+  }
+
+  private async askUser(
+    pendingTurn: PendingTurn,
+    toolId: string,
+    questions: ToolRequestUserInputQuestion[],
+  ): Promise<ToolRequestUserInputResponse> {
+    const toolRequest: HarnessToolRequest = {
+      tool: {
+        kind: "tool",
+        toolKind: "ask_user_question",
+        toolName: "AskUserQuestion",
+        toolId,
+        input: { questions: toAskUserQuestionItems({ questions }) },
+        rawInput: toAskUserQuestionRawInput(questions),
+      },
+    }
+    pendingTurn.queue.push({
+      type: "transcript",
+      entry: timestamped({
+        kind: "tool_call",
+        tool: toolRequest.tool,
+      }),
+    })
+    return toToolRequestUserInputResponse(await pendingTurn.onToolRequest(toolRequest), questions)
+  }
+
+  private async decideApproval(
+    context: SessionContext,
+    pendingTurn: PendingTurn,
+    request: Parameters<NonNullable<PendingTurn["onApprovalRequest"]>>[0],
+  ): Promise<CommandExecutionApprovalDecision & FileChangeApprovalDecision> {
+    if (pendingTurn.onApprovalRequest) return await pendingTurn.onApprovalRequest(request)
+    if (context.boundary === undefined) return "decline"
+    const question = codexApprovalQuestion(request)
+    const response = await this.askUser(pendingTurn, question.id, [question])
+    return codexApprovalDecision(answersFor(response, question.id))
   }
 
   private async handleNotification(context: SessionContext, notification: ServerNotification) {

@@ -18,6 +18,7 @@ import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, To
 import type { JsonArray, JsonObject } from "../shared/json"
 import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
 import type { HarnessProblemKind, HarnessProblemOrigin } from "../shared/harness-problem"
+import type { HarnessProfile } from "../shared/harness-profile"
 import type { STORE_VERSION } from "../shared/types"
 
 type StoreVersion = typeof STORE_VERSION
@@ -137,6 +138,12 @@ export type ProjectEvent = {
   timestamp: number
   projectId: string
   instructions: string
+} | {
+  v: StoreVersion
+  type: "project_harness_set"
+  timestamp: number
+  projectId: string
+  harness: HarnessProfile
 }
 
 export type ChatEvent =

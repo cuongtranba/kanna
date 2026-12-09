@@ -283,6 +283,7 @@ export function deriveSidebarData(
       ...(project.starredAt != null ? { starredAt: project.starredAt } : {}),
       ...(sourceProvider != null ? { sourceProvider } : {}),
       ...(project.instructions ? { instructions: project.instructions } : {}),
+      ...(project.harness ? { harness: project.harness } : {}),
     }
   })
 

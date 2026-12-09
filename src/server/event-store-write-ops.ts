@@ -7,6 +7,7 @@ import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "../shared/app-settings-types"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
 import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
 import type { HarnessProblemReport } from "../shared/harness-problem"
+import { harnessOf, NEW_PROJECT_HARNESS, type HarnessProfile } from "../shared/harness-profile"
 import type {
   ChatEvent,
   ChatRecord,
@@ -27,7 +28,11 @@ import { liveRecord, requireLiveChat, requireLiveProject, requireLiveStack } fro
 
 export type OpenProjectResult =
   | { kind: "existing"; project: ProjectRecord }
-  | { kind: "new"; event: Extract<ProjectEvent, { type: "project_opened" }> }
+  | {
+      kind: "new"
+      event: Extract<ProjectEvent, { type: "project_opened" }>
+      harnessEvent?: Extract<ProjectEvent, { type: "project_harness_set" }>
+    }
 
 export function buildOpenProjectResult(
   state: Pick<StoreState, "projectsById" | "projectIdsByPath">,
@@ -51,7 +56,15 @@ export function buildOpenProjectResult(
     localPath: normalized,
     title: title?.trim() || path.basename(normalized) || normalized,
   }
-  return { kind: "new", event }
+  if (hiddenProject) return { kind: "new", event }
+  const harnessEvent: Extract<ProjectEvent, { type: "project_harness_set" }> = {
+    v: STORE_VERSION,
+    type: "project_harness_set",
+    timestamp: event.timestamp,
+    projectId,
+    harness: NEW_PROJECT_HARNESS,
+  }
+  return { kind: "new", event, harnessEvent }
 }
 
 export function buildRemoveProjectEvent(
@@ -146,6 +159,16 @@ export function buildSetProjectInstructionsEvent(
   const next = normalizeInstructionsEdit(project.instructions, instructions)
   if (next === null) return null
   return { v: STORE_VERSION, type: "project_instructions_set", timestamp: Date.now(), projectId, instructions: next }
+}
+
+export function buildSetProjectHarnessEvent(
+  projectsById: Map<string, ProjectRecord>,
+  projectId: string,
+  harness: HarnessProfile,
+): ProjectEvent | null {
+  const project = requireLiveProject(projectsById, projectId)
+  if (JSON.stringify(harness) === JSON.stringify(harnessOf(project))) return null
+  return { v: STORE_VERSION, type: "project_harness_set", timestamp: Date.now(), projectId, harness }
 }
 
 export function buildSetStackInstructionsEvent(

@@ -6,6 +6,7 @@ export const BUS_SUBJECT_SUFFIX = {
   projectDeleted: "project.deleted",
   projectStarred: "project.starred",
   projectInstructions: "project.instructions",
+  projectHarness: "project.harness",
   chatCreated: "chat.created",
   chatProjectsAttached: "chat.projectsAttached",
   chatRenamed: "chat.renamed",

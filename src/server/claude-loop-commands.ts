@@ -25,11 +25,12 @@ import type { ChatRecord } from "./events"
 import { log } from "../shared/log"
 import { CLAUDE_TASK_CREATE_TOOL_NAME, CLAUDE_TASK_LIST_TOOL_NAME } from "../shared/tools"
 import { withSpan } from "./observability"
+import { harnessOf, type HarnessProfile } from "../shared/harness-profile"
 
 
 interface LoopCommandStore {
   getChat(chatId: string): Pick<ChatRecord, "id" | "projectId" | "stackBindings"> | null
-  getProject(projectId: string): { localPath: string; id: string } | null
+  getProject(projectId: string): { localPath: string; id: string; harness?: HarnessProfile } | null
   getAutoContinueEvents(chatId: string): ChatAutomationEvent[]
   setSessionTokenForProvider(chatId: string, provider: AgentProvider, token: string | null): Promise<void>
   appendMessage(chatId: string, entry: TranscriptEntry): Promise<void>
@@ -327,7 +328,9 @@ export async function setupLoop(
 
   const chatCwd = resolveSpawnPaths(chat, project.localPath).cwd
 
-  const input = await withResolvedIntegrationBranch(deps, args.input, chatCwd)
+  const branched = await withResolvedIntegrationBranch(deps, args.input, chatCwd)
+  const budgetMinutes = branched.timeBudgetMinutes ?? harnessOf(project).unattendedTimeBudgetMinutes
+  const input = budgetMinutes === undefined ? branched : { ...branched, timeBudgetMinutes: budgetMinutes }
 
   const validation = validateLoopSetup(input, chatCwd, {
     roster: deps.getSubagents().map((s) => ({ id: s.id, name: s.name, triggerMode: s.triggerMode, provider: s.provider })),

@@ -27,6 +27,7 @@ export const EVENT_ROUTES = {
   sidebar_project_order_set: { log: "projects", family: "project", replayPriority: 0 },
   project_star_set: { log: "projects", family: "project", replayPriority: 0 },
   project_instructions_set: { log: "projects", family: "project", replayPriority: 0 },
+  project_harness_set: { log: "projects", family: "project", replayPriority: 0 },
   stack_added: { log: "stacks", family: "stack", replayPriority: 0 },
   stack_removed: { log: "stacks", family: "stack", replayPriority: 0 },
   stack_renamed: { log: "stacks", family: "stack", replayPriority: 0 },

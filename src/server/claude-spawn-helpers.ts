@@ -103,6 +103,12 @@ export function buildCanUseTool(
 
 export const ADDITIONAL_DIRECTORY_MEMORY_ENV = "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD"
 
+export const STARTUP_FAILURE_RESULTS_ENV = "CLAUDE_CODE_STARTUP_FAILURE_RESULTS"
+
+export function withStartupFailureResults(env: NodeJS.ProcessEnv, enabled: boolean): NodeJS.ProcessEnv {
+  return enabled ? { ...env, [STARTUP_FAILURE_RESULTS_ENV]: "1" } : env
+}
+
 export function withChatTaskList(env: NodeJS.ProcessEnv, chatId: string | undefined): NodeJS.ProcessEnv {
   const { CLAUDE_CODE_TASK_LIST_ID: _inherited, ...rest } = env
   return chatId === undefined ? rest : { ...rest, CLAUDE_CODE_TASK_LIST_ID: claudeTaskListId(chatId) }

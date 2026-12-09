@@ -1,0 +1,77 @@
+import { afterEach, describe, expect, test } from "vite-plus/test"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { STORE_VERSION } from "../shared/types"
+import { FULL_ACCESS_HARNESS, harnessOf, type HarnessProfile } from "../shared/harness-profile"
+import { EventStore } from "./event-store"
+
+const tempDirs: string[] = []
+
+afterEach(async () => {
+  await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
+})
+
+async function openStore(dataDir?: string) {
+  const dir = dataDir ?? await mkdtemp(join(tmpdir(), "kanna-harness-store-"))
+  if (dataDir === undefined) tempDirs.push(dir)
+  const store = new EventStore(dir)
+  await store.initialize()
+  return { store, dir }
+}
+
+describe("a project's harness profile", () => {
+  test("a project created now starts confined to its workspace, and replay after a restart keeps that", async () => {
+    const { store, dir } = await openStore()
+    const project = await store.openProject("/tmp/kanna-harness-new")
+
+    const reloaded = (await openStore(dir)).store
+
+    expect(project.harness?.boundary).toBe("workspace")
+    expect(reloaded.getProject(project.id)?.harness).toEqual(project.harness)
+  })
+
+  test("a saved profile survives a restart with every field", async () => {
+    const { store, dir } = await openStore()
+    const project = await store.openProject("/tmp/kanna-harness-edit")
+    const profile: HarnessProfile = {
+      boundary: "workspace",
+      network: "allowlist",
+      allowedDomains: ["github.com"],
+      sections: { genui: false, mermaid: true, workflow: false },
+      identity: "general",
+      defaults: { claude: { model: "claude-sonnet-5-5", effort: "low" } },
+      unattendedTimeBudgetMinutes: 45,
+    }
+
+    await store.setProjectHarness(project.id, profile)
+    const reloaded = (await openStore(dir)).store
+
+    expect(reloaded.getProject(project.id)?.harness).toEqual(profile)
+  })
+
+  test("a project recorded before profiles existed replays with no profile and so keeps full access", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "kanna-harness-legacy-"))
+    tempDirs.push(dir)
+    const opened = { v: STORE_VERSION, type: "project_opened", timestamp: 1, projectId: "legacy", localPath: "/tmp/kanna-legacy", title: "Legacy" }
+    await writeFile(join(dir, "projects.jsonl"), `${JSON.stringify(opened)}\n`)
+
+    const { store } = await openStore(dir)
+    const project = store.getProject("legacy")
+
+    expect(project?.harness).toBeUndefined()
+    expect(harnessOf(project)).toEqual(FULL_ACCESS_HARNESS)
+  })
+
+  test("hiding a project and opening its folder again keeps the profile the user chose", async () => {
+    const { store } = await openStore()
+    const project = await store.openProject("/tmp/kanna-harness-hidden")
+    await store.setProjectHarness(project.id, { ...FULL_ACCESS_HARNESS })
+    await store.removeProject(project.id)
+
+    const reopened = await store.openProject("/tmp/kanna-harness-hidden")
+
+    expect(reopened.id).toBe(project.id)
+    expect(reopened.harness?.boundary).toBe("full")
+  })
+})

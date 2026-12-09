@@ -12,6 +12,28 @@ describe("command registry", () => {
     expect(reasons.filter((reason) => reason.length === 0)).toEqual([])
   })
 
+  test("a project's harness cannot be changed over the remote MCP, which could otherwise lift the boundary that confines agents", () => {
+    const definition = COMMAND_REGISTRY.find((candidate) => candidate.type === "project.setHarness")
+
+    expect(definition?.remote.kind).toBe("excluded")
+  })
+
+  test("project.setHarness stores domains lowercased and deduplicated, and rejects a value that is not a domain name", () => {
+    const harness = (allowedDomains: string[]): JsonObject => ({
+      boundary: "workspace",
+      network: "allowlist",
+      allowedDomains,
+      sections: { genui: true, mermaid: true, workflow: true },
+      identity: "coding",
+      defaults: {},
+    })
+
+    const parsed = parseClientCommand({ type: "project.setHarness", projectId: "p1", harness: harness(["GitHub.com", "github.com"]) })
+
+    expect(parsed).toMatchObject({ ok: true, command: { harness: { allowedDomains: ["github.com"] } } })
+    expect(parseClientCommand({ type: "project.setHarness", projectId: "p1", harness: harness(["https://x.com/path"]) }).ok).toBe(false)
+  })
+
   test("a parsed command drops fields its params do not declare", () => {
     const parsed = parseClientCommand({ type: "chat.rename", chatId: "chat-1", title: "New", apiKey: "sk-leak" })
 

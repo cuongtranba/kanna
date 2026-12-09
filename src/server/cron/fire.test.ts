@@ -8,6 +8,7 @@ import { runCronCommand } from "./commands"
 import { fireCronJob, recordCronTurnOutcome, reconcileCronRunsAtBoot, type CronFireDeps } from "./fire"
 import { CronSkipCoalescer, SKIP_FLUSH_WINDOW_MS } from "./skip-coalescer"
 import { createCronBudgetWatch } from "./budget-watch"
+import { FULL_ACCESS_HARNESS } from "../../shared/harness-profile"
 
 const CHAT = "chat-1"
 
@@ -17,7 +18,7 @@ interface EnqueuedRecord {
   options?: SendMessageOptions
 }
 
-function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; now?: number; chatProvider?: AgentProvider | null } = {}) {
+function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; now?: number; chatProvider?: AgentProvider | null; projectBudgetMinutes?: number } = {}) {
   const entries: Array<{ chatId: string; entry: TranscriptEntry }> = []
   const events: ChatAutomationEvent[] = []
   const cleared: string[] = []
@@ -58,6 +59,7 @@ function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; 
         events.push(event)
       },
       getAutoContinueEvents: (chatId) => events.filter((event) => event.chatId === chatId),
+      getProject: () => opts.projectBudgetMinutes === undefined ? undefined : { harness: { ...FULL_ACCESS_HARNESS, unattendedTimeBudgetMinutes: opts.projectBudgetMinutes } },
     },
     cronScheduler: null,
     emitStateChange: () => {},
@@ -643,6 +645,26 @@ describe("a cron job with a time budget", () => {
 
     await recordCronTurnOutcome(deps, tag, "cancelled")
     expect(events.find((event) => event.kind === "cron_run_outcome")).toMatchObject({ ok: false, errorCode: "time_budget" })
+  })
+
+  test("a job with no budget of its own takes the project's unattended budget", async () => {
+    const { deps, enqueued, budgetTimers } = makeDeps({ projectBudgetMinutes: 20 })
+    await armJob(deps, "/cron check ci inline every 5m")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(enqueued[0]!.content).toContain("time budget of 20m")
+    expect(budgetTimers.map((timer) => timer.delayMs)).toEqual([20 * 60_000])
+  })
+
+  test("a job's own budget wins over the project's", async () => {
+    const { deps, budgetTimers } = makeDeps({ projectBudgetMinutes: 20 })
+    await armJob(deps, "/cron check ci inline every 5m")
+    await armJob(deps, "/cron update cron-abc time_budget 30")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(budgetTimers.map((timer) => timer.delayMs)).toEqual([30 * 60_000])
   })
 
   test("a job with no budget starts no timer and its run is never cut", async () => {

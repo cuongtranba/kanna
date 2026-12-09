@@ -86,6 +86,7 @@ export interface ClaudeSessionStateInit {
   backgroundTaskWakeSuppressed: boolean
   workflowsDirRegistered?: boolean
   mcpBearersUsableUntil?: number | null
+  harnessKey?: string
 }
 
 type BackgroundTaskMeta = { id: string; taskType: string | null; description: string | null }
@@ -125,6 +126,7 @@ export class ClaudeSessionState {
   suppressSessionTokenPersist: boolean
   backgroundTaskWakeSuppressed: boolean
   contextClearPending = false
+  harnessKey: string
   readonly injectedPromptIds = new Set<string>()
   mcpBearersUsableUntil: number | null
 
@@ -158,6 +160,7 @@ export class ClaudeSessionState {
     this.recentToolDescriptions = init.recentToolDescriptions
     this.backgroundLaunchToolIds = init.backgroundLaunchToolIds
     this.loopArmedAtSpawn = init.loopArmedAtSpawn
+    this.harnessKey = init.harnessKey ?? ""
     this.workflowsDirRegistered = init.workflowsDirRegistered
     this.cancelledResultPending = init.cancelledResultPending
     this.suppressSessionTokenPersist = init.suppressSessionTokenPersist

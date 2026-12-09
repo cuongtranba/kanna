@@ -4,6 +4,7 @@ import { splitClaudeApiModelId, type ModelOptions } from "../../shared/provider-
 import { CRON_TIME_BUDGET_ERROR_CODE, cronJobRunProvider, hasActiveRun, type CronJobSnapshot, type CronRunSnapshot, type CronRunTag } from "../../shared/cron/types"
 import { parseBuiltinCommand } from "../../shared/builtin-commands"
 import { unattendedFraming } from "../../shared/harness-problem"
+import { harnessOf, type HarnessProfile } from "../../shared/harness-profile"
 import type { SendMessageOptions } from "../claude-turn-starter-types"
 import { chatAutomationEnvelope } from "../auto-continue/events"
 import { deriveLoopState } from "../auto-continue/read-model"
@@ -13,6 +14,7 @@ import type { CoalescedSkipReason, CronSkipCoalescerPort } from "./skip-coalesce
 import type { CronBudgetWatch } from "./budget-watch"
 
 export interface CronFireDeps extends CronCommandDeps {
+  store: CronCommandDeps["store"] & { getProject(projectId: string): { harness?: HarnessProfile } | null | undefined }
   skipCoalescer: CronSkipCoalescerPort
   budgetWatch: CronBudgetWatch
   getChatRecord(chatId: string): { projectId: string; provider: AgentProvider | null } | null
@@ -57,6 +59,11 @@ export async function fireCronJob(deps: CronFireDeps, chatId: string, jobId: str
       await skip(deps, chatId, jobId, "previous_run_active")
       return
     }
+  }
+
+  const projectBudget = harnessOf(deps.store.getProject(deps.getChatRecord(chatId)?.projectId ?? "")).unattendedTimeBudgetMinutes
+  if (job.timeBudgetMinutes === undefined && projectBudget !== undefined) {
+    job = { ...job, timeBudgetMinutes: projectBudget }
   }
 
   if (job.mode === "inline") {

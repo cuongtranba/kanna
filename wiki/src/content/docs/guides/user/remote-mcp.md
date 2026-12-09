@@ -113,6 +113,7 @@ registry and the HTTP route inventory in step.
 | `push.*` (`subscribe`, `unsubscribe`, `identifyDevice`, `test`, `setProjectMute`, `setChatMute`, `setFocusedChat`) | Web push state belongs to one browser: it keys on the service-worker device identity and the socket that is viewing a chat, and a remote client has neither |
 | `chat.setDraftProtection` | Draft protection is state of one browser socket, so the command would protect nothing for a remote client |
 | `webhooks.*` (`create`, `update`, `delete`, `rotateSecret`) | A webhook secret is a credential that a hook accepts, so managing webhooks stays in the browser UI |
+| `project.setHarness` | It can lift the boundary that confines a project's agents, so only the local UI may change it. See [Project harness](/guides/user/harness-profile/) |
 
 The browser also makes a few plain HTTP requests. They are not commands, and
 their MCP counterpart is:

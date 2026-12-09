@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
+import { FULL_ACCESS_HARNESS, NEW_PROJECT_HARNESS } from "../shared/harness-profile"
 import {
   buildUserMcpServers,
   buildTaskNotification,
+  resolveChatHarness,
   resolveSpawnPaths,
   resolveStackProjects,
   claudeToolOptions,
@@ -242,7 +244,6 @@ describe("buildTaskNotification", () => {
 describe("claudeToolOptions", () => {
   const TASK_TOOLS = ["TaskCreate", "TaskUpdate", "TaskGet", "TaskList"]
   const KANNA_OWNED = ["CronCreate", "CronDelete", "CronList", "ScheduleWakeup", "PushNotification", "RemoteTrigger", "SendToProject", "SendToProjectContext", "ListAgents"]
-  const OUTSIDE_PATHS = ["Read", "Edit", "Write", "NotebookEdit", "Bash", "Monitor", "Glob", "Grep", "LSP", "WebFetch"]
 
   test("a chat gets the CLI's claude_code preset, so a tool the CLI adds later (ToolSearch was one) reaches it without a Kanna change", () => {
     expect(claudeToolOptions({ pathConfined: false, loopBlocked: [] }).tools).toEqual({ type: "preset", preset: "claude_code" })
@@ -263,10 +264,39 @@ describe("claudeToolOptions", () => {
     expect(disallowedTools).toEqual(expect.arrayContaining(["Edit", "Agent", ...KANNA_OWNED]))
   })
 
-  test("a path-confined chat gets a closed allowlist with no tool that reads, writes or runs outside its paths, so a tool the CLI adds later cannot widen it", () => {
-    const { tools } = claudeToolOptions({ pathConfined: true, loopBlocked: [] })
-    if (!Array.isArray(tools)) throw new Error("a path-confined chat must get an explicit tool list")
-    for (const tool of OUTSIDE_PATHS) expect(tools).not.toContain(tool)
-    for (const tool of ["ToolSearch", "Workflow", "SendMessage", "AskUserQuestion", "ExitPlanMode", ...TASK_TOOLS]) expect(tools).toContain(tool)
+  test("a path-confined chat keeps the preset's Read, Edit and Bash, which its sandbox and path guard confine, but loses the tools the guard cannot see", () => {
+    const { tools, disallowedTools } = claudeToolOptions({ pathConfined: true, loopBlocked: [] })
+    expect(tools).toEqual({ type: "preset", preset: "claude_code" })
+    expect(disallowedTools).toEqual(expect.arrayContaining(["LSP", "Monitor", ...KANNA_OWNED]))
+    expect(disallowedTools).not.toEqual(expect.arrayContaining(["Read", "Edit", "Write", "Bash"]))
+  })
+
+  test("a chat that is not path-confined keeps LSP and Monitor", () => {
+    const { disallowedTools } = claudeToolOptions({ pathConfined: false, loopBlocked: [] })
+    expect(disallowedTools).not.toContain("LSP")
+    expect(disallowedTools).not.toContain("Monitor")
+  })
+})
+
+describe("resolveChatHarness", () => {
+  const WORKSPACE = { ...NEW_PROJECT_HARNESS, network: "allowlist" as const, allowedDomains: ["github.com"] }
+  const projects = new Map([["full", { harness: FULL_ACCESS_HARNESS }], ["locked", { harness: WORKSPACE }], ["legacy", {}]])
+  const lookup = (id: string) => projects.get(id)
+
+  test("a chat uses its own project's profile, and a project with none is full access", () => {
+    expect(resolveChatHarness({ projectId: "locked" }, lookup)).toEqual(WORKSPACE)
+    expect(resolveChatHarness({ projectId: "legacy" }, lookup)).toEqual(FULL_ACCESS_HARNESS)
+  })
+
+  test("a stack chat in a full-access project is still confined when any project in the stack is, so the stricter boundary wins", () => {
+    const bindings = [
+      { projectId: "full", worktreePath: "/w/full", role: "primary" as const },
+      { projectId: "locked", worktreePath: "/w/locked", role: "additional" as const },
+    ]
+
+    const harness = resolveChatHarness({ projectId: "full", stackBindings: bindings }, lookup)
+
+    expect(harness.boundary).toBe("workspace")
+    expect(harness.allowedDomains).toEqual(["github.com"])
   })
 })

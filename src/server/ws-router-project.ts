@@ -3,6 +3,7 @@ import { resolveChatCwd } from "./claude-session-config"
 import { UPDATE_MANAGER_UNAVAILABLE, unavailableUpdateSnapshot } from "./update-manager"
 import type { ChatRecord } from "./events"
 import type { UpdateInstallResult, UpdateSnapshot } from "../shared/types"
+import type { HarnessProfile } from "../shared/harness-profile"
 import type { ClientCommand, ImportSessionsByIdsResult, ProjectDeleteResult, ServerEnvelope } from "../shared/protocol"
 import type { ImportClaudeSessionsResult } from "./claude-session-importer.adapter"
 import type { DiscoveredProject } from "./discovery.adapter"
@@ -16,6 +17,7 @@ export interface ProjectStoreDep {
   removeProject(projectId: string): Promise<void>
   setProjectStar(projectId: string, starred: boolean): Promise<void>
   setProjectInstructions(projectId: string, instructions: string): Promise<void>
+  setProjectHarness(projectId: string, harness: HarnessProfile): Promise<void>
   setSidebarProjectOrder(projectIds: string[]): Promise<void>
   deleteProject(projectId: string): Promise<void>
   state: {
@@ -180,6 +182,13 @@ export async function handleProjectCommand(
       await store.setProjectInstructions(command.projectId, command.instructions)
       send(ackResult(id, command))
       analytics.track("project_instructions_set")
+      await broadcastSidebar()
+      return true
+    }
+    case "project.setHarness": {
+      await store.setProjectHarness(command.projectId, command.harness)
+      send(ackResult(id, command))
+      analytics.track("project_harness_set")
       await broadcastSidebar()
       return true
     }

@@ -8,6 +8,7 @@ export const STORE_EVENT_SUBJECT = {
   project_deleted: BUS_SUBJECT_SUFFIX.projectDeleted,
   project_star_set: BUS_SUBJECT_SUFFIX.projectStarred,
   project_instructions_set: BUS_SUBJECT_SUFFIX.projectInstructions,
+  project_harness_set: BUS_SUBJECT_SUFFIX.projectHarness,
   sidebar_project_order_set: null,
   chat_created: BUS_SUBJECT_SUFFIX.chatCreated,
   chat_projects_attached: BUS_SUBJECT_SUFFIX.chatProjectsAttached,
@@ -117,6 +118,7 @@ export function storeEventEntityId(event: StoreEvent): string {
     case "project_deleted":
     case "project_star_set":
     case "project_instructions_set":
+    case "project_harness_set":
       return event.projectId
     case "stack_added":
     case "stack_removed":

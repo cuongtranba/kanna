@@ -35,11 +35,13 @@ import {
   providerDefaultSelection,
   resolveTurnModelSelection,
 } from "../shared/turn-model-selection"
+import { harnessDefaultSelection, harnessOf, type HarnessProfile } from "../shared/harness-profile"
 
 
 interface SendCommandStore {
   createChat(projectId: string): Promise<{ id: string }>
-  requireChat(chatId: string): { provider: AgentProvider | null; model?: string; modelOptions?: ModelOptions }
+  requireChat(chatId: string): { projectId: string; provider: AgentProvider | null; model?: string; modelOptions?: ModelOptions }
+  getProject(projectId: string): { harness?: HarnessProfile } | null | undefined
   getChat(chatId: string): { compactFailureCount?: number } | null
   setChatModel(chatId: string, model: string, modelOptions?: ModelOptions): Promise<void>
   enqueueMessage(
@@ -206,6 +208,7 @@ export function resolveTurnProviderSettings(
   const selection = resolveTurnModelSelection([
     { model: options.model, modelOptions: options.modelOptions },
     { model: chat.model, modelOptions: chat.modelOptions },
+    harnessDefaultSelection(harnessOf(deps.store.getProject(chat.projectId)), provider),
     providerDefaultSelection(provider, snapshot.providerDefaults),
   ])
   return getProviderSettings(
