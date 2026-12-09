@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.125.1](https://github.com/cuongtranba/kanna/compare/v1.125.0...v1.125.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* give Codex subagents their role and bring the Claude catalog and prices current ([#1632](https://github.com/cuongtranba/kanna/issues/1632)) ([98e3dce](https://github.com/cuongtranba/kanna/commit/98e3dcec7e30fbc675b4744bc39a40973d3018ea))
+
 ## [1.125.0](https://github.com/cuongtranba/kanna/compare/v1.124.1...v1.125.0) (2026-12-09)
 
 
