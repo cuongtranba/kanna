@@ -8,6 +8,7 @@ export type ChatDotTone = "warning" | "info" | "success" | "destructive" | "mute
 export interface ChatIndicatorInput {
   status: KannaStatus
   unread: boolean
+  hasProblem?: boolean
   activity?: Pick<ChatActivity, "agents" | "backgroundTasks" | "workflow">
 }
 
@@ -26,6 +27,7 @@ export function chatStatusIndicator(input: ChatIndicatorInput): ChatStatusIndica
   if (input.status === "failed") {
     return { tone: "destructive", label: statusLabel(input.status) }
   }
+  if (input.hasProblem) return { tone: "warning", label: "Needs you" }
   const backgroundWork = input.activity ? formatBackgroundWork(input.activity) : null
   if (backgroundWork) return { tone: "warning", label: backgroundWork }
   if (input.unread) return { tone: "success", label: "Unread" }

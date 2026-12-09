@@ -24,6 +24,7 @@ export const STORE_EVENT_SUBJECT = {
   chat_peer_inbound_set: null,
   chat_source_hash_set: null,
   chat_compact_failures_set: null,
+  harness_problem_reported: BUS_SUBJECT_SUFFIX.harnessProblem,
   message_appended: null,
   queued_message_enqueued: BUS_SUBJECT_SUFFIX.queueEnqueued,
   queued_message_removed: BUS_SUBJECT_SUFFIX.queueRemoved,

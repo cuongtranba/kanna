@@ -17,6 +17,7 @@ export const BUS_SUBJECT_SUFFIX = {
   chatModel: "chat.model",
   chatPlanMode: "chat.planMode",
   chatPolicy: "chat.policy",
+  harnessProblem: "harness.problem",
   queueEnqueued: "queue.enqueued",
   queueRemoved: "queue.removed",
   turnStarted: "turn.started",

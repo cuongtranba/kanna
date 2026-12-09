@@ -93,7 +93,7 @@ export interface ProviderRunStart {
   start: (
     onChunk: (chunk: string) => void,
     onEntry: (entry: TranscriptEntry) => void,
-    opts?: { keepAlive?: boolean; injection?: RunInjection },
+    opts?: { keepAlive?: boolean; background?: boolean; injection?: RunInjection },
   ) => Promise<{ text: string; usage?: ProviderUsage; live?: LiveTurnSource }>
   authReady: () => Promise<boolean>
 }
@@ -191,6 +191,21 @@ interface RunState {
   cancelled: boolean
   pendingAcquire: boolean
   permitWaiter: { resolve: () => void; reject: (e: Error) => void } | null
+}
+
+interface SpawnRunArgs {
+  subagent: Subagent
+  chatId: string
+  parentUserMessageId: string
+  parentRunId: string | null
+  depth: number
+  ancestorSubagentIds: string[]
+  userInstruction: string
+  label?: string
+  onEntry?: (entry: TranscriptEntry) => void
+  keepAlive?: boolean
+  background?: boolean
+  runId?: string
 }
 
 export class SubagentOrchestrator {
@@ -588,6 +603,7 @@ export class SubagentOrchestrator {
         userInstruction: args.prompt,
         label: args.label,
         onEntry: args.onEntry,
+        background: true,
         runId,
       })
         .then((outcome) => {
@@ -627,19 +643,7 @@ export class SubagentOrchestrator {
     return outcome
   }
 
-  private async spawnRun(args: {
-    subagent: Subagent
-    chatId: string
-    parentUserMessageId: string
-    parentRunId: string | null
-    depth: number
-    ancestorSubagentIds: string[]
-    userInstruction: string
-    label?: string
-    onEntry?: (entry: TranscriptEntry) => void
-    keepAlive?: boolean
-    runId?: string
-  }): Promise<DelegationOutcome> {
+  private async spawnRun(args: SpawnRunArgs): Promise<DelegationOutcome> {
     const runId = args.runId ?? crypto.randomUUID()
     const startedAt = this.now()
     const outcome = await withSpan(
@@ -664,19 +668,7 @@ export class SubagentOrchestrator {
     return outcome
   }
 
-  private async spawnRunInner(args: {
-    subagent: Subagent
-    chatId: string
-    parentUserMessageId: string
-    parentRunId: string | null
-    depth: number
-    ancestorSubagentIds: string[]
-    userInstruction: string
-    label?: string
-    onEntry?: (entry: TranscriptEntry) => void
-    keepAlive?: boolean
-    runId: string
-  }): Promise<DelegationOutcome> {
+  private async spawnRunInner(args: SpawnRunArgs & { runId: string }): Promise<DelegationOutcome> {
     const runId = args.runId
     const label = args.label?.trim() || deriveChunkLabel(args.userInstruction)
     await this.deps.store.appendSubagentEvent({
@@ -808,7 +800,7 @@ export class SubagentOrchestrator {
             abortListener()
           }
           result = await Promise.race([
-            runStart.start(sink.onChunk, sink.onEntry, { keepAlive: args.keepAlive, injection }),
+            runStart.start(sink.onChunk, sink.onEntry, { keepAlive: args.keepAlive, background: args.background, injection }),
             timeoutRejection.promise,
             maxTurnsRejection.promise,
             abortRejection.promise,

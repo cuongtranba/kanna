@@ -1,6 +1,8 @@
 
 import path from "node:path"
 
+import { unattendedFraming } from "../shared/harness-problem"
+import type { AgentProvider } from "../shared/core-types"
 import {
   CLAUDE_TASK_CREATE_TOOL_NAME,
   CLAUDE_TASK_GET_TOOL_NAME,
@@ -29,7 +31,7 @@ export interface LoopSetupInput {
 }
 
 export interface LoopSetupContext {
-  roster: readonly { id: string; name: string; triggerMode: "auto" | "manual" }[]
+  roster: readonly { id: string; name: string; triggerMode: "auto" | "manual"; provider: AgentProvider }[]
   defaultLoopSubagentId: string | null
 }
 
@@ -57,6 +59,7 @@ function renderLoopPrompt(args: {
   goal: string
   verifyCommand: string
   subagentId: string
+  workerProvider: AgentProvider
   parallelism: number
   workdirRel: string
   integrationBranch?: string
@@ -70,6 +73,7 @@ function renderLoopPrompt(args: {
   const create = CLAUDE_TASK_CREATE_TOOL_NAME
   const workerPrompt = [
     "[chunk: <the subject of the task you are delegating>]",
+    unattendedFraming("loop_worker", args.workerProvider),
     `Do task <the task id> of this chat's native task list. All work happens in ${workdirPhrase}.`,
     `Read it in full with ${get}({ taskId: \\"<the task id>\\" }) and see the whole plan with ${list}({}) — the native task list IS the plan, shared with the orchestrator; there is no file to read.`,
     `Verify your work with \`${verifyCommand}\` before you report success.`,
@@ -237,6 +241,7 @@ export function validateLoopSetup(
   context: LoopSetupContext,
 ): LoopSetupValidation {
   const errors: string[] = []
+  let workerProvider: AgentProvider | null = null
 
   if (!isNonBlankString(input.goal)) {
     errors.push("goal is required and must be a non-empty string")
@@ -261,12 +266,15 @@ export function validateLoopSetup(
     const worker = context.roster.find((s) => s.id === requestedSubagentId)
     if (!worker) {
       errors.push(`subagentId "${requestedSubagentId}" is not a known subagent`)
-    } else if (worker.triggerMode === "manual") {
-      errors.push(
-        `subagent "${worker.name}" is manual-trigger and cannot be driven by a loop:`
-        + " the loop delegates automatically, with no @-mention to authorize it."
-        + " Switch it to auto in Settings → Subagents, or pick an auto subagent.",
-      )
+    } else {
+      workerProvider = worker.provider
+      if (worker.triggerMode === "manual") {
+        errors.push(
+          `subagent "${worker.name}" is manual-trigger and cannot be driven by a loop:`
+          + " the loop delegates automatically, with no @-mention to authorize it."
+          + " Switch it to auto in Settings → Subagents, or pick an auto subagent.",
+        )
+      }
     }
   }
 
@@ -285,7 +293,7 @@ export function validateLoopSetup(
   }
 
   if (errors.length > 0) return { ok: false, errors }
-  if (requestedSubagentId === null) return { ok: false, errors: ["internal: subagentId unresolved"] }
+  if (requestedSubagentId === null || workerProvider === null) return { ok: false, errors: ["internal: subagentId unresolved"] }
   const subagentId = requestedSubagentId
   const workdirRel = workdirAbs === cwd ? "." : (path.relative(cwd, workdirAbs) || ".")
 
@@ -299,6 +307,7 @@ export function validateLoopSetup(
     goal,
     verifyCommand,
     subagentId,
+    workerProvider,
     parallelism,
     workdirRel,
     integrationBranch,

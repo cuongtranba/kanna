@@ -17,6 +17,7 @@ import {
 import { buildSubagentProviderRun } from "./subagent-provider-run"
 import { SUBAGENT_RUN_DURATION_MS } from "./observability"
 import { startMetricRecorder, type MetricRecorder } from "./test-helpers/metric-recorder"
+import { waitFor } from "./test-helpers/wait-for"
 
 const tempDirs: string[] = []
 
@@ -1552,6 +1553,35 @@ describe("SubagentOrchestrator", () => {
       expect(h.orchestrator.liveSessionCount()).toBe(1)
     })
 
+
+    test("a background delegation starts its provider run as unattended and a foreground one does not", async () => {
+      const h = await setupHarness({ subagents: [makeSubagent({})] })
+      const background: Array<boolean | undefined> = []
+      h.mockProviderRun({
+        authReady: async () => true,
+        start: async (_onChunk, _onEntry, opts) => {
+          background.push(opts?.background)
+          return { text: "done" }
+        },
+      })
+      const delegation = {
+        chatId: h.chatId,
+        parentUserMessageId: h.userMessageId,
+        parentRunId: null,
+        parentSubagentId: null,
+        ancestorSubagentIds: [],
+        depth: 0,
+        subagentId: "sa-1",
+        prompt: "work",
+        mentionedSubagentIds: [],
+      }
+
+      await h.orchestrator.delegateRun(delegation)
+      await h.orchestrator.delegateRun({ ...delegation, background: true })
+      await waitFor(() => background.length === 2)
+
+      expect(background).toEqual([undefined, true])
+    })
 
     test("delegateRun background returns async_launched without awaiting the run", async () => {
       const h = await setupHarness({ subagents: [makeSubagent({})] })

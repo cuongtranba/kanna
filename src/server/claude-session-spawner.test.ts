@@ -121,6 +121,7 @@ function makeDeps(overrides: Partial<SpawnClaudeTurnDeps> = {}): SpawnClaudeTurn
     readLlmProvider: async () => { throw new Error("readLlmProvider called unexpectedly") },
     getCustomProviderCredential: (id) => CUSTOM_CREDENTIALS[id] ?? null,
     buildPoolUnavailableMessage: () => "pool unavailable",
+    store: { recordHarnessProblem: async () => {} },
     listOpenRouterModelsFn: null,
     getSubagents: () => [],
     getAppSettingsSnapshot: () => ({}),

@@ -37,6 +37,7 @@ import type { ToolCallbackService } from "./tool-callback"
 import type { startClaudeSession as StartClaudeSessionFn, CompactionEvent } from "./claude-session-start"
 import type { OAuthBearers } from "./claude-session-config-helpers"
 import { isGenUIEnabled } from "./genui/genui-config"
+import { chatProblemOrigin, reportHarnessProblem, type HarnessProblemPort } from "./harness-problem-reporter"
 import { endpointEnvOf, endpointKeyOf, endpointSpawnFingerprint, resolveSdkEndpoint } from "./sdk-endpoint"
 import type { CustomProviderCredential } from "../shared/custom-providers"
 import type { McpSkillAccess } from "./mcp-skills/mcp-skill-access"
@@ -69,6 +70,7 @@ export interface SpawnClaudeTurnArgs {
 
 
 export interface SpawnClaudeTurnDeps {
+  store: HarnessProblemPort["store"]
   claudeSessions: Map<string, ClaudeSessionState>
   activeTurns: Map<string, ActiveTurn>
   mentionedSubagentIdsByChat: Map<string, string[]>
@@ -217,6 +219,10 @@ export async function spawnClaudeTurn(
           delegationContext,
           setupLoop: (input) => deps.setupLoop(chatIdForCtx, input),
           armCron: (command: string) => deps.armCron(chatIdForCtx, command),
+          reportProblem: (input) => reportHarnessProblem(deps, chatIdForCtx, {
+            ...input,
+            origin: chatProblemOrigin(deps.activeTurns.get(chatIdForCtx), deps.isLoopArmed(chatIdForCtx) !== null),
+          }),
           updateCron: deps.updateCron
             ? (jobId, patch) => deps.updateCron!(chatIdForCtx, jobId, patch)
             : undefined,

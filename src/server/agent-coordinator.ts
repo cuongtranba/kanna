@@ -879,6 +879,7 @@ export class AgentCoordinator {
 
   private spawnClaudeTurnDeps(): SpawnClaudeTurnDeps {
     return {
+      store: this.store,
       loopTasks: this.loopTasks(),
       claudeSessions: this.claudeSessions,
       activeTurns: this.activeTurns,
@@ -900,8 +901,7 @@ export class AgentCoordinator {
       enforceClaudeSessionBudget: (protectedChatId?) => this.enforceClaudeSessionBudget(protectedChatId),
       readLlmProvider: () => this.readLlmProvider(),
       getCustomProviderCredential: (id) => this.getCustomProviderCredential(id),
-      buildPoolUnavailableMessage: (reservedFor, scopeSuffix) =>
-        buildPoolUnavailableMessageFn(this.sessionLifecycle, reservedFor, scopeSuffix),
+      buildPoolUnavailableMessage: (reservedFor, scopeSuffix) => buildPoolUnavailableMessageFn(this.sessionLifecycle, reservedFor, scopeSuffix),
       listOpenRouterModelsFn: this.listOpenRouterModelsFn,
       getSubagents: () => this.getSubagents(),
       getAppSettingsSnapshot: () => this.getAppSettingsSnapshot(),

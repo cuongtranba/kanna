@@ -198,7 +198,7 @@ describe("setupLoop — arms in the chat's own tree", () => {
     const emitted: ChatAutomationEvent[] = []
     const deps = makeDeps({
       store,
-      getSubagents: () => [{ id: "sub-1", name: "Worker", triggerMode: "auto" } as never],
+      getSubagents: () => [{ id: "sub-1", name: "Worker", triggerMode: "auto", provider: "claude" } as never],
       emitAutoContinueEvent: async (event) => {
         emitted.push(event)
         store.events.push(event)

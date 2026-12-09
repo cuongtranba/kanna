@@ -2,6 +2,8 @@
 import { type AgentProvider, type ChatAttachment, type QueuedChatMessage } from "../../shared/types"
 import { splitClaudeApiModelId, type ModelOptions } from "../../shared/provider-model-types"
 import { cronJobRunProvider, hasActiveRun, type CronJobSnapshot, type CronRunSnapshot, type CronRunTag } from "../../shared/cron/types"
+import { parseBuiltinCommand } from "../../shared/builtin-commands"
+import { unattendedFraming } from "../../shared/harness-problem"
 import type { SendMessageOptions } from "../claude-turn-starter-types"
 import { chatAutomationEnvelope } from "../auto-continue/events"
 import { deriveLoopState } from "../auto-continue/read-model"
@@ -76,7 +78,8 @@ export async function fireCronJob(deps: CronFireDeps, chatId: string, jobId: str
       runId,
     })
     const tag: CronRunTag = { jobId, runId, originChatId: chatId }
-    await deps.enqueueMessage(chatId, job.instruction, [], cronRunOptions(job, tag, deps.getChatRecord(chatId)?.provider ?? null))
+    const chatProvider = deps.getChatRecord(chatId)?.provider ?? null
+    await deps.enqueueMessage(chatId, cronRunPrompt(job, chatProvider), [], cronRunOptions(job, tag, chatProvider))
     await deps.maybeStartNextQueuedMessage(chatId)
     return
   }
@@ -106,7 +109,7 @@ export async function fireCronJob(deps: CronFireDeps, chatId: string, jobId: str
     firedAt,
   })
   const tag: CronRunTag = { jobId, runId, originChatId: chatId }
-  await deps.enqueueMessage(spawned.id, job.instruction, [], cronRunOptions(job, tag, project.provider))
+  await deps.enqueueMessage(spawned.id, cronRunPrompt(job, project.provider), [], cronRunOptions(job, tag, project.provider))
   await deps.maybeStartNextQueuedMessage(spawned.id)
   deps.emitStateChange(spawned.id)
 }
@@ -197,6 +200,11 @@ async function writeSkip(
     ...missed,
   })
   await appendCronEntry(deps, chatId, { kind: "cron_run_skipped", jobId, reason, ...missed })
+}
+
+function cronRunPrompt(job: CronJobSnapshot, chatProvider: AgentProvider | null): string {
+  if (parseBuiltinCommand(job.instruction) !== null) return job.instruction
+  return `${job.instruction}\n\n${unattendedFraming("cron", cronJobRunProvider(job, chatProvider))}`
 }
 
 function cronRunOptions(job: CronJobSnapshot, cronRun: CronRunTag, chatProvider: AgentProvider | null): SendMessageOptions {

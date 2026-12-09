@@ -6,6 +6,7 @@ import { STORE_VERSION, DEFAULT_CHAT_TITLE } from "../shared/types"
 import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "../shared/app-settings-types"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
 import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
+import type { HarnessProblemReport } from "../shared/harness-problem"
 import type {
   ChatEvent,
   ChatRecord,
@@ -372,6 +373,21 @@ export function buildCompactFailuresEvent(
   return {
     v: STORE_VERSION, type: "chat_compact_failures_set", timestamp: Date.now(),
     chatId, compactFailureCount,
+  }
+}
+
+export function buildHarnessProblemEvent(
+  chatsById: Map<string, ChatRecord>,
+  chatId: string,
+  report: HarnessProblemReport,
+): ChatEvent {
+  requireLiveChat(chatsById, chatId)
+  const { origin, runId, kind, summary, detail, path: problemPath } = report
+  return {
+    v: STORE_VERSION, type: "harness_problem_reported", timestamp: Date.now(), chatId, origin, problemKind: kind, summary,
+    ...(runId === undefined ? {} : { runId }),
+    ...(detail === undefined ? {} : { detail }),
+    ...(problemPath === undefined ? {} : { path: problemPath }),
   }
 }
 

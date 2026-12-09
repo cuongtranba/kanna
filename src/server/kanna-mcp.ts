@@ -2,6 +2,8 @@ import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk"
 import type { ResumeLoopResult } from "./loop-wake-recovery"
 import { buildBoardToolList } from "./kanna-mcp-boards"
 import { buildInboxToolList } from "./kanna-mcp-inbox"
+import { buildHarnessToolList } from "./kanna-mcp-harness"
+import type { HarnessProblemInput } from "../shared/harness-problem"
 import { buildMcpSkillToolList, type McpSkillTools } from "./kanna-mcp-skills"
 import { buildBeaconToolList } from "./kanna-mcp-beacon"
 import { buildPeerToolList } from "./kanna-mcp-peer"
@@ -84,6 +86,7 @@ export interface KannaMcpArgs extends OfferDownloadArgs {
   subagentOrchestrator?: SubagentOrchestrator
   delegationContext?: KannaMcpDelegationContext
   restrictedAllowedPaths?: readonly string[]
+  reportProblem?: (input: HarnessProblemInput) => Promise<void>
   setupLoop?: (input: LoopSetupInput) => Promise<SetupLoopHandlerResult>
   stopLoop?: () => Promise<void>
   resumeLoop?: () => Promise<ResumeLoopResult>
@@ -855,6 +858,7 @@ export function buildKannaMcpTools(args: KannaMcpArgs): KannaSdkToolList {
     ...buildTrackingDocToolList({ cwd, chatId, getArmedLoop: args.getArmedLoop }),
     ...buildBoardToolList<KannaSdkTool>({ boardRegistry: args.boardRegistry, chatId, projectId: args.projectId ?? null }, tool),
     ...buildInboxToolList<KannaSdkTool>(args.inboxRegistry, chatId, args.delegationContext?.depth ?? 0, tool),
+    ...buildHarnessToolList<KannaSdkTool>(args.reportProblem, tool),
     ...buildBeaconToolList<KannaSdkTool, SdkToolExtra>({
       beaconRegistry: args.beaconRegistry,
       getBeacons: args.getBeacons ?? (() => []),

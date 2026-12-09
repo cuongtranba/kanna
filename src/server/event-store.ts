@@ -26,6 +26,7 @@ import { liveRecord, requireLiveChat } from "./event-store-lookup"
 import { SeenMessageIds } from "./seen-message-ids"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
 import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
+import type { HarnessProblemReport } from "../shared/harness-problem"
 import type { CloudflareTunnelEvent } from "./cloudflare-tunnel/events"
 import type { PushEvent, PushEventStore } from "./push/events"
 import type { ShareEvent } from "./session-share/share-projection"
@@ -76,6 +77,7 @@ import {
   buildAttachChatProjectsEvent,
   buildChatSourceHashEvent,
   buildCompactFailuresEvent,
+  buildHarnessProblemEvent,
   buildCreateChatEvent,
   buildCreateStackEvent,
   buildEnqueueMessageResult,
@@ -365,6 +367,10 @@ export class EventStore implements PushEventStore {
   async setCompactFailureCount(chatId: string, compactFailureCount: number) {
     const ev = buildCompactFailuresEvent(this.state.chatsById, chatId, compactFailureCount)
     if (ev) await this.commit(ev)
+  }
+
+  async recordHarnessProblem(chatId: string, report: HarnessProblemReport) {
+    await this.commit(buildHarnessProblemEvent(this.state.chatsById, chatId, report))
   }
 
   async setChatReadState(chatId: string, unread: boolean) {

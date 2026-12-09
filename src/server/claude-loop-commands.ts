@@ -282,7 +282,7 @@ export async function setupLoop(
   const input = await withResolvedIntegrationBranch(deps, args.input, chatCwd)
 
   const validation = validateLoopSetup(input, chatCwd, {
-    roster: deps.getSubagents().map((s) => ({ id: s.id, name: s.name, triggerMode: s.triggerMode })),
+    roster: deps.getSubagents().map((s) => ({ id: s.id, name: s.name, triggerMode: s.triggerMode, provider: s.provider })),
     defaultLoopSubagentId: deps.getAppSettingsSnapshot().subagentRuntime?.defaultLoopSubagentId ?? null,
   })
   if (!validation.ok) return { ok: false, errors: validation.errors }

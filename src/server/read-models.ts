@@ -259,6 +259,7 @@ export function deriveSidebarData(
         hasPolicyOverride: chat.policyOverride != null,
         ...(chat.peerInbound != null ? { peerInbound: chat.peerInbound } : {}),
         ...(chat.pinnedAt !== undefined ? { pinnedAt: chat.pinnedAt } : {}),
+        ...(chat.problemAt !== undefined ? { hasProblem: true } : {}),
       }))
   }
 

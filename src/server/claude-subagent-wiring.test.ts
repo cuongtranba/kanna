@@ -52,6 +52,7 @@ function makeDeps(overrides: Partial<SubagentWiringDeps> = {}): SubagentWiringDe
       } as never),
       getStack: () => null,
       appendSubagentEvent: async () => {},
+      recordHarnessProblem: async () => {},
     },
     startClaudeSessionFn: async (_a) => fakeSession as never,
     subagentOrchestrator: {
@@ -115,7 +116,7 @@ const DELEGATION_CONTEXT: KannaMcpDelegationContext = {
 
 describe("buildClaudeSubagentStarter", () => {
   test("returns a function", () => {
-    const starter = buildClaudeSubagentStarter(makeDeps(), { delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed: false })
+    const starter = buildClaudeSubagentStarter(makeDeps(), { chatId: "chat-1", delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed: false })
     expect(typeof starter).toBe("function")
   })
 
@@ -129,7 +130,7 @@ describe("buildClaudeSubagentStarter", () => {
       getEnabledCustomMcpServers: () => [{ id: "s1", name: "server1", transport: "stdio", command: "npx", args: [], env: {}, disabled: false }] as never,
       buildOAuthBearers: async () => ({ byServerId: new Map([["s1", "bearer-token"]]), usableUntil: null }),
     })
-    const starter = buildClaudeSubagentStarter(deps, { delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed: false })
+    const starter = buildClaudeSubagentStarter(deps, { chatId: "chat-1", delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed: false })
     await starter({
       projectId: "proj",
       localPath: "/tmp/x",
@@ -159,7 +160,7 @@ describe("buildClaudeSubagentStarter", () => {
         return {} as never
       },
     })
-    const starter = buildClaudeSubagentStarter(deps, { delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed: false })
+    const starter = buildClaudeSubagentStarter(deps, { chatId: "chat-1", delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed: false })
     const sessionArgs = {
       projectId: "proj",
       localPath: "/tmp/x",
@@ -195,7 +196,7 @@ describe("buildClaudeSubagentStarter", () => {
           return {} as never
         },
       }),
-      { delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed },
+      { chatId: "chat-1", delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed },
     )
     await starter({
       projectId: "proj",
@@ -238,6 +239,7 @@ describe("buildSubagentProviderRunForChat", () => {
         getProject: (_id) => undefined,
         getStack: () => null,
         appendSubagentEvent: async () => {},
+        recordHarnessProblem: async () => {},
       },
     })
     expect(() => buildSubagentProviderRunForChat(deps, BASE_ARGS)).toThrow(
@@ -402,6 +404,7 @@ describe("the kanna tools a Claude subagent session receives", () => {
         },
       }),
       {
+        chatId: "chat-1",
         delegationContext: { ...DELEGATION_CONTEXT, parentRunId: "run-1", parentSubagentName: "reviewer" },
         beaconToolsAllowed: false,
       },

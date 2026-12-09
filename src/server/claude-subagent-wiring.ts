@@ -29,9 +29,11 @@ import { parseCustomModelId, type CustomProviderCredential } from "../shared/cus
 import { pickOAuthTokenOrRefuse } from "./oauth-errors"
 import type { startClaudeSession as StartClaudeSessionFn } from "./claude-session-start"
 import type { OAuthBearers } from "./claude-session-config-helpers"
+import type { HarnessProblemReport } from "../shared/harness-problem"
 import type { BeaconRegistry } from "./beacon-registry"
 import type { BeaconConfig } from "../shared/beacon-config"
 import type { ToolCallbackService } from "./tool-callback"
+import { reportHarnessProblem, subagentProblemOrigin } from "./harness-problem-reporter"
 
 
 interface SubagentWiringStore {
@@ -39,6 +41,7 @@ interface SubagentWiringStore {
   getProject(id: string): ProjectRecord | null | undefined
   getStack(stackId: string): StackRecord | null | undefined
   appendSubagentEvent(event: SubagentRunEvent): Promise<void>
+  recordHarnessProblem(chatId: string, report: HarnessProblemReport): Promise<void>
 }
 
 interface SubagentWiringOAuthPool {
@@ -99,6 +102,7 @@ export interface BuildSubagentProviderRunForChatArgs {
 
 
 export interface SubagentSessionScope {
+  chatId: string
   delegationContext: KannaMcpDelegationContext
   beaconToolsAllowed: boolean
 }
@@ -121,6 +125,11 @@ export function buildClaudeSubagentStarter(
         subagentOrchestrator: deps.subagentOrchestrator,
         delegationContext: scope.delegationContext,
         getArmedLoop: deps.getArmedLoop,
+        reportProblem: (input) => reportHarnessProblem(deps, scope.chatId, {
+          ...input,
+          origin: subagentProblemOrigin(deps.getArmedLoop?.(scope.chatId) != null),
+          ...(scope.delegationContext.parentRunId === null ? {} : { runId: scope.delegationContext.parentRunId }),
+        }),
         peerMessenger: deps.peerMessenger,
         chatgpt: deps.chatgpt,
         beaconRegistry: deps.beaconRegistry,
@@ -214,6 +223,7 @@ export function buildSubagentProviderRunForChat(
     allowedPaths: restriction?.allowedPaths,
     projectId: project.id,
     startClaudeSession: buildClaudeSubagentStarter(deps, {
+      chatId: args.chatId,
       delegationContext,
       beaconToolsAllowed: args.subagent.allowBeaconTools === true,
     }),

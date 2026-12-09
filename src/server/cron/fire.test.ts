@@ -2,6 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import type { AgentProvider, ChatAttachment, QueuedChatMessage, TranscriptEntry } from "../../shared/types"
 import { chatAutomationEnvelope, type ChatAutomationEvent } from "../auto-continue/events"
 import { parseCronCommand } from "../../shared/cron/parse-command"
+import { REPORT_PROBLEM_TOOL_NAME } from "../../shared/harness-problem"
 import type { SendMessageOptions } from "../claude-turn-starter-types"
 import { runCronCommand } from "./commands"
 import { fireCronJob, recordCronTurnOutcome, reconcileCronRunsAtBoot, type CronFireDeps } from "./fire"
@@ -100,7 +101,7 @@ describe("fireCronJob — inline", () => {
     const started = events.find((event) => event.kind === "cron_run_started")
     expect(started).toMatchObject({ chatId: CHAT, scheduleId: "cron-abc" })
     expect(enqueued).toHaveLength(1)
-    expect(enqueued[0]).toMatchObject({ chatId: CHAT, content: "check ci" })
+    expect(enqueued[0]).toMatchObject({ chatId: CHAT, content: expect.stringMatching(/^check ci\n\n/) })
     expect(enqueued[0]!.options?.cronRun).toMatchObject({ jobId: "cron-abc", originChatId: CHAT })
     expect(drained).toEqual([CHAT])
   })
@@ -209,6 +210,36 @@ describe("fireCronJob — armed model", () => {
     expect(enqueued[0]!.options).toMatchObject({ model: "claude-haiku-4-5", provider: "claude" })
   })
 
+  test("a Claude run is told it is unattended and to call report_problem", async () => {
+    const { deps, enqueued } = makeDeps()
+    await armJob(deps, "/cron check ci inline every 5m")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(enqueued[0]!.content).toContain("unattended")
+    expect(enqueued[0]!.content).toContain(REPORT_PROBLEM_TOOL_NAME)
+  })
+
+  test("a Codex run has no Kanna tools, so it is told to state the problem in its reply instead", async () => {
+    const { deps, enqueued } = makeDeps({ chatProvider: "codex" })
+    await armJob(deps, "/cron check ci inline every 5m", "gpt-5.5", "codex")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(enqueued[0]!.content).toContain("unattended")
+    expect(enqueued[0]!.content).not.toContain("report_problem")
+    expect(enqueued[0]!.content).toContain("top of your final reply")
+  })
+
+  test("a /compact instruction stays a bare command so it still parses", async () => {
+    const { deps, enqueued } = makeDeps()
+    await armJob(deps, "/cron /compact inline every 5m")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(enqueued[0]!.content).toBe("/compact")
+  })
+
   test("a spawned run starts its new chat on the armed model and the provider that owns it", async () => {
     const { deps, enqueued } = makeDeps({ chatProvider: "codex" })
     await armJob(deps, "/cron nightly report spawn @daily", "gpt-5.5", "codex")
@@ -292,7 +323,7 @@ describe("fireCronJob — spawn", () => {
     const card = entries.find((record) => record.entry.kind === "cron_run")
     expect(card?.chatId).toBe(CHAT)
     expect(card?.entry).toMatchObject({ instruction: "nightly report", spawnedChatId: "spawned-1" })
-    expect(enqueued[0]).toMatchObject({ chatId: "spawned-1", content: "nightly report" })
+    expect(enqueued[0]).toMatchObject({ chatId: "spawned-1", content: expect.stringMatching(/^nightly report\n\n/) })
     expect(enqueued[0]!.options?.cronRun).toMatchObject({ originChatId: CHAT })
   })
 

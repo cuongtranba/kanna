@@ -9,6 +9,7 @@ import { buildSubagentProviderRun, composeInitialPrompt, composeSubagentSystemPr
 import { CodexAppServerManager, type StartCodexTurnArgs } from "./codex-app-server"
 import { AntigravityAcpManager } from "./antigravity-acp"
 import { FakeAcpAgent } from "./test-helpers/fake-acp-process"
+import { REPORT_PROBLEM_TOOL_NAME } from "../shared/harness-problem"
 
 
 function makeSubagent(over: Partial<Subagent> = {}): Subagent {
@@ -161,6 +162,42 @@ describe("composeInitialPrompt", () => {
   })
 })
 
+
+describe("background subagent runs", () => {
+  async function initialPromptOf(args: BuildSubagentProviderRunArgs, opts: { background?: boolean }): Promise<string | undefined> {
+    let prompt: string | undefined
+    const run = buildSubagentProviderRun({
+      ...args,
+      startClaudeSession: async (sessionArgs) => {
+        prompt = sessionArgs.initialPrompt
+        return {
+          provider: "claude" as const,
+          stream: makeHarnessTurn([]).stream,
+          interrupt: async () => {},
+          close: () => {},
+          closed: Promise.resolve(),
+          sendPrompt: async () => {},
+          setModel: async () => {},
+          setPermissionMode: async () => {},
+        }
+      },
+    })
+    await run.start(() => {}, () => {}, opts)
+    return prompt
+  }
+
+  test("a background run is told it is unattended and to call report_problem; a foreground run is not", async () => {
+    const args = makeArgs({ primer: null, userInstruction: "audit the logs" })
+
+    const background = await initialPromptOf(args, { background: true })
+    const foreground = await initialPromptOf(args, {})
+
+    expect(background).toContain("User asked: audit the logs")
+    expect(background).toContain("unattended")
+    expect(background).toContain(REPORT_PROBLEM_TOOL_NAME)
+    expect(foreground).toBe("User asked: audit the logs")
+  })
+})
 
 describe("composeSubagentSystemPrompt", () => {
   test("returns the subagent prompt unchanged when no global text", () => {

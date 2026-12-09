@@ -18,6 +18,7 @@ export const ATTENTION_SUBJECTS: ReadonlySet<string> = new Set([
   namedBusSubject("turnFailed"),
   TOOL_REQUEST_PUT,
   namedBusSubject("subagentFailed"),
+  namedBusSubject("harnessProblem"),
   ...OUTCOME_SUBJECTS,
 ])
 

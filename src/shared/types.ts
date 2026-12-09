@@ -251,6 +251,7 @@ export interface SidebarChatRow {
   hasPolicyOverride?: boolean
   peerInbound?: PeerInboundMode
   pinnedAt?: number
+  hasProblem?: boolean
 }
 
 export interface SidebarProjectGroup {

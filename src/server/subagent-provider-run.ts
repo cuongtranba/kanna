@@ -28,6 +28,7 @@ import type { LiveTurnSource, ProviderRunStart } from "./subagent-orchestrator"
 import type { RunInjection } from "./subagent-run-injection"
 import type { StartClaudeSessionArgs } from "./claude-session-start"
 import { log } from "../shared/log"
+import { unattendedFraming } from "../shared/harness-problem"
 import { ToolCallMeter } from "./tool-call-meter"
 
 export type SubagentSessionArgs = Pick<
@@ -95,7 +96,7 @@ export function buildSubagentProviderRun(args: BuildSubagentProviderRunArgs): Pr
     nativeMaxTurns: args.subagent.provider === "claude",
     authReady: async () => args.authReady(args.subagent.provider),
     async start(onChunk, onEntry, opts) {
-      const initialPrompt = composeInitialPrompt(args.subagent, args.primer, args.userInstruction)
+      const initialPrompt = composeInitialPrompt(args.subagent, args.primer, args.userInstruction, opts?.background === true)
       const keepAlive = Boolean(opts?.keepAlive) && args.subagent.provider === "claude"
       if (args.subagent.provider === "claude" || isEndpointProvider(args.subagent.provider)) {
         const endpoint = await args.resolveEndpoint?.(args.subagent.provider, args.subagent.model) ?? null
@@ -134,6 +135,16 @@ function withSubagentRole(role: string, ...sections: string[]): string {
 }
 
 export function composeInitialPrompt(
+  subagent: Subagent,
+  primer: string | null,
+  userInstruction: string | null,
+  background = false,
+): string {
+  const body = composeInitialPromptBody(subagent, primer, userInstruction)
+  return background ? `${unattendedFraming("background_subagent", subagent.provider)}\n\n${body}` : body
+}
+
+function composeInitialPromptBody(
   subagent: Subagent,
   primer: string | null,
   userInstruction: string | null,
