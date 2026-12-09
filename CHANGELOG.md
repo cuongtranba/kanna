@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.126.2](https://github.com/cuongtranba/kanna/compare/v1.126.1...v1.126.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **harness:** make the workspace boundary for new projects opt-in, off by default ([#1640](https://github.com/cuongtranba/kanna/issues/1640)) ([5bea703](https://github.com/cuongtranba/kanna/commit/5bea7037ce649e527642834e3e83aa7853c7b54c))
+
 ## [1.126.1](https://github.com/cuongtranba/kanna/compare/v1.126.0...v1.126.1) (2026-12-09)
 
 
