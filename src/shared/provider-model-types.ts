@@ -6,10 +6,10 @@ export type CustomModelProvider = (typeof CUSTOM_MODEL_PROVIDERS)[number]
 export const isCustomModelProvider = oneOf(CUSTOM_MODEL_PROVIDERS)
 
 export const DEFAULT_OPENROUTER_SDK_MODEL = "moonshotai/kimi-k2.5:nitro"
-export const DEFAULT_CLAUDE_CHAT_MODEL = "claude-opus-4-7"
+export const DEFAULT_CLAUDE_CHAT_MODEL = "claude-opus-5-5"
 export const DEFAULT_CODEX_CHAT_MODEL = "gpt-5.5"
 export const DEFAULT_ANTIGRAVITY_CHAT_MODEL = "gemini-4-carbon"
-export const QUICK_RESPONSE_CLAUDE_MODEL = "claude-haiku-4-5-20251001"
+export const QUICK_RESPONSE_CLAUDE_MODEL = "claude-haiku-5-5"
 
 export const OPENROUTER_BASE_URL = "https://openrouter.ai/api"
 export const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
@@ -165,15 +165,29 @@ const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderCatalogEntry>> = 
   claude: {
     id: "claude",
     label: "Claude",
-    defaultModel: "claude-sonnet-4-6",
+    defaultModel: "claude-sonnet-5-5",
     defaultEffort: "high",
     supportsPlanMode: true,
     models: [
       {
+        id: "claude-fable-5-2",
+        label: "Fable 5.2",
+        supportedEfforts: ALL_CLAUDE_EFFORTS,
+        aliases: ["fable", "fable-5-2"],
+        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+      },
+      {
         id: "claude-fable-5",
         label: "Fable 5",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
-        aliases: ["fable"],
+        aliases: ["fable-5"],
+        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+      },
+      {
+        id: "claude-opus-5-5",
+        label: "Opus 5.5",
+        supportedEfforts: ALL_CLAUDE_EFFORTS,
+        aliases: ["opus", "opus-5-5"],
         contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
       },
       {
@@ -181,6 +195,13 @@ const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderCatalogEntry>> = 
         label: "Opus 5",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
         aliases: ["opus-5"],
+        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+      },
+      {
+        id: "claude-sonnet-5-5",
+        label: "Sonnet 5.5",
+        supportedEfforts: ALL_CLAUDE_EFFORTS,
+        aliases: ["sonnet", "sonnet-5-5"],
         contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
       },
       {
@@ -201,21 +222,28 @@ const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderCatalogEntry>> = 
         id: "claude-opus-4-7",
         label: "Opus 4.7",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
-        aliases: ["opus"],
+        aliases: ["opus-4-7"],
         contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
       },
       {
         id: "claude-sonnet-4-6",
         label: "Sonnet 4.6",
         supportedEfforts: ["low", "medium", "high", "max"],
-        aliases: ["sonnet"],
+        aliases: ["sonnet-4-6"],
         contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
       },
       {
         id: QUICK_RESPONSE_CLAUDE_MODEL,
+        label: "Haiku 5.5",
+        supportedEfforts: ALL_CLAUDE_EFFORTS,
+        aliases: ["haiku", "haiku-5-5"],
+        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+      },
+      {
+        id: "claude-haiku-4-5-20251001",
         label: "Haiku 4.5",
         supportedEfforts: ["low", "medium", "high"],
-        aliases: ["haiku"],
+        aliases: ["haiku-4-5", "claude-haiku-4-5"],
       },
     ],
     efforts: [...CLAUDE_REASONING_OPTIONS],

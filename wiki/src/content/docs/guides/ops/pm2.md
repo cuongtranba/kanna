@@ -159,7 +159,7 @@ curl -sI http://127.0.0.1:3210/assets/does-not-exist.js | head -2
    ```bash
    CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-... \
      ~/.bun/install/global/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude \
-     -p "hi" --model claude-haiku-4-5-20251001
+     -p "hi" --model claude-haiku-5-5
    ```
 
    A reply means the token works. A 401 means it was revoked; mint a new one
