@@ -127,6 +127,14 @@ describe("resolveModelPrice", () => {
     })
   })
 
+  test("prices the current flagship claude-opus-5-5 at its own rate, not the legacy Opus rate", () => {
+    expect(resolveModelPrice("claude-opus-5-5")).toEqual({
+      inputPerMTok: 4,
+      outputPerMTok: 20,
+      cachedInputPerMTok: 0.2,
+    })
+  })
+
   test("unknown model id returns null (never fabricate)", () => {
     expect(resolveModelPrice("totally-unknown-model")).toBeNull()
   })
