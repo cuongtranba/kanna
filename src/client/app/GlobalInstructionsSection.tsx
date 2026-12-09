@@ -48,7 +48,7 @@ export function GlobalInstructionsSection({ state }: { state: Pick<KannaState, "
     <div className="border-b border-border">
       <SettingsRow
         title="Global Instructions"
-        description="Appended to every Claude and Codex turn — including subagent turns — as “Workspace instructions”. Kanna does not read CLAUDE.md or AGENTS.md from disk; paste your global instructions here. For rules that apply to one project only, use “Edit instructions” in that project's sidebar menu. Leave blank to disable."
+        description="Appended to every Claude and Codex turn — including subagent turns — as “Workspace instructions”. Agents already load each project's CLAUDE.md and AGENTS.md themselves, so use this box only for rules that apply across projects and are not in those files. For rules that apply to one project only, use “Edit instructions” in that project's sidebar menu. Leave blank to disable."
         bordered={false}
         alignStart
       >
