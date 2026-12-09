@@ -120,6 +120,7 @@ export interface ClaudeRawSdkMessage {
   level?: string
   prevent_continuation?: boolean
   error_code?: string
+  startup_failure_reason?: string
   lost?: string[]
   compact_metadata?: ClaudeRawCompactMetadata
   compactMetadata?: ClaudeRawCompactMetadata
@@ -358,6 +359,7 @@ export function normalizeClaudeStreamMessage(message: ClaudeRawSdkMessage): Tran
     if (message.subtype === "cancelled") {
       return [timestamped({ kind: "interrupted", messageId, debugRaw })]
     }
+    const startupFailureReason = stringOrUndefined(message.startup_failure_reason)
     return [
       timestamped({
         kind: "result",
@@ -366,6 +368,7 @@ export function normalizeClaudeStreamMessage(message: ClaudeRawSdkMessage): Tran
         isError: isFailedResult(message),
         durationMs: durationMsOf(message),
         result: typeof message.result === "string" ? message.result : stringFromUnknown(message.result),
+        ...(startupFailureReason !== undefined ? { startupFailureReason } : {}),
         debugRaw,
       }),
     ]

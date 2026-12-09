@@ -22,9 +22,16 @@ export interface TurnFailure {
 
 export type FailureOutcome = "handled" | "unhandled" | "retry_on_fresh_session"
 
-type FailedTurn =
-  | { kind: "result"; text: string; debugRaw: string }
-  | { kind: "thrown"; error: Error }
+interface FailedResult {
+  kind: "result"
+  text: string
+  debugRaw: string
+  startupFailureReason?: string
+}
+
+type FailedTurn = FailedResult | { kind: "thrown"; error: Error }
+
+const RESUME_TARGET_NOT_FOUND = "resume_target_not_found"
 
 export const RATE_LIMIT_FAILURE_LABEL = "rate_limit"
 export const AUTH_FAILURE_LABEL = "auth_error"
@@ -36,19 +43,19 @@ type HandledFailureLabel = typeof RATE_LIMIT_FAILURE_LABEL | typeof AUTH_FAILURE
 function classifyResultFailure(
   detectors: FailureDetectors,
   chatId: string,
-  resultText: string,
-  debugRaw: string,
+  failed: FailedResult,
 ): TurnFailure {
-  const limit = detectors.limit.detectFromResultText?.(chatId, resultText) ?? null
+  const limit = detectors.limit.detectFromResultText?.(chatId, failed.text) ?? null
   const auth = limit
     ? null
-    : detectors.auth.detectFromResultText(chatId, resultText)
-      ?? detectors.auth.detectFromResultText(chatId, debugRaw)
-  const texts = [resultText, debugRaw]
+    : detectors.auth.detectFromResultText(chatId, failed.text)
+      ?? detectors.auth.detectFromResultText(chatId, failed.debugRaw)
+  const texts = [failed.text, failed.debugRaw]
   return {
     limit,
     auth,
-    sessionUnresumable: texts.some(isUnresumableSessionMessage),
+    sessionUnresumable: failed.startupFailureReason === RESUME_TARGET_NOT_FOUND
+      || texts.some(isUnresumableSessionMessage),
     promptTooLong: texts.some(isPromptTooLongMessage),
   }
 }
@@ -97,7 +104,7 @@ export async function settleFailedTurn(
   freshSessionRetryAvailable = false,
 ): Promise<FailureOutcome> {
   const failure = failed.kind === "result"
-    ? classifyResultFailure(settlement, session.chatId, failed.text, failed.debugRaw)
+    ? classifyResultFailure(settlement, session.chatId, failed)
     : classifyThrownFailure(settlement, session.chatId, failed.error)
   const label = await handleDetectedFailure(settlement, session, failure)
   if (!recordOutcome) return label !== null ? "handled" : "unhandled"

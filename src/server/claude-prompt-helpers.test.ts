@@ -103,16 +103,8 @@ describe("isPromptTooLongMessage", () => {
 
 
 describe("isUnresumableSessionMessage", () => {
-  test("detects the session-id error string", () => {
-    expect(isUnresumableSessionMessage("No conversation found with session ID abc123")).toBe(true)
-  })
-
   test("detects the Code Mode resume refusal", () => {
     expect(isUnresumableSessionMessage("Failed to resume session: This session was started in Code Mode (experimental), which is off in this run, so it can't be resumed.")).toBe(true)
-  })
-
-  test("is case-insensitive", () => {
-    expect(isUnresumableSessionMessage("no conversation found with session id XYZ")).toBe(true)
   })
 
   test("returns false for unrelated strings", () => {

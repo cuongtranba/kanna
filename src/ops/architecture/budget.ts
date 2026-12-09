@@ -237,10 +237,10 @@ export interface LintLimitPin {
 export const LINT_LIMIT_PINS: readonly LintLimitPin[] = [
   {
     rule: "eslint-js/complexity",
-    max: 94,
+    max: 92,
     issue: 893,
     rationale:
-      "Cyclomatic complexity per function. The peak is runClaudeSession in claude-session-runner.ts (95), down from 122 when turn-failure settlement moved into claude-turn-failure.ts (#1379) to 95 when the thrown-error settlement and the fresh-session retry moved into helpers, and to 94 when every Bash result became a background-launch candidate (#1601). The previous peak, the SettingsPage component (127), fell when the page became a table of per-page components; normalizeClaudeStreamMessage (82) is next.",
+      "Cyclomatic complexity per function. The peak is runClaudeSession in claude-session-runner.ts (95), down from 122 when turn-failure settlement moved into claude-turn-failure.ts (#1379) to 95 when the thrown-error settlement and the fresh-session retry moved into helpers, to 94 when every Bash result became a background-launch candidate (#1601), and to 92 when the thrown-error path's turn-ownership check moved into activeTurnOwnedBy (#1625). The previous peak, the SettingsPage component (127), fell when the page became a table of per-page components; normalizeClaudeStreamMessage (82) is next.",
   },
   {
     rule: "eslint-js/max-params",
