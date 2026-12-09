@@ -9,8 +9,10 @@ import {
 import type { TranscriptEntry } from "../../shared/transcript-types"
 import { shareableEntries } from "./shareable-entries"
 
+export type SnapshotChat = Omit<ChatMeta, "model">
+
 export interface SnapshotSources {
-  getChatMeta(chatId: string): ChatMeta | null
+  getChat(chatId: string): SnapshotChat | null
   getTranscript(chatId: string): TranscriptEntry[]
   freezeDataset(chatId: string, decl: DatasetDecl): Promise<FrozenDataset>
   getAttachments(chatId: string): AttachmentManifestEntry[]
@@ -32,6 +34,11 @@ function viewDatasets(entries: readonly TranscriptEntry[]): Map<string, DatasetD
   return found
 }
 
+function sessionModel(transcript: readonly TranscriptEntry[]): string {
+  const systemInit = transcript.find((entry) => entry.kind === "system_init")
+  return systemInit?.kind === "system_init" ? systemInit.model : "unknown"
+}
+
 async function freezeDatasets(
   sources: SnapshotSources,
   chatId: string,
@@ -43,12 +50,13 @@ async function freezeDatasets(
 }
 
 export async function buildChatSnapshot(sources: SnapshotSources, chatId: string): Promise<ChatSnapshotV2 | null> {
-  const meta = sources.getChatMeta(chatId)
-  if (!meta) return null
-  const entries = shareableEntries(sources.getTranscript(chatId))
+  const chat = sources.getChat(chatId)
+  if (!chat) return null
+  const transcript = sources.getTranscript(chatId)
+  const entries = shareableEntries(transcript)
   return {
     version: CHAT_SNAPSHOT_VERSION,
-    chatMeta: meta,
+    chatMeta: { id: chat.id, title: chat.title, model: sessionModel(transcript), createdAt: chat.createdAt },
     entries,
     datasets: await freezeDatasets(sources, chatId, entries),
     attachmentsManifest: sources.getAttachments(chatId),
