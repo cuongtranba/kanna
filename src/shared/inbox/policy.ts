@@ -38,6 +38,10 @@ export function isAttention(envelope: SubjectPayload): boolean {
   return isJsonObject(envelope.payload) && envelope.payload.ok === false
 }
 
+export function isUnreadHarnessProblem(item: Pick<InboxActivityItem, "subject" | "unread">): boolean {
+  return item.unread && item.subject === namedBusSubject("harnessProblem")
+}
+
 export function settledToolRequestId(envelope: SubjectPayload): string | null {
   if (envelope.subject !== TOOL_REQUEST_RESOLVED || !isJsonObject(envelope.payload)) return null
   return typeof envelope.payload.id === "string" ? envelope.payload.id : null

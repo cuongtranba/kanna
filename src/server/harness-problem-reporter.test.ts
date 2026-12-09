@@ -11,7 +11,7 @@ import { chatProblemOrigin, reportHarnessProblem, subagentProblemOrigin } from "
 import { deriveSidebarData } from "./read-models"
 import { createInMemoryServiceBus } from "./service-bus/in-memory-service-bus"
 import { createBusTap } from "./service-bus/event-store-tap"
-import { createMemoryInboxLog } from "./test-helpers/inbox-harness"
+import { createInboxHarness, createMemoryInboxLog, publishHarnessProblem } from "./test-helpers/inbox-harness"
 import { startMetricRecorder, type MetricRecorder } from "./test-helpers/metric-recorder"
 import { invokeTool, toolText } from "./test-helpers/sdk-tool"
 
@@ -67,8 +67,37 @@ describe("report_problem", () => {
     expect(restartedInbox.unreadCount()).toBe(1)
     const restartedStore = new EventStore(dataDir)
     await restartedStore.initialize()
-    const row = deriveSidebarData(restartedStore.state).projectGroups.flatMap((group) => group.chats).find((candidate) => candidate.chatId === chat.id)
+    const row = deriveSidebarData(restartedStore.state, {}, { problemChatIds: restartedInbox.unreadProblemChatIds() }).projectGroups.flatMap((group) => group.chats).find((candidate) => candidate.chatId === chat.id)
     expect(row?.hasProblem).toBe(true)
+  })
+
+  test("reading the problem in the Inbox clears the chat's Needs-you flag in the sidebar", async () => {
+    const store = new EventStore(dataDir)
+    await store.initialize()
+    const project = await store.openProject("/tmp/harness-problem-project")
+    const chat = await store.createChat(project.id)
+    const { inbox, bus } = await createInboxHarness()
+    publishHarnessProblem(bus, chat.id)
+    await inbox.flush()
+    const flagged = (): boolean | undefined => deriveSidebarData(store.state, {}, { problemChatIds: inbox.unreadProblemChatIds() })
+      .projectGroups.flatMap((group) => group.chats).find((candidate) => candidate.chatId === chat.id)?.hasProblem
+    expect(flagged()).toBe(true)
+
+    await inbox.markRead(inbox.snapshot().items.map((item) => item.id))
+
+    expect(flagged()).toBeUndefined()
+  })
+
+  test("reading the chat marks its problem report read in the Inbox", async () => {
+    const { inbox, bus } = await createInboxHarness()
+    publishHarnessProblem(bus, "chat-1")
+    publishHarnessProblem(bus, "chat-2")
+    await inbox.flush()
+
+    await inbox.markChatProblemsRead("chat-1")
+
+    expect([...inbox.unreadProblemChatIds()]).toEqual(["chat-2"])
+    expect(inbox.unreadCount()).toBe(1)
   })
 
   test("a summary over the cap is rejected by the tool's input schema", () => {

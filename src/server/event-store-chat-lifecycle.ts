@@ -299,7 +299,6 @@ export function applyChatLifecycleEvent(
       const chat = state.chatsById.get(event.chatId)
       if (!chat) break
       chat.unread = event.unread
-      if (!event.unread) delete chat.problemAt
       chat.updatedAt = event.timestamp
       break
     }
@@ -307,7 +306,6 @@ export function applyChatLifecycleEvent(
       const chat = state.chatsById.get(event.chatId)
       if (!chat) break
       chat.unread = true
-      chat.problemAt = event.timestamp
       chat.updatedAt = event.timestamp
       break
     }

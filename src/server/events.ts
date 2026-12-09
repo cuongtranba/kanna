@@ -52,7 +52,6 @@ export interface ChatRecord {
   policyOverride?: ChatPermissionPolicyOverride | null
   peerInbound?: PeerInboundMode | null
   compactFailureCount?: number
-  problemAt?: number
 }
 
 export interface ChatTimingState {
