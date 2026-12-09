@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.125.2](https://github.com/cuongtranba/kanna/compare/v1.125.1...v1.125.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **claude:** detect a missing resume target by startup_failure_reason ([#1634](https://github.com/cuongtranba/kanna/issues/1634)) ([457e0b1](https://github.com/cuongtranba/kanna/commit/457e0b1175a859fdc9cbe37a909bd92b4941b9ed)), closes [#1625](https://github.com/cuongtranba/kanna/issues/1625)
+
 ## [1.125.1](https://github.com/cuongtranba/kanna/compare/v1.125.0...v1.125.1) (2026-12-09)
 
 
