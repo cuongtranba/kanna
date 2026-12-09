@@ -73,7 +73,7 @@
     "@bufbuild/protobuf": "^2.6.2",
     "@json-render/core": "0.23.2",
     "@json-render/react": "0.23.2",
-    "@legendapp/list": "3.9.2",
+    "@legendapp/list": "3.9.3",
     "@lexical/clipboard": "^0.54.0",
     "@lexical/code": "^0.54.0",
     "@lexical/headless": "^0.54.0",
