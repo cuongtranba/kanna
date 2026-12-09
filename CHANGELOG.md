@@ -8,6 +8,25 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.125.0](https://github.com/cuongtranba/kanna/compare/v1.124.1...v1.125.0) (2026-12-09)
+
+
+### Features
+
+* **antigravity:** fork agy conversations natively with ACP session/fork ([c467182](https://github.com/cuongtranba/kanna/commit/c4671820eed9a4c63ab8843cdfcffdcfb50b2cfa)), closes [#1616](https://github.com/cuongtranba/kanna/issues/1616)
+* **telemetry:** time agent tool calls and tag why turns fail ([#1631](https://github.com/cuongtranba/kanna/issues/1631)) ([dc7f81b](https://github.com/cuongtranba/kanna/commit/dc7f81ba77a34374a89c3dcdd330d5457960f3cd))
+
+
+### Bug Fixes
+
+* **fork:** stop priming a fork that resumes the source session natively ([69646ed](https://github.com/cuongtranba/kanna/commit/69646ed04637c09f5891803ed8ce31fe3468ee7d)), closes [#1615](https://github.com/cuongtranba/kanna/issues/1615)
+
+
+### Performance Improvements
+
+* **import:** live-tail reads only the bytes a followed Claude session appended ([#1630](https://github.com/cuongtranba/kanna/issues/1630)) ([e4ccd4f](https://github.com/cuongtranba/kanna/commit/e4ccd4f887df0faac35099ddfc034f46b7dfa549)), closes [#1627](https://github.com/cuongtranba/kanna/issues/1627)
+* **share:** read a chat's transcript once per share snapshot ([#1629](https://github.com/cuongtranba/kanna/issues/1629)) ([5393851](https://github.com/cuongtranba/kanna/commit/539385166825281ff3f65873c379bf1587e53b28)), closes [#1628](https://github.com/cuongtranba/kanna/issues/1628)
+
 ## [1.124.1](https://github.com/cuongtranba/kanna/compare/v1.124.0...v1.124.1) (2026-12-05)
 
 
