@@ -146,6 +146,12 @@ describe("resolveModelPrice", () => {
     })
   })
 
+  test("keeps Claude Opus 4 and Claude 3 Opus at their legacy rates", () => {
+    const legacy = { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }
+    expect(resolveModelPrice("claude-opus-4-20250514")).toEqual(legacy)
+    expect(resolveModelPrice("claude-3-opus-20240229")).toEqual(legacy)
+  })
+
   test("o4 needle does not match ids where o4 is part of a larger word", () => {
     expect(resolveModelPrice("acme/foo4bar")).toBeNull()
   })

@@ -54,6 +54,8 @@ const STATIC_PRICES: ReadonlyArray<readonly [string, ModelPrice]> = [
   ["opus-5-5", { inputPerMTok: 4, outputPerMTok: 20, cachedInputPerMTok: 0.2 }],
   ["opus-4-0", { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }],
   ["opus-4-1", { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }],
+  ["opus-4-20250514", { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }],
+  ["3-opus", { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }],
   ["opus", { inputPerMTok: 5, outputPerMTok: 25, cachedInputPerMTok: 0.5 }],
   ["sonnet-5-5", { inputPerMTok: 2, outputPerMTok: 10, cachedInputPerMTok: 0.1 }],
   ["sonnet-5", { inputPerMTok: 2, outputPerMTok: 10, cachedInputPerMTok: 0.2 }],
