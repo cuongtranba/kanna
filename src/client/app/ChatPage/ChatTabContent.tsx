@@ -649,6 +649,7 @@ export function ChatTabContent({
             canCancel={state.canCancel}
             chatId={state.activeChatId}
             projectId={projectId}
+            harness={state.activeProjectHarness}
             activeProvider={state.runtime?.provider ?? null}
             availableProviders={state.availableProviders}
             contextWindowSnapshot={contextWindowSnapshot}
