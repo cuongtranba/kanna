@@ -66,3 +66,23 @@ test("a hidden project keeps its id and chats across log compaction", async () =
   expect(reopened.id).toBe(project.id)
   expect(restarted.listChatsByProject(project.id).map((c) => c.id)).toEqual([chat.id])
 })
+
+test("reopening a hidden project keeps its starred state and instructions", async () => {
+  const storage = new InMemoryStorageBackend()
+  const store = await bootStore(storage)
+  const project = await store.openProject(PROJECT_PATH)
+  await store.setProjectStar(project.id, true)
+  await store.setProjectInstructions(project.id, "prefer small PRs")
+  const starredAt = store.getProject(project.id)?.starredAt
+  await store.removeProject(project.id)
+
+  const reopened = await store.openProject(PROJECT_PATH)
+  const restarted = await bootStore(storage)
+
+  expect(reopened.id).toBe(project.id)
+  for (const live of [reopened, restarted.getProject(project.id)]) {
+    expect(live?.deletedAt).toBeUndefined()
+    expect(live?.starredAt).toBe(starredAt)
+    expect(live?.instructions).toBe("prefer small PRs")
+  }
+})

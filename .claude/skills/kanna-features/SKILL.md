@@ -28,7 +28,10 @@ consumed in `src/server/server.ts`:
 with `deletedAt`, and reopening the folder restores the SAME id, so its chats
 come back. The snapshot therefore KEEPS hidden projects (without their
 `projectIdsByPath` entry). It used to drop them, which silently orphaned a
-hidden project's chats at the first log compaction.
+hidden project's chats at the first log compaction. Reopening is a revival of
+that record, not a rebuild: `project_opened` for a hidden id spreads the existing
+record and only clears `deletedAt`, so every user-owned field (star, instructions,
+harness, and any added later) survives with no per-field list.
 
 **Delete** (`project.delete` → `deleteProjectData` in `ws-router-project.ts`)
 removes everything Kanna stored: every chat through the same teardown as
