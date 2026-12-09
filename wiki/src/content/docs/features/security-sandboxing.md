@@ -92,13 +92,22 @@ at once.
 
 ## Isolation between agents
 
-Kanna does not sandbox the agent process — it runs with your user's
-permissions and can read and write whatever you can. What it *does* give you is
-**separation between concurrent agents**: starting work on a
+A project's [harness profile](/guides/user/harness-profile/) sets how much of your
+machine its agents can write. Projects created with the **Workspace** boundary
+confine writes to the project, its worktrees and its stack folders: Claude's
+commands run in the Claude Code sandbox, a check refuses `Edit` and `Write` outside
+those folders (following `..` and symlinks), and Codex runs in its
+`workspace-write` sandbox and asks you before it steps outside. If the sandbox
+cannot run on a machine, the session fails with a message rather than running
+unconfined. Projects that predate the profile, and projects set to **Full
+access**, run with your user's permissions and can read and write whatever you
+can; so can any tool you connect yourself, such as a custom MCP server.
+
+Kanna also gives you **separation between concurrent agents**: starting work on a
 [board card](/features/boards/) puts that agent in its own git worktree on its
 own branch, so three agents working at once cannot touch each other's files.
 
-If you need stronger isolation than your own user account:
+If you need stronger isolation than the Workspace boundary gives:
 
 - Run Kanna inside a dedicated VM or container with no host credential access.
 - Keep plan mode and `AskUserQuestion` routed through the durable approval

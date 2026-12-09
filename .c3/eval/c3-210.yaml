@@ -60,6 +60,10 @@ code:
   - src/server/claude-session-error-handler.ts
   - src/server/claude-session-spawner.ts
   - src/server/claude-session-start.ts
+  - src/server/claude-boundary.ts
+  - src/server/claude-boundary-fs.adapter.ts
+  - src/server/harness-boundary.ts
+  - src/server/harness-boundary.test.ts
   - src/server/claude-bypass-permissions.adapter.ts
   - src/server/claude-spawn-helpers.ts
   - src/server/claude-task-list.adapter.ts

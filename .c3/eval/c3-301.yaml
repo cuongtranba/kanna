@@ -8,6 +8,8 @@ code:
   - src/shared/json.test.ts
   - src/shared/kanna-system-prompt.test.ts
   - src/shared/kanna-system-prompt.ts
+  - src/shared/harness-profile.ts
+  - src/shared/harness-profile.schema.ts
   - src/shared/mask-oauth-key.test.ts
   - src/shared/mask-oauth-key.ts
   - src/shared/mention-pattern.ts
