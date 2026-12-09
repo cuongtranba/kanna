@@ -25,14 +25,14 @@ export function applyProjectEvent(state: ProjectLifecycleState, event: ProjectEv
   switch (event.type) {
     case "project_opened": {
       const localPath = resolveLocalPath(event.localPath)
-      const hiddenHarness = state.projectsById.get(event.projectId)?.harness
+      const { deletedAt: _hiddenAt, ...hidden } = state.projectsById.get(event.projectId) ?? {}
       const project: ProjectRecord = {
+        createdAt: event.timestamp,
+        ...hidden,
         id: event.projectId,
         localPath,
         title: event.title,
-        createdAt: event.timestamp,
         updatedAt: event.timestamp,
-        ...(hiddenHarness ? { harness: hiddenHarness } : {}),
       }
       state.projectsById.set(project.id, project)
       state.projectIdsByPath.set(localPath, project.id)
