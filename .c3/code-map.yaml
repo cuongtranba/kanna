@@ -450,6 +450,9 @@ c3-214:
   - src/server/followed-session-io.adapter.ts
   - src/server/imported-subagents-dir.ts
   - src/server/claude-session-decode.ts
+  - src/server/claude-session-tail.ts
+  - src/server/claude-session-tail.test.ts
+  - src/server/claude-session-title.ts
 c3-215:
   - src/server/diff-store.test.ts
   - src/server/diff-store.ts

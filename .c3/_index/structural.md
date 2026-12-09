@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:27c75aab716993d586d364dc9bb7bdaf7327b0c44c6ddb284be3953f5c8ee99f -->
+<!-- hash: sha256:ae3b7d614d83834cf51246535efcfd6dce2546d9f131b81fdf0ea097e82f3b48 -->
 
 ## c3-0 — Kanna (system)
 
@@ -183,7 +183,7 @@ files: src/server/generate-commit-message.test.ts, src/server/generate-commit-me
 ## c3-214 — discovery (component)
 container: c3-2 | context: c3-0
 refs: ref-local-first-data
-files: src/server/claude-session-decode.ts, src/server/claude-session-importer.adapter.ts, src/server/claude-session-importer.test.ts, src/server/claude-session-mapper.test.ts, src/server/claude-session-mapper.ts, src/server/claude-session-parser.adapter.ts, src/server/claude-session-parser.test.ts, src/server/claude-session-scanner.adapter.ts, src/server/claude-session-scanner.test.ts, src/server/claude-session-types.ts, src/server/codex-session-scanner.adapter.ts, src/server/discovery.adapter.ts, src/server/discovery.test.ts, src/server/followed-session-io.adapter.ts, src/server/followed-session-registry.ts, src/server/imported-subagents-dir.ts
+files: src/server/claude-session-decode.ts, src/server/claude-session-importer.adapter.ts, src/server/claude-session-importer.test.ts, src/server/claude-session-mapper.test.ts, src/server/claude-session-mapper.ts, src/server/claude-session-parser.adapter.ts, src/server/claude-session-parser.test.ts, src/server/claude-session-scanner.adapter.ts, src/server/claude-session-scanner.test.ts, src/server/claude-session-tail.test.ts, src/server/claude-session-tail.ts, src/server/claude-session-title.ts, src/server/claude-session-types.ts, src/server/codex-session-scanner.adapter.ts, src/server/discovery.adapter.ts, src/server/discovery.test.ts, src/server/followed-session-io.adapter.ts, src/server/followed-session-registry.ts, src/server/imported-subagents-dir.ts
 
 ## c3-215 — diff-store (component)
 container: c3-2 | context: c3-0
@@ -1010,6 +1010,9 @@ src/server/claude-session-parser.adapter.ts → c3-214
 src/server/claude-session-parser.test.ts → c3-214
 src/server/claude-session-scanner.adapter.ts → c3-214
 src/server/claude-session-scanner.test.ts → c3-214
+src/server/claude-session-tail.test.ts → c3-214
+src/server/claude-session-tail.ts → c3-214
+src/server/claude-session-title.ts → c3-214
 src/server/claude-session-types.ts → c3-214
 src/server/codex-session-scanner.adapter.ts → c3-214
 src/server/discovery.adapter.ts → c3-214

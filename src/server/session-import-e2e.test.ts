@@ -2,10 +2,10 @@ import { describe, expect, test } from "vite-plus/test"
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { importOneSession, importSessionsByIds } from "./claude-session-importer.adapter"
+import { importSessionsByIds } from "./claude-session-importer.adapter"
 import { createFollowedSessionRegistry } from "./followed-session-registry"
 import { statSessionFile } from "./followed-session-io.adapter"
-import { parseClaudeSessionFile } from "./claude-session-parser.adapter"
+import { createClaudeSessionTail } from "./claude-session-tail"
 import { writeTribeSessionFixture } from "./__fixtures__/tribe-session-fixture"
 import { createTestEventStore } from "./storage/test-helpers"
 
@@ -39,10 +39,7 @@ describe("session import E2E (Tribe-shaped fixture)", () => {
 
       const registry = createFollowedSessionRegistry({
         statFile: statSessionFile,
-        runDelta: async (cid, sourcePath) => {
-          const session = parseClaudeSessionFile(sourcePath)
-          if (session) await importOneSession(store, session)
-        },
+        openTail: (cid, sourcePath) => createClaudeSessionTail({ chatId: cid, sourcePath, store }),
         isTurnActive: () => false,
         now: () => Date.now(),
         onChange: () => {},

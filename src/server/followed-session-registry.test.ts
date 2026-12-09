@@ -4,16 +4,17 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { createFollowedSessionRegistry, type FollowedSessionRegistryDeps } from "./followed-session-registry"
 import { statSessionFile } from "./followed-session-io.adapter"
-import { importOneSession, importSessionsByIds, type SessionImportedInfo } from "./claude-session-importer.adapter"
-import { parseClaudeSessionFile } from "./claude-session-parser.adapter"
+import { importSessionsByIds, type SessionImportedInfo } from "./claude-session-importer.adapter"
+import { createClaudeSessionTail } from "./claude-session-tail"
 import { createTestEventStore } from "./storage/test-helpers"
 
 function makeRegistry(over: Partial<FollowedSessionRegistryDeps> = {}) {
   let nowMs = 1_000_000
   const stat = { size: 100, mtimeMs: nowMs }
+  const tail = { pull: vi.fn(async () => {}) }
   const deps: FollowedSessionRegistryDeps = {
     statFile: vi.fn(() => ({ ...stat })),
-    runDelta: vi.fn(async () => {}),
+    openTail: () => tail,
     isTurnActive: vi.fn(() => false),
     now: () => nowMs,
     onChange: vi.fn(() => {}),
@@ -22,7 +23,7 @@ function makeRegistry(over: Partial<FollowedSessionRegistryDeps> = {}) {
     ...over,
   }
   const reg = createFollowedSessionRegistry(deps)
-  return { reg, deps, stat, advance: (ms: number) => { nowMs += ms }, setNow: (v: number) => { nowMs = v } }
+  return { reg, deps, tail, stat, advance: (ms: number) => { nowMs += ms }, setNow: (v: number) => { nowMs = v } }
 }
 const INFO = { chatId: "chat-1", sessionId: "s-1", sourcePath: "/p/s-1.jsonl", sourceMtimeMs: 1_000_000 }
 
@@ -37,19 +38,19 @@ describe("FollowedSessionRegistry", () => {
     expect(deps.onChange).not.toHaveBeenCalled()
   })
   test("tick with growth runs delta once and updates lastSize", async () => {
-    const { reg, deps, stat } = makeRegistry()
+    const { reg, tail, stat } = makeRegistry()
     reg.consider(INFO)
     stat.size = 250
     await reg.tick()
-    expect(deps.runDelta).toHaveBeenCalledTimes(1)
+    expect(tail.pull).toHaveBeenCalledTimes(1)
     await reg.tick()
-    expect(deps.runDelta).toHaveBeenCalledTimes(1)
+    expect(tail.pull).toHaveBeenCalledTimes(1)
   })
   test("tick pauses while a Kanna turn is active (still following)", async () => {
-    const { reg, deps, stat } = makeRegistry({ isTurnActive: vi.fn(() => true) })
+    const { reg, tail, stat } = makeRegistry({ isTurnActive: vi.fn(() => true) })
     reg.consider(INFO); stat.size = 250
     await reg.tick()
-    expect(deps.runDelta).not.toHaveBeenCalled()
+    expect(tail.pull).not.toHaveBeenCalled()
     expect(reg.isFollowing("chat-1")).toBe(true)
   })
   test("stop(user_takeover) is permanent — re-consider does not re-arm", () => {
@@ -117,10 +118,7 @@ describe("FollowedSessionRegistry integration (real fs + importer)", () => {
 
       const registry = createFollowedSessionRegistry({
         statFile: statSessionFile,
-        runDelta: async (deltaChatId, sourcePath) => {
-          const session = parseClaudeSessionFile(sourcePath)
-          if (session) await importOneSession(store, session)
-        },
+        openTail: (tailChatId, sourcePath) => createClaudeSessionTail({ chatId: tailChatId, sourcePath, store }),
         isTurnActive: () => false,
         now: () => Date.now(),
         onChange: () => {},

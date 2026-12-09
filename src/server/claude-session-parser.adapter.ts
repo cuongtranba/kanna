@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto"
 import { readFileSync, statSync } from "node:fs"
-import { safeJsonParse } from "../shared/json"
-import { decodeClaudeSessionRecord } from "./claude-session-decode"
+import { decodeClaudeSessionLines } from "./claude-session-decode"
 import type { ClaudeSessionRecord, ParsedClaudeSession } from "./claude-session-types"
 
 export function parseClaudeSessionFile(filePath: string): ParsedClaudeSession | null {
@@ -19,12 +18,7 @@ export function parseClaudeSessionFile(filePath: string): ParsedClaudeSession | 
   let first = Number.POSITIVE_INFINITY
   let last = Number.NEGATIVE_INFINITY
 
-  for (const line of raw.split("\n")) {
-    const trimmed = line.trim()
-    if (!trimmed) continue
-    const record = decodeClaudeSessionRecord(safeJsonParse(trimmed))
-    if (!record) continue
-
+  for (const record of decodeClaudeSessionLines(raw)) {
     if (!sessionId && typeof record.sessionId === "string") sessionId = record.sessionId
     if (!cwd && typeof record.cwd === "string") cwd = record.cwd
 

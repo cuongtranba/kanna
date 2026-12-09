@@ -1,4 +1,4 @@
-import { isJsonArray, isJsonObject, objectField, stringField } from "../shared/json"
+import { isJsonArray, isJsonObject, objectField, safeJsonParse, stringField } from "../shared/json"
 import type { JsonArray, JsonObject, JsonValue } from "../shared/json"
 import type {
   ClaudeSessionAssistantBlock,
@@ -92,4 +92,15 @@ export function decodeClaudeSessionRecord(source: JsonValue): ClaudeSessionRecor
     default:
       return { ...base, type: "other" }
   }
+}
+
+export function decodeClaudeSessionLines(text: string): ClaudeSessionRecord[] {
+  const records: ClaudeSessionRecord[] = []
+  for (const line of text.split("\n")) {
+    const trimmed = line.trim()
+    if (!trimmed) continue
+    const record = decodeClaudeSessionRecord(safeJsonParse(trimmed))
+    if (record) records.push(record)
+  }
+  return records
 }
