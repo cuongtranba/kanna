@@ -365,6 +365,7 @@ export function normalizeClaudeStreamMessage(message: ClaudeRawSdkMessage): Tran
     if (message.subtype === "cancelled") {
       return [timestamped({ kind: "interrupted", messageId, debugRaw })]
     }
+    const startupFailureReason = stringOrUndefined(message.startup_failure_reason)
     return [
       timestamped({
         kind: "result",
@@ -373,6 +374,7 @@ export function normalizeClaudeStreamMessage(message: ClaudeRawSdkMessage): Tran
         isError: isFailedResult(message),
         durationMs: durationMsOf(message),
         result: resultTextOf(message),
+        ...(startupFailureReason !== undefined ? { startupFailureReason } : {}),
         debugRaw,
       }),
     ]

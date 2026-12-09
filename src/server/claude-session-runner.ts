@@ -90,12 +90,20 @@ async function continueAfterTurn(
   else await drainQueueThenSettle(deps, chatId)
 }
 
+function activeTurnOwnedBy(deps: RunClaudeSessionDeps, session: ClaudeSessionState) {
+  const active = deps.activeTurns.get(session.chatId)
+  if (!active) return undefined
+  const isCurrentSession = deps.claudeSessions.get(session.chatId) === session
+  const owns = active.sessionId === undefined ? isCurrentSession : active.sessionId === session.id
+  return owns ? active : undefined
+}
+
 async function settleThrownFailure(
   deps: RunClaudeSessionDeps,
   session: ClaudeSessionState,
   error: Error,
 ): Promise<(() => Promise<void>) | undefined> {
-  const active = deps.activeTurns.get(session.chatId)
+  const active = activeTurnOwnedBy(deps, session)
   if (!active || active.cancelRequested) return undefined
   const outcome = await settleFailedTurn(
     failureSettlement(deps),
@@ -370,7 +378,12 @@ export async function runClaudeSession(
           failureOutcome = await settleFailedTurn(
             failureSettlement(deps),
             session,
-            { kind: "result", text: resultText, debugRaw: event.entry.debugRaw ?? "" },
+            {
+              kind: "result",
+              text: resultText,
+              debugRaw: event.entry.debugRaw ?? "",
+              startupFailureReason: event.entry.startupFailureReason,
+            },
             true,
             active.retryOnFreshSession !== undefined,
           )
@@ -397,7 +410,12 @@ export async function runClaudeSession(
         await settleFailedTurn(
           failureSettlement(deps),
           session,
-          { kind: "result", text: event.entry.result || "", debugRaw: event.entry.debugRaw ?? "" },
+          {
+            kind: "result",
+            text: event.entry.result || "",
+            debugRaw: event.entry.debugRaw ?? "",
+            startupFailureReason: event.entry.startupFailureReason,
+          },
           false,
         )
       }
@@ -420,11 +438,10 @@ export async function runClaudeSession(
     clearFirstEntryWatchdog()
     livePublisher.clear()
     const active = deps.activeTurns.get(session.chatId)
+    const ownedTurn = activeTurnOwnedBy(deps, session)
     const resident = deps.claudeSessions.get(session.chatId)
     const isCurrentSession = resident === session
     const supersededBySession = resident !== undefined && !isCurrentSession
-    const ownsActiveTurn = active !== undefined
-      && (active.sessionId === undefined ? isCurrentSession : active.sessionId === session.id)
     log.info("[kanna/agent] runClaudeSession stream ended", {
       chatId: session.chatId,
       sessionId: session.id,
@@ -439,10 +456,10 @@ export async function runClaudeSession(
       deps.claudeSessions.delete(session.chatId)
       deps.oauthPool?.release(session.chatId)
     }
-    if (ownsActiveTurn && active.provider === "claude") {
-      if (active.cancelRequested && !active.cancelRecorded) {
+    if (ownedTurn?.provider === "claude") {
+      if (ownedTurn.cancelRequested && !ownedTurn.cancelRecorded) {
         await deps.store.recordTurnCancelled(session.chatId)
-      } else if (!active.hasFinalResult) {
+      } else if (!ownedTurn.hasFinalResult) {
         log.warn("[kanna/agent] stream ended with no final result — recording turn failure", { chatId: session.chatId, sessionId: session.id })
         await deps.store.recordTurnFailed(session.chatId, STREAM_ENDED_WITHOUT_RESULT_REASON)
       }

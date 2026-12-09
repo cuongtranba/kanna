@@ -46,7 +46,6 @@ export function isPromptTooLongMessage(message: string): boolean {
 }
 
 const UNRESUMABLE_SESSION_PATTERNS: readonly RegExp[] = [
-  /No conversation found with session ID/i,
   /This session was started in Code Mode/i,
 ]
 
