@@ -127,6 +127,14 @@ describe("resolveModelPrice", () => {
     })
   })
 
+  test("prices the current flagship claude-opus-5-5 at its own rate, not the legacy Opus rate", () => {
+    expect(resolveModelPrice("claude-opus-5-5")).toEqual({
+      inputPerMTok: 4,
+      outputPerMTok: 20,
+      cachedInputPerMTok: 0.2,
+    })
+  })
+
   test("unknown model id returns null (never fabricate)", () => {
     expect(resolveModelPrice("totally-unknown-model")).toBeNull()
   })
@@ -136,6 +144,12 @@ describe("resolveModelPrice", () => {
       inputPerMTok: 0,
       outputPerMTok: 0,
     })
+  })
+
+  test("keeps Claude Opus 4 and Claude 3 Opus at their legacy rates", () => {
+    const legacy = { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }
+    expect(resolveModelPrice("claude-opus-4-20250514")).toEqual(legacy)
+    expect(resolveModelPrice("claude-3-opus-20240229")).toEqual(legacy)
   })
 
   test("o4 needle does not match ids where o4 is part of a larger word", () => {

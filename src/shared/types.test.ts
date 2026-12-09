@@ -30,9 +30,13 @@ describe("keybinding registration", () => {
 
 describe("shared model normalization", () => {
   test("normalizes Claude aliases via the provider catalog", () => {
-    expect(normalizeClaudeModelId("opus")).toBe("claude-opus-4-7")
-    expect(normalizeClaudeModelId("sonnet")).toBe("claude-sonnet-4-6")
-    expect(normalizeClaudeModelId("haiku")).toBe("claude-haiku-4-5-20251001")
+    expect(normalizeClaudeModelId("opus")).toBe("claude-opus-5-5")
+    expect(normalizeClaudeModelId("sonnet")).toBe("claude-sonnet-5-5")
+    expect(normalizeClaudeModelId("haiku")).toBe("claude-haiku-5-5")
+    expect(normalizeClaudeModelId("fable")).toBe("claude-fable-5-2")
+    expect(normalizeClaudeModelId("opus-4-7")).toBe("claude-opus-4-7")
+    expect(normalizeClaudeModelId("sonnet-4-6")).toBe("claude-sonnet-4-6")
+    expect(normalizeClaudeModelId("haiku-4-5")).toBe("claude-haiku-4-5-20251001")
   })
 
   test("normalizes legacy Codex aliases and defaults to the latest catalog model", () => {

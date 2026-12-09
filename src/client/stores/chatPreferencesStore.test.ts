@@ -120,7 +120,7 @@ describe("chat preference store", () => {
       modelOptions: { reasoningEffort: "high", contextWindow: "1m" },
       planMode: false,
     })
-    store.setChatComposerModel("chat-a", "haiku")
+    store.setChatComposerModel("chat-a", "haiku-4-5")
 
     expect(store.getComposerState("chat-a")).toEqual({
       provider: "claude",

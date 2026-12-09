@@ -49,15 +49,26 @@ export function splitBilledTokens(
 }
 
 const STATIC_PRICES: ReadonlyArray<readonly [string, ModelPrice]> = [
-  ["opus", { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }],
+  ["fable-5-2", { inputPerMTok: 8, outputPerMTok: 40, cachedInputPerMTok: 0.2 }],
+  ["fable", { inputPerMTok: 10, outputPerMTok: 50, cachedInputPerMTok: 1 }],
+  ["opus-5-5", { inputPerMTok: 4, outputPerMTok: 20, cachedInputPerMTok: 0.2 }],
+  ["opus-4-0", { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }],
+  ["opus-4-1", { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }],
+  ["opus-4-20250514", { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }],
+  ["3-opus", { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }],
+  ["opus", { inputPerMTok: 5, outputPerMTok: 25, cachedInputPerMTok: 0.5 }],
+  ["sonnet-5-5", { inputPerMTok: 2, outputPerMTok: 10, cachedInputPerMTok: 0.1 }],
+  ["sonnet-5", { inputPerMTok: 2, outputPerMTok: 10, cachedInputPerMTok: 0.2 }],
   ["sonnet", { inputPerMTok: 3, outputPerMTok: 15, cachedInputPerMTok: 0.3 }],
+  ["haiku-5-5", { inputPerMTok: 0.1, outputPerMTok: 0.5, cachedInputPerMTok: 0.01 }],
+  ["haiku-4-5", { inputPerMTok: 1, outputPerMTok: 5, cachedInputPerMTok: 0.1 }],
   ["haiku", { inputPerMTok: 0.8, outputPerMTok: 4, cachedInputPerMTok: 0.08 }],
   ["gpt-5", { inputPerMTok: 1.25, outputPerMTok: 10 }],
   ["o4", { inputPerMTok: 1.1, outputPerMTok: 4.4 }],
 ]
 
 function matchesNeedle(id: string, needle: string): boolean {
-  if (needle === "opus" || needle === "sonnet" || needle === "haiku") {
+  if (needle === "opus" || needle === "sonnet" || needle === "haiku" || needle === "fable") {
     return id.includes(needle)
   }
   return new RegExp(`(^|[^a-z0-9])${needle}([^a-z0-9]|$)`).test(id)
@@ -79,7 +90,7 @@ export function resolveModelPrice(
       return { inputPerMTok, outputPerMTok }
     }
   }
-  const id = modelId.toLowerCase()
+  const id = modelId.toLowerCase().replaceAll(".", "-")
   for (const [needle, price] of STATIC_PRICES) {
     if (matchesNeedle(id, needle)) return price
   }
