@@ -56,8 +56,8 @@ import { useComposerArrival } from "./ComposerArrival"
 import { useComposerUploads } from "./useComposerUploads"
 import { CHAT_INPUT_ATTRIBUTE } from "../../app/chatFocusPolicy"
 import { toSendOptions } from "../../lib/composerSendOptions"
-import { composerWithHarnessDefaults } from "../../lib/harnessDefaults"
-import { FULL_ACCESS_HARNESS, type HarnessProfile } from "../../../shared/harness-profile"
+import type { HarnessProfile } from "../../../shared/harness-profile"
+import { useComposerState } from "./useComposerState"
 import { ChatPreferenceControls, type ModelLock } from "./ChatPreferenceControls"
 import { ContextWindowMeter } from "./ContextWindowMeter"
 import { SessionTokenPill } from "./SessionTokenPill"
@@ -277,7 +277,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     canCancel,
     chatId,
     projectId,
-    harness = FULL_ACCESS_HARNESS,
+    harness,
     inputElementRef: _inputElementRef,
     activeProvider,
     availableProviders,
@@ -298,23 +298,14 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     clearDraft,
   } = useChatInputStore()
   const {
-    getComposerState,
     initializeComposerForChat,
-    setChatComposerModel,
     setChatComposerPlanMode,
     resetChatComposerFromProvider,
   } = useChatPreferencesStore()
 
   const composerChatId = chatId ?? NEW_CHAT_COMPOSER_ID
   const composerArrival = useComposerArrival(chatId ?? null)
-  const storedComposerState = useChatPreferencesStore(
-    (state) => state.chatStates[composerChatId],
-  )
-  const explicitChoice = useChatPreferencesStore((state) => state.explicitComposerIds.has(composerChatId))
-  const composerState = useMemo(() => {
-    const stored = storedComposerState ?? getComposerState(composerChatId)
-    return chatId || explicitChoice ? stored : composerWithHarnessDefaults(stored, harness)
-  }, [chatId, composerChatId, explicitChoice, getComposerState, harness, storedComposerState])
+  const { composerState, chooseModel } = useComposerState(chatId, harness)
   const isStandalone = useIsStandalone()
 
   const currentText = ChatTabScopedStore.useScopedStore((state) => state.currentText)
@@ -491,11 +482,6 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
 
   function updateComposerState(transform: (state: ComposerState) => ComposerState) {
     useChatPreferencesStore.getState().setComposerState(composerChatId, transform(providerPrefs))
-  }
-
-  function chooseModel(model: string) {
-    if (!chatId) useChatPreferencesStore.getState().setComposerState(composerChatId, providerPrefs)
-    setChatComposerModel(composerChatId, model)
   }
 
   function setReasoningEffort(reasoningEffort: string) {

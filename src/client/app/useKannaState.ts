@@ -9,7 +9,6 @@ import { useSlashCommandsStore } from "../stores/slashCommandsStore"
 import { usePreferencesStore } from "../stores/preferences"
 import type { ChatSnapshot, ProjectCommandsSnapshot, AskUserQuestionItem } from "../../shared/types"
 import type { ChatOpsEvent } from "../../shared/chat-ops"
-import { harnessOf, type HarnessProfile } from "../../shared/harness-profile"
 import { processTranscriptMessages } from "../lib/parseTranscript"
 import { generateUUID } from "../lib/utils"
 import { mergeTranscriptEntries } from "../lib/mergeTranscriptEntries"
@@ -206,7 +205,6 @@ export function getActiveChatSnapshot(chatSnapshot: ChatSnapshot | null, activeC
 export interface KannaState extends AppGlobalState {
   activeChatId: string | null
   activeProjectId: string | null
-  activeProjectHarness: HarnessProfile
   chatSnapshot: ChatSnapshot | null
   chatDiffSnapshot: ChatDiffSnapshot | null
   messages: ReturnType<typeof processTranscriptMessages>
@@ -309,10 +307,6 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
       ?? getProjectIdForChat(sidebarProjectGroups, activeChatId)
       ?? selectedProjectId,
     [activeChatId, activeChatSnapshot?.runtime.projectId, selectedProjectId, sidebarProjectGroups]
-  )
-  const activeProjectHarness = useMemo(
-    () => harnessOf(sidebarProjectGroups.find((group) => group.groupKey === activeProjectId)),
-    [activeProjectId, sidebarProjectGroups],
   )
 
   /* eslint-disable react-hooks/refs */
@@ -759,7 +753,6 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
     ...appGlobal,
     activeChatId,
     activeProjectId,
-    activeProjectHarness,
     chatSnapshot,
     chatDiffSnapshot, // eslint-disable-line react-hooks/refs
     messages,
