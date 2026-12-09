@@ -9,7 +9,7 @@ import { normalizedToolCallSchema } from "./tool-call-types.schema"
 import { chatAttachmentSchema } from "./types.schema"
 import type { ChatHistoryPage } from "./types"
 import type { CodexErrorInfoTag } from "./codex-error-classification"
-import type { TranscriptEntry } from "./transcript-types"
+import { LOOP_DISARM_REASONS, type TranscriptEntry } from "./transcript-types"
 import { assertParity } from "./type-parity"
 
 const codexErrorInfoTagSchema = z.enum([
@@ -159,7 +159,7 @@ export const transcriptEntrySchema = z.discriminatedUnion("kind", [
   entry("context_cleared", {}),
   entry("interrupted", {}),
   entry("loop_disarmed", {
-    reason: z.enum(["goal_met", "user_send", "chat_deleted", "repeated_failures"]),
+    reason: z.enum(LOOP_DISARM_REASONS),
     resumable: z.boolean(),
     trackingFileRel: z.string().optional(),
     workdirAbs: z.string().optional(),

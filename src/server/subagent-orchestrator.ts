@@ -93,7 +93,7 @@ export interface ProviderRunStart {
   start: (
     onChunk: (chunk: string) => void,
     onEntry: (entry: TranscriptEntry) => void,
-    opts?: { keepAlive?: boolean; background?: boolean; injection?: RunInjection },
+    opts?: { keepAlive?: boolean; background?: boolean; injection?: RunInjection; stallLimitMs?: number },
   ) => Promise<{ text: string; usage?: ProviderUsage; live?: LiveTurnSource }>
   authReady: () => Promise<boolean>
 }
@@ -133,14 +133,15 @@ const DEFAULT_MAX_CHAIN_DEPTH = 1
 const DEFAULT_MAX_LIVE = 5
 const DEFAULT_LIVE_IDLE_TIMEOUT_MS = 300_000
 
-export type DelegationOutcome =
+type RunResult =
   | { status: "completed"; runId: string; text: string }
   | { status: "failed"; runId: string; errorCode: SubagentErrorCode; errorMessage: string }
-  | { status: "async_launched"; runId: string }
 
-export type BackgroundRunOutcome =
-  | { status: "completed"; runId: string; text: string }
-  | { status: "failed"; runId: string; errorCode: SubagentErrorCode; errorMessage: string }
+export type BackgroundRunOutcome = RunResult & { durationMs: number }
+
+export type DelegationOutcome =
+  | BackgroundRunOutcome
+  | { status: "async_launched"; runId: string }
 function recordSubagentSpend(provider: AgentProvider, usage: ProviderUsage | undefined): void {
   if (!usage) return
   for (const [kind, count] of splitBilledTokens(usage)) {
@@ -297,7 +298,7 @@ export class SubagentOrchestrator {
     who: RefusedSubagent,
     code: SubagentErrorCode,
     message: string,
-  ): Promise<DelegationOutcome> {
+  ): Promise<BackgroundRunOutcome> {
     const runId = crypto.randomUUID()
     await this.deps.store.appendSubagentEvent({
       v: STORE_VERSION,
@@ -313,7 +314,7 @@ export class SubagentOrchestrator {
       parentRunId: ctx.parentRunId,
       depth: ctx.depth,
     })
-    return await this.failRun(ctx.chatId, runId, code, message)
+    return { ...(await this.failRun(ctx.chatId, runId, code, message)), durationMs: 0 }
   }
 
   activePermitCount() {
@@ -607,7 +608,6 @@ export class SubagentOrchestrator {
         runId,
       })
         .then((outcome) => {
-          if (outcome.status === "async_launched") return
           try {
             this.deps.onBackgroundRunComplete?.(args.chatId, runId, outcome)
           } catch (err) {
@@ -643,7 +643,7 @@ export class SubagentOrchestrator {
     return outcome
   }
 
-  private async spawnRun(args: SpawnRunArgs): Promise<DelegationOutcome> {
+  private async spawnRun(args: SpawnRunArgs): Promise<BackgroundRunOutcome> {
     const runId = args.runId ?? crypto.randomUUID()
     const startedAt = this.now()
     const outcome = await withSpan(
@@ -660,15 +660,16 @@ export class SubagentOrchestrator {
         return result
       }),
     )
+    const durationMs = this.now() - startedAt
     addCounter(SUBAGENT_RUN_FINISHED, 1, { outcome: outcome.status })
-    recordHistogram(SUBAGENT_RUN_DURATION_MS, this.now() - startedAt, {
+    recordHistogram(SUBAGENT_RUN_DURATION_MS, durationMs, {
       outcome: outcome.status,
       provider: args.subagent.provider,
     })
-    return outcome
+    return { ...outcome, durationMs }
   }
 
-  private async spawnRunInner(args: SpawnRunArgs & { runId: string }): Promise<DelegationOutcome> {
+  private async spawnRunInner(args: SpawnRunArgs & { runId: string }): Promise<RunResult> {
     const runId = args.runId
     const label = args.label?.trim() || deriveChunkLabel(args.userInstruction)
     await this.deps.store.appendSubagentEvent({
@@ -800,7 +801,7 @@ export class SubagentOrchestrator {
             abortListener()
           }
           result = await Promise.race([
-            runStart.start(sink.onChunk, sink.onEntry, { keepAlive: args.keepAlive, background: args.background, injection }),
+            runStart.start(sink.onChunk, sink.onEntry, { keepAlive: args.keepAlive, background: args.background, injection, stallLimitMs: this.timeoutMs() }),
             timeoutRejection.promise,
             maxTurnsRejection.promise,
             abortRejection.promise,
@@ -915,7 +916,7 @@ export class SubagentOrchestrator {
   sendToLiveRun(runId: string, prompt: string): Promise<BackgroundRunOutcome> {
     const session = this.liveSessions.get(runId)
     if (!session) {
-      return Promise.resolve({ status: "failed", runId, errorCode: "NO_LIVE_SESSION", errorMessage: `No live subagent session ${runId}` })
+      return Promise.resolve({ status: "failed", runId, errorCode: "NO_LIVE_SESSION", errorMessage: `No live subagent session ${runId}`, durationMs: 0 })
     }
     if (session.idleTimer) { clearTimeout(session.idleTimer); session.idleTimer = null }
     session.queuedTurns += 1
@@ -927,8 +928,9 @@ export class SubagentOrchestrator {
   private async runLiveTurn(session: LiveSession, prompt: string): Promise<BackgroundRunOutcome> {
     const { chatId, runId } = session
     if (this.liveSessions.get(runId) !== session) {
-      return { status: "failed", runId, errorCode: "NO_LIVE_SESSION", errorMessage: `No live subagent session ${runId}` }
+      return { status: "failed", runId, errorCode: "NO_LIVE_SESSION", errorMessage: `No live subagent session ${runId}`, durationMs: 0 }
     }
+    const startedAt = this.now()
     if (session.idleTimer) { clearTimeout(session.idleTimer); session.idleTimer = null }
     let releaseSlot: (() => void) | null = null
     try {
@@ -943,11 +945,11 @@ export class SubagentOrchestrator {
       }
 
       session.lastActivity = this.now()
-      return { status: "completed", runId, text: turn.text }
+      return { status: "completed", runId, text: turn.text, durationMs: this.now() - startedAt }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
       await this.closeLiveRun(chatId, runId, "error")
-      return { status: "failed", runId, errorCode: "PROVIDER_ERROR", errorMessage: message }
+      return { status: "failed", runId, errorCode: "PROVIDER_ERROR", errorMessage: message, durationMs: this.now() - startedAt }
     } finally {
       releaseSlot?.()
       session.queuedTurns -= 1
@@ -1004,7 +1006,7 @@ export class SubagentOrchestrator {
     runId: string,
     code: SubagentErrorCode,
     message: string,
-  ): Promise<DelegationOutcome> {
+  ): Promise<RunResult> {
     log.warn(`${LOG_PREFIX} subagent run failed`, { chatId, runId, code, message })
     try {
       await this.deps.store.appendSubagentEvent({

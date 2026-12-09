@@ -164,7 +164,7 @@ describe("composeInitialPrompt", () => {
 
 
 describe("background subagent runs", () => {
-  async function initialPromptOf(args: BuildSubagentProviderRunArgs, opts: { background?: boolean }): Promise<string | undefined> {
+  async function initialPromptOf(args: BuildSubagentProviderRunArgs, opts: { background?: boolean; stallLimitMs?: number }): Promise<string | undefined> {
     let prompt: string | undefined
     const run = buildSubagentProviderRun({
       ...args,
@@ -196,6 +196,21 @@ describe("background subagent runs", () => {
     expect(background).toContain("unattended")
     expect(background).toContain(REPORT_PROBLEM_TOOL_NAME)
     expect(foreground).toBe("User asked: audit the logs")
+  })
+
+  test("a subagent is told how long it may go without activity before Kanna stops it", async () => {
+    const args = makeArgs({ primer: null, userInstruction: "audit the logs" })
+
+    const prompt = await initialPromptOf(args, { stallLimitMs: 120_000 })
+
+    expect(prompt).toContain("about 2 minutes without any output or tool activity")
+    expect(prompt).toContain("User asked: audit the logs")
+  })
+
+  test("a sub-two-minute limit is stated in seconds", async () => {
+    const prompt = await initialPromptOf(makeArgs({ primer: null, userInstruction: "x" }), { stallLimitMs: 90_000 })
+
+    expect(prompt).toContain("about 90 seconds without any output or tool activity")
   })
 })
 
@@ -296,8 +311,8 @@ describe("buildSubagentProviderRun – Claude", () => {
     expect(sessionClosed).toBe(true)
   })
 
-  test("composes globalPromptAppend into systemPromptOverride", async () => {
-    let captured: { systemPromptOverride?: string } | undefined
+  test("a Claude subagent's role and workspace instructions are appended to the claude_code preset, not a replacement for it", async () => {
+    let captured: { systemPromptAppend?: string } | undefined
     const args = makeArgs({
       globalPromptAppend: "Always TDD.",
       startClaudeSession: async (sessionArgs) => {
@@ -316,7 +331,7 @@ describe("buildSubagentProviderRun – Claude", () => {
     })
     const run = buildSubagentProviderRun(args)
     await run.start(() => {}, () => {})
-    expect(captured?.systemPromptOverride).toBe("You are alpha.\n\n## Workspace instructions\n\nAlways TDD.")
+    expect(captured?.systemPromptAppend).toBe("You are alpha.\n\n## Workspace instructions\n\nAlways TDD.")
   })
 
   test("runs a Claude subagent at the 1M context window it is configured for", async () => {
@@ -335,8 +350,8 @@ describe("buildSubagentProviderRun – Claude", () => {
     expect(model).toBe("claude-haiku-5-5")
   })
 
-  test("leaves systemPromptOverride untouched when no globalPromptAppend", async () => {
-    let captured: { systemPromptOverride?: string } | undefined
+  test("appends just the role when there are no workspace instructions", async () => {
+    let captured: { systemPromptAppend?: string } | undefined
     const args = makeArgs({
       startClaudeSession: async (sessionArgs) => {
         captured = sessionArgs
@@ -354,7 +369,7 @@ describe("buildSubagentProviderRun – Claude", () => {
     })
     const run = buildSubagentProviderRun(args)
     await run.start(() => {}, () => {})
-    expect(captured?.systemPromptOverride).toBe("You are alpha.")
+    expect(captured?.systemPromptAppend).toBe("You are alpha.")
   })
 
   test("authReady=false causes authReady() to return false (orchestrator gates)", async () => {

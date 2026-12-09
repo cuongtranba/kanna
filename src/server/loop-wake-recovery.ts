@@ -3,7 +3,9 @@ import { AUTO_CONTINUE_EVENT_VERSION } from "./auto-continue/events"
 import { deriveChatSchedules, deriveLastLoopSpec } from "./auto-continue/read-model"
 import {
   disarmFailingLoop,
+  disarmLoopIfOverBudget,
   enqueueSystemWake,
+  loopTimeNotice,
   type LoopCommandDeps,
 } from "./claude-loop-commands"
 import { loopFailureBudget } from "../shared/loop-progress"
@@ -56,7 +58,11 @@ async function rearmLoopWakeIfLost(
     return false
   }
 
-  await enqueueSystemWake(deps, chatId, `${REARM_NOTICE[reason]}\n\n${armed.prompt}`, { clearContext: true })
+  if (await disarmLoopIfOverBudget(deps, chatId, reason, REARM_NOTICE[reason], armed)) return false
+
+  const timeNotice = loopTimeNotice(deps, armed)
+  const wakeText = [REARM_NOTICE[reason], ...(timeNotice === null ? [] : [timeNotice]), armed.prompt].join("\n\n")
+  await enqueueSystemWake(deps, chatId, wakeText, { clearContext: true })
   addCounter(LOOP_WAKE_RECOVERED, 1, { reason })
   return true
 }
@@ -86,7 +92,7 @@ export async function handleFailedLoopTurn(
       await deps.emitAutoContinueEvent({
         v: AUTO_CONTINUE_EVENT_VERSION,
         kind: "loop_run_outcome",
-        timestamp: Date.now(),
+        timestamp: deps.now(),
         chatId,
         scheduleId: crypto.randomUUID(),
         ok: false,
@@ -131,7 +137,7 @@ export async function resumeLoop(
   await deps.emitAutoContinueEvent({
     v: AUTO_CONTINUE_EVENT_VERSION,
     kind: "loop_armed",
-    timestamp: Date.now(),
+    timestamp: deps.now(),
     chatId,
     scheduleId: crypto.randomUUID(),
     subagentId: spec.subagentId,
@@ -139,6 +145,7 @@ export async function resumeLoop(
     ...(spec.verifyCommand !== null ? { verifyCommand: spec.verifyCommand } : {}),
     ...(spec.workdirAbs !== null ? { workdirAbs: spec.workdirAbs } : {}),
     parallelism: spec.parallelism,
+    ...(spec.timeBudgetMinutes !== null ? { timeBudgetMinutes: spec.timeBudgetMinutes } : {}),
   })
 
   await rearmLoopWakeIfLost(deps, chatId, "user_resume")

@@ -12,6 +12,8 @@ import {
   STOP_LOOP_TOOL_NAME,
 } from "../shared/tools"
 import { LOOP_FAILED_APPROACH_LABEL, LOOP_PARALLEL_STEP_INVARIANTS, LOOP_STEP_INVARIANTS } from "../shared/loop-progress"
+import { boundViolation } from "../shared/numeric"
+import { TIME_BUDGET_MINUTES_BOUND } from "../shared/run-time"
 import { shellCommandIsParseable } from "./input-validation"
 import { renderParallelLoopPrompt } from "./loop-prompt-parallel"
 
@@ -27,6 +29,7 @@ export interface LoopSetupInput {
   workdir?: string
   parallelism?: number
   integrationBranch?: string
+  timeBudgetMinutes?: number
   force?: boolean
 }
 
@@ -44,6 +47,7 @@ export interface ResolvedLoopSetup {
   subagentId: string
   parallelism: number
   integrationBranch: string
+  timeBudgetMinutes: number | null
   prompt: string
 }
 
@@ -292,6 +296,11 @@ export function validateLoopSetup(
     errors.push(`parallelism must be an integer between 1 and ${MAX_PARALLELISM}`)
   }
 
+  if (input.timeBudgetMinutes !== undefined) {
+    const violation = boundViolation(TIME_BUDGET_MINUTES_BOUND, input.timeBudgetMinutes)
+    if (violation !== null) errors.push(violation)
+  }
+
   if (errors.length > 0) return { ok: false, errors }
   if (requestedSubagentId === null || workerProvider === null) return { ok: false, errors: ["internal: subagentId unresolved"] }
   const subagentId = requestedSubagentId
@@ -338,6 +347,7 @@ export function validateLoopSetup(
       subagentId,
       parallelism,
       integrationBranch,
+      timeBudgetMinutes: input.timeBudgetMinutes ?? null,
       prompt,
     },
   }

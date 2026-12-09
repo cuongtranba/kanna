@@ -2,6 +2,8 @@
 import type { TranscriptEntry } from "../shared/types"
 import type { Subagent, AgentProvider } from "../shared/types"
 import { loopFailureBudget } from "../shared/loop-progress"
+import { loopTimeBudgetNotice, loopTimeBudgetSpentNotice, timeBudgetSpent } from "../shared/run-time"
+import type { LoopDisarmReason } from "../shared/transcript-types"
 import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent } from "./auto-continue/events"
 import { deriveChatSchedules, deriveLastLoopSpec, deriveLoopState, type LoopSpec, type LoopState } from "./auto-continue/read-model"
 import { clearClaudeSessionContext } from "./claude-context-commands"
@@ -60,6 +62,8 @@ export interface LoopCommandDeps {
 
   closeClaudeSession(chatId: string, session: ClaudeSessionState): void
 
+  now(): number
+
   emitAutoContinueEvent(event: ChatAutomationEvent): Promise<void>
 
   isWorktreeOfSameRepo(projectCwd: string, workdir: string): Promise<boolean>
@@ -97,7 +101,7 @@ export async function enqueueSystemWake(
   options: { clearContext: boolean },
 ): Promise<void> {
   if (options.clearContext) await clearMainContext(deps, chatId)
-  const now = Date.now()
+  const now = deps.now()
   await deps.emitAutoContinueEvent({
     v: AUTO_CONTINUE_EVENT_VERSION,
     kind: "auto_continue_accepted",
@@ -116,7 +120,7 @@ export async function enqueueSystemWake(
 async function appendLoopDisarmedCard(
   deps: LoopCommandDeps,
   chatId: string,
-  reason: "goal_met" | "user_send" | "repeated_failures",
+  reason: Exclude<LoopDisarmReason, "chat_deleted">,
   armed: Pick<LoopState, "workdirAbs"> | null,
 ): Promise<void> {
   await deps.store.appendMessage(chatId, timestamped({
@@ -127,35 +131,73 @@ async function appendLoopDisarmedCard(
   }))
 }
 
-export async function disarmFailingLoop(
+async function disarmLoopByHost(
   deps: LoopCommandDeps,
   chatId: string,
   runId: string,
-  failures: number,
-  notification: string,
+  reason: "repeated_failures" | "time_budget",
+  wakeText: string,
 ): Promise<void> {
   try {
     const armed = isLoopArmed(deps, chatId)
     await deps.emitAutoContinueEvent({
       v: AUTO_CONTINUE_EVENT_VERSION,
       kind: "loop_disarmed",
-      timestamp: Date.now(),
+      timestamp: deps.now(),
       chatId,
       scheduleId: crypto.randomUUID(),
-      reason: "repeated_failures",
+      reason,
     })
-    await appendLoopDisarmedCard(deps, chatId, "repeated_failures", armed)
-    await enqueueSystemWake(
-      deps,
-      chatId,
-      `${notification}\n\nThe loop has been DISARMED automatically after ${failures}`
-        + " consecutive failed iterations. Do not re-arm it blindly: report the failure"
-        + " reason above to the user and say what needs fixing first.",
-      { clearContext: true },
-    )
+    await appendLoopDisarmedCard(deps, chatId, reason, armed)
+    await enqueueSystemWake(deps, chatId, wakeText, { clearContext: true })
   } catch (err) {
-    log.warn(`[kanna] disarmFailingLoop failed`, { chatId, runId, err })
+    log.warn(`[kanna] disarmLoopByHost failed`, { chatId, runId, reason, err })
   }
+}
+
+export function disarmFailingLoop(
+  deps: LoopCommandDeps,
+  chatId: string,
+  runId: string,
+  failures: number,
+  notification: string,
+): Promise<void> {
+  return disarmLoopByHost(
+    deps,
+    chatId,
+    runId,
+    "repeated_failures",
+    `${notification}\n\nThe loop has been DISARMED automatically after ${failures}`
+      + " consecutive failed iterations. Do not re-arm it blindly: report the failure"
+      + " reason above to the user and say what needs fixing first.",
+  )
+}
+
+export function loopTimeNotice(deps: Pick<LoopCommandDeps, "now">, armed: Pick<LoopState, "armedAt" | "timeBudgetMinutes">): string | null {
+  return armed.timeBudgetMinutes === null ? null : loopTimeBudgetNotice(armed.timeBudgetMinutes, deps.now() - armed.armedAt)
+}
+
+export async function disarmLoopIfOverBudget(
+  deps: LoopCommandDeps,
+  chatId: string,
+  runId: string,
+  notification: string,
+  armed: Pick<LoopState, "armedAt" | "timeBudgetMinutes">,
+): Promise<boolean> {
+  if (armed.timeBudgetMinutes === null) return false
+  const elapsedMs = deps.now() - armed.armedAt
+  if (!timeBudgetSpent(armed.timeBudgetMinutes, elapsedMs)) return false
+  await disarmLoopByHost(
+    deps,
+    chatId,
+    runId,
+    "time_budget",
+    `${notification}\n\nThe loop has been DISARMED automatically: `
+      + `${loopTimeBudgetSpentNotice(armed.timeBudgetMinutes, elapsedMs)}.`
+      + " Do not re-arm it on your own: read the task list, tell the user what was finished"
+      + " and what remains, and let them decide whether to resume.",
+  )
+  return true
 }
 
 export async function deliverSubagentToMain(
@@ -196,7 +238,7 @@ async function deliverSubagentToMainInner(
       await deps.emitAutoContinueEvent({
         v: AUTO_CONTINUE_EVENT_VERSION,
         kind: "loop_run_outcome",
-        timestamp: Date.now(),
+        timestamp: deps.now(),
         chatId,
         scheduleId: crypto.randomUUID(),
         ok,
@@ -212,6 +254,8 @@ async function deliverSubagentToMainInner(
     return
   }
 
+  if (armed && await disarmLoopIfOverBudget(deps, chatId, runId, notification, armed)) return
+
   let prompt: string
   if (armed) {
     prompt = composeLoopWakePrompt({
@@ -219,6 +263,7 @@ async function deliverSubagentToMainInner(
       prompt: armed.prompt,
       tasks: currentNativeTasks(deps.getChatTaskProjection(chatId)),
       runLiveness: (ownerRunId) => runLiveness(deps, chatId, ownerRunId),
+      timeNotice: loopTimeNotice(deps, armed),
     })
   } else {
     const plan = describeLastPlan(
@@ -243,12 +288,15 @@ function runLiveness(deps: LoopCommandDeps, chatId: string, runId: string): Loop
   return run.status === "running" ? "running" : "finished"
 }
 
-function seedPlanPrompt(chunkHint: string | null, prompt: string): string {
-  if (chunkHint === null) return prompt
+function seedPlanPrompt(chunkHint: string | null, prompt: string, timeNotice: string | null): string {
+  if (chunkHint === null && timeNotice === null) return prompt
   const subject = JSON.stringify(chunkHint)
   return [
-    `Before step 1, seed the plan: if ${CLAUDE_TASK_LIST_TOOL_NAME}({}) shows no task with the subject ${subject},`,
-    `create it with ${CLAUDE_TASK_CREATE_TOOL_NAME}({ subject: ${subject}, description: ${subject} }).`,
+    ...(timeNotice === null ? [] : [timeNotice]),
+    ...(chunkHint === null ? [] : [
+      `Before step 1, seed the plan: if ${CLAUDE_TASK_LIST_TOOL_NAME}({}) shows no task with the subject ${subject},`,
+      `create it with ${CLAUDE_TASK_CREATE_TOOL_NAME}({ subject: ${subject}, description: ${subject} }).`,
+    ]),
     "",
     prompt,
   ].join("\n")
@@ -343,10 +391,11 @@ export async function setupLoop(
   })
   try {
     await clearMainContext(deps, args.chatId)
+    const armedAt = deps.now()
     await deps.emitAutoContinueEvent({
       v: AUTO_CONTINUE_EVENT_VERSION,
       kind: "loop_armed",
-      timestamp: Date.now(),
+      timestamp: armedAt,
       chatId: args.chatId,
       scheduleId: crypto.randomUUID(),
       subagentId: resolved.subagentId,
@@ -354,8 +403,10 @@ export async function setupLoop(
       verifyCommand: resolved.verifyCommand,
       workdirAbs: resolved.workdirAbs,
       parallelism: resolved.parallelism,
+      ...(resolved.timeBudgetMinutes === null ? {} : { timeBudgetMinutes: resolved.timeBudgetMinutes }),
     })
-    await enqueueSystemWake(deps, args.chatId, seedPlanPrompt(resolved.chunkHint, resolved.prompt), { clearContext: false })
+    const timeNotice = loopTimeNotice(deps, { armedAt, timeBudgetMinutes: resolved.timeBudgetMinutes })
+    await enqueueSystemWake(deps, args.chatId, seedPlanPrompt(resolved.chunkHint, resolved.prompt, timeNotice), { clearContext: false })
   } catch (err) {
     return {
       ok: false,
@@ -393,7 +444,7 @@ export async function stopLoop(
   await deps.emitAutoContinueEvent({
     v: AUTO_CONTINUE_EVENT_VERSION,
     kind: "loop_disarmed",
-    timestamp: Date.now(),
+    timestamp: deps.now(),
     chatId,
     scheduleId: crypto.randomUUID(),
     reason,

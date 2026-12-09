@@ -7,6 +7,7 @@ import type { SendMessageOptions } from "../claude-turn-starter-types"
 import { runCronCommand } from "./commands"
 import { fireCronJob, recordCronTurnOutcome, reconcileCronRunsAtBoot, type CronFireDeps } from "./fire"
 import { CronSkipCoalescer, SKIP_FLUSH_WINDOW_MS } from "./skip-coalescer"
+import { createCronBudgetWatch } from "./budget-watch"
 
 const CHAT = "chat-1"
 
@@ -29,9 +30,26 @@ function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; 
   const background = new Set(opts.backgroundChatIds ?? [])
   const clock = { now: opts.now ?? 1_000_000 }
   const skipCoalescer = new CronSkipCoalescer()
+  const budgetTimers: Array<{ fire: () => void; delayMs: number }> = []
+  const cancelledTurns: Array<{ chatId: string; runId: string }> = []
+  const activeTurns = new Map<string, { cronRun?: { runId: string } }>()
+  const budgetWatch = createCronBudgetWatch(
+    {
+      getActiveTurnMap: () => activeTurns,
+      cancel: async (chatId) => {
+        const runId = activeTurns.get(chatId)?.cronRun?.runId
+        if (runId !== undefined) cancelledTurns.push({ chatId, runId })
+      },
+    },
+    (fire, delayMs) => {
+      budgetTimers.push({ fire, delayMs })
+      return () => {}
+    },
+  )
   let chatSeq = 0
   const deps: CronFireDeps & { getQueuedMessages: (chatId: string) => QueuedChatMessage[] } = {
     skipCoalescer,
+    budgetWatch,
     store: {
       appendMessage: async (chatId, entry) => {
         entries.push({ chatId, entry })
@@ -81,7 +99,7 @@ function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; 
     },
     getQueuedMessages: (chatId) => queuedByChatId.get(chatId) ?? [],
   }
-  return { deps, entries, events, cleared, tasksReset, enqueued, drained, createdChats, busy, background, clock, queuedByChatId }
+  return { deps, entries, events, cleared, tasksReset, enqueued, drained, createdChats, busy, background, clock, queuedByChatId, budgetTimers, cancelledTurns, activeTurns }
 }
 
 async function armJob(deps: CronFireDeps, line: string, model?: string, provider: AgentProvider = "claude") {
@@ -602,5 +620,38 @@ describe("reconcileCronRunsAtBoot", () => {
 
     const outcome = events.find((e) => e.kind === "cron_run_outcome")
     expect(outcome).toMatchObject({ ok: false, errorCode: "orphaned" })
+  })
+})
+
+
+describe("a cron job with a time budget", () => {
+  test("states the budget in the run's prompt and cancels a run that outlives it, recording the time-budget reason", async () => {
+    const { deps, events, enqueued, budgetTimers, cancelledTurns, activeTurns } = makeDeps()
+    await armJob(deps, "/cron check ci inline every 5m")
+    await armJob(deps, "/cron update cron-abc time_budget 30")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(enqueued[0]!.content).toContain("time budget of 30m")
+    expect(budgetTimers.map((timer) => timer.delayMs)).toEqual([30 * 60_000])
+
+    const tag = enqueued[0]!.options?.cronRun
+    if (tag === undefined) throw new Error("expected a tagged run")
+    activeTurns.set(CHAT, { cronRun: tag })
+    budgetTimers[0]!.fire()
+    expect(cancelledTurns).toEqual([{ chatId: CHAT, runId: tag.runId }])
+
+    await recordCronTurnOutcome(deps, tag, "cancelled")
+    expect(events.find((event) => event.kind === "cron_run_outcome")).toMatchObject({ ok: false, errorCode: "time_budget" })
+  })
+
+  test("a job with no budget starts no timer and its run is never cut", async () => {
+    const { deps, enqueued, budgetTimers } = makeDeps()
+    await armJob(deps, "/cron check ci inline every 5m")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(budgetTimers).toEqual([])
+    expect(enqueued[0]!.content).not.toContain("time budget")
   })
 })

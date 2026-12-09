@@ -172,15 +172,20 @@ describe("resolveStackProjects", () => {
 
 describe("buildTaskNotification", () => {
   test("includes result body when includeResult is true (completed)", () => {
-    const outcome: BackgroundRunOutcome = { status: "completed", runId: "run-1", text: "all done" }
+    const outcome: BackgroundRunOutcome = { status: "completed", runId: "run-1", text: "all done", durationMs: 1_000 }
     const xml = buildTaskNotification("run-1", outcome, { includeResult: true })
     expect(xml).toContain("<result>all done</result>")
     expect(xml).toContain("<status>completed</status>")
     expect(xml).toContain("<task-id>run-1</task-id>")
   })
 
+  test("a finished run's notification says how long it ran", () => {
+    const outcome: BackgroundRunOutcome = { status: "completed", runId: "run-1", text: "all done", durationMs: 252_000 }
+    expect(buildTaskNotification("run-1", outcome, { includeResult: false })).toContain("ran 4m 12s")
+  })
+
   test("omits result body when includeResult is false", () => {
-    const outcome: BackgroundRunOutcome = { status: "completed", runId: "run-1", text: "all done" }
+    const outcome: BackgroundRunOutcome = { status: "completed", runId: "run-1", text: "all done", durationMs: 1_000 }
     const xml = buildTaskNotification("run-1", outcome, { includeResult: false })
     expect(xml).not.toContain("<result>")
     expect(xml).toContain("<status>completed</status>")
@@ -192,15 +197,17 @@ describe("buildTaskNotification", () => {
       runId: "run-2",
       errorCode: "TIMEOUT",
       errorMessage: "timed out after 600s",
+      durationMs: 252_000,
     }
     const xml = buildTaskNotification("run-2", outcome, { includeResult: true })
     expect(xml).toContain("<status>failed</status>")
     expect(xml).toContain("<result>timed out after 600s</result>")
+    expect(xml).toContain("ran 4m 12s")
   })
 
   test("truncates long result body at 4000 chars", () => {
     const longText = "x".repeat(5_000)
-    const outcome: BackgroundRunOutcome = { status: "completed", runId: "run-3", text: longText }
+    const outcome: BackgroundRunOutcome = { status: "completed", runId: "run-3", text: longText, durationMs: 1_000 }
     const xml = buildTaskNotification("run-3", outcome, { includeResult: true })
     expect(xml).toContain("chars truncated")
     const match = xml.match(/<result>([\s\S]*?)<\/result>/)
@@ -213,7 +220,7 @@ describe("buildTaskNotification", () => {
     const narration = "Now let me look at the next helper. ".repeat(300)
     const summary = "FINAL SUMMARY: extracted 4 helpers, 12 targeted tests pass, lint and typecheck clean."
     const body = `${opening}\n${narration}\n${summary}`
-    const outcome: BackgroundRunOutcome = { status: "completed", runId: "run-4", text: body }
+    const outcome: BackgroundRunOutcome = { status: "completed", runId: "run-4", text: body, durationMs: 1_000 }
     const xml = buildTaskNotification("run-4", outcome, { includeResult: true })
     const result = xml.match(/<result>([\s\S]*?)<\/result>/)?.[1] ?? ""
     expect(result.startsWith(opening)).toBe(true)
@@ -224,7 +231,7 @@ describe("buildTaskNotification", () => {
 
   test("a body exactly at the cap is passed through untouched", () => {
     const body = "y".repeat(4_000)
-    const outcome: BackgroundRunOutcome = { status: "completed", runId: "run-5", text: body }
+    const outcome: BackgroundRunOutcome = { status: "completed", runId: "run-5", text: body, durationMs: 1_000 }
     const xml = buildTaskNotification("run-5", outcome, { includeResult: true })
     expect(xml).toContain(`<result>${body}</result>`)
     expect(xml).not.toContain("truncated")

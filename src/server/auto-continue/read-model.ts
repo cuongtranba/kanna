@@ -16,6 +16,7 @@ export interface LoopState {
   verifyCommand: string | null
   workdirAbs: string | null
   parallelism: number
+  timeBudgetMinutes: number | null
 }
 
 type LoopArmedEvent = Extract<LoopLifecycleEvent, { kind: "loop_armed" }>
@@ -28,6 +29,7 @@ function loopSpecOf(event: LoopArmedEvent): LoopSpec {
     verifyCommand: event.verifyCommand ?? null,
     workdirAbs: event.workdirAbs ?? null,
     parallelism: event.parallelism ?? 1,
+    timeBudgetMinutes: event.timeBudgetMinutes ?? null,
   }
 }
 

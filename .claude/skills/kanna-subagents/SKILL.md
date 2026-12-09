@@ -30,6 +30,17 @@ the main model then synthesizes it into its own response.
   `{status:"completed", text}` or `{status:"failed", errorCode, errorMessage}`.
   Used by the MCP tool; also exposed via
   `AgentCoordinator.getSubagentOrchestrator()` for tests.
+- **Time limits shown to the run.** `runTimeoutMs` is a stall watchdog, not a
+  total deadline: `PausableTimeout` resets on every chunk or entry and pauses
+  while a tool waits for the user's answer. The orchestrator passes it to
+  `ProviderRunStart.start` as `stallLimitMs` and `composeInitialPrompt` states it
+  (`subagentTimeLimitNotice`, `src/shared/run-time.ts`) for every provider. Every
+  finished run carries `durationMs` (`BackgroundRunOutcome`), surfaced as "ran 4m
+  12s" in `delegate_subagent` results and `<task-notification>` summaries.
+- **Claude subagents keep the `claude_code` preset.** `runClaudeSubagent` passes the
+  composed role, instructions and stack as `systemPromptAppend`, so the session
+  sets `{type:"preset", preset:"claude_code", append}` and the subagent has the
+  date, cwd and tool guidance; there is no whole-prompt override option.
 - **Cancellation:** `cancelChat` / `cancelRun` cascade through delegated
   runs as before. Each `delegateRun` registers a `RunState` and obeys
   the same permit / timeout / abort wiring as the legacy

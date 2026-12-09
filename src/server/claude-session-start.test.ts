@@ -428,6 +428,16 @@ describe("startClaudeSession loop guard", () => {
   })
 })
 
+describe("startClaudeSession system prompt", () => {
+  type CapturedPrompt = { options: { systemPrompt: unknown } }
+
+  test("a subagent's role is appended to the claude_code preset, so it keeps the environment block and tool guidance", async () => {
+    await startClaudeSession({ ...BASE_ARGS, systemPromptAppend: "You are alpha." }, makeFakeDeps())
+    const captured = capturedQueryArgs as CapturedPrompt
+    expect(captured.options.systemPrompt).toEqual({ type: "preset", preset: "claude_code", append: "You are alpha." })
+  })
+})
+
 describe("startClaudeSession live streaming options", () => {
   type CapturedOptions = { options: { includePartialMessages?: boolean; extraArgs?: Record<string, string | null> } }
 

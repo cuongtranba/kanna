@@ -100,6 +100,14 @@ the working tree, so an unchanged tree is never checked twice.
 
 The first two can be overridden with `force`, if you know why.
 
+## Time budget
+
+`setup_loop` takes an optional `time_budget_minutes`. Unset, the loop has no
+time limit. When it is set, every orchestrator turn is told the budget and how
+long has passed since arming, and Kanna disarms the loop at the first iteration
+boundary after the budget is spent. The loop card then reads **Loop stopped at
+its time budget**, and `resume_loop` re-arms it with a fresh budget.
+
 ## It will not declare victory early
 
 A green oracle is not the same as finished work. A loop once declared success at

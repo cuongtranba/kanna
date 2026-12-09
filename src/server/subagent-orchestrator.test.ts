@@ -1138,6 +1138,34 @@ describe("SubagentOrchestrator", () => {
       expect(outcome.runId).toMatch(/[0-9a-f-]{36}/)
     })
 
+    test("a finished run reports how long it ran, and the provider run is told the stall limit it is held to", async () => {
+      const h = await setupHarness({ subagents: [makeSubagent({})], runTimeoutMs: 120_000 })
+      let stallLimitMs: number | undefined
+      h.mockProviderRun({
+        authReady: async () => true,
+        start: async (_onChunk, _onEntry, opts) => {
+          stallLimitMs = opts?.stallLimitMs
+          return { text: "done" }
+        },
+      })
+
+      const outcome = await h.orchestrator.delegateRun({
+        chatId: h.chatId,
+        parentUserMessageId: h.userMessageId,
+        parentRunId: null,
+        parentSubagentId: null,
+        ancestorSubagentIds: [],
+        depth: 0,
+        subagentId: "sa-1",
+        prompt: "review the diff",
+        mentionedSubagentIds: [],
+      })
+
+      expect(stallLimitMs).toBe(120_000)
+      if (outcome.status !== "completed") throw new Error("expected a completed run")
+      expect(outcome.durationMs).toBeGreaterThan(0)
+    })
+
     test("returns { status: failed, errorCode: UNKNOWN_SUBAGENT } when the id is unknown", async () => {
       const h = await setupHarness({ subagents: [makeSubagent({ id: "sa-known" })] })
       const outcome = await h.orchestrator.delegateRun({

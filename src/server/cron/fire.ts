@@ -1,7 +1,7 @@
 
 import { type AgentProvider, type ChatAttachment, type QueuedChatMessage } from "../../shared/types"
 import { splitClaudeApiModelId, type ModelOptions } from "../../shared/provider-model-types"
-import { cronJobRunProvider, hasActiveRun, type CronJobSnapshot, type CronRunSnapshot, type CronRunTag } from "../../shared/cron/types"
+import { CRON_TIME_BUDGET_ERROR_CODE, cronJobRunProvider, hasActiveRun, type CronJobSnapshot, type CronRunSnapshot, type CronRunTag } from "../../shared/cron/types"
 import { parseBuiltinCommand } from "../../shared/builtin-commands"
 import { unattendedFraming } from "../../shared/harness-problem"
 import type { SendMessageOptions } from "../claude-turn-starter-types"
@@ -10,9 +10,11 @@ import { deriveLoopState } from "../auto-continue/read-model"
 import { deriveCronJobs, findRunningCronRuns } from "./read-model"
 import { emitCronEvent, appendCronEntry, type CronCommandDeps } from "./commands"
 import type { CoalescedSkipReason, CronSkipCoalescerPort } from "./skip-coalescer"
+import type { CronBudgetWatch } from "./budget-watch"
 
 export interface CronFireDeps extends CronCommandDeps {
   skipCoalescer: CronSkipCoalescerPort
+  budgetWatch: CronBudgetWatch
   getChatRecord(chatId: string): { projectId: string; provider: AgentProvider | null } | null
   isChatBusy(chatId: string): boolean
   holdsBackgroundWork(chatId: string): boolean
@@ -80,6 +82,7 @@ export async function fireCronJob(deps: CronFireDeps, chatId: string, jobId: str
     const tag: CronRunTag = { jobId, runId, originChatId: chatId }
     const chatProvider = deps.getChatRecord(chatId)?.provider ?? null
     await deps.enqueueMessage(chatId, cronRunPrompt(job, chatProvider), [], cronRunOptions(job, tag, chatProvider))
+    watchBudget(deps, job, runId, chatId)
     await deps.maybeStartNextQueuedMessage(chatId)
     return
   }
@@ -110,22 +113,34 @@ export async function fireCronJob(deps: CronFireDeps, chatId: string, jobId: str
   })
   const tag: CronRunTag = { jobId, runId, originChatId: chatId }
   await deps.enqueueMessage(spawned.id, cronRunPrompt(job, project.provider), [], cronRunOptions(job, tag, project.provider))
+  watchBudget(deps, job, runId, spawned.id)
   await deps.maybeStartNextQueuedMessage(spawned.id)
   deps.emitStateChange(spawned.id)
 }
 
 export async function recordCronTurnOutcome(
-  deps: CronCommandDeps,
+  deps: CronCommandDeps & Pick<CronFireDeps, "budgetWatch">,
   tag: CronRunTag,
   outcome: "finished" | "failed" | "cancelled",
 ): Promise<void> {
+  const { cutForBudget } = deps.budgetWatch.finish(tag.runId)
   await emitCronEvent(deps, {
     ...chatAutomationEnvelope(tag.originChatId, tag.jobId, deps.now()),
     kind: "cron_run_outcome",
     runId: tag.runId,
     ok: outcome === "finished",
-    ...(outcome === "finished" ? {} : { errorCode: outcome === "cancelled" ? "cancelled" : "error" }),
+    ...(outcome === "finished" ? {} : { errorCode: cronFailureCode(outcome, cutForBudget) }),
   })
+}
+
+function cronFailureCode(outcome: "failed" | "cancelled", cutForBudget: boolean): string {
+  if (cutForBudget) return CRON_TIME_BUDGET_ERROR_CODE
+  return outcome === "cancelled" ? "cancelled" : "error"
+}
+
+function watchBudget(deps: CronFireDeps, job: CronJobSnapshot, runId: string, runChatId: string): void {
+  if (job.timeBudgetMinutes === undefined) return
+  deps.budgetWatch.start({ runId, chatId: runChatId, budgetMinutes: job.timeBudgetMinutes })
 }
 
 export async function reconcileCronRunsAtBoot(
@@ -204,7 +219,7 @@ async function writeSkip(
 
 function cronRunPrompt(job: CronJobSnapshot, chatProvider: AgentProvider | null): string {
   if (parseBuiltinCommand(job.instruction) !== null) return job.instruction
-  return `${job.instruction}\n\n${unattendedFraming("cron", cronJobRunProvider(job, chatProvider))}`
+  return `${job.instruction}\n\n${unattendedFraming("cron", cronJobRunProvider(job, chatProvider), job.timeBudgetMinutes)}`
 }
 
 function cronRunOptions(job: CronJobSnapshot, cronRun: CronRunTag, chatProvider: AgentProvider | null): SendMessageOptions {

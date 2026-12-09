@@ -200,11 +200,11 @@ function buildKannaMcpForTest(opts: {
         keepAlive: args.keepAlive,
         label: args.label,
       }
-      return { status: "completed" as const, runId: "run-42", text: "done" }
+      return { status: "completed" as const, runId: "run-42", text: "done", durationMs: 1_000 }
     },
     sendToLiveRun: async (runId, prompt) => {
       state.lastSend = { runId, prompt }
-      return { status: "completed" as const, runId, text: "follow-up reply" }
+      return { status: "completed" as const, runId, text: "follow-up reply", durationMs: 1_000 }
     },
     closeLiveRun: async (chatId, runId, reason) => {
       state.lastClose = { chatId, runId, reason }

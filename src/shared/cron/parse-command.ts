@@ -11,6 +11,8 @@ import {
 } from "./types"
 import { CLAUDE_REASONING_OPTIONS, isClaudeReasoningEffort } from "../provider-model-types"
 import { levenshtein, parseSchedule } from "./parse-schedule"
+import { boundViolation } from "../numeric"
+import { TIME_BUDGET_MINUTES_BOUND } from "../run-time"
 
 interface Token {
   text: string
@@ -167,6 +169,11 @@ function parseUpdate(line: string, tokens: Token[], modeLater: boolean): Outcome
     return parseUpdateModelField(tokens, field)
   }
 
+  if (field === "time_budget") {
+    if (modeLater) return null
+    return parseUpdateTimeBudget(tokens)
+  }
+
   if (modeLater) return null
   return {
     ok: false,
@@ -191,6 +198,27 @@ function parseUpdateMode(tokens: Token[]): Outcome {
     }
   }
   return { ok: true, command: { sub: "update", jobId, patch: { mode: value } } }
+}
+
+function parseUpdateTimeBudget(tokens: Token[]): Outcome {
+  const jobId = tokens[2]!.text
+  if (tokens.length !== 5) {
+    return {
+      ok: false,
+      error: {
+        part: "subcommand",
+        message: `\`/cron update\` time_budget takes exactly one value (minutes, or \`off\`), got ${tokens.length - 4}`,
+      },
+    }
+  }
+  const value = tokens[4]!.text
+  if (value.toLowerCase() === "off") return { ok: true, command: { sub: "update", jobId, patch: { timeBudgetMinutes: null } } }
+  const minutes = /^\d+$/.test(value) ? Number(value) : Number.NaN
+  const violation = boundViolation(TIME_BUDGET_MINUTES_BOUND, minutes)
+  if (violation !== null) {
+    return { ok: false, error: { part: "subcommand", message: `\`/cron update\` time_budget expects whole minutes or \`off\`: ${violation}` } }
+  }
+  return { ok: true, command: { sub: "update", jobId, patch: { timeBudgetMinutes: minutes } } }
 }
 
 function parseUpdateModelField(tokens: Token[], field: "model" | "effort"): Outcome {

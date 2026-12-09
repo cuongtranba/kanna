@@ -29,6 +29,7 @@ import type { RunInjection } from "./subagent-run-injection"
 import type { StartClaudeSessionArgs } from "./claude-session-start"
 import { log } from "../shared/log"
 import { unattendedFraming } from "../shared/harness-problem"
+import { subagentTimeLimitNotice } from "../shared/run-time"
 import { ToolCallMeter } from "./tool-call-meter"
 
 export type SubagentSessionArgs = Pick<
@@ -47,7 +48,7 @@ export type SubagentSessionArgs = Pick<
   | "additionalDirectories"
   | "chatId"
   | "onToolRequest"
-  | "systemPromptOverride"
+  | "systemPromptAppend"
   | "initialPrompt"
   | "restrictedAllowedPaths"
   | "keepAlive"
@@ -96,7 +97,10 @@ export function buildSubagentProviderRun(args: BuildSubagentProviderRunArgs): Pr
     nativeMaxTurns: args.subagent.provider === "claude",
     authReady: async () => args.authReady(args.subagent.provider),
     async start(onChunk, onEntry, opts) {
-      const initialPrompt = composeInitialPrompt(args.subagent, args.primer, args.userInstruction, opts?.background === true)
+      const initialPrompt = composeInitialPrompt(args.subagent, args.primer, args.userInstruction, {
+        background: opts?.background === true,
+        stallLimitMs: opts?.stallLimitMs,
+      })
       const keepAlive = Boolean(opts?.keepAlive) && args.subagent.provider === "claude"
       if (args.subagent.provider === "claude" || isEndpointProvider(args.subagent.provider)) {
         const endpoint = await args.resolveEndpoint?.(args.subagent.provider, args.subagent.model) ?? null
@@ -138,10 +142,13 @@ export function composeInitialPrompt(
   subagent: Subagent,
   primer: string | null,
   userInstruction: string | null,
-  background = false,
+  options: { background?: boolean; stallLimitMs?: number } = {},
 ): string {
-  const body = composeInitialPromptBody(subagent, primer, userInstruction)
-  return background ? `${unattendedFraming("background_subagent", subagent.provider)}\n\n${body}` : body
+  const notes = [
+    options.background === true ? unattendedFraming("background_subagent", subagent.provider) : null,
+    options.stallLimitMs === undefined ? null : subagentTimeLimitNotice(options.stallLimitMs),
+  ].filter((note) => note !== null)
+  return [...notes, composeInitialPromptBody(subagent, primer, userInstruction)].join("\n\n")
 }
 
 function composeInitialPromptBody(
@@ -193,7 +200,7 @@ async function runClaudeSubagent(opts: {
     contextWindowOverride: endpoint?.contextWindow ?? undefined,
     chatId: args.chatId,
     onToolRequest: args.onToolRequest,
-    systemPromptOverride: composeSubagentSystemPrompt(args.subagent.systemPrompt, subagentPromptOptions(args)),
+    systemPromptAppend: composeSubagentSystemPrompt(args.subagent.systemPrompt, subagentPromptOptions(args)),
     initialPrompt,
     restrictedAllowedPaths: args.allowedPaths,
     keepAlive: keepAlive || injection !== undefined,

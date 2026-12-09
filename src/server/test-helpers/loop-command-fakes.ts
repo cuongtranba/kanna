@@ -79,6 +79,7 @@ export function makeDeps(overrides: Partial<LoopCommandDeps> = {}): LoopCommandD
     closeClaudeSession: (chatId) => {
       closedSessions.push(chatId)
     },
+    now: () => Date.now(),
     emitAutoContinueEvent: async (event) => {
       emittedEvents.push(event)
       store.events.push(event)
@@ -108,5 +109,6 @@ export function armedLoop(prompt = "ORCHESTRATOR loop prompt") {
     verifyCommand: "sh verify.sh",
     workdirAbs: "/repo",
     parallelism: 1,
+    timeBudgetMinutes: null,
   }
 }

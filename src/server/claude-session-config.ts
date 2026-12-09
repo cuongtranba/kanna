@@ -1,6 +1,7 @@
 
 import type { McpServerConfig, ProjectInstructionBlock, ResolvedStackBinding } from "../shared/types"
 import { CLAUDE_TASK_TOOL_NAMES, KANNA_MCP_SERVER_NAME } from "../shared/tools"
+import { ranFor } from "../shared/run-time"
 import type { ChatRecord } from "./events"
 import type { BackgroundRunOutcome } from "./subagent-orchestrator"
 
@@ -176,9 +177,10 @@ export function buildTaskNotification(
   opts: { includeResult: boolean },
 ): string {
   const status = outcome.status === "completed" ? "completed" : "failed"
+  const ran = ranFor(outcome.durationMs)
   const summary = outcome.status === "completed"
-    ? `Background subagent run ${runId} completed`
-    : `Background subagent run ${runId} failed (${outcome.errorCode}): ${outcome.errorMessage}`
+    ? `Background subagent run ${runId} completed (${ran})`
+    : `Background subagent run ${runId} failed (${outcome.errorCode}, ${ran}): ${outcome.errorMessage}`
   let resultSection = ""
   if (opts.includeResult) {
     const body = outcome.status === "completed" ? outcome.text : outcome.errorMessage

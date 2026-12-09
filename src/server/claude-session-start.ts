@@ -186,7 +186,6 @@ export interface StartClaudeSessionArgs {
   chatId?: string
   onToolRequest: (request: HarnessToolRequest) => Promise<JsonValue>
   systemPromptAppend?: string
-  systemPromptOverride?: string
   initialPrompt?: string
   toolCallback?: ToolCallbackService
   chatPolicy?: ChatPermissionPolicy
@@ -253,13 +252,11 @@ export async function startClaudeSession(
         ..._deps.buildUserMcpServers(args.customMcpServers ?? [], args.oauthBearers),
       },
       mcpServersDelivery: "initialize",
-      systemPrompt: args.systemPromptOverride != null
-        ? args.systemPromptOverride
-        : {
-            type: "preset",
-            preset: "claude_code",
-            append: args.systemPromptAppend ?? KANNA_SYSTEM_PROMPT_BASE,
-          },
+      systemPrompt: {
+        type: "preset",
+        preset: "claude_code",
+        append: args.systemPromptAppend ?? KANNA_SYSTEM_PROMPT_BASE,
+      },
       settingSources: ["user", "project", "local"],
       pathToClaudeCodeExecutable: process.env.CLAUDE_EXECUTABLE?.replace(/^~(?=\/|$)/, homedir()) || undefined,
       env: withAdditionalDirectoryMemory(

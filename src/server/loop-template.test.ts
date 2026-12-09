@@ -21,6 +21,22 @@ const CTX: LoopSetupContext = {
   defaultLoopSubagentId: "sub-1",
 }
 
+describe("validateLoopSetup — time budget", () => {
+  const input = { goal: "lint passes", verifyCommand: "bun run lint" }
+
+  test("a whole number of minutes is carried onto the resolved loop; none means no limit", () => {
+    const withBudget = validateLoopSetup({ ...input, timeBudgetMinutes: 90 }, "/tmp/p", CTX)
+    const without = validateLoopSetup(input, "/tmp/p", CTX)
+    expect(withBudget.ok && withBudget.resolved.timeBudgetMinutes).toBe(90)
+    expect(without.ok && without.resolved.timeBudgetMinutes).toBeNull()
+  })
+
+  test("a zero or fractional budget is refused rather than rounded", () => {
+    expect(validateLoopSetup({ ...input, timeBudgetMinutes: 0 }, "/tmp/p", CTX).ok).toBe(false)
+    expect(validateLoopSetup({ ...input, timeBudgetMinutes: 1.5 }, "/tmp/p", CTX).ok).toBe(false)
+  })
+})
+
 describe("validateLoopSetup — happy path", () => {
   const cwd = "/tmp/kanna-loop-test-project"
 

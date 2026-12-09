@@ -6,7 +6,7 @@ export const CRON_MODES = ["inline", "spawn"] as const
 export type CronMode = (typeof CRON_MODES)[number]
 export const isCronMode = oneOf(CRON_MODES)
 
-export const CRON_UPDATE_FIELDS = ["schedule", "mode", "instruction", "model", "effort"] as const
+export const CRON_UPDATE_FIELDS = ["schedule", "mode", "instruction", "model", "effort", "time_budget"] as const
 export type CronUpdateField = (typeof CRON_UPDATE_FIELDS)[number]
 
 export type CronField = { kind: "any" } | { kind: "values"; values: readonly number[] }
@@ -47,6 +47,7 @@ export interface CronJobPatch {
   provider?: AgentProvider
   model?: string
   modelOptions?: ModelOptions
+  timeBudgetMinutes?: number | null
 }
 
 export type CronCommand =
@@ -93,12 +94,15 @@ export interface CronJobSnapshot {
   provider?: AgentProvider
   model?: string
   modelOptions?: ModelOptions
+  timeBudgetMinutes?: number
   nextFireAt: number | null
   lastRun: CronRunSnapshot | null
   recentRuns: readonly CronRunSnapshot[]
 }
 
 export const MAX_RECENT_CRON_RUNS = 20
+
+export const CRON_TIME_BUDGET_ERROR_CODE = "time_budget"
 
 export function cronJobRunProvider(
   job: Pick<CronJobSnapshot, "provider">,

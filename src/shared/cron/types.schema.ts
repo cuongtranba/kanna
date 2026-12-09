@@ -3,6 +3,7 @@ import { CRON_MODES, type CronField, type CronJobPatch, type CronSchedule } from
 import { agentProviderSchema } from "../core-types.schema"
 import { strictModelOptionsSchema } from "../provider-model-types.schema"
 import { assertParity } from "../type-parity"
+import { TIME_BUDGET_MINUTES_BOUND } from "../run-time"
 
 export const cronModeSchema = z.enum(CRON_MODES)
 
@@ -33,6 +34,7 @@ export const cronJobPatchSchema = z.strictObject({
   provider: agentProviderSchema.optional(),
   model: z.string().min(1).optional(),
   modelOptions: strictModelOptionsSchema.optional(),
+  timeBudgetMinutes: z.number().int().min(TIME_BUDGET_MINUTES_BOUND.min).max(TIME_BUDGET_MINUTES_BOUND.max).nullable().optional(),
 })
 
 assertParity<z.output<typeof cronFieldSchema>, CronField>()

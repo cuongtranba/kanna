@@ -2,6 +2,7 @@ import { oneOf } from "./vocab"
 import { kannaToolName } from "./tools"
 import type { AgentProvider } from "./core-types"
 import { providerUsesSdkSession } from "./provider-model-types"
+import { cronTimeBudgetNotice } from "./run-time"
 
 export const HARNESS_PROBLEM_KINDS = ["missing_file", "credential", "tool_failure", "environment", "task_unclear", "other"] as const
 export type HarnessProblemKind = (typeof HARNESS_PROBLEM_KINDS)[number]
@@ -45,7 +46,7 @@ const DONE_MEANS: Readonly<Record<UnattendedRunKind, string>> = {
   background_subagent: "the delegated task is finished",
 }
 
-export function unattendedFraming(run: UnattendedRunKind, provider: AgentProvider): string {
+export function unattendedFraming(run: UnattendedRunKind, provider: AgentProvider, timeBudgetMinutes?: number): string {
   const whenStopped = providerUsesSdkSession(provider)
     ? `call ${REPORT_PROBLEM_TOOL_NAME} with what stopped it`
     : "state the problem plainly at the top of your final reply"
@@ -53,5 +54,6 @@ export function unattendedFraming(run: UnattendedRunKind, provider: AgentProvide
     "This run is unattended, so no one is watching it live.",
     `It is done when ${DONE_MEANS[run]}.`,
     `If something in the task or environment stops the work, such as a missing file or a credential that does not work, ${whenStopped}.`,
+    ...(timeBudgetMinutes === undefined ? [] : [cronTimeBudgetNotice(timeBudgetMinutes)]),
   ].join(" ")
 }

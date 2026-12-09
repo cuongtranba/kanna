@@ -1,6 +1,7 @@
 import type { CronMode, CronSchedule, CronSkipReason } from "../../shared/cron/types"
 import type { AgentProvider } from "../../shared/core-types"
 import type { ModelOptions } from "../../shared/provider-model-types"
+import type { LoopDisarmReason } from "../../shared/transcript-types"
 
 export const AUTO_CONTINUE_EVENT_VERSION = 3 as const
 
@@ -53,6 +54,7 @@ export type LoopLifecycleEvent =
       verifyCommand?: string
       workdirAbs?: string
       parallelism?: number
+      timeBudgetMinutes?: number
     })
   | (ChatAutomationEventBase & {
       kind: "loop_run_outcome"
@@ -61,7 +63,7 @@ export type LoopLifecycleEvent =
     })
   | (ChatAutomationEventBase & {
       kind: "loop_disarmed"
-      reason: "goal_met" | "user_send" | "chat_deleted" | "repeated_failures"
+      reason: LoopDisarmReason
     })
 
 export type CronEvent =
@@ -85,6 +87,7 @@ export type CronEvent =
       provider?: AgentProvider
       model?: string
       modelOptions?: ModelOptions
+      timeBudgetMinutes?: number
     })
   | (ChatAutomationEventBase & {
       kind: "cron_disarmed"

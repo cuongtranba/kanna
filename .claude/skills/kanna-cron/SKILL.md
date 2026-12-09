@@ -9,6 +9,17 @@ description: The /cron feature — parser and refusal path, validate_cron / arm_
 
 `fireCronJob` clears the chat's context (a new Claude session) and then resets the chat's native Claude task list through `resetChatTaskList`, unless a loop is armed (the list is then the loop's plan). The list is keyed by chat (`CLAUDE_CODE_TASK_LIST_ID=kanna-<chatId>`), so a new session alone does not empty it, and **the CLI's own reset never runs under Kanna**: it lives in the interactive TUI's task-list watcher (a hide timer that calls `resetTaskList` once every task is completed), which a headless SDK session does not start. Chat `1a1ca18a` is what relying on it cost: 131 completed tasks from 131 half-hourly runs in one list. `resetClaudeTaskList` (`claude-task-list.adapter.ts`) mirrors the CLI's reset: it takes the list lock (`.lock.lock`, left alone while another process holds it fresh, so the next tick retries), raises `.highwatermark` to the highest id so the CLI never reuses one, and deletes the task files. Only then does `EventStore.recordNativeTaskListReset` append `native_task_list_reset`, which marks every projected task `cleared`; compaction keeps only the latest reset. Spawn runs start in a new chat, so they start with that chat's own, empty list (adr-20261205-cron-resets-native-task-list).
 
+## Per-job time budget
+
+`CronJobSnapshot.timeBudgetMinutes` is optional, set only through `/cron update <id>
+time_budget <minutes|off>`, the edit dialog or `update_cron` (arming lines carry no
+job fields). `cron_updated` carries the full job state, so an absent field means no
+budget. `fireCronJob` states the budget in the unattended framing and starts a
+watch (`cron/budget-watch.ts`); when it fires it cancels the run's turn only if that
+run is still the chat's active turn, and `recordCronTurnOutcome` then records
+`errorCode: "time_budget"` instead of `cancelled`. Timers are injected, and a
+restart loses them (boot reconciliation still orphans the run).
+
 ## `/cron` Self-Repair (KANNA_CRON_REPAIR)
 
 `/cron` always intercepts and never starts a turn, so a rejected line used to be

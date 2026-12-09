@@ -12,7 +12,7 @@ import { ChatPreferenceControls } from "../components/chat-ui/ChatPreferenceCont
 import { selectCustomModels, useAppSettingsStore } from "../stores/appSettingsStore"
 import { useChatPreferencesStore } from "../stores/chatPreferencesStore"
 import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import { CronJobEditStore, cronModelPatch } from "./CronJobEditDialog.store"
+import { CronJobEditStore, cronModelPatch, parseTimeBudgetDraft } from "./CronJobEditDialog.store"
 import { useProviderCatalog } from "./useProviderCatalog"
 
 interface Props {
@@ -36,6 +36,8 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
   const setInstruction = CronJobEditStore.useScopedStore((state) => state.setInstruction)
   const setScheduleText = CronJobEditStore.useScopedStore((state) => state.setScheduleText)
   const setMode = CronJobEditStore.useScopedStore((state) => state.setMode)
+  const timeBudgetText = CronJobEditStore.useScopedStore((state) => state.timeBudgetText)
+  const setTimeBudgetText = CronJobEditStore.useScopedStore((state) => state.setTimeBudgetText)
   const modelDraft = CronJobEditStore.useScopedStore((state) => state.modelDraft)
   const initialModelDraft = CronJobEditStore.useScopedStore((state) => state.initialModelDraft)
   const setModel = CronJobEditStore.useScopedStore((state) => state.setModel)
@@ -43,6 +45,7 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
   const availableProviders = useProviderCatalog()
 
   const parsed = useMemo(() => parseSchedule(scheduleText.trim()), [scheduleText])
+  const timeBudget = useMemo(() => parseTimeBudgetDraft(timeBudgetText), [timeBudgetText])
 
   const patch = useMemo<CronJobPatch>(() => {
     const next: CronJobPatch = {}
@@ -54,11 +57,12 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
       next.schedule = parsed.schedule
       next.scheduleText = trimmedSchedule
     }
+    if (timeBudget.ok && timeBudget.minutes !== (job.timeBudgetMinutes ?? null)) next.timeBudgetMinutes = timeBudget.minutes
     return { ...next, ...cronModelPatch(modelDraft, initialModelDraft) }
-  }, [initialModelDraft, instruction, job.instruction, job.mode, job.scheduleText, mode, modelDraft, parsed, scheduleText])
+  }, [initialModelDraft, instruction, job.instruction, job.mode, job.scheduleText, job.timeBudgetMinutes, mode, modelDraft, parsed, scheduleText, timeBudget])
 
   const instructionEmpty = instruction.trim().length === 0
-  const canSave = !instructionEmpty && parsed.ok && Object.keys(patch).length > 0
+  const canSave = !instructionEmpty && parsed.ok && timeBudget.ok && Object.keys(patch).length > 0
 
   const applySuggestion = useCallback(() => {
     if (parsed.ok || parsed.correctedSchedule === undefined) return
@@ -127,6 +131,27 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
             <span className="block text-sm font-medium text-foreground">Mode</span>
             <SegmentedControl value={mode} onValueChange={setMode} options={MODE_OPTIONS} size="sm" />
             <p className="text-xs text-muted-foreground">{cronModeConsequence(mode)}</p>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="cron-edit-time-budget" className="text-sm font-medium text-foreground">
+              Time budget (minutes)
+            </label>
+            <Input
+              id="cron-edit-time-budget"
+              inputMode="numeric"
+              value={timeBudgetText}
+              onChange={(event) => setTimeBudgetText(event.target.value)}
+              placeholder="No limit"
+              className="font-mono"
+            />
+            {timeBudget.ok ? (
+              <p className="text-xs text-muted-foreground">
+                Each run is told its budget and is cancelled when it is spent. Leave empty for no limit.
+              </p>
+            ) : (
+              <p className="text-xs text-destructive">{timeBudget.message}</p>
+            )}
           </div>
 
           <div className="space-y-1.5">
