@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.126.1](https://github.com/cuongtranba/kanna/compare/v1.126.0...v1.126.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **projects:** keep a hidden project's star and instructions when its folder is reopened ([#1638](https://github.com/cuongtranba/kanna/issues/1638)) ([a1d4fc2](https://github.com/cuongtranba/kanna/commit/a1d4fc20f6da21df0bd02db8f4c934332d7bf9d7))
+
 ## [1.126.0](https://github.com/cuongtranba/kanna/compare/v1.125.2...v1.126.0) (2026-12-09)
 
 
