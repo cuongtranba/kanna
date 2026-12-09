@@ -137,6 +137,7 @@ export interface ResultEntry extends TranscriptEntryBase {
   usage?: ProviderUsage
   pendingWorkflowCount?: number
   codexErrorInfo?: CodexErrorInfoTag
+  startupFailureReason?: string
 }
 
 export interface StatusEntry extends TranscriptEntryBase {

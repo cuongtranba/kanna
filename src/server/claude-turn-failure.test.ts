@@ -6,6 +6,8 @@ import { ClaudeSessionState } from "./claude-session-state"
 
 const LIMIT: LimitDetection = { chatId: "chat-1", resetAt: 1, tz: "system", raw: null }
 const AUTH: AuthErrorDetection = { chatId: "chat-1", reason: "401", raw: "401" }
+const RESUME_TARGET_GONE_LINE = '{"type":"result","subtype":"error_during_execution","is_error":true,"errors":["Session gone"],"result_index":0,"startup_failure_reason":"resume_target_not_found"}'
+const CLI_2_1_332_MISSING_TARGET_LINE = '{"type":"result","subtype":"error_during_execution","is_error":true,"errors":["No conversation found with session ID: 3f1c2a4e-1111-4222-8333-944455556666"],"result_index":0}'
 
 interface Options {
   limitText?: LimitDetection | null
@@ -98,23 +100,41 @@ describe("settleFailedTurn with a result", () => {
     expect(calls).toEqual(["failed:Prompt is too long", "discard"])
   })
 
-  test("a no-conversation dump marks the session invalid even when the text is generic", async () => {
+  test("a resume_target_not_found reason marks the session invalid even when the error text is reworded", async () => {
     const { calls, settlement } = harness()
-    await settleFailedTurn(settlement, session, { kind: "result", text: "boom", debugRaw: "No conversation found with session ID: x" }, true)
+    await settleFailedTurn(
+      settlement,
+      session,
+      { kind: "result", text: "boom", debugRaw: RESUME_TARGET_GONE_LINE, startupFailureReason: "resume_target_not_found" },
+      true,
+    )
     expect(calls).toEqual(["failed:boom", "discard"])
   })
 
-  test("a missing conversation with a fresh-session retry available only discards the session and asks for the retry", async () => {
+  test("a missing resume target with a fresh-session retry available only discards the session and asks for the retry", async () => {
     const { calls, settlement } = harness()
     const outcome = await settleFailedTurn(
       settlement,
       session,
-      { kind: "result", text: "", debugRaw: "No conversation found with session ID: x" },
+      { kind: "result", text: "", debugRaw: RESUME_TARGET_GONE_LINE, startupFailureReason: "resume_target_not_found" },
       true,
       true,
     )
     expect(outcome).toBe("retry_on_fresh_session")
     expect(calls).toEqual(["discard"])
+  })
+
+  test("the English no-conversation text without a startup failure reason no longer triggers the fresh-session retry", async () => {
+    const { calls, settlement } = harness()
+    const outcome = await settleFailedTurn(
+      settlement,
+      session,
+      { kind: "result", text: "Turn failed", debugRaw: CLI_2_1_332_MISSING_TARGET_LINE },
+      true,
+      true,
+    )
+    expect(outcome).toBe("unhandled")
+    expect(calls).toEqual(["failed:Turn failed"])
   })
 
   test("a detection the handler declines is recorded as a plain failure", async () => {
@@ -143,15 +163,11 @@ describe("settleFailedTurn with a thrown error", () => {
     expect(authed.calls).toEqual(["handleAuth", "failed:auth_error"])
   })
 
-  test("an unclassified error is recorded as a turn error and a no-conversation message discards the session", async () => {
+  test("an unclassified error is recorded as a turn error and a Code Mode resume refusal discards the session", async () => {
     const { calls, settlement } = harness()
-    const handled = await settleFailedTurn(
-      settlement,
-      session,
-      { kind: "thrown", error: new Error("No conversation found with session ID: abc") },
-      true,
-    )
+    const refusal = "Failed to resume session: This session was started in Code Mode (experimental), which is off in this run, so it can't be resumed."
+    const handled = await settleFailedTurn(settlement, session, { kind: "thrown", error: new Error(refusal) }, true)
     expect(handled).toBe("unhandled")
-    expect(calls).toEqual(["error:No conversation found with session ID: abc", "discard"])
+    expect(calls).toEqual([`error:${refusal}`, "discard"])
   })
 })

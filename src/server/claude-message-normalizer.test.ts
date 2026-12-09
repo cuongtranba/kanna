@@ -152,6 +152,17 @@ describe("normalizeClaudeStreamMessage", () => {
     expect(r.result).toBe("all good")
   })
 
+  test("carries the SDK's startup_failure_reason onto the result entry", () => {
+    const msg: ClaudeRawSdkMessage = {
+      type: "result",
+      subtype: "error_during_execution",
+      is_error: true,
+      startup_failure_reason: "resume_target_not_found",
+    }
+    const [entry] = normalizeClaudeStreamMessage(msg)
+    expect(entry).toMatchObject({ kind: "result", isError: true, startupFailureReason: "resume_target_not_found" })
+  })
+
   test("a run that reaches its maxTurns bound ends as a successful result, not an error", () => {
     const msg: ClaudeRawSdkMessage = {
       type: "result",

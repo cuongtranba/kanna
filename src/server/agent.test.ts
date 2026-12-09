@@ -2025,20 +2025,30 @@ describe("AgentCoordinator claude integration", () => {
 
   test.each([
     {
-      name: "'No conversation found'",
+      name: "a missing resume target, whatever its error text says",
       result: "",
       debugRaw:
-        '{"type":"result","subtype":"error_during_execution","is_error":true,"errors":["No conversation found with session ID: poisoned-old"]}',
+        '{"type":"result","subtype":"error_during_execution","is_error":true,"errors":["Session gone"],"result_index":0,"startup_failure_reason":"resume_target_not_found"}',
+      reason: { startupFailureReason: "resume_target_not_found" },
     },
     {
       name: "the Code Mode resume refusal",
       result:
         "Failed to resume session: This session was started in Code Mode (experimental), which is off in this run, so it can't be resumed.",
       debugRaw: "",
+      reason: {},
     },
-  ])("retries once on a fresh session when resuming a Claude session fails with $name", async ({ result, debugRaw }) => {
+  ])("retries once on a fresh session when resuming a Claude session fails with $name and the CLI then exits 1", async ({ result, debugRaw, reason }) => {
     const spawns: Array<{ sessionToken: string | null; prompts: string[] }> = []
     const streams: Array<AsyncEventQueue<any>> = []
+    async function* exitingAfterResult(events: AsyncEventQueue<any>) {
+      for await (const event of events) {
+        yield event
+        if (event.type === "transcript" && event.entry.kind === "result") {
+          throw new Error("Claude Code process exited with code 1")
+        }
+      }
+    }
 
     const store = createFakeStore()
     await store.setSessionTokenForProvider("chat-1", "claude", "poisoned-old")
@@ -2053,7 +2063,7 @@ describe("AgentCoordinator claude integration", () => {
         const resumed = spawns.length === 1
         return {
           provider: "claude",
-          stream: events,
+          stream: resumed ? exitingAfterResult(events) : events,
           getAccountInfo: async () => null,
           interrupt: async () => {},
           close: () => {
@@ -2075,6 +2085,7 @@ describe("AgentCoordinator claude integration", () => {
                     durationMs: 0,
                     result,
                     debugRaw,
+                    ...reason,
                   })
                 : timestamped({ kind: "result", subtype: "success", isError: false, durationMs: 0, result: "" }),
             })
