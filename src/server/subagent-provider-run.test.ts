@@ -462,19 +462,21 @@ describe("buildSubagentProviderRun – Codex", () => {
 
   test("a codex subagent's own system prompt leads its developerInstructions instead of being dropped", async () => {
     let captured: StartCodexSessionArgs | undefined
+    class CapturingCodex extends CodexAppServerManager {
+      override async startSession(sessionArgs: StartCodexSessionArgs): Promise<string | undefined> {
+        captured = sessionArgs
+        return undefined
+      }
+      override async startTurn(): Promise<HarnessTurn> {
+        return makeHarnessTurn([makeTextEvent("ok")])
+      }
+      override stopSession(): void {}
+    }
     const args = makeArgs({
       subagent: makeSubagent({ provider: "codex", model: "gpt-5.5", systemPrompt: "You are the researcher." }),
       runId: "run-role",
       globalPromptAppend: "Be terse.",
-      codexManager: {
-        startSession: async (sessionArgs: StartCodexSessionArgs) => {
-          captured = sessionArgs
-        },
-        startTurn: async (_turnArgs: StartCodexTurnArgs) => {
-          return makeHarnessTurn([makeTextEvent("ok")])
-        },
-        stopSession: () => {},
-      } as unknown as BuildSubagentProviderRunArgs["codexManager"],
+      codexManager: new CapturingCodex(),
     })
     const run = buildSubagentProviderRun(args)
     await run.start(() => {}, () => {})
