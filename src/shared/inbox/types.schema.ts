@@ -12,6 +12,7 @@ import {
   type InboxThread,
 } from "./types"
 import { INBOX_AUTONOMY_LEVELS } from "./autonomy"
+import { HARNESS_PROBLEM_RETRY_ROUTES } from "../harness-problem"
 import { BUS_SOURCE_KINDS, type BusSource } from "../service-bus/envelope"
 import { jsonValueSchema } from "../genui/json-schema"
 import { assertParity } from "../type-parity"
@@ -140,6 +141,7 @@ export const inboxActivityItemSchema = z.object({
   payload: jsonValueSchema,
   attention: z.boolean(),
   unread: z.boolean(),
+  retried: z.object({ at: z.number(), route: z.enum(HARNESS_PROBLEM_RETRY_ROUTES) }).optional(),
 })
 
 export const inboxPageSchema = z.object({

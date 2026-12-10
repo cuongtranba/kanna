@@ -69,7 +69,36 @@ afterEach(() => {
   useInboxStore.setState(useInboxStore.getInitialState())
 })
 
+function problemItem(id: string, overrides: Partial<InboxActivityItem> = {}): InboxActivityItem {
+  return item(id, {
+    subject: "kanna.harness.problem",
+    title: "Missing file problem reported",
+    preview: "reports/q3.csv does not exist",
+    chatId: "c1",
+    payload: { chatId: "c1", timestamp: 500, origin: "chat", problemKind: "missing_file", summary: "reports/q3.csv does not exist" },
+    ...overrides,
+  })
+}
+
 describe("InboxPage", () => {
+  test("a reported problem offers Retry with a note field, and a retried one shows where it went instead", async () => {
+    useInboxStore.getState().applySnapshot({
+      threads: [],
+      items: [problemItem("p1"), problemItem("p2", { unread: false, retried: { at: 800, route: "cron" } })],
+      unreadCount: 1,
+      total: 2,
+    })
+    const { container, cleanup } = await mount(null)
+    try {
+      const retryButtons = [...container.querySelectorAll("button")].filter((button) => button.textContent?.trim() === "Retry")
+      expect(retryButtons).toHaveLength(1)
+      expect(container.querySelectorAll("input[aria-label='What did you fix? (optional)']")).toHaveLength(1)
+      expect(container.textContent).toContain("Ran the cron job again")
+    } finally {
+      await cleanup()
+    }
+  })
+
   test("an empty inbox says nothing needs you and links to the places that feed it", async () => {
     useInboxStore.getState().applySnapshot({ threads: [], items: [], unreadCount: 0, total: 0 })
     const { container, cleanup } = await mount(null)

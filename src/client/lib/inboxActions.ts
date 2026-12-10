@@ -113,6 +113,18 @@ export function muteInboxSender(socket: CommandPort | null, threadId: string, mu
   })
 }
 
+export function retryProblemActionKey(itemId: string): string {
+  return pendingActionKey("inbox.retryProblem", itemId)
+}
+
+export function retryInboxProblem(socket: CommandPort | null, itemId: string, note: string): void {
+  runPendingAction(retryProblemActionKey(itemId), async () => {
+    const trimmed = note.trim()
+    await sendCommandWithFeedback(socket, { type: "inbox.retryProblem", itemId, ...(trimmed.length === 0 ? {} : { note: trimmed }) })
+    useInboxStore.getState().clearRetryNote(itemId)
+  })
+}
+
 export function approveInboxProposal(socket: CommandPort | null, threadId: string, proposalId: string): void {
   runPendingAction(pendingActionKey("inbox.approveProposal", proposalId), async () => {
     await sendCommandWithFeedback(socket, { type: "inbox.approveProposal", threadId, proposalId })

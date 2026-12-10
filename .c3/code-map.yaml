@@ -988,6 +988,7 @@ c3-126:
   - src/client/app/InboxFilterBar.tsx
   - src/client/app/InboxAutonomyControls.tsx
   - src/client/app/InboxProposalCard.tsx
+  - src/client/app/InboxProblemRetry.tsx
   - src/client/app/useInboxToasts.ts
   - src/client/stores/inboxStore.ts
   - src/client/lib/inboxFilter.ts

@@ -3,7 +3,7 @@ import { type AgentProvider, type ChatAttachment, type QueuedChatMessage } from 
 import { splitClaudeApiModelId, type ModelOptions } from "../../shared/provider-model-types"
 import { CRON_TIME_BUDGET_ERROR_CODE, cronJobRunProvider, hasActiveRun, type CronJobSnapshot, type CronRunSnapshot, type CronRunTag } from "../../shared/cron/types"
 import { parseBuiltinCommand } from "../../shared/builtin-commands"
-import { unattendedFraming } from "../../shared/harness-problem"
+import { renderHarnessProblemRetryNote, unattendedFraming } from "../../shared/harness-problem"
 import { harnessOf, type HarnessProfile } from "../../shared/harness-profile"
 import type { SendMessageOptions } from "../claude-turn-starter-types"
 import { chatAutomationEnvelope } from "../auto-continue/events"
@@ -33,13 +33,15 @@ export interface CronFireDeps extends CronCommandDeps {
   onChatSpawned?(originChatId: string, spawnedChatId: string): void
 }
 
-export async function fireCronJob(deps: CronFireDeps, chatId: string, jobId: string): Promise<void> {
+export type CronFireOutcome = "fired" | "unavailable" | "skipped"
+
+export async function fireCronJob(deps: CronFireDeps, chatId: string, jobId: string, note?: string): Promise<CronFireOutcome> {
   const now = deps.now()
-  if (!deps.getChatRecord(chatId)) return
+  if (!deps.getChatRecord(chatId)) return "unavailable"
 
   const jobs = deriveCronJobs(deps.store.getAutoContinueEvents(chatId), chatId, now)
   let job = jobs.find((candidate) => candidate.jobId === jobId)
-  if (!job || job.paused) return
+  if (!job || job.paused) return "unavailable"
 
   if (hasActiveRun(job)) {
     const stale = latestRealRun(job)
@@ -54,10 +56,10 @@ export async function fireCronJob(deps: CronFireDeps, chatId: string, jobId: str
       })
       job = deriveCronJobs(deps.store.getAutoContinueEvents(chatId), chatId, now)
         .find((candidate) => candidate.jobId === jobId)
-      if (!job) return
+      if (!job) return "unavailable"
     } else {
       await skip(deps, chatId, jobId, "previous_run_active")
-      return
+      return "skipped"
     }
   }
 
@@ -69,11 +71,11 @@ export async function fireCronJob(deps: CronFireDeps, chatId: string, jobId: str
   if (job.mode === "inline") {
     if (deps.isChatBusy(chatId)) {
       await skip(deps, chatId, jobId, "chat_busy")
-      return
+      return "skipped"
     }
     if (deps.holdsBackgroundWork(chatId)) {
       await skip(deps, chatId, jobId, "background_work_pending")
-      return
+      return "skipped"
     }
     await flushSkipStreak(deps, chatId, jobId)
     await deps.clearChatContext(chatId)
@@ -88,14 +90,14 @@ export async function fireCronJob(deps: CronFireDeps, chatId: string, jobId: str
     })
     const tag: CronRunTag = { jobId, runId, originChatId: chatId }
     const chatProvider = deps.getChatRecord(chatId)?.provider ?? null
-    await deps.enqueueMessage(chatId, cronRunPrompt(job, chatProvider), [], cronRunOptions(job, tag, chatProvider))
+    await deps.enqueueMessage(chatId, cronRunPrompt(job, chatProvider, note), [], cronRunOptions(job, tag, chatProvider))
     watchBudget(deps, job, runId, chatId)
     await deps.maybeStartNextQueuedMessage(chatId)
-    return
+    return "fired"
   }
 
   const project = deps.getChatRecord(chatId)
-  if (!project) return
+  if (!project) return "unavailable"
   await flushSkipStreak(deps, chatId, jobId)
   const spawned = await deps.createChat(project.projectId)
   try {
@@ -119,10 +121,11 @@ export async function fireCronJob(deps: CronFireDeps, chatId: string, jobId: str
     firedAt,
   })
   const tag: CronRunTag = { jobId, runId, originChatId: chatId }
-  await deps.enqueueMessage(spawned.id, cronRunPrompt(job, project.provider), [], cronRunOptions(job, tag, project.provider))
+  await deps.enqueueMessage(spawned.id, cronRunPrompt(job, project.provider, note), [], cronRunOptions(job, tag, project.provider))
   watchBudget(deps, job, runId, spawned.id)
   await deps.maybeStartNextQueuedMessage(spawned.id)
   deps.emitStateChange(spawned.id)
+  return "fired"
 }
 
 export async function recordCronTurnOutcome(
@@ -224,9 +227,10 @@ async function writeSkip(
   await appendCronEntry(deps, chatId, { kind: "cron_run_skipped", jobId, reason, ...missed })
 }
 
-function cronRunPrompt(job: CronJobSnapshot, chatProvider: AgentProvider | null): string {
+function cronRunPrompt(job: CronJobSnapshot, chatProvider: AgentProvider | null, note?: string): string {
   if (parseBuiltinCommand(job.instruction) !== null) return job.instruction
-  return `${job.instruction}\n\n${unattendedFraming("cron", cronJobRunProvider(job, chatProvider), job.timeBudgetMinutes)}`
+  const framing = unattendedFraming("cron", cronJobRunProvider(job, chatProvider), job.timeBudgetMinutes)
+  return [job.instruction, ...(note === undefined ? [] : [renderHarnessProblemRetryNote(note)]), framing].join("\n\n")
 }
 
 function cronRunOptions(job: CronJobSnapshot, cronRun: CronRunTag, chatProvider: AgentProvider | null): SendMessageOptions {

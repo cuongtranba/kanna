@@ -79,6 +79,8 @@ import {
   buildChatSourceHashEvent,
   buildCompactFailuresEvent,
   buildHarnessProblemEvent,
+  buildHarnessProblemRetriedEvent,
+  type HarnessProblemRetry,
   buildCreateChatEvent,
   buildCreateStackEvent,
   buildEnqueueMessageResult,
@@ -387,6 +389,10 @@ export class EventStore implements PushEventStore {
 
   async recordHarnessProblem(chatId: string, report: HarnessProblemReport) {
     await this.commit(buildHarnessProblemEvent(this.state.chatsById, chatId, report))
+  }
+
+  async recordHarnessProblemRetry(chatId: string, retry: HarnessProblemRetry) {
+    await this.commit(buildHarnessProblemRetriedEvent(this.state.chatsById, chatId, retry))
   }
 
   async setChatReadState(chatId: string, unread: boolean) {

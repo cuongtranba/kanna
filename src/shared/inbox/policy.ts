@@ -1,6 +1,7 @@
 import type { BusEnvelope } from "../service-bus/envelope"
 import { namedBusSubject } from "../service-bus/subjects"
 import { isJsonObject, type JsonValue } from "../json"
+import { reportedHarnessProblem, retriedHarnessProblem, type ReportedHarnessProblem, type RetriedHarnessProblem } from "../harness-problem"
 import {
   INBOX_REPLY_MAX_CHARS,
   type InboxActivityItem,
@@ -40,6 +41,19 @@ export function isAttention(envelope: SubjectPayload): boolean {
 
 export function isUnreadHarnessProblem(item: Pick<InboxActivityItem, "subject" | "unread">): boolean {
   return item.unread && item.subject === namedBusSubject("harnessProblem")
+}
+
+export function harnessProblemRetryOf(envelope: SubjectPayload): RetriedHarnessProblem | null {
+  return envelope.subject === namedBusSubject("harnessProblemRetried") ? retriedHarnessProblem(envelope.payload) : null
+}
+
+export function reportedProblemOf(item: Pick<InboxActivityItem, "subject" | "payload">): ReportedHarnessProblem | null {
+  return item.subject === namedBusSubject("harnessProblem") ? reportedHarnessProblem(item.payload) : null
+}
+
+export function isReportRetriedBy(item: Pick<InboxActivityItem, "subject" | "payload">, retry: RetriedHarnessProblem): boolean {
+  const reported = reportedProblemOf(item)
+  return reported !== null && reported.chatId === retry.chatId && reported.reportedAt === retry.reportedAt
 }
 
 export function settledToolRequestId(envelope: SubjectPayload): string | null {

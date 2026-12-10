@@ -39,7 +39,7 @@ import { FULL_ACCESS_HARNESS } from "../shared/harness-profile"
 import { harnessSpawnKey, type HarnessBoundary } from "./harness-boundary"
 import type { OAuthBearers } from "./claude-session-config-helpers"
 import { isGenUIEnabled } from "./genui/genui-config"
-import { chatProblemOrigin, reportHarnessProblem, type HarnessProblemPort } from "./harness-problem-reporter"
+import { chatProblemContext, reportHarnessProblem, type HarnessProblemPort } from "./harness-problem-reporter"
 import { endpointEnvOf, endpointKeyOf, endpointSpawnFingerprint, resolveSdkEndpoint } from "./sdk-endpoint"
 import type { CustomProviderCredential } from "../shared/custom-providers"
 import type { McpSkillAccess } from "./mcp-skills/mcp-skill-access"
@@ -228,7 +228,7 @@ export async function spawnClaudeTurn(
           armCron: (command: string) => deps.armCron(chatIdForCtx, command),
           reportProblem: (input) => reportHarnessProblem(deps, chatIdForCtx, {
             ...input,
-            origin: chatProblemOrigin(deps.activeTurns.get(chatIdForCtx), deps.isLoopArmed(chatIdForCtx) !== null),
+            ...chatProblemContext(deps.activeTurns.get(chatIdForCtx), deps.isLoopArmed(chatIdForCtx) !== null),
           }),
           updateCron: deps.updateCron
             ? (jobId, patch) => deps.updateCron!(chatIdForCtx, jobId, patch)

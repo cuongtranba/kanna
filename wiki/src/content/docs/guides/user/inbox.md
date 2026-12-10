@@ -36,10 +36,20 @@ handler mode skips the agent and goes straight to **needs you**.
 
 | Tab | Shows |
 | --- | --- |
-| **Inbox** | Threads that are new, need you, or are FYI, unread first, grouped by day — plus attention items: a failed turn, a tool call waiting for your approval (until it is answered), a failed cron, subagent or loop run, and a problem an unattended run reported (a missing file, a credential that does not work, a tool that fails without an error). The chat it came from shows "Needs you" in the sidebar until you open it. Tool calls your permission policy approves or denies on its own never appear here. |
+| **Inbox** | Threads that are new, need you, or are FYI, unread first, grouped by day — plus attention items: a failed turn, a tool call waiting for your approval (until it is answered), a failed cron, subagent or loop run, and a problem an unattended run reported (a missing file, a credential that does not work, a tool that fails without an error). The chat it came from shows "Needs you" in the sidebar until you open it, or until you press **Retry** on the item. Tool calls your permission policy approves or denies on its own never appear here. |
 | **Activity** | Every event the server records — chats, turns, queue, tasks, cron, loops, subagents, webhooks, MCP messages — newest first, with filters by source, project, chat and *needs attention*, and **Load older** for history. |
 
 Opening a thread marks it read. **Mark all read** clears the whole Inbox tab.
+
+### Retry a reported problem
+
+Fix what the agent said was missing, then press **Retry** on its problem item. The optional note field ("What did you fix?") adds one line for the agent. Where the retry goes depends on what reported the problem:
+
+- A chat, a subagent or an inbox handler gets a message in that chat: what it reported, your note and "Retry the work that it blocked." It starts when the chat is idle and queues behind a running turn.
+- A cron job runs once now, with your note on that run's prompt. If the report predates job tracking, or the job was deleted, paused or is still running, the message goes to the chat instead and the item says so.
+- A loop picks the problem up by itself while it is armed, so nothing is sent. If the loop stopped, Retry resumes it. A loop takes no note.
+
+The item is marked read, so the chat's "Needs you" flag clears, and it then shows when it was retried and where it went instead of the button. A later report from the same chat is a new item with its own Retry.
 
 **Mark unread** in a thread's header (or `U`) turns it unread again, and it
 stays unread while you keep it open; opening it again later marks it read. The

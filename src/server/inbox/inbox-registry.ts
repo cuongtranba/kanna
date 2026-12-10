@@ -168,6 +168,11 @@ export class InboxRegistry {
     return thread ? cloneThread(thread) : null
   }
 
+  getItem(id: string): InboxActivityItem | null {
+    const item = this.state.items.find((candidate) => candidate.id === id)
+    return item ? { ...item } : null
+  }
+
   referencedChatIds(): string[] {
     const chatIds: string[] = []
     for (const thread of this.state.threads.values()) {

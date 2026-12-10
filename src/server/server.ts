@@ -100,6 +100,7 @@ import { createGenUIDatasetService } from "./genui/dataset-service-boot"
 import { buildAgentAppSettingsView } from "./agent-app-settings-view"
 import { createWebhookService } from "./webhooks/webhook-boot"
 import { createReferencedChatIds } from "./inbound/referenced-chat-ids"
+import { createProblemRetry } from "./inbox/problem-retry"
 import { createInbox, createInboxReplyActions, inboxHandlerResolver, mcpAutopilotSourceResolver, mcpOutboxSourceResolver, startInboxSnooze, wireInboxAutopilot, wireInboxPush } from "./inbox/inbox-boot"
 import { createInboxOutbox } from "./inbox/inbox-outbox"
 import type { InboxActions } from "./ws-router-inbox"
@@ -453,7 +454,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     rememberKey: mcpSources.rememberKey,
   })
   const inboxAutopilot = wireInboxAutopilot(inbox, inboxOutbox, mcpSources)
-  const { inboxActions } = createInboxReplyActions(store, agent, inbox, inboxHandlerResolver(webhooks.registry, mcpSources), inboxOutbox, inboxAutopilot)
+  const { inboxActions } = createInboxReplyActions(store, agent, inbox, inboxHandlerResolver(webhooks.registry, mcpSources), inboxOutbox, inboxAutopilot, createProblemRetry({ inbox, store, agent }))
   const startWorkDeps: StartWorkDeps = {
     registry: boardRegistry,
     getProject: (projectId) => {

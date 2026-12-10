@@ -137,7 +137,7 @@ async function routedThread(options: { reply: McpSourceReply | null; mode: "noti
     rememberKey: () => {},
   })
   const autopilot = wireInboxAutopilot(harness.inbox, outbox, { sources: () => [source] }, createFakeAutopilotClock(0))
-  const { inboxActions } = createInboxReplyActions(harness.store, harness.agent, harness.inbox, () => handler, outbox, autopilot)
+  const { inboxActions } = createInboxReplyActions(harness.store, harness.agent, harness.inbox, () => handler, outbox, autopilot, async () => ({ ok: false, error: "unused" }))
   return { ...harness, inboxActions, calls, threadId: result.threadId }
 }
 

@@ -15,10 +15,13 @@ export async function reportHarnessProblem(port: HarnessProblemPort, chatId: str
   port.emitStateChange(chatId)
 }
 
-export function chatProblemOrigin(turn: { scheduleId?: string; cronRun?: CronRunTag } | undefined, loopArmed: boolean): HarnessProblemOrigin {
-  if (isInboxHandlerScheduleId(turn?.scheduleId)) return "inbox"
-  if (turn?.cronRun !== undefined) return "cron"
-  return loopArmed ? "loop" : "chat"
+export function chatProblemContext(
+  turn: { scheduleId?: string; cronRun?: CronRunTag } | undefined,
+  loopArmed: boolean,
+): Pick<HarnessProblemReport, "origin" | "cronRun"> {
+  if (isInboxHandlerScheduleId(turn?.scheduleId)) return { origin: "inbox" }
+  if (turn?.cronRun !== undefined) return { origin: "cron", cronRun: turn.cronRun }
+  return { origin: loopArmed ? "loop" : "chat" }
 }
 
 export function subagentProblemOrigin(loopArmed: boolean): HarnessProblemOrigin {
