@@ -17,8 +17,9 @@ import type { ChatTaskEvent } from "../shared/chat-tasks/types"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
 import type { JsonArray, JsonObject } from "../shared/json"
 import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
-import type { HarnessProblemKind, HarnessProblemOrigin } from "../shared/harness-problem"
+import type { HarnessProblemKind, HarnessProblemOrigin, HarnessProblemRetryRoute } from "../shared/harness-problem"
 import type { HarnessProfile } from "../shared/harness-profile"
+import type { CronRunTag } from "../shared/cron/types"
 import type { STORE_VERSION } from "../shared/types"
 
 type StoreVersion = typeof STORE_VERSION
@@ -264,6 +265,16 @@ export type ChatEvent =
       summary: string
       detail?: string
       path?: string
+      cronRun?: CronRunTag
+    }
+  | {
+      v: StoreVersion
+      type: "harness_problem_retried"
+      timestamp: number
+      chatId: string
+      reportedAt: number
+      route: HarnessProblemRetryRoute
+      note?: string
     }
 
 export type MessageEvent = {

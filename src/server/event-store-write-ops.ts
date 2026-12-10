@@ -6,7 +6,7 @@ import { STORE_VERSION, DEFAULT_CHAT_TITLE } from "../shared/types"
 import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "../shared/app-settings-types"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
 import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
-import type { HarnessProblemReport } from "../shared/harness-problem"
+import type { HarnessProblemReport, HarnessProblemRetryRoute } from "../shared/harness-problem"
 import { harnessOf, type HarnessProfile } from "../shared/harness-profile"
 import type {
   ChatEvent,
@@ -406,12 +406,32 @@ export function buildHarnessProblemEvent(
   report: HarnessProblemReport,
 ): ChatEvent {
   requireLiveChat(chatsById, chatId)
-  const { origin, runId, kind, summary, detail, path: problemPath } = report
+  const { origin, runId, kind, summary, detail, path: problemPath, cronRun } = report
   return {
     v: STORE_VERSION, type: "harness_problem_reported", timestamp: Date.now(), chatId, origin, problemKind: kind, summary,
     ...(runId === undefined ? {} : { runId }),
     ...(detail === undefined ? {} : { detail }),
     ...(problemPath === undefined ? {} : { path: problemPath }),
+    ...(cronRun === undefined ? {} : { cronRun }),
+  }
+}
+
+export interface HarnessProblemRetry {
+  reportedAt: number
+  route: HarnessProblemRetryRoute
+  note?: string
+}
+
+export function buildHarnessProblemRetriedEvent(
+  chatsById: Map<string, ChatRecord>,
+  chatId: string,
+  retry: HarnessProblemRetry,
+): ChatEvent {
+  requireLiveChat(chatsById, chatId)
+  const { reportedAt, route, note } = retry
+  return {
+    v: STORE_VERSION, type: "harness_problem_retried", timestamp: Date.now(), chatId, reportedAt, route,
+    ...(note === undefined ? {} : { note }),
   }
 }
 

@@ -1,5 +1,5 @@
 import type { InboxEvent } from "../../shared/inbox/events"
-import { isAttention, isSnoozable, isSnoozed, isToolRequestPutFor, settledToolRequestId } from "../../shared/inbox/policy"
+import { harnessProblemRetryOf, isAttention, isReportRetriedBy, isSnoozable, isSnoozed, isToolRequestPutFor, settledToolRequestId } from "../../shared/inbox/policy"
 import {
   INBOX_MAX_ITEMS,
   INBOX_THREAD_MAX_DRAFTS,
@@ -58,10 +58,19 @@ function endSnoozeUnlessSnoozable(thread: InboxThread): void {
   if (!isSnoozable(thread)) delete thread.snoozedUntil
 }
 
+function markRetriedReport(state: InboxState, incoming: InboxActivityItem): void {
+  const retry = harnessProblemRetryOf(incoming)
+  if (retry === null) return
+  for (const item of state.items) {
+    if (isReportRetriedBy(item, retry)) item.retried = { at: incoming.ts, route: retry.route }
+  }
+}
+
 function addActivityItem(state: InboxState, incoming: InboxActivityItem): void {
   if (state.items.some((item) => item.id === incoming.id)) return
   const attention = incoming.attention && isAttention(incoming)
   state.items.push({ ...incoming, attention, unread: incoming.unread && attention })
+  markRetriedReport(state, incoming)
   const settledId = settledToolRequestId(incoming)
   if (settledId === null) return
   for (const item of state.items) {

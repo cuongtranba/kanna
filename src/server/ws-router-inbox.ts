@@ -6,6 +6,7 @@ import type { InboxRegistry } from "./inbox/inbox-registry"
 import type { InboxProposalAck } from "./inbox/inbox-autopilot"
 import type { InboxSnoozeResult } from "./inbox/inbox-registry"
 import type { InboxSendResult } from "./inbox/inbox-outbox"
+import type { ProblemRetry, ProblemRetryResult } from "./inbox/problem-retry"
 
 export type InboxReplyOutcome =
   | { ok: true; mode: "direct"; outboundId: string }
@@ -20,6 +21,7 @@ export interface InboxActions {
   reply: InboxReplyAction
   instruct: InboxInstructAction
   retrySend: InboxRetrySendAction
+  retryProblem: ProblemRetry
   approveProposal: (threadId: string, proposalId: string, text?: string) => Promise<InboxSendResult>
   rejectProposal: (threadId: string, proposalId: string) => Promise<InboxProposalAck>
   cancelProposal: (threadId: string, proposalId: string) => Promise<InboxProposalAck>
@@ -58,6 +60,11 @@ function unwrapReply(result: InboxReplyOutcome): { mode: "direct"; outboundId: s
 function unwrapSend(result: InboxSendResult): { outboundId: string } {
   if (!result.ok) throw new Error(result.error)
   return { outboundId: result.outboundId }
+}
+
+function unwrapRetry(result: ProblemRetryResult): { route: Extract<ProblemRetryResult, { ok: true }>["route"] } {
+  if (!result.ok) throw new Error(result.error)
+  return { route: result.route }
 }
 
 function unwrapAck(result: InboxProposalAck | InboxSnoozeResult): { ok: true } {
@@ -115,6 +122,8 @@ async function run(
         requireId(command.outboundId, "outboundId"),
         command.confirmDuplicate === true,
       )))
+    case "inbox.retryProblem":
+      return ackResult(id, command, unwrapRetry(await actions.retryProblem(requireId(command.itemId, "itemId"), command.note)))
     case "inbox.approveProposal":
       return ackResult(id, command, unwrapSend(await actions.approveProposal(
         requireId(command.threadId, "threadId"),

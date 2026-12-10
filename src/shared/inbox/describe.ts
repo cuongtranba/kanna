@@ -32,6 +32,7 @@ const FIXED_TITLES: Readonly<Record<string, string>> = {
   [namedBusSubject("cronRunSkipped")]: "Cron run skipped",
   [namedBusSubject("loopArmed")]: "Loop armed",
   [namedBusSubject("loopDisarmed")]: "Loop disarmed",
+  [namedBusSubject("harnessProblemRetried")]: "Problem retried",
 }
 
 const PREVIEW_KEYS: readonly string[] = ["error", "title", "name", "content", "message", "instruction", "reason"]

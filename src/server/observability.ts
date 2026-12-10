@@ -46,6 +46,7 @@ export const PROCESS_RSS_RATIO = "kanna.process.rss_ratio"
 
 export const SUBAGENT_RUN_FINISHED = "kanna.subagent.run.finished"
 export const HARNESS_PROBLEMS = "kanna.harness.problems"
+export const HARNESS_PROBLEM_RETRIES = "kanna.harness.problem_retries"
 
 export const TURN_DURATION_MS = "kanna.turn.duration_ms"
 

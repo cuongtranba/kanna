@@ -1,6 +1,8 @@
 import { oneOf } from "./vocab"
 import { kannaToolName } from "./tools"
 import type { AgentProvider } from "./core-types"
+import type { CronRunTag } from "./cron/types"
+import { isJsonObject, type JsonValue } from "./json"
 import { providerUsesSdkSession } from "./provider-model-types"
 import { cronTimeBudgetNotice } from "./run-time"
 
@@ -10,6 +12,7 @@ export const isHarnessProblemKind = oneOf(HARNESS_PROBLEM_KINDS)
 
 export const HARNESS_PROBLEM_ORIGINS = ["chat", "subagent", "cron", "loop", "inbox"] as const
 export type HarnessProblemOrigin = (typeof HARNESS_PROBLEM_ORIGINS)[number]
+const isHarnessProblemOrigin = oneOf(HARNESS_PROBLEM_ORIGINS)
 
 export const HARNESS_PROBLEM_SUMMARY_MAX_CHARS = 300
 export const HARNESS_PROBLEM_DETAIL_MAX_CHARS = 4000
@@ -36,6 +39,91 @@ export interface HarnessProblemInput {
 export interface HarnessProblemReport extends HarnessProblemInput {
   origin: HarnessProblemOrigin
   runId?: string
+  cronRun?: CronRunTag
+}
+
+export const HARNESS_PROBLEM_RETRY_ROUTES = ["chat", "cron", "cron_chat_fallback", "loop_resumed", "loop_running"] as const
+export type HarnessProblemRetryRoute = (typeof HARNESS_PROBLEM_RETRY_ROUTES)[number]
+export const isHarnessProblemRetryRoute = oneOf(HARNESS_PROBLEM_RETRY_ROUTES)
+
+export const HARNESS_PROBLEM_RETRY_NOTE_MAX_CHARS = 200
+
+export interface HarnessProblemRetryMark {
+  at: number
+  route: HarnessProblemRetryRoute
+}
+
+const RETRY_ROUTE_LINES: Readonly<Record<HarnessProblemRetryRoute, string>> = {
+  chat: "Sent to the chat.",
+  cron: "Ran the cron job again.",
+  cron_chat_fallback: "The cron job could not run now, so this went to the chat.",
+  loop_resumed: "Resumed the loop.",
+  loop_running: "The loop is running and will pick it up.",
+}
+
+export function harnessProblemRetryLine(route: HarnessProblemRetryRoute): string {
+  return RETRY_ROUTE_LINES[route]
+}
+
+export function harnessProblemRetryTakesNote(origin: HarnessProblemOrigin): boolean {
+  return origin !== "loop"
+}
+
+export function cleanHarnessProblemRetryNote(note: string | undefined): string | undefined {
+  const flat = (note ?? "").replace(/\s+/g, " ").trim().slice(0, HARNESS_PROBLEM_RETRY_NOTE_MAX_CHARS)
+  return flat.length === 0 ? undefined : flat
+}
+
+export function renderHarnessProblemRetryNote(note: string): string {
+  return `Note from the user: ${note}`
+}
+
+export function renderHarnessProblemRetryMessage(problem: Pick<ReportedHarnessProblem, "kind" | "summary">, note: string | undefined): string {
+  return [
+    `You reported ${HARNESS_PROBLEM_KIND_LABELS[problem.kind]}: ${problem.summary}`,
+    ...(note === undefined ? [] : [renderHarnessProblemRetryNote(note)]),
+    "Retry the work that it blocked.",
+  ].join("\n\n")
+}
+
+export interface ReportedHarnessProblem {
+  chatId: string
+  reportedAt: number
+  origin: HarnessProblemOrigin
+  kind: HarnessProblemKind
+  summary: string
+  cronRun?: CronRunTag
+}
+
+function cronRunTagOf(value: JsonValue | undefined): CronRunTag | undefined {
+  if (value === undefined || !isJsonObject(value)) return undefined
+  const { jobId, runId, originChatId } = value
+  if (typeof jobId !== "string" || typeof runId !== "string" || typeof originChatId !== "string") return undefined
+  return { jobId, runId, originChatId }
+}
+
+export function reportedHarnessProblem(payload: JsonValue): ReportedHarnessProblem | null {
+  if (!isJsonObject(payload)) return null
+  const { chatId, timestamp, origin, problemKind, summary } = payload
+  if (typeof chatId !== "string" || typeof timestamp !== "number" || typeof summary !== "string") return null
+  if (typeof origin !== "string" || !isHarnessProblemOrigin(origin)) return null
+  if (typeof problemKind !== "string" || !isHarnessProblemKind(problemKind)) return null
+  const cronRun = cronRunTagOf(payload.cronRun)
+  return { chatId, reportedAt: timestamp, origin, kind: problemKind, summary, ...(cronRun === undefined ? {} : { cronRun }) }
+}
+
+export interface RetriedHarnessProblem {
+  chatId: string
+  reportedAt: number
+  route: HarnessProblemRetryRoute
+}
+
+export function retriedHarnessProblem(payload: JsonValue): RetriedHarnessProblem | null {
+  if (!isJsonObject(payload)) return null
+  const { chatId, reportedAt, route } = payload
+  if (typeof chatId !== "string" || typeof reportedAt !== "number") return null
+  if (typeof route !== "string" || !isHarnessProblemRetryRoute(route)) return null
+  return { chatId, reportedAt, route }
 }
 
 export type UnattendedRunKind = "cron" | "loop_worker" | "background_subagent"

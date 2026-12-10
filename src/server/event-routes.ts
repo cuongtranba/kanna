@@ -55,6 +55,7 @@ export const EVENT_ROUTES = {
   chat_peer_inbound_set: { log: "chats", family: "chat", replayPriority: 9 },
   chat_compact_failures_set: { log: "chats", family: "chat", replayPriority: 9 },
   harness_problem_reported: { log: "chats", family: "chat", replayPriority: 9 },
+  harness_problem_retried: { log: "chats", family: "chat", replayPriority: 9 },
   chat_deleted: { log: "chats", family: "chat", replayPriority: 10 },
   chat_archived: { log: "chats", family: "chat", replayPriority: 10 },
   chat_unarchived: { log: "chats", family: "chat", replayPriority: 10 },

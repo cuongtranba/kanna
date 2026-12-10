@@ -1,3 +1,4 @@
+import type { HarnessProblemRetryMark } from "../harness-problem"
 import type { JsonValue } from "../json"
 import type { BusSource } from "../service-bus/envelope"
 import { oneOf } from "../vocab"
@@ -134,6 +135,7 @@ export interface InboxActivityItem {
   payload: JsonValue
   attention: boolean
   unread: boolean
+  retried?: HarnessProblemRetryMark
 }
 
 export interface InboxFilter {

@@ -318,6 +318,8 @@ export function applyChatLifecycleEvent(
       chat.updatedAt = event.timestamp
       break
     }
+    case "harness_problem_retried":
+      break
     case "chat_source_hash_set": {
       const chat = state.chatsById.get(event.chatId)
       if (!chat) break

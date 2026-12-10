@@ -7,7 +7,7 @@ import { HARNESS_PROBLEM_SUMMARY_MAX_CHARS, type HarnessProblemReport } from "..
 import { EventStore } from "./event-store"
 import { InboxRegistry } from "./inbox/inbox-registry"
 import { buildKannaMcpTools } from "./kanna-mcp"
-import { chatProblemOrigin, reportHarnessProblem, subagentProblemOrigin } from "./harness-problem-reporter"
+import { chatProblemContext, reportHarnessProblem, subagentProblemOrigin } from "./harness-problem-reporter"
 import { deriveSidebarData } from "./read-models"
 import { createInMemoryServiceBus } from "./service-bus/in-memory-service-bus"
 import { createBusTap } from "./service-bus/event-store-tap"
@@ -40,7 +40,7 @@ describe("report_problem", () => {
       projectId: project.id,
       localPath: project.localPath,
       chatId: chat.id,
-      reportProblem: (input) => reportHarnessProblem({ store, emitStateChange: () => {} }, chat.id, { ...input, origin: chatProblemOrigin(undefined, false) }),
+      reportProblem: (input) => reportHarnessProblem({ store, emitStateChange: () => {} }, chat.id, { ...input, ...chatProblemContext(undefined, false) }),
     })
     const reportProblem = tools.find((entry) => entry.name === "report_problem")
     if (!reportProblem) throw new Error("report_problem is not registered")
@@ -139,18 +139,18 @@ describe("reportHarnessProblem", () => {
     await reportHarnessProblem({ store, emitStateChange: () => {} }, "chat-1", {
       kind: "credential",
       summary: "token rejected",
-      origin: chatProblemOrigin({ cronRun }, false),
+      ...chatProblemContext({ cronRun }, false),
     })
 
-    expect(reports).toEqual([{ kind: "credential", summary: "token rejected", origin: "cron" }])
+    expect(reports).toEqual([{ kind: "credential", summary: "token rejected", origin: "cron", cronRun }])
     expect(await recorder.counter("kanna.harness.problems")).toEqual([{ attributes: { kind: "credential", origin: "cron" }, value: 1 }])
   })
 
   test("origin names who is reporting: an inbox handler, a cron run, a loop, a plain chat or a subagent", () => {
-    expect(chatProblemOrigin({ scheduleId: "webhook-hook1-d1" }, true)).toBe("inbox")
-    expect(chatProblemOrigin({ cronRun: { jobId: "j", runId: "r", originChatId: "c" } }, true)).toBe("cron")
-    expect(chatProblemOrigin(undefined, true)).toBe("loop")
-    expect(chatProblemOrigin(undefined, false)).toBe("chat")
+    expect(chatProblemContext({ scheduleId: "webhook-hook1-d1" }, true).origin).toBe("inbox")
+    expect(chatProblemContext({ cronRun: { jobId: "j", runId: "r", originChatId: "c" } }, true).origin).toBe("cron")
+    expect(chatProblemContext(undefined, true).origin).toBe("loop")
+    expect(chatProblemContext(undefined, false).origin).toBe("chat")
     expect(subagentProblemOrigin(true)).toBe("loop")
     expect(subagentProblemOrigin(false)).toBe("subagent")
   })

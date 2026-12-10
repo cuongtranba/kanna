@@ -10,6 +10,7 @@ import { createFileInboxLog } from "./inbox-log.adapter"
 import { createInboxAutopilot, type AutopilotClock, type AutopilotSourceResolver, type InboxAutopilot } from "./inbox-autopilot"
 import type { InboxOutbox, OutboxSourceResolver } from "./inbox-outbox"
 import { InboxRegistry } from "./inbox-registry"
+import type { ProblemRetry } from "./problem-retry"
 import { startInboxSnoozeWaker } from "./inbox-snooze-waker"
 
 export async function createInbox(dataDir: string, bus: ServiceBus): Promise<InboxRegistry> {
@@ -97,6 +98,7 @@ export function createInboxReplyActions(
   resolveHandler: InboundHandlerResolver,
   outbox: InboxOutbox,
   autopilot: InboxAutopilot,
+  retryProblem: ProblemRetry,
 ): { inboxActions: InboxActions } {
   return {
     inboxActions: {
@@ -112,6 +114,7 @@ export function createInboxReplyActions(
       },
       instruct: (threadId, text, draft) => instructInboxThread(store, agent, inbox, resolveHandler, threadId, text, draft),
       retrySend: (threadId, outboundId, confirmDuplicate) => outbox.retry(threadId, outboundId, confirmDuplicate),
+      retryProblem,
       approveProposal: (threadId, proposalId, text) => autopilot.approve(threadId, proposalId, text),
       rejectProposal: (threadId, proposalId) => autopilot.reject(threadId, proposalId),
       cancelProposal: (threadId, proposalId) => autopilot.cancel(threadId, proposalId),

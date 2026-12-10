@@ -240,6 +240,26 @@ describe("fireCronJob — armed model", () => {
     expect(enqueued[0]!.content).toContain(REPORT_PROBLEM_TOOL_NAME)
   })
 
+  test("a retry note rides this run's prompt only and the run reports that it fired", async () => {
+    const { deps, enqueued } = makeDeps()
+    await armJob(deps, "/cron check ci inline every 5m")
+
+    const retried = await fireCronJob(deps, CHAT, "cron-abc", "token renewed")
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(retried).toBe("fired")
+    expect(enqueued[0]!.content).toContain("token renewed")
+    expect(enqueued[1]!.content).not.toContain("token renewed")
+  })
+
+  test("a job that is gone or paused is reported as unavailable instead of fired", async () => {
+    const { deps } = makeDeps()
+    await armJob(deps, "/cron check ci inline every 5m")
+
+    expect(await fireCronJob(deps, CHAT, "ghost")).toBe("unavailable")
+    expect(await fireCronJob(deps, "missing-chat", "cron-abc")).toBe("unavailable")
+  })
+
   test("a Codex run has no Kanna tools, so it is told to state the problem in its reply instead", async () => {
     const { deps, enqueued } = makeDeps({ chatProvider: "codex" })
     await armJob(deps, "/cron check ci inline every 5m", "gpt-5.5", "codex")
@@ -406,7 +426,7 @@ describe("fireCronJob — spawn card link (onChatSpawned)", () => {
       throw new Error("board write failed")
     }
     await armJob(deps, "/cron nightly report spawn @daily")
-    await expect(fireCronJob(deps, CHAT, "cron-abc")).resolves.toBeUndefined()
+    await expect(fireCronJob(deps, CHAT, "cron-abc")).resolves.toBe("fired")
     expect(enqueued[0]).toMatchObject({ chatId: "spawned-1" })
   })
 

@@ -1141,8 +1141,8 @@ export class AgentCoordinator {
     this.cronSkipCoalescer.clearChat(chatId)
   }
 
-  async fireCronJob(chatId: string, jobId: string): Promise<void> {
-    return fireCronJobFn(this.cronFireDeps(), chatId, jobId)
+  async fireCronJob(chatId: string, jobId: string, note?: string) {
+    return fireCronJobFn(this.cronFireDeps(), chatId, jobId, note)
   }
 
   async reconcileCronRunsAtBoot(

@@ -12,7 +12,7 @@ import {
   webhookPatchSchema,
 } from "../webhooks/types.schema"
 import { chatIdResultSchema } from "./results/chat"
-import { inboxOutboundIdResultSchema, inboxReplyResultSchema } from "./results/inbox"
+import { inboxOutboundIdResultSchema, inboxReplyResultSchema, inboxRetryProblemResultSchema } from "./results/inbox"
 import { okResultSchema } from "./results/common"
 
 const WEBHOOK_SECRET_REASON =
@@ -103,6 +103,13 @@ export const inboxCommands = defineCommands(
     result: chatIdResultSchema,
     params: threadTextParams.extend({ draft: z.string().optional() }),
     summary: "Ask an inbox thread's handler chat to write or rewrite a reply draft from an instruction and the current draft; nothing is sent to the sender.",
+    risk: "write",
+    remote: REMOTE_ALLOWED,
+  }),
+  defineCommand("inbox.retryProblem", {
+    result: inboxRetryProblemResultSchema,
+    params: z.object({ itemId: z.string(), note: z.string().optional() }),
+    summary: "Retry the work an agent reported as blocked through report_problem: it messages the problem's chat, runs the cron job again, or resumes the loop, and marks the problem item read and retried. An optional one-line note says what was fixed.",
     risk: "write",
     remote: REMOTE_ALLOWED,
   }),
