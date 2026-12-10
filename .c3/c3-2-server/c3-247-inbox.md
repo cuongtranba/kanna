@@ -1,6 +1,6 @@
 ---
 id: c3-247
-c3-seal: 308fde12b04582fc63611fb59cab72e38e519f0f7d9b7bd82e223bff5cf9931f
+c3-seal: 881543b6ae5a0fc855b8b7004ff5e36c622de9792b48e9705c3e11a8fe858d77
 title: inbox
 type: component
 category: feature
