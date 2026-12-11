@@ -2,6 +2,7 @@ import { isJsonObject, type JsonObject, type JsonValue } from "../../shared/json
 import { toolResultReadsSidecar } from "../../shared/tools"
 import type { NormalizedToolCall } from "../../shared/tool-call-types"
 import type { TranscriptEntry } from "../../shared/transcript-types"
+import { withoutRetractedEntries } from "../../shared/transcript-retraction"
 
 const RENDERED_TOOL_RESULT_KEYS = ["tool_use_result", "toolUseResult"] as const
 
@@ -80,7 +81,8 @@ function shareableEntry(entry: TranscriptEntry, toolKinds: ReadonlyMap<string, N
   }
 }
 
-export function shareableEntries(transcript: readonly TranscriptEntry[]): TranscriptEntry[] {
+export function shareableEntries(fullTranscript: readonly TranscriptEntry[]): TranscriptEntry[] {
+  const transcript = withoutRetractedEntries(fullTranscript)
   const toolKinds = new Map(transcript.flatMap((entry) => (entry.kind === "tool_call" ? [[entry.tool.toolId, entry.tool.toolKind] as const] : [])))
   return transcript.flatMap((entry) => {
     if (entry.hidden) return []

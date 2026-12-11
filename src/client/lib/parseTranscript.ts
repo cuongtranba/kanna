@@ -3,6 +3,7 @@ import type { HydratedToolCall, HydratedToolCallBase, HydratedTranscriptMessage,
 import type { JsonArray, JsonObject, JsonValue } from "../../shared/json"
 import { isJsonObject } from "../../shared/json"
 import { asJsonValue } from "./asJsonValue"
+import { withoutRetractedEntries } from "../../shared/transcript-retraction"
 
 type MutableToolCall = HydratedToolCallBase<string, NormalizedToolCall["input"], HydratedToolCall["result"]> & {
   isError?: boolean
@@ -180,7 +181,7 @@ export function processTranscriptMessages(entries: TranscriptEntry[]): HydratedT
   const messages: HydratedTranscriptMessage[] = []
   let planWrite: string | undefined
 
-  for (const entry of entries) {
+  for (const entry of withoutRetractedEntries(entries)) {
     const nested = subagentsAwaitingModel.size > 0 ? nestedAssistantFrameOf(entry, subagentsAwaitingModel) : undefined
     const subagent = nested ? subagentsAwaitingModel.get(nested.parentToolUseId) : undefined
     if (nested && subagent) {

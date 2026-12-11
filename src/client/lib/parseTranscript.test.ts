@@ -475,3 +475,44 @@ describe("processTranscriptMessages — codex failure tag", () => {
     })
   })
 })
+
+
+describe("processTranscriptMessages — retracted messages", () => {
+  const withdrawn: TranscriptEntry[] = [
+    entry({ kind: "assistant_text", messageId: "A", text: "Running it." }),
+    entry({
+      kind: "tool_call",
+      messageId: "A",
+      tool: { kind: "tool", toolKind: "bash", toolName: "Bash", toolId: "tool-A", input: { command: "ls" } },
+    }),
+  ]
+  const retraction = entry({ kind: "status", messageId: "B", status: "Retracted 1 earlier message", hidden: true, retractedMessageIds: ["A"] })
+  const replacement = entry({ kind: "assistant_text", messageId: "B", text: "Here is the answer." })
+
+  function visibleTexts(entries: TranscriptEntry[]) {
+    return processTranscriptMessages(entries)
+      .filter((message) => !message.hidden)
+      .map((message) => (message.kind === "assistant_text" ? message.text : message.kind))
+  }
+
+  test("drops every entry of a superseded message, its tool call included", () => {
+    expect(visibleTexts([...withdrawn, retraction, replacement])).toEqual(["Here is the answer."])
+  })
+
+  test("drops a message retracted by a refusal fallback, with the tool result that answered it", () => {
+    const toolResult = entry({ kind: "tool_result", messageId: "A-result", toolId: "tool-A", content: "a.txt" })
+    const fallback = entry({ kind: "status", messageId: "F", status: "Retracted 2 earlier messages", hidden: true, retractedMessageIds: ["A", "A-result"] })
+    expect(visibleTexts([...withdrawn, toolResult, fallback, replacement])).toEqual(["Here is the answer."])
+  })
+
+  test("honours a retraction loaded on a newer history page than the message it retracts", () => {
+    const olderPage = [entry({ kind: "user_prompt", content: "go" }), ...withdrawn]
+    const newerPage = [retraction, replacement]
+    expect(visibleTexts([...olderPage, ...newerPage])).toEqual(["user_prompt", "Here is the answer."])
+  })
+
+  test("ignores a retraction of an unknown message", () => {
+    const unknown = entry({ kind: "status", status: "Retracted 1 earlier message", hidden: true, retractedMessageIds: ["Z"] })
+    expect(visibleTexts([replacement, unknown])).toEqual(["Here is the answer."])
+  })
+})

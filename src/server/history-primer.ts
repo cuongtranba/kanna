@@ -1,5 +1,6 @@
 import type { AgentProvider, TranscriptEntry } from "../shared/types"
 import type { ChatRecord } from "./events"
+import { withoutRetractedEntries } from "../shared/transcript-retraction"
 
 export const PRIMER_MAX_CHARS = 60_000
 
@@ -66,7 +67,7 @@ export function buildHistoryPrimer(
   entries: readonly TranscriptEntry[],
   userText: string,
 ): string | null {
-  const inContext = selectPrimerEntries(entries)
+  const inContext = selectPrimerEntries(withoutRetractedEntries(entries))
   const hasAssistant = inContext.some(
     (entry) => entry.kind === "assistant_text" || entry.kind === "compact_summary",
   )
@@ -98,7 +99,8 @@ export function buildHistoryPrimer(
   return `${header}${truncMarker}${selected.map((entry) => entry.text).join("")}${footer}${userText}`
 }
 
-export function extractPreviousAssistantReply(entries: readonly TranscriptEntry[]): string | null {
+export function extractPreviousAssistantReply(transcript: readonly TranscriptEntry[]): string | null {
+  const entries = withoutRetractedEntries(transcript)
   for (let i = entries.length - 1; i >= 0; i -= 1) {
     const entry = entries[i]
     if (entry.kind === "assistant_text") return entry.text
