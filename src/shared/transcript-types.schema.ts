@@ -146,6 +146,7 @@ export const transcriptEntrySchema = z.discriminatedUnion("kind", [
       taskType: z.string().nullable(),
       description: z.string().nullable(),
     })).optional(),
+    retractedMessageIds: z.array(z.string()).optional(),
   }),
   entry("context_window_updated", { usage: contextWindowUsageSnapshotSchema }),
   entry("compact_boundary", {

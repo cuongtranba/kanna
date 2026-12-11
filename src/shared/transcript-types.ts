@@ -147,6 +147,7 @@ export interface StatusEntry extends TranscriptEntryBase {
   backgroundTaskId?: string
   backgroundTaskIdsSnapshot?: string[]
   backgroundTasksSnapshot?: { id: string; taskType: string | null; description: string | null }[]
+  retractedMessageIds?: string[]
 }
 
 export interface ContextWindowUpdatedEntry extends TranscriptEntryBase {

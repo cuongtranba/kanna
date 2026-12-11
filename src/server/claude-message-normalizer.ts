@@ -7,6 +7,7 @@ import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from ".
 import { normalizeToolCall } from "../shared/tools"
 import { SANDBOX_UNAVAILABLE_MESSAGE } from "../shared/harness-profile"
 import { timestamped } from "../shared/transcript-entry"
+import { retractionEntries } from "../shared/transcript-retraction"
 
 
 function stringFromUnknown<T>(value: T): string {
@@ -123,6 +124,8 @@ export interface ClaudeRawSdkMessage {
   error_code?: string
   startup_failure_reason?: string
   lost?: string[]
+  supersedes?: string[]
+  retracted_message_uuids?: string[]
   compact_metadata?: ClaudeRawCompactMetadata
   compactMetadata?: ClaudeRawCompactMetadata
 }
@@ -241,9 +244,25 @@ function resultTextOf(message: ClaudeRawSdkMessage): string {
   return typeof message.result === "string" ? message.result : stringFromUnknown(message.result)
 }
 
+function messageIdsOf(ids: string[] | undefined): string[] {
+  return Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : []
+}
+
 export function normalizeClaudeStreamMessage(message: ClaudeRawSdkMessage): TranscriptEntry[] {
   const debugRaw = JSON.stringify(message)
   const messageId = typeof message.uuid === "string" ? message.uuid : undefined
+  if (message.type === "assistant") {
+    const retraction = retractionEntries(messageIdsOf(message.supersedes), { messageId, debugRaw })
+    if (retraction.length > 0) return [...retraction, ...normalizeClaudeMessage(message, messageId, debugRaw)]
+  }
+  return normalizeClaudeMessage(message, messageId, debugRaw)
+}
+
+function normalizeClaudeMessage(
+  message: ClaudeRawSdkMessage,
+  messageId: string | undefined,
+  debugRaw: string,
+): TranscriptEntry[] {
 
   if (message.type === "system" && message.subtype === "init") {
     return [
@@ -464,6 +483,10 @@ export function normalizeClaudeStreamMessage(message: ClaudeRawSdkMessage): Tran
       ...(compactMetadata !== undefined ? { compactMetadata } : {}),
       debugRaw,
     })]
+  }
+
+  if (message.type === "system" && message.subtype === "model_refusal_fallback") {
+    return retractionEntries(messageIdsOf(message.retracted_message_uuids), { messageId, debugRaw })
   }
 
   if (message.type === "system" && message.subtype === "context_cleared") {

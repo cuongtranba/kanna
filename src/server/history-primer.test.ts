@@ -195,3 +195,31 @@ describe("buildHistoryPrimer — context resets", () => {
     expect(buildHistoryPrimer(entries, "tail")).toBeNull()
   })
 })
+
+
+describe("history primer — retracted messages", () => {
+  const entries: TranscriptEntry[] = [
+    userEntry("question", 1000),
+    { _id: "a-withdrawn", messageId: "A", kind: "assistant_text", createdAt: 2000, text: "withdrawn reply" },
+    {
+      _id: "t-withdrawn",
+      messageId: "A",
+      kind: "tool_call",
+      createdAt: 2001,
+      tool: { kind: "tool", toolKind: "bash", toolName: "Bash", toolId: "tool-A", input: { command: "rm -rf build" } },
+    },
+    { _id: "r", messageId: "B", kind: "status", createdAt: 3000, status: "Retracted 1 earlier message", hidden: true, retractedMessageIds: ["A"] },
+    { _id: "a-kept", messageId: "B", kind: "assistant_text", createdAt: 3001, text: "kept reply" },
+  ]
+
+  test("the primer replays the replacement and never the retracted text or tool call", () => {
+    const primer = buildHistoryPrimer(entries, "next")
+    expect(primer).toContain("kept reply")
+    expect(primer).not.toContain("withdrawn reply")
+    expect(primer).not.toContain("Bash")
+  })
+
+  test("the previous reply never falls back to a retracted message", () => {
+    expect(extractPreviousAssistantReply(entries.slice(0, 4))).toBeNull()
+  })
+})

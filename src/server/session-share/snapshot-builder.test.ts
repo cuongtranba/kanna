@@ -94,6 +94,19 @@ describe("buildChatSnapshot", () => {
   })
 })
 
+describe("buildChatSnapshot — retracted messages", () => {
+  test("publishes no entry of a message the provider retracted", async () => {
+    const transcript: TranscriptEntry[] = [
+      { kind: "assistant_text", _id: "w1", messageId: "A", createdAt: 1, text: "withdrawn reply" },
+      { kind: "tool_call", _id: "w2", messageId: "A", createdAt: 2, tool: { kind: "tool", toolKind: "bash", toolName: "Bash", toolId: "toolu_A", input: { command: "ls" } } },
+      { kind: "status", _id: "r", messageId: "B", createdAt: 3, status: "Retracted 1 earlier message", hidden: true, retractedMessageIds: ["A"] },
+      { kind: "assistant_text", _id: "k1", messageId: "B", createdAt: 4, text: "kept reply" },
+    ]
+    const snap = await builtSnapshot({ ...sources(), getTranscript: () => transcript }, "c1")
+    expect(snap.entries.map((entry) => entry._id)).toEqual(["k1"])
+  })
+})
+
 describe("buildChatSnapshot over createSnapshotSources", () => {
   function countingStore(chat: { id: string; title?: string | null; createdAt?: number } | null, transcript: TranscriptEntry[]) {
     const reads: string[] = []

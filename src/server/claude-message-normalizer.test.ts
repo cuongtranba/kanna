@@ -487,3 +487,39 @@ describe("normalizeClaudeStreamMessage SDK warnings", () => {
     expect(entries[0].persistent).toBeUndefined()
   })
 })
+
+
+describe("normalizeClaudeStreamMessage retraction", () => {
+  const answer: ClaudeRawSdkMessage = {
+    type: "assistant",
+    uuid: "B",
+    supersedes: ["A"],
+    message: { content: [{ type: "text", text: "Here is the answer." }] },
+  }
+
+  test("an assistant message that supersedes earlier ones records their retraction before its own entries", () => {
+    const entries = normalizeClaudeStreamMessage(answer)
+    expect(entries.map((entry) => entry.kind)).toEqual(["status", "assistant_text"])
+    expect(entries[0]).toMatchObject({ kind: "status", messageId: "B", hidden: true, retractedMessageIds: ["A"] })
+  })
+
+  test("a refusal fallback records the retraction of every message it withdrew", () => {
+    const entries = normalizeClaudeStreamMessage({
+      type: "system",
+      subtype: "model_refusal_fallback",
+      uuid: "F",
+      retracted_message_uuids: ["A", "A-result"],
+    })
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({ kind: "status", hidden: true, retractedMessageIds: ["A", "A-result"] })
+  })
+
+  test("a refusal fallback from a CLI that names no retracted messages adds nothing", () => {
+    expect(normalizeClaudeStreamMessage({ type: "system", subtype: "model_refusal_fallback", uuid: "F" })).toEqual([])
+  })
+
+  test("an assistant message with an empty supersedes list adds no retraction", () => {
+    const entries = normalizeClaudeStreamMessage({ ...answer, supersedes: [] })
+    expect(entries.map((entry) => entry.kind)).toEqual(["assistant_text"])
+  })
+})
