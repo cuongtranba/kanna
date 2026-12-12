@@ -63,7 +63,7 @@
     "prepublishOnly": "bun run build"
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.337",
+    "@anthropic-ai/claude-agent-sdk": "0.3.339",
     "@atlaskit/pragmatic-drag-and-drop": "3.1.0",
     "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "3.2.1",
     "@atlaskit/pragmatic-drag-and-drop-hitbox": "3.0.0",
@@ -73,7 +73,7 @@
     "@bufbuild/protobuf": "^2.6.2",
     "@json-render/core": "0.23.2",
     "@json-render/react": "0.23.2",
-    "@legendapp/list": "3.9.3",
+    "@legendapp/list": "3.9.4",
     "@lexical/clipboard": "^0.54.0",
     "@lexical/code": "^0.54.0",
     "@lexical/headless": "^0.54.0",
