@@ -8,6 +8,15 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.127.1](https://github.com/cuongtranba/kanna/compare/v1.127.0...v1.127.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **claude:** drop SDK-retracted messages from every transcript reader ([c7d86b6](https://github.com/cuongtranba/kanna/commit/c7d86b60de435fe48979ee1416c7d7d68956dfbe)), closes [#1649](https://github.com/cuongtranba/kanna/issues/1649)
+* **claude:** send inline settings and the sandbox to Claude Code over initialize ([#1656](https://github.com/cuongtranba/kanna/issues/1656)) ([2a28aad](https://github.com/cuongtranba/kanna/commit/2a28aad7c6aba1ebee672dae07fc844fc4addf10)), closes [#1653](https://github.com/cuongtranba/kanna/issues/1653)
+* **pricing:** price each Codex GPT-5.x and GPT-6.x model at its own list rate ([#1661](https://github.com/cuongtranba/kanna/issues/1661)) ([5a18203](https://github.com/cuongtranba/kanna/commit/5a18203a81dd07b0776f7c3f780401707b89a5dd)), closes [#1659](https://github.com/cuongtranba/kanna/issues/1659)
+
 ## [1.127.0](https://github.com/cuongtranba/kanna/compare/v1.126.2...v1.127.0) (2026-12-10)
 
 
