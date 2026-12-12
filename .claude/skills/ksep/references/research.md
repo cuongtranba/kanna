@@ -28,27 +28,43 @@ issues it files.
 
 ## Pass 1: survey every source before verifying anything
 
-Go through every source below, in order, before verifying any candidate. Look only at
-what changed since Kanna's pinned version or in the last seven days. For each change
-that might matter to Kanna, check its relevance with a quick `rg` at the base commit and
-add one line to a shortlist: source, what changed, the Kanna file it may touch, and a
-rough value. Do no reproduction, measurement or deep code reading in this pass.
+Survey with the script, not by hand. It fetches every source below in parallel, tries
+each one twice, and writes one digest in about ten seconds; fetching them one command at
+a time took four to six minutes of the run. Check out the base and run the script from
+it, so the script is the one on `origin/main`:
 
-| Group | Source | How |
+```sh
+git worktree add --detach /tmp/ksep-base <base sha>
+bash /tmp/ksep-base/.claude/skills/ksep/scripts/survey.sh /tmp/ksep-base
+```
+
+Read `/tmp/ksep-survey/survey.md` once. Its status table names each source as `ok` or
+`unreachable` with the error; record an unreachable source as it is and do not fetch it
+again. Fetch by hand only to read past a truncated release note (the digest gives its
+URL) or to open a page a release note points to.
+
+| Group | Source | What the digest holds |
 | --- | --- | --- |
-| Internal | Open `performance` issues, red CI runs on `main` from the last day, open `ksep:*` issues | `ksep-gh research issue list …`, `ksep-gh research run list --repo cuongtranba/kanna --branch main --status failure` |
-| Claude | Agent SDK and Claude Code releases | `ksep-gh research api 'repos/<owner>/<repo>/releases?per_page=10'` for `anthropics/claude-agent-sdk-typescript` and `anthropics/claude-code`, newer than the `package.json` pins; docs on `docs.claude.com` |
-| Codex | Codex CLI releases | the same releases API for `openai/codex`; `developers.openai.com` |
-| Antigravity | `agy` release notes | no public repository is known; if no reachable page has them, record it as unreachable |
-| OpenRouter | API changes | `openrouter.ai` docs and changelog |
-| Runtime and build | Bun, Vite+, React, Node | the releases API for `oven-sh/bun`, `voidzero-dev/vite-plus`, `facebook/react`; `registry.npmjs.org` for versions |
-| MCP | Specification changes | `modelcontextprotocol/modelcontextprotocol` releases; `modelcontextprotocol.io` |
-| Discussion | Hacker News and Reddit threads about the above | `hn.algolia.com` search API; `old.reddit.com` search; X is not reachable from the container |
-| Competing front ends | Open-source agent UIs | GitHub search for recently active agent UI repositories; only as pointers |
+| Internal | Open `performance` and `agent-fix` issues, KSEP issues, red CI runs on `main` from the last day, recent pull requests | `ksep-gh research` issue, run and pull request lists |
+| Claude | Agent SDK and Claude Code releases | releases of `anthropics/claude-agent-sdk-typescript` newer than the `package.json` pin, and of `anthropics/claude-code` |
+| Codex | Codex CLI releases | releases of `openai/codex` |
+| Antigravity | `agy` release notes | one attempt at `antigravity.google/changelog`; no public repository is known |
+| OpenRouter | API changes | dated entries of `openrouter.ai/docs/changelog.md` and models added to `/api/v1/models` |
+| Runtime and build | Bun, Vite+, React, the MCP SDKs | releases of `oven-sh/bun`, `voidzero-dev/vite-plus`, `facebook/react`; pin against latest from `registry.npmjs.org` |
+| MCP | Specification changes | releases of `modelcontextprotocol/modelcontextprotocol` |
+| Discussion | Hacker News and Reddit threads about the above | `hn.algolia.com` stories whose titles name a source; Reddit search; X is not reachable from the container |
+| Competing front ends | Open-source agent UIs | GitHub repository search, recently pushed; only as pointers |
 
-Use the releases API rather than `gh release`, which the deny rules block. A source
-that fails twice is recorded as unreachable with the error; do not keep retrying it. Pass 1 is finished only when every row has either shortlist lines, a note
-that nothing relevant changed, or an unreachable note.
+Every list covers what changed since Kanna's pinned version or in the last seven days.
+For a manual fetch, use the releases API rather than `gh release`, which the deny rules
+block.
+
+From the digest, build the shortlist. For each change that might matter to Kanna, check
+its relevance with a quick `rg` at the base commit, running all of these checks in one
+message rather than one per turn, and add one line: source, what changed, the Kanna file
+it may touch, and a rough value. Do no reproduction, measurement or deep code reading in
+this pass. Pass 1 is finished only when every row of the status table has either
+shortlist lines, a note that nothing relevant changed, or an unreachable note.
 
 ## Pass 2: rank, then verify the best candidates
 
