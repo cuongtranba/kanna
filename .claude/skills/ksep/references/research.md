@@ -2,7 +2,8 @@
 
 The research run looks for evidence-backed problems and opportunities in Kanna and
 files them as GitHub issues through the `kanna-ksep-research` app (Phase 1b). It
-never edits code, pushes, comments on pull requests or changes anything but the
+fires three times a day and files the two or three most valuable issues it can
+verify each time. It never edits code, pushes, comments on pull requests or changes anything but the
 issues it files.
 
 ## Contents
@@ -70,8 +71,11 @@ shortlist lines, a note that nothing relevant changed, or an unreachable note.
 
 Rank the whole shortlist by value, strength of evidence, risk and cost. Prefer deleting
 redundant code, then adopting a native SDK capability, then reuse, then simplification,
-then extension; a new module comes last. Verify candidates in rank order until three
-are filed or the shortlist is exhausted. Drop a candidate as soon as it needs a live
+then extension; a new module comes last. Earlier fires today and the days before
+already filed their best finds; they are in the digest's KSEP issue list, so leave
+those out and rank what is left. Verify candidates in rank order until three are
+filed or the shortlist is exhausted; aim for two or three, but never file a weak
+candidate to reach a count. Drop a candidate as soon as it needs a live
 signed-in session, a credential you do not have, or more than about a third of the
 run; record why and move to the next.
 
@@ -121,4 +125,4 @@ File at most three issues, best first: `ksep-gh research issue create --repo cuo
   unreachable and why;
 - the whole shortlist, each line marked filed, dropped (and why) or not reached.
 
-A day with no issue is a valid result.
+A fire with no issue is a valid result.

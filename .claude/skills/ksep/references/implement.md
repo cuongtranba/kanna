@@ -12,8 +12,9 @@ pull request the owner reviews. The run never merges.
    `cuongtranba/kanna`. The wrapper fetches the token inside the `gh` process:
    never call `ksep-gh-token` yourself and never put a token in a command, a
    variable or the transcript.
-3. No other KSEP pull request is open and unreviewed (`ksep-gh implement pr list --repo
-   cuongtranba/kanna --search "head:ksep/"`).
+3. Fewer than three KSEP pull requests are open and unreviewed: count the pull
+   requests that `ksep-gh implement pr list --repo cuongtranba/kanna --search
+   "head:ksep/" --json number,latestReviews` lists with no review.
 
 ## Pick one issue
 

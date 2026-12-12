@@ -1,6 +1,6 @@
 ---
 name: ksep
-description: Runs one Kanna Self-Evolution Protocol (KSEP) cron fire, either the daily research run or the implementation run, under the constitution in wiki/src/content/docs/reference/ksep.md. Use only when a KSEP cron instruction names this skill, or when reviewing or changing the KSEP prompts, labels, guard workflow or cron specifications.
+description: Runs one Kanna Self-Evolution Protocol (KSEP) cron fire, either a research run or an implementation run, under the constitution in wiki/src/content/docs/reference/ksep.md. Use only when a KSEP cron instruction names this skill, or when reviewing or changing the KSEP prompts, labels, guard workflow or cron specifications.
 ---
 
 # KSEP: one cron fire, under the constitution
@@ -24,7 +24,7 @@ are protected paths in `.github/CODEOWNERS`, so a KSEP run cannot change them.
 
 | Fire | Reference |
 | --- | --- |
-| Daily research run (files issues in Phase 1b) | `references/research.md` |
+| Research run, three a day (files issues in Phase 1b) | `references/research.md` |
 | Implementation run (Phase 2 and later) | `references/implement.md` |
 | Arming, budgets, schedules, kill switch | `references/cron.md` |
 

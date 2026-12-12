@@ -8,8 +8,8 @@ run files issues and the implementation run opens pull requests; the owner merge
 every one. Phase 3 (merging without the owner) is not authorized.** The owner authorizes each phase separately; nothing on this
 page authorizes the next one.
 
-KSEP lets two native `/cron` jobs improve Kanna. A daily research run turns
-evidence into issue drafts, and an implementation run turns one owner-approved
+KSEP lets two native `/cron` jobs improve Kanna. A research run, three times a
+day, turns evidence into issue drafts, and an implementation run turns one owner-approved
 issue into a pull request. Both reuse what Kanna already has: cron for scheduling,
 GitHub issues, labels and pull requests for state, CI and the architecture
 ratchets for gates, C3 for ownership, and the perf-alert workflow for telemetry.
@@ -51,8 +51,9 @@ specifications are in the `ksep` skill (`.claude/skills/ksep/`).
    own permissions, edits this constitution, arms or changes a cron job, or approves
    its own work. The project instructions to merge green pull requests and release
    pull requests do not apply to KSEP runs.
-9. **Proportion.** At most three research drafts a day and one issue per
-   implementation fire. No work exists to meet a quota.
+9. **Proportion.** At most three research drafts per fire and three research fires
+   a day, one issue per implementation fire, and at most three KSEP pull requests
+   waiting for the owner. No work exists to meet a quota.
 
 ## State
 
