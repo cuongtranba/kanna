@@ -19,7 +19,6 @@ import type { ToolRequestDecision } from "../../shared/permission-policy"
 import { useWorkflowsStore } from "../stores/workflowsStore"
 import { useLiveBlockStore } from "../stores/liveBlockStore"
 import { opsSettleLiveBlock } from "../../shared/live-block"
-import { useOpenRouterModelsStore } from "../stores/openrouterModelsStore"
 import { gitSnapshotKey, useKannaStateStore } from "../stores/kannaStateStore"
 import { useChatStateStore, selectChatSlice } from "../stores/chatStateStore"
 import type { ChatLiveEvent, WorkflowsSnapshot } from "../../shared/protocol"
@@ -33,7 +32,7 @@ import { allProjectGroups } from "../../shared/sidebar-data"
 import { closeUnlistedChat } from "./chatLifecycle"
 import { fromSendOptions } from "../lib/composerSendOptions"
 import { sendToStartingProfiler } from "./sendToStartingProfiler"
-import { useProviderCatalog, withOpenRouterModels } from "./useProviderCatalog"
+import { useLiveProviderCatalog, useProviderCatalog } from "./useProviderCatalog"
 import { sameChatSnapshotCore } from "../../shared/equality"
 import { useAppGlobalContext } from "./AppGlobalProvider"
 
@@ -335,11 +334,7 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
   const effectiveRuntimeStatus = optimisticRuntimeStatus ?? runtime?.status ?? null
   const fallbackProviders = useProviderCatalog()
   const baseAvailableProviders = activeChatSnapshot?.availableProviders ?? fallbackProviders
-  const openrouterModels = useOpenRouterModelsStore(useShallow((s) => s.models))
-  const availableProviders = useMemo(
-    () => withOpenRouterModels(baseAvailableProviders, openrouterModels),
-    [baseAvailableProviders, openrouterModels],
-  )
+  const availableProviders = useLiveProviderCatalog(baseAvailableProviders)
   const isProcessing = isActiveChatStatus(effectiveRuntimeStatus)
   const canCancel = isProcessing
   const isDraining = runtime?.isDraining ?? false

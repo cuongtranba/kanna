@@ -30,7 +30,7 @@ import {
 import type { SlashCommandExpansion } from "../shared/slash-expansion"
 import { providerExpandsSlashCommands } from "../shared/types"
 import { firstCustomModelId, isConfiguredCustomModel, type CustomProviderPublic } from "../shared/custom-providers"
-import type { ChatProviderPreferences, ModelOptions } from "../shared/provider-model-types"
+import type { ChatProviderPreferences, CodexModelCatalog, ModelOptions } from "../shared/provider-model-types"
 import {
   providerDefaultSelection,
   resolveTurnModelSelection,
@@ -105,6 +105,7 @@ export interface SendCommandDeps {
     customModels?: readonly CustomModelEntry[]
     customProviders?: readonly CustomProviderPublic[]
     providerDefaults?: ChatProviderPreferences
+    liveCodexModels?: CodexModelCatalog | null
   }
 
   stopLoop(chatId: string, reason: "goal_met" | "user_send" | "chat_deleted"): Promise<void>
@@ -142,6 +143,7 @@ export function getProviderSettings(
   options: SendMessageOptions,
   customModels: readonly CustomModelEntry[],
   customProviders: readonly CustomProviderPublic[] = [],
+  liveCodexModels: CodexModelCatalog | null = null,
 ): ProviderSettings {
   const catalog = getServerProviderCatalog(provider)
 
@@ -189,7 +191,7 @@ export function getProviderSettings(
 
   const modelOptions = normalizeCodexModelOptions(options.modelOptions, options.effort)
   return {
-    model: normalizeServerModel(provider, options.model, customModels),
+    model: normalizeServerModel(provider, options.model, customModels, liveCodexModels),
     effort: modelOptions.reasoningEffort,
     serviceTier: codexServiceTierFromModelOptions(modelOptions),
     planMode: catalog.supportsPlanMode ? Boolean(options.planMode) : false,
@@ -216,6 +218,7 @@ export function resolveTurnProviderSettings(
     { ...options, model: selection.model, modelOptions: selection.modelOptions },
     snapshot.customModels ?? [],
     snapshot.customProviders ?? [],
+    snapshot.liveCodexModels ?? null,
   )
 }
 

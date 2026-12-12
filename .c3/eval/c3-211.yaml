@@ -16,3 +16,5 @@ code:
   - src/server/codex-transcript-translator.ts
   - src/server/codex-plan-steps.ts
   - src/server/codex-plan-steps.test.ts
+  - src/server/codex-models.ts
+  - src/server/codex-models.test.ts

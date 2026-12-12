@@ -41,6 +41,7 @@ import type { ChatGptOverview } from "../../shared/chatgpt/types.schema"
 import { useBeaconsStore } from "../stores/beaconsStore"
 import { usePackageInventoryStore } from "../stores/packageInventoryStore"
 import { useOpenRouterModelsStore } from "../stores/openrouterModelsStore"
+import { useCodexModelsStore } from "../stores/codexModelsStore"
 import { gitSnapshotKey, useKannaStateStore } from "../stores/kannaStateStore"
 import { usePaneLayoutStore } from "../stores/paneLayoutStore"
 import { collectPanes } from "../lib/paneTree"
@@ -622,17 +623,14 @@ export function useAppGlobalState(
 
   useEffect(() => {
     if (connectionStatus !== "connected") return
-    const store = useOpenRouterModelsStore.getState()
-    store.setLoading()
+    useOpenRouterModelsStore.getState().setLoading()
     void socket
       .command({ type: "settings.listOpenRouterModels" })
-      .then((models) => {
-        useOpenRouterModelsStore.getState().setModels(models)
-      })
-      .catch(onRejected((error) => {
-        const message = error.message
-        useOpenRouterModelsStore.getState().setError(message)
-      }))
+      .then((models) => useOpenRouterModelsStore.getState().setModels(models))
+      .catch(onRejected((error) => useOpenRouterModelsStore.getState().setError(error.message)))
+    runDetached("list codex models", socket
+      .command({ type: "settings.listCodexModels" })
+      .then((catalog) => useCodexModelsStore.getState().setCatalog(catalog)))
   }, [connectionStatus, socket])
 
   const writeAppSettings = useCallback(async (optimistic: AppSettingsPatch, send: () => Promise<AppSettingsSnapshot>) => {

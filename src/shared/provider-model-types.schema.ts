@@ -5,6 +5,7 @@ import type {
   ClaudeContextWindow,
   ClaudeModelOptions,
   ClaudeReasoningEffort,
+  CodexModelCatalog,
   CodexModelOptions,
   ChatProviderPreferences,
   CodexReasoningEffort,
@@ -15,6 +16,7 @@ import type {
   OpenRouterModel,
   OpenRouterModelOptions,
   ProviderContextWindowOption,
+  ProviderModelOption,
   TextSnippet,
   TextSnippetInput,
   TextSnippetPatch,
@@ -96,6 +98,20 @@ export const openRouterModelSchema = z.object({
   pricing: z.object({ promptPerTok: z.number(), completionPerTok: z.number() }).optional(),
 })
 
+export const providerModelOptionSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  supportedEfforts: z.array(claudeReasoningEffortSchema).readonly().optional(),
+  aliases: z.array(z.string()).readonly().optional(),
+  contextWindowOptions: z.array(providerContextWindowOptionSchema).readonly().optional(),
+  requirementHint: z.string().optional(),
+})
+
+export const codexModelCatalogSchema = z.object({
+  models: z.array(providerModelOptionSchema),
+  defaultModel: z.string(),
+})
+
 function providerPreferenceSchema<M extends z.ZodType>(modelOptions: M) {
   return z.object({ model: z.string(), modelOptions, planMode: z.boolean() })
 }
@@ -145,5 +161,7 @@ assertParity<z.output<typeof textSnippetInputSchema>, TextSnippetInput>()
 assertParity<z.output<typeof textSnippetPatchSchema>, TextSnippetPatch>()
 assertParity<z.output<typeof customModelEntrySchema>, CustomModelEntry>()
 assertParity<z.output<typeof openRouterModelSchema>, OpenRouterModel>()
+assertParity<z.output<typeof providerModelOptionSchema>, ProviderModelOption>()
+assertParity<z.output<typeof codexModelCatalogSchema>, CodexModelCatalog>()
 assertParity<z.output<typeof chatProviderPreferencesSchema>, ChatProviderPreferences>()
 assertParity<z.output<typeof textSnippetSchema>, TextSnippet>()
