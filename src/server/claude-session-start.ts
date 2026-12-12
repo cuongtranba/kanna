@@ -269,6 +269,7 @@ export async function startClaudeSession(
         ..._deps.buildUserMcpServers(args.customMcpServers ?? [], args.oauthBearers),
       },
       mcpServersDelivery: "initialize",
+      settingsDelivery: "initialize",
       systemPrompt: {
         type: "preset",
         preset: "claude_code",
