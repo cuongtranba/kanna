@@ -152,6 +152,25 @@ describe("resolveModelPrice", () => {
     expect(resolveModelPrice("claude-3-opus-20240229")).toEqual(legacy)
   })
 
+  test("prices each Codex GPT-5.x and GPT-6.x model at its own list rate", () => {
+    expect(resolveModelPrice("gpt-5.5")).toEqual({ inputPerMTok: 5, outputPerMTok: 30, cachedInputPerMTok: 0.5 })
+    expect(resolveModelPrice("gpt-5.4-mini")).toEqual({ inputPerMTok: 0.75, outputPerMTok: 4.5, cachedInputPerMTok: 0.075 })
+    expect(resolveModelPrice("gpt-5.4")).toEqual({ inputPerMTok: 2.5, outputPerMTok: 15, cachedInputPerMTok: 0.25 })
+    expect(resolveModelPrice("gpt-5.3-codex")).toEqual({ inputPerMTok: 1.75, outputPerMTok: 14, cachedInputPerMTok: 0.175 })
+    expect(resolveModelPrice("gpt-5.6-sol")).toEqual({ inputPerMTok: 5, outputPerMTok: 30, cachedInputPerMTok: 0.5 })
+    expect(resolveModelPrice("gpt-6.3-astra")).toEqual({ inputPerMTok: 8, outputPerMTok: 40, cachedInputPerMTok: 0.4 })
+    expect(resolveModelPrice("gpt-6-astra")).toEqual({ inputPerMTok: 10, outputPerMTok: 50, cachedInputPerMTok: 1 })
+    expect(resolveModelPrice("gpt-6-luna")).toEqual({ inputPerMTok: 0.1, outputPerMTok: 0.5, cachedInputPerMTok: 0.01 })
+  })
+
+  test("prices a GPT pro tier at its own rate, not its base model's", () => {
+    expect(resolveModelPrice("gpt-5.5-pro")).toEqual({ inputPerMTok: 30, outputPerMTok: 180 })
+  })
+
+  test("keeps plain GPT-5 at its own rate", () => {
+    expect(resolveModelPrice("gpt-5")).toEqual({ inputPerMTok: 1.25, outputPerMTok: 10 })
+  })
+
   test("o4 needle does not match ids where o4 is part of a larger word", () => {
     expect(resolveModelPrice("acme/foo4bar")).toBeNull()
   })
