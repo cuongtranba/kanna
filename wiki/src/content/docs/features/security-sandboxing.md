@@ -98,8 +98,9 @@ machine its agents can write. New projects start with full access; turn on
 projects get the **Workspace** boundary when the sandbox is installed on the machine.
 Projects with the **Workspace** boundary
 confine writes to the project, its worktrees and its stack folders: Claude's
-commands run in the Claude Code sandbox, a check refuses `Edit` and `Write` outside
-those folders (following `..` and symlinks), and Codex runs in its
+commands run in the Claude Code sandbox, Claude Code's own write block refuses `Edit`
+and `Write` outside those folders (following `..` and symlinks) while still letting
+plan mode write its plan file, and Codex runs in its
 `workspace-write` sandbox and asks you before it steps outside. If the sandbox
 cannot run on a machine, the session fails with a message rather than running
 unconfined. Projects that predate the profile, and projects set to **Full
