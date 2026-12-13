@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach } from "vite-plus/test"
-import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises"
+import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises"
 import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { confinedBoundary, workspaceBoundary } from "./harness-boundary"
@@ -517,6 +517,8 @@ describe("startClaudeSession boundary", () => {
     }
     hooks?: { PreToolUse?: { hooks: GuardHook[] }[] }
     env?: Record<string, string | undefined>
+    additionalDirectories?: string[]
+    settings?: { permissions?: { blockWritesOutsideWorkingDirectories?: boolean; workingDirectoriesAsGiven?: string[] } }
   }
 
   const tempDirs: string[] = []
@@ -566,6 +568,8 @@ describe("startClaudeSession boundary", () => {
     expect(sessionOptions().allowDangerouslySkipPermissions).toBe(true)
     expect(sessionOptions().sandbox).toBeUndefined()
     expect(sessionOptions().env?.CLAUDE_CODE_STARTUP_FAILURE_RESULTS).toBeUndefined()
+    expect(sessionOptions().settings).toBeUndefined()
+    expect(sessionOptions().additionalDirectories).toBeUndefined()
   })
 
   test("a workspace boundary asks for acceptEdits and never opts in to skipping permissions, even where bypass is allowed", async () => {
@@ -622,34 +626,51 @@ describe("startClaudeSession boundary", () => {
     }
   })
 
-  test("the write guard denies an edit outside the project and names the boundary and the allowed roots", async () => {
+  test("a workspace boundary bounds file writes with Claude Code's own write block, which spares the session's plan file", async () => {
     const { project, outside } = await startInWorkspace()
+    const permissions = sessionOptions().settings?.permissions
+
+    expect(permissions?.blockWritesOutsideWorkingDirectories).toBe(true)
+    expect(permissions?.workingDirectoriesAsGiven).toContain(await realpath(project))
+    expect(sessionOptions().additionalDirectories).toContain(join(project, "..", ".kanna-worktrees", "project"))
+    expect(await decide("Edit", { file_path: join(outside, "secret.txt") }, project)).toBeUndefined()
+    expect(await decide("Write", { file_path: join(homedir(), ".claude", "plans", "quiet-river.md") }, project)).toBeUndefined()
+  })
+
+  async function startConfinedToProject() {
+    const { project, outside } = await makeWorkspace()
+    await startClaudeSession({ ...BASE_ARGS, localPath: project, boundary: confinedBoundary(FULL_ACCESS_HARNESS, [project]) }, makeFakeDeps())
+    return { project, outside }
+  }
+
+  test("the path guard denies an edit outside the allowed paths and names the boundary and the allowed roots", async () => {
+    const { project, outside } = await startConfinedToProject()
 
     const decision = await decide("Edit", { file_path: join(outside, "secret.txt") }, project)
 
     expect(decision?.permissionDecision).toBe("deny")
-    expect(decision?.permissionDecisionReason).toContain("workspace boundary")
+    expect(decision?.permissionDecisionReason).toContain("allowed paths")
     expect(decision?.permissionDecisionReason).toContain(project)
   })
 
-  test("the write guard denies a path that climbs out of the project with ..", async () => {
-    const { project } = await startInWorkspace()
+  test("the path guard denies a path that climbs out of the allowed paths with ..", async () => {
+    const { project } = await startConfinedToProject()
 
     const decision = await decide("Write", { file_path: join(project, "..", "escaped.txt") }, project)
 
     expect(decision?.permissionDecision).toBe("deny")
   })
 
-  test("the write guard denies a new file created through a symlinked folder that leads outside", async () => {
-    const { project } = await startInWorkspace()
+  test("the path guard denies a new file created through a symlinked folder that leads outside", async () => {
+    const { project } = await startConfinedToProject()
 
     const decision = await decide("Write", { file_path: join(project, "link", "planted.txt") }, project)
 
     expect(decision?.permissionDecision).toBe("deny")
   })
 
-  test("the write guard denies a write through a dangling symlink, which would create its target outside", async () => {
-    const { project } = await startInWorkspace()
+  test("the path guard denies a write through a dangling symlink, which would create its target outside", async () => {
+    const { project } = await startConfinedToProject()
 
     const decision = await decide("Write", { file_path: join(project, "dangling") }, project)
 
@@ -670,6 +691,8 @@ describe("startClaudeSession boundary", () => {
 
     expect(await decide("Write", { file_path: join(outside, "from-stack.txt") }, project)).toBeUndefined()
     expect(sessionOptions().sandbox?.filesystem?.allowWrite).toContain(outside)
+    expect(sessionOptions().additionalDirectories).toContain(outside)
+    expect(sessionOptions().settings?.permissions?.workingDirectoriesAsGiven).toContain(await realpath(outside))
   })
 
   test("with a network allowlist, WebFetch to a listed or wildcard domain passes and any other host is denied", async () => {
@@ -695,6 +718,7 @@ describe("startClaudeSession boundary", () => {
     expect(sessionOptions().sandbox?.filesystem?.allowWrite).toContain(allowed)
     expect(sessionOptions().sandbox?.filesystem?.allowRead).toContain(allowed)
     expect(sessionOptions().sandbox?.filesystem?.denyRead).toEqual([homedir()])
+    expect(sessionOptions().settings).toBeUndefined()
     expect(await decide("Read", { file_path: join(allowed, "a.ts") }, project)).toBeUndefined()
     expect(await decide("Edit", { file_path: join(allowed, "a.ts") }, project)).toBeUndefined()
     expect((await decide("Read", { file_path: join(outside, "secret.txt") }, project))?.permissionDecision).toBe("deny")

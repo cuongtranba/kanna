@@ -1,6 +1,6 @@
 import path from "node:path"
 import { homedir } from "node:os"
-import type { HookCallbackMatcher, HookInput, HookJSONOutput, SandboxSettings } from "@anthropic-ai/claude-agent-sdk"
+import type { HookCallbackMatcher, HookInput, HookJSONOutput, SandboxSettings, Settings } from "@anthropic-ai/claude-agent-sdk"
 import type { JsonObject } from "../shared/json"
 import { toJsonObject } from "./json-boundary"
 import { isInsideAny } from "./path-containment"
@@ -11,15 +11,42 @@ export interface BoundaryFs {
   exists(p: string): boolean
 }
 
+function realpathOrSelf(root: string, fs: BoundaryFs): string {
+  try {
+    return fs.realpath(root)
+  } catch {
+    return root
+  }
+}
+
 function withRealpaths(roots: readonly string[], fs: BoundaryFs): string[] {
-  const resolved = roots.map((root) => {
-    try {
-      return fs.realpath(root)
-    } catch {
-      return root
-    }
-  })
-  return [...new Set([...roots, ...resolved])]
+  return [...new Set([...roots, ...roots.map((root) => realpathOrSelf(root, fs))])]
+}
+
+export interface ClaudeWorkingDirectories {
+  readonly additionalDirectories: readonly string[]
+  readonly settings: Settings | null
+}
+
+export function claudeWorkingDirectories(
+  boundary: HarnessBoundary | undefined,
+  cwd: string,
+  additionalDirectories: readonly string[],
+  fs: BoundaryFs,
+): ClaudeWorkingDirectories {
+  if (boundary?.kind !== "workspace") return { additionalDirectories, settings: null }
+  const sessionDirectory = path.resolve(cwd)
+  const added = [...new Set([...additionalDirectories, ...boundary.writeRoots])]
+    .filter((root) => path.resolve(root) !== sessionDirectory)
+  return {
+    additionalDirectories: added,
+    settings: {
+      permissions: {
+        blockWritesOutsideWorkingDirectories: true,
+        workingDirectoriesAsGiven: [...new Set([sessionDirectory, ...added].map((root) => realpathOrSelf(root, fs)))],
+      },
+    },
+  }
 }
 
 export function claudeSandboxSettings(boundary: HarnessBoundary, fs: BoundaryFs): SandboxSettings {
@@ -123,6 +150,7 @@ function checkPath(
 }
 
 function checkFileTool(boundary: HarnessBoundary, fs: BoundaryFs, toolName: string, input: JsonObject, cwd: string): HookJSONOutput | null {
+  if (boundary.kind === "workspace") return null
   const writeField = WRITE_PATH_FIELDS[toolName]
   if (writeField !== undefined) {
     const raw = stringField(input, writeField)

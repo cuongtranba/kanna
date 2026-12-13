@@ -38,10 +38,16 @@ The setting only decides the boundary of projects created after you turn it on. 
 - Commands run in the Claude Code sandbox, which can write only to the project,
   its Kanna worktrees, the chat's checkout and its stack folders. A command
   cannot ask to run outside the sandbox.
-- A check that runs before every `Edit`, `Write`, `MultiEdit` and
-  `NotebookEdit` refuses a path outside those folders. It follows `..` and
-  symlinks, so a link inside the project that leads elsewhere does not open a way
-  out. The refusal names the boundary and the folders that are allowed.
+- Kanna gives Claude Code those folders as the session's working directories and
+  turns on its own write block (`permissions.blockWritesOutsideWorkingDirectories`),
+  so `Edit`, `Write` and `NotebookEdit` are refused outside them. It follows
+  `..` and symlinks, so a link inside the project that leads elsewhere does not
+  open a way out. The refusal comes from Claude Code and names the folders that
+  are allowed.
+- The files Claude Code keeps for the session are still writable: plan mode
+  writes its plan file and the project's auto memory keeps working. Claude Code
+  settings files are refused even inside the project, because one could lift the
+  block.
 - Claude starts in `acceptEdits` instead of `bypassPermissions`. Plan mode and
   `AskUserQuestion` work as before.
 - If this machine cannot run the sandbox, the session does not start and the chat

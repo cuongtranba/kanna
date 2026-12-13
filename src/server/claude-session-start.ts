@@ -1,6 +1,7 @@
 import {
   query,
   type HookCallbackMatcher,
+  type Settings,
   type HookEvent,
   type HookInput,
   type HookJSONOutput,
@@ -30,6 +31,7 @@ import { toSdkEffort } from "./claude-prompt-helpers"
 import {
   buildBoundaryGuardMatcher,
   claudeSandboxSettings,
+  claudeWorkingDirectories,
   type BoundaryFs,
 } from "./claude-boundary"
 import type { HarnessBoundary } from "./harness-boundary"
@@ -52,12 +54,13 @@ export const CLAUDE_CODE_MODE_SETTINGS = {
   env: { CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1" },
 }
 
-function claudeFlagSettings(codeMode: boolean, autoCompactWindow: number | undefined) {
-  if (!codeMode && autoCompactWindow === undefined) return {}
+function claudeFlagSettings(codeMode: boolean, autoCompactWindow: number | undefined, boundarySettings: Settings | null) {
+  if (!codeMode && autoCompactWindow === undefined && boundarySettings === null) return {}
   return {
     settings: {
       ...(codeMode ? CLAUDE_CODE_MODE_SETTINGS : {}),
       ...(autoCompactWindow !== undefined ? { autoCompactWindow } : {}),
+      ...boundarySettings,
     },
   }
 }
@@ -230,13 +233,19 @@ export async function startClaudeSession(
     _deps.loopBlockedNativeTools,
   )
   const bypassAllowed = boundary === undefined && _deps.isBypassPermissionsAllowed()
+  const workingDirectories = claudeWorkingDirectories(
+    boundary,
+    args.localPath,
+    args.additionalDirectories ?? [],
+    _deps.boundaryFs,
+  )
 
   const q = _deps.query({
     prompt: promptQueue,
     options: {
       cwd: args.localPath,
-      ...(args.additionalDirectories && args.additionalDirectories.length > 0
-        ? { additionalDirectories: args.additionalDirectories }
+      ...(workingDirectories.additionalDirectories.length > 0
+        ? { additionalDirectories: [...workingDirectories.additionalDirectories] }
         : {}),
       model: args.model,
       effort: toSdkEffort(args.effort),
@@ -247,7 +256,7 @@ export async function startClaudeSession(
       permissionMode: claudePermissionMode(args.planMode, bypassAllowed),
       ...(bypassAllowed ? { allowDangerouslySkipPermissions: true } : {}),
       ...(boundary ? { sandbox: claudeSandboxSettings(boundary, _deps.boundaryFs) } : {}),
-      ...claudeFlagSettings(args.codeMode, args.autoCompactWindow),
+      ...claudeFlagSettings(args.codeMode, args.autoCompactWindow, workingDirectories.settings),
       canUseTool,
       ...(sessionHooks ? { hooks: sessionHooks } : {}),
       ...(args.maxTurns !== undefined ? { maxTurns: args.maxTurns } : {}),
