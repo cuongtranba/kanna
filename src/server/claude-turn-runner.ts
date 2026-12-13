@@ -4,7 +4,7 @@ import { billedUsageOfResult } from "../shared/token-pricing"
 import { errorMessage, toError } from "../shared/errors"
 import type { HarnessTurn } from "./harness-types"
 import type { ActiveTurn } from "./claude-session-state"
-import type { LimitDetector } from "./auto-continue/limit-detector"
+import type { LimitDetection } from "./auto-continue/limit-detector"
 import type { StartTurnForChatArgs } from "./claude-turn-starter"
 import { timestamped } from "../shared/transcript-entry"
 import { recordTurnError } from "./claude-turn-outcome"
@@ -40,8 +40,7 @@ export interface RunTurnDeps {
   activeTurns: Map<string, ActiveTurn>
   drainingStreams: Map<string, { turn: HarnessTurn }>
   oauthPool: RunTurnOAuthPool | null
-  codexLimitDetector: LimitDetector
-  handleLimitError: (chatId: string, detector: LimitDetector, error: Error) => Promise<boolean>
+  handleLimitDetection: (chatId: string, detection: LimitDetection) => Promise<boolean>
   emitStateChange: (chatId: string) => void
   clearDrainingStream: (chatId: string) => void
   startTurnForChat: (args: StartTurnForChatArgs) => Promise<void>
@@ -72,6 +71,7 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
   const summaryParts: string[] = []
   const assistantText: string[] = []
   const toolCalls = new ToolCallMeter({ provider: active.provider, scope: "chat" })
+  let limitHandled = false
   try {
     for await (const event of active.turn.stream) {
       if (active.cancelRequested) break
@@ -90,7 +90,11 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
           continue
         }
 
-        case "rate_limit": break
+        case "rate_limit": {
+          const detection = { chatId: active.chatId, resetAt: event.rateLimit.resetAt, tz: event.rateLimit.tz, raw: event }
+          limitHandled = await deps.handleLimitDetection(active.chatId, detection) || limitHandled
+          break
+        }
 
         case "live": break
 
@@ -115,7 +119,10 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
             active.usage = billedUsageOfResult(event.entry)
             active.codexErrorInfo = event.entry.codexErrorInfo
             if (event.entry.isError) {
-              await deps.store.recordTurnFailed(active.chatId, event.entry.result || TURN_FAILED_FALLBACK_REASON)
+              await deps.store.recordTurnFailed(
+                active.chatId,
+                limitHandled ? RATE_LIMIT_FAILURE_LABEL : event.entry.result || TURN_FAILED_FALLBACK_REASON,
+              )
             } else if (!active.cancelRequested) {
               await deps.store.recordTurnFinished(active.chatId)
               await finalizeCodexSummary(deps, active, summaryParts)
@@ -136,15 +143,8 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
       }
     }
   } catch (caught) {
-    const error = toError(caught)
     if (!active.cancelRequested) {
-      const handled = await deps.handleLimitError(active.chatId, deps.codexLimitDetector, error)
-      if (!handled) {
-        const message = error.message
-        await recordTurnError(deps.store, active.chatId, message)
-      } else {
-        await deps.store.recordTurnFailed(active.chatId, RATE_LIMIT_FAILURE_LABEL)
-      }
+      await recordTurnError(deps.store, active.chatId, toError(caught).message)
     }
   } finally {
     if (active.cancelRequested && !active.cancelRecorded) {

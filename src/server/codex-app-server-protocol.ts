@@ -489,6 +489,21 @@ export interface ErrorNotification {
   turnId?: string
 }
 
+export interface RateLimitWindow {
+  usedPercent: number
+  resetsAt?: number | null
+}
+
+export interface RateLimitSnapshot {
+  primary?: RateLimitWindow | null
+  secondary?: RateLimitWindow | null
+  rateLimitReachedType?: string | null
+}
+
+export interface AccountRateLimitsUpdatedNotification {
+  rateLimits: RateLimitSnapshot
+}
+
 export type ServerNotification =
   | { method: "thread/started"; params: ThreadStartedNotification }
   | { method: "thread/tokenUsage/updated"; params: ThreadTokenUsageUpdatedNotification }
@@ -500,6 +515,7 @@ export type ServerNotification =
   | { method: "item/plan/delta"; params: PlanDeltaNotification }
   | { method: "thread/compacted"; params: ContextCompactedNotification }
   | { method: "error"; params: ErrorNotification }
+  | { method: "account/rateLimits/updated"; params: AccountRateLimitsUpdatedNotification }
 
 export function isJsonRpcResponse(value: JsonValue): value is JsonValue & JsonRpcResponse {
   if (!isJsonObject(value)) return false
@@ -530,4 +546,5 @@ export function isServerNotification(value: JsonValue): value is JsonValue & Ser
     || value.method === "item/plan/delta"
     || value.method === "thread/compacted"
     || value.method === "error"
+    || value.method === "account/rateLimits/updated"
 }

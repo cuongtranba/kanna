@@ -5,6 +5,7 @@ import type { HarnessTurn, HarnessEvent } from "./harness-types"
 import type { TranscriptEntry } from "../shared/types"
 import { normalizeToolCall } from "../shared/tools"
 import { timestamped } from "../shared/transcript-entry"
+import { RATE_LIMIT_FAILURE_LABEL } from "./claude-turn-failure"
 import { TOOL_CALL_DURATION_MS } from "./observability"
 import { startMetricRecorder, type MetricRecorder } from "./test-helpers/metric-recorder"
 
@@ -89,8 +90,7 @@ function makeDeps(overrides: Partial<RunTurnDeps> = {}): RunTurnDeps {
     activeTurns,
     drainingStreams,
     oauthPool: { release: vi.fn(() => {}) },
-    codexLimitDetector: { detect: vi.fn(() => null) } as unknown as RunTurnDeps["codexLimitDetector"],
-    handleLimitError: vi.fn(async () => false),
+    handleLimitDetection: vi.fn(async () => false),
     emitStateChange: vi.fn(() => {}),
     clearDrainingStream: vi.fn(() => {}),
     startTurnForChat: vi.fn(async () => {}),
@@ -236,12 +236,10 @@ describe("runTurn", () => {
     expect(deps.startTurnForChat).not.toHaveBeenCalled()
   })
 
-  test("handles limit error: appends error entry and records failed", async () => {
+  test("records a thrown stream error as the turn's failure without scheduling a resume", async () => {
     const errorTurn = makeErrorTurn(new Error("rate limit hit"))
     const active = makeActiveTurn({}, errorTurn)
-    const deps = makeDeps({
-      handleLimitError: vi.fn(async () => false),
-    })
+    const deps = makeDeps()
 
     await runTurn(deps, active)
 
@@ -250,19 +248,42 @@ describe("runTurn", () => {
       expect.objectContaining({ kind: "result", isError: true })
     )
     expect(deps.store.recordTurnFailed).toHaveBeenCalledWith("chat-1", "rate limit hit")
+    expect(deps.handleLimitDetection).not.toHaveBeenCalled()
   })
 
-  test("handles limit error: records rate_limit when handleLimitError returns true", async () => {
-    const errorTurn = makeErrorTurn(new Error("quota exceeded"))
-    const active = makeActiveTurn({}, errorTurn)
-    const deps = makeDeps({
-      handleLimitError: vi.fn(async () => true),
+  test("schedules a resume at the reset a Codex usage limit reports and records the rate-limit failure", async () => {
+    const resetAt = 1_797_200_000_000
+    const usageLimit: TranscriptEntry = timestamped({
+      kind: "result",
+      subtype: "error",
+      isError: true,
+      durationMs: 0,
+      result: "You've hit your usage limit.",
+      codexErrorInfo: "usageLimitExceeded",
     })
+    const turn = makeFakeTurn([
+      { type: "rate_limit", rateLimit: { resetAt, tz: "system" } },
+      { type: "transcript", entry: usageLimit },
+    ])
+    const deps = makeDeps({ handleLimitDetection: vi.fn(async () => true) })
 
-    await runTurn(deps, active)
+    await runTurn(deps, makeActiveTurn({}, turn))
 
-    expect(deps.store.recordTurnFailed).toHaveBeenCalledWith("chat-1", "rate_limit")
-    expect(deps.store.appendMessage).not.toHaveBeenCalled()
+    expect(deps.handleLimitDetection).toHaveBeenCalledWith("chat-1", expect.objectContaining({ chatId: "chat-1", resetAt, tz: "system" }))
+    expect(deps.store.recordTurnFailed).toHaveBeenCalledWith("chat-1", RATE_LIMIT_FAILURE_LABEL)
+    expect(deps.store.appendMessage).toHaveBeenCalledWith("chat-1", usageLimit)
+  })
+
+  test("records the Codex error text when the usage limit could not be scheduled", async () => {
+    const turn = makeFakeTurn([
+      { type: "rate_limit", rateLimit: { resetAt: 1_797_200_000_000, tz: "system" } },
+      { type: "transcript", entry: makeResultEntry(true) },
+    ])
+    const deps = makeDeps({ handleLimitDetection: vi.fn(async () => false) })
+
+    await runTurn(deps, makeActiveTurn({}, turn))
+
+    expect(deps.store.recordTurnFailed).toHaveBeenCalledWith("chat-1", "Something went wrong")
   })
 
   test("skips error handling when cancelRequested=true during stream error", async () => {
@@ -273,7 +294,7 @@ describe("runTurn", () => {
     await runTurn(deps, active)
 
     expect(deps.store.recordTurnFailed).not.toHaveBeenCalled()
-    expect(deps.handleLimitError).not.toHaveBeenCalled()
+    expect(deps.handleLimitDetection).not.toHaveBeenCalled()
   })
 
   test("processes session_token event and updates store", async () => {

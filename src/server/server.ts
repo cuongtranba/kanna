@@ -142,7 +142,6 @@ export interface StartKannaServerOptions {
   }
   agentOverrides?: {
     claudeLimitDetector?: LimitDetector
-    codexLimitDetector?: LimitDetector
     startClaudeSession?: AgentCoordinatorArgs["startClaudeSession"]
   }
   remoteMcpOverrides?: RemoteMcpOverrides
@@ -405,7 +404,6 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     cronScheduler,
     runtimeConfig: resolveAgentRuntimeConfig(process.env),
     claudeLimitDetector: options.agentOverrides?.claudeLimitDetector,
-    codexLimitDetector: options.agentOverrides?.codexLimitDetector,
     startClaudeSession: options.agentOverrides?.startClaudeSession,
     analytics,
     tunnelGateway,
