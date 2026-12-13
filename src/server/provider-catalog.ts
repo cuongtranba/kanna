@@ -2,6 +2,7 @@ import type {
   AgentProvider,
   AntigravityModelOptions,
   ClaudeModelOptions,
+  CodexModelCatalog,
   CodexModelOptions,
   ModelOptions,
   ProviderCatalogEntry,
@@ -21,6 +22,7 @@ import {
   isCodexReasoningEffort,
   isEndpointProvider,
   mergeCustomModels,
+  withCodexModels,
 } from "../shared/types"
 import { log } from "../shared/log"
 
@@ -38,13 +40,17 @@ export function normalizeServerModel(
   provider: AgentProvider,
   model?: string,
   customModels: readonly CustomModelEntry[] = [],
+  liveCodexModels: CodexModelCatalog | null = null,
 ): string {
-  const merged = mergeCustomModels([...SERVER_PROVIDERS], customModels)
+  const merged = mergeCustomModels(withCodexModels([...SERVER_PROVIDERS], liveCodexModels, customModels), customModels)
   const catalog = merged.find((candidate) => candidate.id === provider) ?? getServerProviderCatalog(provider)
-  const match = model
-    ? catalog.models.find((candidate) => candidate.id === model || candidate.aliases?.includes(model))
+  const requested = model?.trim()
+  const match = requested
+    ? catalog.models.find((candidate) => candidate.id === requested || candidate.aliases?.includes(requested))
     : undefined
   if (match) return match.id
+  if (provider === "codex" && requested && liveCodexModels === null) return requested
+  if (provider === "codex") return catalog.defaultModel
   const normalizedModel = normalizeProviderModelId(provider, model, catalog.defaultModel)
   if (catalog.models.some((candidate) => candidate.id === normalizedModel)) {
     return normalizedModel

@@ -1,4 +1,4 @@
-import type { AppSettingsSnapshot } from "../shared/types"
+import type { AppSettingsSnapshot, CodexModelCatalog } from "../shared/types"
 
 export interface AgentAppSettingsView {
   claudeDriver: AppSettingsSnapshot["claudeDriver"]
@@ -11,9 +11,13 @@ export interface AgentAppSettingsView {
   customProviders: AppSettingsSnapshot["customProviders"]
   providerDefaults: AppSettingsSnapshot["providerDefaults"]
   subagentRuntime: AppSettingsSnapshot["subagentRuntime"]
+  liveCodexModels: CodexModelCatalog | null
 }
 
-export function buildAgentAppSettingsView(snapshot: AppSettingsSnapshot): AgentAppSettingsView {
+export function buildAgentAppSettingsView(
+  snapshot: AppSettingsSnapshot,
+  liveCodexModels: CodexModelCatalog | null = null,
+): AgentAppSettingsView {
   return {
     claudeDriver: snapshot.claudeDriver,
     claudeCodeMode: snapshot.claudeCodeMode,
@@ -25,6 +29,7 @@ export function buildAgentAppSettingsView(snapshot: AppSettingsSnapshot): AgentA
     customProviders: snapshot.customProviders,
     providerDefaults: snapshot.providerDefaults,
     subagentRuntime: snapshot.subagentRuntime,
+    liveCodexModels,
   }
 }
 

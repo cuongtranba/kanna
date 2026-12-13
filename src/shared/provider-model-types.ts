@@ -380,6 +380,20 @@ export function mergeCustomModels(
 }
 
 
+export interface CodexModelCatalog {
+  models: ProviderModelOption[]
+  defaultModel: string
+}
+
+export function withCodexModels(
+  providers: ProviderCatalogEntry[],
+  live: CodexModelCatalog | null,
+  customModels: readonly CustomModelEntry[],
+): ProviderCatalogEntry[] {
+  if (live === null || customModels.some((m) => m.provider === "codex")) return providers
+  return providers.map((entry) => (entry.id === "codex" ? { ...entry, models: live.models, defaultModel: live.defaultModel } : entry))
+}
+
 export function isEndpointProvider(provider: AgentProvider): provider is "openrouter" | "custom" {
   return provider === "openrouter" || provider === "custom"
 }

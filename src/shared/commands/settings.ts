@@ -10,7 +10,7 @@ import {
 } from "../app-settings-types.schema"
 import { llmProviderKindSchema } from "../core-types.schema"
 import { mcpOAuthCompleteResultSchema, mcpOAuthStartResultSchema, mcpServerTestCommandResultSchema } from "../mcp-types.schema"
-import { openRouterModelSchema } from "../provider-model-types.schema"
+import { codexModelCatalogSchema, openRouterModelSchema } from "../provider-model-types.schema"
 import { cloudflareTunnelSettingsSchema } from "../settings/settings.schema"
 import {
   subagentCommandResultSchema,
@@ -100,6 +100,13 @@ export const settingsCommands = defineCommands(
     params: noParams,
     result: z.array(openRouterModelSchema),
     summary: "List the models available from OpenRouter.",
+    risk: "read",
+    remote: REMOTE_ALLOWED,
+  }),
+  defineCommand("settings.listCodexModels", {
+    params: noParams,
+    result: codexModelCatalogSchema,
+    summary: "List the Codex models the installed Codex CLI offers, or the built-in list when it cannot answer.",
     risk: "read",
     remote: REMOTE_ALLOWED,
   }),

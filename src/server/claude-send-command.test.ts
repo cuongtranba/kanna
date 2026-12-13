@@ -291,6 +291,12 @@ describe("getProviderSettings", () => {
     const settings = getProviderSettings("codex", {}, [])
     expect(typeof settings.model).toBe("string")
   })
+
+  test("codex provider runs a model from the live app-server list instead of the static default", () => {
+    const live = { models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }], defaultModel: "gpt-6.3-astra" }
+    expect(getProviderSettings("codex", { model: "gpt-6.3-astra" }, [], [], live).model).toBe("gpt-6.3-astra")
+    expect(getProviderSettings("codex", {}, [], [], live).model).toBe("gpt-6.3-astra")
+  })
 })
 
 

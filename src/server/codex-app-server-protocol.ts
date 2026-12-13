@@ -25,6 +25,11 @@ export interface InitializeParams {
   }
 }
 
+export interface ModelListParams {
+  cursor?: string | null
+  includeHidden: boolean
+}
+
 export type CodexApprovalPolicy = "never" | "on-request" | "on-failure" | "untrusted"
 
 export type CodexSandboxMode = "read-only" | "workspace-write" | "danger-full-access"

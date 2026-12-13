@@ -7,6 +7,7 @@ import type {
   LlmProviderSnapshot,
   LlmProviderValidationResult,
   OpenRouterModel,
+  CodexModelCatalog,
   Subagent,
   SubagentValidationError,
 } from "../shared/types"
@@ -18,6 +19,7 @@ import type { BeaconMintResult, BeaconUpdateResult } from "../shared/beacon-conf
 import { getBeaconPairingStore } from "./beacon-pairing-host"
 import type { BeaconRegistry } from "./beacon-registry"
 import { validateMcpServer } from "./mcp-validator"
+import { staticCodexModelCatalog } from "./codex-models"
 import { testMcpServer } from "./mcp-server-test"
 import { testOAuthToken } from "./claude-oauth-probe.adapter"
 import { startMcpOAuth, completeMcpOAuth } from "./mcp-oauth.adapter"
@@ -51,6 +53,7 @@ export interface SettingsCommandDeps {
   resolvedAnalytics: Pick<AnalyticsReporter, "track">
   resolvedLlmProvider: ResolvedLlmProvider
   listOpenRouterModels: (() => Promise<OpenRouterModel[]>) | undefined
+  listCodexModels?: () => Promise<CodexModelCatalog>
   packageUpdateManager?: PackageUpdateManager
   beaconRegistry?: Pick<BeaconRegistry, "requestUpdate">
   authEnabled?: boolean
@@ -151,7 +154,7 @@ export async function handleSettingsCommand(
   command: ClientCommand,
   id: string,
 ): Promise<boolean> {
-  const { keybindings, resolvedAppSettings, resolvedAnalytics, resolvedLlmProvider, listOpenRouterModels, packageUpdateManager, beaconRegistry, authEnabled, mcpOAuthCallback, send } = deps
+  const { keybindings, resolvedAppSettings, resolvedAnalytics, resolvedLlmProvider, listOpenRouterModels, listCodexModels, packageUpdateManager, beaconRegistry, authEnabled, mcpOAuthCallback, send } = deps
 
   switch (command.type) {
     case "settings.readKeybindings": {
@@ -315,6 +318,10 @@ export async function handleSettingsCommand(
     case "settings.listOpenRouterModels": {
       const models = listOpenRouterModels ? await listOpenRouterModels() : []
       send(ackResult(id, command, models))
+      return true
+    }
+    case "settings.listCodexModels": {
+      send(ackResult(id, command, listCodexModels ? await listCodexModels() : staticCodexModelCatalog()))
       return true
     }
     case "settings.getChangelog": {

@@ -1,14 +1,30 @@
 import { useMemo } from "react"
 import { withCustomProviders } from "../../shared/custom-providers"
-import { mergeCustomModels, PROVIDERS, type OpenRouterModel, type ProviderCatalogEntry } from "../../shared/types"
+import { mergeCustomModels, PROVIDERS, withCodexModels, type OpenRouterModel, type ProviderCatalogEntry } from "../../shared/types"
 import { selectCustomModels, selectCustomProviders, useAppSettingsStore } from "../stores/appSettingsStore"
+import { selectCodexModels, useCodexModelsStore } from "../stores/codexModelsStore"
+import { selectOpenRouterModels, useOpenRouterModelsStore } from "../stores/openrouterModelsStore"
 
 export function useProviderCatalog(): ProviderCatalogEntry[] {
   const customModels = useAppSettingsStore(selectCustomModels)
   const customProviders = useAppSettingsStore(selectCustomProviders)
+  const codexModels = useCodexModelsStore(selectCodexModels)
   return useMemo(
-    () => withCustomProviders(mergeCustomModels([...PROVIDERS], customModels), customProviders),
-    [customModels, customProviders],
+    () => withCustomProviders(
+      mergeCustomModels(withCodexModels([...PROVIDERS], codexModels, customModels), customModels),
+      customProviders,
+    ),
+    [customModels, customProviders, codexModels],
+  )
+}
+
+export function useLiveProviderCatalog(providers: ProviderCatalogEntry[]): ProviderCatalogEntry[] {
+  const customModels = useAppSettingsStore(selectCustomModels)
+  const codexModels = useCodexModelsStore(selectCodexModels)
+  const openrouterModels = useOpenRouterModelsStore(selectOpenRouterModels)
+  return useMemo(
+    () => withOpenRouterModels(withCodexModels(providers, codexModels, customModels), openrouterModels),
+    [providers, codexModels, customModels, openrouterModels],
   )
 }
 

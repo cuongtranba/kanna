@@ -34,6 +34,7 @@ import { readIntEnv } from "./env-int"
 import { readLlmProviderSnapshot, validateLlmProviderCredentials, writeLlmProviderSnapshot } from "./llm-provider"
 import { OpenRouterModelCache } from "./openrouter-models"
 import { fetchOpenRouterModelsRaw } from "./openrouter-models-io.adapter"
+import { createCodexModelCache } from "./codex-models"
 import { getMachineDisplayName } from "./machine-name.adapter"
 import { TerminalManager } from "./terminal-manager"
 import { TerminalPidRegistry } from "./terminal-pid-registry.adapter"
@@ -254,11 +255,8 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
       resolveVapidSubject(appSettings.getSnapshot().push.contactSubject, vapid.subject),
   })
   await pushManager.initialize()
-  const openrouterModelCache = new OpenRouterModelCache({
-    fetchRaw: fetchOpenRouterModelsRaw,
-    ttlMs: 60 * 60 * 1000,
-    now: () => Date.now(),
-  })
+  const openrouterModelCache = new OpenRouterModelCache({ fetchRaw: fetchOpenRouterModelsRaw, ttlMs: 60 * 60 * 1000, now: () => Date.now() })
+  const codexModelCache = createCodexModelCache(store.dataDir)
   const snapshotStore = new SnapshotStore(path.join(store.dataDir, "shares"))
   let agent!: AgentCoordinator
   const genuiDatasets = createGenUIDatasetService(store, appSettings, (chatId) => agent.resolveChatPolicy(chatId))
@@ -375,7 +373,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   })
   let cronDrain: Promise<void> = Promise.resolve()
   lifetime.defer("quiesce", () => { cronDrain = cronScheduler.shutdown() })
-  const getAppSettingsSnapshot = () => buildAgentAppSettingsView(appSettings.getSnapshot())
+  const getAppSettingsSnapshot = () => buildAgentAppSettingsView(appSettings.getSnapshot(), codexModelCache.current())
   const persistOAuthState = (id: string, oauth: McpOAuthState) =>
     void appSettings.writePatch({ customMcpServers: { setOAuthState: { id, oauth } } })
   const resolveCustomMcpServers = createCustomMcpServerResolver({
@@ -552,6 +550,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
       validate: validateLlmProviderCredentials,
     },
     listOpenRouterModels: () => openrouterModelCache.list(),
+    listCodexModels: () => codexModelCache.list(),
     refreshDiscovery,
     getDiscoveredProjects: () => discoveredProjects,
     machineDisplayName,

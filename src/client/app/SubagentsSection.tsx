@@ -24,19 +24,15 @@ import {
   isAgentProvider,
   isSubagentContextScope,
   isSubagentTriggerMode,
-  mergeCustomModels,
-  PROVIDERS,
   type AgentProvider,
   type ChatProviderPreferences,
   type ClaudeContextWindow,
   type ClaudeModelOptions,
   type ClaudeReasoningEffort,
-  type OpenRouterModel,
   type ProviderCatalogEntry,
   type Subagent,
   type SubagentInput,
 } from "../../shared/types"
-import { withCustomProviders } from "../../shared/custom-providers"
 import { isWithinRange } from "../../shared/numeric"
 import { SUBAGENT_RUN_TIMEOUT_MS_BOUND, SUBAGENT_RUN_TIMEOUT_MS_DEFAULT } from "../../shared/settings/bounds"
 import type { SubagentCommandResult } from "../../shared/protocol"
@@ -53,8 +49,7 @@ import {
 } from "../lib/subagentDraft"
 import { subagentEffortControl } from "../lib/subagentEffort"
 import { useSubagentsSectionStore } from "../stores/subagentsSectionStore"
-import { useOpenRouterModelsStore } from "../stores/openrouterModelsStore"
-import { useShallow } from "zustand/react/shallow"
+import { useLiveProviderCatalog, useProviderCatalog } from "./useProviderCatalog"
 import { FormRow } from "./SubagentFormRow"
 import { SubagentScopeFields } from "./SubagentScopeFields"
 
@@ -234,17 +229,6 @@ function providerOptionsOf(
     ? availableProviders
     : [...availableProviders, getProviderCatalog(current)]
   return entries.map((entry) => ({ value: entry.id, label: entry.label }))
-}
-
-function mergeOpenRouterModelsIntoProviders(
-  providers: ProviderCatalogEntry[],
-  models: OpenRouterModel[],
-): ProviderCatalogEntry[] {
-  if (models.length === 0) return providers
-  return providers.map((entry) => {
-    if (entry.id !== "openrouter") return entry
-    return { ...entry, models: models.map((m) => ({ id: m.id, label: m.label })) }
-  })
 }
 
 const CONTEXT_SCOPE_OPTIONS = [
@@ -542,7 +526,7 @@ function SubagentForm(props: SubagentFormProps) {
 }
 
 import type { KannaState } from "./useKannaState"
-import { useAppSettingsStore, selectCustomModels, selectCustomProviders } from "../stores/appSettingsStore"
+import { useAppSettingsStore } from "../stores/appSettingsStore"
 
 const EMPTY_SUBAGENTS: Subagent[] = []
 
@@ -553,16 +537,8 @@ export function SubagentsSettingsBranch(props: {
     (store) => store.settings?.subagents ?? EMPTY_SUBAGENTS,
   )
   const providerDefaults = useAppSettingsStore((store) => store.settings?.providerDefaults)
-  const customModels = useAppSettingsStore(selectCustomModels)
-  const customProviders = useAppSettingsStore(selectCustomProviders)
-  const openrouterModels = useOpenRouterModelsStore(useShallow((s) => s.models))
-  const availableProviders = useMemo(
-    () => mergeOpenRouterModelsIntoProviders(
-      withCustomProviders(mergeCustomModels([...PROVIDERS], customModels), customProviders),
-      openrouterModels,
-    ),
-    [customModels, customProviders, openrouterModels],
-  )
+  const catalog = useProviderCatalog()
+  const availableProviders = useLiveProviderCatalog(catalog)
 
   const editing = useSubagentsSectionStore((state) => state.editing)
   const setEditing = useSubagentsSectionStore((state) => state.setEditing)

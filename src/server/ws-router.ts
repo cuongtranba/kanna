@@ -28,6 +28,7 @@ import type {
   LlmProviderSnapshot,
   LlmProviderValidationResult,
   OpenRouterModel,
+  CodexModelCatalog,
 } from "../shared/types"
 import { importClaudeSessions, importSessionsByIds } from "./claude-session-importer.adapter"
 import { listWorktrees } from "./worktree-store.adapter"
@@ -113,6 +114,7 @@ interface CreateWsRouterArgs {
     validate: (value: Pick<LlmProviderSnapshot, "provider" | "apiKey" | "model" | "baseUrl">) => Promise<LlmProviderValidationResult>
   }
   listOpenRouterModels?: () => Promise<OpenRouterModel[]>
+  listCodexModels?: () => Promise<CodexModelCatalog>
   refreshDiscovery: () => Promise<DiscoveredProject[]>
   getDiscoveredProjects: () => DiscoveredProject[]
   machineDisplayName: string
@@ -158,6 +160,7 @@ export function createWsRouter({
   tunnelGateway,
   llmProvider,
   listOpenRouterModels,
+  listCodexModels,
   refreshDiscovery,
   getDiscoveredProjects,
   machineDisplayName,
@@ -360,6 +363,7 @@ export function createWsRouter({
           resolvedAnalytics,
           resolvedLlmProvider,
           listOpenRouterModels,
+          listCodexModels,
           packageUpdateManager,
           beaconRegistry,
           authEnabled,

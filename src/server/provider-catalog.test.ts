@@ -138,6 +138,28 @@ describe("provider catalog normalization", () => {
     expect(normalizeServerModel("codex", "gpt-5-codex")).toBe("gpt-5.3-codex")
   })
 
+  test("keeps a Codex id from the cached live list that the static catalog lacks", () => {
+    const live = {
+      models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }, { id: "gpt-5.6-sol", label: "GPT-5.6 Sol" }],
+      defaultModel: "gpt-6.3-astra",
+    }
+    expect(normalizeServerModel("codex", "gpt-5.6-sol", [], live)).toBe("gpt-5.6-sol")
+    expect(normalizeServerModel("codex", undefined, [], live)).toBe("gpt-6.3-astra")
+    expect(normalizeServerModel("codex", "gpt-4.1-retired", [], live)).toBe("gpt-6.3-astra")
+  })
+
+  test("passes an unlisted Codex id through to app-server when no live list is cached", () => {
+    expect(normalizeServerModel("codex", "gpt-6.3-astra")).toBe("gpt-6.3-astra")
+    expect(normalizeServerModel("codex", "  ")).toBe("gpt-5.5")
+    expect(normalizeServerModel("codex", "gpt-5-codex")).toBe("gpt-5.3-codex")
+  })
+
+  test("lets custom Codex models from Settings win over the live list", () => {
+    const live = { models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }], defaultModel: "gpt-6.3-astra" }
+    const custom: CustomModelEntry[] = [{ provider: "codex", id: "my-codex", label: "Mine", createdAt: 1, updatedAt: 1 }]
+    expect(normalizeServerModel("codex", "my-codex", custom, live)).toBe("my-codex")
+  })
+
   test("resolves Claude API model ids for 1m context window", () => {
     expect(resolveClaudeApiModelId("claude-opus-4-7", "1m")).toBe("claude-opus-4-7[1m]")
     expect(resolveClaudeApiModelId("claude-sonnet-4-6", "200k")).toBe("claude-sonnet-4-6")
