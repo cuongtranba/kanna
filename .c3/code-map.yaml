@@ -407,6 +407,8 @@ c3-210:
   - src/server/test-helpers/sdk-tool.ts
 c3-211:
   - src/server/codex-dynamic-tool-call.ts
+  - src/server/codex-rate-limits.ts
+  - src/server/codex-rate-limits.test.ts
   - src/server/codex-app-server-protocol.ts
   - src/server/codex-app-server.test.ts
   - src/server/codex-app-server.ts

@@ -1,7 +1,7 @@
 
 import type { TranscriptEntry } from "../shared/types"
 import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent, type ChatAutomationEventBase } from "./auto-continue/events"
-import type { LimitDetection, LimitDetector } from "./auto-continue/limit-detector"
+import type { LimitDetection } from "./auto-continue/limit-detector"
 import type { AuthErrorDetection } from "./auto-continue/auth-error-detector"
 import { deriveChatSchedules, deriveLoopState, type LoopState } from "./auto-continue/read-model"
 import { log } from "../shared/log"
@@ -82,17 +82,6 @@ export function acquireRotationSlot(
   return { extraDelayMs: existing.staggerCount * TOKEN_ROTATION_HERD_STAGGER_MS, isFirst: false }
 }
 
-export async function handleLimitError(
-  deps: SessionErrorHandlerDeps,
-  chatId: string,
-  detector: LimitDetector,
-  error: Error,
-): Promise<boolean> {
-  const detection = detector.detect(chatId, error)
-  if (!detection) return false
-  return handleLimitDetection(deps, chatId, detection)
-}
-
 interface RotationFailure {
   chatId: string
   session: ClaudeSessionState | undefined
@@ -131,8 +120,7 @@ async function rotateOrPropose(deps: SessionErrorHandlerDeps, failure: RotationF
   }
 
   const now = nowOf(deps)
-  const scheduleId = crypto.randomUUID()
-  const base: ChatAutomationEventBase = { v: AUTO_CONTINUE_EVENT_VERSION, timestamp: now, chatId, scheduleId }
+  const base = eventBase(chatId, now)
 
   const event: ChatAutomationEvent = canRotate
     ? {
@@ -146,8 +134,10 @@ async function rotateOrPropose(deps: SessionErrorHandlerDeps, failure: RotationF
       }
     : failure.fallbackEvent(base, now)
 
+  if (!canRotate) return proposeOrSchedule(deps, event)
+
   await deps.emitAutoContinueEvent(event)
-  if (canRotate && session) {
+  if (session) {
     deps.closeClaudeSession(chatId, session, { keepReservation: true })
     const active = deps.activeTurns.get(chatId)
     if (active) {
@@ -155,13 +145,19 @@ async function rotateOrPropose(deps: SessionErrorHandlerDeps, failure: RotationF
       deps.activeTurns.delete(chatId)
     }
   }
-  if (!canRotate) {
-    await deps.store.appendMessage(chatId, timestamped({
-      kind: "auto_continue_prompt",
-      scheduleId,
-    }))
-  }
+  return true
+}
 
+function eventBase(chatId: string, now: number): ChatAutomationEventBase {
+  return { v: AUTO_CONTINUE_EVENT_VERSION, timestamp: now, chatId, scheduleId: crypto.randomUUID() }
+}
+
+async function proposeOrSchedule(deps: SessionErrorHandlerDeps, event: ChatAutomationEvent): Promise<boolean> {
+  await deps.emitAutoContinueEvent(event)
+  await deps.store.appendMessage(event.chatId, timestamped({
+    kind: "auto_continue_prompt",
+    scheduleId: event.scheduleId,
+  }))
   return true
 }
 
@@ -185,8 +181,25 @@ export async function handleLimitDetection(
     tz: detection.tz,
     rotationResetAt: () => detection.resetAt,
     failureLabel: RATE_LIMIT_FAILURE_LABEL,
-    fallbackEvent: (base, now) => limitWaitEvent(deps, detection, loop, base, now),
+    fallbackEvent: (base, now) => {
+      const earliestPoolUnlimit = deps.oauthPool?.earliestUnlimit() ?? null
+      const waitUntil = earliestPoolUnlimit !== null
+        ? Math.min(detection.resetAt, earliestPoolUnlimit)
+        : detection.resetAt
+      return limitWaitEvent(deps, { ...detection, resetAt: waitUntil }, loop, base, now)
+    },
   })
+}
+
+export async function handleLimitDetectionWithoutPool(
+  deps: SessionErrorHandlerDeps,
+  chatId: string,
+  detection: LimitDetection,
+): Promise<boolean> {
+  if (hasLiveSchedule(deps, chatId)) return true
+  const loop = deriveLoopState(deps.store.getAutoContinueEvents(chatId), chatId)
+  const now = nowOf(deps)
+  return proposeOrSchedule(deps, limitWaitEvent(deps, detection, loop, eventBase(chatId, now), now))
 }
 
 function limitWaitEvent(
@@ -196,18 +209,14 @@ function limitWaitEvent(
   base: ChatAutomationEventBase,
   now: number,
 ): ChatAutomationEvent {
-  const earliestPoolUnlimit = deps.oauthPool?.earliestUnlimit() ?? null
-  const waitUntil = earliestPoolUnlimit !== null
-    ? Math.min(detection.resetAt, earliestPoolUnlimit)
-    : detection.resetAt
   if (deps.resolveAutoResumeFor(base.chatId) || loop !== null) {
     return {
       ...base,
       kind: "auto_continue_accepted",
-      scheduledAt: waitUntil,
+      scheduledAt: detection.resetAt,
       tz: detection.tz,
       source: "auto_setting",
-      resetAt: waitUntil,
+      resetAt: detection.resetAt,
       detectedAt: now,
       ...(loop !== null ? { prompt: loop.prompt } : {}),
     }
@@ -216,7 +225,7 @@ function limitWaitEvent(
     ...base,
     kind: "auto_continue_proposed",
     detectedAt: now,
-    resetAt: waitUntil,
+    resetAt: detection.resetAt,
     tz: detection.tz,
   }
 }

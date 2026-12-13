@@ -1,7 +1,7 @@
 ---
 id: c3-211
 c3-version: 4
-c3-seal: 46461a18672df04193911c0afb7b7c7e451b272e8fc08da294d7ac83ed1559af
+c3-seal: c4110b309332f64acbfb101157735283034788c1dfb66f712519bc6a44fd7a58
 title: codex-app-server
 type: component
 category: feature
@@ -69,6 +69,7 @@ Spawns the Codex App Server child process, speaks JSON-RPC, maps its event strea
 | runTurn(spec) | OUT | Streams adapter-shaped events | c3-210 | src/server/codex-app-server.ts |
 | cancel(turnId) | OUT | Aborts running turn | c3-210 | src/server/codex-app-server.ts |
 | update_plan tool | IN | Every thread starts with tools.update_plan enabled; an item/tool/call for update_plan and each turn/plan/updated notification become one plan entry of steps and an explanation | The plan is display only; Kanna answers the tool call itself and never forwards it to another tool | src/server/codex-app-server.ts |
+| Usage-limit reset | OUT | Each session keeps the latest account/rateLimits/updated snapshot, observed before the thread and pending-turn filters because it is account-scoped. A turn ending in usageLimitExceeded yields rate\_limit at the later exhausted window's resetsAt (Unix seconds, times 1000) before its result, asking account/rateLimits/read once with a timeout when no snapshot arrived. sessionBudgetExceeded, depleted credits and a null resetsAt yield none. See adr-20261213-codex-usage-limit-auto-continue | c3-210 | src/server/codex-rate-limits.ts, src/server/codex-app-server.ts |
 
 ## Change Safety
 
@@ -83,3 +84,4 @@ Spawns the Codex App Server child process, speaks JSON-RPC, maps its event strea
 | --- | --- | --- | --- |
 | src/server/codex-app-server.ts | c3-211 Contract | RPC detail | src/server/codex-app-server.ts |
 | src/server/codex-transcript-translator.ts | c3-211 Contract | Pure translation functions; no IO | src/server/codex-transcript-translator.ts |
+| src/server/codex-rate-limits.ts | c3-211 Contract (usage-limit reset) | Snapshot decoding detail | src/server/codex-rate-limits.ts |

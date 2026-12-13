@@ -3,8 +3,8 @@ import { describe, test, expect } from "vite-plus/test"
 import { AUTO_CONTINUE_EVENT_VERSION } from "./auto-continue/events"
 import {
   acquireRotationSlot,
-  handleLimitError,
   handleLimitDetection,
+  handleLimitDetectionWithoutPool,
   handleAuthFailure,
   TOKEN_ROTATION_DEDUPE_WINDOW_MS,
   TOKEN_ROTATION_HERD_STAGGER_MS,
@@ -15,7 +15,7 @@ import {
 import { ClaudeSessionState } from "./claude-session-state"
 import type { ActiveTurn } from "./claude-session-state"
 import type { ChatAutomationEvent } from "./auto-continue/events"
-import type { LimitDetection, LimitDetector } from "./auto-continue/limit-detector"
+import type { LimitDetection } from "./auto-continue/limit-detector"
 import type { AuthErrorDetection } from "./auto-continue/auth-error-detector"
 
 
@@ -174,24 +174,107 @@ describe("acquireRotationSlot", () => {
 })
 
 
-describe("handleLimitError", () => {
-  test("returns false when detector returns null (not a rate-limit error)", async () => {
-    const deps = makeDeps()
-    const detector: LimitDetector = { detect: () => null }
-    const result = await handleLimitError(deps, "chat-1", detector, new Error("other"))
-    expect(result).toBe(false)
+describe("handleLimitDetectionWithoutPool", () => {
+  const detectedAt = 1_800_000_000_000
+  const resetAt = detectedAt + 3_600_000
+
+  function claudePoolWithActiveToken(markedLimited: string[]) {
+    return {
+      markLimited: (id: string) => { markedLimited.push(id) },
+      markError: () => {},
+      pickActive: () => ({ id: "tok-claude" } as never),
+      earliestUnlimit: () => detectedAt + 1_000,
+    }
+  }
+
+  test("schedules at the provider's reset and never rotates, even with a Claude pool token active", async () => {
+    const markedLimited: string[] = []
+    const closedSessions: string[] = []
+    const emitted: ChatAutomationEvent[] = []
+    const deps = makeDeps({
+      now: () => detectedAt,
+      oauthPool: claudePoolWithActiveToken(markedLimited),
+      resolveAutoResumeFor: () => true,
+      closeClaudeSession: (chatId) => { closedSessions.push(chatId) },
+      emitAutoContinueEvent: async (ev) => { emitted.push(ev) },
+    })
+
+    const result = await handleLimitDetectionWithoutPool(deps, "chat-1", makeLimitDetection(resetAt))
+
+    expect(result).toBe(true)
+    expect(emitted).toHaveLength(1)
+    expect(emitted[0]).toMatchObject({ kind: "auto_continue_accepted", source: "auto_setting", scheduledAt: resetAt, resetAt })
+    expect(markedLimited).toEqual([])
+    expect(closedSessions).toEqual([])
   })
 
-  test("returns true and delegates to handleLimitDetection when detection fires", async () => {
-    const deps = makeDeps()
-    const detection = makeLimitDetection()
-    const detector: LimitDetector = { detect: () => detection }
+  test("proposes a resume at the provider's reset and shows the prompt when auto-resume is off", async () => {
+    const appended: Array<{ chatId: string; entry: unknown }> = []
     const emitted: ChatAutomationEvent[] = []
-    deps.emitAutoContinueEvent = async (ev) => { emitted.push(ev) }
+    const deps = makeDeps({
+      now: () => detectedAt,
+      oauthPool: claudePoolWithActiveToken([]),
+      emitAutoContinueEvent: async (ev) => { emitted.push(ev) },
+      store: {
+        getAutoContinueEvents: () => [],
+        appendAutoContinueEvent: async () => {},
+        recordTurnFailed: async () => {},
+        appendMessage: async (chatId, entry) => { appended.push({ chatId, entry }) },
+      },
+    })
 
-    const result = await handleLimitError(deps, "chat-1", detector, new Error("rate limited"))
+    await handleLimitDetectionWithoutPool(deps, "chat-1", makeLimitDetection(resetAt))
+
+    expect(emitted).toHaveLength(1)
+    expect(emitted[0]).toMatchObject({ kind: "auto_continue_proposed", resetAt })
+    expect(appended).toEqual([{ chatId: "chat-1", entry: expect.objectContaining({ kind: "auto_continue_prompt", scheduleId: emitted[0]?.scheduleId }) }])
+  })
+
+  test("carries an armed loop's prompt into the accepted resume", async () => {
+    const emitted: ChatAutomationEvent[] = []
+    const deps = makeDeps({
+      now: () => detectedAt,
+      emitAutoContinueEvent: async (ev) => { emitted.push(ev) },
+      store: {
+        getAutoContinueEvents: () => [makeLoopArmed("chat-1", "keep going")],
+        appendAutoContinueEvent: async () => {},
+        recordTurnFailed: async () => {},
+        appendMessage: async () => {},
+      },
+    })
+
+    await handleLimitDetectionWithoutPool(deps, "chat-1", makeLimitDetection(resetAt))
+
+    expect(emitted[0]).toMatchObject({ kind: "auto_continue_accepted", scheduledAt: resetAt, prompt: "keep going" })
+  })
+
+  test("adds nothing when a schedule is already live", async () => {
+    const emitted: ChatAutomationEvent[] = []
+    const deps = makeDeps({
+      emitAutoContinueEvent: async (ev) => { emitted.push(ev) },
+      store: {
+        getAutoContinueEvents: () => [{
+          v: AUTO_CONTINUE_EVENT_VERSION,
+          kind: "auto_continue_accepted",
+          chatId: "chat-1",
+          scheduleId: "sched-1",
+          timestamp: detectedAt,
+          scheduledAt: resetAt,
+          tz: "system",
+          source: "auto_setting",
+          resetAt,
+          detectedAt,
+        }],
+        appendAutoContinueEvent: async () => {},
+        recordTurnFailed: async () => {},
+        appendMessage: async () => {},
+      },
+    })
+
+    const result = await handleLimitDetectionWithoutPool(deps, "chat-1", makeLimitDetection(resetAt))
+
     expect(result).toBe(true)
-    expect(emitted.length).toBe(1)
+    expect(emitted).toEqual([])
   })
 })
 

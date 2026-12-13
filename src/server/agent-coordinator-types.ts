@@ -38,7 +38,6 @@ export interface AgentCoordinatorArgs {
   tunnelGateway?: TunnelGateway
   startClaudeSession?: (args: StartClaudeSessionArgs) => Promise<ClaudeSessionHandle>
   claudeLimitDetector?: LimitDetector
-  codexLimitDetector?: LimitDetector
   scheduleManager?: ScheduleManager
   cronScheduler?: import("./cron/scheduler").CronScheduler
   getAutoResumePreference?: () => boolean

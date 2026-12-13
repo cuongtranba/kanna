@@ -21,14 +21,6 @@ const server = await startKannaServer({
         raw: null,
       }),
     },
-    codexLimitDetector: {
-      detect: (chatId) => ({
-        chatId,
-        resetAt: Date.now() + resetSeconds * 1000,
-        tz: "system",
-        raw: null,
-      }),
-    },
   },
 })
 

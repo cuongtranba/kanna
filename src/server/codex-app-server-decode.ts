@@ -5,7 +5,7 @@ import type { CodexRequestId } from "./codex-app-server-protocol"
 export type CodexRequestParams = object
 
 export type OutgoingCodexMessage =
-  | { id: CodexRequestId; method: string; params: CodexRequestParams }
+  | { id: CodexRequestId; method: string; params?: CodexRequestParams }
   | { method: string }
   | { id: CodexRequestId; result: JsonValue }
   | { id: CodexRequestId; error: { message: string } }
