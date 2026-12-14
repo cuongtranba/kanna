@@ -91,7 +91,8 @@ For each candidate you verify:
    awk 'NF { print $1 }' > /tmp/protected`, then pipe the paths, one per line, to
    `git -c core.excludesFile=/tmp/protected check-ignore --no-index --stdin`.
    Any match makes it `high`, as does a fix you cannot pin to files. Otherwise it is
-   `low`. A low-risk issue is implemented without the owner choosing it, so be
+   `low`. A ratchet pin the fix will make slack does not count: the implementation
+   run lowers it. A low-risk issue is implemented without the owner choosing it, so be
    conservative.
 4. Draft it with the `github-issue` skill's bug or feature template, then add the
    `## KSEP evidence` block below. The owner approved filing in Phase 1b, so skip

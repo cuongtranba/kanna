@@ -46,7 +46,11 @@ specifications are in the `ksep` skill (`.claude/skills/ksep/`).
    skill, CI, the ratchets, lint and ast-grep rules, build and package
    configuration, auth, permissions, cron, the event store and every
    `*.adapter.ts`. A KSEP pull request that touches one fails `ksep-guard` and
-   can only be merged by the owner on purpose.
+   can only be merged by the owner on purpose. The one exception is a ratchet the
+   change made slack: `check:arch` fails until its pin comes down, so a KSEP run
+   lowers it, and `ksep-guard` allows a diff to `src/ops/architecture/budget.ts`
+   or `lint.config.ts` in which every changed line lowers a pin number or deletes
+   a `MODULE_ALLOWANCES` entry.
 8. **Separation.** A KSEP identity never merges, deploys, publishes, changes its
    own permissions, edits this constitution, arms or changes a cron job, or approves
    its own work. The project instructions to merge green pull requests and release
@@ -76,7 +80,7 @@ Running a second host or a second implementation job breaks this assumption.
 An issue is eligible for implementation when it is open, not `ksep:blocked`,
 `ksep:noop` or `wontfix`, and either the owner applied `ksep:ready`, or the
 `kanna-ksep-research` app filed it with `ksep:draft` and its `Risk:` line says
-`low`. Low risk means the fix touches no path in `.github/CODEOWNERS`; the research
+`low`. Low risk means the fix touches no path in `.github/CODEOWNERS`, apart from lowering a pin it made slack; the research
 run decides it by matching the files it names against that list, and `ksep-guard`
 checks the real diff again. Closing an issue or adding `ksep:blocked` takes it out.
 `agent-fix` issues from the perf-alert workflow are candidates for research,
@@ -88,7 +92,7 @@ never eligible by their label.
 | --- | --- | --- |
 | No force-push or deletion of `main`; changes only through pull requests with a green `test` check, except for the owner | `main-protection` ruleset | active since Phase 0 |
 | Lint, types, comments, flex overflow, ratchets, limits, build, bundle, tests, commit messages | `.github/workflows/test.yml` | active |
-| KSEP pull requests: no protected path, no deleted test, not from a fork, owner approval on the head commit | `.github/workflows/ksep-guard.yml` | runs after it reaches `main`; required check only after the owner adds it to the ruleset |
+| KSEP pull requests: no protected path except lowered ratchet pins, no deleted test, not from a fork, owner approval on the head commit | `.github/workflows/ksep-guard.yml` | runs after it reaches `main`; required check only after the owner adds it to the ruleset |
 | KSEP identities cannot change workflows, push to `main`, merge, approve themselves, or administer | GitHub apps `kanna-ksep-research` and `kanna-ksep-implement`, installed on this repository only; commands run through `ksep-gh research|implement`, which fetches the app token inside the `gh` process | verified 2026-11-30 on probe PR #1561 |
 | Owner reviews and merges | the owner | always, until a later phase says otherwise |
 

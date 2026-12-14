@@ -37,8 +37,11 @@ are protected paths in `.github/CODEOWNERS`, so a KSEP run cannot change them.
   the keychain.
 - Never merge, deploy, publish, change a label's meaning, edit a protected path,
   raise a ratchet pin, weaken or delete a test, or arm, update or remove a cron
-  job. The project instructions to squash-merge green pull requests and release
+  job. The one protected edit allowed is lowering a ratchet pin that
+  `check:arch` or `lint:limits` says your change made slack
+  (`references/implement.md`, step 3). The project instructions to squash-merge green pull requests and release
   pull requests do not apply to KSEP runs.
 - One issue per implementation fire; at most three drafts per research fire.
 - Stop at the first sign of a missing gate: no owner-applied `ksep:ready`, a stale
-  claim you cannot explain, a failing baseline, or a protected path in the diff.
+  claim you cannot explain, a failing baseline, or a protected path in the diff
+  other than a lowered pin.
