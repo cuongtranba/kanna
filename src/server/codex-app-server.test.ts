@@ -3329,3 +3329,219 @@ describe("CodexAppServerManager boundary", () => {
     expect(spawned).toHaveLength(2)
   })
 })
+
+describe("CodexAppServerManager usage limits", () => {
+  const RESETS_AT = 1_797_200_000
+  const LATER_RESETS_AT = 1_797_800_000
+
+  function exhausted(resetsAt: number | null) {
+    return { usedPercent: 100, windowDurationMins: 300, resetsAt }
+  }
+
+  function snapshot(fields: Record<string, unknown>) {
+    return { limitId: "codex", primary: null, secondary: null, ...fields }
+  }
+
+  function rateLimitsUpdated(fields: Record<string, unknown>) {
+    return { method: "account/rateLimits/updated", params: { rateLimits: snapshot(fields) } }
+  }
+
+  function turnError(codexErrorInfo: string) {
+    return {
+      method: "error",
+      params: {
+        error: { message: "You've hit your usage limit.", codexErrorInfo },
+        willRetry: false,
+        threadId: "thread-limit",
+        turnId: "turn-limit",
+      },
+    }
+  }
+
+  function failedTurnCompleted(codexErrorInfo: string) {
+    return {
+      method: "turn/completed",
+      params: {
+        threadId: "thread-limit",
+        turn: { id: "turn-limit", status: "failed", error: { message: "You've hit your usage limit.", codexErrorInfo } },
+      },
+    }
+  }
+
+  function buildProcess(options: {
+    beforeTurn?: unknown[]
+    onTurnStart: unknown[]
+    onRateLimitsRead?: (message: any, child: FakeCodexProcess) => void
+  }) {
+    return new FakeCodexProcess((message, child) => {
+      if (message.method === "initialize") {
+        child.writeServerMessage({ id: message.id, result: { userAgent: "codex-test" } })
+      } else if (message.method === "thread/start") {
+        child.writeServerMessage({
+          id: message.id,
+          result: { thread: { id: "thread-limit" }, model: "gpt-5.6-sol", reasoningEffort: "high" },
+        })
+        for (const notification of options.beforeTurn ?? []) child.writeServerMessage(notification)
+      } else if (message.method === "turn/start") {
+        child.writeServerMessage({
+          id: message.id,
+          result: { turn: { id: "turn-limit", status: "inProgress", error: null } },
+        })
+        for (const notification of options.onTurnStart) child.writeServerMessage(notification)
+      } else if (message.method === "account/rateLimits/read") {
+        options.onRateLimitsRead?.(message, child)
+      }
+    })
+  }
+
+  async function collectTurn(process: FakeCodexProcess) {
+    const manager = new CodexAppServerManager({ spawnProcess: () => process as never })
+    await manager.startSession({
+      chatId: "chat-limit",
+      cwd: "/tmp/project",
+      model: "gpt-5.6-sol",
+      sessionToken: null,
+    })
+    const turn = await manager.startTurn({
+      chatId: "chat-limit",
+      model: "gpt-5.6-sol",
+      content: "Hello",
+      planMode: false,
+      onToolRequest: async () => ({}),
+    })
+    return collectStream(turn.stream)
+  }
+
+  function rateLimitEvents(events: any[]) {
+    return events.filter((event) => event.type === "rate_limit")
+  }
+
+  function rateLimitReads(process: FakeCodexProcess) {
+    return process.messages.filter((message: any) => message.method === "account/rateLimits/read")
+  }
+
+  test("yields the exhausted window's reset before the error result when the error notification reports a usage limit", async () => {
+    const process = buildProcess({
+      onTurnStart: [rateLimitsUpdated({ primary: exhausted(RESETS_AT) }), turnError("usageLimitExceeded")],
+    })
+
+    const events = await collectTurn(process)
+    const kinds = events.map((event: any) => event.type === "transcript" ? event.entry.kind : event.type)
+
+    expect(rateLimitEvents(events)).toEqual([{ type: "rate_limit", rateLimit: { resetAt: RESETS_AT * 1000, tz: "system" } }])
+    expect(kinds.indexOf("rate_limit")).toBeLessThan(kinds.indexOf("result"))
+    expect(rateLimitReads(process)).toHaveLength(0)
+  })
+
+  test("yields the reset when the usage limit fails the turn through turn/completed", async () => {
+    const process = buildProcess({
+      onTurnStart: [rateLimitsUpdated({ primary: exhausted(RESETS_AT) }), failedTurnCompleted("usageLimitExceeded")],
+    })
+
+    const events = await collectTurn(process)
+
+    expect(rateLimitEvents(events)).toEqual([{ type: "rate_limit", rateLimit: { resetAt: RESETS_AT * 1000, tz: "system" } }])
+  })
+
+  test("yields one reset when Codex sends both the error notification and the failed turn/completed", async () => {
+    const process = buildProcess({
+      onTurnStart: [
+        rateLimitsUpdated({ primary: exhausted(RESETS_AT) }),
+        turnError("usageLimitExceeded"),
+        failedTurnCompleted("usageLimitExceeded"),
+      ],
+    })
+
+    const events = await collectTurn(process)
+
+    expect(rateLimitEvents(events)).toHaveLength(1)
+  })
+
+  test("waits for the later reset when both windows are exhausted", async () => {
+    const process = buildProcess({
+      onTurnStart: [
+        rateLimitsUpdated({ primary: exhausted(RESETS_AT), secondary: exhausted(LATER_RESETS_AT) }),
+        turnError("usageLimitExceeded"),
+      ],
+    })
+
+    const events = await collectTurn(process)
+
+    expect(rateLimitEvents(events)).toEqual([{ type: "rate_limit", rateLimit: { resetAt: LATER_RESETS_AT * 1000, tz: "system" } }])
+  })
+
+  test("ignores a window that is not exhausted", async () => {
+    const process = buildProcess({
+      onTurnStart: [
+        rateLimitsUpdated({
+          primary: { usedPercent: 40, windowDurationMins: 300, resetsAt: LATER_RESETS_AT },
+          secondary: exhausted(RESETS_AT),
+        }),
+        turnError("usageLimitExceeded"),
+      ],
+    })
+
+    const events = await collectTurn(process)
+
+    expect(rateLimitEvents(events)).toEqual([{ type: "rate_limit", rateLimit: { resetAt: RESETS_AT * 1000, tz: "system" } }])
+  })
+
+  test("keeps the snapshot Codex sent between turns", async () => {
+    const process = buildProcess({
+      beforeTurn: [rateLimitsUpdated({ primary: exhausted(RESETS_AT) })],
+      onTurnStart: [turnError("usageLimitExceeded")],
+    })
+
+    const events = await collectTurn(process)
+
+    expect(rateLimitEvents(events)).toEqual([{ type: "rate_limit", rateLimit: { resetAt: RESETS_AT * 1000, tz: "system" } }])
+    expect(rateLimitReads(process)).toHaveLength(0)
+  })
+
+  test("asks account/rateLimits/read once when no snapshot has arrived and uses its answer", async () => {
+    const process = buildProcess({
+      onTurnStart: [turnError("usageLimitExceeded"), failedTurnCompleted("usageLimitExceeded")],
+      onRateLimitsRead: (message, child) => {
+        child.writeServerMessage({ id: message.id, result: { rateLimits: snapshot({ primary: exhausted(RESETS_AT) }) } })
+      },
+    })
+
+    const events = await collectTurn(process)
+
+    expect(rateLimitReads(process)).toHaveLength(1)
+    expect(rateLimitEvents(events)).toEqual([{ type: "rate_limit", rateLimit: { resetAt: RESETS_AT * 1000, tz: "system" } }])
+  })
+
+  test("yields no reset but still ends the turn when account/rateLimits/read fails", async () => {
+    const process = buildProcess({
+      onTurnStart: [turnError("usageLimitExceeded")],
+      onRateLimitsRead: (message, child) => {
+        child.writeServerMessage({ id: message.id, error: { code: -32600, message: "not signed in with ChatGPT" } })
+      },
+    })
+
+    const events = await collectTurn(process)
+    const results = events.filter((event: any) => event.type === "transcript" && event.entry.kind === "result")
+
+    expect(rateLimitEvents(events)).toHaveLength(0)
+    expect(results).toHaveLength(1)
+    expect(results[0].entry.codexErrorInfo).toBe("usageLimitExceeded")
+  })
+
+  test.each([
+    ["a configured session budget", [rateLimitsUpdated({ primary: exhausted(RESETS_AT) }), turnError("sessionBudgetExceeded")]],
+    ["an overloaded server", [rateLimitsUpdated({ primary: exhausted(RESETS_AT) }), turnError("serverOverloaded")]],
+    ["depleted workspace credits", [
+      rateLimitsUpdated({ primary: exhausted(RESETS_AT), rateLimitReachedType: "workspace_owner_credits_depleted" }),
+      turnError("usageLimitExceeded"),
+    ]],
+    ["an exhausted window with no reset time", [rateLimitsUpdated({ primary: exhausted(null) }), turnError("usageLimitExceeded")]],
+  ])("yields no reset for %s", async (_label, onTurnStart) => {
+    const process = buildProcess({ onTurnStart })
+
+    const events = await collectTurn(process)
+
+    expect(rateLimitEvents(events)).toHaveLength(0)
+    expect(events.some((event: any) => event.type === "transcript" && event.entry.kind === "result")).toBe(true)
+  })
+})

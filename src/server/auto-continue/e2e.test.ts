@@ -7,7 +7,7 @@ import { EventStore } from "../event-store"
 import { AsyncEventQueue } from "../test-helpers/async-event-queue"
 import { waitFor } from "../test-helpers/wait-for"
 import type { ChatAutomationEvent } from "./events"
-import { ClaudeLimitDetector, CodexLimitDetector } from "./limit-detector"
+import { ClaudeLimitDetector } from "./limit-detector"
 import { ScheduleManager, type Clock } from "./schedule-manager"
 
 
@@ -88,7 +88,6 @@ describe("auto-continue end-to-end", () => {
         store,
         onStateChange: () => {},
         claudeLimitDetector: new ClaudeLimitDetector(),
-        codexLimitDetector: new CodexLimitDetector(),
         scheduleManager,
         getAutoResumePreference: () => false,
         startClaudeSession: async () => ({

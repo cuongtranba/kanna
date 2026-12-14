@@ -45,8 +45,6 @@ interface RateLimitErrorLike {
   readonly message?: string
   readonly headers?: JsonValue
   readonly status?: JsonValue
-  readonly code?: JsonValue
-  readonly data?: JsonValue
 }
 
 function extractHeaders(error: Error): JsonObject {
@@ -214,25 +212,4 @@ export function parseClaudeUsageLimitPipe(text: string): number | null {
   const value = Number(match[1])
   if (!Number.isFinite(value) || value <= 0) return null
   return epochToMillis(value)
-}
-
-export class CodexLimitDetector implements LimitDetector {
-  detect(chatId: string, error: Error, nowMs: number = Date.now()): LimitDetection | null {
-    const like: RateLimitErrorLike = error
-    const rpcCode = like.code
-    const rpcData = like.data !== undefined && isJsonObject(like.data) ? like.data : null
-    const isRateLimit = rpcData?.code === "rate_limit" || rpcCode === -32001
-    if (!isRateLimit) return null
-
-    let resetAt: number | null
-    if (typeof rpcData?.resets_at_ms === "number" && Number.isFinite(rpcData.resets_at_ms)) {
-      resetAt = rpcData.resets_at_ms
-    } else {
-      resetAt = parseResetMillis(rpcData?.resets_at)
-    }
-    if (resetAt === null) return null
-
-    const tz = typeof rpcData?.timezone === "string" ? rpcData.timezone : "system"
-    return acceptDetection({ chatId, resetAt, tz, raw: error }, nowMs, "codex_rpc")
-  }
 }

@@ -67,6 +67,7 @@ import { answersFor, codexApprovalDecision, codexApprovalQuestion, codexBoundary
 import type { HarnessBoundary } from "./harness-boundary"
 import { answerDynamicToolCall, type CodexKannaTools } from "./codex-dynamic-tool-call"
 import { decodeNestedId, type CodexRequestParams, type OutgoingCodexMessage } from "./codex-app-server-decode"
+import { CodexRateLimits } from "./codex-rate-limits"
 export { normalizeCodexTokenUsage } from "./codex-transcript-translator"
 
 export type SpawnCodexAppServer = (cwd: string) => StdioProcess
@@ -121,6 +122,7 @@ interface SessionContext {
   boundary: HarnessBoundary | undefined
   stderrLines: string[]
   closed: boolean
+  rateLimits: CodexRateLimits
 }
 
 export type CodexSessionScope = "main" | `sub:${string}`
@@ -160,7 +162,7 @@ export interface GenerateStructuredArgs {
 
 function notificationThreadId(notification: ServerNotification): string | null {
   if (notification.method === "thread/started") return notification.params.thread.id
-  return notification.params.threadId ?? null
+  return "threadId" in notification.params ? notification.params.threadId ?? null : null
 }
 
 function isRecoverableResumeError(error: Error): boolean {
@@ -236,6 +238,7 @@ export class CodexAppServerManager {
       boundary: args.boundary,
       stderrLines: [],
       closed: false,
+      rateLimits: new CodexRateLimits((method) => this.sendRequest(context, method)),
     }
     this.sessions.set(key, context)
     this.attachListeners(context)
@@ -652,6 +655,7 @@ export class CodexAppServerManager {
   }
 
   private async handleNotification(context: SessionContext, notification: ServerNotification) {
+    if (context.rateLimits.observe(notification)) return
     const threadId = notificationThreadId(notification)
     if (context.sessionToken && threadId && threadId !== context.sessionToken) return
 
@@ -693,14 +697,10 @@ export class CodexAppServerManager {
         return
       case "error":
         if (notification.params.willRetry === true) return
-        this.failContext(
-          context,
-          notification.params.error.message,
-          notification.params.error.codexErrorInfo,
-        )
+        await context.rateLimits.reportUsageLimit(pendingTurn.queue, notification.params.error.codexErrorInfo)
+        this.failContext(context, notification.params.error.message, notification.params.error.codexErrorInfo)
         break
       default:
-        
     }
   }
 
@@ -898,6 +898,7 @@ export class CodexAppServerManager {
     } else {
       subtype = "success"
     }
+    await context.rateLimits.reportUsageLimit(pendingTurn.queue, notification.turn.error?.codexErrorInfo)
     this.settleTurn(
       context,
       pendingTurn,
@@ -932,7 +933,7 @@ export class CodexAppServerManager {
     context.closed = true
   }
 
-  private async sendRequest(context: SessionContext, method: string, params: CodexRequestParams): Promise<JsonValue> {
+  private async sendRequest(context: SessionContext, method: string, params?: CodexRequestParams): Promise<JsonValue> {
     const id = randomUUID()
     const promise = new Promise<JsonValue>((resolve, reject) => {
       context.pendingRequests.set(id, {

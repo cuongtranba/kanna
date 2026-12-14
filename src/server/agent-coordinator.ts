@@ -26,7 +26,7 @@ import { startClaudeSession } from "./claude-session-start"
 import { DEFAULT_AGENT_RUNTIME_CONFIG, resolveClaudeSessionLifecycle } from "./agent-runtime-config"
 import { readLlmProviderSnapshot } from "./llm-provider"
 import type { ChatAutomationEvent } from "./auto-continue/events"
-import { ClaudeLimitDetector, CodexLimitDetector, type LimitDetector } from "./auto-continue/limit-detector"
+import { ClaudeLimitDetector, type LimitDetector } from "./auto-continue/limit-detector"
 import { ClaudeAuthErrorDetector } from "./auto-continue/auth-error-detector"
 import type { ScheduleManager } from "./auto-continue/schedule-manager"
 import type { LoopState } from "./auto-continue/read-model"
@@ -78,8 +78,8 @@ import {
   type SessionLifecycleDeps,
 } from "./claude-session-lifecycle"
 import {
-  handleLimitError as handleLimitErrorFn,
   handleLimitDetection as handleLimitDetectionFn,
+  handleLimitDetectionWithoutPool,
   handleAuthFailure as handleAuthFailureFn,
   type SessionErrorHandlerDeps,
   type TokenRotationDedupeEntry,
@@ -204,7 +204,6 @@ export class AgentCoordinator {
   private readonly claudeSessions = new Map<string, ClaudeSessionState>()
   readonly mentionedSubagentIdsByChat = new Map<string, string[]>()
   readonly claudeLimitDetector: LimitDetector
-  readonly codexLimitDetector: LimitDetector
   readonly claudeAuthErrorDetector: ClaudeAuthErrorDetector
   readonly scheduleManager: ScheduleManager | null
   readonly cronScheduler: import("./cron/scheduler").CronScheduler | null
@@ -281,7 +280,6 @@ export class AgentCoordinator {
         generateTitleForChatDetailed(messageContent, cwd, new QuickResponseAdapter({ oauthPool: args.oauthPool })))
     this.startClaudeSessionFn = args.startClaudeSession ?? startClaudeSession
     this.claudeLimitDetector = args.claudeLimitDetector ?? new ClaudeLimitDetector()
-    this.codexLimitDetector = args.codexLimitDetector ?? new CodexLimitDetector()
     this.claudeAuthErrorDetector = new ClaudeAuthErrorDetector()
     this.scheduleManager = args.scheduleManager ?? null
     const config = args.runtimeConfig ?? DEFAULT_AGENT_RUNTIME_CONFIG
@@ -1040,8 +1038,7 @@ export class AgentCoordinator {
       activeTurns: this.activeTurns,
       drainingStreams: this.drainingStreams,
       oauthPool: this.oauthPool,
-      codexLimitDetector: this.codexLimitDetector,
-      handleLimitError: (chatId, detector, error) => handleLimitErrorFn(this.sessionErrorHandlerDeps(), chatId, detector, error),
+      handleLimitDetection: (chatId, detection) => handleLimitDetectionWithoutPool(this.sessionErrorHandlerDeps(), chatId, detection),
       emitStateChange: (chatId) => { this.emitStateChange(chatId) },
       clearDrainingStream: (chatId) => { this.clearDrainingStream(chatId) },
       startTurnForChat: (args) => this.startTurnForChat(args),
