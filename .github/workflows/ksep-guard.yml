@@ -7,7 +7,12 @@ name: KSEP Guard
 # patterns in .github/CODEOWNERS as it is on the base commit, so a pull request
 # cannot shrink the list it is checked against. A KSEP pull request fails when
 # it touches a protected path, deletes a test file, comes from a fork, or lacks
-# the repository owner's approval on its current head commit.
+# the repository owner's approval on its current head commit. One exception:
+# check:arch fails a pull request that shrinks a defect population without
+# lowering its pin, so a KSEP run may modify the ratchet files
+# (src/ops/architecture/budget.ts, lint.config.ts) when every changed line only
+# lowers a pin number, or, in budget.ts, deletes a MODULE_ALLOWANCES entry. CI's
+# check:arch and lint:limits then prove the lowered values are exact.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
@@ -68,6 +73,60 @@ jobs:
           git init -q "$RUNNER_TEMP/match"
           hits=$(git -C "$RUNNER_TEMP/match" -c core.excludesFile="$RUNNER_TEMP/protected.patterns" \
             check-ignore --no-index --stdin < "$RUNNER_TEMP/paths.txt" || true)
+          only_lowers_pins() {
+            local path="$1" allow_delete="$2" base="$RUNNER_TEMP/pins.base" head="$RUNNER_TEMP/pins.head"
+            gh api "repos/$REPO/contents/$path?ref=$BASE_SHA" --jq .content | base64 -d > "$base" || return 1
+            gh api "repos/$REPO/contents/$path?ref=$HEAD_SHA" --jq .content | base64 -d > "$head" || return 1
+            [ -s "$base" ] && [ -s "$head" ] || return 1
+            { diff -U0 "$base" "$head" || true; } | awk -v allow_delete="$allow_delete" '
+              function split_pin(s, part) {
+                if (s !~ /^[ \t]*(max|"[^"]+"):[ \t]*[0-9]+,?[ \t]*$/) return 0
+                match(s, /[0-9]+,?[ \t]*$/)
+                part["prefix"] = substr(s, 1, RSTART - 1)
+                part["tail"] = substr(s, RSTART)
+                part["value"] = part["tail"] + 0
+                sub(/^[0-9]+/, "", part["tail"])
+                return 1
+              }
+              function flush(   i) {
+                if (nd == 0 && na == 0) return
+                if (na == 0) {
+                  if (allow_delete != 1) bad = 1
+                  for (i = 0; i < nd; i++) if (del[i] !~ /^[ \t]*"[^"]+":[ \t]*[0-9]+,?[ \t]*$/) bad = 1
+                } else if (na != nd) {
+                  bad = 1
+                } else {
+                  for (i = 0; i < nd; i++) {
+                    if (!split_pin(del[i], o) || !split_pin(add[i], n)) { bad = 1; continue }
+                    if (o["prefix"] != n["prefix"] || o["tail"] != n["tail"] || n["value"] >= o["value"]) bad = 1
+                  }
+                }
+                changed += nd
+                nd = 0; na = 0
+              }
+              /^(---|\+\+\+) / { next }
+              /^@@/ { flush(); next }
+              /^-/ { del[nd++] = substr($0, 2); next }
+              /^\+/ { add[na++] = substr($0, 2); next }
+              { bad = 1 }
+              END { flush(); exit (bad || changed == 0) ? 1 : 0 }'
+          }
+          blocking=""
+          while IFS= read -r hit; do
+            [ -n "$hit" ] || continue
+            case "$hit" in
+              src/ops/architecture/budget.ts) allow_delete=1 ;;
+              lint.config.ts) allow_delete=0 ;;
+              *) blocking+="$hit"$'\n'; continue ;;
+            esac
+            status=$(awk -F '\t' -v p="$hit" '$2 == p { print $1 }' "$RUNNER_TEMP/changed.tsv")
+            if [ "$status" = modified ] && only_lowers_pins "$hit" "$allow_delete"; then
+              echo "$hit only lowers ratchet pins; allowed."
+            else
+              blocking+="$hit"$'\n'
+            fi
+          done <<< "$hits"
+          hits=$(printf '%s' "$blocking")
           if [ -n "$hits" ]; then
             echo "::error::KSEP pull request touches protected paths; the owner must review and merge it by hand:"
             printf '%s\n' "$hits"
