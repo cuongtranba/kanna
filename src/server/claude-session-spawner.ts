@@ -119,6 +119,39 @@ export interface SpawnClaudeTurnDeps {
 }
 
 
+async function retuneReusedSession(
+  session: ClaudeSessionState,
+  args: SpawnClaudeTurnArgs,
+  sdkModel: string,
+): Promise<boolean> {
+  session.lastUsedAt = Date.now()
+  if (session.model !== args.model) {
+    await session.session.setModel(sdkModel)
+    session.model = args.model
+  }
+  if (session.effort !== args.effort && !(await setEffortInPlace(session, args.effort))) {
+    return false
+  }
+  if (session.planMode !== args.planMode) {
+    await session.session.setPermissionMode(args.planMode)
+    session.planMode = args.planMode
+  }
+  return true
+}
+
+async function setEffortInPlace(session: ClaudeSessionState, effort: string | undefined): Promise<boolean> {
+  if (!session.session.setEffort) return false
+  try {
+    await session.session.setEffort(effort)
+  } catch (err) {
+    log.warn("[kanna/agent] in-place effort change refused; respawning the session", String(err))
+    return false
+  }
+  session.effort = effort
+  return true
+}
+
+
 export async function spawnClaudeTurn(
   deps: SpawnClaudeTurnDeps,
   args: SpawnClaudeTurnArgs,
@@ -137,13 +170,13 @@ export async function spawnClaudeTurn(
     !session ||
     session.endpointFingerprint !== endpointFingerprint ||
     session.localPath !== args.localPath ||
-    session.effort !== args.effort ||
     args.forkSession ||
     session.additionalDirectories.join("|") !== (args.additionalDirectories ?? []).join("|") ||
     session.loopArmedAtSpawn !== loopArmedNow ||
     session.harnessKey !== harnessKey ||
     session.contextClearPending ||
-    session.mcpBearersStale(Date.now())
+    session.mcpBearersStale(Date.now()) ||
+    !(await retuneReusedSession(session, args, sdkModel))
   ) {
     if (session) {
       deps.closeClaudeSession(args.chatId, session)
@@ -299,16 +332,6 @@ export async function spawnClaudeTurn(
     deps.claudeSessions.set(args.chatId, session)
     deps.enforceClaudeSessionBudget(args.chatId)
     void deps.runClaudeSession(session)
-  } else {
-    session.lastUsedAt = Date.now()
-    if (session.model !== args.model) {
-      await session.session.setModel(sdkModel)
-      session.model = args.model
-    }
-    if (session.planMode !== args.planMode) {
-      await session.session.setPermissionMode(args.planMode)
-      session.planMode = args.planMode
-    }
   }
 
   return {

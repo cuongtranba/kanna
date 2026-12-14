@@ -38,6 +38,7 @@ export interface ClaudeSessionHandle extends HarnessTurn {
   sendPrompt: (content: string) => Promise<void>
   injectPrompt?: (promptId: string, content: string) => boolean
   setModel: (model: string) => Promise<void>
+  setEffort?: (effort: string | undefined) => Promise<void>
   setPermissionMode: (planMode: boolean) => Promise<void>
   pushChannelPrompt?: (text: string) => Promise<void>
 }
