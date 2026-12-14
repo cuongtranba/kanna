@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.128.1](https://github.com/cuongtranba/kanna/compare/v1.128.0...v1.128.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **codex:** schedule auto-continue when a Codex chat hits its usage limit ([#1668](https://github.com/cuongtranba/kanna/issues/1668)) ([75aa8e2](https://github.com/cuongtranba/kanna/commit/75aa8e2754bc26e49c6fc7b145f041569f2d2df9))
+
 ## [1.128.0](https://github.com/cuongtranba/kanna/compare/v1.127.0...v1.128.0) (2026-12-13)
 
 
