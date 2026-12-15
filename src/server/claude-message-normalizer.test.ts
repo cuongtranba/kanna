@@ -523,3 +523,58 @@ describe("normalizeClaudeStreamMessage retraction", () => {
     expect(entries.map((entry) => entry.kind)).toEqual(["assistant_text"])
   })
 })
+
+describe("normalizeClaudeStreamMessage api_retry", () => {
+  test("an overloaded 529 retry yields one non-persistent status naming status, delay, and attempt", () => {
+    const entries = normalizeClaudeStreamMessage({
+      type: "system",
+      subtype: "api_retry",
+      attempt: 3,
+      max_retries: 10,
+      retry_delay_ms: 8000,
+      error_status: 529,
+      error: "server_error",
+      uuid: "11111111-1111-4111-8111-111111111111",
+      session_id: "s",
+    })
+    expect(entries).toHaveLength(1)
+    expect(entries[0].kind).toBe("status")
+    if (entries[0].kind !== "status") throw new Error("expected status")
+    expect(entries[0].persistent).toBeUndefined()
+    expect(entries[0].status).toContain("529")
+    expect(entries[0].status).toContain("8 s")
+    expect(entries[0].status).toContain("3 of 10")
+  })
+
+  test("a connection or no_response retry yields a status entry naming the cause", () => {
+    const noResp = normalizeClaudeStreamMessage({
+      type: "system",
+      subtype: "api_retry",
+      attempt: 1,
+      max_retries: 10,
+      retry_delay_ms: 1000,
+      error_status: null,
+      error: "unknown",
+      no_response: { waited_ms: 90000, retry_wait_ms: 180000 },
+      uuid: "22222222-2222-4222-8222-222222222222",
+      session_id: "s",
+    })
+    expect(noResp).toHaveLength(1)
+    if (noResp[0].kind !== "status") throw new Error("expected status")
+    expect(noResp[0].persistent).toBeUndefined()
+    expect(noResp[0].status).toContain("no response after 90 s")
+
+    const connErr = normalizeClaudeStreamMessage({
+      type: "system",
+      subtype: "api_retry",
+      attempt: 2,
+      max_retries: 5,
+      retry_delay_ms: 2000,
+      error_status: null,
+      error: "connection_error",
+    })
+    expect(connErr).toHaveLength(1)
+    if (connErr[0].kind !== "status") throw new Error("expected status")
+    expect(connErr[0].status).toContain("connection error")
+  })
+})

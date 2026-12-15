@@ -128,6 +128,12 @@ export interface ClaudeRawSdkMessage {
   retracted_message_uuids?: string[]
   compact_metadata?: ClaudeRawCompactMetadata
   compactMetadata?: ClaudeRawCompactMetadata
+  attempt?: number
+  max_retries?: number
+  retry_delay_ms?: number
+  error_status?: number | null
+  error?: string
+  no_response?: { waited_ms?: number; retry_wait_ms?: number }
 }
 
 function numberOrUndefined(...candidates: readonly (JsonValue | undefined)[]): number | undefined {
@@ -169,6 +175,33 @@ function sessionWritesLostText(message: ClaudeRawSdkMessage): string {
     ? " Resuming this session may miss part of its conversation."
     : ""
   return `Claude Code could not save ${what} (${code}).${resumeNote}`
+}
+
+function apiRetryText(message: ClaudeRawSdkMessage): string {
+  const waitedMs = message.no_response?.waited_ms
+  let cause: string
+  if (typeof waitedMs === "number" && Number.isFinite(waitedMs)) {
+    cause = `Claude API no response after ${Math.round(waitedMs / 1000)} s`
+  } else if (typeof message.error_status === "number" && Number.isFinite(message.error_status)) {
+    cause = message.error_status === 529
+      ? "Claude API overloaded (529)"
+      : `Claude API error (${message.error_status})`
+  } else {
+    cause = "Claude API connection error"
+  }
+
+  const delayPart = typeof message.retry_delay_ms === "number" && Number.isFinite(message.retry_delay_ms)
+    ? `, retrying in ${message.retry_delay_ms >= 1000 ? `${Math.round(message.retry_delay_ms / 1000)} s` : `${message.retry_delay_ms} ms`}`
+    : ", retrying"
+
+  let attemptPart = ""
+  if (typeof message.attempt === "number" && typeof message.max_retries === "number") {
+    attemptPart = ` (attempt ${message.attempt} of ${message.max_retries})`
+  } else if (typeof message.attempt === "number") {
+    attemptPart = ` (attempt ${message.attempt})`
+  }
+
+  return `${cause}${delayPart}${attemptPart}`
 }
 
 function isFailedResult(message: ClaudeRawSdkMessage): boolean {
@@ -401,6 +434,10 @@ function normalizeClaudeMessage(
 
   if (message.type === "system" && message.subtype === "status" && typeof message.status === "string") {
     return [timestamped({ kind: "status", messageId, status: message.status, debugRaw })]
+  }
+
+  if (message.type === "system" && message.subtype === "api_retry") {
+    return [timestamped({ kind: "status", messageId, status: apiRetryText(message), debugRaw })]
   }
 
   if (message.type === "system" && message.subtype === "informational") {
