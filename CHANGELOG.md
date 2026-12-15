@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.128.3](https://github.com/cuongtranba/kanna/compare/v1.128.2...v1.128.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* **client:** show a follow-up AskUserQuestion as a form, not the previous answers ([#1678](https://github.com/cuongtranba/kanna/issues/1678)) ([1a92c47](https://github.com/cuongtranba/kanna/commit/1a92c474a585656500282ffab2e33bd820f51e50))
+
 ## [1.128.2](https://github.com/cuongtranba/kanna/compare/v1.128.1...v1.128.2) (2026-12-15)
 
 
