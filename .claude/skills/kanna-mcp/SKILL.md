@@ -1,6 +1,6 @@
 ---
 name: kanna-mcp
-description: MCP in Kanna — user-registered custom MCP servers (transports, connect-test, OAuth 2.1 with PKCE/DCR, token refresh, bearer injection and respawn on stale bearer) and Kanna's own remote MCP server at /mcp (Better Auth OAuth allowlist, password bearer, command catalog, origin stamping, audit log, dedupe, wait clamps). Use whenever a task touches customMcpServers, mcp-oauth, mcp-validator, src/server/remote-mcp/**, a 401 or token-refresh failure from an MCP server, or connecting Claude Code / Codex / ChatGPT to Kanna over MCP.
+description: MCP in Kanna — user-registered custom MCP servers (transports, connect-test, OAuth 2.1 with PKCE/DCR, token refresh, bearer injection and in-place bearer refresh) and Kanna's own remote MCP server at /mcp (Better Auth OAuth allowlist, password bearer, command catalog, origin stamping, audit log, dedupe, wait clamps). Use whenever a task touches customMcpServers, mcp-oauth, mcp-validator, src/server/remote-mcp/**, a 401 or token-refresh failure from an MCP server, or connecting Claude Code / Codex / ChatGPT to Kanna over MCP.
 ---
 
 # Kanna MCP — custom servers and the remote /mcp endpoint
@@ -192,17 +192,21 @@ headers for that server.
 `validateMcpServer` also accepts an optional `bearer` for the manual "Test"
 action on OAuth servers.
 
-**A header is fixed for the life of the claude process, so a stale bearer is a
-respawn trigger.** The token rides the MCP config the CLI reads once at spawn;
-refreshing the stored token does nothing for a session that is already running,
-which kept sending the old one and got 401s until something else respawned it.
-`spawnClaudeTurn` records `usableUntil` on `ClaudeSessionState.mcpBearersUsableUntil`
-and `mcpBearersStale(now)` joins `contextClearPending` in the respawn condition,
-so the next turn after expiry starts a fresh process (`--resume`, context kept)
-with a freshly refreshed bearer. **It stands aside while `isHoldingWork(now)`**:
-with 15-minute tokens a respawn would otherwise kill a background task or
-workflow every quarter hour, and a stale MCP header is the smaller loss. Subagent
-sessions are per-run and are not re-checked.
+**An expired bearer is swapped on the running claude process.** The token rides
+the MCP config the session was started with, so refreshing the stored token alone
+does nothing for a live session. `spawnClaudeTurn` records `usableUntil` on
+`ClaudeSessionState.mcpBearersUsableUntil`; on the first turn after
+`mcpBearersExpired(now)` it rebuilds the bearers and calls the handle's
+`setMcpBearers`, which sends `Query.setMcpServers` the session's whole MCP set:
+the same `kanna` SDK server instance it started with (the call replaces every
+in-process server, so leaving it out drops the `mcp__kanna__*` tools) plus every
+user server with the new `Authorization` header. Claude Code reconnects those
+servers in the same process, so background tasks and workflows keep running.
+**Fallback:** if the handle cannot do it, or `setMcpServers` rejects or reports an
+error for any server, an idle session respawns (`--resume`, context kept) and a
+session holding work (`isHoldingWork(now)`) keeps the old header until the next
+turn tries again; the reason is logged. Subagent sessions are per-run and are not
+re-checked.
 
 ## Remote MCP server (`/mcp`, Better Auth OAuth, password bearer)
 

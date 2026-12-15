@@ -139,6 +139,26 @@ async function retuneReusedSession(
   return true
 }
 
+async function keepMcpBearersFresh(deps: SpawnClaudeTurnDeps, session: ClaudeSessionState): Promise<boolean> {
+  const now = Date.now()
+  if (!session.mcpBearersExpired(now)) return true
+  if (await refreshMcpBearersInPlace(deps, session)) return true
+  return session.isHoldingWork(now)
+}
+
+async function refreshMcpBearersInPlace(deps: SpawnClaudeTurnDeps, session: ClaudeSessionState): Promise<boolean> {
+  if (!session.session.setMcpBearers) return false
+  try {
+    const { byServerId, usableUntil } = await deps.buildOAuthBearers(deps.getEnabledCustomMcpServers())
+    await session.session.setMcpBearers(byServerId)
+    session.mcpBearersUsableUntil = usableUntil
+    return true
+  } catch (err) {
+    log.warn("[kanna/agent] in-place MCP bearer refresh failed; respawning when idle, else keeping the old header", String(err))
+    return false
+  }
+}
+
 async function setEffortInPlace(session: ClaudeSessionState, effort: string | undefined): Promise<boolean> {
   if (!session.session.setEffort) return false
   try {
@@ -175,7 +195,7 @@ export async function spawnClaudeTurn(
     session.loopArmedAtSpawn !== loopArmedNow ||
     session.harnessKey !== harnessKey ||
     session.contextClearPending ||
-    session.mcpBearersStale(Date.now()) ||
+    !(await keepMcpBearersFresh(deps, session)) ||
     !(await retuneReusedSession(session, args, sdkModel))
   ) {
     if (session) {

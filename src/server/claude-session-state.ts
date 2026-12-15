@@ -169,9 +169,8 @@ export class ClaudeSessionState {
   }
 
 
-  mcpBearersStale(now: number): boolean {
-    if (this.mcpBearersUsableUntil === null || now < this.mcpBearersUsableUntil) return false
-    return !this.isHoldingWork(now)
+  mcpBearersExpired(now: number): boolean {
+    return this.mcpBearersUsableUntil !== null && now >= this.mcpBearersUsableUntil
   }
 
   isHoldingWork(now: number): boolean {
