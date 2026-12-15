@@ -8,6 +8,14 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.128.2](https://github.com/cuongtranba/kanna/compare/v1.128.1...v1.128.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **claude:** change a live session's effort in place instead of respawning it ([#1675](https://github.com/cuongtranba/kanna/issues/1675)) ([e8db64c](https://github.com/cuongtranba/kanna/commit/e8db64ceeafb7821e1a7e6935ca933dda93f3361)), refs [#1666](https://github.com/cuongtranba/kanna/issues/1666)
+* **claude:** refresh an expired MCP bearer in place instead of respawning the session ([#1677](https://github.com/cuongtranba/kanna/issues/1677)) ([b9b8b6e](https://github.com/cuongtranba/kanna/commit/b9b8b6e4bf6d0fa5d4553732e01f17203c946448)), refs [#1667](https://github.com/cuongtranba/kanna/issues/1667)
+
 ## [1.128.1](https://github.com/cuongtranba/kanna/compare/v1.128.0...v1.128.1) (2026-12-14)
 
 
