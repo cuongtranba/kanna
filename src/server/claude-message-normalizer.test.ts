@@ -488,6 +488,59 @@ describe("normalizeClaudeStreamMessage SDK warnings", () => {
   })
 })
 
+describe("normalizeClaudeStreamMessage api_retry", () => {
+  function retryStatusOf(message: ClaudeRawSdkMessage) {
+    const entries = normalizeClaudeStreamMessage(message)
+    expect(entries).toHaveLength(1)
+    const [entry] = entries
+    if (entry.kind !== "status") throw new Error(`expected a status entry, got ${entry.kind}`)
+    return entry
+  }
+
+  test("an overloaded retry yields one transient status naming the status, the delay and the attempt", () => {
+    const entry = retryStatusOf({
+      type: "system",
+      subtype: "api_retry",
+      attempt: 3,
+      max_retries: 10,
+      retry_delay_ms: 8000,
+      error_status: 529,
+      uuid: "11111111-1111-4111-8111-111111111111",
+      session_id: "s",
+    })
+    expect(entry.status).toBe("Claude API overloaded (529), retrying in 8 s (attempt 3 of 10)")
+    expect(entry.persistent).toBeUndefined()
+    expect(entry.messageId).toBe("11111111-1111-4111-8111-111111111111")
+    expect(entry.debugRaw).toBeDefined()
+  })
+
+  test("a retry after another HTTP status names that status", () => {
+    const entry = retryStatusOf({ type: "system", subtype: "api_retry", attempt: 1, max_retries: 10, retry_delay_ms: 1500, error_status: 500 })
+    expect(entry.status).toBe("Claude API error (500), retrying in 2 s (attempt 1 of 10)")
+  })
+
+  test("a retry after a connection error with no status says so", () => {
+    const entry = retryStatusOf({ type: "system", subtype: "api_retry", attempt: 2, max_retries: 10, retry_delay_ms: 2000, error_status: null })
+    expect(entry.status).toBe("Claude API connection error, retrying in 2 s (attempt 2 of 10)")
+  })
+
+  test("a retry after no response headers names how long it waited", () => {
+    const entry = retryStatusOf({
+      type: "system",
+      subtype: "api_retry",
+      attempt: 1,
+      max_retries: 10,
+      retry_delay_ms: 1000,
+      error_status: null,
+      no_response: { waited_ms: 90000, retry_wait_ms: 180000 },
+      uuid: "22222222-2222-4222-8222-222222222222",
+      session_id: "s",
+    })
+    expect(entry.status).toBe("Claude API sent no response after 90 s, retrying in 1 s (attempt 1 of 10)")
+    expect(entry.persistent).toBeUndefined()
+  })
+})
+
 
 describe("normalizeClaudeStreamMessage retraction", () => {
   const answer: ClaudeRawSdkMessage = {
