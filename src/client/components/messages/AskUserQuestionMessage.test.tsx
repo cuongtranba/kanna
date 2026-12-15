@@ -108,6 +108,43 @@ describe("AskUserQuestionMessage — optimistic submit rollback", () => {
   })
 })
 
+describe("AskUserQuestionMessage — a new question in the same slot", () => {
+  test("regression: a follow-up question shown where an answered one was renders its interactive form, not the old answers", async () => {
+    const container = document.createElement("div")
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    const followUp = makeMessage({
+      id: "msg-2",
+      toolId: "toolu_2",
+      input: { questions: [{ question: "Pick again", header: "Q2", multiSelect: false, options: [{ label: "Gamma", description: "" }] }] },
+    })
+    const ignoreSubmit = () => undefined
+
+    try {
+      await act(async () => {
+        root.render(<AskUserQuestionMessage message={makeMessage()} onSubmit={ignoreSubmit} isLatest />)
+      })
+      const alpha = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Alpha")
+      await act(async () => { alpha?.click() })
+      const submit = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Submit")
+      await act(async () => { submit?.click() })
+      expect(container.textContent).toContain("Answers")
+
+      await act(async () => {
+        root.render(<AskUserQuestionMessage message={followUp} onSubmit={ignoreSubmit} isLatest />)
+      })
+
+      expect(container.textContent).toContain("Pick again")
+      expect(container.textContent).not.toContain("No Response")
+      const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent?.trim())
+      expect(buttons).toContain("Gamma")
+    } finally {
+      await act(async () => { root.unmount() })
+      container.remove()
+    }
+  })
+})
+
 describe("AskUserQuestionMessage — askUserQuestionSurface", () => {
   async function renderWith(surface: "inline" | "footer" | undefined, message = makeMessage()) {
     const container = document.createElement("div")

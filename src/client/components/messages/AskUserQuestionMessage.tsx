@@ -194,7 +194,7 @@ export function AskUserQuestionMessage({ message, onSubmit, isLatest }: Props) {
   const savedAnswers = parseAnswersFromResult(message.result) ?? null
   const isComplete = Boolean(message.result)
   return (
-    <AskUserQuestionMessageStore.Provider init={{ savedAnswers, isComplete }}>
+    <AskUserQuestionMessageStore.Provider key={message.toolId} init={{ savedAnswers, isComplete }}>
       <AskUserQuestionMessageInner message={message} onSubmit={onSubmit} isLatest={isLatest} />
     </AskUserQuestionMessageStore.Provider>
   )
