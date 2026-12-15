@@ -71,8 +71,8 @@
     "@better-auth/oauth-provider": "1.7.30",
     "@bufbuild/cel": "^0.6.1",
     "@bufbuild/protobuf": "^2.6.2",
-    "@json-render/core": "0.23.2",
-    "@json-render/react": "0.23.2",
+    "@json-render/core": "0.24.0",
+    "@json-render/react": "0.24.0",
     "@legendapp/list": "3.9.4",
     "@lexical/clipboard": "^0.54.0",
     "@lexical/code": "^0.54.0",
@@ -110,7 +110,7 @@
     "@xterm/addon-web-links": "^0.12.0",
     "@xterm/headless": "^6.0.0",
     "@xterm/xterm": "^6.0.0",
-    "@xyflow/react": "13.0.3",
+    "@xyflow/react": "13.1.0",
     "animejs": "^5.0.0",
     "better-auth": "1.7.30",
     "cloudflared": "^0.9.0",
@@ -173,11 +173,11 @@
     "tailwindcss": "^4.1.18",
     "tus-js-client": "^4.3.1",
     "typescript": "6.0.3",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
-    "vite-plus": "1.9.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vite-plus": "1.10.0",
     "zustand": "^5.0.10"
   },
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
   }
 }
