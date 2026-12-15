@@ -373,6 +373,101 @@ describe("spawnClaudeTurn", () => {
       expect(deps.claudeSessions.get("chat-1")?.endpointKey).toBe("custom:kimi")
     })
 
+    test("changes effort in place on a reused session, keeping its process and background tasks", async () => {
+      const effortsSet: (string | undefined)[] = []
+      let closed = false
+      let started = false
+      const deps = makeDeps({
+        closeClaudeSession: () => { closed = true },
+        startClaudeSessionFn: async () => { started = true; return makeFakeHandle() },
+      })
+      const existingSession = makeSession({
+        session: makeFakeHandle({ setEffort: async (effort) => { effortsSet.push(effort) } }),
+        effort: "high",
+      })
+      existingSession.backgroundTasks.set("bg-1", { taskType: "local_bash", description: "sleep 100", startedAt: 0, outputPath: null })
+      deps.claudeSessions.set("chat-1", existingSession)
+
+      await spawnClaudeTurn(deps, makeArgs({ effort: "low" }))
+
+      expect(effortsSet).toEqual(["low"])
+      expect(closed).toBe(false)
+      expect(started).toBe(false)
+      expect(deps.claudeSessions.get("chat-1")).toBe(existingSession)
+      expect(existingSession.effort).toBe("low")
+      expect(existingSession.backgroundTasks.size).toBe(1)
+    })
+
+    test("clearing effort back to the model default is set in place, not respawned", async () => {
+      const effortsSet: (string | undefined)[] = []
+      let started = false
+      const deps = makeDeps({ startClaudeSessionFn: async () => { started = true; return makeFakeHandle() } })
+      const existingSession = makeSession({
+        session: makeFakeHandle({ setEffort: async (effort) => { effortsSet.push(effort) } }),
+        effort: "high",
+      })
+      deps.claudeSessions.set("chat-1", existingSession)
+
+      await spawnClaudeTurn(deps, makeArgs({ effort: undefined }))
+
+      expect(effortsSet).toEqual([undefined])
+      expect(started).toBe(false)
+      expect(existingSession.effort).toBeUndefined()
+    })
+
+    test("sets the model before the effort, so the effort is checked against the new model", async () => {
+      const calls: string[] = []
+      const deps = makeDeps()
+      const existingSession = makeSession({
+        session: makeFakeHandle({
+          setModel: async (model) => { calls.push(`model:${model}`) },
+          setEffort: async (effort) => { calls.push(`effort:${effort}`) },
+        }),
+        effort: "high",
+      })
+      deps.claudeSessions.set("chat-1", existingSession)
+
+      await spawnClaudeTurn(deps, makeArgs({ model: "claude-sonnet-4", effort: "max" }))
+
+      expect(calls).toEqual(["model:claude-sonnet-4", "effort:max"])
+    })
+
+    test("respawns with the new effort when the session rejects an in-place effort change", async () => {
+      let closedSession: ClaudeSessionState | undefined
+      const startedEfforts: (string | undefined)[] = []
+      const deps = makeDeps({
+        closeClaudeSession: (_, session) => { closedSession = session },
+        startClaudeSessionFn: async (a) => { startedEfforts.push(a.effort); return makeFakeHandle() },
+      })
+      const existingSession = makeSession({
+        session: makeFakeHandle({ setEffort: async () => { throw new Error("flag settings layer would be discarded") } }),
+        effort: "high",
+      })
+      deps.claudeSessions.set("chat-1", existingSession)
+
+      await spawnClaudeTurn(deps, makeArgs({ effort: "low" }))
+
+      expect(closedSession).toBe(existingSession)
+      expect(startedEfforts).toEqual(["low"])
+      expect(deps.claudeSessions.get("chat-1")?.effort).toBe("low")
+    })
+
+    test("respawns with the new effort when the session cannot change effort in place", async () => {
+      let closedSession: ClaudeSessionState | undefined
+      const startedEfforts: (string | undefined)[] = []
+      const deps = makeDeps({
+        closeClaudeSession: (_, session) => { closedSession = session },
+        startClaudeSessionFn: async (a) => { startedEfforts.push(a.effort); return makeFakeHandle() },
+      })
+      const existingSession = makeSession({ effort: "high" })
+      deps.claudeSessions.set("chat-1", existingSession)
+
+      await spawnClaudeTurn(deps, makeArgs({ effort: "low" }))
+
+      expect(closedSession).toBe(existingSession)
+      expect(startedEfforts).toEqual(["low"])
+    })
+
     test("calls setPermissionMode on reuse when planMode changes", async () => {
       let planModeSet: boolean | undefined
       const fakeHandle = makeFakeHandle({

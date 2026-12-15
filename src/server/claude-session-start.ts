@@ -375,6 +375,9 @@ export async function startClaudeSession(
     setModel: async (model: string) => {
       await q.setModel(model)
     },
+    setEffort: async (effort: string | undefined) => {
+      await q.applyFlagSettings({ effortLevel: toSdkEffort(effort) ?? null })
+    },
     setPermissionMode: async (planMode: boolean) => {
       await q.setPermissionMode(claudePermissionMode(planMode, bypassAllowed))
     },

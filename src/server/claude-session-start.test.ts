@@ -17,6 +17,7 @@ import { boundaryFsAdapter } from "./claude-boundary-fs.adapter"
 let mockQueryFn: () => ClaudeQuery
 let capturedQueryArgs: unknown
 let permissionModesSet: string[]
+let flagSettingsApplied: Parameters<ClaudeQuery["applyFlagSettings"]>[0][]
 
 const defaultFakeQ = (): ClaudeQuery => ({
   accountInfo: async () => ({ email: "test@example.com" }),
@@ -24,6 +25,7 @@ const defaultFakeQ = (): ClaudeQuery => ({
   close: () => {},
   setModel: async () => {},
   setPermissionMode: async (mode) => { permissionModesSet.push(mode) },
+  applyFlagSettings: async (settings) => { flagSettingsApplied.push(settings) },
   supportedCommands: async () => [],
   getContextUsage: async () => { throw new Error("no context usage in this fake") },
   [Symbol.asyncIterator]: () => (async function* () {})(),
@@ -85,6 +87,7 @@ beforeEach(() => {
   mockQueryFn = defaultFakeQ
   capturedQueryArgs = undefined
   permissionModesSet = []
+  flagSettingsApplied = []
 })
 
 describe("startClaudeSession", () => {
@@ -191,6 +194,28 @@ describe("startClaudeSession", () => {
     const fallback = await startClaudeSession(BASE_ARGS, makeFakeDeps(false))
     await fallback.setPermissionMode?.(false)
     expect(permissionModesSet).toEqual(["plan", "bypassPermissions", "acceptEdits"])
+  })
+
+  test("setEffort changes the running session's effort through the flag settings layer", async () => {
+    const handle = await startClaudeSession(BASE_ARGS, makeFakeDeps())
+    await handle.setEffort?.("low")
+    await handle.setEffort?.("max")
+    expect(flagSettingsApplied).toEqual([{ effortLevel: "low" }, { effortLevel: "max" }])
+  })
+
+  test("setEffort with no effort sends null, so the session goes back to the model's default", async () => {
+    const handle = await startClaudeSession(BASE_ARGS, makeFakeDeps())
+    await handle.setEffort?.(undefined)
+    expect(flagSettingsApplied).toEqual([{ effortLevel: null }])
+  })
+
+  test("setEffort rejects when Claude Code refuses the change, so the caller can respawn", async () => {
+    mockQueryFn = () => ({
+      ...defaultFakeQ(),
+      applyFlagSettings: async () => { throw new Error("would discard the flag settings layer") },
+    })
+    const handle = await startClaudeSession(BASE_ARGS, makeFakeDeps())
+    await expect(handle.setEffort?.("low")).rejects.toThrow("would discard the flag settings layer")
   })
 
   test("codeMode:true passes the Code Mode env through the SDK settings option", async () => {
