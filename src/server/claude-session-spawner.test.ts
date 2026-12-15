@@ -555,25 +555,40 @@ describe("spawnClaudeTurn", () => {
       expect(closedSession).toBeUndefined()
     })
 
-    test("respawns a warm session whose MCP bearers are no longer usable, so the new process gets a fresh token", async () => {
-      let closedSession: ClaudeSessionState | undefined
+    test("refreshes expired MCP bearers in place on a reused session instead of respawning it", async () => {
+      const bearersSet: ReadonlyMap<string, string>[] = []
+      let closed = false
+      let started = false
+      const freshUntil = Date.now() + 840_000
       const deps = makeDeps({
-        closeClaudeSession: (_, session) => { closedSession = session },
-        buildOAuthBearers: async () => ({ byServerId: new Map([["srv", "fresh"]]), usableUntil: Date.now() + 840_000 }),
+        closeClaudeSession: () => { closed = true },
+        startClaudeSessionFn: async () => { started = true; return makeFakeHandle() },
+        buildOAuthBearers: async () => ({ byServerId: new Map([["srv", "fresh"]]), usableUntil: freshUntil }),
       })
-      const existingSession = makeSession({ mcpBearersUsableUntil: Date.now() - 1 })
+      const existingSession = makeSession({
+        session: makeFakeHandle({ setMcpBearers: async (bearers) => { bearersSet.push(bearers) } }),
+        mcpBearersUsableUntil: Date.now() - 1,
+      })
       deps.claudeSessions.set("chat-1", existingSession)
 
       await spawnClaudeTurn(deps, makeArgs())
 
-      expect(closedSession).toBe(existingSession)
-      expect(deps.claudeSessions.get("chat-1")?.mcpBearersUsableUntil).toBeGreaterThan(Date.now())
+      expect(bearersSet).toEqual([new Map([["srv", "fresh"]])])
+      expect(closed).toBe(false)
+      expect(started).toBe(false)
+      expect(deps.claudeSessions.get("chat-1")).toBe(existingSession)
+      expect(existingSession.mcpBearersUsableUntil).toBe(freshUntil)
     })
 
-    test("keeps a session whose bearers expired while it holds background work, since a respawn would kill that work", async () => {
-      let closedSession: ClaudeSessionState | undefined
-      const deps = makeDeps({ closeClaudeSession: (_, session) => { closedSession = session } })
+    test("refreshes expired MCP bearers in place while the session holds background work, so its MCP calls stop failing", async () => {
+      const bearersSet: ReadonlyMap<string, string>[] = []
+      let closed = false
+      const deps = makeDeps({
+        closeClaudeSession: () => { closed = true },
+        buildOAuthBearers: async () => ({ byServerId: new Map([["srv", "fresh"]]), usableUntil: Date.now() + 840_000 }),
+      })
       const existingSession = makeSession({
+        session: makeFakeHandle({ setMcpBearers: async (bearers) => { bearersSet.push(bearers) } }),
         mcpBearersUsableUntil: Date.now() - 1,
         backgroundTasks: new Map([["task-1", { taskType: null, description: null, startedAt: 0, outputPath: null }]]),
         backgroundTasksLevelSourced: true,
@@ -582,17 +597,71 @@ describe("spawnClaudeTurn", () => {
 
       await spawnClaudeTurn(deps, makeArgs())
 
-      expect(closedSession).toBeUndefined()
+      expect(bearersSet).toHaveLength(1)
+      expect(closed).toBe(false)
+      expect(existingSession.mcpBearersUsableUntil).toBeGreaterThan(Date.now())
     })
 
-    test("keeps a session whose bearers are still usable", async () => {
+    test("respawns an idle session when the in-place bearer refresh fails, so the new process gets a fresh token", async () => {
+      let closedSession: ClaudeSessionState | undefined
+      const deps = makeDeps({
+        closeClaudeSession: (_, session) => { closedSession = session },
+        buildOAuthBearers: async () => ({ byServerId: new Map([["srv", "fresh"]]), usableUntil: Date.now() + 840_000 }),
+      })
+      const existingSession = makeSession({
+        session: makeFakeHandle({ setMcpBearers: async () => { throw new Error("Claude Code could not reconnect srv") } }),
+        mcpBearersUsableUntil: Date.now() - 1,
+      })
+      deps.claudeSessions.set("chat-1", existingSession)
+
+      await spawnClaudeTurn(deps, makeArgs())
+
+      expect(closedSession).toBe(existingSession)
+      expect(deps.claudeSessions.get("chat-1")?.mcpBearersUsableUntil).toBeGreaterThan(Date.now())
+    })
+
+    test("respawns an idle session whose handle cannot change MCP servers in place", async () => {
       let closedSession: ClaudeSessionState | undefined
       const deps = makeDeps({ closeClaudeSession: (_, session) => { closedSession = session } })
-      deps.claudeSessions.set("chat-1", makeSession({ mcpBearersUsableUntil: Date.now() + 60_000 }))
+      const existingSession = makeSession({ mcpBearersUsableUntil: Date.now() - 1 })
+      deps.claudeSessions.set("chat-1", existingSession)
+
+      await spawnClaudeTurn(deps, makeArgs())
+
+      expect(closedSession).toBe(existingSession)
+    })
+
+    test("keeps a session holding background work when the in-place bearer refresh fails, since a respawn would kill that work", async () => {
+      let closedSession: ClaudeSessionState | undefined
+      const expiredAt = Date.now() - 1
+      const deps = makeDeps({ closeClaudeSession: (_, session) => { closedSession = session } })
+      const existingSession = makeSession({
+        session: makeFakeHandle({ setMcpBearers: async () => { throw new Error("Claude Code could not reconnect srv") } }),
+        mcpBearersUsableUntil: expiredAt,
+        backgroundTasks: new Map([["task-1", { taskType: null, description: null, startedAt: 0, outputPath: null }]]),
+        backgroundTasksLevelSourced: true,
+      })
+      deps.claudeSessions.set("chat-1", existingSession)
 
       await spawnClaudeTurn(deps, makeArgs())
 
       expect(closedSession).toBeUndefined()
+      expect(existingSession.mcpBearersUsableUntil).toBe(expiredAt)
+    })
+
+    test("keeps a session whose bearers are still usable, without touching its MCP servers", async () => {
+      let closedSession: ClaudeSessionState | undefined
+      let bearersSet = 0
+      const deps = makeDeps({ closeClaudeSession: (_, session) => { closedSession = session } })
+      deps.claudeSessions.set("chat-1", makeSession({
+        session: makeFakeHandle({ setMcpBearers: async () => { bearersSet += 1 } }),
+        mcpBearersUsableUntil: Date.now() + 60_000,
+      }))
+
+      await spawnClaudeTurn(deps, makeArgs())
+
+      expect(closedSession).toBeUndefined()
+      expect(bearersSet).toBe(0)
     })
   })
 

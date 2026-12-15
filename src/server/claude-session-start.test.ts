@@ -13,11 +13,14 @@ import {
 import type { ClaudeQuery } from "./claude-sdk-queue"
 import { LOOP_BLOCKED_NATIVE_TOOLS } from "./claude-spawn-helpers"
 import { boundaryFsAdapter } from "./claude-boundary-fs.adapter"
+import { buildUserMcpServers } from "./claude-session-config"
+import type { McpServerConfig } from "../shared/mcp-types"
 
 let mockQueryFn: () => ClaudeQuery
 let capturedQueryArgs: unknown
 let permissionModesSet: string[]
 let flagSettingsApplied: Parameters<ClaudeQuery["applyFlagSettings"]>[0][]
+let mcpServersSet: Parameters<ClaudeQuery["setMcpServers"]>[0][]
 
 const defaultFakeQ = (): ClaudeQuery => ({
   accountInfo: async () => ({ email: "test@example.com" }),
@@ -28,6 +31,7 @@ const defaultFakeQ = (): ClaudeQuery => ({
   applyFlagSettings: async (settings) => { flagSettingsApplied.push(settings) },
   supportedCommands: async () => [],
   getContextUsage: async () => { throw new Error("no context usage in this fake") },
+  setMcpServers: async (servers) => { mcpServersSet.push(servers); return { added: Object.keys(servers), removed: [], errors: {} } },
   [Symbol.asyncIterator]: () => (async function* () {})(),
 })
 
@@ -83,11 +87,24 @@ const BASE_ARGS: StartClaudeSessionArgs = {
   onToolRequest: async () => null,
 }
 
+const OAUTH_SERVER: McpServerConfig = {
+  id: "srv-1",
+  name: "remote",
+  enabled: true,
+  transport: "http",
+  url: "https://mcp.example.test/mcp",
+  headers: {},
+  createdAt: "2026-12-01T00:00:00.000Z",
+  updatedAt: "2026-12-01T00:00:00.000Z",
+  lastTest: { status: "untested" },
+}
+
 beforeEach(() => {
   mockQueryFn = defaultFakeQ
   capturedQueryArgs = undefined
   permissionModesSet = []
   flagSettingsApplied = []
+  mcpServersSet = []
 })
 
 describe("startClaudeSession", () => {
@@ -216,6 +233,27 @@ describe("startClaudeSession", () => {
     })
     const handle = await startClaudeSession(BASE_ARGS, makeFakeDeps())
     await expect(handle.setEffort?.("low")).rejects.toThrow("would discard the flag settings layer")
+  })
+
+  test("setMcpBearers swaps the bearer on the running session, keeping the kanna server it started with", async () => {
+    const handle = await startClaudeSession({ ...BASE_ARGS, customMcpServers: [OAUTH_SERVER], oauthBearers: new Map([["srv-1", "old"]]) }, { ...makeFakeDeps(), buildUserMcpServers })
+    const started = capturedQueryArgs as { options: { mcpServers: Record<string, unknown> } }
+
+    await handle.setMcpBearers?.(new Map([["srv-1", "new"]]))
+
+    expect(mcpServersSet).toHaveLength(1)
+    expect(mcpServersSet[0].kanna).toBe(started.options.mcpServers.kanna)
+    expect(mcpServersSet[0].remote).toEqual({ type: "http", url: "https://mcp.example.test/mcp", headers: { Authorization: "Bearer new" } })
+  })
+
+  test("setMcpBearers rejects when Claude Code reports a server it could not reconnect, so the caller can fall back", async () => {
+    mockQueryFn = () => ({
+      ...defaultFakeQ(),
+      setMcpServers: async (servers) => ({ added: Object.keys(servers), removed: [], errors: { remote: "HTTP 401" } }),
+    })
+    const handle = await startClaudeSession({ ...BASE_ARGS, customMcpServers: [OAUTH_SERVER] }, { ...makeFakeDeps(), buildUserMcpServers })
+
+    await expect(handle.setMcpBearers?.(new Map([["srv-1", "new"]]))).rejects.toThrow("remote (HTTP 401)")
   })
 
   test("codeMode:true passes the Code Mode env through the SDK settings option", async () => {

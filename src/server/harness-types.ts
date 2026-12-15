@@ -40,5 +40,6 @@ export interface ClaudeSessionHandle extends HarnessTurn {
   setModel: (model: string) => Promise<void>
   setEffort?: (effort: string | undefined) => Promise<void>
   setPermissionMode: (planMode: boolean) => Promise<void>
+  setMcpBearers?: (oauthBearers: ReadonlyMap<string, string>) => Promise<void>
   pushChannelPrompt?: (text: string) => Promise<void>
 }

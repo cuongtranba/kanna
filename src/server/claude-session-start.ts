@@ -240,6 +240,21 @@ export async function startClaudeSession(
     _deps.boundaryFs,
   )
 
+  const kannaMcpServer = createKannaMcpServer({
+    ...args.kannaMcp,
+    projectId: args.projectId,
+    localPath: args.localPath,
+    chatId: args.chatId,
+    sessionId: args.sessionToken ?? undefined,
+    toolCallback: args.toolCallback,
+    chatPolicy: args.chatPolicy,
+    restrictedAllowedPaths: args.restrictedAllowedPaths,
+  })
+  const mcpServersWith = (oauthBearers: ReadonlyMap<string, string> | undefined) => ({
+    [KANNA_MCP_SERVER_NAME]: kannaMcpServer,
+    ..._deps.buildUserMcpServers(args.customMcpServers ?? [], oauthBearers),
+  })
+
   const q = _deps.query({
     prompt: promptQueue,
     options: {
@@ -264,19 +279,7 @@ export async function startClaudeSession(
         pathConfined: (args.restrictedAllowedPaths?.length ?? 0) > 0,
         loopBlocked: args.isLoopArmed?.() ? _deps.loopBlockedNativeTools : [],
       }),
-      mcpServers: {
-        [KANNA_MCP_SERVER_NAME]: createKannaMcpServer({
-          ...args.kannaMcp,
-          projectId: args.projectId,
-          localPath: args.localPath,
-          chatId: args.chatId,
-          sessionId: args.sessionToken ?? undefined,
-          toolCallback: args.toolCallback,
-          chatPolicy: args.chatPolicy,
-          restrictedAllowedPaths: args.restrictedAllowedPaths,
-        }),
-        ..._deps.buildUserMcpServers(args.customMcpServers ?? [], args.oauthBearers),
-      },
+      mcpServers: mcpServersWith(args.oauthBearers),
       mcpServersDelivery: "initialize",
       settingsDelivery: "initialize",
       systemPrompt: {
@@ -380,6 +383,11 @@ export async function startClaudeSession(
     },
     setPermissionMode: async (planMode: boolean) => {
       await q.setPermissionMode(claudePermissionMode(planMode, bypassAllowed))
+    },
+    setMcpBearers: async (oauthBearers: ReadonlyMap<string, string>) => {
+      const { errors } = await q.setMcpServers(mcpServersWith(oauthBearers))
+      const failed = Object.entries(errors).map(([name, message]) => `${name} (${message})`)
+      if (failed.length > 0) throw new Error(`Claude Code could not reconnect ${failed.join(", ")}`)
     },
     ...(args.keepAlive ? {
       pushChannelPrompt: async (content: string) => {
