@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "vite-plus/test"
-import { act, createElement, type ComponentProps } from "react"
+import { act, createElement, type ComponentProps, type ReactElement } from "react"
+import { createRoot, type Root } from "react-dom/client"
 import { renderClientMarkup, type ClientRenderResult } from "../../lib/testing/renderClientMarkup"
 import { useDiffCommitStore } from "../../stores/diffCommitStore"
 import { useRightSidebarStore } from "../../stores/rightSidebarStore"
@@ -119,4 +120,101 @@ test("a commit message typed for one checkout is not offered in another checkout
 
   const mainAgain = await show(MAIN_CHECKOUT)
   expect(commitMessage(mainAgain).value).toBe("fix: main checkout only")
+})
+
+interface DeferredCommit {
+  checkout: string
+  args: Parameters<ComponentProps<typeof RightSidebar>["onCommit"]>[0]
+  resolve: (ok: boolean) => void
+}
+
+interface LiveSidebar {
+  container: HTMLElement
+  show: (ownerKey: string) => Promise<void>
+  unmount: () => Promise<void>
+}
+
+async function mountLive(commits: DeferredCommit[]): Promise<LiveSidebar> {
+  const container = document.createElement("div")
+  document.body.appendChild(container)
+  let root: Root | null = null
+  const element = (ownerKey: string): ReactElement => createElement(TooltipProvider, null, createElement(RightSidebar, {
+    ...sidebarProps(ownerKey),
+    onCommit: (args) => new Promise((resolve) => {
+      commits.push({ checkout: ownerKey, args, resolve: (ok) => resolve(ok
+        ? { ok: true, snapshotChanged: true, mode: args.mode, branchName: "feature-x", pushed: false }
+        : { ok: false, title: "Commit failed", message: "hook rejected the commit", mode: args.mode, phase: "commit" }) })
+    }),
+  }))
+  const show = async (ownerKey: string) => {
+    await act(async () => {
+      root ??= createRoot(container)
+      root.render(element(ownerKey))
+    })
+    const changesTab = [...container.querySelectorAll("button")].find((node) => node.textContent === "Changes")
+    if (changesTab) {
+      await act(async () => {
+        changesTab.dispatchEvent(new MouseEvent("click", { bubbles: true }))
+      })
+    }
+  }
+  return {
+    container,
+    show,
+    unmount: async () => {
+      await act(async () => root?.unmount())
+      container.remove()
+    },
+  }
+}
+
+function commitButton(container: HTMLElement): HTMLButtonElement {
+  const button = [...container.querySelectorAll("button")].find((node) => /^Commit/.test(node.textContent?.trim() ?? ""))
+  if (!(button instanceof HTMLButtonElement)) throw new Error("no commit button")
+  return button
+}
+
+test("a commit still running in checkout A lands on A only, after the panel moved to checkout B with the same file names", async () => {
+  const commits: DeferredCommit[] = []
+  const live = await mountLive(commits)
+  try {
+    await live.show(MAIN_CHECKOUT)
+    await typeCommitMessage(live.container, "fix: main checkout")
+    await act(async () => {
+      commitButton(live.container).dispatchEvent(new MouseEvent("click", { bubbles: true }))
+    })
+    expect(commits.map((commit) => [commit.checkout, commit.args.summary, commit.args.paths])).toEqual([[MAIN_CHECKOUT, "fix: main checkout", ["src/app.ts"]]])
+
+    await live.show(WORKTREE)
+    await typeCommitMessage(live.container, "fix: worktree")
+    expect(commitButton(live.container).disabled).toBe(false)
+
+    await act(async () => commits[0]?.resolve(true))
+    expect(commitMessage(live.container).value).toBe("fix: worktree")
+    expect(stageToggle(live.container).getAttribute("aria-checked")).toBe("true")
+
+    await live.show(MAIN_CHECKOUT)
+    expect(commitMessage(live.container).value).toBe("")
+  } finally {
+    await live.unmount()
+  }
+})
+
+test("a commit that fails in checkout A after switching to B keeps A's message and leaves B untouched", async () => {
+  const commits: DeferredCommit[] = []
+  const live = await mountLive(commits)
+  try {
+    await live.show(MAIN_CHECKOUT)
+    await typeCommitMessage(live.container, "fix: main checkout")
+    await act(async () => {
+      commitButton(live.container).dispatchEvent(new MouseEvent("click", { bubbles: true }))
+    })
+    await live.show(WORKTREE)
+    await act(async () => commits[0]?.resolve(false))
+    expect(commitMessage(live.container).value).toBe("")
+    await live.show(MAIN_CHECKOUT)
+    expect(commitMessage(live.container).value).toBe("fix: main checkout")
+  } finally {
+    await live.unmount()
+  }
 })
