@@ -29,6 +29,7 @@ import { timerAdapter } from "../../adapters/timer.adapter"
 import { useStickyState } from "../../hooks/useStickyState"
 import { openContextMenuFromButton } from "../../lib/openContextMenuFromButton"
 import { runDetached } from "../../lib/runDetached"
+import { ownedPathKey } from "../../lib/checkoutOwner"
 import { cn } from "../../lib/utils"
 import { useDiffCommitStore } from "../../stores/diffCommitStore"
 import { reportCommandFailure } from "../../lib/commandFeedback"
@@ -1362,7 +1363,7 @@ function RightSidebarImpl({
   const generateKey = pendingActionKey("chat.generateCommitMessage", gitActionScope)
   const syncKey = pendingActionKey("chat.syncBranch", gitActionScope)
   const isGenerating = usePendingAction(generateKey)
-  const commitModeInFlight = useRightSidebarUiStore((store) => store.commitModeInFlight)
+  const commitModeInFlight = useRightSidebarUiStore((store) => store.commitModesInFlight[ownerKey] ?? null)
   const isSyncing = usePendingAction(syncKey)
   const isGitHubPublishModalOpen = useRightSidebarUiStore((store) => store.isGitHubPublishModalOpen)
   const patchesByPath = useRightSidebarUiStore((store) => store.patchesByPath)
@@ -1428,11 +1429,11 @@ function RightSidebarImpl({
   }, [filePaths, filePathsKey, ownerKey, reconcileCollapsedPaths])
 
   useEffect(() => {
-    const nextDigestsByPath = Object.fromEntries(diffs.files.map((file) => [file.path, file.patchDigest]))
+    const nextDigestsByPath = Object.fromEntries(diffs.files.map((file) => [ownedPathKey(ownerKey, file.path), file.patchDigest]))
     const isCurrentDigest = (path: string) => patchDigestsByPathRef.current[path] === nextDigestsByPath[path]
-    reconcilePatches(filePaths, isCurrentDigest)
+    reconcilePatches(filePaths.map((path) => ownedPathKey(ownerKey, path)), isCurrentDigest)
     patchDigestsByPathRef.current = nextDigestsByPath
-  }, [diffs.files, filePaths, filePathsKey, reconcilePatches])
+  }, [diffs.files, filePaths, filePathsKey, ownerKey, reconcilePatches])
 
   useEffect(() => {
     reconcileCheckedPaths(ownerKey, filePaths)
@@ -1481,7 +1482,7 @@ function RightSidebarImpl({
 
   async function handleCommit(mode: DiffCommitMode) {
     if (!canCommit) return
-    setCommitModeInFlight(mode)
+    setCommitModeInFlight(ownerKey, mode)
     try {
       const result = await onCommit({
         paths: selectedPaths,
@@ -1493,7 +1494,7 @@ function RightSidebarImpl({
         clearCommitDraft(ownerKey)
       }
     } finally {
-      setCommitModeInFlight(null)
+      setCommitModeInFlight(ownerKey, null)
     }
   }
 
@@ -1547,33 +1548,34 @@ function RightSidebarImpl({
   }
 
   const handleLoadPatch = useCallback(async (path: string) => {
+    const key = ownedPathKey(ownerKey, path)
     const { patchesByPath: currentPatches, loadingPatchPaths: currentLoading } = useRightSidebarUiStore.getState()
-    if (currentPatches[path] !== undefined || currentLoading[path]) {
-      return currentPatches[path] ?? ""
+    if (currentPatches[key] !== undefined || currentLoading[key]) {
+      return currentPatches[key] ?? ""
     }
 
-    setPatchLoading(path)
-    clearPatchError(path)
+    setPatchLoading(key)
+    clearPatchError(key)
 
     try {
       const patch = await onLoadPatch(path)
-      setPatchResult(path, patch)
+      setPatchResult(key, patch)
       const digest = diffs.files.find((file) => file.path === path)?.patchDigest
       if (digest) {
         patchDigestsByPathRef.current = {
           ...patchDigestsByPathRef.current,
-          [path]: digest,
+          [key]: digest,
         }
       }
       return patch
     } catch (error) {
       const message = errorMessage(error)
-      setPatchError(path, message)
+      setPatchError(key, message)
       throw error
     } finally {
-      clearPatchLoading(path)
+      clearPatchLoading(key)
     }
-  }, [clearPatchError, clearPatchLoading, diffs.files, onLoadPatch, setPatchError, setPatchLoading, setPatchResult])
+  }, [clearPatchError, clearPatchLoading, diffs.files, onLoadPatch, ownerKey, setPatchError, setPatchLoading, setPatchResult])
 
   const diffFileKey = useCallback((file: DiffFile) => file.path, [])
 
@@ -1597,9 +1599,9 @@ function RightSidebarImpl({
               onToggleCollapsed={() => handleToggleCollapsed(file.path)}
               onToggleChecked={() => handleToggleChecked(file.path)}
               fileActions={fileActions}
-              patch={patchesByPath[file.path]}
-              patchError={patchErrorsByPath[file.path]}
-              isPatchLoading={Boolean(loadingPatchPaths[file.path])}
+              patch={patchesByPath[ownedPathKey(ownerKey, file.path)]}
+              patchError={patchErrorsByPath[ownedPathKey(ownerKey, file.path)]}
+              isPatchLoading={Boolean(loadingPatchPaths[ownedPathKey(ownerKey, file.path)])}
               onLoadPatch={handleLoadPatch}
               ports={ports}
             />
@@ -1818,8 +1820,8 @@ function RightSidebarImpl({
           </div>
           {syncButtonArea}
         </div>
-        <div className="relative min-h-0 flex-1">
-          <div className="sticky top-0 z-30 pl-[14px] pr-[12px] pt-[6px] bg-gradient-to-b from-background to-transparent">
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div className="sticky top-0 z-30 shrink-0 pl-[14px] pr-[12px] pt-[6px] bg-gradient-to-b from-background to-transparent">
             <div className="relative h-[40px]  flex min-w-0 items-center justify-center gap-[13px]">
               <div className="flex min-w-0 flex-1 items-center justify-between gap-[13px] relative">
                 {viewMode === "changes" ? (
@@ -1875,7 +1877,7 @@ function RightSidebarImpl({
               </div>
             </div>
           </div>
-          <div className="h-full min-h-0">
+          <div className="min-h-0 flex-1">
             {mainContent}
             {diffs.status !== "no_repo" && viewMode !== "history" && diffs.files.length > 0 && (
               <div className="relative h-full min-h-0 kanna-panel-content-in">

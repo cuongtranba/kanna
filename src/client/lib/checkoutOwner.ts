@@ -4,6 +4,10 @@ export function checkoutOwnerKey(projectId: string, checkoutPath: string | null)
   return checkoutPath === null ? projectId : `${projectId}${SEPARATOR}${checkoutPath}`
 }
 
+export function ownedPathKey(ownerKey: string, path: string): string {
+  return `${ownerKey}\n${path}`
+}
+
 export function isOwnedByProject(ownerKey: string, projectId: string): boolean {
   return ownerKey === projectId || ownerKey.startsWith(`${projectId}${SEPARATOR}`)
 }
