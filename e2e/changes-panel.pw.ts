@@ -78,6 +78,19 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 640
   })
 }
 
+test("a Changes pane beside a page that is not a session says there is no session instead of loading, and the page header keeps its text readable", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openChanges(page)
+  await page.getByRole("button", { name: "Projects", exact: true }).first().click()
+  await expect(page.getByRole("heading", { name: "Projects", level: 1 })).toBeVisible()
+  await expect(page.getByRole("status").filter({ hasText: "Open a session to review its changes" })).toBeVisible()
+  await expect(page.getByText("Loading this session's checkout")).toHaveCount(0)
+  const description = page.getByText("Folders Kanna works in, and stacks that group them.")
+  const box = await description.boundingBox()
+  if (!box) throw new Error("description has no box")
+  expect(box.width).toBeGreaterThan(200)
+})
+
 test("the Changes header names the repository, the checkout and the branch where commits will land", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await openChanges(page)
