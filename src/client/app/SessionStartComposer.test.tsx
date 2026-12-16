@@ -230,14 +230,77 @@ test("a start that fails after Home moved to another project shows its error onl
   expect(draftField(view.container).value).toBe("Alpha task")
 })
 
-test("text edited while its start is in flight survives the start succeeding", async () => {
+test("editing the draft while its start is in flight keeps the page, keeps the text and offers Open session instead of navigating", async () => {
+  const opened: string[] = []
   const pending = deferred()
-  view = await mountView(createElement(SessionStartComposer, props({ onStart: () => pending.promise })))
+  view = await mountView(createElement(SessionStartComposer, props({ onStart: () => pending.promise, onOpen: (projectId, chatId) => { opened.push(`${projectId}:${chatId}`) } })))
   await typeInto(draftField(view.container), "First thought")
   await clickOn(buttonNamed(view.container, "New session"))
   await typeInto(draftField(view.container), "First thought, then a follow-up")
   await act(async () => pending.resolve("chat-1"))
+  expect(opened).toEqual([])
   expect(draftField(view.container).value).toBe("First thought, then a follow-up")
+  await clickOn(buttonNamed(view.container, "Open session"))
+  expect(opened).toEqual(["p-alpha:chat-1"])
+})
+
+test("a start whose draft was edited and then failed keeps the newer text and says why", async () => {
+  const opened: string[] = []
+  const pending = deferred()
+  view = await mountView(createElement(SessionStartComposer, props({ onStart: () => pending.promise, onOpen: (_projectId, chatId) => { opened.push(chatId) } })))
+  await typeInto(draftField(view.container), "Draft one")
+  await clickOn(buttonNamed(view.container, "New session"))
+  await typeInto(draftField(view.container), "Draft two")
+  await act(async () => pending.reject(new Error("rate limited")))
+  expect(opened).toEqual([])
+  expect(draftField(view.container).value).toBe("Draft two")
+  expect(alertText(view.container)).toContain("rate limited")
+})
+
+test("switching Home from A to B and back to A while A's start is in flight does not navigate when it lands", async () => {
+  const opened: string[] = []
+  const pending = deferred()
+  view = await mountView(createElement(SessionStartComposer, homeProps({ onStart: () => pending.promise, onOpen: (projectId, chatId) => { opened.push(`${projectId}:${chatId}`) } })))
+  await chooseProject(view.container, "p-alpha")
+  await typeInto(draftField(view.container), "Alpha task")
+  await clickOn(buttonNamed(view.container, "New session"))
+  await chooseProject(view.container, "p-beta")
+  await chooseProject(view.container, "p-alpha")
+  await act(async () => pending.resolve("chat-alpha"))
+  expect(opened).toEqual([])
+  await clickOn(buttonNamed(view.container, "Open session"))
+  expect(opened).toEqual(["p-alpha:chat-alpha"])
+})
+
+test("moving focus to another pane while the start is in flight does not navigate when it lands", async () => {
+  const opened: string[] = []
+  const pending = deferred()
+  view = await mountView(createElement(SessionStartComposer, props({ onStart: () => pending.promise, onOpen: (_projectId, chatId) => { opened.push(chatId) } })))
+  const otherPane = document.createElement("button")
+  otherPane.textContent = "Other pane"
+  document.body.appendChild(otherPane)
+  await typeInto(draftField(view.container), "Alpha task")
+  await clickOn(buttonNamed(view.container, "New session"))
+  const field = draftField(view.container)
+  await act(async () => {
+    field.focus()
+    otherPane.focus()
+  })
+  await act(async () => pending.resolve("chat-alpha"))
+  otherPane.remove()
+  expect(opened).toEqual([])
+  expect(view.container.textContent).toContain("Open session")
+})
+
+test("an edit to another project's draft does not stop a start that is still wanted from opening", async () => {
+  const opened: string[] = []
+  const pending = deferred()
+  view = await mountView(createElement(SessionStartComposer, props({ onStart: () => pending.promise, onOpen: (_projectId, chatId) => { opened.push(chatId) } })))
+  await typeInto(draftField(view.container), "Alpha task")
+  await clickOn(buttonNamed(view.container, "New session"))
+  await act(async () => useSessionScopeStore.getState().editDraft("p-beta", "Beta elsewhere"))
+  await act(async () => pending.resolve("chat-alpha"))
+  expect(opened).toEqual(["chat-alpha"])
 })
 
 test("leaving the page before the start is acknowledged does not navigate", async () => {
