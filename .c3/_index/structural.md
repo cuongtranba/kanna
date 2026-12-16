@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:1d075a0fbafe9725fc8d2581bc677a41e2590a26ccdaee7a7cc7114c4753e861 -->
+<!-- hash: sha256:cf438dd85b458466cf01761e64e7e5c0c2b888dfebfbac669ab0581c05f91a72 -->
 
 ## c3-0 — Kanna (system)
 
@@ -54,7 +54,7 @@ files: src/client/components/lexical/markdown/**, src/client/components/messages
 ## c3-115 — chat-ui-chrome (component)
 container: c3-1 | context: c3-0
 refs: ref-provider-adapter, ref-zustand-store, rule-zustand-store
-files: src/client/components/chat-ui/**/*.ts, src/client/components/chat-ui/**/*.tsx, src/client/components/lexical/config.ts, src/client/components/lexical/nodes/**, src/client/components/lexical/plugins/**, src/client/components/lexical/serialize/**, src/client/components/open-external-menu.tsx, src/client/components/share/**/*.ts, src/client/components/share/**/*.tsx
+files: src/client/components/chat-ui/**/*.ts, src/client/components/chat-ui/**/*.tsx, src/client/components/inspector/**/*.tsx, src/client/components/lexical/config.ts, src/client/components/lexical/nodes/**, src/client/components/lexical/plugins/**, src/client/components/lexical/serialize/**, src/client/components/open-external-menu.tsx, src/client/components/share/**/*.ts, src/client/components/share/**/*.tsx
 
 ## c3-116 — settings-page (component)
 container: c3-1 | context: c3-0
@@ -577,6 +577,7 @@ src/client/components/messages/**/*.ts → c3-114
 src/client/components/messages/**/*.tsx → c3-114
 src/client/components/chat-ui/**/*.ts → c3-115
 src/client/components/chat-ui/**/*.tsx → c3-115
+src/client/components/inspector/**/*.tsx → c3-115
 src/client/components/lexical/config.ts → c3-115
 src/client/components/lexical/nodes/** → c3-115
 src/client/components/lexical/plugins/** → c3-115
