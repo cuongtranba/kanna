@@ -64,7 +64,9 @@ it is there when you come back.
 Two ways to rearrange:
 
 - **Drag a tab.** Drop it in the middle of a pane to move it there, or onto one
-  of that pane's edges to split it and place the tab in the new half.
+  of that pane's edges to split it and place the tab in the new half. Drop it on
+  another tab to put it in that place; within its own strip that only reorders,
+  it never splits or merges a pane.
 - **Use the keyboard.** Focus a pane in any direction, split it, cycle its tabs,
   or close the active one — see [Keybindings](/reference/keybindings/).
 
@@ -78,6 +80,13 @@ Switching tabs does not tear down the one you left: terminals keep their
 scrollback and running process, and the transcript keeps its scroll position.
 Text you selected in a transcript is selected again when you come back to that
 session, unless you are typing in the composer at that moment.
+
+No pane gets narrower than 360 px or shorter than 240 px, whether you drag a
+divider, resize with the keyboard, reopen a saved layout or shrink the window.
+When the window cannot hold every pane at that size, the narrowest neighbouring
+panes fold into one pane whose strip carries all their tabs. Your arrangement is
+not changed: drafts, terminals and the focused tab stay where they were, and the
+panes split apart again as soon as there is room.
 
 On a phone the tree collapses to a single pane that carries every tab, so
 nothing you arranged on a desktop becomes unreachable on a narrow screen.

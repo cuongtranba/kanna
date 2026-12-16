@@ -52,7 +52,8 @@ cancels.
 
 With a tab focused in the tab strip, `Delete` closes it. A tab's × button only
 answers the pointer, so `Delete` is the keyboard way to close a tab you have not
-switched to.
+switched to. `Alt+Shift+←` and `Alt+Shift+→` move the focused tab one place
+along its strip, and focus stays on it.
 
 **Jump To Tab By Number**: hold the modifiers and the focused pane's tabs show
 their numbers. Press a digit to jump. `9` always means the last tab, as in a
