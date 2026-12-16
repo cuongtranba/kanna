@@ -10,9 +10,9 @@ import Screenshot from '../../../components/Screenshot.astro'
 The sidebar is one workspace across every project and stack. From the top:
 
 - **New session** starts a chat in the current project. With no project open it takes you to Home, where you pick one.
-- **Search** (`Cmd+K` / `Ctrl+K`) finds any session, project or stack by name, without choosing a project first. Archived sessions are a separate scope inside the switcher.
+- **Search** (`Cmd+K` / `Ctrl+K`) finds any session, project or stack by name, without choosing a project first. Archived sessions are a separate scope inside the switcher. **Escape** closes it and returns focus to wherever you opened it from; while a terminal has focus the terminal keeps the shortcut, so open Search from the rail instead.
 - **Home**, **Inbox** (with its unread count), **Projects** and **Automations**, then any plugin pages.
-- **Pinned**, **Recent** and **All sessions**, each row labelled with the project or stack it belongs to, so two checkouts with the same folder name stay distinguishable. **Archived** opens the archived list.
+- **Pinned**, **Recent** and **All sessions**, each row labelled with the project or stack it belongs to, so two checkouts with the same folder name stay distinguishable. **Archived** opens the archived list. **Select** turns the rows into checkboxes for a bulk archive or delete; the bar counts, and the actions take, only the selected sessions still shown, so collapsing **All sessions** back to **Recent** leaves the hidden ones alone. Cancelling the delete keeps the selection.
 - **Settings** and the connection state at the bottom.
 
 The **Sessions / By project** toggle switches the list back to chats grouped under their projects with live status indicators. A session waiting on you reads **Needs you**; one with nothing to do reads **Idle**.
