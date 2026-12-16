@@ -87,6 +87,12 @@ export function subjectLabel(subject: string): string {
   return family.length > 0 ? family.charAt(0).toUpperCase() + family.slice(1) : subject
 }
 
+export function activitySubtitle(item: Pick<InboxActivityItem, "subject" | "source">): string {
+  const source = itemSourceName(item.source)
+  const family = subjectLabel(item.subject)
+  return source === family ? source : `${source} · ${family}`
+}
+
 export function sourceKindLabel(kind: BusSource["kind"] | InboxSourceKind): string {
   switch (kind) {
     case "webhook": return "Webhook"
