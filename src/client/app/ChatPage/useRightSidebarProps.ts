@@ -141,14 +141,26 @@ export function useRightSidebarProps({
     failureTitle: string,
     refresh: () => void,
     send: () => Promise<R>,
-  ): Promise<R | null> => alertGitFailure(failureTitle, async () => {
-    const result = await send()
-    if (result.snapshotChanged) refresh()
-    if (!result.ok && !result.cancelled) {
-      await dialog.alert({ title: result.title, description: describeGitFailure(result), closeLabel: "OK" })
+  ): Promise<R | null> => {
+    const origin = checkoutRef.current
+    const titleFor = (title: string) => origin === null || checkoutRef.current?.ownerKey === origin.ownerKey
+      ? title
+      : `${title} in ${origin.repoLabel} (${checkoutPlace(origin)})`
+    const settle = async (): Promise<R | null> => {
+      try {
+        const result = await send()
+        if (result.snapshotChanged) refresh()
+        if (!result.ok && !result.cancelled) {
+          await dialog.alert({ title: titleFor(result.title), description: describeGitFailure(result), closeLabel: "OK" })
+        }
+        return result
+      } catch (error) {
+        await dialog.alert({ title: titleFor(failureTitle), description: errorMessage(error), closeLabel: "OK" })
+        return null
+      }
     }
-    return result
-  }), [alertGitFailure, dialog])
+    return settle()
+  }, [dialog])
 
   const handleOpenDiffFile = useCallback((filePath: string) => {
     const projectPath = projectPathRef.current
