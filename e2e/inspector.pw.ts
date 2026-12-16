@@ -83,6 +83,19 @@ test("the inspector names the session in focus and follows it to another session
   await expect(inspector.locator("header")).not.toContainText(ARTIFACT_TITLE)
 })
 
+test("choosing a session in the rail while the inspector has focus keeps the inspector open and points it at that session", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const inspector = await openInspector(page, ARTIFACT_TITLE)
+  await inspector.getByRole("tab", { name: "Context" }).click()
+  await page.getByRole("button", { name: new RegExp(`^${OTHER_TITLE}`) }).first().click()
+  await expect(page.getByRole("tab", { name: "Inspector", exact: true })).toHaveAttribute("aria-selected", "true")
+  await expect(inspector).toBeVisible()
+  await expect(inspector.locator("header")).toContainText(OTHER_TITLE)
+  await expect(inspector.getByRole("tab", { name: "Context" })).toHaveAttribute("aria-selected", "true")
+  await expect(page).toHaveURL(new RegExp(`/chat/${chatIds.get(OTHER_TITLE)}$`))
+  await expect(page.locator('[role="tab"][aria-selected="true"]').filter({ hasText: OTHER_TITLE })).toBeVisible()
+})
+
 test("artifacts list the session's diagram and generated view, and Jump to source brings the exact message into view", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   const inspector = await openInspector(page, ARTIFACT_TITLE)

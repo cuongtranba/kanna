@@ -334,6 +334,28 @@ describe("openTab", () => {
     expect(result?.layout.root.kind === "pane" && result.layout.root.focusedTabId).toBe(TA)
   })
 
+  test("a tab opened while the focused pane shows the inspector goes to the pane beside it, so the inspector stays shown", () => {
+    const inspector = createTab({ kind: "changes" }, 0)
+    const layout: PaneLayout = {
+      root: createGroup("g1", "horizontal", [
+        createPane("chats", [createTab({ kind: "chat", chatId: "c0" }, 0)]),
+        createPane("side", [inspector], inspector.tabId),
+      ]),
+      focusedPaneId: "side",
+    }
+    const result = openTab(layout, { kind: "chat", chatId: "c1" }, { createdAt: 5 })
+    const panes = collectPanes(result!.layout.root)
+    expect(panes.map((pane) => [pane.id, pane.focusedTabId])).toEqual([["chats", CHAT_C1_TAB_ID], ["side", inspector.tabId]])
+    expect(result!.layout.focusedPaneId).toBe("chats")
+  })
+
+  test("with the inspector as the only pane, a new tab still opens there", () => {
+    const inspector = createTab({ kind: "changes" }, 0)
+    const layout: PaneLayout = { root: createPane("only", [inspector], inspector.tabId), focusedPaneId: "only" }
+    const result = openTab(layout, { kind: "chat", chatId: "c1" }, { createdAt: 5 })
+    expect(findPaneContainingTab(result!.layout.root, CHAT_C1_TAB_ID)?.pane.id).toBe("only")
+  })
+
   test("falls back to the first pane when nothing is focused", () => {
     const layout: PaneLayout = { ...twoPaneLayout(), focusedPaneId: null }
     const result = openTab(layout, { kind: "chat", chatId: "c1" }, { createdAt: 5 })
