@@ -4,7 +4,7 @@ import { join, relative } from "node:path"
 
 export const CLIENT_SCOPE = { dir: "src/client", glob: "**/*.tsx" } as const
 
-export type FlexOverflowReason = "undeclared-text" | "nothing-yields"
+export type FlexOverflowReason = "undeclared-text" | "nothing-yields" | "starved-break"
 
 export interface FlexOverflowHit {
   readonly line: number
@@ -18,6 +18,8 @@ const WRAPPING_UTILITIES = new Set(["break-words", "wrap-break-word"])
 const COLUMN_UTILITIES = new Set(["flex-col", "flex-col-reverse"])
 const WRAP_UTILITIES = new Set(["flex-wrap", "flex-wrap-reverse"])
 const ROW_DISPLAY_UTILITIES = new Set(["flex", "inline-flex"])
+const BREAK_ANYWHERE_UTILITIES = new Set(["break-all", "wrap-anywhere"])
+const FIXED_WIDTH_PREFIXES = ["w-", "max-w-", "size-", "basis-"]
 
 interface ClassList {
   readonly bare: ReadonlySet<string>
@@ -87,6 +89,18 @@ const SLOT_YIELDING_UTILITIES = new Set(["min-w-0", "overflow-auto", "overflow-x
 
 function slotYields(classes: ClassList): boolean {
   return isYielding(classes) || hasAny(classes.anyVariant, SLOT_YIELDING_UTILITIES)
+}
+
+function breaksAnywhereOnPhone(classes: ClassList): boolean {
+  if (hasAny(classes.bare, BREAK_ANYWHERE_UTILITIES)) return true
+  return classes.bare.has("min-w-0") && hasAny(classes.bare, WRAPPING_UTILITIES)
+}
+
+function hasFixedWidth(classes: ClassList): boolean {
+  for (const token of classes.anyVariant) {
+    if (FIXED_WIDTH_PREFIXES.some((prefix) => token.startsWith(prefix)) && token !== "w-full" && token !== "max-w-full") return true
+  }
+  return false
 }
 
 function rendersData(expression: ts.Expression): boolean {
@@ -171,6 +185,15 @@ export function findSqueezedFlexText(fileName: string, text: string): FlexOverfl
         for (const child of dataText) {
           if (isYielding(child.classes) || isRigid(child.classes)) continue
           hits.push({ line: lineOf(child.node), reason: "undeclared-text", snippet: snippetOf(source, child.node) })
+        }
+        const holdsPhrase = dataText.some(
+          (child) => holds(child) && child.classes.bare.has("whitespace-nowrap") && !hasFixedWidth(child.classes),
+        )
+        if (holdsPhrase) {
+          for (const child of dataText) {
+            if (holds(child) || !breaksAnywhereOnPhone(child.classes)) continue
+            hits.push({ line: lineOf(child.node), reason: "starved-break", snippet: snippetOf(source, child.node) })
+          }
         }
         if (dataText.length > 0 && children.every(holds)) {
           hits.push({ line: lineOf(node), reason: "nothing-yields", snippet: snippetOf(source, node.openingElement) })
