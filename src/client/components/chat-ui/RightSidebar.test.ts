@@ -71,6 +71,7 @@ describe("RightSidebar", () => {
       null,
       createElement(RightSidebar, {
         projectId: "project-1",
+        ownerKey: "project-1",
         diffs: {
           status: "ready",
           branchName: "main",
@@ -130,6 +131,7 @@ describe("RightSidebar", () => {
       null,
       createElement(RightSidebar, {
         projectId: "project-1",
+        ownerKey: "project-1",
         diffs: {
           status: "ready",
           branchName: "main",
@@ -192,6 +194,7 @@ describe("RightSidebar", () => {
       null,
       createElement(RightSidebar, {
         projectId: "project-1",
+        ownerKey: "project-1",
         diffs: { status: "unknown", files: [], branchHistory: { entries: [] } },
         editorLabel: "Cursor",
         diffRenderMode: "unified",
@@ -232,6 +235,7 @@ describe("RightSidebar", () => {
       null,
       createElement(RightSidebar, {
         projectId: "project-1",
+        ownerKey: "project-1",
         diffs: {
           status: "ready",
           branchName: "feature/local-only",
@@ -280,6 +284,7 @@ describe("RightSidebar", () => {
       null,
       createElement(RightSidebar, {
         projectId: "project-1",
+        ownerKey: "project-1",
         diffs: {
           status: "ready",
           branchName: "feature/branch-switcher",

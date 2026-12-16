@@ -98,6 +98,7 @@ export interface DiffFileActions {
 
 interface RightSidebarProps {
   projectId: string | null
+  ownerKey: string
   diffs: ChatDiffSnapshot
   editorLabel: string
   diffRenderMode: DiffRenderMode
@@ -774,7 +775,7 @@ function MergeBranchModal({
 }
 
 function BranchSwitcher({
-  projectId,
+  ownerKey,
   currentBranchName,
   onListBranches,
   onPreviewMergeBranch,
@@ -782,7 +783,7 @@ function BranchSwitcher({
   onCheckoutBranch,
   onCreateBranch,
 }: {
-  projectId: string | null
+  ownerKey: string
   currentBranchName?: string
   onListBranches: () => Promise<ChatBranchListResult>
   onPreviewMergeBranch: (branch: ChatBranchListEntry) => Promise<ChatMergePreviewResult>
@@ -827,8 +828,8 @@ function BranchSwitcher({
   const { currentName, recent, local, remote, pullRequests, totalPullRequestCount } =
     deriveBranchListSnapshot(branchList ?? null, currentBranchName, query)
 
-  const checkoutScope = pendingActionKey("chat.checkoutBranch", projectId ?? "")
-  const createBranchKey = pendingActionKey("chat.createBranch", projectId ?? "")
+  const checkoutScope = pendingActionKey("chat.checkoutBranch", ownerKey)
+  const createBranchKey = pendingActionKey("chat.createBranch", ownerKey)
   const isCreatingBranch = usePendingAction(createBranchKey)
 
   function launchCheckout(entry: ChatBranchListEntry) {
@@ -1014,6 +1015,7 @@ function DiffFileCard({
   file,
   rootRef,
   projectId,
+  ownerKey,
   isCollapsed,
   isChecked,
   editorLabel,
@@ -1031,6 +1033,7 @@ function DiffFileCard({
   file: DiffFile
   rootRef: RefObject<HTMLElement | null>
   projectId: string | null
+  ownerKey: string
   isCollapsed: boolean
   isChecked: boolean
   editorLabel: string
@@ -1080,7 +1083,7 @@ function DiffFileCard({
     runDetached("diff patch prefetch", onLoadPatch(file.path))
   }, [file.patchDigest, file.path, onLoadPatch, shouldLoadPatchWhenVisible])
 
-  const fileActionKey = pendingActionKey("diff.fileAction", projectId ?? "", file.path)
+  const fileActionKey = pendingActionKey("diff.fileAction", ownerKey, file.path)
   const isFileActionPending = usePendingAction(fileActionKey)
 
   function runFileAction(action: (path: string) => Promise<void>) {
@@ -1123,7 +1126,7 @@ function DiffFileCard({
       return
     }
 
-    runPendingAction(pendingActionKey("project.readDiffPatch", projectId ?? "", file.path), async () => {
+    runPendingAction(pendingActionKey("project.readDiffPatch", ownerKey, file.path), async () => {
       await onLoadPatch(file.path)
       onToggleCollapsed()
     })
@@ -1330,6 +1333,7 @@ function DiffFileCard({
 
 function RightSidebarImpl({
   projectId,
+  ownerKey,
   diffs,
   editorLabel,
   diffRenderMode,
@@ -1354,7 +1358,7 @@ function RightSidebarImpl({
 }: RightSidebarProps) {
   const dom = ports?.dom ?? domAdapter
   const hasChanges = diffs.files.length > 0
-  const gitActionScope = projectId ?? ""
+  const gitActionScope = ownerKey
   const generateKey = pendingActionKey("chat.generateCommitMessage", gitActionScope)
   const syncKey = pendingActionKey("chat.syncBranch", gitActionScope)
   const isGenerating = usePendingAction(generateKey)
@@ -1378,10 +1382,10 @@ function RightSidebarImpl({
   const filePaths = useMemo(() => diffs.files.map((file) => file.path), [diffs.files])
   const filePathsKey = useMemo(() => filePaths.join("\u0000"), [filePaths])
   const defaultViewMode: SidebarViewMode = hasChanges ? "changes" : "history"
-  const viewMode = useRightSidebarStore((store) => (projectId ? (store.projectUi[projectId]?.viewMode ?? defaultViewMode) : defaultViewMode))
-  const collapsedPaths = useRightSidebarStore((store) => (projectId ? (store.projectUi[projectId]?.collapsedPaths ?? EMPTY_CHECKED_PATHS) : EMPTY_CHECKED_PATHS))
-  const summary = useRightSidebarStore((store) => (projectId ? (store.projectUi[projectId]?.summary ?? "") : ""))
-  const description = useRightSidebarStore((store) => (projectId ? (store.projectUi[projectId]?.description ?? "") : ""))
+  const viewMode = useRightSidebarStore((store) => (store.projectUi[ownerKey]?.viewMode ?? defaultViewMode))
+  const collapsedPaths = useRightSidebarStore((store) => (store.projectUi[ownerKey]?.collapsedPaths ?? EMPTY_CHECKED_PATHS))
+  const summary = useRightSidebarStore((store) => (store.projectUi[ownerKey]?.summary ?? ""))
+  const description = useRightSidebarStore((store) => (store.projectUi[ownerKey]?.description ?? ""))
   const reconcileCollapsedPaths = useRightSidebarStore((store) => store.reconcileCollapsedPaths)
   const toggleCollapsedPath = useRightSidebarStore((store) => store.toggleCollapsedPath)
   const setViewMode = useRightSidebarStore((store) => store.setViewMode)
@@ -1389,46 +1393,39 @@ function RightSidebarImpl({
   const setCommitSummary = useRightSidebarStore((store) => store.setCommitSummary)
   const setCommitDescription = useRightSidebarStore((store) => store.setCommitDescription)
   const clearCommitDraft = useRightSidebarStore((store) => store.clearCommitDraft)
-  const checkedPaths = useDiffCommitStore((store) => (projectId ? (store.checkedPathsByProjectId[projectId] ?? EMPTY_CHECKED_PATHS) : EMPTY_CHECKED_PATHS))
+  const checkedPaths = useDiffCommitStore((store) => (store.checkedPathsByProjectId[ownerKey] ?? EMPTY_CHECKED_PATHS))
   const reconcileCheckedPaths = useDiffCommitStore((store) => store.reconcileProject)
   const toggleCheckedPath = useDiffCommitStore((store) => store.toggleChecked)
   const toggleAllCheckedPaths = useDiffCommitStore((store) => store.toggleAllChecked)
   const handleToggleCollapsed = useCallback((path: string) => {
-    if (!projectId) return
-    toggleCollapsedPath(projectId, path)
-  }, [projectId, toggleCollapsedPath])
+    toggleCollapsedPath(ownerKey, path)
+  }, [ownerKey, toggleCollapsedPath])
 
   const handleToggleChecked = useCallback((path: string) => {
-    if (!projectId) return
-    toggleCheckedPath(projectId, path)
-  }, [projectId, toggleCheckedPath])
+    toggleCheckedPath(ownerKey, path)
+  }, [ownerKey, toggleCheckedPath])
 
   const handleToggleAllChecked = useCallback(() => {
-    if (!projectId) return
-    toggleAllCheckedPaths(projectId, filePaths)
-  }, [projectId, toggleAllCheckedPaths, filePaths])
+    toggleAllCheckedPaths(ownerKey, filePaths)
+  }, [ownerKey, toggleAllCheckedPaths, filePaths])
 
   const handleViewModeChange = useCallback((value: string) => {
-    if (!projectId) return
-    if (isSidebarViewMode(value)) setViewMode(projectId, value)
-  }, [projectId, setViewMode])
+    if (isSidebarViewMode(value)) setViewMode(ownerKey, value)
+  }, [ownerKey, setViewMode])
 
   const handleSummaryChange = useCallback((event: ReactChangeEvent<HTMLInputElement>) => {
-    if (!projectId) return
-    setCommitSummary(projectId, event.target.value)
-  }, [projectId, setCommitSummary])
+    setCommitSummary(ownerKey, event.target.value)
+  }, [ownerKey, setCommitSummary])
 
   const handleDescriptionChange = useCallback((event: ReactChangeEvent<HTMLTextAreaElement>) => {
-    if (!projectId) return
-    setCommitDescription(projectId, event.target.value)
-  }, [projectId, setCommitDescription])
+    setCommitDescription(ownerKey, event.target.value)
+  }, [ownerKey, setCommitDescription])
 
   const previousHasChangesRef = useRef(hasChanges)
 
   useEffect(() => {
-    if (!projectId) return
-    reconcileCollapsedPaths(projectId, filePaths)
-  }, [filePaths, filePathsKey, projectId, reconcileCollapsedPaths])
+    reconcileCollapsedPaths(ownerKey, filePaths)
+  }, [filePaths, filePathsKey, ownerKey, reconcileCollapsedPaths])
 
   useEffect(() => {
     const nextDigestsByPath = Object.fromEntries(diffs.files.map((file) => [file.path, file.patchDigest]))
@@ -1438,20 +1435,18 @@ function RightSidebarImpl({
   }, [diffs.files, filePaths, filePathsKey, reconcilePatches])
 
   useEffect(() => {
-    if (!projectId) return
-    reconcileCheckedPaths(projectId, filePaths)
-  }, [filePaths, filePathsKey, projectId, reconcileCheckedPaths])
+    reconcileCheckedPaths(ownerKey, filePaths)
+  }, [filePaths, filePathsKey, ownerKey, reconcileCheckedPaths])
 
   useEffect(() => {
-    if (!projectId) return
     const previousHasChanges = previousHasChangesRef.current
     if (previousHasChanges !== hasChanges) {
-      setViewMode(projectId, hasChanges ? "changes" : "history")
+      setViewMode(ownerKey, hasChanges ? "changes" : "history")
       previousHasChangesRef.current = hasChanges
       return
     }
     previousHasChangesRef.current = hasChanges
-  }, [hasChanges, projectId, setViewMode])
+  }, [hasChanges, ownerKey, setViewMode])
 
   const selectedPaths = useMemo(
     () => diffs.files.filter((file) => checkedPaths[file.path] ?? true).map((file) => file.path),
@@ -1495,9 +1490,7 @@ function RightSidebarImpl({
         mode,
       })
       if (result?.ok || result?.localCommitCreated) {
-        if (projectId) {
-          clearCommitDraft(projectId)
-        }
+        clearCommitDraft(ownerKey)
       }
     } finally {
       setCommitModeInFlight(null)
@@ -1507,12 +1500,10 @@ function RightSidebarImpl({
   async function handleGenerate() {
     if (!canGenerate) return
     const result = await onGenerateCommitMessage({ paths: selectedPaths })
-    if (projectId) {
-      setCommitDraft(projectId, {
-        summary: result.subject,
-        description: result.body,
-      })
-    }
+    setCommitDraft(ownerKey, {
+      summary: result.subject,
+      description: result.body,
+    })
   }
 
   const initGitKey = pendingActionKey("chat.initGit", gitActionScope)
@@ -1597,6 +1588,7 @@ function RightSidebarImpl({
               file={file}
               rootRef={scrollContainerRef}
               projectId={projectId}
+              ownerKey={ownerKey}
               isCollapsed={isCollapsed}
               isChecked={isChecked}
               editorLabel={editorLabel}
@@ -1628,6 +1620,7 @@ function RightSidebarImpl({
       ports,
       handleToggleChecked,
       handleToggleCollapsed,
+      ownerKey,
       projectId,
       wrapLines,
     ],
@@ -1814,7 +1807,7 @@ function RightSidebarImpl({
         <div className="flex shrink-0 items-center gap-2 border-b border-border pl-2.5 pr-2 py-2">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <BranchSwitcher
-              projectId={projectId}
+              ownerKey={ownerKey}
               currentBranchName={diffs.branchName}
               onListBranches={onListBranches}
               onPreviewMergeBranch={onPreviewMergeBranch}

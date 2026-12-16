@@ -23,6 +23,7 @@ import { domAdapter } from "../../adapters/dom.adapter"
 import { runDetached } from "../../lib/runDetached"
 import { errorMessage } from "../../../shared/errors"
 import { timerAdapter } from "../../adapters/timer.adapter"
+import { checkoutOwnerKey } from "../../lib/checkoutOwner"
 
 type GitActionFailure = BranchActionFailure & { localCommitCreated?: boolean }
 type GitActionResult = BranchActionSuccess | GitActionFailure
@@ -68,6 +69,7 @@ export function useRightSidebarProps({
   const activeChatIdRef = useRef<string | null>(state.activeChatId)
   const projectPathRef = useRef<string | null>(state.runtime?.localPath ?? state.navbarLocalPath ?? null)
   const { handleOpenLocalLink, handleCopyPath, handleOpenExternalPath } = state
+  const checkoutPath = state.runtime?.localPath ?? null
 
   useEffect(() => {
     activeChatIdRef.current = state.activeChatId
@@ -550,6 +552,7 @@ export function useRightSidebarProps({
     if (!projectId) return null
     return {
       projectId,
+      ownerKey: checkoutOwnerKey(projectId, checkoutPath),
       diffs: state.chatDiffSnapshot ?? EMPTY_DIFF_SNAPSHOT,
       editorLabel: state.editorLabel,
       diffRenderMode,
@@ -587,6 +590,7 @@ export function useRightSidebarProps({
     handlePreviewMergeBranch,
     handleSetupGitHub,
     handleSyncBranch,
+    checkoutPath,
     projectId,
     setDiffRenderMode,
     setWrapDiffLines,

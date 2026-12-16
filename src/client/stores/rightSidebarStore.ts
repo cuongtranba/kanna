@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { isJsonObject, type JsonObject, type JsonValue } from "../../shared/json"
 import { asJsonValue } from "../lib/asJsonValue"
+import { omitProjectOwned } from "../lib/checkoutOwner"
 import { omitKey, reconcileFlags } from "../lib/recordOps"
 
 export interface ProjectRightSidebarVisibilityState {
@@ -178,7 +179,7 @@ export const useRightSidebarStore = create<RightSidebarState>()(
         !current.summary && !current.description ? current : { ...current, summary: "", description: "" }
       ))),
       clearProject: (projectId) =>
-        set((state) => ({ projects: omitKey(state.projects, projectId), projectUi: omitKey(state.projectUi, projectId) })),
+        set((state) => ({ projects: omitKey(state.projects, projectId), projectUi: omitProjectOwned(state.projectUi, projectId) })),
     }),
     {
       name: "right-sidebar-layouts",
