@@ -1,4 +1,4 @@
-import { useCallback } from "react"
+import { useCallback, useLayoutEffect, useRef } from "react"
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react"
 import type { LexicalEditor } from "lexical"
 import type { MenuOption, MenuTextMatch, TriggerFn } from "@lexical/react/LexicalTypeaheadMenuPlugin"
@@ -41,8 +41,16 @@ export function TypeaheadMenu<T extends MenuOption>({
   renderRow,
   placeholder,
 }: TypeaheadMenuProps<T>) {
+  const listRef = useRef<HTMLUListElement>(null)
+
+  useLayoutEffect(() => {
+    const selected = listRef.current?.querySelector('[role="option"][aria-selected="true"]')
+    if (selected instanceof HTMLElement) selected.scrollIntoView({ block: "nearest" })
+  }, [selectedIndex])
+
   return (
     <ul
+      ref={listRef}
       role="listbox"
       {...{ [TYPEAHEAD_MENU_ATTRIBUTE]: kind }}
       className={cn(
