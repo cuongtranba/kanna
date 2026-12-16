@@ -8,6 +8,10 @@ export function fixtureChat(chatId: string, title: string, status: KannaStatus, 
   return { _id: chatId, _creationTime: 0, chatId, title, status, unread: false, localPath, provider: "claude", lastMessageAt, activity: EMPTY_CHAT_ACTIVITY, ...(stackId ? { stackId } : {}) }
 }
 
+function onCheckout(row: SidebarChatRow, checkoutPath: string): SidebarChatRow {
+  return { ...row, checkoutPath }
+}
+
 export const WORKSPACE_DATA: SidebarData = {
   starredProjectGroups: [],
   projectGroups: [
@@ -16,7 +20,7 @@ export const WORKSPACE_DATA: SidebarData = {
       localPath: "/work/alpha/kanna-app",
       chats: [
         fixtureChat("w1", "Review sidebar layout", "waiting_for_user", "/work/alpha/kanna-app", 900),
-        fixtureChat("wt1", "Feature X on a worktree", "idle", "/work/alpha/kanna-app-wt/feature-x", 850),
+        onCheckout(fixtureChat("wt1", "Feature X on a worktree", "idle", "/work/alpha/kanna-app", 850), "/work/alpha/kanna-app-wt/feature-x"),
         fixtureChat("i1", "Old idle work", "idle", "/work/alpha/kanna-app", 100),
         fixtureChat("st1", "Stack worker", "running", "/work/alpha/kanna-app", 950, "s1"),
       ],

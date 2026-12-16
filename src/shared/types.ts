@@ -243,6 +243,7 @@ export interface SidebarChatRow {
   status: KannaStatus
   unread: boolean
   localPath: string
+  checkoutPath?: string
   provider: AgentProvider | null
   lastMessageAt?: number
   activity: ChatActivity

@@ -40,6 +40,24 @@ describe("read models", () => {
     expect(sidebar.projectGroups[0]?.defaultCollapsed).toBe(false)
   })
 
+  test("a worktree session's sidebar row names its own checkout while a main-checkout session's row does not", () => {
+    const state = createEmptyState()
+    state.projectsById.set("project-1", { id: "project-1", localPath: "/tmp/project", title: "Project", createdAt: 1, updatedAt: 1 })
+    state.projectIdsByPath.set("/tmp/project", "project-1")
+    const chat = (id: string, extra: Partial<ChatRecord>): ChatRecord => ({
+      id, projectId: "project-1", title: id, createdAt: 1, updatedAt: 1, unread: false, provider: "claude", planMode: false,
+      sessionTokensByProvider: {}, sourceHash: null, lastTurnOutcome: null, ...extra,
+    })
+    state.chatsById.set("on-main", chat("on-main", {}))
+    state.chatsById.set("on-worktree", chat("on-worktree", { stackBindings: [{ projectId: "project-1", worktreePath: "/tmp/project-wt/feature-x", role: "primary" }] }))
+
+    const rows = deriveSidebarData(state, { nowMs: 1_000_000 }).projectGroups[0]?.chats ?? []
+    const byId = new Map(rows.map((row) => [row.chatId, row]))
+    expect(byId.get("on-worktree")?.checkoutPath).toBe("/tmp/project-wt/feature-x")
+    expect(byId.get("on-worktree")?.localPath).toBe("/tmp/project")
+    expect(byId.get("on-main")?.checkoutPath).toBeUndefined()
+  })
+
   test("keeps archived chats out of the main sidebar rows", () => {
     const state = createEmptyState()
     state.projectsById.set("project-1", {
