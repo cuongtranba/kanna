@@ -9,6 +9,7 @@ function exhaustiveSwitch(ev: HarnessEvent): string {
     case "rate_limit":    return `rl:${ev.rateLimit.resetAt}`
     case "live":          return `live:${ev.block.kind}`
     case "prompt_delivered": return `delivered:${ev.promptId}`
+    case "cli_capabilities": return `capabilities:${ev.capabilities.join(",")}`
     default: {
       const _never: never = ev
       void _never
@@ -25,5 +26,6 @@ describe("HarnessEvent discriminated union", () => {
     expect(exhaustiveSwitch({ type: "rate_limit", rateLimit: { resetAt: 1, tz: "UTC" } })).toBe("rl:1")
     expect(exhaustiveSwitch({ type: "live", block: { kind: "text", text: "t" } })).toBe("live:text")
     expect(exhaustiveSwitch({ type: "prompt_delivered", promptId: "p" })).toBe("delivered:p")
+    expect(exhaustiveSwitch({ type: "cli_capabilities", capabilities: ["a", "b"] })).toBe("capabilities:a,b")
   })
 })

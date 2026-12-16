@@ -7,6 +7,7 @@ export type HarnessEvent =
   | { type: "rate_limit"; rateLimit: { resetAt: number; tz: string } }
   | { type: "live"; block: LiveBlock }
   | { type: "prompt_delivered"; promptId: string }
+  | { type: "cli_capabilities"; capabilities: readonly string[] }
 
 export interface HarnessToolRequest {
   tool: NormalizedToolCall & { toolKind: "ask_user_question" | "exit_plan_mode" }

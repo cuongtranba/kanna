@@ -680,3 +680,16 @@ describe("auto-compact threshold", () => {
     expect(thresholdsOf(events)).toEqual([undefined])
   })
 })
+
+describe("CLI capabilities", () => {
+  test("the init message hands its capabilities to the session, and an older CLI hands none", async () => {
+    const capabilitiesOf = (events: HarnessEvent[]) =>
+      events.flatMap((e) => (e.type === "cli_capabilities" ? [e.capabilities] : []))
+
+    const current = await collect([{ type: "system", subtype: "init", session_id: "s", capabilities: ["ask_user_question_unanswered_v1"] }])
+    const older = await collect([{ type: "system", subtype: "init", session_id: "s" }])
+
+    expect(capabilitiesOf(current)).toEqual([["ask_user_question_unanswered_v1"]])
+    expect(capabilitiesOf(older)).toEqual([[]])
+  })
+})

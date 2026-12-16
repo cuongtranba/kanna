@@ -89,6 +89,8 @@ export interface ClaudeSessionStateInit {
   harnessKey?: string
 }
 
+const ASK_USER_QUESTION_UNANSWERED_CAPABILITY = "ask_user_question_unanswered_v1"
+
 type BackgroundTaskMeta = { id: string; taskType: string | null; description: string | null }
 
 export class ClaudeSessionState {
@@ -129,6 +131,7 @@ export class ClaudeSessionState {
   harnessKey: string
   readonly injectedPromptIds = new Set<string>()
   mcpBearersUsableUntil: number | null
+  private cliCapabilities: ReadonlySet<string> = new Set()
 
   constructor(init: ClaudeSessionStateInit) {
     this.id = init.id
@@ -168,6 +171,14 @@ export class ClaudeSessionState {
     this.mcpBearersUsableUntil = init.mcpBearersUsableUntil ?? null
   }
 
+
+  noteCliCapabilities(capabilities: readonly string[]): void {
+    this.cliCapabilities = new Set(capabilities)
+  }
+
+  acceptsUnansweredQuestions(): boolean {
+    return this.cliCapabilities.has(ASK_USER_QUESTION_UNANSWERED_CAPABILITY)
+  }
 
   mcpBearersExpired(now: number): boolean {
     return this.mcpBearersUsableUntil !== null && now >= this.mcpBearersUsableUntil

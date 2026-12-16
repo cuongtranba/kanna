@@ -459,7 +459,7 @@ export interface KannaSnapshot {
 
 export type InteractiveToolKind = "ask_user_question" | "exit_plan_mode"
 
-export type PendingToolResolution = "user" | "interrupted" | "superseded"
+export type PendingToolResolution = "user" | "interrupted" | "superseded" | "replied_in_chat"
 
 export interface PendingToolSnapshot {
   toolUseId: string

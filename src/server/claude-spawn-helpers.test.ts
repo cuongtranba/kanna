@@ -64,6 +64,13 @@ describe("buildCanUseTool", () => {
     }
   })
 
+  test("hands the CLI the per-question annotations an answer carries", async () => {
+    const annotations = { "Continue?": { unanswered: "replied_in_chat" } }
+    const canUseTool = buildCanUseTool(makeArgs({ onToolRequest: async () => ({ answers: { "Continue?": ["See chat"] }, annotations }) }))
+    const result = await canUseTool("AskUserQuestion", { questions: [{ question: "Continue?", options: [], multiSelect: false }] }, TOOL_OPTIONS)
+    expect(result.behavior === "allow" ? result.updatedInput?.annotations : null).toEqual(annotations)
+  })
+
   test("routes ExitPlanMode through legacy path — deny when confirmed is false", async () => {
     const canUseTool = buildCanUseTool(
       makeArgs({ onToolRequest: async () => ({ confirmed: false, message: "revise please" }) }),

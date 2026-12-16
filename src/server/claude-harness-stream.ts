@@ -135,7 +135,10 @@ export async function* createClaudeHarnessStream(
     }
 
     if (sdkMessage?.type === "system" && sdkMessage.subtype === "thinking_tokens") continue
-    if (sdkMessage?.type === "system" && sdkMessage.subtype === "init") refreshAutoCompactThreshold()
+    if (sdkMessage?.type === "system" && sdkMessage.subtype === "init") {
+      refreshAutoCompactThreshold()
+      yield { type: "cli_capabilities", capabilities: sdkMessage.capabilities ?? [] }
+    }
 
     if (sdkMessage?.type === "user" && sdkMessage.isReplay === true) {
       if (typeof sdkMessage.uuid === "string") yield { type: "prompt_delivered", promptId: sdkMessage.uuid }

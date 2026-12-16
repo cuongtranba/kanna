@@ -431,6 +431,7 @@ export class CodexAppServerManager {
           case "rate_limit": break
           case "live": break
           case "prompt_delivered": break
+          case "cli_capabilities": break
           case "transcript": {
             if (event.entry.kind === "assistant_text") {
               assistantText += assistantText ? `\n${event.entry.text}` : event.entry.text

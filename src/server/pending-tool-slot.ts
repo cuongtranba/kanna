@@ -56,11 +56,11 @@ export class PendingToolSlots {
     return this.slots.keys()
   }
 
-  take(chatId: string, toolUseId: string): ParkedTool | null {
+  take(chatId: string, toolUseId: string, resolution: PendingToolResolution = "user"): ParkedTool | null {
     const parked = this.slots.get(chatId)
     if (!parked || parked.toolUseId !== toolUseId) return null
     this.slots.delete(chatId)
-    this.observer?.onSettled(chatId, parked, "user")
+    this.observer?.onSettled(chatId, parked, resolution)
     return parked
   }
 
