@@ -24,17 +24,16 @@ interface RailNavButtonProps {
   icon: LucideIcon
   label: string
   active?: boolean
-  ariaLabel?: string
+  detail?: string
   emphasis?: boolean
   trailing?: ReactNode
   onClick: () => void
 }
 
-function RailNavButton({ icon: Icon, label, active = false, ariaLabel, emphasis = false, trailing, onClick }: RailNavButtonProps) {
+function RailNavButton({ icon: Icon, label, active = false, detail, emphasis = false, trailing, onClick }: RailNavButtonProps) {
   return (
     <button
       type="button"
-      aria-label={ariaLabel}
       aria-current={active ? "page" : undefined}
       onClick={onClick}
       className={cn(
@@ -45,7 +44,7 @@ function RailNavButton({ icon: Icon, label, active = false, ariaLabel, emphasis 
       )}
     >
       <Icon aria-hidden className={cn("size-4 shrink-0", emphasis ? "text-logo" : "text-muted-foreground")} />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className="min-w-0 flex-1 truncate">{label}{detail ? <span className="sr-only">{detail}</span> : null}</span>
       {trailing}
     </button>
   )
@@ -110,7 +109,7 @@ export function RailPrimaryNav({ keybindings, pluginItems, currentProject, onCre
       <RailNavButton
         icon={SquarePen}
         label="New session"
-        ariaLabel={currentProject ? `New session in ${currentProject.label}` : "New session, choose a project"}
+        detail={currentProject ? ` in ${currentProject.label}` : ", choose a project"}
         emphasis
         onClick={newSession}
         trailing={<BindingHint keybindings={keybindings} action="createChatInCurrentProject" isMac={isMac} />}
@@ -126,7 +125,7 @@ export function RailPrimaryNav({ keybindings, pluginItems, currentProject, onCre
         icon={Inbox}
         label="Inbox"
         active={pathname.startsWith(INBOX_PREFIX)}
-        ariaLabel={inboxUnread > 0 ? `Inbox, ${String(inboxUnread)} unread` : "Inbox"}
+        detail={inboxUnread > 0 ? `, ${String(inboxUnread)} unread` : undefined}
         onClick={go(INBOX_PREFIX)}
         trailing={inboxUnread > 0 ? (
           <span className="shrink-0 font-mono text-xs tabular-nums text-foreground">{formatUnreadBadge(inboxUnread)}</span>

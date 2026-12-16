@@ -191,6 +191,8 @@ function DesktopTabStrip({
     >
       <div
         ref={scrollerRef}
+        role="tablist"
+        aria-label="Open tabs"
         data-swipe-scroll-x={layout.scrolls ? "true" : undefined}
         className={cn(
           "flex min-w-0 flex-1 items-stretch",

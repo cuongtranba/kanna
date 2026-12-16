@@ -31,10 +31,11 @@ describe("RailPrimaryNav", () => {
     expect(render()).not.toContain("Inbox, ")
     useInboxStore.setState({ unreadCount: 120 })
     try {
-      const { html, cleanup } = await renderClientMarkup(<MemoryRouter>{nav()}</MemoryRouter>)
+      const { container, cleanup } = await renderClientMarkup(<MemoryRouter>{nav()}</MemoryRouter>)
       try {
-        expect(html).toContain("Inbox, 120 unread")
-        expect(html).toContain("99+")
+        const inbox = [...container.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Inbox"))
+        expect(inbox?.textContent).toContain("Inbox, 120 unread")
+        expect(inbox?.textContent).toContain("99+")
       } finally {
         await cleanup()
       }
