@@ -65,10 +65,8 @@ test("a stack board deep link opens the stack's board, never resolving the stack
   await expect(page.getByText(/project not found/i)).toHaveCount(0)
 })
 
-test("a board card moves to another column from the keyboard alone, and stays there after a reload", async ({ page }) => {
-  if (!boot) throw new Error("boot failed")
-  await page.goto(`${boot.baseUrl}/boards/${projectId}/${projectBoardId}`)
-  const cardName = /Rename the rail sections/
+async function moveCardByKeyboard(page: Page, url: string, cardName: RegExp) {
+  await page.goto(url)
   const card = page.getByRole("group", { name: "To do" }).getByRole("button", { name: cardName })
   await expect(card).toBeVisible()
   await page.getByRole("group", { name: "To do" }).getByText("To do", { exact: true }).click()
@@ -94,4 +92,15 @@ test("a board card moves to another column from the keyboard alone, and stays th
   await expect(page.getByRole("group", { name: "To do" }).getByRole("button", { name: cardName })).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole("group", { name: "Doing" }).getByRole("button", { name: cardName })).toBeVisible()
+}
+
+test("a board card moves to another column from the keyboard alone, and stays there after a reload", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await moveCardByKeyboard(page, `${boot.baseUrl}/boards/${projectId}/${projectBoardId}`, /Rename the rail sections/)
+})
+
+test("a stack board card moves to another column from the keyboard alone, and stays there after a reload", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await moveCardByKeyboard(page, `${boot.baseUrl}/boards/stack/${stackId}/${stackBoardId}`, /Ship the rail across both apps/)
+  await expect(page.getByText(/project not found/i)).toHaveCount(0)
 })
