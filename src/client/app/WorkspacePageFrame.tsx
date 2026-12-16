@@ -6,7 +6,7 @@ export function WorkspacePageFrame({ children, offline = false }: { children: Re
       <div className="mx-auto w-full max-w-[880px] px-4 pb-16 pt-8 md:px-8 md:pt-14">
         {offline ? (
           <p role="status" className="mb-6 rounded-lg border border-border bg-muted px-3 py-2 text-sm text-muted-foreground">
-            Reconnecting to Kanna. These are the last sessions it reported, so they may be out of date. Starting a session waits until it is back.
+            Reconnecting to Kanna. This is what it last reported, so it may be out of date. Starting sessions and other changes wait until it is back.
           </p>
         ) : null}
         {children}

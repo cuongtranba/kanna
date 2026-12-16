@@ -19,11 +19,12 @@ export interface StackViewProps {
   nowMs: number
   onNavigate: (path: string) => void
   onOpenChat: (chatId: string) => void
+  offline?: boolean
 }
 
-export function StackView({ stack, sessions, nowMs, onNavigate, onOpenChat }: StackViewProps) {
+export function StackView({ stack, sessions, nowMs, onNavigate, onOpenChat, offline = false }: StackViewProps) {
   return (
-    <WorkspacePageFrame>
+    <WorkspacePageFrame offline={offline}>
         <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">Stack</p>
@@ -74,7 +75,8 @@ export function StackPage({ stackId }: { stackId: string }) {
   const allSessions = sessionIndexOf(data).sessions
   const sessions = useMemo(() => sessionsInStack(allSessions, stackId), [allSessions, stackId])
 
-  if (state.connectionStatus !== "connected") return <LocalProjectsPage />
+  const offline = state.connectionStatus !== "connected"
+  if (offline && !stack) return <LocalProjectsPage />
   if (!stack) {
     return (
       <div className="mx-auto flex w-full max-w-[560px] flex-col items-start gap-3 px-6 pt-16">
@@ -89,6 +91,7 @@ export function StackPage({ stackId }: { stackId: string }) {
 
   return (
     <StackView
+      offline={offline}
       stack={stack}
       sessions={sessions}
       nowMs={nowMs}
