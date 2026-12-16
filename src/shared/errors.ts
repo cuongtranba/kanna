@@ -46,6 +46,12 @@ export function queuedMessageNotFound(): StaleStateError {
   return new StaleStateError("Queued message not found")
 }
 
+export const DECISION_NO_LONGER_PENDING = "This request is no longer waiting for an answer"
+
+export function decisionNoLongerPending(): StaleStateError {
+  return new StaleStateError(DECISION_NO_LONGER_PENDING)
+}
+
 export function fileNoLongerChanged(path: string): StaleStateError {
   return new StaleStateError(`File is no longer changed: ${path}`)
 }

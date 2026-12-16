@@ -8,6 +8,7 @@ import { parkingClaudeSession, PARKED_QUESTION_ID, PARKED_QUESTIONS } from "./te
 import { waitFor } from "./test-helpers/wait-for"
 import { isJsonObject, type JsonObject } from "../shared/json"
 import type { BusEnvelope } from "../shared/service-bus/envelope"
+import { DECISION_NO_LONGER_PENDING } from "../shared/errors"
 
 async function parkedTurn() {
   const store = new EventStore("/virtual-chat-tool-events", new InMemoryStorageBackend())
@@ -51,6 +52,21 @@ describe("interactive tool events on the bus", () => {
     const resolved = observed.find((envelope) => envelope.subject === "kanna.chat.toolResolved")
     expect(resolved?.chatId).toBe(chat.id)
     expect(payloadOf(resolved)).toMatchObject({ toolUseId: PARKED_QUESTION_ID, resolution: "user" })
+  })
+
+  test("a second answer to the same question is refused as no longer waiting and only the first is applied", async () => {
+    const { coordinator, chat, observed } = await parkedTurn()
+    const answer = (choice: string) => coordinator.respondTool({
+      type: "chat.respondTool",
+      chatId: chat.id,
+      toolUseId: PARKED_QUESTION_ID,
+      result: { questions: PARKED_QUESTIONS, answers: { provider: [choice] } },
+    })
+
+    await answer("claude")
+    await expect(answer("codex")).rejects.toThrow(DECISION_NO_LONGER_PENDING)
+
+    expect(observed.filter((envelope) => envelope.subject === "kanna.chat.toolResolved")).toHaveLength(1)
   })
 
   test("cancelling a parked turn publishes toolResolved as interrupted", async () => {
