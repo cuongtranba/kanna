@@ -101,6 +101,10 @@ test("a webhook shows its local URL and only the last four characters of its sec
   await expect(page.locator("code").filter({ hasText: `/hooks/${hookId}` })).toHaveText(`${boot.baseUrl}/hooks/${hookId}`)
   await expect(main).toContainText(`secret ending ${secret.slice(-4)}`)
   await expect(main).toContainText("No deliveries since the server started")
+  const hookRow = page.locator("code").filter({ hasText: `/hooks/${hookId}` }).locator("xpath=../..")
+  await expect(hookRow).toContainText(WEBHOOK_NAME)
+  await expect(hookRow).toContainText(WEBHOOK_TITLE)
+  await expect(hookRow).not.toContainText("Chat no longer available")
   expect(await page.locator("body").innerText()).not.toContain(secret)
 
   await page.getByRole("button", { name: `Rotate secret for ${WEBHOOK_NAME}` }).click()
