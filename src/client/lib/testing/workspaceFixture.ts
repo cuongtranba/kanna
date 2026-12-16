@@ -83,9 +83,10 @@ export function sessionRowIds(container: HTMLElement): string[] {
   return [...container.querySelectorAll("[data-session-row]")].map((node) => node.getAttribute("data-session-row") ?? "")
 }
 
-export async function typeInto(field: HTMLTextAreaElement, value: string): Promise<void> {
+export async function typeInto(field: HTMLTextAreaElement | HTMLInputElement, value: string): Promise<void> {
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, value)
+    const prototype = field instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype
+    Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(field, value)
     field.dispatchEvent(new Event("input", { bubbles: true }))
   })
 }
