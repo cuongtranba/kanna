@@ -14,6 +14,7 @@ import { runPendingAction, usePendingAction } from "../stores/pendingActionsStor
 import { useKannaSocketInstance } from "./KannaSocketProvider"
 import { LocalProjectsPage } from "./LocalProjectsPage"
 import type { KannaState } from "./useKannaState"
+import { WorkspacePageFrame } from "./WorkspacePageFrame"
 
 export interface DirectoryProject {
   projectId: string
@@ -60,8 +61,7 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
-      <div className="mx-auto w-full max-w-[880px] px-4 pb-16 pt-10 md:px-8 md:pt-14">
+    <WorkspacePageFrame>
         <header className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">Projects</h1>
@@ -131,8 +131,7 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
             </ul>
           </section>
         ) : null}
-      </div>
-    </div>
+    </WorkspacePageFrame>
   )
 }
 

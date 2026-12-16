@@ -275,16 +275,17 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
               Settings
             </div>
             {navGroups.map((group) => (
-              <div key={group.label} role="group" aria-labelledby={`settings-group-${group.label}`} className="flex flex-col gap-1 pb-3">
-                <div id={`settings-group-${group.label}`} className="px-3 pb-1 text-xs font-medium text-muted-foreground">{group.label}</div>
+              <div key={group.label} role="group" aria-labelledby={`settings-group-${group.label}`} className="flex flex-col gap-0.5 pb-2">
+                <div id={`settings-group-${group.label}`} className="px-3 pb-0.5 text-xs font-medium text-muted-foreground">{group.label}</div>
             {group.items.map((item) => {
               const showUpdateBadge = item.id === "changelog" && updateSnapshot?.updateAvailable === true
               return (
                 <button
                   key={item.label}
                   type="button"
+                  aria-current={item.id === selectedPage ? "page" : undefined}
                   onClick={() => { navigate(`/settings/${item.id}`) }}
-                  className={`relative cursor-pointer rounded-lg px-3 py-2 text-sm ${
+                  className={`relative cursor-pointer rounded-lg px-3 py-1.5 text-sm ${
                     item.id === selectedPage
                       ? "font-medium text-foreground"
                       : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"

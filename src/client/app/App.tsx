@@ -282,7 +282,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   const chatSoundPreference = useAppSettingsStore(selectChatSoundPreference)
   const chatSoundId = useAppSettingsStore(selectChatSoundId)
   const appSettings = useAppSettingsStore((s) => s.settings)
-  const showMobileOpenButton = location.pathname === "/"
+  const showMobileOpenButton = location.pathname === "/" && state.connectionStatus !== "connected"
   const currentVersion = APP_VERSION
   const viewportWidth = useViewportStore((viewport) => viewport.width)
   const mobileSidebarModalOpen = state.sidebarOpen && isMobileViewport(viewportWidth)

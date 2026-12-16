@@ -11,6 +11,7 @@ import { stackScope } from "../stores/sessionScopeStore"
 import { LocalProjectsPage } from "./LocalProjectsPage"
 import { SessionList } from "./SessionList"
 import type { KannaState } from "./useKannaState"
+import { WorkspacePageFrame } from "./WorkspacePageFrame"
 
 export interface StackViewProps {
   stack: { stackId: string; title: string; members: ReadonlyArray<{ projectId: string; label: string }> }
@@ -22,8 +23,7 @@ export interface StackViewProps {
 
 export function StackView({ stack, sessions, nowMs, onNavigate, onOpenChat }: StackViewProps) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
-      <div className="mx-auto w-full max-w-[880px] px-4 pb-16 pt-10 md:px-8 md:pt-14">
+    <WorkspacePageFrame>
         <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">Stack</p>
@@ -54,8 +54,7 @@ export function StackView({ stack, sessions, nowMs, onNavigate, onOpenChat }: St
           <h2 id="stack-sessions-heading" className="mb-3 text-base font-medium text-foreground">Stack sessions</h2>
           <SessionList scope={stackScope(stack.stackId)} sessions={sessions} nowMs={nowMs} onOpenChat={onOpenChat} />
         </section>
-      </div>
-    </div>
+    </WorkspacePageFrame>
   )
 }
 

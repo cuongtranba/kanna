@@ -13,6 +13,7 @@ import { LocalProjectsPage } from "./LocalProjectsPage"
 import { SessionList } from "./SessionList"
 import { SessionStartComposer } from "./SessionStartComposer"
 import type { KannaState } from "./useKannaState"
+import { WorkspacePageFrame } from "./WorkspacePageFrame"
 import { useStartSession } from "./useStartSession"
 
 export interface HomeViewProps {
@@ -58,8 +59,7 @@ export function HomeView({
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
-      <div className="mx-auto w-full max-w-[880px] px-4 pb-16 pt-12 md:px-8 md:pt-16">
+    <WorkspacePageFrame>
         <header className="mb-8">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{greeting(nowMs)}</h1>
           <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-15 text-muted-foreground">
@@ -100,8 +100,7 @@ export function HomeView({
           </div>
           <SessionList scope={HOME_SCOPE} sessions={sessions} nowMs={nowMs} mutedChatIds={mutedChatIds} onOpenChat={onOpenChat} />
         </section>
-      </div>
-    </div>
+    </WorkspacePageFrame>
   )
 }
 

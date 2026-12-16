@@ -16,6 +16,7 @@ import { LocalProjectsPage } from "./LocalProjectsPage"
 import { SessionList, SessionListRow } from "./SessionList"
 import { SessionStartComposer } from "./SessionStartComposer"
 import type { KannaState } from "./useKannaState"
+import { WorkspacePageFrame } from "./WorkspacePageFrame"
 import { useStartSession } from "./useStartSession"
 
 export type { ProjectSection } from "../lib/paneTree"
@@ -70,8 +71,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
   const projectOption = useMemo(() => [{ ...project }], [project])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
-      <div className="mx-auto w-full max-w-[880px] px-4 pb-16 pt-10 md:px-8 md:pt-14">
+    <WorkspacePageFrame>
         <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">Project</p>
@@ -179,8 +179,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
             ))}
           </div>
         ) : null}
-      </div>
-    </div>
+    </WorkspacePageFrame>
   )
 }
 

@@ -5,6 +5,7 @@ import { useNow } from "../hooks/useNow"
 import { formatSidebarAgeLabel } from "../lib/formatters"
 import { sessionIndexOf, type SessionEntry } from "../lib/sessionIndex"
 import { useKannaStateStore } from "../stores/kannaStateStore"
+import { WorkspacePageFrame } from "./WorkspacePageFrame"
 
 const WORKFLOW_PICKER_LIMIT = 8
 
@@ -34,8 +35,7 @@ function DestinationRow({ icon: Icon, title, detail, onClick }: { icon: LucideIc
 export function AutomationsView({ sessions, nowMs, onNavigate }: AutomationsViewProps) {
   const recent = sessions.slice(0, WORKFLOW_PICKER_LIMIT)
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
-      <div className="mx-auto w-full max-w-[880px] px-4 pb-16 pt-12 md:px-8 md:pt-16">
+    <WorkspacePageFrame>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">Automations</h1>
         <p className="mt-2 text-15 text-muted-foreground">Work that runs without you typing: schedules, inbound hooks and multi-agent workflows.</p>
         <ul className="mt-8 divide-y divide-border border-y border-border">
@@ -62,8 +62,7 @@ export function AutomationsView({ sessions, nowMs, onNavigate }: AutomationsView
             </ul>
           )}
         </section>
-      </div>
-    </div>
+    </WorkspacePageFrame>
   )
 }
 
