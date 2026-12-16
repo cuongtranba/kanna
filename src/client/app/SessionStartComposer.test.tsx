@@ -18,15 +18,35 @@ afterEach(() => {
   useSessionScopeStore.getState().reset()
 })
 
+interface Deferred {
+  promise: Promise<string>
+  resolve: (chatId: string) => void
+  reject: (error: Error) => void
+}
+
+function deferred(): Deferred {
+  let resolve: (chatId: string) => void = () => {}
+  let reject: (error: Error) => void = () => {}
+  const promise = new Promise<string>((onResolve, onReject) => {
+    resolve = onResolve
+    reject = onReject
+  })
+  return { promise, resolve, reject }
+}
+
 function props(overrides: Partial<SessionStartComposerProps> = {}): SessionStartComposerProps {
   return {
     scope: "project:p-alpha",
     projects: PROJECTS,
     fixedProjectId: "p-alpha",
-    onStart: async () => {},
-    onCreateChat: async () => {},
+    onStart: async () => "chat-new",
+    onOpen: () => {},
     ...overrides,
   }
+}
+
+function homeProps(overrides: Partial<SessionStartComposerProps> = {}): SessionStartComposerProps {
+  return props({ scope: "home", fixedProjectId: undefined, ...overrides })
 }
 
 function draftField(container: HTMLElement): HTMLTextAreaElement {
@@ -35,28 +55,71 @@ function draftField(container: HTMLElement): HTMLTextAreaElement {
   return field
 }
 
+function alertText(container: HTMLElement): string | null {
+  return container.querySelector('[role="alert"]')?.textContent ?? null
+}
+
+async function chooseProject(container: HTMLElement, projectId: string): Promise<void> {
+  const picker = container.querySelector('select[aria-label="Project for the new session"]')
+  if (!(picker instanceof HTMLSelectElement)) throw new Error("no project picker")
+  await act(async () => {
+    picker.value = projectId
+    picker.dispatchEvent(new Event("change", { bubbles: true }))
+  })
+}
+
+async function pressSubmitKeys(field: HTMLTextAreaElement, isComposing = false): Promise<void> {
+  await act(async () => {
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", metaKey: true, isComposing, bubbles: true, cancelable: true }))
+  })
+}
+
 test("pressing New session twice while the first start is in flight starts one session", async () => {
   const starts: string[] = []
-  let finish = () => {}
+  const pending = deferred()
   view = await mountView(createElement(SessionStartComposer, props({
     onStart: (projectId, content) => {
       starts.push(`${projectId}:${content}`)
-      return new Promise<void>((resolve) => { finish = resolve })
+      return pending.promise
     },
   })))
   await typeInto(draftField(view.container), "Fix the flaky test")
   await clickOn(buttonNamed(view.container, "New session"))
   await clickOn(buttonNamed(view.container, "New session"))
-  await act(async () => finish())
+  await act(async () => pending.resolve("chat-1"))
   expect(starts).toEqual(["p-alpha:Fix the flaky test"])
 })
 
-test("a start that fails keeps the typed draft so nothing is lost", async () => {
+test("Cmd+Enter pressed twice while the first start is in flight starts one session", async () => {
+  const starts: string[] = []
+  const pending = deferred()
+  view = await mountView(createElement(SessionStartComposer, props({
+    onStart: (_projectId, content) => {
+      starts.push(content)
+      return pending.promise
+    },
+  })))
+  const field = draftField(view.container)
+  await typeInto(field, "Only once")
+  await pressSubmitKeys(field)
+  await pressSubmitKeys(field)
+  await act(async () => pending.resolve("chat-1"))
+  expect(starts).toEqual(["Only once"])
+})
+
+test("a start that fails keeps the typed draft and says why", async () => {
   view = await mountView(createElement(SessionStartComposer, props({ onStart: async () => { throw new Error("socket closed") } })))
   await typeInto(draftField(view.container), "Keep this text")
   await clickOn(buttonNamed(view.container, "New session"))
   expect(draftField(view.container).value).toBe("Keep this text")
+  expect(alertText(view.container)).toContain("socket closed")
   expect(buttonNamed(view.container, "New session").disabled).toBe(false)
+})
+
+test("a blank session that fails to open says why instead of failing silently", async () => {
+  view = await mountView(createElement(SessionStartComposer, props({ onStart: async () => { throw new Error("project is gone") } })))
+  await clickOn(buttonNamed(view.container, "New session"))
+  expect(alertText(view.container)).toContain("project is gone")
 })
 
 test("a successful start clears that project's draft and leaves another project's draft alone", async () => {
@@ -70,38 +133,136 @@ test("a successful start clears that project's draft and leaves another project'
   expect(draftField(view.container).value).toBe("Beta plan")
 })
 
-test("an empty draft opens a blank session in the chosen project instead of sending a turn", async () => {
-  const created: string[] = []
+test("an empty draft starts a blank session in the chosen project", async () => {
   const starts: string[] = []
-  view = await mountView(createElement(SessionStartComposer, props({
-    scope: "home",
-    fixedProjectId: undefined,
-    onCreateChat: async (projectId) => { created.push(projectId) },
-    onStart: async (projectId) => { starts.push(projectId) },
+  view = await mountView(createElement(SessionStartComposer, homeProps({
+    onStart: async (projectId, content) => {
+      starts.push(`${projectId}:${content}`)
+      return "chat-blank"
+    },
   })))
   expect(buttonNamed(view.container, "New session").disabled).toBe(true)
-  const picker = view.container.querySelector('select[aria-label="Project for the new session"]')
-  if (!(picker instanceof HTMLSelectElement)) throw new Error("no project picker")
-  await act(async () => {
-    picker.value = "p-beta"
-    picker.dispatchEvent(new Event("change", { bubbles: true }))
-  })
+  await chooseProject(view.container, "p-beta")
   await clickOn(buttonNamed(view.container, "New session"))
-  expect(created).toEqual(["p-beta"])
-  expect(starts).toEqual([])
+  expect(starts).toEqual(["p-beta:"])
 })
 
 test("Cmd+Enter starts the session but Enter during an IME composition does not", async () => {
   const starts: string[] = []
-  view = await mountView(createElement(SessionStartComposer, props({ onStart: async (_projectId, content) => { starts.push(content) } })))
+  view = await mountView(createElement(SessionStartComposer, props({ onStart: async (_projectId, content) => { starts.push(content); return "chat-1" } })))
   const field = draftField(view.container)
   await typeInto(field, "Xin chào")
-  await act(async () => {
-    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", metaKey: true, isComposing: true, bubbles: true, cancelable: true }))
-  })
+  await pressSubmitKeys(field, true)
   expect(starts).toEqual([])
-  await act(async () => {
-    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", metaKey: true, bubbles: true, cancelable: true }))
-  })
+  await pressSubmitKeys(field)
   expect(starts).toEqual(["Xin chào"])
+})
+
+test("text typed for one project stays with it when Home switches to a same-named project", async () => {
+  view = await mountView(createElement(SessionStartComposer, homeProps()))
+  await chooseProject(view.container, "p-alpha")
+  await typeInto(draftField(view.container), "Alpha only")
+  await chooseProject(view.container, "p-beta")
+  expect(draftField(view.container).value).toBe("")
+  await typeInto(draftField(view.container), "Beta only")
+  await chooseProject(view.container, "p-alpha")
+  expect(draftField(view.container).value).toBe("Alpha only")
+})
+
+test("text typed before choosing a project goes to the first project chosen without overwriting that project's own draft", async () => {
+  view = await mountView(createElement(SessionStartComposer, homeProps()))
+  await chooseProject(view.container, "p-beta")
+  await typeInto(draftField(view.container), "Beta draft")
+  await chooseProject(view.container, "")
+  await typeInto(draftField(view.container), "Loose idea")
+  await chooseProject(view.container, "p-alpha")
+  expect(draftField(view.container).value).toBe("Loose idea")
+  await chooseProject(view.container, "")
+  expect(draftField(view.container).value).toBe("")
+  await typeInto(draftField(view.container), "Second idea")
+  await chooseProject(view.container, "p-beta")
+  expect(draftField(view.container).value).toBe("Beta draft")
+  await chooseProject(view.container, "")
+  expect(draftField(view.container).value).toBe("Second idea")
+})
+
+test("a start that is still on screen when it is acknowledged opens the new session", async () => {
+  const opened: string[] = []
+  view = await mountView(createElement(SessionStartComposer, props({ onStart: async () => "chat-7", onOpen: (projectId, chatId) => { opened.push(`${projectId}:${chatId}`) } })))
+  await typeInto(draftField(view.container), "Go")
+  await clickOn(buttonNamed(view.container, "New session"))
+  expect(opened).toEqual(["p-alpha:chat-7"])
+})
+
+test("a start acknowledged after Home moved to another project neither navigates nor touches that project's draft, and stays reachable", async () => {
+  const opened: string[] = []
+  const pending = deferred()
+  view = await mountView(createElement(SessionStartComposer, homeProps({
+    onStart: () => pending.promise,
+    onOpen: (projectId, chatId) => { opened.push(`${projectId}:${chatId}`) },
+  })))
+  await chooseProject(view.container, "p-alpha")
+  await typeInto(draftField(view.container), "Alpha task")
+  await clickOn(buttonNamed(view.container, "New session"))
+  await chooseProject(view.container, "p-beta")
+  await typeInto(draftField(view.container), "Beta words")
+  await act(async () => pending.resolve("chat-alpha"))
+  expect(opened).toEqual([])
+  expect(draftField(view.container).value).toBe("Beta words")
+  expect(alertText(view.container)).toBeNull()
+  await chooseProject(view.container, "p-alpha")
+  expect(draftField(view.container).value).toBe("")
+  await clickOn(buttonNamed(view.container, "Open session"))
+  expect(opened).toEqual(["p-alpha:chat-alpha"])
+})
+
+test("a start that fails after Home moved to another project shows its error only on the project it was for", async () => {
+  const pending = deferred()
+  view = await mountView(createElement(SessionStartComposer, homeProps({ onStart: () => pending.promise })))
+  await chooseProject(view.container, "p-alpha")
+  await typeInto(draftField(view.container), "Alpha task")
+  await clickOn(buttonNamed(view.container, "New session"))
+  await chooseProject(view.container, "p-beta")
+  await act(async () => pending.reject(new Error("rate limited")))
+  expect(alertText(view.container)).toBeNull()
+  await chooseProject(view.container, "p-alpha")
+  expect(alertText(view.container)).toContain("rate limited")
+  expect(draftField(view.container).value).toBe("Alpha task")
+})
+
+test("text edited while its start is in flight survives the start succeeding", async () => {
+  const pending = deferred()
+  view = await mountView(createElement(SessionStartComposer, props({ onStart: () => pending.promise })))
+  await typeInto(draftField(view.container), "First thought")
+  await clickOn(buttonNamed(view.container, "New session"))
+  await typeInto(draftField(view.container), "First thought, then a follow-up")
+  await act(async () => pending.resolve("chat-1"))
+  expect(draftField(view.container).value).toBe("First thought, then a follow-up")
+})
+
+test("leaving the page before the start is acknowledged does not navigate", async () => {
+  const opened: string[] = []
+  const pending = deferred()
+  view = await mountView(createElement(SessionStartComposer, props({ onStart: () => pending.promise, onOpen: (_projectId, chatId) => { opened.push(chatId) } })))
+  await typeInto(draftField(view.container), "Background work")
+  await clickOn(buttonNamed(view.container, "New session"))
+  view.unmount()
+  view = null
+  await act(async () => pending.resolve("chat-bg"))
+  expect(opened).toEqual([])
+  view = await mountView(createElement(SessionStartComposer, props()))
+  await clickOn(buttonNamed(view.container, "Open session"))
+})
+
+test("the project page for another project does not inherit a start still in flight", async () => {
+  const opened: string[] = []
+  const pending = deferred()
+  view = await mountView(createElement(SessionStartComposer, props({ onStart: () => pending.promise, onOpen: (_projectId, chatId) => { opened.push(chatId) } })))
+  await typeInto(draftField(view.container), "Alpha work")
+  await clickOn(buttonNamed(view.container, "New session"))
+  await view.render(createElement(SessionStartComposer, props({ scope: "project:p-beta", fixedProjectId: "p-beta", onStart: () => pending.promise, onOpen: (_projectId, chatId) => { opened.push(chatId) } })))
+  expect(buttonNamed(view.container, "New session").disabled).toBe(false)
+  await act(async () => pending.resolve("chat-alpha"))
+  expect(opened).toEqual([])
+  expect(view.container.textContent).not.toContain("Open session")
 })
