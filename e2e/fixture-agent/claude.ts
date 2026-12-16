@@ -1,10 +1,13 @@
 #!/usr/bin/env bun
 import { randomUUID } from "node:crypto"
 import { appendFileSync } from "node:fs"
+import { dirname, join } from "node:path"
 
 const HOLD_MARK = "[hold]"
 const STREAM_MARK = "[stream]"
 const ASK_MARK = "[ask]"
+const BACKGROUND_MARK = "[bg]"
+const BACKGROUND_TASK_ID = "bgfixture1"
 const ASK_INPUT = {
   questions: [{
     question: "Which rail width should the fixture use?",
@@ -77,6 +80,10 @@ function onUser(message: { message?: { content?: unknown }; uuid?: string }) {
     held = { prompt, ticker }
     return
   }
+  if (prompt.includes(BACKGROUND_MARK) && logPath) {
+    startBackgroundTask(join(dirname(logPath), "fixture-background.out"))
+    return
+  }
   if (prompt.includes(ASK_MARK)) {
     const toolUseId = `toolu_fixture_${randomUUID()}`
     asking = { requestId: `fixture-ask-${randomUUID()}`, toolUseId }
@@ -90,6 +97,19 @@ function onUser(message: { message?: { content?: unknown }; uuid?: string }) {
     return
   }
   finish(`Fixture agent reply: ${prompt}`, false)
+}
+
+function startBackgroundTask(outputPath: string) {
+  const toolUseId = `toolu_fixture_${randomUUID()}`
+  emit({ type: "assistant", message: { id: `fixture-bg-${replies}`, type: "message", role: "assistant", model, content: [{ type: "tool_use", id: toolUseId, name: "Bash", input: { command: "watch-rail-build", description: "Watch the rail build", run_in_background: true } }], stop_reason: "tool_use", stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+  appendFileSync(outputPath, "build line 1\n")
+  emit({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, content: `Command running in background with ID: ${BACKGROUND_TASK_ID}. Output is being written to: ${outputPath}` }] }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+  let line = 1
+  setInterval(() => {
+    line += 1
+    appendFileSync(outputPath, `build line ${line}\n`)
+  }, STREAM_INTERVAL_MS)
+  finish("Fixture started a background task", false)
 }
 
 function onControl(request: { request_id: string; request: { subtype: string } }) {

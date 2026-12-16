@@ -4,6 +4,7 @@ import { join } from "node:path"
 export const HOLD_MARK = "[hold]"
 export const STREAM_MARK = "[stream]"
 export const ASK_MARK = "[ask]"
+export const BACKGROUND_MARK = "[bg]"
 export const LEAK_PROBE = "kanna-e2e-leak-probe"
 
 export interface FixtureAgentEntry {
