@@ -57,6 +57,8 @@ From the sidebar, **Import Claude sessions** pulls existing `~/.claude/projects/
 
 A session that is *still being written to* by Claude Code keeps catching up: Kanna follows the source file and imports the delta as it grows. Following arms only when the source was modified recently (within 10 minutes by default) and stops after it goes quiet for the same window, so importing an old session does not leave a poller running. Tune with `KANNA_IMPORT_FOLLOW_*` ([env vars](/reference/env-vars/)).
 
+Importing a session again never makes a second chat: Kanna finds the chat it was imported into, even after you sent a message there. Sending a message takes the session over and stops following it for good; importing it again does not resume following.
+
 <Screenshot
   light="/screenshots/light/sidebar-projects.png"
   dark="/screenshots/dark/sidebar-projects.png"
