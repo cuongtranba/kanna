@@ -76,6 +76,8 @@ back to it.
 
 Switching tabs does not tear down the one you left: terminals keep their
 scrollback and running process, and the transcript keeps its scroll position.
+Text you selected in a transcript is selected again when you come back to that
+session, unless you are typing in the composer at that moment.
 
 On a phone the tree collapses to a single pane that carries every tab, so
 nothing you arranged on a desktop becomes unreachable on a narrow screen.
@@ -85,7 +87,9 @@ by its full name, where you can switch to or close any of them.
 
 The chat header keeps the session status readable at any width. When the
 header is narrow, the share and notification controls fold into **More actions**
-and the timing details drop out before the status word ever shortens.
+and the timing details drop out before the status word ever shortens. The
+session's total time shows beside the status only when it differs from the
+time in the current status, so the same duration never appears twice.
 
 ## Inspector
 
@@ -99,9 +103,11 @@ it opens as its own tab. It has five sections:
 - **Terminal** — the project's terminals; **Show** brings one forward.
 - **Activity** — the session's queued messages, tasks and subagent runs, as
   summaries. A run's full log loads page by page only when you open it.
-- **Artifacts** — the files and rendered output the session produced, each with
-  **Jump to source** to scroll the transcript to the message that made it. If
-  that message is not loaded yet, Kanna says so instead of jumping somewhere else.
+- **Artifacts** — the files, code blocks and rendered output the session
+  produced, each with **Jump to source** to scroll the transcript to the message
+  that made it and focus that message, opening a collapsed tool group when the
+  message is inside one. If that message is not loaded yet, Kanna says so instead
+  of jumping somewhere else, and switching session cancels a jump still waiting.
 - **Context** — what the session actually runs with: its working folder, agent,
   plan mode, whether its permissions differ from the project default, the context
   window, memory files and, in a stack chat, the stack's projects. Nothing is shown

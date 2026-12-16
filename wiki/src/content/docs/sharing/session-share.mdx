@@ -19,7 +19,7 @@ The Share button in a chat's header creates a public read-only link that anyone 
 ## Lifecycle
 
 - Default link lifetime is 24 hours — change it in Settings → "Default share link expiry".
-- Click **Revoke** on any active link to invalidate it immediately. The snapshot file is deleted.
+- Click **Revoke** on any active link to invalidate it immediately. The snapshot file is deleted. A viewer who already has the page open sees "Share revoked" instead of the transcript as soon as they return to the tab.
 - Expired links return a 410 page; the snapshot disk is reclaimed by a daily sweep.
 
 ## Limits

@@ -37,7 +37,9 @@ when one hits a rate limit — see [OAuth Pool Setup](/getting-started/oauth-poo
 
 **The 1M context window is a per-chat toggle, not a separate model.** Pick the
 model, then pick its window; Kanna appends the `[1m]` suffix the API expects
-when you choose 1M. A model that offers only 200k shows no toggle.
+when you choose 1M. A model that offers only 200k shows no toggle, and the model
+picker says so beside it ("No context window choice") before you pick it. The
+provider picker does the same for the controls another provider lacks.
 
 If a chat is quietly compacting far below the window you expected, the window
 probably fell back to 200k — Kanna logs a warning whenever the requested window
