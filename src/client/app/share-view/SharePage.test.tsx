@@ -80,6 +80,50 @@ describe("SharePage", () => {
     }
   })
 
+  test("a page remounted in the same tab after the owner revoked the share says Share revoked and never shows the cached transcript", async () => {
+    const http = shareHttp(200, { ok: true, snapshot: snap })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const render = async (container: HTMLDivElement) => {
+      const root = createRoot(container)
+      await act(async () => {
+        root.render(
+          createElement(QueryClientProvider, { client: queryClient },
+            createElement(MemoryRouter, { initialEntries: ["/share/tok-4"] },
+              createElement(Routes, null, createElement(Route, { path: "/share/:token", element: createElement(SharePage, { http }) })),
+            ),
+          ),
+        )
+      })
+      return root
+    }
+    const firstContainer = document.createElement("div")
+    document.body.appendChild(firstContainer)
+    const first = await render(firstContainer)
+    await settled(firstContainer)
+    expect(firstContainer.innerHTML).toContain("ping")
+    act(() => first.unmount())
+    firstContainer.remove()
+
+    http.routes.splice(0, http.routes.length, { method: "GET", url: "/api/share/", response: { ok: false, status: 410, body: { ok: false, error: { kind: "revoked" } } } })
+    const container = document.createElement("div")
+    document.body.appendChild(container)
+    const shown: string[] = []
+    const observer = new MutationObserver(() => shown.push(container.innerHTML))
+    observer.observe(container, { childList: true, subtree: true, characterData: true })
+    const second = await render(container)
+    try {
+      shown.push(container.innerHTML)
+      await act(async () => {
+        await waitFor(() => container.innerHTML.includes("Share revoked"), 2000, "revoked page")
+      })
+      expect(shown.some((html) => html.includes("ping"))).toBe(false)
+    } finally {
+      observer.disconnect()
+      act(() => second.unmount())
+      container.remove()
+    }
+  })
+
   test("renders revoked error for 410", async () => {
     const { container, cleanup } = await mount("tok-3", shareHttp(410, { ok: false, error: { kind: "revoked" } }))
     try {
