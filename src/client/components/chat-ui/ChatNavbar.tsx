@@ -169,6 +169,12 @@ interface Props {
   turnDurationsMs?: readonly number[]
 }
 
+const SESSION_TOTAL_MIN_LEAD_MS = 1_000
+
+function sessionTotalAddsTime(timings: ChatStateTimings): boolean {
+  return timings.stateEnteredAt - timings.activeSessionStartedAt >= SESSION_TOTAL_MIN_LEAD_MS
+}
+
 export function ChatNavbar({
   turnDurationsMs,
   sidebarCollapsed,
@@ -265,12 +271,14 @@ export function ChatNavbar({
                     <span className="flex h-5 shrink-0 items-center">
                       <SessionSigil durationsMs={turnDurationsMs} status={status} />
                     </span>
-                    <span className="flex h-5 shrink-0 items-center gap-2">
-                      <span className="h-3 w-px bg-border/60" aria-hidden />
-                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                        {formatCompactDuration(timings.derivedAtMs - timings.activeSessionStartedAt)}
+                    {sessionTotalAddsTime(timings) ? (
+                      <span className="flex h-5 shrink-0 items-center gap-2">
+                        <span className="h-3 w-px bg-border/60" aria-hidden />
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                          {formatCompactDuration(timings.derivedAtMs - timings.activeSessionStartedAt)}
+                        </span>
                       </span>
-                    </span>
+                    ) : null}
                     {timings.lastTurnDurationMs != null ? (
                       <span className="flex h-5 shrink-0 items-center gap-2">
                         <span className="h-3 w-px bg-border/60" aria-hidden />
