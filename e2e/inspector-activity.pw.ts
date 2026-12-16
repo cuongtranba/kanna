@@ -40,7 +40,7 @@ test.beforeAll(async ({ browser }) => {
   const owner = chatIds.get(OWNER_TITLE)
   const other = chatIds.get(OTHER_TITLE)
   if (!owner || !other) throw new Error(`import failed: ${JSON.stringify(imported)}`)
-  const at = Date.now() - 30 * 60_000
+  const at = Date.now()
   const events = [
     ...runEvents(owner, "run-audit", "Audit rail spacing", STEPS, "completed", at),
     ...runEvents(owner, "run-flaky", "Reproduce flaky drag", 3, "failed", at + 1_000),
@@ -84,7 +84,7 @@ test("activity lists the session's subagent runs with their status and step coun
   const steps = audit.locator("ol > li")
   await expect(steps).toHaveCount(100)
   await expect(steps.first()).toHaveText(`Audit rail spacing step ${STEPS}`)
-  await expect(audit).not.toContainText("Audit rail spacing step 1\n")
+  await expect(steps.last()).toHaveText("Audit rail spacing step 51")
   await audit.getByRole("button", { name: "Load older steps" }).click()
   await expect(steps).toHaveCount(STEPS)
   await expect(steps.last()).toHaveText("Audit rail spacing step 1")
@@ -115,6 +115,7 @@ test("steps that arrive after the inspector moved to another session never show 
   const audit = runRow(inspector, "Audit rail spacing")
   await audit.getByRole("button", { name: "Show steps" }).click()
   await expect(audit.getByRole("status")).toHaveText("Loading steps…")
+  await sessionPane(page, OWNER_TITLE).locator("[contenteditable='true']").first().click()
   await page.locator("[data-sidebar]").getByRole("button", { name: new RegExp(`^${OTHER_TITLE}`) }).first().click()
   await expect(inspector.locator("header")).toContainText(OTHER_TITLE)
   release()

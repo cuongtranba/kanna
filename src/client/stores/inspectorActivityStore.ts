@@ -26,7 +26,7 @@ export const useInspectorActivityStore = create<InspectorActivityState>()((set) 
     pages: {
       ...state.pages,
       [runKey]: {
-        entries: [...(state.pages[runKey]?.entries ?? []), ...page.messages],
+        entries: [...(state.pages[runKey]?.entries ?? []), ...[...page.messages].reverse()],
         olderCursor: page.olderCursor,
         hasOlder: page.hasOlder,
       },
