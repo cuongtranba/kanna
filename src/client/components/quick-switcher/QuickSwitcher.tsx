@@ -82,6 +82,9 @@ export function QuickSwitcher({
   const sessionIndex = useKannaStateStore((state) => sessionIndexOf(state.sidebarData))
   const nowMs = useNow(30_000)
   const listRef = useRef<HTMLUListElement | null>(null)
+  const inputRef = useRef<HTMLInputElement | null>(null)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
+  const dismissedRef = useRef(false)
   const isMac = isMacUserAgent(dom.getUserAgent())
 
   const projects = useMemo(() => toQuickSwitcherProjects(sidebarData, localProjects), [sidebarData, localProjects])
@@ -113,8 +116,26 @@ export function QuickSwitcher({
   }, [highlightKey, pinHighlight, rowKeys])
 
   const handleOpenChange = useCallback((next: boolean) => {
-    if (!next) closeSwitcher()
+    if (next) return
+    dismissedRef.current = true
+    closeSwitcher()
   }, [closeSwitcher])
+
+  const handleOpenAutoFocus = useCallback((event: Event) => {
+    const active = dom.getActiveElement()
+    returnFocusRef.current = active instanceof HTMLElement ? active : null
+    dismissedRef.current = false
+    event.preventDefault()
+    inputRef.current?.focus()
+  }, [dom])
+
+  const handleCloseAutoFocus = useCallback((event: Event) => {
+    event.preventDefault()
+    const target = returnFocusRef.current
+    returnFocusRef.current = null
+    if (dismissedRef.current && target?.isConnected) target.focus()
+    dismissedRef.current = false
+  }, [])
 
   const startNewChat = useCallback((targetProjectId: string) => {
     closeSwitcher()
@@ -244,6 +265,8 @@ export function QuickSwitcher({
       <DialogContent
         aria-describedby={undefined}
         className="max-w-[640px] gap-0 p-0 md:top-[12vh] md:translate-y-0"
+        onOpenAutoFocus={handleOpenAutoFocus}
+        onCloseAutoFocus={handleCloseAutoFocus}
       >
         <DialogTitle className="sr-only">
           {step === "projects" ? "Search" : `Sessions in ${projectName}`}
@@ -252,7 +275,7 @@ export function QuickSwitcher({
         <div className="flex items-center gap-2.5 border-b border-border px-4 py-3 pr-12">
           <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           <input
-            autoFocus
+            ref={inputRef}
             role="combobox"
             aria-expanded
             aria-controls={LIST_ID}
