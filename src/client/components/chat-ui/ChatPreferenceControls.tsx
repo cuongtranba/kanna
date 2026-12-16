@@ -439,6 +439,9 @@ export function ChatPreferenceControls({
               close()
             }}
             selected={model === candidate.id}
+            description={model === candidate.id || !providerConfig
+              ? undefined
+              : missingControlsHint(currentControls, composerControlsOf(providerConfig, candidate.id, customModels, planModeOffered))}
             icon={<Icon className="h-4 w-4 text-muted-foreground" />}
             label={
               candidate.requirementHint
