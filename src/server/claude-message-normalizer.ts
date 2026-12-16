@@ -128,6 +128,11 @@ export interface ClaudeRawSdkMessage {
   retracted_message_uuids?: string[]
   compact_metadata?: ClaudeRawCompactMetadata
   compactMetadata?: ClaudeRawCompactMetadata
+  attempt?: number
+  max_retries?: number
+  retry_delay_ms?: number
+  error_status?: number | null
+  no_response?: { waited_ms?: number; retry_wait_ms?: number }
 }
 
 function numberOrUndefined(...candidates: readonly (JsonValue | undefined)[]): number | undefined {
@@ -169,6 +174,27 @@ function sessionWritesLostText(message: ClaudeRawSdkMessage): string {
     ? " Resuming this session may miss part of its conversation."
     : ""
   return `Claude Code could not save ${what} (${code}).${resumeNote}`
+}
+
+const OVERLOADED_STATUS = 529
+
+function secondsOf(ms: number | undefined): number {
+  return Math.ceil((numberOrUndefined(ms) ?? 0) / 1000)
+}
+
+function apiRetryCause(message: ClaudeRawSdkMessage): string {
+  if (message.no_response) return `sent no response after ${secondsOf(message.no_response.waited_ms)} s`
+  const status = numberOrUndefined(message.error_status)
+  if (status === undefined) return "connection error"
+  if (status === OVERLOADED_STATUS) return `overloaded (${status})`
+  return `error (${status})`
+}
+
+function apiRetryText(message: ClaudeRawSdkMessage): string {
+  const attempt = numberOrUndefined(message.attempt)
+  const maxRetries = numberOrUndefined(message.max_retries)
+  const attemptNote = attempt !== undefined && maxRetries !== undefined ? ` (attempt ${attempt} of ${maxRetries})` : ""
+  return `Claude API ${apiRetryCause(message)}, retrying in ${secondsOf(message.retry_delay_ms)} s${attemptNote}`
 }
 
 function isFailedResult(message: ClaudeRawSdkMessage): boolean {
@@ -413,6 +439,10 @@ function normalizeClaudeMessage(
 
   if (message.type === "system" && message.subtype === "session_writes_lost") {
     return [timestamped({ kind: "status", messageId, status: sessionWritesLostText(message), persistent: true, debugRaw })]
+  }
+
+  if (message.type === "system" && message.subtype === "api_retry") {
+    return [timestamped({ kind: "status", messageId, status: apiRetryText(message), debugRaw })]
   }
 
   if (message.type === "system" && message.subtype === "task_notification") {
