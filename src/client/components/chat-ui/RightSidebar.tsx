@@ -1,5 +1,5 @@
 import { LegendList, type LegendListRef } from "@legendapp/list/react"
-import { AlertTriangle, ArrowUp, Ban, Building2, Check, ChevronDown, ChevronUp, Code, Columns2, Copy, Download, Ellipsis, FileText, FolderGit2, FolderOpen, GitBranch, GitBranchPlus, GitMerge, GitPullRequest, Globe, LoaderCircle, Lock, Minus, PencilLine, PenLine, RefreshCw, Rows3, Trash2, Upload, UserRound, WrapText } from "lucide-react"
+import { AlertTriangle, ArrowUp, Ban, Building2, Check, ChevronDown, ChevronUp, Code, Columns2, Copy, Download, Ellipsis, FileText, FolderOpen, GitBranch, GitBranchPlus, GitMerge, GitPullRequest, Globe, LoaderCircle, Lock, Minus, PencilLine, PenLine, RefreshCw, Rows3, Trash2, Upload, UserRound, WrapText } from "lucide-react"
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, type ChangeEvent as ReactChangeEvent, type ReactNode, type RefObject } from "react"
 import type {
   BranchActionFailure,
@@ -30,6 +30,7 @@ import { useStickyState } from "../../hooks/useStickyState"
 import { openContextMenuFromButton } from "../../lib/openContextMenuFromButton"
 import { runDetached } from "../../lib/runDetached"
 import { ownedPathKey, type CheckoutIdentity } from "../../lib/checkoutOwner"
+import { CheckoutLabel, CheckoutLoading } from "./CheckoutIdentityViews"
 import { cn } from "../../lib/utils"
 import { useDiffCommitStore } from "../../stores/diffCommitStore"
 import { reportCommandFailure } from "../../lib/commandFeedback"
@@ -1332,29 +1333,7 @@ function DiffFileCard({
   )
 }
 
-function RightSidebarImpl(props: RightSidebarProps) {
-  if (props.checkout === null) {
-    return (
-      <div className="flex h-full min-h-0 items-center justify-center border-l border-border bg-background px-6 text-center md:min-w-[370px]">
-        <p role="status" className="text-sm text-muted-foreground">Loading this session's checkout…</p>
-      </div>
-    )
-  }
-  return <CheckoutPanel {...props} checkout={props.checkout} />
-}
-
-function CheckoutLabel({ checkout }: { checkout: CheckoutIdentity }) {
-  return (
-    <p data-checkout-label className="flex min-w-0 shrink-0 items-center gap-1.5 border-b border-border px-3 py-1.5 text-xs text-muted-foreground">
-      <FolderGit2 aria-hidden className="size-3.5 shrink-0" />
-      <span className="min-w-0 truncate">
-        <span className="font-medium text-foreground">{checkout.repoLabel}</span>
-        {" · "}
-        {checkout.worktreeName === null ? "main checkout" : `worktree ${checkout.worktreeName}`}
-      </span>
-    </p>
-  )
-}
+const RightSidebarImpl = (props: RightSidebarProps) => props.checkout === null ? <CheckoutLoading /> : <CheckoutPanel {...props} checkout={props.checkout} />
 
 function CheckoutPanel({
   projectId,
