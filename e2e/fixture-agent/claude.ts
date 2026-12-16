@@ -3,12 +3,14 @@ import { randomUUID } from "node:crypto"
 import { appendFileSync } from "node:fs"
 
 const HOLD_MARK = "[hold]"
+const STREAM_MARK = "[stream]"
+const STREAM_INTERVAL_MS = 250
 const sessionId = argValue("--resume") ?? randomUUID()
 const model = argValue("--model") ?? "claude-opus-5-5"
 const cwd = process.cwd()
 const logPath = process.env.KANNA_FIXTURE_AGENT_LOG
 let announced = false
-let held: { prompt: string } | null = null
+let held: { prompt: string; ticker: ReturnType<typeof setInterval> | null } | null = null
 let replies = 0
 
 function argValue(name: string): string | undefined {
@@ -52,8 +54,18 @@ function onUser(message: { message?: { content?: unknown }; uuid?: string }) {
   record({ kind: "prompt", prompt })
   emit({ type: "user", message: message.message, parent_tool_use_id: null, uuid: message.uuid ?? randomUUID(), session_id: sessionId, isReplay: true })
   if (held) return
+  if (prompt.includes(STREAM_MARK)) {
+    let tick = 0
+    const ticker = setInterval(() => {
+      tick += 1
+      record({ kind: "progress", tick })
+      emit({ type: "assistant", message: { id: `fixture-progress-${tick}`, type: "message", role: "assistant", model, content: [{ type: "text", text: `Fixture progress ${tick}` }], stop_reason: null, stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+    }, STREAM_INTERVAL_MS)
+    held = { prompt, ticker }
+    return
+  }
   if (prompt.includes(HOLD_MARK)) {
-    held = { prompt }
+    held = { prompt, ticker: null }
     emit({ type: "assistant", message: { id: `fixture-working-${replies}`, type: "message", role: "assistant", model, content: [{ type: "text", text: "Fixture agent is working on it." }], stop_reason: null, stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
     return
   }
@@ -68,6 +80,7 @@ function onControl(request: { request_id: string; request: { subtype: string } }
     : {}
   emit({ type: "control_response", response: { subtype: "success", request_id: request.request_id, response } })
   if (subtype === "interrupt" && held) {
+    if (held.ticker) clearInterval(held.ticker)
     held = null
     finish("", true)
   }

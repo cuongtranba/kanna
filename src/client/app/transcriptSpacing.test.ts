@@ -72,12 +72,12 @@ describe("getTranscriptGapAboveForTones", () => {
 
 describe("TRANSCRIPT_GAP_CLASS", () => {
   test("maps every gap value to a literal static class", () => {
-    expect(TRANSCRIPT_GAP_CLASS[0]).toBe("pt-0")
-    expect(TRANSCRIPT_GAP_CLASS[4]).toBe("pt-1")
-    expect(TRANSCRIPT_GAP_CLASS[8]).toBe("pt-2")
-    expect(TRANSCRIPT_GAP_CLASS[12]).toBe("pt-3")
-    expect(TRANSCRIPT_GAP_CLASS[16]).toBe("pt-4")
-    expect(TRANSCRIPT_GAP_CLASS[24]).toBe("pt-6")
+    expect(TRANSCRIPT_GAP_CLASS[0]).toBe("pb-0")
+    expect(TRANSCRIPT_GAP_CLASS[4]).toBe("pb-1")
+    expect(TRANSCRIPT_GAP_CLASS[8]).toBe("pb-2")
+    expect(TRANSCRIPT_GAP_CLASS[12]).toBe("pb-3")
+    expect(TRANSCRIPT_GAP_CLASS[16]).toBe("pb-4")
+    expect(TRANSCRIPT_GAP_CLASS[24]).toBe("pb-6")
     for (const value of Object.values(TRANSCRIPT_GAP_CLASS)) {
       expect(value).not.toContain("[")
     }
@@ -124,13 +124,19 @@ describe("buildTranscriptGapClassMap over real resolved rows", () => {
     return rows.map((row) => gapById.get(row.id))
   }
 
-  test("the plate rule never introduces a gap below", () => {
-    expect(TRANSCRIPT_RULE_CLASS).not.toMatch(/\bborder-b\b/)
-    expect(TRANSCRIPT_RULE_CLASS).not.toMatch(/\bpb-/)
+  test("the plate rule draws inside the gap and never adds space of its own", () => {
+    expect(TRANSCRIPT_RULE_CLASS).not.toMatch(/\bborder-[tb]\b/)
+    expect(TRANSCRIPT_RULE_CLASS).not.toMatch(/\b[pm]t-/)
     expect(TRANSCRIPT_RULE_CLASS).not.toMatch(/\bmb-/)
     for (const gapClass of Object.values(TRANSCRIPT_GAP_CLASS)) {
-      expect(gapClass).toMatch(/^pt-/)
+      expect(gapClass).toMatch(/^pb-/)
     }
+  })
+
+  test("the gap between two rows belongs to the upper row, so older rows put above the first row never move it", () => {
+    const window = gapsFor([userPrompt("u2"), assistantText("a2")])
+    const withOlder = gapsFor([userPrompt("u1"), assistantText("a1"), userPrompt("u2"), assistantText("a2")])
+    expect(withOlder.slice(2)).toEqual(window)
   })
 
   test("only a turn boundary carries the rule", () => {
@@ -138,8 +144,8 @@ describe("buildTranscriptGapClassMap over real resolved rows", () => {
     expect(ruled).toEqual([32])
   })
 
-  test("the first row never carries a gap", () => {
-    expect(gapsFor([userPrompt("u1")])[0]).toBe("pt-0")
+  test("the last row never carries a gap", () => {
+    expect(gapsFor([userPrompt("u1")])[0]).toBe("pb-0")
   })
 
   test("a user turn followed by assistant prose then tools reads as one descending block", () => {
@@ -150,17 +156,18 @@ describe("buildTranscriptGapClassMap over real resolved rows", () => {
       bashTool("t2"),
       bashTool("t3"),
     ])
-    expect(gaps[0]).toBe("pt-0")
-    expect(gaps[1]).toContain("pt-8")
-    expect(gaps[2]).toBe("pt-1")
-    expect(gaps[1]).toContain("before:bg-border")
-    expect(gaps[2]).not.toContain("before:bg-border")
+    expect(gaps[0]).toContain("pb-8")
+    expect(gaps[1]).toBe("pb-1")
+    expect(gaps[2]).toBe("pb-0")
+    expect(gaps[0]).toContain("before:bg-border")
+    expect(gaps[1]).not.toContain("before:bg-border")
   })
 
   test("a second user turn is fully separated from the tools above it", () => {
     const gaps = gapsFor([userPrompt("u1"), bashTool("t1"), userPrompt("u2")])
-    expect(gaps.at(-1)).toContain("pt-8")
-    expect(gaps.at(-1)).toContain("before:bg-border")
+    expect(gaps[1]).toContain("pb-8")
+    expect(gaps[1]).toContain("before:bg-border")
+    expect(gaps.at(-1)).toBe("pb-0")
   })
 
   test("every row receives a gap class", () => {
