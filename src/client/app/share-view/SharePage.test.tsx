@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, test } from "vite-plus/test"
 import { createElement } from "react"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import { MemoryRouter, Routes, Route } from "react-router-dom"
+import { MemoryRouter, Routes, Route, useNavigate, type NavigateFunction } from "react-router-dom"
+import { useEffect } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import "../../lib/testing/setupHappyDom"
 import { SharePage } from "./SharePage"
@@ -120,6 +121,55 @@ describe("SharePage", () => {
     } finally {
       observer.disconnect()
       act(() => second.unmount())
+      container.remove()
+    }
+  })
+
+  test("going back in the same tab to a share revoked in the meantime says Share revoked instead of loading forever or showing the cached transcript", async () => {
+    const http = makeFakeHttpPort()
+    http.routes.push(
+      { method: "GET", url: "/api/share/tok-other", response: { ok: true, status: 200, body: { ok: true, snapshot: { ...snap, entries: [{ kind: "user_prompt", _id: "m2", createdAt: 0, content: "detour" }] } } } },
+      { method: "GET", url: "/api/share/tok-5", response: { ok: true, status: 200, body: { ok: true, snapshot: snap } } },
+    )
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const navigation: { go: NavigateFunction | null } = { go: null }
+    function CaptureNavigate() {
+      const navigate = useNavigate()
+      useEffect(() => { navigation.go = navigate }, [navigate])
+      return null
+    }
+    const container = document.createElement("div")
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    await act(async () => {
+      root.render(
+        createElement(QueryClientProvider, { client: queryClient },
+          createElement(MemoryRouter, { initialEntries: ["/share/tok-5"] },
+            createElement(CaptureNavigate),
+            createElement(Routes, null, createElement(Route, { path: "/share/:token", element: createElement(SharePage, { http }) })),
+          ),
+        ),
+      )
+    })
+    try {
+      await settled(container)
+      expect(container.innerHTML).toContain("ping")
+      await act(async () => { navigation.go?.("/share/tok-other") })
+      await act(async () => {
+        await waitFor(() => container.innerHTML.includes("detour"), 2000, "detour share")
+      })
+      http.routes.splice(1, 1, { method: "GET", url: "/api/share/tok-5", response: { ok: false, status: 410, body: { ok: false, error: { kind: "revoked" } } } })
+      const shown: string[] = []
+      const observer = new MutationObserver(() => shown.push(container.innerHTML))
+      observer.observe(container, { childList: true, subtree: true, characterData: true })
+      await act(async () => { navigation.go?.(-1) })
+      await act(async () => {
+        await waitFor(() => container.innerHTML.includes("Share revoked"), 2000, "revoked page")
+      })
+      observer.disconnect()
+      expect(shown.some((html) => html.includes("ping"))).toBe(false)
+    } finally {
+      act(() => root.unmount())
       container.remove()
     }
   })
