@@ -22,6 +22,12 @@ const refusingAgent = join(fixtureAgentDir, "refuse.ts")
 const refusingBinDir = join(fixtureAgentDir, "bin")
 const REFUSED_PATH_COMMANDS = ["claude", "codex", "agy", "gh"] as const
 const AGENT_LOG_NAME = "fixture-agent.log"
+const EGRESS_LOG_NAME = "egress.log"
+const fixtureNetworkDir = join(repoRoot, "e2e", "fixture-network")
+const egressGuard = join(fixtureNetworkDir, "egress-guard.ts")
+const releaseFeed = join(fixtureNetworkDir, "release-feed.json")
+const DEAD_PROXY = "http://127.0.0.1:9"
+const PROXY_BYPASS = "localhost,127.0.0.1,::1"
 const HOME_PREFIX = "kanna-e2e-home-"
 const INHERITED_ENV_KEYS = ["PATH", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "TERM", "SHELL"] as const
 const BOOT_OPTION_KEYS: ReadonlySet<string> = new Set(["seed", "agent", "args"])
@@ -40,6 +46,7 @@ export interface KannaBoot {
   baseUrl: string
   kannaHome: string
   agentLog: string
+  egressLog: string
   stop: () => Promise<void>
   restart: (options?: BootKannaOptions) => Promise<KannaBoot>
 }
@@ -83,7 +90,7 @@ async function waitForLocalUrl(url: string, deadline: number): Promise<void> {
 function waitForChildExit(child: ChildProcess): Promise<never> {
   return new Promise((_resolve, reject) => {
     child.once("exit", (code, signal) => {
-      reject(new Error(`bun run start exited before readiness (code=${String(code)}, signal=${String(signal)})`))
+      reject(new Error(`the e2e server exited before readiness (code=${String(code)}, signal=${String(signal)})`))
     })
   })
 }
@@ -218,6 +225,14 @@ function childEnv(kannaHome: string, agent: AgentMode, parentEnv: NodeJS.Process
     KANNA_DISABLE_SELF_UPDATE: "1",
     CLAUDE_EXECUTABLE: agent === "fixture" ? fixtureClaude : refusingAgent,
     KANNA_FIXTURE_AGENT_LOG: join(kannaHome, AGENT_LOG_NAME),
+    KANNA_E2E_EGRESS_LOG: join(kannaHome, EGRESS_LOG_NAME),
+    KANNA_E2E_RELEASE_FEED: releaseFeed,
+    HTTP_PROXY: DEAD_PROXY,
+    HTTPS_PROXY: DEAD_PROXY,
+    http_proxy: DEAD_PROXY,
+    https_proxy: DEAD_PROXY,
+    NO_PROXY: PROXY_BYPASS,
+    no_proxy: PROXY_BYPASS,
   }
 }
 
@@ -258,7 +273,7 @@ async function startServer(lease: HomeLease, options: BootKannaOptions, parentEn
 
   const child = spawn(
     "bun",
-    ["run", "start", "--port", String(TEST_PORT), "--no-open", "--strict-port", ...(options.args ?? [])],
+    ["--preload", egressGuard, "./src/server/cli.ts", "--port", String(TEST_PORT), "--no-open", "--strict-port", ...(options.args ?? [])],
     {
       cwd: repoRoot,
       env: childEnv(kannaHome, options.agent ?? "disabled", parentEnv),
@@ -305,5 +320,5 @@ async function startServer(lease: HomeLease, options: BootKannaOptions, parentEn
     )
   }
 
-  return { baseUrl, kannaHome, agentLog: join(kannaHome, AGENT_LOG_NAME), stop, restart }
+  return { baseUrl, kannaHome, agentLog: join(kannaHome, AGENT_LOG_NAME), egressLog: join(kannaHome, EGRESS_LOG_NAME), stop, restart }
 }

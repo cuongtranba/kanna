@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { bootKanna, type BootKannaOptions, type KannaBoot } from "./boot"
 import { fixtureAgentLog, LEAK_PROBE } from "./fixture-agent"
+import { fixtureEgressLog } from "./fixture-network"
 import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
 import { wsCommand } from "./ws-command"
 
@@ -107,4 +108,25 @@ test("a caller's directory is never used as a home or removed, and a failed seed
   } finally {
     await rm(callerDir, { recursive: true, force: true })
   }
+})
+
+test("a first run lands on the changelog read from the local release fixture, and every other outbound request from the server and the browser is blocked", async ({ page }) => {
+  boot = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) } })
+  const running = boot
+  await page.goto(running.baseUrl)
+  await expect(page).toHaveURL(`${running.baseUrl}/settings/changelog`)
+  await expect(page.getByText("Fixture note: the rail groups sessions by project.")).toBeVisible()
+  await expect(page.getByText("Draft that must stay hidden.")).toHaveCount(0)
+  const origins = () => new Set(fixtureEgressLog(running.egressLog).filter((entry) => entry.outcome === "blocked").map((entry) => new URL(entry.url).origin))
+  await expect.poll(() => [...origins()].sort()).toEqual(expect.arrayContaining(["https://kanna.sh", "https://registry.npmjs.org"]))
+  expect(new Set(fixtureEgressLog(running.egressLog).filter((entry) => entry.outcome === "served").map((entry) => entry.url))).toEqual(new Set(["https://api.github.com/repos/cuongtranba/kanna/releases"]))
+  const browserFetch = await page.evaluate(async () => {
+    try {
+      await fetch("https://example.com/", { mode: "no-cors" })
+      return "reached"
+    } catch {
+      return "blocked"
+    }
+  })
+  expect(browserFetch).toBe("blocked")
 })
