@@ -50,6 +50,7 @@ export interface ThreadPolicyParams {
   sandbox?: CodexSandboxMode | null
   persistExtendedHistory: boolean
   config?: JsonObject | null
+  developerInstructions?: string | null
 }
 
 export interface DynamicToolSpec {
@@ -62,7 +63,6 @@ export interface DynamicToolSpec {
 
 export interface ThreadStartParams extends ThreadPolicyParams {
   experimentalRawEvents: boolean
-  developerInstructions?: string | null
   dynamicTools?: readonly DynamicToolSpec[]
 }
 
