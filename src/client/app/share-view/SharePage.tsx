@@ -56,5 +56,6 @@ function SharePageInner({ token, http }: { token: string; http?: HttpPort }) {
 
 export function SharePage({ http }: { http?: HttpPort }) {
   const params = useParams<{ token: string }>()
-  return <SharePageInner token={params.token ?? ""} http={http} />
+  const token = params.token ?? ""
+  return <SharePageInner key={token} token={token} http={http} />
 }
