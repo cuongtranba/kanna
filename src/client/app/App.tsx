@@ -48,7 +48,7 @@ import type { StoragePort } from "../ports/storagePort"
 import { domAdapter } from "../adapters/dom.adapter"
 import { timerAdapter } from "../adapters/timer.adapter"
 import { localStorageAdapter } from "../adapters/storage.adapter"
-import { fetchAuthStatus, postAuthLogin, type AuthStatusResponse } from "../api/auth"
+import { fetchAuthStatus, postAuthLogin, type AuthLoginOutcome, type AuthStatusResponse } from "../api/auth"
 import { runDetached } from "../lib/runDetached"
 import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
 import { createChatKey, openProjectKey } from "../components/chat-ui/sidebar/sidebarPendingActions"
@@ -193,6 +193,11 @@ function PasswordScreen({
   )
 }
 
+const LOGIN_FAILURE_MESSAGE: Record<Exclude<AuthLoginOutcome, "ok">, string> = {
+  rejected: "Incorrect password. Try again.",
+  throttled: "Too many attempts. Wait a minute, then try again.",
+}
+
 function useAppAuthState(ports: AppPorts = {}) {
   const timer = ports.timer ?? timerAdapter
   const dom = ports.dom ?? domAdapter
@@ -235,16 +240,16 @@ function useAppAuthState(ports: AppPorts = {}) {
 
   const submitPassword = useCallback(async (password: string) => {
     const next = dom.getPathname() + dom.getSearch()
-    let ok: boolean
+    let outcome: AuthLoginOutcome
     try {
-      ok = await postAuthLogin({ password, next })
+      outcome = await postAuthLogin({ password, next })
     } catch {
       useAppShellStore.getState().setAuthStatus({ status: "locked", error: "Could not reach the server. Try again." })
       return
     }
 
-    if (!ok) {
-      useAppShellStore.getState().setAuthStatus({ status: "locked", error: "Incorrect password. Try again." })
+    if (outcome !== "ok") {
+      useAppShellStore.getState().setAuthStatus({ status: "locked", error: LOGIN_FAILURE_MESSAGE[outcome] })
       return
     }
 
