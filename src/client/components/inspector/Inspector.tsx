@@ -57,7 +57,7 @@ export function Inspector({ owner, section, onSectionChange, onClose, panels }: 
   }
 
   return (
-    <section role="region" aria-label="Inspector" className="flex h-full min-h-0 flex-col border-l border-border bg-background">
+    <section role="region" aria-label="Inspector" className="@container flex h-full min-h-0 flex-col border-l border-border bg-background">
       <header className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-foreground">{owner?.title ?? "No session in focus"}</p>
@@ -67,7 +67,7 @@ export function Inspector({ owner, section, onSectionChange, onClose, panels }: 
           <X aria-hidden className="size-4" />
         </Button>
       </header>
-      <div ref={tablistRef} role="tablist" aria-label="Inspector sections" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-2 py-1.5">
+      <div ref={tablistRef} role="tablist" aria-label="Inspector sections" className="flex shrink-0 flex-wrap gap-1 border-b border-border px-2 py-1.5">
         {INSPECTOR_SECTIONS.map((candidate) => (
           <button
             key={candidate}
@@ -80,7 +80,7 @@ export function Inspector({ owner, section, onSectionChange, onClose, panels }: 
             onClick={() => onSectionChange(candidate)}
             onKeyDown={handleTabKey}
             className={cn(
-              "shrink-0 rounded-md px-2.5 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              "shrink-0 rounded-md px-2.5 py-1 text-sm @max-md:px-2 @max-md:text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               candidate === section ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >

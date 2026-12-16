@@ -1808,7 +1808,7 @@ function CheckoutPanel({
   }
 
   return (
-    <div className="h-full min-h-0 border-l border-border bg-background md:min-w-[370px]">
+    <div className="h-full min-h-0 border-l border-border bg-background">
       <div className="flex h-full min-h-0 flex-col">
         <div className="flex shrink-0 items-center gap-2 border-b border-border pl-2.5 pr-2 py-2">
           <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -1881,7 +1881,7 @@ function CheckoutPanel({
           <div className="min-h-0 flex-1">
             {mainContent}
             {diffs.status !== "no_repo" && viewMode !== "history" && diffs.files.length > 0 && (
-              <div className="relative h-full min-h-0 kanna-panel-content-in">
+              <div className="flex h-full min-h-0 flex-col kanna-panel-content-in">
                 <LegendList<DiffFile>
                   ref={filesListRef}
                   data={diffs.files}
@@ -1889,14 +1889,12 @@ function CheckoutPanel({
                   renderItem={renderDiffFileItem}
                   extraData={{ collapsedPaths, checkedPaths, patchesByPath, patchErrorsByPath, loadingPatchPaths, diffRenderMode, wrapLines }}
                   estimatedItemSize={44}
-                  className="h-full overflow-y-auto [scrollbar-gutter:stable] p-1.5"
-                  contentContainerStyle={{ paddingBottom: viewMode === "changes" ? 220 : 40 }}
+                  className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] p-1.5"
+                  contentContainerStyle={{ paddingBottom: 16 }}
                 />
 
                 {viewMode === "changes" ? (
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 py-1 pb-6 z-30">
-                  <div className="absolute inset-x-0 bottom-0 top-0 bg-gradient-to-t from-background to-transparent" />
-                  <div className="pointer-events-auto relative">
+                  <div data-commit-footer className="shrink-0 border-t border-border bg-background px-2 pt-2 pb-3">
                     <div className="space-y-0 rounded-xl mx-auto max-w-[700px]">
                       <Input
                         value={summary}
@@ -1911,7 +1909,7 @@ function CheckoutPanel({
                         onChange={handleDescriptionChange}
                         onKeyDown={handleCommitKeyDown}
                         placeholder="Description"
-                        rows={5}
+                        rows={3}
                         className="-mt-px rounded-t-none rounded-b-xl px-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background mb-2"
                         disabled={isBusy || diffs.status !== "ready"}
                       />
@@ -1948,7 +1946,6 @@ function CheckoutPanel({
                       </ContextMenu>
                       </div>
                     </div>
-                  </div>
                   </div>
                 ) : null}
               </div>
