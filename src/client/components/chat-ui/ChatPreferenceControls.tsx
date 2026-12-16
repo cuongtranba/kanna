@@ -334,6 +334,37 @@ function effortChoicesFor(
   return null
 }
 
+type ComposerControl = "effort" | "contextWindow" | "speed" | "planMode"
+
+const COMPOSER_CONTROL_LABEL: Record<ComposerControl, string> = {
+  effort: "effort",
+  contextWindow: "context window",
+  speed: "speed",
+  planMode: "plan mode",
+}
+
+function composerControlsOf(
+  provider: ProviderCatalogEntry,
+  model: string,
+  customModels: Parameters<typeof getClaudeModelEffortOptions>[1],
+  planModeOffered: boolean,
+): ComposerControl[] {
+  const contextWindows = provider.models.find((candidate) => candidate.id === model)?.contextWindowOptions ?? []
+  return [
+    ...(effortChoicesFor(provider.id, model, customModels) ? ["effort" as const] : []),
+    ...(provider.id === "claude" && contextWindows.length > 1 ? ["contextWindow" as const] : []),
+    ...(provider.id === "codex" ? ["speed" as const] : []),
+    ...(planModeOffered && provider.supportsPlanMode ? ["planMode" as const] : []),
+  ]
+}
+
+function missingControlsHint(current: readonly ComposerControl[], next: readonly ComposerControl[]): string | undefined {
+  const missing = current.filter((control) => !next.includes(control)).map((control) => COMPOSER_CONTROL_LABEL[control])
+  const last = missing.at(-1)
+  if (last === undefined) return undefined
+  return missing.length === 1 ? `No ${last} choice` : `No ${missing.slice(0, -1).join(", ")} or ${last} choice`
+}
+
 interface ChatPreferenceControlsProps {
   availableProviders: ProviderCatalogEntry[]
   selectedProvider: AgentProvider
@@ -379,6 +410,8 @@ export function ChatPreferenceControls({
   const ContextWindowIcon = selectedContextWindow === "1m" ? SquareMenu : SquareMinus
   const effortChoices = effortChoicesFor(activeProvider, model, customModels)
   const modelLabel = providerModels.find((candidate) => candidate.id === model)?.label ?? model
+  const planModeOffered = includePlanMode && onPlanModeChange !== undefined
+  const currentControls = providerConfig ? composerControlsOf(providerConfig, model, customModels, planModeOffered) : []
   const unlockedModelPicker = isEndpointProvider(activeProvider) ? (
     <SearchableModelPopover
       models={providerModels}
@@ -449,6 +482,9 @@ export function ChatPreferenceControls({
                 selected={activeProvider === provider.id}
                 icon={<Icon className="h-4 w-4 text-muted-foreground" />}
                 label={provider.label}
+                description={activeProvider === provider.id
+                  ? undefined
+                  : missingControlsHint(currentControls, composerControlsOf(provider, provider.defaultModel, customModels, planModeOffered))}
               />
             )
           })}
