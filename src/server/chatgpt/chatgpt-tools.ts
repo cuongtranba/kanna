@@ -4,20 +4,20 @@ import type { JsonValue } from "../../shared/json"
 import type { DynamicToolSpec } from "../codex-app-server-protocol"
 import type { KannaToolOutcome } from "../codex-dynamic-tool-call"
 import { abortSignalOf, fail, ok, type KannaToolFactory, type ToolResult } from "../kanna-mcp-tool"
+import { CHATGPT_ASK_TOOL, CHATGPT_LIST_MODELS_TOOL } from "../../shared/chatgpt/tool-names"
 import type { ChatGptAdvisor } from "./chatgpt-advisor"
 import { isFailure } from "./chatgpt-result"
-
-export const CHATGPT_ASK_TOOL = "chatgpt_ask"
-export const CHATGPT_LIST_MODELS_TOOL = "chatgpt_list_models"
 
 const MAX_PROMPT_CHARS = 100_000
 const MAX_MODEL_CHARS = 200
 
 const CHATGPT_ASK_DESCRIPTION =
-  "Ask GPT, running on the owner's own ChatGPT plan, for an independent second opinion, review or advice. "
+  "Ask ChatGPT: GPT on the owner's own ChatGPT plan answers one prompt with text. "
+  + "Call it whenever the user asks you to use, ask or consult ChatGPT or GPT (to write, draft, translate, review or advise), and for an independent second opinion. "
+  + "This is ChatGPT, not Codex: never run the codex CLI or start a Codex chat for a ChatGPT request. "
   + "Stateless: GPT sees only this prompt, so include all the context it needs. "
   + "Do not send secrets, credentials, tokens or private keys. "
-  + "The answer is advice text only: nothing GPT says is executed and GPT has no tools. "
+  + "The answer is text only: nothing GPT says is executed and GPT has no tools. "
   + "Plan limits are shared with the owner's other ChatGPT apps, so ask sparingly and never retry a usage_limit result. "
   + "Omit model to use the first model ChatGPT lists; chatgpt_list_models shows the choices."
 const CHATGPT_LIST_MODELS_DESCRIPTION = "List the GPT models the owner's ChatGPT plan offers for chatgpt_ask (slug and display name)."
