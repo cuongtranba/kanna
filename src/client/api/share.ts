@@ -40,6 +40,7 @@ export function shareQueryOptions(token: string, http?: HttpPort) {
     queryFn: (ctx: QueryFunctionContext<ReturnType<typeof shareQueryKeys.byToken>>): Promise<ShareApiResponse> =>
       fetchShareSnapshot(token, { signal: ctx.signal, http }),
     staleTime: Infinity,
+    refetchOnWindowFocus: "always",
     retry: 0,
   } as const
 }
