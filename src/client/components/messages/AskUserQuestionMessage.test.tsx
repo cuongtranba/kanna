@@ -111,7 +111,7 @@ describe("AskUserQuestionMessage — optimistic submit rollback", () => {
 
 describe("AskUserQuestionMessage — a question answered in another window", () => {
   test("refusing the answer as no longer waiting removes the choices and says the answer was not sent", async () => {
-    const onSubmit = vi.fn(() => Promise.reject(decisionNoLongerPending()))
+    const onSubmit = () => Promise.reject(decisionNoLongerPending())
 
     const container = await renderAndSubmit(onSubmit)
     await act(async () => { await Promise.resolve() })
@@ -129,7 +129,7 @@ describe("AskUserQuestionMessage — a question answered in another window", () 
     const container = document.createElement("div")
     document.body.appendChild(container)
     const root = createRoot(container)
-    const onSubmit = vi.fn(() => Promise.reject(decisionNoLongerPending()))
+    const onSubmit = () => Promise.reject(decisionNoLongerPending())
     await act(async () => {
       root.render(<AskUserQuestionMessage message={makeMessage()} onSubmit={onSubmit} isLatest />)
     })
