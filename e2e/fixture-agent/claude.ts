@@ -1,0 +1,91 @@
+#!/usr/bin/env bun
+import { randomUUID } from "node:crypto"
+import { appendFileSync } from "node:fs"
+
+const HOLD_MARK = "[hold]"
+const sessionId = argValue("--resume") ?? randomUUID()
+const model = argValue("--model") ?? "claude-opus-5-5"
+const cwd = process.cwd()
+const logPath = process.env.KANNA_FIXTURE_AGENT_LOG
+let announced = false
+let held: { prompt: string } | null = null
+let replies = 0
+
+function argValue(name: string): string | undefined {
+  const index = process.argv.indexOf(name)
+  return index === -1 ? undefined : process.argv[index + 1]
+}
+
+function emit(message: object) {
+  process.stdout.write(JSON.stringify(message) + "\n")
+}
+
+function record(entry: object) {
+  if (logPath) appendFileSync(logPath, JSON.stringify(entry) + "\n")
+}
+
+const usage = { input_tokens: 1200, output_tokens: 40, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }
+
+function announce() {
+  if (announced) return
+  announced = true
+  emit({ type: "system", subtype: "init", apiKeySource: "none", claude_code_version: "2.1.999", cwd, tools: [], mcp_servers: [], model, permissionMode: "default", slash_commands: [], output_style: "default", skills: [], plugins: [], uuid: randomUUID(), session_id: sessionId })
+}
+
+function finish(text: string, interrupted: boolean) {
+  replies += 1
+  if (!interrupted) {
+    emit({ type: "assistant", message: { id: `fixture-${replies}`, type: "message", role: "assistant", model, content: [{ type: "text", text }], stop_reason: "end_turn", stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+  }
+  emit({ type: "result", subtype: interrupted ? "error_during_execution" : "success", duration_ms: 5, duration_api_ms: 5, is_error: interrupted, num_turns: 1, result: interrupted ? "" : text, stop_reason: interrupted ? null : "end_turn", total_cost_usd: 0, usage, modelUsage: {}, permission_denials: [], uuid: randomUUID(), session_id: sessionId })
+}
+
+function promptText(content: unknown): string {
+  if (typeof content === "string") return content
+  if (!Array.isArray(content)) return ""
+  return content.map((block) => (block && typeof block === "object" && "text" in block && typeof block.text === "string" ? block.text : "")).join("")
+}
+
+function onUser(message: { message?: { content?: unknown }; uuid?: string }) {
+  announce()
+  const prompt = promptText(message.message?.content)
+  record({ kind: "prompt", prompt })
+  emit({ type: "user", message: message.message, parent_tool_use_id: null, uuid: message.uuid ?? randomUUID(), session_id: sessionId, isReplay: true })
+  if (held) return
+  if (prompt.includes(HOLD_MARK)) {
+    held = { prompt }
+    emit({ type: "assistant", message: { id: `fixture-working-${replies}`, type: "message", role: "assistant", model, content: [{ type: "text", text: "Fixture agent is working on it." }], stop_reason: null, stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+    return
+  }
+  finish(`Fixture agent reply: ${prompt}`, false)
+}
+
+function onControl(request: { request_id: string; request: { subtype: string } }) {
+  const subtype = request.request.subtype
+  record({ kind: "control", subtype })
+  const response = subtype === "initialize"
+    ? { commands: [], agents: [], output_style: "default", available_output_styles: ["default"], models: [], account: {}, claude_code_version: "2.1.999", pid: process.pid, additional_directories_applied: true, code_running_mcp_tools_applied: true, disallowed_tools_applied: true, hook_on_failure_supported: true, hooks_applied: true, managed_settings_applied: true, mcp_servers_applied: true, plugins_applied: true, settings_applied: true }
+    : {}
+  emit({ type: "control_response", response: { subtype: "success", request_id: request.request_id, response } })
+  if (subtype === "interrupt" && held) {
+    held = null
+    finish("", true)
+  }
+}
+
+let buffer = ""
+process.stdin.setEncoding("utf8")
+process.stdin.on("data", (chunk: string) => {
+  buffer += chunk
+  let newline = buffer.indexOf("\n")
+  while (newline !== -1) {
+    const line = buffer.slice(0, newline).trim()
+    buffer = buffer.slice(newline + 1)
+    newline = buffer.indexOf("\n")
+    if (line.length === 0) continue
+    const message = JSON.parse(line)
+    if (message.type === "control_request") onControl(message)
+    else if (message.type === "user") onUser(message)
+  }
+})
+process.stdin.on("end", () => process.exit(0))
