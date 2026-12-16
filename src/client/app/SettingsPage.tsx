@@ -28,7 +28,7 @@ import { useNavigate, useOutletContext } from "react-router-dom"
 import { APP_VERSION, getKeybindingsFilePathDisplay } from "../../shared/branding"
 import { HoverHint } from "../components/ui/truncated-text"
 import { SettingsHeaderButton } from "../components/ui/settings-header-button"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "../components/ui/select"
 import { Spinner } from "../components/ui/spinner"
 import { getResolvedKeybindings } from "../lib/keybindings"
 import { runDetached } from "../lib/runDetached"
@@ -198,8 +198,20 @@ export interface SettingsNavGroup {
   items: readonly SidebarItem[]
 }
 
-export function settingsNavGroups(_pluginsEnabled: boolean): readonly SettingsNavGroup[] {
-  return []
+const SETTINGS_GROUPS: ReadonlyArray<{ label: string; ids: readonly SidebarPageId[] }> = [
+  { label: "Workspace", ids: ["general", "keybindings", "changelog"] },
+  { label: "Agents", ids: ["providers", "models", "subagents"] },
+  { label: "Authoring", ids: ["skills", "snippets", "instructions"] },
+  { label: "Extensions", ids: ["plugins", "kanna-plugins"] },
+  { label: "Connections", ids: ["chatgpt", "mcp-servers", "mcp-sources", "remote-mcp", "service-bus", "beacons"] },
+]
+
+export function settingsNavGroups(pluginsEnabled: boolean): readonly SettingsNavGroup[] {
+  const visible = visibleSettingsSidebarItems(pluginsEnabled)
+  return SETTINGS_GROUPS.map((group) => ({
+    label: group.label,
+    items: group.ids.flatMap((id) => visible.filter((item) => item.id === id)),
+  })).filter((group) => group.items.length > 0)
 }
 
 export function getKeybindingsSubtitle(filePathDisplay: string) {
@@ -247,7 +259,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
 
   const selectedSection = sidebarItems.find((item) => item.id === selectedPage) ?? sidebarItems[0]
   const kannaPluginsEnabled = useAppSettingsStore(selectPluginsEnabled)
-  const visibleSidebarItems = useMemo(() => visibleSettingsSidebarItems(kannaPluginsEnabled), [kannaPluginsEnabled])
+  const navGroups = useMemo(() => settingsNavGroups(kannaPluginsEnabled), [kannaPluginsEnabled])
   const selectedSectionSubtitle =
     selectedPage === "keybindings"
       ? getKeybindingsSubtitle(keybindingsFilePathDisplay)
@@ -257,12 +269,15 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
   return (
     <div className="relative flex h-full flex-1 min-w-0 bg-background">
       <div className="flex min-w-0 flex-1">
-        <aside className={`hidden w-[200px] shrink-0 md:block ${showFooter ? "pb-[89px]" : ""}`}>
+        <aside className={`hidden w-[200px] shrink-0 overflow-y-auto md:block ${showFooter ? "pb-[89px]" : ""}`}>
           <div className="flex flex-col gap-1 px-4 py-6">
             <div className="px-3 pb-5 text-22 font-extrabold tracking-[-0.5px] text-foreground">
               Settings
             </div>
-            {visibleSidebarItems.map((item) => {
+            {navGroups.map((group) => (
+              <div key={group.label} role="group" aria-labelledby={`settings-group-${group.label}`} className="flex flex-col gap-1 pb-3">
+                <div id={`settings-group-${group.label}`} className="px-3 pb-1 text-xs font-medium text-muted-foreground">{group.label}</div>
+            {group.items.map((item) => {
               const showUpdateBadge = item.id === "changelog" && updateSnapshot?.updateAvailable === true
               return (
                 <button
@@ -295,6 +310,8 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
                 </button>
               )
             })}
+              </div>
+            ))}
             {authEnabled ? (
               <button
                 type="button"
@@ -329,11 +346,14 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectGroup>
-                    {visibleSidebarItems.map((item) => (
-                      <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
-                    ))}
-                  </SelectGroup>
+                  {navGroups.map((group) => (
+                    <SelectGroup key={group.label}>
+                      <SelectLabel>{group.label}</SelectLabel>
+                      {group.items.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
                 </SelectContent>
               </Select>
               {authEnabled ? (
