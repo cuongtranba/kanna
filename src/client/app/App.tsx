@@ -26,8 +26,7 @@ import { selectIsAnySpawning, useNewSessionStore } from "../stores/newSessionSto
 import { KannaSidebar } from "./KannaSidebar"
 import { useSidebarActions } from "./useSidebarActions"
 import { QuickSwitcher } from "../components/quick-switcher/QuickSwitcher"
-import { workspaceCommands } from "./workspaceCommands"
-import { sessionIndexOf } from "../lib/sessionIndex"
+import { displayedProject, workspaceCommands } from "./workspaceCommands"
 import { useQuickSwitcherHotkey } from "../hooks/useQuickSwitcherHotkey"
 import { AppBootstrap } from "./AppBootstrap"
 import { SharePage } from "./share-view/SharePage"
@@ -372,14 +371,9 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     runPendingAction(openProjectKey(localPath), () => quickSwitcherOpenProjectPath(localPath))
   }, [quickSwitcherOpenProjectPath])
   const quickSwitcherLocalProjects = state.localProjects?.projects ?? EMPTY_LOCAL_PROJECTS
-  const activeProjectLabel = useMemo(() => {
-    if (!state.activeChatId) return null
-    return sessionIndexOf(state.sidebarData).byId.get(state.activeChatId)?.owner.label ?? null
-  }, [state.activeChatId, state.sidebarData])
-  const quickSwitcherCommands = useMemo(
-    () => workspaceCommands({ activeProjectId: state.activeProjectId, activeProjectLabel }),
-    [activeProjectLabel, state.activeProjectId],
-  )
+  const shownProject = useMemo(() => displayedProject(location.pathname, state.sidebarData), [location.pathname, state.sidebarData])
+  const shownProjectId = shownProject?.projectId ?? null
+  const quickSwitcherCommands = useMemo(() => workspaceCommands(shownProject), [shownProject])
   const handleQuickSwitcherNavigate = useCallback((path: string) => {
     navigate(path)
   }, [navigate])
@@ -401,7 +395,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
       onClose={state.closeSidebar}
       onCollapse={state.collapseSidebar}
       onExpand={state.expandSidebar}
-      currentProjectId={state.activeProjectId}
+      currentProjectId={shownProjectId}
       keybindings={state.keybindings}
       actions={sidebarActions}
       onEditChatPermissions={handleSidebarEditPermissions}
@@ -416,8 +410,8 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     handleSidebarEditPermissions,
     showMobileOpenButton,
     sidebarActions,
+    shownProjectId,
     state.activeChatId,
-    state.activeProjectId,
     state.closeSidebar,
     state.collapseSidebar,
     state.connectionStatus,

@@ -18,6 +18,7 @@ import {
   buildSwitcherResults,
   filterSessions,
   isMacUserAgent,
+  resolveHighlight,
   searchArchivedSessions,
   toQuickSwitcherProjects,
   toQuickSwitcherSessions,
@@ -32,6 +33,7 @@ import { domAdapter } from "../../adapters/dom.adapter"
 import type { KeybindingsSnapshot, LocalProjectSummary } from "../../../shared/types"
 
 const LIST_ID = "quick-switcher-list"
+const NEW_CHAT_ROW = "new-chat"
 const EMPTY_COMMANDS: readonly QuickSwitcherCommand[] = []
 
 export interface QuickSwitcherProps {
@@ -64,13 +66,14 @@ export function QuickSwitcher({
   const step = useQuickSwitcherStore((state) => state.step)
   const scope = useQuickSwitcherStore((state) => state.scope)
   const query = useQuickSwitcherStore((state) => state.query)
-  const highlight = useQuickSwitcherStore((state) => state.highlight)
+  const highlightKey = useQuickSwitcherStore((state) => state.highlightKey)
   const projectId = useQuickSwitcherStore((state) => state.projectId)
   const projectName = useQuickSwitcherStore((state) => state.projectName)
   const closeSwitcher = useQuickSwitcherStore((state) => state.closeSwitcher)
   const setQuery = useQuickSwitcherStore((state) => state.setQuery)
   const setHighlight = useQuickSwitcherStore((state) => state.setHighlight)
   const moveHighlight = useQuickSwitcherStore((state) => state.moveHighlight)
+  const pinHighlight = useQuickSwitcherStore((state) => state.pinHighlight)
   const drillIntoProject = useQuickSwitcherStore((state) => state.drillIntoProject)
   const backToProjects = useQuickSwitcherStore((state) => state.backToProjects)
   const toggleArchivedScope = useQuickSwitcherStore((state) => state.toggleArchivedScope)
@@ -96,7 +99,18 @@ export function QuickSwitcher({
     return filterSessions(toQuickSwitcherSessions(sidebarData, projectId), query)
   }, [sidebarData, projectId, query, step])
 
-  const rowCount = step === "projects" ? results.length : sessions.length + 1
+  const rowKeys = useMemo(() => rowKeysOf(step, results, sessions, projectId), [projectId, results, sessions, step])
+  const rowCount = rowKeys.length
+  const activeIndex = resolveHighlight(rowKeys, highlightKey)
+  const highlightAt = useCallback((index: number) => {
+    const key = rowKeys[index]
+    if (key !== undefined) setHighlight(key, index)
+  }, [rowKeys, setHighlight])
+
+  useEffect(() => {
+    const first = rowKeys[0]
+    if (highlightKey === null && first !== undefined) pinHighlight(first)
+  }, [highlightKey, pinHighlight, rowKeys])
 
   const handleOpenChange = useCallback((next: boolean) => {
     if (!next) closeSwitcher()
@@ -168,25 +182,25 @@ export function QuickSwitcher({
     }
   }, [commitProject, navigateTo, openArchivedSession, openSession, runCommand, startProjectChat])
 
+  const activeId = activeOptionId(step, activeIndex, results, sessions)
+
   useEffect(() => {
     const list = listRef.current
     if (!list) return
     const active = list.querySelector('[data-quick-switcher-active="true"]')
     if (active instanceof HTMLElement) active.scrollIntoView({ block: "nearest" })
-  }, [highlight, step, query, scope])
-
-  const activeId = activeOptionId(step, highlight, results, sessions)
+  }, [activeId, rowKeys])
 
   const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return
     if (event.key === "ArrowDown") {
       event.preventDefault()
-      moveHighlight(1, rowCount)
+      moveHighlight(1, rowKeys)
       return
     }
     if (event.key === "ArrowUp") {
       event.preventDefault()
-      moveHighlight(-1, rowCount)
+      moveHighlight(-1, rowKeys)
       return
     }
     if (event.key === "Escape" && step === "sessions") {
@@ -204,19 +218,19 @@ export function QuickSwitcher({
 
     event.preventDefault()
     if (step === "projects") {
-      const result = results[highlight]
+      const result = results[activeIndex]
       if (result) commitResult(result, event.metaKey || event.ctrlKey)
       return
     }
 
     if (projectId === null) return
-    if (event.metaKey || event.ctrlKey || highlight >= sessions.length) {
+    if (event.metaKey || event.ctrlKey || rowKeys[activeIndex] === NEW_CHAT_ROW) {
       startNewChat(projectId)
       return
     }
-    const session = sessions[highlight]
+    const session = sessions[activeIndex]
     if (session) openSession(session.chatId)
-  }, [backToProjects, commitResult, highlight, moveHighlight, openSession, projectId, query, results, rowCount, sessions, startNewChat, step])
+  }, [activeIndex, backToProjects, commitResult, moveHighlight, openSession, projectId, query, results, rowKeys, sessions, startNewChat, step])
 
   const handleQueryChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     setQuery(event.target.value)
@@ -289,9 +303,9 @@ export function QuickSwitcher({
               nowMs={nowMs}
               isMac={isMac}
               keybindings={keybindings}
-              active={index === highlight}
+              active={index === activeIndex}
               index={index}
-              onHighlight={setHighlight}
+              onHighlight={highlightAt}
               onCommit={commitResult}
             />
           )) : null}
@@ -301,9 +315,9 @@ export function QuickSwitcher({
               key={session.chatId}
               session={session}
               nowMs={nowMs}
-              active={index === highlight}
+              active={index === activeIndex}
               index={index}
-              onHighlight={setHighlight}
+              onHighlight={highlightAt}
               onCommit={openSession}
             />
           )) : null}
@@ -312,10 +326,10 @@ export function QuickSwitcher({
             <NewChatOption
               projectId={projectId}
               projectName={projectName}
-              active={highlight >= sessions.length}
+              active={rowKeys[activeIndex] === NEW_CHAT_ROW}
               index={sessions.length}
               separated={sessions.length > 0}
-              onHighlight={setHighlight}
+              onHighlight={highlightAt}
               onCommit={startNewChat}
             />
           ) : null}
@@ -342,18 +356,30 @@ function emptyMessage(scope: "active" | "archived", query: string): string {
   return query === "" ? "No sessions or projects yet." : `Nothing matches “${query}”.`
 }
 
+function rowKeysOf(
+  step: QuickSwitcherStep,
+  results: readonly QuickSwitcherResult[],
+  sessions: readonly QuickSwitcherSession[],
+  projectId: string | null,
+): readonly string[] {
+  if (step === "projects") return results.map((result) => result.key)
+  const sessionKeys = sessions.map((session) => `session:${session.chatId}`)
+  return projectId === null ? sessionKeys : [...sessionKeys, NEW_CHAT_ROW]
+}
+
 function activeOptionId(
   step: QuickSwitcherStep,
-  highlight: number,
+  activeIndex: number,
   results: readonly QuickSwitcherResult[],
   sessions: readonly QuickSwitcherSession[],
 ): string | undefined {
+  if (activeIndex < 0) return undefined
   if (step === "projects") {
-    const result = results[highlight]
+    const result = results[activeIndex]
     return result ? resultOptionId(result) : undefined
   }
-  if (highlight >= sessions.length) return "quick-switcher-new-chat"
-  const session = sessions[highlight]
+  if (activeIndex >= sessions.length) return "quick-switcher-new-chat"
+  const session = sessions[activeIndex]
   return session ? `quick-switcher-session-${session.chatId}` : undefined
 }
 

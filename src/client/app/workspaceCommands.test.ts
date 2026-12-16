@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { fixtureChat, WORKSPACE_DATA } from "../lib/testing/workspaceFixture"
+import { WORKSPACE_DATA } from "../lib/testing/workspaceFixture"
 import { displayedProject, workspaceCommands } from "./workspaceCommands"
 
 function commandTarget(id: string, project: ReturnType<typeof displayedProject>) {
@@ -28,7 +28,6 @@ test("Home, Settings and the directory have no current project, so New session s
 test("a chat or project that is no longer listed is not treated as current", () => {
   expect(displayedProject("/chat/missing-chat", WORKSPACE_DATA)).toBeNull()
   expect(displayedProject("/projects/missing-project", WORKSPACE_DATA)).toBeNull()
-  expect(fixtureChat("x", "y").chatId).toBe("x")
 })
 
 test("the palette can go to Projects and Automations", () => {

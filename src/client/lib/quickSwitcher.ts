@@ -214,6 +214,11 @@ export function isMacUserAgent(userAgent: string): boolean {
   return /mac|iphone|ipad|ipod/i.test(userAgent)
 }
 
+export function resolveHighlight(keys: readonly string[], highlightKey: string | null): number {
+  if (highlightKey === null) return keys.length > 0 ? 0 : -1
+  return keys.indexOf(highlightKey)
+}
+
 export function clampHighlight(index: number, length: number): number {
   if (length <= 0) return 0
   if (index < 0) return length - 1
