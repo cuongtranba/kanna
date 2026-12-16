@@ -5,6 +5,7 @@ import { domAdapter } from "../../adapters/dom.adapter"
 import { timerAdapter } from "../../adapters/timer.adapter"
 import { useNavigate, useOutletContext, useParams } from "react-router-dom"
 import { InspectorPane } from "./InspectorPane"
+import { useJumpTargetRouting } from "./useJumpTargetRouting"
 import { actionMatchesEvent, getResolvedKeybindings } from "../../lib/keybindings"
 import { DEFAULT_RIGHT_SIDEBAR_SIZE, useRightSidebarStore } from "../../stores/rightSidebarStore"
 import {
@@ -113,6 +114,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   const hasTerminals = terminalLayout.terminals.length > 0
 
   const paneLayout = usePaneLayoutStore((s) => s.layout)
+  useJumpTargetRouting()
   const workspaceHasTabs = useMemo(
     () => collectPanes(paneLayout.root).some((pane) => pane.tabs.length > 0),
     [paneLayout],

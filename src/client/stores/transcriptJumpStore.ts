@@ -27,6 +27,7 @@ interface TranscriptJumpState {
   claim: (nonce: string, viewerId: string) => void
   release: (nonce: string, viewerId: string) => void
   abandonUnclaimed: (nonce: string) => void
+  cancel: (nonce: string) => void
   settle: (nonce: string, outcome: Exclude<TranscriptJumpOutcome, "looking">) => void
 }
 
@@ -59,6 +60,10 @@ export const useTranscriptJumpStore = create<TranscriptJumpState>()((set) => ({
   abandonUnclaimed: (nonce) => set((state) => {
     if (state.pending?.nonce !== nonce || state.claimant !== null) return state
     return { pending: null, outcomes: withoutLooking(state.outcomes, state.pending) }
+  }),
+  cancel: (nonce) => set((state) => {
+    if (state.pending?.nonce !== nonce) return state
+    return { pending: null, claimant: null, outcomes: withoutLooking(state.outcomes, state.pending) }
   }),
   settle: (nonce, outcome) => set((state) => {
     if (state.pending?.nonce !== nonce) return state
