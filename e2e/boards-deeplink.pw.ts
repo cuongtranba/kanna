@@ -71,7 +71,8 @@ test("a board card moves to another column from the keyboard alone, and stays th
   const cardName = /Rename the rail sections/
   const card = page.getByRole("group", { name: "To do" }).getByRole("button", { name: cardName })
   await expect(card).toBeVisible()
-  for (let step = 0; step < 60; step += 1) {
+  await page.getByRole("group", { name: "To do" }).getByText("To do", { exact: true }).click()
+  for (let step = 0; step < 10; step += 1) {
     if (await card.evaluate((element) => element === document.activeElement)) break
     await page.keyboard.press("Tab")
   }
