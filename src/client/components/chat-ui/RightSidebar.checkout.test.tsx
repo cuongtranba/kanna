@@ -6,9 +6,15 @@ import { useDiffCommitStore } from "../../stores/diffCommitStore"
 import { useRightSidebarStore } from "../../stores/rightSidebarStore"
 import { TooltipProvider } from "../ui/tooltip"
 import { RightSidebar } from "./RightSidebar"
+import type { CheckoutIdentity } from "../../lib/checkoutOwner"
 
 const MAIN_CHECKOUT = "p-app@/work/app"
 const WORKTREE = "p-app@/work/.kanna-worktrees/app/feature-x"
+
+const CHECKOUTS: Record<string, CheckoutIdentity> = {
+  [MAIN_CHECKOUT]: { ownerKey: MAIN_CHECKOUT, repoLabel: "app · work", worktreeName: null, path: "/work/app" },
+  [WORKTREE]: { ownerKey: WORKTREE, repoLabel: "app · work", worktreeName: "feature-x", path: "/work/.kanna-worktrees/app/feature-x" },
+}
 
 let rendered: ClientRenderResult | null = null
 
@@ -23,10 +29,10 @@ const unused = async (): Promise<never> => {
   throw new Error("not exercised")
 }
 
-function sidebarProps(ownerKey: string): ComponentProps<typeof RightSidebar> {
+function sidebarProps(ownerKey: string | null): ComponentProps<typeof RightSidebar> {
   return {
     projectId: "p-app",
-    ownerKey,
+    checkout: ownerKey === null ? null : CHECKOUTS[ownerKey] ?? null,
     diffs: {
       status: "ready",
       branchName: "feature-x",
@@ -217,4 +223,19 @@ test("a commit that fails in checkout A after switching to B keeps A's message a
   } finally {
     await live.unmount()
   }
+})
+
+test("the panel names the repository and checkout a commit will land in, beside the branch", async () => {
+  const worktree = await show(WORKTREE)
+  expect(worktree.querySelector("[data-checkout-label]")?.textContent).toContain("app · work")
+  expect(worktree.querySelector("[data-checkout-label]")?.textContent).toContain("worktree feature-x")
+  const main = await show(MAIN_CHECKOUT)
+  expect(main.querySelector("[data-checkout-label]")?.textContent).toContain("main checkout")
+})
+
+test("while a session's checkout is still loading the panel offers no git actions", async () => {
+  rendered = await renderClientMarkup(createElement(TooltipProvider, null, createElement(RightSidebar, sidebarProps(null))))
+  expect(rendered.container.querySelector('[role="status"]')?.textContent).toContain("Loading this session's checkout")
+  expect(rendered.container.querySelector('[placeholder="Commit message (override)"]')).toBeNull()
+  expect([...rendered.container.querySelectorAll("button")].some((node) => /^Commit|Push to GitHub/.test(node.textContent?.trim() ?? ""))).toBe(false)
 })

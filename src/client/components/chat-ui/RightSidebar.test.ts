@@ -71,7 +71,7 @@ describe("RightSidebar", () => {
       null,
       createElement(RightSidebar, {
         projectId: "project-1",
-        ownerKey: "project-1",
+        checkout: { ownerKey: "project-1", repoLabel: "project", worktreeName: null, path: "/tmp/project" },
         diffs: {
           status: "ready",
           branchName: "main",
@@ -131,7 +131,7 @@ describe("RightSidebar", () => {
       null,
       createElement(RightSidebar, {
         projectId: "project-1",
-        ownerKey: "project-1",
+        checkout: { ownerKey: "project-1", repoLabel: "project", worktreeName: null, path: "/tmp/project" },
         diffs: {
           status: "ready",
           branchName: "main",
@@ -194,7 +194,7 @@ describe("RightSidebar", () => {
       null,
       createElement(RightSidebar, {
         projectId: "project-1",
-        ownerKey: "project-1",
+        checkout: { ownerKey: "project-1", repoLabel: "project", worktreeName: null, path: "/tmp/project" },
         diffs: { status: "unknown", files: [], branchHistory: { entries: [] } },
         editorLabel: "Cursor",
         diffRenderMode: "unified",
@@ -235,7 +235,7 @@ describe("RightSidebar", () => {
       null,
       createElement(RightSidebar, {
         projectId: "project-1",
-        ownerKey: "project-1",
+        checkout: { ownerKey: "project-1", repoLabel: "project", worktreeName: null, path: "/tmp/project" },
         diffs: {
           status: "ready",
           branchName: "feature/local-only",
@@ -284,7 +284,7 @@ describe("RightSidebar", () => {
       null,
       createElement(RightSidebar, {
         projectId: "project-1",
-        ownerKey: "project-1",
+        checkout: { ownerKey: "project-1", repoLabel: "project", worktreeName: null, path: "/tmp/project" },
         diffs: {
           status: "ready",
           branchName: "feature/branch-switcher",
