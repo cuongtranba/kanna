@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:e25ac319d29282b8907f8ebd5fc980c1117e2ff5e54ec51a1b2476261bd28d09 -->
+<!-- hash: sha256:1d075a0fbafe9725fc8d2581bc677a41e2590a26ccdaee7a7cc7114c4753e861 -->
 
 ## c3-0 — Kanna (system)
 
@@ -29,12 +29,12 @@ files: src/client/components/panes/**/*.ts, src/client/components/panes/**/*.tsx
 ## c3-110 — app-shell (component)
 container: c3-1 | context: c3-0
 refs: ref-cqrs-read-models, ref-ws-subscription
-files: src/client/adapters/*.ts, src/client/app/App.test.tsx, src/client/app/App.tsx, src/client/app/AppBootstrap.tsx, src/client/app/AppGlobalProvider.tsx, src/client/app/PageHeader.tsx, src/client/app/appRuntime.test.ts, src/client/app/appRuntime.ts, src/client/app/chatFocusPolicy.test.ts, src/client/app/chatFocusPolicy.ts, src/client/app/chatLifecycle.test.ts, src/client/app/chatLifecycle.ts, src/client/app/chatNotifications.ts, src/client/app/derived.ts, src/client/app/drawerVisual.ts, src/client/app/forgetDeletedLocally.ts, src/client/app/share-view/**/*.ts, src/client/app/share-view/**/*.tsx, src/client/app/sidebarSwipeGesture.ts, src/client/app/useAppGlobalState.test.ts, src/client/app/useAppGlobalState.ts, src/client/app/useKannaState.scrollback.test.tsx, src/client/app/useKannaState.test.ts, src/client/app/useKannaState.ts, src/client/app/usePushFocus.test.ts, src/client/app/usePushFocus.ts, src/client/app/useSidebarActions.ts, src/client/app/useWaitingChatTabs.ts, src/client/components/LocalDev.tsx, src/client/components/quick-switcher/**/*.tsx, src/client/hooks/**/*.ts, src/client/hooks/**/*.tsx, src/client/hooks/useBeaconSuggestions.ts, src/client/hooks/useProjectSuggestions.test.ts, src/client/hooks/useProjectSuggestions.ts, src/client/lib/**/*.ts, src/client/lib/beaconMentionChips.ts, src/client/lib/testing/TestThemeProvider.tsx, src/client/lib/testing/renderThemed.tsx, src/client/ports/**/*.ts, src/main.tsx, src/vite-env.d.ts
+files: src/client/adapters/*.ts, src/client/app/App.test.tsx, src/client/app/App.tsx, src/client/app/AppBootstrap.tsx, src/client/app/AppGlobalProvider.tsx, src/client/app/PageHeader.tsx, src/client/app/WorkspacePageFrame.tsx, src/client/app/appRuntime.test.ts, src/client/app/appRuntime.ts, src/client/app/chatFocusPolicy.test.ts, src/client/app/chatFocusPolicy.ts, src/client/app/chatLifecycle.test.ts, src/client/app/chatLifecycle.ts, src/client/app/chatNotifications.ts, src/client/app/derived.ts, src/client/app/drawerVisual.ts, src/client/app/forgetDeletedLocally.ts, src/client/app/share-view/**/*.ts, src/client/app/share-view/**/*.tsx, src/client/app/sidebarSwipeGesture.ts, src/client/app/useAppGlobalState.test.ts, src/client/app/useAppGlobalState.ts, src/client/app/useKannaState.scrollback.test.tsx, src/client/app/useKannaState.test.ts, src/client/app/useKannaState.ts, src/client/app/usePushFocus.test.ts, src/client/app/usePushFocus.ts, src/client/app/useSidebarActions.ts, src/client/app/useWaitingChatTabs.ts, src/client/app/workspaceCommands.ts, src/client/components/LocalDev.tsx, src/client/components/quick-switcher/**/*.tsx, src/client/hooks/**/*.ts, src/client/hooks/**/*.tsx, src/client/hooks/useBeaconSuggestions.ts, src/client/hooks/useProjectSuggestions.test.ts, src/client/hooks/useProjectSuggestions.ts, src/client/lib/**/*.ts, src/client/lib/beaconMentionChips.ts, src/client/lib/testing/TestThemeProvider.tsx, src/client/lib/testing/renderThemed.tsx, src/client/ports/**/*.ts, src/main.tsx, src/vite-env.d.ts
 
 ## c3-111 — sidebar (component)
 container: c3-1 | context: c3-0
 refs: ref-cqrs-read-models, ref-zustand-store, rule-zustand-store
-files: src/client/app/KannaSidebar.tsx, src/client/app/SidebarUtilityNav.tsx, src/client/app/sidebarNumberJump.test.ts, src/client/app/sidebarNumberJump.ts
+files: src/client/app/KannaSidebar.tsx, src/client/app/RailPrimaryNav.tsx, src/client/app/SidebarUtilityNav.tsx, src/client/app/sidebarNumberJump.test.ts, src/client/app/sidebarNumberJump.ts
 
 ## c3-112 — chat-page (component)
 container: c3-1 | context: c3-0
@@ -64,7 +64,7 @@ files: src/client/app/AutoResumeToggleSection.test.tsx, src/client/app/AutoResum
 ## c3-117 — local-projects-page (component)
 container: c3-1 | context: c3-0
 refs: ref-local-first-data, ref-ws-subscription
-files: src/client/app/LocalProjectsPage.tsx, src/client/components/ImportSessionsDialog.tsx, src/client/components/NewProjectModal.tsx
+files: src/client/app/HomePage.tsx, src/client/app/LocalProjectsPage.tsx, src/client/app/ProjectPage.tsx, src/client/app/ProjectsDirectoryPage.tsx, src/client/app/SessionList.tsx, src/client/app/SessionStartComposer.tsx, src/client/app/useSessionStarter.ts, src/client/components/ImportSessionsDialog.tsx, src/client/components/NewProjectModal.tsx
 
 ## c3-118 — terminal-workspace (component)
 container: c3-1 | context: c3-0
@@ -79,7 +79,7 @@ files: src/client/app/BoardsRoutePage.test.tsx, src/client/app/BoardsRoutePage.t
 ## c3-120 — cron-ui (component)
 container: c3-1 | context: c3-0
 refs: rule-colocated-bun-test, rule-strong-typing, rule-zustand-store
-files: src/client/app/CronJobEditDialog.store.ts, src/client/app/CronJobEditDialog.tsx, src/client/app/CronJobRow.store.ts, src/client/app/CronJobRow.tsx, src/client/app/CronJobsPage.tsx, src/client/app/CronJobsSection.tsx, src/client/components/messages/CronArmedMessage.tsx, src/client/components/messages/CronCommandErrorMessage.tsx, src/client/components/messages/CronJobChangeMessage.tsx, src/client/components/messages/CronListMessage.tsx, src/client/components/messages/CronMessages.test.tsx, src/client/components/messages/CronRunMessage.tsx, src/client/components/messages/CronRunSkippedMessage.tsx, src/client/stores/cronJobsStore.ts
+files: src/client/app/AutomationsPage.tsx, src/client/app/CronJobEditDialog.store.ts, src/client/app/CronJobEditDialog.tsx, src/client/app/CronJobRow.store.ts, src/client/app/CronJobRow.tsx, src/client/app/CronJobsPage.tsx, src/client/app/CronJobsSection.tsx, src/client/components/messages/CronArmedMessage.tsx, src/client/components/messages/CronCommandErrorMessage.tsx, src/client/components/messages/CronJobChangeMessage.tsx, src/client/components/messages/CronListMessage.tsx, src/client/components/messages/CronMessages.test.tsx, src/client/components/messages/CronRunMessage.tsx, src/client/components/messages/CronRunSkippedMessage.tsx, src/client/stores/cronJobsStore.ts
 
 ## c3-121 — plugins-ui (component)
 container: c3-1 | context: c3-0
@@ -89,7 +89,7 @@ files: src/client/app/KannaPluginsSection.tsx, src/client/app/KannaPluginsSettin
 ## c3-122 — stacks-ui (component)
 container: c3-1 | context: c3-0
 refs: rule-colocated-bun-test, rule-strong-typing, rule-zustand-store
-files: src/client/app/StackBoardsRoutePage.tsx, src/client/app/useStackCommands.ts, src/client/components/chat-ui/sidebar/Stack*.tsx, src/client/components/chat-ui/sidebar/StackChatCreateRow.store.ts
+files: src/client/app/StackBoardsRoutePage.tsx, src/client/app/StackPage.tsx, src/client/app/useStackCommands.ts, src/client/components/chat-ui/sidebar/Stack*.tsx, src/client/components/chat-ui/sidebar/StackChatCreateRow.store.ts
 
 ## c3-123 — genui-ui (component)
 container: c3-1 | context: c3-0
@@ -509,6 +509,7 @@ src/client/app/App.tsx → c3-110
 src/client/app/AppBootstrap.tsx → c3-110
 src/client/app/AppGlobalProvider.tsx → c3-110
 src/client/app/PageHeader.tsx → c3-110
+src/client/app/WorkspacePageFrame.tsx → c3-110
 src/client/app/appRuntime.test.ts → c3-110
 src/client/app/appRuntime.ts → c3-110
 src/client/app/chatFocusPolicy.test.ts → c3-110
@@ -531,6 +532,7 @@ src/client/app/usePushFocus.test.ts → c3-110
 src/client/app/usePushFocus.ts → c3-110
 src/client/app/useSidebarActions.ts → c3-110
 src/client/app/useWaitingChatTabs.ts → c3-110
+src/client/app/workspaceCommands.ts → c3-110
 src/client/components/LocalDev.tsx → c3-110
 src/client/components/quick-switcher/**/*.tsx → c3-110
 src/client/hooks/**/*.ts → c3-110
@@ -546,6 +548,7 @@ src/client/ports/**/*.ts → c3-110
 src/main.tsx → c3-110
 src/vite-env.d.ts → c3-110
 src/client/app/KannaSidebar.tsx → c3-111
+src/client/app/RailPrimaryNav.tsx → c3-111
 src/client/app/SidebarUtilityNav.tsx → c3-111
 src/client/app/sidebarNumberJump.test.ts → c3-111
 src/client/app/sidebarNumberJump.ts → c3-111
@@ -638,7 +641,13 @@ src/client/lib/llmProviderDraft.ts → c3-116
 src/client/stores/beaconsStore.test.ts → c3-116
 src/client/stores/beaconsStore.ts → c3-116
 src/client/stores/customProvidersSectionStore.ts → c3-116
+src/client/app/HomePage.tsx → c3-117
 src/client/app/LocalProjectsPage.tsx → c3-117
+src/client/app/ProjectPage.tsx → c3-117
+src/client/app/ProjectsDirectoryPage.tsx → c3-117
+src/client/app/SessionList.tsx → c3-117
+src/client/app/SessionStartComposer.tsx → c3-117
+src/client/app/useSessionStarter.ts → c3-117
 src/client/components/ImportSessionsDialog.tsx → c3-117
 src/client/components/NewProjectModal.tsx → c3-117
 src/client/components/chat-ui/TerminalPane.store.ts → c3-118
@@ -654,6 +663,7 @@ src/client/components/boards/**/*.tsx → c3-119
 src/client/lib/boards/**/*.ts → c3-119
 src/client/stores/boardsStore.test.ts → c3-119
 src/client/stores/boardsStore.ts → c3-119
+src/client/app/AutomationsPage.tsx → c3-120
 src/client/app/CronJobEditDialog.store.ts → c3-120
 src/client/app/CronJobEditDialog.tsx → c3-120
 src/client/app/CronJobRow.store.ts → c3-120
@@ -679,6 +689,7 @@ src/client/plugins/**/*.ts → c3-121
 src/client/plugins/**/*.tsx → c3-121
 src/client/stores/pluginContributionsStore.ts → c3-121
 src/client/app/StackBoardsRoutePage.tsx → c3-122
+src/client/app/StackPage.tsx → c3-122
 src/client/app/useStackCommands.ts → c3-122
 src/client/components/chat-ui/sidebar/Stack*.tsx → c3-122
 src/client/components/chat-ui/sidebar/StackChatCreateRow.store.ts → c3-122

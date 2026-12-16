@@ -16,6 +16,8 @@ c3-103:
   - src/client/components/ui/searchable-select.test.ts
   - src/index.css
 c3-110:
+  - src/client/app/WorkspacePageFrame.tsx
+  - src/client/app/workspaceCommands.ts
   - src/client/app/App.test.tsx
   - src/client/app/App.tsx
   - src/client/app/AppBootstrap.tsx
@@ -57,6 +59,7 @@ c3-110:
   - src/client/lib/testing/TestThemeProvider.tsx
   - src/client/lib/testing/renderThemed.tsx
 c3-111:
+  - src/client/app/RailPrimaryNav.tsx
   - src/client/app/KannaSidebar.tsx
   - src/client/app/sidebarNumberJump.test.ts
   - src/client/app/sidebarNumberJump.ts
@@ -148,6 +151,12 @@ c3-116:
   - src/client/app/useChangelog.ts
   - src/client/components/settings/PackageUpdateBadge.tsx
 c3-117:
+  - src/client/app/HomePage.tsx
+  - src/client/app/ProjectsDirectoryPage.tsx
+  - src/client/app/ProjectPage.tsx
+  - src/client/app/SessionList.tsx
+  - src/client/app/SessionStartComposer.tsx
+  - src/client/app/useSessionStarter.ts
   - src/client/app/LocalProjectsPage.tsx
   - src/client/components/NewProjectModal.tsx
   - src/client/components/ImportSessionsDialog.tsx
@@ -736,11 +745,13 @@ c3-239:
   - src/server/ws-router.stack.test.ts
   - src/server/agent.stack-spawn.test.ts
 c3-122:
+  - src/client/app/StackPage.tsx
   - src/client/components/chat-ui/sidebar/Stack*.tsx
   - src/client/components/chat-ui/sidebar/StackChatCreateRow.store.ts
   - src/client/app/useStackCommands.ts
   - src/client/app/StackBoardsRoutePage.tsx
 c3-120:
+  - src/client/app/AutomationsPage.tsx
   - src/client/app/CronJobsPage.tsx
   - src/client/app/CronJobsSection.tsx
   - src/client/app/CronJobRow.tsx
