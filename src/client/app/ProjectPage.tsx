@@ -17,7 +17,7 @@ import { SessionList, SessionListRow } from "./SessionList"
 import { SessionStartComposer } from "./SessionStartComposer"
 import type { KannaState } from "./useKannaState"
 import { WorkspacePageFrame } from "./WorkspacePageFrame"
-import { useStartSession } from "./useStartSession"
+import { useSessionStarter } from "./useSessionStarter"
 
 export type { ProjectSection } from "../lib/paneTree"
 
@@ -33,8 +33,8 @@ export interface ProjectViewProps {
   nowMs: number
   onNavigate: (path: string) => void
   onOpenChat: (chatId: string) => void
-  onStart: (projectId: string, content: string) => Promise<void>
-  onCreateChat: (projectId: string) => Promise<void>
+  onStart: (projectId: string, content: string) => Promise<string>
+  onOpenStarted: (projectId: string, chatId: string) => void
   onReviewChanges: (chatId: string) => void
   onToggleStar: () => Promise<void>
   homeDir?: string
@@ -64,7 +64,7 @@ function starKey(projectId: string): string {
 
 const LINK_ROW = "flex min-h-10 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-sm text-foreground hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
 
-export function ProjectView({ project, section, sessions, stacks, nowMs, onNavigate, onOpenChat, onStart, onCreateChat, onReviewChanges, onToggleStar, homeDir = "" }: ProjectViewProps) {
+export function ProjectView({ project, section, sessions, stacks, nowMs, onNavigate, onOpenChat, onStart, onOpenStarted, onReviewChanges, onToggleStar, homeDir = "" }: ProjectViewProps) {
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
   const starring = usePendingAction(starKey(project.projectId))
   const scope = projectScope(project.projectId)
@@ -112,7 +112,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
 
         {section === "overview" ? (
           <div className="flex flex-col gap-8">
-            <SessionStartComposer scope={scope} projects={projectOption} fixedProjectId={project.projectId} onStart={onStart} onCreateChat={onCreateChat} />
+            <SessionStartComposer scope={scope} projects={projectOption} fixedProjectId={project.projectId} onStart={onStart} onOpen={onOpenStarted} />
             <section aria-labelledby="project-recent-heading">
               <div className="mb-2 flex items-baseline justify-between gap-3">
                 <h2 id="project-recent-heading" className="text-base font-medium text-foreground">Recent sessions</h2>
@@ -188,7 +188,7 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
   const navigate = useNavigate()
   const data = useKannaStateStore((store) => store.sidebarData)
   const nowMs = useNow(30_000)
-  const startSession = useStartSession()
+  const starter = useSessionStarter()
   const groups = useMemo(() => allProjectGroups(data), [data])
   const labels = useMemo(() => projectOwnerLabels(groups), [groups])
   const group = groups.find((candidate) => candidate.groupKey === projectId) ?? null
@@ -230,8 +230,8 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
       onOpenChat={(chatId) => {
         navigate(chatPath(chatId))
       }}
-      onStart={startSession}
-      onCreateChat={state.handleCreateChat}
+      onStart={starter.start}
+      onOpenStarted={starter.open}
       onReviewChanges={(chatId) => {
         useRightSidebarStore.getState().show(projectId)
         navigate(chatPath(chatId))

@@ -14,7 +14,7 @@ import { SessionList } from "./SessionList"
 import { SessionStartComposer } from "./SessionStartComposer"
 import type { KannaState } from "./useKannaState"
 import { WorkspacePageFrame } from "./WorkspacePageFrame"
-import { useStartSession } from "./useStartSession"
+import { useSessionStarter } from "./useSessionStarter"
 
 export interface HomeViewProps {
   sessions: readonly SessionEntry[]
@@ -23,8 +23,8 @@ export interface HomeViewProps {
   mutedChatIds?: ReadonlySet<string>
   focusStart?: boolean
   onOpenChat: (chatId: string) => void
-  onStart: (projectId: string, content: string) => Promise<void>
-  onCreateChat: (projectId: string) => Promise<void>
+  onStart: (projectId: string, content: string) => Promise<string>
+  onOpenStarted: (projectId: string, chatId: string) => void
   onOpenProjects: () => void
   onCreateProject: () => void
   onImportSessions: () => void
@@ -50,7 +50,7 @@ export function HomeView({
   focusStart = false,
   onOpenChat,
   onStart,
-  onCreateChat,
+  onOpenStarted,
   onOpenProjects,
   onCreateProject,
   onImportSessions,
@@ -88,7 +88,7 @@ export function HomeView({
             </div>
           </section>
         ) : (
-          <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={focusStart} onStart={onStart} onCreateChat={onCreateChat} />
+          <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={focusStart} onStart={onStart} onOpen={onOpenStarted} />
         )}
 
         <section aria-labelledby="home-sessions-heading" className="mt-10">
@@ -114,7 +114,7 @@ export function HomePage() {
   const projects = useMemo(() => projectOptions(sidebarData), [sidebarData])
   const nowMs = useNow(30_000)
   const startRequested = useSessionScopeStore((store) => store.startRequested)
-  const startSession = useStartSession()
+  const starter = useSessionStarter()
 
   if (state.connectionStatus !== "connected") return <LocalProjectsPage />
 
@@ -128,8 +128,8 @@ export function HomePage() {
       onOpenChat={(chatId) => {
         navigate(chatPath(chatId))
       }}
-      onStart={startSession}
-      onCreateChat={state.handleCreateChat}
+      onStart={starter.start}
+      onOpenStarted={starter.open}
       onOpenProjects={() => {
         navigate(PROJECTS_PATH)
       }}

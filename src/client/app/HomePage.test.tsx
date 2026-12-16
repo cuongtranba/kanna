@@ -72,10 +72,11 @@ async function mount(overrides: Partial<HomeViewProps> = {}): Promise<Harness> {
     ],
     nowMs: 1_000,
     onOpenChat: (chatId) => opened.push(chatId),
-    onStart: async () => {},
-    onCreateChat: async (projectId) => {
+    onStart: async (projectId) => {
       created.push(projectId)
+      return `chat-in-${projectId}`
     },
+    onOpenStarted: () => {},
     onOpenProjects: () => navigations.push("projects"),
     onCreateProject: () => navigations.push("create-project"),
     onImportSessions: () => navigations.push("import"),
