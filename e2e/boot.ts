@@ -27,6 +27,7 @@ export interface BootKannaOptions {
   seed?: (kannaHome: string) => Promise<void>
   env?: (kannaHome: string) => Record<string, string>
   reuseHome?: string
+  args?: readonly string[]
 }
 
 class OutputTail {
@@ -158,7 +159,7 @@ export async function bootKanna(options: BootKannaOptions = {}): Promise<KannaBo
 
   const child = spawn(
     "bun",
-    ["run", "start", "--port", String(TEST_PORT), "--no-open", "--strict-port"],
+    ["run", "start", "--port", String(TEST_PORT), "--no-open", "--strict-port", ...(options.args ?? [])],
     {
       cwd: repoRoot,
       env: { ...process.env, ...options.env?.(kannaHome), HOME: kannaHome, KANNA_DISABLE_SELF_UPDATE: "1" },
