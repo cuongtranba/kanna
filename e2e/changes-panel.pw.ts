@@ -114,3 +114,19 @@ test("the Changes header names the repository, the checkout and the branch where
   await expect(checkout).toContainText("main checkout")
   await expect(page.getByRole("button", { name: /^Generate message for/ })).toContainText("main")
 })
+
+test("at 390 px the Changes and History switch sits between the file count and the diff view buttons without covering either", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openChanges(page)
+  const box = async (locator: ReturnType<Page["locator"]>) => {
+    const found = await locator.boundingBox()
+    if (!found) throw new Error("missing box")
+    return found
+  }
+  const count = await box(page.getByText("15 files").filter({ visible: true }))
+  const history = await box(page.getByText("History", { exact: true }).filter({ visible: true }))
+  const unified = await box(page.getByRole("button", { name: "Unified diff" }).filter({ visible: true }))
+  const changes = await box(page.getByText("Changes", { exact: true }).filter({ visible: true }).last())
+  expect(count.x + count.width).toBeLessThanOrEqual(changes.x)
+  expect(history.x + history.width).toBeLessThanOrEqual(unified.x)
+})
