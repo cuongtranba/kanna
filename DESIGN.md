@@ -225,7 +225,7 @@ Adding a new semantic tint context requires: (a) adding an entry to `TONE_PAIRIN
 
 **The Tabular-Nums Rule.** Any duration, count, age, pid, or time-to-x ticker uses `font-variant-numeric: tabular-nums`. Reflow under live tickers is a regression.
 
-**The Mobile-Input-16 Rule.** Inputs, textareas, and selects use `font-size: 16px` minimum on mobile to prevent iOS zoom-on-focus. Carried at the global stylesheet level; do not override.
+**The Mobile-Input-16 Rule.** Inputs, textareas, selects and the composer use `font-size: 16px` minimum on touch screens to prevent iOS zoom-on-focus. Carried at the global stylesheet level by an unlayered `@media (pointer: coarse)` rule, so a `text-sm` utility cannot undercut it; do not override. Because of this floor the viewport never locks zoom: pinch zoom stays available.
 
 ## 4. Elevation
 
