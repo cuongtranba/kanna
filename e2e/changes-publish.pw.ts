@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test"
 import { execFileSync } from "node:child_process"
+import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { bootKanna, type KannaBoot } from "./boot"
 import { fixtureAgentLog } from "./fixture-agent"
@@ -70,4 +71,30 @@ test("Push to GitHub on a project with no remote stops at its dialog: Cancel and
   const gh = log.filter((entry) => entry.command === "gh")
   expect(gh.length).toBeGreaterThan(0)
   expect(gh.every((entry) => entry.kind === "refused" && entry.leaked?.length === 0)).toBe(true)
+})
+
+test("with no remote the Changes toolbar offers no Publish, Pull, Push or Fetch, and a push or pull sent anyway stops at the missing upstream before git touches anything", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${boot.baseUrl}/chat/${chatId}`)
+  await page.getByRole("textbox", { name: "Chat input" }).click()
+  await page.keyboard.press("ControlOrMeta+b")
+  const inspector = page.getByRole("region", { name: "Inspector" })
+  await inspector.getByRole("tab", { name: "Changes" }).click()
+  await expect(inspector.getByRole("button", { name: "Push to GitHub" })).toBeVisible()
+  for (const name of ["Publish Branch", "Pull", "Push", "Fetch"]) {
+    await expect(inspector.getByRole("button", { name, exact: true })).toHaveCount(0)
+  }
+
+  const headBefore = git(repo, ["rev-parse", "HEAD"])
+  const reflogBefore = git(repo, ["reflog", "--format=%H"])
+  for (const action of ["push", "pull"] as const) {
+    const envelope = JSON.parse(await wsCommand(page, `sync-${action}`, { type: "chat.syncBranch", chatId, action }))
+    expect(envelope.type).toBe("ack")
+    expect(envelope.result).toMatchObject({ ok: false, action, message: "This branch does not have an upstream remote branch configured yet." })
+  }
+  expect(git(repo, ["remote"])).toBe("")
+  expect(git(repo, ["rev-parse", "HEAD"])).toBe(headBefore)
+  expect(git(repo, ["reflog", "--format=%H"])).toBe(reflogBefore)
+  expect(existsSync(join(repo, ".git", "FETCH_HEAD"))).toBe(false)
 })

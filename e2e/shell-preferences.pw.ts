@@ -1,4 +1,6 @@
 import { test, expect, type Page } from "@playwright/test"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
 import { bootKanna, type KannaBoot } from "./boot"
 import { fixtureEgressLog } from "./fixture-network"
 import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
@@ -75,6 +77,46 @@ test("the changelog opens by URL, from its Workspace group by keyboard and after
   const served = fixtureEgressLog(boot.egressLog).slice(egressBefore).filter((logged) => logged.outcome === "served")
   expect(served.length).toBeGreaterThan(0)
   expect(new Set(served.map((logged) => logged.url))).toEqual(new Set([RELEASE_FEED]))
+})
+
+test("moving around the changelog by link, Back, Forward and reload only reads the local release feed, sends no install, settings or preference change and leaves the settings file as it was", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  const settingsPath = join(boot.kannaHome, ".kanna", "data", "settings.json")
+  const settingsBefore = await readFile(settingsPath, "utf8").catch(() => null)
+  const egressBefore = fixtureEgressLog(boot.egressLog).length
+  const commands: Array<{ type: string; force?: boolean }> = []
+  await page.routeWebSocket(/\/ws$/, (socket) => {
+    const server = socket.connectToServer()
+    socket.onMessage((message) => {
+      const envelope = JSON.parse(typeof message === "string" ? message : message.toString())
+      if (envelope.type === "command" && typeof envelope.command?.type === "string") commands.push(envelope.command)
+      server.send(message)
+    })
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${boot.baseUrl}/settings/general`)
+  const entry = page.getByRole("group", { name: "Workspace" }).getByRole("button", { name: "Changelog", exact: true })
+  await entry.click()
+  await expect(page.getByText(RELEASE_NOTE)).toBeVisible()
+  await expect(page.getByRole("button", { name: /^(Update|Install|Rollback)$/ }).first()).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(`${boot.baseUrl}/settings/general`)
+  await page.goForward()
+  await expect(page).toHaveURL(`${boot.baseUrl}/settings/changelog`)
+  await expect(entry).toHaveAttribute("aria-current", "page")
+  await page.reload()
+  await expect(page.getByText(RELEASE_NOTE)).toBeVisible()
+  await page.goto(`${boot.baseUrl}/chat/${chatId}`)
+  await expect(chatInput(page)).toBeVisible()
+
+  const changing = commands.filter((command) =>
+    command.type === "update.install" || command.type === "update.reload"
+    || command.type.startsWith("settings.write") || command.type.startsWith("preferences."))
+  expect(changing).toEqual([])
+  expect(commands.some((command) => command.type === "update.check")).toBe(true)
+  const served = fixtureEgressLog(boot.egressLog).slice(egressBefore).filter((logged) => logged.outcome === "served")
+  expect(new Set(served.map((logged) => logged.url))).toEqual(new Set([RELEASE_FEED]))
+  expect(await readFile(settingsPath, "utf8").catch(() => null)).toBe(settingsBefore)
 })
 
 test("a silenced chat stays silenced through a server restart, and the rail shows the connection drop and recovery", async ({ page }) => {
