@@ -9,7 +9,8 @@ export function pathExists(p: string): boolean {
 
 export function realFolderPath(p: string): string | null {
   try {
-    return realpathSync(p)
+    const real = realpathSync(p)
+    return statSync(real).isDirectory() ? real : null
   } catch {
     return null
   }

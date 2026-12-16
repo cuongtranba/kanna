@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { rename, rm, symlink } from "node:fs/promises"
+import { readFile, rename, rm, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { bootKanna, type AgentMode, type KannaBoot } from "./boot"
 import { fixtureAgentPrompts } from "./fixture-agent"
@@ -81,11 +81,14 @@ test("a project whose folder was deleted is marked Folder missing in the directo
 
     await rallium.click()
     await expect(page.getByRole("heading", { level: 1, name: "rallium" })).toBeVisible()
-    await expect(page.getByRole("status").filter({ hasText: "~/work/rallium no longer exists, so no session can start in rallium. Your text stays here. Restore the folder, then press New session to check again." })).toBeVisible()
+    const composer = page.getByRole("region", { name: "Start a session" })
+    await expect(composer.getByRole("status")).toHaveText("~/work/rallium is missing or is not a folder. Your text is kept. Restore the folder and press New session.")
     const draft = page.getByPlaceholder(/What should the session in rallium do/)
     await draft.fill("Untangle the flaky contact test")
-    await page.getByRole("region", { name: "Start a session" }).getByRole("button", { name: "New session", exact: true }).click()
-    await expect(page.getByRole("alert").filter({ hasText: /rallium no longer exists, so no session can start in rallium\. Restore the folder and try again\. Your text is still here\./ })).toBeVisible()
+    await composer.getByRole("button", { name: "New session", exact: true }).click()
+    await expect(composer.getByRole("button", { name: "New session", exact: true })).toBeEnabled()
+    await expect(composer.getByRole("status")).toHaveText("~/work/rallium is missing or is not a folder. Your text is kept. Restore the folder and press New session.")
+    await expect(composer.getByRole("alert")).toHaveCount(0)
     await expect(draft).toHaveValue("Untangle the flaky contact test")
     await expect(page).toHaveURL(/\/projects\//)
     await expect(page.getByRole("heading", { name: "Recent sessions" })).toBeVisible()
@@ -95,7 +98,18 @@ test("a project whose folder was deleted is marked Folder missing in the directo
   }
 })
 
-test("on Home, a chosen project whose folder disappears keeps the draft and the target through star, hide and reopen, sends nothing, and starts there once the folder is back", async ({ page }) => {
+async function lastCreatedChatProjectId(home: string): Promise<string | undefined> {
+  const log = await readFile(join(home, ".kanna", "data", "chats.jsonl"), "utf8")
+  const created = log.split("\n").filter((line: string) => line.includes('"type":"chat_created"'))
+  return JSON.parse(created.at(-1) ?? "{}").projectId
+}
+
+async function createdChatCount(home: string): Promise<number> {
+  const log = await readFile(join(home, ".kanna", "data", "chats.jsonl"), "utf8").catch(() => "")
+  return log.split("\n").filter((line: string) => line.includes('"type":"chat_created"')).length
+}
+
+test("on Home, a chosen project whose folder is replaced by a file keeps the draft and the target through star, hide and reopen, shows one recovery notice, creates and sends nothing anywhere, and starts there once the folder is back", async ({ page }) => {
   let { boot } = await bootImported("fixture")
   try {
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -109,14 +123,19 @@ test("on Home, a chosen project whose folder disappears keeps the draft and the 
     const draft = page.getByRole("textbox", { name: "What should the session do?" })
     await draft.fill("Plan the release notes")
     const promptsBefore = (await fixtureAgentPrompts(boot.kannaHome)).length
+    const chatsBefore = await createdChatCount(boot.kannaHome)
 
     const alphaDir = join(boot.kannaHome, "work/alpha/kanna-app")
     const parkedDir = join(boot.kannaHome, "work/alpha/kanna-app-parked")
     await rename(alphaDir, parkedDir)
-    await page.getByRole("region", { name: "Start a session" }).getByRole("button", { name: "New session", exact: true }).click()
-    await expect(page.getByRole("alert").filter({ hasText: /alpha\/kanna-app no longer exists, so no session can start in kanna-app\. Restore the folder and try again\. Your text is still here\./ })).toBeVisible()
-    const missingNotice = page.getByRole("status").filter({ hasText: "~/work/alpha/kanna-app no longer exists, so no session can start in kanna-app · alpha. Your text stays here. Restore the folder, then press New session to check again, or choose another project." })
-    await expect(missingNotice).toBeVisible()
+    await writeFile(alphaDir, "not a folder\n")
+    const composer = page.getByRole("region", { name: "Start a session" })
+    await composer.getByRole("button", { name: "New session", exact: true }).click()
+    const missingNotice = composer.getByRole("status")
+    await expect(missingNotice).toHaveText("~/work/alpha/kanna-app is missing or is not a folder. Your text is kept. Restore the folder and press New session, or choose another project.")
+    await expect(composer.getByRole("button", { name: "New session", exact: true })).toBeEnabled()
+    await expect(composer.getByRole("alert")).toHaveCount(0)
+    expect(await createdChatCount(boot.kannaHome)).toBe(chatsBefore)
     await expect(picker).toHaveValue(alphaId)
     await expect(picker.locator("option:checked")).toHaveText("kanna-app · alpha (folder missing)")
     await expect(picker.locator("option", { hasText: "kanna-app · beta" })).toHaveText("kanna-app · beta")
@@ -128,22 +147,27 @@ test("on Home, a chosen project whose folder disappears keeps the draft and the 
     await expect(draft).toHaveValue("Plan the release notes")
 
     expect(JSON.parse(await wsCommand(page, "hide", { type: "project.remove", projectId: alphaId })).type).not.toBe("error")
-    await expect(page.getByRole("status").filter({ hasText: "This project was hidden or is no longer saved, so no session can start in it. Your text stays here. Reopen its folder from Projects, or choose another project." })).toBeVisible()
+    await expect(page.getByRole("status").filter({ hasText: "This project is hidden or no longer saved. Your text is kept. Reopen its folder from Projects, or choose another project." })).toBeVisible()
     await expect(picker).toHaveValue(alphaId)
     await expect(page.getByRole("region", { name: "Start a session" }).getByRole("button", { name: "New session", exact: true })).toBeDisabled()
     await expect(draft).toHaveValue("Plan the release notes")
 
+    await rm(alphaDir)
     await rename(parkedDir, alphaDir)
     const reopened = JSON.parse(await wsCommand(page, "reopen", { type: "project.open", localPath: alphaDir }))
     expect(reopened.result?.projectId).toBe(alphaId)
     await expect(picker.locator("option:checked")).toHaveText(/^kanna-app · alpha/)
     await expect(draft).toHaveValue("Plan the release notes")
     expect((await fixtureAgentPrompts(boot.kannaHome)).length).toBe(promptsBefore)
+    expect(await createdChatCount(boot.kannaHome)).toBe(chatsBefore)
+    await expect(missingNotice).toHaveCount(0)
 
-    await page.getByRole("region", { name: "Start a session" }).getByRole("button", { name: "New session", exact: true }).click()
+    await composer.getByRole("button", { name: "New session", exact: true }).click()
     await expect(page).toHaveURL(/\/chat\//)
     await expect(page.getByText("Fixture agent reply: Plan the release notes")).toBeVisible()
     expect((await fixtureAgentPrompts(boot.kannaHome)).slice(promptsBefore).filter((prompt) => prompt === "Plan the release notes")).toHaveLength(1)
+    expect(await createdChatCount(boot.kannaHome)).toBe(chatsBefore + 1)
+    expect(await lastCreatedChatProjectId(boot.kannaHome)).toBe(alphaId)
   } finally {
     await boot.stop()
   }

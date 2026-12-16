@@ -4,6 +4,7 @@ import "../lib/testing/setupHappyDom"
 import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "../lib/testing/workspaceFixture"
 import { useSessionScopeStore } from "../stores/sessionScopeStore"
 import { SessionStartComposer, type SessionStartComposerProps } from "./SessionStartComposer"
+import { projectFolderUnavailable } from "../../shared/errors"
 
 const PROJECTS = [
   { projectId: "p-alpha", label: "kanna-app · alpha", localPath: "/work/alpha/kanna-app", starred: false, folderMissing: false, displayPath: "/work/alpha/kanna-app" },
@@ -345,7 +346,7 @@ test("a chosen project whose folder disappears keeps the draft and the target, s
   await chooseProject(view.container, "p-alpha")
   await typeInto(draftField(view.container), "Plan the release")
   await view.render(createElement(SessionStartComposer, homeProps({ onStart, projects: withAlphaFolder(true) })))
-  expect(view.container.querySelector('[role="status"]')?.textContent).toBe("/work/alpha/kanna-app no longer exists, so no session can start in kanna-app · alpha. Your text stays here. Restore the folder, then press New session to check again, or choose another project.")
+  expect(view.container.querySelector('[role="status"]')?.textContent).toBe("/work/alpha/kanna-app is missing or is not a folder. Your text is kept. Restore the folder and press New session, or choose another project.")
   expect(draftField(view.container).value).toBe("Plan the release")
   const picker = view.container.querySelector('select[aria-label="Project for the new session"]')
   if (!(picker instanceof HTMLSelectElement)) throw new Error("no project picker")
@@ -357,16 +358,26 @@ test("a chosen project whose folder disappears keeps the draft and the target, s
   expect(starts).toEqual(["p-alpha:Plan the release"])
 })
 
-test("a start the server refuses because the folder is gone keeps the text and the target", async () => {
-  view = await mountView(createElement(SessionStartComposer, homeProps({
-    projects: withAlphaFolder(true),
-    onStart: async () => { throw new Error("/work/alpha/kanna-app no longer exists, so no session can start in kanna-app · alpha. Restore the folder and try again.") },
-  })))
+test("a start the server refuses because the folder is gone shows one recovery notice, no second error, keeps the text and the target, and clears once the folder is back", async () => {
+  const onStart = async (): Promise<string> => { throw projectFolderUnavailable("kanna-app · alpha", "/private/tmp/home/work/alpha/kanna-app") }
+  view = await mountView(createElement(SessionStartComposer, homeProps({ projects: withAlphaFolder(true), onStart })))
   await chooseProject(view.container, "p-alpha")
   await typeInto(draftField(view.container), "Keep me")
   await clickOn(buttonNamed(view.container, "New session"))
-  expect(alertText(view.container)).toBe("/work/alpha/kanna-app no longer exists, so no session can start in kanna-app · alpha. Restore the folder and try again. Your text is still here.")
+  expect(alertText(view.container)).toBeNull()
+  expect([...view.container.querySelectorAll('[role="status"]')].map((node) => node.textContent)).toEqual(["/work/alpha/kanna-app is missing or is not a folder. Your text is kept. Restore the folder and press New session, or choose another project."])
   expect(draftField(view.container).value).toBe("Keep me")
+  await view.render(createElement(SessionStartComposer, homeProps({ projects: withAlphaFolder(false), onStart })))
+  expect(view.container.querySelector('[role="status"]')).toBeNull()
+  expect(alertText(view.container)).toBeNull()
+})
+
+test("a start that fails for another reason still shows that error", async () => {
+  view = await mountView(createElement(SessionStartComposer, homeProps({ onStart: async () => { throw new Error("Kanna lost the connection before the session started.") } })))
+  await chooseProject(view.container, "p-alpha")
+  await typeInto(draftField(view.container), "Keep me")
+  await clickOn(buttonNamed(view.container, "New session"))
+  expect(alertText(view.container)).toBe("Kanna lost the connection before the session started. Your text is still here.")
 })
 
 test("a missing folder in one project leaves a same-named project in another folder startable", async () => {
@@ -386,7 +397,7 @@ test("a chosen project that gets hidden keeps the draft and the target, cannot s
   await chooseProject(view.container, "p-alpha")
   await typeInto(draftField(view.container), "Hidden then back")
   await view.render(createElement(SessionStartComposer, homeProps({ onStart, projects: PROJECTS.filter((project) => project.projectId !== "p-alpha") })))
-  expect(view.container.querySelector('[role="status"]')?.textContent).toBe("This project was hidden or is no longer saved, so no session can start in it. Your text stays here. Reopen its folder from Projects, or choose another project.")
+  expect(view.container.querySelector('[role="status"]')?.textContent).toBe("This project is hidden or no longer saved. Your text is kept. Reopen its folder from Projects, or choose another project.")
   expect(draftField(view.container).value).toBe("Hidden then back")
   expect(buttonNamed(view.container, "New session").disabled).toBe(true)
   await clickOn(buttonNamed(view.container, "New session"))

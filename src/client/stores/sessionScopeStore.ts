@@ -30,6 +30,7 @@ export type StartOutcome =
   | { readonly kind: "opened" }
   | { readonly kind: "started"; readonly chatId: string }
   | { readonly kind: "failed"; readonly message: string }
+  | { readonly kind: "unavailable" }
 
 export const DEFAULT_SCOPE_VIEW: ScopeView = { filter: "all", visibleLimit: SESSION_PAGE_SIZE, projectId: null }
 export const EMPTY_START_DRAFT: StartDraft = { text: "", revision: 0, error: null, startedChatId: null }
@@ -54,6 +55,7 @@ function draftOf(drafts: Readonly<Record<string, StartDraft>>, owner: string): S
 
 function settled(draft: StartDraft, revision: number, outcome: StartOutcome): StartDraft {
   if (outcome.kind === "failed") return { ...draft, error: outcome.message }
+  if (outcome.kind === "unavailable") return { ...draft, error: null }
   const text = draft.revision === revision ? "" : draft.text
   return { ...draft, text, error: null, startedChatId: outcome.kind === "started" ? outcome.chatId : null }
 }

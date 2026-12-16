@@ -2,7 +2,7 @@ import { useEffect, useRef, type FocusEvent, type KeyboardEvent } from "react"
 import { Folder, Plus } from "lucide-react"
 import { Button } from "../components/ui/button"
 import type { ProjectOption } from "../lib/sessionIndex"
-import { toError } from "../../shared/errors"
+import { isProjectFolderUnavailable, toError } from "../../shared/errors"
 import { DEFAULT_SCOPE_VIEW, EMPTY_START_DRAFT, UNASSIGNED_OWNER, useSessionScopeStore } from "../stores/sessionScopeStore"
 import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
 
@@ -28,9 +28,9 @@ function startHint(label: string | null, hasDraft: boolean, offline: boolean): s
 
 function unavailableNotice(chosen: ProjectOption | null, unlisted: boolean, canChooseAnother: boolean): string | null {
   const alternative = canChooseAnother ? ", or choose another project" : ""
-  if (unlisted) return `This project was hidden or is no longer saved, so no session can start in it. Your text stays here. Reopen its folder from Projects${alternative}.`
+  if (unlisted) return `This project is hidden or no longer saved. Your text is kept. Reopen its folder from Projects${alternative}.`
   if (!chosen?.folderMissing) return null
-  return `${chosen.displayPath} no longer exists, so no session can start in ${chosen.label}. Your text stays here. Restore the folder, then press New session to check again${alternative}.`
+  return `${chosen.displayPath} is missing or is not a folder. Your text is kept. Restore the folder and press New session${alternative}.`
 }
 
 
@@ -80,8 +80,9 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
         }
         store.settleStart(target, submitted.revision, { kind: "opened" })
         onOpen(target, chatId)
-      } catch (error) {
-        store.settleStart(target, submitted.revision, { kind: "failed", message: toError(error).message })
+      } catch (failure) {
+        const error = toError(failure)
+        store.settleStart(target, submitted.revision, isProjectFolderUnavailable(error) ? { kind: "unavailable" } : { kind: "failed", message: error.message })
       }
     })
   }

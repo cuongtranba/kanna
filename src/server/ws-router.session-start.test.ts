@@ -3,7 +3,7 @@ import { DEFAULT_KEYBINDINGS } from "../shared/types"
 import type { KeybindingsSnapshot } from "../shared/types"
 import type { ClientCommand } from "../shared/protocol"
 import { createWsRouter } from "./ws-router"
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createTestEventStore } from "./storage/test-helpers"
@@ -101,11 +101,32 @@ describe("starting a session in a project whose folder is gone", () => {
       rmSync(folder, { recursive: true })
 
       const refused = await command("create-1", { type: "chat.create", projectId: project.id })
-      expect(refused).toMatchObject({ type: "error", message: `${folder} no longer exists, so no session can start in rail. Restore the folder and try again.` })
+      expect(refused).toMatchObject({ type: "error", message: `No session can start in rail: ${folder} is missing or is not a folder. Restore the folder and try again.` })
       expect([...store.state.chatsById.values()].filter((chat) => chat.projectId === project.id)).toEqual([])
 
       mkdirSync(folder)
       expect(await command("create-2", { type: "chat.create", projectId: project.id })).toMatchObject({ type: "ack" })
+    } finally {
+      cleanup()
+    }
+  })
+
+  test("a folder replaced by a regular file refuses chat.create and a first message, creates no chat and reaches no agent, and the same project starts once the folder is back", async () => {
+    const { folder, store, project, agentSends, command, cleanup } = await buildRouter()
+    try {
+      rmSync(folder, { recursive: true })
+      writeFileSync(folder, "not a folder\n")
+
+      expect(await command("create-1", { type: "chat.create", projectId: project.id })).toMatchObject({ type: "error" })
+      expect(await command("send-1", { type: "chat.send", projectId: project.id, content: "Audit the rail headings" })).toMatchObject({ type: "error" })
+      expect(store.state.chatsById.size).toBe(0)
+      expect(agentSends).toEqual([])
+
+      rmSync(folder)
+      mkdirSync(folder)
+      const created = await command("create-2", { type: "chat.create", projectId: project.id })
+      expect(created).toMatchObject({ type: "ack" })
+      expect([...store.state.chatsById.values()].map((chat) => chat.projectId)).toEqual([project.id])
     } finally {
       cleanup()
     }
