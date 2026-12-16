@@ -1,7 +1,7 @@
 import { memo, useCallback } from "react"
 import type { InboxActivityItem } from "../../shared/inbox/types"
 import { formatSidebarAgeLabel } from "../lib/formatters"
-import { itemSourceName, itemStateDisplay, subjectLabel } from "../lib/inboxPresentation"
+import { activityPreview, activityTitle, itemSourceName, itemStateDisplay, subjectLabel } from "../lib/inboxPresentation"
 import { InboxProblemRetry } from "./InboxProblemRetry"
 import { InboxRowShell } from "./InboxRowShell"
 
@@ -20,10 +20,11 @@ function InboxActivityRowImpl({ item, now, onOpen }: Props) {
         unread={item.unread}
         selected={false}
         avatarName={source}
-        title={item.title}
+        title={activityTitle(item)}
         subtitle={`${source} · ${subjectLabel(item.subject)}`}
+        technicalKey={item.subject}
         age={formatSidebarAgeLabel(item.ts, now)}
-        preview={item.preview}
+        preview={activityPreview(item)}
         display={itemStateDisplay(item)}
         onClick={handleClick}
       />

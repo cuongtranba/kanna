@@ -65,18 +65,19 @@ describe("threadStateDisplay", () => {
 })
 
 describe("itemStateDisplay", () => {
-  test("a failed turn is destructive and a plain attention item is attention", () => {
+  test("a failed turn is destructive, a plain attention item is attention, and plain activity carries no label", () => {
     expect(itemStateDisplay(item({ subject: "kanna.turn.failed", attention: true }))).toEqual({ tone: "destructive", label: "Failed" })
-    expect(itemStateDisplay(item({ subject: "kanna.cron.runOutcome", title: "Cron run failed", attention: true })).tone).toBe("destructive")
-    expect(itemStateDisplay(item({ subject: "kanna.toolRequest.put", attention: true })).tone).toBe("attention")
-    expect(itemStateDisplay(item({})).tone).toBe("muted")
+    expect(itemStateDisplay(item({ subject: "kanna.cron.runOutcome", title: "Cron run failed", attention: true }))?.tone).toBe("destructive")
+    expect(itemStateDisplay(item({ subject: "kanna.toolRequest.put", attention: true }))?.tone).toBe("attention")
+    expect(itemStateDisplay(item({}))).toBeNull()
   })
 })
 
 describe("subjectLabel and badge", () => {
   test("names the subject family and caps the unread badge", () => {
     expect(subjectLabel("kanna.cron.runOutcome")).toBe("Cron")
-    expect(subjectLabel("kanna.weird.thing")).toBe("weird")
+    expect(subjectLabel("kanna.weird.thing")).toBe("Weird")
+    expect(subjectLabel("kanna.queue.removed")).toBe("Queue")
     expect(formatUnreadBadge(7)).toBe("7")
     expect(formatUnreadBadge(120)).toBe("99+")
   })

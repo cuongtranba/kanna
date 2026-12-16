@@ -133,10 +133,10 @@ describe("InboxPage", () => {
         expect(text).not.toContain("Activity")
       }
       expect(rows[0]?.textContent).toContain("kanna.queue.removed")
-      const search = container.querySelector("input[type='search']")
+      const search = container.querySelector("input[aria-label='Search inbox']")
       if (!(search instanceof HTMLInputElement)) throw new Error("no search box")
       await typeInto(search, "kanna.queue")
-      expect([...container.querySelectorAll("button")].filter((button) => button.textContent?.includes(" · ")).map((button) => button.textContent?.split(" · ")[0])).toEqual(["Queued message removed"])
+      expect([...container.querySelectorAll("button")].filter((button) => button.textContent?.includes(" · ")).map((button) => button.textContent?.split(" · ")[0]?.endsWith("Queued message removed"))).toEqual([true])
     } finally {
       await cleanup()
     }
