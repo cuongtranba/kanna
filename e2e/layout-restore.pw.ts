@@ -92,3 +92,32 @@ test("a saved tab for a page that no longer exists is dropped while the other ta
   await expect(page).toHaveURL(new RegExp(`/chat/${chatIds.get(RAIL)}$`))
   await expect(page.getByRole("tab", { name: new RegExp(RAIL) })).toHaveAttribute("aria-selected", "true")
 })
+
+test("a saved layout holding one session in two panes is restored with that session in one pane only, and every other tab kept", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await persistLayout(page, {
+    state: {
+      layout: {
+        root: { kind: "group", id: "group-1", direction: "horizontal", sizes: [0.34, 0.33, 0.33], children: [
+          { kind: "pane", id: "pane-1", tabs: [chatTab(RAIL)], focusedTabId: chatTab(RAIL).tabId },
+          { kind: "pane", id: "pane-2", tabs: [chatTab(RAIL), chatTab(PALETTE)], focusedTabId: chatTab(RAIL).tabId },
+          { kind: "pane", id: "pane-3", tabs: [chatTab(RAIL)], focusedTabId: chatTab(RAIL).tabId },
+        ] },
+        focusedPaneId: "pane-3",
+      },
+      nodeSequence: 3,
+      recentTabIds: [],
+    },
+    version: 2,
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${boot.baseUrl}/chat/${chatIds.get(RAIL)}`)
+  const panes = page.locator("[data-pane-id]")
+  await expect(panes).toHaveCount(2)
+  await expect(page.locator("[role=tab][data-tab-id]").filter({ hasText: RAIL })).toHaveCount(1)
+  await expect(panes.first().getByRole("tab", { name: new RegExp(RAIL) })).toHaveAttribute("aria-selected", "true")
+  await expect(panes.last().getByRole("tab", { name: new RegExp(PALETTE) })).toHaveAttribute("aria-selected", "true")
+  await page.reload()
+  await expect(panes).toHaveCount(2)
+  await expect(page.locator("[role=tab][data-tab-id]").filter({ hasText: RAIL })).toHaveCount(1)
+})
