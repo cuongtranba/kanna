@@ -1828,9 +1828,9 @@ function CheckoutPanel({
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div className="sticky top-0 z-30 shrink-0 pl-[14px] pr-[12px] pt-[6px] bg-gradient-to-b from-background to-transparent">
             <div className="relative h-[40px]  flex min-w-0 items-center justify-center gap-[13px]">
-              <div className="flex min-w-0 flex-1 items-center justify-between gap-[13px] relative">
+              <div className="grid min-w-0 flex-1 grid-cols-[1fr_auto_1fr] items-center gap-[13px]">
                 {viewMode === "changes" ? (
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground/70">
+                  <div className="flex items-center gap-2 justify-self-start text-xs text-muted-foreground/70">
                     <StageCheckbox
                       checked={allSelected}
                       mixed={someSelected}
@@ -1840,22 +1840,18 @@ function CheckoutPanel({
                     <span>{selectedCount} files</span>
                   </div>
                 ) : <div />}
-                <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2">
-                  <div className="pointer-events-auto">
-                    <SegmentedControl
-                      value={viewMode}
-                      onValueChange={handleViewModeChange}
-                      size="sm"
-                      optionClassName="flex-1 justify-center"
-                      options={[
-                        { value: "changes", label: "Changes"},
-                        { value: "history", label: "History" },
-                      ]}
-                    />
-                  </div>
-                </div>
+                <SegmentedControl
+                  value={viewMode}
+                  onValueChange={handleViewModeChange}
+                  size="sm"
+                  optionClassName="flex-1 justify-center"
+                  options={[
+                    { value: "changes", label: "Changes"},
+                    { value: "history", label: "History" },
+                  ]}
+                />
                 {viewMode === "changes" ? (
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 justify-self-end">
                     <IconButton
                       label="Unified diff"
                       active={diffRenderMode === "unified"}
