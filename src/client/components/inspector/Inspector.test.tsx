@@ -13,7 +13,7 @@ afterEach(() => {
   view?.unmount()
   view = null
   useInspectorActivityStore.setState({ pages: {}, expanded: {} })
-  useTranscriptJumpStore.setState({ pending: null, outcomes: {} })
+  useTranscriptJumpStore.setState({ pending: null, claimant: null, outcomes: {} })
 })
 
 function sectionTabs(container: HTMLElement): string[] {

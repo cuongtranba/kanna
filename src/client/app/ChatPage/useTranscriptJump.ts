@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type RefObject } from "react"
+import { useCallback, useEffect, useId, useRef, type RefObject } from "react"
 import type { LegendListRef } from "@legendapp/list/react"
 import type { ResolvedTranscriptRow } from "../KannaTranscript"
 import type { TimerPort } from "../../ports/timerPort"
@@ -36,21 +36,18 @@ export function useTranscriptJump(
   timer: TimerPort,
   expandToolGroup: (groupId: string) => void,
 ) {
+  const viewerId = useId()
   const pending = useTranscriptJumpStore((store) => store.pending)
+  const claimant = useTranscriptJumpStore((store) => store.claimant)
+  const claim = useTranscriptJumpStore((store) => store.claim)
+  const release = useTranscriptJumpStore((store) => store.release)
+  const abandonUnclaimed = useTranscriptJumpStore((store) => store.abandonUnclaimed)
   const settle = useTranscriptJumpStore((store) => store.settle)
-  const cancelFor = useTranscriptJumpStore((store) => store.cancelFor)
   const rowsRef = useRef(rows)
-  const shownChatRef = useRef(activeChatId)
 
   useEffect(() => {
     rowsRef.current = rows
   }, [rows])
-
-  useEffect(() => {
-    const previous = shownChatRef.current
-    shownChatRef.current = activeChatId
-    if (previous !== null && previous !== activeChatId) cancelFor(previous)
-  }, [activeChatId, cancelFor])
 
   const scrollToRow = useCallback((index: number) => {
     const scrolling = listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0.2 })
@@ -59,6 +56,11 @@ export function useTranscriptJump(
 
   useEffect(() => {
     if (pending === null || pending.chatId !== activeChatId) return
+    if (claimant === null) {
+      claim(pending.nonce, viewerId)
+      return
+    }
+    if (claimant !== viewerId) return
     const request: TranscriptJumpRequest = pending
     let timeoutId: number | null = null
 
@@ -90,6 +92,8 @@ export function useTranscriptJump(
     poll(0)
     return () => {
       if (timeoutId !== null) timer.clearTimeout(timeoutId)
+      release(request.nonce, viewerId)
+      timer.setTimeout(() => abandonUnclaimed(request.nonce), 0)
     }
-  }, [activeChatId, expandToolGroup, listRef, pending, scrollToRow, settle, timer])
+  }, [abandonUnclaimed, activeChatId, claim, claimant, expandToolGroup, listRef, pending, release, scrollToRow, settle, timer, viewerId])
 }

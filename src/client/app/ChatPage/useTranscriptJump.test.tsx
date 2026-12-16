@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "vite-plus/test"
-import { act, createElement, StrictMode, useMemo, useRef, type ReactElement } from "react"
+import { act, createElement, StrictMode, useMemo, type ReactElement } from "react"
 import type { LegendListRef } from "@legendapp/list/react"
 import "../../lib/testing/setupHappyDom"
 import { mountView, type MountedView } from "../../lib/testing/workspaceFixture"
@@ -51,17 +51,16 @@ interface ViewerProps {
 }
 
 function Viewer({ name, chatId, rows, rendered, timer }: ViewerProps) {
-  const scrollRef = useRef<HTMLDivElement | null>(null)
   const listRef = useMemo(() => {
     const list: Pick<LegendListRef, "getScrollableNode" | "scrollToIndex"> = {
-      getScrollableNode: () => scrollRef.current,
+      getScrollableNode: () => document.querySelector(`[data-viewer="${name}"]`),
       scrollToIndex: async () => {},
     }
     return { current: list as LegendListRef }
-  }, [])
+  }, [name])
   const expandToolGroup = useMemo(() => () => {}, [])
   useTranscriptJump(chatId, rows, listRef, timer, expandToolGroup)
-  return createElement("div", { ref: scrollRef, "data-viewer": name }, rendered.map((id) => createElement("div", { key: id, "data-message-id": id }, id)))
+  return createElement("div", { "data-viewer": name }, rendered.map((id) => createElement("div", { key: id, "data-message-id": id }, id)))
 }
 
 async function mount(element: ReactElement): Promise<MountedView> {
