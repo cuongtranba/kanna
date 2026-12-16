@@ -8,6 +8,18 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.129.0](https://github.com/cuongtranba/kanna/compare/v1.128.4...v1.129.0) (2026-12-16)
+
+
+### Features
+
+* **claude:** answer a pending AskUserQuestion with a chat reply ([#1688](https://github.com/cuongtranba/kanna/issues/1688)) ([cb2507f](https://github.com/cuongtranba/kanna/commit/cb2507fb42cdd1d48a710b9ddef60850d449e5c2)), refs [#1683](https://github.com/cuongtranba/kanna/issues/1683)
+
+
+### Bug Fixes
+
+* **composer:** stop the slash picker squeezing a command name to one letter per line ([#1690](https://github.com/cuongtranba/kanna/issues/1690)) ([0418403](https://github.com/cuongtranba/kanna/commit/041840380cfb2b884a6ec74568f55b1ea1ac71c9))
+
 ## [1.128.4](https://github.com/cuongtranba/kanna/compare/v1.128.3...v1.128.4) (2026-12-16)
 
 
