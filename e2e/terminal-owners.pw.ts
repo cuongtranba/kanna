@@ -80,13 +80,17 @@ async function run(page: Page, terminal: ReturnType<Page["locator"]>, command: s
 test("two terminals owned by different projects keep their own scrollback, and closing one never sends its keystrokes to the other", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await openSession(page, ALPHA_TITLE)
-  const alphaName = await newTerminal(page, ALPHA_CHECKOUT)
-  const alpha = await showTerminal(page, ALPHA_CHECKOUT, alphaName)
+  const alphaFirstName = await newTerminal(page, ALPHA_CHECKOUT)
+  const alpha = await showTerminal(page, ALPHA_CHECKOUT, alphaFirstName)
   await run(page, alpha, "echo ALPHA_$((40+2))")
   await expect(alpha.locator(".xterm-rows")).toContainText("ALPHA_42")
 
   await openSession(page, BETA_TITLE)
-  const betaName = await newTerminal(page, BETA_CHECKOUT)
+  await newTerminal(page, BETA_CHECKOUT)
+  const alphaName = `${alphaFirstName} · ${ALPHA_CHECKOUT}`
+  const betaName = `${alphaFirstName} · ${BETA_CHECKOUT}`
+  await expect(page.getByRole("tab", { name: new RegExp(`^${alphaName}`) })).toHaveCount(1)
+  await expect(page.getByRole("tab", { name: new RegExp(`^${betaName}`) })).toHaveCount(1)
   const beta = await showTerminal(page, BETA_CHECKOUT, betaName)
   await run(page, beta, "echo BETA_$((40+2))")
   await expect(beta.locator(".xterm-rows")).toContainText("BETA_42")
