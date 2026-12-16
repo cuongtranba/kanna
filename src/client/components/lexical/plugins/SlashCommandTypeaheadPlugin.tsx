@@ -96,7 +96,7 @@ export function SlashCommandRowContent({ cmd }: { cmd: SlashCommand }) {
   const badge = commandBadge(cmd)
   return (
     <>
-      <div className="flex min-w-0 items-baseline gap-2">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
         <span className="font-mono break-all sm:whitespace-nowrap sm:break-normal">
           /{normalizeCommandName(cmd.name)}
         </span>
@@ -106,7 +106,7 @@ export function SlashCommandRowContent({ cmd }: { cmd: SlashCommand }) {
           </span>
         ) : null}
         {cmd.argumentHint ? (
-          <span className="shrink-0 font-mono text-xs text-muted-foreground whitespace-nowrap">
+          <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">
             {cmd.argumentHint}
           </span>
         ) : null}
