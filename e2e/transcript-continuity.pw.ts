@@ -146,7 +146,7 @@ test("reading old turns while the agent streams, a prepend of older history keep
   for (let round = 0; round < 2; round += 1) {
     await page.getByRole("button", { name: new RegExp(`^${OTHER_TITLE}`) }).first().click()
     await expect(page.getByText(`Fixture reply for: ${OTHER_TITLE}`)).toBeVisible()
-    await page.getByRole("button", { name: new RegExp(`^${LONG_TITLE}`) }).first().click()
+    await page.getByRole("button", { name: new RegExp(LONG_TITLE) }).first().click()
     await expect(page.locator(`[data-transcript-row-id="${anchor.id}"]`)).toBeInViewport()
     await expect(page.getByText(`Answer ${TURNS}: the rail keeps its spacing.`)).not.toBeInViewport()
   }

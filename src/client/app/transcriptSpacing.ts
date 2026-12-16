@@ -86,30 +86,29 @@ export function getTranscriptRowGapAbove(
 }
 
 export const TRANSCRIPT_GAP_CLASS: Record<TranscriptGapPx, string> = {
-  0: "pt-0",
-  4: "pt-1",
-  8: "pt-2",
-  12: "pt-3",
-  16: "pt-4",
-  24: "pt-6",
-  32: "pt-8",
+  0: "pb-0",
+  4: "pb-1",
+  8: "pb-2",
+  12: "pb-3",
+  16: "pb-4",
+  24: "pb-6",
+  32: "pb-8",
 }
 
 export const TRANSCRIPT_RULE_CLASS =
-  "relative before:absolute before:inset-x-0 before:top-4 before:h-px before:bg-border before:content-['']"
+  "relative before:absolute before:inset-x-0 before:bottom-4 before:h-px before:bg-border before:content-['']"
 
 export function buildTranscriptGapClassMap(
   rows: readonly ResolvedTranscriptRow[],
 ): Map<string, string> {
   const gapById = new Map<string, string>()
-  let previous: ResolvedTranscriptRow | null = null
 
-  for (const row of rows) {
-    const gap = getTranscriptRowGapAbove(previous, row)
+  rows.forEach((row, index) => {
+    const below = rows[index + 1]
+    const gap = below === undefined ? 0 : getTranscriptRowGapAbove(row, below)
     const gapClass = TRANSCRIPT_GAP_CLASS[gap]
     gapById.set(row.id, transcriptGapHasRule(gap) ? `${gapClass} ${TRANSCRIPT_RULE_CLASS}` : gapClass)
-    previous = row
-  }
+  })
 
   return gapById
 }

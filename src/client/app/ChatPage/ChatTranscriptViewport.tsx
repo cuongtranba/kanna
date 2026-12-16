@@ -351,7 +351,7 @@ export const ChatTranscriptViewport = memo(({
     return (
       <TranscriptRowFrame
         row={item}
-        gapClass={gapClassByRowId.get(item.id) ?? "pt-4"}
+        gapClass={gapClassByRowId.get(item.id) ?? "pb-4"}
         arriveIndex={arrivingRows.indexOf(item.id)}
         toolGroupExpanded={item.kind === "tool-group" ? (toolGroupExpanded[item.id] ?? false) : undefined}
         runTree={run ? renderRunTree(run, 0) : null}
@@ -365,9 +365,9 @@ export const ChatTranscriptViewport = memo(({
   )
 
   const listHeader = (
-    <div className="mx-auto w-full max-w-[800px]" style={{ paddingTop: `${headerOffsetPx}px` }}>
+    <div className="relative mx-auto w-full max-w-[800px]" style={{ paddingTop: `${headerOffsetPx}px` }}>
       {isHistoryLoading ? (
-        <div className="flex justify-center pb-4">
+        <div role="status" className="pointer-events-none absolute inset-x-0 top-full z-10 flex justify-center pt-2">
           <span className="text-sm translate-y-[-0.5px]">
             <AnimatedShinyText animate>Loading more messages...</AnimatedShinyText>
           </span>
