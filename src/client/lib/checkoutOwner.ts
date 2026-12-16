@@ -1,3 +1,7 @@
+import type { SidebarProjectGroup } from "../../shared/types"
+import { fileNameOfPath } from "./pathUtils"
+import { projectOwnerLabels } from "./sessionIndex"
+
 const SEPARATOR = "@"
 
 export function checkoutOwnerKey(projectId: string, checkoutPath: string | null): string {
@@ -14,4 +18,21 @@ export function isOwnedByProject(ownerKey: string, projectId: string): boolean {
 
 export function omitProjectOwned<V>(record: Readonly<Record<string, V>>, projectId: string): Record<string, V> {
   return Object.fromEntries(Object.entries(record).filter(([ownerKey]) => !isOwnedByProject(ownerKey, projectId)))
+}
+
+export interface CheckoutIdentity {
+  readonly ownerKey: string
+  readonly repoLabel: string
+  readonly worktreeName: string | null
+  readonly path: string
+}
+
+export function describeCheckout(projectId: string, checkoutPath: string, groups: readonly SidebarProjectGroup[]): CheckoutIdentity {
+  const projectPath = groups.find((group) => group.groupKey === projectId)?.localPath ?? checkoutPath
+  return {
+    ownerKey: checkoutOwnerKey(projectId, checkoutPath),
+    repoLabel: projectOwnerLabels(groups).get(projectId) ?? fileNameOfPath(projectPath),
+    worktreeName: checkoutPath === projectPath ? null : fileNameOfPath(checkoutPath),
+    path: checkoutPath,
+  }
 }

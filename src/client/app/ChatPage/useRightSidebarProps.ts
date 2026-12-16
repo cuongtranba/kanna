@@ -23,7 +23,9 @@ import { domAdapter } from "../../adapters/dom.adapter"
 import { runDetached } from "../../lib/runDetached"
 import { errorMessage } from "../../../shared/errors"
 import { timerAdapter } from "../../adapters/timer.adapter"
-import { checkoutOwnerKey } from "../../lib/checkoutOwner"
+import { describeCheckout } from "../../lib/checkoutOwner"
+import { useKannaStateStore } from "../../stores/kannaStateStore"
+import { allProjectGroups } from "../../../shared/sidebar-data"
 
 type GitActionFailure = BranchActionFailure & { localCommitCreated?: boolean }
 type GitActionResult = BranchActionSuccess | GitActionFailure
@@ -70,10 +72,20 @@ export function useRightSidebarProps({
   const projectPathRef = useRef<string | null>(state.runtime?.localPath ?? state.navbarLocalPath ?? null)
   const { handleOpenLocalLink, handleCopyPath, handleOpenExternalPath } = state
   const checkoutPath = state.runtime?.localPath ?? null
+  const sidebarData = useKannaStateStore((s) => s.sidebarData)
+  const checkout = useMemo(
+    () => projectId === null || checkoutPath === null ? null : describeCheckout(projectId, checkoutPath, allProjectGroups(sidebarData)),
+    [checkoutPath, projectId, sidebarData],
+  )
+  const checkoutRef = useRef(checkout)
 
   useEffect(() => {
     activeChatIdRef.current = state.activeChatId
   }, [state.activeChatId])
+
+  useEffect(() => {
+    checkoutRef.current = checkout
+  }, [checkout])
 
   useEffect(() => {
     projectPathRef.current = state.runtime?.localPath ?? state.navbarLocalPath ?? null
@@ -161,15 +173,17 @@ export function useRightSidebarProps({
 
   const handleDiscardDiffFile = useCallback(async (filePath: string) => {
     const chatId = activeChatIdRef.current
-    if (!chatId) return
+    const target = checkoutRef.current
+    if (!chatId || target === null) return
 
+    const where = target.worktreeName === null ? `${target.repoLabel} (main checkout)` : `${target.repoLabel} (worktree ${target.worktreeName})`
     const confirmed = await dialog.confirm({
       title: "Discard Changes",
-      description: `Discard changes for "${filePath}"? This cannot be undone.`,
+      description: `Discard changes for "${filePath}" in ${where}? This cannot be undone.`,
       confirmLabel: "Discard",
       confirmVariant: "destructive",
     })
-    if (!confirmed) return
+    if (!confirmed || activeChatIdRef.current !== chatId || checkoutRef.current?.ownerKey !== target.ownerKey) return
 
     await alertGitFailure("Discard failed", () => state.socket.command({
       type: "chat.discardDiffFile",
@@ -552,7 +566,7 @@ export function useRightSidebarProps({
     if (!projectId) return null
     return {
       projectId,
-      ownerKey: checkoutOwnerKey(projectId, checkoutPath),
+      checkout,
       diffs: state.chatDiffSnapshot ?? EMPTY_DIFF_SNAPSHOT,
       editorLabel: state.editorLabel,
       diffRenderMode,
@@ -590,7 +604,7 @@ export function useRightSidebarProps({
     handlePreviewMergeBranch,
     handleSetupGitHub,
     handleSyncBranch,
-    checkoutPath,
+    checkout,
     projectId,
     setDiffRenderMode,
     setWrapDiffLines,

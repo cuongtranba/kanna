@@ -1,5 +1,5 @@
 import { LegendList, type LegendListRef } from "@legendapp/list/react"
-import { AlertTriangle, ArrowUp, Ban, Building2, Check, ChevronDown, ChevronUp, Code, Columns2, Copy, Download, Ellipsis, FileText, FolderOpen, GitBranch, GitBranchPlus, GitMerge, GitPullRequest, Globe, LoaderCircle, Lock, Minus, PencilLine, PenLine, RefreshCw, Rows3, Trash2, Upload, UserRound, WrapText } from "lucide-react"
+import { AlertTriangle, ArrowUp, Ban, Building2, Check, ChevronDown, ChevronUp, Code, Columns2, Copy, Download, Ellipsis, FileText, FolderGit2, FolderOpen, GitBranch, GitBranchPlus, GitMerge, GitPullRequest, Globe, LoaderCircle, Lock, Minus, PencilLine, PenLine, RefreshCw, Rows3, Trash2, Upload, UserRound, WrapText } from "lucide-react"
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, type ChangeEvent as ReactChangeEvent, type ReactNode, type RefObject } from "react"
 import type {
   BranchActionFailure,
@@ -29,7 +29,7 @@ import { timerAdapter } from "../../adapters/timer.adapter"
 import { useStickyState } from "../../hooks/useStickyState"
 import { openContextMenuFromButton } from "../../lib/openContextMenuFromButton"
 import { runDetached } from "../../lib/runDetached"
-import { ownedPathKey } from "../../lib/checkoutOwner"
+import { ownedPathKey, type CheckoutIdentity } from "../../lib/checkoutOwner"
 import { cn } from "../../lib/utils"
 import { useDiffCommitStore } from "../../stores/diffCommitStore"
 import { reportCommandFailure } from "../../lib/commandFeedback"
@@ -99,7 +99,7 @@ export interface DiffFileActions {
 
 interface RightSidebarProps {
   projectId: string | null
-  ownerKey: string
+  checkout: CheckoutIdentity | null
   diffs: ChatDiffSnapshot
   editorLabel: string
   diffRenderMode: DiffRenderMode
@@ -1332,9 +1332,33 @@ function DiffFileCard({
   )
 }
 
-function RightSidebarImpl({
+function RightSidebarImpl(props: RightSidebarProps) {
+  if (props.checkout === null) {
+    return (
+      <div className="flex h-full min-h-0 items-center justify-center border-l border-border bg-background px-6 text-center md:min-w-[370px]">
+        <p role="status" className="text-sm text-muted-foreground">Loading this session's checkout…</p>
+      </div>
+    )
+  }
+  return <CheckoutPanel {...props} checkout={props.checkout} />
+}
+
+function CheckoutLabel({ checkout }: { checkout: CheckoutIdentity }) {
+  return (
+    <p data-checkout-label className="flex min-w-0 shrink-0 items-center gap-1.5 border-b border-border px-3 py-1.5 text-xs text-muted-foreground">
+      <FolderGit2 aria-hidden className="size-3.5 shrink-0" />
+      <span className="min-w-0 truncate">
+        <span className="font-medium text-foreground">{checkout.repoLabel}</span>
+        {" · "}
+        {checkout.worktreeName === null ? "main checkout" : `worktree ${checkout.worktreeName}`}
+      </span>
+    </p>
+  )
+}
+
+function CheckoutPanel({
   projectId,
-  ownerKey,
+  checkout,
   diffs,
   editorLabel,
   diffRenderMode,
@@ -1356,7 +1380,8 @@ function RightSidebarImpl({
   onDiffRenderModeChange,
   onWrapLinesChange,
   ports,
-}: RightSidebarProps) {
+}: RightSidebarProps & { checkout: CheckoutIdentity }) {
+  const ownerKey = checkout.ownerKey
   const dom = ports?.dom ?? domAdapter
   const hasChanges = diffs.files.length > 0
   const gitActionScope = ownerKey
@@ -1820,6 +1845,7 @@ function RightSidebarImpl({
           </div>
           {syncButtonArea}
         </div>
+        <CheckoutLabel checkout={checkout} />
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div className="sticky top-0 z-30 shrink-0 pl-[14px] pr-[12px] pt-[6px] bg-gradient-to-b from-background to-transparent">
             <div className="relative h-[40px]  flex min-w-0 items-center justify-center gap-[13px]">
