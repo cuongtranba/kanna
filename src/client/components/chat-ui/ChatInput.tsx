@@ -745,7 +745,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
       <div className={cn("relative py-3 max-w-[840px] mx-auto", isStandalone && "p-5 pt-3")}>
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
-            <div className="hidden md:block">{renderPreferenceControls("mx-auto max-w-[840px]")}</div>
+            <div className="hidden md:block">{renderPreferenceControls("mx-auto max-w-[840px] flex-wrap gap-y-1")}</div>
             <Dialog open={chatSettingsOpen} onOpenChange={setChatSettingsOpen}>
               <Button
                 ref={chatSettingsTriggerRef}
