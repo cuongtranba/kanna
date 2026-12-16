@@ -18,12 +18,32 @@ export function useRegexTypeaheadTrigger(triggerRegex: RegExp): TriggerFn {
   }, [triggerRegex])
 }
 
+interface HighlightMemory {
+  readonly query: string
+  readonly options: readonly MenuOption[]
+  readonly key: string
+}
+
+function highlightAfterRender(
+  memory: HighlightMemory | null,
+  query: string,
+  options: readonly MenuOption[],
+  selectedIndex: number | null,
+): number {
+  if (memory === null || memory.query !== query) return 0
+  if (memory.options !== options) return Math.max(0, options.findIndex((option) => option.key === memory.key))
+  if (selectedIndex === null || selectedIndex < 0 || selectedIndex >= options.length) return 0
+  return selectedIndex
+}
+
 interface TypeaheadMenuProps<T extends MenuOption> {
   kind: string
+  query: string
   maxHeightClass: string
   rowClassName: string
   options: readonly T[]
   selectedIndex: number | null
+  onHighlight: (index: number) => void
   onPick: (option: T) => void
   onRowPointerMove: (event: ReactMouseEvent<HTMLLIElement>, index: number) => void
   renderRow: (option: T) => ReactNode
@@ -32,16 +52,26 @@ interface TypeaheadMenuProps<T extends MenuOption> {
 
 export function TypeaheadMenu<T extends MenuOption>({
   kind,
+  query,
   maxHeightClass,
   rowClassName,
   options,
   selectedIndex,
+  onHighlight,
   onPick,
   onRowPointerMove,
   renderRow,
   placeholder,
 }: TypeaheadMenuProps<T>) {
   const listRef = useRef<HTMLUListElement>(null)
+  const highlightRef = useRef<HighlightMemory | null>(null)
+
+  useLayoutEffect(() => {
+    if (options.length === 0) return
+    const index = highlightAfterRender(highlightRef.current, query, options, selectedIndex)
+    highlightRef.current = { query, options, key: options[index]?.key ?? "" }
+    if (index !== selectedIndex) onHighlight(index)
+  }, [query, options, selectedIndex, onHighlight])
 
   useLayoutEffect(() => {
     const selected = listRef.current?.querySelector('[role="option"][aria-selected="true"]')

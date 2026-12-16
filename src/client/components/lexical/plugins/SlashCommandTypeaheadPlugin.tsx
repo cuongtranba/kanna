@@ -192,17 +192,19 @@ export function SlashCommandTypeaheadPlugin({
       return (
         <TypeaheadMenu
           kind="slash"
+          query={query ?? ""}
           maxHeightClass="max-h-64"
           rowClassName="flex flex-col gap-0.5 px-3 py-1.5 cursor-pointer text-sm sm:flex-row sm:items-center sm:gap-3"
           options={menuOptions}
           selectedIndex={selectedIndex}
+          onHighlight={setHighlightedIndex}
           onPick={selectOptionAndCleanUp}
           onRowPointerMove={(event, index) => highlightOnPointerMove(event, index, setHighlightedIndex)}
           renderRow={(option) => <SlashCommandRowContent cmd={option.command} />}
         />
       )
     },
-    [highlightOnPointerMove],
+    [highlightOnPointerMove, query],
   )
 
   return (
@@ -212,6 +214,7 @@ export function SlashCommandTypeaheadPlugin({
       onSelectOption={onSelectOption}
       triggerFn={triggerFn}
       menuRenderFn={menuRenderFn}
+      preselectFirstItem={false}
     />
   )
 }

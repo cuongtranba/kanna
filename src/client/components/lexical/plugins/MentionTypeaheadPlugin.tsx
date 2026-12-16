@@ -253,10 +253,12 @@ export function MentionTypeaheadPlugin({
       return (
         <TypeaheadMenu
           kind="mention"
+          query={query ?? ""}
           maxHeightClass="max-h-80"
           rowClassName="flex items-center gap-2 px-3 py-1.5 cursor-pointer text-sm"
           options={menuOptions}
           selectedIndex={selectedIndex}
+          onHighlight={setHighlightedIndex}
           onPick={selectOptionAndCleanUp}
           onRowPointerMove={(event, index) => highlightOnPointerMove(event, index, setHighlightedIndex)}
           placeholder={mentionState.loading && menuOptions.length === 0 ? <MentionMenuSkeleton /> : undefined}
@@ -269,7 +271,7 @@ export function MentionTypeaheadPlugin({
         />
       )
     },
-    [mentionState.loading, highlightOnPointerMove, onlineBeaconIds],
+    [mentionState.loading, highlightOnPointerMove, onlineBeaconIds, query],
   )
 
   return (
@@ -279,6 +281,7 @@ export function MentionTypeaheadPlugin({
       onSelectOption={onSelectOption}
       triggerFn={triggerFn}
       menuRenderFn={menuRenderFn}
+      preselectFirstItem={false}
     />
   )
 }
