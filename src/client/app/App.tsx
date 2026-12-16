@@ -26,6 +26,8 @@ import { selectIsAnySpawning, useNewSessionStore } from "../stores/newSessionSto
 import { KannaSidebar } from "./KannaSidebar"
 import { useSidebarActions } from "./useSidebarActions"
 import { QuickSwitcher } from "../components/quick-switcher/QuickSwitcher"
+import { workspaceCommands } from "./workspaceCommands"
+import { sessionIndexOf } from "../lib/sessionIndex"
 import { useQuickSwitcherHotkey } from "../hooks/useQuickSwitcherHotkey"
 import { AppBootstrap } from "./AppBootstrap"
 import { SharePage } from "./share-view/SharePage"
@@ -365,8 +367,23 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     runPendingAction(openProjectKey(localPath), () => quickSwitcherOpenProjectPath(localPath))
   }, [quickSwitcherOpenProjectPath])
   const quickSwitcherLocalProjects = state.localProjects?.projects ?? EMPTY_LOCAL_PROJECTS
+  const activeProjectLabel = useMemo(() => {
+    if (!state.activeChatId) return null
+    return sessionIndexOf(state.sidebarData).byId.get(state.activeChatId)?.owner.label ?? null
+  }, [state.activeChatId, state.sidebarData])
+  const quickSwitcherCommands = useMemo(
+    () => workspaceCommands({ activeProjectId: state.activeProjectId, activeProjectLabel }),
+    [activeProjectLabel, state.activeProjectId],
+  )
+  const handleQuickSwitcherNavigate = useCallback((path: string) => {
+    navigate(path)
+  }, [navigate])
 
   const sidebarActions = useSidebarActions(state)
+  const { onOpenArchivedChat } = sidebarActions
+  const handleQuickSwitcherOpenArchivedChat = useCallback((chatId: string) => {
+    runDetached("open archived chat", onOpenArchivedChat(chatId))
+  }, [onOpenArchivedChat])
   const sidebarElement = useMemo(() => (
     <KannaSidebar
       data={state.sidebarData}
@@ -493,6 +510,10 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
       <QuickSwitcher
         homeDir={state.localProjects?.machine.homeDir ?? ""}
         localProjects={quickSwitcherLocalProjects}
+        commands={quickSwitcherCommands}
+        keybindings={state.keybindings}
+        onNavigate={handleQuickSwitcherNavigate}
+        onOpenArchivedChat={handleQuickSwitcherOpenArchivedChat}
         onOpenChat={handleQuickSwitcherOpenChat}
         onCreateChat={handleQuickSwitcherCreateChat}
         onOpenProjectPath={handleQuickSwitcherOpenProjectPath}

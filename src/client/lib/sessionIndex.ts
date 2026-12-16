@@ -1,7 +1,20 @@
-import type { SidebarChatRow, SidebarData, KannaStatus, AgentProvider } from "../../shared/types"
+import type { AgentProvider, KannaStatus, SidebarChatRow, SidebarData, SidebarProjectGroup, StackSummary } from "../../shared/types"
+import { allProjectGroups } from "../../shared/sidebar-data"
 
 export const SESSION_FILTERS = ["all", "needs_you", "running", "failed", "idle"] as const
 export type SessionFilter = (typeof SESSION_FILTERS)[number]
+
+const SESSION_FILTER_LABELS: Readonly<Record<SessionFilter, string>> = {
+  all: "All",
+  needs_you: "Needs you",
+  running: "Running",
+  failed: "Failed",
+  idle: "Idle",
+}
+
+export function sessionFilterLabel(filter: SessionFilter): string {
+  return SESSION_FILTER_LABELS[filter]
+}
 
 export type SessionOwner =
   | { kind: "project"; projectId: string; name: string; localPath: string; label: string }
@@ -32,18 +45,158 @@ export interface RailSessionLists {
   hiddenCount: number
 }
 
-export function buildSessionIndex(_data: SidebarData): SessionIndex {
-  return { sessions: [], archived: [], byId: new Map() }
+function pathSegments(localPath: string): string[] {
+  return localPath.split(/[\\/]/).filter((segment) => segment.length > 0)
 }
 
-export function railSessionLists(_index: SessionIndex, _recentLimit: number): RailSessionLists {
-  return { pinned: [], recent: [], hiddenCount: 0 }
+function folderName(localPath: string): string {
+  return pathSegments(localPath).at(-1) ?? localPath
 }
 
-export function sessionsInFilter(_sessions: readonly SessionEntry[], _filter: SessionFilter): SessionEntry[] {
-  return []
+function suffixLabel(localPath: string, depth: number): string {
+  const segments = pathSegments(localPath)
+  const name = segments.at(-1) ?? localPath
+  if (depth === 0) return name
+  const parents = segments.slice(Math.max(0, segments.length - 1 - depth), -1)
+  return parents.length > 0 ? `${name} · ${parents.join("/")}` : name
 }
 
-export function countSessionsByFilter(_sessions: readonly SessionEntry[]): Record<SessionFilter, number> {
-  return { all: 0, needs_you: 0, running: 0, failed: 0, idle: 0 }
+export function projectOwnerLabels(groups: readonly Pick<SidebarProjectGroup, "groupKey" | "localPath">[]): Map<string, string> {
+  const byName = new Map<string, Array<Pick<SidebarProjectGroup, "groupKey" | "localPath">>>()
+  for (const group of groups) {
+    const name = folderName(group.localPath)
+    const bucket = byName.get(name)
+    if (bucket) bucket.push(group)
+    else byName.set(name, [group])
+  }
+
+  const labels = new Map<string, string>()
+  for (const [name, bucket] of byName) {
+    if (bucket.length === 1) {
+      for (const group of bucket) labels.set(group.groupKey, name)
+      continue
+    }
+    const maxDepth = Math.max(...bucket.map((group) => pathSegments(group.localPath).length))
+    let depth = 1
+    while (depth < maxDepth && new Set(bucket.map((group) => suffixLabel(group.localPath, depth))).size < bucket.length) {
+      depth += 1
+    }
+    for (const group of bucket) labels.set(group.groupKey, suffixLabel(group.localPath, depth))
+  }
+  return labels
+}
+
+function ownerOf(
+  row: SidebarChatRow,
+  group: SidebarProjectGroup,
+  projectLabel: string,
+  stacksById: ReadonlyMap<string, StackSummary>,
+): SessionOwner {
+  const stack = row.stackId ? stacksById.get(row.stackId) : undefined
+  if (stack) {
+    return { kind: "stack", stackId: stack.id, projectId: group.groupKey, name: stack.title, label: stack.title }
+  }
+  return {
+    kind: "project",
+    projectId: group.groupKey,
+    name: folderName(group.localPath),
+    localPath: group.localPath,
+    label: projectLabel,
+  }
+}
+
+function compareSessions(left: SessionEntry, right: SessionEntry): number {
+  if (left.activityAt !== right.activityAt) return right.activityAt - left.activityAt
+  if (left.row._creationTime !== right.row._creationTime) return right.row._creationTime - left.row._creationTime
+  if (left.chatId === right.chatId) return 0
+  return left.chatId < right.chatId ? -1 : 1
+}
+
+export function buildSessionIndex(data: SidebarData): SessionIndex {
+  const groups = allProjectGroups(data)
+  const labels = projectOwnerLabels(groups)
+  const stacksById = new Map(data.stacks.map((stack) => [stack.id, stack]))
+  const byId = new Map<string, SessionEntry>()
+  const sessions: SessionEntry[] = []
+  const archived: SessionEntry[] = []
+
+  function admit(row: SidebarChatRow, group: SidebarProjectGroup, isArchived: boolean) {
+    if (byId.has(row.chatId)) return
+    const entry: SessionEntry = {
+      chatId: row.chatId,
+      title: row.title,
+      status: row.status,
+      unread: row.unread,
+      provider: row.provider,
+      activityAt: row.lastMessageAt ?? row._creationTime,
+      pinnedAt: row.pinnedAt ?? null,
+      archived: isArchived,
+      owner: ownerOf(row, group, labels.get(group.groupKey) ?? folderName(group.localPath), stacksById),
+      row,
+    }
+    byId.set(row.chatId, entry)
+    if (isArchived) archived.push(entry)
+    else sessions.push(entry)
+  }
+
+  for (const group of groups) {
+    for (const row of group.chats) admit(row, group, false)
+    for (const row of group.previewChats) admit(row, group, false)
+    for (const row of group.olderChats) admit(row, group, false)
+  }
+  for (const group of groups) {
+    for (const row of group.archivedChats ?? []) admit(row, group, true)
+  }
+
+  sessions.sort(compareSessions)
+  archived.sort(compareSessions)
+  return { sessions, archived, byId }
+}
+
+const INDEX_CACHE = new WeakMap<SidebarData, SessionIndex>()
+
+export function sessionIndexOf(data: SidebarData): SessionIndex {
+  const cached = INDEX_CACHE.get(data)
+  if (cached) return cached
+  const index = buildSessionIndex(data)
+  INDEX_CACHE.set(data, index)
+  return index
+}
+
+export function railSessionLists(index: SessionIndex, recentLimit: number): RailSessionLists {
+  const pinned = index.sessions
+    .filter((entry) => entry.pinnedAt !== null)
+    .sort((left, right) => (right.pinnedAt ?? 0) - (left.pinnedAt ?? 0) || compareSessions(left, right))
+  const unpinned = index.sessions.filter((entry) => entry.pinnedAt === null)
+  const recent = unpinned.slice(0, Math.max(0, recentLimit))
+  return { pinned, recent, hiddenCount: unpinned.length - recent.length }
+}
+
+export function sessionFilterOf(status: KannaStatus): Exclude<SessionFilter, "all"> {
+  switch (status) {
+    case "waiting_for_user": return "needs_you"
+    case "starting":
+    case "running": return "running"
+    case "failed": return "failed"
+    case "idle": return "idle"
+  }
+}
+
+export function sessionsInFilter(sessions: readonly SessionEntry[], filter: SessionFilter): SessionEntry[] {
+  if (filter === "all") return [...sessions]
+  return sessions.filter((entry) => sessionFilterOf(entry.status) === filter)
+}
+
+export function countSessionsByFilter(sessions: readonly SessionEntry[]): Record<SessionFilter, number> {
+  const counts: Record<SessionFilter, number> = { all: sessions.length, needs_you: 0, running: 0, failed: 0, idle: 0 }
+  for (const entry of sessions) counts[sessionFilterOf(entry.status)] += 1
+  return counts
+}
+
+export function sessionsOwnedBy(sessions: readonly SessionEntry[], projectId: string): SessionEntry[] {
+  return sessions.filter((entry) => entry.owner.kind === "project" && entry.owner.projectId === projectId)
+}
+
+export function sessionsInStack(sessions: readonly SessionEntry[], stackId: string): SessionEntry[] {
+  return sessions.filter((entry) => entry.owner.kind === "stack" && entry.owner.stackId === stackId)
 }

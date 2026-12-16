@@ -1,51 +1,67 @@
 import { useCallback, useEffect, useMemo, useRef } from "react"
-import { CornerDownLeft, Plus, Search, Star } from "lucide-react"
+import { Archive, CornerDownLeft, Folder, Layers, Plus, Search, Star, Zap } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog"
 import { Kbd, KbdGroup } from "../ui/kbd"
 import { StateMark } from "../ui/state-mark"
 import { useKannaStateStore } from "../../stores/kannaStateStore"
-import { useQuickSwitcherStore } from "../../stores/quickSwitcherStore"
+import { useQuickSwitcherStore, type QuickSwitcherStep } from "../../stores/quickSwitcherStore"
 import { useComposerFocusStore } from "../../stores/composerFocusStore"
 import { useNow } from "../../hooks/useNow"
 import { statusLabel, statusTone, statusToneClass } from "../../lib/statusLabel"
 import { formatSidebarAgeLabel } from "../../lib/formatters"
 import { cn } from "../../lib/utils"
 import { shortenHomePath } from "../../lib/pathUtils"
+import { formatBindingKeys, getBindingsForAction, pickPlatformBinding } from "../../lib/keybindings"
+import { sessionIndexOf, type SessionEntry } from "../../lib/sessionIndex"
 import {
-  filterProjects,
+  buildSwitcherResults,
   filterSessions,
   isMacUserAgent,
+  searchArchivedSessions,
   toQuickSwitcherProjects,
   toQuickSwitcherSessions,
+  type QuickSwitcherCommand,
   type QuickSwitcherProject,
+  type QuickSwitcherResult,
   type QuickSwitcherSession,
+  type QuickSwitcherStack,
 } from "../../lib/quickSwitcher"
 import type { DomPort } from "../../ports/domPort"
 import { domAdapter } from "../../adapters/dom.adapter"
-import type { LocalProjectSummary } from "../../../shared/types"
+import type { KeybindingsSnapshot, LocalProjectSummary } from "../../../shared/types"
 
 const LIST_ID = "quick-switcher-list"
+const EMPTY_COMMANDS: readonly QuickSwitcherCommand[] = []
 
 export interface QuickSwitcherProps {
   homeDir: string
   localProjects: readonly LocalProjectSummary[]
+  commands?: readonly QuickSwitcherCommand[]
+  keybindings?: KeybindingsSnapshot | null
   onOpenChat: (chatId: string) => void
+  onOpenArchivedChat?: (chatId: string) => void
   onCreateChat: (projectId: string) => void
   onOpenProjectPath: (localPath: string) => void
+  onNavigate?: (path: string) => void
   ports?: { dom?: DomPort }
 }
 
 export function QuickSwitcher({
   homeDir,
   localProjects,
+  commands = EMPTY_COMMANDS,
+  keybindings = null,
   onOpenChat,
+  onOpenArchivedChat,
   onCreateChat,
   onOpenProjectPath,
+  onNavigate,
   ports,
 }: QuickSwitcherProps) {
   const dom = ports?.dom ?? domAdapter
   const open = useQuickSwitcherStore((state) => state.open)
   const step = useQuickSwitcherStore((state) => state.step)
+  const scope = useQuickSwitcherStore((state) => state.scope)
   const query = useQuickSwitcherStore((state) => state.query)
   const highlight = useQuickSwitcherStore((state) => state.highlight)
   const projectId = useQuickSwitcherStore((state) => state.projectId)
@@ -56,22 +72,30 @@ export function QuickSwitcher({
   const moveHighlight = useQuickSwitcherStore((state) => state.moveHighlight)
   const drillIntoProject = useQuickSwitcherStore((state) => state.drillIntoProject)
   const backToProjects = useQuickSwitcherStore((state) => state.backToProjects)
+  const toggleArchivedScope = useQuickSwitcherStore((state) => state.toggleArchivedScope)
 
   const sidebarData = useKannaStateStore((state) => state.sidebarData)
+  const sessionIndex = useKannaStateStore((state) => sessionIndexOf(state.sidebarData))
   const nowMs = useNow(30_000)
   const listRef = useRef<HTMLUListElement | null>(null)
+  const isMac = isMacUserAgent(dom.getUserAgent())
 
-  const projects = useMemo(
-    () => filterProjects(toQuickSwitcherProjects(sidebarData, localProjects), query),
-    [sidebarData, localProjects, query],
+  const projects = useMemo(() => toQuickSwitcherProjects(sidebarData, localProjects), [sidebarData, localProjects])
+  const stacks = useMemo<QuickSwitcherStack[]>(
+    () => sidebarData.stacks.map((stack) => ({ stackId: stack.id, title: stack.title, memberCount: stack.memberCount })),
+    [sidebarData.stacks],
   )
+  const results = useMemo<QuickSwitcherResult[]>(() => {
+    if (step !== "projects") return []
+    if (scope === "archived") return searchArchivedSessions(sessionIndex.archived, query)
+    return buildSwitcherResults({ sessions: sessionIndex.sessions, projects, stacks, commands, query })
+  }, [commands, projects, query, scope, sessionIndex, stacks, step])
   const sessions = useMemo(() => {
     if (step !== "sessions" || projectId === null) return []
     return filterSessions(toQuickSwitcherSessions(sidebarData, projectId), query)
   }, [sidebarData, projectId, query, step])
 
-  const rowCount = step === "projects" ? projects.length : sessions.length + 1
-  const isMac = isMacUserAgent(dom.getUserAgent())
+  const rowCount = step === "projects" ? results.length : sessions.length + 1
 
   const handleOpenChange = useCallback((next: boolean) => {
     if (!next) closeSwitcher()
@@ -87,6 +111,12 @@ export function QuickSwitcher({
     useComposerFocusStore.getState().requestComposerFocus(chatId)
     onOpenChat(chatId)
   }, [closeSwitcher, onOpenChat])
+
+  const openArchivedSession = useCallback((chatId: string) => {
+    closeSwitcher()
+    if (onOpenArchivedChat) onOpenArchivedChat(chatId)
+    else onOpenChat(chatId)
+  }, [closeSwitcher, onOpenArchivedChat, onOpenChat])
 
   const startProjectChat = useCallback((project: QuickSwitcherProject) => {
     closeSwitcher()
@@ -105,16 +135,49 @@ export function QuickSwitcher({
     drillIntoProject(project.projectId, project.name)
   }, [drillIntoProject, startProjectChat])
 
+  const navigateTo = useCallback((path: string) => {
+    closeSwitcher()
+    onNavigate?.(path)
+  }, [closeSwitcher, onNavigate])
+
+  const runCommand = useCallback((command: QuickSwitcherCommand) => {
+    if (command.target === null || command.unavailableReason !== null) return
+    if (command.target.kind === "new-session") {
+      startNewChat(command.target.projectId)
+      return
+    }
+    navigateTo(command.target.path)
+  }, [navigateTo, startNewChat])
+
+  const commitResult = useCallback((result: QuickSwitcherResult, newSession: boolean) => {
+    switch (result.kind) {
+      case "session":
+        if (result.entry.archived) openArchivedSession(result.entry.chatId)
+        else openSession(result.entry.chatId)
+        return
+      case "project":
+        if (newSession) startProjectChat(result.project)
+        else commitProject(result.project)
+        return
+      case "stack":
+        navigateTo(`/boards/stack/${encodeURIComponent(result.stack.stackId)}`)
+        return
+      case "command":
+        runCommand(result.command)
+    }
+  }, [commitProject, navigateTo, openArchivedSession, openSession, runCommand, startProjectChat])
+
   useEffect(() => {
     const list = listRef.current
     if (!list) return
     const active = list.querySelector('[data-quick-switcher-active="true"]')
     if (active instanceof HTMLElement) active.scrollIntoView({ block: "nearest" })
-  }, [highlight, step, query])
+  }, [highlight, step, query, scope])
 
-  const activeId = activeOptionId(step, highlight, projects, sessions)
+  const activeId = activeOptionId(step, highlight, results, sessions)
 
   const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return
     if (event.key === "ArrowDown") {
       event.preventDefault()
       moveHighlight(1, rowCount)
@@ -140,13 +203,8 @@ export function QuickSwitcher({
 
     event.preventDefault()
     if (step === "projects") {
-      const project = projects[highlight]
-      if (!project) return
-      if (event.metaKey || event.ctrlKey) {
-        startProjectChat(project)
-        return
-      }
-      commitProject(project)
+      const result = results[highlight]
+      if (result) commitResult(result, event.metaKey || event.ctrlKey)
       return
     }
 
@@ -157,11 +215,14 @@ export function QuickSwitcher({
     }
     const session = sessions[highlight]
     if (session) openSession(session.chatId)
-  }, [backToProjects, commitProject, highlight, moveHighlight, openSession, projectId, projects, query, rowCount, sessions, startNewChat, startProjectChat, step])
+  }, [backToProjects, commitResult, highlight, moveHighlight, openSession, projectId, query, results, rowCount, sessions, startNewChat, step])
 
   const handleQueryChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     setQuery(event.target.value)
   }, [setQuery])
+
+  const searchLabel = scope === "archived" ? "Search archived sessions" : "Search sessions, projects and commands"
+  const placeholder = scope === "archived" ? "Search archived sessions…" : "Search sessions, projects, commands…"
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -170,10 +231,10 @@ export function QuickSwitcher({
         className="max-w-[640px] gap-0 p-0 md:top-[12vh] md:translate-y-0"
       >
         <DialogTitle className="sr-only">
-          {step === "projects" ? "Switch project" : `Sessions in ${projectName}`}
+          {step === "projects" ? "Search" : `Sessions in ${projectName}`}
         </DialogTitle>
 
-        <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
+        <div className="flex items-center gap-2.5 border-b border-border px-4 py-3 pr-12">
           <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           <input
             autoFocus
@@ -182,22 +243,33 @@ export function QuickSwitcher({
             aria-controls={LIST_ID}
             aria-activedescendant={activeId}
             aria-autocomplete="list"
-            aria-label={step === "projects" ? "Search projects" : `Search sessions in ${projectName}`}
+            aria-label={step === "projects" ? searchLabel : `Search sessions in ${projectName}`}
             autoComplete="off"
             spellCheck={false}
             value={query}
             onChange={handleQueryChange}
             onKeyDown={handleKeyDown}
-            placeholder={step === "projects" ? "Search projects…" : `Search sessions in ${projectName}…`}
-            className="min-w-0 flex-1 bg-transparent pr-8 text-base outline-none placeholder:text-muted-foreground md:text-sm"
+            placeholder={step === "projects" ? placeholder : `Search sessions in ${projectName}…`}
+            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
           />
+          {step === "projects" ? (
+            <button
+              type="button"
+              aria-pressed={scope === "archived"}
+              onClick={toggleArchivedScope}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/60 px-2.5 py-1 text-xs font-medium text-muted-foreground hover:border-border hover:text-foreground aria-pressed:border-border aria-pressed:bg-muted aria-pressed:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <Archive aria-hidden className="size-3.5" />
+              Archived
+            </button>
+          ) : null}
         </div>
 
         {step === "sessions" ? (
           <div className="flex items-center gap-2 border-b border-border px-4 py-2 text-xs text-muted-foreground">
             <span className="truncate font-medium text-foreground">{projectName}</span>
-            <span aria-hidden>·</span>
-            <span className="tabular-nums">{sessions.length} {sessions.length === 1 ? "session" : "sessions"}</span>
+            <span aria-hidden className="shrink-0">·</span>
+            <span className="shrink-0 tabular-nums">{sessions.length} {sessions.length === 1 ? "session" : "sessions"}</span>
           </div>
         ) : null}
 
@@ -205,18 +277,21 @@ export function QuickSwitcher({
           ref={listRef}
           id={LIST_ID}
           role="listbox"
-          aria-label={step === "projects" ? "Projects" : `Sessions in ${projectName}`}
-          className="max-h-[min(24rem,50vh)] min-h-0 flex-1 overflow-y-auto py-1"
+          aria-label={step === "projects" ? "Results" : `Sessions in ${projectName}`}
+          className="max-h-[min(26rem,55vh)] min-h-0 flex-1 overflow-y-auto overscroll-contain py-1"
         >
-          {step === "projects" ? projects.map((project, index) => (
-            <ProjectOption
-              key={project.localPath}
-              project={project}
+          {step === "projects" ? results.map((result, index) => (
+            <ResultOption
+              key={result.key}
+              result={result}
               homeDir={homeDir}
+              nowMs={nowMs}
+              isMac={isMac}
+              keybindings={keybindings}
               active={index === highlight}
               index={index}
               onHighlight={setHighlight}
-              onCommit={commitProject}
+              onCommit={commitResult}
             />
           )) : null}
 
@@ -247,7 +322,7 @@ export function QuickSwitcher({
 
         {rowCount === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-            No project matches “{query}”.
+            {emptyMessage(scope, query)}
           </p>
         ) : null}
 
@@ -261,67 +336,145 @@ export function QuickSwitcher({
   )
 }
 
+function emptyMessage(scope: "active" | "archived", query: string): string {
+  if (scope === "archived") return query === "" ? "No archived sessions." : `No archived session matches “${query}”.`
+  return query === "" ? "No sessions or projects yet." : `Nothing matches “${query}”.`
+}
+
 function activeOptionId(
-  step: "projects" | "sessions",
+  step: QuickSwitcherStep,
   highlight: number,
-  projects: readonly QuickSwitcherProject[],
+  results: readonly QuickSwitcherResult[],
   sessions: readonly QuickSwitcherSession[],
 ): string | undefined {
   if (step === "projects") {
-    const project = projects[highlight]
-    return project ? projectOptionId(project) : undefined
+    const result = results[highlight]
+    return result ? resultOptionId(result) : undefined
   }
   if (highlight >= sessions.length) return "quick-switcher-new-chat"
   const session = sessions[highlight]
   return session ? `quick-switcher-session-${session.chatId}` : undefined
 }
 
-function projectOptionId(project: QuickSwitcherProject): string {
-  return `quick-switcher-project-${project.localPath}`
+function resultOptionId(result: QuickSwitcherResult): string {
+  return `quick-switcher-${result.key}`
 }
 
 const OPTION_CLASS = "flex w-full cursor-pointer items-center gap-3 px-4 py-2 text-left"
 
-function ProjectOption({ project, homeDir, active, index, onHighlight, onCommit }: {
-  project: QuickSwitcherProject
+function ResultOption({ result, homeDir, nowMs, isMac, keybindings, active, index, onHighlight, onCommit }: {
+  result: QuickSwitcherResult
   homeDir: string
+  nowMs: number
+  isMac: boolean
+  keybindings: KeybindingsSnapshot | null
   active: boolean
   index: number
   onHighlight: (index: number) => void
-  onCommit: (project: QuickSwitcherProject) => void
+  onCommit: (result: QuickSwitcherResult, newSession: boolean) => void
 }) {
   const handleEnter = useCallback(() => onHighlight(index), [index, onHighlight])
-  const handleClick = useCallback(() => onCommit(project), [onCommit, project])
+  const handleClick = useCallback((event: React.MouseEvent) => onCommit(result, event.metaKey || event.ctrlKey), [onCommit, result])
+  const disabled = result.kind === "command" && result.command.unavailableReason !== null
 
   return (
     <li
-      id={projectOptionId(project)}
+      id={resultOptionId(result)}
       role="option"
       aria-selected={active}
+      aria-disabled={disabled || undefined}
       data-quick-switcher-active={active}
+      data-result-kind={result.kind}
       onMouseEnter={handleEnter}
       onClick={handleClick}
       className={cn(OPTION_CLASS, active ? "bg-muted" : "hover:bg-muted/40")}
     >
+      {result.kind === "session" ? <SessionResultBody entry={result.entry} nowMs={nowMs} active={active} /> : null}
+      {result.kind === "project" ? <ProjectResultBody project={result.project} homeDir={homeDir} active={active} /> : null}
+      {result.kind === "stack" ? <StackResultBody stack={result.stack} active={active} /> : null}
+      {result.kind === "command" ? <CommandResultBody command={result.command} isMac={isMac} keybindings={keybindings} active={active} /> : null}
+    </li>
+  )
+}
+
+function SessionResultBody({ entry, nowMs, active }: { entry: SessionEntry; nowMs: number; active: boolean }) {
+  const tone = statusTone(entry.status)
+  const age = formatSidebarAgeLabel(entry.activityAt, nowMs)
+  const OwnerIcon = entry.owner.kind === "stack" ? Layers : Folder
+  return (
+    <>
+      <StateMark tone={tone} className={cn("shrink-0", statusToneClass(tone))} />
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span className={cn("truncate text-sm", active ? "font-semibold" : "font-medium")}>
-            {project.name}
-          </span>
-          {project.starred ? (
-            <Star aria-label="Starred" className="size-3 shrink-0 fill-current text-muted-foreground" />
-          ) : null}
-        </span>
-        <span className="truncate font-mono text-xs text-muted-foreground">
-          {shortenHomePath(project.localPath, homeDir)}
+        <span className={cn("truncate text-sm", active ? "font-semibold" : "font-medium")}>{entry.title}</span>
+        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <OwnerIcon aria-hidden className="size-3 shrink-0" />
+          <span className="truncate">{entry.owner.label}</span>
+          <span aria-hidden className="shrink-0">·</span>
+          <span className={cn("shrink-0", statusToneClass(tone))}>{entry.archived ? "Archived" : statusLabel(entry.status)}</span>
         </span>
       </span>
-      {project.sessionCount > 0 ? (
-        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-          {project.sessionCount}
+      {age ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{age}</span> : null}
+    </>
+  )
+}
+
+function ProjectResultBody({ project, homeDir, active }: { project: QuickSwitcherProject; homeDir: string; active: boolean }) {
+  return (
+    <>
+      <Folder aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className={cn("truncate text-sm", active ? "font-semibold" : "font-medium")}>{project.name}</span>
+          {project.starred ? <Star aria-label="Starred" className="size-3 shrink-0 fill-current text-muted-foreground" /> : null}
+          {project.projectId === null ? <span className="shrink-0 text-xs text-muted-foreground">Not opened yet</span> : null}
         </span>
+        <span className="truncate font-mono text-xs text-muted-foreground">{shortenHomePath(project.localPath, homeDir)}</span>
+      </span>
+      {project.sessionCount > 0 ? (
+        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{project.sessionCount}</span>
       ) : null}
-    </li>
+    </>
+  )
+}
+
+function StackResultBody({ stack, active }: { stack: QuickSwitcherStack; active: boolean }) {
+  return (
+    <>
+      <Layers aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className={cn("truncate text-sm", active ? "font-semibold" : "font-medium")}>{stack.title}</span>
+        <span className="truncate text-xs text-muted-foreground">Stack · {stack.memberCount} {stack.memberCount === 1 ? "project" : "projects"}</span>
+      </span>
+    </>
+  )
+}
+
+function CommandResultBody({ command, isMac, keybindings, active }: {
+  command: QuickSwitcherCommand
+  isMac: boolean
+  keybindings: KeybindingsSnapshot | null
+  active: boolean
+}) {
+  const binding = command.keybindingAction
+    ? pickPlatformBinding(getBindingsForAction(keybindings, command.keybindingAction), isMac)
+    : null
+  return (
+    <>
+      <Zap aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className={cn("truncate text-sm", active ? "font-semibold" : "font-medium", command.unavailableReason ? "text-muted-foreground" : "")}>
+          {command.label}
+        </span>
+        {command.unavailableReason ? (
+          <span className="truncate text-xs text-muted-foreground">{command.unavailableReason}</span>
+        ) : null}
+      </span>
+      {binding ? (
+        <KbdGroup className="shrink-0">
+          {formatBindingKeys(binding, isMac).map((key) => <Kbd key={key}>{key}</Kbd>)}
+        </KbdGroup>
+      ) : null}
+    </>
   )
 }
 
@@ -390,21 +543,19 @@ function NewChatOption({ projectId, projectName, active, index, separated, onHig
     >
       <Plus aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1 truncate text-sm font-medium">
-        New chat in {projectName}
+        New session in {projectName}
       </span>
     </li>
   )
 }
 
-function FooterHints({ isMac, step }: { isMac: boolean; step: "projects" | "sessions" }) {
+function FooterHints({ isMac, step }: { isMac: boolean; step: QuickSwitcherStep }) {
   const modifier = isMac ? "⌘" : "Ctrl"
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-2 text-xs text-muted-foreground">
       <Hint keys={["↑", "↓"]}>Navigate</Hint>
-      <Hint keys={[<CornerDownLeft key="enter" aria-hidden className="size-3" />]}>
-        {step === "projects" ? "Open" : "Open session"}
-      </Hint>
-      <Hint keys={[modifier, <CornerDownLeft key="enter" aria-hidden className="size-3" />]}>New chat</Hint>
+      <Hint keys={[<CornerDownLeft key="enter" aria-hidden className="size-3" />]}>Open</Hint>
+      <Hint keys={[modifier, <CornerDownLeft key="enter" aria-hidden className="size-3" />]}>New session in project</Hint>
       <Hint keys={["Esc"]}>{step === "projects" ? "Close" : "Back"}</Hint>
     </div>
   )

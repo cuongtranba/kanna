@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { clampHighlight } from "../lib/quickSwitcher"
 
 export type QuickSwitcherStep = "projects" | "sessions"
+export type QuickSwitcherScope = "active" | "archived"
 
 interface QuickSwitcherState {
   open: boolean
@@ -10,6 +11,7 @@ interface QuickSwitcherState {
   highlight: number
   projectId: string | null
   projectName: string
+  scope: QuickSwitcherScope
   openSwitcher: () => void
   closeSwitcher: () => void
   toggleSwitcher: () => void
@@ -18,6 +20,7 @@ interface QuickSwitcherState {
   moveHighlight: (delta: number, length: number) => void
   drillIntoProject: (projectId: string, projectName: string) => void
   backToProjects: () => void
+  toggleArchivedScope: () => void
 }
 
 const CLOSED = {
@@ -27,6 +30,7 @@ const CLOSED = {
   highlight: 0,
   projectId: null,
   projectName: "",
+  scope: "active",
 } as const
 
 export const useQuickSwitcherStore = create<QuickSwitcherState>()((set, get) => ({
@@ -50,5 +54,12 @@ export const useQuickSwitcherStore = create<QuickSwitcherState>()((set, get) => 
     projectName: "",
     query: "",
     highlight: 0,
+  }),
+  toggleArchivedScope: () => set({
+    step: "projects",
+    projectId: null,
+    projectName: "",
+    highlight: 0,
+    scope: get().scope === "archived" ? "active" : "archived",
   }),
 }))

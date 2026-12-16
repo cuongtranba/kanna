@@ -144,7 +144,7 @@ describe("QuickSwitcher", () => {
 
       const labels = optionLabels()
       expect(labels.some((label) => label.includes("Newest session"))).toBe(true)
-      expect(labels.some((label) => label.includes("New chat in kanna"))).toBe(true)
+      expect(labels.some((label) => label.includes("New session in kanna"))).toBe(true)
     } finally {
       await harness.cleanup()
     }
