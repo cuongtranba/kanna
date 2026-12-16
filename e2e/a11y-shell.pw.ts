@@ -6,7 +6,7 @@ import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
 import { wsCommand } from "./ws-command"
 
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
-const KNOWN_VIOLATIONS_ON_EVERY_PAGE = ['meta-viewport on meta[name="viewport"]']
+const KNOWN_VIOLATIONS_ON_EVERY_PAGE: string[] = []
 
 let boot: KannaBoot | undefined
 let projectId = ""
