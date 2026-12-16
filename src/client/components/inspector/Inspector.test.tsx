@@ -133,24 +133,28 @@ const ARTIFACT_MESSAGES: HydratedTranscriptMessage[] = [
   hydrated({ id: "m-view", kind: "assistant_text", timestamp: "2026-01-01T00:00:02.000Z", text: "```kanna-ui\n{\"version\":1,\"title\":\"Rail sizes\",\"root\":\"a\",\"elements\":{\"a\":{\"type\":\"Text\",\"props\":{\"text\":\"hi\"}}}}\n```" }),
   hydrated({ id: "m-broken", kind: "assistant_text", timestamp: "2026-01-01T00:00:03.000Z", text: "```kanna-ui\n{not json\n```" }),
   hydrated({ id: "m-plain", kind: "assistant_text", timestamp: "2026-01-01T00:00:04.000Z", text: "Plain words only." }),
+  hydrated({ id: "m-code", kind: "assistant_text", timestamp: "2026-01-01T00:00:05.000Z", text: "Set it:\n\n```ts\nexport const GAP = 8\n```" }),
+  hydrated({ id: "m-write", kind: "tool", toolKind: "write_file", toolName: "Write", toolId: "t-write", timestamp: "2026-01-01T00:00:06.000Z", input: { filePath: "/work/app/src/rail.ts", content: "export const RAIL = []\n" } }),
 ]
 
 function artifactLabels(container: HTMLElement): string[] {
   return [...container.querySelectorAll("[data-artifact-id]")].map((node) => `${node.getAttribute("data-artifact-id")}|${node.querySelector("[data-artifact-label]")?.textContent ?? ""}`)
 }
 
-test("artifacts index the session's rendered output by message, with a readable fallback for output that cannot be rendered", async () => {
-  view = await mountView(createElement(ArtifactsPanel, { chatId: "chat-a", messages: ARTIFACT_MESSAGES }))
+test("artifacts index the session's rendered output and code by message, name written files from the session's folder, and give unreadable output a readable fallback", async () => {
+  view = await mountView(createElement(ArtifactsPanel, { chatId: "chat-a", localPath: "/work/app", messages: ARTIFACT_MESSAGES }))
   expect(artifactLabels(view.container)).toEqual([
     "m-user:0|rail.png",
     "m-diagram:0|Diagram (mermaid)",
     "m-view:0|Rail sizes",
     "m-broken:0|Generated view that could not be read",
+    "m-code:0|Code (ts)",
+    "m-write:0|src/rail.ts",
   ])
 })
 
 test("Jump to source asks the transcript for that exact message and says when it is not in the loaded history", async () => {
-  view = await mountView(createElement(ArtifactsPanel, { chatId: "chat-a", messages: ARTIFACT_MESSAGES }))
+  view = await mountView(createElement(ArtifactsPanel, { chatId: "chat-a", localPath: "/work/app", messages: ARTIFACT_MESSAGES }))
   const row = view.container.querySelector('[data-artifact-id="m-diagram:0"]')
   if (!(row instanceof HTMLElement)) throw new Error("no diagram artifact")
   await clickOn(buttonNamed(row, "Jump to source"))
