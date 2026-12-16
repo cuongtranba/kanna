@@ -1,7 +1,7 @@
 import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "../../shared/inbox/autonomy"
 import { describe, expect, test } from "vite-plus/test"
 import type { InboxActivityItem, InboxDraft, InboxThread } from "../../shared/inbox/types"
-import { ASK_NEEDS_CHAT_REASON, draftChipLabel, fencedJson, formatUnreadBadge, inboxAskBlockedReason, inboxReplyMode, itemStateDisplay, reportSummaryText, subjectLabel, threadPreview, threadStateDisplay, verdictDisplay } from "./inboxPresentation"
+import { ASK_NEEDS_CHAT_REASON, activitySubtitle, draftChipLabel, fencedJson, formatUnreadBadge, inboxAskBlockedReason, inboxReplyMode, itemStateDisplay, reportSummaryText, subjectLabel, threadPreview, threadStateDisplay, verdictDisplay } from "./inboxPresentation"
 
 function thread(overrides: Partial<InboxThread>): InboxThread {
   return {
@@ -80,6 +80,16 @@ describe("subjectLabel and badge", () => {
     expect(subjectLabel("kanna.queue.removed")).toBe("Queue")
     expect(formatUnreadBadge(7)).toBe("7")
     expect(formatUnreadBadge(120)).toBe("99+")
+  })
+})
+
+describe("activitySubtitle", () => {
+  test("names a transcript event's source once instead of repeating Transcript", () => {
+    expect(activitySubtitle({ subject: "kanna.transcript.userPrompt", source: { kind: "transcript", chatId: "c1" } })).toBe("Transcript")
+  })
+
+  test("keeps the source and the event family when they differ", () => {
+    expect(activitySubtitle({ subject: "kanna.stack.added", source: { kind: "store", log: "stacks" } })).toBe("Kanna · Stack")
   })
 })
 
