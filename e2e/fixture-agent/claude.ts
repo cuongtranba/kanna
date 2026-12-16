@@ -4,6 +4,18 @@ import { appendFileSync } from "node:fs"
 
 const HOLD_MARK = "[hold]"
 const STREAM_MARK = "[stream]"
+const ASK_MARK = "[ask]"
+const ASK_INPUT = {
+  questions: [{
+    question: "Which rail width should the fixture use?",
+    header: "Rail width",
+    multiSelect: false,
+    options: [
+      { label: "Narrow", description: "Keep the rail at 240 px" },
+      { label: "Wide", description: "Let the rail grow to 320 px" },
+    ],
+  }],
+}
 const STREAM_INTERVAL_MS = 250
 const sessionId = argValue("--resume") ?? randomUUID()
 const model = argValue("--model") ?? "claude-opus-5-5"
@@ -11,6 +23,7 @@ const cwd = process.cwd()
 const logPath = process.env.KANNA_FIXTURE_AGENT_LOG
 let announced = false
 let held: { prompt: string; ticker: ReturnType<typeof setInterval> | null } | null = null
+let asking: { requestId: string; toolUseId: string } | null = null
 let replies = 0
 
 function argValue(name: string): string | undefined {
@@ -64,6 +77,13 @@ function onUser(message: { message?: { content?: unknown }; uuid?: string }) {
     held = { prompt, ticker }
     return
   }
+  if (prompt.includes(ASK_MARK)) {
+    const toolUseId = `toolu_fixture_${randomUUID()}`
+    asking = { requestId: `fixture-ask-${randomUUID()}`, toolUseId }
+    emit({ type: "assistant", message: { id: `fixture-ask-${replies}`, type: "message", role: "assistant", model, content: [{ type: "tool_use", id: toolUseId, name: "AskUserQuestion", input: ASK_INPUT }], stop_reason: "tool_use", stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+    emit({ type: "control_request", request_id: asking.requestId, request: { subtype: "can_use_tool", tool_name: "AskUserQuestion", input: ASK_INPUT, tool_use_id: toolUseId } })
+    return
+  }
   if (prompt.includes(HOLD_MARK)) {
     held = { prompt, ticker: null }
     emit({ type: "assistant", message: { id: `fixture-working-${replies}`, type: "message", role: "assistant", model, content: [{ type: "text", text: "Fixture agent is working on it." }], stop_reason: null, stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
@@ -86,6 +106,22 @@ function onControl(request: { request_id: string; request: { subtype: string } }
   }
 }
 
+function onControlResponse(message: { response?: { request_id?: string; response?: unknown } }) {
+  if (asking === null || message.response?.request_id !== asking.requestId) return
+  const { toolUseId } = asking
+  asking = null
+  const decision = message.response.response
+  record({ kind: "decision", decision })
+  emit({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, content: JSON.stringify({ answers: answersOf(decision) }) }] }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+  finish("Fixture agent got the answer", false)
+}
+
+function answersOf(decision: unknown): unknown {
+  if (!decision || typeof decision !== "object" || !("updatedInput" in decision)) return {}
+  const input = decision.updatedInput
+  return input && typeof input === "object" && "answers" in input ? input.answers : {}
+}
+
 let buffer = ""
 process.stdin.setEncoding("utf8")
 process.stdin.on("data", (chunk: string) => {
@@ -98,6 +134,7 @@ process.stdin.on("data", (chunk: string) => {
     if (line.length === 0) continue
     const message = JSON.parse(line)
     if (message.type === "control_request") onControl(message)
+    else if (message.type === "control_response") onControlResponse(message)
     else if (message.type === "user") onUser(message)
   }
 })
