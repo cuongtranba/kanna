@@ -59,7 +59,9 @@ Per-project xterm terminal, opened as a tab in any pane. macOS and Linux only.
 The chat page is a pane tree you arrange yourself. Each pane holds a strip of
 tabs — the transcript, the Inspector, and any number of terminals — and every
 pane can be split, resized, and closed. The arrangement is saved per project, so
-it is there when you come back.
+it is there when you come back. A session is open in one pane at most: opening
+it again brings its existing tab forward, and a saved layout that somehow holds
+it twice is restored with only the first copy.
 
 Two ways to rearrange:
 
@@ -116,7 +118,8 @@ it opens as its own tab. It has five sections:
   produced, each with **Jump to source** to scroll the transcript to the message
   that made it and focus that message, opening a collapsed tool group when the
   message is inside one. If that message is not loaded yet, Kanna says so instead
-  of jumping somewhere else, and switching session cancels a jump still waiting.
+  of jumping somewhere else. Switching session, or closing or moving that
+  session's tab before the message is shown, cancels a jump still waiting.
 - **Context** — what the session actually runs with: its working folder, agent,
   plan mode, whether its permissions differ from the project default, the context
   window, memory files and, in a stack chat, the stack's projects. Nothing is shown
