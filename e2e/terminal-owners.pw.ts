@@ -33,7 +33,7 @@ test.afterAll(async () => {
 async function openSession(page: Page, title: string) {
   if (!boot) throw new Error("boot failed")
   await page.goto(`${boot.baseUrl}/chat/${chatIds.get(title)}`)
-  const composer = sessionPane(page, title).locator("[contenteditable='true']").first()
+  const composer = sessionPane(page, title).locator("[contenteditable='true']").filter({ visible: true }).first()
   await composer.click()
   await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute("contenteditable"))).toBe("true")
 }
@@ -110,7 +110,7 @@ test("two terminals owned by different projects keep their own scrollback, and c
   await page.keyboard.type("echo LEAK_$((1+1))")
 
   await openSession(page, BETA_TITLE)
-  const betaAgain = await showTerminal(page, BETA_CHECKOUT, betaName)
+  const betaAgain = await showTerminal(page, BETA_CHECKOUT, alphaFirstName)
   await expect(betaAgain.locator(".xterm-rows")).toContainText("BETA_42")
   await expect(betaAgain.locator(".xterm-rows")).not.toContainText("LEAK")
 })
