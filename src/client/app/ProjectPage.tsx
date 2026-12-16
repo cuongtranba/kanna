@@ -50,7 +50,7 @@ interface Checkout {
 export function checkoutsOf(mainPath: string, sessions: readonly SessionEntry[]): Checkout[] {
   const byPath = new Map<string, SessionEntry[]>([[mainPath, []]])
   for (const entry of sessions) {
-    const path = entry.row.localPath || mainPath
+    const path = entry.row.checkoutPath ?? mainPath
     byPath.set(path, [...(byPath.get(path) ?? []), entry])
   }
   return [...byPath.entries()]

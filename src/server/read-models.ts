@@ -240,6 +240,11 @@ export function deriveSidebarData(
     ...unorderedProjects.filter((project) => !orderedProjectIds.has(project.id)),
   ]
 
+  function checkoutOf(chat: ChatRecord, projectLocalPath: string): { checkoutPath?: string } {
+    const primary = chat.stackBindings?.find((binding) => binding.role === "primary")
+    return primary && primary.worktreePath !== projectLocalPath ? { checkoutPath: primary.worktreePath } : {}
+  }
+
   function toSidebarChatRows(project: NonNullable<typeof projects[number]>, projectChats: ChatRecord[]) {
     return projectChats
       .sort(compareSidebarChatRecords)
@@ -251,6 +256,7 @@ export function deriveSidebarData(
         status: deriveStatus(chat, activeStatuses.get(chat.id)),
         unread: chat.unread,
         localPath: project.localPath,
+        ...checkoutOf(chat, project.localPath),
         provider: chat.provider,
         lastMessageAt: chat.lastMessageAt,
         activity: computeChatActivity(chat.id, activityDeps),
