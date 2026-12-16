@@ -1,0 +1,200 @@
+import { afterEach, expect, test } from "vite-plus/test"
+import { act, createElement } from "react"
+import { createRoot, type Root } from "react-dom/client"
+import "../../lib/testing/setupHappyDom"
+import type { ChatDiffSnapshot, SidebarProjectGroup } from "../../../shared/types"
+import { RightSidebar } from "../../components/chat-ui/RightSidebar"
+import { AppDialogProvider } from "../../components/ui/app-dialog"
+import { TooltipProvider } from "../../components/ui/tooltip"
+import { makeFakeDomPort, makeFakeTimerPort } from "../../lib/testing/fakePorts"
+import { typeInto } from "../../lib/testing/workspaceFixture"
+import type { WebSocketLike, WebSocketPort } from "../../ports/webSocketPort"
+import { useDiffCommitStore } from "../../stores/diffCommitStore"
+import { useKannaStateStore } from "../../stores/kannaStateStore"
+import { useRightSidebarStore } from "../../stores/rightSidebarStore"
+import { useRightSidebarUiStore } from "../../stores/rightSidebarUiStore"
+import { KannaSocket } from "../socket"
+import { useRightSidebarProps, type RightSidebarSessionState } from "./useRightSidebarProps"
+
+const MAIN_PATH = "/work/app"
+const WORKTREE_PATH = "/work/.kanna-worktrees/app/feature-x"
+
+const APP_GROUP: SidebarProjectGroup = { groupKey: "p-app", localPath: MAIN_PATH, chats: [], previewChats: [], olderChats: [], defaultCollapsed: false }
+
+const DIFFS: ChatDiffSnapshot = {
+  status: "ready",
+  branchName: "main",
+  defaultBranchName: "main",
+  files: [{ path: "src/app.ts", changeType: "modified", isUntracked: false, additions: 1, deletions: 1, patchDigest: "d1" }],
+  branchHistory: { entries: [] },
+}
+
+function recordingSocket() {
+  const sent: string[] = []
+  const ws: WebSocketLike = { readyState: 1, send: (data) => { sent.push(data) }, close: () => {}, addEventListener: () => {} }
+  const webSocket: WebSocketPort = { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3, create: () => ws }
+  const socket = new KannaSocket("ws://localhost/ws", { dom: makeFakeDomPort(), timer: makeFakeTimerPort(), webSocket })
+  socket.start()
+  return { socket, sent }
+}
+
+const GIT_MUTATIONS = new Set(["chat.discardDiffFile", "chat.checkoutBranch", "chat.mergeBranch", "chat.ignoreDiffFile"])
+
+function sentMutations(sent: string[]): Array<{ type: string; chatId?: string; path?: string }> {
+  return sent.map((frame) => JSON.parse(frame)).filter((envelope) => envelope.type === "command" && GIT_MUTATIONS.has(envelope.command.type)).map((envelope) => envelope.command)
+}
+
+interface Mounted {
+  root: Root
+  container: HTMLElement
+  socket: KannaSocket
+  sent: string[]
+  props: () => NonNullable<ReturnType<typeof useRightSidebarProps>["props"]>
+  show: (chatId: string, localPath: string) => Promise<void>
+}
+
+let mounted: Mounted | null = null
+
+afterEach(async () => {
+  if (mounted) {
+    const { root, container, socket } = mounted
+    await act(async () => root.unmount())
+    container.remove()
+    socket.dispose()
+  }
+  mounted = null
+  useDiffCommitStore.setState({ checkedPathsByProjectId: {} })
+  useRightSidebarStore.setState({ projectUi: {}, projects: {} })
+  useRightSidebarUiStore.setState({ mergeModalOpen: false, branchSwitcherOpen: false })
+})
+
+async function mount(): Promise<Mounted> {
+  useKannaStateStore.setState({ sidebarData: { starredProjectGroups: [], projectGroups: [APP_GROUP], stacks: [] } })
+  const { socket, sent } = recordingSocket()
+  const container = document.createElement("div")
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  const latest: { props: ReturnType<typeof useRightSidebarProps>["props"] } = { props: null }
+  const ports = { dom: makeFakeDomPort(), timer: makeFakeTimerPort() }
+
+  function Harness({ state }: { state: RightSidebarSessionState }) {
+    const { props } = useRightSidebarProps({ state, projectId: "p-app", showRightSidebar: true, ports })
+    latest.props = props
+    return props ? createElement(RightSidebar, props) : null
+  }
+
+  const stateFor = (chatId: string, localPath: string): RightSidebarSessionState => ({
+    activeChatId: chatId,
+    runtime: { localPath },
+    navbarLocalPath: localPath,
+    socket,
+    chatDiffSnapshot: DIFFS,
+    isProcessing: false,
+    editorLabel: "Cursor",
+    handleOpenLocalLink: async () => {},
+    handleCopyPath: async () => {},
+    handleOpenExternalPath: async () => {},
+  })
+
+  const show = async (chatId: string, localPath: string) => {
+    await act(async () => {
+      root.render(createElement(AppDialogProvider, null, createElement(TooltipProvider, null, createElement(Harness, { state: stateFor(chatId, localPath) }))))
+    })
+  }
+
+  mounted = {
+    root,
+    container,
+    socket,
+    sent,
+    show,
+    props: () => {
+      if (!latest.props) throw new Error("no sidebar props")
+      return latest.props
+    },
+  }
+  return mounted
+}
+
+function openDialogTitles(): string[] {
+  return [...document.body.querySelectorAll('[role="dialog"], [role="alertdialog"]')].map((node) => node.querySelector("h2")?.textContent ?? "")
+}
+
+async function showChangesView(container: HTMLElement) {
+  const changesTab = [...container.querySelectorAll("button")].find((node) => node.textContent === "Changes")
+  if (!changesTab) return
+  await act(async () => {
+    changesTab.dispatchEvent(new MouseEvent("click", { bubbles: true }))
+  })
+}
+
+function commitMessage(container: HTMLElement): HTMLInputElement {
+  const field = container.querySelector('input[placeholder="Commit message (override)"]')
+  if (!(field instanceof HTMLInputElement)) throw new Error("no commit message field")
+  return field
+}
+
+async function confirmOpenDialog(label: string) {
+  const button = [...document.body.querySelectorAll('[role="dialog"] button, [role="alertdialog"] button')].find((node) => node.textContent?.trim() === label)
+  if (!button) throw new Error(`no dialog button ${label}`)
+  await act(async () => {
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true }))
+  })
+}
+
+test("confirming a discard while the panel still shows checkout A sends one discard for A", async () => {
+  const view = await mount()
+  await view.show("chat-a", MAIN_PATH)
+  await act(async () => { void view.props().fileActions.onDiscardFile("src/app.ts") })
+  expect(openDialogTitles()).toEqual(["Discard Changes"])
+  await confirmOpenDialog("Discard")
+  expect(sentMutations(view.sent)).toEqual([expect.objectContaining({ type: "chat.discardDiffFile", chatId: "chat-a", path: "src/app.ts" })])
+})
+
+test("a discard confirmation opened for A is dismissed when the panel moves to B, and nothing is discarded in either checkout", async () => {
+  const view = await mount()
+  await view.show("chat-a", MAIN_PATH)
+  await act(async () => { void view.props().fileActions.onDiscardFile("src/app.ts") })
+  expect(openDialogTitles()).toEqual(["Discard Changes"])
+  await view.show("chat-b", WORKTREE_PATH)
+  expect(openDialogTitles()).toEqual([])
+  expect(sentMutations(view.sent)).toEqual([])
+})
+
+test("a discard confirmation opened for A is dismissed after A → B → A, A's draft and selection survive, and nothing is discarded", async () => {
+  const view = await mount()
+  await view.show("chat-a", MAIN_PATH)
+  await showChangesView(view.container)
+  await typeInto(commitMessage(view.container), "fix: rail spacing")
+  const ownerA = `p-app@${MAIN_PATH}`
+  await act(async () => { useDiffCommitStore.getState().toggleChecked(ownerA, "src/app.ts") })
+  await act(async () => { void view.props().fileActions.onDiscardFile("src/app.ts") })
+  await view.show("chat-b", WORKTREE_PATH)
+  await view.show("chat-a", MAIN_PATH)
+  expect(openDialogTitles()).toEqual([])
+  expect(sentMutations(view.sent)).toEqual([])
+  expect(commitMessage(view.container).value).toBe("fix: rail spacing")
+  expect(useDiffCommitStore.getState().checkedPathsByProjectId[ownerA]).toEqual({ "src/app.ts": false })
+})
+
+test("a bring-changes confirmation for a branch checkout in A is dismissed when the panel moves to B, and no checkout runs", async () => {
+  const view = await mount()
+  await view.show("chat-a", MAIN_PATH)
+  await act(async () => {
+    void view.props().onCheckoutBranch({ id: "local:feature-y", kind: "local", name: "feature-y", displayName: "feature-y" })
+  })
+  expect(openDialogTitles()).toEqual(["Bring Changes?"])
+  await view.show("chat-b", WORKTREE_PATH)
+  expect(openDialogTitles()).toEqual([])
+  expect(sentMutations(view.sent)).toEqual([])
+})
+
+test("a merge dialog opened for A closes when the panel moves to B, so its Merge button can never act on B", async () => {
+  const view = await mount()
+  await view.show("chat-a", MAIN_PATH)
+  await act(async () => { useRightSidebarUiStore.getState().setMergeModalOpen(true) })
+  expect(openDialogTitles().length).toBe(1)
+  await view.show("chat-b", WORKTREE_PATH)
+  expect(openDialogTitles()).toEqual([])
+  expect(sentMutations(view.sent)).toEqual([])
+})

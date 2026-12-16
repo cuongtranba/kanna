@@ -45,8 +45,12 @@ export interface RightSidebarPropsPorts {
   timer?: TimerPort
 }
 
+export interface RightSidebarSessionState extends Pick<KannaState, "activeChatId" | "navbarLocalPath" | "socket" | "chatDiffSnapshot" | "isProcessing" | "editorLabel" | "handleOpenLocalLink" | "handleCopyPath" | "handleOpenExternalPath"> {
+  runtime: { localPath: string } | null
+}
+
 interface UseRightSidebarPropsArgs {
-  state: KannaState
+  state: RightSidebarSessionState
   projectId: string | null
   showRightSidebar: boolean
   ports?: RightSidebarPropsPorts
