@@ -143,6 +143,14 @@ export function useComposerUploads({
       const releaseOwnPreview = () => {
         if (previewUrl) URL.revokeObjectURL(previewUrl)
       }
+      const retryUpload = () => {
+        if (!isCurrent()) return
+        setAttachments((current) => current.filter((a) => a.id !== tempId))
+        releaseOwnPreview()
+        queueRef.current.push(file)
+        setUploadError(null)
+        pumpRef.current?.()
+      }
 
       const handle = uploadFile({
         projectId,
@@ -205,7 +213,7 @@ export function useComposerUploads({
           }
           setAttachments((current) =>
             current.map((a) =>
-              a.id === tempId ? { ...a, status: "failed" as const, cancelUpload: undefined } : a,
+              a.id === tempId ? { ...a, status: "failed" as const, cancelUpload: undefined, retryUpload } : a,
             ),
           )
           setUploadError(errorMessage(error))

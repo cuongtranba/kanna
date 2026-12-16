@@ -7,6 +7,7 @@ export interface ComposerAttachment extends UploadedAttachment {
   previewUrl?: string
   uploadProgress?: number
   cancelUpload?: () => void
+  retryUpload?: () => void
 }
 
 export function toWireAttachment(attachment: ComposerAttachment): ChatAttachment {

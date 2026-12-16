@@ -683,6 +683,18 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
                         }
                       />
                     )}
+                    {attachment.status === "failed" && attachment.retryUpload ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="mt-1 h-6 shrink-0 self-center px-2 text-xs"
+                        aria-label={`Retry uploading ${attachment.displayName}`}
+                        onClick={attachment.retryUpload}
+                      >
+                        Retry
+                      </Button>
+                    ) : null}
                   </div>
                 ))}
               </div>
