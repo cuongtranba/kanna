@@ -10,6 +10,7 @@ import { useTranscriptRenderOptions } from "./render-context"
 import { renderMarkdownBlocks } from "../lexical/markdown/renderMessage"
 import { ExitPlanModeMessageStore } from "./ExitPlanModeMessage.store"
 import { useCopyFeedback, type CopyFeedbackPorts } from "../../stores/copyFeedbackStore"
+import { isDecisionNoLongerPending, toError } from "../../../shared/errors"
 
 interface Props {
   message: Extract<HydratedToolCall, { toolKind: "exit_plan_mode" }>
@@ -36,6 +37,11 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
   const setEditMessage = ExitPlanModeMessageStore.useScopedStore((s) => s.setEditMessage)
   const openEdit = ExitPlanModeMessageStore.useScopedStore((s) => s.openEdit)
   const cancelEdit = ExitPlanModeMessageStore.useScopedStore((s) => s.cancelEdit)
+  const answeredElsewhere = ExitPlanModeMessageStore.useScopedStore((s) => s.answeredElsewhere)
+  const sendError = ExitPlanModeMessageStore.useScopedStore((s) => s.sendError)
+  const beginSend = ExitPlanModeMessageStore.useScopedStore((s) => s.beginSend)
+  const markAnsweredElsewhere = ExitPlanModeMessageStore.useScopedStore((s) => s.markAnsweredElsewhere)
+  const markSendFailed = ExitPlanModeMessageStore.useScopedStore((s) => s.markSendFailed)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const approveClearKey = pendingActionKey("exitPlanMode.approveClear", message.toolId)
   const approveKey = pendingActionKey("exitPlanMode.approve", message.toolId)
@@ -45,19 +51,26 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
   const adjusting = usePendingAction(adjustKey)
   const responding = approvingClear || approving || adjusting
 
-  const handleApproveClear = useCallback(() => {
+  const send = useCallback((key: string, confirmed: boolean, clearContext?: boolean, text?: string) => {
     if (responding) return
-    runPendingAction(approveClearKey, () => onConfirm(message.toolId, true, true))
-  }, [responding, approveClearKey, onConfirm, message.toolId])
-  const handleApprove = useCallback(() => {
-    if (responding) return
-    runPendingAction(approveKey, () => onConfirm(message.toolId, true))
-  }, [responding, approveKey, onConfirm, message.toolId])
+    runPendingAction(key, async () => {
+      beginSend()
+      try {
+        await onConfirm(message.toolId, confirmed, clearContext, text)
+      } catch (error) {
+        const failure = toError(error)
+        if (isDecisionNoLongerPending(failure)) markAnsweredElsewhere()
+        else markSendFailed(failure.message)
+      }
+    })
+  }, [responding, beginSend, onConfirm, message.toolId, markAnsweredElsewhere, markSendFailed])
+  const handleApproveClear = useCallback(() => send(approveClearKey, true, true), [send, approveClearKey])
+  const handleApprove = useCallback(() => send(approveKey, true), [send, approveKey])
   const handleAdjust = useCallback(() => {
     const trimmed = editMessage.trim()
-    if (!trimmed || responding) return
-    runPendingAction(adjustKey, () => onConfirm(message.toolId, false, undefined, trimmed))
-  }, [editMessage, responding, adjustKey, onConfirm, message.toolId])
+    if (!trimmed) return
+    send(adjustKey, false, undefined, trimmed)
+  }, [editMessage, send, adjustKey])
 
   const handleEditKeyDown = useCallback((e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && editMessage.trim()) {
@@ -109,6 +122,13 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
         </span>
       </div>
     )
+  } else if (answeredElsewhere) {
+    planFooter = (
+      <div className="flex flex-col items-end gap-1 mx-2 text-right">
+        <span className="inline text-sm font-medium bg-background text-foreground/60 border border-border py-1.5 px-3 rounded-[20px] leading-relaxed">No longer waiting</span>
+        <p className="text-sm text-muted-foreground text-pretty">Your choice was not sent. This plan was answered in another window or stopped waiting.</p>
+      </div>
+    )
   } else if (!isLatest) {
     planFooter = (
       <div className="flex justify-end mx-2">
@@ -124,6 +144,9 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
   } else {
     planFooter = (
       <div className="flex flex-col gap-3">
+        {sendError ? (
+          <p role="alert" className="mx-2 text-right text-sm text-destructive-text text-pretty">Your choice was not sent: {sendError}</p>
+        ) : null}
         {!showEditInput && (
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-end gap-2 mx-2">
             <Button

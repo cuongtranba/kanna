@@ -687,10 +687,7 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
 
   const handleExitPlanMode = useCallback(async (toolUseId: string, confirmed: boolean, clearContext?: boolean, message?: string) => {
     if (!activeChatId) return
-    if (confirmed) {
-      useChatPreferencesStore.getState().setChatComposerPlanMode(activeChatId, false)
-    }
-    await surfaceCommandError(() => socket.command({
+    await withCommandFeedback(() => socket.command({
       type: "chat.respondTool",
       chatId: activeChatId,
       toolUseId,
@@ -700,6 +697,9 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
         ...(message ? { message } : {}),
       },
     }))
+    if (confirmed) {
+      useChatPreferencesStore.getState().setChatComposerPlanMode(activeChatId, false)
+    }
   }, [activeChatId, socket])
 
   const handleSubagentAskUserQuestion = useCallback(async (
@@ -709,7 +709,7 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
     answers: AskUserQuestionAnswerMap,
   ) => {
     if (!activeChatId) return
-    await surfaceCommandError(() => socket.command({
+    await withCommandFeedback(() => socket.command({
       type: "chat.respondSubagentTool",
       chatId: activeChatId,
       runId,
