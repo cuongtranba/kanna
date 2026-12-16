@@ -265,10 +265,12 @@ function GitHubPublishModal({
   onGetGitHubPublishInfo,
   onCheckGitHubRepoAvailability,
   onPublish,
+  returnFocusRef,
   ports,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  returnFocusRef: RefObject<HTMLButtonElement | null>
   onGetGitHubPublishInfo: () => Promise<GitHubPublishInfo>
   onCheckGitHubRepoAvailability: (args: { owner: string; name: string }) => Promise<GitHubRepoAvailabilityResult>
   onPublish: (args: { owner: string; name: string; visibility: GitRepoVisibility; description: string }) => Promise<BranchActionResult | null>
@@ -528,7 +530,16 @@ function GitHubPublishModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="sm" className="max-w-[min(92vw,475px)]">
+      <DialogContent
+        size="sm"
+        className="max-w-[min(92vw,475px)]"
+        onCloseAutoFocus={(event) => {
+          const trigger = returnFocusRef.current
+          if (!trigger?.isConnected) return
+          event.preventDefault()
+          trigger.focus()
+        }}
+      >
         <DialogBody className="space-y-2 px-4 pb-4 pt-4">
           <div className="space-y-1">
             <DialogTitle>Push to GitHub</DialogTitle>
@@ -1375,6 +1386,7 @@ function CheckoutPanel({
   const loadingPatchPaths = useRightSidebarUiStore((store) => store.loadingPatchPaths)
   const setCommitModeInFlight = useRightSidebarUiStore((store) => store.setCommitModeInFlight)
   const setIsGitHubPublishModalOpen = useRightSidebarUiStore((store) => store.setIsGitHubPublishModalOpen)
+  const publishTriggerRef = useRef<HTMLButtonElement | null>(null)
   const reconcilePatches = useRightSidebarUiStore((store) => store.reconcilePatches)
   const setPatchLoading = useRightSidebarUiStore((store) => store.setPatchLoading)
   const clearPatchLoading = useRightSidebarUiStore((store) => store.clearPatchLoading)
@@ -1646,6 +1658,7 @@ function CheckoutPanel({
     if (!hasRemoteOrigin) {
       syncButtonArea = (
         <Button
+          ref={publishTriggerRef}
           variant="default"
           size="sm"
           onClick={() => setIsGitHubPublishModalOpen(true)}
@@ -1958,6 +1971,7 @@ function CheckoutPanel({
           onGetGitHubPublishInfo={onGetGitHubPublishInfo}
           onCheckGitHubRepoAvailability={onCheckGitHubRepoAvailability}
           onPublish={onSetupGitHub}
+          returnFocusRef={publishTriggerRef}
           ports={ports}
         />
       </div>
