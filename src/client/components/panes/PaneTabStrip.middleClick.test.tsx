@@ -26,6 +26,7 @@ async function mount(pane: PaneLeaf) {
         presentation={{ terminalTitles: { t1: "Terminal A" } }}
         onSelectTab={(tabId) => selected.push(tabId)}
         onCloseTab={(tabId) => closed.push(tabId)}
+        onShiftTab={() => undefined}
         onSplit={() => undefined}
       />
     </TooltipProvider>,
@@ -118,7 +119,7 @@ describe("PaneTabStrip keyboard close", () => {
     await cleanup()
 
     expect(harness.closed).toEqual([terminal.tabId])
-    expect(tab.getAttribute("aria-keyshortcuts")).toBe("Delete")
+    expect(tab.getAttribute("aria-keyshortcuts")?.split(" ")).toContain("Delete")
     expect(closeButton?.getAttribute("tabindex")).toBe("-1")
     expect(closeButton?.getAttribute("aria-hidden")).toBe("true")
   })

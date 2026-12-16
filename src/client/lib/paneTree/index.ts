@@ -68,9 +68,11 @@ export {
   focusTab,
   moveTabToPane,
   openTab,
+  placeTab,
   reorderPaneTabs,
   resizeGroup,
   setGroupSizes,
+  shiftTab,
   splitPane,
   type OpenTabResult,
   type SplitPaneArgs,
@@ -87,3 +89,14 @@ export {
 export { KEYBOARD_RESIZE_STEP, findResizeBoundary, type PaneResizeBoundary } from "./resize"
 
 export { normalizeLayout } from "./normalize"
+
+export {
+  PANE_MIN_EXTENT,
+  axisOf,
+  fitPaneTree,
+  foldPanes,
+  requiredExtent,
+  toSourceSizes,
+  type FittedPaneTree,
+  type PaneExtent,
+} from "./fit"

@@ -233,6 +233,29 @@ export function reorderPaneTabs(
 }
 
 
+export function placeTab(layout: PaneLayout, tabId: string, targetTabId: string): PaneLayout | null {
+  if (tabId === targetTabId) return null
+  const source = findPaneContainingTab(layout.root, tabId)
+  const target = findPaneContainingTab(layout.root, targetTabId)
+  if (!source || !target) return null
+
+  const targetIndex = target.pane.tabs.findIndex((tab) => tab.tabId === targetTabId)
+  if (source.pane.id !== target.pane.id) return moveTabToPane(layout, tabId, target.pane.id, targetIndex)
+
+  const order = target.pane.tabs.map((tab) => tab.tabId).filter((id) => id !== tabId)
+  order.splice(targetIndex, 0, tabId)
+  return reorderPaneTabs(layout, target.pane.id, order)
+}
+
+export function shiftTab(layout: PaneLayout, tabId: string, delta: number): PaneLayout | null {
+  const found = findPaneContainingTab(layout.root, tabId)
+  if (!found) return null
+  const tabs = found.pane.tabs
+  const neighbour = tabs[tabs.findIndex((tab) => tab.tabId === tabId) + delta]
+  return neighbour ? placeTab(layout, tabId, neighbour.tabId) : null
+}
+
+
 function retargetTab(
   layout: PaneLayout,
   panePath: readonly number[],

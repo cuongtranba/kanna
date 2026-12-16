@@ -22,6 +22,7 @@ export interface PaneShellProps {
   presentation: TabPresentationContext
   onSelectTab: (tabId: string) => void
   onCloseTab: (tabId: string) => void
+  onShiftTab: (tabId: string, delta: 1 | -1) => void
   onSplit: (args: SplitArgs) => void
 }
 
@@ -40,6 +41,7 @@ function PaneShellInner({
   presentation,
   onSelectTab,
   onCloseTab,
+  onShiftTab,
   onSplit,
 }: PaneShellProps) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -95,6 +97,7 @@ function PaneShellInner({
         presentation={presentation}
         onSelectTab={onSelectTab}
         onCloseTab={onCloseTab}
+        onShiftTab={onShiftTab}
         onSplit={handleSplit}
       />
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">

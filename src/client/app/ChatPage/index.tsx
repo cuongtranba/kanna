@@ -18,7 +18,7 @@ import { useChatPageStore } from "../../stores/chatPageStore"
 import type { KannaState } from "../useKannaState"
 import { TerminalWorkspace } from "../../components/chat-ui/TerminalWorkspace"
 import { useRightSidebarProps } from "./useRightSidebarProps"
-import { collectPanes, type PaneLayout, type SplitPosition } from "../../lib/paneTree"
+import { buildTabId, collectPanes, findPaneContainingTab, type PaneLayout, type SplitPosition } from "../../lib/paneTree"
 import { usePaneLayoutStore } from "../../stores/paneLayoutStore"
 import { useViewportStore } from "../../stores/viewportStore"
 import { isMobileViewport } from "../../lib/viewport"
@@ -130,6 +130,8 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   const closeFocusedTab = usePaneLayoutStore((s) => s.closeFocusedTab)
   const splitFocusedPane = usePaneLayoutStore((s) => s.splitFocusedPane)
   const moveTabToPane = usePaneLayoutStore((s) => s.moveTabToPane)
+  const placeTab = usePaneLayoutStore((s) => s.placeTab)
+  const shiftTab = usePaneLayoutStore((s) => s.shiftTab)
   const openTab = usePaneLayoutStore((s) => s.openTab)
   const openTabBeside = usePaneLayoutStore((s) => s.openTabBeside)
   const isPhone = useViewportStore((s) => isMobileViewport(s.width))
@@ -218,6 +220,14 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   const handleMoveTab = useCallback(
     (tabId: string, toPaneId: string) => { moveTabToPane(tabId, toPaneId) },
     [moveTabToPane],
+  )
+  const handlePlaceTab = useCallback(
+    (tabId: string, targetTabId: string) => { placeTab(tabId, targetTabId) },
+    [placeTab],
+  )
+  const handleShiftTab = useCallback(
+    (tabId: string, delta: 1 | -1) => { shiftTab(tabId, delta) },
+    [shiftTab],
   )
   const handleSplitWithTab = useCallback(
     (tabId: string, paneId: string, position: SplitPosition) => {
@@ -413,7 +423,12 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
         />
       ) : null,
     chat: (target, pane, isFocused, isActiveTab) => (
-      <ChatTabRoot chatId={target.chatId} paneId={pane.id} timer={timer} dom={dom}>
+      <ChatTabRoot
+        chatId={target.chatId}
+        paneId={findPaneContainingTab(paneLayout.root, buildTabId(target))?.pane.id ?? pane.id}
+        timer={timer}
+        dom={dom}
+      >
         <ChatTabContent
           timer={timer}
           dom={dom}
@@ -483,7 +498,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   return (
     <div ref={layoutRootRef} className={CHAT_PAGE_LAYOUT_ROOT_CLASS}>
       {workspaceHasTabs ? (
-        <PaneDndProvider onMoveTab={handleMoveTab} onSplitWithTab={handleSplitWithTab}>
+        <PaneDndProvider onMoveTab={handleMoveTab} onSplitWithTab={handleSplitWithTab} onPlaceTab={handlePlaceTab}>
           <SplitContainer
             layout={paneLayout}
             renderPane={(pane, isFocused) => (
@@ -494,6 +509,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
                 presentation={presentation}
                 onSelectTab={handleSelectTab}
                 onCloseTab={handleCloseTab}
+                onShiftTab={handleShiftTab}
                 onSplit={handleSplitPane}
               />
             )}

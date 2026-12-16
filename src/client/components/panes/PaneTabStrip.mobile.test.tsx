@@ -34,6 +34,7 @@ function render(pane: PaneLeaf, width = PHONE_WIDTH, events: StripEvents = { sel
         presentation={{ terminalTitles: { t5: "Terminal F" } }}
         onSelectTab={(tabId) => { events.selected.push(tabId) }}
         onCloseTab={(tabId) => { events.closed.push(tabId) }}
+        onShiftTab={() => undefined}
         onSplit={() => undefined}
       />
     </TooltipProvider>,

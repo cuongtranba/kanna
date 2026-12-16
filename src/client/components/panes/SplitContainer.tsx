@@ -1,8 +1,14 @@
 import { useDroppable } from "@dnd-kit/core"
-import { Fragment, type ReactNode, useCallback, useMemo } from "react"
-import type { Layout } from "react-resizable-panels"
+import { Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
+import { useGroupRef, type Layout } from "react-resizable-panels"
 import {
+  axisOf,
+  fitPaneTree,
+  foldPanes,
   isGroup,
+  requiredExtent,
+  toSourceSizes,
+  type FittedPaneTree,
   type PaneGroup,
   type PaneLayout,
   type PaneLeaf,
@@ -14,7 +20,7 @@ import { isMobileViewport } from "../../lib/viewport"
 import { usePaneDragStore } from "../../stores/paneDragStore"
 import { useViewportStore } from "../../stores/viewportStore"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "../ui/resizable"
-import { flattenLayoutForMobile } from "./mobileLayout"
+import { SplitFitStore } from "./SplitContainer.store"
 import type { PaneDropIntent } from "./paneDropGeometry"
 
 
@@ -32,30 +38,52 @@ function toPercent(fraction: number): string {
 interface NodeViewProps extends Omit<SplitContainerProps, "layout"> {
   node: PaneNode
   focusedPaneId: string | null
+  fitted: FittedPaneTree | null
+}
+
+function renderKeyOf(fitted: FittedPaneTree | null, node: PaneNode): string {
+  return fitted?.renderKeys.get(node.id) ?? node.id
 }
 
 function GroupView({ node, ...rest }: NodeViewProps & { node: PaneGroup }) {
-  const { onResizeGroup } = rest
+  const { onResizeGroup, fitted } = rest
+  const groupRef = useGroupRef()
+  const axis = axisOf(node.direction)
+
+  const keys = useMemo(() => node.children.map((child) => renderKeyOf(fitted, child)), [fitted, node.children])
 
   const handleLayoutChanged = useCallback(
     (next: Layout) => {
-      const sizes = node.children.map((child) => (next[child.id] ?? 0) / 100)
-      if (sizes.some((size) => size > 0)) onResizeGroup(node.id, sizes)
+      const display = keys.map((key) => (next[key] ?? 0) / 100)
+      if (!display.some((size) => size > 0)) return
+      onResizeGroup(node.id, fitted ? toSourceSizes(fitted, node.id, display) : display)
     },
-    [node.children, node.id, onResizeGroup],
+    [fitted, keys, node.id, onResizeGroup],
   )
+
+  useEffect(() => {
+    const group = groupRef.current
+    if (!group) return
+    const current = group.getLayout()
+    const registered = Object.keys(current)
+    if (registered.length !== keys.length || keys.some((key) => current[key] === undefined)) return
+    const target: Layout = Object.fromEntries(keys.map((key, index) => [key, (node.sizes[index] ?? 0) * 100]))
+    if (keys.some((key) => Math.abs((current[key] ?? 0) - (target[key] ?? 0)) > 0.5)) group.setLayout(target)
+  }, [groupRef, keys, node.sizes])
 
   return (
     <ResizablePanelGroup
       orientation={node.direction}
       className="min-h-0 min-w-0"
+      groupRef={groupRef}
       onLayoutChanged={handleLayoutChanged}
     >
       {node.children.map((child, index) => (
-        <Fragment key={child.id}>
+        <Fragment key={keys[index]}>
           <ResizablePanel
-            id={child.id}
+            id={keys[index]}
             defaultSize={toPercent(node.sizes[index] ?? 1 / node.children.length)}
+            minSize={requiredExtent(child)[axis]}
             className="min-h-0 min-w-0"
           >
             <NodeView {...rest} node={child} />
@@ -119,21 +147,59 @@ function NodeView(props: NodeViewProps) {
   )
 }
 
-export function SplitContainer({ layout, ...rest }: SplitContainerProps) {
+export function SplitContainer(props: SplitContainerProps) {
+  return (
+    <SplitFitStore.Provider init={undefined}>
+      <FittedSplit {...props} />
+    </SplitFitStore.Provider>
+  )
+}
+
+function FittedSplit({ layout, ...rest }: SplitContainerProps) {
   const viewportWidth = useViewportStore((state) => state.width)
+  const isMobile = isMobileViewport(viewportWidth)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const extent = SplitFitStore.useScopedStore((state) => state.extent)
+  const anchors = SplitFitStore.useScopedStore((state) => state.anchors)
+  const measureExtent = SplitFitStore.useScopedStore((state) => state.measureExtent)
+  const rememberAnchors = SplitFitStore.useScopedStore((state) => state.rememberAnchors)
+
+  useLayoutEffect(() => {
+    const element = containerRef.current
+    if (!element) return
+    const update = () => measureExtent(element.clientWidth, element.clientHeight)
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    update()
+    return () => observer.disconnect()
+  }, [measureExtent])
 
   const mobilePane = useMemo(
-    () => (isMobileViewport(viewportWidth) ? flattenLayoutForMobile(layout) : null),
-    [viewportWidth, layout],
+    () => (isMobile ? foldPanes(layout.root, layout.focusedPaneId) : null),
+    [isMobile, layout],
   )
+
+  const fitted = useMemo(
+    () => (isMobile || !extent ? null : fitPaneTree(layout.root, layout.focusedPaneId, extent, anchors)),
+    [anchors, extent, isMobile, layout],
+  )
+
+  useEffect(() => {
+    if (fitted) rememberAnchors(fitted.anchors)
+  }, [fitted, rememberAnchors])
 
   if (mobilePane) {
     return (
-      <div data-pane-mobile="true" className="flex h-full min-h-0 min-w-0 flex-col">
-        <NodeView {...rest} node={mobilePane} focusedPaneId={mobilePane.id} />
+      <div ref={containerRef} data-pane-mobile="true" className="flex h-full min-h-0 min-w-0 flex-col">
+        <NodeView {...rest} node={mobilePane} focusedPaneId={mobilePane.id} fitted={null} />
       </div>
     )
   }
 
-  return <NodeView {...rest} node={layout.root} focusedPaneId={layout.focusedPaneId} />
+  const root = fitted?.root ?? layout.root
+  return (
+    <div ref={containerRef} data-pane-folded={fitted && fitted.anchors.size > 0 ? "true" : undefined} className="flex h-full w-full min-h-0 min-w-0">
+      <NodeView {...rest} node={root} focusedPaneId={layout.focusedPaneId} fitted={fitted} />
+    </div>
+  )
 }

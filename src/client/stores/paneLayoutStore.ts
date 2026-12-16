@@ -13,9 +13,11 @@ import {
   moveTabToPane as moveTabInLayout,
   normalizeLayout,
   openTab as openTabInLayout,
+  placeTab as placeTabInLayout,
   reorderPaneTabs as reorderPaneTabsInLayout,
   resizeGroup as resizeGroupInLayout,
   setGroupSizes as setGroupSizesInLayout,
+  shiftTab as shiftTabInLayout,
   splitPane as splitPaneInLayout,
   type PaneDirection,
   type PaneLayout,
@@ -48,6 +50,8 @@ interface PaneLayoutState {
   closeFocusedTab: () => void
   splitFocusedPane: (position: SplitPosition) => void
   reorderPaneTabs: (paneId: string, orderedTabIds: readonly string[]) => void
+  placeTab: (tabId: string, targetTabId: string) => void
+  shiftTab: (tabId: string, delta: number) => void
   resizeGroup: (groupId: string, index: number, deltaRatio: number) => void
   setGroupSizes: (groupId: string, sizes: readonly number[]) => void
   seedFromLegacy: (legacy: LegacyProjectLayout) => void
@@ -168,6 +172,10 @@ export const usePaneLayoutStore = create<PaneLayoutState>()(
 
         reorderPaneTabs: (paneId, orderedTabIds) =>
           apply((layout) => reorderPaneTabsInLayout(layout, paneId, orderedTabIds)),
+
+        placeTab: (tabId, targetTabId) => apply((layout) => placeTabInLayout(layout, tabId, targetTabId)),
+
+        shiftTab: (tabId, delta) => apply((layout) => shiftTabInLayout(layout, tabId, delta)),
 
         resizeGroup: (groupId, index, deltaRatio) =>
           apply((layout) => resizeGroupInLayout(layout, groupId, index, deltaRatio)),

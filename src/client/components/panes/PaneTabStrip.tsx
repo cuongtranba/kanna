@@ -1,7 +1,8 @@
-import { useDraggable } from "@dnd-kit/core"
+import { useDroppable } from "@dnd-kit/core"
+import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable"
 import { SessionMark } from "../ui/session-mark"
 import { ChevronsUpDown, Columns2, Menu, Rows2, X } from "lucide-react"
-import { useCallback, useEffect, useRef } from "react"
+import { useCallback, useEffect, useMemo, useRef } from "react"
 import { activeTabIdOf, type PaneLeaf, type SplitPosition } from "../../lib/paneTree"
 import {
   chatDotBgClass,
@@ -19,6 +20,7 @@ import { tabJumpHint } from "../../lib/tabSwitcher"
 import { useTabSwitcherStore } from "../../stores/tabSwitcherStore"
 import { SHELL_TOP_BAND_CLASS } from "../../lib/shellChrome"
 import { computeTabStripLayout } from "./tabStripLayout"
+import { stripDropId, tabDragId } from "./paneDndIds"
 import { describeTab, type TabPresentationContext } from "./tabPresentation"
 import { Button } from "../ui/button"
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "../ui/popover"
@@ -32,8 +34,11 @@ export interface PaneTabStripProps {
   presentation: TabPresentationContext
   onSelectTab: (tabId: string) => void
   onCloseTab: (tabId: string) => void
+  onShiftTab: (tabId: string, delta: 1 | -1) => void
   onSplit: (position: SplitPosition) => void
 }
+
+const SHIFT_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowLeft: -1, ArrowRight: 1 }
 
 const ACTIONS_WIDTH = 52
 
@@ -145,8 +150,11 @@ function DesktopTabStrip({
   presentation,
   onSelectTab,
   onCloseTab,
+  onShiftTab,
   onSplit,
 }: PaneTabStripProps) {
+  const { setNodeRef: setStripRef } = useDroppable({ id: stripDropId(pane.id) })
+  const sortableIds = useMemo(() => pane.tabs.map((tab) => tabDragId(tab.tabId)), [pane.tabs])
   const tabMinWidth = useAppSettingsStore(
     (state) => state.settings?.panes.tabMinWidth ?? DEFAULT_TAB_MIN_WIDTH,
   )
@@ -183,6 +191,7 @@ function DesktopTabStrip({
 
   return (
     <div
+      ref={setStripRef}
       data-pane-tab-strip
       className={cn(
         "flex shrink-0 items-stretch border-b border-border bg-background",
@@ -201,6 +210,7 @@ function DesktopTabStrip({
         )}
         style={{ WebkitOverflowScrolling: "touch" }}
       >
+        <SortableContext items={sortableIds} strategy={horizontalListSortingStrategy}>
         {pane.tabs.map((tab, index) => {
           const isActive = activeTabId === tab.tabId
           const { label, icon: Icon, closable, indicator, sessionBadge } = describeTab(
@@ -224,9 +234,11 @@ function DesktopTabStrip({
               width={layout.tabWidth}
               onSelect={onSelectTab}
               onClose={onCloseTab}
+              onShift={onShiftTab}
             />
           )
         })}
+        </SortableContext>
       </div>
 
       <div className="flex shrink-0 items-center gap-0.5 px-1">
@@ -263,6 +275,7 @@ interface PaneTabProps {
   width: number
   onSelect: (tabId: string) => void
   onClose: (tabId: string) => void
+  onShift: (tabId: string, delta: 1 | -1) => void
 }
 
 function PaneTab({
@@ -279,6 +292,7 @@ function PaneTab({
   width,
   onSelect,
   onClose,
+  onShift,
 }: PaneTabProps) {
   const handleSelect = useCallback(() => onSelect(tabId), [onSelect, tabId])
   const handleClose = useCallback(
@@ -305,14 +319,21 @@ function PaneTab({
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent) => {
+      const shift = event.altKey && event.shiftKey ? SHIFT_KEYS[event.key] : undefined
+      if (shift) {
+        event.preventDefault()
+        event.stopPropagation()
+        onShift(tabId, shift)
+        return
+      }
       if (event.key !== "Delete" || !closable) return
       event.preventDefault()
       onClose(tabId)
     },
-    [closable, onClose, tabId],
+    [closable, onClose, onShift, tabId],
   )
 
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: tabId })
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: tabDragId(tabId) })
 
   const statusLines: string[] = []
   if (indicator) statusLines.push(indicator.label)
@@ -325,7 +346,7 @@ function PaneTab({
       aria-selected={isActive}
       data-tab-id={tabId}
       data-tab-active={isActive ? "true" : "false"}
-      aria-keyshortcuts={closable ? "Delete" : undefined}
+      aria-keyshortcuts={closable ? "Delete Alt+Shift+ArrowLeft Alt+Shift+ArrowRight" : "Alt+Shift+ArrowLeft Alt+Shift+ArrowRight"}
       onKeyDown={handleKeyDown}
       className="flex min-w-0 flex-1 items-center gap-1.5 self-stretch focus-visible:outline-none"
     >
@@ -359,7 +380,7 @@ function PaneTab({
         "touch-none",
         isDragging && "opacity-50",
       )}
-      style={{ width }}
+      style={{ width, transform: transform ? `translate3d(${transform.x}px, 0, 0)` : undefined, transition }}
     >
       {isActive ? (
         <span
