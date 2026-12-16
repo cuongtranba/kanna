@@ -1,0 +1,88 @@
+import { test, expect, type Page } from "@playwright/test"
+import { execFileSync } from "node:child_process"
+import { writeFile } from "node:fs/promises"
+import { join } from "node:path"
+import { bootKanna, type KannaBoot } from "./boot"
+import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
+import { wsCommand } from "./ws-command"
+
+const SESSIONS = fixtureSessions(0)
+const ALPHA_TITLE = "Review sidebar layout for the session rail"
+
+let boot: KannaBoot | undefined
+let alphaChatId = ""
+
+function git(cwd: string, args: string[]) {
+  execFileSync("git", args, {
+    cwd,
+    stdio: "ignore",
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid" },
+  })
+}
+
+async function seedRepository(home: string) {
+  const repo = join(home, "work/alpha/kanna-app")
+  await writeFile(join(repo, "rail.ts"), "export const RAIL = 1\n")
+  git(repo, ["init", "-q", "-b", "main"])
+  git(repo, ["add", "."])
+  git(repo, ["commit", "-q", "-m", "fixture: initial"])
+  for (let index = 0; index < 14; index += 1) {
+    await writeFile(join(repo, `file-${index}.ts`), `export const VALUE_${index} = ${index}\n`)
+  }
+  await writeFile(join(repo, "rail.ts"), "export const RAIL = 2\n")
+}
+
+test.beforeAll(async ({ browser }) => {
+  boot = await bootKanna({ seed: async (home) => {
+    await seedWorkspace(home, 0)
+    await seedRepository(home)
+  } })
+  const page = await browser.newPage()
+  await page.goto(boot.baseUrl)
+  await page.waitForSelector("[data-sidebar]", { state: "attached" })
+  const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: SESSIONS.map((session) => session.id) }))
+  const results: Array<{ chatId?: string }> = imported.result?.results ?? []
+  const index = SESSIONS.findIndex((session) => session.title === ALPHA_TITLE)
+  alphaChatId = results[index]?.chatId ?? ""
+  await page.close()
+  if (!alphaChatId) throw new Error(`import failed: ${JSON.stringify(imported)}`)
+})
+
+test.afterAll(async () => {
+  await boot?.stop()
+})
+
+async function openChanges(page: Page) {
+  if (!boot) throw new Error("boot failed")
+  await page.goto(`${boot.baseUrl}/chat/${alphaChatId}`)
+  await page.locator("[contenteditable='true']").first().waitFor()
+  await page.keyboard.press("ControlOrMeta+b")
+  const changes = page.getByRole("button", { name: "Changes", exact: true }).last()
+  await changes.waitFor()
+  await changes.click()
+  await expect(page.getByText("15 files")).toBeVisible()
+}
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 640 }]) {
+  test(`the commit button is fully on screen and clickable at ${viewport.width}×${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await openChanges(page)
+    const commit = page.getByRole("button", { name: /^Generate message for/ })
+    await expect(commit).toBeVisible()
+    const box = await commit.boundingBox()
+    if (!box) throw new Error("commit button has no box")
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
+    const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("button")?.textContent ?? "", { x: box.x + box.width / 2, y: box.y + box.height / 2 })
+    expect(hit).toContain("Generate message for")
+  })
+}
+
+test("the Changes header names the repository, the checkout and the branch where commits will land", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openChanges(page)
+  const checkout = page.locator("[data-checkout-label]")
+  await expect(checkout).toContainText("kanna-app · alpha")
+  await expect(checkout).toContainText("main checkout")
+  await expect(page.getByRole("button", { name: /^Generate message for/ })).toContainText("main")
+})
