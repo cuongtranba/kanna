@@ -50,8 +50,10 @@ test("a closed drawer being dragged is drawn at the finger, not hidden until rel
 
 test("tapping the menu slides the drawer in rather than popping it open", async ({ page }) => {
   await openHome(page)
+  const menu = page.getByRole("button", { name: "Open sidebar" })
+  await expect(menu).toBeVisible()
   const samples = sampleShellRight(page, 700)
-  await page.getByRole("button", { name: "Open sidebar" }).click()
+  await menu.click()
   const rights = await samples
 
   expect(rights.some((right) => right > 0 && right < PHONE.width - 1)).toBe(true)
@@ -72,8 +74,10 @@ test("a phone dialog rises as a bottom sheet", async ({ page }) => {
 test("with reduced motion the drawer opens without travelling", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await openHome(page)
+  const menu = page.getByRole("button", { name: "Open sidebar" })
+  await expect(menu).toBeVisible()
   const samples = sampleShellRight(page, 500)
-  await page.getByRole("button", { name: "Open sidebar" }).click()
+  await menu.click()
   const rights = await samples
 
   expect(rights.length).toBeGreaterThan(0)
