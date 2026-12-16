@@ -303,22 +303,58 @@ function PaneTab({
     if (event.button === MIDDLE_MOUSE_BUTTON) event.preventDefault()
   }, [])
 
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent) => {
+      if (event.key !== "Delete" || !closable) return
+      event.preventDefault()
+      onClose(tabId)
+    },
+    [closable, onClose, tabId],
+  )
+
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: tabId })
+
+  const statusLines: string[] = []
+  if (indicator) statusLines.push(indicator.label)
+  if (sessionBadge) statusLines.push(sessionBadge.title)
 
   const tab = (
     <div
-      ref={setNodeRef}
       {...attributes}
-      {...listeners}
       role="tab"
       aria-selected={isActive}
       data-tab-id={tabId}
       data-tab-active={isActive ? "true" : "false"}
+      aria-keyshortcuts={closable ? "Delete" : undefined}
+      onKeyDown={handleKeyDown}
+      className="flex min-w-0 flex-1 items-center gap-1.5 self-stretch focus-visible:outline-none"
+    >
+      <TabGlyph jumpHint={jumpHint} indicator={indicator} Icon={Icon} />
+      {indicator ? <span className="sr-only">{indicator.label}</span> : null}
+
+      {sessionBadge && showLabel ? (
+        <span
+          aria-hidden
+          data-tab-session-badge
+          className={cn("flex shrink-0 items-center", sessionBadge.toneClass)}
+        >
+          <SessionMark kind={sessionBadge.kind} />
+        </span>
+      ) : null}
+
+      {showLabel ? <span data-flip-title className="min-w-0 flex-1 truncate text-xs">{label}</span> : null}
+    </div>
+  )
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
       onClick={handleSelect}
       onAuxClick={handleAuxClick}
       onMouseDown={handleMouseDown}
       className={cn(
-        "group relative flex shrink-0 cursor-pointer items-center gap-1.5 border-r border-border px-3",
+        "group relative flex shrink-0 cursor-pointer items-center gap-1.5 border-r border-border px-3 has-[[role=tab]:focus-visible]:ring-2 has-[[role=tab]:focus-visible]:ring-ring has-[[role=tab]:focus-visible]:ring-inset",
         isActive ? "bg-background text-foreground" : "text-muted-foreground hover:bg-muted/40",
         "touch-none",
         isDragging && "opacity-50",
@@ -336,25 +372,28 @@ function PaneTab({
         />
       ) : null}
 
-      <TabGlyph jumpHint={jumpHint} indicator={indicator} Icon={Icon} />
-      {indicator ? <span className="sr-only">{indicator.label}</span> : null}
-
-      {sessionBadge && showLabel ? (
-        <span
-          aria-hidden
-          data-tab-session-badge
-          className={cn("flex shrink-0 items-center", sessionBadge.toneClass)}
-        >
-          <SessionMark kind={sessionBadge.kind} />
-        </span>
-      ) : null}
-
-      {showLabel ? <span data-flip-title className="min-w-0 flex-1 truncate text-xs">{label}</span> : null}
+      {showLabel && statusLines.length === 0 ? (
+        tab
+      ) : (
+        <Tooltip>
+          <TooltipTrigger asChild>{tab}</TooltipTrigger>
+          <TooltipContent side="bottom">
+            <span>{label}</span>
+            {statusLines.map((line) => (
+              <span key={line} className="block text-muted-foreground">
+                {line}
+              </span>
+            ))}
+          </TooltipContent>
+        </Tooltip>
+      )}
 
       {closable ? (
         <button
           type="button"
           aria-label={`Close ${label}`}
+          aria-hidden
+          tabIndex={-1}
           onClick={handleClose}
           className="ml-auto flex size-8 max-md:size-11 shrink-0 items-center justify-center rounded-sm opacity-0 hover:bg-muted focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
         >
@@ -362,24 +401,6 @@ function PaneTab({
         </button>
       ) : null}
     </div>
-  )
-
-  const statusLines: string[] = []
-  if (indicator) statusLines.push(indicator.label)
-  if (sessionBadge) statusLines.push(sessionBadge.title)
-  if (showLabel && statusLines.length === 0) return tab
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{tab}</TooltipTrigger>
-      <TooltipContent side="bottom">
-        <span>{label}</span>
-        {statusLines.map((line) => (
-          <span key={line} className="block text-muted-foreground">
-            {line}
-          </span>
-        ))}
-      </TooltipContent>
-    </Tooltip>
   )
 }
 

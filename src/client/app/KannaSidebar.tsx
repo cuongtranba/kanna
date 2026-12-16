@@ -851,6 +851,9 @@ function KannaSidebarImpl({
           role="separator"
           aria-orientation="vertical"
           aria-label="Resize sidebar"
+          aria-valuenow={sidebarWidth}
+          aria-valuemin={MIN_SIDEBAR_WIDTH}
+          aria-valuemax={MAX_SIDEBAR_WIDTH}
           tabIndex={0}
           className={cn(
             "hidden md:block absolute -right-1 top-3 bottom-3 z-20 w-2 cursor-col-resize rounded-full",
