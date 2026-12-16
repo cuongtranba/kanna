@@ -1,5 +1,5 @@
 
-import { useCallback } from "react"
+import { useCallback, useMemo } from "react"
 import { surfaceCommandError } from "../lib/commandFeedback"
 import type { KannaSocket } from "./socket"
 
@@ -48,7 +48,7 @@ export function useStackCommands(socket: KannaSocket): StackCommands {
     [run],
   )
 
-  return {
+  return useMemo(() => ({
     handleCreateStack,
     handleRenameStack,
     handleRemoveStack,
@@ -56,5 +56,5 @@ export function useStackCommands(socket: KannaSocket): StackCommands {
     handleRemoveProjectFromStack,
     handleSetProjectInstructions,
     handleSetStackInstructions,
-  }
+  }), [handleAddProjectToStack, handleCreateStack, handleRemoveProjectFromStack, handleRemoveStack, handleRenameStack, handleSetProjectInstructions, handleSetStackInstructions])
 }

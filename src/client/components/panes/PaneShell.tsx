@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import { activeTabIdOf, type PaneLeaf, type SplitPosition } from "../../lib/paneTree"
 import { cn } from "../../lib/utils"
 import { PaneScopedStore } from "../../stores/paneScopedStore"
 import type { PaneContentRegistry } from "./paneContentRegistry"
-import { renderPaneContent } from "./paneContentRegistry"
+import { renderPaneContent, sameRenderers } from "./paneContentRegistry"
 import { PaneTabStrip } from "./PaneTabStrip"
 import { selectRetainedTabIds } from "./paneRetention"
-import type { TabPresentationContext } from "./tabPresentation"
+import { sameTabPresentation, type TabPresentationContext } from "./tabPresentation"
 
 
 export interface SplitArgs {
@@ -26,13 +26,27 @@ export interface PaneShellProps {
   onSplit: (args: SplitArgs) => void
 }
 
-export function PaneShell(props: PaneShellProps) {
+function samePaneShellProps(prev: PaneShellProps, next: PaneShellProps): boolean {
+  const targets = next.pane.tabs.map((tab) => tab.target)
+  return prev.pane === next.pane
+    && prev.isFocused === next.isFocused
+    && prev.onSelectTab === next.onSelectTab
+    && prev.onCloseTab === next.onCloseTab
+    && prev.onShiftTab === next.onShiftTab
+    && prev.onSplit === next.onSplit
+    && sameRenderers(prev.registry, next.registry, targets)
+    && sameTabPresentation(prev.presentation, next.presentation, targets)
+}
+
+function PaneShellScope(props: PaneShellProps) {
   return (
     <PaneScopedStore.Provider init={undefined}>
       <PaneShellInner {...props} />
     </PaneScopedStore.Provider>
   )
 }
+
+export const PaneShell = memo(PaneShellScope, samePaneShellProps)
 
 function PaneShellInner({
   pane,

@@ -412,72 +412,82 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   )
 
 
-  const registry: PaneContentRegistry = {
-    board: (target, _pane, _isFocused, isActiveTab) =>
-      isActiveTab ? (
-        <BoardPane
-          boardId={target.boardId}
-          socket={state.socket}
-          chatFacts={boardChatFacts}
-          onOpenBoards={handleOpenBoards}
-        />
-      ) : null,
-    chat: (target, pane, isFocused, isActiveTab) => (
-      <ChatTabRoot
-        chatId={target.chatId}
-        paneId={findPaneContainingTab(paneLayout.root, buildTabId(target))?.pane.id ?? pane.id}
+  const renderBoard = useCallback<PaneContentRegistry["board"]>((target, _pane, _isFocused, isActiveTab) =>
+    isActiveTab ? (
+      <BoardPane
+        boardId={target.boardId}
+        socket={state.socket}
+        chatFacts={boardChatFacts}
+        onOpenBoards={handleOpenBoards}
+      />
+    ) : null, [boardChatFacts, handleOpenBoards, state.socket])
+
+  const layoutRoot = paneLayout.root
+  const renderChat = useCallback<PaneContentRegistry["chat"]>((target, pane, isFocused, isActiveTab) => (
+    <ChatTabRoot
+      chatId={target.chatId}
+      paneId={findPaneContainingTab(layoutRoot, buildTabId(target))?.pane.id ?? pane.id}
+      timer={timer}
+      dom={dom}
+    >
+      <ChatTabContent
         timer={timer}
         dom={dom}
-      >
-        <ChatTabContent
-          timer={timer}
-          dom={dom}
-          onToggleEmbeddedTerminal={handleToggleEmbeddedTerminal}
-          onToggleRightSidebar={handleToggleRightSidebar}
-          isFocused={isFocused}
-          isShown={isActiveTab}
-        />
-      </ChatTabRoot>
-    ),
-    changes: () => (
-      <InspectorPane
-        state={state}
-        rightSidebarProps={rightSidebarProps}
-        terminals={inspectorTerminals}
-        onShowTerminal={handleShowTerminal}
-        onNewTerminal={handleNewTerminal}
-        onClose={handleCloseInspector}
+        onToggleEmbeddedTerminal={handleToggleEmbeddedTerminal}
+        onToggleRightSidebar={handleToggleRightSidebar}
+        isFocused={isFocused}
+        isShown={isActiveTab}
       />
-    ),
-    page: (target, _pane, _isFocused, isActiveTab) =>
-      isActiveTab ? <PageTabContent target={target} /> : null,
-    terminal: (target, _pane, isFocused) => {
-      const owner = findTerminalOwner(terminalProjects, target.terminalId)
-      if (!owner) return null
-      const ownerLayout = terminalProjects[owner.projectId] ?? DEFAULT_PROJECT_TERMINAL_LAYOUT
-      return (
-        <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-          <TerminalWorkspace
-            projectId={owner.projectId}
-            layout={{
-              ...ownerLayout,
-              terminals: [owner.terminal],
-            }}
-            onAddTerminal={addTerminal}
-            socket={state.socket}
-            connectionStatus={state.connectionStatus}
-            scrollback={scrollback}
-            minColumnWidth={minColumnWidth}
-            splitTerminalShortcut={resolvedKeybindings.bindings.addSplitTerminal}
-            focusRequestVersion={isFocused ? 1 : 0}
-            onTerminalCommandSent={scheduleTerminalDiffRefresh}
-            onRemoveTerminal={handleRemoveTerminal}
-            onTerminalLayout={setTerminalSizes}
-          />
-        </div>
-      )
-    },
-  }
+    </ChatTabRoot>
+  ), [dom, handleToggleEmbeddedTerminal, handleToggleRightSidebar, layoutRoot, timer])
+
+  const renderChanges = useCallback<PaneContentRegistry["changes"]>(() => (
+    <InspectorPane
+      state={state}
+      rightSidebarProps={rightSidebarProps}
+      terminals={inspectorTerminals}
+      onShowTerminal={handleShowTerminal}
+      onNewTerminal={handleNewTerminal}
+      onClose={handleCloseInspector}
+    />
+  ), [handleCloseInspector, handleNewTerminal, handleShowTerminal, inspectorTerminals, rightSidebarProps, state])
+
+  const renderPage = useCallback<PaneContentRegistry["page"]>((target, _pane, _isFocused, isActiveTab) =>
+    isActiveTab ? <PageTabContent target={target} /> : null, [])
+
+  const addSplitTerminalShortcut = resolvedKeybindings.bindings.addSplitTerminal
+  const renderTerminal = useCallback<PaneContentRegistry["terminal"]>((target, _pane, isFocused) => {
+    const owner = findTerminalOwner(terminalProjects, target.terminalId)
+    if (!owner) return null
+    const ownerLayout = terminalProjects[owner.projectId] ?? DEFAULT_PROJECT_TERMINAL_LAYOUT
+    return (
+      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+        <TerminalWorkspace
+          projectId={owner.projectId}
+          layout={{
+            ...ownerLayout,
+            terminals: [owner.terminal],
+          }}
+          onAddTerminal={addTerminal}
+          socket={state.socket}
+          connectionStatus={state.connectionStatus}
+          scrollback={scrollback}
+          minColumnWidth={minColumnWidth}
+          splitTerminalShortcut={addSplitTerminalShortcut}
+          focusRequestVersion={isFocused ? 1 : 0}
+          onTerminalCommandSent={scheduleTerminalDiffRefresh}
+          onRemoveTerminal={handleRemoveTerminal}
+          onTerminalLayout={setTerminalSizes}
+        />
+      </div>
+    )
+  }, [addSplitTerminalShortcut, addTerminal, handleRemoveTerminal, minColumnWidth, scheduleTerminalDiffRefresh, scrollback, setTerminalSizes, state.connectionStatus, state.socket, terminalProjects])
+
+  const registry = useMemo<PaneContentRegistry>(
+    () => ({ board: renderBoard, chat: renderChat, changes: renderChanges, page: renderPage, terminal: renderTerminal }),
+    [renderBoard, renderChanges, renderChat, renderPage, renderTerminal],
+  )
+
 
 
   const emptyWorkspace = routePage ? (

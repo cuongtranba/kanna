@@ -25,8 +25,12 @@ export interface PaneDndProviderProps {
 
 const DROP_PRIORITY = { tab: 0, strip: 1, pane: 2 } as const
 
-const SCREEN_READER_INSTRUCTIONS = {
-  draggable: "To move a tab within its strip, press Alt+Shift+Left Arrow or Alt+Shift+Right Arrow. Drag it with a pointer to reorder, split or move it to another pane.",
+const POINTER_ACTIVATION = { activationConstraint: { distance: 4 } }
+
+const ACCESSIBILITY = {
+  screenReaderInstructions: {
+    draggable: "To move a tab within its strip, press Alt+Shift+Left Arrow or Alt+Shift+Right Arrow. Drag it with a pointer to reorder, split or move it to another pane.",
+  },
 }
 
 const tabsBeforePanes: CollisionDetection = (args) => {
@@ -41,7 +45,7 @@ function pointerFromDrag(activatorEvent: Event, delta: { x: number; y: number })
 }
 
 export function PaneDndProvider({ children, onMoveTab, onSplitWithTab, onPlaceTab }: PaneDndProviderProps) {
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
+  const sensors = useSensors(useSensor(PointerSensor, POINTER_ACTIVATION))
 
   const beginDrag = usePaneDragStore((state) => state.beginDrag)
   const hoverPane = usePaneDragStore((state) => state.hoverPane)
@@ -109,7 +113,7 @@ export function PaneDndProvider({ children, onMoveTab, onSplitWithTab, onPlaceTa
     <DndContext
       sensors={sensors}
       collisionDetection={tabsBeforePanes}
-      accessibility={{ screenReaderInstructions: SCREEN_READER_INSTRUCTIONS }}
+      accessibility={ACCESSIBILITY}
       onDragStart={handleDragStart}
       onDragMove={handleDragMove}
       onDragEnd={handleDragEnd}

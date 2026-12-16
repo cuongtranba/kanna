@@ -22,6 +22,7 @@ import {
   type ChatStatusIndicator,
   type SessionStateBadge,
 } from "../../lib/chatStatusIndicator"
+import { shallow } from "zustand/shallow"
 import { resolvePageRoute, type PageKind, type PageTabTarget, type PaneTabTarget } from "../../lib/paneTree"
 
 
@@ -132,4 +133,18 @@ export function describeTab(
         sessionBadge: null,
       }
   }
+}
+
+function samePresentation(a: TabPresentation, b: TabPresentation): boolean {
+  return shallow({ ...a, indicator: null, sessionBadge: null }, { ...b, indicator: null, sessionBadge: null })
+    && shallow(a.indicator, b.indicator)
+    && shallow(a.sessionBadge, b.sessionBadge)
+}
+
+export function sameTabPresentation(
+  prev: TabPresentationContext,
+  next: TabPresentationContext,
+  targets: readonly PaneTabTarget[],
+): boolean {
+  return prev === next || targets.every((target) => samePresentation(describeTab(target, prev), describeTab(target, next)))
 }
