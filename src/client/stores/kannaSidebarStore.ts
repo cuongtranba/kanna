@@ -80,7 +80,11 @@ export interface SidebarGroupDescriptor {
   defaultCollapsed?: boolean
 }
 
+export type RailView = "sessions" | "projects"
+
 interface KannaSidebarState {
+  railView: RailView
+  setRailView: (view: RailView) => void
   collapsedSections: Set<string>
   expandedGroups: Set<string>
   expandedGroupsSnapshot: Set<string>
@@ -136,6 +140,8 @@ interface KannaSidebarState {
 }
 
 export const useKannaSidebarStore = create<KannaSidebarState>()((set) => ({
+  railView: "projects",
+  setRailView: () => undefined,
   collapsedSections: new Set<string>(),
   expandedGroups: new Set<string>(),
   expandedGroupsSnapshot: new Set<string>(),

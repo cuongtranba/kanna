@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "vite-plus/test"
+import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { type ComponentProps, act, createElement } from "react"
 import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
@@ -73,6 +73,10 @@ function sidebarProps(data: SidebarData, overrides: Partial<SidebarProps> = {}):
     ...overrides,
   }
 }
+
+beforeEach(() => {
+  useKannaSidebarStore.getState().setRailView("projects")
+})
 
 function renderSidebar(data: SidebarData) {
   return renderToStaticMarkup(createElement(
@@ -342,5 +346,63 @@ describe("KannaSidebar mobile project search", () => {
 
     expect(useQuickSwitcherStore.getState().open).toBe(true)
     expect(closeCount).toBe(1)
+  })
+})
+
+describe("KannaSidebar session rail", () => {
+  function railData(): SidebarData {
+    const pinned: SidebarChatRow = { ...chatRow("pinned"), title: "Pinned work", pinnedAt: 5, lastMessageAt: 1 }
+    const alphaRecent: SidebarChatRow = { ...chatRow("alpha-recent"), lastMessageAt: 50 }
+    const betaRecent: SidebarChatRow = { ...chatRow("beta-recent"), title: "Spacing work", localPath: "/tmp/beta", lastMessageAt: 90 }
+    return {
+      starredProjectGroups: [],
+      projectGroups: [
+        { ...createGroup("alpha"), chats: [pinned, alphaRecent], previewChats: [pinned, alphaRecent] },
+        { ...createGroup("beta"), chats: [betaRecent], previewChats: [betaRecent] },
+      ],
+      stacks: [],
+    }
+  }
+
+  test("lists pinned sessions, then recent sessions from every project, each exactly once", () => {
+    useKannaSidebarStore.getState().setRailView("sessions")
+    const { container, show } = mountSidebar(railData())
+    show(null)
+    const ids = [...container.querySelectorAll("[data-chat-id]")].map((node) => node.getAttribute("data-chat-id"))
+    expect(ids).toEqual(["pinned", "beta-recent", "alpha-recent"])
+    expect(container.textContent).toContain("Pinned")
+    expect(container.textContent).toContain("Recent")
+  })
+
+  test("a recent row names the project that owns it", () => {
+    useKannaSidebarStore.getState().setRailView("sessions")
+    const { container, show } = mountSidebar(railData())
+    show(null)
+    expect(container.querySelector('[data-chat-id="beta-recent"]')?.textContent).toContain("beta")
+  })
+
+  test("the rail's destinations come in the documented order", () => {
+    useKannaSidebarStore.getState().setRailView("sessions")
+    const { container, show } = mountSidebar(railData())
+    show(null)
+    const nav = container.querySelector('nav[aria-label="Workspace"]')
+    if (!nav) throw new Error("no workspace nav")
+    const labels = [...nav.querySelectorAll("a, button")].map((node) => node.getAttribute("aria-label") ?? node.textContent?.trim() ?? "")
+    const order = ["New session", "Search", "Home", "Inbox", "Projects", "Automations"].map((label) => labels.findIndex((text) => text.startsWith(label)))
+    expect(order.every((index) => index >= 0)).toBe(true)
+    expect([...order].sort((left, right) => left - right)).toEqual(order)
+  })
+
+  test("By project brings back the project-grouped list, and Sessions returns to the rail", () => {
+    useKannaSidebarStore.getState().setRailView("sessions")
+    const { container, show } = mountSidebar(railData())
+    show(null)
+    expect(container.innerHTML).not.toContain('data-testid="sidebar-section-heading"')
+    const byProject = [...container.querySelectorAll("button")].find((node) => node.textContent?.trim() === "By project")
+    if (!byProject) throw new Error("no By project toggle")
+    act(() => {
+      byProject.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+    })
+    expect(container.innerHTML).toContain('data-testid="sidebar-section-heading"')
   })
 })

@@ -1,0 +1,169 @@
+import { afterEach, expect, test } from "vite-plus/test"
+import { act, createElement } from "react"
+import { createRoot } from "react-dom/client"
+import "../lib/testing/setupHappyDom"
+import { MemoryRouter } from "react-router-dom"
+import { TooltipProvider } from "../components/ui/tooltip"
+import { EMPTY_CHAT_ACTIVITY, type KannaStatus, type SidebarChatRow, type SidebarData } from "../../shared/types"
+import { buildSessionIndex } from "../lib/sessionIndex"
+import { useHomeStore } from "../stores/homeStore"
+import { HomeView, type HomeViewProps } from "./HomePage"
+
+function chat(chatId: string, title: string, status: KannaStatus, localPath: string, lastMessageAt: number): SidebarChatRow {
+  return { _id: chatId, _creationTime: 0, chatId, title, status, unread: false, localPath, provider: "claude", lastMessageAt, activity: EMPTY_CHAT_ACTIVITY }
+}
+
+const DATA: SidebarData = {
+  starredProjectGroups: [],
+  projectGroups: [
+    {
+      groupKey: "p-alpha",
+      localPath: "/work/alpha/kanna-app",
+      chats: [
+        chat("w1", "Review sidebar layout", "waiting_for_user", "/work/alpha/kanna-app", 900),
+        chat("r1", "Build the renderer", "running", "/work/alpha/kanna-app", 800),
+        chat("i1", "Old idle work", "idle", "/work/alpha/kanna-app", 100),
+      ],
+      previewChats: [chat("w1", "Review sidebar layout", "waiting_for_user", "/work/alpha/kanna-app", 900)],
+      olderChats: [],
+      defaultCollapsed: false,
+    },
+    {
+      groupKey: "p-beta",
+      localPath: "/work/beta/kanna-app",
+      chats: [
+        chat("w2", "Review sidebar spacing", "waiting_for_user", "/work/beta/kanna-app", 700),
+        chat("f1", "Broken import", "failed", "/work/beta/kanna-app", 600),
+        chat("s1", "Starting up", "starting", "/work/beta/kanna-app", 500),
+      ],
+      previewChats: [],
+      olderChats: [],
+      defaultCollapsed: false,
+    },
+  ],
+  stacks: [],
+}
+
+interface Harness {
+  container: HTMLElement
+  opened: string[]
+  created: string[]
+  navigations: string[]
+}
+
+let cleanup: (() => void) | null = null
+
+afterEach(() => {
+  cleanup?.()
+  cleanup = null
+  useHomeStore.getState().reset()
+})
+
+async function mount(overrides: Partial<HomeViewProps> = {}): Promise<Harness> {
+  const opened: string[] = []
+  const created: string[] = []
+  const navigations: string[] = []
+  const index = buildSessionIndex(DATA)
+  const props: HomeViewProps = {
+    sessions: index.sessions,
+    projects: [
+      { projectId: "p-alpha", label: "kanna-app · alpha", localPath: "/work/alpha/kanna-app" },
+      { projectId: "p-beta", label: "kanna-app · beta", localPath: "/work/beta/kanna-app" },
+    ],
+    nowMs: 1_000,
+    onOpenChat: (chatId) => opened.push(chatId),
+    onCreateChat: async (projectId) => {
+      created.push(projectId)
+    },
+    onOpenProjects: () => navigations.push("projects"),
+    onCreateProject: () => navigations.push("create-project"),
+    onImportSessions: () => navigations.push("import"),
+    ...overrides,
+  }
+  const container = document.createElement("div")
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  cleanup = () => {
+    act(() => root.unmount())
+    container.remove()
+  }
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(TooltipProvider, null, createElement(HomeView, props))))
+  })
+  return { container, opened, created, navigations }
+}
+
+function button(container: HTMLElement, text: string): HTMLButtonElement {
+  const match = [...container.querySelectorAll("button")].find((node) => node.textContent?.includes(text))
+  if (!(match instanceof HTMLButtonElement)) throw new Error(`no button containing ${text}`)
+  return match
+}
+
+async function click(element: HTMLElement) {
+  await act(async () => {
+    element.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+  })
+}
+
+function sessionRowIds(container: HTMLElement): string[] {
+  return [...container.querySelectorAll("[data-session-row]")].map((node) => node.getAttribute("data-session-row") ?? "")
+}
+
+test("the waiting link counts distinct waiting sessions and narrows the list to them", async () => {
+  const harness = await mount()
+  const waiting = button(harness.container, "waiting for you")
+  expect(waiting.textContent).toContain("2")
+  await click(waiting)
+  expect(sessionRowIds(harness.container)).toEqual(["w1", "w2"])
+})
+
+test("each filter shows exactly as many rows as its count, with starting counted as running", async () => {
+  const harness = await mount()
+  const expectations: Array<[string, number]> = [["All", 6], ["Needs you", 2], ["Running", 2], ["Failed", 1], ["Idle", 1]]
+  for (const [label, count] of expectations) {
+    const tab = button(harness.container.querySelector("[data-session-filters]") ?? harness.container, label)
+    expect(tab.textContent).toContain(String(count))
+    await click(tab)
+    expect(sessionRowIds(harness.container).length).toBe(count)
+  }
+  expect(harness.container.textContent).not.toContain("Completed")
+})
+
+test("selecting a waiting session from another project opens that exact session", async () => {
+  const harness = await mount()
+  const row = harness.container.querySelector('[data-session-row="w2"]')
+  if (!(row instanceof HTMLElement)) throw new Error("no w2 row")
+  await click(row)
+  expect(harness.opened).toEqual(["w2"])
+})
+
+test("rows from same-name repositories carry owner labels that tell them apart", async () => {
+  const harness = await mount()
+  const alpha = harness.container.querySelector('[data-session-row="w1"]')?.textContent ?? ""
+  const beta = harness.container.querySelector('[data-session-row="w2"]')?.textContent ?? ""
+  expect(alpha).toContain("alpha")
+  expect(beta).toContain("beta")
+})
+
+test("New session stays disabled until a project is chosen and then starts in that project only", async () => {
+  const harness = await mount()
+  const start = button(harness.container, "New session")
+  expect(start.disabled).toBe(true)
+  const picker = harness.container.querySelector('select[aria-label="Project for the new session"]')
+  if (!(picker instanceof HTMLSelectElement)) throw new Error("no project picker")
+  await act(async () => {
+    picker.value = "p-beta"
+    picker.dispatchEvent(new Event("change", { bubbles: true }))
+  })
+  expect(button(harness.container, "New session").disabled).toBe(false)
+  await click(button(harness.container, "New session"))
+  expect(harness.created).toEqual(["p-beta"])
+})
+
+test("with no projects Home offers Open project, Create project and Import Claude sessions", async () => {
+  const harness = await mount({ sessions: [], projects: [] })
+  await click(button(harness.container, "Open project"))
+  await click(button(harness.container, "Create project"))
+  await click(button(harness.container, "Import Claude sessions"))
+  expect(harness.navigations).toEqual(["projects", "create-project", "import"])
+})
