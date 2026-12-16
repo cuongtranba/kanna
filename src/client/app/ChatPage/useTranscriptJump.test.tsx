@@ -13,6 +13,7 @@ const SETTLE_BEFORE_MS = 1_000
 
 afterEach(() => {
   for (const view of views.splice(0)) view.unmount()
+  scrollCalls.length = 0
   useTranscriptJumpStore.setState({ pending: null, outcomes: {}, claimant: null })
 })
 
@@ -45,22 +46,27 @@ function rowsFor(ids: readonly string[]): ResolvedTranscriptRow[] {
 interface ViewerProps {
   name: string
   chatId: string
+  paneId?: string | null
   rows: readonly ResolvedTranscriptRow[]
   rendered: readonly string[]
   timer: TimerPort
 }
 
-function Viewer({ name, chatId, rows, rendered, timer }: ViewerProps) {
+const scrollCalls: string[] = []
+
+function Viewer({ name, chatId, paneId = null, rows, rendered, timer }: ViewerProps) {
   const listRef = useMemo(() => {
     const list: Pick<LegendListRef, "getScrollableNode" | "scrollToIndex"> = {
       getScrollableNode: () => document.querySelector(`[data-viewer="${name}"]`),
-      scrollToIndex: async () => {},
+      scrollToIndex: async () => { scrollCalls.push(name) },
     }
     return { current: list as LegendListRef }
   }, [name])
   const expandToolGroup = useMemo(() => () => {}, [])
-  useTranscriptJump(chatId, rows, listRef, timer, expandToolGroup)
-  return createElement("div", { "data-viewer": name }, rendered.map((id) => createElement("div", { key: id, "data-message-id": id }, id)))
+  useTranscriptJump(chatId, paneId, rows, listRef, timer, expandToolGroup)
+  return createElement("div", { "data-viewer": name },
+    createElement("textarea", { "data-draft": name, defaultValue: `draft in ${name}` }),
+    rendered.map((id) => createElement("div", { key: id, "data-message-id": id }, id)))
 }
 
 async function mount(element: ReactElement): Promise<MountedView> {
@@ -86,8 +92,18 @@ function outcome(sourceKey: string) {
   return useTranscriptJumpStore.getState().outcomes[sourceKey] ?? null
 }
 
-async function requestJump(chatId: string, messageId: string, sourceKey: string) {
-  await act(async () => useTranscriptJumpStore.getState().requestJump(chatId, messageId, sourceKey))
+async function requestJump(chatId: string, messageId: string, sourceKey: string, paneId: string | null = null) {
+  await act(async () => useTranscriptJumpStore.getState().requestJump({ chatId, paneId }, messageId, sourceKey))
+}
+
+function draftOf(name: string) {
+  const draft = document.querySelector(`[data-draft="${name}"]`)
+  if (!(draft instanceof HTMLTextAreaElement)) throw new Error(`no draft in ${name}`)
+  return draft
+}
+
+function focusedViewer(): string | null {
+  return document.activeElement?.closest("[data-viewer]")?.getAttribute("data-viewer") ?? null
 }
 
 const ROWS = rowsFor(["m1", "m2", "m3"])
@@ -158,27 +174,51 @@ test("switching the session cancels a jump for the session that was left", async
   expect(revealedIn()).toEqual([])
 })
 
-test("the same session shown twice reveals the message in one place only, and the other takes over when the first closes mid-search", async () => {
+for (const [target, other] of [["second", "first"], ["first", "second"]] as const) {
+  test(`with the session shown in two panes, a jump asked for from the ${target} pane shows the message there and leaves the ${other} pane's scroll, selection and draft alone`, async () => {
+    const timer = manualTimer()
+    await mount(viewer({ name: "first", chatId: "chat-a", paneId: "pane-first", rows: ROWS, rendered: ["m1", "m2", "m3"], timer: timer.port }))
+    await mount(viewer({ name: "second", chatId: "chat-a", paneId: "pane-second", rows: ROWS, rendered: ["m1", "m2", "m3"], timer: timer.port }))
+    const untouched = draftOf(other)
+    untouched.value = "half-typed reply"
+    untouched.setSelectionRange(3, 8)
+    draftOf(target).focus()
+    await requestJump("chat-a", "m1", "artifact-1", `pane-${target}`)
+    await timer.flush(5)
+    expect(revealedIn()).toEqual([`${target}:m1`])
+    expect(focusedViewer()).toBe(target)
+    expect(focusedMessage()).toBe("m1")
+    expect(scrollCalls.filter((name) => name === other)).toEqual([])
+    expect(untouched.value).toBe("half-typed reply")
+    expect([untouched.selectionStart, untouched.selectionEnd]).toEqual([3, 8])
+    expect(outcome("artifact-1")).toBe("shown")
+  })
+}
+
+test("closing the pane a jump is waiting in cancels it instead of moving it to another pane showing the same session", async () => {
   const timer = manualTimer()
-  const first = await mount(viewer({ name: "first", chatId: "chat-a", rows: ROWS, rendered: [], timer: timer.port }))
-  await mount(viewer({ name: "second", chatId: "chat-a", rows: ROWS, rendered: ["m1", "m2", "m3"], timer: timer.port }))
-  await requestJump("chat-a", "m2", "artifact-2")
+  const first = await mount(viewer({ name: "first", chatId: "chat-a", paneId: "pane-first", rows: ROWS, rendered: [], timer: timer.port }))
+  await mount(viewer({ name: "second", chatId: "chat-a", paneId: "pane-second", rows: ROWS, rendered: ["m1", "m2", "m3"], timer: timer.port }))
+  draftOf("second").focus()
+  await requestJump("chat-a", "m2", "artifact-2", "pane-first")
   await timer.flush(3)
   expect(outcome("artifact-2")).toBe("looking")
-  expect(revealedIn()).toEqual([])
   views.splice(views.indexOf(first), 1)
   first.unmount()
   await timer.flush(5)
-  expect(outcome("artifact-2")).toBe("shown")
-  expect(revealedIn()).toEqual(["second:m2"])
+  expect(useTranscriptJumpStore.getState().pending).toBeNull()
+  expect(outcome("artifact-2")).toBeNull()
+  expect(revealedIn()).toEqual([])
+  expect(focusedMessage()).toBeNull()
+  expect(scrollCalls).not.toContain("second")
 })
 
-test("when both copies have the message rendered it is revealed and settled once", async () => {
+test("a jump bound to one pane is shown there under StrictMode while the same session in another pane ignores it", async () => {
   const timer = manualTimer()
-  await mount(viewer({ name: "first", chatId: "chat-a", rows: ROWS, rendered: ["m1", "m2", "m3"], timer: timer.port }))
-  await mount(viewer({ name: "second", chatId: "chat-a", rows: ROWS, rendered: ["m1", "m2", "m3"], timer: timer.port }))
-  await requestJump("chat-a", "m1", "artifact-1")
+  await mount(viewer({ name: "first", chatId: "chat-a", paneId: "pane-first", rows: ROWS, rendered: ["m1", "m2", "m3"], timer: timer.port }, true))
+  await mount(viewer({ name: "second", chatId: "chat-a", paneId: "pane-second", rows: ROWS, rendered: ["m1", "m2", "m3"], timer: timer.port }, true))
+  await requestJump("chat-a", "m3", "artifact-3", "pane-second")
   await timer.flush(5)
-  expect(outcome("artifact-1")).toBe("shown")
-  expect(revealedIn()).toHaveLength(1)
+  expect(revealedIn()).toEqual(["second:m3"])
+  expect(outcome("artifact-3")).toBe("shown")
 })

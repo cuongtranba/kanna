@@ -142,7 +142,7 @@ function artifactLabels(container: HTMLElement): string[] {
 }
 
 test("artifacts index the session's rendered output and code by message, name written files from the session's folder, and give unreadable output a readable fallback", async () => {
-  view = await mountView(createElement(ArtifactsPanel, { chatId: "chat-a", localPath: "/work/app", messages: ARTIFACT_MESSAGES }))
+  view = await mountView(createElement(ArtifactsPanel, { viewer: { chatId: "chat-a", paneId: "pane-left" }, localPath: "/work/app", messages: ARTIFACT_MESSAGES }))
   expect(artifactLabels(view.container)).toEqual([
     "m-user:0|rail.png",
     "m-diagram:0|Diagram (mermaid)",
@@ -154,12 +154,12 @@ test("artifacts index the session's rendered output and code by message, name wr
 })
 
 test("Jump to source asks the transcript for that exact message and says when it is not in the loaded history", async () => {
-  view = await mountView(createElement(ArtifactsPanel, { chatId: "chat-a", localPath: "/work/app", messages: ARTIFACT_MESSAGES }))
+  view = await mountView(createElement(ArtifactsPanel, { viewer: { chatId: "chat-a", paneId: "pane-left" }, localPath: "/work/app", messages: ARTIFACT_MESSAGES }))
   const row = view.container.querySelector('[data-artifact-id="m-diagram:0"]')
   if (!(row instanceof HTMLElement)) throw new Error("no diagram artifact")
   await clickOn(buttonNamed(row, "Jump to source"))
   const pending = useTranscriptJumpStore.getState().pending
-  expect(pending).toMatchObject({ chatId: "chat-a", messageId: "m-diagram" })
+  expect(pending).toMatchObject({ viewer: { chatId: "chat-a", paneId: "pane-left" }, messageId: "m-diagram" })
   if (!pending) throw new Error("no jump requested")
   await act(async () => useTranscriptJumpStore.getState().settle(pending.nonce, "not-loaded"))
   expect(row.textContent).toContain("Not in the loaded transcript")
