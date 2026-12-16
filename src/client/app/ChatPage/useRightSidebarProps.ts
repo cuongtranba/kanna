@@ -85,7 +85,7 @@ export function useRightSidebarProps({
   )
   const checkoutRef = useRef(checkout)
   const leaveCheckout = useRightSidebarUiStore((store) => store.leaveCheckout)
-  const currentOwnerScope = useOwnerScope(`${state.activeChatId ?? ""}\n${checkout?.ownerKey ?? ""}`, leaveCheckout)
+  const currentOwnerScope = useOwnerScope(showRightSidebar ? `${state.activeChatId ?? ""}\n${checkout?.ownerKey ?? ""}` : null, leaveCheckout)
 
   useEffect(() => {
     activeChatIdRef.current = state.activeChatId

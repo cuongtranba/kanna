@@ -1,20 +1,18 @@
 import { useCallback, useEffect, useRef } from "react"
 
-interface OwnerScope {
-  readonly owner: string
-  readonly controller: AbortController
-}
-
-export function useOwnerScope(owner: string, onLeave: () => void): () => AbortSignal {
-  const scopeRef = useRef<OwnerScope | null>(null)
+export function useOwnerScope(owner: string | null, onLeave: () => void): () => AbortSignal {
+  const scopeRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    const previous = scopeRef.current
-    if (previous?.owner === owner) return
-    previous?.controller.abort()
-    scopeRef.current = { owner, controller: new AbortController() }
-    if (previous) onLeave()
+    if (owner === null) return
+    const controller = new AbortController()
+    scopeRef.current = controller
+    return () => {
+      controller.abort()
+      if (scopeRef.current === controller) scopeRef.current = null
+      onLeave()
+    }
   }, [owner, onLeave])
 
-  return useCallback(() => scopeRef.current?.controller.signal ?? AbortSignal.abort(), [])
+  return useCallback(() => scopeRef.current?.signal ?? AbortSignal.abort(), [])
 }
