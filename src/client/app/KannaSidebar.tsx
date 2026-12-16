@@ -280,8 +280,8 @@ function KannaSidebarImpl({
   )
 
   const stackProjects = useMemo(
-    () => allGroups.map((group) => ({ id: group.groupKey, title: fileNameOfPath(group.localPath) })),
-    [allGroups]
+    () => allGroups.map((group) => ({ id: group.groupKey, title: projectLabels.get(group.groupKey) ?? fileNameOfPath(group.localPath) })),
+    [allGroups, projectLabels]
   )
 
   const handleStartStackChat = useCallback(async (stackId: string) => {

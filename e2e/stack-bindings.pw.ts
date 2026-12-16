@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test"
+import { execFileSync } from "node:child_process"
+import { join } from "node:path"
 import { bootKanna, type KannaBoot } from "./boot"
 import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
 import { wsCommand } from "./ws-command"
@@ -8,15 +10,30 @@ const BETA = "kanna-app · beta"
 const STACK = "Same-name stack"
 
 let boot: KannaBoot | undefined
+let firstChatId = ""
+
+function initRepo(cwd: string) {
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid" }
+  for (const args of [["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "--allow-empty", "-m", "fixture: initial"]]) {
+    execFileSync("git", args, { cwd, stdio: "ignore", env })
+  }
+}
 
 test.beforeAll(async ({ browser }) => {
-  boot = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) } })
+  boot = await bootKanna({
+    seed: async (home) => {
+      await seedWorkspace(home, 0)
+      initRepo(join(home, "work/alpha/kanna-app"))
+      initRepo(join(home, "work/beta/kanna-app"))
+    },
+  })
   const page = await browser.newPage()
   await page.goto(boot.baseUrl)
   await page.waitForSelector("[data-sidebar]", { state: "attached" })
   const sessions = fixtureSessions(0)
   const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: sessions.map((session) => session.id) }))
   const results: Array<{ chatId?: string }> = imported.result?.results ?? []
+  firstChatId = results[0]?.chatId ?? ""
   await page.close()
   if (results.filter((result) => typeof result.chatId === "string").length !== sessions.length) throw new Error("import failed")
 })
@@ -28,7 +45,8 @@ test.afterAll(async () => {
 test("two projects that share a folder name stay apart in a stack: each is named by its parent, and the one chosen as primary is the new chat's checkout", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto(boot.baseUrl)
+  await page.goto(`${boot.baseUrl}/chat/${firstChatId}`)
+  await expect(page.getByRole("textbox", { name: "Chat input" })).toBeVisible()
   const rail = page.locator("[data-sidebar]")
   await rail.getByRole("group", { name: "Sidebar view" }).getByRole("button", { name: "By project" }).click()
   await rail.getByRole("button", { name: "New stack" }).click()
@@ -43,16 +61,17 @@ test("two projects that share a folder name stay apart in a stack: each is named
   await panel.getByRole("textbox", { name: "Stack name" }).press("Enter")
   await expect(panel).toHaveCount(0)
 
-  const stackRow = rail.locator("li, div").filter({ hasText: STACK }).filter({ has: page.getByRole("button", { name: /New chat/ }) }).last()
-  await stackRow.getByRole("button", { name: /New chat/ }).click()
-  const create = page.getByRole("button", { name: `Create chat in ${STACK}` })
+  await rail.getByRole("button", { name: new RegExp(`^${STACK}`) }).click()
+  await rail.getByRole("button", { name: "New chat", exact: true }).click()
+  const create = rail.getByRole("button", { name: "Create Chat" })
   await expect(create).toBeVisible()
   await expect(page.getByRole("radio", { name: `Set ${ALPHA} as primary` })).toHaveCount(1)
   await expect(page.getByRole("combobox", { name: `Worktree for ${BETA}` })).toHaveCount(1)
   await page.getByRole("radio", { name: `Set ${BETA} as primary` }).check()
   await create.click()
 
-  await expect(page).toHaveURL(/\/chat\//)
+  await expect(page).toHaveURL(/\/chat\/[^/]+$/)
+  await expect(page).not.toHaveURL(new RegExp(firstChatId))
   await page.getByRole("textbox", { name: "Chat input" }).click()
   await page.keyboard.press("ControlOrMeta+b")
   await expect(page.getByRole("region", { name: "Inspector" }).locator("header")).toContainText(BETA)
