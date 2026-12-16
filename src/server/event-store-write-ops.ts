@@ -520,10 +520,19 @@ export function buildChatSourceHashEvent(
   chatsById: Map<string, ChatRecord>,
   chatId: string,
   sourceHash: string | null,
+  sourceSessionId?: string,
 ): ChatEvent | null {
   const chat = requireLiveChat(chatsById, chatId)
-  if (chat.sourceHash === sourceHash) return null
-  return { v: STORE_VERSION, type: "chat_source_hash_set", timestamp: Date.now(), chatId, sourceHash }
+  const sessionUnchanged = sourceSessionId === undefined || chat.importedSessionId === sourceSessionId
+  if (chat.sourceHash === sourceHash && sessionUnchanged) return null
+  return {
+    v: STORE_VERSION,
+    type: "chat_source_hash_set",
+    timestamp: Date.now(),
+    chatId,
+    sourceHash,
+    ...(sourceSessionId === undefined ? {} : { sourceSessionId }),
+  }
 }
 
 

@@ -529,8 +529,8 @@ export class EventStore implements PushEventStore {
     if (ev) await this.commit(ev)
   }
 
-  async setSourceHash(chatId: string, sourceHash: string | null) {
-    const ev = buildChatSourceHashEvent(this.state.chatsById, chatId, sourceHash)
+  async setSourceHash(chatId: string, sourceHash: string | null, sourceSessionId?: string) {
+    const ev = buildChatSourceHashEvent(this.state.chatsById, chatId, sourceHash, sourceSessionId)
     if (ev) await this.commit(ev)
   }
 

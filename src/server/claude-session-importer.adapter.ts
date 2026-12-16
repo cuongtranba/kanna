@@ -70,7 +70,7 @@ export async function importOneSession(
 ): Promise<ImportOutcome> {
   let existingChat: ChatRecord | undefined
   for (const chat of store.state.chatsById.values()) {
-    if (!chat.deletedAt && chat.sessionTokensByProvider.claude === session.sessionId) {
+    if (!chat.deletedAt && (chat.importedSessionId === session.sessionId || chat.sessionTokensByProvider.claude === session.sessionId)) {
       existingChat = chat
       break
     }
@@ -90,7 +90,7 @@ export async function importOneSession(
       const outcome: ImportOutcome = appended > 0 || titleBackfilled
         ? { status: "updated", chatId: existingChat.id }
         : { status: "skipped", chatId: existingChat.id }
-      await store.setSourceHash(existingChat.id, session.sourceHash)
+      await store.setSourceHash(existingChat.id, session.sourceHash, session.sessionId)
       return outcome
     } catch (error) {
       log.error("[kanna/import] failed to update session", session.filePath, String(error))
@@ -121,7 +121,7 @@ export async function importOneSession(
     }
 
     await store.setSessionTokenForProvider(chat.id, "claude", session.sessionId)
-    await store.setSourceHash(chat.id, session.sourceHash)
+    await store.setSourceHash(chat.id, session.sourceHash, session.sessionId)
     return { status: "created", chatId: chat.id, newProject }
   } catch (error) {
     log.error("[kanna/import] failed to import session", session.filePath, String(error))

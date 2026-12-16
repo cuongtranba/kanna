@@ -172,6 +172,44 @@ test("opening a saved folder again through a symlinked path returns the same pro
   }
 })
 
+test("importing a live Claude session again keeps it followed, and a session taken over by sending a message stays unfollowed when imported again", async ({ page }) => {
+  const { boot, chatIds } = await bootImported("fixture")
+  const sessions = fixtureSessions(0)
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const following = page.getByText("following", { exact: true }).filter({ visible: true })
+    const importAgain = async (indexes: number[]) => {
+      const envelope = JSON.parse(await wsCommand(page, `again-${indexes.join("-")}`, { type: "sessions.importClaudeSession", sessionIds: indexes.map((index) => sessions[index]?.id ?? "") }))
+      return (envelope.result?.results ?? []).map((row: { chatId?: string }) => row.chatId)
+    }
+
+    await page.goto(`${boot.baseUrl}/chat/${chatIds[0]}`)
+    await expect(following).toHaveCount(1)
+    expect(await importAgain([0, 1])).toEqual([chatIds[0], chatIds[1]])
+    await expect(following).toHaveCount(1)
+    await page.reload()
+    await expect(following).toHaveCount(1)
+    await expect(railRows(page)).toHaveCount(chatIds.length)
+
+    await page.goto(`${boot.baseUrl}/chat/${chatIds[1]}`)
+    await expect(following).toHaveCount(1)
+    await page.getByRole("textbox", { name: "Chat input" }).click()
+    await page.keyboard.type("Take over this session")
+    await page.keyboard.press("Enter")
+    await expect(page.getByText("Fixture agent reply: Take over this session")).toBeVisible()
+    await expect(following).toHaveCount(0)
+    expect(await importAgain([1])).toEqual([chatIds[1]])
+    await page.reload()
+    await expect(page.getByText("Fixture agent reply: Take over this session")).toBeVisible()
+    await expect(following).toHaveCount(0)
+    await page.goto(`${boot.baseUrl}/chat/${chatIds[0]}`)
+    await expect(following).toHaveCount(1)
+    await expect(railRows(page)).toHaveCount(chatIds.length)
+  } finally {
+    await boot.stop()
+  }
+})
+
 test("importing the same Claude sessions again, all at once or by id, adds no second copy and opens the session already imported", async ({ page }) => {
   const boot = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) } })
   const sessions = fixtureSessions(0)
