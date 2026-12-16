@@ -8,6 +8,7 @@ import {
   CLAUDE_TASK_LIST_TOOL_NAME,
   CLAUDE_TASK_UPDATE_TOOL_NAME,
   DELEGATE_SUBAGENT_TOOL_NAME,
+  OFFER_DOWNLOAD_TOOL_NAME,
   PREVIEW_FILE_TOOL_NAME,
   QUERY_TRACKING_FILE_TOOL_NAME,
   REPLACE_TRACKING_SECTION_TOOL_NAME,
@@ -31,6 +32,9 @@ const LATITUDE_PARAGRAPH_REST =
 const PREVIEW_PARAGRAPH =
   `When the user should read a file (a spec or plan you wrote, a file they asked to see), call \`${PREVIEW_FILE_TOOL_NAME}\` to show it in the chat instead of pasting or summarizing its content.`
 
+const OFFER_PARAGRAPH =
+  `When a turn creates or updates a file the user asked for, or will want to keep or share (an export, media, a document, an archive, a generated report), call \`${OFFER_DOWNLOAD_TOOL_NAME}\` for it before your final reply so the chat shows a download card; never end the turn with only its path in prose. Keep \`${PREVIEW_FILE_TOOL_NAME}\` for a file the user should only read.`
+
 const ASK_PARAGRAPH =
   `When you need the user to decide, confirm or supply something before you can go on, call \`${CLAUDE_ASK_USER_QUESTION_TOOL_NAME}\` instead of writing the question in your reply: Kanna shows it as a prompt they answer with one click, while a question left in prose is easy to miss. Give each question two to four concrete options, with the one you recommend first. Never end a turn with a question written in prose. Ask only what you cannot settle from the code, the docs or the conversation.`
 
@@ -47,6 +51,7 @@ export function renderKannaSystemPromptBase(harness: Pick<HarnessProfile, "ident
   return [
     IDENTITY_OPENING[harness.identity] + LATITUDE_PARAGRAPH_REST,
     PREVIEW_PARAGRAPH,
+    OFFER_PARAGRAPH,
     ASK_PARAGRAPH,
     ...(harness.sections.mermaid ? [MERMAID_PARAGRAPH] : []),
     ...(harness.sections.workflow ? [WORKFLOW_PARAGRAPH] : []),

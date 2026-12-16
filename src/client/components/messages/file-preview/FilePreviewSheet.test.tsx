@@ -4,12 +4,21 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { FilePreviewSheet, SheetBody, shouldCloseFromDragEnd } from "./FilePreviewSheet"
 import { Dialog } from "../../ui/dialog"
-import type { PreviewSource } from "./types"
+import type { PreviewOrigin, PreviewSource } from "./types"
 
 const SRC: PreviewSource = {
   id: "s1", contentUrl: "/u/r.zip", displayName: "r.zip", fileName: "r.zip",
   mimeType: "application/zip", size: 10, origin: "offer_download",
 }
+
+const PREVIEW_ORIGINS: readonly PreviewOrigin[] = [
+  "user_attachment",
+  "local_file_link",
+  "offer_download",
+  "image_generation",
+  "image_view",
+  "preview_file",
+]
 
 function renderSheetBody(source: PreviewSource) {
   return renderToStaticMarkup(
@@ -24,9 +33,9 @@ describe("SheetBody", () => {
     expect(html).toContain("Share")
   })
 
-  test("when origin=user_attachment, Download button NOT rendered", () => {
-    const html = renderSheetBody({ ...SRC, origin: "user_attachment" })
-    expect(html).not.toContain(">Download<")
+  test.each(PREVIEW_ORIGINS)("when origin=%s, Download and Share are rendered", (origin) => {
+    const html = renderSheetBody({ ...SRC, origin })
+    expect(html).toContain(">Download<")
     expect(html).toContain("Share")
   })
 
@@ -63,14 +72,6 @@ describe("shouldCloseFromDragEnd", () => {
 
   test("closes on a fast downward flick even under the distance threshold", () => {
     expect(shouldCloseFromDragEnd({ startY: 100, lastY: 100, lastT: 990, endY: 130, now: 1000 })).toBe(true)
-  })
-})
-
-describe("SheetBody — preview_file origin", () => {
-  test("when origin=preview_file, Download button NOT rendered, Share IS rendered", () => {
-    const html = renderSheetBody({ ...SRC, origin: "preview_file" })
-    expect(html).not.toContain(">Download<")
-    expect(html).toContain("Share")
   })
 })
 
