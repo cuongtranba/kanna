@@ -76,12 +76,29 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 640
     const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("button")?.textContent ?? "", { x: box.x + box.width / 2, y: box.y + box.height / 2 })
     expect(hit).toContain("Generate message for")
   })
+
+  test(`the last changed file scrolls clear of the commit footer at ${viewport.width}×${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await openChanges(page)
+    const message = page.getByPlaceholder("Commit message (override)")
+    const list = page.locator(".overflow-y-auto", { has: page.getByText("rail.ts", { exact: true }) }).last()
+    await list.evaluate((node) => { node.scrollTop = node.scrollHeight })
+    await expect.poll(() => list.evaluate((node) => Math.ceil(node.scrollTop + node.clientHeight) >= node.scrollHeight)).toBe(true)
+    const footerTop = (await message.boundingBox())?.y ?? 0
+    const lastRowBottom = await list.evaluate((node) => Math.max(...[...node.querySelectorAll("*")].filter((element) => element.childElementCount === 0 && /^(rail|file-\d+)\.ts$/.test(element.textContent?.trim() ?? "")).map((element) => element.getBoundingClientRect().bottom)))
+    expect(lastRowBottom).toBeGreaterThan(0)
+    expect(lastRowBottom).toBeLessThanOrEqual(footerTop)
+  })
 }
 
 test("a Changes pane beside a page that is not a session says there is no session instead of loading, and the page header keeps its text readable", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await openChanges(page)
+  await page.getByRole("tab", { name: /^Changes/ }).click()
+  await page.getByRole("button", { name: "Split right" }).first().click()
+  await page.getByRole("tab", { name: new RegExp(`^${ALPHA_TITLE}`) }).click()
   await page.getByRole("button", { name: "Projects", exact: true }).first().click()
+  await expect(page.getByRole("tab", { name: /^Changes/ })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Projects", level: 1 })).toBeVisible()
   await expect(page.getByRole("status").filter({ hasText: "Open a session to review its changes" })).toBeVisible()
   await expect(page.getByText("Loading this session's checkout")).toHaveCount(0)
