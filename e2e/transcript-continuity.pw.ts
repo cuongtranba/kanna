@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { bootKanna, type KannaBoot } from "./boot"
-import { fixtureAgentEnv, fixtureAgentProgressTicks, fixtureAgentPrompts, STREAM_MARK } from "./fixture-agent"
+import { fixtureAgentProgressTicks, fixtureAgentPrompts, STREAM_MARK } from "./fixture-agent"
 import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
 import { wsCommand } from "./ws-command"
 
@@ -34,7 +34,7 @@ test.beforeAll(async ({ browser }) => {
       await seedWorkspace(home, 0)
       await seedLongSession(home)
     },
-    env: fixtureAgentEnv,
+    agent: "fixture",
   })
   const page = await browser.newPage()
   await page.goto(boot.baseUrl)

@@ -1,17 +1,19 @@
 import { readFile } from "node:fs/promises"
-import { dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
-
-const executable = join(dirname(fileURLToPath(import.meta.url)), "claude.ts")
+import { join } from "node:path"
 
 export const HOLD_MARK = "[hold]"
 export const STREAM_MARK = "[stream]"
+export const LEAK_PROBE = "kanna-e2e-leak-probe"
 
-export function fixtureAgentEnv(kannaHome: string): Record<string, string> {
-  return { CLAUDE_EXECUTABLE: executable, KANNA_FIXTURE_AGENT_LOG: join(kannaHome, "fixture-agent.log") }
+export interface FixtureAgentEntry {
+  kind: string
+  prompt?: string
+  tick?: number
+  command?: string
+  leaked?: string[]
 }
 
-async function fixtureAgentLog(kannaHome: string): Promise<Array<{ kind: string; prompt?: string; tick?: number }>> {
+export async function fixtureAgentLog(kannaHome: string): Promise<FixtureAgentEntry[]> {
   const log = await readFile(join(kannaHome, "fixture-agent.log"), "utf8").catch(() => "")
   return log.split("\n").filter((line) => line.length > 0).map((line) => JSON.parse(line))
 }

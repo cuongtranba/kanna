@@ -1,6 +1,6 @@
 import { test, expect, type Page, type WebSocketRoute } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "./boot"
-import { fixtureAgentEnv, fixtureAgentPrompts, HOLD_MARK } from "./fixture-agent"
+import { fixtureAgentPrompts, HOLD_MARK } from "./fixture-agent"
 import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
 import { wsCommand } from "./ws-command"
 
@@ -8,7 +8,7 @@ let boot: KannaBoot | undefined
 const chatIds: string[] = []
 
 test.beforeAll(async ({ browser }) => {
-  boot = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) }, env: fixtureAgentEnv })
+  boot = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) }, agent: "fixture" })
   const page = await browser.newPage()
   await page.goto(boot.baseUrl)
   await page.waitForSelector("[data-sidebar]", { state: "attached" })

@@ -36,18 +36,21 @@ test.beforeAll(async ({ browser }) => {
     if (chatId) chatIds.set(session.title, chatId)
   })
   await page.close()
-  await first.stop({ keepHome: true })
   const owner = chatIds.get(OWNER_TITLE)
   const other = chatIds.get(OTHER_TITLE)
-  if (!owner || !other) throw new Error(`import failed: ${JSON.stringify(imported)}`)
+  if (!owner || !other) {
+    await first.stop()
+    throw new Error(`import failed: ${JSON.stringify(imported)}`)
+  }
   const at = Date.now()
   const events = [
     ...runEvents(owner, "run-audit", "Audit rail spacing", STEPS, "completed", at),
     ...runEvents(owner, "run-flaky", "Reproduce flaky drag", 3, "failed", at + 1_000),
     ...runEvents(other, "run-palette", "Palette shortcut survey", 2, "completed", at + 2_000),
   ]
-  await appendFile(join(first.kannaHome, ".kanna", "data", "turns.jsonl"), events.map((event) => JSON.stringify(event)).join("\n") + "\n")
-  boot = await bootKanna({ reuseHome: first.kannaHome })
+  boot = await first.restart({
+    seed: async (home) => { await appendFile(join(home, ".kanna", "data", "turns.jsonl"), events.map((event) => JSON.stringify(event)).join("\n") + "\n") },
+  })
 })
 
 test.afterAll(async () => {

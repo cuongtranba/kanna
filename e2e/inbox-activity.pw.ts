@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test"
 import { appendFile } from "node:fs/promises"
 import { join } from "node:path"
 import { bootKanna, type KannaBoot } from "./boot"
-import { fixtureAgentEnv, fixtureAgentPrompts } from "./fixture-agent"
+import { fixtureAgentPrompts } from "./fixture-agent"
 import { INBOX_THREADS, seedInbox } from "./inbox-fixture"
 import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
 import { wsCommand } from "./ws-command"
@@ -23,14 +23,18 @@ test.beforeEach(async ({ browser }) => {
   const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: [session?.id] }))
   const chatId: string | undefined = imported.result?.results?.[0]?.chatId
   await page.close()
-  await first.stop({ keepHome: true })
-  if (!chatId) throw new Error(`import failed: ${JSON.stringify(imported)}`)
+  if (!chatId) {
+    await first.stop()
+    throw new Error(`import failed: ${JSON.stringify(imported)}`)
+  }
   const at = Date.now()
   const problem = { id: "activity-problem-1", ts: at, subject: "kanna.harness.problem", source: { kind: "store", log: "harness" }, chatId, title: PROBLEM_TITLE, preview: PROBLEM_SUMMARY, payload: { chatId, timestamp: at, origin: "chat", problemKind: "missing_file", summary: PROBLEM_SUMMARY }, attention: true, unread: true }
   const notice = { id: "activity-notice-1", ts: at + 1, subject: "kanna.turn.failed", source: { kind: "store", log: "turns" }, title: NOTICE_TITLE, preview: "The provider stopped the turn", payload: { error: "The provider stopped the turn" }, attention: true, unread: true }
   const events = [problem, notice].map((item) => ({ v: 1, ts: item.ts, kind: "inbox_activity_added", item }))
-  await appendFile(join(first.kannaHome, ".kanna", "data", "inbox.jsonl"), events.map((event) => JSON.stringify(event)).join("\n") + "\n")
-  boot = await bootKanna({ reuseHome: first.kannaHome, env: fixtureAgentEnv })
+  boot = await first.restart({
+    agent: "fixture",
+    seed: async (home) => { await appendFile(join(home, ".kanna", "data", "inbox.jsonl"), events.map((event) => JSON.stringify(event)).join("\n") + "\n") },
+  })
 })
 
 test.afterEach(async () => {
