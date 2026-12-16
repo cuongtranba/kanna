@@ -64,3 +64,33 @@ test("a stack board deep link opens the stack's board, never resolving the stack
   await expect(page.getByText("Rename the rail sections")).toHaveCount(0)
   await expect(page.getByText(/project not found/i)).toHaveCount(0)
 })
+
+test("a board card moves to another column from the keyboard alone, and stays there after a reload", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.goto(`${boot.baseUrl}/boards/${projectId}/${projectBoardId}`)
+  const cardName = /Rename the rail sections/
+  const card = page.getByRole("group", { name: "To do" }).getByRole("button", { name: cardName })
+  await expect(card).toBeVisible()
+  for (let step = 0; step < 60; step += 1) {
+    if (await card.evaluate((element) => element === document.activeElement)) break
+    await page.keyboard.press("Tab")
+  }
+  await expect(card).toBeFocused()
+
+  await page.keyboard.press("Shift+F10")
+  const moveItem = page.getByRole("menuitem", { name: "Move to Doing" })
+  await expect(moveItem).toBeVisible()
+  await expect(page.getByRole("menuitem", { name: "Move to To do" })).toHaveCount(0)
+  for (let step = 0; step < 6; step += 1) {
+    if (await moveItem.evaluate((element) => element === document.activeElement)) break
+    await page.keyboard.press("ArrowDown")
+  }
+  await expect(moveItem).toBeFocused()
+  await page.keyboard.press("Enter")
+
+  const doing = page.getByRole("group", { name: "Doing" })
+  await expect(doing.getByRole("button", { name: cardName })).toBeVisible()
+  await expect(page.getByRole("group", { name: "To do" }).getByRole("button", { name: cardName })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole("group", { name: "Doing" }).getByRole("button", { name: cardName })).toBeVisible()
+})
