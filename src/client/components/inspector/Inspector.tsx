@@ -100,7 +100,7 @@ function PanelScroll({ children }: { children: ReactNode }) {
 }
 
 function PanelHeading({ id, children }: { id: string; children: ReactNode }) {
-  return <h3 id={id} className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{children}</h3>
+  return <h3 id={id} className="mb-2 text-xs font-medium text-muted-foreground">{children}</h3>
 }
 
 function firstLine(text: string): string {
