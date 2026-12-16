@@ -1,6 +1,6 @@
 
 import { spawn } from "node:child_process"
-import { readFile, writeFile } from "node:fs/promises"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { test, expect } from "@playwright/test"
@@ -221,5 +221,50 @@ test.describe("plugin system — enabled with the hello plugin installed", () =>
     await setPluginsEnabled(true)
     await page.goto(surfaceUrl)
     await expect(page.getByText("hello-plugin-surface", { exact: true })).toBeVisible({ timeout: 30_000 })
+  })
+test("in a chat the plugin's footer panel and its /hello:greet command only fill the composer, and turning plugins off removes both without blanking the chat until they are back", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT_MS)
+    if (!boot) throw new Error("boot was not initialized — beforeAll must have failed")
+    const projectDir = join(boot.kannaHome, "work", "plugin-host")
+    await mkdir(projectDir, { recursive: true })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(boot.baseUrl)
+    await expect(page.locator("[data-sidebar]")).toBeVisible({ timeout: 30_000 })
+    const ack = async (id: string, body: object) => {
+      const envelope = JSON.parse(await wsCommand(page, id, body))
+      expect(envelope.type).toBe("ack")
+      return envelope.result ?? {}
+    }
+    const { projectId } = await ack("open-host", { type: "project.open", localPath: projectDir })
+    const { chatId } = await ack("create-chat", { type: "chat.create", projectId })
+    await page.goto(`${boot.baseUrl}/chat/${chatId}`)
+
+    const pluginsHeading = page.getByRole("heading", { name: "Plugins", exact: true })
+    await expect(pluginsHeading).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText("hello-plugin-surface", { exact: true })).toBeVisible()
+
+    const input = page.getByRole("textbox", { name: "Chat input" })
+    await input.click()
+    await page.keyboard.type("/hello")
+    const greet = page.getByRole("option").filter({ hasText: "/hello:greet" })
+    await expect(greet).toContainText("Ask for a greeting")
+    await greet.click()
+    await expect(input).toHaveText("Greet the user warmly.")
+    await expect(page.locator("[data-chat-id]").filter({ hasText: "Greet the user warmly." })).toHaveCount(0)
+
+    await ack("plugins-off", { type: "settings.writeAppSettingsPatch", patch: { plugins: { enabled: false } } })
+    await expect(pluginsHeading).toHaveCount(0)
+    await expect(page.getByText("hello-plugin-surface", { exact: true })).toHaveCount(0)
+    await expect(input).toBeVisible()
+    await input.click()
+    await page.keyboard.press("ControlOrMeta+a")
+    await page.keyboard.type("/hello")
+    await expect(page.getByRole("option").filter({ hasText: "/hello:greet" })).toHaveCount(0)
+    await page.keyboard.press("Escape")
+
+    await ack("plugins-on", { type: "settings.writeAppSettingsPatch", patch: { plugins: { enabled: true } } })
+    await page.reload()
+    await expect(page.getByRole("heading", { name: "Plugins", exact: true })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText("hello-plugin-surface", { exact: true })).toBeVisible()
   })
 })
