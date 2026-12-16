@@ -11,8 +11,11 @@ extra tools:
   model used and token usage when OpenAI reports it.
 - **`chatgpt_list_models`** lists the models your ChatGPT account may use.
 
-Agents use them for reviews, research and second opinions. GPT only answers: it
-gets no tools, it cannot run anything, and Kanna never executes what it says.
+Agents call `chatgpt_ask` whenever you ask them to use ChatGPT, for example "ask
+ChatGPT to write the script", and on their own for reviews and second opinions.
+ChatGPT is not Codex: a ChatGPT request never runs the `codex` CLI or a Codex chat.
+GPT only answers: it gets no tools, it cannot run anything, and Kanna never executes
+what it says.
 
 Requests go to OpenAI's public Responses API and are paid by your **ChatGPT plan**
 through OpenAI's official *Sign in with ChatGPT* plan usage. No OpenAI API key is

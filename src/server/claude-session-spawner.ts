@@ -228,6 +228,7 @@ export async function spawnClaudeTurn(
       stackProjects: args.stackProjects,
       genui: isGenUIEnabled(),
       peerMessaging: deps.peerMessenger !== undefined,
+      chatgpt: deps.chatgpt?.toolsVisible() === true,
       mcpSkills: await deps.mcpSkills?.roster(args.chatId),
     })
     const chatIdForCtx = args.chatId
