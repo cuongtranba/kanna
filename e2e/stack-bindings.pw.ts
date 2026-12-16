@@ -76,3 +76,61 @@ test("two projects that share a folder name stay apart in a stack: each is named
   await page.keyboard.press("ControlOrMeta+b")
   await expect(page.getByRole("region", { name: "Inspector" }).locator("header")).toContainText(BETA)
 })
+
+test("editing a stack's members changes them only on Save, Cancel leaves the stack as it was, and cancelling its deletion keeps it", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  const title = "Edit members stack"
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${boot.baseUrl}/chat/${firstChatId}`)
+  const rail = page.locator("[data-sidebar]")
+  await rail.getByRole("group", { name: "Sidebar view" }).getByRole("button", { name: "By project" }).click()
+  await rail.getByRole("button", { name: "New stack" }).click()
+  const panel = rail.locator("form").filter({ has: page.getByRole("textbox", { name: "Stack name" }) })
+  await panel.getByRole("textbox", { name: "Stack name" }).fill(title)
+  await panel.getByRole("button", { name: ALPHA, exact: true }).click()
+  await panel.getByRole("button", { name: "rallium", exact: true }).click()
+  await panel.getByRole("textbox", { name: "Stack name" }).press("Enter")
+  await expect(panel).toHaveCount(0)
+
+  const stackRow = rail.locator(".group\\/section").filter({ has: page.getByRole("button", { name: new RegExp(`^${title}`) }) })
+  const openEdit = async () => {
+    await stackRow.hover()
+    await stackRow.getByRole("button", { name: "Stack actions" }).click()
+    await page.getByRole("menu", { name: `Actions for ${title}` }).getByRole("menuitem", { name: "Edit members", exact: true }).click()
+    await expect(panel).toHaveCount(1)
+  }
+  const members = async () => ({
+    alpha: await panel.getByRole("button", { name: ALPHA, exact: true }).getAttribute("aria-pressed"),
+    beta: await panel.getByRole("button", { name: BETA, exact: true }).getAttribute("aria-pressed"),
+    rallium: await panel.getByRole("button", { name: "rallium", exact: true }).getAttribute("aria-pressed"),
+  })
+
+  await openEdit()
+  expect(await members()).toEqual({ alpha: "true", beta: "false", rallium: "true" })
+  await panel.getByRole("button", { name: ALPHA, exact: true }).click()
+  await panel.getByRole("button", { name: BETA, exact: true }).click()
+  expect(await members()).toEqual({ alpha: "false", beta: "true", rallium: "true" })
+  await panel.getByRole("button", { name: "Cancel" }).click()
+  await expect(panel).toHaveCount(0)
+
+  await openEdit()
+  expect(await members()).toEqual({ alpha: "true", beta: "false", rallium: "true" })
+  await panel.getByRole("button", { name: ALPHA, exact: true }).click()
+  await panel.getByRole("button", { name: BETA, exact: true }).click()
+  await panel.getByRole("button", { name: "Save" }).click()
+  await expect(panel).toHaveCount(0)
+  await page.reload()
+  await openEdit()
+  expect(await members()).toEqual({ alpha: "false", beta: "true", rallium: "true" })
+  await panel.getByRole("button", { name: "Cancel" }).click()
+
+  await stackRow.hover()
+  await stackRow.getByRole("button", { name: "Stack actions" }).click()
+  await page.getByRole("menu", { name: `Actions for ${title}` }).getByRole("menuitem", { name: `Delete ${title}` }).click()
+  const confirm = rail.getByText(`Delete "${title}"?`).locator("..")
+  await expect(confirm).toBeVisible()
+  await confirm.getByRole("button", { name: "Cancel" }).click()
+  await expect(confirm).toHaveCount(0)
+  await page.reload()
+  await expect(rail.getByRole("button", { name: new RegExp(`^${title}`) })).toHaveCount(1)
+})
