@@ -40,7 +40,7 @@ function ShareErrorView({ error }: { error: ShareError }) {
 function SharePageInner({ token, http }: { token: string; http?: HttpPort }) {
   const query = useQuery(shareQueryOptions(token, http))
 
-  if (query.isPending) {
+  if (query.isPending || !query.isFetchedAfterMount) {
     return (
       <main className={SHARE_STATE_CLASS} data-state="loading">
         <p className="text-sm text-muted-foreground">Loading shared chat…</p>
