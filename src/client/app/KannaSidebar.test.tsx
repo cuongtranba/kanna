@@ -7,6 +7,7 @@ import { MemoryRouter } from "react-router-dom"
 import { TooltipProvider } from "../components/ui/tooltip"
 import { EMPTY_CHAT_ACTIVITY, type SidebarChatRow, type SidebarData, type SidebarProjectGroup } from "../../shared/types"
 import { useKannaSidebarStore } from "../stores/kannaSidebarStore"
+import { useKannaStateStore } from "../stores/kannaStateStore"
 import { useSidebarSelectionStore } from "../stores/sidebarSelectionStore"
 import { useQuickSwitcherStore } from "../stores/quickSwitcherStore"
 import { KannaSidebar } from "./KannaSidebar"
@@ -403,5 +404,156 @@ describe("KannaSidebar session rail", () => {
       byProject.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
     })
     expect(container.innerHTML).toContain('data-testid="sidebar-section-heading"')
+  })
+})
+
+interface Deferred {
+  promise: Promise<void>
+  resolve: () => void
+  reject: (error: Error) => void
+}
+
+function deferred(): Deferred {
+  let resolve: () => void = () => undefined
+  let reject: (error: Error) => void = () => undefined
+  const promise = new Promise<void>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+const stackS1 = { id: "s1", title: "Rail", projectIds: ["alpha", "gamma"], memberCount: 2, createdAt: 0, updatedAt: 0 }
+const stackS2 = { id: "s2", title: "Docs", projectIds: ["beta", "gamma"], memberCount: 2, createdAt: 0, updatedAt: 0 }
+
+function stackData(stacks = [stackS1, stackS2]): SidebarData {
+  return { starredProjectGroups: [], projectGroups: [createGroup("alpha"), createGroup("beta"), createGroup("gamma")], stacks }
+}
+
+function mountStackSidebar(onEditStack: SidebarProps["actions"]["onEditStack"]) {
+  const container = document.createElement("div")
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  unmountSidebar = () => {
+    act(() => root.unmount())
+    container.remove()
+  }
+  const show = (data: SidebarData) => act(() => {
+    root.render(createElement(
+      MemoryRouter,
+      null,
+      createElement(TooltipProvider, null, createElement(KannaSidebar, sidebarProps(data, {
+        actions: { ...sidebarProps(data).actions, onEditStack },
+      }))),
+    ))
+  })
+  show(stackData())
+  return { container, show }
+}
+
+function stackForm(container: HTMLElement): HTMLFormElement | null {
+  return container.querySelector<HTMLInputElement>('input[aria-label="Stack name"]')?.closest("form") ?? null
+}
+
+function chipPressed(container: HTMLElement): Record<string, string | null> {
+  const form = stackForm(container)
+  if (!form) throw new Error("no stack form")
+  return Object.fromEntries([...form.querySelectorAll("button[aria-pressed]")].map((chip) => [chip.textContent ?? "", chip.getAttribute("aria-pressed")]))
+}
+
+function pressInForm(container: HTMLElement, label: string) {
+  const form = stackForm(container)
+  const button = form && [...form.querySelectorAll("button")].find((node) => node.textContent === label)
+  if (!button) throw new Error(`no ${label} button in the stack form`)
+  act(() => {
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+  })
+}
+
+function replaceAlphaWithBeta(container: HTMLElement) {
+  pressInForm(container, "alpha")
+  pressInForm(container, "beta")
+}
+
+describe("KannaSidebar stack edit saves", () => {
+  test("a save the server refuses keeps the form open with the chosen members and the reason, and Save retries the same edit", async () => {
+    const calls: Array<{ stackId: string; projectIds: readonly string[]; baseProjectIds: readonly string[] }> = []
+    const replies = [deferred(), deferred()]
+    const { container } = mountStackSidebar(async (stackId, draft) => {
+      calls.push({ stackId, projectIds: draft.projectIds, baseProjectIds: draft.baseProjectIds })
+      await replies[calls.length - 1]?.promise
+    })
+    act(() => useKannaSidebarStore.getState().openStackEditPanel("s1"))
+    replaceAlphaWithBeta(container)
+
+    pressInForm(container, "Save")
+    await act(async () => replies[0]?.reject(new Error("beta (/tmp/beta) was hidden after this form opened. Deselect it, or reopen its folder, and save again.")))
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("was hidden after this form opened")
+    expect(chipPressed(container)).toMatchObject({ alpha: "false", beta: "true", gamma: "true" })
+
+    pressInForm(container, "Save")
+    await act(async () => replies[1]?.resolve())
+
+    expect(calls).toEqual([
+      { stackId: "s1", projectIds: ["gamma", "beta"], baseProjectIds: ["alpha", "gamma"] },
+      { stackId: "s1", projectIds: ["gamma", "beta"], baseProjectIds: ["alpha", "gamma"] },
+    ])
+    expect(stackForm(container)).toBeNull()
+  })
+
+  test("Save pressed twice while the first save is in flight sends one edit", async () => {
+    let sent = 0
+    const reply = deferred()
+    const { container } = mountStackSidebar(async () => {
+      sent += 1
+      await reply.promise
+    })
+    act(() => useKannaSidebarStore.getState().openStackEditPanel("s1"))
+    replaceAlphaWithBeta(container)
+
+    pressInForm(container, "Save")
+    pressInForm(container, "Save")
+    await act(async () => reply.resolve())
+
+    expect(sent).toBe(1)
+  })
+
+  test("a sidebar refresh while the form is open keeps the draft and the members it was opened with", async () => {
+    const bases: Array<readonly string[]> = []
+    const { container, show } = mountStackSidebar(async (_stackId, draft) => {
+      bases.push(draft.baseProjectIds)
+    })
+    act(() => useKannaSidebarStore.getState().openStackEditPanel("s1"))
+    replaceAlphaWithBeta(container)
+
+    show(stackData([{ ...stackS1, title: "Rail (renamed elsewhere)", projectIds: ["alpha", "gamma", "beta"], memberCount: 3 }, stackS2]))
+
+    expect(chipPressed(container)).toMatchObject({ alpha: "false", beta: "true", gamma: "true" })
+    pressInForm(container, "Save")
+    await act(async () => undefined)
+    expect(bases).toEqual([["alpha", "gamma"]])
+  })
+
+  test("switching to another stack while a save is in flight shows that stack's own members, and the late failure neither closes it nor lands in it", async () => {
+    const reply = deferred()
+    const { container } = mountStackSidebar(async () => {
+      await reply.promise
+    })
+    act(() => useKannaSidebarStore.getState().openStackEditPanel("s1"))
+    replaceAlphaWithBeta(container)
+    pressInForm(container, "Save")
+
+    act(() => useKannaSidebarStore.getState().openStackEditPanel("s2"))
+    expect(container.querySelector<HTMLInputElement>('input[aria-label="Stack name"]')?.value).toBe("Docs")
+    expect(chipPressed(container)).toMatchObject({ alpha: "false", beta: "true", gamma: "true" })
+
+    await act(async () => reply.reject(new Error("This stack was deleted after this form opened. Cancel to close the form.")))
+
+    expect(stackForm(container)).not.toBeNull()
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+    expect(useKannaStateStore.getState().commandError).toContain("This stack was deleted")
+    act(() => useKannaSidebarStore.getState().closeStackPanel())
+    useKannaStateStore.getState().setCommandError(null)
   })
 })

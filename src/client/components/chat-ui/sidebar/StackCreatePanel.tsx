@@ -1,17 +1,27 @@
 import { useCallback, useRef, type KeyboardEvent, type FormEvent, type ReactNode } from "react"
+import { errorMessage } from "../../../../shared/errors"
 import { Button } from "../../ui/button"
 import { cn } from "../../../lib/utils"
 import { createScopedStore } from "../../../lib/createScopedStore"
 import { canFormStack, STACK_NEEDS_PROJECTS_MESSAGE } from "../../../../shared/stacks"
 import { runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
-import { STACK_PANEL_SAVE_KEY } from "./sidebarPendingActions"
+import { stackPanelSaveKey } from "./sidebarPendingActions"
+
+export interface StackDraft {
+  stackId: string | null
+  title: string
+  instructions: string
+  baseProjectIds: readonly string[]
+  projectIds: readonly string[]
+}
 
 interface StackCreatePanelProps {
+  stackId: string | null
   initialTitle?: string
   initialProjectIds?: string[]
   initialInstructions?: string
   projects: Array<{ id: string; title: string }>
-  onSubmit: (title: string, projectIds: string[], instructions: string) => Promise<void>
+  onSubmit: (draft: StackDraft) => Promise<void>
   onCancel: () => void
 }
 
@@ -19,12 +29,17 @@ interface StackCreatePanelInit {
   initialTitle: string
   initialInstructions: string
   initialSelectedIds: Set<string>
+  titleAtOpen: ReadonlyMap<string, string>
 }
 
 interface StackCreatePanelState {
   title: string
   instructions: string
   selectedIds: Set<string>
+  baseProjectIds: readonly string[]
+  titleAtOpen: ReadonlyMap<string, string>
+  error: string | null
+  setError: (error: string | null) => void
   setTitle: (title: string) => void
   setInstructions: (instructions: string) => void
   setSelectedIds: (updater: (prev: Set<string>) => Set<string>) => void
@@ -37,6 +52,10 @@ const stackCreatePanelStore = createScopedStore<
   title: init.initialTitle,
   instructions: init.initialInstructions,
   selectedIds: init.initialSelectedIds,
+  baseProjectIds: [...init.initialSelectedIds],
+  titleAtOpen: init.titleAtOpen,
+  error: null,
+  setError: (error) => set({ error }),
   setTitle: (title) => set({ title }),
   setInstructions: (instructions) => set({ instructions }),
   setSelectedIds: (updater) =>
@@ -44,10 +63,11 @@ const stackCreatePanelStore = createScopedStore<
 }))
 
 function StackCreatePanelInner({
+  stackId,
   projects,
   onSubmit,
   onCancel,
-}: Pick<StackCreatePanelProps, "projects" | "onSubmit" | "onCancel">): ReactNode {
+}: Pick<StackCreatePanelProps, "stackId" | "projects" | "onSubmit" | "onCancel">): ReactNode {
   const chipContainerRef = useRef<HTMLDivElement>(null)
 
   const title = stackCreatePanelStore.useScopedStore((s) => s.title)
@@ -56,8 +76,17 @@ function StackCreatePanelInner({
   const setTitle = stackCreatePanelStore.useScopedStore((s) => s.setTitle)
   const setInstructions = stackCreatePanelStore.useScopedStore((s) => s.setInstructions)
   const setSelectedIds = stackCreatePanelStore.useScopedStore((s) => s.setSelectedIds)
+  const baseProjectIds = stackCreatePanelStore.useScopedStore((s) => s.baseProjectIds)
+  const titleAtOpen = stackCreatePanelStore.useScopedStore((s) => s.titleAtOpen)
+  const error = stackCreatePanelStore.useScopedStore((s) => s.error)
+  const setError = stackCreatePanelStore.useScopedStore((s) => s.setError)
 
-  const saving = usePendingAction(STACK_PANEL_SAVE_KEY)
+  const saveKey = stackPanelSaveKey(stackId)
+  const saving = usePendingAction(saveKey)
+  const unavailable = [...selectedIds]
+    .filter((id) => !projects.some((project) => project.id === id))
+    .map((id) => ({ id, title: `${titleAtOpen.get(id) ?? "Project"} (unavailable)` }))
+  const chips = [...projects, ...unavailable]
   const hasEnoughProjects = canFormStack(projects.length)
   const isSaveDisabled =
     !hasEnoughProjects || title.trim() === "" || !canFormStack(selectedIds.size)
@@ -76,8 +105,16 @@ function StackCreatePanelInner({
 
   const submit = useCallback(() => {
     if (isSaveDisabled) return
-    runPendingAction(STACK_PANEL_SAVE_KEY, () => onSubmit(title.trim(), Array.from(selectedIds), instructions.trim()))
-  }, [isSaveDisabled, onSubmit, title, instructions, selectedIds])
+    const draft: StackDraft = { stackId, title: title.trim(), instructions: instructions.trim(), baseProjectIds, projectIds: [...selectedIds] }
+    runPendingAction(saveKey, async () => {
+      setError(null)
+      try {
+        await onSubmit(draft)
+      } catch (failure) {
+        setError(errorMessage(failure))
+      }
+    })
+  }, [isSaveDisabled, saveKey, stackId, title, instructions, baseProjectIds, selectedIds, setError, onSubmit])
 
   const handleFormSubmit = useCallback((e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -141,7 +178,7 @@ function StackCreatePanelInner({
       />
 
       <div ref={chipContainerRef} className="flex flex-wrap gap-1">
-        {projects.map((project, index) => {
+        {chips.map((project, index) => {
           const isSelected = selectedIds.has(project.id)
           return (
             <button
@@ -172,6 +209,8 @@ function StackCreatePanelInner({
         className="w-full text-sm px-2 py-1 rounded border border-border bg-background focus:outline-none focus:ring-1 focus:ring-ring"
       />
 
+      {error ? <p role="alert" className="text-xs text-destructive-text break-words">{error}</p> : null}
+
       {!hasEnoughProjects && (
         <p className="text-xs text-muted-foreground">
           {STACK_NEEDS_PROJECTS_MESSAGE}
@@ -201,6 +240,7 @@ function StackCreatePanelInner({
 }
 
 export function StackCreatePanel({
+  stackId,
   initialTitle,
   initialInstructions,
   initialProjectIds,
@@ -214,9 +254,10 @@ export function StackCreatePanel({
         initialTitle: initialTitle ?? "",
         initialInstructions: initialInstructions ?? "",
         initialSelectedIds: new Set(initialProjectIds ?? []),
+        titleAtOpen: new Map(projects.map((project) => [project.id, project.title])),
       }}
     >
-      <StackCreatePanelInner projects={projects} onSubmit={onSubmit} onCancel={onCancel} />
+      <StackCreatePanelInner stackId={stackId} projects={projects} onSubmit={onSubmit} onCancel={onCancel} />
     </stackCreatePanelStore.Provider>
   )
 }

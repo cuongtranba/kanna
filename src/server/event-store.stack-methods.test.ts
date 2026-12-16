@@ -451,3 +451,69 @@ describe("attachChatProjects", () => {
     ])).rejects.toThrow(/Project not found/u)
   })
 })
+
+describe("updateStack", () => {
+  test("replacing A with B when B was hidden after the form opened commits nothing, so A is never removed", async () => {
+    const { store, projectIds: [a, b, c] } = await buildStoreWithProjects(["/tmp/a", "/tmp/b", "/tmp/c"])
+    const stack = await store.createStack("Rail", [a, c])
+    await store.removeProject(b)
+
+    await expect(store.updateStack(stack.id, { title: "Rail renamed", instructions: "new", baseProjectIds: [a, c], projectIds: [b, c] }))
+      .rejects.toThrow(/\/tmp\/b\) was hidden after this form opened/u)
+
+    expect(store.getStack(stack.id)).toMatchObject({ title: "Rail", projectIds: [a, c] })
+    expect(store.getStack(stack.id)?.instructions).toBeUndefined()
+  })
+
+  test("a retry after a partial save adds B once and removes A, and a second retry changes nothing", async () => {
+    const dir = await createTempDataDir()
+    const store = createTestEventStore(dir)
+    await store.initialize()
+    const [a, b, c] = await Promise.all(["/tmp/a", "/tmp/b", "/tmp/c"].map(async (p) => (await store.openProject(p, p)).id))
+    const stack = await store.createStack("Rail", [a, c])
+    await store.addProjectToStack(stack.id, b)
+
+    const edit = { title: "Rail", instructions: "", baseProjectIds: [a, c], projectIds: [b, c] }
+    await store.updateStack(stack.id, edit)
+    await store.updateStack(stack.id, edit)
+
+    expect(store.getStack(stack.id)?.projectIds).toEqual([c, b])
+    const replayed = createTestEventStore(dir)
+    await replayed.initialize()
+    expect(replayed.getStack(stack.id)?.projectIds).toEqual([c, b])
+  })
+
+  test("a member another client added while the form was open is kept", async () => {
+    const { store, projectIds: [a, b, c, d] } = await buildStoreWithProjects(["/tmp/a", "/tmp/b", "/tmp/c", "/tmp/d"])
+    const stack = await store.createStack("Rail", [a, c])
+    await store.addProjectToStack(stack.id, d)
+
+    await store.updateStack(stack.id, { title: "Rail", instructions: "", baseProjectIds: [a, c], projectIds: [b, c] })
+
+    expect(store.getStack(stack.id)?.projectIds).toEqual([c, d, b])
+  })
+
+  test("a stack deleted while the form was open is not recreated", async () => {
+    const { store, projectIds: [a, b] } = await buildStoreWithProjects(["/tmp/a", "/tmp/b"])
+    const stack = await store.createStack("Rail", [a, b])
+    await store.removeStack(stack.id)
+
+    await expect(store.updateStack(stack.id, { title: "Rail", instructions: "", baseProjectIds: [a, b], projectIds: [a, b] }))
+      .rejects.toThrow(/This stack was deleted after this form opened/u)
+    expect(store.listStacks()).toEqual([])
+  })
+
+  test("name, instructions and members land together and survive a replay", async () => {
+    const dir = await createTempDataDir()
+    const store = createTestEventStore(dir)
+    await store.initialize()
+    const [a, b, c] = await Promise.all(["/tmp/a", "/tmp/b", "/tmp/c"].map(async (p) => (await store.openProject(p, p)).id))
+    const stack = await store.createStack("Rail", [a, c])
+
+    await store.updateStack(stack.id, { title: "Release", instructions: "web after api", baseProjectIds: [a, c], projectIds: [b, c] })
+
+    const replayed = createTestEventStore(dir)
+    await replayed.initialize()
+    expect(replayed.getStack(stack.id)).toMatchObject({ title: "Release", instructions: "web after api", projectIds: [c, b] })
+  })
+})

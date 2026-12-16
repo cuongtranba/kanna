@@ -136,6 +136,7 @@ interface KannaSidebarState {
   openStackCreatePanel: () => void
   openStackEditPanel: (stackId: string) => void
   closeStackPanel: () => void
+  closeStackPanelFor: (stackId: string | null) => void
   setStackDeleteConfirmId: (id: string | null) => void
   setInstructionsProjectId: (projectId: string | null) => void
   setHarnessProjectId: (projectId: string | null) => void
@@ -285,6 +286,12 @@ export const useKannaSidebarStore = create<KannaSidebarState>()((set) => ({
   openStackCreatePanel: () => set({ stackCreatePanelOpen: true, stackEditId: null }),
 
   openStackEditPanel: (stackId) => set({ stackCreatePanelOpen: true, stackEditId: stackId }),
+
+  closeStackPanelFor: (stackId) =>
+    set((state) =>
+      state.stackCreatePanelOpen && state.stackEditId === stackId
+        ? { stackCreatePanelOpen: false, stackEditId: null }
+        : state),
 
   closeStackPanel: () =>
     set((state) =>

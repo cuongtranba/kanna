@@ -26,6 +26,9 @@ import { SidebarMobileActions } from "../components/chat-ui/sidebar/SidebarMobil
 import { LocalProjectsSection } from "../components/chat-ui/sidebar/LocalProjectsSection"
 import { StacksSection } from "../components/chat-ui/sidebar/StacksSection"
 import { StackEditPanels } from "../components/chat-ui/sidebar/StackEditPanels"
+import type { StackDraft } from "../components/chat-ui/sidebar/StackCreatePanel"
+import { reportCommandFailure } from "../lib/commandFeedback"
+import { toError } from "../../shared/errors"
 import { StackChatCreateSlot } from "../components/chat-ui/sidebar/StackChatCreateSlot"
 import { ArchivedChatsDialog } from "../components/chat-ui/sidebar/ArchivedChatsDialog"
 import { createChatKey } from "../components/chat-ui/sidebar/sidebarPendingActions"
@@ -216,6 +219,7 @@ function KannaSidebarImpl({
   const openStackCreatePanel = useKannaSidebarStore((s) => s.openStackCreatePanel)
   const openStackEditPanel = useKannaSidebarStore((s) => s.openStackEditPanel)
   const closeStackPanel = useKannaSidebarStore((s) => s.closeStackPanel)
+  const closeStackPanelFor = useKannaSidebarStore((s) => s.closeStackPanelFor)
   const setStackDeleteConfirmId = useKannaSidebarStore((s) => s.setStackDeleteConfirmId)
   const beginStackChatCreate = useKannaSidebarStore((s) => s.beginStackChatCreate)
   const finishStackChatCreate = useKannaSidebarStore((s) => s.finishStackChatCreate)
@@ -297,15 +301,17 @@ function KannaSidebarImpl({
     }
   }, [data.stacks, onListStackWorktrees, beginStackChatCreate, finishStackChatCreate, endStackChatCreateLoading])
 
-  const handleStackPanelSubmit = useCallback(async (title: string, projectIds: string[], instructions: string) => {
-    const editing = stackEditId ? data.stacks.find((stack) => stack.id === stackEditId) : undefined
-    if (editing) {
-      await onEditStack(editing, title, projectIds, instructions)
-    } else {
-      await onCreateStack(title, projectIds, instructions)
+  const handleStackPanelSubmit = useCallback(async (draft: StackDraft) => {
+    try {
+      await (draft.stackId === null ? onCreateStack(draft) : onEditStack(draft.stackId, draft))
+    } catch (failure) {
+      const panel = useKannaSidebarStore.getState()
+      if (panel.stackCreatePanelOpen && panel.stackEditId === draft.stackId) throw failure
+      reportCommandFailure(toError(failure))
+      return
     }
-    closeStackPanel()
-  }, [stackEditId, data.stacks, onEditStack, onCreateStack, closeStackPanel])
+    closeStackPanelFor(draft.stackId)
+  }, [onEditStack, onCreateStack, closeStackPanelFor])
 
   const clearStackDeleteConfirm = useCallback(() => setStackDeleteConfirmId(null), [setStackDeleteConfirmId])
 

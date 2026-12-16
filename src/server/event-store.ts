@@ -90,6 +90,8 @@ import {
   buildRemoveProjectEvent,
   buildDeleteProjectEvents,
   buildRemoveProjectFromStackEvent,
+  buildUpdateStackEvents,
+  type StackEdit,
   buildRemoveQueuedMessageEvent,
   buildRemoveStackEvent,
   buildRenameStackEvent,
@@ -302,6 +304,19 @@ export class EventStore implements PushEventStore {
       projectId,
     )
     if (event) await this.commit(event)
+  }
+
+  async updateStack(stackId: string, stackEdit: StackEdit): Promise<void> {
+    const events = buildUpdateStackEvents(
+      { projectsById: this.state.projectsById, stacksById: this.state.stacksById },
+      stackId,
+      stackEdit,
+    )
+    const [first] = events
+    if (!first) return
+    await this.writer.appendAll(this.layout.logPath(logOfEvent(first)), events, () => {
+      for (const event of events) this.applyEvent(event)
+    })
   }
 
   async removeProjectFromStack(stackId: string, projectId: string): Promise<void> {

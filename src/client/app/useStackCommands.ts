@@ -2,16 +2,17 @@
 import { useCallback, useMemo } from "react"
 import { surfaceCommandError } from "../lib/commandFeedback"
 import type { KannaSocket } from "./socket"
+import type { StackDraft } from "../components/chat-ui/sidebar/StackCreatePanel"
 
 export interface StackCommands {
-  handleCreateStack: (title: string, projectIds: string[], instructions?: string) => Promise<void>
+  handleCreateStack: (draft: StackDraft) => Promise<void>
   handleRenameStack: (stackId: string, title: string) => Promise<void>
   handleRemoveStack: (stackId: string) => Promise<void>
   handleAddProjectToStack: (stackId: string, projectId: string) => Promise<void>
   handleRemoveProjectFromStack: (stackId: string, projectId: string) => Promise<void>
   handleSetProjectInstructions: (projectId: string, instructions: string) => Promise<void>
   handleSetStackInstructions: (stackId: string, instructions: string) => Promise<void>
-  handleEditStack: (stack: { id: string; projectIds: readonly string[] }, title: string, projectIds: readonly string[], instructions: string) => Promise<void>
+  handleEditStack: (stackId: string, draft: StackDraft) => Promise<void>
 }
 
 export function useStackCommands(socket: KannaSocket): StackCommands {
@@ -20,9 +21,10 @@ export function useStackCommands(socket: KannaSocket): StackCommands {
   }, [socket])
 
   const handleCreateStack = useCallback(
-    (title: string, projectIds: string[], instructions?: string) =>
-      run({ type: "stack.create", title, projectIds, ...(instructions ? { instructions } : {}) }),
-    [run],
+    async ({ title, projectIds, instructions }: StackDraft) => {
+      await socket.command({ type: "stack.create", title, projectIds: [...projectIds], ...(instructions ? { instructions } : {}) })
+    },
+    [socket],
   )
   const handleRenameStack = useCallback(
     (stackId: string, title: string) => run({ type: "stack.rename", stackId, title }),
@@ -50,17 +52,10 @@ export function useStackCommands(socket: KannaSocket): StackCommands {
   )
 
   const handleEditStack = useCallback(
-    async (stack: { id: string; projectIds: readonly string[] }, title: string, projectIds: readonly string[], instructions: string) => {
-      await run({ type: "stack.rename", stackId: stack.id, title })
-      await run({ type: "stack.setInstructions", stackId: stack.id, instructions })
-      for (const projectId of projectIds) {
-        if (!stack.projectIds.includes(projectId)) await run({ type: "stack.addProject", stackId: stack.id, projectId })
-      }
-      for (const projectId of stack.projectIds) {
-        if (!projectIds.includes(projectId)) await run({ type: "stack.removeProject", stackId: stack.id, projectId })
-      }
+    async (stackId: string, { title, instructions, baseProjectIds, projectIds }: StackDraft) => {
+      await socket.command({ type: "stack.update", stackId, title, instructions, baseProjectIds: [...baseProjectIds], projectIds: [...projectIds] })
     },
-    [run],
+    [socket],
   )
 
   return useMemo(() => ({

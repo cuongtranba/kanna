@@ -18,6 +18,7 @@ function renderPanel(
       TooltipProvider,
       null,
       createElement(StackCreatePanel, {
+        stackId: null,
         projects,
         onSubmit: noopAsync,
         onCancel: () => undefined,

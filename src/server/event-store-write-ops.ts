@@ -1,5 +1,5 @@
 
-import { projectNotFound, queuedMessageNotFound } from "../shared/errors"
+import { projectNotFound, queuedMessageNotFound, StaleStateError } from "../shared/errors"
 import path from "node:path"
 import type { AgentProvider, ModelOptions, QueuedChatMessage, StackBinding } from "../shared/types"
 import { STORE_VERSION, DEFAULT_CHAT_TITLE } from "../shared/types"
@@ -202,6 +202,46 @@ export function buildAddProjectToStackEvent(
   requireLiveProject(state.projectsById, projectId)
   if (stack.projectIds.includes(projectId)) return null
   return { v: STORE_VERSION, type: "stack_project_added", timestamp: Date.now(), stackId, projectId }
+}
+
+export interface StackEdit {
+  title: string
+  instructions: string
+  baseProjectIds: readonly string[]
+  projectIds: readonly string[]
+}
+
+function requireAddableProject(projectsById: Map<string, ProjectRecord>, projectId: string): void {
+  const project = projectsById.get(projectId)
+  if (project && !project.deletedAt) return
+  throw new StaleStateError(project
+    ? `${project.title} (${project.localPath}) was hidden after this form opened. Deselect it, or reopen its folder, and save again.`
+    : `A chosen project no longer exists. Deselect it and save again.`)
+}
+
+export function buildUpdateStackEvents(
+  state: Pick<StoreState, "projectsById" | "stacksById">,
+  stackId: string,
+  edit: StackEdit,
+): StackEvent[] {
+  const stack = state.stacksById.get(stackId)
+  if (!stack || stack.deletedAt) throw new StaleStateError("This stack was deleted after this form opened. Cancel to close the form.")
+  const title = edit.title.trim()
+  if (title === "") throw new Error("Stack title cannot be empty")
+  const instructions = normalizeInstructionsEdit(stack.instructions, edit.instructions)
+  const toAdd = [...new Set(edit.projectIds)].filter((id) => !edit.baseProjectIds.includes(id) && !stack.projectIds.includes(id))
+  for (const id of toAdd) requireAddableProject(state.projectsById, id)
+  const toRemove = stack.projectIds.filter((id) => edit.baseProjectIds.includes(id) && !edit.projectIds.includes(id))
+  if (!canFormStack(stack.projectIds.length + toAdd.length - toRemove.length)) {
+    throw new Error(`Stack must keep at least ${STACK_MIN_PROJECTS} projects. Delete the stack instead.`)
+  }
+  const timestamp = Date.now()
+  const events: StackEvent[] = []
+  if (title !== stack.title) events.push({ v: STORE_VERSION, type: "stack_renamed", timestamp, stackId, title })
+  if (instructions !== null) events.push({ v: STORE_VERSION, type: "stack_instructions_set", timestamp, stackId, instructions })
+  for (const projectId of toAdd) events.push({ v: STORE_VERSION, type: "stack_project_added", timestamp, stackId, projectId })
+  for (const projectId of toRemove) events.push({ v: STORE_VERSION, type: "stack_project_removed", timestamp, stackId, projectId })
+  return events
 }
 
 export function buildRemoveProjectFromStackEvent(
