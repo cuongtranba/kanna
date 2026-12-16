@@ -212,6 +212,21 @@ async function assertAgentFixtures(): Promise<void> {
   await Promise.all([fixtureClaude, refusingAgent, ...REFUSED_PATH_COMMANDS.map((command) => join(refusingBinDir, command))].map(assertFixtureExecutable))
 }
 
+function cliArgs(args: readonly string[]): string[] {
+  return ["--preload", egressGuard, "./src/server/cli.ts", ...args]
+}
+
+export interface KannaCliInvocation {
+  command: string
+  args: string[]
+  cwd: string
+  env: Record<string, string>
+}
+
+export function kannaCliInvocation(kannaHome: string, args: readonly string[], parentEnv: NodeJS.ProcessEnv = process.env): KannaCliInvocation {
+  return { command: "bun", args: cliArgs(args), cwd: repoRoot, env: childEnv(kannaHome, "disabled", parentEnv) }
+}
+
 function childEnv(kannaHome: string, agent: AgentMode, parentEnv: NodeJS.ProcessEnv): Record<string, string> {
   const env: Record<string, string> = {}
   for (const key of INHERITED_ENV_KEYS) {
@@ -223,6 +238,7 @@ function childEnv(kannaHome: string, agent: AgentMode, parentEnv: NodeJS.Process
     PATH: [refusingBinDir, parentEnv.PATH ?? ""].join(delimiter),
     HOME: kannaHome,
     KANNA_DISABLE_SELF_UPDATE: "1",
+    GIT_TERMINAL_PROMPT: "0",
     CLAUDE_EXECUTABLE: agent === "fixture" ? fixtureClaude : refusingAgent,
     KANNA_FIXTURE_AGENT_LOG: join(kannaHome, AGENT_LOG_NAME),
     KANNA_E2E_EGRESS_LOG: join(kannaHome, EGRESS_LOG_NAME),
@@ -273,7 +289,7 @@ async function startServer(lease: HomeLease, options: BootKannaOptions, parentEn
 
   const child = spawn(
     "bun",
-    ["--preload", egressGuard, "./src/server/cli.ts", "--port", String(TEST_PORT), "--no-open", "--strict-port", ...(options.args ?? [])],
+    cliArgs(["--port", String(TEST_PORT), "--no-open", "--strict-port", ...(options.args ?? [])]),
     {
       cwd: repoRoot,
       env: childEnv(kannaHome, options.agent ?? "disabled", parentEnv),

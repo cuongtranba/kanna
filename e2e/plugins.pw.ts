@@ -4,7 +4,8 @@ import { readFile, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { test, expect } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
+import { bootKanna, kannaCliInvocation, type KannaBoot } from "./boot"
+import { wsCommand } from "./ws-command"
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..")
 
@@ -25,14 +26,10 @@ function pluginBuildDir(kannaHome: string, id: string): string {
 
 function runPluginCli(kannaHome: string, args: readonly string[]): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn("bun", ["run", "start", "plugin", ...args], {
-      cwd: repoRoot,
-      env: {
-        ...process.env,
-        HOME: kannaHome,
-        GIT_TERMINAL_PROMPT: "0",
-        KANNA_DISABLE_SELF_UPDATE: "1",
-      },
+    const invocation = kannaCliInvocation(kannaHome, ["plugin", ...args])
+    const child = spawn(invocation.command, invocation.args, {
+      cwd: invocation.cwd,
+      env: invocation.env,
       stdio: ["ignore", "pipe", "pipe"],
     })
 
@@ -184,5 +181,45 @@ test.describe("plugin system — enabled with the hello plugin installed", () =>
     await expect(helloItem).toHaveText("Hello")
 
     expect(pageErrors, `page errors: ${pageErrors.join("; ")}`).toEqual([])
+  })
+
+  test("turning plugins off under an open plugin page shows a named fallback inside the shell, Settings › Kanna plugins follows the switch, and turning them on restores the page", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT_MS)
+    if (!boot) throw new Error("boot was not initialized — beforeAll must have failed")
+    const setPluginsEnabled = async (enabled: boolean) => {
+      const envelope = JSON.parse(await wsCommand(page, `plugins-${String(enabled)}`, { type: "settings.writeAppSettingsPatch", patch: { plugins: { enabled } } }))
+      expect(envelope.type).toBe("ack")
+    }
+    await page.setViewportSize({ width: 1440, height: 900 })
+
+    await page.goto(`${boot.baseUrl}/settings/kanna-plugins`)
+    const navItem = page.getByRole("button", { name: "Kanna plugins", exact: true })
+    await expect(navItem).toHaveAttribute("aria-current", "page")
+    const reload = page.getByTestId(`plugin-reload:${PLUGIN_ID}`)
+    await reload.focus()
+    await expect(reload).toBeFocused()
+    await expect(page.getByText("Enabled", { exact: true })).toBeVisible()
+    await page.reload()
+    await expect(navItem).toHaveAttribute("aria-current", "page")
+
+    await page.goto(`${boot.baseUrl}/settings/general`)
+    await navItem.click()
+    await expect(page).toHaveURL(`${boot.baseUrl}/settings/kanna-plugins`)
+
+    await page.goto(boot.baseUrl)
+    await page.getByTestId(`plugin-sidebar-item:${PLUGIN_ID}:main`).click()
+    const surfaceUrl = page.url()
+    await expect(page.getByText("hello-plugin-surface", { exact: true })).toBeVisible({ timeout: 30_000 })
+
+    await setPluginsEnabled(false)
+    await expect(page.getByTestId(`plugin-page-missing:${PLUGIN_ID}:main`)).toContainText("Check that it is installed and enabled")
+    await expect(page.locator("[data-sidebar]")).toBeVisible()
+    await expect(page.getByTestId("plugin-sidebar-items")).toHaveCount(0)
+    await page.goto(`${boot.baseUrl}/settings/general`)
+    await expect(page.getByRole("button", { name: "Kanna plugins", exact: true })).toHaveCount(0)
+
+    await setPluginsEnabled(true)
+    await page.goto(surfaceUrl)
+    await expect(page.getByText("hello-plugin-surface", { exact: true })).toBeVisible({ timeout: 30_000 })
   })
 })
