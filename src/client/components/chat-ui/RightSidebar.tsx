@@ -530,16 +530,7 @@ function GitHubPublishModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        size="sm"
-        className="max-w-[min(92vw,475px)]"
-        onCloseAutoFocus={(event) => {
-          const trigger = returnFocusRef.current
-          if (!trigger?.isConnected) return
-          event.preventDefault()
-          trigger.focus()
-        }}
-      >
+      <DialogContent size="sm" className="max-w-[min(92vw,475px)]" returnFocusRef={returnFocusRef}>
         <DialogBody className="space-y-2 px-4 pb-4 pt-4">
           <div className="space-y-1">
             <DialogTitle>Push to GitHub</DialogTitle>
