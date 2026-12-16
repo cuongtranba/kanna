@@ -16,8 +16,10 @@ one is just a project — and it never owns any files itself: the projects keep
 their own checkouts, and the stack only records that they belong together.
 
 Stacks appear in the sidebar alongside projects, with their member chats nested
-underneath. To create one, use the sidebar, name it, and pick its members; the
-order you add them is the order they appear.
+underneath, and in the **Projects** directory. Each stack has its own page at
+`/stacks/<id>` listing its members and its sessions. To create one, use the
+sidebar or **New stack** in the Projects directory, name it, and pick its
+members; the order you add them is the order they appear.
 
 Starting a chat from a stack row asks which worktree to use for each member
 project, then binds them to the chat. Each binding has a **role**:
@@ -59,7 +61,7 @@ Set `KANNA_STACK_MEMORY=disabled` to turn it off.
 A turn's system prompt carries up to four layers, broadest first:
 
 1. **Workspace instructions** — one global setting, edited in Settings →
-   Global Instructions. Applies everywhere.
+   Instructions. Applies everywhere.
 2. **Stack instructions** — how this stack's projects relate. Edited in the
    stack's create/edit panel. *(e.g. "api is upstream of web; regenerate the
    client after a schema change")*

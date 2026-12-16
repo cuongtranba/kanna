@@ -12,6 +12,7 @@ description: Default keybindings and customization syntax.
 | Open In Finder | `Cmd+Alt+F` | `Ctrl+Alt+F` |
 | Open In Editor | `Cmd+Shift+O` | `Ctrl+Shift+O` |
 | Add Split Terminal | `Cmd+/` | `Ctrl+/` |
+| Search Sessions, Projects And Stacks | `Cmd+K` | `Ctrl+K` |
 | Jump To Sidebar Chat | `Cmd+Alt` | `Cmd+Alt` |
 | New Chat In Current Project | `Cmd+Alt+N` | `Cmd+Alt+N` |
 | Open Add Project | `Cmd+Alt+O` | `Cmd+Alt+O` |
