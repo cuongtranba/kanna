@@ -29,6 +29,9 @@ function PageBody({ target }: { target: PageTabTarget }) {
       return <HomePage />
     case "directory":
       return <LocalProjectsPage />
+    case "project":
+    case "stack":
+      return null
     case "automations":
       return <AutomationsPage />
     case "settings":

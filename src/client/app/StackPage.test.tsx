@@ -1,0 +1,38 @@
+import { afterEach, expect, test } from "vite-plus/test"
+import { createElement } from "react"
+import "../lib/testing/setupHappyDom"
+import { buildSessionIndex, sessionsInStack } from "../lib/sessionIndex"
+import { WORKSPACE_DATA, buttonNamed, clickOn, mountView, sessionRowIds, type MountedView } from "../lib/testing/workspaceFixture"
+import { useSessionScopeStore } from "../stores/sessionScopeStore"
+import { StackView } from "./StackPage"
+
+let view: MountedView | null = null
+
+afterEach(() => {
+  view?.unmount()
+  view = null
+  useSessionScopeStore.getState().reset()
+})
+
+test("a stack page lists its member projects and only its own sessions, and opens the stack board", async () => {
+  const navigations: string[] = []
+  const index = buildSessionIndex(WORKSPACE_DATA)
+  view = await mountView(createElement(StackView, {
+    stack: {
+      stackId: "s1",
+      title: "Platform stack",
+      members: [
+        { projectId: "p-alpha", label: "kanna-app · alpha" },
+        { projectId: "p-beta", label: "kanna-app · beta" },
+      ],
+    },
+    sessions: sessionsInStack(index.sessions, "s1"),
+    nowMs: 1_000,
+    onNavigate: (path: string) => navigations.push(path),
+    onOpenChat: () => {},
+  }))
+  expect(sessionRowIds(view.container)).toEqual(["st1"])
+  await clickOn(buttonNamed(view.container, "kanna-app · beta"))
+  await clickOn(buttonNamed(view.container, "Boards"))
+  expect(navigations).toEqual(["/projects/p-beta", "/boards/stack/s1"])
+})

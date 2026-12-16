@@ -20,6 +20,14 @@ export const PROJECTS_PATH = "/projects"
 export const AUTOMATIONS_PATH = "/automations"
 export const AUTOMATION_PATH_PREFIXES: readonly string[] = [AUTOMATIONS_PATH, "/cron", "/webhooks", "/workflows"]
 
+export function projectPath(_projectId: string, _section?: string): string {
+  return PROJECTS_PATH
+}
+
+export function stackPath(_stackId: string): string {
+  return PROJECTS_PATH
+}
+
 export const PLUGIN_PAGE_ROUTE_PATTERN = "/plugins/:pluginId/:surfaceId"
 
 export function pluginPagePath(pluginId: string, surfaceId: string): string {

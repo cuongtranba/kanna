@@ -4,6 +4,7 @@ import {
   FolderOpen,
   GitCompare,
   House,
+  Layers,
   Inbox,
   MessageSquare,
   Settings,
@@ -37,6 +38,8 @@ export interface TabPresentationContext {
   chatStatuses?: Readonly<Record<string, ChatTabStatus>>
   boardTitles?: Record<string, string>
   pluginPageTitles?: Record<string, string>
+  projectTitles?: Record<string, string>
+  stackTitles?: Record<string, string>
 }
 
 export interface TabPresentation {
@@ -51,6 +54,8 @@ export interface TabPresentation {
 const PAGE_PRESENTATION: Readonly<Record<PageKind, { label: string; icon: LucideIcon }>> = {
   projects: { label: "Home", icon: House },
   directory: { label: "Projects", icon: FolderOpen },
+  project: { label: "Project", icon: FolderOpen },
+  stack: { label: "Stack", icon: Layers },
   automations: { label: "Automations", icon: Zap },
   settings: { label: "Settings", icon: Settings },
   cron: { label: "Cron jobs", icon: CalendarClock },

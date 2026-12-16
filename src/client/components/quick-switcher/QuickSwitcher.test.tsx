@@ -66,6 +66,7 @@ interface Harness {
   opened: string[]
   created: string[]
   openedPaths: string[]
+  navigations: string[]
   cleanup: () => Promise<void>
   errors: string[]
   loopWarnings: string[]
@@ -75,6 +76,7 @@ async function mount(): Promise<Harness> {
   const opened: string[] = []
   const created: string[] = []
   const openedPaths: string[] = []
+  const navigations: string[] = []
 
   act(() => {
     useKannaStateStore.getState().setSidebarData(SIDEBAR)
@@ -88,6 +90,7 @@ async function mount(): Promise<Harness> {
       onOpenChat={(chatId) => opened.push(chatId)}
       onCreateChat={(projectId) => created.push(projectId)}
       onOpenProjectPath={(localPath) => openedPaths.push(localPath)}
+      onNavigate={(path) => navigations.push(path)}
     />,
   )
 
@@ -95,6 +98,7 @@ async function mount(): Promise<Harness> {
     opened,
     created,
     openedPaths,
+    navigations,
     errors: rendered.errors,
     loopWarnings: rendered.loopWarnings,
     cleanup: rendered.cleanup,
@@ -289,6 +293,20 @@ describe("QuickSwitcher", () => {
       expect(first).toContain("Platform stack")
       press("Enter")
       expect(harness.opened).toEqual(["c-stack"])
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
+  test("choosing a stack by name opens the stack's own page", async () => {
+    const harness = await mount()
+    try {
+      type("platform stack")
+      const index = optionLabels().findIndex((label) => label.includes("Platform stack") && !label.includes("Stack worker"))
+      expect(index).toBeGreaterThan(-1)
+      for (let step = 0; step < index; step += 1) press("ArrowDown")
+      press("Enter")
+      expect(harness.navigations).toEqual(["/stacks/s1"])
     } finally {
       await harness.cleanup()
     }
