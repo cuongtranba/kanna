@@ -22,9 +22,9 @@ test.afterAll(async () => {
   await boot?.stop()
 })
 
-async function openPage(browser: Browser, viewport: { width: number; height: number }, touch: boolean, path: string): Promise<Page> {
+async function openPage(browser: Browser, viewport: { width: number; height: number }, touch: boolean, path: string, deviceScaleFactor = 1): Promise<Page> {
   if (!boot) throw new Error("boot failed")
-  const context = await browser.newContext({ viewport, isMobile: touch, hasTouch: touch })
+  const context = await browser.newContext({ viewport, isMobile: touch, hasTouch: touch, deviceScaleFactor })
   const page = await context.newPage()
   await page.goto(boot.baseUrl + path)
   return page
@@ -77,11 +77,11 @@ test("on a phone every field a user types into is at least 16 px, so iOS never z
 })
 
 for (const shape of [
-  { name: "a 320 px phone", viewport: { width: 320, height: 640 }, touch: true },
-  { name: "200% zoom of a 1280 x 800 window", viewport: { width: 640, height: 400 }, touch: false },
+  { name: "a 320 px phone", viewport: { width: 320, height: 640 }, touch: true, scale: 1 },
+  { name: "a 640 x 400 CSS viewport at pixel ratio 2, the reflow a 200% zoom of a 1280 x 800 window produces", viewport: { width: 640, height: 400 }, touch: false, scale: 2 },
 ]) {
   test(`at ${shape.name} every chat header and composer action is on screen and clickable`, async ({ browser }) => {
-    const page = await openPage(browser, shape.viewport, shape.touch, `/chat/${chatId}`)
+    const page = await openPage(browser, shape.viewport, shape.touch, `/chat/${chatId}`, shape.scale)
     await expect(page.getByRole("textbox", { name: "Chat input" })).toBeVisible()
     await page.getByRole("textbox", { name: "Chat input" }).click()
     await page.keyboard.insertText("Draft about the rail")
