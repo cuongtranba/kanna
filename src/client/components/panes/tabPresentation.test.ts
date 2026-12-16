@@ -4,7 +4,7 @@ import { describeTab } from "./tabPresentation"
 
 describe("describeTab", () => {
   test("names the singleton kind", () => {
-    expect(describeTab({ kind: "changes" }, {}).label).toBe("Changes")
+    expect(describeTab({ kind: "changes" }, {}).label).toBe("Inspector")
   })
 
   test("titles a chat tab from its chat", () => {

@@ -91,14 +91,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 640
   })
 }
 
-test("a Changes pane beside a page that is not a session says there is no session instead of loading, and the page header keeps its text readable", async ({ page }) => {
+test("an Inspector pane beside a page that is not a session says there is no session instead of loading, and the page header keeps its text readable", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await openChanges(page)
-  await page.getByRole("tab", { name: /^Changes/ }).click()
-  await page.getByRole("button", { name: "Split right" }).first().click()
   await page.getByRole("tab", { name: new RegExp(`^${ALPHA_TITLE}`) }).click()
   await page.getByRole("button", { name: "Projects", exact: true }).first().click()
-  await expect(page.getByRole("tab", { name: /^Changes/ })).toBeVisible()
+  await expect(page.getByRole("tab", { name: /^Inspector/ })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Projects", level: 1 })).toBeVisible()
   await expect(page.getByRole("status").filter({ hasText: "Open a session to review its changes" })).toBeVisible()
   await expect(page.getByText("Loading this session's checkout")).toHaveCount(0)
