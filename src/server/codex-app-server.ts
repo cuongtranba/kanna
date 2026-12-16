@@ -27,6 +27,7 @@ import {
   type ServerRequest,
   type ThreadResumeParams,
   type ThreadForkParams,
+  type ThreadPolicyParams,
   type ThreadStartParams,
   type ThreadTokenUsageUpdatedNotification,
   type ToolRequestUserInputQuestion,
@@ -259,35 +260,33 @@ export class CodexAppServerManager {
 
     const customMcp = this.resolveCustomMcpServers ? await this.resolveCustomMcpServers() : NO_CUSTOM_MCP_SERVERS
     context.mcpUsableUntil = customMcp.usableUntil
-    const policy = { ...KANNA_THREAD_PERSISTENCE, ...codexThreadPolicy(args.boundary), config: { ...CODEX_THREAD_CONFIG, ...codexMcpServerEntries(customMcp) } }
-
-    const threadParams = {
-      ...policy,
+    const sharedThreadParams = {
+      ...KANNA_THREAD_PERSISTENCE,
+      ...codexThreadPolicy(args.boundary),
+      config: { ...CODEX_THREAD_CONFIG, ...codexMcpServerEntries(customMcp) },
       model: args.model,
       cwd: args.cwd,
       serviceTier: args.serviceTier,
-      experimentalRawEvents: false,
       developerInstructions: args.developerInstructions?.trim() || null,
+    } satisfies ThreadPolicyParams
+
+    const threadParams = {
+      ...sharedThreadParams,
+      experimentalRawEvents: false,
       ...(scope === "main" && this.kannaTools ? { dynamicTools: this.kannaTools.specs } : {}),
     } satisfies ThreadStartParams
 
     let threadId: string
     if (args.pendingForkSessionToken) {
       threadId = await this.requestThreadId(context, "thread/fork", {
-        ...policy,
+        ...sharedThreadParams,
         threadId: args.pendingForkSessionToken,
-        model: args.model,
-        cwd: args.cwd,
-        serviceTier: args.serviceTier,
       } satisfies ThreadForkParams)
     } else if (args.sessionToken) {
       try {
         threadId = await this.requestThreadId(context, "thread/resume", {
-          ...policy,
+          ...sharedThreadParams,
           threadId: args.sessionToken,
-          model: args.model,
-          cwd: args.cwd,
-          serviceTier: args.serviceTier,
         } satisfies ThreadResumeParams)
       } catch (error) {
         if (!isRecoverableResumeError(toError(error))) {

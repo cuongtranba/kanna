@@ -2705,7 +2705,7 @@ describe("CodexAppServerManager developer_instructions", () => {
     const process = new FakeCodexProcess((message, child) => {
       if (message.method === "initialize") {
         child.writeServerMessage({ id: message.id, result: { userAgent: "codex-test" } })
-      } else if (message.method === "thread/start") {
+      } else if (message.method === "thread/start" || message.method === "thread/resume" || message.method === "thread/fork") {
         child.writeServerMessage({
           id: message.id,
           result: { thread: { id: "thread-di" }, model: "gpt-5.5", reasoningEffort: "high" },
@@ -2740,6 +2740,30 @@ describe("CodexAppServerManager developer_instructions", () => {
 
   function lastThreadStart(process: FakeCodexProcess): ThreadStartMessage | undefined {
     return process.messages.find((m: any) => m.method === "thread/start") as ThreadStartMessage | undefined
+  }
+
+  type ThreadReopenMessage = {
+    method: "thread/resume" | "thread/fork"
+    params: { developerInstructions?: string | null; threadId: string; dynamicTools?: unknown }
+  }
+
+  function threadRequest(process: FakeCodexProcess, method: ThreadReopenMessage["method"]): ThreadReopenMessage | undefined {
+    return process.messages.find((m: any) => m.method === method) as ThreadReopenMessage | undefined
+  }
+
+  async function reopenSession(
+    manager: CodexAppServerManager,
+    reopen: { sessionToken: string } | { pendingForkSessionToken: string },
+    developerInstructions?: string,
+  ): Promise<void> {
+    await manager.startSession({
+      chatId: "chat-di",
+      cwd: "/tmp/project",
+      model: "gpt-5.5",
+      sessionToken: null,
+      ...reopen,
+      developerInstructions,
+    })
   }
 
   function lastTurnStart(process: FakeCodexProcess): TurnStartMessage | undefined {
@@ -2790,6 +2814,39 @@ describe("CodexAppServerManager developer_instructions", () => {
     const { process, manager } = makeProcessAndStart()
     await runOneTurn(manager, "  Be concise.  \n")
     expect(lastThreadStart(process)?.params.developerInstructions).toBe("Be concise.")
+  })
+
+  test("sends trimmed developerInstructions on thread/resume", async () => {
+    const { process, manager } = makeProcessAndStart()
+    await reopenSession(manager, { sessionToken: "thread-old" }, "  Be concise.  \n")
+    expect(threadRequest(process, "thread/resume")?.params.threadId).toBe("thread-old")
+    expect(threadRequest(process, "thread/resume")?.params.developerInstructions).toBe("Be concise.")
+    expect(lastThreadStart(process)).toBeUndefined()
+  })
+
+  test("sends trimmed developerInstructions on thread/fork", async () => {
+    const { process, manager } = makeProcessAndStart()
+    await reopenSession(manager, { pendingForkSessionToken: "thread-src" }, "  Be concise.  \n")
+    expect(threadRequest(process, "thread/fork")?.params.threadId).toBe("thread-src")
+    expect(threadRequest(process, "thread/fork")?.params.developerInstructions).toBe("Be concise.")
+  })
+
+  test("sends null on thread/resume and thread/fork when developerInstructions omitted", async () => {
+    const resumed = makeProcessAndStart()
+    await reopenSession(resumed.manager, { sessionToken: "thread-old" })
+    expect(threadRequest(resumed.process, "thread/resume")?.params.developerInstructions).toBeNull()
+    const forked = makeProcessAndStart()
+    await reopenSession(forked.manager, { pendingForkSessionToken: "thread-src" })
+    expect(threadRequest(forked.process, "thread/fork")?.params.developerInstructions).toBeNull()
+  })
+
+  test("thread/resume and thread/fork carry no dynamicTools", async () => {
+    const resumed = makeProcessAndStart()
+    await reopenSession(resumed.manager, { sessionToken: "thread-old" }, "x")
+    expect(threadRequest(resumed.process, "thread/resume")?.params).not.toHaveProperty("dynamicTools")
+    const forked = makeProcessAndStart()
+    await reopenSession(forked.manager, { pendingForkSessionToken: "thread-src" }, "x")
+    expect(threadRequest(forked.process, "thread/fork")?.params).not.toHaveProperty("dynamicTools")
   })
 
   test("turn/start carries no collaborationMode", async () => {
