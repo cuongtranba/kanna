@@ -28,6 +28,7 @@ export interface HomeViewProps {
   onOpenProjects: () => void
   onCreateProject: () => void
   onImportSessions: () => void
+  offline?: boolean
 }
 
 const EMPTY_MUTED_IDS: string[] = []

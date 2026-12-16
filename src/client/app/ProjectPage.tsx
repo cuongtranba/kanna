@@ -38,6 +38,7 @@ export interface ProjectViewProps {
   onReviewChanges: (chatId: string) => void
   onToggleStar: () => Promise<void>
   homeDir?: string
+  offline?: boolean
 }
 
 interface Checkout {

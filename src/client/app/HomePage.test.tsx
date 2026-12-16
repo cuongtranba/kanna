@@ -169,3 +169,26 @@ test("with no projects Home offers Open project, Create project and Import Claud
   await click(button(harness.container, "Import Claude sessions"))
   expect(harness.navigations).toEqual(["projects", "create-project", "import"])
 })
+
+test("while reconnecting Home keeps the last sessions, says they may be stale and holds New session without losing the draft", async () => {
+  const harness = await mount({ offline: true })
+  expect(sessionRowIds(harness.container)).toHaveLength(6)
+  expect(harness.container.querySelector('[role="status"]')?.textContent).toContain("Reconnecting")
+  const picker = harness.container.querySelector('select[aria-label="Project for the new session"]')
+  const field = harness.container.querySelector('textarea[aria-label="What should the session do?"]')
+  if (!(picker instanceof HTMLSelectElement) || !(field instanceof HTMLTextAreaElement)) throw new Error("no composer")
+  await act(async () => {
+    picker.value = "p-beta"
+    picker.dispatchEvent(new Event("change", { bubbles: true }))
+  })
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, "Fix the import")
+    field.dispatchEvent(new Event("input", { bubbles: true }))
+  })
+  expect(button(harness.container, "New session").disabled).toBe(true)
+  await act(async () => {
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", metaKey: true, bubbles: true, cancelable: true }))
+  })
+  expect(harness.created).toEqual([])
+  expect(field.value).toBe("Fix the import")
+})

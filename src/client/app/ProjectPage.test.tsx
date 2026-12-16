@@ -94,3 +94,11 @@ test("Overview links to the project's boards and to the stacks it belongs to", a
   await clickOn(buttonNamed(view.container, "Platform stack"))
   expect(recorded.navigations).toEqual(["/boards/p-alpha", "/stacks/s1"])
 })
+
+test("while reconnecting the project page keeps its sessions and holds New session", async () => {
+  const recorded = recorder()
+  view = await mountView(createElement(ProjectView, { ...projectProps("p-alpha", "sessions", recorded), offline: true }))
+  expect(sessionRowIds(view.container).sort()).toEqual(["i1", "st1", "w1", "wt1"])
+  expect(view.container.querySelector('[role="status"]')?.textContent).toContain("Reconnecting")
+  expect(buttonNamed(view.container, "New session").disabled).toBe(true)
+})
