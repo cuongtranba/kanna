@@ -3,6 +3,7 @@ import { bootKanna, type KannaBoot } from "./boot"
 import { BACKGROUND_MARK, STREAM_MARK, fixtureAgentProgressTicks } from "./fixture-agent"
 import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
 import { wsCommand } from "./ws-command"
+import { commitCount, installRenderProbe, paneCounts, watchPane } from "./react-render-probe"
 
 let boot: KannaBoot | undefined
 const chatIds: string[] = []
@@ -62,28 +63,32 @@ test("a background task's output opens from the session and keeps growing", asyn
   await expect(tasks).not.toContainText("build line 3")
 })
 
-test("a session streaming in one pane does not repaint the session in the other pane", async ({ page }) => {
-  test.fail(true, "known: useKannaState returns { ...appGlobal } so every open chat tab re-renders on any global change; the other pane's composer re-renders on every stream tick (its hidden file input gets name and type rewritten)")
-  if (!boot || !owner) throw new Error("boot failed")
+test("a session streaming in one pane neither renders nor writes the idle session in the other pane, while the idle session's own update still renders", async ({ page }) => {
+  if (!boot || !owner || !bystander) throw new Error("boot failed")
+  await installRenderProbe(page)
   const { ownerPane, bystanderPane } = await openSideBySide(page)
-  await ownerPane.getByRole("textbox", { name: "Chat input" }).click()
+  const ownerInput = ownerPane.getByRole("textbox", { name: "Chat input" })
+  await ownerInput.click()
   await page.keyboard.insertText(`${STREAM_MARK} keep streaming beside the other session`)
-  await page.waitForTimeout(500)
-  await bystanderPane.evaluate((pane) => {
-    const counter = { count: 0, samples: [] as string[] }
-    Object.assign(window, { bystanderMutations: counter })
-    new MutationObserver((records) => {
-      for (const record of records) {
-        counter.count += 1
-        if (counter.samples.length < 4) counter.samples.push(`${record.type}:${record.attributeName ?? ""}:${record.target.nodeName}`)
-      }
-    }).observe(pane, { subtree: true, childList: true, characterData: true, attributes: true })
-  })
-  const ticks = await fixtureAgentProgressTicks(boot.kannaHome)
+  await expect(ownerInput).toHaveText(`${STREAM_MARK} keep streaming beside the other session`)
+  await expect(bystanderPane.getByRole("textbox", { name: "Chat input" })).toBeVisible()
+  const bystanderId = await bystanderPane.getAttribute("data-pane-id")
+
   await page.keyboard.press("Enter")
+  await expect(ownerInput).toHaveText("")
+  await expect(ownerPane.getByText(/Fixture progress \d+/).last()).toBeVisible({ timeout: 15_000 })
+  await watchPane(page, `[data-pane-id="${bystanderId}"]`)
+  const commitsBefore = await commitCount(page)
+  const ticks = await fixtureAgentProgressTicks(boot.kannaHome)
   await expect.poll(() => fixtureAgentProgressTicks(boot?.kannaHome ?? ""), { timeout: 15_000 }).toBeGreaterThan(ticks + 8)
   await expect(ownerPane.getByText(/Fixture progress \d+/).last()).toBeVisible()
-  const repaints = await page.evaluate(() => Reflect.get(window, "bystanderMutations"))
-  test.info().annotations.push({ type: "bystander-mutations", description: JSON.stringify(repaints) })
-  expect(repaints).toEqual({ count: 0, samples: [] })
+  expect(await commitCount(page)).toBeGreaterThan(commitsBefore + 8)
+  const duringStream = await paneCounts(page)
+  test.info().annotations.push({ type: "bystander-during-stream", description: JSON.stringify(duringStream) })
+  expect({ renders: duringStream.renders, mutations: duringStream.mutations }).toEqual({ renders: 0, mutations: 0 })
+
+  await bystanderPane.getByRole("textbox", { name: "Chat input" }).click()
+  await page.keyboard.insertText("x")
+  await expect.poll(async () => (await paneCounts(page)).renders).toBeGreaterThan(0)
+  await expect.poll(async () => (await paneCounts(page)).mutations).toBeGreaterThan(0)
 })
