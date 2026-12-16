@@ -167,7 +167,7 @@ test("context shows only the inputs the session actually reports", async () => {
     runtime,
     entries: [
       { _id: "mem", createdAt: 1, kind: "memory_loaded", path: "/work/alpha/kanna-app/CLAUDE.md" },
-      { _id: "ctx", createdAt: 2, kind: "context_window_updated", usage: { usedTokens: 42_000, maxTokens: 200_000 } },
+      { _id: "ctx", createdAt: 2, kind: "context_window_updated", usage: { usedTokens: 42_000, maxTokens: 200_000, compactsAutomatically: false } },
     ],
     resolvedBindings: [],
   }))

@@ -1,0 +1,355 @@
+import { useMemo, useRef, type KeyboardEvent, type ReactNode } from "react"
+import { Bot, FileCode2, FileText, Image, LayoutDashboard, ListOrdered, Network, Plus, SquareTerminal, X } from "lucide-react"
+import { getProviderCatalog } from "../../../shared/provider-model-types"
+import type { ChatBackgroundTask, ChatHistoryPage, ChatRuntime, HydratedTranscriptMessage, QueuedChatMessage, ResolvedStackBinding, SubagentRunSummary, TranscriptEntry } from "../../../shared/types"
+import { BackgroundTasksSection } from "../../app/BackgroundTasksSection"
+import { deriveLatestContextWindowSnapshot, formatContextWindowTokens } from "../../lib/contextWindow"
+import { indexArtifacts, type InspectorArtifact, type InspectorArtifactKind } from "../../lib/inspectorArtifacts"
+import { cn } from "../../lib/utils"
+import { runStepsKey, useInspectorActivityStore } from "../../stores/inspectorActivityStore"
+import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
+import { useTranscriptJumpStore } from "../../stores/transcriptJumpStore"
+import { Button } from "../ui/button"
+
+export const INSPECTOR_SECTIONS = ["changes", "terminal", "activity", "artifacts", "context"] as const
+export type InspectorSection = (typeof INSPECTOR_SECTIONS)[number]
+
+const SECTION_LABELS: Record<InspectorSection, string> = {
+  changes: "Changes",
+  terminal: "Terminal",
+  activity: "Activity",
+  artifacts: "Artifacts",
+  context: "Context",
+}
+
+export interface InspectorOwner {
+  readonly title: string
+  readonly checkoutLabel: string | null
+}
+
+interface InspectorProps {
+  owner: InspectorOwner | null
+  section: InspectorSection
+  onSectionChange: (section: InspectorSection) => void
+  onClose: () => void
+  panels: Record<InspectorSection, ReactNode>
+}
+
+function sectionAfter(section: InspectorSection, key: string): InspectorSection | null {
+  const index = INSPECTOR_SECTIONS.indexOf(section)
+  const last = INSPECTOR_SECTIONS.length - 1
+  if (key === "ArrowRight") return INSPECTOR_SECTIONS[index === last ? 0 : index + 1] ?? null
+  if (key === "ArrowLeft") return INSPECTOR_SECTIONS[index === 0 ? last : index - 1] ?? null
+  if (key === "Home") return INSPECTOR_SECTIONS[0]
+  if (key === "End") return INSPECTOR_SECTIONS[last] ?? null
+  return null
+}
+
+export function Inspector({ owner, section, onSectionChange, onClose, panels }: InspectorProps) {
+  const tablistRef = useRef<HTMLDivElement | null>(null)
+
+  const handleTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const next = sectionAfter(section, event.key)
+    if (next === null) return
+    event.preventDefault()
+    onSectionChange(next)
+    tablistRef.current?.querySelector<HTMLButtonElement>(`#inspector-tab-${next}`)?.focus()
+  }
+
+  return (
+    <section role="region" aria-label="Inspector" className="flex h-full min-h-0 flex-col border-l border-border bg-background">
+      <header className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-foreground">{owner?.title ?? "No session in focus"}</p>
+          {owner?.checkoutLabel ? <p className="truncate text-xs text-muted-foreground">{owner.checkoutLabel}</p> : null}
+        </div>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Close inspector" className="shrink-0" onClick={onClose}>
+          <X aria-hidden className="size-4" />
+        </Button>
+      </header>
+      <div ref={tablistRef} role="tablist" aria-label="Inspector sections" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-2 py-1.5">
+        {INSPECTOR_SECTIONS.map((candidate) => (
+          <button
+            key={candidate}
+            id={`inspector-tab-${candidate}`}
+            type="button"
+            role="tab"
+            aria-selected={candidate === section}
+            aria-controls={`inspector-panel-${candidate}`}
+            tabIndex={candidate === section ? 0 : -1}
+            onClick={() => onSectionChange(candidate)}
+            onKeyDown={handleTabKey}
+            className={cn(
+              "shrink-0 rounded-md px-2.5 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              candidate === section ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {SECTION_LABELS[candidate]}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`inspector-panel-${section}`} aria-labelledby={`inspector-tab-${section}`} className="flex min-h-0 flex-1 flex-col">
+        {panels[section]}
+      </div>
+    </section>
+  )
+}
+
+function PanelScroll({ children }: { children: ReactNode }) {
+  return <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3">{children}</div>
+}
+
+function PanelHeading({ id, children }: { id: string; children: ReactNode }) {
+  return <h3 id={id} className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{children}</h3>
+}
+
+function firstLine(text: string): string {
+  return text.split("\n").find((line) => line.trim() !== "")?.trim() ?? ""
+}
+
+function stepSummary(entry: TranscriptEntry): string {
+  switch (entry.kind) {
+    case "assistant_text":
+      return firstLine(entry.text)
+    case "user_prompt":
+      return firstLine(entry.content)
+    case "tool_call":
+      return `Used ${entry.tool.toolName}`
+    case "tool_result":
+      return entry.isError ? "Tool failed" : "Tool finished"
+    default:
+      return entry.kind.replaceAll("_", " ")
+  }
+}
+
+interface ActivityPanelProps {
+  chatId: string
+  queuedMessages: readonly QueuedChatMessage[]
+  backgroundTasks: ChatBackgroundTask[]
+  subagentRuns: Readonly<Record<string, SubagentRunSummary>>
+  loadRunEntries: (chatId: string, runId: string, beforeCursor?: string) => Promise<ChatHistoryPage>
+}
+
+function RunSteps({ chatId, run, loadRunEntries }: { chatId: string; run: SubagentRunSummary; loadRunEntries: ActivityPanelProps["loadRunEntries"] }) {
+  const key = runStepsKey(chatId, run.runId)
+  const expanded = useInspectorActivityStore((store) => store.expanded[key] ?? false)
+  const pages = useInspectorActivityStore((store) => store.pages[key] ?? null)
+  const toggleRun = useInspectorActivityStore((store) => store.toggleRun)
+  const appendPage = useInspectorActivityStore((store) => store.appendPage)
+  const loadKey = pendingActionKey("subagentRun.getEntries", key)
+  const loading = usePendingAction(loadKey)
+
+  const loadPage = (beforeCursor?: string) => {
+    runPendingAction(loadKey, async () => {
+      appendPage(key, await loadRunEntries(chatId, run.runId, beforeCursor))
+    })
+  }
+
+  const handleToggle = () => {
+    toggleRun(key)
+    if (!expanded && pages === null) loadPage()
+  }
+
+  const handleLoadOlder = () => {
+    if (pages?.olderCursor) loadPage(pages.olderCursor)
+  }
+
+  return (
+    <li className="rounded-lg border border-border">
+      <div className="flex items-center gap-2 px-3 py-2">
+        <Bot aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm text-foreground">{run.label ?? run.subagentName}</p>
+          <p className="truncate text-xs text-muted-foreground">{run.subagentName} · {run.status} · {run.entryCount} steps</p>
+        </div>
+        <Button type="button" size="sm" variant="ghost" className="shrink-0" aria-expanded={expanded} onClick={handleToggle}>
+          {expanded ? "Hide steps" : "Show steps"}
+        </Button>
+      </div>
+      {expanded ? (
+        <div className="border-t border-border px-3 py-2">
+          {loading && pages === null ? <p role="status" className="text-xs text-muted-foreground">Loading steps…</p> : null}
+          <ol className="space-y-1">
+            {(pages?.entries ?? []).map((entry) => (
+              <li key={entry._id} className="truncate text-xs text-foreground">{stepSummary(entry)}</li>
+            ))}
+          </ol>
+          {pages?.hasOlder ? (
+            <Button type="button" size="sm" variant="ghost" className="mt-1" pending={loading} onClick={handleLoadOlder}>Load older steps</Button>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  )
+}
+
+export function ActivityPanel({ chatId, queuedMessages, backgroundTasks, subagentRuns, loadRunEntries }: ActivityPanelProps) {
+  const runs = useMemo(() => Object.values(subagentRuns).sort((left, right) => right.startedAt - left.startedAt), [subagentRuns])
+  return (
+    <PanelScroll>
+      <section aria-labelledby="inspector-queue">
+        <PanelHeading id="inspector-queue">Queue</PanelHeading>
+        {queuedMessages.length === 0 ? <p className="text-sm text-muted-foreground">Nothing queued.</p> : (
+          <>
+            <p className="mb-1 text-sm text-foreground">{queuedMessages.length} queued</p>
+            <ol className="space-y-1">
+              {queuedMessages.map((message) => (
+                <li key={message.id} className="flex min-w-0 items-center gap-2 text-sm text-foreground">
+                  <ListOrdered aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 truncate">{firstLine(message.content) || "Attachment only"}</span>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+      </section>
+      <section aria-labelledby="inspector-tasks">
+        <PanelHeading id="inspector-tasks">Background tasks</PanelHeading>
+        {backgroundTasks.length === 0 ? <p className="text-sm text-muted-foreground">No background tasks running.</p> : <BackgroundTasksSection chatId={chatId} tasks={backgroundTasks} />}
+      </section>
+      <section aria-labelledby="inspector-runs">
+        <PanelHeading id="inspector-runs">Subagent runs</PanelHeading>
+        {runs.length === 0 ? <p className="text-sm text-muted-foreground">No subagent runs in this session.</p> : (
+          <ul className="space-y-2">
+            {runs.map((run) => <RunSteps key={run.runId} chatId={chatId} run={run} loadRunEntries={loadRunEntries} />)}
+          </ul>
+        )}
+      </section>
+    </PanelScroll>
+  )
+}
+
+const ARTIFACT_ICONS: Record<InspectorArtifactKind, typeof Image> = {
+  attachment: Image,
+  diagram: Network,
+  view: LayoutDashboard,
+  file: FileCode2,
+}
+
+const ARTIFACT_KIND_LABELS: Record<InspectorArtifactKind, string> = {
+  attachment: "Attachment",
+  diagram: "Diagram",
+  view: "Generated view",
+  file: "Written file",
+}
+
+function ArtifactRow({ chatId, artifact }: { chatId: string; artifact: InspectorArtifact }) {
+  const sourceKey = `${chatId}\n${artifact.id}`
+  const outcome = useTranscriptJumpStore((store) => store.outcomes[sourceKey] ?? null)
+  const requestJump = useTranscriptJumpStore((store) => store.requestJump)
+  const Icon = ARTIFACT_ICONS[artifact.kind]
+  const handleJump = () => requestJump(chatId, artifact.messageId, sourceKey)
+  return (
+    <li data-artifact-id={artifact.id} className="flex items-start gap-2 rounded-lg border border-border px-3 py-2">
+      <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+      <div className="min-w-0 flex-1">
+        <p data-artifact-label className="truncate text-sm text-foreground">{artifact.label}</p>
+        <p className="truncate text-xs text-muted-foreground">{ARTIFACT_KIND_LABELS[artifact.kind]}</p>
+        {outcome === "not-loaded" ? (
+          <p role="status" className="mt-1 text-xs text-muted-foreground">Not in the loaded transcript. Load older messages in the session to reach it.</p>
+        ) : null}
+      </div>
+      <Button type="button" size="sm" variant="ghost" className="shrink-0" pending={outcome === "looking"} onClick={handleJump}>Jump to source</Button>
+    </li>
+  )
+}
+
+export function ArtifactsPanel({ chatId, messages }: { chatId: string; messages: readonly HydratedTranscriptMessage[] }) {
+  const artifacts = useMemo(() => indexArtifacts(messages), [messages])
+  return (
+    <PanelScroll>
+      {artifacts.length === 0 ? <p className="text-sm text-muted-foreground">No rendered output in the loaded transcript yet.</p> : (
+        <ul className="space-y-2" aria-label="Rendered output">
+          {artifacts.map((artifact) => <ArtifactRow key={artifact.id} chatId={chatId} artifact={artifact} />)}
+        </ul>
+      )}
+    </PanelScroll>
+  )
+}
+
+interface ContextPanelProps {
+  runtime: Pick<ChatRuntime, "localPath" | "provider" | "planMode" | "policyOverride">
+  entries: readonly TranscriptEntry[]
+  resolvedBindings: readonly ResolvedStackBinding[]
+}
+
+function ContextRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="break-words text-sm text-foreground">{children}</dd>
+    </div>
+  )
+}
+
+export function ContextPanel({ runtime, entries, resolvedBindings }: ContextPanelProps) {
+  const usage = useMemo(() => deriveLatestContextWindowSnapshot(entries), [entries])
+  const memoryFiles = useMemo(() => [...new Set(entries.flatMap((entry) => entry.kind === "memory_loaded" ? [entry.path] : []))], [entries])
+  return (
+    <PanelScroll>
+      <dl className="space-y-3">
+        <ContextRow label="Working folder"><span className="font-mono text-xs">{runtime.localPath}</span></ContextRow>
+        <ContextRow label="Agent">{runtime.provider === null ? "Not started yet" : getProviderCatalog(runtime.provider).label}</ContextRow>
+        <ContextRow label="Mode">{runtime.planMode ? "Plan mode on" : "Plan mode off"}</ContextRow>
+        <ContextRow label="Permissions">{runtime.policyOverride === null ? "Project default" : "Changed for this session"}</ContextRow>
+        <ContextRow label="Context window">
+          {usage === null ? "No context usage reported yet." : (
+            <>
+              {formatContextWindowTokens(usage.usedTokens)}
+              {usage.limitTokens === null ? " tokens used" : ` of ${formatContextWindowTokens(usage.limitTokens)} tokens`}
+              {usage.usedPercentage === null ? null : <span className="text-muted-foreground"> ({Math.round(usage.usedPercentage)}%)</span>}
+            </>
+          )}
+        </ContextRow>
+        {memoryFiles.length === 0 ? null : (
+          <ContextRow label="Memory files">
+            <ul className="space-y-0.5">
+              {memoryFiles.map((path) => (
+                <li key={path} className="flex min-w-0 items-center gap-1.5">
+                  <FileText aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 break-all font-mono text-xs">{path}</span>
+                </li>
+              ))}
+            </ul>
+          </ContextRow>
+        )}
+        {resolvedBindings.length === 0 ? null : (
+          <ContextRow label="Stack projects">
+            <ul className="space-y-0.5">
+              {resolvedBindings.map((binding) => (
+                <li key={binding.projectId} className="break-words">{binding.projectTitle} · {binding.role}{binding.projectStatus === "missing" ? " · missing" : ""}</li>
+              ))}
+            </ul>
+          </ContextRow>
+        )}
+      </dl>
+    </PanelScroll>
+  )
+}
+
+interface TerminalPanelProps {
+  terminals: ReadonlyArray<{ id: string; title: string }>
+  onShow: (terminalId: string) => void
+  onNew: () => void
+}
+
+export function TerminalPanel({ terminals, onShow, onNew }: TerminalPanelProps) {
+  return (
+    <PanelScroll>
+      {terminals.length === 0 ? <p className="text-sm text-muted-foreground">No terminals for this project yet.</p> : (
+        <ul className="space-y-2">
+          {terminals.map((terminal) => (
+            <li key={terminal.id} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
+              <SquareTerminal aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate text-sm text-foreground">{terminal.title}</span>
+              <Button type="button" size="sm" variant="ghost" className="shrink-0" aria-label={`Show ${terminal.title}`} onClick={() => onShow(terminal.id)}>Show</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={onNew}>
+        <Plus aria-hidden className="size-4" />New terminal
+      </Button>
+    </PanelScroll>
+  )
+}
