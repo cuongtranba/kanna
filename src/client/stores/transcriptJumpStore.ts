@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { omitKey } from "../lib/recordOps"
 
 export type TranscriptJumpOutcome = "looking" | "shown" | "not-loaded"
 
@@ -14,6 +15,7 @@ interface TranscriptJumpState {
   outcomes: Readonly<Record<string, TranscriptJumpOutcome>>
   requestJump: (chatId: string, messageId: string, sourceKey: string) => void
   settle: (nonce: string, outcome: Exclude<TranscriptJumpOutcome, "looking">) => void
+  cancelFor: (chatId: string) => void
 }
 
 let jumpCounter = 0
@@ -31,5 +33,9 @@ export const useTranscriptJumpStore = create<TranscriptJumpState>()((set) => ({
   settle: (nonce, outcome) => set((state) => {
     if (state.pending?.nonce !== nonce) return state
     return { pending: null, outcomes: { ...state.outcomes, [state.pending.sourceKey]: outcome } }
+  }),
+  cancelFor: (chatId) => set((state) => {
+    if (state.pending?.chatId !== chatId) return state
+    return { pending: null, outcomes: omitKey(state.outcomes, state.pending.sourceKey) }
   }),
 }))

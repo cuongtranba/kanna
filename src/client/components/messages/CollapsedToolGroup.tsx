@@ -1,7 +1,7 @@
 import { useMemo } from "react"
 import { ChevronRight } from "lucide-react"
 import { ToolCallMessage } from "./ToolCallMessage"
-import { MetaRow, MetaLabel } from "./shared"
+import { JUMP_TARGET_CLASS, MetaRow, MetaLabel } from "./shared"
 import { AnimatedShinyText } from "../ui/animated-shiny-text"
 import { toolCategory, type ToolCategory } from "../../lib/toolPresentation"
 import type { HydratedToolCall, HydratedTranscriptMessage } from "../../../shared/types"
@@ -70,13 +70,14 @@ export function CollapsedToolGroup({ messages, isLoading, localPath, expanded, o
         {expanded && (
           <div className="my-4 flex flex-col gap-3">
             {messages.filter(isProcessedToolCall).map(msg => (
-              <ToolCallMessage
-                key={msg.id}
-                message={msg}
-                isLoading={isLoading}
-                localPath={localPath}
-                chatId={chatId}
-              />
+              <div key={msg.id} data-message-id={msg.id} className={JUMP_TARGET_CLASS}>
+                <ToolCallMessage
+                  message={msg}
+                  isLoading={isLoading}
+                  localPath={localPath}
+                  chatId={chatId}
+                />
+              </div>
             ))}
             {messages.length > 5 && (
               <button

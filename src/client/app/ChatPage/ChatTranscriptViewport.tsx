@@ -182,6 +182,7 @@ export const ChatTranscriptViewport = memo(({
     editorPreset,
     editorCommandTemplate,
     platform,
+    onToolGroupExpandedChange,
   } = useTranscriptActions()
 
   const dom = ports?.dom ?? domAdapter
@@ -203,7 +204,8 @@ export const ChatTranscriptViewport = memo(({
   }), [isProcessing, latestToolIds, localPath, messages])
   const resolvedRows = useStableResolvedRows(rawRows)
   const gapClassByRowId = useMemo(() => buildTranscriptGapClassMap(resolvedRows), [resolvedRows])
-  useTranscriptJump(activeChatId, resolvedRows, listRef, timer)
+  const expandToolGroup = useCallback((groupId: string) => onToolGroupExpandedChange(groupId, true), [onToolGroupExpandedChange])
+  useTranscriptJump(activeChatId, resolvedRows, listRef, timer, expandToolGroup)
 
   useEffect(() => {
     resetToolGroupExpanded()

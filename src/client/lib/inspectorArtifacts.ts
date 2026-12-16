@@ -2,7 +2,7 @@ import type { HydratedTranscriptMessage } from "../../shared/types"
 import { parseJsonObject } from "../../shared/json"
 import { KANNA_UI_FENCE_LANGUAGE } from "../../shared/genui/fences"
 
-export type InspectorArtifactKind = "attachment" | "diagram" | "view" | "file"
+export type InspectorArtifactKind = "attachment" | "diagram" | "view" | "file" | "code"
 
 export interface InspectorArtifact {
   readonly id: string
@@ -11,7 +11,7 @@ export interface InspectorArtifact {
   readonly label: string
 }
 
-const FENCE = /```([\w-]+)[^\n]*\n([\s\S]*?)```/g
+const FENCE = /```([\w-]*)[^\n]*\n([\s\S]*?)```/g
 
 function viewLabel(body: string): string {
   const spec = parseJsonObject(body)
@@ -25,7 +25,8 @@ function fencedArtifacts(text: string): Array<{ kind: InspectorArtifactKind; lab
     const language = match[1] ?? ""
     const body = match[2] ?? ""
     if (language === "mermaid") found.push({ kind: "diagram", label: "Diagram (mermaid)" })
-    if (language === KANNA_UI_FENCE_LANGUAGE) found.push({ kind: "view", label: viewLabel(body) })
+    else if (language === KANNA_UI_FENCE_LANGUAGE) found.push({ kind: "view", label: viewLabel(body) })
+    else found.push({ kind: "code", label: language === "" ? "Code" : `Code (${language})` })
   }
   return found
 }

@@ -1,51 +1,95 @@
-import { useEffect, type RefObject } from "react"
+import { useCallback, useEffect, useRef, type RefObject } from "react"
 import type { LegendListRef } from "@legendapp/list/react"
 import type { ResolvedTranscriptRow } from "../KannaTranscript"
 import type { TimerPort } from "../../ports/timerPort"
-import { useTranscriptJumpStore } from "../../stores/transcriptJumpStore"
+import { useTranscriptJumpStore, type TranscriptJumpRequest } from "../../stores/transcriptJumpStore"
 import { runDetached } from "../../lib/runDetached"
 
-const FOCUS_ATTEMPTS_MS = [60, 250] as const
+const POLL_MS = 50
+const GIVE_UP_AFTER_POLLS = 80
+const RESCROLL_EVERY_POLLS = 8
 const HIGHLIGHT_MS = 2_000
 
 function rowHoldsMessage(row: ResolvedTranscriptRow, messageId: string): boolean {
   return row.kind === "single" ? row.message.id === messageId : row.messages.some((message) => message.id === messageId)
 }
 
-function rowElement(listRef: RefObject<LegendListRef | null>, rowId: string): HTMLElement | null {
+function messageElement(listRef: RefObject<LegendListRef | null>, messageId: string): HTMLElement | null {
   const scrollNode = listRef.current?.getScrollableNode?.()
   if (!(scrollNode instanceof HTMLElement)) return null
-  const match = [...scrollNode.querySelectorAll("[data-transcript-row-id]")].find((node) => node.getAttribute("data-transcript-row-id") === rowId)
+  const match = [...scrollNode.querySelectorAll("[data-message-id]")].find((node) => node.getAttribute("data-message-id") === messageId)
   return match instanceof HTMLElement ? match : null
 }
 
-export function useTranscriptJump(activeChatId: string | null, rows: readonly ResolvedTranscriptRow[], listRef: RefObject<LegendListRef | null>, timer: TimerPort) {
+function reveal(target: HTMLElement, timer: TimerPort) {
+  target.setAttribute("tabindex", "-1")
+  target.setAttribute("data-jump-target", "")
+  target.scrollIntoView({ block: "center" })
+  target.focus({ preventScroll: true })
+  timer.setTimeout(() => target.removeAttribute("data-jump-target"), HIGHLIGHT_MS)
+}
+
+export function useTranscriptJump(
+  activeChatId: string | null,
+  rows: readonly ResolvedTranscriptRow[],
+  listRef: RefObject<LegendListRef | null>,
+  timer: TimerPort,
+  expandToolGroup: (groupId: string) => void,
+) {
   const pending = useTranscriptJumpStore((store) => store.pending)
   const settle = useTranscriptJumpStore((store) => store.settle)
+  const cancelFor = useTranscriptJumpStore((store) => store.cancelFor)
+  const rowsRef = useRef(rows)
+  const shownChatRef = useRef(activeChatId)
+
+  useEffect(() => {
+    rowsRef.current = rows
+  }, [rows])
+
+  useEffect(() => {
+    const previous = shownChatRef.current
+    shownChatRef.current = activeChatId
+    if (previous !== null && previous !== activeChatId) cancelFor(previous)
+  }, [activeChatId, cancelFor])
+
+  const scrollToRow = useCallback((index: number) => {
+    const scrolling = listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0.2 })
+    if (scrolling) runDetached("transcript jump", scrolling)
+  }, [listRef])
 
   useEffect(() => {
     if (pending === null || pending.chatId !== activeChatId) return
-    const index = rows.findIndex((row) => rowHoldsMessage(row, pending.messageId))
-    const row = rows[index]
-    if (row === undefined) {
-      settle(pending.nonce, "not-loaded")
-      return
-    }
-    const scrolling = listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0.2 })
-    if (scrolling) runDetached("transcript jump", scrolling)
-    const timers = FOCUS_ATTEMPTS_MS.map((delay, attempt) => timer.setTimeout(() => {
-      const target = rowElement(listRef, row.id)
-      const lastAttempt = attempt === FOCUS_ATTEMPTS_MS.length - 1
-      if (target === null) {
-        if (lastAttempt) settle(pending.nonce, "not-loaded")
+    const request: TranscriptJumpRequest = pending
+    let timeoutId: number | null = null
+
+    const poll = (attempt: number) => {
+      timeoutId = null
+      const current = rowsRef.current
+      const index = current.findIndex((row) => rowHoldsMessage(row, request.messageId))
+      const row = current[index]
+      if (row === undefined) {
+        if (current.length > 0 || attempt >= GIVE_UP_AFTER_POLLS) settle(request.nonce, "not-loaded")
+        else timeoutId = timer.setTimeout(() => poll(attempt + 1), POLL_MS)
         return
       }
-      target.setAttribute("tabindex", "-1")
-      target.setAttribute("data-jump-target", "")
-      target.focus({ preventScroll: true })
-      timer.setTimeout(() => target.removeAttribute("data-jump-target"), HIGHLIGHT_MS)
-      settle(pending.nonce, "shown")
-    }, delay))
-    return () => timers.forEach((id) => timer.clearTimeout(id))
-  }, [activeChatId, listRef, pending, rows, settle, timer])
+      if (row.kind === "tool-group") expandToolGroup(row.id)
+      const target = messageElement(listRef, request.messageId)
+      if (target !== null) {
+        reveal(target, timer)
+        settle(request.nonce, "shown")
+        return
+      }
+      if (attempt >= GIVE_UP_AFTER_POLLS) {
+        settle(request.nonce, "not-loaded")
+        return
+      }
+      if (attempt % RESCROLL_EVERY_POLLS === 0) scrollToRow(index)
+      timeoutId = timer.setTimeout(() => poll(attempt + 1), POLL_MS)
+    }
+
+    poll(0)
+    return () => {
+      if (timeoutId !== null) timer.clearTimeout(timeoutId)
+    }
+  }, [activeChatId, expandToolGroup, listRef, pending, scrollToRow, settle, timer])
 }

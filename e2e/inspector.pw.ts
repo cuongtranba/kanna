@@ -115,7 +115,7 @@ test("Jump to source on a file written inside a collapsed tool group opens the g
   await written.getByRole("button", { name: "Jump to source" }).click()
   await expect.poll(() => page.evaluate(focusedJumpTarget)).toEqual({ message: true, row: false, text: expect.stringContaining("rail-layout.ts") })
   expect((await page.evaluate(focusedJumpTarget)).text).not.toContain("List sources")
-  await expect(written).toContainText("Shown")
+  await expect(written.getByRole("button", { name: "Jump to source" })).toBeEnabled()
 })
 
 test("a plain code block is listed as code, and Jump to source focuses the message that holds it", async ({ page }) => {
@@ -148,7 +148,8 @@ test("a jump requested just before switching sessions is cancelled and never fir
   await expect(page.getByRole("region", { name: "Inspector" }).locator("header")).toContainText(ARTIFACT_TITLE)
   await page.waitForTimeout(1_000)
   await expect(page.locator("[data-jump-target]")).toHaveCount(0)
-  await expect(page.locator("[data-transcript-row-id]").filter({ hasText: "The rail as a flow" })).not.toBeInViewport()
+  expect(await page.evaluate(() => document.activeElement?.hasAttribute("data-message-id") ?? false)).toBe(false)
+  await expect(diagram.getByRole("button", { name: "Jump to source" })).toBeEnabled()
 })
 
 test("activity and context show only what the session reports, and Close returns focus to the session's composer", async ({ page }) => {

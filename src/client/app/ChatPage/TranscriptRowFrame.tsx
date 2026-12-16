@@ -30,7 +30,7 @@ function TranscriptRowFrameImpl({
   return (
     <div
       className={cn(
-        "mx-auto w-full max-w-[800px] rounded-lg outline-none data-[jump-target]:ring-2 data-[jump-target]:ring-ring",
+        "mx-auto w-full max-w-[800px]",
         gapClass,
         arriveIndex !== undefined && "kanna-transcript-row-in",
       )}

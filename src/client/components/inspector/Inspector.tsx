@@ -1,5 +1,5 @@
 import { useMemo, useRef, type KeyboardEvent, type ReactNode } from "react"
-import { Bot, FileCode2, FileText, Image, LayoutDashboard, ListOrdered, Network, Plus, SquareTerminal, X } from "lucide-react"
+import { Bot, Code2, FileCode2, FileText, Image, LayoutDashboard, ListOrdered, Network, Plus, SquareTerminal, X } from "lucide-react"
 import { getProviderCatalog } from "../../../shared/provider-model-types"
 import type { ChatBackgroundTask, ChatHistoryPage, ChatRuntime, HydratedTranscriptMessage, QueuedChatMessage, ResolvedStackBinding, SubagentRunSummary, TranscriptEntry } from "../../../shared/types"
 import { BackgroundTasksSection } from "../../app/BackgroundTasksSection"
@@ -224,6 +224,7 @@ const ARTIFACT_ICONS: Record<InspectorArtifactKind, typeof Image> = {
   diagram: Network,
   view: LayoutDashboard,
   file: FileCode2,
+  code: Code2,
 }
 
 const ARTIFACT_KIND_LABELS: Record<InspectorArtifactKind, string> = {
@@ -231,6 +232,7 @@ const ARTIFACT_KIND_LABELS: Record<InspectorArtifactKind, string> = {
   diagram: "Diagram",
   view: "Generated view",
   file: "Written file",
+  code: "Code",
 }
 
 function ArtifactRow({ chatId, artifact }: { chatId: string; artifact: InspectorArtifact }) {
