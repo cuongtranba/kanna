@@ -19,6 +19,7 @@ import {
   MAX_TREE_DEPTH,
   type NodeIdSource,
   type PaneLayout,
+  type PaneLeaf,
   type PaneNode,
   type PaneTabTarget,
   type SplitPosition,
@@ -37,6 +38,19 @@ function insertsAfter(position: SplitPosition) {
 
 function firstPaneId(root: PaneNode): string | null {
   return collectPanes(root)[0]?.id ?? null
+}
+
+function showsInspector(pane: PaneLeaf): boolean {
+  return pane.tabs.find((tab) => tab.tabId === pane.focusedTabId)?.target.kind === "changes"
+}
+
+function paneForNewTab(layout: PaneLayout, target: PaneTabTarget): string | null {
+  const panes = collectPanes(layout.root)
+  const focused = panes.find((pane) => pane.id === layout.focusedPaneId)
+  if (!focused) return firstPaneId(layout.root)
+  if (target.kind === "changes" || !showsInspector(focused)) return focused.id
+  const beside = panes.find((pane) => pane.id !== focused.id && pane.tabs.some((tab) => tab.target.kind === "chat"))
+  return beside?.id ?? findNearestSiblingPaneId(layout.root, focused.id) ?? focused.id
 }
 
 
@@ -258,10 +272,7 @@ export function openTab(
     return { layout: focusTab(retargeted, tabId) ?? retargeted, tabId }
   }
 
-  const paneId =
-    (layout.focusedPaneId && findPanePath(layout.root, layout.focusedPaneId)
-      ? layout.focusedPaneId
-      : null) ?? firstPaneId(layout.root)
+  const paneId = paneForNewTab(layout, target)
   if (!paneId) return null
 
   const root = insertTabIntoPane(layout.root, paneId, createTab(target, options.createdAt), {
