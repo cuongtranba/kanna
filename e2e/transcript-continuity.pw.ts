@@ -81,6 +81,14 @@ async function selectTopRow(page: Page) {
   })
 }
 
+async function selectedRows(page: Page) {
+  return await page.evaluate(() => {
+    const selection = window.getSelection()
+    const rowOf = (node: Node | null | undefined) => (node instanceof Element ? node : node?.parentElement)?.closest("[data-transcript-row-id]")?.getAttribute("data-transcript-row-id") ?? null
+    return { text: selection?.toString() ?? "", start: rowOf(selection?.anchorNode), end: rowOf(selection?.focusNode) }
+  })
+}
+
 async function rowTop(page: Page, id: string): Promise<number | null> {
   return await page.evaluate((rowId) => {
     const row = document.querySelector(`[data-transcript-row-id="${CSS.escape(rowId)}"]`)
@@ -149,6 +157,7 @@ test("reading old turns while the agent streams, a prepend of older history keep
     await page.getByRole("button", { name: new RegExp(LONG_TITLE) }).first().click()
     await expect(page.locator(`[data-transcript-row-id="${anchor.id}"]`)).toBeInViewport()
     await expect(page.getByText(`Answer ${TURNS}: the rail keeps its spacing.`)).not.toBeInViewport()
+    await expect.poll(() => selectedRows(page)).toEqual({ text: anchor.text, start: anchor.id, end: anchor.id })
   }
 
   await page.getByRole("button", { name: "Stop" }).click()
