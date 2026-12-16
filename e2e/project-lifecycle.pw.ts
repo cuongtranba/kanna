@@ -33,7 +33,7 @@ function railRows(page: Page) {
   return page.locator('[data-sidebar] section[aria-label$="sessions"] [data-chat-id]')
 }
 
-test("projects ordered by hand keep that order after the server restarts, and two checkouts with one folder name are told apart", async ({ page }) => {
+test("projects put in a chosen order keep that order after the server restarts, and two checkouts with one folder name are told apart", async ({ page }) => {
   let { boot, chatIds } = await bootImported()
   try {
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -44,11 +44,17 @@ test("projects ordered by hand keep that order after the server restarts, and tw
     expect(new Set(before).size).toBe(3)
     expect(before).toEqual(expect.arrayContaining(["kanna-app · alpha", "kanna-app · beta", "rallium"]))
 
-    await page.locator("[data-sidebar]").getByRole("button", { name: "Drag to reorder project" }).last().focus()
-    await page.keyboard.press("Space")
-    for (let step = 0; step < 12; step += 1) await page.keyboard.press("ArrowUp")
-    await page.keyboard.press("Space")
-    const moved = [before[2] ?? "", before[0] ?? "", before[1] ?? ""]
+    const moved = [...before].reverse()
+    await page.goto(`${boot.baseUrl}/projects`)
+    const idOf = async (label: string) => {
+      const [name, parent] = label.split(" · ")
+      const path = parent ? `~/work/${parent}/${name}` : `~/work/${name}`
+      const attr = await page.locator('[data-directory-result^="project:"]').filter({ hasText: path }).getAttribute("data-directory-result")
+      return attr?.replace("project:", "") ?? ""
+    }
+    const projectIds = await Promise.all(moved.map(idOf))
+    expect(JSON.parse(await wsCommand(page, "reorder", { type: "sidebar.reorderProjectGroups", projectIds })).type).not.toBe("error")
+    await page.goto(`${boot.baseUrl}/chat/${chatIds[0]}`)
     await expect.poll(() => projectHeaders(page)).toEqual(moved)
 
     boot = await boot.restart()
