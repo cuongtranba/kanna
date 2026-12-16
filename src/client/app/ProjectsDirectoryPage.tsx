@@ -1,6 +1,6 @@
 import { useMemo, useRef, type KeyboardEvent } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
-import { Download, Folder, FolderSearch, Layers, Plus, Search, Star } from "lucide-react"
+import { Download, Folder, FolderSearch, Layers, Plus, Search, Star, X } from "lucide-react"
 import { Button } from "../components/ui/button"
 import { Input } from "../components/ui/input"
 import { useProjectsDirectoryStore } from "../stores/projectsDirectoryStore"
@@ -71,6 +71,7 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
   const rawQuery = useProjectsDirectoryStore((store) => store.query)
   const setQuery = useProjectsDirectoryStore((store) => store.setQuery)
   const resultsRef = useRef<HTMLDivElement | null>(null)
+  const searchRef = useRef<HTMLInputElement | null>(null)
   const query = rawQuery.trim().toLowerCase()
   const filtering = query !== ""
 
@@ -103,6 +104,11 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
     const current = rows.findIndex((row) => row === event.currentTarget)
     const next = event.key === "ArrowDown" ? Math.min(current + 1, rows.length - 1) : current - 1
     if (next >= 0) rows[next]?.focus()
+  }
+
+  const clearSearch = () => {
+    setQuery("")
+    searchRef.current?.focus()
   }
 
   const handleSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -143,8 +149,21 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
             aria-label="Search projects, stacks and folders"
             aria-describedby="directory-search-hint"
             placeholder="Search by name or path"
-            className="h-11 pl-9"
+            ref={searchRef}
+            className="h-11 pl-9 pr-11 [&::-webkit-search-cancel-button]:appearance-none"
           />
+          {rawQuery === "" ? null : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Clear search"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              onClick={clearSearch}
+            >
+              <X aria-hidden className="size-4" />
+            </Button>
+          )}
           <p id="directory-search-hint" className="sr-only">Arrow keys move through the matches. Enter opens the first one. Escape clears the search.</p>
         </div>
 
