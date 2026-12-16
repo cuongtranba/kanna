@@ -25,7 +25,7 @@ test.afterAll(async () => {
 })
 
 function railRows(page: Page) {
-  return page.locator('[data-sidebar] section[aria-label$="sessions"] [aria-pressed]')
+  return page.locator('[data-sidebar] section[aria-label$="sessions"] [data-chat-id]')
 }
 
 function showAllToggle(page: Page) {
@@ -56,9 +56,10 @@ test("a bulk archive or delete acts only on the selected sessions still shown, s
   await expect(confirm).toContainText(`Delete ${RECENT_LIMIT} chats?`)
   await confirm.getByRole("button", { name: "Cancel" }).click()
   await expect(confirm).toHaveCount(0)
+  await expect(page.getByText(`${RECENT_LIMIT} selected`)).toBeVisible()
 
   await page.getByRole("button", { name: "Archive", exact: true }).click()
   await expect(page.getByText(/\d+ selected/)).toHaveCount(0)
-  await showAllToggle(page).click()
   await expect(railRows(page)).toHaveCount(total - RECENT_LIMIT)
+  await expect(showAllToggle(page)).toHaveCount(0)
 })

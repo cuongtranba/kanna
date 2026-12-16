@@ -377,17 +377,21 @@ function KannaSidebarImpl({
     toggleAllSectionsCollapsed(allSidebarGroupKeys)
   }, [allSidebarGroupKeys, toggleAllSectionsCollapsed])
 
+  const shownSelectedChatIds = useMemo(
+    () => visibleChats.flatMap((entry) => (selectedChatIds.has(entry.chat.chatId) ? [entry.chat.chatId] : [])),
+    [selectedChatIds, visibleChats],
+  )
+
   const handleBulkDelete = useCallback(async () => {
-    if (!selectedChatIds.size) return
-    await onDeleteBulkChats([...selectedChatIds])
-    stopSelecting()
-  }, [selectedChatIds, onDeleteBulkChats, stopSelecting])
+    if (!shownSelectedChatIds.length) return
+    if (await onDeleteBulkChats(shownSelectedChatIds)) stopSelecting()
+  }, [shownSelectedChatIds, onDeleteBulkChats, stopSelecting])
 
   const handleBulkArchive = useCallback(async () => {
-    if (!selectedChatIds.size) return
-    await onArchiveBulkChats([...selectedChatIds])
+    if (!shownSelectedChatIds.length) return
+    await onArchiveBulkChats(shownSelectedChatIds)
     stopSelecting()
-  }, [selectedChatIds, onArchiveBulkChats, stopSelecting])
+  }, [shownSelectedChatIds, onArchiveBulkChats, stopSelecting])
 
   const handleSelectionGesture = useCallback((chatId: string, gesture: SelectionGesture) => {
     if (gesture === "toggle") {
@@ -400,9 +404,9 @@ function KannaSidebarImpl({
 
   const handleSelectAll = useCallback(() => {
     const allIds = visibleChats.map((e) => e.chat.chatId)
-    if (selectedChatIds.size === allIds.length) clearAll()
+    if (shownSelectedChatIds.length === allIds.length) clearAll()
     else selectAll(allIds)
-  }, [clearAll, selectAll, selectedChatIds, visibleChats])
+  }, [clearAll, selectAll, shownSelectedChatIds, visibleChats])
 
   const renderChatRow = useCallback((chat: SidebarChatRow, ownerLabel?: string) => {
     const visibleIndex = visibleIndexByChatId.get(chat.chatId)
@@ -834,7 +838,7 @@ function KannaSidebarImpl({
 
         {isSelecting && (
           <SidebarBulkActionBar
-            selectedCount={selectedChatIds.size}
+            selectedCount={shownSelectedChatIds.length}
             visibleChatCount={visibleChats.length}
             onSelectAll={handleSelectAll}
             onArchive={handleBulkArchive}

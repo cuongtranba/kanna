@@ -283,7 +283,7 @@ export interface AppGlobalState extends StackCommands {
   handleOpenArchivedChat: (chatId: string) => Promise<void>
   handleDeleteChat: (chat: SidebarChatRow) => Promise<void>
   handleArchiveBulkChats: (chatIds: string[]) => Promise<void>
-  handleDeleteBulkChats: (chatIds: string[]) => Promise<void>
+  handleDeleteBulkChats: (chatIds: string[]) => Promise<boolean>
   handleHideProject: (projectId: string) => Promise<void>
   handleDeleteProject: (projectId: string) => Promise<void>
   handleToggleProjectStar: (projectId: string, starred: boolean) => Promise<void>
@@ -897,10 +897,10 @@ export function useAppGlobalState(
   }, [activeChatId, chatNavigator, dialog, sidebarProjectGroups, socket])
 
   const handleDeleteBulkChats = useCallback(async (chatIds: string[]) => {
-    if (!chatIds.length) return
+    if (!chatIds.length) return false
     const n = chatIds.length
     const ok = await dialog.confirm({ title: "Delete Chats", description: `Delete ${n} chat${n === 1 ? "" : "s"}? This cannot be undone.`, confirmLabel: "Delete", confirmVariant: "destructive" })
-    if (!ok) return
+    if (!ok) return false
     await surfaceCommandError(async () => {
       for (const chatId of chatIds) {
         await socket.command({ type: "chat.delete", chatId })
@@ -908,6 +908,7 @@ export function useAppGlobalState(
       }
       leaveRemovedChats(chatIds, activeChatId, sidebarProjectGroups, chatNavigator)
     })
+    return true
   }, [activeChatId, chatNavigator, dialog, sidebarProjectGroups, socket])
 
   const handleArchiveChat = useCallback(async (chat: SidebarChatRow) => {
