@@ -86,7 +86,14 @@ async function expectReachableWithin(buttons: Locator, bounds: { left: number; r
   const all = await buttons.filter({ visible: true }).all()
   expect(all.length).toBeGreaterThan(0)
   for (const button of all) {
-    await button.scrollIntoViewIfNeeded()
+    const inScrollList = await button.evaluate((element) => {
+      for (let node = element.parentElement; node; node = node.parentElement) {
+        const overflow = getComputedStyle(node).overflowY
+        if ((overflow === "auto" || overflow === "scroll") && node.scrollHeight > node.clientHeight + 1) return true
+      }
+      return false
+    })
+    if (inScrollList) await button.scrollIntoViewIfNeeded()
     const name = (await button.getAttribute("aria-label")) ?? (await button.innerText())
     const hit = await button.evaluate((element) => {
       const box = element.getBoundingClientRect()
@@ -255,6 +262,81 @@ test("a tab dragged within its strip reorders without splitting or merging, and 
   await page.keyboard.press("Alt+Shift+ArrowLeft")
   await expect.poll(order).toEqual([RAIL, PALETTE, RECONNECT].map((title) => expect.stringContaining(title.slice(0, 12))))
   await expect(panes(page)).toHaveCount(1)
+})
+
+function inspector(page: Page) {
+  return page.getByRole("region", { name: "Inspector" })
+}
+
+function onScreenWithin(element: Element, container: string) {
+  const box = element.getBoundingClientRect()
+  const host = element.closest(container)?.getBoundingClientRect()
+  const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+  return {
+    label: element.textContent?.trim() ?? "",
+    whole: host !== undefined && box.left >= host.left - 0.5 && box.right <= host.right + 0.5 && box.top >= host.top - 0.5 && box.bottom <= host.bottom + 0.5,
+    hit: top !== null && (element === top || element.contains(top)),
+    clipped: element instanceof HTMLElement && element.scrollWidth > element.clientWidth + 1,
+  }
+}
+
+test("at the 360 px minimum the Inspector shows all five sections without scrolling, keeps the selected one whole, and reaches Context by keyboard", async ({ page }) => {
+  await threeColumns(page)
+  const box = await inspector(page).boundingBox()
+  expect(Math.round(box?.width ?? 0)).toBeLessThan(420)
+  const tabs = inspector(page).getByRole("tab")
+  await expect(tabs).toHaveText(["Changes", "Terminal", "Activity", "Artifacts", "Context"])
+  for (const tab of await tabs.all()) {
+    expect(await tab.evaluate(onScreenWithin, "[role=tablist]")).toEqual({ label: await tab.innerText(), whole: true, hit: true, clipped: false })
+  }
+  await inspector(page).locator("[role=tab][aria-selected=true]").focus()
+  await page.keyboard.press("Home")
+  for (let step = 0; step < 4; step += 1) await page.keyboard.press("ArrowRight")
+  const context = inspector(page).getByRole("tab", { name: "Context" })
+  await expect(context).toHaveAttribute("aria-selected", "true")
+  await expect(context).toBeFocused()
+  expect(await context.evaluate(onScreenWithin, "[role=tablist]")).toEqual({ label: "Context", whole: true, hit: true, clipped: false })
+})
+
+test("on a touch screen at the 360 px minimum each Inspector section opens with a tap", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: true })
+  const page = await context.newPage()
+  await threeColumns(page)
+  for (const name of ["Context", "Artifacts", "Activity", "Terminal", "Changes"]) {
+    const tab = inspector(page).getByRole("tab", { name })
+    await tab.tap()
+    await expect(tab).toHaveAttribute("aria-selected", "true")
+  }
+  await context.close()
+})
+
+test("at the 360 px minimum the checkout label, commit fields and commit button sit on screen below the file list without scrolling or covering it", async ({ page }) => {
+  await threeColumns(page)
+  await inspector(page).getByRole("tab", { name: "Changes" }).click()
+  await inspector(page).getByRole("tabpanel").getByRole("button", { name: "Changes", exact: true }).click()
+  await expect(inspector(page).getByText("rail.ts", { exact: true })).toBeVisible()
+  const footer = inspector(page).locator("[data-commit-footer]")
+  const fields = [
+    footer.getByPlaceholder("Commit message (override)"),
+    footer.getByPlaceholder("Description"),
+    footer.getByRole("button").first(),
+  ]
+  for (const field of fields) {
+    const seen = await field.evaluate(onScreenWithin, "[role=region][aria-label=Inspector]")
+    expect({ ...seen, label: "" }).toEqual({ label: "", whole: true, hit: true, clipped: false })
+  }
+  const checkout = inspector(page).getByRole("tabpanel", { name: "Changes" }).getByText("main checkout")
+  await expect(checkout).toBeVisible()
+  const label = await inspector(page).locator("[role=tabpanel]").evaluate((panel) => {
+    const row = [...panel.querySelectorAll("*")].find((node) => node.children.length > 0 && node.textContent?.includes("main checkout") && node.textContent.includes("kanna-app"))
+    return row instanceof HTMLElement ? { clipped: row.scrollWidth > row.clientWidth + 1, text: row.textContent?.trim() ?? "" } : null
+  })
+  expect(label).toEqual({ clipped: false, text: expect.stringContaining("kanna-app") })
+  const rows = await inspector(page).locator("[class*='group/header']").evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().bottom)))
+  const footerTop = Math.round((await footer.boundingBox())?.y ?? 0)
+  for (const bottom of rows) expect(bottom).toBeLessThanOrEqual(footerTop + 1)
+  await footer.getByPlaceholder("Commit message (override)").fill("fixture: rail")
+  await expect(footer.getByRole("button").first()).toBeEnabled()
 })
 
 for (const zoom of [
