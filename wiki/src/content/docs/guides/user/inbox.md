@@ -238,6 +238,9 @@ Each message sent directly shows a status under it:
 | **Failed: reason** | Nothing was delivered: the source, server or arguments were unusable, or the tool rejected the call. **Retry** sends the same text again as a new message. |
 | **Not confirmed** | The request may have reached the sender, for example the connection dropped or Kanna restarted before it finished. Kanna never resends on its own. **Retry** first warns that the message may be delivered twice and sends only after you press **Send again**. |
 
+If Kanna refuses a retry, for example because the thread's source has no reply
+target, the reason appears under that message and nothing is sent.
+
 The thread becomes **Replied** only after a message reaches **Sent**.
 
 ## Notifications and the Send button
