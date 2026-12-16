@@ -83,6 +83,8 @@ for (const shape of [
   test(`at ${shape.name} every chat header and composer action is on screen and clickable`, async ({ browser }) => {
     const page = await openPage(browser, shape.viewport, shape.touch, `/chat/${chatId}`)
     await expect(page.getByRole("textbox", { name: "Chat input" })).toBeVisible()
+    await page.getByRole("textbox", { name: "Chat input" }).click()
+    await page.keyboard.insertText("Draft about the rail")
     await expectReachableWithin(chatButtons(page), { left: 0, right: shape.viewport.width })
     await page.context().close()
   })
@@ -91,6 +93,7 @@ for (const shape of [
 test("in a narrow split beside the Inspector every chat header and composer action stays inside its pane and clickable", async ({ browser }) => {
   const page = await openPage(browser, { width: 1024, height: 768 }, false, `/chat/${chatId}`)
   await page.getByRole("textbox", { name: "Chat input" }).click()
+  await page.keyboard.insertText("Draft about the rail")
   await page.keyboard.press("ControlOrMeta+b")
   await expect(page.getByRole("region", { name: "Inspector" })).toBeVisible()
   const chatPane = page.locator("[data-pane-id]").filter({ has: page.getByRole("textbox", { name: "Chat input" }) })
