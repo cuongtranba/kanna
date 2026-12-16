@@ -130,8 +130,7 @@ function KannaSidebarImpl({
     onSetProjectInstructions,
     onReorderProjectGroups,
     onCreateStack,
-    onRenameStack,
-    onSetStackInstructions,
+    onEditStack,
     onRemoveStack,
     onCreateStackChat,
     onListStackWorktrees,
@@ -299,14 +298,14 @@ function KannaSidebarImpl({
   }, [data.stacks, onListStackWorktrees, beginStackChatCreate, finishStackChatCreate, endStackChatCreateLoading])
 
   const handleStackPanelSubmit = useCallback(async (title: string, projectIds: string[], instructions: string) => {
-    if (stackEditId) {
-      await onRenameStack(stackEditId, title)
-      await onSetStackInstructions(stackEditId, instructions)
+    const editing = stackEditId ? data.stacks.find((stack) => stack.id === stackEditId) : undefined
+    if (editing) {
+      await onEditStack(editing, title, projectIds, instructions)
     } else {
       await onCreateStack(title, projectIds, instructions)
     }
     closeStackPanel()
-  }, [stackEditId, onRenameStack, onSetStackInstructions, onCreateStack, closeStackPanel])
+  }, [stackEditId, data.stacks, onEditStack, onCreateStack, closeStackPanel])
 
   const clearStackDeleteConfirm = useCallback(() => setStackDeleteConfirmId(null), [setStackDeleteConfirmId])
 
