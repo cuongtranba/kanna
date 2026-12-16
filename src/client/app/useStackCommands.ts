@@ -52,8 +52,8 @@ export function useStackCommands(socket: KannaSocket): StackCommands {
   )
 
   const handleEditStack = useCallback(
-    async (stackId: string, { title, instructions, baseProjectIds, projectIds }: StackDraft) => {
-      await socket.command({ type: "stack.update", stackId, title, instructions, baseProjectIds: [...baseProjectIds], projectIds: [...projectIds] })
+    async (stackId: string, { title, instructions, baseTitle, baseInstructions, baseProjectIds, projectIds }: StackDraft) => {
+      await socket.command({ type: "stack.update", stackId, title, instructions, baseTitle, baseInstructions, baseProjectIds: [...baseProjectIds], projectIds: [...projectIds] })
     },
     [socket],
   )

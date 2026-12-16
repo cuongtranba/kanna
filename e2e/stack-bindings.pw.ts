@@ -204,3 +204,59 @@ test("a save whose added member was hidden meanwhile changes nothing, keeps the 
   await expect(panel.getByRole("button", { name: BETA, exact: true })).toHaveAttribute("aria-pressed", "true")
   await expect(panel.getByRole("button", { name: "rallium", exact: true })).toHaveAttribute("aria-pressed", "true")
 })
+
+
+test("two clients editing one stack: an older form that only changes members keeps the other client's rename and instructions, and a rename that conflicts saves nothing and keeps the draft", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  const home = boot.kannaHome
+  const title = "Two client stack"
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${boot.baseUrl}/chat/${firstChatId}`)
+  const other = await page.context().newPage()
+  await other.goto(`${boot.baseUrl}/chat/${firstChatId}`)
+  const projectId = async (path: string) => JSON.parse(await wsCommand(other, `open-${path}`, { type: "project.open", localPath: join(home, path) })).result.projectId
+  const created = JSON.parse(await wsCommand(other, "create", { type: "stack.create", title, projectIds: [await projectId("work/alpha/kanna-app"), await projectId("work/rallium")] }))
+  expect(created.type).toBe("ack")
+  const stackId = stackEvents(home).find((event) => event.type === "stack_added" && event.title === title)?.stackId ?? ""
+
+  const rail = page.locator("[data-sidebar]")
+  await rail.getByRole("group", { name: "Sidebar view" }).getByRole("button", { name: "By project" }).click()
+  const panel = rail.locator("form").filter({ has: page.getByRole("textbox", { name: "Stack name" }) })
+  const openEdit = async (name: string) => {
+    const row = rail.locator(".group\\/section").filter({ has: page.getByRole("button", { name: new RegExp(`^${name}`) }) })
+    await row.hover()
+    await row.getByRole("button", { name: "Stack actions" }).click()
+    await page.getByRole("menu", { name: `Actions for ${name}` }).getByRole("menuitem", { name: "Edit members", exact: true }).click()
+  }
+
+  await openEdit(title)
+  await panel.getByRole("button", { name: BETA, exact: true }).click()
+  expect(JSON.parse(await wsCommand(other, "rename", { type: "stack.rename", stackId, title: "Renamed elsewhere" })).type).toBe("ack")
+  expect(JSON.parse(await wsCommand(other, "instructions", { type: "stack.setInstructions", stackId, instructions: "api before web" })).type).toBe("ack")
+  await expect(panel.getByRole("textbox", { name: "Stack name" })).toHaveValue(title)
+  await panel.getByRole("button", { name: "Save" }).click()
+  await expect(panel).toHaveCount(0)
+  expect(stackEvents(home, stackId).map((event) => event.type)).toEqual(["stack_added", "stack_renamed", "stack_instructions_set", "stack_project_added"])
+
+  await openEdit("Renamed elsewhere")
+  await expect(panel.getByRole("textbox", { name: "Stack instructions" })).toHaveValue("api before web")
+  expect(JSON.parse(await wsCommand(other, "rename-again", { type: "stack.rename", stackId, title: "Theirs" })).type).toBe("ack")
+  await panel.getByRole("textbox", { name: "Stack name" }).fill("Mine")
+  await panel.getByRole("button", { name: "rallium", exact: true }).click()
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await panel.getByRole("button", { name: "Save" }).click()
+    await expect(panel.getByRole("alert")).toHaveText("This stack was renamed to “Theirs” after this form opened. Nothing was saved and your changes are still in the form. Cancel and edit the stack again to start from the latest version.")
+  }
+  await expect(panel.getByRole("textbox", { name: "Stack name" })).toHaveValue("Mine")
+  await expect(panel.getByRole("button", { name: "rallium", exact: true })).toHaveAttribute("aria-pressed", "false")
+  expect(stackEvents(home, stackId).map((event) => event.type)).toEqual(["stack_added", "stack_renamed", "stack_instructions_set", "stack_project_added", "stack_renamed"])
+  await other.close()
+
+  await panel.getByRole("button", { name: "Cancel" }).click()
+  await page.reload()
+  await openEdit("Theirs")
+  await expect(panel.getByRole("textbox", { name: "Stack instructions" })).toHaveValue("api before web")
+  await expect(panel.getByRole("button", { name: "rallium", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(panel.getByRole("button", { name: BETA, exact: true })).toHaveAttribute("aria-pressed", "true")
+  await panel.getByRole("button", { name: "Cancel" }).click()
+})

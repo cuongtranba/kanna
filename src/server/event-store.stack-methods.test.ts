@@ -463,7 +463,7 @@ describe("updateStack", () => {
     const stack = await store.createStack("Rail", [a, c])
     await store.removeProject(b)
 
-    await expect(store.updateStack(stack.id, { title: "Rail renamed", instructions: "new", baseProjectIds: [a, c], projectIds: [b, c] }))
+    await expect(store.updateStack(stack.id, { title: "Rail renamed", instructions: "new", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [b, c] }))
       .rejects.toThrow(/\/tmp\/b\) was hidden after this form opened/u)
 
     expect(store.getStack(stack.id)).toMatchObject({ title: "Rail", projectIds: [a, c] })
@@ -478,7 +478,7 @@ describe("updateStack", () => {
     const stack = await store.createStack("Rail", [a, c])
     await store.addProjectToStack(stack.id, b)
 
-    const edit = { title: "Rail", instructions: "", baseProjectIds: [a, c], projectIds: [b, c] }
+    const edit = { title: "Rail", instructions: "", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [b, c] }
     await store.updateStack(stack.id, edit)
     await store.updateStack(stack.id, edit)
 
@@ -493,7 +493,7 @@ describe("updateStack", () => {
     const stack = await store.createStack("Rail", [a, c])
     await store.addProjectToStack(stack.id, d)
 
-    await store.updateStack(stack.id, { title: "Rail", instructions: "", baseProjectIds: [a, c], projectIds: [b, c] })
+    await store.updateStack(stack.id, { title: "Rail", instructions: "", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [b, c] })
 
     expect(store.getStack(stack.id)?.projectIds).toEqual([c, d, b])
   })
@@ -503,7 +503,7 @@ describe("updateStack", () => {
     const stack = await store.createStack("Rail", [a, b])
     await store.removeStack(stack.id)
 
-    await expect(store.updateStack(stack.id, { title: "Rail", instructions: "", baseProjectIds: [a, b], projectIds: [a, b] }))
+    await expect(store.updateStack(stack.id, { title: "Rail", instructions: "", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, b], projectIds: [a, b] }))
       .rejects.toThrow(/This stack was deleted after this form opened/u)
     expect(store.listStacks()).toEqual([])
   })
@@ -515,11 +515,59 @@ describe("updateStack", () => {
     const [a, b, c] = await Promise.all(["/tmp/a", "/tmp/b", "/tmp/c"].map(async (p) => (await store.openProject(p, p)).id))
     const stack = await store.createStack("Rail", [a, c])
 
-    await store.updateStack(stack.id, { title: "Release", instructions: "web after api", baseProjectIds: [a, c], projectIds: [b, c] })
+    await store.updateStack(stack.id, { title: "Release", instructions: "web after api", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [b, c] })
 
     const replayed = createTestEventStore(dir)
     await replayed.initialize()
     expect(replayed.getStack(stack.id)).toMatchObject({ title: "Release", instructions: "web after api", projectIds: [c, b] })
+  })
+
+  test("an older form that only changes members keeps the name and instructions another client saved meanwhile", async () => {
+    const dir = await createTempDataDir()
+    const store = createTestEventStore(dir)
+    await store.initialize()
+    const [a, b, c] = await Promise.all(["/tmp/a", "/tmp/b", "/tmp/c"].map(async (p) => (await store.openProject(p, p)).id))
+    const stack = await store.createStack("Rail", [a, c])
+    const olderForm = { title: "Rail", instructions: "", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [b, c] }
+
+    await store.updateStack(stack.id, { title: "Release", instructions: "api before web", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [a, c] })
+    await store.updateStack(stack.id, olderForm)
+
+    expect(store.getStack(stack.id)).toMatchObject({ title: "Release", instructions: "api before web", projectIds: [c, b] })
+    const replayed = createTestEventStore(dir)
+    await replayed.initialize()
+    expect(replayed.getStack(stack.id)).toMatchObject({ title: "Release", instructions: "api before web", projectIds: [c, b] })
+  })
+
+  test("a rename or instructions edit that conflicts with one saved meanwhile writes nothing, members included, and retrying it changes nothing", async () => {
+    const dir = await createTempDataDir()
+    const store = createTestEventStore(dir)
+    await store.initialize()
+    const [a, b, c] = await Promise.all(["/tmp/a", "/tmp/b", "/tmp/c"].map(async (p) => (await store.openProject(p, p)).id))
+    const stack = await store.createStack("Rail", [a, c])
+    await store.updateStack(stack.id, { title: "Release", instructions: "api first", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [a, c] })
+    const renaming = { title: "Platform", instructions: "", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [b, c] }
+    const rewording = { title: "Rail", instructions: "web first", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [b, c] }
+
+    for (const edit of [renaming, renaming, rewording, rewording]) {
+      await expect(store.updateStack(stack.id, edit)).rejects.toThrow(/after this form opened\. Nothing was saved/u)
+    }
+
+    expect(store.getStack(stack.id)).toMatchObject({ title: "Release", instructions: "api first", projectIds: [a, c] })
+    const replayed = createTestEventStore(dir)
+    await replayed.initialize()
+    expect(replayed.getStack(stack.id)).toMatchObject({ title: "Release", instructions: "api first", projectIds: [a, c] })
+  })
+
+  test("the same rename saved by two clients is not a conflict and is written once", async () => {
+    const { store, projectIds: [a, c] } = await buildStoreWithProjects(["/tmp/a", "/tmp/c"])
+    const stack = await store.createStack("Rail", [a, c])
+    const edit = { title: "Release", instructions: "", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [a, c] }
+
+    await store.updateStack(stack.id, edit)
+    await store.updateStack(stack.id, edit)
+
+    expect(store.getStack(stack.id)).toMatchObject({ title: "Release", projectIds: [a, c] })
   })
 })
 

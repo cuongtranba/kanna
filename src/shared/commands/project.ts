@@ -136,6 +136,8 @@ export const projectCommands = defineCommands(
       stackId: z.string(),
       title: z.string(),
       instructions: z.string(),
+      baseTitle: z.string().describe("Name the edit started from; the name is only written when title differs from it"),
+      baseInstructions: z.string().describe("Instructions the edit started from; they are only written when instructions differ from them"),
       baseProjectIds: z.array(z.string()).describe("Members the edit started from; only the difference to projectIds is applied"),
       projectIds: z.array(z.string()),
     }),

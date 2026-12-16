@@ -151,6 +151,8 @@ export async function handleMiscCommand(
       await store.updateStack(command.stackId, {
         title: command.title,
         instructions: command.instructions,
+        baseTitle: command.baseTitle,
+        baseInstructions: command.baseInstructions,
         baseProjectIds: command.baseProjectIds,
         projectIds: command.projectIds,
       })

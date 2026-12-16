@@ -214,6 +214,8 @@ export function buildAddProjectToStackEvent(
 export interface StackEdit {
   title: string
   instructions: string
+  baseTitle: string
+  baseInstructions: string
   baseProjectIds: readonly string[]
   projectIds: readonly string[]
 }
@@ -226,6 +228,14 @@ function requireAddableProject(projectsById: Map<string, ProjectRecord>, project
     : `A chosen project no longer exists. Deselect it and save again.`)
 }
 
+function mergedStackText(base: string, current: string, edited: string, conflict: (current: string) => string): string | null {
+  if (edited === base || edited === current) return null
+  if (current !== base) throw new StaleStateError(conflict(current))
+  return edited
+}
+
+const STACK_TEXT_CONFLICT_FIX = "Nothing was saved and your changes are still in the form. Cancel and edit the stack again to start from the latest version."
+
 export function buildUpdateStackEvents(
   state: Pick<StoreState, "projectsById" | "stacksById">,
   stackId: string,
@@ -233,9 +243,13 @@ export function buildUpdateStackEvents(
 ): StackEvent[] {
   const stack = state.stacksById.get(stackId)
   if (!stack || stack.deletedAt) throw new StaleStateError("This stack was deleted after this form opened. Cancel to close the form.")
-  const title = edit.title.trim()
-  if (title === "") throw new Error("Stack title cannot be empty")
-  const instructions = normalizeInstructionsEdit(stack.instructions, edit.instructions)
+  const editedTitle = edit.title.trim()
+  if (editedTitle === "") throw new Error("Stack title cannot be empty")
+  const editedInstructions = normalizeInstructionsEdit(undefined, edit.instructions) ?? ""
+  const title = mergedStackText(edit.baseTitle.trim(), stack.title, editedTitle, (current) =>
+    `This stack was renamed to “${current}” after this form opened. ${STACK_TEXT_CONFLICT_FIX}`)
+  const instructions = mergedStackText(edit.baseInstructions.trim(), stack.instructions ?? "", editedInstructions, () =>
+    `This stack's instructions were changed after this form opened. ${STACK_TEXT_CONFLICT_FIX}`)
   const toAdd = [...new Set(edit.projectIds)].filter((id) => !edit.baseProjectIds.includes(id) && !stack.projectIds.includes(id))
   for (const id of toAdd) requireAddableProject(state.projectsById, id)
   const toRemove = stack.projectIds.filter((id) => edit.baseProjectIds.includes(id) && !edit.projectIds.includes(id))
@@ -244,7 +258,7 @@ export function buildUpdateStackEvents(
   }
   const timestamp = Date.now()
   const events: StackEvent[] = []
-  if (title !== stack.title) events.push({ v: STORE_VERSION, type: "stack_renamed", timestamp, stackId, title })
+  if (title !== null) events.push({ v: STORE_VERSION, type: "stack_renamed", timestamp, stackId, title })
   if (instructions !== null) events.push({ v: STORE_VERSION, type: "stack_instructions_set", timestamp, stackId, instructions })
   for (const projectId of toAdd) events.push({ v: STORE_VERSION, type: "stack_project_added", timestamp, stackId, projectId })
   for (const projectId of toRemove) events.push({ v: STORE_VERSION, type: "stack_project_removed", timestamp, stackId, projectId })

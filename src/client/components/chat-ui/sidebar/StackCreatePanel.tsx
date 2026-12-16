@@ -11,6 +11,8 @@ export interface StackDraft {
   stackId: string | null
   title: string
   instructions: string
+  baseTitle: string
+  baseInstructions: string
   baseProjectIds: readonly string[]
   projectIds: readonly string[]
 }
@@ -36,6 +38,8 @@ interface StackCreatePanelState {
   title: string
   instructions: string
   selectedIds: Set<string>
+  baseTitle: string
+  baseInstructions: string
   baseProjectIds: readonly string[]
   titleAtOpen: ReadonlyMap<string, string>
   error: string | null
@@ -52,6 +56,8 @@ const stackCreatePanelStore = createScopedStore<
   title: init.initialTitle,
   instructions: init.initialInstructions,
   selectedIds: init.initialSelectedIds,
+  baseTitle: init.initialTitle,
+  baseInstructions: init.initialInstructions,
   baseProjectIds: [...init.initialSelectedIds],
   titleAtOpen: init.titleAtOpen,
   error: null,
@@ -76,6 +82,8 @@ function StackCreatePanelInner({
   const setTitle = stackCreatePanelStore.useScopedStore((s) => s.setTitle)
   const setInstructions = stackCreatePanelStore.useScopedStore((s) => s.setInstructions)
   const setSelectedIds = stackCreatePanelStore.useScopedStore((s) => s.setSelectedIds)
+  const baseTitle = stackCreatePanelStore.useScopedStore((s) => s.baseTitle)
+  const baseInstructions = stackCreatePanelStore.useScopedStore((s) => s.baseInstructions)
   const baseProjectIds = stackCreatePanelStore.useScopedStore((s) => s.baseProjectIds)
   const titleAtOpen = stackCreatePanelStore.useScopedStore((s) => s.titleAtOpen)
   const error = stackCreatePanelStore.useScopedStore((s) => s.error)
@@ -105,7 +113,7 @@ function StackCreatePanelInner({
 
   const submit = useCallback(() => {
     if (isSaveDisabled) return
-    const draft: StackDraft = { stackId, title: title.trim(), instructions: instructions.trim(), baseProjectIds, projectIds: [...selectedIds] }
+    const draft: StackDraft = { stackId, title: title.trim(), instructions: instructions.trim(), baseTitle, baseInstructions, baseProjectIds, projectIds: [...selectedIds] }
     runPendingAction(saveKey, async () => {
       setError(null)
       try {
@@ -114,7 +122,7 @@ function StackCreatePanelInner({
         setError(errorMessage(failure))
       }
     })
-  }, [isSaveDisabled, saveKey, stackId, title, instructions, baseProjectIds, selectedIds, setError, onSubmit])
+  }, [isSaveDisabled, saveKey, stackId, title, instructions, baseTitle, baseInstructions, baseProjectIds, selectedIds, setError, onSubmit])
 
   const handleFormSubmit = useCallback((e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()

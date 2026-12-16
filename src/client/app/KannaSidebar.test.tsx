@@ -5,7 +5,7 @@ import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
 import "../lib/testing/setupHappyDom"
 import { MemoryRouter } from "react-router-dom"
 import { TooltipProvider } from "../components/ui/tooltip"
-import { EMPTY_CHAT_ACTIVITY, type SidebarChatRow, type SidebarData, type SidebarProjectGroup } from "../../shared/types"
+import { EMPTY_CHAT_ACTIVITY, type SidebarChatRow, type SidebarData, type SidebarProjectGroup, type StackSummary } from "../../shared/types"
 import { useKannaSidebarStore } from "../stores/kannaSidebarStore"
 import { useKannaStateStore } from "../stores/kannaStateStore"
 import { useSidebarSelectionStore } from "../stores/sidebarSelectionStore"
@@ -423,10 +423,10 @@ function deferred(): Deferred {
   return { promise, resolve, reject }
 }
 
-const stackS1 = { id: "s1", title: "Rail", projectIds: ["alpha", "gamma"], memberCount: 2, createdAt: 0, updatedAt: 0 }
-const stackS2 = { id: "s2", title: "Docs", projectIds: ["beta", "gamma"], memberCount: 2, createdAt: 0, updatedAt: 0 }
+const stackS1: StackSummary = { id: "s1", title: "Rail", projectIds: ["alpha", "gamma"], memberCount: 2, createdAt: 0, updatedAt: 0 }
+const stackS2: StackSummary = { id: "s2", title: "Docs", projectIds: ["beta", "gamma"], memberCount: 2, createdAt: 0, updatedAt: 0 }
 
-function stackData(stacks = [stackS1, stackS2]): SidebarData {
+function stackData(stacks: StackSummary[] = [stackS1, stackS2]): SidebarData {
   return { starredProjectGroups: [], projectGroups: [createGroup("alpha"), createGroup("beta"), createGroup("gamma")], stacks }
 }
 
@@ -519,20 +519,21 @@ describe("KannaSidebar stack edit saves", () => {
     expect(sent).toBe(1)
   })
 
-  test("a sidebar refresh while the form is open keeps the draft and the members it was opened with", async () => {
-    const bases: Array<readonly string[]> = []
+  test("a sidebar refresh while the form is open keeps the draft and the name, instructions and members it was opened with", async () => {
+    const bases: Array<{ title: string; instructions: string; projectIds: readonly string[] }> = []
     const { container, show } = mountStackSidebar(async (_stackId, draft) => {
-      bases.push(draft.baseProjectIds)
+      bases.push({ title: draft.baseTitle, instructions: draft.baseInstructions, projectIds: draft.baseProjectIds })
     })
     act(() => useKannaSidebarStore.getState().openStackEditPanel("s1"))
     replaceAlphaWithBeta(container)
 
-    show(stackData([{ ...stackS1, title: "Rail (renamed elsewhere)", projectIds: ["alpha", "gamma", "beta"], memberCount: 3 }, stackS2]))
+    show(stackData([{ ...stackS1, title: "Rail (renamed elsewhere)", instructions: "api first", projectIds: ["alpha", "gamma", "beta"], memberCount: 3 }, stackS2]))
 
     expect(chipPressed(container)).toMatchObject({ alpha: "false", beta: "true", gamma: "true" })
+    expect(container.querySelector<HTMLInputElement>('input[aria-label="Stack name"]')?.value).toBe("Rail")
     pressInForm(container, "Save")
     await act(async () => undefined)
-    expect(bases).toEqual([["alpha", "gamma"]])
+    expect(bases).toEqual([{ title: "Rail", instructions: "", projectIds: ["alpha", "gamma"] }])
   })
 
   test("switching to another stack while a save is in flight shows that stack's own members, and the late failure neither closes it nor lands in it", async () => {
