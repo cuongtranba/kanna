@@ -3,8 +3,17 @@ import { omitKey } from "../lib/recordOps"
 
 export type TranscriptJumpOutcome = "looking" | "shown" | "not-loaded"
 
-export interface TranscriptJumpRequest {
+export interface TranscriptViewer {
   readonly chatId: string
+  readonly paneId: string | null
+}
+
+export function isSameViewer(a: TranscriptViewer, b: TranscriptViewer): boolean {
+  return a.chatId === b.chatId && a.paneId === b.paneId
+}
+
+export interface TranscriptJumpRequest {
+  readonly viewer: TranscriptViewer
   readonly messageId: string
   readonly sourceKey: string
   readonly nonce: string
@@ -14,7 +23,7 @@ interface TranscriptJumpState {
   pending: TranscriptJumpRequest | null
   claimant: string | null
   outcomes: Readonly<Record<string, TranscriptJumpOutcome>>
-  requestJump: (chatId: string, messageId: string, sourceKey: string) => void
+  requestJump: (viewer: TranscriptViewer, messageId: string, sourceKey: string) => void
   claim: (nonce: string, viewerId: string) => void
   release: (nonce: string, viewerId: string) => void
   abandonUnclaimed: (nonce: string) => void
@@ -31,10 +40,10 @@ export const useTranscriptJumpStore = create<TranscriptJumpState>()((set) => ({
   pending: null,
   claimant: null,
   outcomes: {},
-  requestJump: (chatId, messageId, sourceKey) => {
+  requestJump: (viewer, messageId, sourceKey) => {
     jumpCounter += 1
     set((state) => ({
-      pending: { chatId, messageId, sourceKey, nonce: String(jumpCounter) },
+      pending: { viewer, messageId, sourceKey, nonce: String(jumpCounter) },
       claimant: null,
       outcomes: { ...withoutLooking(state.outcomes, state.pending), [sourceKey]: "looking" },
     }))

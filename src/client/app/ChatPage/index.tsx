@@ -412,8 +412,8 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
           onOpenBoards={handleOpenBoards}
         />
       ) : null,
-    chat: (target, _pane, isFocused, isActiveTab) => (
-      <ChatTabRoot chatId={target.chatId} timer={timer} dom={dom}>
+    chat: (target, pane, isFocused, isActiveTab) => (
+      <ChatTabRoot chatId={target.chatId} paneId={pane.id} timer={timer} dom={dom}>
         <ChatTabContent
           timer={timer}
           dom={dom}

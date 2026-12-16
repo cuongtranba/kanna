@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, type RefObject } from "react"
 import type { LegendListRef } from "@legendapp/list/react"
 import type { ResolvedTranscriptRow } from "../KannaTranscript"
 import type { TimerPort } from "../../ports/timerPort"
-import { useTranscriptJumpStore, type TranscriptJumpRequest } from "../../stores/transcriptJumpStore"
+import { isSameViewer, useTranscriptJumpStore, type TranscriptJumpRequest } from "../../stores/transcriptJumpStore"
 import { runDetached } from "../../lib/runDetached"
 
 const POLL_MS = 50
@@ -31,6 +31,7 @@ function reveal(target: HTMLElement, timer: TimerPort) {
 
 export function useTranscriptJump(
   activeChatId: string | null,
+  paneId: string | null,
   rows: readonly ResolvedTranscriptRow[],
   listRef: RefObject<LegendListRef | null>,
   timer: TimerPort,
@@ -55,7 +56,7 @@ export function useTranscriptJump(
   }, [listRef])
 
   useEffect(() => {
-    if (pending === null || pending.chatId !== activeChatId) return
+    if (pending === null || activeChatId === null || !isSameViewer(pending.viewer, { chatId: activeChatId, paneId })) return
     if (claimant === null) {
       claim(pending.nonce, viewerId)
       return
@@ -95,5 +96,5 @@ export function useTranscriptJump(
       release(request.nonce, viewerId)
       timer.setTimeout(() => abandonUnclaimed(request.nonce), 0)
     }
-  }, [abandonUnclaimed, activeChatId, claim, claimant, expandToolGroup, listRef, pending, release, scrollToRow, settle, timer, viewerId])
+  }, [abandonUnclaimed, activeChatId, claim, claimant, expandToolGroup, listRef, paneId, pending, release, scrollToRow, settle, timer, viewerId])
 }

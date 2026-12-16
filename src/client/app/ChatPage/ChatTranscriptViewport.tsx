@@ -1,5 +1,6 @@
 import { LegendList, type LegendListRef } from "@legendapp/list/react"
 import { useTranscriptJump } from "./useTranscriptJump"
+import { useChatTabPaneId } from "./ChatTabRoot"
 import { useTranscriptSelectionMemory } from "./useTranscriptSelectionMemory"
 import { memo, useCallback, useEffect, useMemo, useRef } from "react"
 import { useChatPageStore } from "../../stores/chatPageStore"
@@ -208,7 +209,8 @@ export const ChatTranscriptViewport = memo(({
   const resolvedRows = useStableResolvedRows(rawRows)
   const gapClassByRowId = useMemo(() => buildTranscriptGapClassMap(resolvedRows), [resolvedRows])
   const expandToolGroup = useCallback((groupId: string) => onToolGroupExpandedChange(groupId, true), [onToolGroupExpandedChange])
-  useTranscriptJump(activeChatId, resolvedRows, listRef, timer, expandToolGroup)
+  const paneId = useChatTabPaneId()
+  useTranscriptJump(activeChatId, paneId, resolvedRows, listRef, timer, expandToolGroup)
   useTranscriptSelectionMemory(isShown ? activeChatId : null, resolvedRows, listRef, dom, timer)
 
   useEffect(() => {

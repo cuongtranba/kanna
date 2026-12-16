@@ -8,7 +8,7 @@ import { indexArtifacts, type InspectorArtifact, type InspectorArtifactKind } fr
 import { cn } from "../../lib/utils"
 import { runStepsKey, useInspectorActivityStore } from "../../stores/inspectorActivityStore"
 import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
-import { useTranscriptJumpStore } from "../../stores/transcriptJumpStore"
+import { useTranscriptJumpStore, type TranscriptViewer } from "../../stores/transcriptJumpStore"
 import { Button } from "../ui/button"
 
 export const INSPECTOR_SECTIONS = ["changes", "terminal", "activity", "artifacts", "context"] as const
@@ -235,12 +235,12 @@ const ARTIFACT_KIND_LABELS: Record<InspectorArtifactKind, string> = {
   code: "Code",
 }
 
-function ArtifactRow({ chatId, artifact }: { chatId: string; artifact: InspectorArtifact }) {
-  const sourceKey = `${chatId}\n${artifact.id}`
+function ArtifactRow({ viewer, artifact }: { viewer: TranscriptViewer; artifact: InspectorArtifact }) {
+  const sourceKey = `${viewer.chatId}\n${artifact.id}`
   const outcome = useTranscriptJumpStore((store) => store.outcomes[sourceKey] ?? null)
   const requestJump = useTranscriptJumpStore((store) => store.requestJump)
   const Icon = ARTIFACT_ICONS[artifact.kind]
-  const handleJump = () => requestJump(chatId, artifact.messageId, sourceKey)
+  const handleJump = () => requestJump(viewer, artifact.messageId, sourceKey)
   return (
     <li data-artifact-id={artifact.id} className="flex items-start gap-2 rounded-lg border border-border px-3 py-2">
       <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -256,13 +256,13 @@ function ArtifactRow({ chatId, artifact }: { chatId: string; artifact: Inspector
   )
 }
 
-export function ArtifactsPanel({ chatId, localPath, messages }: { chatId: string; localPath: string | null; messages: readonly HydratedTranscriptMessage[] }) {
+export function ArtifactsPanel({ viewer, localPath, messages }: { viewer: TranscriptViewer; localPath: string | null; messages: readonly HydratedTranscriptMessage[] }) {
   const artifacts = useMemo(() => indexArtifacts(messages, localPath), [localPath, messages])
   return (
     <PanelScroll>
       {artifacts.length === 0 ? <p className="text-sm text-muted-foreground">No rendered output in the loaded transcript yet.</p> : (
         <ul className="space-y-2" aria-label="Rendered output">
-          {artifacts.map((artifact) => <ArtifactRow key={artifact.id} chatId={chatId} artifact={artifact} />)}
+          {artifacts.map((artifact) => <ArtifactRow key={artifact.id} viewer={viewer} artifact={artifact} />)}
         </ul>
       )}
     </PanelScroll>
