@@ -105,3 +105,21 @@ describe("PaneTabStrip middle-click", () => {
     expect(harness.closed).toEqual([])
   })
 })
+
+describe("PaneTabStrip keyboard close", () => {
+  test("Delete on a focused tab closes it, since its close button is pointer-only and outside the tab list", async () => {
+    const { container, harness, cleanup } = await mount(createPane("p", [chat, terminal], chat.tabId))
+
+    const tab = tabElement(container, terminal.tabId)
+    await act(async () => {
+      tab.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Delete" }))
+    })
+    const closeButton = container.querySelector('button[aria-label="Close Terminal A"]')
+    await cleanup()
+
+    expect(harness.closed).toEqual([terminal.tabId])
+    expect(tab.getAttribute("aria-keyshortcuts")).toBe("Delete")
+    expect(closeButton?.getAttribute("tabindex")).toBe("-1")
+    expect(closeButton?.getAttribute("aria-hidden")).toBe("true")
+  })
+})
