@@ -6,6 +6,7 @@ import { NewProjectModal } from "../components/NewProjectModal"
 import { CREATE_PROJECT_KEY, openProjectKey } from "../components/chat-ui/sidebar/sidebarPendingActions"
 import { projectPath, stackPath } from "../lib/paneTree"
 import { surfaceCommandError } from "../lib/commandFeedback"
+import { shortenHomePath } from "../lib/pathUtils"
 import { projectOptions, sessionIndexOf } from "../lib/sessionIndex"
 import { useKannaSidebarStore } from "../stores/kannaSidebarStore"
 import { useKannaStateStore } from "../stores/kannaStateStore"
@@ -31,25 +32,26 @@ export interface ProjectsDirectoryViewProps {
   onAddProject: () => void
   onImportSessions: () => void
   onCreateStack: () => void
+  homeDir?: string
 }
 
 const ROW = "flex w-full min-w-0 items-center gap-3 px-2 py-2.5 text-left hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
 
-function DiscoveredRow({ localPath, title, onOpen }: { localPath: string; title: string; onOpen: (localPath: string) => void }) {
+function DiscoveredRow({ localPath, title, homeDir, onOpen }: { localPath: string; title: string; homeDir: string; onOpen: (localPath: string) => void }) {
   const opening = usePendingAction(openProjectKey(localPath))
   return (
     <button type="button" className={ROW} aria-busy={opening || undefined} disabled={opening} onClick={() => onOpen(localPath)}>
       <FolderSearch aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className="truncate text-sm font-medium text-foreground">{title}</span>
-        <span className="truncate font-mono text-xs text-muted-foreground">{localPath}</span>
+        <span className="truncate font-mono text-xs text-muted-foreground">{shortenHomePath(localPath, homeDir)}</span>
       </span>
       <span className="shrink-0 text-xs text-muted-foreground">{opening ? "Opening…" : "Open"}</span>
     </button>
   )
 }
 
-export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate, onOpenDiscovered, onAddProject, onImportSessions, onCreateStack }: ProjectsDirectoryViewProps) {
+export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate, onOpenDiscovered, onAddProject, onImportSessions, onCreateStack, homeDir = "" }: ProjectsDirectoryViewProps) {
   const openDiscovered = (localPath: string) => {
     runPendingAction(openProjectKey(localPath), async () => {
       const projectId = await onOpenDiscovered(localPath)
@@ -66,9 +68,9 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
             <p className="mt-1 text-sm text-muted-foreground">Folders Kanna works in, and stacks that group them.</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
-            <Button size="sm" onClick={onAddProject}><Plus aria-hidden className="size-4" />Add project</Button>
-            <Button size="sm" variant="outline" onClick={onCreateStack}><Layers aria-hidden className="size-4" />New stack</Button>
-            <Button size="sm" variant="ghost" onClick={onImportSessions}><Download aria-hidden className="size-4" />Import Claude sessions</Button>
+            <Button size="sm" onClick={onAddProject} className="gap-1.5"><Plus aria-hidden className="size-4" />Add project</Button>
+            <Button size="sm" variant="outline" onClick={onCreateStack} className="gap-1.5"><Layers aria-hidden className="size-4" />New stack</Button>
+            <Button size="sm" variant="ghost" onClick={onImportSessions} className="gap-1.5"><Download aria-hidden className="size-4" />Import Claude sessions</Button>
           </div>
         </header>
 
@@ -87,7 +89,7 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
                         <span className="truncate text-sm font-medium text-foreground">{project.label}</span>
                         {project.starred ? <Star aria-label="Starred" className="size-3 shrink-0 fill-current text-muted-foreground" /> : null}
                       </span>
-                      <span className="truncate font-mono text-xs text-muted-foreground">{project.localPath}</span>
+                      <span className="truncate font-mono text-xs text-muted-foreground">{shortenHomePath(project.localPath, homeDir)}</span>
                     </span>
                     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{project.sessionCount} {project.sessionCount === 1 ? "session" : "sessions"}</span>
                   </button>
@@ -124,7 +126,7 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
             <p className="mb-2 mt-1 text-xs text-muted-foreground">Folders with agent history that Kanna has not saved yet. Opening one saves it.</p>
             <ul className="divide-y divide-border">
               {discovered.map((entry) => (
-                <li key={entry.localPath}><DiscoveredRow localPath={entry.localPath} title={entry.title} onOpen={openDiscovered} /></li>
+                <li key={entry.localPath}><DiscoveredRow localPath={entry.localPath} title={entry.title} homeDir={homeDir} onOpen={openDiscovered} /></li>
               ))}
             </ul>
           </section>
@@ -163,6 +165,7 @@ export function ProjectsDirectoryPage() {
         projects={projects}
         discovered={discovered}
         stacks={stacks}
+        homeDir={state.localProjects?.machine.homeDir ?? ""}
         onNavigate={(path) => {
           navigate(path)
         }}

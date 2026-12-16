@@ -4,7 +4,7 @@ import { FolderGit2, GitCompare, Layers, SquareKanban, Star } from "lucide-react
 import { Button } from "../components/ui/button"
 import { useNow } from "../hooks/useNow"
 import { chatPath, PROJECT_SECTIONS, PROJECTS_PATH, projectPath, stackPath, type ProjectSection } from "../lib/paneTree"
-import { fileNameOfPath } from "../lib/pathUtils"
+import { fileNameOfPath, shortenHomePath } from "../lib/pathUtils"
 import { countSessionsByFilter, projectOwnerLabels, sessionIndexOf, sessionsInProject, type SessionEntry } from "../lib/sessionIndex"
 import { cn } from "../lib/utils"
 import { allProjectGroups } from "../../shared/sidebar-data"
@@ -36,6 +36,7 @@ export interface ProjectViewProps {
   onCreateChat: (projectId: string) => Promise<void>
   onReviewChanges: (chatId: string) => void
   onToggleStar: () => Promise<void>
+  homeDir?: string
 }
 
 interface Checkout {
@@ -62,7 +63,7 @@ function starKey(projectId: string): string {
 
 const LINK_ROW = "flex min-h-10 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-sm text-foreground hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
 
-export function ProjectView({ project, section, sessions, stacks, nowMs, onNavigate, onOpenChat, onStart, onCreateChat, onReviewChanges, onToggleStar }: ProjectViewProps) {
+export function ProjectView({ project, section, sessions, stacks, nowMs, onNavigate, onOpenChat, onStart, onCreateChat, onReviewChanges, onToggleStar, homeDir = "" }: ProjectViewProps) {
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
   const starring = usePendingAction(starKey(project.projectId))
   const scope = projectScope(project.projectId)
@@ -75,10 +76,11 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
           <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">Project</p>
             <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-foreground">{project.label}</h1>
-            <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{project.localPath}</p>
+            <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{shortenHomePath(project.localPath, homeDir)}</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             <Button
+              className="gap-1.5"
               variant="outline"
               size="sm"
               aria-pressed={project.starred}
@@ -88,7 +90,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
               <Star aria-hidden className={cn("size-4", project.starred ? "fill-current" : "")} />
               {project.starred ? "Starred" : "Star"}
             </Button>
-            <Button variant="outline" size="sm" onClick={() => onNavigate(`/boards/${encodeURIComponent(project.projectId)}`)}>
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onNavigate(`/boards/${encodeURIComponent(project.projectId)}`)}>
               <SquareKanban aria-hidden className="size-4" />Boards
             </Button>
           </div>
@@ -158,7 +160,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
                   <h2 className="min-w-0 truncate text-sm font-medium text-foreground">{checkout.label}</h2>
                   <span className="shrink-0 text-xs text-muted-foreground">{checkout.isMain ? "main" : "worktree"}</span>
                 </div>
-                <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{checkout.path}</p>
+                <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{shortenHomePath(checkout.path, homeDir)}</p>
                 {checkout.sessions.length === 0 ? (
                   <p className="mt-2 text-xs text-muted-foreground">No session works in this checkout yet.</p>
                 ) : (
@@ -166,7 +168,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
                     {checkout.sessions.map((entry) => (
                       <li key={entry.chatId} className="flex min-w-0 items-center gap-2 py-1">
                         <span className="min-w-0 flex-1 truncate text-sm text-foreground">{entry.title}</span>
-                        <Button variant="ghost" size="sm" className="shrink-0" aria-label={`Review changes from ${entry.title}`} onClick={() => onReviewChanges(entry.chatId)}>
+                        <Button variant="ghost" size="sm" className="shrink-0 gap-1.5" aria-label={`Review changes from ${entry.title}`} onClick={() => onReviewChanges(entry.chatId)}>
                           <GitCompare aria-hidden className="size-4" />Review changes
                         </Button>
                       </li>
@@ -236,6 +238,7 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
         navigate(chatPath(chatId))
       }}
       onToggleStar={() => state.handleToggleProjectStar(projectId, !starred)}
+      homeDir={state.localProjects?.machine.homeDir ?? ""}
     />
   )
 }

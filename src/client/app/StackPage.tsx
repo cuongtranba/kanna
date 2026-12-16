@@ -29,7 +29,7 @@ export function StackView({ stack, sessions, nowMs, onNavigate, onOpenChat }: St
             <p className="text-xs font-medium text-muted-foreground">Stack</p>
             <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-foreground">{stack.title}</h1>
           </div>
-          <Button variant="outline" size="sm" className="shrink-0" onClick={() => onNavigate(`/boards/stack/${encodeURIComponent(stack.stackId)}`)}>
+          <Button variant="outline" size="sm" className="shrink-0 gap-1.5" onClick={() => onNavigate(`/boards/stack/${encodeURIComponent(stack.stackId)}`)}>
             <SquareKanban aria-hidden className="size-4" />Boards
           </Button>
         </header>

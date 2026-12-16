@@ -89,7 +89,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
             </select>
           </label>
         ) : <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{startHint(chosen?.label ?? null, hasDraft)}</p>}
-        <Button className="shrink-0" disabled={!chosen} pending={pending} onClick={submit}>
+        <Button className="gap-1.5 shrink-0" disabled={!chosen} pending={pending} onClick={submit}>
           <Plus aria-hidden className="size-4" />New session
         </Button>
       </div>

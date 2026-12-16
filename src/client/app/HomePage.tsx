@@ -82,9 +82,9 @@ export function HomeView({
             <h2 id="home-empty-heading" className="text-base font-medium text-foreground">Start with a project</h2>
             <p className="mt-1 text-sm text-muted-foreground">Kanna works inside a folder on this machine. Open one you already have, create a new one, or bring in your Claude Code history.</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button onClick={onOpenProjects}><FolderOpen aria-hidden className="size-4" />Open project</Button>
-              <Button variant="outline" onClick={onCreateProject}><Plus aria-hidden className="size-4" />Create project</Button>
-              <Button variant="ghost" onClick={onImportSessions}><Download aria-hidden className="size-4" />Import Claude sessions</Button>
+              <Button onClick={onOpenProjects} className="gap-1.5"><FolderOpen aria-hidden className="size-4" />Open project</Button>
+              <Button variant="outline" onClick={onCreateProject} className="gap-1.5"><Plus aria-hidden className="size-4" />Create project</Button>
+              <Button variant="ghost" onClick={onImportSessions} className="gap-1.5"><Download aria-hidden className="size-4" />Import Claude sessions</Button>
             </div>
           </section>
         ) : (
