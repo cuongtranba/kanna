@@ -5,6 +5,7 @@ import { domAdapter } from "../../adapters/dom.adapter"
 import { timerAdapter } from "../../adapters/timer.adapter"
 import { useNavigate, useOutletContext, useParams } from "react-router-dom"
 import { RightSidebar } from "../../components/chat-ui/RightSidebar"
+import { ChangesWithoutSession } from "../../components/chat-ui/CheckoutIdentityViews"
 import { useAppDialog } from "../../components/ui/app-dialog"
 import { actionMatchesEvent, getResolvedKeybindings } from "../../lib/keybindings"
 import { DEFAULT_RIGHT_SIDEBAR_SIZE, useRightSidebarStore } from "../../stores/rightSidebarStore"
@@ -426,7 +427,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
     changes: () =>
       rightSidebarProps ? (
         <RightSidebar {...rightSidebarProps} />
-      ) : null,
+      ) : <ChangesWithoutSession />,
     page: (target, _pane, _isFocused, isActiveTab) =>
       isActiveTab ? <PageTabContent target={target} /> : null,
     terminal: (target, _pane, isFocused) => {

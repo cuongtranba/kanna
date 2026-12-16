@@ -563,7 +563,7 @@ export function useRightSidebarProps({
   ])
 
   const props = useMemo<ComponentProps<typeof RightSidebar> | null>(() => {
-    if (!projectId) return null
+    if (!projectId || !state.activeChatId) return null
     return {
       projectId,
       checkout,
@@ -608,6 +608,7 @@ export function useRightSidebarProps({
     projectId,
     setDiffRenderMode,
     setWrapDiffLines,
+    state.activeChatId,
     state.chatDiffSnapshot,
     state.editorLabel,
     wrapDiffLines,

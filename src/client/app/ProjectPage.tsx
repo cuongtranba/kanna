@@ -73,13 +73,13 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
 
   return (
     <WorkspacePageFrame offline={offline}>
-        <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
+        <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-60">
             <p className="text-xs font-medium text-muted-foreground">Project</p>
             <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-foreground">{project.label}</h1>
             <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{shortenHomePath(project.localPath, homeDir)}</p>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             <Button
               className="gap-1.5"
               variant="outline"

@@ -121,12 +121,12 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
 
   return (
     <WorkspacePageFrame offline={offline}>
-        <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
+        <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-60">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">Projects</h1>
             <p className="mt-1 text-sm text-muted-foreground">Folders Kanna works in, and stacks that group them.</p>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             <Button size="sm" disabled={offline} onClick={onAddProject} className="gap-1.5"><Plus aria-hidden className="size-4" />Add project</Button>
             <Button size="sm" variant="outline" disabled={offline} onClick={onCreateStack} className="gap-1.5"><Layers aria-hidden className="size-4" />New stack</Button>
             <Button size="sm" variant="ghost" disabled={offline} onClick={onImportSessions} className="gap-1.5"><Download aria-hidden className="size-4" />Import Claude sessions</Button>
