@@ -57,7 +57,7 @@ test("the switcher shortcut stays with a focused terminal, keys typed into the s
   await expect.poll(() => page.evaluate(() => document.activeElement?.closest(".kanna-terminal") !== null)).toBe(true)
 
   await page.keyboard.press("ControlOrMeta+k")
-  const search = page.getByRole("combobox")
+  const search = page.getByRole("dialog").getByRole("combobox")
   await expect(terminal.locator(".xterm-rows")).toContainText("READY_2")
   await expect(search).toHaveCount(0)
   await expect.poll(() => page.evaluate(() => document.activeElement?.closest(".kanna-terminal") !== null)).toBe(true)
@@ -88,7 +88,7 @@ test("Enter that confirms an IME composition in the switcher neither opens a row
   await openAlpha(page)
   const url = page.url()
   await page.keyboard.press("ControlOrMeta+k")
-  const search = page.getByRole("combobox")
+  const search = page.getByRole("dialog").getByRole("combobox")
   await expect(search).toBeFocused()
   const cdp = await page.context().newCDPSession(page)
   await cdp.send("Input.imeSetComposition", { text: "palette", selectionStart: 7, selectionEnd: 7 })
