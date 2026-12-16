@@ -6,8 +6,7 @@ import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
 import { wsCommand } from "./ws-command"
 
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
-const RULES_FAILING_ON_MAIN = ["meta-viewport", "nested-interactive"]
-const ELEMENTS_FAILING_ON_MAIN = [".kanna-sidebar-shell [role=separator]"]
+const KNOWN_VIOLATIONS_ON_EVERY_PAGE = ['meta-viewport on meta[name="viewport"]']
 
 let boot: KannaBoot | undefined
 let projectId = ""
@@ -55,12 +54,10 @@ for (const scheme of ["light", "dark"] as const) {
       for (const [name, path] of pages()) {
         await page.goto(`${boot.baseUrl}${path}`)
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
-        const builder = new AxeBuilder({ page }).withTags(WCAG_AA).disableRules(RULES_FAILING_ON_MAIN)
-        for (const selector of ELEMENTS_FAILING_ON_MAIN) builder.exclude(selector)
-        const { violations } = await builder.analyze()
+        const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze()
         for (const violation of violations) failures.push(`${name}: ${violation.id} on ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`)
       }
-      expect(failures).toEqual([])
+      expect(failures).toEqual(pages().flatMap(([name]) => KNOWN_VIOLATIONS_ON_EVERY_PAGE.map((violation) => `${name}: ${violation}`)))
     })
   }
 }
