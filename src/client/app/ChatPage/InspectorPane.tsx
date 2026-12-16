@@ -28,6 +28,8 @@ function NoSessionPanel() {
 export function InspectorPane({ state, rightSidebarProps, terminals, onShowTerminal, onNewTerminal, onClose }: InspectorPaneProps) {
   const section = useInspectorStore((store) => store.section)
   const setSection = useInspectorStore((store) => store.setSection)
+  const focusRequest = useInspectorStore((store) => store.focusRequest)
+  const consumeFocus = useInspectorStore((store) => store.consumeFocus)
   const layout = usePaneLayoutStore((store) => store.layout)
   const chatId = state.activeChatId
   const checkout = rightSidebarProps?.checkout ?? null
@@ -71,5 +73,5 @@ export function InspectorPane({ state, rightSidebarProps, terminals, onShowTermi
     }
   }, [chatId, loadRunEntries, onNewTerminal, onShowTerminal, rightSidebarProps, runtime, snapshot, state.messages, state.queuedMessages, terminals, viewer])
 
-  return <Inspector owner={owner} section={section} onSectionChange={setSection} onClose={onClose} panels={panels} />
+  return <Inspector owner={owner} section={section} onSectionChange={setSection} onClose={onClose} panels={panels} focusRequest={focusRequest} onFocusRequestHandled={consumeFocus} />
 }

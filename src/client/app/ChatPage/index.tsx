@@ -24,6 +24,7 @@ import { usePaneLayoutStore } from "../../stores/paneLayoutStore"
 import { useViewportStore } from "../../stores/viewportStore"
 import { isMobileViewport } from "../../lib/viewport"
 import { useComposerFocusStore } from "../../stores/composerFocusStore"
+import { useInspectorStore } from "../../stores/inspectorStore"
 import { SplitContainer } from "../../components/panes/SplitContainer"
 import { PaneShell, type SplitArgs } from "../../components/panes/PaneShell"
 import { isTypingTarget, resolvePaneCommand } from "../../components/panes/paneKeyboard"
@@ -266,9 +267,13 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
     addTerminal(projectId)
   }, [addTerminal, hasTerminals, projectId, toggleVisibility])
 
+  const requestInspectorFocus = useInspectorStore((store) => store.requestFocus)
   const handleToggleRightSidebar = useCallback(() => {
-    if (projectId) toggleRightSidebar(projectId)
-  }, [projectId, toggleRightSidebar])
+    if (!projectId) return
+    toggleRightSidebar(projectId)
+    if (!showRightSidebar) requestInspectorFocus()
+    else if (activeChatId) requestComposerFocus(activeChatId)
+  }, [activeChatId, projectId, requestComposerFocus, requestInspectorFocus, showRightSidebar, toggleRightSidebar])
 
 
   const inspectorTerminals = useMemo(
@@ -289,7 +294,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
 
   const handleCloseInspector = useCallback(() => {
     if (showRightSidebar) handleToggleRightSidebar()
-    if (activeChatId) requestComposerFocus(activeChatId)
+    else if (activeChatId) requestComposerFocus(activeChatId)
   }, [activeChatId, handleToggleRightSidebar, requestComposerFocus, showRightSidebar])
 
   const handleRemoveTerminal = useCallback((currentProjectId: string, terminalId: string) => {

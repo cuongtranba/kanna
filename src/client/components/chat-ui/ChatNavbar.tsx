@@ -391,6 +391,8 @@ export function ChatNavbar({
                         variant="ghost"
                         onClick={onToggleRightSidebar}
                         disabled={rightSidebarPending}
+                        aria-label={branchLabel ? `Inspector, ${branchLabel}` : "Inspector"}
+                        aria-pressed={rightSidebarVisible}
                         aria-busy={rightSidebarPending || undefined}
                         className={cn(
                           "border flex min-w-0 flex-row items-center gap-1.5 h-9 border-border/0 pl-1.5 pr-2 hover:!border-border/0 hover:!bg-transparent",

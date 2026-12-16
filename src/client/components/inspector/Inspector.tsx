@@ -1,4 +1,4 @@
-import { useMemo, useRef, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react"
 import { Bot, Code2, FileCode2, FileText, Image, LayoutDashboard, ListOrdered, Network, Plus, SquareTerminal, X } from "lucide-react"
 import { getProviderCatalog } from "../../../shared/provider-model-types"
 import type { ChatBackgroundTask, ChatHistoryPage, ChatRuntime, HydratedTranscriptMessage, QueuedChatMessage, ResolvedStackBinding, SubagentRunSummary, TranscriptEntry } from "../../../shared/types"
@@ -33,6 +33,8 @@ interface InspectorProps {
   onSectionChange: (section: InspectorSection) => void
   onClose: () => void
   panels: Record<InspectorSection, ReactNode>
+  focusRequest: number | null
+  onFocusRequestHandled: (nonce: number) => void
 }
 
 function sectionAfter(section: InspectorSection, key: string): InspectorSection | null {
@@ -45,8 +47,18 @@ function sectionAfter(section: InspectorSection, key: string): InspectorSection 
   return null
 }
 
-export function Inspector({ owner, section, onSectionChange, onClose, panels }: InspectorProps) {
+export function Inspector({ owner, section, onSectionChange, onClose, panels, focusRequest, onFocusRequestHandled }: InspectorProps) {
   const tablistRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (focusRequest === null) return
+    onFocusRequestHandled(focusRequest)
+    const tablist = tablistRef.current
+    const focused = tablist?.ownerDocument.activeElement
+    const focusStillUsable = focused && focused !== tablist?.ownerDocument.body && focused.closest("[inert]") === null && focused.getClientRects().length > 0
+    if (focusStillUsable) return
+    tablist?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus()
+  }, [focusRequest, onFocusRequestHandled])
 
   const handleTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
     const next = sectionAfter(section, event.key)

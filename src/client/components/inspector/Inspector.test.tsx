@@ -35,6 +35,8 @@ test("the inspector names the session and checkout it describes, offers five sec
     onSectionChange: (section: InspectorSection) => picked.push(section),
     onClose: () => closed.push("close"),
     panels: { changes: "changes body", terminal: "terminal body", activity: "activity body", artifacts: "artifacts body", context: "context body" },
+    focusRequest: null,
+    onFocusRequestHandled: () => {},
   }))
   const region = view.container.querySelector('[role="region"][aria-label="Inspector"]')
   expect(region?.textContent).toContain("Review sidebar layout")
@@ -57,6 +59,8 @@ test("without a session the inspector says so instead of naming one", async () =
     onSectionChange: () => {},
     onClose: () => {},
     panels: { changes: "", terminal: "", activity: "", artifacts: "", context: "" },
+    focusRequest: null,
+    onFocusRequestHandled: () => {},
   }))
   expect(view.container.textContent).toContain("No session in focus")
 })
