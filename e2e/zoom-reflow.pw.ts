@@ -97,6 +97,7 @@ test("in a narrow split beside the Inspector every chat header and composer acti
   const box = await chatPane.boundingBox()
   if (!box) throw new Error("no chat pane")
   expect(box.width).toBeLessThan(700)
-  await expectReachableWithin(chatButtons(page), { left: box.x, right: box.x + box.width })
+  const composerArea = page.locator("div").filter({ has: page.getByRole("textbox", { name: "Chat input" }) }).filter({ has: page.getByRole("button", { name: "Full Access" }) }).last()
+  await expectReachableWithin(chatButtons(page).or(composerArea.getByRole("button")), { left: box.x, right: box.x + box.width })
   await page.context().close()
 })
