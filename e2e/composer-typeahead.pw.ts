@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { test, expect, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "./boot"
 import { LONG_SESSION_ID, seedLongSession } from "./perf/long-session-fixture"
+import { wsCommand } from "./ws-command"
 
 const SKILL_COUNT = 20
 const SLASH_MENU = "[data-kanna-typeahead-menu='slash']"
@@ -31,25 +32,11 @@ test.afterAll(async () => {
   await boot?.stop()
 })
 
-async function command(page: Page, id: string, body: object): Promise<string> {
-  return await page.evaluate(async ({ id, body }) => await new Promise<string>((resolve, reject) => {
-    const socket = new WebSocket(`${location.origin.replace(/^http/, "ws")}/ws`)
-    socket.onerror = () => reject(new Error("socket failed"))
-    socket.onopen = () => socket.send(JSON.stringify({ v: 1, type: "command", id, command: body }))
-    socket.onmessage = (event) => {
-      const envelope = JSON.parse(String(event.data))
-      if (envelope.id !== id) return
-      socket.close()
-      resolve(JSON.stringify(envelope))
-    }
-  }), { id, body })
-}
-
 async function openChat(page: Page): Promise<void> {
   if (!boot) throw new Error("boot failed")
   await page.goto(boot.baseUrl)
   await page.waitForSelector("[data-sidebar]", { state: "attached" })
-  const imported = JSON.parse(await command(page, "import", { type: "sessions.importClaudeSession", sessionIds: [LONG_SESSION_ID] }))
+  const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: [LONG_SESSION_ID] }))
   const chatId = imported.result?.results?.[0]?.chatId
   if (typeof chatId !== "string") throw new Error(`import failed: ${JSON.stringify(imported)}`)
   await page.goto(`${boot.baseUrl}/chat/${chatId}`)

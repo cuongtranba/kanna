@@ -1,0 +1,74 @@
+import { test, expect, type Page } from "@playwright/test"
+import { bootKanna, type KannaBoot } from "./boot"
+import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
+import { wsCommand } from "./ws-command"
+
+const SESSIONS = fixtureSessions(0)
+const ALPHA_TITLE = "Review sidebar layout for the session rail"
+const BETA_TITLE = "Review sidebar spacing on mobile"
+
+let boot: KannaBoot | undefined
+const chatIdByTitle = new Map<string, string>()
+
+test.beforeAll(async ({ browser }) => {
+  boot = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) } })
+  const page = await browser.newPage()
+  await page.goto(boot.baseUrl)
+  await page.waitForSelector("[data-sidebar]", { state: "attached" })
+  const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: SESSIONS.map((session) => session.id) }))
+  const results: Array<{ chatId?: string }> = imported.result?.results ?? []
+  results.forEach((result, index) => {
+    if (typeof result.chatId === "string") chatIdByTitle.set(SESSIONS[index].title, result.chatId)
+  })
+  await page.close()
+  if (chatIdByTitle.size !== SESSIONS.length) throw new Error(`import failed: ${JSON.stringify(imported)}`)
+})
+
+test.afterAll(async () => {
+  await boot?.stop()
+})
+
+function chatUrl(title: string): string {
+  if (!boot) throw new Error("boot failed")
+  return `${boot.baseUrl}/chat/${chatIdByTitle.get(title)}`
+}
+
+async function openSwitcherAndFind(page: Page, query: string): Promise<void> {
+  await page.keyboard.press("ControlOrMeta+k")
+  const search = page.getByRole("combobox")
+  await expect(search).toBeFocused()
+  await page.keyboard.type(query)
+  await expect(search).toHaveValue(query)
+}
+
+test("the switcher finds a session in another project from the first keystrokes", async ({ page }) => {
+  await page.goto(chatUrl(ALPHA_TITLE))
+  await page.locator("[contenteditable='true']").first().waitFor()
+  await openSwitcherAndFind(page, "spacing")
+  const match = page.getByRole("option").filter({ hasText: BETA_TITLE })
+  await expect(match).toContainText("kanna-app · beta")
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(chatUrl(BETA_TITLE))
+})
+
+test("a draft survives a detour to another project's session and back", async ({ page }) => {
+  await page.goto(chatUrl(ALPHA_TITLE))
+  const editor = page.locator("[contenteditable='true']").first()
+  await editor.click()
+  await page.keyboard.type("half-written reply")
+  await openSwitcherAndFind(page, "spacing")
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(chatUrl(BETA_TITLE))
+  await page.goBack()
+  await expect(page).toHaveURL(chatUrl(ALPHA_TITLE))
+  await expect(page.locator("[contenteditable='true']").first()).toContainText("half-written reply")
+})
+
+test("Home lists every project's sessions and tells same-named projects apart", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.goto(boot.baseUrl)
+  await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Home" }).click()
+  await expect(page.locator("[data-session-row]")).toHaveCount(SESSIONS.length)
+  await expect(page.locator("[data-session-row]").filter({ hasText: ALPHA_TITLE })).toContainText("kanna-app · alpha")
+  await expect(page.locator("[data-session-row]").filter({ hasText: BETA_TITLE })).toContainText("kanna-app · beta")
+})
