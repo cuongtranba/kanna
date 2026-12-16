@@ -1,5 +1,6 @@
 import { LegendList, type LegendListRef } from "@legendapp/list/react"
 import { useTranscriptJump } from "./useTranscriptJump"
+import { useTranscriptSelectionMemory } from "./useTranscriptSelectionMemory"
 import { memo, useCallback, useEffect, useMemo, useRef } from "react"
 import { useChatPageStore } from "../../stores/chatPageStore"
 import { ChatTabScopedStore } from "../../stores/chatTabScopedStore"
@@ -110,6 +111,7 @@ export function collectPendingQuestionRuns(
 
 interface ChatTranscriptViewportProps {
   activeChatId: string | null
+  isShown: boolean
   listRef: React.RefObject<LegendListRef | null>
   messages: KannaState["messages"]
   transcriptPaddingBottom: number
@@ -130,6 +132,7 @@ interface ChatTranscriptViewportProps {
 
 export const ChatTranscriptViewport = memo(({
   activeChatId,
+  isShown,
   listRef,
   messages,
   transcriptPaddingBottom,
@@ -206,6 +209,7 @@ export const ChatTranscriptViewport = memo(({
   const gapClassByRowId = useMemo(() => buildTranscriptGapClassMap(resolvedRows), [resolvedRows])
   const expandToolGroup = useCallback((groupId: string) => onToolGroupExpandedChange(groupId, true), [onToolGroupExpandedChange])
   useTranscriptJump(activeChatId, resolvedRows, listRef, timer, expandToolGroup)
+  useTranscriptSelectionMemory(isShown ? activeChatId : null, resolvedRows, listRef, dom, timer)
 
   useEffect(() => {
     resetToolGroupExpanded()

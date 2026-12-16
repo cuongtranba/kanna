@@ -175,6 +175,7 @@ export interface ChatTabContentProps {
   onToggleEmbeddedTerminal: () => void
   onToggleRightSidebar: () => void
   isFocused: boolean
+  isShown: boolean
 }
 
 export function ChatTabContent({
@@ -183,6 +184,7 @@ export function ChatTabContent({
   onToggleEmbeddedTerminal,
   onToggleRightSidebar,
   isFocused,
+  isShown,
 }: ChatTabContentProps) {
   const state = useChatTabState()
 
@@ -620,6 +622,7 @@ export function ChatTabContent({
         <TranscriptActionsProvider value={transcriptActionsValue}>
           <ChatTranscriptViewport
             activeChatId={state.activeChatId}
+            isShown={isShown}
             listRef={transcriptListRef}
             messages={state.messages}
             transcriptPaddingBottom={transcriptPaddingBottom}

@@ -412,7 +412,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
           onOpenBoards={handleOpenBoards}
         />
       ) : null,
-    chat: (target, _pane, isFocused) => (
+    chat: (target, _pane, isFocused, isActiveTab) => (
       <ChatTabRoot chatId={target.chatId} timer={timer} dom={dom}>
         <ChatTabContent
           timer={timer}
@@ -420,6 +420,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
           onToggleEmbeddedTerminal={handleToggleEmbeddedTerminal}
           onToggleRightSidebar={handleToggleRightSidebar}
           isFocused={isFocused}
+          isShown={isActiveTab}
         />
       </ChatTabRoot>
     ),
@@ -474,6 +475,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
         onToggleEmbeddedTerminal={handleToggleEmbeddedTerminal}
         onToggleRightSidebar={handleToggleRightSidebar}
         isFocused
+        isShown
       />
     </ChatTabRoot>
   )
