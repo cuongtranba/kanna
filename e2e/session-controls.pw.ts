@@ -89,7 +89,7 @@ test("Fork opens a new session that carries the transcript, and the original sta
   await rowMenu(page, "Fork")
   await expect.poll(() => new URL(page.url()).pathname).not.toBe(`/chat/${chatId()}`)
   expect(new URL(page.url()).pathname).toMatch(/^\/chat\/[0-9a-f-]{36}$/)
-  await expect(page.getByText(TITLE, { exact: true }).first()).toBeVisible()
+  await expect(page.getByText(TITLE, { exact: true }).filter({ visible: true }).first()).toBeVisible()
   await expect(row(page)).toBeVisible()
 })
 
