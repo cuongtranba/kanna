@@ -32,6 +32,7 @@ async function openChat(page: Page, title: string) {
   await page.goto(`${boot.baseUrl}/chat/${chatId}`)
 }
 
+
 async function expectReadable(page: Page, text: string, viewportWidth: number) {
   const label = page.getByText(text, { exact: true }).filter({ visible: true }).first()
   await expect(label).toBeVisible()
@@ -51,24 +52,36 @@ async function expectReadable(page: Page, text: string, viewportWidth: number) {
   expect(fit.right).toBeLessThanOrEqual(viewportWidth)
 }
 
-for (const width of [390, 767, 768]) {
+async function toggleSilence(page: Page, name: string) {
+  const navbar = page.locator("[data-chat-navbar]").filter({ visible: true })
+  const next = name === "Silence notifications" ? "Unsilence notifications" : "Silence notifications"
+  const direct = navbar.getByRole("button", { name }).filter({ visible: true })
+  if ((await direct.count()) === 1) {
+    await direct.click()
+    await expect(navbar.getByRole("button", { name: next }).filter({ visible: true })).toHaveCount(1)
+    return
+  }
+  await navbar.getByRole("button", { name: "More actions" }).filter({ visible: true }).click()
+  await page.getByRole("menuitem", { name }).click()
+  await navbar.getByRole("button", { name: "More actions" }).filter({ visible: true }).click()
+  await expect(page.getByRole("menuitem", { name: next })).toBeVisible()
+  await page.keyboard.press("Escape")
+}
+
+for (const width of [390, 767, 768, 1440]) {
   for (const title of [SHORT_TITLE, LONG_TITLE]) {
     test(`at ${width} px the chat header shows the whole session status for "${title.slice(0, 24)}…" with silencing still reachable`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })
       await openChat(page, title)
       await expectReadable(page, "Idle", width)
-      const silence = page.getByRole("button", { name: "Silence notifications" }).filter({ visible: true })
-      if (width < 768) {
-        await expect(silence).toHaveCount(0)
-        await page.getByRole("button", { name: "More actions" }).filter({ visible: true }).click()
-        await page.getByRole("menuitem", { name: "Silence notifications" }).click()
-        await expect(page.getByRole("menuitem", { name: "Silence notifications" })).toHaveCount(0)
-        await page.getByRole("button", { name: "More actions" }).filter({ visible: true }).click()
-        await expect(page.getByRole("menuitem", { name: "Unsilence notifications" })).toBeVisible()
-        await page.keyboard.press("Escape")
-      } else {
-        await expect(silence).toHaveCount(1)
+      const navbar = page.locator("[data-chat-navbar]").filter({ visible: true })
+      for (const button of await navbar.getByRole("button").filter({ visible: true }).all()) {
+        const box = await button.boundingBox()
+        expect(box && box.x + box.width).toBeLessThanOrEqual(width)
       }
+      await toggleSilence(page, "Silence notifications")
+      await expect(navbar.getByText("Idle", { exact: true }).filter({ visible: true })).toHaveCount(1)
+      await toggleSilence(page, "Unsilence notifications")
     })
   }
 }
