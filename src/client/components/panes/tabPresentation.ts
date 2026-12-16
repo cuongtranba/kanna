@@ -2,7 +2,7 @@ import {
   Blocks,
   CalendarClock,
   FolderOpen,
-  GitCompare,
+  PanelRight,
   House,
   Layers,
   Inbox,
@@ -114,8 +114,8 @@ export function describeTab(
 
     case "changes":
       return {
-        label: "Changes",
-        icon: GitCompare,
+        label: "Inspector",
+        icon: PanelRight,
         pinned: false,
         closable: true,
         indicator: null,

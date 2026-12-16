@@ -27,6 +27,10 @@ export interface CheckoutIdentity {
   readonly path: string
 }
 
+export function checkoutPlace(checkout: CheckoutIdentity): string {
+  return checkout.worktreeName === null ? "main checkout" : `worktree ${checkout.worktreeName}`
+}
+
 export function describeCheckout(projectId: string, checkoutPath: string, groups: readonly SidebarProjectGroup[]): CheckoutIdentity {
   const projectPath = groups.find((group) => group.groupKey === projectId)?.localPath ?? checkoutPath
   return {

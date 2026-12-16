@@ -23,7 +23,7 @@ import { domAdapter } from "../../adapters/dom.adapter"
 import { runDetached } from "../../lib/runDetached"
 import { errorMessage } from "../../../shared/errors"
 import { timerAdapter } from "../../adapters/timer.adapter"
-import { describeCheckout } from "../../lib/checkoutOwner"
+import { checkoutPlace, describeCheckout } from "../../lib/checkoutOwner"
 import { useKannaStateStore } from "../../stores/kannaStateStore"
 import { useRightSidebarUiStore } from "../../stores/rightSidebarUiStore"
 import { useOwnerScope } from "./useOwnerScope"
@@ -184,7 +184,7 @@ export function useRightSidebarProps({
     const target = checkoutRef.current
     if (!chatId || target === null) return
 
-    const where = target.worktreeName === null ? `${target.repoLabel} (main checkout)` : `${target.repoLabel} (worktree ${target.worktreeName})`
+    const where = `${target.repoLabel} (${checkoutPlace(target)})`
     const scope = currentOwnerScope()
     const confirmed = await dialog.confirm({
       title: "Discard Changes",

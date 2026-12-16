@@ -136,7 +136,7 @@ function RunSteps({ chatId, run, loadRunEntries }: { chatId: string; run: Subage
   const pages = useInspectorActivityStore((store) => store.pages[key] ?? null)
   const toggleRun = useInspectorActivityStore((store) => store.toggleRun)
   const appendPage = useInspectorActivityStore((store) => store.appendPage)
-  const loadKey = pendingActionKey("subagentRun.getEntries", key)
+  const loadKey = pendingActionKey("inspector.runSteps", key)
   const loading = usePendingAction(loadKey)
 
   const loadPage = (beforeCursor?: string) => {

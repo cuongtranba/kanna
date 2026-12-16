@@ -1,5 +1,5 @@
 import { FolderGit2 } from "lucide-react"
-import type { CheckoutIdentity } from "../../lib/checkoutOwner"
+import { checkoutPlace, type CheckoutIdentity } from "../../lib/checkoutOwner"
 
 export function CheckoutLoading() {
   return (
@@ -24,7 +24,7 @@ export function CheckoutLabel({ checkout }: { checkout: CheckoutIdentity }) {
       <span className="min-w-0 truncate">
         <span className="font-medium text-foreground">{checkout.repoLabel}</span>
         {" · "}
-        {checkout.worktreeName === null ? "main checkout" : `worktree ${checkout.worktreeName}`}
+        {checkoutPlace(checkout)}
       </span>
     </p>
   )

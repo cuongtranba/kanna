@@ -4,9 +4,7 @@ import type { TimerPort } from "../../ports/timerPort"
 import { domAdapter } from "../../adapters/dom.adapter"
 import { timerAdapter } from "../../adapters/timer.adapter"
 import { useNavigate, useOutletContext, useParams } from "react-router-dom"
-import { RightSidebar } from "../../components/chat-ui/RightSidebar"
-import { ChangesWithoutSession } from "../../components/chat-ui/CheckoutIdentityViews"
-import { useAppDialog } from "../../components/ui/app-dialog"
+import { InspectorPane } from "./InspectorPane"
 import { actionMatchesEvent, getResolvedKeybindings } from "../../lib/keybindings"
 import { DEFAULT_RIGHT_SIDEBAR_SIZE, useRightSidebarStore } from "../../stores/rightSidebarStore"
 import {
@@ -22,6 +20,8 @@ import { TerminalWorkspace } from "../../components/chat-ui/TerminalWorkspace"
 import { useRightSidebarProps } from "./useRightSidebarProps"
 import { collectPanes, type PaneLayout, type SplitPosition } from "../../lib/paneTree"
 import { usePaneLayoutStore } from "../../stores/paneLayoutStore"
+import { useViewportStore } from "../../stores/viewportStore"
+import { isMobileViewport } from "../../lib/viewport"
 import { useComposerFocusStore } from "../../stores/composerFocusStore"
 import { SplitContainer } from "../../components/panes/SplitContainer"
 import { PaneShell, type SplitArgs } from "../../components/panes/PaneShell"
@@ -40,9 +40,9 @@ import { useRouteTabSync } from "./useRouteTabSync"
 import { PageTabContent } from "../../components/panes/PageTabContent"
 import { BoardPane } from "../../components/boards/BoardPane"
 import { ChatTabContent } from "./ChatTabContent"
-import { gitInitializeKey, projectOpenExternalKey } from "./projectActionKeys"
+import { projectOpenExternalKey } from "./projectActionKeys"
 import { pendingActionKey, runPendingAction } from "../../stores/pendingActionsStore"
-import { errorMessage, onRejected } from "../../../shared/errors"
+import { errorMessage } from "../../../shared/errors"
 import { reportCommandFailure } from "../../lib/commandFeedback"
 
 export const CHAT_PAGE_LAYOUT_ROOT_CLASS = "flex-1 flex flex-col min-h-0 min-w-0 relative"
@@ -88,7 +88,6 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   const dom = ports.dom ?? domAdapter
   const timer = ports.timer ?? timerAdapter
   const state = useOutletContext<KannaState>()
-  const dialog = useAppDialog()
   const layoutRootRef = useRef<HTMLDivElement>(null)
   const projectId = state.activeProjectId
   const activeChatId = state.activeChatId
@@ -132,6 +131,8 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   const splitFocusedPane = usePaneLayoutStore((s) => s.splitFocusedPane)
   const moveTabToPane = usePaneLayoutStore((s) => s.moveTabToPane)
   const openTab = usePaneLayoutStore((s) => s.openTab)
+  const openTabBeside = usePaneLayoutStore((s) => s.openTabBeside)
+  const isPhone = useViewportStore((s) => isMobileViewport(s.width))
   const getPaneLayout = usePaneLayoutStore((s) => s.getLayout)
   const requestComposerFocus = useComposerFocusStore((s) => s.requestComposerFocus)
 
@@ -163,14 +164,19 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
     }
 
     const changesTab = tabs.find((tab) => tab.target.kind === "changes")
-    if (projectId && showRightSidebar && !changesTab) openTab({ kind: "changes" })
+    if (projectId && showRightSidebar && !changesTab) {
+      if (isPhone) openTab({ kind: "changes" })
+      else openTabBeside({ kind: "changes" }, "right")
+    }
     if (projectId && !showRightSidebar && changesTab) closeTab(changesTab.tabId)
   }, [
     terminalLayout.terminals,
     terminalProjects,
     projectId,
     showRightSidebar,
+    isPhone,
     openTab,
+    openTabBeside,
     closeTab,
     getPaneLayout,
   ])
@@ -231,7 +237,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   useLayoutWidth(layoutRootRef)
 
 
-  const { props: rightSidebarProps, scheduleTerminalDiffRefresh, initializeGit } = useRightSidebarProps({
+  const { props: rightSidebarProps, scheduleTerminalDiffRefresh } = useRightSidebarProps({
     state,
     projectId,
     showRightSidebar,
@@ -249,37 +255,30 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   }, [addTerminal, hasTerminals, projectId, toggleVisibility])
 
   const handleToggleRightSidebar = useCallback(() => {
-    if (!projectId) return
+    if (projectId) toggleRightSidebar(projectId)
+  }, [projectId, toggleRightSidebar])
 
-    if (showRightSidebar) {
-      toggleRightSidebar(projectId)
-      return
-    }
 
-    if (state.chatDiffSnapshot?.status === "no_repo") {
-      const initializeGitAndOpen = async () => {
-        const result = await initializeGit()
-        if (result?.ok && !showRightSidebar) {
-          toggleRightSidebar(projectId)
-        }
-      }
-      dialog.confirm({
-        title: "Initialize Git?",
-        description: "Initialize a local git repository in this project?",
-        confirmLabel: "Init Git",
-        cancelLabel: "Cancel",
-      }).then(
-        (confirmed) => {
-          if (confirmed) runPendingAction(gitInitializeKey(projectId), initializeGitAndOpen)
-        },
-        onRejected(reportCommandFailure),
-      )
-      return
-    }
+  const inspectorTerminals = useMemo(
+    () => (projectId ? terminalProjects[projectId]?.terminals ?? [] : []).map((terminal, index) => ({
+      id: terminal.id,
+      title: presentation.terminalTitles?.[terminal.id] ?? `Terminal ${index + 1}`,
+    })),
+    [presentation.terminalTitles, projectId, terminalProjects],
+  )
 
-    toggleRightSidebar(projectId)
-  }, [dialog, initializeGit, projectId, showRightSidebar, state.chatDiffSnapshot?.status, toggleRightSidebar])
+  const handleShowTerminal = useCallback((terminalId: string) => {
+    openTab({ kind: "terminal", terminalId })
+  }, [openTab])
 
+  const handleNewTerminal = useCallback(() => {
+    if (projectId) addTerminal(projectId)
+  }, [addTerminal, projectId])
+
+  const handleCloseInspector = useCallback(() => {
+    if (showRightSidebar) handleToggleRightSidebar()
+    if (activeChatId) requestComposerFocus(activeChatId)
+  }, [activeChatId, handleToggleRightSidebar, requestComposerFocus, showRightSidebar])
 
   const handleRemoveTerminal = useCallback((currentProjectId: string, terminalId: string) => {
     const socket = state.socket
@@ -424,10 +423,16 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
         />
       </ChatTabRoot>
     ),
-    changes: () =>
-      rightSidebarProps ? (
-        <RightSidebar {...rightSidebarProps} />
-      ) : <ChangesWithoutSession />,
+    changes: () => (
+      <InspectorPane
+        state={state}
+        rightSidebarProps={rightSidebarProps}
+        terminals={inspectorTerminals}
+        onShowTerminal={handleShowTerminal}
+        onNewTerminal={handleNewTerminal}
+        onClose={handleCloseInspector}
+      />
+    ),
     page: (target, _pane, _isFocused, isActiveTab) =>
       isActiveTab ? <PageTabContent target={target} /> : null,
     terminal: (target, _pane, isFocused) => {

@@ -1,4 +1,5 @@
 import { LegendList, type LegendListRef } from "@legendapp/list/react"
+import { useTranscriptJump } from "./useTranscriptJump"
 import { memo, useCallback, useEffect, useMemo, useRef } from "react"
 import { useChatPageStore } from "../../stores/chatPageStore"
 import { ChatTabScopedStore } from "../../stores/chatTabScopedStore"
@@ -202,6 +203,7 @@ export const ChatTranscriptViewport = memo(({
   }), [isProcessing, latestToolIds, localPath, messages])
   const resolvedRows = useStableResolvedRows(rawRows)
   const gapClassByRowId = useMemo(() => buildTranscriptGapClassMap(resolvedRows), [resolvedRows])
+  useTranscriptJump(activeChatId, resolvedRows, listRef, timer)
 
   useEffect(() => {
     resetToolGroupExpanded()

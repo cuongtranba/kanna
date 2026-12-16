@@ -6,6 +6,7 @@ import {
   collectPanes,
   createDefaultLayout,
   findAdjacentPane,
+  findPaneContainingTab,
   findResizeBoundary,
   focusPane as focusPaneInLayout,
   focusTab as focusTabInLayout,
@@ -39,6 +40,7 @@ interface PaneLayoutState {
   focusTab: (tabId: string) => void
   focusPane: (paneId: string) => void
   splitPane: (args: { tabId: string; targetPaneId: string; position: SplitPosition }) => void
+  openTabBeside: (target: PaneTabTarget, position: SplitPosition) => void
   moveTabToPane: (tabId: string, toPaneId: string, index?: number) => void
   focusAdjacentPane: (direction: PaneDirection) => void
   resizeFocusedPane: (direction: PaneDirection) => void
@@ -101,6 +103,18 @@ export const usePaneLayoutStore = create<PaneLayoutState>()(
         splitPane: (args) => {
           const ids = takeNodeIds()
           apply((layout) => splitPaneInLayout(layout, { ...args, ids }))
+        },
+
+        openTabBeside: (target, position) => {
+          const ids = takeNodeIds()
+          apply((layout) => {
+            const opened = openTabInLayout(layout, target, { createdAt: 0, focus: false })
+            const paneId = layout.focusedPaneId
+            if (!opened || !paneId) return opened?.layout ?? null
+            if (findPaneContainingTab(opened.layout.root, opened.tabId)?.pane.id !== paneId) return opened.layout
+            const split = splitPaneInLayout(opened.layout, { tabId: opened.tabId, targetPaneId: paneId, position, ids })
+            return split ? focusPaneInLayout(split, paneId) ?? split : opened.layout
+          })
         },
 
         moveTabToPane: (tabId, toPaneId, index) =>
