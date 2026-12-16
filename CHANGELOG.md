@@ -8,6 +8,14 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.128.4](https://github.com/cuongtranba/kanna/compare/v1.128.3...v1.128.4) (2026-12-16)
+
+
+### Bug Fixes
+
+* **claude:** show SDK api_retry messages as a transient status ([#1685](https://github.com/cuongtranba/kanna/issues/1685)) ([8144a02](https://github.com/cuongtranba/kanna/commit/8144a02dca28320ea455875bc0d9f30781dd8cc0)), refs [#1682](https://github.com/cuongtranba/kanna/issues/1682)
+* **composer:** keep the highlighted / and @ picker row in view on arrow keys ([#1687](https://github.com/cuongtranba/kanna/issues/1687)) ([481ae5a](https://github.com/cuongtranba/kanna/commit/481ae5a57a5d65d021f7dfe5402568275c0aa6e9))
+
 ## [1.128.3](https://github.com/cuongtranba/kanna/compare/v1.128.2...v1.128.3) (2026-12-15)
 
 
