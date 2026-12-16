@@ -79,6 +79,30 @@ test("an upload the server blocks can be retried from its chip and then sends wi
   await expect(page.getByText(/^Fixture agent reply: Summarise the rail notes/)).toBeVisible()
 })
 
+test("before the first turn, the provider picker names the controls each provider lacks, and switching removes them and brings them back", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto(`${boot.baseUrl}/chat/${chatIds[0]}`)
+  await page.getByRole("button", { name: "New chat", exact: true }).click()
+  await expect(page.getByText("What are we building?").filter({ visible: true })).toHaveCount(1)
+  const control = (label: string) => page.getByRole("button", { name: label, exact: true }).filter({ visible: true })
+  await expect(control("200k")).toHaveCount(1)
+  await control("Claude").click()
+  const codex = page.getByRole("button", { name: /^Codex/ })
+  await expect(codex).toContainText("No context window choice")
+  await expect(page.getByRole("button", { name: /^Antigravity/ })).toContainText("No context window choice")
+  await expect(page.getByRole("button", { name: /^Claude/ }).filter({ hasText: "choice" })).toHaveCount(0)
+  await codex.click()
+  await expect(control("200k")).toHaveCount(0)
+  await expect(control("Standard")).toHaveCount(1)
+  await control("Codex").click()
+  await expect(page.getByRole("button", { name: /^Claude/ }).last()).toContainText("No speed choice")
+  await page.getByRole("button", { name: /^Claude/ }).last().click()
+  await expect(control("200k")).toHaveCount(1)
+  await expect(control("Standard")).toHaveCount(0)
+  expect(await promptsSent()).not.toContain("")
+})
+
 test("a message queued behind a running turn survives a reconnect once, can be removed, and the running turn is never repeated", async ({ page }) => {
   const connections: WebSocketRoute[] = []
   await page.routeWebSocket(/\/ws$/, (socket) => {
