@@ -5,8 +5,10 @@ import {
   focusTab,
   moveTabToPane,
   openTab,
+  placeTab,
   reorderPaneTabs,
   resizeGroup,
+  shiftTab,
   splitPane,
 } from "./operations"
 import { MIN_PANE_FRACTION } from "./sizes"
@@ -452,5 +454,35 @@ describe("splitPane refuses to strand an empty pane", () => {
 
     expect(result).not.toBeNull()
     expect(collectPanes(result!.root).every((pane) => pane.tabs.length > 0)).toBe(true)
+  })
+})
+
+
+describe("placeTab", () => {
+  test("reorders within its own pane to the target tab's position without splitting or merging", () => {
+    const next = placeTab(singlePane(), TA, TC)
+    expect(next ? collectPanes(next.root).map((pane) => pane.tabs.map((tab) => tab.tabId)) : null).toEqual([[TB, TC, TA]])
+  })
+
+  test("moves into another pane at the target tab's index", () => {
+    const layout: PaneLayout = {
+      root: createGroup("g1", "horizontal", [createPane("pa", [term("a"), term("c")]), createPane("pb", [term("b")])]),
+      focusedPaneId: "pa",
+    }
+    const next = placeTab(layout, TC, TB)
+    expect(next ? collectPanes(next.root).map((pane) => pane.tabs.map((tab) => tab.tabId)) : null).toEqual([[TA], [TC, TB]])
+  })
+
+  test("does nothing when a tab is dropped on itself", () => {
+    expect(placeTab(singlePane(), TB, TB)).toBeNull()
+  })
+})
+
+describe("shiftTab", () => {
+  test("moves a tab one place within its pane and stops at either end", () => {
+    const right = shiftTab(singlePane(), TA, 1)
+    expect(right ? collectPanes(right.root)[0]?.tabs.map((tab) => tab.tabId) : null).toEqual([TB, TA, TC])
+    expect(shiftTab(singlePane(), TA, -1)).toBeNull()
+    expect(shiftTab(singlePane(), TC, 1)).toBeNull()
   })
 })
