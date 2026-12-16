@@ -13,13 +13,15 @@ export interface SessionStartComposerProps {
   autoFocus?: boolean
   onStart: (projectId: string, content: string) => Promise<string>
   onOpen: (projectId: string, chatId: string) => void
+  offline?: boolean
 }
 
 export function startSessionKey(projectId: string): string {
   return `session-start:${projectId}`
 }
 
-function startHint(label: string | null, hasDraft: boolean): string {
+function startHint(label: string | null, hasDraft: boolean, offline: boolean): string {
+  if (offline) return "Kanna is reconnecting. Your text stays here until you can start the session."
   if (!label) return "Choose the project the session works in. Kanna never picks one for you."
   return hasDraft ? `Sends this as the first message in ${label}.` : `Opens an empty session in ${label}. Nothing runs until you send a message.`
 }
@@ -35,7 +37,7 @@ function useShownOwner(owner: string) {
   return shown
 }
 
-export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocus = false, onStart, onOpen }: SessionStartComposerProps) {
+export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocus = false, onStart, onOpen, offline = false }: SessionStartComposerProps) {
   const view = useSessionScopeStore((state) => state.views[scope] ?? DEFAULT_SCOPE_VIEW)
   const projectId = fixedProjectId ?? view.projectId
   const chosen = projects.find((project) => project.projectId === projectId) ?? null
@@ -48,7 +50,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   const hasDraft = draft.text.trim().length > 0
 
   const submit = () => {
-    if (!chosen) return
+    if (!chosen || offline) return
     const target = chosen.projectId
     runPendingAction(startSessionKey(target), async () => {
       const store = useSessionScopeStore.getState()
@@ -109,12 +111,12 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
               ))}
             </select>
           </label>
-        ) : <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{startHint(chosen?.label ?? null, hasDraft)}</p>}
-        <Button className="gap-1.5 shrink-0" disabled={!chosen} pending={pending} onClick={submit}>
+        ) : <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{startHint(chosen?.label ?? null, hasDraft, offline)}</p>}
+        <Button className="gap-1.5 shrink-0" disabled={!chosen || offline} pending={pending} onClick={submit}>
           <Plus aria-hidden className="size-4" />New session
         </Button>
       </div>
-      {fixedProjectId === undefined ? <p className="mt-2 text-xs text-muted-foreground">{startHint(chosen?.label ?? null, hasDraft)}</p> : null}
+      {fixedProjectId === undefined ? <p className="mt-2 text-xs text-muted-foreground">{startHint(chosen?.label ?? null, hasDraft, offline)}</p> : null}
       {draft.error ? <p role="alert" className="mt-2 text-xs text-destructive-text">{draft.error}{hasDraft ? " Your text is still here." : ""}</p> : null}
       {chosen && draft.startedChatId ? (
         <p role="status" className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">

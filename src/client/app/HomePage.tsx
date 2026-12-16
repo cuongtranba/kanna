@@ -55,12 +55,13 @@ export function HomeView({
   onOpenProjects,
   onCreateProject,
   onImportSessions,
+  offline = false,
 }: HomeViewProps) {
   const setFilter = useSessionScopeStore((state) => state.setFilter)
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
 
   return (
-    <WorkspacePageFrame>
+    <WorkspacePageFrame offline={offline}>
         <header className="mb-8">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{greeting(nowMs)}</h1>
           <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-15 text-muted-foreground">
@@ -89,7 +90,7 @@ export function HomeView({
             </div>
           </section>
         ) : (
-          <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={focusStart} onStart={onStart} onOpen={onOpenStarted} />
+          <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={focusStart} onStart={onStart} onOpen={onOpenStarted} offline={offline} />
         )}
 
         <section aria-labelledby="home-sessions-heading" className="mt-10">
@@ -117,10 +118,12 @@ export function HomePage() {
   const startRequested = useSessionScopeStore((store) => store.startRequested)
   const starter = useSessionStarter()
 
-  if (state.connectionStatus !== "connected") return <LocalProjectsPage />
+  const offline = state.connectionStatus !== "connected"
+  if (offline && projects.length === 0) return <LocalProjectsPage />
 
   return (
     <HomeView
+      offline={offline}
       sessions={sessions}
       projects={projects}
       nowMs={nowMs}

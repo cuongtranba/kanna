@@ -65,14 +65,14 @@ function starKey(projectId: string): string {
 
 const LINK_ROW = "flex min-h-10 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-sm text-foreground hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
 
-export function ProjectView({ project, section, sessions, stacks, nowMs, onNavigate, onOpenChat, onStart, onOpenStarted, onReviewChanges, onToggleStar, homeDir = "" }: ProjectViewProps) {
+export function ProjectView({ project, section, sessions, stacks, nowMs, onNavigate, onOpenChat, onStart, onOpenStarted, onReviewChanges, onToggleStar, homeDir = "", offline = false }: ProjectViewProps) {
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
   const starring = usePendingAction(starKey(project.projectId))
   const scope = projectScope(project.projectId)
   const projectOption = useMemo(() => [{ ...project }], [project])
 
   return (
-    <WorkspacePageFrame>
+    <WorkspacePageFrame offline={offline}>
         <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">Project</p>
@@ -86,6 +86,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
               size="sm"
               aria-pressed={project.starred}
               pending={starring}
+              disabled={offline}
               onClick={() => runPendingAction(starKey(project.projectId), onToggleStar)}
             >
               <Star aria-hidden className={cn("size-4", project.starred ? "fill-current" : "")} />
@@ -113,7 +114,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
 
         {section === "overview" ? (
           <div className="flex flex-col gap-8">
-            <SessionStartComposer scope={scope} projects={projectOption} fixedProjectId={project.projectId} onStart={onStart} onOpen={onOpenStarted} />
+            <SessionStartComposer scope={scope} projects={projectOption} fixedProjectId={project.projectId} onStart={onStart} onOpen={onOpenStarted} offline={offline} />
             <section aria-labelledby="project-recent-heading">
               <div className="mb-2 flex items-baseline justify-between gap-3">
                 <h2 id="project-recent-heading" className="text-base font-medium text-foreground">Recent sessions</h2>
@@ -205,7 +206,8 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
     [data.stacks, projectId],
   )
 
-  if (state.connectionStatus !== "connected") return <LocalProjectsPage />
+  const offline = state.connectionStatus !== "connected"
+  if (offline && !project) return <LocalProjectsPage />
   if (!project) {
     return (
       <div className="mx-auto flex w-full max-w-[560px] flex-col items-start gap-3 px-6 pt-16">
@@ -239,6 +241,7 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
       }}
       onToggleStar={() => state.handleToggleProjectStar(projectId, !starred)}
       homeDir={state.localProjects?.machine.homeDir ?? ""}
+      offline={offline}
     />
   )
 }
