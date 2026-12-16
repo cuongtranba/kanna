@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from "react"
+import { useEffect, useRef, type FocusEvent, type KeyboardEvent } from "react"
 import { Folder, Plus } from "lucide-react"
 import { Button } from "../components/ui/button"
 import type { ProjectOption } from "../lib/sessionIndex"
@@ -26,15 +26,18 @@ function startHint(label: string | null, hasDraft: boolean, offline: boolean): s
   return hasDraft ? `Sends this as the first message in ${label}.` : `Opens an empty session in ${label}. Nothing runs until you send a message.`
 }
 
-function useShownOwner(owner: string) {
-  const shown = useRef<string | null>(owner)
+function useIntentGeneration(owner: string) {
+  const generation = useRef(0)
+  const shownOwner = useRef(owner)
   useEffect(() => {
-    shown.current = owner
-    return () => {
-      shown.current = null
-    }
+    if (shownOwner.current === owner) return
+    shownOwner.current = owner
+    generation.current += 1
   }, [owner])
-  return shown
+  useEffect(() => () => {
+    generation.current += 1
+  }, [])
+  return generation
 }
 
 export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocus = false, onStart, onOpen, offline = false }: SessionStartComposerProps) {
@@ -46,18 +49,21 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   const editDraft = useSessionScopeStore((state) => state.editDraft)
   const chooseProject = useSessionScopeStore((state) => state.chooseProject)
   const pending = usePendingAction(startSessionKey(owner))
-  const shownOwner = useShownOwner(owner)
+  const generationRef = useIntentGeneration(owner)
   const hasDraft = draft.text.trim().length > 0
 
   const submit = () => {
     if (!chosen || offline) return
     const target = chosen.projectId
+    const submittedGeneration = generationRef.current
     runPendingAction(startSessionKey(target), async () => {
       const store = useSessionScopeStore.getState()
       const submitted = store.drafts[target] ?? EMPTY_START_DRAFT
       try {
         const chatId = await onStart(target, submitted.text.trim())
-        if (shownOwner.current !== target) {
+        const current = useSessionScopeStore.getState().drafts[target] ?? EMPTY_START_DRAFT
+        const stillWanted = generationRef.current === submittedGeneration && current.revision === submitted.revision
+        if (!stillWanted) {
           store.settleStart(target, submitted.revision, { kind: "started", chatId })
           return
         }
@@ -75,6 +81,12 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
     onOpen(chosen.projectId, draft.startedChatId)
   }
 
+  const handleBlur = (event: FocusEvent<HTMLElement>) => {
+    const next = event.relatedTarget
+    if (next instanceof Node && event.currentTarget.contains(next)) return
+    if (next instanceof Node) generationRef.current += 1
+  }
+
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return
     if (!event.metaKey && !event.ctrlKey) return
@@ -83,7 +95,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   }
 
   return (
-    <section aria-label="Start a session" className="rounded-2xl border border-border bg-card p-3">
+    <section aria-label="Start a session" className="rounded-2xl border border-border bg-card p-3" onBlur={handleBlur}>
       <textarea
         aria-label="What should the session do?"
         placeholder={chosen ? `What should the session in ${chosen.label} do?` : "What should the session do?"}
