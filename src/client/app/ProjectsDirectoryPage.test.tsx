@@ -112,6 +112,20 @@ test("one search narrows saved projects, stacks and discovered folders by name o
   expect(view.container.textContent).toContain("Nothing matches “zzz”")
 })
 
+test("a typed search offers a Clear search button that empties the field, restores every result and keeps focus in the field", async () => {
+  view = await mountView(createElement(ProjectsDirectoryView, directoryProps(recorder())))
+  const search = searchBox(view.container)
+  expect([...view.container.querySelectorAll("button")].some((node) => node.getAttribute("aria-label") === "Clear search")).toBe(false)
+  await typeInto(search, "beta/")
+  expect(results(view.container)).toEqual(["project:p-beta"])
+  const clear = [...view.container.querySelectorAll("button")].find((node) => node.getAttribute("aria-label") === "Clear search")
+  if (!clear) throw new Error("no Clear search button")
+  await clickOn(clear)
+  expect(searchBox(view.container).value).toBe("")
+  expect(results(view.container)).toEqual(["project:p-alpha", "project:p-beta", "stack:s1", "folder:/work/new-tool"])
+  expect(document.activeElement).toBe(searchBox(view.container))
+})
+
 test("the directory search is usable from the keyboard: arrows walk the matches, Enter opens the first, Escape clears", async () => {
   const recorded = recorder()
   view = await mountView(createElement(ProjectsDirectoryView, directoryProps(recorded)))
