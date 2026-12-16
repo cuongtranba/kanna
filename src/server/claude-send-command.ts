@@ -1,5 +1,12 @@
 
-import type { AgentProvider, ChatAttachment, ContextWindowUsageSnapshot, CustomModelEntry, QueuedChatMessage, TranscriptEntry } from "../shared/types"
+import type { ActiveTurn } from "./claude-session-state"
+import type { PendingToolSlots } from "./pending-tool-slot"
+import { recordToolAnswer } from "./claude-tool-respond"
+import { randomUUID } from "node:crypto"
+import type { JsonObject } from "../shared/json"
+import { timestamped } from "../shared/transcript-entry"
+import { providerUsesSdkSession } from "../shared/provider-model-types"
+import type { AgentProvider, AskUserQuestionItem, ChatAttachment, ContextWindowUsageSnapshot, CustomModelEntry, QueuedChatMessage, TranscriptEntry } from "../shared/types"
 import { FALLBACK_AGENT_PROVIDER, resolveClaudeApiModelId } from "../shared/types"
 import type { ClientCommand } from "../shared/protocol"
 import {
@@ -21,7 +28,7 @@ import {
 import { wrapSteeredMessage } from "../shared/steered-message"
 import { isPeerChatOrigin } from "../shared/command-origin"
 import { isChatBusy } from "./claude-session-state-queries"
-import type { SessionBackgroundTask } from "./claude-session-state"
+import type { ClaudeSessionState, SessionBackgroundTask } from "./claude-session-state"
 import {
   buildCodexCompactPrompt,
   parseBuiltinCommand,
@@ -53,10 +60,12 @@ interface SendCommandStore {
   getMessages(chatId: string): readonly TranscriptEntry[]
   getRecentRawEntries(chatId: string, limit: number): readonly TranscriptEntry[]
   getLatestContextWindowUsage(chatId: string): ContextWindowUsageSnapshot | null
+  appendMessage(chatId: string, entry: TranscriptEntry): Promise<void>
 }
 
 interface ActiveTurnsMap {
   has(chatId: string): boolean
+  get(chatId: string): ActiveTurn | undefined
 }
 
 interface StartingTurnsMap {
@@ -64,7 +73,7 @@ interface StartingTurnsMap {
 }
 
 interface ClaudeSessionsMap {
-  get(chatId: string): {
+  get(chatId: string): Pick<ClaudeSessionState, "id" | "session" | "acceptsUnansweredQuestions"> & {
     backgroundTasks: ReadonlyMap<string, SessionBackgroundTask>
     backgroundTaskDeadlineAt: number
     backgroundTaskWakeCount: number
@@ -91,7 +100,7 @@ export interface SendCommandDeps {
 
   startingTurns: StartingTurnsMap
 
-  pendingTools: { has(chatId: string): boolean }
+  pendingTools: Pick<PendingToolSlots, "has" | "get" | "take">
 
   claudeSessions: ClaudeSessionsMap
 
@@ -406,6 +415,44 @@ export async function deliverPrompt(
   return queued
 }
 
+const REPLIED_IN_CHAT_ANSWER = "The user replied in the chat instead of answering here. Read their next message and continue from it."
+
+function repliedInChatResult(questions: readonly AskUserQuestionItem[]): JsonObject {
+  return {
+    answers: Object.fromEntries(questions.map(({ question }) => [question, [REPLIED_IN_CHAT_ANSWER]])),
+    annotations: Object.fromEntries(questions.map(({ question }) => [question, { unanswered: "replied_in_chat" }])),
+  }
+}
+
+async function replyAnswersParkedQuestion(
+  deps: SendCommandDeps,
+  chatId: string,
+  command: Extract<ClientCommand, { type: "chat.send" }>,
+): Promise<boolean> {
+  if (deps.startingTurns.has(chatId) || deps.store.getQueuedMessages(chatId).length > 0) return false
+  if ((command.attachments?.length ?? 0) > 0 || isPeerChatOrigin(command.origin)) return false
+  if (command.content.trimStart().startsWith("/")) return false
+  const parked = deps.pendingTools.get(chatId)
+  if (parked?.tool.toolKind !== "ask_user_question" || !providerUsesSdkSession(parked.provider)) return false
+  const session = deps.claudeSessions.get(chatId)
+  const active = deps.activeTurns.get(chatId)
+  if (!session?.acceptsUnansweredQuestions() || active?.sessionId !== session.id || active.cancelRequested) return false
+  if (!session.session.injectPrompt?.(randomUUID(), command.content)) return false
+
+  deps.pendingTools.take(chatId, parked.toolUseId, "replied_in_chat")
+  const result = repliedInChatResult(parked.tool.input.questions)
+  await recordToolAnswer(deps, chatId, parked.toolUseId, result)
+  await deps.store.appendMessage(chatId, timestamped({
+    kind: "user_prompt",
+    content: command.content,
+    attachments: [],
+    origin: command.origin,
+  }))
+  parked.resolve(result)
+  deps.emitStateChange(chatId)
+  return true
+}
+
 export async function sendCommand(
   deps: SendCommandDeps,
   command: Extract<ClientCommand, { type: "chat.send" }>,
@@ -448,6 +495,7 @@ export async function sendCommand(
 
   if (isChatBusy(deps, chatId)) {
     deps.analytics.track("message_sent")
+    if (await replyAnswersParkedQuestion(deps, chatId, command)) return { chatId }
     const queuedMessage = await enqueueMessage(deps, chatId, command.content, command.attachments ?? [], {
       provider: command.provider,
       model: command.model,

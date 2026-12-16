@@ -55,6 +55,7 @@ function permissionResultFor(
         ...(tool.rawInput ?? {}),
         questions: record.questions ?? sentQuestions ?? tool.input.questions,
         answers: record.answers ?? payload,
+        ...(record.annotations === undefined ? {} : { annotations: record.annotations }),
       },
     }
   }

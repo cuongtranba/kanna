@@ -348,6 +348,7 @@ export async function drainOneTurn(
       case "session_token": break
       case "rate_limit": break
       case "live": break
+      case "cli_capabilities": break
       case "prompt_delivered": {
         injection?.delivered(event.promptId)
         break

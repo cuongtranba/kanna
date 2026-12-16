@@ -17,7 +17,9 @@ import type { QueuedChatMessage, ChatAttachment, CustomModelEntry, TranscriptEnt
 import type { ChatProviderPreferences, ModelOptions } from "../shared/provider-model-types"
 import { FULL_ACCESS_HARNESS, type HarnessProfile } from "../shared/harness-profile"
 import type { StartTurnForChatArgs } from "./claude-turn-starter"
-import { ClaudeSessionState } from "./claude-session-state"
+import { ClaudeSessionState, type ActiveTurn } from "./claude-session-state"
+import { PendingToolSlots } from "./pending-tool-slot"
+import type { JsonValue } from "../shared/json"
 import { buildCodexCompactPrompt } from "../shared/builtin-commands"
 
 
@@ -110,6 +112,9 @@ type DepsOptions = {
   localCommands?: Record<string, { prompt: string; kind: "skill" | "command" }>
   mcpCommands?: Record<string, string>
   expandCalls?: Array<{ chatId: string; content: string }>
+  pendingTools?: PendingToolSlots
+  activeTurns?: Map<string, ActiveTurn>
+  appendedMessages?: TranscriptEntry[]
 }
 
 function makeDeps(opts: DepsOptions = {}): SendCommandDeps & { startTurnCalled: StartTurnForChatArgs[] } {
@@ -170,15 +175,19 @@ function makeDeps(opts: DepsOptions = {}): SendCommandDeps & { startTurnCalled: 
       getMessages: (_chatId: string) => opts.transcript ?? [],
       getRecentRawEntries: (_chatId: string, limit: number) => (opts.transcript ?? []).slice(-limit),
       getLatestContextWindowUsage: (_chatId: string) => null,
+      appendMessage: async (_chatId: string, entry: TranscriptEntry) => { opts.appendedMessages?.push(entry) },
     },
     activeTurns: {
-      has: (chatId: string) => activeChatIds.has(chatId),
+      has: (chatId: string) => activeChatIds.has(chatId) || (opts.activeTurns?.has(chatId) ?? false),
+      get: (chatId: string) => opts.activeTurns?.get(chatId),
     },
     startingTurns: {
       has: (chatId: string) => startingChatIds.has(chatId),
     },
-    pendingTools: {
+    pendingTools: opts.pendingTools ?? {
       has: (chatId: string) => pendingToolChatIds.has(chatId),
+      get: (_chatId: string) => null,
+      take: (_chatId: string, _toolUseId: string) => null,
     },
     claudeSessions: {
       get: (_chatId: string) => opts.session ?? undefined,
@@ -1225,5 +1234,146 @@ describe("model resolution for server-originated turns", () => {
       makeQueuedMessage({ autoContinue: { scheduleId: "s-1" } }),
     )
     expect(setChatModelCalls).toEqual([])
+  })
+})
+
+
+describe("a chat reply to a parked AskUserQuestion", () => {
+  const QUESTION = "Which database should we use?"
+  const UNANSWERED_CAPABILITY = "ask_user_question_unanswered_v1"
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+  function activeTurnFor(session: ClaudeSessionState): ActiveTurn {
+    return {
+      chatId: "chat-1",
+      provider: "claude",
+      turn: STUB_HANDLE,
+      startedAt: 0,
+      sessionId: session.id,
+      model: session.model,
+      planMode: false,
+      status: "waiting_for_user",
+      postToolFollowUp: null,
+      hasFinalResult: false,
+      cancelRequested: false,
+      cancelRecorded: false,
+      waitStartedAt: 0,
+      userMessageId: null,
+    }
+  }
+
+  function world(options: { capabilities?: string[]; toolKind?: "ask_user_question" | "exit_plan_mode"; injectAccepts?: boolean } = {}) {
+    const injected: Array<{ promptId: string; content: string }> = []
+    const session = makeTestSession({
+      session: {
+        ...STUB_HANDLE,
+        injectPrompt: (promptId: string, content: string) => {
+          injected.push({ promptId, content })
+          return options.injectAccepts ?? true
+        },
+      },
+    })
+    session.noteCliCapabilities(options.capabilities ?? [UNANSWERED_CAPABILITY])
+    const pendingTools = new PendingToolSlots()
+    const resolved: JsonValue[] = []
+    const toolKind = options.toolKind ?? "ask_user_question"
+    pendingTools.park("chat-1", {
+      toolUseId: "toolu_q",
+      provider: "claude",
+      tool: toolKind === "ask_user_question"
+        ? {
+            kind: "tool",
+            toolKind,
+            toolName: "AskUserQuestion",
+            toolId: "toolu_q",
+            input: { questions: [{ question: QUESTION, options: [], multiSelect: false }] },
+          }
+        : {
+            kind: "tool",
+            toolKind,
+            toolName: "ExitPlanMode",
+            toolId: "toolu_q",
+            input: { plan: "the plan" },
+          },
+      parkedAt: 0,
+      resolve: (result) => { resolved.push(result) },
+    })
+    const enqueuedMessages: Array<{ chatId: string; content: string }> = []
+    const appendedMessages: TranscriptEntry[] = []
+    const deps = makeDeps({
+      chatProvider: "claude",
+      session,
+      pendingTools,
+      activeTurns: new Map([["chat-1", activeTurnFor(session)]]),
+      enqueuedMessages,
+      appendedMessages,
+    })
+    return { deps, pendingTools, resolved, injected, enqueuedMessages, appendedMessages }
+  }
+
+  test("answers the question as replied_in_chat and delivers the message into the live turn", async () => {
+    const w = world()
+
+    const result = await sendCommand(w.deps, { type: "chat.send", chatId: "chat-1", content: "Use Postgres" })
+
+    expect(result).toEqual({ chatId: "chat-1" })
+    expect(w.enqueuedMessages).toEqual([])
+    expect(w.injected).toHaveLength(1)
+    expect(w.injected[0]?.content).toBe("Use Postgres")
+    expect(w.injected[0]?.promptId).toMatch(UUID)
+    expect(w.pendingTools.has("chat-1")).toBe(false)
+    expect(w.resolved).toHaveLength(1)
+    expect(w.resolved[0]).toMatchObject({
+      annotations: { [QUESTION]: { unanswered: "replied_in_chat" } },
+    })
+    expect(w.resolved[0]).toHaveProperty(["answers", QUESTION, 0], expect.stringMatching(/\S/))
+    expect(w.appendedMessages.map((entry) => entry.kind)).toEqual(["tool_result", "user_prompt"])
+    expect(w.appendedMessages[1]).toMatchObject({ kind: "user_prompt", content: "Use Postgres" })
+  })
+
+  test("queues the message and leaves the question parked when the session lacks the capability", async () => {
+    const w = world({ capabilities: [] })
+
+    const result = await sendCommand(w.deps, { type: "chat.send", chatId: "chat-1", content: "Use Postgres" })
+
+    expect(result).toMatchObject({ chatId: "chat-1", queued: true })
+    expect(w.enqueuedMessages.map((message) => message.content)).toEqual(["Use Postgres"])
+    expect(w.injected).toEqual([])
+    expect(w.pendingTools.has("chat-1")).toBe(true)
+    expect(w.resolved).toEqual([])
+  })
+
+  test("queues the message and leaves a parked plan approval untouched", async () => {
+    const w = world({ toolKind: "exit_plan_mode" })
+
+    const result = await sendCommand(w.deps, { type: "chat.send", chatId: "chat-1", content: "Looks good" })
+
+    expect(result).toMatchObject({ chatId: "chat-1", queued: true })
+    expect(w.enqueuedMessages.map((message) => message.content)).toEqual(["Looks good"])
+    expect(w.injected).toEqual([])
+    expect(w.pendingTools.has("chat-1")).toBe(true)
+    expect(w.resolved).toEqual([])
+  })
+
+  test("queues the message and leaves the question parked when the session refuses the injection", async () => {
+    const w = world({ injectAccepts: false })
+
+    const result = await sendCommand(w.deps, { type: "chat.send", chatId: "chat-1", content: "Use Postgres" })
+
+    expect(result).toMatchObject({ chatId: "chat-1", queued: true })
+    expect(w.enqueuedMessages.map((message) => message.content)).toEqual(["Use Postgres"])
+    expect(w.pendingTools.has("chat-1")).toBe(true)
+    expect(w.resolved).toEqual([])
+    expect(w.appendedMessages).toEqual([])
+  })
+
+  test("queues a slash command instead of answering the question with it", async () => {
+    const w = world()
+
+    const result = await sendCommand(w.deps, { type: "chat.send", chatId: "chat-1", content: "/compact" })
+
+    expect(result).toMatchObject({ chatId: "chat-1", queued: true })
+    expect(w.injected).toEqual([])
+    expect(w.pendingTools.has("chat-1")).toBe(true)
   })
 })

@@ -90,6 +90,7 @@ export interface ClaudeRawSdkMessage {
   agents?: string[]
   slash_commands?: string[]
   mcp_servers?: JsonValue[]
+  capabilities?: string[]
   message?: ClaudeRawMessageBody
   isApiErrorMessage?: boolean
   apiErrorStatus?: number

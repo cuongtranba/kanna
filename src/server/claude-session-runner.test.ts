@@ -235,6 +235,26 @@ describe("runClaudeSession", () => {
     expect(order).toEqual(["delivered:p-1", "entry:system_init"])
   })
 
+  test("the CLI capabilities from init are recorded on the live session, not stored in the transcript", async () => {
+    const session = makeSession()
+    const stored: string[] = []
+    const deps = makeDeps(session, {
+      store: {
+        ...makeDeps(session).store,
+        appendMessage: async (_chatId, entry) => { stored.push(entry.kind) },
+      },
+    })
+    session.session.stream = fakeStream([
+      { type: "cli_capabilities", capabilities: ["ask_user_question_unanswered_v1"] },
+    ])
+
+    expect(session.acceptsUnansweredQuestions()).toBe(false)
+    await runClaudeSession(deps, session)
+
+    expect(session.acceptsUnansweredQuestions()).toBe(true)
+    expect(stored).toEqual([])
+  })
+
   test("injected messages the CLI never read are forgotten when the session ends, so the chat is not left busy", async () => {
     const session = makeSession()
     session.injectedPromptIds.add("p-1")

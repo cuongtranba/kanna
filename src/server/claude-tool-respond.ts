@@ -42,6 +42,28 @@ export interface ToolRespondDeps {
   startApprovedPlanTurn(chatId: string, prompt: string): Promise<void>
 }
 
+export async function recordToolAnswer(
+  deps: Pick<ToolRespondDeps, "store" | "activeTurns">,
+  chatId: string,
+  toolUseId: string,
+  result: JsonValue,
+): Promise<ActiveTurn | undefined> {
+  await deps.store.appendMessage(
+    chatId,
+    timestamped({
+      kind: "tool_result",
+      toolId: toolUseId,
+      content: normalizeToolContent(result),
+    }),
+  )
+  const active = deps.activeTurns.get(chatId)
+  if (active) {
+    active.status = "running"
+    active.waitStartedAt = null
+  }
+  return active
+}
+
 function approvedPlanPrompt(plan: string, message: string): string {
   const prompt = `Implement the following approved plan.\n\n${plan}`
   return message ? `${prompt}\n\nAdditional guidance: ${message}` : prompt
@@ -54,7 +76,6 @@ export async function respondTool(
   const {
     activeTurns,
     pendingTools,
-    store,
     emitStateChange,
     cancel,
     clearChatContext,
@@ -69,20 +90,7 @@ export async function respondTool(
     throw new Error("Tool response does not match active request")
   }
 
-  await store.appendMessage(
-    command.chatId,
-    timestamped({
-      kind: "tool_result",
-      toolId: command.toolUseId,
-      content: normalizeToolContent(command.result),
-    }),
-  )
-
-  const active = activeTurns.get(command.chatId)
-  if (active) {
-    active.status = "running"
-    active.waitStartedAt = null
-  }
+  const active = await recordToolAnswer(deps, command.chatId, command.toolUseId, command.result)
 
   const tool = pending.tool
   if (tool.toolKind === "exit_plan_mode") {

@@ -140,16 +140,21 @@ function firstEntryTimeoutMessage(session: ClaudeSessionState, timeoutMs: number
   return `${label} produced no response within ${timeoutMs}ms — the selected model may be invalid or the upstream stalled.`
 }
 
-type StreamEvent = Exclude<HarnessEvent, { type: "prompt_delivered" }>
+type StreamEvent = Exclude<HarnessEvent, { type: "prompt_delivered" } | { type: "cli_capabilities" }>
 
 async function* withoutPromptDeliveries(
   stream: AsyncIterable<HarnessEvent>,
   onPromptDelivered: (promptId: string) => Promise<void> | undefined,
   onTurnResult: () => void,
+  onCliCapabilities: (capabilities: readonly string[]) => void,
 ): AsyncGenerator<StreamEvent> {
   for await (const event of stream) {
     if (event.type === "prompt_delivered") {
       await onPromptDelivered(event.promptId)
+      continue
+    }
+    if (event.type === "cli_capabilities") {
+      onCliCapabilities(event.capabilities)
       continue
     }
     if (event.type === "transcript" && event.entry.kind === "result") onTurnResult()
@@ -210,6 +215,7 @@ export async function runClaudeSession(
       session.session.stream,
       (promptId) => deps.onPromptDelivered?.(session, promptId),
       () => { deps.onTurnResult?.(session) },
+      (capabilities) => { session.noteCliCapabilities(capabilities) },
     )) {
       switch (event.type) {
         case "session_token": {

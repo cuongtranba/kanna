@@ -100,6 +100,8 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
 
         case "prompt_delivered": break
 
+        case "cli_capabilities": break
+
         case "transcript": {
           if (isCodexSummary && event.entry.kind === "assistant_text") {
             summaryParts.push(event.entry.text)
