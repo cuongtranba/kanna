@@ -6,7 +6,7 @@ import { FocusScope } from "@radix-ui/react-focus-scope"
 function cssVars(vars: Record<`--${string}`, string>): CSSProperties {
   return Object.assign({} satisfies CSSProperties, vars)
 }
-import { Download, Flower, FoldVertical, PanelLeft, UnfoldVertical, X, Menu, Plus, CheckSquare } from "lucide-react"
+import { Download, Flower, FoldVertical, PanelLeft, UnfoldVertical, X, Plus, CheckSquare } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { APP_NAME } from "../../shared/branding"
 import { Button } from "../components/ui/button"
@@ -78,8 +78,6 @@ interface KannaSidebarProps {
   connectionStatus: SocketStatus
   open: boolean
   collapsed: boolean
-  showMobileOpenButton: boolean
-  onOpen: () => void
   onClose: () => void
   onCollapse: () => void
   onExpand: () => void
@@ -100,8 +98,6 @@ function KannaSidebarImpl({
   connectionStatus,
   open,
   collapsed,
-  showMobileOpenButton,
-  onOpen,
   onClose,
   onCollapse,
   onExpand,
@@ -627,18 +623,6 @@ function KannaSidebarImpl({
     : false
   return (
     <>
-      {!open && showMobileOpenButton && (
-        <Button
-          variant="ghost"
-          size="icon-mobile"
-          aria-label="Open sidebar"
-          className="fixed top-3 left-3 z-50 md:hidden"
-          onClick={onOpen}
-        >
-          <Menu className="h-5 w-5" />
-        </Button>
-      )}
-
       {collapsed && isUtilityPageActive && (
         <div className="hidden md:flex fixed left-0 top-0 h-full z-40 items-start pt-4 pl-5 border-l border-border/0">
           <div className="flex items-center gap-1">

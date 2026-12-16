@@ -36,8 +36,6 @@ function sidebarProps(data: SidebarData, overrides: Partial<SidebarProps> = {}):
     connectionStatus: "connected",
     open: true,
     collapsed: false,
-    showMobileOpenButton: false,
-    onOpen: () => undefined,
     onClose: () => undefined,
     onCollapse: () => undefined,
     onExpand: () => undefined,

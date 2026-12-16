@@ -593,7 +593,6 @@ export function ChatTabContent({
         <ChatNavbar
           turnDurationsMs={turnDurationsMs}
           sidebarCollapsed={state.sidebarCollapsed}
-          onOpenSidebar={state.openSidebar}
           onExpandSidebar={state.expandSidebar}
           onNewChat={state.handleCompose}
           localPath={state.navbarLocalPath}

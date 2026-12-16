@@ -44,7 +44,7 @@ test("every settings section opens at its own URL and from its group, and stays 
   await expect(page.getByRole("group", { name: "Connections" }).getByRole("button", { name: "Beacons", exact: true })).toHaveAttribute("aria-current", "page")
 })
 
-test("on a phone, Home's menu button sits below the tab strip and opens the workspace rail", async ({ page }) => {
+test("on a phone, Home's one header holds the menu button that opens the workspace rail", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`${boot.baseUrl}/settings/general`)
@@ -53,10 +53,8 @@ test("on a phone, Home's menu button sits below the tab strip and opens the work
   await expect(page.getByRole("navigation", { name: "Workspace" })).toBeHidden()
   const menu = page.getByRole("button", { name: "Open sidebar" })
   await expect(menu).toHaveCount(1)
-  const tab = page.locator("[data-pane-tab-strip]").first()
-  const [menuBox, tabBox] = await Promise.all([menu.boundingBox(), tab.boundingBox()])
-  if (!menuBox || !tabBox) throw new Error("missing layout boxes")
-  expect(menuBox.y).toBeGreaterThanOrEqual(tabBox.y + tabBox.height - 1)
+  await expect(page.locator("[data-pane-tab-strip]").first().getByRole("button", { name: "Open sidebar" })).toHaveCount(1)
+  await expect(page.locator("[data-active-destination]").first()).toHaveText("Home")
   await menu.click()
   await expect(page.getByRole("navigation", { name: "Workspace" })).toBeVisible()
 })

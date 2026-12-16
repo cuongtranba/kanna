@@ -1,6 +1,6 @@
 import { useDraggable } from "@dnd-kit/core"
 import { SessionMark } from "../ui/session-mark"
-import { Columns2, Rows2, X } from "lucide-react"
+import { ChevronsUpDown, Columns2, Menu, Rows2, X } from "lucide-react"
 import { useCallback, useEffect, useRef } from "react"
 import { activeTabIdOf, type PaneLeaf, type SplitPosition } from "../../lib/paneTree"
 import {
@@ -18,8 +18,11 @@ import { Kbd } from "../ui/kbd"
 import { tabJumpHint } from "../../lib/tabSwitcher"
 import { useTabSwitcherStore } from "../../stores/tabSwitcherStore"
 import { SHELL_TOP_BAND_CLASS } from "../../lib/shellChrome"
-import { computeTabStripLayout, PHONE_MIN_TAB_WIDTH } from "./tabStripLayout"
+import { computeTabStripLayout } from "./tabStripLayout"
 import { describeTab, type TabPresentationContext } from "./tabPresentation"
+import { Button } from "../ui/button"
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "../ui/popover"
+import { useKannaStateStore } from "../../stores/kannaStateStore"
 
 
 export interface PaneTabStripProps {
@@ -38,7 +41,104 @@ const SPLIT_NEEDS_TWO_TABS = "Open another tab to split — a pane cannot be lef
 
 const MIDDLE_MOUSE_BUTTON = 1
 
-export function PaneTabStrip({
+export function PaneTabStrip(props: PaneTabStripProps) {
+  const viewportWidth = useViewportStore((state) => state.width)
+  if (isMobileViewport(viewportWidth)) return <PhoneTabHeader {...props} />
+  return <DesktopTabStrip {...props} />
+}
+
+function PhoneTabHeader({ pane, presentation, onSelectTab, onCloseTab }: PaneTabStripProps) {
+  const setSidebarOpen = useKannaStateStore((state) => state.setSidebarOpen)
+  const activeTabId = activeTabIdOf(pane)
+  const activeTab = pane.tabs.find((tab) => tab.tabId === activeTabId) ?? pane.tabs[0] ?? null
+  const active = activeTab ? describeTab(activeTab.target, presentation) : null
+  const ActiveIcon = active?.icon ?? null
+
+  return (
+    <div
+      data-pane-tab-strip
+      className={cn("flex shrink-0 items-center gap-1 border-b border-border bg-background px-1", SHELL_TOP_BAND_CLASS)}
+    >
+      <Button variant="ghost" size="icon-mobile" aria-label="Open sidebar" className="shrink-0" onClick={() => setSidebarOpen(true)}>
+        <Menu aria-hidden className="size-5" />
+      </Button>
+      <p className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium text-foreground">
+        {ActiveIcon ? <ActiveIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : null}
+        <span data-active-destination className="min-w-0 truncate">{active?.label ?? ""}</span>
+        {active?.indicator ? <span className="sr-only">{active.indicator.label}</span> : null}
+      </p>
+      <Popover>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label={`Switch tab, ${pane.tabs.length} open`}
+            className="flex h-11 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <span aria-hidden className="tabular-nums">{pane.tabs.length}</span>
+            <ChevronsUpDown aria-hidden className="size-4" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-[min(20rem,calc(100vw-1rem))] p-1">
+          <nav aria-label="Open tabs">
+            <ul data-phone-tab-list className="flex max-h-[60vh] flex-col overflow-y-auto">
+              {pane.tabs.map((tab) => (
+                <PhoneTabRow
+                  key={tab.tabId}
+                  tabId={tab.tabId}
+                  isActive={tab.tabId === activeTabId}
+                  view={describeTab(tab.target, presentation)}
+                  onSelect={onSelectTab}
+                  onClose={onCloseTab}
+                />
+              ))}
+            </ul>
+          </nav>
+        </PopoverContent>
+      </Popover>
+    </div>
+  )
+}
+
+function PhoneTabRow({ tabId, isActive, view, onSelect, onClose }: {
+  tabId: string
+  isActive: boolean
+  view: ReturnType<typeof describeTab>
+  onSelect: (tabId: string) => void
+  onClose: (tabId: string) => void
+}) {
+  const Icon = view.icon
+  return (
+    <li className="flex min-w-0 items-center">
+      <PopoverClose asChild>
+        <button
+          type="button"
+          data-tab-id={tabId}
+          aria-current={isActive ? "page" : undefined}
+          onClick={() => onSelect(tabId)}
+          className={cn(
+            "flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left text-sm",
+            isActive ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60",
+          )}
+        >
+          <Icon aria-hidden className="size-4 shrink-0" />
+          <span className="min-w-0 truncate">{view.label}</span>
+        </button>
+      </PopoverClose>
+      {view.closable ? (
+        <button
+          type="button"
+          aria-label={`Close ${view.label}`}
+          onClick={() => onClose(tabId)}
+          className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
+        >
+          <X aria-hidden className="size-4" />
+        </button>
+      ) : null}
+    </li>
+  )
+}
+
+function DesktopTabStrip({
   pane,
   isPaneFocused,
   width,
@@ -47,21 +147,18 @@ export function PaneTabStrip({
   onCloseTab,
   onSplit,
 }: PaneTabStripProps) {
-  const viewportWidth = useViewportStore((state) => state.width)
-  const isPhone = isMobileViewport(viewportWidth)
   const tabMinWidth = useAppSettingsStore(
     (state) => state.settings?.panes.tabMinWidth ?? DEFAULT_TAB_MIN_WIDTH,
   )
   const jumpHintsVisible = useTabSwitcherStore((state) => state.jumpHintsVisible)
-  const showJumpHints = jumpHintsVisible && isPaneFocused && !isPhone
-  const canSplit = !isPhone
+  const showJumpHints = jumpHintsVisible && isPaneFocused
   const hasTabToKeep = pane.tabs.length > 1
 
   const layout = computeTabStripLayout({
     availableWidth: width,
     tabCount: pane.tabs.length,
-    actionsWidth: canSplit ? ACTIONS_WIDTH : 0,
-    minTabWidth: isPhone ? PHONE_MIN_TAB_WIDTH : tabMinWidth,
+    actionsWidth: ACTIONS_WIDTH,
+    minTabWidth: tabMinWidth,
   })
 
   const handleSplitRight = useCallback(() => onSplit("right"), [onSplit])
@@ -122,7 +219,6 @@ export function PaneTabStrip({
               isPaneFocused={isPaneFocused}
               showLabel={layout.showLabel}
               closable={closable}
-              isPhone={isPhone}
               width={layout.tabWidth}
               onSelect={onSelectTab}
               onClose={onCloseTab}
@@ -131,8 +227,7 @@ export function PaneTabStrip({
         })}
       </div>
 
-      {canSplit ? (
-        <div className="flex shrink-0 items-center gap-0.5 px-1">
+      <div className="flex shrink-0 items-center gap-0.5 px-1">
           <StripAction
             label="Split right"
             disabledReason={SPLIT_NEEDS_TWO_TABS}
@@ -148,7 +243,6 @@ export function PaneTabStrip({
             icon={Rows2}
           />
         </div>
-      ) : null}
     </div>
   )
 }
@@ -164,7 +258,6 @@ interface PaneTabProps {
   isPaneFocused: boolean
   showLabel: boolean
   closable: boolean
-  isPhone: boolean
   width: number
   onSelect: (tabId: string) => void
   onClose: (tabId: string) => void
@@ -181,7 +274,6 @@ function PaneTab({
   isPaneFocused,
   showLabel,
   closable,
-  isPhone,
   width,
   onSelect,
   onClose,
@@ -209,10 +301,7 @@ function PaneTab({
     if (event.button === MIDDLE_MOUSE_BUTTON) event.preventDefault()
   }, [])
 
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: tabId,
-    disabled: isPhone,
-  })
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: tabId })
 
   const tab = (
     <div
@@ -229,7 +318,7 @@ function PaneTab({
       className={cn(
         "group relative flex shrink-0 cursor-pointer items-center gap-1.5 border-r border-border px-3",
         isActive ? "bg-background text-foreground" : "text-muted-foreground hover:bg-muted/40",
-        isPhone ? "touch-pan-x" : "touch-none",
+        "touch-none",
         isDragging && "opacity-50",
       )}
       style={{ width }}

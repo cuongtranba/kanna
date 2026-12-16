@@ -1,4 +1,4 @@
-import { Bell, BellOff, Flower, GitBranch, Menu, MoreHorizontal, PanelLeft, PanelRight, SquarePen, Terminal } from "lucide-react"
+import { Bell, BellOff, Flower, GitBranch, MoreHorizontal, PanelLeft, PanelRight, SquarePen, Terminal } from "lucide-react"
 import { ShareButton } from "../share/ShareButton"
 import { SharePopover } from "../share/SharePopover"
 import type { ShareSummary } from "../../../shared/session-share/types"
@@ -125,7 +125,6 @@ function FollowingPill({ chatId }: { chatId?: string }) {
 
 interface Props {
   sidebarCollapsed: boolean
-  onOpenSidebar: () => void
   onExpandSidebar: () => void
   onNewChat: () => void
   newChatPending?: boolean
@@ -162,7 +161,6 @@ interface Props {
 export function ChatNavbar({
   turnDurationsMs,
   sidebarCollapsed,
-  onOpenSidebar,
   onExpandSidebar,
   onNewChat,
   newChatPending = false,
@@ -208,15 +206,6 @@ export function ChatNavbar({
     >
       <div className="relative flex items-center gap-2 w-full">
         <div className={`flex items-center gap-1 flex-shrink-0 border border-border/0 rounded-2xl ${sidebarCollapsed ? 'px-1.5  border-border' : ''} p-1`}>
-          <Button
-            variant="ghost"
-            size="icon-mobile"
-            className="md:hidden"
-            onClick={onOpenSidebar}
-            aria-label="Open sidebar"
-          >
-            <Menu className="size-4.5" />
-          </Button>
           {sidebarCollapsed && (
             <>
               <div className="flex items-center justify-center w-[36px] h-[36px]">

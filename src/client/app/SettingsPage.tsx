@@ -12,7 +12,6 @@ import {
   Cpu,
   Info,
   Loader2,
-  Menu,
   MessageSquareQuote,
   Plug,
   Network,
@@ -26,7 +25,6 @@ import {
 } from "lucide-react"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { APP_VERSION, getKeybindingsFilePathDisplay } from "../../shared/branding"
-import { HoverHint } from "../components/ui/truncated-text"
 import { SettingsHeaderButton } from "../components/ui/settings-header-button"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "../components/ui/select"
 import { Spinner } from "../components/ui/spinner"
@@ -332,16 +330,6 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
         <div className="min-w-0 flex-1 overflow-y-auto">
           <div className="sticky top-0 z-20 border-b border-border bg-background px-2 py-2 md:hidden">
             <div className="flex items-center gap-2">
-              <HoverHint label="Open sidebar">
-                <button
-                  type="button"
-                  onClick={state.openSidebar}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-md text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
-                  aria-label="Open sidebar"
-                >
-                  <Menu className="h-4 w-4 shrink-0" />
-                </button>
-              </HoverHint>
               <Select value={selectedPage} onValueChange={(value) => { navigate(`/settings/${value}`) }}>
                 <SelectTrigger className="h-11 min-w-0 flex-1" aria-label="Settings section">
                   <SelectValue />

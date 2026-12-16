@@ -2,7 +2,6 @@ import { describe, expect, test } from "vite-plus/test"
 import {
   MAX_TAB_WIDTH,
   MIN_TAB_WIDTH,
-  PHONE_MIN_TAB_WIDTH,
   computeTabStripLayout,
 } from "./tabStripLayout"
 
@@ -70,13 +69,15 @@ describe("computeTabStripLayout", () => {
   })
 })
 
+const RAISED_FLOOR = 124
+
 describe("computeTabStripLayout with a raised floor", () => {
-  const phone = { availableWidth: 390, actionsWidth: 0, minTabWidth: PHONE_MIN_TAB_WIDTH }
+  const phone = { availableWidth: 390, actionsWidth: 0, minTabWidth: RAISED_FLOOR }
 
   test("scrolls at the raised floor, keeping the label", () => {
     const layout = computeTabStripLayout({ ...phone, tabCount: 6 })
 
-    expect(layout.tabWidth).toBe(PHONE_MIN_TAB_WIDTH)
+    expect(layout.tabWidth).toBe(RAISED_FLOOR)
     expect(layout.scrolls).toBe(true)
     expect(layout.showLabel).toBe(true)
   })

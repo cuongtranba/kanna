@@ -281,7 +281,6 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   const chatSoundPreference = useAppSettingsStore(selectChatSoundPreference)
   const chatSoundId = useAppSettingsStore(selectChatSoundId)
   const appSettings = useAppSettingsStore((s) => s.settings)
-  const showMobileOpenButton = location.pathname === "/" && state.connectionStatus !== "connected"
   const currentVersion = APP_VERSION
   const viewportWidth = useViewportStore((viewport) => viewport.width)
   const mobileSidebarModalOpen = state.sidebarOpen && isMobileViewport(viewportWidth)
@@ -390,8 +389,6 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
       connectionStatus={state.connectionStatus}
       open={state.sidebarOpen}
       collapsed={state.sidebarCollapsed}
-      showMobileOpenButton={showMobileOpenButton}
-      onOpen={state.openSidebar}
       onClose={state.closeSidebar}
       onCollapse={state.collapseSidebar}
       onExpand={state.expandSidebar}
@@ -408,7 +405,6 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     handleImportClaudeSessions,
     handleImportClaudeSessionIds,
     handleSidebarEditPermissions,
-    showMobileOpenButton,
     sidebarActions,
     shownProjectId,
     state.activeChatId,
@@ -418,7 +414,6 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     state.editorLabel,
     state.expandSidebar,
     state.keybindings,
-    state.openSidebar,
     state.sidebarCollapsed,
     state.sidebarData,
     state.sidebarOpen,
