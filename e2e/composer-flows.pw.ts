@@ -103,6 +103,26 @@ test("before the first turn, the provider picker names the controls each provide
   expect(await promptsSent()).not.toContain("")
 })
 
+test("the model picker names the controls a model lacks, and picking it removes them until a model that has them is picked again", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto(`${boot.baseUrl}/chat/${chatIds[0]}`)
+  await page.getByRole("button", { name: "New chat", exact: true }).click()
+  await expect(page.getByText("What are we building?").filter({ visible: true })).toHaveCount(1)
+  const control = (label: string) => page.getByRole("button", { name: label, exact: true }).filter({ visible: true })
+  const modelItem = (label: string) => page.getByRole("button", { name: new RegExp(`^${label}`) }).filter({ visible: true }).last()
+  await expect(control("200k")).toHaveCount(1)
+  await control("Opus 5.5").click()
+  await expect(modelItem("Haiku 4.5")).toContainText("No context window choice")
+  await expect(modelItem("Sonnet 5.5")).not.toContainText("choice")
+  await modelItem("Haiku 4.5").click()
+  await expect(control("200k")).toHaveCount(0)
+  await control("Haiku 4.5").click()
+  await expect(modelItem("Opus 5.5")).not.toContainText("choice")
+  await modelItem("Opus 5.5").click()
+  await expect(control("200k")).toHaveCount(1)
+})
+
 test("a message queued behind a running turn survives a reconnect once, can be removed, and the running turn is never repeated", async ({ page }) => {
   const connections: WebSocketRoute[] = []
   await page.routeWebSocket(/\/ws$/, (socket) => {
