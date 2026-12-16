@@ -76,8 +76,8 @@ function textEntry(id: string, text: string): TranscriptEntry {
 test("activity summarises the queue, background tasks and subagent runs, and pages a run's steps only when asked, newest first", async () => {
   const requests: Array<{ chatId: string; runId: string; beforeCursor?: string }> = []
   const pages: Record<string, ChatHistoryPage> = {
-    newest: { messages: [textEntry("e240", "Read SessionRail.tsx"), textEntry("e239", "Ran the rail tests")], hasOlder: true, olderCursor: "idx:238" },
-    "idx:238": { messages: [textEntry("e238", "Listed the fixtures")], hasOlder: false, olderCursor: null },
+    newest: { messages: [textEntry("e239", "Ran the rail tests"), textEntry("e240", "Read SessionRail.tsx")], hasOlder: true, olderCursor: "idx:238" },
+    "idx:238": { messages: [textEntry("e237", "Opened the rail"), textEntry("e238", "Listed the fixtures")], hasOlder: false, olderCursor: null },
   }
   view = await mountView(createElement(ActivityPanel, {
     chatId: "chat-a",
@@ -101,7 +101,7 @@ test("activity summarises the queue, background tasks and subagent runs, and pag
   expect(view.container.textContent).toContain("Read SessionRail.tsx")
   await clickOn(buttonNamed(view.container, "Load older steps"))
   expect(requests).toEqual([{ chatId: "chat-a", runId: "run-1" }, { chatId: "chat-a", runId: "run-1", beforeCursor: "idx:238" }])
-  expect(view.container.textContent).toContain("Listed the fixtures")
+  expect([...view.container.querySelectorAll("ol > li")].map((node) => node.textContent)).toEqual(["Read SessionRail.tsx", "Ran the rail tests", "Listed the fixtures", "Opened the rail"])
   expect(view.container.textContent).not.toContain("Load older steps")
 })
 

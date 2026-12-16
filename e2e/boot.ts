@@ -20,12 +20,13 @@ const distClientDir = join(repoRoot, "dist", "client")
 export interface KannaBoot {
   baseUrl: string
   kannaHome: string
-  stop: () => Promise<void>
+  stop: (options?: { keepHome?: boolean }) => Promise<void>
 }
 
 export interface BootKannaOptions {
   seed?: (kannaHome: string) => Promise<void>
   env?: (kannaHome: string) => Record<string, string>
+  reuseHome?: string
 }
 
 class OutputTail {
@@ -142,7 +143,7 @@ export async function bootKanna(options: BootKannaOptions = {}): Promise<KannaBo
 
   await assertPortFree(TEST_PORT)
 
-  const kannaHome = await mkdtemp(join(tmpdir(), "kanna-e2e-home-"))
+  const kannaHome = options.reuseHome ?? await mkdtemp(join(tmpdir(), "kanna-e2e-home-"))
 
   if (options.seed) {
     try {
@@ -174,9 +175,9 @@ export async function bootKanna(options: BootKannaOptions = {}): Promise<KannaBo
   const baseUrl = `http://localhost:${String(TEST_PORT)}`
   const healthUrl = `${baseUrl}/health`
 
-  const stop = async () => {
+  const stop = async (stopOptions: { keepHome?: boolean } = {}) => {
     await killChildTree(child)
-    await rm(kannaHome, { recursive: true, force: true })
+    if (!stopOptions.keepHome) await rm(kannaHome, { recursive: true, force: true })
   }
 
   try {
