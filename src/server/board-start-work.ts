@@ -1,4 +1,5 @@
 
+import { toError } from "../shared/errors"
 import { basename, join } from "node:path"
 import { BoardStoreError } from "./board-store"
 import type { BoardRegistry } from "./board-registry"
@@ -84,7 +85,10 @@ async function resolve(deps: StartWorkDeps, cardId: string): Promise<ResolvedSta
   const project = deps.getProject(projectId)
   if (!project) return blocked("That card's project is no longer open.")
 
-  const worktrees = await deps.listWorktrees(project.localPath)
+  const worktrees = await deps.listWorktrees(project.localPath).catch(toError)
+  if (worktrees instanceof Error) {
+    return blocked(`Start work needs a git checkout, and ${project.localPath} could not be read as one: ${worktrees.message}`)
+  }
   const existingWorktreePaths = new Set(worktrees.map((entry) => entry.path))
   const liveChatIds = new Set(
     links.filter((link) => link.kind === "chat" && deps.chatExists(link.targetId)).map((link) => link.targetId),

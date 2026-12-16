@@ -104,3 +104,42 @@ test("a stack board card moves to another column from the keyboard alone, and st
   await moveCardByKeyboard(page, `${boot.baseUrl}/boards/stack/${stackId}/${stackBoardId}`, /Ship the rail across both apps/)
   await expect(page.getByText(/project not found/i)).toHaveCount(0)
 })
+
+test("a card's issue link opens the issue in a new tab and leaves the board where it was, with the request held inside the test", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  const issueUrl = "https://github.com/kanna-fixtures/rail/issues/412"
+  const intercepted: string[] = []
+  await page.context().route("https://github.com/**", async (route) => {
+    intercepted.push(route.request().url())
+    await route.fulfill({ status: 200, contentType: "text/html", body: "<title>Intercepted issue</title>" })
+  })
+  await page.goto(`${boot.baseUrl}/projects`)
+  await page.waitForSelector("[data-sidebar]", { state: "attached" })
+  const board = await command(page, "issue-board", { type: "board.create", ownerKind: "project", ownerId: projectId, title: "Issue triage" })
+  const boardId = String(board.id ?? "")
+  const column = await command(page, "issue-column", { type: "board.column.create", boardId, title: "To do" })
+  await command(page, "issue-fields", { type: "board.update", boardId, cardFields: [{ id: "externalUrl", label: "Source", kind: "url" }] })
+  const card = await command(page, "issue-card", { type: "board.card.create", boardId, columnId: column.id, title: "Fix the reconnect toast" })
+  await command(page, "issue-link", { type: "board.card.update", cardId: card.id, content: { externalUrl: { kind: "url", value: issueUrl } } })
+
+  const boardUrl = `${boot.baseUrl}/boards/${projectId}/${boardId}`
+  await page.goto(boardUrl)
+  await page.getByRole("button", { name: /Fix the reconnect toast/ }).first().click()
+  const drawer = page.locator('[aria-label="Card detail"]')
+  await expect(drawer.getByRole("heading", { name: "Fix the reconnect toast" })).toBeVisible()
+  await expect(drawer).toContainText("Start work needs a git checkout")
+  const link = drawer.getByRole("link", { name: "github.com/kanna-fixtures/rail/issues/412" })
+  await expect(link).toHaveAttribute("href", issueUrl)
+  await expect(link).toHaveAttribute("target", "_blank")
+  await expect(link).toHaveAttribute("rel", /noreferrer/)
+
+  const popupOpened = page.waitForEvent("popup")
+  await link.click()
+  const popup = await popupOpened
+  await expect(popup).toHaveTitle("Intercepted issue")
+  expect(popup.url()).toBe(issueUrl)
+  expect(intercepted).toEqual([issueUrl])
+  await expect(page).toHaveURL(boardUrl)
+  await expect(drawer).toBeVisible()
+  await popup.close()
+})
