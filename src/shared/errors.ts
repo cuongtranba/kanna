@@ -52,6 +52,10 @@ export function decisionNoLongerPending(): StaleStateError {
   return new StaleStateError(DECISION_NO_LONGER_PENDING)
 }
 
+export function isDecisionNoLongerPending(error: Error): boolean {
+  return error.message === DECISION_NO_LONGER_PENDING
+}
+
 export function fileNoLongerChanged(path: string): StaleStateError {
   return new StaleStateError(`File is no longer changed: ${path}`)
 }

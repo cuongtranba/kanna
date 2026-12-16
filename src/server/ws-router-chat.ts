@@ -1,8 +1,8 @@
-import { chatNotFound } from "../shared/errors"
+import { chatNotFound, decisionNoLongerPending } from "../shared/errors"
 import type { JsonObject } from "../shared/json"
 import type { ChatHistoryPage, StackBinding } from "../shared/types"
 import type { ClientCommand, CommandResult, ServerEnvelope } from "../shared/protocol"
-import type { ChatPermissionPolicyOverride, ToolRequestDecision } from "../shared/permission-policy"
+import { POLICY_TERMINAL_STATUSES, type ChatPermissionPolicyOverride, type ToolRequestDecision, type ToolRequestStatus } from "../shared/permission-policy"
 import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
 import { ackResult } from "./ws-router-ack"
 import { deleteChatCascade } from "./chat-teardown"
@@ -23,7 +23,7 @@ export interface ChatStoreDep {
   setChatPeerInbound(chatId: string, peerInbound: PeerInboundMode | null): Promise<void>
   getChat(chatId: string): { id: string } | null | undefined
   getMessagesPageBefore(chatId: string, beforeCursor: string, limit: number): ChatHistoryPage
-  getToolRequest(toolRequestId: string): { chatId: string } | undefined | null
+  getToolRequest(toolRequestId: string): { chatId: string; status: ToolRequestStatus } | undefined | null
 }
 
 export interface ChatToolCallbackServiceDep {
@@ -231,6 +231,7 @@ export async function handleChatCommand(
       if (!existing || existing.chatId !== command.chatId) {
         throw new Error("Tool request does not belong to this chat")
       }
+      if (POLICY_TERMINAL_STATUSES.has(existing.status)) throw decisionNoLongerPending()
       await toolCallbackSvc.answer(command.toolRequestId, command.decision)
       send(ackResult(id, command))
       await broadcastChatAndSidebar(command.chatId)
