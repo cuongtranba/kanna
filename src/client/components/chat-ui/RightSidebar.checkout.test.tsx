@@ -1,0 +1,122 @@
+import { afterEach, expect, test } from "vite-plus/test"
+import { act, createElement, type ComponentProps } from "react"
+import { renderClientMarkup, type ClientRenderResult } from "../../lib/testing/renderClientMarkup"
+import { useDiffCommitStore } from "../../stores/diffCommitStore"
+import { useRightSidebarStore } from "../../stores/rightSidebarStore"
+import { TooltipProvider } from "../ui/tooltip"
+import { RightSidebar } from "./RightSidebar"
+
+const MAIN_CHECKOUT = "p-app@/work/app"
+const WORKTREE = "p-app@/work/.kanna-worktrees/app/feature-x"
+
+let rendered: ClientRenderResult | null = null
+
+afterEach(async () => {
+  await rendered?.cleanup()
+  rendered = null
+  useDiffCommitStore.setState({ checkedPathsByProjectId: {} })
+  useRightSidebarStore.setState({ projectUi: {}, projects: {} })
+})
+
+const unused = async (): Promise<never> => {
+  throw new Error("not exercised")
+}
+
+function sidebarProps(ownerKey: string): ComponentProps<typeof RightSidebar> {
+  return {
+    projectId: "p-app",
+    ownerKey,
+    diffs: {
+      status: "ready",
+      branchName: "feature-x",
+      defaultBranchName: "main",
+      files: [{ path: "src/app.ts", changeType: "modified", isUntracked: false, additions: 1, deletions: 1, patchDigest: "d1" }],
+      branchHistory: { entries: [] },
+    },
+    editorLabel: "Cursor",
+    diffRenderMode: "unified",
+    wrapLines: false,
+    fileActions: {
+      onOpenFile: async () => {},
+      onOpenInFinder: async () => {},
+      onDiscardFile: async () => {},
+      onIgnoreFile: async () => {},
+      onIgnoreFolder: async () => {},
+      onCopyFilePath: async () => {},
+      onCopyRelativePath: async () => {},
+    },
+    onLoadPatch: async () => "",
+    onListBranches: async () => ({ recent: [], local: [], remote: [], pullRequests: [], pullRequestsStatus: "unavailable" as const }),
+    onCheckoutBranch: async () => {},
+    onCreateBranch: async () => {},
+    onGenerateCommitMessage: async () => ({ subject: "", body: "" }),
+    onPreviewMergeBranch: unused,
+    onMergeBranch: unused,
+    onInitializeGit: unused,
+    onGetGitHubPublishInfo: unused,
+    onCheckGitHubRepoAvailability: unused,
+    onSetupGitHub: unused,
+    onCommit: async () => null,
+    onSyncWithRemote: async () => null,
+    onDiffRenderModeChange: () => {},
+    onWrapLinesChange: () => {},
+  }
+}
+
+async function show(ownerKey: string): Promise<HTMLElement> {
+  await rendered?.cleanup()
+  rendered = await renderClientMarkup(createElement(TooltipProvider, null, createElement(RightSidebar, sidebarProps(ownerKey))))
+  const changesTab = [...rendered.container.querySelectorAll("button")].find((node) => node.textContent === "Changes")
+  if (changesTab) {
+    await act(async () => {
+      changesTab.dispatchEvent(new MouseEvent("click", { bubbles: true }))
+    })
+  }
+  return rendered.container
+}
+
+function stageToggle(container: HTMLElement): HTMLButtonElement {
+  const toggle = [...container.querySelectorAll("button[aria-checked]")].find((node) => /all files/.test(node.getAttribute("aria-label") ?? ""))
+  if (!(toggle instanceof HTMLButtonElement)) throw new Error("no stage toggle")
+  return toggle
+}
+
+function commitMessage(container: HTMLElement): HTMLInputElement | HTMLTextAreaElement {
+  const field = container.querySelector('[placeholder="Commit message (override)"]')
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) throw new Error("no commit message field")
+  return field
+}
+
+async function typeCommitMessage(container: HTMLElement, value: string): Promise<void> {
+  const field = commitMessage(container)
+  await act(async () => {
+    const prototype = field instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype
+    Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(field, value)
+    field.dispatchEvent(new Event("input", { bubbles: true }))
+  })
+}
+
+test("excluding a file from a commit in one checkout leaves it included in another checkout of the same project", async () => {
+  const main = await show(MAIN_CHECKOUT)
+  await act(async () => {
+    stageToggle(main).dispatchEvent(new MouseEvent("click", { bubbles: true }))
+  })
+  expect(stageToggle(main).getAttribute("aria-checked")).toBe("false")
+
+  const worktree = await show(WORKTREE)
+  expect(stageToggle(worktree).getAttribute("aria-checked")).toBe("true")
+
+  const mainAgain = await show(MAIN_CHECKOUT)
+  expect(stageToggle(mainAgain).getAttribute("aria-checked")).toBe("false")
+})
+
+test("a commit message typed for one checkout is not offered in another checkout", async () => {
+  const main = await show(MAIN_CHECKOUT)
+  await typeCommitMessage(main, "fix: main checkout only")
+
+  const worktree = await show(WORKTREE)
+  expect(commitMessage(worktree).value).toBe("")
+
+  const mainAgain = await show(MAIN_CHECKOUT)
+  expect(commitMessage(mainAgain).value).toBe("fix: main checkout only")
+})
