@@ -122,10 +122,10 @@ async function createProjectAndOpenChat(page: Page, baseUrl: string): Promise<st
   await page.goto(baseUrl)
   await waitForShell(page)
 
-  await page.goto(baseUrl)
+  await page.goto(`${baseUrl}/projects`)
   await waitForShell(page)
 
-  await page.getByRole("button", { name: "Add Project" }).click()
+  await page.getByRole("button", { name: "Add project", exact: true }).click()
   const dialog = page.getByRole("dialog")
   await dialog.getByPlaceholder("Project name").fill(`typo-e2e-${Date.now()}`)
   await dialog.getByRole("button", { name: "Create", exact: true }).click()
@@ -163,7 +163,7 @@ test("terminal pane cell metrics change at xxl, and tab-strip text does not clip
   const chatId = await createProjectAndOpenChat(page, kannaBoot.baseUrl)
   sharedChatId = chatId
 
-  await page.getByRole("button", { name: "Settings" }).click()
+  await page.getByRole("button", { name: "Settings", exact: true }).click()
   await page.waitForURL(/\/settings\//)
   await selectTypographyScale(page, "md")
   await page.goBack()
@@ -176,7 +176,7 @@ test("terminal pane cell metrics change at xxl, and tab-strip text does not clip
     throw new Error("could not measure the terminal's first row at the default (md) scale")
   }
 
-  await page.getByRole("button", { name: "Settings" }).click()
+  await page.getByRole("button", { name: "Settings", exact: true }).click()
   await page.waitForURL(/\/settings\//)
   await selectTypographyScale(page, "xxl")
 
