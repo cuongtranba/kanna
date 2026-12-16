@@ -6,11 +6,11 @@ import { Kbd, KbdGroup } from "../components/ui/kbd"
 import { formatUnreadBadge } from "../lib/inboxPresentation"
 import { formatBindingKeys, getBindingsForAction, pickPlatformBinding } from "../lib/keybindings"
 import { isMacUserAgent } from "../lib/quickSwitcher"
-import { AUTOMATION_PATH_PREFIXES, AUTOMATIONS_PATH, HOME_PATH, PROJECTS_PATH, pluginPagePath } from "../lib/paneTree"
+import { AUTOMATION_PATH_PREFIXES, AUTOMATIONS_PATH, HOME_PATH, PROJECTS_PATH, STACKS_PATH, pluginPagePath } from "../lib/paneTree"
 import { cn } from "../lib/utils"
 import { selectInboxUnreadCount, useInboxStore } from "../stores/inboxStore"
 import { useQuickSwitcherStore } from "../stores/quickSwitcherStore"
-import { useHomeStore } from "../stores/homeStore"
+import { useSessionScopeStore } from "../stores/sessionScopeStore"
 import { runPendingAction } from "../stores/pendingActionsStore"
 import { createChatKey } from "../components/chat-ui/sidebar/sidebarPendingActions"
 import type { PluginSidebarItem } from "../plugins/contributionRegistry"
@@ -96,7 +96,7 @@ export function RailPrimaryNav({ keybindings, pluginItems, currentProject, onCre
       runPendingAction(createChatKey(currentProject.id), () => onCreateChat(currentProject.id))
       return
     }
-    useHomeStore.getState().requestStart()
+    useSessionScopeStore.getState().requestStart()
     navigate(HOME_PATH)
   }
 
@@ -132,7 +132,7 @@ export function RailPrimaryNav({ keybindings, pluginItems, currentProject, onCre
           <span className="shrink-0 font-mono text-xs tabular-nums text-foreground">{formatUnreadBadge(inboxUnread)}</span>
         ) : null}
       />
-      <RailNavButton icon={FolderOpen} label="Projects" active={pathname.startsWith(PROJECTS_PATH)} onClick={go(PROJECTS_PATH)} />
+      <RailNavButton icon={FolderOpen} label="Projects" active={pathname.startsWith(PROJECTS_PATH) || pathname.startsWith(STACKS_PATH)} onClick={go(PROJECTS_PATH)} />
       <RailNavButton
         icon={Zap}
         label="Automations"

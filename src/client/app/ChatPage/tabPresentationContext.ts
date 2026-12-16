@@ -2,7 +2,8 @@ import type { TabPresentationContext } from "../../components/panes/tabPresentat
 import type { ProjectTerminalLayout } from "../../stores/terminalLayoutStore"
 import type { BoardSummary, BoardViewSnapshot } from "../../../shared/boards/types"
 import type { SidebarData } from "../../../shared/types"
-import { allChatRows } from "../../../shared/sidebar-data"
+import { allChatRows, allProjectGroups } from "../../../shared/sidebar-data"
+import { projectOwnerLabels } from "../../lib/sessionIndex"
 import { pluginPagePath } from "../../lib/paneTree"
 import type { PluginSidebarItem } from "../../plugins/contributionRegistry"
 
@@ -41,6 +42,8 @@ export function buildTabPresentationContext(
         boards.map((board) => [board.id, board.title] as const),
       ),
     ]),
+    projectTitles: Object.fromEntries(projectOwnerLabels(allProjectGroups(sources.sidebarData))),
+    stackTitles: Object.fromEntries(sources.sidebarData.stacks.map((stack) => [stack.id, stack.title] as const)),
     pluginPageTitles: Object.fromEntries(
       (sources.pluginSidebarItems ?? []).map((item) => [pluginPagePath(item.pluginId, item.surface), item.title] as const),
     ),

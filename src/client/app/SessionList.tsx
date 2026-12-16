@@ -1,0 +1,121 @@
+import { useMemo } from "react"
+import { BellOff, Folder, Layers, Pin, ShieldAlert, TriangleAlert } from "lucide-react"
+import { Button } from "../components/ui/button"
+import { StateMark } from "../components/ui/state-mark"
+import { formatSidebarAgeLabel } from "../lib/formatters"
+import {
+  countSessionsByFilter,
+  sessionFilterLabel,
+  sessionsInFilter,
+  SESSION_FILTERS,
+  type SessionEntry,
+  type SessionFilter,
+} from "../lib/sessionIndex"
+import { statusLabel, statusTone, statusToneClass } from "../lib/statusLabel"
+import { cn } from "../lib/utils"
+import { getProviderCatalog } from "../../shared/provider-model-types"
+import { DEFAULT_SCOPE_VIEW, useSessionScopeStore } from "../stores/sessionScopeStore"
+
+const NO_MUTED: ReadonlySet<string> = new Set()
+
+function emptyFilterCopy(filter: SessionFilter): string {
+  switch (filter) {
+    case "all": return "No sessions yet."
+    case "needs_you": return "Nothing needs you right now."
+    case "running": return "Nothing is running."
+    case "failed": return "No failed sessions."
+    case "idle": return "No idle sessions."
+  }
+}
+
+export interface SessionListProps {
+  scope: string
+  sessions: readonly SessionEntry[]
+  nowMs: number
+  mutedChatIds?: ReadonlySet<string>
+  onOpenChat: (chatId: string) => void
+}
+
+export function SessionList({ scope, sessions, nowMs, mutedChatIds = NO_MUTED, onOpenChat }: SessionListProps) {
+  const view = useSessionScopeStore((state) => state.views[scope] ?? DEFAULT_SCOPE_VIEW)
+  const setFilter = useSessionScopeStore((state) => state.setFilter)
+  const showMore = useSessionScopeStore((state) => state.showMore)
+  const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
+  const filtered = useMemo(() => sessionsInFilter(sessions, view.filter), [sessions, view.filter])
+  const visible = filtered.slice(0, view.visibleLimit)
+
+  return (
+    <div className="flex min-w-0 flex-col">
+      <div role="group" aria-label="Filter sessions" data-session-filters className="flex flex-wrap gap-1 border-b border-border pb-3">
+        {SESSION_FILTERS.map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={view.filter === option}
+            onClick={() => setFilter(scope, option)}
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-3 text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground aria-pressed:bg-muted aria-pressed:font-medium aria-pressed:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {sessionFilterLabel(option)}
+            <span className="text-xs tabular-nums">{counts[option]}</span>
+          </button>
+        ))}
+      </div>
+      {visible.length === 0 ? (
+        <p className="py-8 text-sm text-muted-foreground">{emptyFilterCopy(view.filter)}</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {visible.map((entry) => (
+            <li key={entry.chatId}>
+              <SessionListRow entry={entry} nowMs={nowMs} muted={mutedChatIds.has(entry.chatId)} onOpen={onOpenChat} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {filtered.length > visible.length ? (
+        <div className="pt-3">
+          <Button variant="ghost" onClick={() => showMore(scope)}>
+            Show more <span className="tabular-nums">({filtered.length - visible.length})</span>
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function providerLabel(entry: SessionEntry): string | null {
+  return entry.provider ? getProviderCatalog(entry.provider).label : null
+}
+
+export function SessionListRow({ entry, nowMs, muted, onOpen }: { entry: SessionEntry; nowMs: number; muted: boolean; onOpen: (chatId: string) => void }) {
+  const tone = statusTone(entry.status)
+  const age = formatSidebarAgeLabel(entry.activityAt, nowMs)
+  const provider = providerLabel(entry)
+  const OwnerIcon = entry.owner.kind === "stack" ? Layers : Folder
+  return (
+    <button
+      type="button"
+      data-session-row={entry.chatId}
+      onClick={() => onOpen(entry.chatId)}
+      className="flex w-full min-w-0 items-center gap-3 px-1 py-3 text-left transition-colors duration-[var(--motion-quick)] hover:bg-muted/40 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+    >
+      <StateMark tone={tone} className={cn("shrink-0", statusToneClass(tone))} />
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className="flex min-w-0 items-center gap-1.5">
+          {entry.pinnedAt !== null ? <Pin aria-label="Pinned" className="size-3 shrink-0 text-muted-foreground" /> : null}
+          {entry.row.hasPolicyOverride ? <ShieldAlert aria-label="Permission override active" className="size-3 shrink-0 text-warning-text" /> : null}
+          <span className={cn("truncate text-15", entry.unread ? "font-semibold text-foreground" : "font-medium text-foreground")}>{entry.title}</span>
+          {entry.unread ? <span className="sr-only">Unread</span> : null}
+        </span>
+        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <OwnerIcon aria-hidden className="size-3 shrink-0" />
+          <span className="truncate">{entry.owner.label}</span>
+          {provider ? <><span aria-hidden className="shrink-0">·</span><span className="shrink-0">{provider}</span></> : null}
+          {age ? <><span aria-hidden className="shrink-0">·</span><span className="shrink-0 tabular-nums">{age}</span></> : null}
+        </span>
+      </span>
+      {muted ? <BellOff aria-label="Silenced" className="size-3.5 shrink-0 text-muted-foreground" /> : null}
+      {entry.row.hasProblem ? <TriangleAlert aria-label="Has a problem" className="size-3.5 shrink-0 text-warning-text" /> : null}
+      <span className={cn("shrink-0 text-xs font-medium", statusToneClass(tone))}>{statusLabel(entry.status)}</span>
+    </button>
+  )
+}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react"
+import { stackPath } from "../../lib/paneTree"
 import { Archive, CornerDownLeft, Folder, Layers, Plus, Search, Star, Zap } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog"
 import { Kbd, KbdGroup } from "../ui/kbd"
@@ -160,7 +161,7 @@ export function QuickSwitcher({
         else commitProject(result.project)
         return
       case "stack":
-        navigateTo(`/boards/stack/${encodeURIComponent(result.stack.stackId)}`)
+        navigateTo(stackPath(result.stack.stackId))
         return
       case "command":
         runCommand(result.command)

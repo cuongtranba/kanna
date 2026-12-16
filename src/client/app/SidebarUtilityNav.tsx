@@ -1,14 +1,14 @@
 import { Settings } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { cn } from "../lib/utils"
-import { AUTOMATION_PATH_PREFIXES, HOME_PATH, PROJECTS_PATH } from "../lib/paneTree"
+import { AUTOMATION_PATH_PREFIXES, HOME_PATH, PROJECTS_PATH, STACKS_PATH } from "../lib/paneTree"
 import type { SocketStatus } from "./socket"
 
 const INBOX_PREFIX = "/inbox"
 const SETTINGS_PREFIX = "/settings"
 const PLUGINS_PREFIX = "/plugins/"
 
-const UTILITY_PREFIXES = [...AUTOMATION_PATH_PREFIXES, PROJECTS_PATH, INBOX_PREFIX, SETTINGS_PREFIX, PLUGINS_PREFIX]
+const UTILITY_PREFIXES = [...AUTOMATION_PATH_PREFIXES, PROJECTS_PATH, STACKS_PATH, INBOX_PREFIX, SETTINGS_PREFIX, PLUGINS_PREFIX]
 
 export function isUtilityRoute(pathname: string): boolean {
   return pathname === HOME_PATH || UTILITY_PREFIXES.some((prefix) => pathname.startsWith(prefix))

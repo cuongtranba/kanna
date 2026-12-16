@@ -22,7 +22,7 @@ import {
   type ChatStatusIndicator,
   type SessionStateBadge,
 } from "../../lib/chatStatusIndicator"
-import type { PageKind, PaneTabTarget } from "../../lib/paneTree"
+import { resolvePageRoute, type PageKind, type PageTabTarget, type PaneTabTarget } from "../../lib/paneTree"
 
 
 export interface ChatTabStatus {
@@ -66,6 +66,15 @@ const PAGE_PRESENTATION: Readonly<Record<PageKind, { label: string; icon: Lucide
   plugin: { label: "Plugin", icon: Blocks },
 }
 
+function pageTitleOverride(target: PageTabTarget, context: TabPresentationContext): { label: string } | Record<string, never> {
+  const params = resolvePageRoute(target.path)?.params ?? {}
+  let label: string | undefined
+  if (target.page === "plugin") label = context.pluginPageTitles?.[target.path]
+  if (target.page === "project" && params.projectId) label = context.projectTitles?.[params.projectId]
+  if (target.page === "stack" && params.stackId) label = context.stackTitles?.[params.stackId]
+  return label ? { label } : {}
+}
+
 export function describeTab(
   target: PaneTabTarget,
   context: TabPresentationContext,
@@ -86,9 +95,7 @@ export function describeTab(
     case "page":
       return {
         ...PAGE_PRESENTATION[target.page],
-        ...(target.page === "plugin" && context.pluginPageTitles?.[target.path]
-          ? { label: context.pluginPageTitles[target.path] }
-          : {}),
+        ...pageTitleOverride(target, context),
         pinned: false,
         closable: true,
         indicator: null,

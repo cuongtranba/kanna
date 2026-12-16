@@ -1,6 +1,28 @@
-import type { SessionEntry } from "../lib/sessionIndex"
+import { useMemo } from "react"
+import { useNavigate, useOutletContext } from "react-router-dom"
+import { FolderGit2, GitCompare, Layers, SquareKanban, Star } from "lucide-react"
+import { Button } from "../components/ui/button"
+import { useNow } from "../hooks/useNow"
+import { chatPath, PROJECT_SECTIONS, PROJECTS_PATH, projectPath, stackPath, type ProjectSection } from "../lib/paneTree"
+import { fileNameOfPath } from "../lib/pathUtils"
+import { countSessionsByFilter, projectOwnerLabels, sessionIndexOf, sessionsInProject, type SessionEntry } from "../lib/sessionIndex"
+import { cn } from "../lib/utils"
+import { allProjectGroups } from "../../shared/sidebar-data"
+import { useKannaStateStore } from "../stores/kannaStateStore"
+import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
+import { useRightSidebarStore } from "../stores/rightSidebarStore"
+import { projectScope } from "../stores/sessionScopeStore"
+import { LocalProjectsPage } from "./LocalProjectsPage"
+import { SessionList, SessionListRow } from "./SessionList"
+import { SessionStartComposer } from "./SessionStartComposer"
+import type { KannaState } from "./useKannaState"
+import { useStartSession } from "./useStartSession"
 
-export type ProjectSection = "overview" | "sessions" | "changes"
+export type { ProjectSection } from "../lib/paneTree"
+
+const SECTION_LABELS: Readonly<Record<ProjectSection, string>> = { overview: "Overview", sessions: "Sessions", changes: "Changes" }
+const OVERVIEW_RECENT_LIMIT = 5
+const NO_SESSIONS: readonly SessionEntry[] = []
 
 export interface ProjectViewProps {
   project: { projectId: string; label: string; localPath: string; starred: boolean }
@@ -16,6 +38,204 @@ export interface ProjectViewProps {
   onToggleStar: () => Promise<void>
 }
 
-export function ProjectView(_props: ProjectViewProps) {
-  return null
+interface Checkout {
+  path: string
+  label: string
+  isMain: boolean
+  sessions: SessionEntry[]
+}
+
+export function checkoutsOf(mainPath: string, sessions: readonly SessionEntry[]): Checkout[] {
+  const byPath = new Map<string, SessionEntry[]>([[mainPath, []]])
+  for (const entry of sessions) {
+    const path = entry.row.localPath || mainPath
+    byPath.set(path, [...(byPath.get(path) ?? []), entry])
+  }
+  return [...byPath.entries()]
+    .map(([path, entries]) => ({ path, label: path === mainPath ? "Main checkout" : fileNameOfPath(path), isMain: path === mainPath, sessions: entries }))
+    .sort((left, right) => Number(right.isMain) - Number(left.isMain) || left.path.localeCompare(right.path))
+}
+
+function starKey(projectId: string): string {
+  return `project-star:${projectId}`
+}
+
+const LINK_ROW = "flex min-h-10 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-sm text-foreground hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+
+export function ProjectView({ project, section, sessions, stacks, nowMs, onNavigate, onOpenChat, onStart, onCreateChat, onReviewChanges, onToggleStar }: ProjectViewProps) {
+  const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
+  const starring = usePendingAction(starKey(project.projectId))
+  const scope = projectScope(project.projectId)
+  const projectOption = useMemo(() => [{ ...project }], [project])
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
+      <div className="mx-auto w-full max-w-[880px] px-4 pb-16 pt-10 md:px-8 md:pt-14">
+        <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-muted-foreground">Project</p>
+            <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-foreground">{project.label}</h1>
+            <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{project.localPath}</p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              aria-pressed={project.starred}
+              pending={starring}
+              onClick={() => runPendingAction(starKey(project.projectId), onToggleStar)}
+            >
+              <Star aria-hidden className={cn("size-4", project.starred ? "fill-current" : "")} />
+              {project.starred ? "Starred" : "Star"}
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => onNavigate(`/boards/${encodeURIComponent(project.projectId)}`)}>
+              <SquareKanban aria-hidden className="size-4" />Boards
+            </Button>
+          </div>
+        </header>
+
+        <nav aria-label="Project sections" className="mb-6 flex gap-1 border-b border-border">
+          {PROJECT_SECTIONS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-current={option === section ? "page" : undefined}
+              onClick={() => onNavigate(projectPath(project.projectId, option))}
+              className="-mb-px inline-flex min-h-10 items-center border-b-2 border-transparent px-3 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+            >
+              {SECTION_LABELS[option]}
+            </button>
+          ))}
+        </nav>
+
+        {section === "overview" ? (
+          <div className="flex flex-col gap-8">
+            <SessionStartComposer scope={scope} projects={projectOption} fixedProjectId={project.projectId} onStart={onStart} onCreateChat={onCreateChat} />
+            <section aria-labelledby="project-recent-heading">
+              <div className="mb-2 flex items-baseline justify-between gap-3">
+                <h2 id="project-recent-heading" className="text-base font-medium text-foreground">Recent sessions</h2>
+                <p className="shrink-0 text-xs tabular-nums text-muted-foreground">{counts.needs_you} need you · {counts.running} running · {counts.all} total</p>
+              </div>
+              {sessions.length === 0 ? (
+                <p className="py-4 text-sm text-muted-foreground">No sessions in this project yet.</p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {sessions.slice(0, OVERVIEW_RECENT_LIMIT).map((entry) => (
+                    <li key={entry.chatId}><SessionListRow entry={entry} nowMs={nowMs} muted={false} onOpen={onOpenChat} /></li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            {stacks.length > 0 ? (
+              <section aria-labelledby="project-stacks-heading">
+                <h2 id="project-stacks-heading" className="mb-2 text-base font-medium text-foreground">Stacks</h2>
+                <ul className="flex flex-col">
+                  {stacks.map((stack) => (
+                    <li key={stack.stackId}>
+                      <button type="button" className={LINK_ROW} onClick={() => onNavigate(stackPath(stack.stackId))}>
+                        <Layers aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                        <span className="min-w-0 flex-1 truncate">{stack.title}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </div>
+        ) : null}
+
+        {section === "sessions" ? (
+          <SessionList scope={scope} sessions={sessions} nowMs={nowMs} onOpenChat={onOpenChat} />
+        ) : null}
+
+        {section === "changes" ? (
+          <div className="flex flex-col gap-6">
+            <p className="text-sm text-muted-foreground">Changes are reviewed inside a session, against the checkout that session works in. Pick the session whose checkout you want to inspect.</p>
+            {checkoutsOf(project.localPath, sessions).map((checkout) => (
+              <section key={checkout.path} data-checkout={checkout.path} aria-label={checkout.label} className="rounded-xl border border-border bg-card p-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <FolderGit2 aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                  <h2 className="min-w-0 truncate text-sm font-medium text-foreground">{checkout.label}</h2>
+                  <span className="shrink-0 text-xs text-muted-foreground">{checkout.isMain ? "main" : "worktree"}</span>
+                </div>
+                <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{checkout.path}</p>
+                {checkout.sessions.length === 0 ? (
+                  <p className="mt-2 text-xs text-muted-foreground">No session works in this checkout yet.</p>
+                ) : (
+                  <ul className="mt-2 flex flex-col">
+                    {checkout.sessions.map((entry) => (
+                      <li key={entry.chatId} className="flex min-w-0 items-center gap-2 py-1">
+                        <span className="min-w-0 flex-1 truncate text-sm text-foreground">{entry.title}</span>
+                        <Button variant="ghost" size="sm" className="shrink-0" aria-label={`Review changes from ${entry.title}`} onClick={() => onReviewChanges(entry.chatId)}>
+                          <GitCompare aria-hidden className="size-4" />Review changes
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+export function ProjectPage({ projectId, section }: { projectId: string; section: ProjectSection }) {
+  const state = useOutletContext<KannaState>()
+  const navigate = useNavigate()
+  const data = useKannaStateStore((store) => store.sidebarData)
+  const nowMs = useNow(30_000)
+  const startSession = useStartSession()
+  const groups = useMemo(() => allProjectGroups(data), [data])
+  const labels = useMemo(() => projectOwnerLabels(groups), [groups])
+  const group = groups.find((candidate) => candidate.groupKey === projectId) ?? null
+  const starred = data.starredProjectGroups.some((candidate) => candidate.groupKey === projectId)
+  const project = useMemo(
+    () => (group ? { projectId, label: labels.get(projectId) ?? fileNameOfPath(group.localPath), localPath: group.localPath, starred } : null),
+    [group, labels, projectId, starred],
+  )
+  const allSessions = sessionIndexOf(data).sessions
+  const sessions = useMemo(() => (group ? sessionsInProject(allSessions, projectId) : NO_SESSIONS), [allSessions, group, projectId])
+  const stacks = useMemo(
+    () => data.stacks.filter((stack) => stack.projectIds.includes(projectId)).map((stack) => ({ stackId: stack.id, title: stack.title })),
+    [data.stacks, projectId],
+  )
+
+  if (state.connectionStatus !== "connected") return <LocalProjectsPage />
+  if (!project) {
+    return (
+      <div className="mx-auto flex w-full max-w-[560px] flex-col items-start gap-3 px-6 pt-16">
+        <h1 className="text-xl font-semibold text-foreground">This project is not saved in Kanna</h1>
+        <p className="text-sm text-muted-foreground">It may have been hidden or removed, or the link points at another machine. Its sessions and files were not changed.</p>
+        <Button variant="outline" onClick={() => {
+          navigate(PROJECTS_PATH)
+        }}>Back to Projects</Button>
+      </div>
+    )
+  }
+
+  return (
+    <ProjectView
+      project={project}
+      section={section}
+      sessions={sessions}
+      stacks={stacks}
+      nowMs={nowMs}
+      onNavigate={(path) => {
+        navigate(path)
+      }}
+      onOpenChat={(chatId) => {
+        navigate(chatPath(chatId))
+      }}
+      onStart={startSession}
+      onCreateChat={state.handleCreateChat}
+      onReviewChanges={(chatId) => {
+        useRightSidebarStore.getState().show(projectId)
+        navigate(chatPath(chatId))
+      }}
+      onToggleStar={() => state.handleToggleProjectStar(projectId, !starred)}
+    />
+  )
 }

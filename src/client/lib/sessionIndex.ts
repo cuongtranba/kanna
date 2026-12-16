@@ -215,8 +215,8 @@ export function sessionsOwnedBy(sessions: readonly SessionEntry[], projectId: st
   return sessions.filter((entry) => entry.owner.kind === "project" && entry.owner.projectId === projectId)
 }
 
-export function sessionsInProject(sessions: readonly SessionEntry[], _projectId: string): SessionEntry[] {
-  return [...sessions].slice(0, 0)
+export function sessionsInProject(sessions: readonly SessionEntry[], projectId: string): SessionEntry[] {
+  return sessions.filter((entry) => entry.owner.projectId === projectId)
 }
 
 export function sessionsInStack(sessions: readonly SessionEntry[], stackId: string): SessionEntry[] {

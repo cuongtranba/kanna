@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router-dom"
 import { TooltipProvider } from "../components/ui/tooltip"
 import { EMPTY_CHAT_ACTIVITY, type KannaStatus, type SidebarChatRow, type SidebarData } from "../../shared/types"
 import { buildSessionIndex } from "../lib/sessionIndex"
-import { useHomeStore } from "../stores/homeStore"
+import { useSessionScopeStore } from "../stores/sessionScopeStore"
 import { HomeView, type HomeViewProps } from "./HomePage"
 
 function chat(chatId: string, title: string, status: KannaStatus, localPath: string, lastMessageAt: number): SidebarChatRow {
@@ -56,7 +56,7 @@ let cleanup: (() => void) | null = null
 afterEach(() => {
   cleanup?.()
   cleanup = null
-  useHomeStore.getState().reset()
+  useSessionScopeStore.getState().reset()
 })
 
 async function mount(overrides: Partial<HomeViewProps> = {}): Promise<Harness> {
@@ -67,11 +67,12 @@ async function mount(overrides: Partial<HomeViewProps> = {}): Promise<Harness> {
   const props: HomeViewProps = {
     sessions: index.sessions,
     projects: [
-      { projectId: "p-alpha", label: "kanna-app · alpha", localPath: "/work/alpha/kanna-app" },
-      { projectId: "p-beta", label: "kanna-app · beta", localPath: "/work/beta/kanna-app" },
+      { projectId: "p-alpha", label: "kanna-app · alpha", localPath: "/work/alpha/kanna-app", starred: false },
+      { projectId: "p-beta", label: "kanna-app · beta", localPath: "/work/beta/kanna-app", starred: false },
     ],
     nowMs: 1_000,
     onOpenChat: (chatId) => opened.push(chatId),
+    onStart: async () => {},
     onCreateChat: async (projectId) => {
       created.push(projectId)
     },

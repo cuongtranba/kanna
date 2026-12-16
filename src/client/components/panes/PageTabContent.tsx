@@ -1,10 +1,12 @@
 import { Suspense, lazy } from "react"
-import { resolvePageRoute, type PageTabTarget } from "../../lib/paneTree"
+import { isProjectSection, resolvePageRoute, type PageTabTarget } from "../../lib/paneTree"
 import { Spinner } from "../ui/spinner"
 
 const HomePage = lazy(() => import("../../app/HomePage").then((module) => ({ default: module.HomePage })))
 const AutomationsPage = lazy(() => import("../../app/AutomationsPage").then((module) => ({ default: module.AutomationsPage })))
-const LocalProjectsPage = lazy(() => import("../../app/LocalProjectsPage").then((module) => ({ default: module.LocalProjectsPage })))
+const ProjectsDirectoryPage = lazy(() => import("../../app/ProjectsDirectoryPage").then((module) => ({ default: module.ProjectsDirectoryPage })))
+const ProjectPage = lazy(() => import("../../app/ProjectPage").then((module) => ({ default: module.ProjectPage })))
+const StackPage = lazy(() => import("../../app/StackPage").then((module) => ({ default: module.StackPage })))
 const BoardsRoutePage = lazy(() => import("../../app/BoardsRoutePage").then((module) => ({ default: module.BoardsRoutePage })))
 const StackBoardsRoutePage = lazy(() => import("../../app/StackBoardsRoutePage").then((module) => ({ default: module.StackBoardsRoutePage })))
 const SettingsPage = lazy(() => import("../../app/SettingsPage").then((module) => ({ default: module.SettingsPage })))
@@ -28,10 +30,11 @@ function PageBody({ target }: { target: PageTabTarget }) {
     case "projects":
       return <HomePage />
     case "directory":
-      return <LocalProjectsPage />
+      return <ProjectsDirectoryPage />
     case "project":
+      return <ProjectPage projectId={params.projectId ?? ""} section={isProjectSection(params.section) ? params.section : "overview"} />
     case "stack":
-      return null
+      return <StackPage stackId={params.stackId ?? ""} />
     case "automations":
       return <AutomationsPage />
     case "settings":

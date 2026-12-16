@@ -26,13 +26,19 @@ export {
   CHAT_ROUTE_PATTERN,
   HOME_PATH,
   PLUGIN_PAGE_ROUTE_PATTERN,
+  PROJECT_SECTIONS,
   PROJECTS_PATH,
+  STACKS_PATH,
   chatPath,
   fallbackPathAfterClose,
+  isProjectSection,
   pageTargetForPath,
   pluginPagePath,
+  projectPath,
   resolvePageRoute,
+  stackPath,
   type PageRoute,
+  type ProjectSection,
 } from "./pageTabs"
 
 export { buildTabId, isSingletonTabKind, normalizeTabTarget, tabTargetsEqual } from "./tabTarget"

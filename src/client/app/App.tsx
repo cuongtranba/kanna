@@ -64,6 +64,9 @@ const AUTH_LOGIN_KEY = pendingActionKey("auth.login")
 const WORKSPACE_PATHS = [
   "/",
   "/projects",
+  "/projects/:projectId",
+  "/projects/:projectId/:section",
+  "/stacks/:stackId",
   "/automations",
   "/settings/:sectionId",
   CHAT_ROUTE_PATTERN,

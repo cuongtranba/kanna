@@ -20,6 +20,7 @@ interface RightSidebarState {
   projects: Record<string, ProjectRightSidebarVisibilityState>
   projectUi: Record<string, ProjectRightSidebarUiState>
   toggleVisibility: (projectId: string) => void
+  show: (projectId: string) => void
   setSize: (size: number) => void
   reconcileCollapsedPaths: (projectId: string, paths: string[]) => void
   toggleCollapsedPath: (projectId: string, path: string) => void
@@ -141,6 +142,13 @@ export const useRightSidebarStore = create<RightSidebarState>()(
               ...getProjectVisibilityState(state.projects, projectId),
               isVisible: !getProjectVisibilityState(state.projects, projectId).isVisible,
             },
+          },
+        })),
+      show: (projectId) =>
+        set((state) => ({
+          projects: {
+            ...state.projects,
+            [projectId]: { ...getProjectVisibilityState(state.projects, projectId), isVisible: true },
           },
         })),
       setSize: (size) => set({ size: clampSize(size) }),
