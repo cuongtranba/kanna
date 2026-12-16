@@ -63,6 +63,8 @@ const AUTH_STATUS_RETRY_DELAY_MS = 500
 const AUTH_LOGIN_KEY = pendingActionKey("auth.login")
 const WORKSPACE_PATHS = [
   "/",
+  "/projects",
+  "/automations",
   "/settings/:sectionId",
   CHAT_ROUTE_PATTERN,
   "/workflows/:chatId",

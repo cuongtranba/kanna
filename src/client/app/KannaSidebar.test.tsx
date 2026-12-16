@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { type ComponentProps, act, createElement } from "react"
 import { createRoot } from "react-dom/client"
-import { renderToStaticMarkup } from "react-dom/server"
+import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
 import "../lib/testing/setupHappyDom"
 import { MemoryRouter } from "react-router-dom"
 import { TooltipProvider } from "../components/ui/tooltip"
@@ -78,17 +78,19 @@ beforeEach(() => {
   useKannaSidebarStore.getState().setRailView("projects")
 })
 
-function renderSidebar(data: SidebarData) {
-  return renderToStaticMarkup(createElement(
+async function renderSidebar(data: SidebarData) {
+  const { html, cleanup } = await renderClientMarkup(createElement(
     MemoryRouter,
     null,
     createElement(TooltipProvider, null, createElement(KannaSidebar, sidebarProps(data)))
   ))
+  await cleanup()
+  return html
 }
 
 describe("KannaSidebar section headings", () => {
-  test("a starred project is labelled Starred instead of trailing the Stacks section", () => {
-    const html = renderSidebar({
+  test("a starred project is labelled Starred instead of trailing the Stacks section", async () => {
+    const html = await renderSidebar({
       starredProjectGroups: [createGroup("alpha", 42)],
       projectGroups: [createGroup("beta")],
       stacks: [],
@@ -104,14 +106,14 @@ describe("KannaSidebar section headings", () => {
     expect(starredHeadingIndex).toBeLessThan(alphaIndex)
   })
 
-  test("unstarred projects are labelled Projects", () => {
-    const html = renderSidebar({
+  test("unstarred projects are labelled Projects", async () => {
+    const html = await renderSidebar({
       starredProjectGroups: [createGroup("alpha", 42)],
       projectGroups: [createGroup("beta")],
       stacks: [],
     })
 
-    const projectsHeadingIndex = html.indexOf("Projects")
+    const projectsHeadingIndex = html.indexOf("Projects", html.indexOf(HEADING_TESTID))
     const betaIndex = html.indexOf("beta")
 
     expect(projectsHeadingIndex).toBeGreaterThan(-1)
@@ -119,8 +121,8 @@ describe("KannaSidebar section headings", () => {
     expect(html.indexOf("alpha")).toBeLessThan(projectsHeadingIndex)
   })
 
-  test("the Projects heading still labels the list when nothing is starred", () => {
-    const html = renderSidebar({
+  test("the Projects heading still labels the list when nothing is starred", async () => {
+    const html = await renderSidebar({
       starredProjectGroups: [],
       projectGroups: [createGroup("beta")],
       stacks: [],
@@ -132,8 +134,8 @@ describe("KannaSidebar section headings", () => {
 })
 
 describe("KannaSidebar Stacks Boards affordance", () => {
-  test("renders a Stack row's actions menu without throwing", () => {
-    expect(() =>
+  test("renders a Stack row's actions menu without throwing", async () => {
+    await expect(
       renderSidebar({
         starredProjectGroups: [],
         projectGroups: [],
@@ -148,13 +150,13 @@ describe("KannaSidebar Stacks Boards affordance", () => {
           },
         ],
       })
-    ).not.toThrow()
+    ).resolves.toContain("Kanna + ccom")
   })
 })
 
 describe("KannaSidebar top chrome band", () => {
-  test("the brand header takes its height from the shared top-band token", () => {
-    const html = renderSidebar({ starredProjectGroups: [], projectGroups: [], stacks: [] })
+  test("the brand header takes its height from the shared top-band token", async () => {
+    const html = await renderSidebar({ starredProjectGroups: [], projectGroups: [], stacks: [] })
 
     expect(html).toContain(SHELL_TOP_BAND_CLASS)
   })

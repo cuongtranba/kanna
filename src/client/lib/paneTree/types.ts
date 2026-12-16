@@ -1,5 +1,5 @@
 
-export type PageKind = "projects" | "settings" | "cron" | "workflows" | "boards" | "webhooks" | "inbox" | "plugin"
+export type PageKind = "projects" | "directory" | "automations" | "settings" | "cron" | "workflows" | "boards" | "webhooks" | "inbox" | "plugin"
 
 export type PaneTabTarget =
   | { kind: "chat"; chatId: string }

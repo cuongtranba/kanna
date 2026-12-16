@@ -2,6 +2,8 @@ import { Suspense, lazy } from "react"
 import { resolvePageRoute, type PageTabTarget } from "../../lib/paneTree"
 import { Spinner } from "../ui/spinner"
 
+const HomePage = lazy(() => import("../../app/HomePage").then((module) => ({ default: module.HomePage })))
+const AutomationsPage = lazy(() => import("../../app/AutomationsPage").then((module) => ({ default: module.AutomationsPage })))
 const LocalProjectsPage = lazy(() => import("../../app/LocalProjectsPage").then((module) => ({ default: module.LocalProjectsPage })))
 const BoardsRoutePage = lazy(() => import("../../app/BoardsRoutePage").then((module) => ({ default: module.BoardsRoutePage })))
 const StackBoardsRoutePage = lazy(() => import("../../app/StackBoardsRoutePage").then((module) => ({ default: module.StackBoardsRoutePage })))
@@ -24,7 +26,11 @@ function PageBody({ target }: { target: PageTabTarget }) {
   const params = resolvePageRoute(target.path)?.params ?? {}
   switch (target.page) {
     case "projects":
+      return <HomePage />
+    case "directory":
       return <LocalProjectsPage />
+    case "automations":
+      return <AutomationsPage />
     case "settings":
       return <SettingsPage sectionId={params.sectionId} />
     case "cron":

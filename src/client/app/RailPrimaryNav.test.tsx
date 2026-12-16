@@ -1,0 +1,62 @@
+import { describe, expect, test } from "vite-plus/test"
+import { renderToStaticMarkup } from "react-dom/server"
+import { MemoryRouter } from "react-router-dom"
+import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
+import { useInboxStore } from "../stores/inboxStore"
+import { domAdapter } from "../adapters/dom.adapter"
+import { RailPrimaryNav } from "./RailPrimaryNav"
+import type { PluginSidebarItem } from "../plugins/contributionRegistry"
+
+const NO_ITEMS: readonly PluginSidebarItem[] = []
+
+function nav(items: readonly PluginSidebarItem[] = NO_ITEMS) {
+  return (
+    <RailPrimaryNav
+      keybindings={null}
+      pluginItems={items}
+      currentProject={null}
+      onCreateChat={async () => {}}
+      onClose={() => {}}
+      dom={domAdapter}
+    />
+  )
+}
+
+function render(items: readonly PluginSidebarItem[] = NO_ITEMS, path = "/") {
+  return renderToStaticMarkup(<MemoryRouter initialEntries={[path]}>{nav(items)}</MemoryRouter>)
+}
+
+describe("RailPrimaryNav", () => {
+  test("shows the unread count beside Inbox and nothing when everything is read", async () => {
+    expect(render()).not.toContain("Inbox, ")
+    useInboxStore.setState({ unreadCount: 120 })
+    try {
+      const { html, cleanup } = await renderClientMarkup(<MemoryRouter>{nav()}</MemoryRouter>)
+      try {
+        expect(html).toContain("Inbox, 120 unread")
+        expect(html).toContain("99+")
+      } finally {
+        await cleanup()
+      }
+    } finally {
+      useInboxStore.setState(useInboxStore.getInitialState())
+    }
+  })
+
+  test("contributes nothing when no plugin supplied a sidebar item", () => {
+    expect(render()).not.toContain("plugin-sidebar-items")
+  })
+
+  test("a plugin's sidebar item sits beside the built-in destinations and is marked while its page is open", () => {
+    const items: readonly PluginSidebarItem[] = [
+      { pluginId: "hello", id: "main", title: "Hello", icon: "LayoutDashboard", surface: "main" },
+    ]
+    const idle = render(items)
+    expect(idle).toContain("Hello")
+    expect(idle).toContain("Automations")
+    expect(idle).not.toMatch(/data-testid="plugin-sidebar-item:hello:main"[^>]*disabled/)
+    expect(idle).not.toMatch(/plugin-sidebar-item:hello:main"[^>]*bg-muted font-medium/)
+    const open = render(items, "/plugins/hello/main")
+    expect(open).toMatch(/plugin-sidebar-item:hello:main"[^>]*bg-muted font-medium/)
+  })
+})

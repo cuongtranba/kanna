@@ -21,8 +21,12 @@ export {
 export { MIN_PANE_FRACTION, clampPairSizes, normalizeSizes, redistributeToMinimum } from "./sizes"
 
 export {
+  AUTOMATION_PATH_PREFIXES,
+  AUTOMATIONS_PATH,
   CHAT_ROUTE_PATTERN,
+  HOME_PATH,
   PLUGIN_PAGE_ROUTE_PATTERN,
+  PROJECTS_PATH,
   chatPath,
   fallbackPathAfterClose,
   pageTargetForPath,

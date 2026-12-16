@@ -3,6 +3,7 @@ import {
   CalendarClock,
   FolderOpen,
   GitCompare,
+  House,
   Inbox,
   MessageSquare,
   Settings,
@@ -10,6 +11,7 @@ import {
   SquareTerminal,
   Webhook,
   Workflow,
+  Zap,
   type LucideIcon,
 } from "lucide-react"
 import type { ClaudeSessionLifecycleStatus, KannaStatus } from "../../../shared/types"
@@ -47,7 +49,9 @@ export interface TabPresentation {
 }
 
 const PAGE_PRESENTATION: Readonly<Record<PageKind, { label: string; icon: LucideIcon }>> = {
-  projects: { label: "Projects", icon: FolderOpen },
+  projects: { label: "Home", icon: House },
+  directory: { label: "Projects", icon: FolderOpen },
+  automations: { label: "Automations", icon: Zap },
   settings: { label: "Settings", icon: Settings },
   cron: { label: "Cron jobs", icon: CalendarClock },
   webhooks: { label: "Webhooks", icon: Webhook },

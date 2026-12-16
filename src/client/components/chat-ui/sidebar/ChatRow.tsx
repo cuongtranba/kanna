@@ -45,6 +45,7 @@ interface Props {
   isSelected?: boolean
   isSelecting?: boolean
   onSelectionGesture?: (gesture: SelectionGesture) => void
+  ownerLabel?: string
 }
 
 function ChatRowImpl({
@@ -65,6 +66,7 @@ function ChatRowImpl({
   isSelected = false,
   isSelecting = false,
   onSelectionGesture,
+  ownerLabel,
 }: Props) {
   const isLiveState = (chat.status === "running" || chat.status === "waiting_for_user") && chat.stateEnteredAt != null
   const indicator = chatStatusIndicator(chat)
@@ -205,16 +207,32 @@ function ChatRowImpl({
         <ShieldAlert className="size-3 shrink-0 text-warning-text" aria-label="Per-chat permission override active" />
       ) : null}
       {chat.pinnedAt !== undefined ? <Pin className="size-3 shrink-0 text-muted-foreground" aria-label="Pinned" /> : null}
-      <span
-        data-flip-title
-        className={cn(
-          "min-w-0 flex-1 truncate text-sm",
-          isActive ? "font-medium text-foreground" : "text-foreground/90",
-          chat.status === "idle" && !chat.unread && !isActive ? "text-muted-foreground" : "",
-        )}
-      >
-        {chat.title}
-      </span>
+      {ownerLabel ? (
+        <span className="grid min-w-0 flex-1">
+          <span
+            data-flip-title
+            className={cn(
+              "truncate text-sm",
+              isActive ? "font-medium text-foreground" : "text-foreground/90",
+              chat.status === "idle" && !chat.unread && !isActive ? "text-muted-foreground" : "",
+            )}
+          >
+            {chat.title}
+          </span>
+          <span className="truncate text-xs text-muted-foreground">{ownerLabel}</span>
+        </span>
+      ) : (
+        <span
+          data-flip-title
+          className={cn(
+            "min-w-0 flex-1 truncate text-sm",
+            isActive ? "font-medium text-foreground" : "text-foreground/90",
+            chat.status === "idle" && !chat.unread && !isActive ? "text-muted-foreground" : "",
+          )}
+        >
+          {chat.title}
+        </span>
+      )}
       {silent ? <BellOff className="size-3 shrink-0 text-muted-foreground" aria-label="Silenced" /> : null}
       {trailingLabelContent}
     </button>

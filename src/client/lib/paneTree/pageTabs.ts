@@ -15,6 +15,11 @@ export function chatPath(chatId: string): string {
   return `/chat/${chatId}`
 }
 
+export const HOME_PATH = "/"
+export const PROJECTS_PATH = "/projects"
+export const AUTOMATIONS_PATH = "/automations"
+export const AUTOMATION_PATH_PREFIXES: readonly string[] = [AUTOMATIONS_PATH, "/cron", "/webhooks", "/workflows"]
+
 export const PLUGIN_PAGE_ROUTE_PATTERN = "/plugins/:pluginId/:surfaceId"
 
 export function pluginPagePath(pluginId: string, surfaceId: string): string {
@@ -27,7 +32,9 @@ export interface PageRoute {
 }
 
 const PAGE_ROUTE_PATTERNS: ReadonlyArray<{ page: PageKind; pattern: string }> = [
-  { page: "projects", pattern: "/" },
+  { page: "projects", pattern: HOME_PATH },
+  { page: "directory", pattern: PROJECTS_PATH },
+  { page: "automations", pattern: AUTOMATIONS_PATH },
   { page: "settings", pattern: "/settings/:sectionId" },
   { page: "settings", pattern: "/settings" },
   { page: "cron", pattern: "/cron" },

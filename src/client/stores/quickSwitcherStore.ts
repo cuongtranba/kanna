@@ -21,6 +21,7 @@ interface QuickSwitcherState {
   drillIntoProject: (projectId: string, projectName: string) => void
   backToProjects: () => void
   toggleArchivedScope: () => void
+  openArchived: () => void
 }
 
 const CLOSED = {
@@ -55,6 +56,7 @@ export const useQuickSwitcherStore = create<QuickSwitcherState>()((set, get) => 
     query: "",
     highlight: 0,
   }),
+  openArchived: () => set({ ...CLOSED, open: true, scope: "archived" }),
   toggleArchivedScope: () => set({
     step: "projects",
     projectId: null,

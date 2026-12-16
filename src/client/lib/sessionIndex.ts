@@ -86,6 +86,24 @@ export function projectOwnerLabels(groups: readonly Pick<SidebarProjectGroup, "g
   return labels
 }
 
+export interface ProjectOption {
+  projectId: string
+  label: string
+  localPath: string
+  starred: boolean
+}
+
+export function projectOptions(data: SidebarData): ProjectOption[] {
+  const groups = allProjectGroups(data)
+  const labels = projectOwnerLabels(groups)
+  return groups.map((group) => ({
+    projectId: group.groupKey,
+    label: labels.get(group.groupKey) ?? folderName(group.localPath),
+    localPath: group.localPath,
+    starred: group.starredAt !== undefined,
+  }))
+}
+
 function ownerOf(
   row: SidebarChatRow,
   group: SidebarProjectGroup,
