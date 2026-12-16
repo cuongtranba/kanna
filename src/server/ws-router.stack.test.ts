@@ -1,4 +1,7 @@
-import { describe, expect, test } from "vite-plus/test"
+import { mkdtemp, mkdir, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { afterAll, describe, expect, test } from "vite-plus/test"
 import { DEFAULT_KEYBINDINGS } from "../shared/types"
 import type { KeybindingsSnapshot } from "../shared/types"
 import type { ClientCommand } from "../shared/protocol"
@@ -57,12 +60,22 @@ const NOOP_PUSH_MANAGER = {
   sendTest: async () => {},
 } as never
 
+const projectRoots: string[] = []
+
+afterAll(async () => {
+  await Promise.all(projectRoots.map((root) => rm(root, { recursive: true, force: true })))
+})
+
 async function buildRouterWithStore() {
   const store = createTestEventStore(await createTempDataDir())
   await store.initialize()
-  const p1 = await store.openProject("/tmp/stack-test-p1", "Project 1")
-  const p2 = await store.openProject("/tmp/stack-test-p2", "Project 2")
-  const p3 = await store.openProject("/tmp/stack-test-p3", "Project 3")
+  const projectRoot = await mkdtemp(join(tmpdir(), "kanna-stack-ws-"))
+  projectRoots.push(projectRoot)
+  const projectPaths = ["stack-test-p1", "stack-test-p2", "stack-test-p3"].map((name) => join(projectRoot, name))
+  await Promise.all(projectPaths.map((path) => mkdir(path)))
+  const p1 = await store.openProject(projectPaths[0] ?? "", "Project 1")
+  const p2 = await store.openProject(projectPaths[1] ?? "", "Project 2")
+  const p3 = await store.openProject(projectPaths[2] ?? "", "Project 3")
 
   const router = createWsRouter({
     store,
@@ -247,8 +260,8 @@ describe("ws-router stack commands", () => {
           projectId: p1.id,
           stackId: stack.id,
           stackBindings: [
-            { projectId: p1.id, worktreePath: "/tmp/stack-test-p1", role: "primary" },
-            { projectId: p2.id, worktreePath: "/tmp/stack-test-p2", role: "additional" },
+            { projectId: p1.id, worktreePath: p1.localPath, role: "primary" },
+            { projectId: p2.id, worktreePath: p2.localPath, role: "additional" },
           ],
         },
       })
@@ -262,8 +275,8 @@ describe("ws-router stack commands", () => {
     const chat = store.getChat(ack.result.chatId)
     expect(chat?.stackId).toBe(stack.id)
     expect(chat?.stackBindings).toEqual([
-      { projectId: p1.id, worktreePath: "/tmp/stack-test-p1", role: "primary" },
-      { projectId: p2.id, worktreePath: "/tmp/stack-test-p2", role: "additional" },
+      { projectId: p1.id, worktreePath: p1.localPath, role: "primary" },
+      { projectId: p2.id, worktreePath: p2.localPath, role: "additional" },
     ])
   })
 
@@ -290,8 +303,8 @@ describe("ws-router stack commands", () => {
           projectId: p1.id,
           stackId: stack.id,
           stackBindings: [
-            { projectId: p1.id, worktreePath: "/tmp/stack-test-p1", role: "additional" },
-            { projectId: p2.id, worktreePath: "/tmp/stack-test-p2", role: "additional" },
+            { projectId: p1.id, worktreePath: p1.localPath, role: "additional" },
+            { projectId: p2.id, worktreePath: p2.localPath, role: "additional" },
           ],
         },
       })

@@ -3,6 +3,7 @@ import path from "node:path"
 import { getDataDir } from "../shared/branding"
 import type { StorageBackend } from "./storage/backend"
 import { FsStorageBackend } from "./storage/fs-storage.adapter"
+import { realFolderPath } from "./project-paths-io.adapter"
 import type { AgentProvider, ChatHistoryPage, ModelOptions, QueuedChatMessage, StackBinding, SubagentRunSnapshot, TranscriptEntry } from "../shared/types"
 import type { ChatAutomationEvent } from "./auto-continue/events"
 import * as ChatTasks from "./event-store-tasks"
@@ -91,6 +92,7 @@ import {
   buildDeleteProjectEvents,
   buildRemoveProjectFromStackEvent,
   buildUpdateStackEvents,
+  type FolderIdentity,
   type StackEdit,
   buildRemoveQueuedMessageEvent,
   buildRemoveStackEvent,
@@ -141,15 +143,18 @@ export class EventStore implements PushEventStore {
   private readonly appendSubagentDeps: AppendSubagentDeps
 
   private readonly newProjectProfile: () => HarnessProfile
+  private readonly folderIdentity: FolderIdentity
 
   constructor(
     dataDir = getDataDir(homedir()),
     storage: StorageBackend = new FsStorageBackend(),
     newProjectProfile: () => HarnessProfile = () => FULL_ACCESS_HARNESS,
+    folderIdentity: FolderIdentity = realFolderPath,
   ) {
     this.dataDir = dataDir
     this.storage = storage
     this.newProjectProfile = newProjectProfile
+    this.folderIdentity = folderIdentity
     this.layout = storeLayoutFor(dataDir)
     this.writer = new LogWriter(storage)
 
@@ -237,6 +242,7 @@ export class EventStore implements PushEventStore {
       { projectsById: this.state.projectsById, projectIdsByPath: this.state.projectIdsByPath },
       localPath,
       this.newProjectProfile(),
+      this.folderIdentity,
       title,
     )
     if (result.kind === "existing") return result.project

@@ -10,7 +10,7 @@ import { cronJobRunProvider } from "../shared/cron/types"
 import type { CronJobsGlobalRow } from "../shared/cron/types"
 import { localCommandsForCwd } from "./claude-slash-commands"
 import { resolveChatCwd } from "./claude-session-config"
-import { pathExists } from "./project-paths-io.adapter"
+import { realFolderPath } from "./project-paths-io.adapter"
 import type { EventStore } from "./event-store"
 import type { AgentCoordinator } from "./agent-coordinator"
 import type { TerminalManager } from "./terminal-manager"
@@ -224,7 +224,7 @@ export function createEnvelopeBuilder(deps: EnvelopeDeps): EnvelopeBuilder {
       case "local-projects":
         return {
           type: "local-projects",
-          data: deriveLocalProjectsSnapshot(store.state, getDiscoveredProjects(), machineDisplayName, os.homedir(), pathExists),
+          data: deriveLocalProjectsSnapshot(store.state, getDiscoveredProjects(), machineDisplayName, os.homedir(), realFolderPath),
         }
       case "keybindings":
         return { type: "keybindings", data: keybindings.getSnapshot() }

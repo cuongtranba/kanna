@@ -1,5 +1,6 @@
-import type { AgentProvider, KannaStatus, SidebarChatRow, SidebarData, SidebarProjectGroup, StackSummary } from "../../shared/types"
+import type { AgentProvider, KannaStatus, LocalProjectsSnapshot, SidebarChatRow, SidebarData, SidebarProjectGroup, StackSummary } from "../../shared/types"
 import { allProjectGroups } from "../../shared/sidebar-data"
+import { shortenHomePath } from "./pathUtils"
 
 export const SESSION_FILTERS = ["all", "needs_you", "running", "failed", "idle"] as const
 export type SessionFilter = (typeof SESSION_FILTERS)[number]
@@ -91,16 +92,21 @@ export interface ProjectOption {
   label: string
   localPath: string
   starred: boolean
+  folderMissing: boolean
+  displayPath: string
 }
 
-export function projectOptions(data: SidebarData): ProjectOption[] {
+export function projectOptions(data: SidebarData, localProjects: LocalProjectsSnapshot | null): ProjectOption[] {
   const groups = allProjectGroups(data)
   const labels = projectOwnerLabels(groups)
+  const missing = new Set((localProjects?.projects ?? []).flatMap((entry) => (entry.folderMissing ? [entry.localPath] : [])))
   return groups.map((group) => ({
     projectId: group.groupKey,
     label: labels.get(group.groupKey) ?? folderName(group.localPath),
     localPath: group.localPath,
     starred: group.starredAt !== undefined,
+    folderMissing: missing.has(group.localPath),
+    displayPath: shortenHomePath(group.localPath, localProjects?.machine.homeDir ?? ""),
   }))
 }
 

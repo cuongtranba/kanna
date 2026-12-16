@@ -74,6 +74,7 @@ export interface ChatCommandDeps {
   broadcastChatAndSidebar: (chatId: string) => Promise<void>
   broadcastSidebar: () => Promise<void>
   broadcastAll: () => Promise<void>
+  requireStartableProject: (projectId: string) => Promise<void>
   followedSessionRegistry?: { stop(chatId: string, reason: "user_takeover" | "chat_deleted"): void }
   shares?: { revokeSharesForChat(chatId: string): Promise<void> }
   inbox?: { markChatProblemsRead(chatId: string): Promise<void> }
@@ -100,6 +101,7 @@ export async function handleChatCommand(
 
   switch (command.type) {
     case "chat.create": {
+      await deps.requireStartableProject(command.projectId)
       const chat = await store.createChat(command.projectId, {
         stackId: command.stackId,
         stackBindings: command.stackBindings,
@@ -185,6 +187,7 @@ export async function handleChatCommand(
     }
     case "chat.send": {
       if (command.chatId) followedSessionRegistry?.stop(command.chatId, "user_takeover")
+      else if (command.projectId) await deps.requireStartableProject(command.projectId)
       const result = await agent.send(command)
       const profile = command.clientTraceId && result.chatId
         ? agent.getActiveTurnProfile(result.chatId)

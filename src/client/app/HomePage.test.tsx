@@ -67,8 +67,8 @@ async function mount(overrides: Partial<HomeViewProps> = {}): Promise<Harness> {
   const props: HomeViewProps = {
     sessions: index.sessions,
     projects: [
-      { projectId: "p-alpha", label: "kanna-app · alpha", localPath: "/work/alpha/kanna-app", starred: false },
-      { projectId: "p-beta", label: "kanna-app · beta", localPath: "/work/beta/kanna-app", starred: false },
+      { projectId: "p-alpha", label: "kanna-app · alpha", localPath: "/work/alpha/kanna-app", starred: false, folderMissing: false, displayPath: "/work/alpha/kanna-app" },
+      { projectId: "p-beta", label: "kanna-app · beta", localPath: "/work/beta/kanna-app", starred: false, folderMissing: false, displayPath: "/work/beta/kanna-app" },
     ],
     nowMs: 1_000,
     onOpenChat: (chatId) => opened.push(chatId),

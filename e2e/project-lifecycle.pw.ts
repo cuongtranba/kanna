@@ -1,12 +1,13 @@
 import { test, expect, type Page } from "@playwright/test"
-import { rm } from "node:fs/promises"
+import { rename, rm, symlink } from "node:fs/promises"
 import { join } from "node:path"
-import { bootKanna, type KannaBoot } from "./boot"
+import { bootKanna, type AgentMode, type KannaBoot } from "./boot"
+import { fixtureAgentPrompts } from "./fixture-agent"
 import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
 import { wsCommand } from "./ws-command"
 
-async function bootImported(): Promise<{ boot: KannaBoot; chatIds: string[] }> {
-  const boot = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) } })
+async function bootImported(agent: AgentMode = "disabled"): Promise<{ boot: KannaBoot; chatIds: string[] }> {
+  const boot = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) }, agent })
   const sessions = fixtureSessions(0)
   const { chromium } = await import("@playwright/test")
   const browser = await chromium.launch()
@@ -66,7 +67,7 @@ test("projects put in a chosen order keep that order after the server restarts, 
   }
 })
 
-test("a project whose folder was deleted is marked Folder missing in the directory and on its page, which starts no session there, while its sessions stay listed", async ({ page }) => {
+test("a project whose folder was deleted is marked Folder missing in the directory and on its page, which refuses to start a session there and keeps the text, while its sessions stay listed", async ({ page }) => {
   let { boot, chatIds } = await bootImported()
   try {
     await rm(join(boot.kannaHome, "work/rallium"), { recursive: true, force: true })
@@ -80,10 +81,92 @@ test("a project whose folder was deleted is marked Folder missing in the directo
 
     await rallium.click()
     await expect(page.getByRole("heading", { level: 1, name: "rallium" })).toBeVisible()
-    await expect(page.getByRole("status").filter({ hasText: "~/work/rallium no longer exists" })).toBeVisible()
-    await expect(page.getByPlaceholder(/What should the session in rallium do/)).toHaveCount(0)
+    await expect(page.getByRole("status").filter({ hasText: "~/work/rallium no longer exists, so no session can start in rallium. Your text stays here. Restore the folder, then press New session to check again." })).toBeVisible()
+    const draft = page.getByPlaceholder(/What should the session in rallium do/)
+    await draft.fill("Untangle the flaky contact test")
+    await page.getByRole("region", { name: "Start a session" }).getByRole("button", { name: "New session", exact: true }).click()
+    await expect(page.getByRole("alert").filter({ hasText: /rallium no longer exists, so no session can start in rallium\. Restore the folder and try again\. Your text is still here\./ })).toBeVisible()
+    await expect(draft).toHaveValue("Untangle the flaky contact test")
+    await expect(page).toHaveURL(/\/projects\//)
     await expect(page.getByRole("heading", { name: "Recent sessions" })).toBeVisible()
     await expect(page.getByText("Fix flaky assembly contact test")).toHaveCount(2)
+  } finally {
+    await boot.stop()
+  }
+})
+
+test("on Home, a chosen project whose folder disappears keeps the draft and the target through star, hide and reopen, sends nothing, and starts there once the folder is back", async ({ page }) => {
+  let { boot } = await bootImported("fixture")
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`${boot.baseUrl}/projects`)
+    const alphaRow = page.locator('[data-directory-result^="project:"]').filter({ hasText: "~/work/alpha/kanna-app" })
+    const alphaId = (await alphaRow.getAttribute("data-directory-result"))?.replace("project:", "") ?? ""
+    expect(alphaId).not.toBe("")
+    await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Home" }).click()
+    const picker = page.getByRole("combobox", { name: "Project for the new session" })
+    await picker.selectOption(alphaId)
+    const draft = page.getByRole("textbox", { name: "What should the session do?" })
+    await draft.fill("Plan the release notes")
+    const promptsBefore = (await fixtureAgentPrompts(boot.kannaHome)).length
+
+    const alphaDir = join(boot.kannaHome, "work/alpha/kanna-app")
+    const parkedDir = join(boot.kannaHome, "work/alpha/kanna-app-parked")
+    await rename(alphaDir, parkedDir)
+    await page.getByRole("region", { name: "Start a session" }).getByRole("button", { name: "New session", exact: true }).click()
+    await expect(page.getByRole("alert").filter({ hasText: /alpha\/kanna-app no longer exists, so no session can start in kanna-app\. Restore the folder and try again\. Your text is still here\./ })).toBeVisible()
+    const missingNotice = page.getByRole("status").filter({ hasText: "~/work/alpha/kanna-app no longer exists, so no session can start in kanna-app · alpha. Your text stays here. Restore the folder, then press New session to check again, or choose another project." })
+    await expect(missingNotice).toBeVisible()
+    await expect(picker).toHaveValue(alphaId)
+    await expect(picker.locator("option:checked")).toHaveText("kanna-app · alpha (folder missing)")
+    await expect(picker.locator("option", { hasText: "kanna-app · beta" })).toHaveText("kanna-app · beta")
+    await expect(draft).toHaveValue("Plan the release notes")
+    await expect(page).toHaveURL(`${boot.baseUrl}/`)
+
+    expect(JSON.parse(await wsCommand(page, "star", { type: "project.setStar", projectId: alphaId, starred: true })).type).not.toBe("error")
+    await expect(picker).toHaveValue(alphaId)
+    await expect(draft).toHaveValue("Plan the release notes")
+
+    expect(JSON.parse(await wsCommand(page, "hide", { type: "project.remove", projectId: alphaId })).type).not.toBe("error")
+    await expect(page.getByRole("status").filter({ hasText: "This project was hidden or is no longer saved, so no session can start in it. Your text stays here. Reopen its folder from Projects, or choose another project." })).toBeVisible()
+    await expect(picker).toHaveValue(alphaId)
+    await expect(page.getByRole("region", { name: "Start a session" }).getByRole("button", { name: "New session", exact: true })).toBeDisabled()
+    await expect(draft).toHaveValue("Plan the release notes")
+
+    await rename(parkedDir, alphaDir)
+    const reopened = JSON.parse(await wsCommand(page, "reopen", { type: "project.open", localPath: alphaDir }))
+    expect(reopened.result?.projectId).toBe(alphaId)
+    await expect(picker.locator("option:checked")).toHaveText(/^kanna-app · alpha/)
+    await expect(draft).toHaveValue("Plan the release notes")
+    expect((await fixtureAgentPrompts(boot.kannaHome)).length).toBe(promptsBefore)
+
+    await page.getByRole("region", { name: "Start a session" }).getByRole("button", { name: "New session", exact: true }).click()
+    await expect(page).toHaveURL(/\/chat\//)
+    await expect(page.getByText("Fixture agent reply: Plan the release notes")).toBeVisible()
+    expect((await fixtureAgentPrompts(boot.kannaHome)).slice(promptsBefore).filter((prompt) => prompt === "Plan the release notes")).toHaveLength(1)
+  } finally {
+    await boot.stop()
+  }
+})
+
+test("opening a saved folder again through a symlinked path returns the same project and the directory still lists it once, apart from the same-named checkout", async ({ page }) => {
+  const { boot } = await bootImported()
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`${boot.baseUrl}/projects`)
+    const rows = page.locator('[data-directory-result^="project:"]')
+    const alphaRow = rows.filter({ hasText: "~/work/alpha/kanna-app" })
+    const alphaId = (await alphaRow.getAttribute("data-directory-result"))?.replace("project:", "") ?? ""
+    const rowCount = await rows.count()
+    const alias = join(boot.kannaHome, "alpha-alias")
+    await symlink(join(boot.kannaHome, "work/alpha/kanna-app"), alias)
+    const opened = JSON.parse(await wsCommand(page, "alias", { type: "project.open", localPath: alias }))
+    expect(opened.result?.projectId).toBe(alphaId)
+    await page.reload()
+    await expect(rows.filter({ hasText: "~/work/beta/kanna-app" })).toHaveCount(1)
+    await expect(alphaRow).toHaveCount(1)
+    await expect(rows).toHaveCount(rowCount)
+    await expect(rows.filter({ hasText: "alpha-alias" })).toHaveCount(0)
   } finally {
     await boot.stop()
   }

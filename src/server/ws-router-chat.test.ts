@@ -98,6 +98,7 @@ function makeDeps(
     broadcastChatAndSidebar: async (chatId) => { chatSidebarBroadcasts.push(chatId) },
     broadcastSidebar: async () => { sidebarBroadcasts++ },
     broadcastAll: async () => { allBroadcasts++ },
+    requireStartableProject: async () => undefined,
     sent,
     get sidebarBroadcasts() { return sidebarBroadcasts },
     chatSidebarBroadcasts,

@@ -252,8 +252,7 @@ export function ProjectsDirectoryPage() {
   const projects = useMemo(() => {
     const counts = new Map<string, number>()
     for (const entry of sessions) counts.set(entry.owner.projectId, (counts.get(entry.owner.projectId) ?? 0) + 1)
-    const missing = new Set((localProjects?.projects ?? []).flatMap((entry) => (entry.folderMissing ? [entry.localPath] : [])))
-    return projectOptions(data).map((option) => ({ ...option, sessionCount: counts.get(option.projectId) ?? 0, folderMissing: missing.has(option.localPath) }))
+    return projectOptions(data, localProjects).map((option) => ({ ...option, sessionCount: counts.get(option.projectId) ?? 0 }))
   }, [data, localProjects, sessions])
   const labels = useMemo(() => new Map(projects.map((project) => [project.projectId, project.label])), [projects])
   const stacks = useMemo(

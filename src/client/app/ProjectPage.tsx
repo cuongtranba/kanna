@@ -5,9 +5,8 @@ import { Button } from "../components/ui/button"
 import { useNow } from "../hooks/useNow"
 import { chatPath, PROJECT_SECTIONS, PROJECTS_PATH, projectPath, stackPath, type ProjectSection } from "../lib/paneTree"
 import { fileNameOfPath, shortenHomePath } from "../lib/pathUtils"
-import { countSessionsByFilter, projectOwnerLabels, sessionIndexOf, sessionsInProject, type SessionEntry } from "../lib/sessionIndex"
+import { countSessionsByFilter, projectOptions, sessionIndexOf, sessionsInProject, type ProjectOption, type SessionEntry } from "../lib/sessionIndex"
 import { cn } from "../lib/utils"
-import { allProjectGroups } from "../../shared/sidebar-data"
 import { useKannaStateStore } from "../stores/kannaStateStore"
 import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
 import { useRightSidebarStore } from "../stores/rightSidebarStore"
@@ -26,7 +25,7 @@ const OVERVIEW_RECENT_LIMIT = 5
 const NO_SESSIONS: readonly SessionEntry[] = []
 
 export interface ProjectViewProps {
-  project: { projectId: string; label: string; localPath: string; starred: boolean; folderMissing?: boolean }
+  project: ProjectOption
   section: ProjectSection
   sessions: readonly SessionEntry[]
   stacks: ReadonlyArray<{ stackId: string; title: string }>
@@ -114,13 +113,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
 
         {section === "overview" ? (
           <div className="flex flex-col gap-8">
-            {project.folderMissing ? (
-              <p role="status" className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-foreground">
-                <span className="break-all font-mono">{shortenHomePath(project.localPath, homeDir)}</span> no longer exists, so no session can start here. Restore the folder to start one; the sessions below are kept.
-              </p>
-            ) : (
-              <SessionStartComposer scope={scope} projects={projectOption} fixedProjectId={project.projectId} onStart={onStart} onOpen={onOpenStarted} offline={offline} />
-            )}
+            <SessionStartComposer scope={scope} projects={projectOption} fixedProjectId={project.projectId} onStart={onStart} onOpen={onOpenStarted} offline={offline} />
             <section aria-labelledby="project-recent-heading">
               <div className="mb-2 flex items-baseline justify-between gap-3">
                 <h2 id="project-recent-heading" className="text-base font-medium text-foreground">Recent sessions</h2>
@@ -197,18 +190,13 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
   const data = useKannaStateStore((store) => store.sidebarData)
   const nowMs = useNow(30_000)
   const starter = useSessionStarter()
-  const groups = useMemo(() => allProjectGroups(data), [data])
-  const labels = useMemo(() => projectOwnerLabels(groups), [groups])
-  const group = groups.find((candidate) => candidate.groupKey === projectId) ?? null
-  const starred = data.starredProjectGroups.some((candidate) => candidate.groupKey === projectId)
   const localProjects = state.localProjects
-  const project = useMemo(() => {
-    if (!group) return null
-    const folderMissing = (localProjects?.projects ?? []).some((entry) => entry.localPath === group.localPath && entry.folderMissing === true)
-    return { projectId, label: labels.get(projectId) ?? fileNameOfPath(group.localPath), localPath: group.localPath, starred, folderMissing }
-  }, [group, labels, localProjects, projectId, starred])
+  const project = useMemo(
+    () => projectOptions(data, localProjects).find((candidate) => candidate.projectId === projectId) ?? null,
+    [data, localProjects, projectId],
+  )
   const allSessions = sessionIndexOf(data).sessions
-  const sessions = useMemo(() => (group ? sessionsInProject(allSessions, projectId) : NO_SESSIONS), [allSessions, group, projectId])
+  const sessions = useMemo(() => (project ? sessionsInProject(allSessions, projectId) : NO_SESSIONS), [allSessions, project, projectId])
   const stacks = useMemo(
     () => data.stacks.filter((stack) => stack.projectIds.includes(projectId)).map((stack) => ({ stackId: stack.id, title: stack.title })),
     [data.stacks, projectId],
@@ -247,7 +235,7 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
         useRightSidebarStore.getState().show(projectId)
         navigate(chatPath(chatId))
       }}
-      onToggleStar={() => state.handleToggleProjectStar(projectId, !starred)}
+      onToggleStar={() => state.handleToggleProjectStar(projectId, !project.starred)}
       homeDir={state.localProjects?.machine.homeDir ?? ""}
       offline={offline}
     />

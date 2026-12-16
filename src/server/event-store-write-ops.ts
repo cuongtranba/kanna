@@ -34,10 +34,13 @@ export type OpenProjectResult =
       harnessEvent?: Extract<ProjectEvent, { type: "project_harness_set" }>
     }
 
+export type FolderIdentity = (localPath: string) => string | null
+
 export function buildOpenProjectResult(
   state: Pick<StoreState, "projectsById" | "projectIdsByPath">,
   localPath: string,
   newProjectHarness: HarnessProfile,
+  folderIdentity: FolderIdentity,
   title?: string,
 ): OpenProjectResult {
   const normalized = resolveLocalPath(localPath)
@@ -46,15 +49,19 @@ export function buildOpenProjectResult(
     const existing = state.projectsById.get(existingId)
     if (existing && !existing.deletedAt) return { kind: "existing", project: existing }
   }
-  const hiddenProject = [...state.projectsById.values()]
-    .find((p) => p.localPath === normalized && p.deletedAt)
+  const identity = folderIdentity(normalized)
+  const sameFolder = (candidate: string) => candidate === normalized || (identity !== null && folderIdentity(candidate) === identity)
+  const projects = [...state.projectsById.values()]
+  const liveAlias = projects.find((p) => !p.deletedAt && sameFolder(p.localPath))
+  if (liveAlias) return { kind: "existing", project: liveAlias }
+  const hiddenProject = projects.find((p) => p.deletedAt && sameFolder(p.localPath))
   const projectId = hiddenProject?.id ?? crypto.randomUUID()
   const event: Extract<ProjectEvent, { type: "project_opened" }> = {
     v: STORE_VERSION,
     type: "project_opened",
     timestamp: Date.now(),
     projectId,
-    localPath: normalized,
+    localPath: hiddenProject?.localPath ?? normalized,
     title: title?.trim() || path.basename(normalized) || normalized,
   }
   if (hiddenProject) return { kind: "new", event }

@@ -22,9 +22,17 @@ export function startSessionKey(projectId: string): string {
 
 function startHint(label: string | null, hasDraft: boolean, offline: boolean): string {
   if (offline) return "Kanna is reconnecting. Your text stays here until you can start the session."
-  if (!label) return "Choose the project the session works in. Kanna never picks one for you."
+  if (label === null) return "Choose the project the session works in. Kanna never picks one for you."
   return hasDraft ? `Sends this as the first message in ${label}.` : `Opens an empty session in ${label}. Nothing runs until you send a message.`
 }
+
+function unavailableNotice(chosen: ProjectOption | null, unlisted: boolean, canChooseAnother: boolean): string | null {
+  const alternative = canChooseAnother ? ", or choose another project" : ""
+  if (unlisted) return `This project was hidden or is no longer saved, so no session can start in it. Your text stays here. Reopen its folder from Projects${alternative}.`
+  if (!chosen?.folderMissing) return null
+  return `${chosen.displayPath} no longer exists, so no session can start in ${chosen.label}. Your text stays here. Restore the folder, then press New session to check again${alternative}.`
+}
+
 
 function useIntentGeneration(owner: string) {
   const generation = useRef(0)
@@ -44,13 +52,16 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   const view = useSessionScopeStore((state) => state.views[scope] ?? DEFAULT_SCOPE_VIEW)
   const projectId = fixedProjectId ?? view.projectId
   const chosen = projects.find((project) => project.projectId === projectId) ?? null
-  const owner = chosen?.projectId ?? UNASSIGNED_OWNER
+  const owner = projectId ?? UNASSIGNED_OWNER
+  const unlisted = projectId !== null && chosen === null
+  const notice = unavailableNotice(chosen, unlisted, fixedProjectId === undefined)
   const draft = useSessionScopeStore((state) => state.drafts[owner] ?? EMPTY_START_DRAFT)
   const editDraft = useSessionScopeStore((state) => state.editDraft)
   const chooseProject = useSessionScopeStore((state) => state.chooseProject)
   const pending = usePendingAction(startSessionKey(owner))
   const generationRef = useIntentGeneration(owner)
   const hasDraft = draft.text.trim().length > 0
+  const hint = notice === null ? startHint(chosen?.label ?? null, hasDraft, offline) : null
 
   const submit = () => {
     if (!chosen || offline) return
@@ -113,22 +124,24 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
             <select
               aria-label="Project for the new session"
               autoFocus={autoFocus && chosen === null}
-              value={chosen?.projectId ?? ""}
+              value={projectId ?? ""}
               onChange={(event) => chooseProject(scope, event.target.value === "" ? null : event.target.value)}
               className="min-h-10 min-w-0 flex-1 truncate bg-transparent text-sm text-foreground outline-none"
             >
               <option value="">Choose a project</option>
+              {unlisted ? <option value={projectId}>Hidden project</option> : null}
               {projects.map((project) => (
-                <option key={project.projectId} value={project.projectId}>{project.label}</option>
+                <option key={project.projectId} value={project.projectId}>{project.folderMissing ? `${project.label} (folder missing)` : project.label}</option>
               ))}
             </select>
           </label>
-        ) : <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{startHint(chosen?.label ?? null, hasDraft, offline)}</p>}
+        ) : <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{hint}</p>}
         <Button className="gap-1.5 shrink-0" disabled={!chosen || offline} pending={pending} onClick={submit}>
           <Plus aria-hidden className="size-4" />New session
         </Button>
       </div>
-      {fixedProjectId === undefined ? <p className="mt-2 text-xs text-muted-foreground">{startHint(chosen?.label ?? null, hasDraft, offline)}</p> : null}
+      {fixedProjectId === undefined && hint ? <p className="mt-2 text-xs text-muted-foreground">{hint}</p> : null}
+      {notice ? <p role="status" className="mt-2 break-words text-xs text-warning-text">{notice}</p> : null}
       {draft.error ? <p role="alert" className="mt-2 text-xs text-destructive-text">{draft.error}{hasDraft ? " Your text is still here." : ""}</p> : null}
       {chosen && draft.startedChatId ? (
         <p role="status" className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">

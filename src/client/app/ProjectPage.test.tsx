@@ -25,7 +25,7 @@ function projectProps(projectId: "p-alpha" | "p-beta", section: ProjectSection, 
   const label = projectId === "p-alpha" ? "kanna-app · alpha" : "kanna-app · beta"
   const localPath = projectId === "p-alpha" ? "/work/alpha/kanna-app" : "/work/beta/kanna-app"
   return {
-    project: { projectId, label, localPath, starred: false },
+    project: { projectId, label, localPath, starred: false, folderMissing: false, displayPath: localPath },
     section,
     sessions: sessionsInProject(INDEX.sessions, projectId),
     stacks: [{ stackId: "s1", title: "Platform stack" }],

@@ -19,13 +19,13 @@ The **Sessions / By project** toggle switches the list back to chats grouped und
 
 ## Home
 
-Home lists every session across projects with filters (all, needs you, running, failed, idle), paged by **Show more**. Its composer starts a session in any saved project: pick the project, describe the work and press **New session** (`Cmd+Enter`). An empty description just opens a new chat. A draft stays in place while you go elsewhere and come back, and if the start fails the error is shown and the draft is kept.
+Home lists every session across projects with filters (all, needs you, running, failed, idle), paged by **Show more**. Its composer starts a session in any saved project: pick the project, describe the work and press **New session** (`Cmd+Enter`). An empty description just opens a new chat. A draft stays in place while you go elsewhere and come back, and if the start fails the error is shown and the draft is kept. If the chosen project's folder disappears, or the project is hidden, the composer keeps both the draft and the chosen project and says why no session can start; it never switches to another project on its own. Restore the folder, or reopen it from **Projects**, and **New session** starts there.
 
 ## Projects directory and project pages
 
 **Projects** (`/projects`) lists saved projects with their session counts, your stacks, and projects discovered on this machine that are not saved yet. Opening a discovered one saves it. The search field at the top narrows all three by name, folder path or member project, so two repositories with the same folder name are told apart by typing part of their path. The arrow keys move through the matches, **Enter** opens the first one and **Escape** clears the search.
 
-A saved project whose folder no longer exists is marked **Folder missing**. Its page says so in place of the composer, because no session can start there, and keeps listing its sessions; restore the folder and it is a normal project again after a reload.
+A saved project whose folder no longer exists is marked **Folder missing** in the directory, on its page and in the Home project picker, and keeps listing its sessions. The server checks the folder again whenever a session starts, so a start refuses with the folder's path while it is missing and the draft stays; restore the folder and the next **New session** starts normally. A folder reached through a symlink, such as `/tmp` and `/private/tmp` on macOS, is one project: opening it by either path returns the saved project, and the directory lists it once, while a different checkout with the same folder name stays separate.
 
 While Kanna is reconnecting, the directory and stack pages keep showing what the server last reported under a reconnect notice. Adding or importing projects, creating stacks and opening discovered folders wait until the connection is back.
 

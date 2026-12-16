@@ -278,7 +278,7 @@ describe("read models", () => {
         title: "Discovered Project",
         modifiedAt: 10,
       },
-    ], "Local Machine", "/Users/test", () => true)
+    ], "Local Machine", "/Users/test", (localPath) => localPath)
 
     expect(snapshot.projects).toEqual([
       {
@@ -302,10 +302,31 @@ describe("read models", () => {
     const snapshot = deriveLocalProjectsSnapshot(state, [
       { localPath: "/tmp/found", title: "found", modifiedAt: 1 },
       { localPath: "/tmp/stale", title: "stale", modifiedAt: 1 },
-    ], "Local Machine", "/Users/test", (localPath) => existing.has(localPath))
+    ], "Local Machine", "/Users/test", (localPath) => (existing.has(localPath) ? localPath : null))
 
     const missing = Object.fromEntries(snapshot.projects.map((project) => [project.localPath, project.folderMissing === true]))
     expect(missing).toEqual({ "/tmp/gone": true, "/tmp/here": false, "/tmp/found": false, "/tmp/stale": true })
+  })
+
+  test("a saved project opened through a symlink and the same folder discovered by its real path are one Saved entry, while a sibling worktree stays its own", () => {
+    const state = createEmptyState()
+    state.projectsById.set("project-alias", { id: "project-alias", localPath: "/tmp/work/app", title: "app", createdAt: 1, updatedAt: 1 })
+    state.projectIdsByPath.set("/tmp/work/app", "project-alias")
+    const realPaths = new Map([
+      ["/tmp/work/app", "/private/tmp/work/app"],
+      ["/private/tmp/work/app", "/private/tmp/work/app"],
+      ["/private/tmp/work/app-feature", "/private/tmp/work/app-feature"],
+    ])
+
+    const snapshot = deriveLocalProjectsSnapshot(state, [
+      { localPath: "/private/tmp/work/app", title: "app", modifiedAt: 1 },
+      { localPath: "/private/tmp/work/app-feature", title: "app-feature", modifiedAt: 1 },
+    ], "Local Machine", "/Users/test", (localPath) => realPaths.get(localPath) ?? null)
+
+    expect(snapshot.projects.map((project) => [project.localPath, project.source]).sort()).toEqual([
+      ["/private/tmp/work/app-feature", "discovered"],
+      ["/tmp/work/app", "saved"],
+    ])
   })
 
   test("orders sidebar chats by user-visible activity instead of internal updatedAt churn", () => {

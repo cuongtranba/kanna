@@ -1,5 +1,10 @@
 import { describe, test, expect } from "vite-plus/test"
-import type { EventStore } from "./event-store"
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { EventStore } from "./event-store"
+import { realFolderPath } from "./project-paths-io.adapter"
+import { InMemoryStorageBackend } from "./storage/in-memory-storage"
 import { createTestEventStore } from "./storage/test-helpers"
 
 async function createTempDataDir(): Promise<string> {
@@ -515,5 +520,28 @@ describe("updateStack", () => {
     const replayed = createTestEventStore(dir)
     await replayed.initialize()
     expect(replayed.getStack(stack.id)).toMatchObject({ title: "Release", instructions: "web after api", projectIds: [c, b] })
+  })
+})
+
+describe("openProject folder identity", () => {
+  test("opening a saved folder through another path to it returns the saved project, a hidden one comes back with its id and path, and a sibling worktree stays separate", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kanna-alias-"))
+    try {
+      mkdirSync(join(root, "app"))
+      mkdirSync(join(root, "app-feature"))
+      symlinkSync(join(root, "app"), join(root, "app-link"))
+      const store = new EventStore(`/virtual/alias-${crypto.randomUUID()}`, new InMemoryStorageBackend(), undefined, realFolderPath)
+      await store.initialize()
+
+      const saved = await store.openProject(join(root, "app-link"))
+      expect((await store.openProject(join(root, "app"))).id).toBe(saved.id)
+      expect((await store.openProject(join(root, "app-feature"))).id).not.toBe(saved.id)
+
+      await store.removeProject(saved.id)
+      const reopened = await store.openProject(join(root, "app"))
+      expect(reopened).toMatchObject({ id: saved.id, localPath: join(root, "app-link") })
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })

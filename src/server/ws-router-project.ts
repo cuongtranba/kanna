@@ -164,6 +164,7 @@ export async function handleProjectCommand(
       }
       send(ackResult(id, command))
       analytics.track("project_removed")
+      await broadcastSidebar()
       return true
     }
     case "project.delete": {
