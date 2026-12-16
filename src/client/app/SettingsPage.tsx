@@ -193,6 +193,15 @@ export function visibleSettingsSidebarItems(pluginsEnabled: boolean): readonly S
   return sidebarItems.filter((item) => item.id !== "kanna-plugins")
 }
 
+export interface SettingsNavGroup {
+  label: string
+  items: readonly SidebarItem[]
+}
+
+export function settingsNavGroups(_pluginsEnabled: boolean): readonly SettingsNavGroup[] {
+  return []
+}
+
 export function getKeybindingsSubtitle(filePathDisplay: string) {
   return `Edit global app shortcuts stored in ${filePathDisplay}.`
 }
