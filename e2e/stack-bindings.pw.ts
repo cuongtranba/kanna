@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test"
 import { execFileSync } from "node:child_process"
+import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { bootKanna, type KannaBoot } from "./boot"
 import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
@@ -133,4 +134,73 @@ test("editing a stack's members changes them only on Save, Cancel leaves the sta
   await expect(confirm).toHaveCount(0)
   await page.reload()
   await expect(rail.getByRole("button", { name: new RegExp(`^${title}`) })).toHaveCount(1)
+})
+
+interface StackLogEntry {
+  type: string
+  stackId: string
+  title?: string
+}
+
+function stackEvents(home: string, stackId?: string): StackLogEntry[] {
+  return readFileSync(join(home, ".kanna", "data", "stacks.jsonl"), "utf8")
+    .split("\n")
+    .filter((line: string) => line.trim() !== "")
+    .map((line: string): StackLogEntry => JSON.parse(line))
+    .filter((event: StackLogEntry) => stackId === undefined || event.stackId === stackId)
+}
+
+test("a save whose added member was hidden meanwhile changes nothing, keeps the draft and says why, and the retry after reopening it swaps the member once", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  const title = "Failing edit stack"
+  const betaPath = join(boot.kannaHome, "work/beta/kanna-app")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${boot.baseUrl}/chat/${firstChatId}`)
+  const rail = page.locator("[data-sidebar]")
+  await rail.getByRole("group", { name: "Sidebar view" }).getByRole("button", { name: "By project" }).click()
+  await rail.getByRole("button", { name: "New stack" }).click()
+  const panel = rail.locator("form").filter({ has: page.getByRole("textbox", { name: "Stack name" }) })
+  await panel.getByRole("textbox", { name: "Stack name" }).fill(title)
+  await panel.getByRole("button", { name: ALPHA, exact: true }).click()
+  await panel.getByRole("button", { name: "rallium", exact: true }).click()
+  await panel.getByRole("textbox", { name: "Stack name" }).press("Enter")
+  await expect(panel).toHaveCount(0)
+
+  const stackRow = rail.locator(".group\\/section").filter({ has: page.getByRole("button", { name: new RegExp(`^${title}`) }) })
+  await stackRow.hover()
+  await stackRow.getByRole("button", { name: "Stack actions" }).click()
+  await page.getByRole("menu", { name: `Actions for ${title}` }).getByRole("menuitem", { name: "Edit members", exact: true }).click()
+  await panel.getByRole("button", { name: ALPHA, exact: true }).click()
+  await panel.getByRole("button", { name: BETA, exact: true }).click()
+
+  const other = await page.context().newPage()
+  await other.goto(`${boot.baseUrl}/chat/${firstChatId}`)
+  const betaId = JSON.parse(await wsCommand(other, "beta-id", { type: "project.open", localPath: betaPath })).result.projectId
+  const hidden = JSON.parse(await wsCommand(other, "hide-beta", { type: "project.remove", projectId: betaId }))
+  expect(hidden.type).toBe("ack")
+
+  const unavailableBeta = panel.getByRole("button", { name: `${BETA} (unavailable)`, exact: true })
+  await expect(unavailableBeta).toHaveAttribute("aria-pressed", "true")
+  await panel.getByRole("button", { name: "Save" }).click()
+  await expect(panel.getByRole("alert")).toContainText("was hidden after this form opened")
+  await expect(panel).toHaveCount(1)
+  await expect(unavailableBeta).toHaveAttribute("aria-pressed", "true")
+
+  const stackId = stackEvents(boot.kannaHome).find((event) => event.type === "stack_added" && event.title === title)?.stackId ?? ""
+  expect(stackEvents(boot.kannaHome, stackId).map((event) => event.type)).toEqual(["stack_added"])
+
+  JSON.parse(await wsCommand(other, "reopen-beta", { type: "project.open", localPath: betaPath }))
+  await other.close()
+  await expect(panel.getByRole("button", { name: BETA, exact: true })).toHaveAttribute("aria-pressed", "true")
+  await panel.getByRole("button", { name: "Save" }).click()
+  await expect(panel).toHaveCount(0)
+
+  expect(stackEvents(boot.kannaHome, stackId).map((event) => event.type)).toEqual(["stack_added", "stack_project_added", "stack_project_removed"])
+  await page.reload()
+  await stackRow.hover()
+  await stackRow.getByRole("button", { name: "Stack actions" }).click()
+  await page.getByRole("menu", { name: `Actions for ${title}` }).getByRole("menuitem", { name: "Edit members", exact: true }).click()
+  await expect(panel.getByRole("button", { name: ALPHA, exact: true })).toHaveAttribute("aria-pressed", "false")
+  await expect(panel.getByRole("button", { name: BETA, exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(panel.getByRole("button", { name: "rallium", exact: true })).toHaveAttribute("aria-pressed", "true")
 })

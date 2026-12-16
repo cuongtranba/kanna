@@ -139,6 +139,7 @@ export async function handleProjectCommand(
       send(ackResult(id, command, { projectId: project.id }))
       if (!existingProjectId) {
         analytics.track("project_opened")
+        await broadcastSidebar()
       }
       return true
     }
