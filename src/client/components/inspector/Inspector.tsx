@@ -256,8 +256,8 @@ function ArtifactRow({ chatId, artifact }: { chatId: string; artifact: Inspector
   )
 }
 
-export function ArtifactsPanel({ chatId, messages }: { chatId: string; messages: readonly HydratedTranscriptMessage[] }) {
-  const artifacts = useMemo(() => indexArtifacts(messages), [messages])
+export function ArtifactsPanel({ chatId, localPath, messages }: { chatId: string; localPath: string | null; messages: readonly HydratedTranscriptMessage[] }) {
+  const artifacts = useMemo(() => indexArtifacts(messages, localPath), [localPath, messages])
   return (
     <PanelScroll>
       {artifacts.length === 0 ? <p className="text-sm text-muted-foreground">No rendered output in the loaded transcript yet.</p> : (

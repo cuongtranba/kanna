@@ -68,7 +68,7 @@ export function InspectorPane({ state, rightSidebarProps, terminals, onShowTermi
           loadRunEntries={loadRunEntries}
         />
       ),
-      artifacts: <ArtifactsPanel chatId={chatId} messages={state.messages} />,
+      artifacts: <ArtifactsPanel chatId={chatId} localPath={runtime.localPath} messages={state.messages} />,
       context: <ContextPanel runtime={runtime} entries={snapshot?.messages ?? []} resolvedBindings={snapshot?.resolvedBindings ?? []} />,
     }
   }, [chatId, loadRunEntries, onNewTerminal, onShowTerminal, rightSidebarProps, runtime, snapshot, state.messages, state.queuedMessages, terminals])

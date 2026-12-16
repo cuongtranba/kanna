@@ -1,6 +1,7 @@
 import type { HydratedTranscriptMessage } from "../../shared/types"
 import { parseJsonObject } from "../../shared/json"
 import { KANNA_UI_FENCE_LANGUAGE } from "../../shared/genui/fences"
+import { stripWorkspacePath } from "./pathUtils"
 
 export type InspectorArtifactKind = "attachment" | "diagram" | "view" | "file" | "code"
 
@@ -31,15 +32,15 @@ function fencedArtifacts(text: string): Array<{ kind: InspectorArtifactKind; lab
   return found
 }
 
-function artifactsOf(message: HydratedTranscriptMessage): Array<{ kind: InspectorArtifactKind; label: string }> {
+function artifactsOf(message: HydratedTranscriptMessage, localPath: string | null): Array<{ kind: InspectorArtifactKind; label: string }> {
   if (message.kind === "user_prompt") return (message.attachments ?? []).map((attachment) => ({ kind: "attachment", label: attachment.displayName }))
   if (message.kind === "assistant_text") return fencedArtifacts(message.text)
-  if (message.kind === "tool" && message.toolKind === "write_file") return [{ kind: "file", label: message.input.filePath }]
+  if (message.kind === "tool" && message.toolKind === "write_file") return [{ kind: "file", label: stripWorkspacePath(message.input.filePath, localPath) }]
   return []
 }
 
-export function indexArtifacts(messages: readonly HydratedTranscriptMessage[]): InspectorArtifact[] {
+export function indexArtifacts(messages: readonly HydratedTranscriptMessage[], localPath: string | null): InspectorArtifact[] {
   return messages.flatMap((message) => message.hidden
     ? []
-    : artifactsOf(message).map((artifact, index) => ({ ...artifact, id: `${message.id}:${index}`, messageId: message.id })))
+    : artifactsOf(message, localPath).map((artifact, index) => ({ ...artifact, id: `${message.id}:${index}`, messageId: message.id })))
 }
