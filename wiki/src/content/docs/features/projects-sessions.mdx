@@ -25,6 +25,8 @@ Home lists every session across projects with filters (all, needs you, running, 
 
 **Projects** (`/projects`) lists saved projects with their session counts, your stacks, and projects discovered on this machine that are not saved yet. Opening a discovered one saves it. The search field at the top narrows all three by name, folder path or member project, so two repositories with the same folder name are told apart by typing part of their path. The arrow keys move through the matches, **Enter** opens the first one and **Escape** clears the search.
 
+A saved project whose folder no longer exists is marked **Folder missing**. Its page says so in place of the composer, because no session can start there, and keeps listing its sessions; restore the folder and it is a normal project again after a reload.
+
 While Kanna is reconnecting, the directory and stack pages keep showing what the server last reported under a reconnect notice. Adding or importing projects, creating stacks and opening discovered folders wait until the connection is back.
 
 Each project has its own page at `/projects/<id>`:
@@ -43,7 +45,7 @@ The header stars the project and opens its boards. A stack has the same kind of 
 
 ## Drag-and-drop ordering
 
-Reorder project groups in the sidebar — order persists across restarts.
+Reorder project groups in the sidebar's **By project** view — order persists across restarts. Two projects with the same folder name are labelled with their parent folder there too, such as `kanna-app · alpha` and `kanna-app · beta`.
 
 ## Local discovery
 

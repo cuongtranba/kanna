@@ -618,6 +618,7 @@ function KannaSidebarImpl({
     onOpenBoards: handleOpenBoards,
     onToggleStar,
     onSetInstructions: onSetProjectInstructions,
+    projectLabels,
     isConnected: connectionStatus === "connected",
   }
   const hasVisibleChats = activeVisibleCount > 0

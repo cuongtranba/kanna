@@ -323,9 +323,11 @@ export function deriveLocalProjectsSnapshot(
   state: StoreState,
   discoveredProjects: Array<{ localPath: string; title: string; modifiedAt: number }>,
   machineName: string,
-  homeDir: string
+  homeDir: string,
+  folderExists: (localPath: string) => boolean,
 ): LocalProjectsSnapshot {
   const projects = new Map<string, LocalProjectsSnapshot["projects"][number]>()
+  const presence = (localPath: string): { folderMissing?: true } => (folderExists(localPath) ? {} : { folderMissing: true })
 
   for (const project of discoveredProjects) {
     const normalizedPath = resolveLocalPath(project.localPath)
@@ -335,6 +337,7 @@ export function deriveLocalProjectsSnapshot(
       source: "discovered",
       lastOpenedAt: project.modifiedAt,
       chatCount: 0,
+      ...presence(normalizedPath),
     })
   }
 
@@ -351,6 +354,7 @@ export function deriveLocalProjectsSnapshot(
       source: "saved",
       lastOpenedAt,
       chatCount: chats.length,
+      ...presence(project.localPath),
     })
   }
 

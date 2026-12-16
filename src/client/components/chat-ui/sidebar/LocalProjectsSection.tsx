@@ -67,6 +67,7 @@ interface Props {
   onToggleStar?: (projectId: string, starred: boolean) => Promise<void>
   onSetInstructions?: (projectId: string, instructions: string) => Promise<void>
   onReorderGroups?: (newOrder: string[]) => Promise<void>
+  projectLabels?: ReadonlyMap<string, string>
   isConnected?: boolean
   startingLocalPath?: string | null
   dom?: DomPort
@@ -187,11 +188,13 @@ const SortableProjectGroup = memo(({
   onOpenBoards,
   onToggleStar,
   onSetInstructions,
+  projectLabels,
   isConnected,
   startingLocalPath,
   dom,
 }: SortableProjectGroupProps) => {
   const { groupKey, localPath } = group
+  const label = projectLabels?.get(groupKey) ?? fileNameOfPath(localPath)
   const isExpanded = expandedGroups.has(groupKey)
   const isEmptyProject = group.chats.length === 0
   const hasMore = group.olderChats.length > 0
@@ -281,7 +284,7 @@ const SortableProjectGroup = memo(({
         <Tooltip>
           <TooltipTrigger asChild>
             <span className="truncate min-w-0 text-13 font-semibold text-foreground/80">
-              {fileNameOfPath(localPath)}
+              {label}
             </span>
           </TooltipTrigger>
           <TooltipContent side="right" sideOffset={4}>
@@ -377,7 +380,7 @@ const SortableProjectGroup = memo(({
         <InstructionsDialog
           open={instructionsOpen}
           onOpenChange={handleInstructionsOpenChange}
-          title={fileNameOfPath(localPath)}
+          title={label}
           description="Conventions for this project. Every chat that can write it — including a stack chat rooted elsewhere — is told these."
           initialValue={group.instructions ?? ""}
           onSave={handleSaveInstructions}
@@ -388,7 +391,7 @@ const SortableProjectGroup = memo(({
         <HarnessDialog
           open={harnessOpen}
           onOpenChange={handleHarnessOpenChange}
-          title={fileNameOfPath(localPath)}
+          title={label}
           profile={harnessOf(group)}
           onSave={handleSaveHarness}
         />

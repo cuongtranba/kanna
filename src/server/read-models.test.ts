@@ -278,7 +278,7 @@ describe("read models", () => {
         title: "Discovered Project",
         modifiedAt: 10,
       },
-    ], "Local Machine", "/Users/test")
+    ], "Local Machine", "/Users/test", () => true)
 
     expect(snapshot.projects).toEqual([
       {
@@ -289,6 +289,23 @@ describe("read models", () => {
         chatCount: 1,
       },
     ])
+  })
+
+  test("a saved or discovered project whose folder no longer exists is marked folder missing, and one whose folder exists is not", () => {
+    const state = createEmptyState()
+    for (const [id, localPath] of [["project-gone", "/tmp/gone"], ["project-here", "/tmp/here"]]) {
+      state.projectsById.set(id, { id, localPath, title: id, createdAt: 1, updatedAt: 1 })
+      state.projectIdsByPath.set(localPath, id)
+    }
+    const existing = new Set(["/tmp/here", "/tmp/found"])
+
+    const snapshot = deriveLocalProjectsSnapshot(state, [
+      { localPath: "/tmp/found", title: "found", modifiedAt: 1 },
+      { localPath: "/tmp/stale", title: "stale", modifiedAt: 1 },
+    ], "Local Machine", "/Users/test", (localPath) => existing.has(localPath))
+
+    const missing = Object.fromEntries(snapshot.projects.map((project) => [project.localPath, project.folderMissing === true]))
+    expect(missing).toEqual({ "/tmp/gone": true, "/tmp/here": false, "/tmp/found": false, "/tmp/stale": true })
   })
 
   test("orders sidebar chats by user-visible activity instead of internal updatedAt churn", () => {

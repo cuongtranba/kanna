@@ -17,6 +17,7 @@ import { useKannaSocketInstance } from "./KannaSocketProvider"
 import { LocalProjectsPage } from "./LocalProjectsPage"
 import type { KannaState } from "./useKannaState"
 import { WorkspacePageFrame } from "./WorkspacePageFrame"
+import { StateMarkLabel } from "../components/ui/state-mark"
 
 export interface DirectoryProject {
   projectId: string
@@ -24,6 +25,7 @@ export interface DirectoryProject {
   localPath: string
   starred: boolean
   sessionCount: number
+  folderMissing?: boolean
 }
 
 export interface ProjectsDirectoryViewProps {
@@ -188,6 +190,7 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className="truncate text-sm font-medium text-foreground">{project.label}</span>
                         {project.starred ? <Star aria-label="Starred" className="size-3 shrink-0 fill-current text-muted-foreground" /> : null}
+                        {project.folderMissing ? <StateMarkLabel tone="attention" label="Folder missing" className="shrink-0" /> : null}
                       </span>
                       <span className="truncate font-mono text-xs text-muted-foreground">{shortenHomePath(project.localPath, homeDir)}</span>
                     </span>
@@ -245,11 +248,13 @@ export function ProjectsDirectoryPage() {
   const socket = useKannaSocketInstance()
   const data = useKannaStateStore((store) => store.sidebarData)
   const sessions = sessionIndexOf(data).sessions
+  const localProjects = state.localProjects
   const projects = useMemo(() => {
     const counts = new Map<string, number>()
     for (const entry of sessions) counts.set(entry.owner.projectId, (counts.get(entry.owner.projectId) ?? 0) + 1)
-    return projectOptions(data).map((option) => ({ ...option, sessionCount: counts.get(option.projectId) ?? 0 }))
-  }, [data, sessions])
+    const missing = new Set((localProjects?.projects ?? []).flatMap((entry) => (entry.folderMissing ? [entry.localPath] : [])))
+    return projectOptions(data).map((option) => ({ ...option, sessionCount: counts.get(option.projectId) ?? 0, folderMissing: missing.has(option.localPath) }))
+  }, [data, localProjects, sessions])
   const labels = useMemo(() => new Map(projects.map((project) => [project.projectId, project.label])), [projects])
   const stacks = useMemo(
     () => data.stacks.map((stack) => ({ stackId: stack.id, title: stack.title, memberLabels: stack.projectIds.map((id) => labels.get(id) ?? id) })),
@@ -257,8 +262,8 @@ export function ProjectsDirectoryPage() {
   )
   const discovered = useMemo(() => {
     const saved = new Set(projects.map((project) => project.localPath))
-    return (state.localProjects?.projects ?? []).filter((entry) => entry.source === "discovered" && !saved.has(entry.localPath))
-  }, [projects, state.localProjects])
+    return (localProjects?.projects ?? []).filter((entry) => entry.source === "discovered" && !saved.has(entry.localPath))
+  }, [projects, localProjects])
 
   const offline = state.connectionStatus !== "connected"
   if (offline && projects.length === 0 && stacks.length === 0) return <LocalProjectsPage />

@@ -283,6 +283,7 @@ export interface LocalProjectSummary {
   source: "saved" | "discovered"
   lastOpenedAt?: number
   chatCount: number
+  folderMissing?: true
 }
 
 export interface LocalProjectsSnapshot {

@@ -26,7 +26,7 @@ const OVERVIEW_RECENT_LIMIT = 5
 const NO_SESSIONS: readonly SessionEntry[] = []
 
 export interface ProjectViewProps {
-  project: { projectId: string; label: string; localPath: string; starred: boolean }
+  project: { projectId: string; label: string; localPath: string; starred: boolean; folderMissing?: boolean }
   section: ProjectSection
   sessions: readonly SessionEntry[]
   stacks: ReadonlyArray<{ stackId: string; title: string }>
@@ -114,7 +114,13 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
 
         {section === "overview" ? (
           <div className="flex flex-col gap-8">
-            <SessionStartComposer scope={scope} projects={projectOption} fixedProjectId={project.projectId} onStart={onStart} onOpen={onOpenStarted} offline={offline} />
+            {project.folderMissing ? (
+              <p role="status" className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-foreground">
+                <span className="break-all font-mono">{shortenHomePath(project.localPath, homeDir)}</span> no longer exists, so no session can start here. Restore the folder to start one; the sessions below are kept.
+              </p>
+            ) : (
+              <SessionStartComposer scope={scope} projects={projectOption} fixedProjectId={project.projectId} onStart={onStart} onOpen={onOpenStarted} offline={offline} />
+            )}
             <section aria-labelledby="project-recent-heading">
               <div className="mb-2 flex items-baseline justify-between gap-3">
                 <h2 id="project-recent-heading" className="text-base font-medium text-foreground">Recent sessions</h2>
@@ -195,10 +201,12 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
   const labels = useMemo(() => projectOwnerLabels(groups), [groups])
   const group = groups.find((candidate) => candidate.groupKey === projectId) ?? null
   const starred = data.starredProjectGroups.some((candidate) => candidate.groupKey === projectId)
-  const project = useMemo(
-    () => (group ? { projectId, label: labels.get(projectId) ?? fileNameOfPath(group.localPath), localPath: group.localPath, starred } : null),
-    [group, labels, projectId, starred],
-  )
+  const localProjects = state.localProjects
+  const project = useMemo(() => {
+    if (!group) return null
+    const folderMissing = (localProjects?.projects ?? []).some((entry) => entry.localPath === group.localPath && entry.folderMissing === true)
+    return { projectId, label: labels.get(projectId) ?? fileNameOfPath(group.localPath), localPath: group.localPath, starred, folderMissing }
+  }, [group, labels, localProjects, projectId, starred])
   const allSessions = sessionIndexOf(data).sessions
   const sessions = useMemo(() => (group ? sessionsInProject(allSessions, projectId) : NO_SESSIONS), [allSessions, group, projectId])
   const stacks = useMemo(
