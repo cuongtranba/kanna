@@ -47,7 +47,7 @@ describe("chatStatusIndicator", () => {
 
   test("every indicator names its status", () => {
     expect(chatStatusIndicator({ status: "running", unread: false })?.label).toBe("Running")
-    expect(chatStatusIndicator({ status: "waiting_for_user", unread: false })?.label).toBe("Waiting")
+    expect(chatStatusIndicator({ status: "waiting_for_user", unread: false })?.label).toBe("Needs you")
     expect(chatStatusIndicator({ status: "failed", unread: false })?.label).toBe("Failed")
     expect(chatStatusIndicator({ status: "idle", unread: true })?.label).toBe("Unread")
   })

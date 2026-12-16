@@ -54,7 +54,7 @@ const SIDEBAR: SidebarData = {
       olderChats: [],
     },
   ],
-  stacks: [],
+  stacks: [{ id: "s1", title: "Platform stack", projectIds: ["p-kanna", "p-website"], memberCount: 2, createdAt: 0, updatedAt: 0 }],
 }
 
 const LOCAL_PROJECTS: LocalProjectSummary[] = [
@@ -263,6 +263,56 @@ describe("QuickSwitcher", () => {
       press("Enter")
       press("Enter")
       expect(useQuickSwitcherStore.getState().open).toBe(false)
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
+  test("typing a session title finds it without choosing a project first, and Enter opens it", async () => {
+    const harness = await mount()
+    try {
+      type("older")
+      press("Enter")
+      expect(harness.opened).toEqual(["c-old"])
+      expect(harness.created).toEqual([])
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
+  test("a stack session is found by its title and labelled with its stack rather than a project", async () => {
+    const harness = await mount()
+    try {
+      type("stack worker")
+      const first = optionLabels()[0] ?? ""
+      expect(first).toContain("Stack worker")
+      expect(first).toContain("Platform stack")
+      press("Enter")
+      expect(harness.opened).toEqual(["c-stack"])
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
+  test("an empty query lists recent sessions newest first, ahead of projects", async () => {
+    const harness = await mount()
+    try {
+      const labels = optionLabels()
+      expect(labels[0]).toContain("Stack worker")
+      expect(labels[1]).toContain("Newest session")
+      expect(labels[2]).toContain("Older session")
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
+  test("Enter pressed during an IME composition selects nothing", async () => {
+    const harness = await mount()
+    try {
+      type("older")
+      press("Enter", { isComposing: true })
+      expect(harness.opened).toEqual([])
+      expect(useQuickSwitcherStore.getState().open).toBe(true)
     } finally {
       await harness.cleanup()
     }
