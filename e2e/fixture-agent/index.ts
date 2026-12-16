@@ -11,6 +11,7 @@ export const LEAK_PROBE = "kanna-e2e-leak-probe"
 export interface FixtureAgentEntry {
   kind: string
   prompt?: string
+  session?: string
   tick?: number
   command?: string
   leaked?: string[]
