@@ -79,6 +79,69 @@ test("an upload the server blocks can be retried from its chip and then sends wi
   await expect(page.getByText(/^Fixture agent reply: Summarise the rail notes/)).toBeVisible()
 })
 
+test("an image pasted and a file dropped into the composer upload inline, a file dropped on the transcript joins the attachments, and all send with the prompt", async ({ page }) => {
+  await openSession(page, 2)
+  const input = page.getByRole("textbox", { name: "Chat input" })
+  await input.evaluate((element) => {
+    const data = new DataTransfer()
+    data.items.add(new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], "rail-shot.png", { type: "image/png" }))
+    element.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }))
+  })
+  await expect(input.getByText("rail-shot.png")).toBeVisible()
+  const dropOn = async (target: ReturnType<Page["locator"]>, name: string) => {
+    const data = await page.evaluateHandle((fileName) => {
+      const transfer = new DataTransfer()
+      transfer.items.add(new File(["Pinned 4, Recent 12"], fileName, { type: "text/plain" }))
+      return transfer
+    }, name)
+    for (const type of ["dragenter", "dragover", "drop"]) await target.dispatchEvent(type, { dataTransfer: data })
+  }
+  await dropOn(input, "composer-drop.txt")
+  await expect(input.getByText("composer-drop.txt")).toBeVisible()
+  await dropOn(page.locator("[data-message-id]").first(), "transcript-drop.txt")
+  await expect(page.getByRole("button", { name: /Remove transcript-drop\.txt/ })).toBeVisible()
+  const before = (await promptsSent()).length
+  await input.click()
+  await page.keyboard.press("End")
+  await page.keyboard.insertText(" Compare the three files")
+  await page.keyboard.press("Enter")
+  await expect.poll(async () => (await promptsSent()).length).toBe(before + 1)
+  const prompt = (await promptsSent()).at(-1) ?? ""
+  for (const name of ["rail-shot.png", "composer-drop.txt", "transcript-drop.txt"]) expect(prompt).toContain(name)
+})
+
+test("an upload interrupted after its first chunk resumes from the server's offset on Retry instead of starting over", async ({ page }) => {
+  await openSession(page, 1)
+  const chunk = 8 * 1024 * 1024
+  const size = chunk + 512 * 1024
+  const creates: string[] = []
+  const patches: { offset: string | null; bytes: number }[] = []
+  let interrupt = true
+  await page.route("**/api/projects/*/uploads/tus**", async (route) => {
+    const request = route.request()
+    if (request.method() === "POST") creates.push(request.url())
+    if (request.method() === "PATCH") {
+      patches.push({ offset: await request.headerValue("upload-offset"), bytes: request.postDataBuffer()?.length ?? 0 })
+      if (interrupt && patches.length === 2) {
+        interrupt = false
+        await route.fulfill({ status: 403, body: "Connection dropped by fixture" })
+        return
+      }
+    }
+    await route.fallback()
+  })
+  const chooser = page.waitForEvent("filechooser")
+  await page.getByRole("button", { name: "Add attachment" }).click()
+  await (await chooser).setFiles({ name: "rail-trace.log", mimeType: "text/plain", buffer: Buffer.alloc(size, 97) })
+  const retry = page.getByRole("button", { name: "Retry uploading rail-trace.log" })
+  await expect(retry).toBeVisible()
+  await retry.click()
+  await expect(page.getByRole("button", { name: /Remove rail-trace\.log/ })).toBeVisible()
+  expect(creates).toHaveLength(1)
+  expect(patches.map((patch) => patch.offset)).toEqual(["0", String(chunk), String(chunk)])
+  expect(patches.at(-1)?.bytes).toBe(size - chunk)
+})
+
 test("before the first turn, the provider picker names the controls each provider lacks, and switching removes them and brings them back", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1280, height: 800 })
