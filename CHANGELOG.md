@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.129.1](https://github.com/cuongtranba/kanna/compare/v1.129.0...v1.129.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **chatgpt:** send a ChatGPT request to chatgpt_ask instead of Codex ([#1693](https://github.com/cuongtranba/kanna/issues/1693)) ([e7e7163](https://github.com/cuongtranba/kanna/commit/e7e71636269181e2aef382b770152f409c86a8e1))
+
 ## [1.129.0](https://github.com/cuongtranba/kanna/compare/v1.128.4...v1.129.0) (2026-12-16)
 
 
