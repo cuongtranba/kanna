@@ -111,6 +111,18 @@ test("three columns at 1440 hold every pane at its usable minimum, so every chat
   await expectPaneActionsReachable(page)
 })
 
+test("a single pane fills the width beside the rail instead of shrinking to its content", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${boot.baseUrl}/chat/${chatIds.get(RAIL)}`)
+  await expect(page.getByRole("tab", { name: new RegExp(RAIL) })).toHaveAttribute("aria-selected", "true")
+  await expect(panes(page)).toHaveCount(1)
+  const pane = await panes(page).first().boundingBox()
+  if (!pane) throw new Error("pane has no box")
+  expect(pane.x + pane.width).toBeGreaterThanOrEqual(1440 - 16)
+  expect(pane.width).toBeGreaterThan(900)
+})
+
 test("a dragged separator and the keyboard resize shortcut both stop at the usable minimum", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1440, height: 900 })

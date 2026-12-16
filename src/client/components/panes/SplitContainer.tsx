@@ -198,7 +198,7 @@ function FittedSplit({ layout, ...rest }: SplitContainerProps) {
 
   const root = fitted?.root ?? layout.root
   return (
-    <div ref={containerRef} data-pane-folded={fitted && fitted.anchors.size > 0 ? "true" : undefined} className="flex h-full w-full min-h-0 min-w-0">
+    <div ref={containerRef} data-pane-folded={fitted && fitted.anchors.size > 0 ? "true" : undefined} className="flex h-full w-full min-h-0 min-w-0 flex-col">
       <NodeView {...rest} node={root} focusedPaneId={layout.focusedPaneId} fitted={fitted} />
     </div>
   )
