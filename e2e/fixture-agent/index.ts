@@ -4,6 +4,7 @@ import { join } from "node:path"
 export const HOLD_MARK = "[hold]"
 export const STREAM_MARK = "[stream]"
 export const ASK_MARK = "[ask]"
+export const PLAN_MARK = "[plan]"
 export const BACKGROUND_MARK = "[bg]"
 export const LEAK_PROBE = "kanna-e2e-leak-probe"
 
@@ -13,7 +14,8 @@ export interface FixtureAgentEntry {
   tick?: number
   command?: string
   leaked?: string[]
-  decision?: { behavior?: string; updatedInput?: { answers?: Record<string, string | string[]> } }
+  tool?: string
+  decision?: { behavior?: string; message?: string; updatedInput?: { answers?: Record<string, string | string[]> } }
 }
 
 export async function fixtureAgentLog(kannaHome: string): Promise<FixtureAgentEntry[]> {
@@ -27,6 +29,10 @@ export async function fixtureAgentPrompts(kannaHome: string): Promise<string[]> 
 
 export async function fixtureAgentDecisions(kannaHome: string): Promise<NonNullable<FixtureAgentEntry["decision"]>[]> {
   return (await fixtureAgentLog(kannaHome)).flatMap((entry) => (entry.kind === "decision" && entry.decision !== undefined ? [entry.decision] : []))
+}
+
+export async function fixtureAgentToolDecisions(kannaHome: string, tool: string): Promise<NonNullable<FixtureAgentEntry["decision"]>[]> {
+  return (await fixtureAgentLog(kannaHome)).flatMap((entry) => (entry.kind === "decision" && entry.tool === tool && entry.decision !== undefined ? [entry.decision] : []))
 }
 
 export async function fixtureAgentProgressTicks(kannaHome: string): Promise<number> {

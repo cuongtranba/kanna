@@ -6,6 +6,8 @@ import { dirname, join } from "node:path"
 const HOLD_MARK = "[hold]"
 const STREAM_MARK = "[stream]"
 const ASK_MARK = "[ask]"
+const PLAN_MARK = "[plan]"
+const PLAN_INPUT = { plan: "1. Narrow the session rail to 240 px\n2. Re-run the layout checks" }
 const BACKGROUND_MARK = "[bg]"
 const BACKGROUND_TASK_ID = "bgfixture1"
 const ASK_INPUT = {
@@ -26,7 +28,7 @@ const cwd = process.cwd()
 const logPath = process.env.KANNA_FIXTURE_AGENT_LOG
 let announced = false
 let held: { prompt: string; ticker: ReturnType<typeof setInterval> | null } | null = null
-let asking: { requestId: string; toolUseId: string } | null = null
+let asking: { requestId: string; toolUseId: string; toolName: string } | null = null
 let replies = 0
 
 function argValue(name: string): string | undefined {
@@ -85,10 +87,11 @@ function onUser(message: { message?: { content?: unknown }; uuid?: string }) {
     return
   }
   if (prompt.includes(ASK_MARK)) {
-    const toolUseId = `toolu_fixture_${randomUUID()}`
-    asking = { requestId: `fixture-ask-${randomUUID()}`, toolUseId }
-    emit({ type: "assistant", message: { id: `fixture-ask-${replies}`, type: "message", role: "assistant", model, content: [{ type: "tool_use", id: toolUseId, name: "AskUserQuestion", input: ASK_INPUT }], stop_reason: "tool_use", stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
-    emit({ type: "control_request", request_id: asking.requestId, request: { subtype: "can_use_tool", tool_name: "AskUserQuestion", input: ASK_INPUT, tool_use_id: toolUseId } })
+    requestDecision("AskUserQuestion", ASK_INPUT)
+    return
+  }
+  if (prompt.includes(PLAN_MARK)) {
+    requestDecision("ExitPlanMode", PLAN_INPUT)
     return
   }
   if (prompt.includes(HOLD_MARK)) {
@@ -97,6 +100,13 @@ function onUser(message: { message?: { content?: unknown }; uuid?: string }) {
     return
   }
   finish(`Fixture agent reply: ${prompt}`, false)
+}
+
+function requestDecision(toolName: string, input: object) {
+  const toolUseId = `toolu_fixture_${randomUUID()}`
+  asking = { requestId: `fixture-ask-${randomUUID()}`, toolUseId, toolName }
+  emit({ type: "assistant", message: { id: `fixture-ask-${replies}`, type: "message", role: "assistant", model, content: [{ type: "tool_use", id: toolUseId, name: toolName, input }], stop_reason: "tool_use", stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+  emit({ type: "control_request", request_id: asking.requestId, request: { subtype: "can_use_tool", tool_name: toolName, input, tool_use_id: toolUseId } })
 }
 
 function startBackgroundTask(outputPath: string) {
@@ -128,12 +138,13 @@ function onControl(request: { request_id: string; request: { subtype: string } }
 
 function onControlResponse(message: { response?: { request_id?: string; response?: unknown } }) {
   if (asking === null || message.response?.request_id !== asking.requestId) return
-  const { toolUseId } = asking
+  const { toolUseId, toolName } = asking
   asking = null
   const decision = message.response.response
-  record({ kind: "decision", decision })
-  emit({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, content: JSON.stringify({ answers: answersOf(decision) }) }] }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
-  finish("Fixture agent got the answer", false)
+  record({ kind: "decision", tool: toolName, decision })
+  const content = toolName === "ExitPlanMode" ? JSON.stringify(decision) : JSON.stringify({ answers: answersOf(decision) })
+  emit({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, content }] }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+  finish(toolName === "ExitPlanMode" ? "Fixture agent got the plan decision" : "Fixture agent got the answer", false)
 }
 
 function answersOf(decision: unknown): unknown {
