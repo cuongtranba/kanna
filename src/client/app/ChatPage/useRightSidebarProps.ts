@@ -25,6 +25,8 @@ import { errorMessage } from "../../../shared/errors"
 import { timerAdapter } from "../../adapters/timer.adapter"
 import { describeCheckout } from "../../lib/checkoutOwner"
 import { useKannaStateStore } from "../../stores/kannaStateStore"
+import { useRightSidebarUiStore } from "../../stores/rightSidebarUiStore"
+import { useOwnerScope } from "./useOwnerScope"
 import { allProjectGroups } from "../../../shared/sidebar-data"
 
 type GitActionFailure = BranchActionFailure & { localCommitCreated?: boolean }
@@ -82,6 +84,8 @@ export function useRightSidebarProps({
     [checkoutPath, projectId, sidebarData],
   )
   const checkoutRef = useRef(checkout)
+  const leaveCheckout = useRightSidebarUiStore((store) => store.leaveCheckout)
+  const currentOwnerScope = useOwnerScope(`${state.activeChatId ?? ""}\n${checkout?.ownerKey ?? ""}`, leaveCheckout)
 
   useEffect(() => {
     activeChatIdRef.current = state.activeChatId
@@ -181,39 +185,43 @@ export function useRightSidebarProps({
     if (!chatId || target === null) return
 
     const where = target.worktreeName === null ? `${target.repoLabel} (main checkout)` : `${target.repoLabel} (worktree ${target.worktreeName})`
+    const scope = currentOwnerScope()
     const confirmed = await dialog.confirm({
       title: "Discard Changes",
       description: `Discard changes for "${filePath}" in ${where}? This cannot be undone.`,
       confirmLabel: "Discard",
       confirmVariant: "destructive",
+      signal: scope,
     })
-    if (!confirmed || activeChatIdRef.current !== chatId || checkoutRef.current?.ownerKey !== target.ownerKey) return
+    if (!confirmed || scope.aborted) return
 
     await alertGitFailure("Discard failed", () => state.socket.command({
       type: "chat.discardDiffFile",
       chatId,
       path: filePath,
     }))
-  }, [alertGitFailure, dialog, state.socket])
+  }, [alertGitFailure, currentOwnerScope, dialog, state.socket])
 
   const handleIgnoreDiffFile = useCallback(async (filePath: string) => {
     const chatId = activeChatIdRef.current
     if (!chatId) return
 
+    const scope = currentOwnerScope()
     const confirmed = await dialog.confirm({
       title: "Ignore File",
       description: `Add "${filePath}" to .gitignore?`,
       confirmLabel: "Ignore",
       confirmVariant: "destructive",
+      signal: scope,
     })
-    if (!confirmed) return
+    if (!confirmed || scope.aborted) return
 
     await alertGitFailure("Ignore failed", () => state.socket.command({
       type: "chat.ignoreDiffFile",
       chatId,
       path: filePath,
     }))
-  }, [alertGitFailure, dialog, state.socket])
+  }, [alertGitFailure, currentOwnerScope, dialog, state.socket])
 
   const handleIgnoreDiffFolder = useCallback(async (filePath: string) => {
     const chatId = activeChatIdRef.current
@@ -222,20 +230,22 @@ export function useRightSidebarProps({
     const initialValue = getIgnoreFolderEntryFromDiffPath(filePath)
     if (!initialValue) return
 
+    const scope = currentOwnerScope()
     const ignorePath = await dialog.prompt({
       title: "Ignore Folder",
       description: "Edit the folder pattern to add to .gitignore.",
       initialValue,
       confirmLabel: "Ignore",
+      signal: scope,
     })
-    if (!ignorePath) return
+    if (!ignorePath || scope.aborted) return
 
     await alertGitFailure("Ignore failed", () => state.socket.command({
       type: "chat.ignoreDiffFile",
       chatId,
       path: ignorePath,
     }))
-  }, [alertGitFailure, dialog, state.socket])
+  }, [alertGitFailure, currentOwnerScope, dialog, state.socket])
 
   const handleOpenDiffInFinder = useCallback((filePath: string) => {
     return handleOpenExternalPath("open_finder", filePath)
@@ -380,13 +390,15 @@ export function useRightSidebarProps({
 
     let bringChanges = false
     if ((state.chatDiffSnapshot?.files.length ?? 0) > 0) {
+      const scope = currentOwnerScope()
       const confirmed = await dialog.confirm({
         title: "Bring Changes?",
         description: `You have uncommitted changes. Bring them to ${branch.name}?`,
         confirmLabel: "Bring Changes",
         cancelLabel: "Stay Here",
+        signal: scope,
       })
-      if (!confirmed) {
+      if (!confirmed || scope.aborted) {
         return
       }
       bringChanges = true
@@ -398,7 +410,7 @@ export function useRightSidebarProps({
       branch: serializeBranchSelection(branch),
       bringChanges,
     }))
-  }, [dialog, refreshDiffs, runGitAction, state.chatDiffSnapshot?.files.length, state.socket])
+  }, [currentOwnerScope, dialog, refreshDiffs, runGitAction, state.chatDiffSnapshot?.files.length, state.socket])
 
   const handlePreviewMergeBranch = useCallback(async (branch: ChatBranchListEntry) => {
     const chatId = activeChatIdRef.current

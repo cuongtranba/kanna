@@ -88,7 +88,12 @@ interface GitHubPublishModalSlice {
 }
 
 
+interface CheckoutScopeSlice {
+  leaveCheckout: () => void
+}
+
 type RightSidebarUiState = RightSidebarImplSlice
+  & CheckoutScopeSlice
   & BranchSwitcherSlice
   & MergeBranchModalSlice
   & GitHubPublishModalSlice
@@ -104,6 +109,22 @@ export const useRightSidebarUiStore = create<RightSidebarUiState>()((set) => ({
     commitModesInFlight: mode === null ? omitKey(state.commitModesInFlight, ownerKey) : { ...state.commitModesInFlight, [ownerKey]: mode },
   })),
   setIsGitHubPublishModalOpen: (v) => set({ isGitHubPublishModalOpen: v }),
+
+  leaveCheckout: () => set({
+    isGitHubPublishModalOpen: false,
+    branchSwitcherOpen: false,
+    mergeModalOpen: false,
+    branchList: null,
+    branchSwitcherQuery: "",
+    branchSwitcherError: null,
+    mergeBranchQuery: "",
+    mergeBranchSelectedName: null,
+    mergePreview: null,
+    mergePreviewError: null,
+    isMergePreviewLoading: false,
+    isMergeBranching: false,
+    publishAvailability: null,
+  }),
 
   reconcilePatches: (filePaths, isCurrentDigest) => set((state) => ({
     patchesByPath: Object.fromEntries(
