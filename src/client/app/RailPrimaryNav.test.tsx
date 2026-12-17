@@ -283,7 +283,19 @@ describe("RailPrimaryNav Automations dialog", () => {
       const dialog = openDialog()
       expect(dialog?.textContent).toContain("No cron jobs armed")
       expect(dialog?.querySelector('[role="dialog"] ul')).toBeNull()
-      const links = [...(dialog?.querySelectorAll('nav[aria-label="Automation pages"] a') ?? [])]
+      expect(document.querySelector('nav[aria-label="Automation pages"]')).toBeNull()
+      const manage = dialog?.querySelector('button[aria-label="Manage automation pages"]')
+      if (!(manage instanceof HTMLButtonElement)) throw new Error("no Manage trigger")
+      await act(async () => manage.click())
+      expect(manage.getAttribute("aria-expanded")).toBe("true")
+      await act(async () => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+      })
+      expect(document.querySelector('nav[aria-label="Automation pages"]')).toBeNull()
+      expect(openDialog()).not.toBeNull()
+      await act(async () => waitFor(() => document.activeElement === manage, 2000, "focus back on Manage"))
+      await act(async () => manage.click())
+      const links = [...document.querySelectorAll('nav[aria-label="Automation pages"] a')]
       expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
         ["Automations", "/automations"],
         ["Cron jobs", "/cron"],
@@ -338,6 +350,72 @@ describe("RailPrimaryNav Automations dialog", () => {
       await act(async () => betaAction.click())
       expect(view.commands()).toEqual([{ type: "cron.pause", chatId: "c-beta", jobId: "cron-shared" }])
       expect(scheduleButton("cron-shared", "c-alpha").disabled).toBe(false)
+    } finally {
+      await view.cleanup()
+    }
+  })
+
+  test("without sidebar entries for their sessions, two jobs in same-named projects are still told apart by a short path suffix, also after the sidebar arrives for one of them", async () => {
+    const twin = (chatId: string, localPath: string): CronJobsGlobalRow => ({
+      ...cronRow(1),
+      projectId: `p-${chatId}`,
+      projectPath: localPath,
+      chatId,
+      chatTitle: "Nightly checks",
+      job: { ...cronRow(1).job, jobId: "cron-shared" },
+    })
+    useKannaStateStore.setState({ connectionStatus: "connected" })
+    useCronJobsStore.getState().setRows([twin("c-alpha", "/work/alpha/kanna-app"), twin("c-beta", "/work/beta/kanna-app")])
+    const view = await mountWithDialog()
+    try {
+      await act(async () => automationsTrigger(view.container).click())
+      expect(scheduleRow("c-alpha", "cron-shared").textContent).toContain("kanna-app · alpha · Nightly checks")
+      expect(scheduleRow("c-beta", "cron-shared").textContent).toContain("kanna-app · beta · Nightly checks")
+      await act(async () => {
+        useKannaStateStore.setState({
+          sidebarData: {
+            starredProjectGroups: [],
+            stacks: [],
+            projectGroups: [
+              { groupKey: "p-alpha", localPath: "/work/alpha/kanna-app", chats: [sidebarChat("c-alpha", "/work/alpha/kanna-app")], previewChats: [], olderChats: [], defaultCollapsed: false },
+            ],
+          },
+        })
+      })
+      expect(scheduleRow("c-alpha", "cron-shared").textContent).toContain("kanna-app · alpha · Nightly checks")
+      expect(scheduleRow("c-beta", "cron-shared").textContent).toContain("kanna-app · beta · Nightly checks")
+      const betaAction = scheduleButton("cron-shared", "c-beta")
+      expect(betaAction.getAttribute("aria-label")).toBe("Pause “check ci 1” in Nightly checks, kanna-app · beta")
+      await act(async () => betaAction.click())
+      expect(view.commands()).toEqual([{ type: "cron.pause", chatId: "c-beta", jobId: "cron-shared" }])
+    } finally {
+      await view.cleanup()
+    }
+  })
+
+  test("after a reconnect the jobs stay blocked until Kanna sends a fresh list, then the action targets the job from that list", async () => {
+    useKannaStateStore.setState({ connectionStatus: "connected" })
+    useCronJobsStore.getState().setRows([cronRow(1), cronRow(2)])
+    const view = await mountWithDialog()
+    try {
+      await act(async () => automationsTrigger(view.container).click())
+      expect(scheduleButton("cron-1").disabled).toBe(false)
+      await act(async () => {
+        useKannaStateStore.setState({ connectionStatus: "disconnected" })
+        useCronJobsStore.getState().markUnconfirmed()
+      })
+      await act(async () => useKannaStateStore.setState({ connectionStatus: "connected" }))
+      const note = openDialog()?.querySelector('[role="status"]')
+      expect(note?.textContent).toContain("Checking these schedules")
+      expect(scheduleButton("cron-1").disabled).toBe(true)
+      expect(scheduleButton("cron-1").getAttribute("aria-describedby")).toBe(note?.id)
+      await act(async () => scheduleButton("cron-1").click())
+      expect(view.commands()).toEqual([])
+      await act(async () => useCronJobsStore.getState().setRows([cronRow(2, true)]))
+      expect(document.querySelector('[role="dialog"] li[data-cron-job="cron-1"]')).toBeNull()
+      expect(openDialog()?.querySelector('[role="status"]')).toBeNull()
+      await act(async () => scheduleButton("cron-2").click())
+      expect(view.commands()).toEqual([{ type: "cron.resume", chatId: "chat-2", jobId: "cron-2" }])
     } finally {
       await view.cleanup()
     }

@@ -486,9 +486,16 @@ export function useAppGlobalState(
   }, [socket])
 
   useEffect(() => {
-    return socket.subscribe<CronJobsGlobalSnapshot>({ type: "cron-jobs" }, (snapshot) => {
+    const stopStatus = socket.onStatus((status) => {
+      if (status !== "connected") useCronJobsStore.getState().markUnconfirmed()
+    })
+    const stopRows = socket.subscribe<CronJobsGlobalSnapshot>({ type: "cron-jobs" }, (snapshot) => {
       useCronJobsStore.getState().setRows(snapshot.rows)
     })
+    return () => {
+      stopStatus()
+      stopRows()
+    }
   }, [socket])
 
   useEffect(() => {

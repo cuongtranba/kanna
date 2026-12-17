@@ -21,7 +21,10 @@ function pageHeader(page: Page) {
 async function openFromRail(page: Page, destination: string) {
   await pageHeader(page).getByRole("button", { name: "Open sidebar" }).click()
   await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: destination }).click()
-  if (destination === "Automations") await page.getByRole("dialog", { name: "Automations" }).getByRole("link", { name: "Automations", exact: true }).click()
+  if (destination === "Automations") {
+    await page.getByRole("dialog", { name: "Automations" }).getByRole("button", { name: "Manage automation pages" }).click()
+    await page.getByRole("navigation", { name: "Automation pages" }).getByRole("link", { name: "Automations", exact: true }).click()
+  }
   await expect(page.getByRole("navigation", { name: "Workspace" })).toBeHidden()
 }
 
@@ -72,7 +75,18 @@ test("on a phone the Automations dialog replaces the drawer instead of stacking 
   await expect(dialog).toBeVisible()
   await expect(page.getByRole("navigation", { name: "Workspace" })).toBeHidden()
   await expect(page.getByRole("dialog", { name: "Workspace navigation" })).toHaveCount(0)
-  await expect(dialog.getByRole("navigation", { name: "Automation pages" }).getByRole("link")).toHaveCount(4)
+  const manage = dialog.getByRole("button", { name: "Manage automation pages" })
+  await dialog.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)))
+  const manageBox = await manage.boundingBox()
+  expect(manageBox?.height ?? 0).toBeGreaterThanOrEqual(44)
+  await manage.focus()
+  await page.keyboard.press("Enter")
+  const pages = page.getByRole("navigation", { name: "Automation pages" })
+  await expect(pages.getByRole("link")).toHaveCount(4)
+  await page.keyboard.press("Escape")
+  await expect(pages).toHaveCount(0)
+  await expect(dialog).toBeVisible()
+  await expect(manage).toBeFocused()
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
   await expect(opener).toBeFocused()

@@ -132,6 +132,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
     runPendingAction(startSessionKey(target), async () => {
       const store = useSessionScopeStore.getState()
       const submitted = store.drafts[target] ?? EMPTY_START_DRAFT
+      store.markSent(target, submitted.revision)
       try {
         const chatId = await onStart(target, submitted.text.trim())
         const current = useSessionScopeStore.getState().drafts[target] ?? EMPTY_START_DRAFT
