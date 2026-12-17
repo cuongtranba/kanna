@@ -9,8 +9,10 @@ export interface ProjectRightSidebarVisibilityState {
   isVisible: boolean
 }
 
+type RightSidebarViewMode = "changes" | "history"
+
 export interface ProjectRightSidebarUiState {
-  viewMode: "changes" | "history"
+  viewMode?: RightSidebarViewMode
   collapsedPaths: Record<string, boolean>
   summary: string
   description: string
@@ -25,7 +27,7 @@ interface RightSidebarState {
   setSize: (size: number) => void
   reconcileCollapsedPaths: (projectId: string, paths: string[]) => void
   toggleCollapsedPath: (projectId: string, path: string) => void
-  setViewMode: (projectId: string, viewMode: ProjectRightSidebarUiState["viewMode"]) => void
+  setViewMode: (projectId: string, viewMode: RightSidebarViewMode) => void
   setCommitDraft: (projectId: string, draft: Pick<ProjectRightSidebarUiState, "summary" | "description">) => void
   clearCommitDraft: (projectId: string) => void
   setCommitSummary: (projectId: string, summary: string) => void
@@ -52,7 +54,6 @@ function createDefaultProjectVisibilityState(): ProjectRightSidebarVisibilitySta
 
 function createDefaultProjectUiState(): ProjectRightSidebarUiState {
   return {
-    viewMode: "history",
     collapsedPaths: {},
     summary: "",
     description: "",
@@ -95,7 +96,7 @@ function readProjectUiState(value: JsonValue): ProjectRightSidebarUiState | null
     }
   }
   return {
-    viewMode: value.viewMode === "changes" ? "changes" : "history",
+    ...(value.viewMode === "changes" || value.viewMode === "history" ? { viewMode: value.viewMode } : {}),
     collapsedPaths,
     summary: typeof value.summary === "string" ? value.summary : "",
     description: typeof value.description === "string" ? value.description : "",

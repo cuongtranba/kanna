@@ -239,3 +239,10 @@ test("while a session's checkout is still loading the panel offers no git action
   expect(rendered.container.querySelector('[placeholder="Commit message (override)"]')).toBeNull()
   expect([...rendered.container.querySelectorAll("button")].some((node) => /^Commit|Push to GitHub/.test(node.textContent?.trim() ?? ""))).toBe(false)
 })
+
+test("opening the panel on a checkout that already has changes lists them instead of the branch history", async () => {
+  rendered = await renderClientMarkup(createElement(TooltipProvider, null, createElement(RightSidebar, sidebarProps(MAIN_CHECKOUT))))
+  await act(async () => {})
+  expect(rendered.container.textContent).not.toContain("No recent commits")
+  expect(stageToggle(rendered.container).getAttribute("aria-label")).toMatch(/all files/)
+})
