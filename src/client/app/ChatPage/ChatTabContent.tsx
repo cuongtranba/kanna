@@ -554,7 +554,7 @@ export function ChatTabContent({
       onDragLeave={handleTranscriptDragLeave}
       onDrop={handleTranscriptDrop}
     >
-      <CardContent className="flex flex-1 min-h-0 flex-col overflow-hidden p-0 relative">
+      <CardContent className={`flex min-h-0 flex-col overflow-hidden p-0 relative ${showEmptyState || isPageFileDragActive ? "flex-1" : "flex-initial"}`}>
         <ChatNavbar
           turnDurationsMs={turnDurationsMs}
           onNewChat={state.handleCompose}

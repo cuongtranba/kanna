@@ -89,7 +89,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
           <ProjectBadge projectId={project.projectId} className="size-[49px] rounded-[15px]" iconClassName="size-[30px]" />
           <div className="min-w-0 max-w-[82%]">
             <h1 className={PAGE_ENTITY_TITLE_CLASS}>{project.label}</h1>
-            <p className="text-sm leading-[1.45] [overflow-wrap:anywhere]"><span className="text-13 text-muted-foreground">{project.displayPath}</span></p>
+            <p className="text-13 leading-[1.45] text-muted-foreground [overflow-wrap:anywhere]">{project.displayPath}</p>
           </div>
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-[9px]">
             <Button
