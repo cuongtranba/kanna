@@ -3,6 +3,8 @@ import {
   APPEND_TRACKING_ROW_TOOL_NAME,
   CLAUDE_ASK_USER_QUESTION_TOOL_NAME,
   DELEGATE_SUBAGENT_TOOL_NAME,
+  OFFER_DOWNLOAD_TOOL_NAME,
+  PREVIEW_FILE_TOOL_NAME,
   QUERY_TRACKING_FILE_TOOL_NAME,
   REPLACE_TRACKING_SECTION_TOOL_NAME,
 } from "./tools"
@@ -46,6 +48,13 @@ function fakeSubagent(overrides: Partial<Subagent> = {}): Subagent {
 }
 
 describe("buildKannaSystemPromptAppend", () => {
+  test("tells the agent to offer a deliverable file for download before its final reply", () => {
+    const offerRule = KANNA_SYSTEM_PROMPT_BASE.split("\n\n").find((paragraph) => paragraph.includes(`\`${OFFER_DOWNLOAD_TOOL_NAME}\``))
+    expect(offerRule).toBeDefined()
+    expect(offerRule).toContain("before your final reply")
+    expect(offerRule).toContain(PREVIEW_FILE_TOOL_NAME)
+  })
+
   test("returns the static base unchanged when no subagents", () => {
     expect(buildKannaSystemPromptAppend([])).toBe(KANNA_SYSTEM_PROMPT_BASE)
   })

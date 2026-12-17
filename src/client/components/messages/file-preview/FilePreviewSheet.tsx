@@ -132,12 +132,10 @@ function SheetBodyInner({ source, onClose }: { source: PreviewSource; onClose: (
           {sharing ? null : <Share2 className="mr-2 h-4 w-4" />}
           Share
         </Button>
-        {source.origin === "offer_download" ? (
-          <Button type="button" onClick={handleDownload}>
-            <Download className="mr-2 h-4 w-4" />
-            Download
-          </Button>
-        ) : null}
+        <Button type="button" onClick={handleDownload}>
+          <Download className="mr-2 h-4 w-4" />
+          Download
+        </Button>
       </div>
     </div>
   )
