@@ -9,6 +9,8 @@ const ASK_MARK = "[ask]"
 const PLAN_MARK = "[plan]"
 const PLAN_INPUT = { plan: "1. Narrow the session rail to 240 px\n2. Re-run the layout checks" }
 const BACKGROUND_MARK = "[bg]"
+const EDIT_MARK = "[edit]"
+const EDIT_FILE = "Sidebar.tsx"
 const BACKGROUND_TASK_ID = "bgfixture1"
 const ASK_INPUT = {
   questions: [{
@@ -86,6 +88,10 @@ function onUser(message: { message?: { content?: unknown }; uuid?: string }) {
     startBackgroundTask(join(dirname(logPath), "fixture-background.out"))
     return
   }
+  if (prompt.includes(EDIT_MARK)) {
+    editFile(join(cwd, EDIT_FILE))
+    return
+  }
   if (prompt.includes(ASK_MARK)) {
     requestDecision("AskUserQuestion", ASK_INPUT)
     return
@@ -109,6 +115,16 @@ function requestDecision(toolName: string, input: object) {
   asking = { requestId: `fixture-ask-${randomUUID()}`, toolUseId, toolName }
   emit({ type: "assistant", message: { id: `fixture-ask-${replies}`, type: "message", role: "assistant", model, content: [{ type: "tool_use", id: toolUseId, name: toolName, input }], stop_reason: "tool_use", stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
   emit({ type: "control_request", request_id: asking.requestId, request: { subtype: "can_use_tool", tool_name: toolName, input, tool_use_id: toolUseId } })
+}
+
+function editFile(filePath: string) {
+  const toolUseId = `toolu_fixture_${randomUUID()}`
+  const input = { file_path: filePath, old_string: "sessions)", new_string: "sessions, { pinnedFirst: true })" }
+  emit({ type: "assistant", message: { id: `fixture-edit-${replies}`, type: "message", role: "assistant", model, content: [{ type: "tool_use", id: toolUseId, name: "Edit", input }], stop_reason: "tool_use", stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+  appendFileSync(filePath, "pinnedFirst()\n")
+  record({ kind: "edit", filePath })
+  emit({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, content: `The file ${filePath} has been updated successfully.` }] }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+  finish(`Fixture agent edited ${EDIT_FILE}`, false)
 }
 
 function startBackgroundTask(outputPath: string) {

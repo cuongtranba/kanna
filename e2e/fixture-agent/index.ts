@@ -6,6 +6,7 @@ export const STREAM_MARK = "[stream]"
 export const ASK_MARK = "[ask]"
 export const PLAN_MARK = "[plan]"
 export const BACKGROUND_MARK = "[bg]"
+export const EDIT_MARK = "[edit]"
 export const LEAK_PROBE = "kanna-e2e-leak-probe"
 
 export interface FixtureAgentEntry {

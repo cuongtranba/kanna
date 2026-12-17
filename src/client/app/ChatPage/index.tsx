@@ -186,7 +186,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
     getPaneLayout,
   ])
 
-  const { routePage, syncUrlToFocusedTab, closeRoutedTab } = useRouteTabSync({ activeChatId, routeBoardId })
+  const { routePage, syncUrlToFocusedTab, closeRoutedTab } = useRouteTabSync({ activeChatId, routeBoardId, dom })
 
   const switchToFocusedChat = useCallback(() => {
     syncUrlToFocusedTab()
@@ -434,6 +434,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
     <ChatTabRoot
       chatId={target.chatId}
       paneId={findPaneContainingTab(layoutRoot, buildTabId(target))?.pane.id ?? pane.id}
+      onActivatePane={handleFocusPane}
       timer={timer}
       dom={dom}
     >
@@ -446,7 +447,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
         isShown={isActiveTab}
       />
     </ChatTabRoot>
-  ), [dom, handleToggleEmbeddedTerminal, handleToggleRightSidebar, layoutRoot, timer])
+  ), [dom, handleFocusPane, handleToggleEmbeddedTerminal, handleToggleRightSidebar, layoutRoot, timer])
 
   const renderChanges = useCallback<PaneContentRegistry["changes"]>(() => (
     <InspectorPane
