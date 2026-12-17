@@ -1,7 +1,9 @@
 import { create } from "zustand"
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware"
 import { sessionStorageAdapter } from "../adapters/storage.adapter"
-import type { SessionFilter, SessionOrder } from "../lib/sessionIndex"
+import { asJsonValue } from "../lib/asJsonValue"
+import { SESSION_FILTERS, SESSION_ORDERS, type SessionFilter, type SessionOrder } from "../lib/sessionIndex"
+import { isJsonObject, nonEmptyStringField, numberField, stringField, type JsonObject, type JsonValue } from "../../shared/json"
 import type { StoragePort } from "../ports/storagePort"
 
 export const SESSION_PAGE_SIZE = 150
@@ -29,7 +31,7 @@ export interface ScopeView {
 
 export interface SentStart {
   readonly sendId: string
-  readonly text: string
+  readonly text: string | null
   readonly revision: number
   readonly newestChatAt: number | null
 }
@@ -96,6 +98,7 @@ function resolved(draft: StartDraft, sendId: string, choice: UnconfirmedChoice):
   if (sent === null || sent.sendId !== sendId) return draft
   const untouched = draft.revision === sent.revision
   if (choice === "discard") return untouched ? { ...draft, text: "", revision: draft.revision + 1, error: null, unconfirmed: null } : { ...draft, unconfirmed: null }
+  if (sent.text === null) return draft
   return draft.text.trim().length === 0 ? { ...draft, text: sent.text, revision: draft.revision + 1, error: null, unconfirmed: null } : { ...draft, unconfirmed: null }
 }
 
@@ -109,6 +112,53 @@ function restorableDrafts(drafts: Readonly<Record<string, StartDraft>>): Record<
       .filter(([, draft]) => holdsWork(draft))
       .map(([owner, draft]) => [owner, { ...draft, error: null, startedChatId: null, pending: null, unconfirmed: draft.unconfirmed ?? draft.pending }]),
   )
+}
+
+function storedSend(raw: JsonValue | undefined, owner: string, draftText: string, draftRevision: number): SentStart | null {
+  if (raw === undefined || !isJsonObject(raw)) return null
+  const revision = numberField(raw, "revision")
+  if (revision === undefined) return null
+  const newestChatAt = numberField(raw, "newestChatAt") ?? null
+  const text = stringField(raw, "text") ?? (revision === draftRevision ? draftText : null)
+  const sendId = nonEmptyStringField(raw, "sendId") ?? `stored:${owner}:${revision}`
+  return { sendId, text, revision, newestChatAt }
+}
+
+function storedDraft(raw: JsonValue, owner: string): StartDraft | null {
+  if (!isJsonObject(raw)) return null
+  const text = stringField(raw, "text")
+  const revision = numberField(raw, "revision")
+  if (text === undefined || revision === undefined) return null
+  const unconfirmed = storedSend(raw.unconfirmed, owner, text, revision) ?? storedSend(raw.pending, owner, text, revision)
+  return { text, revision, error: null, startedChatId: null, pending: null, unconfirmed }
+}
+
+function storedView(raw: JsonValue): ScopeView | null {
+  if (!isJsonObject(raw)) return null
+  const filter = SESSION_FILTERS.find((candidate) => candidate === raw.filter) ?? DEFAULT_SCOPE_VIEW.filter
+  const order = SESSION_ORDERS.find((candidate) => candidate === raw.order) ?? DEFAULT_SCOPE_VIEW.order
+  const density = SESSION_DENSITIES.find((candidate) => candidate === raw.density) ?? DEFAULT_SCOPE_VIEW.density
+  const projectId = nonEmptyStringField(raw, "projectId")
+  const visibleLimit = numberField(raw, "visibleLimit") ?? DEFAULT_SCOPE_VIEW.visibleLimit
+  return { filter, order, density, projectId, visibleLimit }
+}
+
+function storedEntries<T>(raw: JsonValue | undefined, read: (value: JsonValue, key: string) => T | null): Record<string, T> {
+  if (raw === undefined || !isJsonObject(raw)) return {}
+  return Object.fromEntries(Object.entries(raw).flatMap(([key, value]) => {
+    const entry = read(value, key)
+    return entry === null ? [] : [[key, entry]]
+  }))
+}
+
+interface StoredScopes {
+  views: Record<string, ScopeView>
+  drafts: Record<string, StartDraft>
+}
+
+function storedScopes(persisted: JsonValue): StoredScopes {
+  const source: JsonObject = isJsonObject(persisted) ? persisted : {}
+  return { views: storedEntries(source.views, storedView), drafts: storedEntries(source.drafts, storedDraft) }
 }
 
 function tolerantStorage(storage: StoragePort, reportWrite: (saved: boolean) => void): StateStorage {
@@ -198,7 +248,9 @@ export const createSessionScopeStore = (storage: StoragePort = sessionStorageAda
   }
 }, {
   name: "session-scopes",
-  version: 1,
+  version: 2,
+  migrate: (persisted) => storedScopes(asJsonValue(persisted)),
+  merge: (persisted, current) => ({ ...current, ...storedScopes(asJsonValue(persisted)) }),
   storage: createJSONStorage(() => tolerantStorage(storage, (saved) => reportWrite(saved))),
   partialize: (state) => ({ views: state.views, drafts: restorableDrafts(state.drafts) }),
 }))

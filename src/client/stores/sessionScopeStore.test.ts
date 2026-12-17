@@ -193,3 +193,89 @@ describe("session start drafts across reloads", () => {
     expect(tab.getState().drafts[OWNER]?.text).toBe("still typing")
   })
 })
+
+describe("drafts stored by earlier Kanna builds (session-scopes version 1)", () => {
+  function storedBy(drafts: Record<string, object>): StoragePort {
+    const storage = makeFakeStoragePort()
+    storage.setItem("session-scopes", JSON.stringify({ state: { views: { home: { filter: "all", visibleLimit: 150, projectId: OWNER, order: "newest", density: "comfortable" } }, drafts }, version: 1 }))
+    return storage
+  }
+
+  function hasUndefined(value: object): boolean {
+    return Object.values(value).some((entry) => entry === undefined || (entry !== null && typeof entry === "object" && hasUndefined(entry)))
+  }
+
+  const R14E_DRAFT = { text: "typed in R14e", revision: 4, error: null, startedChatId: null, sentRevision: null }
+  const R14F_SENT_UNTOUCHED = { text: "A sent in R14f", revision: 6, error: null, startedChatId: null, pending: null, unconfirmed: { revision: 6, newestChatAt: NEWEST_CHAT_AT } }
+  const R14F_SENT_THEN_EDITED = { text: "B typed after the send", revision: 8, error: null, startedChatId: null, pending: null, unconfirmed: { revision: 6, newestChatAt: NEWEST_CHAT_AT } }
+  const R14F_SENT_THEN_CLEARED = { text: "", revision: 7, error: null, startedChatId: null, pending: null, unconfirmed: { revision: 6, newestChatAt: NEWEST_CHAT_AT } }
+
+  test("regression: an R14e draft (sentRevision, no pending or unconfirmed) loads unlocked and can be sent on purpose, across two reloads", () => {
+    const storage = storedBy({ [OWNER]: R14E_DRAFT })
+    createSessionScopeStore(storage)
+    const tab = createSessionScopeStore(storage)
+    expect(tab.getState().drafts[OWNER]).toEqual({ text: "typed in R14e", revision: 4, error: null, startedChatId: null, pending: null, unconfirmed: null })
+    expect(tab.getState().views.home?.projectId).toBe(OWNER)
+    expect(tab.getState().markSent(OWNER, { sendId: "send-new", revision: 4, newestChatAt: NEWEST_CHAT_AT })).toBe(true)
+  })
+
+  test("regression: an R14f unconfirmed send the user never edited keeps its text as A, with one send identity that survives two reloads", () => {
+    const storage = storedBy({ [OWNER]: R14F_SENT_UNTOUCHED })
+    const first = createSessionScopeStore(storage).getState().drafts[OWNER]
+    const second = createSessionScopeStore(storage).getState().drafts[OWNER]
+    expect(first).toMatchObject({ text: "A sent in R14f", revision: 6, pending: null, unconfirmed: { text: "A sent in R14f", revision: 6, newestChatAt: NEWEST_CHAT_AT } })
+    expect(second.unconfirmed?.sendId).toBe(first.unconfirmed?.sendId)
+    expect(hasUndefined(second)).toBe(false)
+  })
+
+  test("regression: an R14f send edited afterwards never turns text B into A, and says A is not stored", () => {
+    const tab = createSessionScopeStore(storedBy({ [OWNER]: R14F_SENT_THEN_EDITED }))
+    const draft = tab.getState().drafts[OWNER]
+    expect(draft).toMatchObject({ text: "B typed after the send", unconfirmed: { text: null, revision: 6 } })
+    expect(hasUndefined(draft)).toBe(false)
+    const sendId = draft.unconfirmed?.sendId ?? ""
+    tab.getState().resolveUnconfirmed(OWNER, sendId, "keep")
+    expect(tab.getState().drafts[OWNER]).toMatchObject({ text: "B typed after the send", unconfirmed: { revision: 6 } })
+    tab.getState().resolveUnconfirmed(OWNER, sendId, "discard")
+    expect(tab.getState().drafts[OWNER]).toMatchObject({ text: "B typed after the send", unconfirmed: null })
+  })
+
+  test("regression: clearing the field of an R14f send whose text was not stored and asking for it back never writes undefined", () => {
+    const tab = createSessionScopeStore(storedBy({ [OWNER]: R14F_SENT_THEN_CLEARED }))
+    const sendId = tab.getState().drafts[OWNER].unconfirmed?.sendId as string
+    tab.getState().editDraft(OWNER, "")
+    tab.getState().resolveUnconfirmed(OWNER, sendId, "keep")
+    const draft = tab.getState().drafts[OWNER]
+    expect(draft.text).toBe("")
+    expect(hasUndefined(draft)).toBe(false)
+  })
+
+  test("an R14f send can be resolved, then the user sends again on purpose; a stale action for the old send changes nothing", () => {
+    const storage = storedBy({ [OWNER]: R14F_SENT_UNTOUCHED })
+    const tab = createSessionScopeStore(storage)
+    const sendId = tab.getState().drafts[OWNER].unconfirmed?.sendId ?? ""
+    expect(tab.getState().markSent(OWNER, { sendId: "send-early", revision: 6, newestChatAt: NEWEST_CHAT_AT })).toBe(false)
+    tab.getState().resolveUnconfirmed(OWNER, sendId, "keep")
+    tab.getState().editDraft(OWNER, "B, sent on purpose")
+    expect(tab.getState().markSent(OWNER, { sendId: "send-b", revision: 7, newestChatAt: NEWEST_CHAT_AT })).toBe(true)
+    tab.getState().resolveUnconfirmed(OWNER, sendId, "discard")
+    expect(tab.getState().drafts[OWNER]).toMatchObject({ text: "B, sent on purpose", pending: { sendId: "send-b", text: "B, sent on purpose" } })
+  })
+
+  test("legacy drafts stay with their own owner: acting on one project leaves another project's draft alone", () => {
+    const storage = storedBy({ [OWNER]: R14F_SENT_UNTOUCHED, "project-beta": R14E_DRAFT })
+    const tab = createSessionScopeStore(storage)
+    const sendId = tab.getState().drafts[OWNER].unconfirmed?.sendId ?? ""
+    tab.getState().resolveUnconfirmed("project-beta", sendId, "discard")
+    tab.getState().resolveUnconfirmed(OWNER, sendId, "discard")
+    expect(tab.getState().drafts["project-beta"]).toMatchObject({ text: "typed in R14e", unconfirmed: null })
+    expect(createSessionScopeStore(storage).getState().drafts[OWNER]).toBeUndefined()
+  })
+
+  test("a malformed stored draft is dropped while the other drafts and the views survive", () => {
+    const tab = createSessionScopeStore(storedBy({ broken: { text: 7, revision: "x" }, [OWNER]: R14E_DRAFT }))
+    expect(tab.getState().drafts.broken).toBeUndefined()
+    expect(tab.getState().drafts[OWNER]?.text).toBe("typed in R14e")
+    expect(tab.getState().views.home?.projectId).toBe(OWNER)
+  })
+})
