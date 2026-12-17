@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
 import "../lib/testing/setupHappyDom"
-import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "../lib/testing/workspaceFixture"
+import { buildSessionIndex, NO_PROJECT_ACTIVITY, projectActivityById } from "../lib/sessionIndex"
+import { buttonNamed, clickOn, mountView, typeInto, WORKSPACE_DATA, type MountedView } from "../lib/testing/workspaceFixture"
 import { useProjectsDirectoryStore } from "../stores/projectsDirectoryStore"
 import { ProjectsDirectoryView, type ProjectsDirectoryViewProps } from "./ProjectsDirectoryPage"
 
@@ -35,12 +36,16 @@ interface Recorded {
   actions: string[]
 }
 
+const ACTIVITY = projectActivityById(buildSessionIndex(WORKSPACE_DATA).sessions)
+const NOW_MS = 950 + 5 * 60_000
+
 function directoryProps(recorded: Recorded, overrides: Partial<ProjectsDirectoryViewProps> = {}): ProjectsDirectoryViewProps {
   return {
     projects: [
-      { projectId: "p-alpha", label: "kanna-app · alpha", localPath: "/work/alpha/kanna-app", starred: true, sessionCount: 3 },
-      { projectId: "p-beta", label: "kanna-app · beta", localPath: "/work/beta/kanna-app", starred: false, sessionCount: 1 },
+      { projectId: "p-alpha", label: "kanna-app · alpha", localPath: "/work/alpha/kanna-app", starred: true, activity: ACTIVITY.get("p-alpha") ?? NO_PROJECT_ACTIVITY },
+      { projectId: "p-beta", label: "kanna-app · beta", localPath: "/work/beta/kanna-app", starred: false, activity: ACTIVITY.get("p-beta") ?? NO_PROJECT_ACTIVITY },
     ],
+    nowMs: NOW_MS,
     discovered: [{ localPath: "/work/new-tool", title: "new-tool" }],
     stacks: [{ stackId: "s1", title: "Platform stack", memberLabels: ["kanna-app · alpha", "kanna-app · beta"] }],
     onNavigate: (path) => recorded.navigations.push(path),
@@ -157,4 +162,21 @@ test("while reconnecting the directory keeps its projects, stacks and folders bu
   await clickOn(buttonNamed(view.container, "kanna-app · alpha"))
   expect(recorded.opened).toEqual([])
   expect(recorded.navigations).toEqual(["/projects/p-alpha"])
+})
+
+function activityText(container: HTMLElement, projectId: string): string {
+  return container.querySelector(`[data-directory-result="project:${projectId}"] [data-project-activity]`)?.textContent ?? ""
+}
+
+test("each saved row shows waiting, running, total and last activity counted from its own project's sessions, and says when a project has none", async () => {
+  const recorded = recorder()
+  const empty = { projectId: "p-empty", label: "empty-tool", localPath: "/work/empty-tool", starred: false, activity: ACTIVITY.get("p-empty") ?? NO_PROJECT_ACTIVITY }
+  const base = directoryProps(recorded)
+  view = await mountView(createElement(ProjectsDirectoryView, { ...base, projects: [...base.projects, empty] }))
+  expect(activityText(view.container, "p-alpha")).toBe("1 waiting1 running4 sessionsActive 5m ago")
+  expect(activityText(view.container, "p-beta")).toBe("1 waiting1 sessionActive 5m ago")
+  expect(activityText(view.container, "p-empty")).toBe("No sessions yet")
+  await typeInto(searchBox(view.container), "beta/")
+  expect(results(view.container)).toEqual(["project:p-beta"])
+  expect(activityText(view.container, "p-beta")).toBe("1 waiting1 sessionActive 5m ago")
 })

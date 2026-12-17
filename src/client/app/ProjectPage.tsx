@@ -5,12 +5,13 @@ import { Button } from "../components/ui/button"
 import { useNow } from "../hooks/useNow"
 import { chatPath, PROJECT_SECTIONS, PROJECTS_PATH, projectPath, stackPath, type ProjectSection } from "../lib/paneTree"
 import { fileNameOfPath, shortenHomePath } from "../lib/pathUtils"
-import { countSessionsByFilter, projectOptions, sessionIndexOf, sessionsInProject, type ProjectOption, type SessionEntry } from "../lib/sessionIndex"
+import { countSessionsByFilter, projectOptions, projectOverviewLists, sessionFilterLabel, sessionIndexOf, sessionsInProject, type ProjectOption, type SessionEntry, type SessionFilter } from "../lib/sessionIndex"
+import { statusToneClass, type StatusTone } from "../lib/statusLabel"
 import { cn } from "../lib/utils"
 import { useKannaStateStore } from "../stores/kannaStateStore"
 import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
 import { useRightSidebarStore } from "../stores/rightSidebarStore"
-import { projectScope } from "../stores/sessionScopeStore"
+import { projectScope, useSessionScopeStore } from "../stores/sessionScopeStore"
 import { LocalProjectsPage } from "./LocalProjectsPage"
 import { SessionList, SessionListRow } from "./SessionList"
 import { SessionStartComposer } from "./SessionStartComposer"
@@ -22,6 +23,12 @@ export type { ProjectSection } from "../lib/paneTree"
 
 const SECTION_LABELS: Readonly<Record<ProjectSection, string>> = { overview: "Overview", sessions: "Sessions", changes: "Changes" }
 const OVERVIEW_RECENT_LIMIT = 5
+const SUMMARY_FILTERS: ReadonlyArray<{ filter: Exclude<SessionFilter, "all">; tone: StatusTone }> = [
+  { filter: "needs_you", tone: "attention" },
+  { filter: "running", tone: "active" },
+  { filter: "failed", tone: "destructive" },
+  { filter: "idle", tone: "muted" },
+]
 const NO_SESSIONS: readonly SessionEntry[] = []
 
 export interface ProjectViewProps {
@@ -66,9 +73,22 @@ const LINK_ROW = "flex min-h-10 w-full min-w-0 items-center gap-2 rounded-md px-
 
 export function ProjectView({ project, section, sessions, stacks, nowMs, onNavigate, onOpenChat, onStart, onOpenStarted, onReviewChanges, onToggleStar, homeDir = "", offline = false }: ProjectViewProps) {
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
+  const overview = useMemo(() => projectOverviewLists(sessions, OVERVIEW_RECENT_LIMIT), [sessions])
+  const setFilter = useSessionScopeStore((state) => state.setFilter)
   const starring = usePendingAction(starKey(project.projectId))
   const scope = projectScope(project.projectId)
   const projectOption = useMemo(() => [{ ...project }], [project])
+  const showSessions = (filter: SessionFilter) => {
+    setFilter(scope, filter)
+    onNavigate(projectPath(project.projectId, "sessions"))
+  }
+  const sessionRows = (entries: readonly SessionEntry[]) => (
+    <ul className="divide-y divide-border">
+      {entries.map((entry) => (
+        <li key={entry.chatId}><SessionListRow entry={entry} nowMs={nowMs} muted={false} onOpen={onOpenChat} /></li>
+      ))}
+    </ul>
+  )
 
   return (
     <WorkspacePageFrame offline={offline}>
@@ -114,20 +134,36 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
         {section === "overview" ? (
           <div className="flex flex-col gap-8">
             <SessionStartComposer scope={scope} projects={projectOption} fixedProjectId={project.projectId} onStart={onStart} onOpen={onOpenStarted} offline={offline} />
+            <nav aria-label="Sessions by status" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {SUMMARY_FILTERS.map(({ filter, tone }) => (
+                <button
+                  key={filter}
+                  type="button"
+                  data-status-count={filter}
+                  onClick={() => showSessions(filter)}
+                  className="flex min-h-14 min-w-0 flex-col items-start justify-center gap-0.5 rounded-lg border border-border px-3 py-2 text-left hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                >
+                  <span className="max-w-full truncate text-xs text-muted-foreground">{sessionFilterLabel(filter)}</span>
+                  <span className={cn("text-lg font-semibold tabular-nums", counts[filter] > 0 ? statusToneClass(tone) : "text-muted-foreground")}>{counts[filter]}</span>
+                </button>
+              ))}
+            </nav>
+            {overview.waiting.length > 0 ? (
+              <section aria-labelledby="project-waiting-heading">
+                <h2 id="project-waiting-heading" className="mb-2 text-base font-medium text-foreground">Waiting for you</h2>
+                {sessionRows(overview.waiting)}
+              </section>
+            ) : null}
             <section aria-labelledby="project-recent-heading">
               <div className="mb-2 flex items-baseline justify-between gap-3">
-                <h2 id="project-recent-heading" className="text-base font-medium text-foreground">Recent sessions</h2>
-                <p className="shrink-0 text-xs tabular-nums text-muted-foreground">{counts.needs_you} need you · {counts.running} running · {counts.all} total</p>
+                <h2 id="project-recent-heading" className="min-w-0 truncate text-base font-medium text-foreground">Recent sessions</h2>
+                {sessions.length > 0 ? (
+                  <Button variant="ghost" size="sm" className="shrink-0 tabular-nums" onClick={() => showSessions("all")}>View all {counts.all}</Button>
+                ) : null}
               </div>
-              {sessions.length === 0 ? (
-                <p className="py-4 text-sm text-muted-foreground">No sessions in this project yet.</p>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {sessions.slice(0, OVERVIEW_RECENT_LIMIT).map((entry) => (
-                    <li key={entry.chatId}><SessionListRow entry={entry} nowMs={nowMs} muted={false} onOpen={onOpenChat} /></li>
-                  ))}
-                </ul>
-              )}
+              {sessions.length === 0 ? <p className="py-4 text-sm text-muted-foreground">No sessions in this project yet.</p> : null}
+              {sessions.length > 0 && overview.recent.length === 0 ? <p className="py-4 text-sm text-muted-foreground">Every session in this project is waiting for you.</p> : null}
+              {overview.recent.length > 0 ? sessionRows(overview.recent) : null}
             </section>
             {stacks.length > 0 ? (
               <section aria-labelledby="project-stacks-heading">

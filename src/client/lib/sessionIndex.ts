@@ -31,6 +31,7 @@ export interface SessionEntry {
   pinnedAt: number | null
   archived: boolean
   owner: SessionOwner
+  duplicateTag: string | null
   row: SidebarChatRow
 }
 
@@ -38,7 +39,6 @@ export interface SessionIndex {
   sessions: SessionEntry[]
   archived: SessionEntry[]
   byId: ReadonlyMap<string, SessionEntry>
-  duplicateTags: ReadonlyMap<string, string>
 }
 
 export interface RailSessionLists {
@@ -157,6 +157,7 @@ export function buildSessionIndex(data: SidebarData): SessionIndex {
       pinnedAt: row.pinnedAt ?? null,
       archived: isArchived,
       owner: ownerOf(row, group, labels.get(group.groupKey) ?? folderName(group.localPath), stacksById),
+      duplicateTag: null,
       row,
     }
     byId.set(row.chatId, entry)
@@ -175,7 +176,11 @@ export function buildSessionIndex(data: SidebarData): SessionIndex {
 
   sessions.sort(compareSessions)
   archived.sort(compareSessions)
-  return { sessions, archived, byId, duplicateTags: duplicateTitleTags(sessions) }
+  for (const [chatId, tag] of duplicateTitleTags(sessions)) {
+    const entry = byId.get(chatId)
+    if (entry) entry.duplicateTag = tag
+  }
+  return { sessions, archived, byId }
 }
 
 const DUPLICATE_TAG_MIN_LENGTH = 4
@@ -247,6 +252,42 @@ export function countSessionsByFilter(sessions: readonly SessionEntry[]): Record
   const counts: Record<SessionFilter, number> = { all: sessions.length, needs_you: 0, running: 0, failed: 0, idle: 0 }
   for (const entry of sessions) counts[sessionFilterOf(entry.status)] += 1
   return counts
+}
+
+export interface ProjectOverviewLists {
+  waiting: SessionEntry[]
+  recent: SessionEntry[]
+}
+
+export function projectOverviewLists(sessions: readonly SessionEntry[], recentLimit: number): ProjectOverviewLists {
+  const waiting: SessionEntry[] = []
+  const recent: SessionEntry[] = []
+  for (const entry of sessions) {
+    if (sessionFilterOf(entry.status) === "needs_you") waiting.push(entry)
+    else if (recent.length < recentLimit) recent.push(entry)
+  }
+  return { waiting, recent }
+}
+
+export interface ProjectActivity {
+  counts: Record<SessionFilter, number>
+  lastActivityAt: number | null
+}
+
+export const NO_PROJECT_ACTIVITY: ProjectActivity = { counts: { all: 0, needs_you: 0, running: 0, failed: 0, idle: 0 }, lastActivityAt: null }
+
+export function projectActivityById(sessions: readonly SessionEntry[]): Map<string, ProjectActivity> {
+  const byProject = new Map<string, SessionEntry[]>()
+  for (const entry of sessions) {
+    const bucket = byProject.get(entry.owner.projectId)
+    if (bucket) bucket.push(entry)
+    else byProject.set(entry.owner.projectId, [entry])
+  }
+  const activity = new Map<string, ProjectActivity>()
+  for (const [projectId, entries] of byProject) {
+    activity.set(projectId, { counts: countSessionsByFilter(entries), lastActivityAt: Math.max(...entries.map((entry) => entry.activityAt)) })
+  }
+  return activity
 }
 
 export function sessionsOwnedBy(sessions: readonly SessionEntry[], projectId: string): SessionEntry[] {

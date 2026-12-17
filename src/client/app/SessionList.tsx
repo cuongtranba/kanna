@@ -104,6 +104,7 @@ export function SessionListRow({ entry, nowMs, muted, onOpen }: { entry: Session
           {entry.pinnedAt !== null ? <Pin aria-label="Pinned" className="size-3 shrink-0 text-muted-foreground" /> : null}
           {entry.row.hasPolicyOverride ? <ShieldAlert aria-label="Permission override active" className="size-3 shrink-0 text-warning-text" /> : null}
           <span className={cn("truncate text-15", entry.unread ? "font-semibold text-foreground" : "font-medium text-foreground")}>{entry.title}</span>
+          {entry.duplicateTag ? <span className="shrink-0 font-mono text-xs text-muted-foreground">{entry.duplicateTag}</span> : null}
           {entry.unread ? <span className="sr-only">Unread</span> : null}
         </span>
         <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">

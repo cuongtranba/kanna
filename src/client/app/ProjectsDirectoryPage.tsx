@@ -9,7 +9,11 @@ import { CREATE_PROJECT_KEY, openProjectKey } from "../components/chat-ui/sideba
 import { projectPath, stackPath } from "../lib/paneTree"
 import { surfaceCommandError } from "../lib/commandFeedback"
 import { shortenHomePath } from "../lib/pathUtils"
-import { projectOptions, sessionIndexOf } from "../lib/sessionIndex"
+import { NO_PROJECT_ACTIVITY, projectActivityById, projectOptions, sessionIndexOf, type ProjectActivity } from "../lib/sessionIndex"
+import { formatSidebarAgeLabel } from "../lib/formatters"
+import { statusToneClass } from "../lib/statusLabel"
+import { useNow } from "../hooks/useNow"
+import { cn } from "../lib/utils"
 import { useKannaSidebarStore } from "../stores/kannaSidebarStore"
 import { useKannaStateStore } from "../stores/kannaStateStore"
 import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
@@ -24,7 +28,7 @@ export interface DirectoryProject {
   label: string
   localPath: string
   starred: boolean
-  sessionCount: number
+  activity: ProjectActivity
   folderMissing?: boolean
 }
 
@@ -37,13 +41,36 @@ export interface ProjectsDirectoryViewProps {
   onAddProject: () => void
   onImportSessions: () => void
   onCreateStack: () => void
+  nowMs: number
   homeDir?: string
   offline?: boolean
 }
 
+const PROJECT_ROW = "grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 px-2 py-2.5 text-left hover:bg-muted/40 sm:grid-cols-[auto_minmax(0,1fr)_auto] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+
 const ROW = "flex w-full min-w-0 items-center gap-3 px-2 py-2.5 text-left hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
 
 const RESULT_SELECTOR = "[data-directory-result]"
+
+function lastActivityLabel(at: number, nowMs: number): string {
+  const age = formatSidebarAgeLabel(at, nowMs)
+  return age === "now" ? "Active now" : `Active ${age} ago`
+}
+
+function ProjectActivitySummary({ activity, nowMs }: { activity: ProjectActivity; nowMs: number }) {
+  if (activity.lastActivityAt === null) {
+    return <span className="text-xs text-muted-foreground">No sessions yet</span>
+  }
+  const { counts } = activity
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
+      {counts.needs_you > 0 ? <span className={cn("shrink-0 font-medium", statusToneClass("attention"))}>{counts.needs_you} waiting</span> : null}
+      {counts.running > 0 ? <span className={cn("shrink-0 font-medium", statusToneClass("active"))}>{counts.running} running</span> : null}
+      <span className="shrink-0">{counts.all} {counts.all === 1 ? "session" : "sessions"}</span>
+      <span className="shrink-0">{lastActivityLabel(activity.lastActivityAt, nowMs)}</span>
+    </span>
+  )
+}
 
 function discoveredActionLabel(opening: boolean, offline: boolean): string {
   if (opening) return "Opening…"
@@ -69,7 +96,7 @@ function DiscoveredRow({ localPath, title, homeDir, offline, onOpen, onKeyDown }
   )
 }
 
-export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate, onOpenDiscovered, onAddProject, onImportSessions, onCreateStack, homeDir = "", offline = false }: ProjectsDirectoryViewProps) {
+export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate, onOpenDiscovered, onAddProject, onImportSessions, onCreateStack, nowMs, homeDir = "", offline = false }: ProjectsDirectoryViewProps) {
   const rawQuery = useProjectsDirectoryStore((store) => store.query)
   const setQuery = useProjectsDirectoryStore((store) => store.setQuery)
   const resultsRef = useRef<HTMLDivElement | null>(null)
@@ -184,9 +211,9 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
             <ul className="divide-y divide-border">
               {shownProjects.map((project) => (
                 <li key={project.projectId}>
-                  <button type="button" data-directory-result={`project:${project.projectId}`} className={ROW} onKeyDown={walkResults} onClick={() => onNavigate(projectPath(project.projectId))}>
-                    <Folder aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="grid min-w-0 flex-1 gap-0.5">
+                  <button type="button" data-directory-result={`project:${project.projectId}`} className={PROJECT_ROW} onKeyDown={walkResults} onClick={() => onNavigate(projectPath(project.projectId))}>
+                    <Folder aria-hidden className="size-4 shrink-0 self-center text-muted-foreground" />
+                    <span className="grid min-w-0 gap-0.5">
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className="truncate text-sm font-medium text-foreground">{project.label}</span>
                         {project.starred ? <Star aria-label="Starred" className="size-3 shrink-0 fill-current text-muted-foreground" /> : null}
@@ -194,7 +221,9 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
                       </span>
                       <span className="truncate font-mono text-xs text-muted-foreground">{shortenHomePath(project.localPath, homeDir)}</span>
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{project.sessionCount} {project.sessionCount === 1 ? "session" : "sessions"}</span>
+                    <span data-project-activity className="col-start-2 min-w-0 sm:col-start-3 sm:row-start-1 sm:justify-self-end sm:self-center">
+                      <ProjectActivitySummary activity={project.activity} nowMs={nowMs} />
+                    </span>
                   </button>
                 </li>
               ))}
@@ -249,10 +278,10 @@ export function ProjectsDirectoryPage() {
   const data = useKannaStateStore((store) => store.sidebarData)
   const sessions = sessionIndexOf(data).sessions
   const localProjects = state.localProjects
+  const nowMs = useNow(30_000)
   const projects = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const entry of sessions) counts.set(entry.owner.projectId, (counts.get(entry.owner.projectId) ?? 0) + 1)
-    return projectOptions(data, localProjects).map((option) => ({ ...option, sessionCount: counts.get(option.projectId) ?? 0 }))
+    const activity = projectActivityById(sessions)
+    return projectOptions(data, localProjects).map((option) => ({ ...option, activity: activity.get(option.projectId) ?? NO_PROJECT_ACTIVITY }))
   }, [data, localProjects, sessions])
   const labels = useMemo(() => new Map(projects.map((project) => [project.projectId, project.label])), [projects])
   const stacks = useMemo(
@@ -271,6 +300,7 @@ export function ProjectsDirectoryPage() {
     <>
       <ProjectsDirectoryView
         offline={offline}
+        nowMs={nowMs}
         projects={projects}
         discovered={discovered}
         stacks={stacks}

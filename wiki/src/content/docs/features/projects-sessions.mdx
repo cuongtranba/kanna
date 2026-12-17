@@ -23,7 +23,7 @@ Home lists every session across projects with filters (all, needs you, running, 
 
 ## Projects directory and project pages
 
-**Projects** (`/projects`) lists saved projects with their session counts, your stacks, and projects discovered on this machine that are not saved yet. Opening a discovered one saves it. The search field at the top narrows all three by name, folder path or member project, so two repositories with the same folder name are told apart by typing part of their path. The arrow keys move through the matches, **Enter** opens the first one and **Escape** clears the search.
+**Projects** (`/projects`) lists saved projects, your stacks, and projects discovered on this machine that are not saved yet. Opening a discovered one saves it. Each saved project shows how many of its own sessions wait for you or are running, its session total and when it was last active; one without sessions says **No sessions yet**. A stack session counts once, in the project that owns it. The search field at the top narrows all three by name, folder path or member project, so two repositories with the same folder name are told apart by typing part of their path. The arrow keys move through the matches, **Enter** opens the first one and **Escape** clears the search.
 
 A saved project whose folder no longer exists, or whose path now holds a file instead of a folder, is marked **Folder missing** in the directory, on its page and in the Home project picker, and keeps listing its sessions. The server checks the folder again right before every session start, so a start is refused while it is missing: the composer shows one notice with the short path, keeps the draft and the chosen project, and never switches to another one. Restore the folder and the next **New session** starts in that same project. A folder reached through a symlink, such as `/tmp` and `/private/tmp` on macOS, is one project: opening it by either path returns the saved project, and the directory lists it once, while a different checkout with the same folder name stays separate.
 
@@ -31,7 +31,7 @@ While Kanna is reconnecting, the directory and stack pages keep showing what the
 
 Each project has its own page at `/projects/<id>`:
 
-- **Overview** — a composer fixed to this project, its recent sessions and the stacks it belongs to.
+- **Overview** — a composer fixed to this project; a count of its sessions per status (Needs you, Running, Failed, Idle), each opening **Sessions** with that filter; **Waiting for you**, every session in the project that needs an answer, however old; **Recent sessions**, the five most recent of the rest, with **View all**; and the stacks it belongs to. No session is listed twice.
 - **Sessions** (`/projects/<id>/sessions`) — the project's sessions with the same filters as Home, stack sessions included.
 - **Changes** (`/projects/<id>/changes`) — sessions grouped by checkout, main checkout first, then each worktree, with **Review changes** to open a session beside its Inspector.
 

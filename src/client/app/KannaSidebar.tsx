@@ -442,7 +442,7 @@ function KannaSidebarImpl({
         onSelectionGesture={(gesture) => handleSelectionGesture(chat.chatId, gesture)}
         ownerLabel={ownerLabel ?? sessionIndex.byId.get(chat.chatId)?.owner.label}
         ownerVisible={ownerLabel !== undefined}
-        duplicateTag={sessionIndex.duplicateTags.get(chat.chatId)}
+        duplicateTag={sessionIndex.byId.get(chat.chatId)?.duplicateTag ?? undefined}
       />
     )
   }, [sessionIndex, activeChatId, isSelecting, mutedChatIds, navigate, nowMs, onArchiveChat, onClose, onDeleteChat, onEditChatPermissions, onForkChat, onOpenExternalPath, onRenameChat, onTogglePinChat, resolvedKeybindings, selectedChatIds, showNumberJumpHints, handleSelectionGesture, visibleIndexByChatId])
