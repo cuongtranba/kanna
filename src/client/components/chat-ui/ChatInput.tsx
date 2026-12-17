@@ -59,7 +59,7 @@ import { TOUCH_HIT_AREA } from "../../app/ChatPage/detail/cardActions"
 import { toSendOptions } from "../../lib/composerSendOptions"
 import type { HarnessProfile } from "../../../shared/harness-profile"
 import { useComposerState } from "./useComposerState"
-import { ChatPreferenceControls, type ModelLock } from "./ChatPreferenceControls"
+import { ChatPreferenceControls, PROVIDER_ICON_NAME, type ModelLock } from "./ChatPreferenceControls"
 import { ContextWindowMeter } from "./ContextWindowMeter"
 import { SessionTokenPill } from "./SessionTokenPill"
 import { ComposerAttachmentStrip } from "./ComposerAttachmentStrip"
@@ -607,7 +607,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     <div className={cn("px-[7%] pb-9 max-wide:px-[4.5%] max-roomy:pb-4", isStandalone && "pb-5")}>
       <div className="mx-auto max-w-[750px]">
         <div
-          className={cn("relative rounded-[20px] border border-compose-border bg-background p-[14px] shadow-compose transition-colors focus-within:border-compose-focus max-roomy:p-2.5 dark:bg-card", composerArrival.className)}
+          className={cn("@container/composer relative rounded-[20px] border border-compose-border bg-background p-[14px] shadow-compose transition-colors focus-within:border-compose-focus max-roomy:p-2.5 dark:bg-card", composerArrival.className)}
           onKeyDown={handleKeyDown}
         >
           {composerArrival.sweep}
@@ -718,19 +718,21 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
             >
               <WorkspaceIcon name="plus" />
             </Button>
-            <div className="min-w-0 flex-1">
-              <div className="hidden md:block">{renderPreferenceControls(FOOTER_CONTROLS_CLASS)}</div>
+            <div className="min-w-0 flex-1 @max-xl/composer:flex @max-xl/composer:justify-end">
+              <div className="hidden @xl/composer:block">{renderPreferenceControls(FOOTER_CONTROLS_CLASS)}</div>
               <Dialog open={chatSettingsOpen} onOpenChange={setChatSettingsOpen}>
                 <Button
                   ref={chatSettingsTriggerRef}
                   variant="none"
                   size="none"
-                  className="gap-1.5 rounded-[9px] bg-secondary px-[9px] py-[7px] text-sm font-normal text-footer-text hover:bg-hover md:hidden max-roomy:p-1.5 max-roomy:text-13"
+                  className="min-h-9 min-w-0 gap-1.5 rounded-[9px] bg-secondary px-[9px] py-[7px] pointer-coarse:min-h-11 text-sm font-normal text-footer-text hover:bg-hover @xl/composer:hidden max-roomy:px-1.5 max-roomy:text-13"
                   onClick={() => setChatSettingsOpen(true)}
                   aria-haspopup="dialog"
                 >
-                  <SlidersHorizontal aria-hidden className="size-4" />
-                  Chat settings
+                  <WorkspaceIcon name={PROVIDER_ICON_NAME[providerConfig?.id ?? selectedProvider]} className="shrink-0 text-claude" />
+                  <span className="truncate">{providerConfig?.label ?? selectedProvider}</span>
+                  <span className="sr-only">, chat settings</span>
+                  <SlidersHorizontal aria-hidden className="size-4 shrink-0" />
                 </Button>
                 <DialogContent
                   size="sm"

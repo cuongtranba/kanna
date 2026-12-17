@@ -39,13 +39,13 @@ export function ProjectCard({ project, description, nowMs, onOpen, onKeyDown }: 
           <span className="min-w-0 truncate">{project.label}</span>
           {project.starred ? <Star aria-label="Starred" className="size-3.5 shrink-0 fill-current text-muted-foreground" /> : null}
         </span>
-        <small className="block truncate text-13 text-muted-foreground">{description}</small>
+        <small className="block truncate text-13 text-row-meta">{description}</small>
         <span data-project-activity className="mt-[18px] flex flex-wrap items-center gap-[15px] border-t border-border pt-[15px] max-gallery:gap-2.5">
-          <small className="shrink-0 text-13 tabular-nums text-muted-foreground">{sessionCountLabel(counts.all)}</small>
+          <small className="shrink-0 text-13 tabular-nums text-row-meta">{sessionCountLabel(counts.all)}</small>
           {counts.needs_you > 0 ? <span className="shrink-0 tabular-nums text-status-waiting">{counts.needs_you} waiting</span> : null}
           {counts.running > 0 ? <span className="shrink-0 tabular-nums text-status-running">{counts.running} running</span> : null}
           {project.folderMissing ? <StateMarkLabel tone="attention" label="Folder missing" className="shrink-0" /> : null}
-          <small className="ml-auto shrink-0 text-13 tabular-nums text-muted-foreground">{lastActivityLabel(project.activity, nowMs)}</small>
+          <small className="ml-auto shrink-0 text-13 tabular-nums text-row-meta">{lastActivityLabel(project.activity, nowMs)}</small>
         </span>
       </span>
     </button>

@@ -48,18 +48,23 @@ describe("getTranscriptGapAboveForTones", () => {
     expect(getTranscriptGapAboveForTones("assistant", "assistant")).toBe(16)
   })
 
-  test("chrome dividers get their own reduced air on both sides", () => {
-    expect(getTranscriptGapAboveForTones("assistant", "chrome")).toBe(8)
-    expect(getTranscriptGapAboveForTones("chrome", "assistant")).toBe(8)
-    expect(getTranscriptGapAboveForTones("tool", "chrome")).toBe(8)
+  test("chrome meta lines hug the content on both sides", () => {
+    expect(getTranscriptGapAboveForTones("assistant", "chrome")).toBe(4)
+    expect(getTranscriptGapAboveForTones("chrome", "assistant")).toBe(4)
+    expect(getTranscriptGapAboveForTones("tool", "chrome")).toBe(4)
+  })
+
+  test("a chrome line between a user turn and its reply fits inside the 26 px turn gap instead of widening it", () => {
+    const chromeLineHeight = 18
+    expect(getTranscriptGapAboveForTones("user", "chrome") + chromeLineHeight + getTranscriptGapAboveForTones("chrome", "assistant")).toBe(getTranscriptGapAboveForTones("user", "assistant"))
   })
 
   test("stacked chrome meta lines sit closer than chrome and content so they read as one block", () => {
-    expect(getTranscriptGapAboveForTones("chrome", "chrome")).toBe(4)
+    expect(getTranscriptGapAboveForTones("chrome", "chrome")).toBe(0)
   })
 
   test("chrome beats the tool-run rule so a result still separates from its tools", () => {
-    expect(getTranscriptGapAboveForTones("chrome", "tool")).toBe(8)
+    expect(getTranscriptGapAboveForTones("chrome", "tool")).toBe(4)
   })
 
   test("cards fall back to the default rhythm", () => {

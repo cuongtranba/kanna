@@ -125,7 +125,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
               type="button"
               aria-current={option === section ? "page" : undefined}
               onClick={() => onNavigate(projectPath(project.projectId, option))}
-              className="flex items-center rounded-none border-b-2 border-transparent px-[14px] py-[11px] text-sm leading-[1.45] text-muted-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand motion-reduce:transition-none aria-[current=page]:border-brand-strong aria-[current=page]:bg-transparent aria-[current=page]:text-scope-text-active aria-[current=page]:hover:bg-transparent max-gallery:px-[7px] max-gallery:py-[10px]"
+              className="flex items-center gap-[9px] rounded-none border-b-2 border-transparent px-[14px] py-[11px] text-sm leading-[1.45] text-muted-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand motion-reduce:transition-none aria-[current=page]:border-brand-strong aria-[current=page]:bg-transparent aria-[current=page]:text-scope-text-active aria-[current=page]:hover:bg-transparent max-gallery:px-[7px] max-gallery:py-[10px]"
             >
               {SECTION_LABELS[option]}
             </button>
@@ -138,7 +138,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
               <SessionStartComposer scope={scope} projects={projectOption} fixedProjectId={project.projectId} onStart={onStart} onOpen={onOpenStarted} offline={offline} />
             </div>
             <nav aria-label="Sessions by status" className="my-[19px] flex flex-wrap gap-2.5 max-gallery:gap-[5px]">
-              {SUMMARY_FILTERS.map(({ filter, status }) => (
+              {SUMMARY_FILTERS.filter(({ filter }) => filter !== "failed" || counts.failed > 0).map(({ filter, status }) => (
                 <button
                   key={filter}
                   type="button"

@@ -54,7 +54,7 @@ function BindingHint({ keybindings, action, isMac, onPrimary = false }: { keybin
   const binding = pickPlatformBinding(getBindingsForAction(keybindings, action), isMac)
   if (!binding) return null
   return (
-    <Kbd className={cn("ml-auto shrink-0 whitespace-nowrap leading-[1.45]", onPrimary && "text-primary-foreground/80")}>
+    <Kbd className={cn("ml-auto shrink-0 whitespace-nowrap leading-[1.45]", onPrimary && "text-kbd-on-primary")}>
       {formatBindingKeys(binding, isMac).join(" ")}
     </Kbd>
   )

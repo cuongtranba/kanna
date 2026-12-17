@@ -18,6 +18,8 @@ const SCENARIO_FILE = "fixture-agent-scenarios.json"
 
 interface Scenario {
   reply?: string
+  say?: string
+  hold?: string
   edit?: { file: string; before: string; after: string }
   plan?: string
 }
@@ -141,8 +143,18 @@ function scenarioFor(prompt: string): Scenario | null {
   return Object.hasOwn(scenarios, prompt) ? scenarios[prompt] ?? null : null
 }
 
+function say(text: string) {
+  emit({ type: "assistant", message: { id: `fixture-say-${randomUUID()}`, type: "message", role: "assistant", model, content: [{ type: "text", text }], stop_reason: null, stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+}
+
 function runScenario(prompt: string, scenario: Scenario) {
   const reply = scenario.reply ?? `Fixture agent reply: ${prompt}`
+  if (scenario.say !== undefined) say(scenario.say)
+  if (scenario.hold !== undefined) {
+    held = { prompt, ticker: null }
+    say(scenario.hold)
+    return
+  }
   if (scenario.edit) {
     replaceInFile(join(cwd, scenario.edit.file), scenario.edit.before, scenario.edit.after, reply)
     return

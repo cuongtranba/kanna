@@ -20,7 +20,7 @@ export function ProjectHeading({ id, title, action }: { readonly id: string; rea
 
 export function ProjectSessionLink({ entry, onOpen }: { readonly entry: SessionEntry; readonly onOpen: (chatId: string) => void }) {
   return (
-    <button type="button" data-session-row={entry.chatId} onClick={() => onOpen(entry.chatId)} className={PROJECT_LINK_ROW}>
+    <button type="button" data-session-row={entry.chatId} onClick={() => onOpen(entry.chatId)} className={cn(PROJECT_LINK_ROW, "gap-[18px]")}>
       <span className="block min-w-0">
         <span className="flex min-w-0 items-center gap-1.5">
           <span className={cn("truncate", entry.unread ? "font-semibold" : "")}>{entry.title}</span>

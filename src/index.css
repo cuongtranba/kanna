@@ -40,6 +40,7 @@
     --popover-foreground: #28262d;
     --primary: #28262c;
     --primary-foreground: #ffffff;
+    --kbd-on-primary: #dddddd;
     --secondary: #f6f5f7;
     --secondary-foreground: #28262d;
     --muted: #f1f0f2;
@@ -237,6 +238,7 @@
     --popover-foreground: oklch(98% 0.003 13);
     --primary: oklch(98% 0.003 13);
     --primary-foreground: oklch(18% 0.01 13);
+    --kbd-on-primary: oklch(35% 0.01 13);
     --secondary: oklch(26% 0.01 13);
     --secondary-foreground: oklch(98% 0.003 13);
     --muted: oklch(25% 0.01 13);
@@ -359,6 +361,7 @@
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-kbd-on-primary: var(--kbd-on-primary);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-destructive: var(--destructive);
