@@ -8,6 +8,9 @@ import { wsCommand } from "./ws-command"
 
 const SKILL_COUNT = 20
 const SLASH_MENU = "[data-kanna-typeahead-menu='slash']"
+const LONG_HINT_SKILLS = ["longhint-fixture-alpha", "longhint-fixture-beta"]
+const LONG_HINT = "<report-name> daily|weekly|monthly <recipients> · preview · send <id> --format markdown|html"
+const CRON_HINT = "<instruction> inline|spawn <schedule> · list · remove <id>"
 
 let boot: KannaBoot | undefined
 
@@ -17,6 +20,11 @@ async function seedSkills(kannaHome: string): Promise<void> {
     const dir = join(kannaHome, ".claude", "skills", name)
     await mkdir(dir, { recursive: true })
     await writeFile(join(dir, "SKILL.md"), `---\nname: ${name}\ndescription: Picker fixture skill ${String(i)}\n---\n\nFixture.\n`)
+  }
+  for (const name of LONG_HINT_SKILLS) {
+    const dir = join(kannaHome, ".claude", "skills", name)
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, "SKILL.md"), `---\nname: ${name}\ndescription: Long hint fixture skill\nargument-hint: ${LONG_HINT}\n---\n\nFixture.\n`)
   }
 }
 
@@ -213,4 +221,74 @@ test("the composer announces no listbox while the / picker is closed, empty or d
   await page.keyboard.press("Escape")
   await expect(listboxes).toHaveCount(0)
   await expect(editor).toHaveText("/picker-skill")
+})
+
+
+interface SlashRowLayout {
+  nameLines: number
+  badge: { text: string; lines: number; clipped: boolean } | null
+  hintLines: number
+  hintOverflowsMenu: boolean
+  rowOverflows: boolean
+  menuOverflows: boolean
+}
+
+function slashRowLayout(page: Page, command: string, hint: string): Promise<SlashRowLayout> {
+  return page.evaluate(({ selector, command, hint }) => {
+    const menu = document.querySelector(selector)
+    if (!menu) throw new Error("no / picker")
+    const option = [...menu.querySelectorAll("[role='option']")].find((row) => [...row.querySelectorAll("span")].some((span) => span.textContent?.trim() === command))
+    if (!option) throw new Error(`no option ${command}`)
+    const spans = [...option.querySelectorAll("span")]
+    const name = spans.find((span) => span.textContent?.trim() === command)
+    const hintSpan = spans.find((span) => span.textContent?.trim() === hint)
+    const badgeSpan = spans.find((span) => span.textContent?.trim() === "skill")
+    if (!name || !hintSpan) throw new Error(`row ${command} lacks its name or hint`)
+    const lines = (element: Element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size
+    }
+    const menuBox = menu.getBoundingClientRect()
+    return {
+      nameLines: lines(name),
+      badge: badgeSpan ? { text: badgeSpan.textContent ?? "", lines: lines(badgeSpan), clipped: badgeSpan.scrollWidth > badgeSpan.clientWidth } : null,
+      hintLines: lines(hintSpan),
+      hintOverflowsMenu: hintSpan.getBoundingClientRect().right > menuBox.right + 0.5,
+      rowOverflows: option.scrollWidth > option.clientWidth,
+      menuOverflows: menu.scrollWidth > menu.clientWidth,
+    }
+  }, { selector: SLASH_MENU, command, hint })
+}
+
+const WHOLE_ROW = { nameLines: 1, hintLines: 1, hintOverflowsMenu: false, rowOverflows: false, menuOverflows: false }
+
+test("at phone width a / picker row with a long argument hint keeps the command name and badge whole on one line and truncates the hint inside the menu, and arrow keys and Enter still pick the highlighted command", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openChat(page)
+  const editor = page.locator("[contenteditable='true']").first()
+  await editor.click()
+  const picker = page.getByRole("listbox", { name: "Slash commands" })
+
+  await page.keyboard.type("/cron")
+  await expect(picker.getByRole("option", { name: /^\/cron/ })).toHaveCount(1, { timeout: 30_000 })
+  expect(await slashRowLayout(page, "/cron", CRON_HINT)).toEqual({ ...WHOLE_ROW, badge: null })
+  await page.keyboard.press("Escape")
+  await page.keyboard.press("ControlOrMeta+a")
+  await page.keyboard.press("Backspace")
+
+  await page.keyboard.type("/longhint-fixture")
+  await expect(picker.getByRole("option")).toHaveCount(LONG_HINT_SKILLS.length, { timeout: 30_000 })
+  for (const name of LONG_HINT_SKILLS) {
+    expect(await slashRowLayout(page, `/${name}`, LONG_HINT), name).toEqual({ ...WHOLE_ROW, badge: { text: "skill", lines: 1, clipped: false } })
+  }
+  await expect(picker.getByRole("option", { selected: true })).toContainText("/longhint-fixture-alpha")
+  await page.keyboard.press("ArrowDown")
+  await expect(picker.getByRole("option", { selected: true })).toContainText("/longhint-fixture-beta")
+  await page.keyboard.press("ArrowUp")
+  await expect(picker.getByRole("option", { selected: true })).toContainText("/longhint-fixture-alpha")
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("Enter")
+  await expect(picker).toHaveCount(0)
+  await expect(editor).toHaveText(/^\/longhint-fixture-beta\s$/)
 })
