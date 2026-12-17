@@ -18,7 +18,7 @@ export interface ProjectChangesProps {
 
 const DIFF_LINE_CLASS = "block truncate whitespace-pre p-1 font-mono text-sm leading-[1.45]"
 
-function DiffExcerptLines({ change }: { readonly change: SessionFileChange }) {
+export function DiffExcerptLines({ change }: { readonly change: Pick<SessionFileChange, "key" | "file" | "excerpt"> }) {
   const { excerpt: read, file } = change
   const retry = useDiffExcerptStore((store) => store.retry)
   if (read.status === "failed") {
@@ -35,8 +35,8 @@ function DiffExcerptLines({ change }: { readonly change: SessionFileChange }) {
     const { removed, added } = read.excerpt
     return (
       <div className="overflow-hidden rounded-[12px] bg-code-bg p-[14px]">
-        {removed !== null ? <code className={cn(DIFF_LINE_CLASS, "text-diff-del")}><span aria-hidden>− </span><span className="sr-only">Removed: </span>{removed}</code> : null}
-        {added !== null ? <code className={cn(DIFF_LINE_CLASS, "text-diff-add")}><span aria-hidden>+ </span><span className="sr-only">Added: </span>{added}</code> : null}
+        {removed !== null ? <code className={cn(DIFF_LINE_CLASS, "text-diff-del")}><span aria-hidden>− </span><span className="sr-only">Removed: </span><span>{removed}</span></code> : null}
+        {added !== null ? <code className={cn(DIFF_LINE_CLASS, "text-diff-add")}><span aria-hidden>+ </span><span className="sr-only">Added: </span><span>{added}</span></code> : null}
       </div>
     )
   }

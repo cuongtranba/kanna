@@ -20,13 +20,14 @@ import { useShareStore } from "../../components/share/share-store"
 import { COMPOSE_CHAT_KEY } from "../useAppGlobalState"
 import { ChatTranscriptViewport } from "./ChatTranscriptViewport"
 import { SessionDetailHeader } from "./detail/SessionDetailHeader"
-import { useOpenInspectorSection } from "./detail/useOpenInspectorSection"
+import { SessionChanges } from "./detail/SessionChanges"
 import { TranscriptActionsProvider, type TranscriptActionsContextValue } from "../transcriptActionsContext"
 import {
   hasFileDragTypes,
   EMPTY_STATE_TEXT,
   EMPTY_STATE_TYPING_INTERVAL_MS,
   PANEL_TOGGLE_SETTLE_MS,
+  CHAT_NAVBAR_OFFSET_PX,
   isTranscriptPinnedToEnd,
 } from "./transcriptViewport"
 import { gitInitializeKey, projectOpenExternalKey } from "./projectActionKeys"
@@ -163,6 +164,9 @@ export function ChatTabContent({
   const showScrollToBottom = ChatTabScopedStore.useScopedStore((s) => s.showScrollToBottom)
   const setShowScrollToBottom = ChatTabScopedStore.useScopedStore((s) => s.setShowScrollToBottom)
   const setToolGroupExpanded = ChatTabScopedStore.useScopedStore((s) => s.setToolGroupExpanded)
+  const detailView = ChatTabScopedStore.useScopedStore((s) => s.detailView)
+  const setDetailView = ChatTabScopedStore.useScopedStore((s) => s.setDetailView)
+  const showingChanges = detailView === "changes"
 
   const handleToolGroupExpandedChange = useCallback((groupId: string, next: boolean) => {
     setToolGroupExpanded((current) => (
@@ -200,9 +204,8 @@ export function ChatTabContent({
     [state.messages],
   )
 
-  const detailHeader = useMemo(() => <SessionDetailHeader onToggleInspector={onToggleRightSidebar} />, [onToggleRightSidebar])
-  const openInspectorSection = useOpenInspectorSection(projectId, onToggleRightSidebar)
-  const handleViewChanges = useCallback(() => openInspectorSection("changes"), [openInspectorSection])
+  const detailHeader = useMemo(() => <SessionDetailHeader />, [])
+  const handleViewChanges = useCallback(() => setDetailView("changes"), [setDetailView])
   const assistantLabel = state.availableProviders.find((provider) => provider.id === state.runtime?.provider)?.label ?? null
 
   const runtimeTitle = state.runtime?.title
@@ -464,6 +467,11 @@ export function ChatTabContent({
     runDetached("transcript.scrollToEnd", scrollToTranscriptEnd(true))
   }, [scrollToTranscriptEnd])
 
+  const handleAnswerInConversation = useCallback(() => {
+    setDetailView("conversation")
+    runDetached("transcript.scrollToEnd", scrollToTranscriptEnd(false))
+  }, [scrollToTranscriptEnd, setDetailView])
+
 
   const shareShares = useShareStore((s) => s.listForChat(state.activeChatId ?? ""))
   const addShare = useShareStore((s) => s.addShare)
@@ -492,7 +500,7 @@ export function ChatTabContent({
   useStickyChatFocus({
     rootRef: chatCardRef,
     fallbackRef: chatInputElementRef,
-    enabled: state.hasSelectedProject,
+    enabled: state.hasSelectedProject && isFocused,
     canCancel: state.canCancel,
   })
 
@@ -526,7 +534,8 @@ export function ChatTabContent({
     isAtEndRef.current = true
     clearShowScrollTimeout()
     setShowScrollToBottom(false)
-  }, [clearShowScrollTimeout, setShowScrollToBottom, state.activeChatId])
+    setDetailView("conversation")
+  }, [clearShowScrollTimeout, setDetailView, setShowScrollToBottom, state.activeChatId])
 
   useEffect(() => {
     const frameId = timer.requestAnimationFrame(() => {
@@ -559,7 +568,7 @@ export function ChatTabContent({
       onDragLeave={handleTranscriptDragLeave}
       onDrop={handleTranscriptDrop}
     >
-      <CardContent className={`flex min-h-0 flex-col overflow-hidden p-0 relative ${showEmptyState || isPageFileDragActive ? "flex-1" : "flex-initial"}`}>
+      <CardContent className={`flex min-h-0 flex-col overflow-hidden p-0 relative ${showEmptyState || isPageFileDragActive || showingChanges ? "flex-1" : "flex-initial"}`}>
         <ChatNavbar
           turnDurationsMs={turnDurationsMs}
           onNewChat={state.handleCompose}
@@ -589,6 +598,7 @@ export function ChatTabContent({
           onToggleSilent={handleToggleSilent}
         />
         <TranscriptActionsProvider value={transcriptActionsValue}>
+          <div className="contents" inert={showingChanges} aria-hidden={showingChanges || undefined}>
           <ChatTranscriptViewport
             activeChatId={state.activeChatId}
             isShown={isShown}
@@ -606,6 +616,15 @@ export function ChatTabContent({
             detailHeader={detailHeader}
             assistantLabel={assistantLabel}
           />
+          </div>
+          {showingChanges ? (
+            <div className="absolute inset-0 z-[1] overflow-y-auto overscroll-y-contain bg-background px-[7%] max-wide:px-[4.5%]">
+              <div className="mx-auto w-full max-w-[750px]" style={{ paddingTop: `${CHAT_NAVBAR_OFFSET_PX}px` }}>
+                {detailHeader}
+                <SessionChanges onAnswer={handleAnswerInConversation} />
+              </div>
+            </div>
+          ) : null}
         </TranscriptActionsProvider>
       </CardContent>
 
@@ -627,7 +646,7 @@ export function ChatTabContent({
             sessionTotals={sessionTotals}
             previousPrompt={state.previousPrompt}
             hasUnpausedCronJob={(state.chatSnapshot?.cronJobs ?? EMPTY_CRON_JOBS).some((j) => !j.paused)}
-            onScrollToLatest={showScrollToBottom && state.messages.length > 0 ? handleScrollToBottom : null}
+            onScrollToLatest={showScrollToBottom && !showingChanges && state.messages.length > 0 ? handleScrollToBottom : null}
           />
       </div>
     </Card>

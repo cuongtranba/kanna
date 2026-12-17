@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { randomUUID } from "node:crypto"
-import { appendFileSync } from "node:fs"
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
 const HOLD_MARK = "[hold]"
@@ -14,6 +14,13 @@ const BACKGROUND_MARK = "[bg]"
 const EDIT_MARK = "[edit]"
 const EDIT_FILE = "Sidebar.tsx"
 const BACKGROUND_TASK_ID = "bgfixture1"
+const SCENARIO_FILE = "fixture-agent-scenarios.json"
+
+interface Scenario {
+  reply?: string
+  edit?: { file: string; before: string; after: string }
+  plan?: string
+}
 const ASK_INPUT = {
   questions: [{
     question: "Which rail width should the fixture use?",
@@ -34,6 +41,7 @@ let announced = false
 let held: { prompt: string; ticker: ReturnType<typeof setInterval> | null } | null = null
 let asking: { requestId: string; toolUseId: string; toolName: string } | null = null
 let replies = 0
+let decisionReply: string | null = null
 
 function argValue(name: string): string | undefined {
   const index = process.argv.indexOf(name)
@@ -76,6 +84,11 @@ function onUser(message: { message?: { content?: unknown }; uuid?: string }) {
   record({ kind: "prompt", prompt, session: sessionId })
   emit({ type: "user", message: message.message, parent_tool_use_id: null, uuid: message.uuid ?? randomUUID(), session_id: sessionId, isReplay: true })
   if (held) return
+  const scenario = scenarioFor(prompt)
+  if (scenario) {
+    runScenario(prompt, scenario)
+    return
+  }
   if (prompt.includes(STREAM_MARK)) {
     let tick = 0
     const ticker = setInterval(() => {
@@ -114,6 +127,48 @@ function onUser(message: { message?: { content?: unknown }; uuid?: string }) {
     return
   }
   finish(`Fixture agent reply: ${prompt}`, false)
+}
+
+function scenarioFor(prompt: string): Scenario | null {
+  if (!logPath) return null
+  let text: string
+  try {
+    text = readFileSync(join(dirname(logPath), SCENARIO_FILE), "utf8")
+  } catch {
+    return null
+  }
+  const scenarios: Record<string, Scenario> = JSON.parse(text)
+  return Object.hasOwn(scenarios, prompt) ? scenarios[prompt] ?? null : null
+}
+
+function runScenario(prompt: string, scenario: Scenario) {
+  const reply = scenario.reply ?? `Fixture agent reply: ${prompt}`
+  if (scenario.edit) {
+    replaceInFile(join(cwd, scenario.edit.file), scenario.edit.before, scenario.edit.after, reply)
+    return
+  }
+  if (scenario.plan !== undefined) {
+    decisionReply = reply
+    requestDecision("ExitPlanMode", { plan: scenario.plan })
+    return
+  }
+  finish(reply, false)
+}
+
+function replaceInFile(filePath: string, before: string, after: string, reply: string) {
+  const toolUseId = `toolu_fixture_${randomUUID()}`
+  const input = { file_path: filePath, old_string: before, new_string: after }
+  emit({ type: "assistant", message: { id: `fixture-edit-${replies}`, type: "message", role: "assistant", model, content: [{ type: "tool_use", id: toolUseId, name: "Edit", input }], stop_reason: "tool_use", stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+  const current = readFileSync(filePath, "utf8")
+  if (!current.includes(before)) {
+    emit({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, is_error: true, content: `String to replace not found in ${filePath}` }] }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+    finish(reply, false)
+    return
+  }
+  writeFileSync(filePath, current.replace(before, after))
+  record({ kind: "edit", filePath })
+  emit({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, content: `The file ${filePath} has been updated successfully.` }] }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+  finish(reply, false)
 }
 
 function requestDecision(toolName: string, input: object) {
@@ -168,7 +223,9 @@ function onControlResponse(message: { response?: { request_id?: string; response
   record({ kind: "decision", tool: toolName, decision })
   const content = toolName === "ExitPlanMode" ? JSON.stringify(decision) : JSON.stringify({ answers: answersOf(decision) })
   emit({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, content }] }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
-  finish(toolName === "ExitPlanMode" ? "Fixture agent got the plan decision" : "Fixture agent got the answer", false)
+  const reply = decisionReply ?? (toolName === "ExitPlanMode" ? "Fixture agent got the plan decision" : "Fixture agent got the answer")
+  decisionReply = null
+  finish(reply, false)
 }
 
 function answersOf(decision: unknown): unknown {

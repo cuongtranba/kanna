@@ -112,6 +112,7 @@ function PaneView({ node, focusedPaneId, renderPane, onFocusPane }: NodeViewProp
       data-pane-focused={isFocused ? "true" : "false"}
       className={cn("relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden")}
       onPointerDownCapture={handleFocus}
+      onFocusCapture={isFocused ? undefined : handleFocus}
     >
       {renderPane(node, isFocused)}
       {isDropTarget && intent ? <PaneDropIndicator intent={intent} /> : null}

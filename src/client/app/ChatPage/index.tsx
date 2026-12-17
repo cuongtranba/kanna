@@ -7,7 +7,9 @@ import { useNavigate, useOutletContext, useParams } from "react-router-dom"
 import { InspectorPane } from "./InspectorPane"
 import { useJumpTargetRouting } from "./useJumpTargetRouting"
 import { actionMatchesEvent, getResolvedKeybindings } from "../../lib/keybindings"
-import { DEFAULT_RIGHT_SIDEBAR_SIZE, useRightSidebarStore } from "../../stores/rightSidebarStore"
+import { DEFAULT_RIGHT_SIDEBAR_SIZE, DEFAULT_RIGHT_SIDEBAR_VISIBILITY_STATE, useRightSidebarStore } from "../../stores/rightSidebarStore"
+import { selectChatSlice, useChatStateStore } from "../../stores/chatStateStore"
+import { allProjectGroups, type SidebarGroupLists } from "../../../shared/sidebar-data"
 import {
   DEFAULT_PROJECT_TERMINAL_LAYOUT,
   findTerminalOwner,
@@ -53,6 +55,12 @@ function focusedChatId(layout: PaneLayout): string | null {
   const pane = collectPanes(layout.root).find((p) => p.id === layout.focusedPaneId)
   const tab = pane?.tabs.find((t) => t.tabId === pane.focusedTabId)
   return tab?.target.kind === "chat" ? tab.target.chatId : null
+}
+
+function projectIdOfChat(chatId: string, sidebar: SidebarGroupLists): string | null {
+  const runtime = selectChatSlice(useChatStateStore.getState(), chatId).chatSnapshot?.runtime
+  if (runtime?.chatId === chatId) return runtime.projectId
+  return allProjectGroups(sidebar).find((group) => [...group.chats, ...group.previewChats, ...group.olderChats].some((chat) => chat.chatId === chatId))?.groupKey ?? null
 }
 
 function useLayoutWidth(ref: RefObject<HTMLDivElement | null>) {
@@ -112,7 +120,6 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   const minColumnWidth = useAppSettingsStore(selectMinColumnWidth)
   const resolvedKeybindings = useMemo(() => getResolvedKeybindings(state.keybindings), [state.keybindings])
 
-  const hasTerminals = terminalLayout.terminals.length > 0
 
   const paneLayout = usePaneLayoutStore((s) => s.layout)
   useJumpTargetRouting()
@@ -257,23 +264,32 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
     ports: { dom, timer },
   })
 
+  const focusedPanelOwner = useCallback(() => {
+    const chatId = focusedChatId(getPaneLayout())
+    if (!chatId || chatId === activeChatId) return { projectId, chatId: activeChatId }
+    return { projectId: projectIdOfChat(chatId, sidebarData), chatId }
+  }, [activeChatId, getPaneLayout, projectId, sidebarData])
+
   const handleToggleEmbeddedTerminal = useCallback(() => {
-    if (!projectId) return
-    if (hasTerminals) {
-      toggleVisibility(projectId)
+    const owner = focusedPanelOwner().projectId
+    if (!owner) return
+    if ((useTerminalLayoutStore.getState().projects[owner]?.terminals.length ?? 0) > 0) {
+      toggleVisibility(owner)
       return
     }
 
-    addTerminal(projectId)
-  }, [addTerminal, hasTerminals, projectId, toggleVisibility])
+    addTerminal(owner)
+  }, [addTerminal, focusedPanelOwner, toggleVisibility])
 
   const requestInspectorFocus = useInspectorStore((store) => store.requestFocus)
   const handleToggleRightSidebar = useCallback(() => {
-    if (!projectId) return
-    toggleRightSidebar(projectId)
-    if (!showRightSidebar) requestInspectorFocus()
-    else if (activeChatId) requestComposerFocus(activeChatId)
-  }, [activeChatId, projectId, requestComposerFocus, requestInspectorFocus, showRightSidebar, toggleRightSidebar])
+    const owner = focusedPanelOwner()
+    if (!owner.projectId) return
+    const wasVisible = (useRightSidebarStore.getState().projects[owner.projectId] ?? DEFAULT_RIGHT_SIDEBAR_VISIBILITY_STATE).isVisible
+    toggleRightSidebar(owner.projectId)
+    if (!wasVisible) requestInspectorFocus()
+    else if (owner.chatId) requestComposerFocus(owner.chatId)
+  }, [focusedPanelOwner, requestComposerFocus, requestInspectorFocus, toggleRightSidebar])
 
 
   const inspectorTerminals = useMemo(
@@ -293,9 +309,9 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   }, [addTerminal, projectId])
 
   const handleCloseInspector = useCallback(() => {
-    if (showRightSidebar) handleToggleRightSidebar()
-    else if (activeChatId) requestComposerFocus(activeChatId)
-  }, [activeChatId, handleToggleRightSidebar, requestComposerFocus, showRightSidebar])
+    if (projectId && showRightSidebar) toggleRightSidebar(projectId)
+    if (activeChatId) requestComposerFocus(activeChatId)
+  }, [activeChatId, projectId, requestComposerFocus, showRightSidebar, toggleRightSidebar])
 
   const handleRemoveTerminal = useCallback((currentProjectId: string, terminalId: string) => {
     const socket = state.socket

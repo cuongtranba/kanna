@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises"
+import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
 export const HOLD_MARK = "[hold]"
@@ -9,6 +9,16 @@ export const LAYOUT_PLAN_MARK = "[layout-plan]"
 export const BACKGROUND_MARK = "[bg]"
 export const EDIT_MARK = "[edit]"
 export const LEAK_PROBE = "kanna-e2e-leak-probe"
+
+export interface FixtureScenario {
+  reply?: string
+  edit?: { file: string; before: string; after: string }
+  plan?: string
+}
+
+export async function writeFixtureScenarios(kannaHome: string, scenarios: Readonly<Record<string, FixtureScenario>>): Promise<void> {
+  await writeFile(join(kannaHome, "fixture-agent-scenarios.json"), JSON.stringify(scenarios))
+}
 
 export interface FixtureAgentEntry {
   kind: string

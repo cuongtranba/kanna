@@ -127,7 +127,6 @@ export function useProjectFileChanges(
   const ownerIds = owners.map((entry) => entry.chatId).join("\n")
   const diffs = useKannaStateStore((store) => store.diffSnapshotsByKey)
   const slots = useDiffExcerptStore((store) => store.slots)
-  const consumer = useId()
 
   useEffect(() => {
     if (!active || ownerIds === "") return
@@ -140,6 +139,20 @@ export function useProjectFileChanges(
   }, [active, ownerIds, projectId, socket])
 
   const changes = useMemo(() => sessionFileChanges(projectId, owners, diffs, slots), [diffs, slots, owners, projectId])
+  const targets = useMemo(() => changes.cards.map((card) => ({ key: card.key, chatId: card.entry.chatId, path: card.file.path })), [changes.cards])
+  useDiffExcerptReads(socket, projectId, targets, active)
+
+  return active ? changes : NO_FILE_CHANGES
+}
+
+export interface DiffExcerptTarget {
+  readonly key: string
+  readonly chatId: string
+  readonly path: string
+}
+
+export function useDiffExcerptReads(socket: CommandPort, projectId: string, targets: readonly DiffExcerptTarget[], active: boolean): void {
+  const consumer = useId()
 
   useEffect(() => {
     if (!active) return
@@ -149,19 +162,17 @@ export function useProjectFileChanges(
 
   useEffect(() => {
     if (!active) return
-    const started = new Map(useDiffExcerptStore.getState().claim(consumer, changes.cards.map((card) => card.key)).map((request) => [request.key, request]))
-    for (const card of changes.cards) {
-      const request = started.get(card.key)
+    const started = new Map(useDiffExcerptStore.getState().claim(consumer, targets.map((target) => target.key)).map((request) => [request.key, request]))
+    for (const target of targets) {
+      const request = started.get(target.key)
       if (!request) continue
-      socket.command({ type: "project.readDiffPatch", projectId, chatId: card.entry.chatId, path: card.file.path }).then(
+      socket.command({ type: "project.readDiffPatch", projectId, chatId: target.chatId, path: target.path }).then(
         (result) => useDiffExcerptStore.getState().settle(request, diffExcerptOf(result.patch)),
         onRejected((cause) => {
-          log.error(LOG_PREFIX, "project changes patch read failed", cause)
+          log.error(LOG_PREFIX, "changes patch read failed", cause)
           useDiffExcerptStore.getState().fail(request)
         }),
       )
     }
-  }, [active, changes.cards, consumer, projectId, socket])
-
-  return active ? changes : NO_FILE_CHANGES
+  }, [active, targets, consumer, projectId, socket])
 }
