@@ -13,6 +13,7 @@ import { CronRunMessage } from "../components/messages/CronRunMessage"
 import { DeliveryMessage } from "../components/messages/DeliveryMessage"
 import { CronRunSkippedMessage } from "../components/messages/CronRunSkippedMessage"
 import { TextMessage } from "../components/messages/TextMessage"
+import { JUMP_TARGET_CLASS } from "../components/messages/shared"
 import { ThinkingMessage } from "../components/messages/ThinkingMessage"
 import { ApiErrorMessage } from "../components/messages/ApiErrorMessage"
 import { PolicyRefusalMessage } from "../components/messages/PolicyRefusalMessage"
@@ -445,7 +446,8 @@ const TranscriptSingleRow = memo(({ row, actions }: TranscriptSingleRowProps) =>
   return (
     <div
       id={`msg-${message.id}`}
-      className="group relative"
+      className={`group relative ${JUMP_TARGET_CLASS}`}
+      data-message-id={message.id}
       data-index={index}
       {...{ [CHAT_SELECTION_ZONE_ATTRIBUTE]: "" }}
     >

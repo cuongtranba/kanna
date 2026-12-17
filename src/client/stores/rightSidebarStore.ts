@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { isJsonObject, type JsonObject, type JsonValue } from "../../shared/json"
 import { asJsonValue } from "../lib/asJsonValue"
+import { omitProjectOwned } from "../lib/checkoutOwner"
 import { omitKey, reconcileFlags } from "../lib/recordOps"
 
 export interface ProjectRightSidebarVisibilityState {
@@ -20,6 +21,7 @@ interface RightSidebarState {
   projects: Record<string, ProjectRightSidebarVisibilityState>
   projectUi: Record<string, ProjectRightSidebarUiState>
   toggleVisibility: (projectId: string) => void
+  show: (projectId: string) => void
   setSize: (size: number) => void
   reconcileCollapsedPaths: (projectId: string, paths: string[]) => void
   toggleCollapsedPath: (projectId: string, path: string) => void
@@ -143,6 +145,13 @@ export const useRightSidebarStore = create<RightSidebarState>()(
             },
           },
         })),
+      show: (projectId) =>
+        set((state) => ({
+          projects: {
+            ...state.projects,
+            [projectId]: { ...getProjectVisibilityState(state.projects, projectId), isVisible: true },
+          },
+        })),
       setSize: (size) => set({ size: clampSize(size) }),
       reconcileCollapsedPaths: (projectId, paths) => set((state) => updateProjectUi(state, projectId, (current) => {
         const collapsedPaths = reconcileFlags(current.collapsedPaths, paths, true)
@@ -170,7 +179,7 @@ export const useRightSidebarStore = create<RightSidebarState>()(
         !current.summary && !current.description ? current : { ...current, summary: "", description: "" }
       ))),
       clearProject: (projectId) =>
-        set((state) => ({ projects: omitKey(state.projects, projectId), projectUi: omitKey(state.projectUi, projectId) })),
+        set((state) => ({ projects: omitKey(state.projects, projectId), projectUi: omitProjectOwned(state.projectUi, projectId) })),
     }),
     {
       name: "right-sidebar-layouts",

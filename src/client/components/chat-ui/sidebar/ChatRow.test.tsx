@@ -194,7 +194,7 @@ describe("ChatRow", () => {
         onDeleteChat={async () => undefined}
       />
     )
-    expect(html).toContain("Waiting")
+    expect(html).toContain("Needs you")
     expect(html).toContain("0:30")
   })
 

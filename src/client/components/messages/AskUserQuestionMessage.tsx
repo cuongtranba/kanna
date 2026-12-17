@@ -1,7 +1,7 @@
 import { useCallback } from "react"
 import { MessageCircleQuestion } from "lucide-react"
 import type { HydratedToolCall, AskUserQuestionItem, AskUserQuestionAnswerMap } from "../../../shared/types"
-import { errorMessage } from "../../../shared/errors"
+import { isDecisionNoLongerPending, toError } from "../../../shared/errors"
 import { cn } from "../../lib/utils"
 import { askUserQuestionAnswerFor, askUserQuestionKey } from "../../lib/askUserQuestionJson"
 import { useTranscriptRenderOptions } from "./render-context"
@@ -62,6 +62,12 @@ function QuestionSummaryCard({
   )
 }
 
+function answerHeading(isDiscarded: boolean, answeredElsewhere: boolean, isComplete: boolean): string {
+  if (isDiscarded) return "Discarded"
+  if (!answeredElsewhere) return "Answers"
+  return isComplete ? "Already answered" : "No longer waiting"
+}
+
 function AskUserQuestionMessageInner({ message, onSubmit, isLatest }: Props) {
   const renderOptions = useTranscriptRenderOptions()
   const questions = message.input.questions
@@ -74,6 +80,8 @@ function AskUserQuestionMessageInner({ message, onSubmit, isLatest }: Props) {
   const markSubmitted = AskUserQuestionMessageStore.useScopedStore((s) => s.markSubmitted)
   const markSubmitFailed = AskUserQuestionMessageStore.useScopedStore((s) => s.markSubmitFailed)
   const submitError = AskUserQuestionMessageStore.useScopedStore((s) => s.submitError)
+  const answeredElsewhere = AskUserQuestionMessageStore.useScopedStore((s) => s.answeredElsewhere)
+  const markAnsweredElsewhere = AskUserQuestionMessageStore.useScopedStore((s) => s.markAnsweredElsewhere)
 
   const submitKey = pendingActionKey("askUserQuestion.submit", message.toolId)
   const submitPending = usePendingAction(submitKey)
@@ -84,10 +92,12 @@ function AskUserQuestionMessageInner({ message, onSubmit, isLatest }: Props) {
       try {
         await onSubmit(message.toolId, questions, finalAnswers)
       } catch (error) {
-        markSubmitFailed(errorMessage(error))
+        const failure = toError(error)
+        if (isDecisionNoLongerPending(failure)) markAnsweredElsewhere()
+        else markSubmitFailed(failure.message)
       }
     })
-  }, [markSubmitted, markSubmitFailed, onSubmit, message.toolId, questions, submitKey])
+  }, [markSubmitted, markSubmitFailed, markAnsweredElsewhere, onSubmit, message.toolId, questions, submitKey])
 
   if (isSubmitted || isComplete) {
     const displayAnswers = savedAnswers || submittedAnswers || {}
@@ -99,10 +109,12 @@ function AskUserQuestionMessageInner({ message, onSubmit, isLatest }: Props) {
             <p>Question{questions.length !== 1 ? "s" : ""}</p>
             <p className="flex items-center gap-1.5">
               {submitPending ? <Spinner /> : null}
-              {isDiscarded ? "Discarded" : "Answers"}
+              {answerHeading(isDiscarded, answeredElsewhere, isComplete)}
             </p>
           </div>
-          {questions.map((question, index) => {
+          {answeredElsewhere && !isComplete ? (
+            <p className="bg-background p-3 px-4 text-sm text-muted-foreground text-pretty">Your answer was not sent. This question was answered elsewhere or stopped waiting.</p>
+          ) : questions.map((question, index) => {
             const answerValue = askUserQuestionAnswerFor(question, displayAnswers)
             const isLast = index === questions.length - 1
             const selectedDescriptions = question.options

@@ -19,6 +19,7 @@ import {
   MAX_TREE_DEPTH,
   type NodeIdSource,
   type PaneLayout,
+  type PaneLeaf,
   type PaneNode,
   type PaneTabTarget,
   type SplitPosition,
@@ -37,6 +38,19 @@ function insertsAfter(position: SplitPosition) {
 
 function firstPaneId(root: PaneNode): string | null {
   return collectPanes(root)[0]?.id ?? null
+}
+
+function showsInspector(pane: PaneLeaf): boolean {
+  return pane.tabs.find((tab) => tab.tabId === pane.focusedTabId)?.target.kind === "changes"
+}
+
+function paneForNewTab(layout: PaneLayout, target: PaneTabTarget): string | null {
+  const panes = collectPanes(layout.root)
+  const focused = panes.find((pane) => pane.id === layout.focusedPaneId)
+  if (!focused) return firstPaneId(layout.root)
+  if (target.kind === "changes" || !showsInspector(focused)) return focused.id
+  const beside = panes.find((pane) => pane.id !== focused.id && pane.tabs.some((tab) => tab.target.kind === "chat"))
+  return beside?.id ?? findNearestSiblingPaneId(layout.root, focused.id) ?? focused.id
 }
 
 
@@ -219,6 +233,29 @@ export function reorderPaneTabs(
 }
 
 
+export function placeTab(layout: PaneLayout, tabId: string, targetTabId: string): PaneLayout | null {
+  if (tabId === targetTabId) return null
+  const source = findPaneContainingTab(layout.root, tabId)
+  const target = findPaneContainingTab(layout.root, targetTabId)
+  if (!source || !target) return null
+
+  const targetIndex = target.pane.tabs.findIndex((tab) => tab.tabId === targetTabId)
+  if (source.pane.id !== target.pane.id) return moveTabToPane(layout, tabId, target.pane.id, targetIndex)
+
+  const order = target.pane.tabs.map((tab) => tab.tabId).filter((id) => id !== tabId)
+  order.splice(targetIndex, 0, tabId)
+  return reorderPaneTabs(layout, target.pane.id, order)
+}
+
+export function shiftTab(layout: PaneLayout, tabId: string, delta: number): PaneLayout | null {
+  const found = findPaneContainingTab(layout.root, tabId)
+  if (!found) return null
+  const tabs = found.pane.tabs
+  const neighbour = tabs[tabs.findIndex((tab) => tab.tabId === tabId) + delta]
+  return neighbour ? placeTab(layout, tabId, neighbour.tabId) : null
+}
+
+
 function retargetTab(
   layout: PaneLayout,
   panePath: readonly number[],
@@ -258,10 +295,7 @@ export function openTab(
     return { layout: focusTab(retargeted, tabId) ?? retargeted, tabId }
   }
 
-  const paneId =
-    (layout.focusedPaneId && findPanePath(layout.root, layout.focusedPaneId)
-      ? layout.focusedPaneId
-      : null) ?? firstPaneId(layout.root)
+  const paneId = paneForNewTab(layout, target)
   if (!paneId) return null
 
   const root = insertTabIntoPane(layout.root, paneId, createTab(target, options.createdAt), {

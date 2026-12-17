@@ -54,7 +54,7 @@ const SIDEBAR: SidebarData = {
       olderChats: [],
     },
   ],
-  stacks: [],
+  stacks: [{ id: "s1", title: "Platform stack", projectIds: ["p-kanna", "p-website"], memberCount: 2, createdAt: 0, updatedAt: 0 }],
 }
 
 const LOCAL_PROJECTS: LocalProjectSummary[] = [
@@ -66,6 +66,7 @@ interface Harness {
   opened: string[]
   created: string[]
   openedPaths: string[]
+  navigations: string[]
   cleanup: () => Promise<void>
   errors: string[]
   loopWarnings: string[]
@@ -75,6 +76,7 @@ async function mount(): Promise<Harness> {
   const opened: string[] = []
   const created: string[] = []
   const openedPaths: string[] = []
+  const navigations: string[] = []
 
   act(() => {
     useKannaStateStore.getState().setSidebarData(SIDEBAR)
@@ -88,6 +90,7 @@ async function mount(): Promise<Harness> {
       onOpenChat={(chatId) => opened.push(chatId)}
       onCreateChat={(projectId) => created.push(projectId)}
       onOpenProjectPath={(localPath) => openedPaths.push(localPath)}
+      onNavigate={(path) => navigations.push(path)}
     />,
   )
 
@@ -95,6 +98,7 @@ async function mount(): Promise<Harness> {
     opened,
     created,
     openedPaths,
+    navigations,
     errors: rendered.errors,
     loopWarnings: rendered.loopWarnings,
     cleanup: rendered.cleanup,
@@ -144,7 +148,7 @@ describe("QuickSwitcher", () => {
 
       const labels = optionLabels()
       expect(labels.some((label) => label.includes("Newest session"))).toBe(true)
-      expect(labels.some((label) => label.includes("New chat in kanna"))).toBe(true)
+      expect(labels.some((label) => label.includes("New session in kanna"))).toBe(true)
     } finally {
       await harness.cleanup()
     }
@@ -268,11 +272,198 @@ describe("QuickSwitcher", () => {
     }
   })
 
+  test("typing a session title finds it without choosing a project first, and Enter opens it", async () => {
+    const harness = await mount()
+    try {
+      type("older")
+      press("Enter")
+      expect(harness.opened).toEqual(["c-old"])
+      expect(harness.created).toEqual([])
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
+  test("a stack session is found by its title and labelled with its stack rather than a project", async () => {
+    const harness = await mount()
+    try {
+      type("stack worker")
+      const first = optionLabels()[0] ?? ""
+      expect(first).toContain("Stack worker")
+      expect(first).toContain("Platform stack")
+      press("Enter")
+      expect(harness.opened).toEqual(["c-stack"])
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
+  test("choosing a stack by name opens the stack's own page", async () => {
+    const harness = await mount()
+    try {
+      type("platform stack")
+      const index = optionLabels().findIndex((label) => label.includes("Platform stack") && !label.includes("Stack worker"))
+      expect(index).toBeGreaterThan(-1)
+      for (let step = 0; step < index; step += 1) press("ArrowDown")
+      press("Enter")
+      expect(harness.navigations).toEqual(["/stacks/s1"])
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
+  test("an empty query lists recent sessions newest first, ahead of projects", async () => {
+    const harness = await mount()
+    try {
+      const labels = optionLabels()
+      expect(labels[0]).toContain("Stack worker")
+      expect(labels[1]).toContain("Newest session")
+      expect(labels[2]).toContain("Older session")
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
+  test("Enter pressed during an IME composition selects nothing", async () => {
+    const harness = await mount()
+    try {
+      type("older")
+      press("Enter", { isComposing: true })
+      expect(harness.opened).toEqual([])
+      expect(useQuickSwitcherStore.getState().open).toBe(true)
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
   test("renders without a React loop warning or a Radix accessibility error", async () => {
     const harness = await mount()
     try {
       expect(harness.loopWarnings).toEqual([])
       expect(harness.errors).toEqual([])
+    } finally {
+      await harness.cleanup()
+    }
+  })
+})
+
+function sidebarWith(chats: SidebarChatRow[], archivedChats: SidebarChatRow[] = []): SidebarData {
+  const [kanna, website] = SIDEBAR.projectGroups
+  if (!kanna || !website) throw new Error("fixture needs both projects")
+  return { ...SIDEBAR, projectGroups: [{ ...kanna, chats, archivedChats }, website] }
+}
+
+function updateSidebar(data: SidebarData) {
+  act(() => {
+    useKannaStateStore.getState().setSidebarData(data)
+  })
+}
+
+function activeLabel(): string | null {
+  const id = input().getAttribute("aria-activedescendant")
+  return id ? document.getElementById(id)?.textContent ?? null : null
+}
+
+function failed(row: SidebarChatRow, lastMessageAt: number): SidebarChatRow {
+  return { ...row, status: "failed", lastMessageAt }
+}
+
+const NEWEST = chat("c-new", "Newest session", 900)
+const OLDER = chat("c-old", "Older session", 100)
+const STACK = chat("c-stack", "Stack worker", 950, "s1")
+
+describe("QuickSwitcher keeps the highlighted result through live updates", () => {
+  test("a session that streams to the top keeps the highlight on the session that was chosen", async () => {
+    const harness = await mount()
+    try {
+      press("ArrowDown")
+      expect(activeLabel()).toContain("Newest session")
+      updateSidebar(sidebarWith([NEWEST, { ...OLDER, lastMessageAt: 2_000 }, STACK]))
+      expect(activeLabel()).toContain("Newest session")
+      press("Enter")
+      expect(harness.opened).toEqual(["c-new"])
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
+  test("when the highlighted session disappears Enter does nothing until an arrow key picks a visible row", async () => {
+    const harness = await mount()
+    try {
+      press("ArrowDown")
+      updateSidebar(sidebarWith([OLDER, STACK]))
+      expect(input().getAttribute("aria-activedescendant")).toBeNull()
+      press("Enter")
+      expect(harness.opened).toEqual([])
+      press("ArrowDown")
+      expect(activeLabel()).toContain("Older session")
+      press("Enter")
+      expect(harness.opened).toEqual(["c-old"])
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
+  test("the first match of a typed query stays the Enter target while sessions stream and an IME composition ends", async () => {
+    const harness = await mount()
+    try {
+      type("session")
+      expect(activeLabel()).toContain("Older session")
+      press("Enter", { isComposing: true })
+      updateSidebar(sidebarWith([{ ...NEWEST, title: "Session plan", lastMessageAt: 3_000 }, OLDER, STACK]))
+      expect(optionLabels()[0]).toContain("Session plan")
+      press("Enter")
+      expect(harness.opened).toEqual(["c-old"])
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
+  test("a highlighted session that fails and jumps to the top is still the one Enter opens", async () => {
+    const harness = await mount()
+    try {
+      press("ArrowDown")
+      press("ArrowDown")
+      expect(activeLabel()).toContain("Older session")
+      updateSidebar(sidebarWith([NEWEST, failed(OLDER, 5_000), STACK]))
+      expect(activeLabel()).toContain("Older session")
+      press("Enter")
+      expect(harness.opened).toEqual(["c-old"])
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
+  test("an archived result keeps its highlight when another session is archived ahead of it", async () => {
+    const archivedA = chat("c-arch-a", "Archived alpha", 500)
+    const archivedB = chat("c-arch-b", "Archived beta", 400)
+    updateSidebar(sidebarWith([NEWEST, OLDER, STACK], [archivedA, archivedB]))
+    const harness = await mount()
+    try {
+      updateSidebar(sidebarWith([NEWEST, OLDER, STACK], [archivedA, archivedB]))
+      act(() => {
+        useQuickSwitcherStore.getState().toggleArchivedScope()
+      })
+      press("ArrowDown")
+      expect(activeLabel()).toContain("Archived beta")
+      updateSidebar(sidebarWith([OLDER, STACK], [{ ...NEWEST, lastMessageAt: 9_000 }, archivedA, archivedB]))
+      expect(activeLabel()).toContain("Archived beta")
+    } finally {
+      await harness.cleanup()
+    }
+  })
+
+  test("inside a project, a reordered session list keeps the highlighted session", async () => {
+    const harness = await mount()
+    try {
+      type("kanna")
+      press("Enter")
+      press("ArrowDown")
+      expect(activeLabel()).toContain("Older session")
+      updateSidebar(sidebarWith([NEWEST, { ...OLDER, lastMessageAt: 4_000 }, STACK]))
+      expect(activeLabel()).toContain("Older session")
+      press("Enter")
+      expect(harness.opened).toEqual(["c-old"])
     } finally {
       await harness.cleanup()
     }

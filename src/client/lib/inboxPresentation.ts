@@ -15,6 +15,7 @@ import type { BusSource } from "../../shared/service-bus/envelope"
 import type { StatusTone } from "./statusLabel"
 import { namedBusSubject, subjectFamily } from "../../shared/service-bus/subjects"
 import { dayLabelFor } from "./inboxFilter"
+import { readableEventTitle } from "../../shared/inbox/describe"
 
 export interface InboxStateDisplay {
   tone: StatusTone
@@ -49,10 +50,18 @@ export function isFailedActivity(item: Pick<InboxActivityItem, "subject" | "titl
   return FAILED_SUBJECTS.has(item.subject) || item.title.endsWith(" failed")
 }
 
-export function itemStateDisplay(item: InboxActivityItem): InboxStateDisplay {
+export function itemStateDisplay(item: InboxActivityItem): InboxStateDisplay | null {
   if (isFailedActivity(item)) return { tone: "destructive", label: "Failed" }
   if (item.attention) return { tone: "attention", label: "Needs you" }
-  return { tone: "muted", label: "Activity" }
+  return null
+}
+
+export function activityTitle(item: Pick<InboxActivityItem, "subject" | "title">): string {
+  return item.title === item.subject ? readableEventTitle(item.subject) : item.title
+}
+
+export function activityPreview(item: Pick<InboxActivityItem, "subject" | "preview">): string {
+  return item.preview === item.subject ? "" : item.preview
 }
 
 const SUBJECT_LABEL: Readonly<Record<string, string>> = {
@@ -63,11 +72,25 @@ const SUBJECT_LABEL: Readonly<Record<string, string>> = {
   toolRequest: "Tool approval",
   cron: "Cron",
   loop: "Loop",
+  harness: "Problem",
+  queue: "Queue",
+  transcript: "Transcript",
+  stack: "Stack",
+  task: "Task",
+  autocontinue: "Auto-continue",
 }
 
 export function subjectLabel(subject: string): string {
   const family = subjectFamily(subject)
-  return SUBJECT_LABEL[family] ?? (family.length > 0 ? family : subject)
+  const known = SUBJECT_LABEL[family]
+  if (known !== undefined) return known
+  return family.length > 0 ? family.charAt(0).toUpperCase() + family.slice(1) : subject
+}
+
+export function activitySubtitle(item: Pick<InboxActivityItem, "subject" | "source">): string {
+  const source = itemSourceName(item.source)
+  const family = subjectLabel(item.subject)
+  return source === family ? source : `${source} · ${family}`
 }
 
 export function sourceKindLabel(kind: BusSource["kind"] | InboxSourceKind): string {

@@ -41,18 +41,25 @@ describe("fetchAuthStatus", () => {
 })
 
 describe("postAuthLogin", () => {
-  test("returns true when login succeeds", async () => {
+  test("reports a successful login", async () => {
     const http = makeFakeHttpPort()
     http.routes.push({ method: "POST", url: "/auth/login", response: { ok: true, status: 200, body: { ok: true } } })
     const result = await postAuthLogin({ password: "secret" }, http)
-    expect(result).toBe(true)
+    expect(result).toBe("ok")
   })
 
-  test("returns false when login fails", async () => {
+  test("reports a wrong password as rejected", async () => {
     const http = makeFakeHttpPort()
     http.routes.push({ method: "POST", url: "/auth/login", response: { ok: false, status: 401, body: null } })
     const result = await postAuthLogin({ password: "wrong" }, http)
-    expect(result).toBe(false)
+    expect(result).toBe("rejected")
+  })
+
+  test("reports a throttled login as throttled, not as a wrong password", async () => {
+    const http = makeFakeHttpPort()
+    http.routes.push({ method: "POST", url: "/auth/login", response: { ok: false, status: 429, body: null } })
+    const result = await postAuthLogin({ password: "secret" }, http)
+    expect(result).toBe("throttled")
   })
 })
 

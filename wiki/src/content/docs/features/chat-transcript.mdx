@@ -57,14 +57,18 @@ Per-project xterm terminal, opened as a tab in any pane. macOS and Linux only.
 ## Split panes & tabs
 
 The chat page is a pane tree you arrange yourself. Each pane holds a strip of
-tabs — the transcript, the changes view, and any number of terminals — and every
+tabs — the transcript, the Inspector, and any number of terminals — and every
 pane can be split, resized, and closed. The arrangement is saved per project, so
-it is there when you come back.
+it is there when you come back. A session is open in one pane at most: opening
+it again brings its existing tab forward, and a saved layout that somehow holds
+it twice is restored with only the first copy.
 
 Two ways to rearrange:
 
 - **Drag a tab.** Drop it in the middle of a pane to move it there, or onto one
-  of that pane's edges to split it and place the tab in the new half.
+  of that pane's edges to split it and place the tab in the new half. Drop it on
+  another tab to put it in that place; within its own strip that only reorders,
+  it never splits or merges a pane.
 - **Use the keyboard.** Focus a pane in any direction, split it, cycle its tabs,
   or close the active one — see [Keybindings](/reference/keybindings/).
 
@@ -76,9 +80,52 @@ back to it.
 
 Switching tabs does not tear down the one you left: terminals keep their
 scrollback and running process, and the transcript keeps its scroll position.
+Text you selected in a transcript is selected again when you come back to that
+session, unless you are typing in the composer at that moment.
+
+No pane gets narrower than 360 px or shorter than 240 px, whether you drag a
+divider, resize with the keyboard, reopen a saved layout or shrink the window.
+When the window cannot hold every pane at that size, the narrowest neighbouring
+panes fold into one pane whose strip carries all their tabs. Your arrangement is
+not changed: drafts, terminals and the focused tab stay where they were, and the
+panes split apart again as soon as there is room.
 
 On a phone the tree collapses to a single pane that carries every tab, so
 nothing you arranged on a desktop becomes unreachable on a narrow screen.
+The tab strip becomes one header: the menu button that opens the sidebar,
+the name of the tab you are on, and a switcher that lists every open tab
+by its full name, where you can switch to or close any of them.
+
+The chat header keeps the session status readable at any width. When the
+header is narrow, the share and notification controls fold into **More actions**
+and the timing details drop out before the status word ever shortens. The
+session's total time shows beside the status only when it differs from the
+time in the current status, so the same duration never appears twice.
+
+## Inspector
+
+The Inspector opens beside the session it inspects, in the pane next to it, and
+follows that session: switch sessions and it shows the new one; close it with
+**Close inspector** and focus goes back to the button that opened it. On a phone
+it opens as its own tab. At its narrowest the section names wrap rather than
+scroll out of sight, and the commit fields sit below the file list instead of
+over it. It has five sections:
+
+- **Changes** — the checkout's diff, staging and commit, with the repository,
+  worktree and branch it belongs to.
+- **Terminal** — the project's terminals; **Show** brings one forward.
+- **Activity** — the session's queued messages, tasks and subagent runs, as
+  summaries. A run's full log loads page by page only when you open it.
+- **Artifacts** — the files, code blocks and rendered output the session
+  produced, each with **Jump to source** to scroll the transcript to the message
+  that made it and focus that message, opening a collapsed tool group when the
+  message is inside one. If that message is not loaded yet, Kanna says so instead
+  of jumping somewhere else. Switching session, or closing or moving that
+  session's tab before the message is shown, cancels a jump still waiting.
+- **Context** — what the session actually runs with: its working folder, agent,
+  plan mode, whether its permissions differ from the project default, the context
+  window, memory files and, in a stack chat, the stack's projects. Nothing is shown
+  for an input Kanna does not know.
 
 ## Slash commands & @-mentions
 
@@ -155,6 +202,9 @@ what to keep. See [Slash commands](/features/slash-commands/#compact).
 ## File & image uploads
 
 Drag and drop files or images into the composer to attach them to the next turn.
+
+A file whose upload fails stays in the composer with **Retry** under it, which
+sends it again without making you pick the file a second time.
 
 Uploads are **resumable**. A file is sent in 8 MiB pieces, so a multi-gigabyte
 upload works behind a Cloudflare tunnel (which refuses any single request over

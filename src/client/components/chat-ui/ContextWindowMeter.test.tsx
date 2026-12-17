@@ -53,4 +53,12 @@ describe("ContextWindowMeter", () => {
     expect(html).toContain("aria-label=\"Auto-compact window 50% used\"")
     expect(html).toContain(">50<")
   })
+
+  test("a fractional share is named with the same rounded figure the circle shows, so the name never contradicts the visible number", () => {
+    const html = renderToStaticMarkup(
+      <ContextWindowMeter usage={snapshot({ usedTokens: 1_200, maxTokens: 200_000, limitTokens: 200_000, usedPercentage: 0.6 })} />,
+    )
+    expect(html).toContain(">1<")
+    expect(html).toContain('aria-label="Context window 1% used"')
+  })
 })

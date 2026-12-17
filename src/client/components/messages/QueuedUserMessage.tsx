@@ -59,7 +59,7 @@ export function QueuedUserMessage({ message, onRemove, onSendNow }: QueuedUserMe
               variant="none"
               size="none"
               className={cn(
-                "pointer-events-none opacity-0 scale-[0.1] group-hover:pointer-events-auto group-hover:scale-[1.0] group-hover:opacity-100 !p-0.5 border rounded-full text-xs font-medium text-muted-foreground hover:text-foreground gap-0.5 absolute top-0 left-0 bg-background -translate-x-[28%] -translate-y-[28%]",
+                "pointer-events-none opacity-0 scale-[0.1] group-hover:pointer-events-auto group-hover:scale-[1.0] group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:scale-[1.0] focus-visible:opacity-100 !p-0.5 border rounded-full text-xs font-medium text-muted-foreground hover:text-foreground gap-0.5 absolute top-0 left-0 bg-background -translate-x-[28%] -translate-y-[28%]",
                 removePending && "scale-[1.0] opacity-100",
               )}
               aria-label="Remove queued message"

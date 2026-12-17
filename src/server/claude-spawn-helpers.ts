@@ -1,5 +1,6 @@
 
 import type { CanUseTool, PermissionResult } from "@anthropic-ai/claude-agent-sdk"
+import { homedir } from "node:os"
 import type { HarnessToolRequest } from "./harness-types"
 import { CLAUDE_ASK_USER_QUESTION_TOOL_NAME, normalizeToolCall } from "../shared/tools"
 import { isJsonObject, type JsonObject, type JsonValue } from "../shared/json"
@@ -180,4 +181,8 @@ export function buildClaudeEnv(
       : scoped
   }
   return withPoolCredential(scoped, oauthToken)
+}
+
+export function configuredClaudeExecutable(env: NodeJS.ProcessEnv): string | undefined {
+  return env.CLAUDE_EXECUTABLE?.replace(/^~(?=\/|$)/, homedir()) || undefined
 }

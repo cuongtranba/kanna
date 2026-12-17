@@ -5,6 +5,7 @@ import { localStorageAdapter } from "../adapters/storage.adapter"
 import type { StoragePort } from "../ports/storagePort"
 
 const SIDEBAR_WIDTH_STORAGE_KEY = "kanna:sidebar-width"
+const RAIL_VIEW_STORAGE_KEY = "kanna:rail-view"
 export const DEFAULT_SIDEBAR_WIDTH = 275
 export const MIN_SIDEBAR_WIDTH = 220
 export const MAX_SIDEBAR_WIDTH = 520
@@ -51,6 +52,16 @@ function persistSidebarWidth(width: number, ports: KannaSidebarStorePorts = {}) 
   storage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(clampSidebarWidth(width)))
 }
 
+function readStoredRailView(ports: KannaSidebarStorePorts = {}): RailView {
+  const storage = ports.storage ?? localStorageAdapter
+  return storage.getItem(RAIL_VIEW_STORAGE_KEY) === "projects" ? "projects" : "sessions"
+}
+
+function persistRailView(view: RailView, ports: KannaSidebarStorePorts = {}) {
+  const storage = ports.storage ?? localStorageAdapter
+  storage.setItem(RAIL_VIEW_STORAGE_KEY, view)
+}
+
 const EMPTY_STACK_CHAT_WORKTREES = new Map<string, GitWorktree[]>()
 
 function toggleInSet(previous: Set<string>, key: string): Set<string> {
@@ -80,7 +91,13 @@ export interface SidebarGroupDescriptor {
   defaultCollapsed?: boolean
 }
 
+export type RailView = "sessions" | "projects"
+
 interface KannaSidebarState {
+  railView: RailView
+  railShowAll: boolean
+  setRailView: (view: RailView, ports?: KannaSidebarStorePorts) => void
+  toggleRailShowAll: () => void
   collapsedSections: Set<string>
   expandedGroups: Set<string>
   expandedGroupsSnapshot: Set<string>
@@ -119,6 +136,7 @@ interface KannaSidebarState {
   openStackCreatePanel: () => void
   openStackEditPanel: (stackId: string) => void
   closeStackPanel: () => void
+  closeStackPanelFor: (stackId: string | null) => void
   setStackDeleteConfirmId: (id: string | null) => void
   setInstructionsProjectId: (projectId: string | null) => void
   setHarnessProjectId: (projectId: string | null) => void
@@ -136,6 +154,13 @@ interface KannaSidebarState {
 }
 
 export const useKannaSidebarStore = create<KannaSidebarState>()((set) => ({
+  railView: readStoredRailView(),
+  railShowAll: false,
+  setRailView: (view, ports) => {
+    persistRailView(view, ports)
+    set({ railView: view })
+  },
+  toggleRailShowAll: () => set((state) => ({ railShowAll: !state.railShowAll })),
   collapsedSections: new Set<string>(),
   expandedGroups: new Set<string>(),
   expandedGroupsSnapshot: new Set<string>(),
@@ -261,6 +286,12 @@ export const useKannaSidebarStore = create<KannaSidebarState>()((set) => ({
   openStackCreatePanel: () => set({ stackCreatePanelOpen: true, stackEditId: null }),
 
   openStackEditPanel: (stackId) => set({ stackCreatePanelOpen: true, stackEditId: stackId }),
+
+  closeStackPanelFor: (stackId) =>
+    set((state) =>
+      state.stackCreatePanelOpen && state.stackEditId === stackId
+        ? { stackCreatePanelOpen: false, stackEditId: null }
+        : state),
 
   closeStackPanel: () =>
     set((state) =>

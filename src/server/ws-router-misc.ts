@@ -7,6 +7,7 @@ import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
 import type { TerminalSnapshot } from "../shared/protocol"
 import type { MintRequest, MintResponse, RevokeRequest, ShareSummary } from "../shared/session-share/types"
 import type { ShareResult } from "./session-share"
+import type { StackEdit } from "./event-store-write-ops"
 
 
 export interface MiscStoreDep {
@@ -17,6 +18,7 @@ export interface MiscStoreDep {
   removeStack(stackId: string): Promise<void>
   addProjectToStack(stackId: string, projectId: string): Promise<void>
   removeProjectFromStack(stackId: string, projectId: string): Promise<void>
+  updateStack(stackId: string, stackEdit: StackEdit): Promise<void>
 }
 
 export interface MiscTerminalsDep {
@@ -142,6 +144,19 @@ export async function handleMiscCommand(
       await store.setStackInstructions(command.stackId, command.instructions)
       send(ackResult(id, command))
       analytics.track("stack_instructions_set")
+      await broadcastSidebar()
+      return true
+    }
+    case "stack.update": {
+      await store.updateStack(command.stackId, {
+        title: command.title,
+        instructions: command.instructions,
+        baseTitle: command.baseTitle,
+        baseInstructions: command.baseInstructions,
+        baseProjectIds: command.baseProjectIds,
+        projectIds: command.projectIds,
+      })
+      send(ackResult(id, command))
       await broadcastSidebar()
       return true
     }

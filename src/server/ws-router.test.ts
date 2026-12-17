@@ -24,6 +24,7 @@ import { createTestEventStore } from "./storage/test-helpers"
 import { createBoardRegistry } from "./board-registry"
 import { createBoardStore } from "./board-store.adapter"
 import { POLICY_DEFAULT } from "../shared/permission-policy"
+import { DECISION_NO_LONGER_PENDING } from "../shared/errors"
 import { DEFAULT_TAB_MIN_WIDTH } from "../shared/pane-tab-width"
 import type { BeaconConfig } from "../shared/beacon-config"
 import type { McpSourceStatus } from "../shared/mcp-sources/types"
@@ -3403,6 +3404,60 @@ test("ws-router: chat.toolRequestAnswer resolves a pending tool request", async 
   }
 })
 
+
+test("ws-router: a permission request another client already answered refuses the second answer and keeps the first decision", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "kanna-ws-toolreq-twice-"))
+  try {
+    const store = createTestEventStore(dir)
+    await store.initialize()
+    const toolCallbackSvc = createToolCallbackService({ store, serverSecret: "test-secret", now: () => 1_000 })
+    const pendingPromise = toolCallbackSvc.submit({
+      chatId: "chat-1",
+      sessionId: "sess-1",
+      toolUseId: "tu-1",
+      toolName: "ask_user_question",
+      args: { questions: [{ q: "ok?" }] },
+      chatPolicy: POLICY_DEFAULT,
+      cwd: "/tmp/project",
+    })
+    const toolRequestId = store.listPendingToolRequests("chat-1")[0].id
+    const router = createWsRouter({
+      store: routerStore(store) as never,
+      agent: {
+        getActiveStatuses: () => new Map(),
+        getDrainingChatIds: () => new Set(),
+        getWaitStartedAtByChatId: () => new Map(),
+        toolCallbackService: toolCallbackSvc,
+      } as never,
+      terminals: { getSnapshot: () => null, onEvent: () => () => {} } as never,
+      keybindings: { getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT, onChange: () => () => {} } as never,
+      refreshDiscovery: async () => [],
+      getDiscoveredProjects: () => [],
+      machineDisplayName: "Local Machine",
+      updateManager: null,
+      pushManager: NOOP_PUSH_MANAGER,
+    })
+    const first = new FakeWebSocket()
+    const second = new FakeWebSocket()
+    router.handleOpen(first as never)
+    router.handleOpen(second as never)
+    const answer = (ws: FakeWebSocket, id: string, decision: { kind: "deny"; reason: string } | { kind: "allow" }) => router.handleMessage(
+      ws as never,
+      JSON.stringify({ v: 1, type: "command", id, command: { type: "chat.toolRequestAnswer", chatId: "chat-1", toolRequestId, decision } }),
+    )
+
+    await answer(first, "deny-1", { kind: "deny", reason: "user_canceled" })
+    await answer(second, "allow-2", { kind: "allow" })
+
+    expect(first.sent).toContainEqual({ v: PROTOCOL_VERSION, type: "ack", id: "deny-1" })
+    expect(second.sent).toContainEqual({ v: PROTOCOL_VERSION, type: "error", id: "allow-2", message: DECISION_NO_LONGER_PENDING })
+    const result = await pendingPromise
+    expect(result.decision.kind).toBe("deny")
+    expect(store.getToolRequest(toolRequestId)?.decision?.kind).toBe("deny")
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
 
 function makeAppSettingsStub(initial?: Partial<AppSettingsSnapshot>) {
   let snapshot: AppSettingsSnapshot = { ...DEFAULT_APP_SETTINGS_SNAPSHOT, ...initial }

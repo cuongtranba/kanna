@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import type { StackSummary } from "../../../../shared/types"
 import { runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
 import { Spinner } from "../../ui/spinner"
-import { StackCreatePanel } from "./StackCreatePanel"
+import { StackCreatePanel, type StackDraft } from "./StackCreatePanel"
 import { removeStackKey } from "./sidebarPendingActions"
 
 export function StackEditPanels({
@@ -22,7 +22,7 @@ export function StackEditPanels({
   createPanelOpen: boolean
   editId: string | null
   deleteConfirmId: string | null
-  onSubmit: (title: string, projectIds: string[], instructions: string) => Promise<void>
+  onSubmit: (draft: StackDraft) => Promise<void>
   onCancel: () => void
   onConfirmDelete: (stackId: string) => Promise<void>
   onCancelDelete: () => void
@@ -35,6 +35,8 @@ export function StackEditPanels({
     <>
       {createPanelOpen && (
         <StackCreatePanel
+          key={editId ?? "new"}
+          stackId={editId}
           projects={projects}
           initialProjectIds={editing?.projectIds ?? []}
           initialTitle={editing?.title ?? ""}

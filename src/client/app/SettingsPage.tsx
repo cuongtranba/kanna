@@ -12,7 +12,6 @@ import {
   Cpu,
   Info,
   Loader2,
-  Menu,
   MessageSquareQuote,
   Plug,
   Network,
@@ -26,9 +25,8 @@ import {
 } from "lucide-react"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { APP_VERSION, getKeybindingsFilePathDisplay } from "../../shared/branding"
-import { HoverHint } from "../components/ui/truncated-text"
 import { SettingsHeaderButton } from "../components/ui/settings-header-button"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "../components/ui/select"
 import { Spinner } from "../components/ui/spinner"
 import { getResolvedKeybindings } from "../lib/keybindings"
 import { runDetached } from "../lib/runDetached"
@@ -193,6 +191,27 @@ export function visibleSettingsSidebarItems(pluginsEnabled: boolean): readonly S
   return sidebarItems.filter((item) => item.id !== "kanna-plugins")
 }
 
+export interface SettingsNavGroup {
+  label: string
+  items: readonly SidebarItem[]
+}
+
+const SETTINGS_GROUPS: ReadonlyArray<{ label: string; ids: readonly SidebarPageId[] }> = [
+  { label: "Workspace", ids: ["general", "keybindings", "changelog"] },
+  { label: "Agents", ids: ["providers", "models", "subagents"] },
+  { label: "Authoring", ids: ["skills", "snippets", "instructions"] },
+  { label: "Extensions", ids: ["plugins", "kanna-plugins"] },
+  { label: "Connections", ids: ["chatgpt", "mcp-servers", "mcp-sources", "remote-mcp", "service-bus", "beacons"] },
+]
+
+export function settingsNavGroups(pluginsEnabled: boolean): readonly SettingsNavGroup[] {
+  const visible = visibleSettingsSidebarItems(pluginsEnabled)
+  return SETTINGS_GROUPS.map((group) => ({
+    label: group.label,
+    items: group.ids.flatMap((id) => visible.filter((item) => item.id === id)),
+  })).filter((group) => group.items.length > 0)
+}
+
 export function getKeybindingsSubtitle(filePathDisplay: string) {
   return `Edit global app shortcuts stored in ${filePathDisplay}.`
 }
@@ -238,7 +257,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
 
   const selectedSection = sidebarItems.find((item) => item.id === selectedPage) ?? sidebarItems[0]
   const kannaPluginsEnabled = useAppSettingsStore(selectPluginsEnabled)
-  const visibleSidebarItems = useMemo(() => visibleSettingsSidebarItems(kannaPluginsEnabled), [kannaPluginsEnabled])
+  const navGroups = useMemo(() => settingsNavGroups(kannaPluginsEnabled), [kannaPluginsEnabled])
   const selectedSectionSubtitle =
     selectedPage === "keybindings"
       ? getKeybindingsSubtitle(keybindingsFilePathDisplay)
@@ -248,19 +267,23 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
   return (
     <div className="relative flex h-full flex-1 min-w-0 bg-background">
       <div className="flex min-w-0 flex-1">
-        <aside className={`hidden w-[200px] shrink-0 md:block ${showFooter ? "pb-[89px]" : ""}`}>
+        <aside className={`hidden w-[200px] shrink-0 overflow-y-auto md:block ${showFooter ? "pb-[89px]" : ""}`}>
           <div className="flex flex-col gap-1 px-4 py-6">
             <div className="px-3 pb-5 text-22 font-extrabold tracking-[-0.5px] text-foreground">
               Settings
             </div>
-            {visibleSidebarItems.map((item) => {
+            {navGroups.map((group) => (
+              <div key={group.label} role="group" aria-labelledby={`settings-group-${group.label}`} className="flex flex-col gap-0.5 pb-2">
+                <div id={`settings-group-${group.label}`} className="px-3 pb-0.5 text-xs font-medium text-muted-foreground">{group.label}</div>
+            {group.items.map((item) => {
               const showUpdateBadge = item.id === "changelog" && updateSnapshot?.updateAvailable === true
               return (
                 <button
                   key={item.label}
                   type="button"
+                  aria-current={item.id === selectedPage ? "page" : undefined}
                   onClick={() => { navigate(`/settings/${item.id}`) }}
-                  className={`relative cursor-pointer rounded-lg px-3 py-2 text-sm ${
+                  className={`relative cursor-pointer rounded-lg px-3 py-1.5 text-sm ${
                     item.id === selectedPage
                       ? "font-medium text-foreground"
                       : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
@@ -286,6 +309,8 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
                 </button>
               )
             })}
+              </div>
+            ))}
             {authEnabled ? (
               <button
                 type="button"
@@ -305,26 +330,19 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
         <div className="min-w-0 flex-1 overflow-y-auto">
           <div className="sticky top-0 z-20 border-b border-border bg-background px-2 py-2 md:hidden">
             <div className="flex items-center gap-2">
-              <HoverHint label="Open sidebar">
-                <button
-                  type="button"
-                  onClick={state.openSidebar}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-md text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
-                  aria-label="Open sidebar"
-                >
-                  <Menu className="h-4 w-4 shrink-0" />
-                </button>
-              </HoverHint>
               <Select value={selectedPage} onValueChange={(value) => { navigate(`/settings/${value}`) }}>
                 <SelectTrigger className="h-11 min-w-0 flex-1" aria-label="Settings section">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectGroup>
-                    {visibleSidebarItems.map((item) => (
-                      <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
-                    ))}
-                  </SelectGroup>
+                  {navGroups.map((group) => (
+                    <SelectGroup key={group.label}>
+                      <SelectLabel>{group.label}</SelectLabel>
+                      {group.items.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
                 </SelectContent>
               </Select>
               {authEnabled ? (

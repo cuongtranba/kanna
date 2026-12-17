@@ -284,6 +284,23 @@
   viewport, and this media query means a bug that applied it anyway could not
   move a docked sidebar.
 */
+/*
+  The Mobile-Input-16 Rule for touch screens (DESIGN.md). The 16px floor in
+  @layer base loses to any text-size utility such as `text-sm`, so on a
+  phone the Inbox and Projects searches rendered at 14px and iOS zoomed in on
+  focus. Unlayered, this floor beats every layer. It is scoped to coarse
+  pointers so desktop density is unchanged, and it is what lets the viewport
+  allow pinch zoom instead of locking the scale.
+*/
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  [contenteditable="true"] {
+    font-size: max(16px, 1rem);
+  }
+}
+
 @media (max-width: 767px) {
   .kanna-drawer-dragging .kanna-sidebar-shell {
     display: flex;
@@ -1064,11 +1081,11 @@
 
   @keyframes shiny-pulse {
     0%, 100% {
-      opacity: 0.55;
+      color: var(--muted-foreground);
     }
 
     50% {
-      opacity: 1;
+      color: var(--foreground);
     }
   }
 

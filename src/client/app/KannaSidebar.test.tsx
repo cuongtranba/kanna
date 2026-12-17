@@ -1,12 +1,13 @@
-import { afterEach, describe, expect, test } from "vite-plus/test"
+import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { type ComponentProps, act, createElement } from "react"
 import { createRoot } from "react-dom/client"
-import { renderToStaticMarkup } from "react-dom/server"
+import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
 import "../lib/testing/setupHappyDom"
 import { MemoryRouter } from "react-router-dom"
 import { TooltipProvider } from "../components/ui/tooltip"
-import { EMPTY_CHAT_ACTIVITY, type SidebarChatRow, type SidebarData, type SidebarProjectGroup } from "../../shared/types"
+import { EMPTY_CHAT_ACTIVITY, type SidebarChatRow, type SidebarData, type SidebarProjectGroup, type StackSummary } from "../../shared/types"
 import { useKannaSidebarStore } from "../stores/kannaSidebarStore"
+import { useKannaStateStore } from "../stores/kannaStateStore"
 import { useSidebarSelectionStore } from "../stores/sidebarSelectionStore"
 import { useQuickSwitcherStore } from "../stores/quickSwitcherStore"
 import { KannaSidebar } from "./KannaSidebar"
@@ -36,8 +37,6 @@ function sidebarProps(data: SidebarData, overrides: Partial<SidebarProps> = {}):
     connectionStatus: "connected",
     open: true,
     collapsed: false,
-    showMobileOpenButton: false,
-    onOpen: () => undefined,
     onClose: () => undefined,
     onCollapse: () => undefined,
     onExpand: () => undefined,
@@ -51,7 +50,7 @@ function sidebarProps(data: SidebarData, overrides: Partial<SidebarProps> = {}):
       onOpenArchivedChat: async () => undefined,
       onDeleteChat: async () => undefined,
       onArchiveBulkChats: async () => undefined,
-      onDeleteBulkChats: async () => undefined,
+      onDeleteBulkChats: async () => true,
       onOpenAddProjectModal: () => undefined,
       onCopyPath: async () => undefined,
       onOpenExternalPath: async () => undefined,
@@ -62,8 +61,7 @@ function sidebarProps(data: SidebarData, overrides: Partial<SidebarProps> = {}):
       onSetProjectInstructions: async () => undefined,
       onReorderProjectGroups: async () => undefined,
       onCreateStack: async () => undefined,
-      onRenameStack: async () => undefined,
-      onSetStackInstructions: async () => undefined,
+      onEditStack: async () => undefined,
       onRemoveStack: async () => undefined,
       onCreateStackChat: async () => undefined,
       onListStackWorktrees: async () => [],
@@ -74,17 +72,23 @@ function sidebarProps(data: SidebarData, overrides: Partial<SidebarProps> = {}):
   }
 }
 
-function renderSidebar(data: SidebarData) {
-  return renderToStaticMarkup(createElement(
+beforeEach(() => {
+  useKannaSidebarStore.getState().setRailView("projects")
+})
+
+async function renderSidebar(data: SidebarData) {
+  const { html, cleanup } = await renderClientMarkup(createElement(
     MemoryRouter,
     null,
     createElement(TooltipProvider, null, createElement(KannaSidebar, sidebarProps(data)))
   ))
+  await cleanup()
+  return html
 }
 
 describe("KannaSidebar section headings", () => {
-  test("a starred project is labelled Starred instead of trailing the Stacks section", () => {
-    const html = renderSidebar({
+  test("a starred project is labelled Starred instead of trailing the Stacks section", async () => {
+    const html = await renderSidebar({
       starredProjectGroups: [createGroup("alpha", 42)],
       projectGroups: [createGroup("beta")],
       stacks: [],
@@ -100,14 +104,14 @@ describe("KannaSidebar section headings", () => {
     expect(starredHeadingIndex).toBeLessThan(alphaIndex)
   })
 
-  test("unstarred projects are labelled Projects", () => {
-    const html = renderSidebar({
+  test("unstarred projects are labelled Projects", async () => {
+    const html = await renderSidebar({
       starredProjectGroups: [createGroup("alpha", 42)],
       projectGroups: [createGroup("beta")],
       stacks: [],
     })
 
-    const projectsHeadingIndex = html.indexOf("Projects")
+    const projectsHeadingIndex = html.indexOf("Projects", html.indexOf(HEADING_TESTID))
     const betaIndex = html.indexOf("beta")
 
     expect(projectsHeadingIndex).toBeGreaterThan(-1)
@@ -115,8 +119,8 @@ describe("KannaSidebar section headings", () => {
     expect(html.indexOf("alpha")).toBeLessThan(projectsHeadingIndex)
   })
 
-  test("the Projects heading still labels the list when nothing is starred", () => {
-    const html = renderSidebar({
+  test("the Projects heading still labels the list when nothing is starred", async () => {
+    const html = await renderSidebar({
       starredProjectGroups: [],
       projectGroups: [createGroup("beta")],
       stacks: [],
@@ -128,8 +132,8 @@ describe("KannaSidebar section headings", () => {
 })
 
 describe("KannaSidebar Stacks Boards affordance", () => {
-  test("renders a Stack row's actions menu without throwing", () => {
-    expect(() =>
+  test("renders a Stack row's actions menu without throwing", async () => {
+    await expect(
       renderSidebar({
         starredProjectGroups: [],
         projectGroups: [],
@@ -144,13 +148,13 @@ describe("KannaSidebar Stacks Boards affordance", () => {
           },
         ],
       })
-    ).not.toThrow()
+    ).resolves.toContain("Kanna + ccom")
   })
 })
 
 describe("KannaSidebar top chrome band", () => {
-  test("the brand header takes its height from the shared top-band token", () => {
-    const html = renderSidebar({ starredProjectGroups: [], projectGroups: [], stacks: [] })
+  test("the brand header takes its height from the shared top-band token", async () => {
+    const html = await renderSidebar({ starredProjectGroups: [], projectGroups: [], stacks: [] })
 
     expect(html).toContain(SHELL_TOP_BAND_CLASS)
   })
@@ -342,5 +346,215 @@ describe("KannaSidebar mobile project search", () => {
 
     expect(useQuickSwitcherStore.getState().open).toBe(true)
     expect(closeCount).toBe(1)
+  })
+})
+
+describe("KannaSidebar session rail", () => {
+  function railData(): SidebarData {
+    const pinned: SidebarChatRow = { ...chatRow("pinned"), title: "Pinned work", pinnedAt: 5, lastMessageAt: 1 }
+    const alphaRecent: SidebarChatRow = { ...chatRow("alpha-recent"), lastMessageAt: 50 }
+    const betaRecent: SidebarChatRow = { ...chatRow("beta-recent"), title: "Spacing work", localPath: "/tmp/beta", lastMessageAt: 90 }
+    return {
+      starredProjectGroups: [],
+      projectGroups: [
+        { ...createGroup("alpha"), chats: [pinned, alphaRecent], previewChats: [pinned, alphaRecent] },
+        { ...createGroup("beta"), chats: [betaRecent], previewChats: [betaRecent] },
+      ],
+      stacks: [],
+    }
+  }
+
+  test("lists pinned sessions, then recent sessions from every project, each exactly once", () => {
+    useKannaSidebarStore.getState().setRailView("sessions")
+    const { container, show } = mountSidebar(railData())
+    show(null)
+    const ids = [...container.querySelectorAll("[data-chat-id]")].map((node) => node.getAttribute("data-chat-id"))
+    expect(ids).toEqual(["pinned", "beta-recent", "alpha-recent"])
+    expect(container.textContent).toContain("Pinned")
+    expect(container.textContent).toContain("Recent")
+  })
+
+  test("a recent row names the project that owns it", () => {
+    useKannaSidebarStore.getState().setRailView("sessions")
+    const { container, show } = mountSidebar(railData())
+    show(null)
+    expect(container.querySelector('[data-chat-id="beta-recent"]')?.textContent).toContain("beta")
+  })
+
+  test("the rail's destinations come in the documented order", () => {
+    useKannaSidebarStore.getState().setRailView("sessions")
+    const { container, show } = mountSidebar(railData())
+    show(null)
+    const nav = container.querySelector('nav[aria-label="Workspace"]')
+    if (!nav) throw new Error("no workspace nav")
+    const labels = [...nav.querySelectorAll("a, button")].map((node) => node.getAttribute("aria-label") ?? node.textContent?.trim() ?? "")
+    const order = ["New session", "Search", "Home", "Inbox", "Projects", "Automations"].map((label) => labels.findIndex((text) => text.startsWith(label)))
+    expect(order.every((index) => index >= 0)).toBe(true)
+    expect([...order].sort((left, right) => left - right)).toEqual(order)
+  })
+
+  test("By project brings back the project-grouped list, and Sessions returns to the rail", () => {
+    useKannaSidebarStore.getState().setRailView("sessions")
+    const { container, show } = mountSidebar(railData())
+    show(null)
+    expect(container.innerHTML).not.toContain('data-testid="sidebar-section-heading"')
+    const byProject = [...container.querySelectorAll("button")].find((node) => node.textContent?.trim() === "By project")
+    if (!byProject) throw new Error("no By project toggle")
+    act(() => {
+      byProject.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+    })
+    expect(container.innerHTML).toContain('data-testid="sidebar-section-heading"')
+  })
+})
+
+interface Deferred {
+  promise: Promise<void>
+  resolve: () => void
+  reject: (error: Error) => void
+}
+
+function deferred(): Deferred {
+  let resolve: () => void = () => undefined
+  let reject: (error: Error) => void = () => undefined
+  const promise = new Promise<void>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+const stackS1: StackSummary = { id: "s1", title: "Rail", projectIds: ["alpha", "gamma"], memberCount: 2, createdAt: 0, updatedAt: 0 }
+const stackS2: StackSummary = { id: "s2", title: "Docs", projectIds: ["beta", "gamma"], memberCount: 2, createdAt: 0, updatedAt: 0 }
+
+function stackData(stacks: StackSummary[] = [stackS1, stackS2]): SidebarData {
+  return { starredProjectGroups: [], projectGroups: [createGroup("alpha"), createGroup("beta"), createGroup("gamma")], stacks }
+}
+
+function mountStackSidebar(onEditStack: SidebarProps["actions"]["onEditStack"]) {
+  const container = document.createElement("div")
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  unmountSidebar = () => {
+    act(() => root.unmount())
+    container.remove()
+  }
+  const show = (data: SidebarData) => act(() => {
+    root.render(createElement(
+      MemoryRouter,
+      null,
+      createElement(TooltipProvider, null, createElement(KannaSidebar, sidebarProps(data, {
+        actions: { ...sidebarProps(data).actions, onEditStack },
+      }))),
+    ))
+  })
+  show(stackData())
+  return { container, show }
+}
+
+function stackForm(container: HTMLElement): HTMLFormElement | null {
+  return container.querySelector<HTMLInputElement>('input[aria-label="Stack name"]')?.closest("form") ?? null
+}
+
+function chipPressed(container: HTMLElement): Record<string, string | null> {
+  const form = stackForm(container)
+  if (!form) throw new Error("no stack form")
+  return Object.fromEntries([...form.querySelectorAll("button[aria-pressed]")].map((chip) => [chip.textContent ?? "", chip.getAttribute("aria-pressed")]))
+}
+
+function pressInForm(container: HTMLElement, label: string) {
+  const form = stackForm(container)
+  const button = form && [...form.querySelectorAll("button")].find((node) => node.textContent === label)
+  if (!button) throw new Error(`no ${label} button in the stack form`)
+  act(() => {
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+  })
+}
+
+function replaceAlphaWithBeta(container: HTMLElement) {
+  pressInForm(container, "alpha")
+  pressInForm(container, "beta")
+}
+
+describe("KannaSidebar stack edit saves", () => {
+  test("a save the server refuses keeps the form open with the chosen members and the reason, and Save retries the same edit", async () => {
+    const calls: Array<{ stackId: string; projectIds: readonly string[]; baseProjectIds: readonly string[] }> = []
+    const replies = [deferred(), deferred()]
+    const { container } = mountStackSidebar(async (stackId, draft) => {
+      calls.push({ stackId, projectIds: draft.projectIds, baseProjectIds: draft.baseProjectIds })
+      await replies[calls.length - 1]?.promise
+    })
+    act(() => useKannaSidebarStore.getState().openStackEditPanel("s1"))
+    replaceAlphaWithBeta(container)
+
+    pressInForm(container, "Save")
+    await act(async () => replies[0]?.reject(new Error("beta (/tmp/beta) was hidden after this form opened. Deselect it, or reopen its folder, and save again.")))
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("was hidden after this form opened")
+    expect(chipPressed(container)).toMatchObject({ alpha: "false", beta: "true", gamma: "true" })
+
+    pressInForm(container, "Save")
+    await act(async () => replies[1]?.resolve())
+
+    expect(calls).toEqual([
+      { stackId: "s1", projectIds: ["gamma", "beta"], baseProjectIds: ["alpha", "gamma"] },
+      { stackId: "s1", projectIds: ["gamma", "beta"], baseProjectIds: ["alpha", "gamma"] },
+    ])
+    expect(stackForm(container)).toBeNull()
+  })
+
+  test("Save pressed twice while the first save is in flight sends one edit", async () => {
+    let sent = 0
+    const reply = deferred()
+    const { container } = mountStackSidebar(async () => {
+      sent += 1
+      await reply.promise
+    })
+    act(() => useKannaSidebarStore.getState().openStackEditPanel("s1"))
+    replaceAlphaWithBeta(container)
+
+    pressInForm(container, "Save")
+    pressInForm(container, "Save")
+    await act(async () => reply.resolve())
+
+    expect(sent).toBe(1)
+  })
+
+  test("a sidebar refresh while the form is open keeps the draft and the name, instructions and members it was opened with", async () => {
+    const bases: Array<{ title: string; instructions: string; projectIds: readonly string[] }> = []
+    const { container, show } = mountStackSidebar(async (_stackId, draft) => {
+      bases.push({ title: draft.baseTitle, instructions: draft.baseInstructions, projectIds: draft.baseProjectIds })
+    })
+    act(() => useKannaSidebarStore.getState().openStackEditPanel("s1"))
+    replaceAlphaWithBeta(container)
+
+    show(stackData([{ ...stackS1, title: "Rail (renamed elsewhere)", instructions: "api first", projectIds: ["alpha", "gamma", "beta"], memberCount: 3 }, stackS2]))
+
+    expect(chipPressed(container)).toMatchObject({ alpha: "false", beta: "true", gamma: "true" })
+    expect(container.querySelector<HTMLInputElement>('input[aria-label="Stack name"]')?.value).toBe("Rail")
+    pressInForm(container, "Save")
+    await act(async () => undefined)
+    expect(bases).toEqual([{ title: "Rail", instructions: "", projectIds: ["alpha", "gamma"] }])
+  })
+
+  test("switching to another stack while a save is in flight shows that stack's own members, and the late failure neither closes it nor lands in it", async () => {
+    const reply = deferred()
+    const { container } = mountStackSidebar(async () => {
+      await reply.promise
+    })
+    act(() => useKannaSidebarStore.getState().openStackEditPanel("s1"))
+    replaceAlphaWithBeta(container)
+    pressInForm(container, "Save")
+
+    act(() => useKannaSidebarStore.getState().openStackEditPanel("s2"))
+    expect(container.querySelector<HTMLInputElement>('input[aria-label="Stack name"]')?.value).toBe("Docs")
+    expect(chipPressed(container)).toMatchObject({ alpha: "false", beta: "true", gamma: "true" })
+
+    await act(async () => reply.reject(new Error("This stack was deleted after this form opened. Cancel to close the form.")))
+
+    expect(stackForm(container)).not.toBeNull()
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+    expect(useKannaStateStore.getState().commandError).toContain("This stack was deleted")
+    act(() => useKannaSidebarStore.getState().closeStackPanel())
+    useKannaStateStore.getState().setCommandError(null)
   })
 })

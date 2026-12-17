@@ -20,7 +20,6 @@ export type ProjectAction = (typeof PROJECT_ACTIONS)[number]
 export const BULK_DELETE_CHATS_KEY = pendingActionKey("chat.delete", "bulk")
 export const BULK_ARCHIVE_CHATS_KEY = pendingActionKey("chat.archive", "bulk")
 export const REORDER_PROJECT_GROUPS_KEY = pendingActionKey("sidebar.reorderProjectGroups")
-export const STACK_PANEL_SAVE_KEY = pendingActionKey("stack.save")
 export const IMPORT_ALL_SESSIONS_KEY = pendingActionKey("sessions.importClaude")
 export const IMPORT_SESSION_IDS_KEY = pendingActionKey("sessions.importClaudeSession")
 export const CREATE_PROJECT_KEY = pendingActionKey("project.create")
@@ -43,6 +42,10 @@ export function createChatKey(projectId: string): string {
 
 export function openProjectKey(localPath: string): string {
   return pendingActionKey("project.open", localPath)
+}
+
+export function stackPanelSaveKey(stackId: string | null): string {
+  return pendingActionKey("stack.save", stackId ?? "new")
 }
 
 export function removeStackKey(stackId: string): string {

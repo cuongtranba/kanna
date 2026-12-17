@@ -176,6 +176,15 @@ describe("startWorkView", () => {
     expect(view.status).toEqual({ kind: "idle" })
   })
 
+  test("a card whose project folder is not a git checkout says why Start work cannot run instead of failing the card", async () => {
+    const { card } = seed()
+    const view = await startWorkView(makeDeps({ listWorktrees: () => Promise.reject(new Error("fatal: not a git repository")) }), card.id)
+    expect(view.blockedReason).toBe(`Start work needs a git checkout, and ${REPO} could not be read as one: fatal: not a git repository`)
+    expect(view.status).toEqual({ kind: "idle" })
+    await expect(startWork(makeDeps({ listWorktrees: () => Promise.reject(new Error("fatal: not a git repository")) }), card.id)).rejects.toThrow("Start work needs a git checkout")
+    expect(recorder.added).toEqual([])
+  })
+
   test("agrees with what startWork then does", async () => {
     const { card } = seed()
     const existing = "/repo/.kanna-worktrees/kanna/card-old"

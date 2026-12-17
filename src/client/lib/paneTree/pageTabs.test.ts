@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { fallbackPathAfterClose, pluginPagePath, resolvePageRoute } from "./pageTabs"
+import { fallbackPathAfterClose, pluginPagePath, projectPath, resolvePageRoute, stackPath } from "./pageTabs"
 import { createDefaultLayout, createPane, createTab } from "./tree"
 import type { PaneLayout, PaneTabTarget } from "./types"
 
@@ -31,6 +31,14 @@ describe("resolvePageRoute", () => {
       params: { pluginId: "hello", surfaceId: "main" },
     })
     expect(resolvePageRoute("/plugins/hello")).toBeNull()
+  })
+
+  test("a project page and each of its sections resolve to the project, and a stack to its own page", () => {
+    expect(resolvePageRoute("/projects")).toEqual({ page: "directory", params: {} })
+    expect(resolvePageRoute(projectPath("p1"))).toEqual({ page: "project", params: { projectId: "p1" } })
+    expect(resolvePageRoute(projectPath("p1", "changes"))).toEqual({ page: "project", params: { projectId: "p1", section: "changes" } })
+    expect(resolvePageRoute(stackPath("s1"))).toEqual({ page: "stack", params: { stackId: "s1" } })
+    expect(resolvePageRoute("/")).toEqual({ page: "projects", params: {} })
   })
 
   test("reads /boards/stack/x as a stack, not a project called stack", () => {

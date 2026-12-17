@@ -1,6 +1,6 @@
 import { test, expect, type CDPSession, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "./boot"
-import { startFakeAnthropic, type FakeAnthropic } from "./perf/fake-anthropic"
+import { fixtureAgentProgressTicks, STREAM_MARK } from "./fixture-agent"
 import { LONG_SESSION_ID, seedLongSession } from "./perf/long-session-fixture"
 
 const PHONE = { width: 390, height: 844 }
@@ -8,19 +8,16 @@ const SCROLLER = "[class*='scroll-pt-[72px]']"
 const JUMP = "Scroll to latest message"
 
 let boot: KannaBoot | undefined
-let fake: FakeAnthropic | undefined
 let chatId: string | undefined
 
 test.use({ viewport: PHONE, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
 
 test.beforeAll(async () => {
-  fake = await startFakeAnthropic({ streamMs: 12_000, deltaIntervalMs: 35 })
-  boot = await bootKanna({ seed: (home) => seedLongSession(home, 60) })
+  boot = await bootKanna({ agent: "fixture", seed: (home) => seedLongSession(home, 60) })
 })
 
 test.afterAll(async () => {
   await boot?.stop()
-  await fake?.stop()
 })
 
 async function command(page: Page, id: string, body: object): Promise<string> {
@@ -38,21 +35,18 @@ async function command(page: Page, id: string, body: object): Promise<string> {
 }
 
 async function importChat(page: Page): Promise<string> {
-  if (!boot || !fake) throw new Error("boot failed")
+  if (!boot) throw new Error("boot failed")
   await page.goto(boot.baseUrl)
   await page.waitForSelector("[data-sidebar]", { state: "attached" })
   const imported = JSON.parse(await command(page, "import", { type: "sessions.importClaudeSession", sessionIds: [LONG_SESSION_ID] }))
   const id = imported.result?.results?.[0]?.chatId
   if (typeof id !== "string") throw new Error(`import failed: ${JSON.stringify(imported)}`)
-  await command(page, "provider", {
-    type: "settings.writeAppSettingsPatch",
-    patch: { customProviders: { create: { id: "fake", label: "Fake", baseUrl: fake.baseUrl, apiKey: "sk-fake-e2e", models: [{ id: "bench", label: "Bench" }] } } },
-  })
   return id
 }
 
 async function openStreamingChat(page: Page, cpuThrottle = 1): Promise<CDPSession> {
-  if (!boot || !fake) throw new Error("boot failed")
+  if (!boot) throw new Error("boot failed")
+  const home = boot.kannaHome
   chatId ??= await importChat(page)
   await page.goto(`${boot.baseUrl}/chat/${chatId}`)
   await page.waitForFunction((selector) => {
@@ -61,9 +55,9 @@ async function openStreamingChat(page: Page, cpuThrottle = 1): Promise<CDPSessio
   }, SCROLLER)
   const cdp = await page.context().newCDPSession(page)
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpuThrottle })
-  const started = fake.streamsStarted()
-  await command(page, "send", { type: "chat.send", chatId, content: "Stream a long answer", provider: "custom", model: "fake/bench" })
-  await expect.poll(() => fake?.streamsStarted() ?? 0, { timeout: 60_000 }).toBeGreaterThan(started)
+  const started = await fixtureAgentProgressTicks(home)
+  await command(page, "send", { type: "chat.send", chatId, content: `${STREAM_MARK} Stream a long answer`, provider: "claude" })
+  await expect.poll(() => fixtureAgentProgressTicks(home), { timeout: 60_000 }).toBeGreaterThan(started + 2)
   await page.waitForTimeout(1_500)
   return cdp
 }

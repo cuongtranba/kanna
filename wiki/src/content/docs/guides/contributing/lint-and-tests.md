@@ -161,3 +161,17 @@ A hung credential prompt otherwise eats the whole test timeout.
 `bun run test:e2e` (Playwright, real Chrome) is deliberately **not** wired into
 CI — it needs a real browser, not the happy-dom that the Vitest suite runs against.
 Run it on demand.
+
+`bootKanna` in `e2e/boot.ts` never runs a real agent. Each boot gets a fresh home
+under the system temp directory that only the harness may delete, and an environment
+built from an allowlist (`PATH`, locale, `TMPDIR`, `TERM`, `SHELL`), so inherited API
+keys, `CLAUDE_*` and `CODEX_*` settings never reach the server. `agent: "fixture"`
+points Claude at the fake CLI in `e2e/fixture-agent/`. Without it, Claude and the
+`claude`, `codex`, `agy` and `gh` commands on `PATH` resolve to a stub that logs the attempt
+and exits. The server never reaches the network: `e2e/fixture-network/egress-guard.ts` is
+preloaded into it, answers the GitHub release feed from `release-feed.json` and refuses
+every other non-loopback `fetch` (analytics, the npm update check, the OpenRouter model
+list), recording each in `boot.egressLog`. Proxy variables point child processes, and
+the Playwright browser, at a closed local port. Use `boot.restart({ seed })` to boot again on the same home. Unknown options,
+server flags other than `--password`, and missing fixture executables stop the boot before
+anything starts.

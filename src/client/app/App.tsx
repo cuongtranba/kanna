@@ -26,6 +26,7 @@ import { selectIsAnySpawning, useNewSessionStore } from "../stores/newSessionSto
 import { KannaSidebar } from "./KannaSidebar"
 import { useSidebarActions } from "./useSidebarActions"
 import { QuickSwitcher } from "../components/quick-switcher/QuickSwitcher"
+import { displayedProject, workspaceCommands } from "./workspaceCommands"
 import { useQuickSwitcherHotkey } from "../hooks/useQuickSwitcherHotkey"
 import { AppBootstrap } from "./AppBootstrap"
 import { SharePage } from "./share-view/SharePage"
@@ -47,7 +48,7 @@ import type { StoragePort } from "../ports/storagePort"
 import { domAdapter } from "../adapters/dom.adapter"
 import { timerAdapter } from "../adapters/timer.adapter"
 import { localStorageAdapter } from "../adapters/storage.adapter"
-import { fetchAuthStatus, postAuthLogin, type AuthStatusResponse } from "../api/auth"
+import { fetchAuthStatus, postAuthLogin, type AuthLoginOutcome, type AuthStatusResponse } from "../api/auth"
 import { runDetached } from "../lib/runDetached"
 import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
 import { createChatKey, openProjectKey } from "../components/chat-ui/sidebar/sidebarPendingActions"
@@ -61,6 +62,11 @@ const AUTH_STATUS_RETRY_DELAY_MS = 500
 const AUTH_LOGIN_KEY = pendingActionKey("auth.login")
 const WORKSPACE_PATHS = [
   "/",
+  "/projects",
+  "/projects/:projectId",
+  "/projects/:projectId/:section",
+  "/stacks/:stackId",
+  "/automations",
   "/settings/:sectionId",
   CHAT_ROUTE_PATTERN,
   "/workflows/:chatId",
@@ -187,6 +193,11 @@ function PasswordScreen({
   )
 }
 
+const LOGIN_FAILURE_MESSAGE: Record<Exclude<AuthLoginOutcome, "ok">, string> = {
+  rejected: "Incorrect password. Try again.",
+  throttled: "Too many attempts. Wait a minute, then try again.",
+}
+
 function useAppAuthState(ports: AppPorts = {}) {
   const timer = ports.timer ?? timerAdapter
   const dom = ports.dom ?? domAdapter
@@ -229,16 +240,16 @@ function useAppAuthState(ports: AppPorts = {}) {
 
   const submitPassword = useCallback(async (password: string) => {
     const next = dom.getPathname() + dom.getSearch()
-    let ok: boolean
+    let outcome: AuthLoginOutcome
     try {
-      ok = await postAuthLogin({ password, next })
+      outcome = await postAuthLogin({ password, next })
     } catch {
       useAppShellStore.getState().setAuthStatus({ status: "locked", error: "Could not reach the server. Try again." })
       return
     }
 
-    if (!ok) {
-      useAppShellStore.getState().setAuthStatus({ status: "locked", error: "Incorrect password. Try again." })
+    if (outcome !== "ok") {
+      useAppShellStore.getState().setAuthStatus({ status: "locked", error: LOGIN_FAILURE_MESSAGE[outcome] })
       return
     }
 
@@ -275,7 +286,6 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   const chatSoundPreference = useAppSettingsStore(selectChatSoundPreference)
   const chatSoundId = useAppSettingsStore(selectChatSoundId)
   const appSettings = useAppSettingsStore((s) => s.settings)
-  const showMobileOpenButton = location.pathname === "/"
   const currentVersion = APP_VERSION
   const viewportWidth = useViewportStore((viewport) => viewport.width)
   const mobileSidebarModalOpen = state.sidebarOpen && isMobileViewport(viewportWidth)
@@ -365,8 +375,18 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     runPendingAction(openProjectKey(localPath), () => quickSwitcherOpenProjectPath(localPath))
   }, [quickSwitcherOpenProjectPath])
   const quickSwitcherLocalProjects = state.localProjects?.projects ?? EMPTY_LOCAL_PROJECTS
+  const shownProject = useMemo(() => displayedProject(location.pathname, state.sidebarData), [location.pathname, state.sidebarData])
+  const shownProjectId = shownProject?.projectId ?? null
+  const quickSwitcherCommands = useMemo(() => workspaceCommands(shownProject), [shownProject])
+  const handleQuickSwitcherNavigate = useCallback((path: string) => {
+    navigate(path)
+  }, [navigate])
 
   const sidebarActions = useSidebarActions(state)
+  const { onOpenArchivedChat } = sidebarActions
+  const handleQuickSwitcherOpenArchivedChat = useCallback((chatId: string) => {
+    runDetached("open archived chat", onOpenArchivedChat(chatId))
+  }, [onOpenArchivedChat])
   const sidebarElement = useMemo(() => (
     <KannaSidebar
       data={state.sidebarData}
@@ -374,12 +394,10 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
       connectionStatus={state.connectionStatus}
       open={state.sidebarOpen}
       collapsed={state.sidebarCollapsed}
-      showMobileOpenButton={showMobileOpenButton}
-      onOpen={state.openSidebar}
       onClose={state.closeSidebar}
       onCollapse={state.collapseSidebar}
       onExpand={state.expandSidebar}
-      currentProjectId={state.activeProjectId}
+      currentProjectId={shownProjectId}
       keybindings={state.keybindings}
       actions={sidebarActions}
       onEditChatPermissions={handleSidebarEditPermissions}
@@ -392,17 +410,15 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     handleImportClaudeSessions,
     handleImportClaudeSessionIds,
     handleSidebarEditPermissions,
-    showMobileOpenButton,
     sidebarActions,
+    shownProjectId,
     state.activeChatId,
-    state.activeProjectId,
     state.closeSidebar,
     state.collapseSidebar,
     state.connectionStatus,
     state.editorLabel,
     state.expandSidebar,
     state.keybindings,
-    state.openSidebar,
     state.sidebarCollapsed,
     state.sidebarData,
     state.sidebarOpen,
@@ -493,6 +509,10 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
       <QuickSwitcher
         homeDir={state.localProjects?.machine.homeDir ?? ""}
         localProjects={quickSwitcherLocalProjects}
+        commands={quickSwitcherCommands}
+        keybindings={state.keybindings}
+        onNavigate={handleQuickSwitcherNavigate}
+        onOpenArchivedChat={handleQuickSwitcherOpenArchivedChat}
         onOpenChat={handleQuickSwitcherOpenChat}
         onCreateChat={handleQuickSwitcherCreateChat}
         onOpenProjectPath={handleQuickSwitcherOpenProjectPath}

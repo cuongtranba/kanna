@@ -1,6 +1,6 @@
 ---
 id: c3-104
-c3-seal: 034d677fa5af215e4a3b042fecc90351590ee9335c1524155aa8a79e7f7dd720
+c3-seal: 4a27ac1406df9f88dec07179548b4f966d7b7683e8f63b632aef0e30dcecc600
 title: pane-layout
 type: component
 category: foundation
@@ -50,6 +50,8 @@ Owns the pane tree as a pure data structure and the components that render it: a
 | Primary path | Split a pane → tree gains a group → renderer mounts the new pane without remounting its sibling | c3-112 |
 | Alternate — tab open | Tab ids derive from their target, so opening chat or changes twice is idempotent; opening a page whose tab already exists retargets that tab to the new path instead of adding one, which is how a single Settings tab follows its section | c3-112 |
 | Alternate — close | Closing the last tab collapses the pane and its parent group cascades away | c3-112 |
+| Alternate — not enough room | No pane renders below PANE\_MIN\_EXTENT (360 by 240 px). When the workspace cannot hold every pane at that size, fitPaneTree folds the narrowest adjacent panes into one tabbed pane for display only; the stored tree, its sizes and every tab owner stay as they were, and the columns return when there is room | c3-112 |
+| Alternate — reorder | Dropping a tab on another tab places it there (placeTab); Alt+Shift+Left or Right on a focused tab moves it one place (shiftTab); neither ever splits or merges panes | c3-112 |
 | Failure — corrupt persisted tree | Repair pass drops unknown nodes, renormalizes sizes, and falls back to the default layout | ref-local-first-data |
 
 ## Governance

@@ -240,6 +240,11 @@ export function deriveSidebarData(
     ...unorderedProjects.filter((project) => !orderedProjectIds.has(project.id)),
   ]
 
+  function checkoutOf(chat: ChatRecord, projectLocalPath: string): { checkoutPath?: string } {
+    const primary = chat.stackBindings?.find((binding) => binding.role === "primary")
+    return primary && primary.worktreePath !== projectLocalPath ? { checkoutPath: primary.worktreePath } : {}
+  }
+
   function toSidebarChatRows(project: NonNullable<typeof projects[number]>, projectChats: ChatRecord[]) {
     return projectChats
       .sort(compareSidebarChatRecords)
@@ -251,6 +256,7 @@ export function deriveSidebarData(
         status: deriveStatus(chat, activeStatuses.get(chat.id)),
         unread: chat.unread,
         localPath: project.localPath,
+        ...checkoutOf(chat, project.localPath),
         provider: chat.provider,
         lastMessageAt: chat.lastMessageAt,
         activity: computeChatActivity(chat.id, activityDeps),
@@ -317,18 +323,25 @@ export function deriveLocalProjectsSnapshot(
   state: StoreState,
   discoveredProjects: Array<{ localPath: string; title: string; modifiedAt: number }>,
   machineName: string,
-  homeDir: string
+  homeDir: string,
+  folderIdentity: (localPath: string) => string | null,
 ): LocalProjectsSnapshot {
   const projects = new Map<string, LocalProjectsSnapshot["projects"][number]>()
+  const folderKey = (localPath: string): { key: string; presence: { folderMissing?: true } } => {
+    const identity = folderIdentity(localPath)
+    return identity === null ? { key: localPath, presence: { folderMissing: true } } : { key: identity, presence: {} }
+  }
 
   for (const project of discoveredProjects) {
     const normalizedPath = resolveLocalPath(project.localPath)
-    projects.set(normalizedPath, {
+    const { key, presence } = folderKey(normalizedPath)
+    projects.set(key, {
       localPath: normalizedPath,
       title: project.title,
       source: "discovered",
       lastOpenedAt: project.modifiedAt,
       chatCount: 0,
+      ...presence,
     })
   }
 
@@ -339,12 +352,14 @@ export function deriveLocalProjectsSnapshot(
       project.updatedAt
     )
 
-    projects.set(project.localPath, {
+    const { key, presence } = folderKey(project.localPath)
+    projects.set(key, {
       localPath: project.localPath,
       title: project.title,
       source: "saved",
       lastOpenedAt,
       chatCount: chats.length,
+      ...presence,
     })
   }
 

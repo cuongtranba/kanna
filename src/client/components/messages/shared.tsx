@@ -18,6 +18,8 @@ import { createToggleStore } from "../../lib/createToggleStore"
 
 const ExpandableRowStore = createToggleStore("ExpandableRow")
 
+export const JUMP_TARGET_CLASS = "rounded-lg outline-none data-[jump-target]:ring-2 data-[jump-target]:ring-ring"
+
 export type OpenLocalLinkTarget = {
   path: string
   line?: number

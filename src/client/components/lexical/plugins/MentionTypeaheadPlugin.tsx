@@ -1,10 +1,7 @@
 import { useCallback, useMemo } from "react"
 import type { ReactNode, RefObject } from "react"
 import { $createTextNode, $insertNodes, TextNode } from "lexical"
-import {
-  LexicalTypeaheadMenuPlugin,
-  MenuOption,
-} from "@lexical/react/LexicalTypeaheadMenuPlugin"
+import { MenuOption } from "@lexical/react/LexicalTypeaheadMenuPlugin"
 import { AtSign, Bot, Folder, FileText, FolderGit2, Radio } from "lucide-react"
 import { useMentionSuggestions } from "../../../hooks/useMentionSuggestions"
 import { useSubagentSuggestions } from "../../../hooks/useSubagentSuggestions"
@@ -20,7 +17,7 @@ import { selectBeaconRows, useBeaconsStore } from "../../../stores/beaconsStore"
 import { $createMentionNode, type CreateMentionNodeArgs } from "../nodes/MentionNode"
 import { ChatTabScopedStore } from "../../../stores/chatTabScopedStore"
 import { useTypeaheadHoverHighlight } from "./typeahead-hover-highlight"
-import { TypeaheadMenu, useRegexTypeaheadTrigger } from "./typeahead-menu"
+import { TypeaheadMenu, TypeaheadPlugin, useRegexTypeaheadTrigger } from "./typeahead-menu"
 
 
 const MENTION_TRIGGER_RE = /(?:^|\s)(@((?:[^@\s]){0,200}))$/
@@ -253,10 +250,12 @@ export function MentionTypeaheadPlugin({
       return (
         <TypeaheadMenu
           kind="mention"
+          query={query ?? ""}
           maxHeightClass="max-h-80"
           rowClassName="flex items-center gap-2 px-3 py-1.5 cursor-pointer text-sm"
           options={menuOptions}
           selectedIndex={selectedIndex}
+          onHighlight={setHighlightedIndex}
           onPick={selectOptionAndCleanUp}
           onRowPointerMove={(event, index) => highlightOnPointerMove(event, index, setHighlightedIndex)}
           placeholder={mentionState.loading && menuOptions.length === 0 ? <MentionMenuSkeleton /> : undefined}
@@ -269,11 +268,11 @@ export function MentionTypeaheadPlugin({
         />
       )
     },
-    [mentionState.loading, highlightOnPointerMove, onlineBeaconIds],
+    [mentionState.loading, highlightOnPointerMove, onlineBeaconIds, query],
   )
 
   return (
-    <LexicalTypeaheadMenuPlugin<MentionMenuOption>
+    <TypeaheadPlugin<MentionMenuOption>
       options={options}
       onQueryChange={setQuery}
       onSelectOption={onSelectOption}

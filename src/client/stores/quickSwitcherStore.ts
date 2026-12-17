@@ -1,32 +1,40 @@
 import { create } from "zustand"
-import { clampHighlight } from "../lib/quickSwitcher"
+import { clampHighlight, resolveHighlight } from "../lib/quickSwitcher"
 
 export type QuickSwitcherStep = "projects" | "sessions"
+export type QuickSwitcherScope = "active" | "archived"
 
 interface QuickSwitcherState {
   open: boolean
   step: QuickSwitcherStep
   query: string
-  highlight: number
+  highlightKey: string | null
+  highlightIndex: number
   projectId: string | null
   projectName: string
+  scope: QuickSwitcherScope
   openSwitcher: () => void
   closeSwitcher: () => void
   toggleSwitcher: () => void
   setQuery: (query: string) => void
-  setHighlight: (highlight: number) => void
-  moveHighlight: (delta: number, length: number) => void
+  setHighlight: (key: string, index: number) => void
+  moveHighlight: (delta: number, keys: readonly string[]) => void
+  pinHighlight: (key: string) => void
   drillIntoProject: (projectId: string, projectName: string) => void
   backToProjects: () => void
+  toggleArchivedScope: () => void
+  openArchived: () => void
 }
 
 const CLOSED = {
   open: false,
   step: "projects",
   query: "",
-  highlight: 0,
+  highlightKey: null,
+  highlightIndex: 0,
   projectId: null,
   projectName: "",
+  scope: "active",
 } as const
 
 export const useQuickSwitcherStore = create<QuickSwitcherState>()((set, get) => ({
@@ -34,21 +42,42 @@ export const useQuickSwitcherStore = create<QuickSwitcherState>()((set, get) => 
   openSwitcher: () => set({ ...CLOSED, open: true }),
   closeSwitcher: () => set({ ...CLOSED }),
   toggleSwitcher: () => set(get().open ? { ...CLOSED } : { ...CLOSED, open: true }),
-  setQuery: (query) => set({ query, highlight: 0 }),
-  setHighlight: (highlight) => set({ highlight }),
-  moveHighlight: (delta, length) => set({ highlight: clampHighlight(get().highlight + delta, length) }),
+  setQuery: (query) => set({ query, highlightKey: null, highlightIndex: 0 }),
+  setHighlight: (key, index) => set({ highlightKey: key, highlightIndex: index }),
+  moveHighlight: (delta, keys) => {
+    const { highlightKey, highlightIndex } = get()
+    const current = resolveHighlight(keys, highlightKey)
+    const next = current === -1
+      ? clampHighlight(delta > 0 ? highlightIndex : highlightIndex - 1, keys.length)
+      : clampHighlight(current + delta, keys.length)
+    set({ highlightKey: keys[next] ?? null, highlightIndex: next })
+  },
+  pinHighlight: (key) => {
+    if (get().highlightKey === null) set({ highlightKey: key, highlightIndex: 0 })
+  },
   drillIntoProject: (projectId, projectName) => set({
     step: "sessions",
     projectId,
     projectName,
     query: "",
-    highlight: 0,
+    highlightKey: null,
+    highlightIndex: 0,
   }),
   backToProjects: () => set({
     step: "projects",
     projectId: null,
     projectName: "",
     query: "",
-    highlight: 0,
+    highlightKey: null,
+    highlightIndex: 0,
+  }),
+  openArchived: () => set({ ...CLOSED, open: true, scope: "archived" }),
+  toggleArchivedScope: () => set({
+    step: "projects",
+    projectId: null,
+    projectName: "",
+    highlightKey: null,
+    highlightIndex: 0,
+    scope: get().scope === "archived" ? "active" : "archived",
   }),
 }))

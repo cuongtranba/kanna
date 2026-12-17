@@ -10,6 +10,7 @@ const NO_RAW_OPEN: Readonly<Record<string, true>> = {}
 const NO_RETRY_CONFIRMS: Readonly<Record<string, true>> = {}
 const NO_CHECKED: Readonly<Record<string, true>> = {}
 const NO_RETRY_NOTES: Readonly<Record<string, string>> = {}
+const NO_RETRY_ERRORS: Readonly<Record<string, string>> = {}
 
 export type SnoozeMenuId = "detail" | "bulk"
 
@@ -45,6 +46,7 @@ interface InboxState {
   rawOpen: Readonly<Record<string, true>>
   retryConfirming: Readonly<Record<string, true>>
   retryNotes: Readonly<Record<string, string>>
+  retryErrors: Readonly<Record<string, string>>
   composerFocus: (() => void) | null
   searchFocus: (() => void) | null
   applySnapshot(snapshot: InboxSnapshot): void
@@ -75,6 +77,7 @@ interface InboxState {
   dismissRetryConfirm(outboundId: string): void
   setRetryNote(itemId: string, note: string): void
   clearRetryNote(itemId: string): void
+  settleRetry(outboundId: string, error: string | null): void
   registerComposerFocus(focus: () => void): () => void
   focusComposer(): boolean
   registerSearchFocus(focus: () => void): () => void
@@ -137,6 +140,7 @@ export const useInboxStore = create<InboxState>()((set, get) => ({
   rawOpen: NO_RAW_OPEN,
   retryConfirming: NO_RETRY_CONFIRMS,
   retryNotes: NO_RETRY_NOTES,
+  retryErrors: NO_RETRY_ERRORS,
   composerFocus: null,
   searchFocus: null,
   applySnapshot: (snapshot) =>
@@ -215,6 +219,12 @@ export const useInboxStore = create<InboxState>()((set, get) => ({
     set((state) => ({ retryConfirming: omitKeyOrEmpty(state.retryConfirming, outboundId, NO_RETRY_CONFIRMS) })),
   setRetryNote: (itemId, note) => set((state) => ({ retryNotes: { ...state.retryNotes, [itemId]: note } })),
   clearRetryNote: (itemId) => set((state) => ({ retryNotes: omitKeyOrEmpty(state.retryNotes, itemId, NO_RETRY_NOTES) })),
+  settleRetry: (outboundId, error) =>
+    set((state) =>
+      error === null
+        ? { retryErrors: omitKeyOrEmpty(state.retryErrors, outboundId, NO_RETRY_ERRORS) }
+        : { retryErrors: { ...state.retryErrors, [outboundId]: error } },
+    ),
   registerComposerFocus: (focus) => {
     set({ composerFocus: focus })
     return () => set((state) => (state.composerFocus === focus ? { composerFocus: null } : state))

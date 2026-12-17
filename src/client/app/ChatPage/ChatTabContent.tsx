@@ -33,7 +33,7 @@ import { useWorkflowsStore, selectRuns } from "../../stores/workflowsStore"
 import { useShallow } from "zustand/react/shallow"
 import type { WorkflowRun } from "../../../shared/workflow-types"
 import type { SubagentRunSummary, TranscriptEntry } from "../../../shared/types"
-import type { GetSubagentRunEntries } from "../../components/messages/subagent-run-entries-context"
+import { subagentRunEntriesLoader } from "../../components/messages/subagent-run-entries-context"
 import { useChatPageStore } from "../../stores/chatPageStore"
 import { ChatTabScopedStore } from "../../stores/chatTabScopedStore"
 import { useKannaStateStore } from "../../stores/kannaStateStore"
@@ -175,6 +175,7 @@ export interface ChatTabContentProps {
   onToggleEmbeddedTerminal: () => void
   onToggleRightSidebar: () => void
   isFocused: boolean
+  isShown: boolean
 }
 
 export function ChatTabContent({
@@ -183,6 +184,7 @@ export function ChatTabContent({
   onToggleEmbeddedTerminal,
   onToggleRightSidebar,
   isFocused,
+  isShown,
 }: ChatTabContentProps) {
   const state = useChatTabState()
 
@@ -370,10 +372,7 @@ export function ChatTabContent({
     return socket.command({ type: "subagents.getRun", chatId: activeChatId, agentId })
   }, [activeChatId, socket])
 
-  const handleGetSubagentRunEntries = useCallback<GetSubagentRunEntries>(
-    (chatId, runId, beforeCursor) => socket.command({ type: "subagentRun.getEntries", chatId, runId, beforeCursor }),
-    [socket],
-  )
+  const handleGetSubagentRunEntries = useMemo(() => subagentRunEntriesLoader(socket), [socket])
 
   const transcriptActionsValue = useMemo<TranscriptActionsContextValue>(() => ({
     onAskUserQuestionSubmit: state.handleAskUserQuestion,
@@ -593,7 +592,6 @@ export function ChatTabContent({
         <ChatNavbar
           turnDurationsMs={turnDurationsMs}
           sidebarCollapsed={state.sidebarCollapsed}
-          onOpenSidebar={state.openSidebar}
           onExpandSidebar={state.expandSidebar}
           onNewChat={state.handleCompose}
           localPath={state.navbarLocalPath}
@@ -624,6 +622,7 @@ export function ChatTabContent({
         <TranscriptActionsProvider value={transcriptActionsValue}>
           <ChatTranscriptViewport
             activeChatId={state.activeChatId}
+            isShown={isShown}
             listRef={transcriptListRef}
             messages={state.messages}
             transcriptPaddingBottom={transcriptPaddingBottom}

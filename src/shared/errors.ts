@@ -46,6 +46,26 @@ export function queuedMessageNotFound(): StaleStateError {
   return new StaleStateError("Queued message not found")
 }
 
+const PROJECT_FOLDER_UNAVAILABLE = "is missing or is not a folder. Restore the folder and try again."
+
+export function projectFolderUnavailable(title: string, localPath: string): StaleStateError {
+  return new StaleStateError(`No session can start in ${title}: ${localPath} ${PROJECT_FOLDER_UNAVAILABLE}`)
+}
+
+export function isProjectFolderUnavailable(error: Error): boolean {
+  return error.message.endsWith(PROJECT_FOLDER_UNAVAILABLE)
+}
+
+export const DECISION_NO_LONGER_PENDING = "This request is no longer waiting for an answer"
+
+export function decisionNoLongerPending(): StaleStateError {
+  return new StaleStateError(DECISION_NO_LONGER_PENDING)
+}
+
+export function isDecisionNoLongerPending(error: Error): boolean {
+  return error.message === DECISION_NO_LONGER_PENDING
+}
+
 export function fileNoLongerChanged(path: string): StaleStateError {
   return new StaleStateError(`File is no longer changed: ${path}`)
 }

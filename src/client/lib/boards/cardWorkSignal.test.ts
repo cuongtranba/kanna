@@ -35,7 +35,7 @@ const ROWS: readonly { name: string; chat: CardChatFacts; tone: string | null; l
     name: "2 · waiting for you",
     chat: chat({ awaitingAnswer: true, workflow: { name: "audit", agentCount: 4 }, agents: 2 }),
     tone: "info",
-    label: "Waiting",
+    label: "Needs you",
   },
   {
     name: "3 · workflow",

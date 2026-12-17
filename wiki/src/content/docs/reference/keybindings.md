@@ -12,6 +12,7 @@ description: Default keybindings and customization syntax.
 | Open In Finder | `Cmd+Alt+F` | `Ctrl+Alt+F` |
 | Open In Editor | `Cmd+Shift+O` | `Ctrl+Shift+O` |
 | Add Split Terminal | `Cmd+/` | `Ctrl+/` |
+| Search Sessions, Projects And Stacks | `Cmd+K` | `Ctrl+K` |
 | Jump To Sidebar Chat | `Cmd+Alt` | `Cmd+Alt` |
 | New Chat In Current Project | `Cmd+Alt+N` | `Cmd+Alt+N` |
 | Open Add Project | `Cmd+Alt+O` | `Cmd+Alt+O` |
@@ -48,6 +49,11 @@ forward), then let go of `Alt` to switch. A quick tap-and-release flips between
 your two latest tabs without the list ever appearing. The list spans every pane,
 and each row's small layout map shows which pane the tab will open in. `Esc`
 cancels.
+
+With a tab focused in the tab strip, `Delete` closes it. A tab's × button only
+answers the pointer, so `Delete` is the keyboard way to close a tab you have not
+switched to. `Alt+Shift+←` and `Alt+Shift+→` move the focused tab one place
+along its strip, and focus stays on it.
 
 **Jump To Tab By Number**: hold the modifiers and the focused pane's tabs show
 their numbers. Press a digit to jump. `9` always means the last tab, as in a

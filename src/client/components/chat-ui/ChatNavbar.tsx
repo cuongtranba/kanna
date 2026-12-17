@@ -1,4 +1,4 @@
-import { Bell, BellOff, Flower, GitBranch, Menu, MoreHorizontal, PanelLeft, PanelRight, SquarePen, Terminal } from "lucide-react"
+import { Bell, BellOff, Flower, GitBranch, MoreHorizontal, PanelLeft, PanelRight, SquarePen, Terminal } from "lucide-react"
 import { ShareButton } from "../share/ShareButton"
 import { SharePopover } from "../share/SharePopover"
 import type { ShareSummary } from "../../../shared/session-share/types"
@@ -61,13 +61,18 @@ import { domAdapter } from "../../adapters/dom.adapter"
 function NavbarOverflowMenu({
   showOnDesktop,
   onToggleEmbeddedTerminal,
+  silent,
+  onToggleSilent,
   dom,
 }: {
   showOnDesktop: boolean
   onToggleEmbeddedTerminal?: () => void
+  silent: boolean
+  onToggleSilent?: () => void
   dom: DomPort
 }) {
-  if (!onToggleEmbeddedTerminal) return null
+  if (!onToggleEmbeddedTerminal && !onToggleSilent) return null
+  const silenceLabel = silent ? "Unsilence notifications" : "Silence notifications"
 
   return (
     <ContextMenu>
@@ -76,10 +81,10 @@ function NavbarOverflowMenu({
           variant="ghost"
           size="none"
           onClick={(e) => openContextMenuFromButton(e, dom)}
-          title="More actions"
+          aria-label="More actions"
           className={cn(
             "border border-border/0 hover:!border-border/0 px-1.5 h-9 hover:!bg-transparent",
-            showOnDesktop ? "flex" : "flex md:hidden"
+            showOnDesktop ? "flex" : "flex @2xl:hidden"
           )}
         >
           <MoreHorizontal strokeWidth={2} className="h-4.5" />
@@ -95,6 +100,12 @@ function NavbarOverflowMenu({
           >
             <Terminal strokeWidth={2} className="h-3.5 w-3.5" />
             <span className="text-xs font-medium">Toggle Terminal</span>
+          </ContextMenuItem>
+        ) : null}
+        {onToggleSilent ? (
+          <ContextMenuItem onSelect={onToggleSilent}>
+            {silent ? <BellOff strokeWidth={2} className="h-3.5 w-3.5" /> : <Bell strokeWidth={2} className="h-3.5 w-3.5" />}
+            <span className="text-xs font-medium">{silenceLabel}</span>
           </ContextMenuItem>
         ) : null}
       </ContextMenuContent>
@@ -113,7 +124,7 @@ function FollowingPill({ chatId }: { chatId?: string }) {
           style={{ background: "color-mix(in oklch, var(--muted) 60%, transparent)" }}
         >
           <span aria-hidden className="inline-block w-[6px] h-[6px] rounded-full" style={{ backgroundColor: "var(--warning)" }} />
-          <span style={{ color: "var(--warning)" }}>following</span>
+          <span className="sr-only @2xl:not-sr-only text-warning-text">following</span>
         </span>
       </TooltipTrigger>
       <TooltipContent side="bottom">
@@ -125,7 +136,6 @@ function FollowingPill({ chatId }: { chatId?: string }) {
 
 interface Props {
   sidebarCollapsed: boolean
-  onOpenSidebar: () => void
   onExpandSidebar: () => void
   onNewChat: () => void
   newChatPending?: boolean
@@ -159,10 +169,15 @@ interface Props {
   turnDurationsMs?: readonly number[]
 }
 
+const SESSION_TOTAL_MIN_LEAD_MS = 1_000
+
+function sessionTotalAddsTime(timings: ChatStateTimings): boolean {
+  return timings.stateEnteredAt - timings.activeSessionStartedAt >= SESSION_TOTAL_MIN_LEAD_MS
+}
+
 export function ChatNavbar({
   turnDurationsMs,
   sidebarCollapsed,
-  onOpenSidebar,
   onExpandSidebar,
   onNewChat,
   newChatPending = false,
@@ -198,25 +213,18 @@ export function ChatNavbar({
   const branchLabel = computeBranchLabel({ hasGitRepo, gitStatus, localPath, branchName, homeDir })
   const sharePopoverOpen = ChatTabScopedStore.useScopedStore((s) => s.sharePopoverOpen)
   const setSharePopoverOpen = ChatTabScopedStore.useScopedStore((s) => s.setSharePopoverOpen)
+  const silenceInOverflow = Boolean(localPath && (onToggleEmbeddedTerminal || onToggleRightSidebar))
 
   return (
     <CardHeader
+      data-chat-navbar
       className={cn(
-        "absolute top-0 left-0 right-0 z-10 pt-2 md:pt-3 px-3 border-border/0 md:pb-0 flex items-center justify-center",
+        "@container absolute top-0 left-0 right-0 z-10 pt-2 md:pt-3 px-3 border-border/0 md:pb-0 flex items-center justify-center",
         "bg-background"
       )}
     >
       <div className="relative flex items-center gap-2 w-full">
         <div className={`flex items-center gap-1 flex-shrink-0 border border-border/0 rounded-2xl ${sidebarCollapsed ? 'px-1.5  border-border' : ''} p-1`}>
-          <Button
-            variant="ghost"
-            size="icon-mobile"
-            className="md:hidden"
-            onClick={onOpenSidebar}
-            aria-label="Open sidebar"
-          >
-            <Menu className="size-4.5" />
-          </Button>
           {sidebarCollapsed && (
             <>
               <div className="flex items-center justify-center w-[36px] h-[36px]">
@@ -248,37 +256,36 @@ export function ChatNavbar({
         </div>
 
         {timings && status ? (
-          <div className="flex-1 min-w-0 flex items-center justify-start md:justify-center overflow-hidden select-none">
+          <div className="flex-1 min-w-min flex items-center justify-start md:justify-center overflow-hidden select-none">
             <Tooltip>
               <TooltipTrigger asChild>
                 <div className="flex items-center gap-2 cursor-default min-w-0">
-                  <span className="flex md:hidden items-center gap-1 min-w-0">
+                  <span className="flex shrink-0 items-center gap-1">
                     <StateMark tone={statusTone(status)} className={statusToneClass(statusTone(status))} />
-                    <span className="text-xs font-medium text-foreground truncate">{statusLabel(status)}</span>
-                    <span className="hidden min-[430px]:inline text-xs font-mono tabular-nums text-foreground/80">
-                      {formatLiveDuration(timings.derivedAtMs - timings.stateEnteredAt)}
-                    </span>
+                    <span className="shrink-0 whitespace-nowrap text-xs font-medium text-foreground">{statusLabel(status)}</span>
                   </span>
-                  <span className="hidden md:flex items-center gap-2">
-                    <span className="flex items-center gap-1">
-                      <StateMark tone={statusTone(status)} className={statusToneClass(statusTone(status))} />
-                      <span className="text-xs font-medium text-foreground">{statusLabel(status)}</span>
-                    </span>
-                    <span className="text-xs font-mono tabular-nums text-foreground/80">
+                  <span className="flex h-5 min-w-0 flex-wrap items-center gap-x-2 overflow-hidden">
+                    <span className="flex h-5 shrink-0 items-center text-xs font-mono tabular-nums text-foreground/80">
                       {formatLiveDuration(timings.derivedAtMs - timings.stateEnteredAt)}
                     </span>
-                    <SessionSigil durationsMs={turnDurationsMs} status={status} />
-                    <span className="h-3 w-px bg-border/60" aria-hidden />
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      {formatCompactDuration(timings.derivedAtMs - timings.activeSessionStartedAt)}
+                    <span className="flex h-5 shrink-0 items-center">
+                      <SessionSigil durationsMs={turnDurationsMs} status={status} />
                     </span>
-                    {timings.lastTurnDurationMs != null ? (
-                      <>
+                    {sessionTotalAddsTime(timings) ? (
+                      <span className="flex h-5 shrink-0 items-center gap-2">
                         <span className="h-3 w-px bg-border/60" aria-hidden />
-                        <span className="text-xs tabular-nums text-muted-foreground">
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                          {formatCompactDuration(timings.derivedAtMs - timings.activeSessionStartedAt)}
+                        </span>
+                      </span>
+                    ) : null}
+                    {timings.lastTurnDurationMs != null ? (
+                      <span className="flex h-5 shrink-0 items-center gap-2">
+                        <span className="h-3 w-px bg-border/60" aria-hidden />
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                           {formatCompactDuration(timings.lastTurnDurationMs)}
                         </span>
-                      </>
+                      </span>
                     ) : null}
                   </span>
                 </div>
@@ -299,8 +306,8 @@ export function ChatNavbar({
 
         <FollowingPill chatId={currentChatId} />
 
-        <div className="flex items-center flex-shrink-0 border border-border rounded-2xl">
-          {onToggleSilent != null ? (
+        {onToggleSilent != null ? (
+          <div className={cn("items-center flex-shrink-0 border border-border rounded-2xl", silenceInOverflow ? "hidden @2xl:flex" : "flex")}>
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -323,13 +330,13 @@ export function ChatNavbar({
                 {silent ? "Unsilence notifications" : "Silence notifications"}
               </TooltipContent>
             </Tooltip>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
 
         {localPath && (onOpenExternal || onToggleEmbeddedTerminal || onToggleRightSidebar) ? (
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex min-w-0 items-center gap-2">
             {onOpenExternal ? (
-              <div className="hidden py-0.5 md:block border border-border rounded-2xl">
+              <div className="hidden py-0.5 @2xl:block border border-border rounded-2xl">
                 <OpenExternalSelect
                   onOpenExternal={onOpenExternal}
                   pending={openExternalPending}
@@ -337,10 +344,12 @@ export function ChatNavbar({
               </div>
             ) : null}
             {(onToggleEmbeddedTerminal || onToggleRightSidebar) ? (
-              <div className="flex items-center border border-border rounded-2xl px-2 py-0.5">
+              <div className="flex min-w-0 items-center border border-border rounded-2xl px-2 py-0.5">
                 <NavbarOverflowMenu
                   showOnDesktop={rightSidebarVisible}
                   onToggleEmbeddedTerminal={onToggleEmbeddedTerminal}
+                  silent={silent ?? false}
+                  onToggleSilent={onToggleSilent}
                   dom={dom}
                 />
                 {onToggleEmbeddedTerminal ? (
@@ -353,7 +362,7 @@ export function ChatNavbar({
                       aria-label="Toggle terminal"
                       aria-pressed={embeddedTerminalVisible}
                       className={cn(
-                        rightSidebarVisible ? "hidden" : "hidden md:flex",
+                        rightSidebarVisible ? "hidden" : "hidden @2xl:flex",
                         "border border-border/0 hover:!border-border/0 px-1.5 h-9 hover:!bg-transparent",
                         embeddedTerminalVisible && "text-foreground"
                       )}
@@ -382,14 +391,16 @@ export function ChatNavbar({
                         variant="ghost"
                         onClick={onToggleRightSidebar}
                         disabled={rightSidebarPending}
+                        aria-label={branchLabel ? `Inspector, ${branchLabel}` : "Inspector"}
+                        aria-pressed={rightSidebarVisible}
                         aria-busy={rightSidebarPending || undefined}
                         className={cn(
-                          "border flex flex-row items-center gap-1.5 h-9 border-border/0 pl-1.5 pr-2 hover:!border-border/0 hover:!bg-transparent",
+                          "border flex min-w-0 flex-row items-center gap-1.5 h-9 border-border/0 pl-1.5 pr-2 hover:!border-border/0 hover:!bg-transparent",
                           rightSidebarVisible && "text-foreground"
                         )}
                       >
                         <RightSidebarIcon pending={rightSidebarPending} visible={rightSidebarVisible} />
-                        {branchLabel && !rightSidebarVisible ? <div className="text-13 font-mono max-w-[280px] truncate hidden md:block">{branchLabel}</div> : null}
+                        {branchLabel && !rightSidebarVisible ? <div className="text-13 font-mono min-w-0 max-w-[280px] truncate hidden @2xl:block">{branchLabel}</div> : null}
                       </Button>
                     </HotkeyTooltipTrigger>
                     <HotkeyTooltipContent side="bottom" shortcut={rightSidebarShortcut} />

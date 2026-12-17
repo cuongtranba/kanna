@@ -2,7 +2,9 @@ import {
   Blocks,
   CalendarClock,
   FolderOpen,
-  GitCompare,
+  PanelRight,
+  House,
+  Layers,
   Inbox,
   MessageSquare,
   Settings,
@@ -10,6 +12,7 @@ import {
   SquareTerminal,
   Webhook,
   Workflow,
+  Zap,
   type LucideIcon,
 } from "lucide-react"
 import type { ClaudeSessionLifecycleStatus, KannaStatus } from "../../../shared/types"
@@ -19,7 +22,8 @@ import {
   type ChatStatusIndicator,
   type SessionStateBadge,
 } from "../../lib/chatStatusIndicator"
-import type { PageKind, PaneTabTarget } from "../../lib/paneTree"
+import { shallow } from "zustand/shallow"
+import { resolvePageRoute, type PageKind, type PageTabTarget, type PaneTabTarget } from "../../lib/paneTree"
 
 
 export interface ChatTabStatus {
@@ -35,6 +39,8 @@ export interface TabPresentationContext {
   chatStatuses?: Readonly<Record<string, ChatTabStatus>>
   boardTitles?: Record<string, string>
   pluginPageTitles?: Record<string, string>
+  projectTitles?: Record<string, string>
+  stackTitles?: Record<string, string>
 }
 
 export interface TabPresentation {
@@ -47,7 +53,11 @@ export interface TabPresentation {
 }
 
 const PAGE_PRESENTATION: Readonly<Record<PageKind, { label: string; icon: LucideIcon }>> = {
-  projects: { label: "Projects", icon: FolderOpen },
+  projects: { label: "Home", icon: House },
+  directory: { label: "Projects", icon: FolderOpen },
+  project: { label: "Project", icon: FolderOpen },
+  stack: { label: "Stack", icon: Layers },
+  automations: { label: "Automations", icon: Zap },
   settings: { label: "Settings", icon: Settings },
   cron: { label: "Cron jobs", icon: CalendarClock },
   webhooks: { label: "Webhooks", icon: Webhook },
@@ -55,6 +65,15 @@ const PAGE_PRESENTATION: Readonly<Record<PageKind, { label: string; icon: Lucide
   workflows: { label: "Workflows", icon: Workflow },
   boards: { label: "Boards", icon: SquareKanban },
   plugin: { label: "Plugin", icon: Blocks },
+}
+
+function pageTitleOverride(target: PageTabTarget, context: TabPresentationContext): { label: string } | Record<string, never> {
+  const params = resolvePageRoute(target.path)?.params ?? {}
+  let label: string | undefined
+  if (target.page === "plugin") label = context.pluginPageTitles?.[target.path]
+  if (target.page === "project" && params.projectId) label = context.projectTitles?.[params.projectId]
+  if (target.page === "stack" && params.stackId) label = context.stackTitles?.[params.stackId]
+  return label ? { label } : {}
 }
 
 export function describeTab(
@@ -77,9 +96,7 @@ export function describeTab(
     case "page":
       return {
         ...PAGE_PRESENTATION[target.page],
-        ...(target.page === "plugin" && context.pluginPageTitles?.[target.path]
-          ? { label: context.pluginPageTitles[target.path] }
-          : {}),
+        ...pageTitleOverride(target, context),
         pinned: false,
         closable: true,
         indicator: null,
@@ -98,8 +115,8 @@ export function describeTab(
 
     case "changes":
       return {
-        label: "Changes",
-        icon: GitCompare,
+        label: "Inspector",
+        icon: PanelRight,
         pinned: false,
         closable: true,
         indicator: null,
@@ -116,4 +133,18 @@ export function describeTab(
         sessionBadge: null,
       }
   }
+}
+
+function samePresentation(a: TabPresentation, b: TabPresentation): boolean {
+  return shallow({ ...a, indicator: null, sessionBadge: null }, { ...b, indicator: null, sessionBadge: null })
+    && shallow(a.indicator, b.indicator)
+    && shallow(a.sessionBadge, b.sessionBadge)
+}
+
+export function sameTabPresentation(
+  prev: TabPresentationContext,
+  next: TabPresentationContext,
+  targets: readonly PaneTabTarget[],
+): boolean {
+  return prev === next || targets.every((target) => samePresentation(describeTab(target, prev), describeTab(target, next)))
 }

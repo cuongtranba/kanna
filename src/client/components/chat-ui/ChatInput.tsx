@@ -38,7 +38,6 @@ import { Button } from "../ui/button"
 import { Spinner } from "../ui/spinner"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog"
 import { Kbd } from "../ui/kbd"
-import { ScrollArea } from "../ui/scroll-area"
 import { cn } from "../../lib/utils"
 import { useIsStandalone } from "../../hooks/useIsStandalone"
 import { useChatInputStore } from "../../stores/chatInputStore"
@@ -61,7 +60,7 @@ import { useComposerState } from "./useComposerState"
 import { ChatPreferenceControls, type ModelLock } from "./ChatPreferenceControls"
 import { ContextWindowMeter } from "./ContextWindowMeter"
 import { SessionTokenPill } from "./SessionTokenPill"
-import { AttachmentFileCard, AttachmentImageCard } from "../messages/AttachmentCard"
+import { ComposerAttachmentStrip } from "./ComposerAttachmentStrip"
 import { FilePreviewSheet } from "../messages/file-preview/FilePreviewSheet"
 import { toPreviewSourceFromAttachment } from "../messages/file-preview/types"
 import { classifyAttachmentPreview } from "../messages/attachmentPreview"
@@ -360,11 +359,6 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
   const cancelPending = usePendingAction(pendingActionKey("chat.cancel", chatId ?? ""))
   const hasTextToSend = currentText.trim().length > 0
   const canSubmit = currentText.trim().length > 0 || uploads.hasUploadedAttachments
-  const orderedAttachments = [...attachments].sort((left, right) => {
-    if (left.kind === right.kind) return 0
-    return left.kind === "image" ? -1 : 1
-  })
-
   const subagentsForChips = useAppSettingsStore(
     (state) => state.settings?.subagents ?? EMPTY_SUBAGENTS,
   )
@@ -629,65 +623,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
             </div>
           ) : null}
 
-          {attachments.length > 0 ? (
-            <ScrollArea className="overflow-x-auto overflow-y-hidden whitespace-nowrap px-2 pb-2">
-              <div className="flex items-end gap-2 pt-2">
-                {orderedAttachments.map((attachment) => (
-                  <div
-                    key={attachment.id}
-                    className={cn(
-                      "flex shrink-0 flex-col justify-end",
-                      attachment.status === "failed" && "text-destructive",
-                    )}
-                  >
-                    {attachment.kind === "image" ? (
-                      <AttachmentImageCard
-                        attachment={attachment}
-                        previewUrl={attachment.previewUrl}
-                        size="composer"
-                        onClick={
-                          attachment.status === "uploaded"
-                            ? () => handleAttachmentPreview(attachment)
-                            : undefined
-                        }
-                        onRemove={() => uploads.remove(attachment)}
-                        uploadProgress={
-                          attachment.status === "uploading"
-                            ? (attachment.uploadProgress ?? null)
-                            : undefined
-                        }
-                        onCancelUpload={
-                          attachment.status === "uploading"
-                            ? () => uploads.remove(attachment)
-                            : undefined
-                        }
-                      />
-                    ) : (
-                      <AttachmentFileCard
-                        attachment={attachment}
-                        onClick={
-                          attachment.status === "uploaded" && attachment.contentUrl
-                            ? () => handleAttachmentPreview(attachment)
-                            : undefined
-                        }
-                        onRemove={() => uploads.remove(attachment)}
-                        uploadProgress={
-                          attachment.status === "uploading"
-                            ? (attachment.uploadProgress ?? null)
-                            : undefined
-                        }
-                        onCancelUpload={
-                          attachment.status === "uploading"
-                            ? () => uploads.remove(attachment)
-                            : undefined
-                        }
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-            </ScrollArea>
-          ) : null}
+          <ComposerAttachmentStrip attachments={attachments} onPreview={handleAttachmentPreview} onRemove={uploads.remove} />
 
           <div
             className={cn("relative flex items-end max-w-[840px] mx-auto rounded-xl border border-border bg-background pr-1.5 transition-colors focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/30 dark:bg-card/90", composerArrival.className)}
@@ -809,7 +745,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
       <div className={cn("relative py-3 max-w-[840px] mx-auto", isStandalone && "p-5 pt-3")}>
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
-            <div className="hidden md:block">{renderPreferenceControls("mx-auto max-w-[840px]")}</div>
+            <div className="hidden md:block">{renderPreferenceControls("mx-auto max-w-[840px] flex-wrap gap-y-1")}</div>
             <Dialog open={chatSettingsOpen} onOpenChange={setChatSettingsOpen}>
               <Button
                 ref={chatSettingsTriggerRef}

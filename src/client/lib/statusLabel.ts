@@ -7,7 +7,7 @@ export function statusLabel(status: KannaStatus): string {
     case "idle": return "Idle"
     case "starting": return "Starting"
     case "running": return "Running"
-    case "waiting_for_user": return "Waiting"
+    case "waiting_for_user": return "Needs you"
     case "failed": return "Failed"
   }
 }

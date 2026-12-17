@@ -43,7 +43,7 @@ describe("quickSwitcherStore", () => {
     expect(state.projectId).toBe("p1")
     expect(state.projectName).toBe("kanna")
     expect(state.query).toBe("")
-    expect(state.highlight).toBe(0)
+    expect(state.highlightKey).toBeNull()
   })
 
   test("going back returns to the project step and forgets the project", () => {
@@ -59,17 +59,18 @@ describe("quickSwitcherStore", () => {
 
   test("typing resets the highlight to the best match", () => {
     useQuickSwitcherStore.getState().openSwitcher()
-    useQuickSwitcherStore.getState().setHighlight(3)
+    useQuickSwitcherStore.getState().setHighlight("session:c-3", 3)
     useQuickSwitcherStore.getState().setQuery("a")
-    expect(useQuickSwitcherStore.getState().highlight).toBe(0)
+    expect(useQuickSwitcherStore.getState().highlightKey).toBeNull()
   })
 
   test("the highlight wraps at both ends of the list", () => {
     useQuickSwitcherStore.getState().openSwitcher()
-    useQuickSwitcherStore.getState().moveHighlight(-1, 3)
-    expect(useQuickSwitcherStore.getState().highlight).toBe(2)
+    const keys = ["a", "b", "c"]
+    useQuickSwitcherStore.getState().moveHighlight(-1, keys)
+    expect(useQuickSwitcherStore.getState().highlightKey).toBe("c")
 
-    useQuickSwitcherStore.getState().moveHighlight(1, 3)
-    expect(useQuickSwitcherStore.getState().highlight).toBe(0)
+    useQuickSwitcherStore.getState().moveHighlight(1, keys)
+    expect(useQuickSwitcherStore.getState().highlightKey).toBe("a")
   })
 })

@@ -12,12 +12,12 @@ import { omitKey } from "../lib/recordOps"
 
 
 interface RightSidebarImplSlice {
-  commitModeInFlight: DiffCommitMode | null
+  commitModesInFlight: Readonly<Record<string, DiffCommitMode>>
   isGitHubPublishModalOpen: boolean
   patchesByPath: Record<string, string>
   patchErrorsByPath: Record<string, string>
   loadingPatchPaths: Record<string, boolean>
-  setCommitModeInFlight: (v: DiffCommitMode | null) => void
+  setCommitModeInFlight: (ownerKey: string, mode: DiffCommitMode | null) => void
   setIsGitHubPublishModalOpen: (v: boolean) => void
   reconcilePatches: (filePaths: string[], isCurrentDigest: (path: string) => boolean) => void
   setPatchLoading: (path: string) => void
@@ -88,20 +88,43 @@ interface GitHubPublishModalSlice {
 }
 
 
+interface CheckoutScopeSlice {
+  leaveCheckout: () => void
+}
+
 type RightSidebarUiState = RightSidebarImplSlice
+  & CheckoutScopeSlice
   & BranchSwitcherSlice
   & MergeBranchModalSlice
   & GitHubPublishModalSlice
 
 export const useRightSidebarUiStore = create<RightSidebarUiState>()((set) => ({
-  commitModeInFlight: null,
+  commitModesInFlight: {},
   isGitHubPublishModalOpen: false,
   patchesByPath: {},
   patchErrorsByPath: {},
   loadingPatchPaths: {},
 
-  setCommitModeInFlight: (v) => set({ commitModeInFlight: v }),
+  setCommitModeInFlight: (ownerKey, mode) => set((state) => ({
+    commitModesInFlight: mode === null ? omitKey(state.commitModesInFlight, ownerKey) : { ...state.commitModesInFlight, [ownerKey]: mode },
+  })),
   setIsGitHubPublishModalOpen: (v) => set({ isGitHubPublishModalOpen: v }),
+
+  leaveCheckout: () => set({
+    isGitHubPublishModalOpen: false,
+    branchSwitcherOpen: false,
+    mergeModalOpen: false,
+    branchList: null,
+    branchSwitcherQuery: "",
+    branchSwitcherError: null,
+    mergeBranchQuery: "",
+    mergeBranchSelectedName: null,
+    mergePreview: null,
+    mergePreviewError: null,
+    isMergePreviewLoading: false,
+    isMergeBranching: false,
+    publishAvailability: null,
+  }),
 
   reconcilePatches: (filePaths, isCurrentDigest) => set((state) => ({
     patchesByPath: Object.fromEntries(

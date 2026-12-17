@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test"
+import { DECISION_NO_LONGER_PENDING } from "../../shared/errors"
 import { failingClaudeSession } from "../test-helpers/failing-claude-session"
 import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -537,7 +538,7 @@ describe("remote MCP typed tools", () => {
 
       const answered = await call("answer_tool_request", { chatId, toolRequestId: "none", decision: { kind: "deny" } })
       expect(answered.isError).toBe(true)
-      expect((await call("respond_tool", { chatId, toolUseId: "none", result: "x" })).text).toContain("No pending tool request")
+      expect((await call("respond_tool", { chatId, toolUseId: "none", result: "x" })).text).toContain(DECISION_NO_LONGER_PENDING)
       expect((await call("get_workflow_run", { chatId, runId: "none" })).text).toBe("null")
       expect((await call("get_subagent_run", { chatId, agentId: "none" })).text).toBe("[]")
       expect((await call("start_work_on_card", { cardId: "none" })).isError).toBe(true)

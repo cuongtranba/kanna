@@ -16,7 +16,7 @@ export const AnimatedShinyText: FC<AnimatedShinyTextProps> = ({
   return (
     <span
       className={cn(
-        "mx-auto max-w-md text-foreground/60",
+        "mx-auto max-w-md text-muted-foreground",
         animate && "animate-shiny-pulse",
         className,
       )}

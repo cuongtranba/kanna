@@ -1,7 +1,7 @@
 import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "../../shared/inbox/autonomy"
 import { describe, expect, test } from "vite-plus/test"
 import type { InboxActivityItem, InboxDraft, InboxThread } from "../../shared/inbox/types"
-import { ASK_NEEDS_CHAT_REASON, draftChipLabel, fencedJson, formatUnreadBadge, inboxAskBlockedReason, inboxReplyMode, itemStateDisplay, reportSummaryText, subjectLabel, threadPreview, threadStateDisplay, verdictDisplay } from "./inboxPresentation"
+import { ASK_NEEDS_CHAT_REASON, activitySubtitle, draftChipLabel, fencedJson, formatUnreadBadge, inboxAskBlockedReason, inboxReplyMode, itemStateDisplay, reportSummaryText, subjectLabel, threadPreview, threadStateDisplay, verdictDisplay } from "./inboxPresentation"
 
 function thread(overrides: Partial<InboxThread>): InboxThread {
   return {
@@ -65,20 +65,31 @@ describe("threadStateDisplay", () => {
 })
 
 describe("itemStateDisplay", () => {
-  test("a failed turn is destructive and a plain attention item is attention", () => {
+  test("a failed turn is destructive, a plain attention item is attention, and plain activity carries no label", () => {
     expect(itemStateDisplay(item({ subject: "kanna.turn.failed", attention: true }))).toEqual({ tone: "destructive", label: "Failed" })
-    expect(itemStateDisplay(item({ subject: "kanna.cron.runOutcome", title: "Cron run failed", attention: true })).tone).toBe("destructive")
-    expect(itemStateDisplay(item({ subject: "kanna.toolRequest.put", attention: true })).tone).toBe("attention")
-    expect(itemStateDisplay(item({})).tone).toBe("muted")
+    expect(itemStateDisplay(item({ subject: "kanna.cron.runOutcome", title: "Cron run failed", attention: true }))?.tone).toBe("destructive")
+    expect(itemStateDisplay(item({ subject: "kanna.toolRequest.put", attention: true }))?.tone).toBe("attention")
+    expect(itemStateDisplay(item({}))).toBeNull()
   })
 })
 
 describe("subjectLabel and badge", () => {
   test("names the subject family and caps the unread badge", () => {
     expect(subjectLabel("kanna.cron.runOutcome")).toBe("Cron")
-    expect(subjectLabel("kanna.weird.thing")).toBe("weird")
+    expect(subjectLabel("kanna.weird.thing")).toBe("Weird")
+    expect(subjectLabel("kanna.queue.removed")).toBe("Queue")
     expect(formatUnreadBadge(7)).toBe("7")
     expect(formatUnreadBadge(120)).toBe("99+")
+  })
+})
+
+describe("activitySubtitle", () => {
+  test("names a transcript event's source once instead of repeating Transcript", () => {
+    expect(activitySubtitle({ subject: "kanna.transcript.userPrompt", source: { kind: "transcript", chatId: "c1" } })).toBe("Transcript")
+  })
+
+  test("keeps the source and the event family when they differ", () => {
+    expect(activitySubtitle({ subject: "kanna.stack.added", source: { kind: "store", log: "stacks" } })).toBe("Kanna · Stack")
   })
 })
 

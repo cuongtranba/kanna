@@ -35,8 +35,18 @@ const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     size?: "sm" | "md" | "lg"
+    returnFocusRef?: React.RefObject<HTMLElement | null>
   }
->(({ className, children, size = "md", ...props }, ref) => {
+>(({ className, children, size = "md", returnFocusRef, onCloseAutoFocus, ...props }, ref) => {
+  const handleCloseAutoFocus = (event: Event) => {
+    const target = returnFocusRef?.current
+    if (!target?.isConnected) {
+      onCloseAutoFocus?.(event)
+      return
+    }
+    event.preventDefault()
+    target.focus()
+  }
   return (
   <DialogPortal>
     <DialogOverlay />
@@ -49,6 +59,7 @@ const DialogContent = React.forwardRef<
         sizeClasses[size],
         className,
       )}
+      onCloseAutoFocus={handleCloseAutoFocus}
       {...props}
     >
       {children}

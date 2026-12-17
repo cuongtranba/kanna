@@ -1,4 +1,7 @@
 import { LegendList, type LegendListRef } from "@legendapp/list/react"
+import { useTranscriptJump } from "./useTranscriptJump"
+import { useChatTabPaneId } from "./ChatTabRoot"
+import { useTranscriptSelectionMemory } from "./useTranscriptSelectionMemory"
 import { memo, useCallback, useEffect, useMemo, useRef } from "react"
 import { useChatPageStore } from "../../stores/chatPageStore"
 import { ChatTabScopedStore } from "../../stores/chatTabScopedStore"
@@ -109,6 +112,7 @@ export function collectPendingQuestionRuns(
 
 interface ChatTranscriptViewportProps {
   activeChatId: string | null
+  isShown: boolean
   listRef: React.RefObject<LegendListRef | null>
   messages: KannaState["messages"]
   transcriptPaddingBottom: number
@@ -129,6 +133,7 @@ interface ChatTranscriptViewportProps {
 
 export const ChatTranscriptViewport = memo(({
   activeChatId,
+  isShown,
   listRef,
   messages,
   transcriptPaddingBottom,
@@ -181,6 +186,7 @@ export const ChatTranscriptViewport = memo(({
     editorPreset,
     editorCommandTemplate,
     platform,
+    onToolGroupExpandedChange,
   } = useTranscriptActions()
 
   const dom = ports?.dom ?? domAdapter
@@ -202,6 +208,10 @@ export const ChatTranscriptViewport = memo(({
   }), [isProcessing, latestToolIds, localPath, messages])
   const resolvedRows = useStableResolvedRows(rawRows)
   const gapClassByRowId = useMemo(() => buildTranscriptGapClassMap(resolvedRows), [resolvedRows])
+  const expandToolGroup = useCallback((groupId: string) => onToolGroupExpandedChange(groupId, true), [onToolGroupExpandedChange])
+  const paneId = useChatTabPaneId()
+  useTranscriptJump(activeChatId, paneId, resolvedRows, listRef, timer, expandToolGroup)
+  useTranscriptSelectionMemory(isShown ? activeChatId : null, resolvedRows, listRef, dom, timer)
 
   useEffect(() => {
     resetToolGroupExpanded()
@@ -349,7 +359,7 @@ export const ChatTranscriptViewport = memo(({
     return (
       <TranscriptRowFrame
         row={item}
-        gapClass={gapClassByRowId.get(item.id) ?? "pt-4"}
+        gapClass={gapClassByRowId.get(item.id) ?? "pb-4"}
         arriveIndex={arrivingRows.indexOf(item.id)}
         toolGroupExpanded={item.kind === "tool-group" ? (toolGroupExpanded[item.id] ?? false) : undefined}
         runTree={run ? renderRunTree(run, 0) : null}
@@ -363,9 +373,9 @@ export const ChatTranscriptViewport = memo(({
   )
 
   const listHeader = (
-    <div className="mx-auto w-full max-w-[800px]" style={{ paddingTop: `${headerOffsetPx}px` }}>
+    <div className="relative mx-auto w-full max-w-[800px]" style={{ paddingTop: `${headerOffsetPx}px` }}>
       {isHistoryLoading ? (
-        <div className="flex justify-center pb-4">
+        <div role="status" className="pointer-events-none absolute inset-x-0 top-full z-10 flex justify-center pt-2">
           <span className="text-sm translate-y-[-0.5px]">
             <AnimatedShinyText animate>Loading more messages...</AnimatedShinyText>
           </span>

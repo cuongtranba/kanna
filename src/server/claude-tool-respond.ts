@@ -7,6 +7,7 @@ import type { ActiveTurn } from "./claude-session-state"
 import { discardedToolResult, type PendingToolSlots } from "./pending-tool-slot"
 import { normalizeToolContent } from "./claude-message-normalizer"
 import { timestamped } from "../shared/transcript-entry"
+import { decisionNoLongerPending } from "../shared/errors"
 
 
 interface ToolRespondStore {
@@ -82,13 +83,8 @@ export async function respondTool(
     startApprovedPlanTurn,
   } = deps
 
-  if (!pendingTools.has(command.chatId)) {
-    throw new Error("No pending tool request")
-  }
   const pending = pendingTools.take(command.chatId, command.toolUseId)
-  if (!pending) {
-    throw new Error("Tool response does not match active request")
-  }
+  if (!pending) throw decisionNoLongerPending()
 
   const active = await recordToolAnswer(deps, command.chatId, command.toolUseId, command.result)
 

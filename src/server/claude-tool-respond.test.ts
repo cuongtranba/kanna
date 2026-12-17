@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vite-plus/test"
+import { DECISION_NO_LONGER_PENDING } from "../shared/errors"
 import {
   respondTool,
   type RespondToolCommand,
@@ -106,7 +107,7 @@ describe("respondTool", () => {
   it("throws when nothing is parked for the chat", async () => {
     const deps = makeDeps(new Map(), new PendingToolSlots())
     await expect(respondTool(deps, makeCommand())).rejects.toThrow(
-      "No pending tool request",
+      DECISION_NO_LONGER_PENDING,
     )
   })
 
@@ -114,7 +115,7 @@ describe("respondTool", () => {
     const turns = new Map([["chat-1", makeActiveTurn()]])
     const deps = makeDeps(turns, new PendingToolSlots())
     await expect(respondTool(deps, makeCommand())).rejects.toThrow(
-      "No pending tool request",
+      DECISION_NO_LONGER_PENDING,
     )
   })
 
@@ -126,7 +127,7 @@ describe("respondTool", () => {
 
     await expect(
       respondTool(deps, makeCommand({ toolUseId: "tool-DIFFERENT" })),
-    ).rejects.toThrow("Tool response does not match active request")
+    ).rejects.toThrow(DECISION_NO_LONGER_PENDING)
     expect(slots.has("chat-1")).toBe(true)
   })
 

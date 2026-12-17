@@ -4,8 +4,6 @@ import { MAX_TAB_WIDTH, MIN_TAB_WIDTH } from "../../../shared/pane-tab-width"
 
 export { MAX_TAB_WIDTH, MIN_TAB_WIDTH }
 
-export const PHONE_MIN_TAB_WIDTH = 124
-
 const ESTIMATED_CHAR_WIDTH = 7
 
 export interface TabStripLayoutInput {

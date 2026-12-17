@@ -4,7 +4,7 @@ import { describeTab } from "./tabPresentation"
 
 describe("describeTab", () => {
   test("names the singleton kind", () => {
-    expect(describeTab({ kind: "changes" }, {}).label).toBe("Changes")
+    expect(describeTab({ kind: "changes" }, {}).label).toBe("Inspector")
   })
 
   test("titles a chat tab from its chat", () => {
@@ -34,6 +34,12 @@ describe("describeTab", () => {
     const target: PaneTabTarget = { kind: "page", page: "plugin", path: "/plugins/hello/main" }
     expect(describeTab(target, { pluginPageTitles: { "/plugins/hello/main": "Hello" } }).label).toBe("Hello")
     expect(describeTab(target, {}).label).toBe("Plugin")
+  })
+
+  test("titles a project page and a stack page with their owner's name", () => {
+    const context = { projectTitles: { p1: "kanna-app · alpha" }, stackTitles: { s1: "Platform stack" } }
+    expect(describeTab({ kind: "page", page: "project", path: "/projects/p1/sessions" }, context).label).toBe("kanna-app · alpha")
+    expect(describeTab({ kind: "page", page: "stack", path: "/stacks/s1" }, context).label).toBe("Platform stack")
   })
 
   test("falls back to a generic terminal label", () => {

@@ -40,6 +40,24 @@ describe("read models", () => {
     expect(sidebar.projectGroups[0]?.defaultCollapsed).toBe(false)
   })
 
+  test("a worktree session's sidebar row names its own checkout while a main-checkout session's row does not", () => {
+    const state = createEmptyState()
+    state.projectsById.set("project-1", { id: "project-1", localPath: "/tmp/project", title: "Project", createdAt: 1, updatedAt: 1 })
+    state.projectIdsByPath.set("/tmp/project", "project-1")
+    const chat = (id: string, extra: Partial<ChatRecord>): ChatRecord => ({
+      id, projectId: "project-1", title: id, createdAt: 1, updatedAt: 1, unread: false, provider: "claude", planMode: false,
+      sessionTokensByProvider: {}, sourceHash: null, lastTurnOutcome: null, ...extra,
+    })
+    state.chatsById.set("on-main", chat("on-main", {}))
+    state.chatsById.set("on-worktree", chat("on-worktree", { stackBindings: [{ projectId: "project-1", worktreePath: "/tmp/project-wt/feature-x", role: "primary" }] }))
+
+    const rows = deriveSidebarData(state, { nowMs: 1_000_000 }).projectGroups[0]?.chats ?? []
+    const byId = new Map(rows.map((row) => [row.chatId, row]))
+    expect(byId.get("on-worktree")?.checkoutPath).toBe("/tmp/project-wt/feature-x")
+    expect(byId.get("on-worktree")?.localPath).toBe("/tmp/project")
+    expect(byId.get("on-main")?.checkoutPath).toBeUndefined()
+  })
+
   test("keeps archived chats out of the main sidebar rows", () => {
     const state = createEmptyState()
     state.projectsById.set("project-1", {
@@ -260,7 +278,7 @@ describe("read models", () => {
         title: "Discovered Project",
         modifiedAt: 10,
       },
-    ], "Local Machine", "/Users/test")
+    ], "Local Machine", "/Users/test", (localPath) => localPath)
 
     expect(snapshot.projects).toEqual([
       {
@@ -270,6 +288,44 @@ describe("read models", () => {
         lastOpenedAt: 100,
         chatCount: 1,
       },
+    ])
+  })
+
+  test("a saved or discovered project whose folder no longer exists is marked folder missing, and one whose folder exists is not", () => {
+    const state = createEmptyState()
+    for (const [id, localPath] of [["project-gone", "/tmp/gone"], ["project-here", "/tmp/here"]]) {
+      state.projectsById.set(id, { id, localPath, title: id, createdAt: 1, updatedAt: 1 })
+      state.projectIdsByPath.set(localPath, id)
+    }
+    const existing = new Set(["/tmp/here", "/tmp/found"])
+
+    const snapshot = deriveLocalProjectsSnapshot(state, [
+      { localPath: "/tmp/found", title: "found", modifiedAt: 1 },
+      { localPath: "/tmp/stale", title: "stale", modifiedAt: 1 },
+    ], "Local Machine", "/Users/test", (localPath) => (existing.has(localPath) ? localPath : null))
+
+    const missing = Object.fromEntries(snapshot.projects.map((project) => [project.localPath, project.folderMissing === true]))
+    expect(missing).toEqual({ "/tmp/gone": true, "/tmp/here": false, "/tmp/found": false, "/tmp/stale": true })
+  })
+
+  test("a saved project opened through a symlink and the same folder discovered by its real path are one Saved entry, while a sibling worktree stays its own", () => {
+    const state = createEmptyState()
+    state.projectsById.set("project-alias", { id: "project-alias", localPath: "/tmp/work/app", title: "app", createdAt: 1, updatedAt: 1 })
+    state.projectIdsByPath.set("/tmp/work/app", "project-alias")
+    const realPaths = new Map([
+      ["/tmp/work/app", "/private/tmp/work/app"],
+      ["/private/tmp/work/app", "/private/tmp/work/app"],
+      ["/private/tmp/work/app-feature", "/private/tmp/work/app-feature"],
+    ])
+
+    const snapshot = deriveLocalProjectsSnapshot(state, [
+      { localPath: "/private/tmp/work/app", title: "app", modifiedAt: 1 },
+      { localPath: "/private/tmp/work/app-feature", title: "app-feature", modifiedAt: 1 },
+    ], "Local Machine", "/Users/test", (localPath) => realPaths.get(localPath) ?? null)
+
+    expect(snapshot.projects.map((project) => [project.localPath, project.source]).sort()).toEqual([
+      ["/private/tmp/work/app-feature", "discovered"],
+      ["/tmp/work/app", "saved"],
     ])
   })
 

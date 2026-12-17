@@ -1,6 +1,7 @@
 fact: c3-120
 claim: "cron UI is at src/client/app/CronJobs* and cron message components"
 code:
+  - src/client/app/AutomationsPage.tsx
   - src/client/app/CronJobsPage.tsx
   - src/client/app/CronJobsSection.tsx
   - src/client/app/CronJobRow.tsx

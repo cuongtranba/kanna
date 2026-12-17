@@ -1,6 +1,12 @@
 fact: c3-117
 claim: "local-projects page is implemented at src/client/app/LocalProjectsPage.tsx"
 code:
+  - src/client/app/HomePage.tsx
+  - src/client/app/ProjectsDirectoryPage.tsx
+  - src/client/app/ProjectPage.tsx
+  - src/client/app/SessionList.tsx
+  - src/client/app/SessionStartComposer.tsx
+  - src/client/app/useSessionStarter.ts
   - src/client/app/LocalProjectsPage.tsx
   - src/client/components/NewProjectModal.tsx
   - src/client/components/ImportSessionsDialog.tsx

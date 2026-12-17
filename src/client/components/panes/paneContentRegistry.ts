@@ -32,3 +32,11 @@ export function renderPaneContent(
       return registry.page(target, pane, isFocused, isActiveTab)
   }
 }
+
+export function sameRenderers(
+  prev: PaneContentRegistry,
+  next: PaneContentRegistry,
+  targets: readonly PaneTabTarget[],
+): boolean {
+  return prev === next || targets.every((target) => prev[target.kind] === next[target.kind])
+}

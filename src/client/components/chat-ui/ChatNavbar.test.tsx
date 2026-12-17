@@ -8,7 +8,6 @@ import { ChatTabScopedStore } from "../../stores/chatTabScopedStore"
 function baseProps() {
   return {
     sidebarCollapsed: false,
-    onOpenSidebar: () => {},
     onExpandSidebar: () => {},
     onNewChat: () => {},
     currentChatId: "chat-1",
@@ -132,6 +131,39 @@ describe("ChatNavbar layout – bell icon width and status row overflow", () => 
     } finally {
       await r.cleanup()
     }
+  })
+})
+
+describe("ChatNavbar session status time", () => {
+  async function statusText(stateEnteredAt: number): Promise<string> {
+    const timings = {
+      derivedAtMs: 22_000,
+      stateEnteredAt,
+      activeSessionStartedAt: 0,
+      chatCreatedAt: 0,
+      cumulativeMs: { idle: 22_000 - stateEnteredAt, starting: 0, running: stateEnteredAt, waiting_for_user: 0, failed: 0 },
+      lastTurnDurationMs: null,
+    }
+    const r = await renderForLoopCheck(
+      <ChatTabScopedStore.Provider init={undefined}>
+        <TooltipProvider>
+          <ChatNavbar {...baseProps()} timings={timings} status="idle" />
+        </TooltipProvider>
+      </ChatTabScopedStore.Provider>,
+    )
+    try {
+      return document.querySelector('[class*="cursor-default"]')?.textContent ?? ""
+    } finally {
+      await r.cleanup()
+    }
+  }
+
+  test("a state that began with the session shows its time once, not again as the session total", async () => {
+    expect(await statusText(0)).toBe("Idle0:22")
+  })
+
+  test("a state that began after the session started shows both its own time and the session total", async () => {
+    expect(await statusText(10_000)).toBe("Idle0:1222s")
   })
 })
 

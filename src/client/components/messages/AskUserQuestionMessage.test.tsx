@@ -5,6 +5,7 @@ import "../../lib/testing/setupHappyDom"
 import type { AskUserQuestionAnswerMap, AskUserQuestionItem, HydratedToolCall } from "../../../shared/types"
 import { AskUserQuestionMessage } from "./AskUserQuestionMessage"
 import { TranscriptRenderOptionsProvider } from "./render-context"
+import { decisionNoLongerPending } from "../../../shared/errors"
 
 type AskMessage = Extract<HydratedToolCall, { toolKind: "ask_user_question" }>
 
@@ -104,6 +105,48 @@ describe("AskUserQuestionMessage — optimistic submit rollback", () => {
 
     expect(container.textContent).toContain("socket closed")
     expect(container.textContent).not.toContain("Answers")
+    container.remove()
+  })
+})
+
+describe("AskUserQuestionMessage — a question answered in another window", () => {
+  test("refusing the answer as no longer waiting removes the choices and says the answer was not sent", async () => {
+    const onSubmit = () => Promise.reject(decisionNoLongerPending())
+
+    const container = await renderAndSubmit(onSubmit)
+    await act(async () => { await Promise.resolve() })
+
+    const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent?.trim())
+    expect(buttons).not.toContain("Submit")
+    expect(buttons).not.toContain("Alpha")
+    expect(container.textContent).toContain("No longer waiting")
+    expect(container.textContent).toContain("Your answer was not sent")
+    expect(container.querySelector('[data-testid="ask-user-question-error:toolu_1"]')).toBeNull()
+    container.remove()
+  })
+
+  test("once the other window's answer arrives it is shown as Already answered", async () => {
+    const container = document.createElement("div")
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    const onSubmit = () => Promise.reject(decisionNoLongerPending())
+    await act(async () => {
+      root.render(<AskUserQuestionMessage message={makeMessage()} onSubmit={onSubmit} isLatest />)
+    })
+    const pick = (label: string) => Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === label)
+    await act(async () => { pick("Alpha")?.click() })
+    await act(async () => { pick("Submit")?.click() })
+    await act(async () => { await Promise.resolve() })
+
+    const answeredElsewhere = makeMessage({ result: { questions: singleQuestion(), answers: { "Pick one": ["Beta"] } } } as Partial<AskMessage>)
+    await act(async () => {
+      root.render(<AskUserQuestionMessage message={answeredElsewhere} onSubmit={onSubmit} isLatest />)
+    })
+
+    expect(container.textContent).toContain("Already answered")
+    expect(container.textContent).toContain("Beta")
+    expect(container.textContent).not.toContain("Your answer was not sent")
+    act(() => root.unmount())
     container.remove()
   })
 })
