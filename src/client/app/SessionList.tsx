@@ -155,15 +155,15 @@ export function SessionListRow({ entry, nowMs, muted, density = "comfortable", o
       className={cn("flex w-full min-w-0 items-center gap-3.5 rounded-none border-b border-border px-[5px] text-left text-sm leading-[1.45] text-foreground transition-colors hover:bg-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none max-roomy:gap-[9px]", ROW_PADDING[density])}
     >
       <ProjectBadge projectId={entry.owner.projectId} className="max-roomy:size-[31px]" />
-      <span className="block min-w-0 flex-1">
+      <span className="mr-auto block min-w-0">
         <span className="flex min-w-0 items-center gap-1.5">
-          {entry.pinnedAt !== null ? <><WorkspaceIcon name="pin" className="size-3.5 text-muted-foreground" /><span className="sr-only">Pinned</span></> : null}
+          <strong className={cn("truncate text-15 leading-[1.45] max-roomy:text-sm", entry.unread ? "font-semibold" : "font-medium")}>{entry.title}</strong>
+          {entry.pinnedAt !== null ? <><WorkspaceIcon name="pin" className="size-3.5 shrink-0 text-muted-foreground" /><span className="sr-only">Pinned</span></> : null}
           {entry.row.hasPolicyOverride ? <ShieldAlert aria-label="Permission override active" className="size-3.5 shrink-0 text-warning-text" /> : null}
-          <strong className={cn("truncate text-15 max-roomy:text-sm max-roomy:leading-[1.45]", entry.unread ? "font-semibold" : "font-medium")}>{entry.title}</strong>
           {entry.duplicateTag ? <span className="shrink-0 font-mono text-xs text-muted-foreground">{entry.duplicateTag}</span> : null}
           {entry.unread ? <span className="sr-only">Unread</span> : null}
         </span>
-        <small className="mt-[3px] block truncate text-13 text-muted-foreground">
+        <small className="mt-[3px] block truncate text-13 text-row-meta">
           {entry.owner.label}
           {provider ? ` \u00a0·\u00a0 ${provider}` : null}
         </small>

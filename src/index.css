@@ -99,6 +99,7 @@
     --bubble: #f5f4f6;
     --field: #f7f6f8;
     --row-hover: #faf9fa;
+    --row-meta: #736f79;
     --primary-hover: #444149;
     --brand: #ba4064;
     --brand-strong: #be4167;
@@ -280,6 +281,7 @@
     --bubble: oklch(25% 0.01 13);
     --field: oklch(24% 0.01 13);
     --row-hover: oklch(23% 0.01 13);
+    --row-meta: var(--muted-foreground);
     --primary-hover: oklch(88% 0.005 13);
     --brand: oklch(72% 0.15 5);
     --brand-strong: oklch(72% 0.15 5);
@@ -392,6 +394,7 @@
   --color-bubble: var(--bubble);
   --color-field: var(--field);
   --color-row-hover: var(--row-hover);
+  --color-row-meta: var(--row-meta);
   --color-primary-hover: var(--primary-hover);
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);

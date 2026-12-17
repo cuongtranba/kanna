@@ -167,7 +167,7 @@ describe("KannaSidebar top chrome band", () => {
       expect(brand.textContent).toContain(APP_NAME)
       expect(brand.querySelector("svg path.fill-petal-1")).not.toBeNull()
       expect(brand.className).toContain("mx-1.5 mb-[21px] mt-1")
-      expect(brand.className).toContain("text-21 font-[650] tracking-[-0.8px]")
+      expect(brand.className).toContain("text-21 font-[650] leading-[1.45] tracking-[-0.8px]")
       expect(brand.className).not.toContain(SHELL_TOP_BAND_CLASS)
     } finally {
       await cleanup()

@@ -3,6 +3,7 @@ import { Inbox } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
 import type { KeybindingAction, KeybindingsSnapshot } from "../../shared/types"
 import { Kbd } from "../components/ui/kbd"
+import { HoverHint } from "../components/ui/truncated-text"
 import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
 import { formatUnreadBadge } from "../lib/inboxPresentation"
 import { formatBindingKeys, getBindingsForAction, pickPlatformBinding } from "../lib/keybindings"
@@ -30,16 +31,17 @@ interface RailNavButtonProps {
   detail?: string
   primary?: boolean
   trailing?: ReactNode
+  className?: string
   onClick: () => void
 }
 
-function RailNavButton({ icon, label, active = false, detail, primary = false, trailing, onClick }: RailNavButtonProps) {
+function RailNavButton({ icon, label, active = false, detail, primary = false, trailing, className, onClick }: RailNavButtonProps) {
   return (
     <button
       type="button"
       aria-current={active ? "page" : undefined}
       onClick={onClick}
-      className={cn(RAIL_BUTTON_CLASS, primary ? RAIL_PRIMARY_TONE : railButtonTone(active))}
+      className={cn(RAIL_BUTTON_CLASS, primary ? RAIL_PRIMARY_TONE : railButtonTone(active), className)}
     >
       {icon}
       <span className="min-w-0 flex-1 truncate">{label}{detail ? <span className="sr-only">{detail}</span> : null}</span>
@@ -116,17 +118,23 @@ export function RailPrimaryNav({ keybindings, pluginItems, currentProject, onCre
         onClick={openSearch}
         trailing={<BindingHint keybindings={keybindings} action="openProjectSwitcher" isMac={isMac} />}
       />
-      <RailNavButton icon={<WorkspaceIcon name="home" />} label="Home" active={pathname === HOME_PATH} onClick={go(HOME_PATH)} />
-      <RailNavButton
-        icon={<Inbox aria-hidden strokeWidth={1.7} className="size-[18px] shrink-0" />}
-        label="Inbox"
-        active={pathname.startsWith(INBOX_PREFIX)}
-        detail={inboxUnread > 0 ? `, ${String(inboxUnread)} unread` : undefined}
-        onClick={go(INBOX_PREFIX)}
-        trailing={inboxUnread > 0 ? (
-          <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">{formatUnreadBadge(inboxUnread)}</span>
-        ) : null}
-      />
+      <div className="flex min-w-0 gap-[3px]">
+        <RailNavButton icon={<WorkspaceIcon name="home" />} label="Home" active={pathname === HOME_PATH} onClick={go(HOME_PATH)} className="min-w-0 flex-1" />
+        <HoverHint label="Inbox">
+          <button
+            type="button"
+            aria-current={pathname.startsWith(INBOX_PREFIX) ? "page" : undefined}
+            onClick={go(INBOX_PREFIX)}
+            className={cn(RAIL_BUTTON_CLASS, railButtonTone(pathname.startsWith(INBOX_PREFIX)), "relative w-auto shrink-0 justify-center px-2.5")}
+          >
+            <Inbox aria-hidden strokeWidth={1.7} className="size-[18px] shrink-0" />
+            <span className="sr-only">Inbox{inboxUnread > 0 ? `, ${String(inboxUnread)} unread` : null}</span>
+            {inboxUnread > 0 ? (
+              <span aria-hidden className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-primary px-1 text-center text-xs leading-4 tabular-nums text-primary-foreground">{formatUnreadBadge(inboxUnread)}</span>
+            ) : null}
+          </button>
+        </HoverHint>
+      </div>
       <RailNavButton icon={<WorkspaceIcon name="folder" />} label="Projects" active={pathname.startsWith(PROJECTS_PATH) || pathname.startsWith(STACKS_PATH)} onClick={go(PROJECTS_PATH)} />
       <RailAutomationsButton
         active={AUTOMATION_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))}

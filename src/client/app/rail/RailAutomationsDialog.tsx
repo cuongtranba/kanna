@@ -25,7 +25,7 @@ const SCHEDULE_ROW_CLASS =
   "flex w-full min-w-0 items-center gap-[9px] rounded-[9px] px-2.5 py-2 text-left text-sm leading-[1.45] max-md:min-h-11 max-md:py-0"
 
 const SCHEDULE_ACTION_CLASS =
-  "-mr-2 flex min-h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[9px] px-2 text-sm font-semibold text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent motion-reduce:transition-none max-md:min-h-11 max-md:min-w-11"
+  "-mr-2 flex min-h-7 shrink-0 items-center md:-my-1 gap-1.5 whitespace-nowrap rounded-[9px] px-2 text-sm font-semibold text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent motion-reduce:transition-none max-md:min-h-11 max-md:min-w-11"
 
 const PAGE_LINK_CLASS =
   "flex min-h-9 items-center rounded-[9px] px-2.5 text-sm leading-[1.45] text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none max-md:min-h-11"
@@ -196,7 +196,7 @@ export function AutomationsDialog({ dom }: { dom: DomPort }) {
         onOpenAutoFocus={handleOpenAutoFocus}
         onCloseAutoFocus={handleCloseAutoFocus}
       >
-        <div className="flex min-w-0 items-center gap-2 pr-[47px]">
+        <div className="flex min-w-0 items-center gap-2 pr-[47px] max-md:-my-[5px]">
           <DialogTitle className="flex-1 pr-0">Automations</DialogTitle>
           <ManagePages pathname={pathname} />
         </div>

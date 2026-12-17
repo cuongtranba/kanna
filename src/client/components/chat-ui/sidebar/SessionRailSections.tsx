@@ -28,7 +28,7 @@ interface SessionRailSectionsProps {
 }
 
 function RailHeading({ children }: { children: ReactNode }) {
-  return <h2 className={RAIL_HEADING_CLASS}>{children}</h2>
+  return <h2 className={cn(RAIL_HEADING_CLASS, "text-row-meta")}>{children}</h2>
 }
 
 function titleKey(entry: SessionEntry): string {

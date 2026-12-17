@@ -12,7 +12,7 @@ export interface RailBrandProps {
 export function RailBrand({ showDevBadge, drawer, onCollapse, onClose }: RailBrandProps) {
   const label = drawer ? "Close sidebar" : "Collapse sidebar"
   return (
-    <div className="mx-1.5 mb-[21px] mt-1 flex shrink-0 items-center gap-[9px] text-21 font-[650] tracking-[-0.8px] text-foreground">
+    <div className="mx-1.5 mb-[21px] mt-1 flex shrink-0 items-center gap-[9px] text-21 font-[650] leading-[1.45] tracking-[-0.8px] text-foreground">
       <KannaMark />
       <span className="min-w-0 truncate">{APP_NAME}</span>
       {showDevBadge ? (
