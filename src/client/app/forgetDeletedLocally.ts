@@ -1,7 +1,7 @@
-import { useChatInputStore } from "../stores/chatInputStore"
-import { useChatPreferencesStore } from "../stores/chatPreferencesStore"
-import { useDiffCommitStore } from "../stores/diffCommitStore"
-import { usePaneLayoutStore } from "../stores/paneLayoutStore"
+import { useChatInputStore } from "#client/stores/chatInputStore.ts"
+import { useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
+import { useDiffCommitStore } from "#client/stores/diffCommitStore.ts"
+import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
 
 export function forgetDeletedLocally(deleted: {
   chatIds: readonly string[]

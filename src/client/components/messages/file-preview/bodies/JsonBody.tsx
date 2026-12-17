@@ -1,8 +1,8 @@
 import { useMemo } from "react"
-import { prettifyJson } from "../../attachmentPreview"
-import { useTextBodyContent } from "./textLoader"
-import { PREVIEW_PRE_CLASS, TextBodyFrame } from "./TextBodyFrame"
-import type { PreviewSource } from "../types"
+import { prettifyJson } from "#client/components/messages/attachmentPreview.ts"
+import { useTextBodyContent } from "#client/components/messages/file-preview/bodies/textLoader.ts"
+import { PREVIEW_PRE_CLASS, TextBodyFrame } from "#client/components/messages/file-preview/bodies/TextBodyFrame.tsx"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 export function JsonBody({ source }: { source: PreviewSource }) {
   const state = useTextBodyContent(source)

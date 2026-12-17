@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { GithubRelease } from "../../shared/types"
+import type { GithubRelease } from "#shared/types.ts"
 
 export type ChangelogStatus = "idle" | "loading" | "success" | "error"
 

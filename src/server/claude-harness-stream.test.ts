@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createClaudeHarnessStream } from "./claude-harness-stream"
-import type { ClaudeRawSdkMessage } from "./claude-message-normalizer"
-import type { HarnessEvent } from "./harness-types"
-import type { ModelPrice } from "../shared/token-pricing"
+import { createClaudeHarnessStream } from "#server/claude-harness-stream.ts"
+import type { ClaudeRawSdkMessage } from "#server/claude-message-normalizer.ts"
+import type { HarnessEvent } from "#server/harness-types.ts"
+import type { ModelPrice } from "#shared/token-pricing.ts"
 
 function fakeQuery(messages: unknown[]): AsyncGenerator<ClaudeRawSdkMessage> {
   return (async function* () {

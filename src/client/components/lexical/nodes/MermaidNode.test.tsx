@@ -6,7 +6,7 @@ import {
   $createMermaidNode,
   $isMermaidNode,
   type SerializedMermaidNode,
-} from "./MermaidNode"
+} from "#client/components/lexical/nodes/MermaidNode.tsx"
 
 function notALexicalNode(value: unknown): LexicalNode {
   return value as LexicalNode

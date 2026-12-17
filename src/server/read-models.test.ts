@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import { canForkChat, computeChatActivity, deriveChatSnapshot, deriveLocalProjectsSnapshot, deriveSidebarData, deriveTimings, stackSummaries } from "./read-models"
-import type { ComputeChatActivityDeps } from "./read-models"
-import type { ChatRecord } from "./events"
-import { createEmptyState } from "./events"
-import type { AgentProvider, TranscriptEntry } from "../shared/types"
-import { SUBAGENT_RECENT_ENTRY_LIMIT, type SubagentRunSnapshot } from "../shared/subagent-types"
+import { canForkChat, computeChatActivity, deriveChatSnapshot, deriveLocalProjectsSnapshot, deriveSidebarData, deriveTimings, stackSummaries } from "#server/read-models.ts"
+import type { ComputeChatActivityDeps } from "#server/read-models.ts"
+import type { ChatRecord } from "#server/events.ts"
+import { createEmptyState } from "#server/events.ts"
+import type { AgentProvider, TranscriptEntry } from "#shared/types.ts"
+import { SUBAGENT_RECENT_ENTRY_LIMIT, type SubagentRunSnapshot } from "#shared/subagent-types.ts"
 
 describe("read models", () => {
   test("include provider data in sidebar rows", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { parseOpenRouterModels, OpenRouterModelCache } from "./openrouter-models"
+import { parseOpenRouterModels, OpenRouterModelCache } from "#server/openrouter-models.ts"
 
 const RAW = {
   data: [

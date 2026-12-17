@@ -1,6 +1,6 @@
-import { isJsonObject, type JsonValue } from "../../shared/json"
-import { HTTP_ROUTES } from "../../shared/http-routes"
-import type { InboxActions } from "../ws-router-inbox"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import { HTTP_ROUTES } from "#shared/http-routes.ts"
+import type { InboxActions } from "#server/ws-router-inbox.ts"
 
 const ROUTE = HTTP_ROUTES.inboxProposalApprove
 

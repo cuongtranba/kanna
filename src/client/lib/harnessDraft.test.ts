@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS, type HarnessProfile } from "../../shared/harness-profile"
-import { draftFromHarness, harnessFromDraft } from "./harnessDraft"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS, type HarnessProfile } from "#shared/harness-profile.ts"
+import { draftFromHarness, harnessFromDraft } from "#client/lib/harnessDraft.ts"
 
 const EDITED: HarnessProfile = {
   boundary: "workspace",

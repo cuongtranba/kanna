@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "vite-plus/test"
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { createFileMcpSourceCursorStore } from "./mcp-source-cursor-store.adapter"
+import { createFileMcpSourceCursorStore } from "#server/mcp-sources/mcp-source-cursor-store.adapter.ts"
 
 const dirs: string[] = []
 

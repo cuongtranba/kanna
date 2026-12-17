@@ -1,5 +1,5 @@
-import { noteTabActivated } from "../components/panes/paneRetention"
-import { createScopedStore } from "../lib/createScopedStore"
+import { noteTabActivated } from "#client/components/panes/paneRetention.ts"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
 
 interface PaneScopedState {
   layoutWidth: number

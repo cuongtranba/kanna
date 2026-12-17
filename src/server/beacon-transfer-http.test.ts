@@ -3,8 +3,8 @@ import { createHash } from "node:crypto"
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import type { BeaconTransferTickets, TransferTicketSpec } from "./beacon-transfer-tickets"
-import { startKannaServer } from "./server"
+import type { BeaconTransferTickets, TransferTicketSpec } from "#server/beacon-transfer-tickets.ts"
+import { startKannaServer } from "#server/server.ts"
 
 const CHUNK = 4096
 

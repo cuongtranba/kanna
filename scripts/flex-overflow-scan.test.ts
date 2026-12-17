@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { findSqueezedFlexText } from "./flex-overflow-scan"
+import { findSqueezedFlexText } from "#scripts/flex-overflow-scan.ts"
 
 const scan = (jsx: string) => findSqueezedFlexText("Row.tsx", `export const Row = () => (\n${jsx}\n)\n`)
 

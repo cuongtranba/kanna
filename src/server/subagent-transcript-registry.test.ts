@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createSubagentTranscriptRegistry } from "./subagent-transcript-registry"
+import { createSubagentTranscriptRegistry } from "#server/subagent-transcript-registry.ts"
 
 const SIDECHAIN_LINES = [
   JSON.stringify({

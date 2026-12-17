@@ -1,5 +1,5 @@
-import type { Card } from "../../../shared/boards/types"
-import { cardLabels } from "../../../shared/boards/well-known-fields"
+import type { Card } from "#shared/boards/types.ts"
+import { cardLabels } from "#shared/boards/well-known-fields.ts"
 
 export interface CardFilter {
   text: string

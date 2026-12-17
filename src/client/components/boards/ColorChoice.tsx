@@ -1,6 +1,6 @@
-import { cn } from "../../lib/utils"
-import { COLUMN_DOT_CLASS } from "../../lib/boards/columnStyle"
-import type { ColumnColorToken } from "../../../shared/boards/types"
+import { cn } from "#client/lib/utils.ts"
+import { COLUMN_DOT_CLASS } from "#client/lib/boards/columnStyle.ts"
+import type { ColumnColorToken } from "#shared/boards/types.ts"
 
 export function ColorChoice({
   token,

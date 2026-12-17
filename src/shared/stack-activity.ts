@@ -1,5 +1,5 @@
 
-import type { ChatActivity } from "./types"
+import type { ChatActivity } from "#shared/types.ts"
 
 export interface StackActivity {
   activeChats: number

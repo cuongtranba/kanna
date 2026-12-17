@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { BeaconStatusRow } from "../../shared/beacon-status"
+import type { BeaconStatusRow } from "#shared/beacon-status.ts"
 
 const EMPTY: readonly BeaconStatusRow[] = []
 

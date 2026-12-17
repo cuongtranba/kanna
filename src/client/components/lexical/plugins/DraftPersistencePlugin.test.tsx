@@ -6,8 +6,8 @@ import {
   KANNA_COMPOSER_NODES,
   $createMentionNode,
   $createAttachmentNode,
-} from "../nodes"
-import type { ChatAttachment } from "../../../../shared/types"
+} from "#client/components/lexical/nodes/index.ts"
+import type { ChatAttachment } from "#shared/types.ts"
 
 
 function buildEditor() {

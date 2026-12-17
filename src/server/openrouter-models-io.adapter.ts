@@ -1,5 +1,5 @@
-import { OPENROUTER_MODELS_URL } from "../shared/types"
-import type { JsonValue } from "../shared/json"
+import { OPENROUTER_MODELS_URL } from "#shared/types.ts"
+import type { JsonValue } from "#shared/json.ts"
 
 export async function fetchOpenRouterModelsRaw(): Promise<JsonValue> {
   const res = await fetch(OPENROUTER_MODELS_URL, { headers: { accept: "application/json" } })

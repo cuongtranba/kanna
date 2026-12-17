@@ -1,6 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import { omitKey } from "../lib/recordOps"
+import { omitKey } from "#client/lib/recordOps.ts"
 
 export interface TerminalPaneLayout {
   id: string

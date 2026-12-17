@@ -3,10 +3,10 @@ import { generateKeyPairSync } from "node:crypto"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import type { BeaconFrame } from "../shared/beacon-protocol"
-import { DEFAULT_BEACON_SCOPE } from "../shared/beacon-scope"
-import { AppSettingsManager } from "./app-settings"
-import { createBeaconServices, type BeaconServices } from "./beacon-services"
+import type { BeaconFrame } from "#shared/beacon-protocol.ts"
+import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
+import { AppSettingsManager } from "#server/app-settings.ts"
+import { createBeaconServices, type BeaconServices } from "#server/beacon-services.ts"
 
 let cleanups: Array<() => Promise<void> | void> = []
 

@@ -1,5 +1,5 @@
-import { isAgentProvider, type AgentProvider } from "../core-types"
-import { oneOf } from "../vocab"
+import { isAgentProvider, type AgentProvider } from "#shared/core-types.ts"
+import { oneOf } from "#shared/vocab.ts"
 
 export const INBOUND_HANDLER_MODES = ["notify", "inline", "spawn"] as const
 export type InboundHandlerMode = (typeof INBOUND_HANDLER_MODES)[number]

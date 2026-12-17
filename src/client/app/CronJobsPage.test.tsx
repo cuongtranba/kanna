@@ -2,13 +2,13 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { MemoryRouter } from "react-router-dom"
-import type { CronJobsGlobalRow } from "../../shared/cron/types"
-import { SHELL_PAGE_SCROLL_CLASS } from "../lib/shellChrome"
-import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
-import { useCronJobsStore } from "../stores/cronJobsStore"
-import { CronJobsPage } from "./CronJobsPage"
-import { KannaSocketProvider } from "./KannaSocketProvider"
-import type { KannaSocket } from "./socket"
+import type { CronJobsGlobalRow } from "#shared/cron/types.ts"
+import { SHELL_PAGE_SCROLL_CLASS } from "#client/lib/shellChrome.ts"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { useCronJobsStore } from "#client/stores/cronJobsStore.ts"
+import { CronJobsPage } from "#client/app/CronJobsPage.tsx"
+import { KannaSocketProvider } from "#client/app/KannaSocketProvider.tsx"
+import type { KannaSocket } from "#client/app/socket.ts"
 
 const sentCommands: unknown[] = []
 

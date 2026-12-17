@@ -1,17 +1,17 @@
-import type { AgentProvider } from "../../shared/core-types"
-import { toError } from "../../shared/errors"
+import type { AgentProvider } from "#shared/core-types.ts"
+import { toError } from "#shared/errors.ts"
 import {
   INBOX_TAKEOVER_PAUSE_MS,
   isWithinQuietHours,
   providerAllowsAuto,
   type McpSourceAutonomy,
-} from "../../shared/inbox/autonomy"
-import { outboundTextViolations } from "../../shared/inbox/outbound-text"
-import type { InboxProposeSend, InboxProposal, InboxThread } from "../../shared/inbox/types"
-import { log } from "../../shared/log"
-import { agentSendsSince, decideProposal, type ProposalDecision } from "./inbox-autonomy"
-import type { InboxOutbox, InboxSendResult } from "./inbox-outbox"
-import type { InboxRegistry } from "./inbox-registry"
+} from "#shared/inbox/autonomy.ts"
+import { outboundTextViolations } from "#shared/inbox/outbound-text.ts"
+import type { InboxProposeSend, InboxProposal, InboxThread } from "#shared/inbox/types.ts"
+import { log } from "#shared/log.ts"
+import { agentSendsSince, decideProposal, type ProposalDecision } from "#server/inbox/inbox-autonomy.ts"
+import type { InboxOutbox, InboxSendResult } from "#server/inbox/inbox-outbox.ts"
+import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS

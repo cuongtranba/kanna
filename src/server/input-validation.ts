@@ -1,7 +1,7 @@
 
 import path from "node:path"
 import { parse as shellParse } from "shell-quote"
-import { isPathInside } from "./path-containment"
+import { isPathInside } from "#server/path-containment.ts"
 
 export function shellCommandIsParseable(cmd: string): boolean {
   let singles = 0

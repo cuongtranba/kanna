@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test"
-import { createModelEscalation } from "../model-escalation"
-import { createGenUIGuard } from "./genui-guard"
-import { runValidateUi } from "./validate-ui-tool"
+import { createModelEscalation } from "#server/model-escalation.ts"
+import { createGenUIGuard } from "#server/genui/genui-guard.ts"
+import { runValidateUi } from "#server/genui/validate-ui-tool.ts"
 
 interface Enqueued {
   chatId: string

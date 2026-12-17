@@ -1,13 +1,13 @@
 import type { ReactNode } from "react"
-import type { LocalProjectsSnapshot, PushConfigSnapshot } from "../../../shared/types"
-import { isValidVapidSubject } from "../../../shared/vapid-subject"
-import { errorMessage } from "../../../shared/errors"
-import { usePushSettingsStore, type PushPermissionState } from "../../stores/pushSettingsStore"
-import { cn } from "../../lib/utils"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
-import { Input } from "../ui/input"
-import { Spinner } from "../ui/spinner"
-import { TruncatedText } from "../ui/truncated-text"
+import type { LocalProjectsSnapshot, PushConfigSnapshot } from "#shared/types.ts"
+import { isValidVapidSubject } from "#shared/vapid-subject.ts"
+import { errorMessage } from "#shared/errors.ts"
+import { usePushSettingsStore, type PushPermissionState } from "#client/stores/pushSettingsStore.ts"
+import { cn } from "#client/lib/utils.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { Input } from "#client/components/ui/input.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { TruncatedText } from "#client/components/ui/truncated-text.tsx"
 
 interface PushNotificationsSectionProps {
   permissionState: PushPermissionState

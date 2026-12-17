@@ -1,5 +1,5 @@
 
-import type { ChatAutomationEvent } from "./events"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 
 const MAX_LIVE_LOOP_RUN_OUTCOMES = 3
 

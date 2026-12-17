@@ -1,8 +1,8 @@
 import { create } from "zustand"
-import { LOG_PREFIX } from "../../shared/branding"
-import { onRejected, toError } from "../../shared/errors"
-import { log } from "../../shared/log"
-import { omitKeyOrEmpty } from "../lib/recordOps"
+import { LOG_PREFIX } from "#shared/branding.ts"
+import { onRejected, toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import { omitKeyOrEmpty } from "#client/lib/recordOps.ts"
 
 const NO_ACTIONS: Readonly<Record<string, true>> = {}
 

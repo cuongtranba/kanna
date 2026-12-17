@@ -1,12 +1,12 @@
-import { isPeerChatOrigin, type PeerChatOrigin } from "../../shared/command-origin"
-import { PEER_MID_TURN_LIMIT } from "../../shared/peer-messaging/limits"
-import { renderPeerPrompt } from "../../shared/peer-messaging/render-prompt"
-import { timestamped } from "../../shared/transcript-entry"
-import { FALLBACK_AGENT_PROVIDER, type AgentProvider, type QueuedChatMessage, type TranscriptEntry } from "../../shared/types"
-import type { ActiveTurn, ClaudeSessionState } from "../claude-session-state"
-import type { TurnRunConfig } from "../events"
-import { isClaudeSdkProvider } from "../provider-catalog"
-import { log } from "../../shared/log"
+import { isPeerChatOrigin, type PeerChatOrigin } from "#shared/command-origin.ts"
+import { PEER_MID_TURN_LIMIT } from "#shared/peer-messaging/limits.ts"
+import { renderPeerPrompt } from "#shared/peer-messaging/render-prompt.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import { FALLBACK_AGENT_PROVIDER, type AgentProvider, type QueuedChatMessage, type TranscriptEntry } from "#shared/types.ts"
+import type { ActiveTurn, ClaudeSessionState } from "#server/claude-session-state.ts"
+import type { TurnRunConfig } from "#server/events.ts"
+import { isClaudeSdkProvider } from "#server/provider-catalog.ts"
+import { log } from "#shared/log.ts"
 
 const UNDELIVERED_INJECTION_GRACE_MS = 15_000
 

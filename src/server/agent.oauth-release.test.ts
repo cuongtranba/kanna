@@ -1,11 +1,11 @@
 import { describe, test } from "vite-plus/test"
-import { AgentCoordinator } from "./agent-coordinator"
-import { OAuthTokenPool } from "./oauth-pool/oauth-token-pool"
-import type { HarnessEvent } from "./harness-types"
-import type { OAuthTokenEntry, SlashCommand, TranscriptEntry } from "../shared/types"
-import type { ChatAutomationEvent } from "./auto-continue/events"
-import { AsyncEventQueue } from "./test-helpers/async-event-queue"
-import { waitFor } from "./test-helpers/wait-for"
+import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
+import type { HarnessEvent } from "#server/harness-types.ts"
+import type { OAuthTokenEntry, SlashCommand, TranscriptEntry } from "#shared/types.ts"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 
 function createFakeStore() {
   const chat = {

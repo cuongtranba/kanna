@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
-import { KannaSocket } from "./socket"
-import type { ComputedStyleLike, DomPort } from "../ports/domPort"
-import type { TimerPort } from "../ports/timerPort"
-import type { WebSocketPort, WebSocketLike, WsEventPayload } from "../ports/webSocketPort"
+import { KannaSocket } from "#client/app/socket.ts"
+import type { ComputedStyleLike, DomPort } from "#client/ports/domPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import type { WebSocketPort, WebSocketLike, WsEventPayload } from "#client/ports/webSocketPort.ts"
 
 
 type WsHandler = (event?: WsEventPayload) => void

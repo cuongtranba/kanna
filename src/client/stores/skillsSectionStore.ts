@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { InstalledSkillSummary, SkillSearchResult } from "../../shared/types"
+import type { InstalledSkillSummary, SkillSearchResult } from "#shared/types.ts"
 
 const EMPTY_RESULTS: SkillSearchResult[] = []
 const EMPTY_INSTALLED: InstalledSkillSummary[] = []

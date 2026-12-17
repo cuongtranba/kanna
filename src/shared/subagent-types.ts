@@ -1,9 +1,9 @@
-import { type JsonObject } from "./json"
-import { oneOf } from "./vocab"
+import { type JsonObject } from "#shared/json.ts"
+import { oneOf } from "#shared/vocab.ts"
 
-import type { AgentProvider } from "./core-types"
-import type { AntigravityModelOptions, ClaudeModelOptions, CodexModelOptions, OpenRouterModelOptions } from "./provider-model-types"
-import type { TranscriptEntry } from "./transcript-types"
+import type { AgentProvider } from "#shared/core-types.ts"
+import type { AntigravityModelOptions, ClaudeModelOptions, CodexModelOptions, OpenRouterModelOptions } from "#shared/provider-model-types.ts"
+import type { TranscriptEntry } from "#shared/transcript-types.ts"
 
 export const SUBAGENT_CONTEXT_SCOPES = ["previous-assistant-reply", "full-transcript"] as const
 export type SubagentContextScope = (typeof SUBAGENT_CONTEXT_SCOPES)[number]

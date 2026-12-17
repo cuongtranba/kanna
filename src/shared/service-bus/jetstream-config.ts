@@ -1,5 +1,5 @@
-import type { NumericRange } from "../numeric"
-import { BUS_SUBJECT_PREFIX } from "./envelope"
+import type { NumericRange } from "#shared/numeric.ts"
+import { BUS_SUBJECT_PREFIX } from "#shared/service-bus/envelope.ts"
 
 export const NATS_SERVER_VERSION = "2.15.1"
 

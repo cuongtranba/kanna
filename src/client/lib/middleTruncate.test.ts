@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { middleTruncate } from "./middleTruncate"
+import { middleTruncate } from "#client/lib/middleTruncate.ts"
 
 describe("middleTruncate", () => {
   test("returns name unchanged when under max", () => {

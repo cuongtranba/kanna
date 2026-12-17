@@ -1,5 +1,5 @@
-import type { ChatOp } from "./chat-ops"
-import type { TranscriptEntry } from "./types"
+import type { ChatOp } from "#shared/chat-ops.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 export type LiveBlock =
   | { kind: "text"; text: string }

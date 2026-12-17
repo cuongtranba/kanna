@@ -1,4 +1,4 @@
-import type { CommandType } from "./commands"
+import type { CommandType } from "#shared/commands/index.ts"
 
 export type HttpMethod = "GET" | "HEAD" | "POST" | "PATCH" | "DELETE" | "OPTIONS"
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { renderOAuthConsentPage, renderOAuthLoginPage } from "./oauth-pages"
+import { renderOAuthConsentPage, renderOAuthLoginPage } from "#server/remote-mcp/oauth-pages.ts"
 
 const HOSTILE = `<script>alert("x")</script>&'`
 

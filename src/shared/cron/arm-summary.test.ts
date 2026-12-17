@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
-import { cronModeConsequence, formatCronArmSummary } from "./arm-summary"
-import type { CronArmSummary } from "./types"
+import { cronModeConsequence, formatCronArmSummary } from "#shared/cron/arm-summary.ts"
+import type { CronArmSummary } from "#shared/cron/types.ts"
 
 const FIRES_MS = [1_700_000_000_000, 1_700_086_400_000, 1_700_172_800_000] as const
 

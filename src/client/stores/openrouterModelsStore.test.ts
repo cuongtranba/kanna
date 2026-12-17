@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vite-plus/test"
-import { useOpenRouterModelsStore } from "./openrouterModelsStore"
+import { useOpenRouterModelsStore } from "#client/stores/openrouterModelsStore.ts"
 
 describe("openrouterModelsStore", () => {
   beforeEach(() => {

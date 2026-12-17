@@ -1,4 +1,4 @@
-import type { HydratedTranscriptMessage } from "../../shared/transcript-types"
+import type { HydratedTranscriptMessage } from "#shared/transcript-types.ts"
 
 
 export const REDUCTION_SIZE = 26

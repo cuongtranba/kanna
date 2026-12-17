@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import {
   NEW_CHAT_COMPOSER_ID,
   useChatPreferencesStore,
-} from "./chatPreferencesStore"
-import { useAppSettingsStore } from "./appSettingsStore"
-import type { AppSettingsSnapshot, CustomModelEntry } from "../../shared/types"
+} from "#client/stores/chatPreferencesStore.ts"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import type { AppSettingsSnapshot, CustomModelEntry } from "#shared/types.ts"
 
 const INITIAL_STATE = useChatPreferencesStore.getInitialState()
 const APP_SETTINGS_INITIAL_STATE = useAppSettingsStore.getInitialState()

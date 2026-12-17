@@ -1,5 +1,5 @@
 
-import { isJsonObject, type JsonObject, type JsonValue } from "../json"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 import {
   isColumnColorToken,
   isColumnSemantic,
@@ -14,8 +14,8 @@ import {
   type FieldKind,
   type FieldOption,
   type FieldValue,
-} from "./types"
-import type { FieldDefInput, FieldOptionInput } from "./types.schema"
+} from "#shared/boards/types.ts"
+import type { FieldDefInput, FieldOptionInput } from "#shared/boards/types.schema.ts"
 
 function decodeStringArray(value: JsonValue): string[] {
   if (!Array.isArray(value)) return []

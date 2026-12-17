@@ -1,5 +1,5 @@
-import type { JsonObject } from "../json"
-import { STORE_VERSION } from "../core-types"
+import type { JsonObject } from "#shared/json.ts"
+import { STORE_VERSION } from "#shared/core-types.ts"
 
 export const CHAT_TASK_EVENT_VERSION = STORE_VERSION
 

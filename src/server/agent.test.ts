@@ -2,30 +2,30 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { AgentCoordinator } from "./agent-coordinator"
-import { buildKannaMcpTools } from "./kanna-mcp"
-import { buildClaudeEnv } from "./claude-spawn-helpers"
-import { buildTaskNotification, buildUserMcpServers } from "./claude-session-config"
-import { buildAttachmentHintText, buildPromptText } from "./claude-prompt-helpers"
-import { normalizeClaudeStreamMessage } from "./claude-message-normalizer"
+import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { buildKannaMcpTools } from "#server/kanna-mcp.ts"
+import { buildClaudeEnv } from "#server/claude-spawn-helpers.ts"
+import { buildTaskNotification, buildUserMcpServers } from "#server/claude-session-config.ts"
+import { buildAttachmentHintText, buildPromptText } from "#server/claude-prompt-helpers.ts"
+import { normalizeClaudeStreamMessage } from "#server/claude-message-normalizer.ts"
 import {
   maxClaudeContextWindowFromModelUsage,
   normalizeClaudeUsageSnapshot,
   parseConfiguredContextWindowFromModelId,
   resolveFinalTurnUsage,
-} from "./claude-usage-math"
-import { deriveChatTasks } from "../shared/chat-tasks/read-model"
-import { getLatestContextWindowUsage } from "./proactive-compact"
-import type { ChatPermissionPolicy } from "../shared/permission-policy"
-import { POLICY_DEFAULT } from "../shared/permission-policy"
-import type { HarnessEvent, HarnessTurn } from "./harness-types"
-import type { ChatAttachment, McpServerConfig, SlashCommand, TranscriptEntry } from "../shared/types"
-import { AUTO_CONTINUE_EVENT_VERSION } from "./auto-continue/events"
-import type { ChatAutomationEvent } from "./auto-continue/events"
-import type { WorkflowRegistry } from "./workflow-registry"
-import { AsyncEventQueue } from "./test-helpers/async-event-queue"
-import { waitFor } from "./test-helpers/wait-for"
-import { ClaudeSessionState } from "./claude-session-state"
+} from "#server/claude-usage-math.ts"
+import { deriveChatTasks } from "#shared/chat-tasks/read-model.ts"
+import { getLatestContextWindowUsage } from "#server/proactive-compact.ts"
+import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
+import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
+import type { HarnessEvent, HarnessTurn } from "#server/harness-types.ts"
+import type { ChatAttachment, McpServerConfig, SlashCommand, TranscriptEntry } from "#shared/types.ts"
+import { AUTO_CONTINUE_EVENT_VERSION } from "#server/auto-continue/events.ts"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import type { WorkflowRegistry } from "#server/workflow-registry.ts"
+import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
+import { ClaudeSessionState } from "#server/claude-session-state.ts"
 
 function makeFakeWorkflowRegistry(activeByChat: Map<string, boolean>): WorkflowRegistry {
   return {
@@ -4065,7 +4065,7 @@ describe("AgentCoordinator auto-continue firing", () => {
     const clock = new FakeClock()
 
     let coordinator!: AgentCoordinator
-    const { ScheduleManager: SM } = await import("./auto-continue/schedule-manager")
+    const { ScheduleManager: SM } = await import("#server/auto-continue/schedule-manager.ts")
     const scheduleManager = new SM({
       clock,
       fire: async (chatId, scheduleId) => {

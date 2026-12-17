@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { createBoardRegistry, DEFAULT_BOARD_PAGE_SIZE, type BoardChange, type BoardRegistry } from "./board-registry"
-import { createBoardStore } from "./board-store.adapter"
-import { BoardStoreError, type BoardOwnerRef, type BoardStore } from "./board-store"
-import type { BoardTemplateDefinition, CardActor } from "../shared/boards/types"
+import { createBoardRegistry, DEFAULT_BOARD_PAGE_SIZE, type BoardChange, type BoardRegistry } from "#server/board-registry.ts"
+import { createBoardStore } from "#server/board-store.adapter.ts"
+import { BoardStoreError, type BoardOwnerRef, type BoardStore } from "#server/board-store.ts"
+import type { BoardTemplateDefinition, CardActor } from "#shared/boards/types.ts"
 
 const USER: CardActor = { kind: "user" }
 const AGENT: CardActor = { kind: "agent", chatId: "chat-1" }

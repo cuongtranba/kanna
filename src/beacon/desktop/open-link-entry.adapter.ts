@@ -2,11 +2,11 @@ import { spawn } from "node:child_process"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { homedir, platform, userInfo } from "node:os"
 import { dirname } from "node:path"
-import { BEACON_LINK_SCHEME } from "../../shared/beacon-pair-link"
-import { beaconOsFor } from "../host-os"
-import { beaconHome, launcherPathFor } from "../paths"
-import { desktopPaths } from "./desktop-os"
-import { notifyRunningInstance } from "./single-instance.adapter"
+import { BEACON_LINK_SCHEME } from "#shared/beacon-pair-link.ts"
+import { beaconOsFor } from "#beacon/host-os.ts"
+import { beaconHome, launcherPathFor } from "#beacon/paths.ts"
+import { desktopPaths } from "#beacon/desktop/desktop-os.ts"
+import { notifyRunningInstance } from "#beacon/desktop/single-instance.adapter.ts"
 
 async function main(): Promise<void> {
   const link = process.argv.slice(2).find((arg) => arg.toLowerCase().startsWith(`${BEACON_LINK_SCHEME}:`))

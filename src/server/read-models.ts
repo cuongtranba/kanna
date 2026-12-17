@@ -17,27 +17,27 @@ import type {
   StackSummary,
   SubagentRunSnapshot,
   SubagentRunSummary,
-} from "../shared/types"
-import { mergeCustomModels, SUBAGENT_RECENT_ENTRY_LIMIT } from "../shared/types"
-import type { ProviderCatalogEntry } from "../shared/provider-model-types"
-import { withCustomProviders, type CustomProviderPublic } from "../shared/custom-providers"
-import { buildLoopProgress } from "../shared/loop-progress"
-import { currentNativeTasks, deriveChatTasks, unmigratedLegacyTasks, type ChatTaskProjection } from "../shared/chat-tasks/read-model"
-import type { ChatRecord, ChatTimingState, StoreState } from "./events"
-import { resolveLocalPath } from "./paths"
-import { resolveSpawnPaths, resolveStackProjects } from "./claude-session-config"
-import { aggregateStackActivity } from "../shared/stack-activity"
-import { SERVER_PROVIDERS } from "./provider-catalog"
-import { deriveChatSchedules, deriveLoopState } from "./auto-continue/read-model"
-import { deriveCronJobs } from "./cron/read-model"
-import { cronJobRunProvider } from "../shared/cron/types"
-import type { CronJobSnapshot } from "../shared/cron/types"
-import type { WorkflowRegistry } from "./workflow-registry"
+} from "#shared/types.ts"
+import { mergeCustomModels, SUBAGENT_RECENT_ENTRY_LIMIT } from "#shared/types.ts"
+import type { ProviderCatalogEntry } from "#shared/provider-model-types.ts"
+import { withCustomProviders, type CustomProviderPublic } from "#shared/custom-providers.ts"
+import { buildLoopProgress } from "#shared/loop-progress.ts"
+import { currentNativeTasks, deriveChatTasks, unmigratedLegacyTasks, type ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
+import type { ChatRecord, ChatTimingState, StoreState } from "#server/events.ts"
+import { resolveLocalPath } from "#server/paths.ts"
+import { resolveSpawnPaths, resolveStackProjects } from "#server/claude-session-config.ts"
+import { aggregateStackActivity } from "#shared/stack-activity.ts"
+import { SERVER_PROVIDERS } from "#server/provider-catalog.ts"
+import { deriveChatSchedules, deriveLoopState } from "#server/auto-continue/read-model.ts"
+import { deriveCronJobs } from "#server/cron/read-model.ts"
+import { cronJobRunProvider } from "#shared/cron/types.ts"
+import type { CronJobSnapshot } from "#shared/cron/types.ts"
+import type { WorkflowRegistry } from "#server/workflow-registry.ts"
 
 const EMPTY_CRON_JOBS: readonly CronJobSnapshot[] = []
-import { deriveChatTunnels } from "./cloudflare-tunnel/read-model"
-import type { CloudflareTunnelEvent } from "./cloudflare-tunnel/events"
-import { liveRecord } from "./event-store-lookup"
+import { deriveChatTunnels } from "#server/cloudflare-tunnel/read-model.ts"
+import type { CloudflareTunnelEvent } from "#server/cloudflare-tunnel/events.ts"
+import { liveRecord } from "#server/event-store-lookup.ts"
 
 export const ACTIVE_SESSION_IDLE_GAP_MS = 30 * 60 * 1_000
 const SIDEBAR_RECENT_WINDOW_MS = 24 * 60 * 60 * 1_000

@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vite-plus/test"
 import { createHeadlessEditor } from "@lexical/headless"
 import { $createParagraphNode, $createTextNode, $getRoot } from "lexical"
-import { $createSlashCommandNode, SlashCommandNode } from "../nodes/SlashCommandNode"
+import { $createSlashCommandNode, SlashCommandNode } from "#client/components/lexical/nodes/SlashCommandNode.tsx"
 import {
   $applySlashCommandSelection,
   SlashCommandMenuOption,
   SlashCommandRowContent,
   commandsForProvider,
   dedupeCommandsByName,
-} from "./SlashCommandTypeaheadPlugin"
-import { filterCommands, normalizeCommandName } from "../../../lib/slash-commands"
-import type { SlashCommand } from "../../../../shared/types"
-import { renderClientMarkup } from "../../../lib/testing/renderClientMarkup"
+} from "#client/components/lexical/plugins/SlashCommandTypeaheadPlugin.tsx"
+import { filterCommands, normalizeCommandName } from "#client/lib/slash-commands.ts"
+import type { SlashCommand } from "#shared/types.ts"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 
 
 function buildEditor() {

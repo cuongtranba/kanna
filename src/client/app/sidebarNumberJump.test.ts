@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vite-plus/test"
-import { DEFAULT_KEYBINDINGS, EMPTY_CHAT_ACTIVITY } from "../../shared/types"
-import type { KeybindingsSnapshot, SidebarProjectGroup } from "../../shared/types"
+import { DEFAULT_KEYBINDINGS, EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
+import type { KeybindingsSnapshot, SidebarProjectGroup } from "#shared/types.ts"
 import {
   getSidebarJumpTargetIndex,
   getSidebarNumberJumpHint,
   getVisibleSidebarChats,
   shouldShowSidebarNumberJumpHints,
-} from "./sidebarNumberJump"
+} from "#client/app/sidebarNumberJump.ts"
 
 const KEYBINDINGS: KeybindingsSnapshot = {
   bindings: {

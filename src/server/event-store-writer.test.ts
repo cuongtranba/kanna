@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { LogWriter } from "./event-store-writer"
-import { InMemoryStorageBackend } from "./storage/in-memory-storage"
+import { LogWriter } from "#server/event-store-writer.ts"
+import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
 
 const FILE = "/data/log.jsonl"
 

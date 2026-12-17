@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vite-plus/test"
 import { connect } from "@nats-io/transport-node"
 import { jetstream, jetstreamManager } from "@nats-io/jetstream"
-import { isBusEnvelope, type BusEnvelope } from "../../shared/service-bus/envelope"
-import { SERVICE_BUS_DEFAULTS, type ServiceBusSettingsStored } from "../../shared/service-bus/jetstream-config"
-import type { JsonValue } from "../../shared/json"
-import { createNatsMirror } from "./nats-mirror"
-import { openNatsLink } from "./nats-service-bus.adapter"
+import { isBusEnvelope, type BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { SERVICE_BUS_DEFAULTS, type ServiceBusSettingsStored } from "#shared/service-bus/jetstream-config.ts"
+import type { JsonValue } from "#shared/json.ts"
+import { createNatsMirror } from "#server/service-bus/nats-mirror.ts"
+import { openNatsLink } from "#server/service-bus/nats-service-bus.adapter.ts"
 
 const url = process.env.KANNA_TEST_NATS_URL
 const token = process.env.KANNA_TEST_NATS_TOKEN ?? null

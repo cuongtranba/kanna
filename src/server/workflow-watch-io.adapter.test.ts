@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import type { WatchWorkflowDeps, WorkflowJournalEntry } from "./workflow-watch-io.adapter"
-import { listWorkflowRunDirs, readWorkflowDir, readWorkflowRunJournal, watchWorkflowDir } from "./workflow-watch-io.adapter"
+import type { WatchWorkflowDeps, WorkflowJournalEntry } from "#server/workflow-watch-io.adapter.ts"
+import { listWorkflowRunDirs, readWorkflowDir, readWorkflowRunJournal, watchWorkflowDir } from "#server/workflow-watch-io.adapter.ts"
 
 const dirs: string[] = []
 function tmp(): string { const d = mkdtempSync(join(tmpdir(), "wf-")); dirs.push(d); return d }

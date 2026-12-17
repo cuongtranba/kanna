@@ -1,9 +1,9 @@
-import type { ChatSoundId, ChatSoundPreference } from "../stores/chatSoundPreferencesStore"
-import type { DomPort } from "../ports/domPort"
-import type { TimerPort } from "../ports/timerPort"
-import { domAdapter } from "../adapters/dom.adapter"
-import { timerAdapter } from "../adapters/timer.adapter"
-import { runDetached } from "./runDetached"
+import type { ChatSoundId, ChatSoundPreference } from "#client/stores/chatSoundPreferencesStore.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
 
 const CHAT_SOUND_SRC: Record<ChatSoundId, string> = {
   blow: "/chat-sounds/Blow.mp3",

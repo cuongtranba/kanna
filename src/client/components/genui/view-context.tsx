@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react"
-import type { GenUISpec } from "../../../shared/genui"
+import type { GenUISpec } from "#shared/genui/index.ts"
 
 export interface GenUIViewContextValue {
   spec: GenUISpec

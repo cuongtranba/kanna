@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { parseClientCommand } from "../commands"
-import type { JsonValue } from "../json"
+import { parseClientCommand } from "#shared/commands/index.ts"
+import type { JsonValue } from "#shared/json.ts"
 
 function parseCardFields(cardFields: JsonValue) {
   return parseClientCommand({ type: "board.update", boardId: "board-1", cardFields })

@@ -1,5 +1,5 @@
 import type { ZodType } from "zod"
-import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "../../shared/json"
+import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
 
 export interface PluginRpcContract {
   readonly name: string

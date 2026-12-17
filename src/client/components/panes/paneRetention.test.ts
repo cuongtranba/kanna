@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { PaneTab } from "../../lib/paneTree"
+import type { PaneTab } from "#client/lib/paneTree/index.ts"
 import {
   DEFAULT_RETENTION_CAP,
   noteTabActivated,
   selectRetainedTabIds,
-} from "./paneRetention"
+} from "#client/components/panes/paneRetention.ts"
 
 function targetFor(tabId: string, kind: "chat" | "changes" | "terminal"): PaneTab["target"] {
   if (kind === "terminal") return { kind, terminalId: tabId }

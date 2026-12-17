@@ -1,14 +1,14 @@
 import type { LexicalNode } from "lexical"
 import type { MultilineElementTransformer } from "@lexical/markdown"
-import { FENCE_END_REGEX, scanFenceBody } from "../../../../shared/markdown-fences"
+import { FENCE_END_REGEX, scanFenceBody } from "#shared/markdown-fences.ts"
 import {
   fenceBlock,
   KANNA_UI_FENCE_LANGUAGE,
   KANNA_UI_FENCE_START_REGEX,
   KANNA_UI_INTENT_FENCE_LANGUAGE,
   KANNA_UI_INTENT_FENCE_START_REGEX,
-} from "../../../../shared/genui/fences"
-import { $createKannaUiNode, KannaUiNode } from "../nodes/KannaUiNode"
+} from "#shared/genui/fences.ts"
+import { $createKannaUiNode, KannaUiNode } from "#client/components/lexical/nodes/KannaUiNode.tsx"
 
 function kannaUiFence(startRegex: RegExp, intent: boolean): MultilineElementTransformer {
   return {

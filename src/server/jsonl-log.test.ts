@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { readJsonl, readJsonlSkippingCorrupt, writeJsonl } from "./jsonl-log"
-import { InMemoryStorageBackend } from "./storage/in-memory-storage"
+import { readJsonl, readJsonlSkippingCorrupt, writeJsonl } from "#server/jsonl-log.ts"
+import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
 
 const FILE = "/data/log.jsonl"
 

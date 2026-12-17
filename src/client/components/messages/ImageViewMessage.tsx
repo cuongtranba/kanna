@@ -1,8 +1,8 @@
-import { fileNameOfPath } from "../../lib/pathUtils"
-import { InlinePreviewCard } from "./file-preview/InlinePreviewCard"
-import { FilePreviewSheet } from "./file-preview/FilePreviewSheet"
-import type { PreviewSource } from "./file-preview/types"
-import { createToggleStore } from "../../lib/createToggleStore"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
+import { InlinePreviewCard } from "#client/components/messages/file-preview/InlinePreviewCard.tsx"
+import { FilePreviewSheet } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
+import { createToggleStore } from "#client/lib/createToggleStore.ts"
 
 const ImageViewMessageStore = createToggleStore("ImageViewMessage")
 

@@ -1,13 +1,13 @@
 import { z } from "zod"
-import { errorMessage } from "../shared/errors"
+import { errorMessage } from "#shared/errors.ts"
 import {
   HARNESS_PROBLEM_DETAIL_MAX_CHARS,
   HARNESS_PROBLEM_KINDS,
   HARNESS_PROBLEM_PATH_MAX_CHARS,
   HARNESS_PROBLEM_SUMMARY_MAX_CHARS,
   type HarnessProblemInput,
-} from "../shared/harness-problem"
-import { fail, ok, type KannaToolFactory } from "./kanna-mcp-tool"
+} from "#shared/harness-problem.ts"
+import { fail, ok, type KannaToolFactory } from "#server/kanna-mcp-tool.ts"
 
 const REPORT_PROBLEM_DESCRIPTION =
   "Report a problem in the task or the environment that stops your work or makes it worse than asked: "

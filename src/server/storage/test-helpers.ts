@@ -1,5 +1,5 @@
-import { EventStore } from "../event-store"
-import { InMemoryStorageBackend } from "./in-memory-storage"
+import { EventStore } from "#server/event-store.ts"
+import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
 
 const sharedBackends = new Map<string, InMemoryStorageBackend>()
 

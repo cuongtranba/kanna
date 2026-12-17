@@ -1,13 +1,13 @@
 
 import type { ReactNode } from "react"
-import type { HydratedTranscriptMessage } from "../../../shared/types"
-import { toLocalFileUrl } from "../../lib/pathUtils"
-import { TextMessage } from "./TextMessage"
-import { ThinkingMessage } from "./ThinkingMessage"
-import { ToolCallMessage } from "./ToolCallMessage"
-import { ResultMessage } from "./ResultMessage"
-import { formatByteSize } from "../../lib/formatByteSize"
-import { stripPersistedOutput } from "../../../shared/persisted-output"
+import type { HydratedTranscriptMessage } from "#shared/types.ts"
+import { toLocalFileUrl } from "#client/lib/pathUtils.ts"
+import { TextMessage } from "#client/components/messages/TextMessage.tsx"
+import { ThinkingMessage } from "#client/components/messages/ThinkingMessage.tsx"
+import { ToolCallMessage } from "#client/components/messages/ToolCallMessage.tsx"
+import { ResultMessage } from "#client/components/messages/ResultMessage.tsx"
+import { formatByteSize } from "#client/lib/formatByteSize.ts"
+import { stripPersistedOutput } from "#shared/persisted-output.ts"
 
 interface SubagentEntryRowProps {
   message: HydratedTranscriptMessage

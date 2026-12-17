@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { useFollowedSessionsStore, selectIsFollowing } from "./followedSessionsStore"
+import { useFollowedSessionsStore, selectIsFollowing } from "#client/stores/followedSessionsStore.ts"
 
 describe("followedSessionsStore", () => {
   test("setFollowed stores ids; selectIsFollowing reflects membership", () => {

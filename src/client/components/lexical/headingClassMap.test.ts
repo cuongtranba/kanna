@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { HEADING_CLASS_MAP, kannaEditorTheme } from "./config"
+import { HEADING_CLASS_MAP, kannaEditorTheme } from "#client/components/lexical/config.ts"
 
 describe("Lexical heading className map", () => {
   test("declares the h1-h6 keys", () => {

@@ -1,8 +1,8 @@
 import { createContext, use, type ReactNode } from "react"
-import type { DomPort } from "../../ports/domPort"
-import type { TimerPort } from "../../ports/timerPort"
-import { ChatTabScopedStore } from "../../stores/chatTabScopedStore"
-import { useKannaState, type KannaState } from "../useKannaState"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
+import { useKannaState, type KannaState } from "#client/app/useKannaState.ts"
 
 const ChatTabStateContext = createContext<KannaState | null>(null)
 

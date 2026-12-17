@@ -37,7 +37,7 @@ export type InteropBreach =
   | { kind: "scan_empty"; roots: readonly string[] }
 
 const isBareSpecifier = (specifier: string): boolean =>
-  specifier.length > 0 && !specifier.startsWith(".") && !specifier.startsWith("/") && !specifier.startsWith("node:")
+  specifier.length > 0 && !specifier.startsWith(".") && !specifier.startsWith("/") && !specifier.startsWith("#") && !specifier.startsWith("node:")
 
 export function packageNameOf(specifier: string): string {
   const segments = specifier.split("/")

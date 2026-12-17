@@ -2,11 +2,11 @@ import { describe, expect, test } from "vite-plus/test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { SessionShareService, type ShareEventSink } from "./index"
-import type { ShareEvent } from "./share-projection"
-import { SnapshotStore } from "./snapshot-store.adapter"
-import { CHAT_SNAPSHOT_VERSION, type ChatSnapshotV2 } from "../../shared/session-share/types"
-import { handleShareApiRequest } from "./http-routes"
+import { SessionShareService, type ShareEventSink } from "#server/session-share/index.ts"
+import type { ShareEvent } from "#server/session-share/share-projection.ts"
+import { SnapshotStore } from "#server/session-share/snapshot-store.adapter.ts"
+import { CHAT_SNAPSHOT_VERSION, type ChatSnapshotV2 } from "#shared/session-share/types.ts"
+import { handleShareApiRequest } from "#server/session-share/http-routes.ts"
 
 class FakeStore implements ShareEventSink {
   events: ShareEvent[] = []

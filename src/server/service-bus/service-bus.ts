@@ -1,4 +1,4 @@
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 
 export interface BusSink {
   publish(envelope: BusEnvelope): void

@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import vm from "node:vm"
 import { describe, expect, test } from "vite-plus/test"
-import { HTTP_ROUTES } from "../../shared/http-routes"
-import type { JsonValue } from "../../shared/json"
+import { HTTP_ROUTES } from "#shared/http-routes.ts"
+import type { JsonValue } from "#shared/json.ts"
 
 const PUBLIC_DIR = path.join(import.meta.dirname, "..", "..", "..", "public")
 const ORIGIN = "https://kanna.example"

@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "vite-plus/test"
-import type { BeaconStatusRow } from "../../shared/beacon-status"
-import { useBeaconsStore } from "./beaconsStore"
+import type { BeaconStatusRow } from "#shared/beacon-status.ts"
+import { useBeaconsStore } from "#client/stores/beaconsStore.ts"
 
 const ROW: BeaconStatusRow = {
   id: "b1",

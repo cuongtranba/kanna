@@ -1,11 +1,11 @@
 
 import { describe, test, expect } from "vite-plus/test"
-import { localCommandsForCwd, type SlashCommandsDeps } from "./claude-slash-commands"
-import { BUILTIN_SLASH_COMMANDS } from "../shared/builtin-commands"
-import { openClaudeCliCommands } from "./claude-cli-commands"
-import type { SlashCommand, SlashCommandScope } from "../shared/types"
-import { McpSkillHost } from "./mcp-skills/mcp-skill-host"
-import { ACME_REFUNDS, createInProcessSkillPort, manualClock, stdioServer } from "./mcp-skills/test-helpers/in-process-skill-port"
+import { localCommandsForCwd, type SlashCommandsDeps } from "#server/claude-slash-commands.ts"
+import { BUILTIN_SLASH_COMMANDS } from "#shared/builtin-commands.ts"
+import { openClaudeCliCommands } from "#server/claude-cli-commands.ts"
+import type { SlashCommand, SlashCommandScope } from "#shared/types.ts"
+import { McpSkillHost } from "#server/mcp-skills/mcp-skill-host.ts"
+import { ACME_REFUNDS, createInProcessSkillPort, manualClock, stdioServer } from "#server/mcp-skills/test-helpers/in-process-skill-port.ts"
 
 
 const BUILTIN_NAMES = BUILTIN_SLASH_COMMANDS.map((c) => c.name)

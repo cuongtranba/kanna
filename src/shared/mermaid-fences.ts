@@ -1,4 +1,4 @@
-import { scanFenceBody } from "./markdown-fences"
+import { scanFenceBody } from "#shared/markdown-fences.ts"
 
 export interface MermaidFence {
   source: string

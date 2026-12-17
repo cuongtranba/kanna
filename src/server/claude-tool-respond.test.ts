@@ -3,11 +3,11 @@ import {
   respondTool,
   type RespondToolCommand,
   type ToolRespondDeps,
-} from "./claude-tool-respond"
-import type { ActiveTurn } from "./claude-session-state"
-import { PendingToolSlots, type ParkedTool } from "./pending-tool-slot"
-import type { JsonValue } from "../shared/json"
-import type { AgentProvider, AskUserQuestionToolCall, ExitPlanModeToolCall } from "../shared/types"
+} from "#server/claude-tool-respond.ts"
+import type { ActiveTurn } from "#server/claude-session-state.ts"
+import { PendingToolSlots, type ParkedTool } from "#server/pending-tool-slot.ts"
+import type { JsonValue } from "#shared/json.ts"
+import type { AgentProvider, AskUserQuestionToolCall, ExitPlanModeToolCall } from "#shared/types.ts"
 
 
 function askUserQuestionTool(toolId: string): AskUserQuestionToolCall {

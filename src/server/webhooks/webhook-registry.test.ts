@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test"
-import { createMemoryWebhookStore } from "../test-helpers/webhook-harness"
-import { WEBHOOK_RATE_LIMIT_PER_MINUTE } from "../../shared/webhooks/types"
-import { WebhookRegistry } from "./webhook-registry"
+import { createMemoryWebhookStore } from "#server/test-helpers/webhook-harness.ts"
+import { WEBHOOK_RATE_LIMIT_PER_MINUTE } from "#shared/webhooks/types.ts"
+import { WebhookRegistry } from "#server/webhooks/webhook-registry.ts"
 
 const BASE = { name: "CI", mode: "notify", chatId: "chat-1", template: "t" } as const
 

@@ -1,4 +1,4 @@
-import { isJsonArray, isJsonObject, type JsonValue } from "../../shared/json"
+import { isJsonArray, isJsonObject, type JsonValue } from "#shared/json.ts"
 
 export const REDACTED = "[redacted]"
 

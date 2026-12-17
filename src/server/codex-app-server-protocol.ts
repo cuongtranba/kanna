@@ -1,7 +1,7 @@
 
-import type { CodexReasoningEffort, ServiceTier } from "../shared/types"
-import type { CodexErrorInfo } from "../shared/codex-error-classification"
-import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "../shared/json"
+import type { CodexReasoningEffort, ServiceTier } from "#shared/types.ts"
+import type { CodexErrorInfo } from "#shared/codex-error-classification.ts"
+import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "#shared/json.ts"
 
 export type CodexRequestId = string | number
 

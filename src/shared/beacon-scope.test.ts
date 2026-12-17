@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import type { BeaconRequest } from "./beacon-protocol"
+import type { BeaconRequest } from "#shared/beacon-protocol.ts"
 import {
   DEFAULT_BEACON_SCOPE,
   MAX_READ_ROOTS,
@@ -8,7 +8,7 @@ import {
   evaluateBeaconRequest,
   type BeaconEvalContext,
   type BeaconScope,
-} from "./beacon-scope"
+} from "#shared/beacon-scope.ts"
 
 const NO_TRUST: BeaconEvalContext = { trustedScriptHashes: new Set() }
 const READ_ROOTED: BeaconScope = { ...DEFAULT_BEACON_SCOPE, readRoots: ["/srv/app"] }

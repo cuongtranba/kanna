@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, mkdir, rm, writeFile, readFile, access } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { relocateExternalFileIntoProject } from "./projectFileRelocation.adapter"
+import { relocateExternalFileIntoProject } from "#server/projectFileRelocation.adapter.ts"
 
 describe("relocateExternalFileIntoProject", () => {
   let projectRoot: string

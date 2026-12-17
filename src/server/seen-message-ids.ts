@@ -1,4 +1,4 @@
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 export const MAX_SEEN_MESSAGE_IDS = 2000
 

@@ -5,7 +5,7 @@ import {
   splitArguments,
   stripFrontmatter,
   substituteArguments,
-} from "./slash-expansion"
+} from "#shared/slash-expansion.ts"
 
 describe("parseSlashInvocation", () => {
   test("reads a bare command", () => {

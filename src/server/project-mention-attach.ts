@@ -1,9 +1,9 @@
-import type { StackBinding } from "../shared/types"
+import type { StackBinding } from "#shared/types.ts"
 import {
   parseProjectMentionSlugs,
   resolveProjectMentionSlugs,
   type MentionableProject,
-} from "../shared/project-mention"
+} from "#shared/project-mention.ts"
 
 export interface MentionedProjectAttachArgs {
   text: string

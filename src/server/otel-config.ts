@@ -1,5 +1,5 @@
 
-import { APP_VERSION } from "../shared/branding"
+import { APP_VERSION } from "#shared/branding.ts"
 
 export interface TelemetrySettingsInput {
   enabled: boolean

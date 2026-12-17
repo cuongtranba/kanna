@@ -1,6 +1,6 @@
-import { BEACON_DOWNLOAD_PAGE } from "../../shared/beacon-pair-link"
-import { errorMessage } from "../../shared/errors"
-import type { BeaconUpdateHooks, BeaconUpdater, BeaconUpdateResult } from "../ports"
+import { BEACON_DOWNLOAD_PAGE } from "#shared/beacon-pair-link.ts"
+import { errorMessage } from "#shared/errors.ts"
+import type { BeaconUpdateHooks, BeaconUpdater, BeaconUpdateResult } from "#beacon/ports.ts"
 
 export interface ElectrobunUpdateInfo {
   version: string

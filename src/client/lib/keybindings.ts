@@ -1,4 +1,4 @@
-import { DEFAULT_KEYBINDINGS, type KeybindingAction, type KeybindingsSnapshot } from "../../shared/types"
+import { DEFAULT_KEYBINDINGS, type KeybindingAction, type KeybindingsSnapshot } from "#shared/types.ts"
 
 export const KEYBINDING_ACTION_LABELS: Record<KeybindingAction, string> = {
   toggleEmbeddedTerminal: "Toggle Embedded Terminal",

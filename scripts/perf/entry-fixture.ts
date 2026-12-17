@@ -1,4 +1,4 @@
-import type { TranscriptEntry } from "../../src/shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 export const ENTRY_SIZE_PERCENTILES = {
   p50: 1738,

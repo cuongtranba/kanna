@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test"
 import { join } from "node:path"
-import { contrastRatio, oklchLuminance } from "../../shared/design/contrast"
-import { parseTokens } from "../../shared/design/tokens"
+import { contrastRatio, oklchLuminance } from "#shared/design/contrast.ts"
+import { parseTokens } from "#shared/design/tokens.ts"
 
 const CSS_PATH = join(import.meta.dirname, "../../..", "src/index.css")
 const tokens = parseTokens(await Bun.file(CSS_PATH).text())

@@ -1,9 +1,9 @@
 import path from "node:path"
-import { onRejected } from "../../shared/errors"
-import { log } from "../../shared/log"
-import { createSerialQueue } from "../serial-lane"
-import type { StorageBackend } from "../storage/backend"
-import type { RemoteMcpAuditSink } from "./remote-mcp-audit"
+import { onRejected } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import { createSerialQueue } from "#server/serial-lane.ts"
+import type { StorageBackend } from "#server/storage/backend.ts"
+import type { RemoteMcpAuditSink } from "#server/remote-mcp/remote-mcp-audit.ts"
 
 export const AUDIT_FILE_NAME = "remote-mcp-calls.jsonl"
 export const AUDIT_ROTATE_BYTES = 10 * 1024 * 1024

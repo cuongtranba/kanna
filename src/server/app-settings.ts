@@ -1,36 +1,36 @@
 import { randomUUID } from "node:crypto"
 import { homedir } from "node:os"
 import path from "node:path"
-import { mkdirRecursive, renameFile, writeTextFileUtf8 } from "./app-settings-io.adapter"
-import { readJsonSettingsFile, type JsonSettingsFileReader } from "./json-settings-file.adapter"
-import { getSettingsFilePath } from "../shared/branding"
-import { shortenHomePath } from "../shared/home-path"
-import type { BeaconConfig, BeaconInput, BeaconPatch } from "../shared/beacon-config"
-import { applyBeaconSetters, beaconNotFound, createBeacon, normalizeBeacons, updateBeacon } from "./beacon-settings"
-import { clampTabMinWidth } from "../shared/pane-tab-width"
-import { clampScrollback } from "../shared/terminal-scrollback"
-import { clampTerminalMinColumnWidth } from "../shared/terminal-column-width"
-import { applyMcpSourceSetters, checkMcpSourceServers, MCP_SOURCE_CRUD, normalizeMcpSources } from "./mcp-sources-settings"
-import { normalizeBooleanSetting } from "./app-settings-boolean"
-import { normalizeClaudeSessionSettings, type ClaudeSessionSettingsFile } from "./app-settings-claude-session"
-import { normalizePackageUpdateSettings } from "./app-settings-package-updates"
-import { mergeInstalledPluginsPatch, normalizePluginState } from "./plugins/plugin-settings"
+import { mkdirRecursive, renameFile, writeTextFileUtf8 } from "#server/app-settings-io.adapter.ts"
+import { readJsonSettingsFile, type JsonSettingsFileReader } from "#server/json-settings-file.adapter.ts"
+import { getSettingsFilePath } from "#shared/branding.ts"
+import { shortenHomePath } from "#shared/home-path.ts"
+import type { BeaconConfig, BeaconInput, BeaconPatch } from "#shared/beacon-config.ts"
+import { applyBeaconSetters, beaconNotFound, createBeacon, normalizeBeacons, updateBeacon } from "#server/beacon-settings.ts"
+import { clampTabMinWidth } from "#shared/pane-tab-width.ts"
+import { clampScrollback } from "#shared/terminal-scrollback.ts"
+import { clampTerminalMinColumnWidth } from "#shared/terminal-column-width.ts"
+import { applyMcpSourceSetters, checkMcpSourceServers, MCP_SOURCE_CRUD, normalizeMcpSources } from "#server/mcp-sources-settings.ts"
+import { normalizeBooleanSetting } from "#server/app-settings-boolean.ts"
+import { normalizeClaudeSessionSettings, type ClaudeSessionSettingsFile } from "#server/app-settings-claude-session.ts"
+import { normalizePackageUpdateSettings } from "#server/app-settings-package-updates.ts"
+import { mergeInstalledPluginsPatch, normalizePluginState } from "#server/plugins/plugin-settings.ts"
 import {
   normalizeRemoteMcpSettings,
   normalizeCloudflareTunnelSettings,
   normalizePushSettings,
   normalizeTelemetrySettings,
   normalizeTypographySettings,
-} from "../shared/settings/index"
-import { normalizeChatSoundId, normalizeChatSoundPreference } from "../shared/settings/chat-sound"
-import { normalizeEditorCommandTemplate, normalizeEditorPreset } from "../shared/settings/editor"
-import { mergeSettingsSections } from "../shared/settings/merge-settings-sections"
+} from "#shared/settings/index.ts"
+import { normalizeChatSoundId, normalizeChatSoundPreference } from "#shared/settings/chat-sound.ts"
+import { normalizeEditorCommandTemplate, normalizeEditorPreset } from "#shared/settings/editor.ts"
+import { mergeSettingsSections } from "#shared/settings/merge-settings-sections.ts"
 import {
   normalizeDefaultProvider,
   normalizeProviderDefaults,
   normalizeSubagentModelSelection,
   type RawProviderDefaults,
-} from "../shared/settings/provider-defaults"
+} from "#shared/settings/provider-defaults.ts"
 import {
   CLAUDE_AUTH_DEFAULTS,
   CLAUDE_DRIVER_DEFAULTS,
@@ -78,25 +78,25 @@ import {
   type SubagentRuntimeSettings,
   type SubagentValidationError,
   type UploadSettings,
-} from "../shared/types"
-import { assertSafeSkillAgents } from "../shared/skill-agents"
-import type { CustomProviderCredential, CustomProviderEntry, CustomProviderInput, CustomProviderPatch } from "../shared/custom-providers"
-import { applyServiceBusPatch, normalizeServiceBusSettings, toPublicServiceBus, type ServiceBusSettingsStored } from "./service-bus-settings"
-import { createCustomProvider, credentialOfCustomProvider, customProviderNotFound, normalizeCustomProviders, toPublicCustomProvider, updateCustomProvider } from "./custom-providers-settings"
-import { isRecord } from "../shared/errors"
+} from "#shared/types.ts"
+import { assertSafeSkillAgents } from "#shared/skill-agents.ts"
+import type { CustomProviderCredential, CustomProviderEntry, CustomProviderInput, CustomProviderPatch } from "#shared/custom-providers.ts"
+import { applyServiceBusPatch, normalizeServiceBusSettings, toPublicServiceBus, type ServiceBusSettingsStored } from "#server/service-bus-settings.ts"
+import { createCustomProvider, credentialOfCustomProvider, customProviderNotFound, normalizeCustomProviders, toPublicCustomProvider, updateCustomProvider } from "#server/custom-providers-settings.ts"
+import { isRecord } from "#shared/errors.ts"
 import {
   MCP_SERVER_NAME_PATTERN,
   SNIPPET_SHORTCUT_PATTERN,
   SUBAGENT_NAME_MAX,
   SUBAGENT_NAME_PATTERN,
   mcpServerNameIssue,
-} from "../shared/settings/validation"
-import { normalizeAnthropicBaseUrl } from "../shared/anthropic-base-url"
-import { assertWithinBound, normalizeBounded } from "../shared/numeric"
-import { oneOf } from "../shared/vocab"
-import { normalizePeerInbound } from "../shared/peer-messaging/inbound"
-import { AUTH_SESSION_MAX_AGE_DAYS_BOUND, normalizeAuthSettings } from "../shared/settings/auth"
-import { normalizeUploadSettings, UPLOAD_MAX_FILE_SIZE_MB_BOUND } from "../shared/settings/uploads"
+} from "#shared/settings/validation.ts"
+import { normalizeAnthropicBaseUrl } from "#shared/anthropic-base-url.ts"
+import { assertWithinBound, normalizeBounded } from "#shared/numeric.ts"
+import { oneOf } from "#shared/vocab.ts"
+import { normalizePeerInbound } from "#shared/peer-messaging/inbound.ts"
+import { AUTH_SESSION_MAX_AGE_DAYS_BOUND, normalizeAuthSettings } from "#shared/settings/auth.ts"
+import { normalizeUploadSettings, UPLOAD_MAX_FILE_SIZE_MB_BOUND } from "#shared/settings/uploads.ts"
 import {
   CLAUDE_IDLE_TIMEOUT_MS_BOUND,
   CLAUDE_MAX_CONCURRENT_BOUND,
@@ -106,8 +106,8 @@ import {
   SHARE_DEFAULT_TTL_HOURS_BOUND,
   SUBAGENT_RUN_TIMEOUT_MS_BOUND,
   SUBAGENT_RUN_TIMEOUT_MS_DEFAULT,
-} from "../shared/settings/bounds"
-import type { JsonArray, JsonObject } from "../shared/json"
+} from "#shared/settings/bounds.ts"
+import type { JsonArray, JsonObject } from "#shared/json.ts"
 
 type StatusPatch = Partial<Pick<OAuthTokenEntry,
   "status" | "limitedUntil" | "lastUsedAt" | "lastErrorAt" | "lastErrorMessage"

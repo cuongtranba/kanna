@@ -1,12 +1,12 @@
 import { useCallback, useMemo } from "react"
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../components/ui/dialog"
-import { Kbd, KbdGroup } from "../components/ui/kbd"
-import { domAdapter } from "../adapters/dom.adapter"
-import { INBOX_SHORTCUT_ACTIONS, inboxShortcutLabel } from "../lib/inboxKeyboard"
-import { formatBindingKeys, getResolvedKeybindings } from "../lib/keybindings"
-import { isMacUserAgent } from "../lib/quickSwitcher"
-import { selectShortcutsOpen, useInboxStore } from "../stores/inboxStore"
-import { selectKeybindings, useKannaStateStore } from "../stores/kannaStateStore"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "#client/components/ui/dialog.tsx"
+import { Kbd, KbdGroup } from "#client/components/ui/kbd.tsx"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { INBOX_SHORTCUT_ACTIONS, inboxShortcutLabel } from "#client/lib/inboxKeyboard.ts"
+import { formatBindingKeys, getResolvedKeybindings } from "#client/lib/keybindings.ts"
+import { isMacUserAgent } from "#client/lib/quickSwitcher.ts"
+import { selectShortcutsOpen, useInboxStore } from "#client/stores/inboxStore.ts"
+import { selectKeybindings, useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 
 export function InboxShortcutsDialog() {
   const open = useInboxStore(selectShortcutsOpen)

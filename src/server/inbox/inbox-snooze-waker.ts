@@ -1,7 +1,7 @@
-import { toError } from "../../shared/errors"
-import { log } from "../../shared/log"
-import type { AutopilotClock } from "./inbox-autopilot"
-import type { InboxRegistry } from "./inbox-registry"
+import { toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import type { AutopilotClock } from "#server/inbox/inbox-autopilot.ts"
+import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 
 const MAX_TIMER_MS = 2 ** 31 - 1
 

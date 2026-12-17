@@ -1,6 +1,6 @@
 
-import { log } from "../shared/log"
-import { addCounter, QUEUED_MESSAGE_RECOVERED } from "./observability"
+import { log } from "#shared/log.ts"
+import { addCounter, QUEUED_MESSAGE_RECOVERED } from "#server/observability.ts"
 
 export interface QueuedMessageRecoveryDeps {
   listChatsWithQueuedMessages(): string[]

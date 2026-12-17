@@ -1,8 +1,8 @@
-import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "../../shared/json"
-import { isAgentProvider } from "../../shared/types"
-import { isInboundHandlerMode } from "../../shared/inbound/handler"
-import { createSecretJsonStore } from "../secret-json-store.adapter"
-import { optionalHookFields, type StoredWebhook, type WebhookStorePort } from "./webhook-registry"
+import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
+import { isAgentProvider } from "#shared/types.ts"
+import { isInboundHandlerMode } from "#shared/inbound/handler.ts"
+import { createSecretJsonStore } from "#server/secret-json-store.adapter.ts"
+import { optionalHookFields, type StoredWebhook, type WebhookStorePort } from "#server/webhooks/webhook-registry.ts"
 
 const FILE_NAME = "webhooks.json"
 

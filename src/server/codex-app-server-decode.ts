@@ -1,6 +1,6 @@
 
-import { isJsonObject, type JsonValue } from "../shared/json"
-import type { CodexRequestId } from "./codex-app-server-protocol"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import type { CodexRequestId } from "#server/codex-app-server-protocol.ts"
 
 export type CodexRequestParams = object
 

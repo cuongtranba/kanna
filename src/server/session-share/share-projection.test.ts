@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { applyShareEvent, buildShareProjection, classifyShare, type ShareEvent } from "./share-projection"
+import { applyShareEvent, buildShareProjection, classifyShare, type ShareEvent } from "#server/session-share/share-projection.ts"
 
 const minted: ShareEvent = {
   v: 1,

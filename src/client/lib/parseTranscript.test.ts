@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { processTranscriptMessages } from "./parseTranscript"
-import { getLatestToolIds } from "../app/derived"
-import type { TranscriptEntry } from "../../shared/types"
+import { processTranscriptMessages } from "#client/lib/parseTranscript.ts"
+import { getLatestToolIds } from "#client/app/derived.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 

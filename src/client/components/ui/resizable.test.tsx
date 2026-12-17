@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./resizable"
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "#client/components/ui/resizable.tsx"
 
 describe("ResizableHandle", () => {
   test("forwards disabled state to the separator", () => {

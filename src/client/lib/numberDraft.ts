@@ -1,4 +1,4 @@
-import { isWithinRange, type NumericRange } from "../../shared/numeric"
+import { isWithinRange, type NumericRange } from "#shared/numeric.ts"
 
 export type NumberCommit = { kind: "invalid" } | { kind: "unchanged" } | { kind: "write"; value: number }
 

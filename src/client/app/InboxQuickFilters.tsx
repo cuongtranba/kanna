@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react"
-import { SegmentedControl, type SegmentedOption } from "../components/ui/segmented-control"
-import { INBOX_QUICK_FILTERS, type InboxQuickCounts, type InboxQuickFilter } from "../lib/inboxFilter"
-import { useInboxStore } from "../stores/inboxStore"
+import { SegmentedControl, type SegmentedOption } from "#client/components/ui/segmented-control.tsx"
+import { INBOX_QUICK_FILTERS, type InboxQuickCounts, type InboxQuickFilter } from "#client/lib/inboxFilter.ts"
+import { useInboxStore } from "#client/stores/inboxStore.ts"
 
 interface Props {
   value: InboxQuickFilter

@@ -2,8 +2,8 @@ import { afterEach, expect, test } from "vite-plus/test"
 import { chmod, mkdtemp, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { createFileWebhookStore } from "./webhook-store.adapter"
-import type { StoredWebhook } from "./webhook-registry"
+import { createFileWebhookStore } from "#server/webhooks/webhook-store.adapter.ts"
+import type { StoredWebhook } from "#server/webhooks/webhook-registry.ts"
 
 const dirs: string[] = []
 

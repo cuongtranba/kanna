@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { CardContent, FieldDef, FieldValue } from "./types"
-import type { FieldDefInput } from "./types.schema"
+import type { CardContent, FieldDef, FieldValue } from "#shared/boards/types.ts"
+import type { FieldDefInput } from "#shared/boards/types.schema.ts"
 import {
   decodeActor,
   decodeCardContent,
@@ -12,7 +12,7 @@ import {
   decodeTemplateColumn,
   decodeTemplateDefinition,
   decodeTemplateMapping,
-} from "./decode"
+} from "#shared/boards/decode.ts"
 
 describe("decodeFieldValue", () => {
   test("round-trips every value kind", () => {

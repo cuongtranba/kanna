@@ -1,14 +1,14 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act } from "react"
-import "../../../client/lib/testing/setupHappyDom"
-import { renderForLoopCheck } from "../../../client/lib/testing/renderForLoopCheck"
-import { DEFAULT_BEACON_SCOPE } from "../../../shared/beacon-scope"
-import type { BeaconActivity } from "../../activity"
-import type { DesktopRequestName, DesktopRequests, DesktopView } from "../desktop-types"
-import { desktopStrings } from "../strings"
-import { BeaconDesktopView } from "./BeaconDesktopView"
-import type { DesktopBridge } from "./bridge"
-import { useDesktopViewStore } from "./view-store"
+import "#client/lib/testing/setupHappyDom.ts"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
+import type { BeaconActivity } from "#beacon/activity.ts"
+import type { DesktopRequestName, DesktopRequests, DesktopView } from "#beacon/desktop/desktop-types.ts"
+import { desktopStrings } from "#beacon/desktop/strings.ts"
+import { BeaconDesktopView } from "#beacon/desktop/view/BeaconDesktopView.tsx"
+import type { DesktopBridge } from "#beacon/desktop/view/bridge.ts"
+import { useDesktopViewStore } from "#beacon/desktop/view/view-store.ts"
 
 const OLD: BeaconActivity = { id: "old", at: 1_000, verb: "read", target: "C:\\notes.txt", outcome: { kind: "done" } }
 const NEW: BeaconActivity = { id: "new", at: 2_000, verb: "run", target: "git status", outcome: { kind: "exit", code: 1 } }

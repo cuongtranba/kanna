@@ -5,8 +5,8 @@ import {
   mergeBlockedReason,
   pendingCleanupWorktree,
   type WorktreeCleanupView,
-} from "./worktree-cleanup"
-import type { CardLink } from "./types"
+} from "#shared/boards/worktree-cleanup.ts"
+import type { CardLink } from "#shared/boards/types.ts"
 
 function link(kind: CardLink["kind"], targetId: string, createdAt = 1): CardLink {
   return { cardId: "card-1", kind, targetId, createdAt }

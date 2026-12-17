@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { buildWebhookInput, buildWebhookPatch, type WebhookDraftFields } from "./webhookDraft"
+import { buildWebhookInput, buildWebhookPatch, type WebhookDraftFields } from "#client/lib/webhookDraft.ts"
 
 const DRAFT: WebhookDraftFields = {
   name: "CI",

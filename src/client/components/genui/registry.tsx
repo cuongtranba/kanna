@@ -1,6 +1,6 @@
 import type { ComponentRenderer, ComponentRenderProps } from "@json-render/react"
-import { GENUI_COMPONENTS, type GenUIComponentName } from "../../../shared/genui"
-import { FinancialChartElement } from "./components/financial-chart"
+import { GENUI_COMPONENTS, type GenUIComponentName } from "#shared/genui/index.ts"
+import { FinancialChartElement } from "#client/components/genui/components/financial-chart.tsx"
 import {
   CompareSelectorElement,
   CurrencySelectorElement,
@@ -9,7 +9,7 @@ import {
   FinancialTableElement,
   PeriodSelectorElement,
   statementTableElement,
-} from "./components/financial"
+} from "#client/components/genui/components/financial.tsx"
 import {
   BadgeElement,
   ButtonElement,
@@ -20,17 +20,17 @@ import {
   StackElement,
   TabsElement,
   TextElement,
-} from "./components/layout"
-import { PropsIssue } from "./components/primitives"
+} from "#client/components/genui/components/layout.tsx"
+import { PropsIssue } from "#client/components/genui/components/primitives.tsx"
 import {
   DiagnosticListElement,
   FileListElement,
   KeyValueElement,
   TestResultElement,
   TimelineElement,
-} from "./components/records"
-import { DataTableElement } from "./components/data-table"
-import { FlowDiagramElement } from "./components/flow-diagram"
+} from "#client/components/genui/components/records.tsx"
+import { DataTableElement } from "#client/components/genui/components/data-table.tsx"
+import { FlowDiagramElement } from "#client/components/genui/components/flow-diagram.tsx"
 
 export const GENUI_REGISTRY = {
   Stack: StackElement,

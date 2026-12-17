@@ -1,5 +1,5 @@
-import { timestamped } from "./transcript-entry"
-import type { TranscriptEntry } from "./transcript-types"
+import { timestamped } from "#shared/transcript-entry.ts"
+import type { TranscriptEntry } from "#shared/transcript-types.ts"
 
 export function retractionEntries(
   retractedMessageIds: readonly string[],

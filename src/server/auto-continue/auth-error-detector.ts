@@ -1,4 +1,4 @@
-import type { JsonValue } from "../../shared/json"
+import type { JsonValue } from "#shared/json.ts"
 
 export interface AuthErrorDetection {
   chatId: string

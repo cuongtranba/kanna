@@ -2,10 +2,10 @@ import { describe, expect, test } from "vite-plus/test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { EventStore } from "./event-store"
-import type { TranscriptEntry } from "../shared/types"
-import { getRecentMessagesPageTail } from "./event-store-messages.adapter"
-import { MAX_SEEN_MESSAGE_IDS, type SeenMessageIds } from "./seen-message-ids"
+import { EventStore } from "#server/event-store.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
+import { getRecentMessagesPageTail } from "#server/event-store-messages.adapter.ts"
+import { MAX_SEEN_MESSAGE_IDS, type SeenMessageIds } from "#server/seen-message-ids.ts"
 
 function entry(id: string, text: string): TranscriptEntry {
   return { _id: id, createdAt: Date.now(), kind: "assistant_text", text } as TranscriptEntry

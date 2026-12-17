@@ -8,8 +8,8 @@ import {
   forkChat,
   generateTitleInBackground,
   type ChatManagementDeps,
-} from "./claude-chat-management"
-import type { QueuedChatMessage } from "../shared/types"
+} from "#server/claude-chat-management.ts"
+import type { QueuedChatMessage } from "#shared/types.ts"
 
 
 function makeQueuedMessage(overrides?: Partial<QueuedChatMessage>): QueuedChatMessage {

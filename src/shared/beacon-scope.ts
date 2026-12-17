@@ -1,4 +1,4 @@
-import type { BeaconRequest, BeaconScopeChange } from "./beacon-protocol"
+import type { BeaconRequest, BeaconScopeChange } from "#shared/beacon-protocol.ts"
 
 export type BeaconScope = {
   exec: boolean

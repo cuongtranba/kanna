@@ -1,9 +1,9 @@
 import { connect } from "@nats-io/transport-node"
 import { jetstream, jetstreamManager, JetStreamApiCodes, JetStreamApiError, type JetStreamManager } from "@nats-io/jetstream"
-import { errorMessage } from "../../shared/errors"
-import type { WantedConsumerConfig, WantedStreamConfig } from "../../shared/service-bus/jetstream-config"
-import type { JetStreamAdmin, LiveConsumer } from "./jetstream-reconcile"
-import type { LinkState, LiveStatus, NatsConnector, NatsEndpoint, NatsLink } from "./nats-mirror"
+import { errorMessage } from "#shared/errors.ts"
+import type { WantedConsumerConfig, WantedStreamConfig } from "#shared/service-bus/jetstream-config.ts"
+import type { JetStreamAdmin, LiveConsumer } from "#server/service-bus/jetstream-reconcile.ts"
+import type { LinkState, LiveStatus, NatsConnector, NatsEndpoint, NatsLink } from "#server/service-bus/nats-mirror.ts"
 
 export const RECONNECT_WAIT_MS = 2000
 export const CLIENT_NAME = "kanna"

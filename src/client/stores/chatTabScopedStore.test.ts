@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { toDraftAttachment, toWireAttachment, type ComposerAttachment } from "./chatTabScopedStore"
+import { toDraftAttachment, toWireAttachment, type ComposerAttachment } from "#client/stores/chatTabScopedStore.ts"
 
 function composerAttachment(overrides: Partial<ComposerAttachment> = {}): ComposerAttachment {
   return {

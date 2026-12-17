@@ -1,4 +1,4 @@
-import type { WorkflowAgentProgress, WorkflowPhase } from "../../shared/workflow-types"
+import type { WorkflowAgentProgress, WorkflowPhase } from "#shared/workflow-types.ts"
 
 export interface WorkflowPhaseGroup {
   key: string

@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test, vi } from "vite-plus/test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { openClaudeCliCommands } from "./claude-cli-commands"
-import { createClaudeCliCommandFile } from "./claude-cli-commands-file.adapter"
+import { openClaudeCliCommands } from "#server/claude-cli-commands.ts"
+import { createClaudeCliCommandFile } from "#server/claude-cli-commands-file.adapter.ts"
 
 const tempDirs: string[] = []
 

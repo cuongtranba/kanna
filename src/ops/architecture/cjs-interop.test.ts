@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import path from "node:path"
-import { scanCjsInterop } from "./cjs-interop-scan.adapter"
+import { scanCjsInterop } from "#ops/architecture/cjs-interop-scan.adapter.ts"
 import {
   BUNDLED_ROOTS,
   checkCjsInterop,
@@ -11,7 +11,7 @@ import {
   SANCTIONED_INTEROP,
   type ClassifiedImport,
   type PackageInterop,
-} from "./cjs-interop"
+} from "#ops/architecture/cjs-interop.ts"
 
 const SAFE: PackageInterop = { kind: "safe", reason: "r" }
 const BROKEN: PackageInterop = { kind: "transpiled_cjs", reason: "transpiled CommonJS" }

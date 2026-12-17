@@ -1,8 +1,8 @@
-import type { DomPort } from "../../../ports/domPort"
+import type { DomPort } from "#client/ports/domPort.ts"
 import type { EditorConfig, LexicalEditor, LexicalNode, SerializedLexicalNode, Spread } from "lexical"
 import type { ReactNode } from "react"
 import { DecoratorNode, $applyNodeReplacement } from "lexical"
-import { domAdapter } from "../../../adapters/dom.adapter"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 
 
 export type CreateLocalFileLinkNodeArgs = {

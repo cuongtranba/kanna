@@ -1,5 +1,5 @@
 import { AlertTriangle, KeyRound, RotateCw } from "lucide-react"
-import type { SubagentErrorCode } from "../../../shared/types"
+import type { SubagentErrorCode } from "#shared/types.ts"
 
 interface SubagentErrorCardProps {
   error: { code: SubagentErrorCode; message: string }

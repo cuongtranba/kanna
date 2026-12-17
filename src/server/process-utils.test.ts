@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { hasCommand, spawnDetached } from "./process-utils.adapter"
+import { hasCommand, spawnDetached } from "#server/process-utils.adapter.ts"
 
 describe("spawnDetached", () => {
   test("rejects when the command does not exist", async () => {

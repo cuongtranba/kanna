@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { COLUMN_DOT_CLASS, isOverWipLimit } from "./columnStyle"
-import { COLUMN_COLOR_TOKENS } from "../../../shared/boards/types"
+import { COLUMN_DOT_CLASS, isOverWipLimit } from "#client/lib/boards/columnStyle.ts"
+import { COLUMN_COLOR_TOKENS } from "#shared/boards/types.ts"
 
 describe("COLUMN_DOT_CLASS", () => {
   test("covers every colour token in the closed set", () => {

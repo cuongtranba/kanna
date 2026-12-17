@@ -55,11 +55,11 @@ import {
   type LexicalNode,
   TextNode,
 } from "lexical"
-import { KANNA_BUILTIN_TRANSFORMERS } from "./gfmTransformers"
-import { KANNA_UI_FENCE, KANNA_UI_INTENT_FENCE } from "./kannaUiTransformers"
-import { KannaUiNode } from "../nodes/KannaUiNode"
-import { buildKannaEditorConfig, HEADING_CLASS_MAP, MARKDOWN_CLASSES } from "../config"
-import { MessageCodeBlock } from "./MessageCodeBlock"
+import { KANNA_BUILTIN_TRANSFORMERS } from "#client/components/lexical/markdown/gfmTransformers.ts"
+import { KANNA_UI_FENCE, KANNA_UI_INTENT_FENCE } from "#client/components/lexical/markdown/kannaUiTransformers.ts"
+import { KannaUiNode } from "#client/components/lexical/nodes/KannaUiNode.tsx"
+import { buildKannaEditorConfig, HEADING_CLASS_MAP, MARKDOWN_CLASSES } from "#client/components/lexical/config.ts"
+import { MessageCodeBlock } from "#client/components/lexical/markdown/MessageCodeBlock.tsx"
 
 const LINK_CLASS = "transition-colors underline decoration-2 text-logo decoration-logo/50 hover:text-logo/70 dark:text-logo dark:decoration-logo/70 dark:hover:text-logo/60 dark:hover:decoration-logo/40"
 

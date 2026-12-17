@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from "react"
 import { Check, X } from "lucide-react"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
-import { cn } from "../../lib/utils"
-import { prefixedSelectValue } from "../../lib/selectValue"
-import type { CardBlocker } from "../../../shared/boards/dependencies"
-import { onRejected } from "../../../shared/errors"
-import type { CommandPort } from "../../ports/commandPort"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#client/components/ui/select.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { prefixedSelectValue } from "#client/lib/selectValue.ts"
+import type { CardBlocker } from "#shared/boards/dependencies.ts"
+import { onRejected } from "#shared/errors.ts"
+import type { CommandPort } from "#client/ports/commandPort.ts"
 
 
 export type CardDependenciesSocket = CommandPort

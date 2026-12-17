@@ -1,14 +1,14 @@
 import { describe, expect, test } from "vite-plus/test"
-import { renderForLoopCheck } from "../lib/testing/renderForLoopCheck"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import {
   KannaSocketProvider,
   useKannaSocketInstance,
   useOptionalKannaSocket,
   wsUrl,
-} from "./KannaSocketProvider"
-import type { KannaSocket } from "./socket"
-import { makeFakeDomPort, makeFakeTimerPort } from "../lib/testing/fakePorts"
-import type { WebSocketLike, WebSocketPort, WsEventPayload } from "../ports/webSocketPort"
+} from "#client/app/KannaSocketProvider.tsx"
+import type { KannaSocket } from "#client/app/socket.ts"
+import { makeFakeDomPort, makeFakeTimerPort } from "#client/lib/testing/fakePorts.ts"
+import type { WebSocketLike, WebSocketPort, WsEventPayload } from "#client/ports/webSocketPort.ts"
 
 
 

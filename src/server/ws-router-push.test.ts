@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vite-plus/test"
-import type { PushCommandDeps, PushManagerDep } from "./ws-router-push"
-import { handlePushCommand } from "./ws-router-push"
-import type { ClientCommand } from "../shared/protocol"
+import type { PushCommandDeps, PushManagerDep } from "#server/ws-router-push.ts"
+import { handlePushCommand } from "#server/ws-router-push.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
 
 
 function makePushManager(overrides: Partial<PushManagerDep> = {}): PushManagerDep {

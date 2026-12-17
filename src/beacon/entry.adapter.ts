@@ -1,16 +1,16 @@
 import { hostname, homedir, platform } from "node:os"
-import { createBeaconFs } from "./fs.adapter"
-import { beaconOsFor } from "./host-os"
-import { createKeyStore } from "./key-store.adapter"
-import { defaultSleep } from "./http"
-import { runBeaconCli } from "./main"
-import { createPairClient } from "./pair-client.adapter"
-import { beaconFilePaths, beaconHome } from "./paths"
-import { DEFAULT_RELEASE_BASE } from "./self-update"
-import { cleanupUpdateLeftovers, createSelfUpdater } from "./self-update.adapter"
-import { createBeaconShell } from "./shell.adapter"
-import { createBeaconTransfer } from "./transfer.adapter"
-import { createStateStore } from "./state-store.adapter"
+import { createBeaconFs } from "#beacon/fs.adapter.ts"
+import { beaconOsFor } from "#beacon/host-os.ts"
+import { createKeyStore } from "#beacon/key-store.adapter.ts"
+import { defaultSleep } from "#beacon/http.ts"
+import { runBeaconCli } from "#beacon/main.ts"
+import { createPairClient } from "#beacon/pair-client.adapter.ts"
+import { beaconFilePaths, beaconHome } from "#beacon/paths.ts"
+import { DEFAULT_RELEASE_BASE } from "#beacon/self-update.ts"
+import { cleanupUpdateLeftovers, createSelfUpdater } from "#beacon/self-update.adapter.ts"
+import { createBeaconShell } from "#beacon/shell.adapter.ts"
+import { createBeaconTransfer } from "#beacon/transfer.adapter.ts"
+import { createStateStore } from "#beacon/state-store.adapter.ts"
 import {
   FORWARDED_SIGNALS,
   SUPERVISED_ENV,
@@ -18,9 +18,9 @@ import {
   superviseRestarts,
   type ForwardedSignal,
   type SupervisorPort,
-} from "./supervisor"
-import { createWebSocketTransport } from "./transport.adapter"
-import { BEACON_VERSION } from "./version"
+} from "#beacon/supervisor.ts"
+import { createWebSocketTransport } from "#beacon/transport.adapter.ts"
+import { BEACON_VERSION } from "#beacon/version.ts"
 
 function waitForEnter(): Promise<void> {
   process.stderr.write("\nPress Enter to close this window.\n")

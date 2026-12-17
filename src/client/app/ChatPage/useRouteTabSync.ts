@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
-import { collectPanes, fallbackPathAfterClose, pageTargetForPath, type PageTabTarget, type PaneTabTarget, chatPath } from "../../lib/paneTree"
-import { usePaneLayoutStore } from "../../stores/paneLayoutStore"
-import { useAppGlobalContext } from "../AppGlobalProvider"
+import { collectPanes, fallbackPathAfterClose, pageTargetForPath, type PageTabTarget, type PaneTabTarget, chatPath } from "#client/lib/paneTree/index.ts"
+import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
+import { useAppGlobalContext } from "#client/app/AppGlobalProvider.tsx"
 
 interface RouteTabSyncArgs {
   activeChatId: string | null

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef } from "react"
-import type { InboundMessage, InboxThread } from "../../shared/inbox/types"
-import { renderMarkdownBlocks } from "../components/lexical/markdown/renderMessage"
-import { RuledLabel } from "../components/messages/shared"
-import { Button } from "../components/ui/button"
-import { formatStartedClock } from "../lib/formatters"
-import { fencedJson, groupEntriesByDay, threadEntries } from "../lib/inboxPresentation"
-import { selectSnapshotAt, useInboxStore } from "../stores/inboxStore"
-import { InboxAvatar } from "./InboxAvatar"
-import { InboxOutboundEntry } from "./InboxOutboundEntry"
+import type { InboundMessage, InboxThread } from "#shared/inbox/types.ts"
+import { renderMarkdownBlocks } from "#client/components/lexical/markdown/renderMessage.tsx"
+import { RuledLabel } from "#client/components/messages/shared.tsx"
+import { Button } from "#client/components/ui/button.tsx"
+import { formatStartedClock } from "#client/lib/formatters.ts"
+import { fencedJson, groupEntriesByDay, threadEntries } from "#client/lib/inboxPresentation.ts"
+import { selectSnapshotAt, useInboxStore } from "#client/stores/inboxStore.ts"
+import { InboxAvatar } from "#client/app/InboxAvatar.tsx"
+import { InboxOutboundEntry } from "#client/app/InboxOutboundEntry.tsx"
 
 function InboundBubble({ message, sender }: { message: InboundMessage; sender: string }) {
   const rawOpen = useInboxStore((state) => state.rawOpen[message.id] === true)

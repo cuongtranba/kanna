@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { defineCommand, defineCommands, REMOTE_ALLOWED } from "./define"
-import { SHARE_CMD_LIST, SHARE_CMD_MINT, SHARE_CMD_REVOKE } from "../session-share/protocol"
+import { defineCommand, defineCommands, REMOTE_ALLOWED } from "#shared/commands/define.ts"
+import { SHARE_CMD_LIST, SHARE_CMD_MINT, SHARE_CMD_REVOKE } from "#shared/session-share/protocol.ts"
 import {
   mintRequestSchema,
   revokeRequestSchema,
@@ -8,7 +8,7 @@ import {
   shareListResultSchema,
   shareMintResultSchema,
   shareRevokeResultSchema,
-} from "../session-share/types.schema"
+} from "#shared/session-share/types.schema.ts"
 
 export const shareCommands = defineCommands(
   defineCommand(SHARE_CMD_MINT, {

@@ -1,4 +1,4 @@
-import { buildRoutePath, HTTP_ROUTES } from "./http-routes"
+import { buildRoutePath, HTTP_ROUTES } from "#shared/http-routes.ts"
 
 export function buildProjectFileContentUrl(
   projectId: string | null | undefined,

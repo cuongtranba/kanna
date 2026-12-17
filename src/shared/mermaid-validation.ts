@@ -1,5 +1,5 @@
 
-import type { MermaidErrorDetail } from "./mermaidError"
+import type { MermaidErrorDetail } from "#shared/mermaidError.ts"
 
 export interface MermaidDefect extends MermaidErrorDetail {
   hint: string | null

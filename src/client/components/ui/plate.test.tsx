@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { SectionCaption } from "./plate"
+import { SectionCaption } from "#client/components/ui/plate.tsx"
 
 describe("SectionCaption", () => {
   test("shows the fact when there is one", () => {

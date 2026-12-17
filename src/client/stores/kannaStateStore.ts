@@ -1,10 +1,10 @@
 import { create } from "zustand"
-import type { ChatDiffSnapshot, KeybindingsSnapshot, LlmProviderSnapshot, PushConfigSnapshot, UpdateSnapshot } from "../../shared/types"
-import type { LocalProjectsSnapshot, SidebarData } from "../../shared/types"
-import { sessionStorageAdapter } from "../adapters/storage.adapter"
-import type { SocketStatus } from "../app/socket"
-import { readPersistedUpdateRestartPhase, type UpdateRestartPhase } from "../app/appRuntime"
-import type { OptimisticUserPrompt } from "../app/useKannaState"
+import type { ChatDiffSnapshot, KeybindingsSnapshot, LlmProviderSnapshot, PushConfigSnapshot, UpdateSnapshot } from "#shared/types.ts"
+import type { LocalProjectsSnapshot, SidebarData } from "#shared/types.ts"
+import { sessionStorageAdapter } from "#client/adapters/storage.adapter.ts"
+import type { SocketStatus } from "#client/app/socket.ts"
+import { readPersistedUpdateRestartPhase, type UpdateRestartPhase } from "#client/app/appRuntime.ts"
+import type { OptimisticUserPrompt } from "#client/app/useKannaState.ts"
 
 export const EMPTY_OPTIMISTIC_PROMPTS: OptimisticUserPrompt[] = []
 export const EMPTY_DIFF_SNAPSHOTS: Record<string, ChatDiffSnapshot | null> = {}

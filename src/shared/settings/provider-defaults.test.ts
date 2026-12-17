@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vite-plus/test"
-import { AGENT_PROVIDERS } from "../core-types"
+import { AGENT_PROVIDERS } from "#shared/core-types.ts"
 import {
   createDefaultProviderDefaults,
   normalizeClaudePreference,
   normalizeCodexPreference,
   normalizeDefaultProvider,
   normalizeProviderDefaults,
-} from "./provider-defaults"
+} from "#shared/settings/provider-defaults.ts"
 
 describe("normalizeDefaultProvider", () => {
   test("accepts every agent provider and last_used is the fallback", () => {

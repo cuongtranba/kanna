@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import { isRecord } from "../shared/errors"
+import { isRecord } from "#shared/errors.ts"
 
 function canonicalJson<T>(value: T): string {
   if (Array.isArray(value)) {

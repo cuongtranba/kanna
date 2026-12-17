@@ -1,10 +1,10 @@
 
-import type { McpServerConfig, McpOAuthState } from "../shared/types"
-import type { ChatPermissionPolicy, ChatPermissionPolicyOverride } from "../shared/permission-policy"
-import { mergePolicyOverride } from "../shared/permission-policy"
-import { log } from "../shared/log"
-import { KANNA_MCP_SERVER_NAME } from "../shared/tools"
-import { bearerUsableUntil } from "./mcp-oauth.adapter"
+import type { McpServerConfig, McpOAuthState } from "#shared/types.ts"
+import type { ChatPermissionPolicy, ChatPermissionPolicyOverride } from "#shared/permission-policy.ts"
+import { mergePolicyOverride } from "#shared/permission-policy.ts"
+import { log } from "#shared/log.ts"
+import { KANNA_MCP_SERVER_NAME } from "#shared/tools.ts"
+import { bearerUsableUntil } from "#server/mcp-oauth.adapter.ts"
 
 
 interface AppSettingsLike {

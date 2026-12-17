@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { unwrapSteeredMessage, wrapSteeredMessage } from "./steered-message"
+import { unwrapSteeredMessage, wrapSteeredMessage } from "#shared/steered-message.ts"
 
 describe("wrapSteeredMessage", () => {
   test("prepends STEERED_MESSAGE_PREFIX to non-empty content", () => {

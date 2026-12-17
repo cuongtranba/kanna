@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react"
-import { cn } from "../../lib/utils"
-import { buildReduction } from "../../lib/reduction"
+import { cn } from "#client/lib/utils.ts"
+import { buildReduction } from "#client/lib/reduction.ts"
 
 const LIVE_DOUBLE_OFFSET = 2
 

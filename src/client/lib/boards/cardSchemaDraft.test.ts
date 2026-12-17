@@ -12,8 +12,8 @@ import {
   setOptionColor,
   slugFieldId,
   toggleRequired,
-} from "./cardSchemaDraft"
-import type { FieldDef } from "../../../shared/boards/types"
+} from "#client/lib/boards/cardSchemaDraft.ts"
+import type { FieldDef } from "#shared/boards/types.ts"
 
 const FIELDS: readonly FieldDef[] = [
   { id: "description", label: "Description", kind: "longtext", options: null, required: false },

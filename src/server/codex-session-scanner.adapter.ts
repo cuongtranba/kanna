@@ -2,8 +2,8 @@ import { readdirSync } from "node:fs"
 import type { Dirent } from "node:fs"
 import { homedir } from "node:os"
 import path from "node:path"
-import { isErrnoException, toError } from "../shared/errors"
-import { log } from "../shared/log"
+import { isErrnoException, toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
 
 function listDir(dirPath: string): Dirent[] {
   try {

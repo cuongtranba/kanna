@@ -1,11 +1,11 @@
-import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "../../shared/inbox/autonomy"
+import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "#shared/inbox/autonomy.ts"
 import { expect, test } from "vite-plus/test"
-import type { McpPollSource } from "../../shared/mcp-sources/types"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
-import { createInboxHarness } from "../test-helpers/inbox-harness"
-import { createMemoryWebhookStore } from "../test-helpers/webhook-harness"
-import { WebhookRegistry } from "../webhooks/webhook-registry"
-import { createReferencedChatIds } from "./referenced-chat-ids"
+import type { McpPollSource } from "#shared/mcp-sources/types.ts"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { createInboxHarness } from "#server/test-helpers/inbox-harness.ts"
+import { createMemoryWebhookStore } from "#server/test-helpers/webhook-harness.ts"
+import { WebhookRegistry } from "#server/webhooks/webhook-registry.ts"
+import { createReferencedChatIds } from "#server/inbound/referenced-chat-ids.ts"
 
 const SOURCE: McpPollSource = {
   id: "poll",

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { ChatPolicyDialogStore } from "./ChatPolicyDialog.store"
+import { ChatPolicyDialogStore } from "#client/components/chat-ui/ChatPolicyDialog.store.ts"
 
 type PolicyDialogApi = ReturnType<typeof ChatPolicyDialogStore.useScopedStoreApi>
 

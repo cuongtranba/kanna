@@ -1,5 +1,5 @@
-import type { InboxAutonomyLevel } from "../../shared/inbox/autonomy"
-import type { InboxOutboundMessage } from "../../shared/inbox/types"
+import type { InboxAutonomyLevel } from "#shared/inbox/autonomy.ts"
+import type { InboxOutboundMessage } from "#shared/inbox/types.ts"
 
 export interface ProposalDecisionInput {
   level: InboxAutonomyLevel

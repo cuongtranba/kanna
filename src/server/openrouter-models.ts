@@ -1,5 +1,5 @@
-import type { OpenRouterModel } from "../shared/types"
-import { isJsonObject, type JsonValue } from "../shared/json"
+import type { OpenRouterModel } from "#shared/types.ts"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
 
 interface RawModelPricing {
   prompt?: JsonValue

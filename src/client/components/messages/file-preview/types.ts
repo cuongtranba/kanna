@@ -1,4 +1,4 @@
-import type { ChatAttachment } from "../../../../shared/types"
+import type { ChatAttachment } from "#shared/types.ts"
 
 export type PreviewOrigin =
   | "user_attachment"

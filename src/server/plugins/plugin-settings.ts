@@ -1,7 +1,7 @@
-import { isRecord } from "../../shared/errors"
-import { isValidPluginId } from "../../shared/plugins/manifest"
-import type { InstalledPluginConfig, PluginSettings } from "../../shared/plugins/settings"
-import { PLUGIN_SETTINGS_DEFAULTS } from "../../shared/plugins/settings"
+import { isRecord } from "#shared/errors.ts"
+import { isValidPluginId } from "#shared/plugins/manifest.ts"
+import type { InstalledPluginConfig, PluginSettings } from "#shared/plugins/settings.ts"
+import { PLUGIN_SETTINGS_DEFAULTS } from "#shared/plugins/settings.ts"
 
 export interface InstalledPluginCreateInput {
   readonly sourceDir: string

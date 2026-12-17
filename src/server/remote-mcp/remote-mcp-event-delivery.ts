@@ -1,8 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
-import { toError } from "../../shared/errors"
-import { isJsonObject, safeJsonParse, type JsonObject } from "../../shared/json"
-import { log } from "../../shared/log"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
+import { toError } from "#shared/errors.ts"
+import { isJsonObject, safeJsonParse, type JsonObject } from "#shared/json.ts"
+import { log } from "#shared/log.ts"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 import {
   CALLBACK_VERIFICATION_REUSE_MS,
   CHAT_EVENT,
@@ -10,11 +10,11 @@ import {
   OPERATION_EVENT,
   PREVIOUS_SECRET_GRACE_MS,
   subscriptionIdOf,
-} from "./remote-mcp-event-protocol"
-import type { EventSubscriptionStorage, SubscriptionRecord } from "./remote-mcp-event-subscription-record"
-import { isTerminalOperation, parseOperationId, type OperationStatus, type OperationView } from "./remote-mcp-operations"
-import { postSigned, randomMessageId, type CallbackFailureReason } from "./remote-mcp-webhook-post"
-import type { WebhookEgress } from "./webhook-egress.adapter"
+} from "#server/remote-mcp/remote-mcp-event-protocol.ts"
+import type { EventSubscriptionStorage, SubscriptionRecord } from "#server/remote-mcp/remote-mcp-event-subscription-record.ts"
+import { isTerminalOperation, parseOperationId, type OperationStatus, type OperationView } from "#server/remote-mcp/remote-mcp-operations.ts"
+import { postSigned, randomMessageId, type CallbackFailureReason } from "#server/remote-mcp/remote-mcp-webhook-post.ts"
+import type { WebhookEgress } from "#server/remote-mcp/webhook-egress.adapter.ts"
 
 export const DEFAULT_WEBHOOK_RETRY_DELAYS_MS: readonly number[] = [0, 5_000, 30_000, 120_000, 600_000]
 

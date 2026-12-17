@@ -1,8 +1,8 @@
 import { useMemo } from "react"
-import { buildBeaconMentionIndex } from "../../shared/beacon-alias"
-import { matchNamespacedQuery } from "../lib/mentionNamespaces"
-import type { BeaconConfig } from "../../shared/beacon-config"
-import { selectCustomBeacons, useAppSettingsStore } from "../stores/appSettingsStore"
+import { buildBeaconMentionIndex } from "#shared/beacon-alias.ts"
+import { matchNamespacedQuery } from "#client/lib/mentionNamespaces.ts"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
+import { selectCustomBeacons, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 
 export interface BeaconSuggestion {
   kind: "beacon"

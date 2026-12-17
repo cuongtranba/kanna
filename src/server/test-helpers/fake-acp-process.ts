@@ -1,8 +1,8 @@
 import { EventEmitter } from "node:events"
 import { createInterface } from "node:readline"
 import { PassThrough } from "node:stream"
-import { isJsonObject, objectField, safeJsonParse, stringField, type JsonObject, type JsonValue } from "../../shared/json"
-import type { StdioProcess } from "../stdio-process"
+import { isJsonObject, objectField, safeJsonParse, stringField, type JsonObject, type JsonValue } from "#shared/json.ts"
+import type { StdioProcess } from "#server/stdio-process.ts"
 
 export interface FakeAcpRequest {
   id: number | string | null

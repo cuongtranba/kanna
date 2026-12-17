@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { PreviousUpload, UploadOptions } from "tus-js-client"
-import { UploadAbortedError, uploadFile, type LoadTus, type TusUploadLike } from "./uploadFile.adapter"
+import { UploadAbortedError, uploadFile, type LoadTus, type TusUploadLike } from "#client/lib/uploadFile.adapter.ts"
 
 const CHUNK_SIZE_BYTES = 8 * 1024 * 1024
 

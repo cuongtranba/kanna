@@ -1,4 +1,4 @@
-import type { ClientCommand, CommandResult } from "../../shared/protocol"
+import type { ClientCommand, CommandResult } from "#shared/protocol.ts"
 
 export type CommandReply<C extends ClientCommand> = CommandResult<C>
 

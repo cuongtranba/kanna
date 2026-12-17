@@ -9,9 +9,9 @@ import {
   enforceClaudeSessionBudget,
   buildPoolUnavailableMessage,
   type SessionLifecycleDeps,
-} from "./claude-session-lifecycle"
-import { ClaudeSessionState } from "./claude-session-state"
-import type { TokenUnavailability } from "./oauth-pool/oauth-token-pool"
+} from "#server/claude-session-lifecycle.ts"
+import { ClaudeSessionState } from "#server/claude-session-state.ts"
+import type { TokenUnavailability } from "#server/oauth-pool/oauth-token-pool.ts"
 
 
 function makeFakeHandle() {

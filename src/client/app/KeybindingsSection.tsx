@@ -1,20 +1,20 @@
 import { useEffect, useMemo } from "react"
-import { DEFAULT_KEYBINDINGS, KEYBINDING_ACTIONS } from "../../shared/app-settings-types"
-import type { KeybindingAction } from "../../shared/app-settings-types"
-import { Input } from "../components/ui/input"
-import { Spinner } from "../components/ui/spinner"
-import { SettingsRow } from "../components/settings/SettingsList"
+import { DEFAULT_KEYBINDINGS, KEYBINDING_ACTIONS } from "#shared/app-settings-types.ts"
+import type { KeybindingAction } from "#shared/app-settings-types.ts"
+import { Input } from "#client/components/ui/input.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
 import {
   KEYBINDING_ACTION_LABELS,
   formatKeybindingInput,
   getResolvedKeybindings,
   parseKeybindingInput,
-} from "../lib/keybindings"
-import { handleTextInputKeyDown } from "../lib/settings-input"
-import { surfaceErrorIn } from "../lib/commandFeedback"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import { useKeybindingsSectionStore } from "../stores/keybindingsSectionStore"
-import type { KannaState } from "./useKannaState"
+} from "#client/lib/keybindings.ts"
+import { handleTextInputKeyDown } from "#client/lib/settings-input.ts"
+import { surfaceErrorIn } from "#client/lib/commandFeedback.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { useKeybindingsSectionStore } from "#client/stores/keybindingsSectionStore.ts"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 function buildKeybindingPayload(source: Record<string, string>): Record<KeybindingAction, string[]> {
   const drafted: Partial<Record<KeybindingAction, string[]>> = {}

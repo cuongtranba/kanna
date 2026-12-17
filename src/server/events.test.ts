@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createEmptyState, resetStoreState } from "./events"
+import { createEmptyState, resetStoreState } from "#server/events.ts"
 
 describe("resetStoreState", () => {
   test("clears every map and replaces the sidebar order instead of truncating the held array", () => {

@@ -1,12 +1,12 @@
 import { useCallback } from "react"
 import { Blocks } from "lucide-react"
-import { Button } from "../components/ui/button"
-import { StateMarkLabel } from "../components/ui/state-mark"
-import { SettingsEmptyState, SettingsList } from "../components/settings/SettingsList"
-import type { CommandPort } from "../ports/commandPort"
-import type { InstalledPluginConfig } from "../../shared/plugins/settings"
-import { sendCommandWithFeedback } from "../lib/commandFeedback"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
+import { Button } from "#client/components/ui/button.tsx"
+import { StateMarkLabel } from "#client/components/ui/state-mark.tsx"
+import { SettingsEmptyState, SettingsList } from "#client/components/settings/SettingsList.tsx"
+import type { CommandPort } from "#client/ports/commandPort.ts"
+import type { InstalledPluginConfig } from "#shared/plugins/settings.ts"
+import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 
 export interface KannaPluginsSectionHandlers {
   readonly onReload: (id: string) => Promise<void>

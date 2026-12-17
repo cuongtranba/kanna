@@ -4,7 +4,7 @@ import {
   MAX_TAB_WIDTH,
   MIN_TAB_WIDTH,
   clampTabMinWidth,
-} from "./pane-tab-width"
+} from "#shared/pane-tab-width.ts"
 
 describe("clampTabMinWidth", () => {
   test("keeps a value inside the range and rounds it", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { normalizePushSettings, PUSH_DEFAULTS } from "./push"
+import { normalizePushSettings, PUSH_DEFAULTS } from "#shared/settings/push.ts"
 
 describe("normalizePushSettings", () => {
   test("returns defaults when value is undefined", () => {

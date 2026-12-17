@@ -1,7 +1,7 @@
 
-import { errorMessage } from "../shared/errors"
-import { nonInteractiveGitEnv } from "./git-runner.adapter"
-import { spawnCapture } from "./process-utils.adapter"
+import { errorMessage } from "#shared/errors.ts"
+import { nonInteractiveGitEnv } from "#server/git-runner.adapter.ts"
+import { spawnCapture } from "#server/process-utils.adapter.ts"
 
 export interface GitHubTokenResult {
   token: string | null

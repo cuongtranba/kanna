@@ -1,4 +1,4 @@
-import type { ContextWindowUsageSnapshot } from "../shared/types"
+import type { ContextWindowUsageSnapshot } from "#shared/types.ts"
 
 export interface MirroredUsage {
   usedTokens: number

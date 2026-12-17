@@ -1,5 +1,5 @@
-import type { DesktopRequestName, DesktopRequests, DesktopView } from "../desktop-types"
-import type { DesktopLocale } from "../strings"
+import type { DesktopRequestName, DesktopRequests, DesktopView } from "#beacon/desktop/desktop-types.ts"
+import type { DesktopLocale } from "#beacon/desktop/strings.ts"
 
 export interface DesktopBridge {
   request<K extends DesktopRequestName>(

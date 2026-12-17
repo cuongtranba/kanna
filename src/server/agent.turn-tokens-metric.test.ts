@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { AgentCoordinator } from "./agent-coordinator"
-import { TURN_COST_USD, TURN_TOKENS } from "./observability"
-import { startMetricRecorder, type MetricRecorder } from "./test-helpers/metric-recorder"
-import type { ActiveTurn } from "./claude-session-state"
-import type { HarnessTurn } from "./harness-types"
+import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { TURN_COST_USD, TURN_TOKENS } from "#server/observability.ts"
+import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
+import type { ActiveTurn } from "#server/claude-session-state.ts"
+import type { HarnessTurn } from "#server/harness-types.ts"
 
 
 interface TerminalStore {

@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef } from "react"
 import { CornerDownLeft, Plus, Search, Star } from "lucide-react"
-import { Dialog, DialogContent, DialogTitle } from "../ui/dialog"
-import { Kbd, KbdGroup } from "../ui/kbd"
-import { StateMark } from "../ui/state-mark"
-import { useKannaStateStore } from "../../stores/kannaStateStore"
-import { useQuickSwitcherStore } from "../../stores/quickSwitcherStore"
-import { useComposerFocusStore } from "../../stores/composerFocusStore"
-import { useNow } from "../../hooks/useNow"
-import { statusLabel, statusTone, statusToneClass } from "../../lib/statusLabel"
-import { formatSidebarAgeLabel } from "../../lib/formatters"
-import { cn } from "../../lib/utils"
-import { shortenHomePath } from "../../lib/pathUtils"
+import { Dialog, DialogContent, DialogTitle } from "#client/components/ui/dialog.tsx"
+import { Kbd, KbdGroup } from "#client/components/ui/kbd.tsx"
+import { StateMark } from "#client/components/ui/state-mark.tsx"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { useQuickSwitcherStore } from "#client/stores/quickSwitcherStore.ts"
+import { useComposerFocusStore } from "#client/stores/composerFocusStore.ts"
+import { useNow } from "#client/hooks/useNow.ts"
+import { statusLabel, statusTone, statusToneClass } from "#client/lib/statusLabel.ts"
+import { formatSidebarAgeLabel } from "#client/lib/formatters.ts"
+import { cn } from "#client/lib/utils.ts"
+import { shortenHomePath } from "#client/lib/pathUtils.ts"
 import {
   filterProjects,
   filterSessions,
@@ -19,10 +19,10 @@ import {
   toQuickSwitcherSessions,
   type QuickSwitcherProject,
   type QuickSwitcherSession,
-} from "../../lib/quickSwitcher"
-import type { DomPort } from "../../ports/domPort"
-import { domAdapter } from "../../adapters/dom.adapter"
-import type { LocalProjectSummary } from "../../../shared/types"
+} from "#client/lib/quickSwitcher.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import type { LocalProjectSummary } from "#shared/types.ts"
 
 const LIST_ID = "quick-switcher-list"
 

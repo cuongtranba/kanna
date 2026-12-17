@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import {
   HOTKEY_TOOLTIP_CONTENT_CLASSNAME,
   formatHotkeyLabel,
-} from "./tooltip"
+} from "#client/components/ui/tooltip.tsx"
 
 describe("formatHotkeyLabel", () => {
   test("renders hotkey labels in", () => {

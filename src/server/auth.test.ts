@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { persistProjectUpload } from "./uploads"
-import { startKannaServer } from "./server"
+import { persistProjectUpload } from "#server/uploads.ts"
+import { startKannaServer } from "#server/server.ts"
 
 const tempDirs: string[] = []
 

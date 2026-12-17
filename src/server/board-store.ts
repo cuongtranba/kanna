@@ -1,4 +1,4 @@
-import type { CardPage } from "../shared/commands/results/board"
+import type { CardPage } from "#shared/commands/results/board.ts"
 
 import type {
   Board,
@@ -24,7 +24,7 @@ import type {
   SyncOutboxEntry,
   FieldDef,
   CardContent,
-} from "../shared/boards/types"
+} from "#shared/boards/types.ts"
 
 
 export type BoardStoreErrorCode =

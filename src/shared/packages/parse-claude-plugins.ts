@@ -1,7 +1,7 @@
-import { isJsonObject, nonEmptyStringField, stringField, type JsonObject, type JsonValue } from "../json"
-import { installedPackage } from "./installed-package"
-import { parseClaudePluginName } from "./parse-claude-plugin-marketplace"
-import type { InstalledPackage } from "./types"
+import { isJsonObject, nonEmptyStringField, stringField, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { installedPackage } from "#shared/packages/installed-package.ts"
+import { parseClaudePluginName } from "#shared/packages/parse-claude-plugin-marketplace.ts"
+import type { InstalledPackage } from "#shared/packages/types.ts"
 
 function claudeVersionLabel(version: string | null): string | null {
   return version && version !== "unknown" ? version.slice(0, 12) : null

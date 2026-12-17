@@ -1,4 +1,4 @@
-import { isBeaconBehind } from "../shared/beacon-status"
+import { isBeaconBehind } from "#shared/beacon-status.ts"
 
 export const DEFAULT_RELEASE_BASE = "https://github.com/cuongtranba/kanna/releases/download"
 export const UPDATE_RETRY_BACKOFF_MS = 30 * 60_000

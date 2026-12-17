@@ -1,6 +1,6 @@
 import { useOutletContext } from "react-router-dom"
-import { LocalDev } from "../components/LocalDev"
-import type { KannaState } from "./useKannaState"
+import { LocalDev } from "#client/components/LocalDev.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 export function LocalProjectsPage() {
   const state = useOutletContext<KannaState>()

@@ -1,4 +1,4 @@
-import { chatPath } from "../lib/paneTree"
+import { chatPath } from "#client/lib/paneTree/index.ts"
 
 
 export interface ChatNavigatorPort {

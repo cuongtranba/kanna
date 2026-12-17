@@ -1,9 +1,9 @@
 
-import type { ClaudeSessionState, ActiveTurn } from "./claude-session-state"
-import type { TokenUnavailability } from "./oauth-pool/oauth-token-pool"
-import { computeWorkflowsDir } from "./claude-projects-path.adapter"
-import { isSessionInUse } from "./claude-session-state-queries"
-import { OAUTH_POOL_UNAVAILABLE_PREFIX } from "./oauth-errors"
+import type { ClaudeSessionState, ActiveTurn } from "#server/claude-session-state.ts"
+import type { TokenUnavailability } from "#server/oauth-pool/oauth-token-pool.ts"
+import { computeWorkflowsDir } from "#server/claude-projects-path.adapter.ts"
+import { isSessionInUse } from "#server/claude-session-state-queries.ts"
+import { OAUTH_POOL_UNAVAILABLE_PREFIX } from "#server/oauth-errors.ts"
 
 interface LifecycleOAuthPool {
   release(chatId: string): void

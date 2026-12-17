@@ -1,7 +1,7 @@
-import { normalizeAnthropicBaseUrl } from "../shared/anthropic-base-url"
-import { OAUTH_TOKEN_BASE_URL_MAX } from "../shared/app-settings-types"
-import { claudeCredentialKind } from "../shared/claude-credential"
-import { QUICK_RESPONSE_CLAUDE_MODEL } from "../shared/provider-model-types"
+import { normalizeAnthropicBaseUrl } from "#shared/anthropic-base-url.ts"
+import { OAUTH_TOKEN_BASE_URL_MAX } from "#shared/app-settings-types.ts"
+import { claudeCredentialKind } from "#shared/claude-credential.ts"
+import { QUICK_RESPONSE_CLAUDE_MODEL } from "#shared/provider-model-types.ts"
 
 const ANTHROPIC_DEFAULT_BASE_URL = "https://api.anthropic.com"
 

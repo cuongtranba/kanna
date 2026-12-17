@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vite-plus/test"
-import type { DiffCommandDeps, DiffStoreDep } from "./ws-router-diff"
-import { handleDiffCommand } from "./ws-router-diff"
-import type { ClientCommand } from "../shared/protocol"
+import type { DiffCommandDeps, DiffStoreDep } from "#server/ws-router-diff.ts"
+import { handleDiffCommand } from "#server/ws-router-diff.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
 
 
 function makeStore(overrides: Partial<DiffStoreDep> = {}): DiffStoreDep {

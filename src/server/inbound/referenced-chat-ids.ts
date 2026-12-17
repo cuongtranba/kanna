@@ -1,6 +1,6 @@
-import type { McpSourcesRuntime } from "../mcp-sources/mcp-sources-boot"
-import type { InboxRegistry } from "../inbox/inbox-registry"
-import type { WebhookRegistry } from "../webhooks/webhook-registry"
+import type { McpSourcesRuntime } from "#server/mcp-sources/mcp-sources-boot.ts"
+import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
+import type { WebhookRegistry } from "#server/webhooks/webhook-registry.ts"
 
 export interface IntegrationChatSources {
   mcpSources: Pick<McpSourcesRuntime, "sources">

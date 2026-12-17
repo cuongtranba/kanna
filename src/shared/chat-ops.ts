@@ -1,4 +1,4 @@
-import type { ChatRuntime, ChatSnapshot, SubagentRunSummary, TranscriptEntry } from "./types"
+import type { ChatRuntime, ChatSnapshot, SubagentRunSummary, TranscriptEntry } from "#shared/types.ts"
 
 export type ChatSections = Omit<ChatSnapshot, "runtime" | "messages" | "history" | "seq" | "subagentRuns">
 

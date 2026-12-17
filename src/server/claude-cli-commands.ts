@@ -1,7 +1,7 @@
 import type { SlashCommand as SdkSlashCommand } from "@anthropic-ai/claude-agent-sdk"
-import type { SlashCommand } from "../shared/types"
-import { log } from "../shared/log"
-import { toError } from "../shared/errors"
+import type { SlashCommand } from "#shared/types.ts"
+import { log } from "#shared/log.ts"
+import { toError } from "#shared/errors.ts"
 
 export interface ClaudeCliCommandStore {
   load(): Promise<SlashCommand[]>

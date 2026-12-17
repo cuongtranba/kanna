@@ -1,5 +1,5 @@
 import { statSync, openSync, readSync, closeSync } from "node:fs"
-import type { BackgroundTaskOutputDeps } from "./background-task-output-registry"
+import type { BackgroundTaskOutputDeps } from "#server/background-task-output-registry.ts"
 
 function readAppend(path: string, fromByte: number): { data: string; endByte: number } {
   try {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { selectCardDraft, useCardAdderStore } from "./CardAdder.store"
+import { selectCardDraft, useCardAdderStore } from "#client/components/boards/CardAdder.store.ts"
 
 const state = () => useCardAdderStore.getState()
 

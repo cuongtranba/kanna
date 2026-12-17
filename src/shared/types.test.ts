@@ -13,7 +13,7 @@ import {
   mergeCustomModels,
   effectiveContextWindowOptions,
   type CustomModelEntry,
-} from "./types"
+} from "#shared/types.ts"
 
 describe("keybinding registration", () => {
   test("KEYBINDING_ACTIONS lists every action in DEFAULT_KEYBINDINGS", () => {

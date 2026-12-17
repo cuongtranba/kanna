@@ -1,9 +1,9 @@
 import { expect, test } from "vite-plus/test"
-import { datasetDeclSchema, runDatasetQuery, type DatasetDecl, type DatasetQuery, type QueryResult } from "../../../../shared/genui"
-import type { JsonObject } from "../../../../shared/json"
-import { buildChartModel, type ChartModel, type ChartRequest } from "./chart-model"
-import type { ChartTheme } from "./chart-theme"
-import { BAR_MAX_WIDTH, buildVChartSpec, seriesColor } from "./vchart-spec"
+import { datasetDeclSchema, runDatasetQuery, type DatasetDecl, type DatasetQuery, type QueryResult } from "#shared/genui/index.ts"
+import type { JsonObject } from "#shared/json.ts"
+import { buildChartModel, type ChartModel, type ChartRequest } from "#client/components/genui/charts/chart-model.ts"
+import type { ChartTheme } from "#client/components/genui/charts/chart-theme.ts"
+import { BAR_MAX_WIDTH, buildVChartSpec, seriesColor } from "#client/components/genui/charts/vchart-spec.ts"
 
 const DECL: DatasetDecl = datasetDeclSchema.parse({
   source: "inline",

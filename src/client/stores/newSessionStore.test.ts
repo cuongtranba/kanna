@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import type { TimerPort } from "../ports/timerPort"
-import { MOTION_DURATION } from "../lib/motion"
-import { selectIsAnySpawning, selectIsSpawning, useNewSessionStore } from "./newSessionStore"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { MOTION_DURATION } from "#client/lib/motion/index.ts"
+import { selectIsAnySpawning, selectIsSpawning, useNewSessionStore } from "#client/stores/newSessionStore.ts"
 
 function controllableTimer() {
   const pending = new Map<number, () => void>()

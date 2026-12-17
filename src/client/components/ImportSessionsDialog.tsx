@@ -1,11 +1,11 @@
 import { useEffect, useMemo } from "react"
-import { extractSessionIds } from "../../shared/claude-session-id"
-import { useImportSessionsDialogStore, useImportSessionsDialogText } from "../stores/importSessionsDialogStore"
-import { Button } from "./ui/button"
-import { Dialog, DialogContent, DialogBody, DialogTitle, DialogFooter } from "./ui/dialog"
-import { Textarea } from "./ui/textarea"
-import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import { IMPORT_ALL_SESSIONS_KEY, IMPORT_SESSION_IDS_KEY } from "./chat-ui/sidebar/sidebarPendingActions"
+import { extractSessionIds } from "#shared/claude-session-id.ts"
+import { useImportSessionsDialogStore, useImportSessionsDialogText } from "#client/stores/importSessionsDialogStore.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { Dialog, DialogContent, DialogBody, DialogTitle, DialogFooter } from "#client/components/ui/dialog.tsx"
+import { Textarea } from "#client/components/ui/textarea.tsx"
+import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { IMPORT_ALL_SESSIONS_KEY, IMPORT_SESSION_IDS_KEY } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 
 export interface ImportSessionsDialogProps {
   open: boolean

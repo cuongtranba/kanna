@@ -1,10 +1,10 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
-import { formatWorkflowResult, WorkflowRunDetail, WorkflowsSection, WorkflowsSectionWithDetail } from "./WorkflowsSection"
-import type { WorkflowRun, WorkflowRunSummary } from "../../shared/workflow-types"
-import { renderForLoopCheck } from "../lib/testing/renderForLoopCheck"
+import "#client/lib/testing/setupHappyDom.ts"
+import { formatWorkflowResult, WorkflowRunDetail, WorkflowsSection, WorkflowsSectionWithDetail } from "#client/app/WorkflowsSection.tsx"
+import type { WorkflowRun, WorkflowRunSummary } from "#shared/workflow-types.ts"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 
 function closeRoot(root: Root, container: HTMLElement) {
   act(() => {

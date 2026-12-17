@@ -1,5 +1,5 @@
 
-import type { SoundPort } from "../ports/soundPort"
+import type { SoundPort } from "#client/ports/soundPort.ts"
 
 export const soundAdapter: SoundPort = {
   play(src: string): Promise<void> {

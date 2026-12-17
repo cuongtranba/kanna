@@ -1,6 +1,6 @@
-import type { BeaconRequest } from "./beacon-protocol"
-import type { JsonValue } from "./json"
-import type { BeaconToolOp } from "./tool-call-types"
+import type { BeaconRequest } from "#shared/beacon-protocol.ts"
+import type { JsonValue } from "#shared/json.ts"
+import type { BeaconToolOp } from "#shared/tool-call-types.ts"
 
 export type BeaconToolArgs = Readonly<Record<string, JsonValue | undefined>>
 

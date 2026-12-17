@@ -8,11 +8,11 @@ import {
   reorderPaneTabs,
   resizeGroup,
   splitPane,
-} from "./operations"
-import { MIN_PANE_FRACTION } from "./sizes"
-import { buildTabId } from "./tabTarget"
-import { collectPanes, createGroup, createPane, createTab, findPaneContainingTab, getTreeDepth } from "./tree"
-import { DEFAULT_PANE_ID, MAX_TREE_DEPTH, type PaneLayout } from "./types"
+} from "#client/lib/paneTree/operations.ts"
+import { MIN_PANE_FRACTION } from "#client/lib/paneTree/sizes.ts"
+import { buildTabId } from "#client/lib/paneTree/tabTarget.ts"
+import { collectPanes, createGroup, createPane, createTab, findPaneContainingTab, getTreeDepth } from "#client/lib/paneTree/tree.ts"
+import { DEFAULT_PANE_ID, MAX_TREE_DEPTH, type PaneLayout } from "#client/lib/paneTree/types.ts"
 
 const CHAT_C1_TAB_ID = buildTabId({ kind: "chat", chatId: "c1" })
 

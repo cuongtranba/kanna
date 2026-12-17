@@ -1,8 +1,8 @@
 import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs"
 import { homedir } from "node:os"
 import path from "node:path"
-import { isJsonObject, safeJsonParse, type JsonValue } from "../shared/json"
-import { catalogLocations, parseFrontmatter } from "./local-catalog"
+import { isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
+import { catalogLocations, parseFrontmatter } from "#server/local-catalog.ts"
 
 export type CatalogKind = "skill" | "command"
 export type CatalogScope = "project" | "personal" | "plugin"

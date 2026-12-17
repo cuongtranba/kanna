@@ -3,12 +3,12 @@ import type {
   ContextWindowUsageSnapshot,
   QueuedChatMessage,
   TranscriptEntry,
-} from "../shared/types"
-import { scanLatestContextWindowUsage } from "./proactive-compact"
-import type { StorageBackend } from "./storage/backend"
-import type { ToolRequest } from "../shared/permission-policy"
-import type { ChatRecord, StoreState } from "./events"
-import { cloneTranscriptEntries } from "./events"
+} from "#shared/types.ts"
+import { scanLatestContextWindowUsage } from "#server/proactive-compact.ts"
+import type { StorageBackend } from "#server/storage/backend.ts"
+import type { ToolRequest } from "#shared/permission-policy.ts"
+import type { ChatRecord, StoreState } from "#server/events.ts"
+import { cloneTranscriptEntries } from "#server/events.ts"
 import {
   coalesceContextWindowUpdates,
   decodeHistoryCursor,
@@ -18,9 +18,9 @@ import {
   getMessagesPageFromEntries,
   MIN_RECENT_PAGE_ENTRIES,
   RECENT_PAGE_BYTE_BUDGET,
-} from "./history-paging"
-import type { StoreLayout } from "./event-logs"
-import type { SeenMessageIds } from "./seen-message-ids"
+} from "#server/history-paging.ts"
+import type { StoreLayout } from "#server/event-logs.ts"
+import type { SeenMessageIds } from "#server/seen-message-ids.ts"
 
 
 export function estimateTranscriptBytes(entries: readonly TranscriptEntry[]): number {

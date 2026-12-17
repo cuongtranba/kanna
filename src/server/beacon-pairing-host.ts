@@ -1,4 +1,4 @@
-import { createBeaconPairingStore, type BeaconPairingStore } from "./beacon-pairing"
+import { createBeaconPairingStore, type BeaconPairingStore } from "#server/beacon-pairing.ts"
 
 let instance: BeaconPairingStore | null = null
 

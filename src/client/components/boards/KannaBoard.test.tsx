@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { KannaBoard } from "./KannaBoard"
-import { EMPTY_CHAT_ACTIVITY } from "../../../shared/types"
-import type { BoardChatFacts } from "../../lib/boards/boardChatFacts"
-import type { BoardViewSnapshot, Card } from "../../../shared/boards/types"
+import { KannaBoard } from "#client/components/boards/KannaBoard.tsx"
+import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
+import type { BoardChatFacts } from "#client/lib/boards/boardChatFacts.ts"
+import type { BoardViewSnapshot, Card } from "#shared/boards/types.ts"
 
 
 function card(id: string, overrides?: Partial<Card>): Card {

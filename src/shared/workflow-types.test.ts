@@ -1,6 +1,6 @@
-import type { JsonValue } from "./json"
+import type { JsonValue } from "#shared/json.ts"
 import { describe, expect, test } from "vite-plus/test"
-import { parseWorkflowRunFile, toRunSummary } from "./workflow-types"
+import { parseWorkflowRunFile, toRunSummary } from "#shared/workflow-types.ts"
 
 const RAW: JsonValue = {
   runId: "wf_abc",

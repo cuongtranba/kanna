@@ -1,4 +1,4 @@
-import type { SidebarChatRow, SidebarData, SidebarProjectGroup } from "./types"
+import type { SidebarChatRow, SidebarData, SidebarProjectGroup } from "#shared/types.ts"
 
 export type SidebarGroupLists = Pick<SidebarData, "starredProjectGroups" | "projectGroups">
 

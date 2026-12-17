@@ -1,5 +1,5 @@
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
-import { ackResult } from "./ws-router-ack"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
+import { ackResult } from "#server/ws-router-ack.ts"
 
 
 export interface AgentCtrlAgentDep {
@@ -7,7 +7,7 @@ export interface AgentCtrlAgentDep {
   rescheduleAutoContinue(chatId: string, scheduleId: string, scheduledAt: number): Promise<void>
   fireAutoContinue(chatId: string, scheduleId: string): Promise<void>
   cancelAutoContinue(chatId: string, scheduleId: string, reason: "user" | "chat_deleted"): Promise<void>
-  runCronCommand(chatId: string, result: import("../shared/cron/types").CronParseResult): Promise<string | null>
+  runCronCommand(chatId: string, result: import("#shared/cron/types.ts").CronParseResult): Promise<string | null>
 }
 
 export interface TunnelGatewayDep {

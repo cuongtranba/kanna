@@ -1,7 +1,7 @@
 import { create } from "zustand"
-import type { ChatSnapshot, TranscriptEntry } from "../../shared/types"
-import { applyChatOps } from "../../shared/chat-ops"
-import type { ChatOpsEvent } from "../../shared/chat-ops"
+import type { ChatSnapshot, TranscriptEntry } from "#shared/types.ts"
+import { applyChatOps } from "#shared/chat-ops.ts"
+import type { ChatOpsEvent } from "#shared/chat-ops.ts"
 
 const EMPTY_OLDER_HISTORY_ENTRIES: TranscriptEntry[] = []
 

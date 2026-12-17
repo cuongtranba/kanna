@@ -2,14 +2,14 @@ import { describe, expect, test } from "vite-plus/test"
 import { mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { runGit } from "./diff-store"
-import type { DiffStoreCommitOpsDeps } from "./diff-store-commit-ops"
+import { runGit } from "#server/diff-store.ts"
+import type { DiffStoreCommitOpsDeps } from "#server/diff-store-commit-ops.ts"
 import {
   commitFiles,
   discardFile,
   generateCommitMessage,
   ignoreFile,
-} from "./diff-store-commit-ops"
+} from "#server/diff-store-commit-ops.ts"
 
 async function makeRepo(): Promise<string> {
   const dir = mkdtempSync(path.join(tmpdir(), "kanna-commit-ops-"))

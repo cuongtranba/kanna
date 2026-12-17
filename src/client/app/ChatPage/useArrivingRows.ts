@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react"
-import { STAGGER_LIMIT } from "../../lib/motion"
+import { STAGGER_LIMIT } from "#client/lib/motion/index.ts"
 
 export interface ArrivingRows {
   indexOf(rowId: string): number | undefined

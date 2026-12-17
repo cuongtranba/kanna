@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vite-plus/test"
-import { BEACON_DOWNLOAD_PAGE } from "../shared/beacon-pair-link"
-import type { BeaconFrame } from "../shared/beacon-protocol"
-import { DEFAULT_BEACON_SCOPE } from "../shared/beacon-scope"
-import { parseBeaconArgs, runBeaconCli, type BeaconCliDeps } from "./main"
-import type { BeaconPairingRequest, BeaconState, BeaconTransport, BeaconUpdater } from "./ports"
-import { backoffMs, beaconSocketUrl } from "./runner"
-import { RESTART_EXIT_CODE } from "./supervisor"
+import { BEACON_DOWNLOAD_PAGE } from "#shared/beacon-pair-link.ts"
+import type { BeaconFrame } from "#shared/beacon-protocol.ts"
+import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
+import { parseBeaconArgs, runBeaconCli, type BeaconCliDeps } from "#beacon/main.ts"
+import type { BeaconPairingRequest, BeaconState, BeaconTransport, BeaconUpdater } from "#beacon/ports.ts"
+import { backoffMs, beaconSocketUrl } from "#beacon/runner.ts"
+import { RESTART_EXIT_CODE } from "#beacon/supervisor.ts"
 
 const UNSUPPORTED_UPDATER: BeaconUpdater = {
   install: async () => ({ ok: false, error: "this beacon cannot update itself yet" }),

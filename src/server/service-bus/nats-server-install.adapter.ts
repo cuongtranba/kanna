@@ -1,16 +1,16 @@
 import { createHash } from "node:crypto"
 import { access, chmod, mkdir, rename, rm, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
-import { errorMessage } from "../../shared/errors"
-import { SHA256SUMS_ASSET, parseSha256Sums, releaseAssetUrl } from "../../shared/release-sums"
+import { errorMessage } from "#shared/errors.ts"
+import { SHA256SUMS_ASSET, parseSha256Sums, releaseAssetUrl } from "#shared/release-sums.ts"
 import {
   NATS_RELEASE_BASE,
   installedBinaryPath,
   natsServerTarget,
   unsupportedTargetMessage,
-} from "./nats-server-release"
-import { extractTarGzFile } from "./tar-gz"
-import { NATS_SERVER_VERSION } from "../../shared/service-bus/jetstream-config"
+} from "#server/service-bus/nats-server-release.ts"
+import { extractTarGzFile } from "#server/service-bus/tar-gz.ts"
+import { NATS_SERVER_VERSION } from "#shared/service-bus/jetstream-config.ts"
 
 export type ReleaseFetch = (url: string, init: { signal: AbortSignal; headers: Record<string, string> }) => Promise<Response>
 

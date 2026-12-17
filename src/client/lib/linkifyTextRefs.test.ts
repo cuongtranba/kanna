@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { linkifyTextRefs } from "./linkifyTextRefs"
+import { linkifyTextRefs } from "#client/lib/linkifyTextRefs.ts"
 
 describe("linkifyTextRefs", () => {
   test("no-op when no #", () => {

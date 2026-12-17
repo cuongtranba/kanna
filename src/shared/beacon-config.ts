@@ -1,5 +1,5 @@
-import type { BeaconOs } from "./beacon-protocol"
-import type { BeaconScope } from "./beacon-scope"
+import type { BeaconOs } from "#shared/beacon-protocol.ts"
+import type { BeaconScope } from "#shared/beacon-scope.ts"
 
 export interface BeaconConfig {
   id: string

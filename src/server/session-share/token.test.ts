@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { generateShareToken, isShareTokenId } from "./token"
+import { generateShareToken, isShareTokenId } from "#server/session-share/token.ts"
 
 describe("token", () => {
   test("generateShareToken produces 43-char base64url (32 raw bytes)", () => {

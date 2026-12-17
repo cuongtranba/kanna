@@ -1,7 +1,7 @@
 import { create } from "zustand"
-import type { McpServerConfig } from "../../shared/types"
-import { mcpServerToDraft, type McpServerDraft } from "../lib/mcpServerDraft"
-import { LIST_EDITING, type SectionEditing } from "../lib/sectionEditing"
+import type { McpServerConfig } from "#shared/types.ts"
+import { mcpServerToDraft, type McpServerDraft } from "#client/lib/mcpServerDraft.ts"
+import { LIST_EDITING, type SectionEditing } from "#client/lib/sectionEditing.ts"
 
 export interface EditorFormState extends McpServerDraft {
   error: string | null

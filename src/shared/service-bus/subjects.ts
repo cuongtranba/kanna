@@ -1,4 +1,4 @@
-import { BUS_SUBJECT_PREFIX, busSubject } from "./envelope"
+import { BUS_SUBJECT_PREFIX, busSubject } from "#shared/service-bus/envelope.ts"
 
 export const BUS_SUBJECT_SUFFIX = {
   projectOpened: "project.opened",

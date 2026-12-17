@@ -3,9 +3,9 @@ import {
   INBOX_AUTONOMY_LEVELS,
   providerAllowsAuto,
   type InboxAutonomyLevel,
-} from "../../shared/inbox/autonomy"
-import type { InboxOutboundMessage, InboxThread } from "../../shared/inbox/types"
-import type { McpSource } from "../../shared/mcp-sources/types"
+} from "#shared/inbox/autonomy.ts"
+import type { InboxOutboundMessage, InboxThread } from "#shared/inbox/types.ts"
+import type { McpSource } from "#shared/mcp-sources/types.ts"
 
 export const INBOX_AUTONOMY_LEVEL_LABEL: Readonly<Record<InboxAutonomyLevel, string>> = {
   off: "Off",

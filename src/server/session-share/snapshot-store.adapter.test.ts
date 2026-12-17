@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { mkdtempSync, rmSync, statSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { SnapshotStore } from "./snapshot-store.adapter"
-import { generateShareToken } from "./token"
-import { CHAT_SNAPSHOT_VERSION, type ChatSnapshot } from "../../shared/session-share/types"
+import { SnapshotStore } from "#server/session-share/snapshot-store.adapter.ts"
+import { generateShareToken } from "#server/session-share/token.ts"
+import { CHAT_SNAPSHOT_VERSION, type ChatSnapshot } from "#shared/session-share/types.ts"
 
 let dir: string
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "kanna-share-")) })

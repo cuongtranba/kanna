@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync } from "node:fs"
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
-import { isPathInside } from "./path-containment"
-import { projectKannaSubdir } from "./paths"
+import { isPathInside } from "#server/path-containment.ts"
+import { projectKannaSubdir } from "#server/paths.ts"
 
 export interface RelocationResult {
   relativePath: string

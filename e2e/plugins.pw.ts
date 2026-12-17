@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { test, expect } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..")
 

@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { AgentCoordinator } from "./agent-coordinator"
-import { COMPACTION_STARTED } from "./observability"
-import { startMetricRecorder, type MetricRecorder } from "./test-helpers/metric-recorder"
-import type { CompactionEvent } from "./claude-session-start"
-import type { ClaudeSessionHandle } from "./harness-types"
-import type { TranscriptEntry } from "../shared/types"
+import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { COMPACTION_STARTED } from "#server/observability.ts"
+import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
+import type { CompactionEvent } from "#server/claude-session-start.ts"
+import type { ClaudeSessionHandle } from "#server/harness-types.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 function fakeHandle(): ClaudeSessionHandle {
   return {

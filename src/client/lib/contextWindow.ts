@@ -1,4 +1,4 @@
-import type { ContextWindowUsageSnapshot, ProviderUsage, TranscriptEntry } from "../../shared/types"
+import type { ContextWindowUsageSnapshot, ProviderUsage, TranscriptEntry } from "#shared/types.ts"
 
 export interface ContextWindowSnapshot extends ContextWindowUsageSnapshot {
   limitTokens: number | null

@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { selectCodexModels, useCodexModelsStore } from "./codexModelsStore"
+import { selectCodexModels, useCodexModelsStore } from "#client/stores/codexModelsStore.ts"
 
 test("holds the Codex model catalog the server listed", () => {
   useCodexModelsStore.setState({ catalog: null })

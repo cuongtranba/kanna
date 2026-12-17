@@ -1,6 +1,6 @@
 import process from "node:process"
-import { startKannaServer } from "../src/server/server"
-import { failingClaudeSession } from "../src/server/test-helpers/failing-claude-session"
+import { startKannaServer } from "#server/server.ts"
+import { failingClaudeSession } from "#server/test-helpers/failing-claude-session.ts"
 
 process.env.KANNA_RUNTIME_PROFILE = "dev"
 process.env.KANNA_DISABLE_SELF_UPDATE = "1"

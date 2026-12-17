@@ -1,9 +1,9 @@
-import { hydrateToolResult, STRUCTURED_RESULT_TOOL_KINDS } from "../../shared/tools"
-import type { HydratedToolCall, HydratedToolCallBase, HydratedTranscriptMessage, NormalizedToolCall, SubagentTaskResult, SubagentTaskToolCall, SubagentToolStats, SystemInitEntry, ToolCallEntry, ToolRequestResolvedEntry, ToolResultEntry, ResultEntry, TranscriptEntry } from "../../shared/types"
-import type { JsonArray, JsonObject, JsonValue } from "../../shared/json"
-import { isJsonObject } from "../../shared/json"
-import { asJsonValue } from "./asJsonValue"
-import { withoutRetractedEntries } from "../../shared/transcript-retraction"
+import { hydrateToolResult, STRUCTURED_RESULT_TOOL_KINDS } from "#shared/tools.ts"
+import type { HydratedToolCall, HydratedToolCallBase, HydratedTranscriptMessage, NormalizedToolCall, SubagentTaskResult, SubagentTaskToolCall, SubagentToolStats, SystemInitEntry, ToolCallEntry, ToolRequestResolvedEntry, ToolResultEntry, ResultEntry, TranscriptEntry } from "#shared/types.ts"
+import type { JsonArray, JsonObject, JsonValue } from "#shared/json.ts"
+import { isJsonObject } from "#shared/json.ts"
+import { asJsonValue } from "#client/lib/asJsonValue.ts"
+import { withoutRetractedEntries } from "#shared/transcript-retraction.ts"
 
 type MutableToolCall = HydratedToolCallBase<string, NormalizedToolCall["input"], HydratedToolCall["result"]> & {
   isError?: boolean

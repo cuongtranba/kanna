@@ -1,13 +1,13 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
 import { SkillsClient } from "@modelcontextprotocol/client/ext/skills"
-import { APP_VERSION } from "../../shared/branding"
-import { toError } from "../../shared/errors"
-import { log } from "../../shared/log"
-import type { McpServerConfig } from "../../shared/mcp-types"
-import { mcpServerKey } from "../genui/dataset-ports"
-import { buildSourceTransport } from "../mcp-sources/mcp-source-client.adapter"
-import { terminateQuietly, type SessionTerminator } from "../mcp-validator"
-import type { McpSkillPort } from "./mcp-skill-port"
+import { APP_VERSION } from "#shared/branding.ts"
+import { toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
+import { mcpServerKey } from "#server/genui/dataset-ports.ts"
+import { buildSourceTransport } from "#server/mcp-sources/mcp-source-client.adapter.ts"
+import { terminateQuietly, type SessionTerminator } from "#server/mcp-validator.ts"
+import type { McpSkillPort } from "#server/mcp-skills/mcp-skill-port.ts"
 
 const CALL_TIMEOUT_MS = 20_000
 const IDLE_CLOSE_MS = 60_000

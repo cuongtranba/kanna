@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 
-import { markdownDoc } from "./markdown"
+import { markdownDoc } from "#shared/structured-doc/markdown.ts"
 
 const DOC = [
   "# Loop tracking file",

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { NoticeBanner } from "./notice-banner"
+import { NoticeBanner } from "#client/components/ui/notice-banner.tsx"
 
 describe("NoticeBanner", () => {
   test("renders children inside a status role strip", () => {

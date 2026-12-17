@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vite-plus/test"
-import { recoverQueuedMessages } from "./queued-message-recovery"
+import { recoverQueuedMessages } from "#server/queued-message-recovery.ts"
 
 function makeDeps(opts: {
   chats?: string[]

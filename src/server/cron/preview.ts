@@ -1,9 +1,9 @@
-import { cronModeConsequence } from "../../shared/cron/arm-summary"
-import { humanizeSchedule } from "../../shared/cron/humanize"
-import { parseCronCommand } from "../../shared/cron/parse-command"
-import { formatCronDefect } from "../../shared/cron/repair-report"
-import type { CronArmSummary, CronCommand } from "../../shared/cron/types"
-import { nextFireAt } from "./next-fire"
+import { cronModeConsequence } from "#shared/cron/arm-summary.ts"
+import { humanizeSchedule } from "#shared/cron/humanize.ts"
+import { parseCronCommand } from "#shared/cron/parse-command.ts"
+import { formatCronDefect } from "#shared/cron/repair-report.ts"
+import type { CronArmSummary, CronCommand } from "#shared/cron/types.ts"
+import { nextFireAt } from "#server/cron/next-fire.ts"
 
 export type CronArmCommand = Extract<CronCommand, { sub: "arm" }>
 

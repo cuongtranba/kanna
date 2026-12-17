@@ -1,9 +1,9 @@
 import { z } from "zod"
-import { APP_VERSION } from "../../shared/branding"
-import { DEFAULT_WAIT_SECONDS, MS_PER_SECOND, SILENT_WAIT_CAP_SECONDS } from "./remote-mcp-follow-view"
-import { envelopeToToolResult } from "./remote-mcp-views"
-import { mcpOnlyTool, topicTool, type RemoteTool } from "./remote-mcp-tool-spec"
-import { jsonResult } from "./remote-mcp-views"
+import { APP_VERSION } from "#shared/branding.ts"
+import { DEFAULT_WAIT_SECONDS, MS_PER_SECOND, SILENT_WAIT_CAP_SECONDS } from "#server/remote-mcp/remote-mcp-follow-view.ts"
+import { envelopeToToolResult } from "#server/remote-mcp/remote-mcp-views.ts"
+import { mcpOnlyTool, topicTool, type RemoteTool } from "#server/remote-mcp/remote-mcp-tool-spec.ts"
+import { jsonResult } from "#server/remote-mcp/remote-mcp-views.ts"
 
 export const systemTools: readonly RemoteTool[] = [
   topicTool({

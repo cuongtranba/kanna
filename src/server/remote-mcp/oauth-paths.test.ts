@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { isRemoteMcpOAuthPath, rewriteBareDiscoveryPath } from "./oauth-paths"
+import { isRemoteMcpOAuthPath, rewriteBareDiscoveryPath } from "#server/remote-mcp/oauth-paths.ts"
 
 describe("remote MCP OAuth path allowlist", () => {
   test("accepts the protocol endpoints and discovery documents", () => {

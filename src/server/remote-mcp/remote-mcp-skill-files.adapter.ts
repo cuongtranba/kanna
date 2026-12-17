@@ -1,9 +1,9 @@
 import path from "node:path"
 import type { SkillFileEntry, SkillFiles } from "@modelcontextprotocol/server/ext/skills"
 import { nodeSkillFiles } from "@modelcontextprotocol/server/ext/skills/node"
-import { toError } from "../../shared/errors"
-import { log } from "../../shared/log"
-import type { LocalCatalogService } from "../local-catalog"
+import { toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import type { LocalCatalogService } from "#server/local-catalog.ts"
 
 export interface RemoteMcpSkillProject {
   id: string

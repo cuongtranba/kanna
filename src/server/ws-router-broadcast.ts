@@ -1,22 +1,22 @@
-import { toError } from "../shared/errors"
-import { log } from "../shared/log"
-import { PROTOCOL_VERSION } from "../shared/types"
+import { toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import { PROTOCOL_VERSION } from "#shared/types.ts"
 import type { ServerWebSocket } from "bun"
-import type { WorkflowRegistry } from "./workflow-registry"
-import type { BackgroundTaskOutputRegistry } from "./background-task-output-registry"
-import type { BoardChange, BoardRegistry } from "./board-registry"
-import type { BeaconRegistry } from "./beacon-registry"
-import type { EventStore } from "./event-store"
-import type { AgentCoordinator } from "./agent-coordinator"
-import type { TerminalManager } from "./terminal-manager"
-import type { KeybindingsManager } from "./keybindings"
-import type { UpdateManager } from "./update-manager"
-import type { PackageUpdateManager } from "./package-update-manager"
-import type { ServerEnvelope, SubscriptionTopic } from "../shared/protocol"
-import type { LiveBlock } from "../shared/live-block"
-import type { LiveBlockHub } from "./live-block-throttle"
-import type { ResolvedAppSettings } from "./ws-router-defaults"
-import type { EnvelopeBuilder } from "./ws-router-envelope"
+import type { WorkflowRegistry } from "#server/workflow-registry.ts"
+import type { BackgroundTaskOutputRegistry } from "#server/background-task-output-registry.ts"
+import type { BoardChange, BoardRegistry } from "#server/board-registry.ts"
+import type { BeaconRegistry } from "#server/beacon-registry.ts"
+import type { EventStore } from "#server/event-store.ts"
+import type { AgentCoordinator } from "#server/agent-coordinator.ts"
+import type { TerminalManager } from "#server/terminal-manager.ts"
+import type { KeybindingsManager } from "#server/keybindings.ts"
+import type { UpdateManager } from "#server/update-manager.ts"
+import type { PackageUpdateManager } from "#server/package-update-manager.ts"
+import type { ServerEnvelope, SubscriptionTopic } from "#shared/protocol.ts"
+import type { LiveBlock } from "#shared/live-block.ts"
+import type { LiveBlockHub } from "#server/live-block-throttle.ts"
+import type { ResolvedAppSettings } from "#server/ws-router-defaults.ts"
+import type { EnvelopeBuilder } from "#server/ws-router-envelope.ts"
 import {
   countSubscriptionsByTopic,
   ensureChatOpSeqMap,
@@ -26,11 +26,11 @@ import {
   logSendToStartingProfile,
   send,
   shouldIncludeTopic,
-} from "./ws-router-utils"
-import { defaultSchedule } from "./service-bus/scheduler"
-import { diffChatMeta } from "./chat-ops-diff"
-import type { ChatMetaSignatures } from "./chat-ops-diff"
-import type { ClientState, SnapshotBroadcastFilter, SnapshotComputationCache } from "./ws-router-utils"
+} from "#server/ws-router-utils.ts"
+import { defaultSchedule } from "#server/service-bus/scheduler.ts"
+import { diffChatMeta } from "#server/chat-ops-diff.ts"
+import type { ChatMetaSignatures } from "#server/chat-ops-diff.ts"
+import type { ClientState, SnapshotBroadcastFilter, SnapshotComputationCache } from "#server/ws-router-utils.ts"
 
 export const ABANDONED_EMPTY_CHAT_GRACE_MS = 5_000
 

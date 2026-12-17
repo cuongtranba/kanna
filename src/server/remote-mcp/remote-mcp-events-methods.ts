@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
-import { EVENT_ARGUMENTS } from "./remote-mcp-event-subscription-record"
-import { parseOperationId } from "./remote-mcp-operations"
+import { EVENT_ARGUMENTS } from "#server/remote-mcp/remote-mcp-event-subscription-record.ts"
+import { parseOperationId } from "#server/remote-mcp/remote-mcp-operations.ts"
 import {
   OPERATION_EVENT,
   eventError,
@@ -9,9 +9,9 @@ import {
   isCallbackUrl,
   listedEvents,
   subscriptionTtlMs,
-} from "./remote-mcp-event-protocol"
-import type { RemoteMcpHost } from "./remote-mcp-server"
-import { decodeWebhookSecret } from "./remote-mcp-webhook-post"
+} from "#server/remote-mcp/remote-mcp-event-protocol.ts"
+import type { RemoteMcpHost } from "#server/remote-mcp/remote-mcp-server.ts"
+import { decodeWebhookSecret } from "#server/remote-mcp/remote-mcp-webhook-post.ts"
 
 type EventMethodsHost = Pick<RemoteMcpHost, "authInfo" | "store" | "eventDelivery">
 

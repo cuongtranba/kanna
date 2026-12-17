@@ -1,58 +1,58 @@
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk"
-import type { ResumeLoopResult } from "./loop-wake-recovery"
-import { buildBoardToolList } from "./kanna-mcp-boards"
-import { buildInboxToolList } from "./kanna-mcp-inbox"
-import { buildHarnessToolList } from "./kanna-mcp-harness"
-import type { HarnessProblemInput } from "../shared/harness-problem"
-import { buildMcpSkillToolList, type McpSkillTools } from "./kanna-mcp-skills"
-import { buildBeaconToolList } from "./kanna-mcp-beacon"
-import { buildPeerToolList } from "./kanna-mcp-peer"
-import type { ChatGptAdvisor } from "./chatgpt/chatgpt-advisor"
-import { buildChatGptToolList } from "./chatgpt/chatgpt-tools"
-import type { PeerMessenger } from "./peer-messaging/peer-messenger"
-import type { BeaconRegistry } from "./beacon-registry"
-import type { BeaconConfig } from "../shared/beacon-config"
-import { buildPluginToolList } from "./kanna-mcp-plugins"
-import { getPluginService } from "./plugins/plugin-service-host"
-import { buildLoopIntegrateToolList, type LoopTaskPort } from "./kanna-mcp-tools/loop-integrate"
-import { ok, fail, type KannaSdkTool, type KannaSdkToolList, type SdkToolExtra } from "./kanna-mcp-tool"
-import type { BoardRegistry } from "./board-registry"
-import type { InboxRegistry } from "./inbox/inbox-registry"
+import type { ResumeLoopResult } from "#server/loop-wake-recovery.ts"
+import { buildBoardToolList } from "#server/kanna-mcp-boards.ts"
+import { buildInboxToolList } from "#server/kanna-mcp-inbox.ts"
+import { buildHarnessToolList } from "#server/kanna-mcp-harness.ts"
+import type { HarnessProblemInput } from "#shared/harness-problem.ts"
+import { buildMcpSkillToolList, type McpSkillTools } from "#server/kanna-mcp-skills.ts"
+import { buildBeaconToolList } from "#server/kanna-mcp-beacon.ts"
+import { buildPeerToolList } from "#server/kanna-mcp-peer.ts"
+import type { ChatGptAdvisor } from "#server/chatgpt/chatgpt-advisor.ts"
+import { buildChatGptToolList } from "#server/chatgpt/chatgpt-tools.ts"
+import type { PeerMessenger } from "#server/peer-messaging/peer-messenger.ts"
+import type { BeaconRegistry } from "#server/beacon-registry.ts"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
+import { buildPluginToolList } from "#server/kanna-mcp-plugins.ts"
+import { getPluginService } from "#server/plugins/plugin-service-host.ts"
+import { buildLoopIntegrateToolList, type LoopTaskPort } from "#server/kanna-mcp-tools/loop-integrate.ts"
+import { ok, fail, type KannaSdkTool, type KannaSdkToolList, type SdkToolExtra } from "#server/kanna-mcp-tool.ts"
+import type { BoardRegistry } from "#server/board-registry.ts"
+import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 import { z } from "zod"
 import path from "node:path"
-import type { JsonObject } from "../shared/json"
-import { isRecord } from "../shared/errors"
-import { resolveExistingProjectFile } from "./project-file-path"
-import { KANNA_MCP_SERVER_NAME } from "../shared/tools"
-import { buildProjectFileContentUrl, buildLocalFileContentUrl } from "../shared/projectFileUrl"
-import { inferAttachmentContentType } from "./uploads"
-import type { TranscriptEntry } from "../shared/types"
-import type { TunnelGateway } from "./cloudflare-tunnel/gateway"
+import type { JsonObject } from "#shared/json.ts"
+import { isRecord } from "#shared/errors.ts"
+import { resolveExistingProjectFile } from "#server/project-file-path.ts"
+import { KANNA_MCP_SERVER_NAME } from "#shared/tools.ts"
+import { buildProjectFileContentUrl, buildLocalFileContentUrl } from "#shared/projectFileUrl.ts"
+import { inferAttachmentContentType } from "#server/uploads.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
+import type { TunnelGateway } from "#server/cloudflare-tunnel/gateway.ts"
 import {
   createDelegateSubagentTool,
   DELEGATE_SUBAGENT_DESCRIPTION,
   type DelegateSubagentContext,
-} from "./kanna-mcp-tools/delegate-subagent"
-import { formatCronArmSummary } from "../shared/cron/arm-summary"
-import { parseCronCommand } from "../shared/cron/parse-command"
-import { formatCronConfirmChoices } from "../shared/cron/confirm-report"
-import { CRON_UPDATE_FIELDS } from "../shared/cron/types"
-import { previewCronCommand } from "./cron/preview"
-import type { SubagentOrchestrator } from "./subagent-orchestrator"
-import type { LoopSetupInput } from "./loop-template"
-import { confinePathToDir } from "./input-validation"
-import { resolveStructuredDoc } from "../shared/structured-doc/registry"
-import { readDoc, writeDoc } from "./structured-doc-io.adapter"
-import { createKeyedLanes } from "./serial-lane"
-import { computeWorkspaceDigest, runVerifyCommand } from "./loop-verify-io.adapter"
-import { getCachedVerify, setCachedVerify } from "./loop-verify-cache"
-import { parseMermaid } from "./mermaid-parse.adapter"
-import { buildValidateUiToolList } from "./genui/validate-ui-tool"
-import { validateMermaid } from "../shared/mermaid-validate"
-import { formatMermaidDefect } from "../shared/mermaid-report"
-import type { MermaidParsePort } from "../shared/mermaid-validation"
-import type { ToolCallbackService } from "./tool-callback"
-import { POLICY_DEFAULT, type ChatPermissionPolicy } from "../shared/permission-policy"
+} from "#server/kanna-mcp-tools/delegate-subagent.ts"
+import { formatCronArmSummary } from "#shared/cron/arm-summary.ts"
+import { parseCronCommand } from "#shared/cron/parse-command.ts"
+import { formatCronConfirmChoices } from "#shared/cron/confirm-report.ts"
+import { CRON_UPDATE_FIELDS } from "#shared/cron/types.ts"
+import { previewCronCommand } from "#server/cron/preview.ts"
+import type { SubagentOrchestrator } from "#server/subagent-orchestrator.ts"
+import type { LoopSetupInput } from "#server/loop-template.ts"
+import { confinePathToDir } from "#server/input-validation.ts"
+import { resolveStructuredDoc } from "#shared/structured-doc/registry.ts"
+import { readDoc, writeDoc } from "#server/structured-doc-io.adapter.ts"
+import { createKeyedLanes } from "#server/serial-lane.ts"
+import { computeWorkspaceDigest, runVerifyCommand } from "#server/loop-verify-io.adapter.ts"
+import { getCachedVerify, setCachedVerify } from "#server/loop-verify-cache.ts"
+import { parseMermaid } from "#server/mermaid-parse.adapter.ts"
+import { buildValidateUiToolList } from "#server/genui/validate-ui-tool.ts"
+import { validateMermaid } from "#shared/mermaid-validate.ts"
+import { formatMermaidDefect } from "#shared/mermaid-report.ts"
+import type { MermaidParsePort } from "#shared/mermaid-validation.ts"
+import type { ToolCallbackService } from "#server/tool-callback.ts"
+import { POLICY_DEFAULT, type ChatPermissionPolicy } from "#shared/permission-policy.ts"
 
 export interface OfferDownloadArgs {
   projectId: string
@@ -94,7 +94,7 @@ export interface KannaMcpArgs extends OfferDownloadArgs {
   loopTasks?: LoopTaskPort
   parseMermaid?: MermaidParsePort
   armCron?: (command: string) => Promise<{ jobId: string }>
-  updateCron?: (jobId: string, patch: import("../shared/cron/types").CronJobPatch) => Promise<void>
+  updateCron?: (jobId: string, patch: import("#shared/cron/types.ts").CronJobPatch) => Promise<void>
 }
 
 export interface ArmedLoopInfo {
@@ -103,7 +103,7 @@ export interface ArmedLoopInfo {
   parallelism: number
 }
 
-export type { LoopTaskPort } from "./kanna-mcp-tools/loop-integrate"
+export type { LoopTaskPort } from "#server/kanna-mcp-tools/loop-integrate.ts"
 
 export type SetupLoopHandlerResult =
   | {
@@ -747,7 +747,7 @@ const ARM_CRON_DESCRIPTION =
 function buildCronToolList(args: {
   chatId: string | null
   armCron?: (command: string) => Promise<{ jobId: string }>
-  updateCron?: (jobId: string, patch: import("../shared/cron/types").CronJobPatch) => Promise<void>
+  updateCron?: (jobId: string, patch: import("#shared/cron/types.ts").CronJobPatch) => Promise<void>
   now?: () => number
 }): KannaSdkToolList {
   if (!args.chatId) return []

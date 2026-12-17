@@ -1,5 +1,5 @@
-import type { TerminalSnapshot } from "../../../shared/protocol"
-import { createScopedStore } from "../../lib/createScopedStore"
+import type { TerminalSnapshot } from "#shared/protocol.ts"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
 
 type TerminalMetadata = Pick<TerminalSnapshot, "cwd" | "shell" | "status" | "exitCode">
 

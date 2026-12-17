@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
-import { isJsonArray, jsonText, resolveJsonPath, type JsonValue } from "../../shared/json"
-import type { McpPollSource, McpSource, McpSubscribeSource } from "../../shared/mcp-sources/types"
-import type { McpSourceConnection } from "./mcp-source-runner"
+import { isJsonArray, jsonText, resolveJsonPath, type JsonValue } from "#shared/json.ts"
+import type { McpPollSource, McpSource, McpSubscribeSource } from "#shared/mcp-sources/types.ts"
+import type { McpSourceConnection } from "#server/mcp-sources/mcp-source-runner.ts"
 
 export interface FetchedItem {
   body: JsonValue

@@ -5,9 +5,9 @@ import {
   DROP_COMMAND,
   DRAGOVER_COMMAND,
 } from "lexical"
-import { uploadFile } from "../../../lib/uploadFile.adapter"
-import { runInlineUpload } from "./inlineUploadPending"
-import { uploadFilesIntoEditor, type UploadFileFn } from "./inlineUploads"
+import { uploadFile } from "#client/lib/uploadFile.adapter.ts"
+import { runInlineUpload } from "#client/components/lexical/plugins/inlineUploadPending.ts"
+import { uploadFilesIntoEditor, type UploadFileFn } from "#client/components/lexical/plugins/inlineUploads.ts"
 
 
 export function getDroppedFiles(event: DragEvent): File[] {

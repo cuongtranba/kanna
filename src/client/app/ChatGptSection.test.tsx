@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
-import type { ChatGptLoginOutcome, ChatGptOverview } from "../../shared/chatgpt/types.schema"
-import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
-import { waitFor } from "../lib/testing/waitFor"
-import { useChatGptStore } from "../stores/chatGptStore"
-import { ChatGptSection, type ChatGptCommands } from "./ChatGptSection"
+import type { ChatGptLoginOutcome, ChatGptOverview } from "#shared/chatgpt/types.schema.ts"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { waitFor } from "#client/lib/testing/waitFor.ts"
+import { useChatGptStore } from "#client/stores/chatGptStore.ts"
+import { ChatGptSection, type ChatGptCommands } from "#client/app/ChatGptSection.tsx"
 
 const STORE_INITIAL = useChatGptStore.getInitialState()
 

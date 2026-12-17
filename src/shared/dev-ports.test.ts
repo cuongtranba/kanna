@@ -3,7 +3,7 @@ import {
   DEFAULT_DEV_CLIENT_PORT,
   getDefaultDevServerPort,
   parseDevArgs,
-} from "./dev-ports"
+} from "#shared/dev-ports.ts"
 
 describe("getDefaultDevServerPort", () => {
   test("derives the default backend port from the client port", () => {

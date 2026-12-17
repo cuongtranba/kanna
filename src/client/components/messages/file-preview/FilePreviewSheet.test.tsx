@@ -1,10 +1,10 @@
-import "../../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test } from "vite-plus/test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { FilePreviewSheet, SheetBody, shouldCloseFromDragEnd } from "./FilePreviewSheet"
-import { Dialog } from "../../ui/dialog"
-import type { PreviewOrigin, PreviewSource } from "./types"
+import { FilePreviewSheet, SheetBody, shouldCloseFromDragEnd } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
+import { Dialog } from "#client/components/ui/dialog.tsx"
+import type { PreviewOrigin, PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 const SRC: PreviewSource = {
   id: "s1", contentUrl: "/u/r.zip", displayName: "r.zip", fileName: "r.zip",

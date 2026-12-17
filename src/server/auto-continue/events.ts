@@ -1,7 +1,7 @@
-import type { CronMode, CronSchedule, CronSkipReason } from "../../shared/cron/types"
-import type { AgentProvider } from "../../shared/core-types"
-import type { ModelOptions } from "../../shared/provider-model-types"
-import type { LoopDisarmReason } from "../../shared/transcript-types"
+import type { CronMode, CronSchedule, CronSkipReason } from "#shared/cron/types.ts"
+import type { AgentProvider } from "#shared/core-types.ts"
+import type { ModelOptions } from "#shared/provider-model-types.ts"
+import type { LoopDisarmReason } from "#shared/transcript-types.ts"
 
 export const AUTO_CONTINUE_EVENT_VERSION = 3 as const
 

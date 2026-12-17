@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import path from "node:path"
-import { parseClaudeSessionFile } from "./claude-session-parser.adapter"
+import { parseClaudeSessionFile } from "#server/claude-session-parser.adapter.ts"
 
 const FIXTURE_DIR = path.join(__dirname, "__fixtures__")
 

@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { outboundTextViolations } from "./outbound-text"
+import { outboundTextViolations } from "#shared/inbox/outbound-text.ts"
 
 const RULES = { allowUrls: false, maxChars: 100 }
 

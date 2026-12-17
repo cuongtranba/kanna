@@ -8,14 +8,14 @@ import {
   type PaneLeaf,
   type PaneNode,
   type SplitPosition,
-} from "../../lib/paneTree"
-import { cn } from "../../lib/utils"
-import { isMobileViewport } from "../../lib/viewport"
-import { usePaneDragStore } from "../../stores/paneDragStore"
-import { useViewportStore } from "../../stores/viewportStore"
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "../ui/resizable"
-import { flattenLayoutForMobile } from "./mobileLayout"
-import type { PaneDropIntent } from "./paneDropGeometry"
+} from "#client/lib/paneTree/index.ts"
+import { cn } from "#client/lib/utils.ts"
+import { isMobileViewport } from "#client/lib/viewport.ts"
+import { usePaneDragStore } from "#client/stores/paneDragStore.ts"
+import { useViewportStore } from "#client/stores/viewportStore.ts"
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "#client/components/ui/resizable.tsx"
+import { flattenLayoutForMobile } from "#client/components/panes/mobileLayout.ts"
+import type { PaneDropIntent } from "#client/components/panes/paneDropGeometry.ts"
 
 
 export interface SplitContainerProps {

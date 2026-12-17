@@ -1,10 +1,10 @@
 import path from "node:path"
-import type { EventStore } from "./event-store"
-import { getServerFile, statFile, type ServerStats } from "./server-io.adapter"
-import { buildFileResponse } from "./http-file-response"
-import { inferAttachmentContentType, isSafeStoredName } from "./uploads"
-import { getProjectUploadDir } from "./paths"
-import { resolveProjectFilePath } from "./project-file-path"
+import type { EventStore } from "#server/event-store.ts"
+import { getServerFile, statFile, type ServerStats } from "#server/server-io.adapter.ts"
+import { buildFileResponse } from "#server/http-file-response.ts"
+import { inferAttachmentContentType, isSafeStoredName } from "#server/uploads.ts"
+import { getProjectUploadDir } from "#server/paths.ts"
+import { resolveProjectFilePath } from "#server/project-file-path.ts"
 
 function rejectUnlessGetOrHead(req: Request): Response | null {
   if (req.method === "GET" || req.method === "HEAD") return null

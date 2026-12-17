@@ -1,10 +1,10 @@
-import { deriveChatTasks } from "../../shared/chat-tasks/read-model"
+import { deriveChatTasks } from "#shared/chat-tasks/read-model.ts"
 
-import type { ChatAutomationEvent } from "../auto-continue/events"
-import type { TranscriptEntry } from "../../shared/types"
-import type { ClaudeSessionState } from "../claude-session-state"
-import type { LoopCommandDeps } from "../claude-loop-commands"
-import type { HarnessProfile } from "../../shared/harness-profile"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
+import type { ClaudeSessionState } from "#server/claude-session-state.ts"
+import type { LoopCommandDeps } from "#server/claude-loop-commands.ts"
+import type { HarnessProfile } from "#shared/harness-profile.ts"
 
 
 export interface FakeStore {

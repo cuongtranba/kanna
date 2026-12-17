@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { deflateSync } from "node:zlib"
-import type { MarkStroke } from "../src/client/lib/stateMark"
+import type { MarkStroke } from "#client/lib/stateMark.ts"
 
 type Rgb = readonly [number, number, number]
 

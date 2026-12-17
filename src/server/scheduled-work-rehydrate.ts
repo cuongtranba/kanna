@@ -1,10 +1,10 @@
-import { isAutoContinueScheduleEvent } from "./auto-continue/events"
-import type { ScheduleManager } from "./auto-continue/schedule-manager"
-import type { AgentCoordinator } from "./agent-coordinator"
-import type { CronScheduler } from "./cron/scheduler"
-import type { EventStore } from "./event-store"
-import { recoverQueuedMessages } from "./queued-message-recovery"
-import { log } from "../shared/log"
+import { isAutoContinueScheduleEvent } from "#server/auto-continue/events.ts"
+import type { ScheduleManager } from "#server/auto-continue/schedule-manager.ts"
+import type { AgentCoordinator } from "#server/agent-coordinator.ts"
+import type { CronScheduler } from "#server/cron/scheduler.ts"
+import type { EventStore } from "#server/event-store.ts"
+import { recoverQueuedMessages } from "#server/queued-message-recovery.ts"
+import { log } from "#shared/log.ts"
 
 export function rehydrateScheduledWork(services: {
   store: EventStore

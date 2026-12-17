@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { MermaidParsePort } from "./mermaid-validation"
-import { validateMermaid, validateMermaidFences } from "./mermaid-validate"
+import type { MermaidParsePort } from "#shared/mermaid-validation.ts"
+import { validateMermaid, validateMermaidFences } from "#shared/mermaid-validate.ts"
 
 const fakeParse: MermaidParsePort = (source) =>
   Promise.resolve(

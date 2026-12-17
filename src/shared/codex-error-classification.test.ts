@@ -5,7 +5,7 @@ import {
   codexErrorInfoTag,
   describeCodexFailure,
   isRetryableCodexFailure,
-} from "./codex-error-classification"
+} from "#shared/codex-error-classification.ts"
 
 describe("codexErrorInfoTag", () => {
   test("returns the variant itself for a plain string variant", () => {

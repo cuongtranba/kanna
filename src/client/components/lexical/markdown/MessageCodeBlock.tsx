@@ -1,10 +1,10 @@
 import { useCallback } from "react"
 import { Check, Copy } from "lucide-react"
-import { Button } from "../../ui/button"
-import { cn } from "../../../lib/utils"
-import { runDetached } from "../../../lib/runDetached"
-import { HighlightedCode } from "../../messages/HighlightedCode"
-import { useCopyFeedback, type CopyFeedbackPorts } from "../../../stores/copyFeedbackStore"
+import { Button } from "#client/components/ui/button.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
+import { HighlightedCode } from "#client/components/messages/HighlightedCode.tsx"
+import { useCopyFeedback, type CopyFeedbackPorts } from "#client/stores/copyFeedbackStore.ts"
 
 export function MessageCodeBlock({
   source,

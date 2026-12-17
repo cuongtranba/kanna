@@ -1,18 +1,18 @@
 import { z } from "zod"
-import { errorMessage, isRecord } from "../shared/errors"
-import { PLUGIN_LOG_DEFAULT_TAIL, type PluginLogEntry } from "../shared/plugins/log-ring"
+import { errorMessage, isRecord } from "#shared/errors.ts"
+import { PLUGIN_LOG_DEFAULT_TAIL, type PluginLogEntry } from "#shared/plugins/log-ring.ts"
 import {
   isValidPluginId,
   KANNA_PLUGIN_MANIFEST_FILENAME,
   parseKannaPluginManifest,
   resolvePluginEntry,
-} from "../shared/plugins/manifest"
-import { buildPluginBundles } from "./plugins/plugin-build.adapter"
-import { buildPluginScaffoldFiles } from "./plugins/plugin-scaffold"
-import { pluginDirHasManifest, writePluginScaffold } from "./plugins/plugin-scaffold.adapter"
-import { readPluginManifestText } from "./plugins/plugin-service-io.adapter"
-import type { PluginService, PluginSummary } from "./plugins/plugin-service"
-import { fail, ok, requireNonBlank, type KannaToolFactory, type ToolResult } from "./kanna-mcp-tool"
+} from "#shared/plugins/manifest.ts"
+import { buildPluginBundles } from "#server/plugins/plugin-build.adapter.ts"
+import { buildPluginScaffoldFiles } from "#server/plugins/plugin-scaffold.ts"
+import { pluginDirHasManifest, writePluginScaffold } from "#server/plugins/plugin-scaffold.adapter.ts"
+import { readPluginManifestText } from "#server/plugins/plugin-service-io.adapter.ts"
+import type { PluginService, PluginSummary } from "#server/plugins/plugin-service.ts"
+import { fail, ok, requireNonBlank, type KannaToolFactory, type ToolResult } from "#server/kanna-mcp-tool.ts"
 
 const PLUGIN_LIST_DESCRIPTION = "List installed Kanna plugins and their runtime state."
 

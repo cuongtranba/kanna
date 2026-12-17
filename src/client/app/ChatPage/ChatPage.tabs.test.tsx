@@ -1,13 +1,13 @@
 
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { buildTabId, collectPanes, createDefaultLayout, type PaneLeaf, type PaneTabTarget } from "../../lib/paneTree"
-import { usePaneLayoutStore } from "../../stores/paneLayoutStore"
-import { useChatStateStore, selectChatSlice } from "../../stores/chatStateStore"
-import { describeTab } from "../../components/panes/tabPresentation"
+import { buildTabId, collectPanes, createDefaultLayout, type PaneLeaf, type PaneTabTarget } from "#client/lib/paneTree/index.ts"
+import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
+import { useChatStateStore, selectChatSlice } from "#client/stores/chatStateStore.ts"
+import { describeTab } from "#client/components/panes/tabPresentation.ts"
 import {
   renderPaneContent,
   type PaneContentRegistry,
-} from "../../components/panes/paneContentRegistry"
+} from "#client/components/panes/paneContentRegistry.ts"
 
 const CHAT_A = "chat-aaa"
 const CHAT_B = "chat-bbb"

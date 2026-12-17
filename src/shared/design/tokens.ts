@@ -1,4 +1,4 @@
-import { parseOklchColor, type Oklch } from "./contrast"
+import { parseOklchColor, type Oklch } from "#shared/design/contrast.ts"
 
 export type Theme = "light" | "dark"
 export type TokenMap = Record<string, Oklch>

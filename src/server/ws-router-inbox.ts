@@ -1,12 +1,12 @@
-import { inboxReplyTextError } from "../shared/inbox/policy"
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
-import { ackResult } from "./ws-router-ack"
-import type { InboxReplyResult } from "./inbound/inbox-reply"
-import type { InboxRegistry } from "./inbox/inbox-registry"
-import type { InboxProposalAck } from "./inbox/inbox-autopilot"
-import type { InboxSnoozeResult } from "./inbox/inbox-registry"
-import type { InboxSendResult } from "./inbox/inbox-outbox"
-import type { ProblemRetry, ProblemRetryResult } from "./inbox/problem-retry"
+import { inboxReplyTextError } from "#shared/inbox/policy.ts"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
+import { ackResult } from "#server/ws-router-ack.ts"
+import type { InboxReplyResult } from "#server/inbound/inbox-reply.ts"
+import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
+import type { InboxProposalAck } from "#server/inbox/inbox-autopilot.ts"
+import type { InboxSnoozeResult } from "#server/inbox/inbox-registry.ts"
+import type { InboxSendResult } from "#server/inbox/inbox-outbox.ts"
+import type { ProblemRetry, ProblemRetryResult } from "#server/inbox/problem-retry.ts"
 
 export type InboxReplyOutcome =
   | { ok: true; mode: "direct"; outboundId: string }

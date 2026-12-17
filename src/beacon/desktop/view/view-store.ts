@@ -1,6 +1,6 @@
 import { create } from "zustand"
-import type { BeaconScope } from "../../../shared/beacon-scope"
-import type { DesktopView } from "../desktop-types"
+import type { BeaconScope } from "#shared/beacon-scope.ts"
+import type { DesktopView } from "#beacon/desktop/desktop-types.ts"
 
 export interface GrantDraft {
   readRoots: readonly string[]

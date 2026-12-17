@@ -1,5 +1,5 @@
-import type { CommandOrigin } from "../command-origin"
-import type { CardActor } from "./types"
+import type { CommandOrigin } from "#shared/command-origin.ts"
+import type { CardActor } from "#shared/boards/types.ts"
 
 const USER: CardActor = { kind: "user" }
 

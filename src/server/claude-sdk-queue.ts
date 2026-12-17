@@ -1,5 +1,5 @@
 import { type query, type Query, type SDKMessage, type SlashCommand } from "@anthropic-ai/claude-agent-sdk"
-import { type ClaudeRawSdkMessage, isSdkToClaudeMessage } from "./claude-message-normalizer"
+import { type ClaudeRawSdkMessage, isSdkToClaudeMessage } from "#server/claude-message-normalizer.ts"
 
 export type ClaudeQuery = Pick<
   Query,

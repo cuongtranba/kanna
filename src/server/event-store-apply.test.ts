@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vite-plus/test"
-import { STORE_VERSION } from "../shared/types"
-import type { ToolRequest } from "../shared/permission-policy"
-import { AUTO_CONTINUE_EVENT_VERSION } from "./auto-continue/events"
-import type { ChatAutomationEvent } from "./auto-continue/events"
-import { createEmptyState } from "./events"
-import type { TranscriptEntry } from "../shared/types"
-import { applyStoreEvent } from "./event-store-apply"
+import { STORE_VERSION } from "#shared/types.ts"
+import type { ToolRequest } from "#shared/permission-policy.ts"
+import { AUTO_CONTINUE_EVENT_VERSION } from "#server/auto-continue/events.ts"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { createEmptyState } from "#server/events.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
+import { applyStoreEvent } from "#server/event-store-apply.ts"
 
 
 const TS = 1_700_000_000_000

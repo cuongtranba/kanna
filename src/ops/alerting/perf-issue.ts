@@ -1,5 +1,5 @@
-import type { TicketScope } from "./rules"
-import type { AlertAnnotationKey } from "./webhook-payload"
+import type { TicketScope } from "#ops/alerting/rules.ts"
+import type { AlertAnnotationKey } from "#ops/alerting/webhook-payload.ts"
 
 export interface PerfAlertPayload {
   status: string

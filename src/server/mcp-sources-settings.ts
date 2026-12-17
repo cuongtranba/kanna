@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto"
-import { isInboundHandlerMode, type InboundHandler } from "../shared/inbound/handler"
-import { isInboxAutonomyLevel, isQuietTime, normalizeMcpSourceAutonomy, type McpSourceAutonomy } from "../shared/inbox/autonomy"
-import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "../shared/json"
-import type { AppSettingsPatch } from "../shared/app-settings-types"
-import type { McpServerConfig } from "../shared/mcp-types"
+import { isInboundHandlerMode, type InboundHandler } from "#shared/inbound/handler.ts"
+import { isInboxAutonomyLevel, isQuietTime, normalizeMcpSourceAutonomy, type McpSourceAutonomy } from "#shared/inbox/autonomy.ts"
+import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
+import type { AppSettingsPatch } from "#shared/app-settings-types.ts"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
 import {
   clampMcpSourceInterval,
   isMcpSourceMode,
@@ -13,9 +13,9 @@ import {
   type McpSourceInput,
   type McpSourcePatch,
   type McpSourceReply,
-} from "../shared/mcp-sources/types"
-import { readMcpReplyArg, validateMcpSource, validateMcpSourceReply } from "../shared/mcp-sources/validate"
-import { isAgentProvider } from "../shared/types"
+} from "#shared/mcp-sources/types.ts"
+import { readMcpReplyArg, validateMcpSource, validateMcpSourceReply } from "#shared/mcp-sources/validate.ts"
+import { isAgentProvider } from "#shared/types.ts"
 
 type McpSourcesPatch = NonNullable<AppSettingsPatch["mcpSources"]>
 

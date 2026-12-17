@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { makeFakeDomPort } from "../adapters/testing/makeFakePorts"
-import { openContextMenuFromButton } from "./openContextMenuFromButton"
+import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
+import { openContextMenuFromButton } from "#client/lib/openContextMenuFromButton.ts"
 
 function setup() {
   const dom = makeFakeDomPort()

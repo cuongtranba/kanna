@@ -1,9 +1,9 @@
-import { errorMessage, toError } from "../../shared/errors"
+import { errorMessage, toError } from "#shared/errors.ts"
 import {
   buildPluginBundlesInProcess,
   PLUGIN_BUILD_RESULT_MARKER,
   type BuildPluginBundlesResult,
-} from "./plugin-build.adapter"
+} from "#server/plugins/plugin-build.adapter.ts"
 
 function writeVerdict(result: BuildPluginBundlesResult): Promise<void> {
   return new Promise((resolveWrite) => {

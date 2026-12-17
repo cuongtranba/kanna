@@ -1,6 +1,6 @@
 import { VisibilityConditionStrictSchema, validateSpec, type VisibilityCondition } from "@json-render/core"
 import { z } from "zod"
-import { isJsonArray, isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "../json"
+import { isJsonArray, isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
 import {
   GENUI_ACTIONS,
   GENUI_COMPONENTS,
@@ -9,9 +9,9 @@ import {
   isGenUIComponentName,
   type GenUIActionName,
   type GenUIComponentName,
-} from "./catalog"
-import { datasetDeclSchema, type DatasetDecl } from "./datasets"
-import { jsonByteLength, jsonObjectSchema, jsonValueSchema } from "./json-schema"
+} from "#shared/genui/catalog.ts"
+import { datasetDeclSchema, type DatasetDecl } from "#shared/genui/datasets.ts"
+import { jsonByteLength, jsonObjectSchema, jsonValueSchema } from "#shared/genui/json-schema.ts"
 
 export const GENUI_PROTOCOL_VERSION = 1
 export const GENUI_MAX_ELEMENTS = 200

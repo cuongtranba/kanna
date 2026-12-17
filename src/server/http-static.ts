@@ -1,6 +1,6 @@
 import path from "node:path"
-import { APP_NAME } from "../shared/branding"
-import { getServerFile } from "./server-io.adapter"
+import { APP_NAME } from "#shared/branding.ts"
+import { getServerFile } from "#server/server-io.adapter.ts"
 
 export function isAssetRequest(requestedPath: string): boolean {
   const lastSegment = requestedPath.slice(requestedPath.lastIndexOf("/") + 1)

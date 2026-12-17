@@ -1,6 +1,6 @@
 import { create } from "zustand"
-import { domAdapter } from "../adapters/dom.adapter"
-import type { DomPort } from "../ports/domPort"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
 
 
 
@@ -31,7 +31,7 @@ interface MobileRightSidebarSlice {
 }
 
 
-import type { OpenLocalLinkTarget } from "../components/messages/shared"
+import type { OpenLocalLinkTarget } from "#client/components/messages/shared.tsx"
 
 interface LocalLinkMenuSlice {
   localLinkMenuTarget: OpenLocalLinkTarget | null

@@ -5,7 +5,7 @@ const TMP_DIR = join(import.meta.dirname, "..", "__fixtures__", "plugins", ".tmp
 
 describe("plugin-build.adapter — HOST_STUB_NAMESPACE", () => {
   test("a top-level call to the other target's declarative builder compiles AND evaluates as an identity no-op", async () => {
-    const { buildPluginBundles } = await import("./plugin-build.adapter")
+    const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
 
     await Bun.write(
       join(TMP_DIR, "kanna-plugin.json"),
@@ -42,7 +42,7 @@ describe("plugin-build.adapter — HOST_STUB_NAMESPACE", () => {
 
 describe("plugin-build.adapter — process isolation", () => {
   test("a wedged bundler process is killed at the deadline and reported, never awaited forever", async () => {
-    const { buildPluginBundles } = await import("./plugin-build.adapter")
+    const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
 
     const result = await buildPluginBundles({
       sourceDir: import.meta.dirname,

@@ -1,9 +1,9 @@
 
 import { describe, test, expect } from "vite-plus/test"
-import type { ChatAutomationEvent } from "./auto-continue/events"
-import { AUTO_CONTINUE_EVENT_VERSION } from "./auto-continue/events"
-import type { ClaudeSessionState } from "./claude-session-state"
-import type { BackgroundRunOutcome } from "./subagent-orchestrator"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { AUTO_CONTINUE_EVENT_VERSION } from "#server/auto-continue/events.ts"
+import type { ClaudeSessionState } from "#server/claude-session-state.ts"
+import type { BackgroundRunOutcome } from "#server/subagent-orchestrator.ts"
 import {
   isLoopArmed,
   listLiveSchedules,
@@ -11,16 +11,16 @@ import {
   deliverSubagentToMain,
   setupLoop,
   stopLoop,
-} from "./claude-loop-commands"
+} from "#server/claude-loop-commands.ts"
 
-import { makeDeps, makeStore } from "./test-helpers/loop-command-fakes"
-import { deriveChatTasks } from "../shared/chat-tasks/read-model"
-import { FULL_ACCESS_HARNESS } from "../shared/harness-profile"
-import { claudeTaskListId, type NativeTaskEvent, type NativeTaskPatch } from "../shared/chat-tasks/types"
+import { makeDeps, makeStore } from "#server/test-helpers/loop-command-fakes.ts"
+import { deriveChatTasks } from "#shared/chat-tasks/read-model.ts"
+import { FULL_ACCESS_HARNESS } from "#shared/harness-profile.ts"
+import { claudeTaskListId, type NativeTaskEvent, type NativeTaskPatch } from "#shared/chat-tasks/types.ts"
 
 describe("module surface", () => {
   test("exports only the loop + delivery handlers", async () => {
-    const mod = await import("./claude-loop-commands")
+    const mod = await import("#server/claude-loop-commands.ts")
     expect(Object.keys(mod).sort()).toEqual([
       "MAX_CONSECUTIVE_LOOP_FAILURES",
       "clearClaudeSessionContext",

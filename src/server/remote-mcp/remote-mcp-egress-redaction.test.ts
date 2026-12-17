@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
-import { listCommandDescriptors } from "../../shared/commands"
-import type { ClientCommand, CommandResult, ServerEnvelope } from "../../shared/protocol"
-import type { LlmProviderSnapshot } from "../../shared/types"
-import { PROTOCOL_VERSION } from "../../shared/types"
-import { redactedAckCommandTypes, withEgressRedaction } from "./remote-mcp-egress-redaction"
+import { listCommandDescriptors } from "#shared/commands/index.ts"
+import type { ClientCommand, CommandResult, ServerEnvelope } from "#shared/protocol.ts"
+import type { LlmProviderSnapshot } from "#shared/types.ts"
+import { PROTOCOL_VERSION } from "#shared/types.ts"
+import { redactedAckCommandTypes, withEgressRedaction } from "#server/remote-mcp/remote-mcp-egress-redaction.ts"
 
 const RAW_API_KEY = "sk-live-llm-provider-key"
 

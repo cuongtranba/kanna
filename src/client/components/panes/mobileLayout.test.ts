@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createGroup, createPane, createTab, type PaneLayout } from "../../lib/paneTree"
-import { flattenLayoutForMobile } from "./mobileLayout"
+import { createGroup, createPane, createTab, type PaneLayout } from "#client/lib/paneTree/index.ts"
+import { flattenLayoutForMobile } from "#client/components/panes/mobileLayout.ts"
 
 const chat = createTab({ kind: "chat", chatId: "c1" }, 0)
 const changes = createTab({ kind: "changes" }, 0)

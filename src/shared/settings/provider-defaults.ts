@@ -1,5 +1,5 @@
-import { isAgentProvider, type AgentProvider, type DefaultProviderPreference } from "../core-types"
-import type { JsonValue } from "../json"
+import { isAgentProvider, type AgentProvider, type DefaultProviderPreference } from "#shared/core-types.ts"
+import type { JsonValue } from "#shared/json.ts"
 import {
   DEFAULT_ANTIGRAVITY_CHAT_MODEL,
   DEFAULT_ANTIGRAVITY_MODEL_OPTIONS,
@@ -22,8 +22,8 @@ import {
   type CodexModelOptions,
   type CustomModelEntry,
   type ProviderPreference,
-} from "../provider-model-types"
-import type { Subagent } from "../subagent-types"
+} from "#shared/provider-model-types.ts"
+import type { Subagent } from "#shared/subagent-types.ts"
 
 interface RawProviderPreference<TOptions> {
   model?: string

@@ -1,10 +1,10 @@
 
-import type { McpServerConfig, ProjectInstructionBlock, ResolvedStackBinding } from "../shared/types"
-import { harnessOf, type HarnessProfile } from "../shared/harness-profile"
-import { CLAUDE_TASK_TOOL_NAMES, KANNA_MCP_SERVER_NAME } from "../shared/tools"
-import { ranFor } from "../shared/run-time"
-import type { ChatRecord } from "./events"
-import type { BackgroundRunOutcome } from "./subagent-orchestrator"
+import type { McpServerConfig, ProjectInstructionBlock, ResolvedStackBinding } from "#shared/types.ts"
+import { harnessOf, type HarnessProfile } from "#shared/harness-profile.ts"
+import { CLAUDE_TASK_TOOL_NAMES, KANNA_MCP_SERVER_NAME } from "#shared/tools.ts"
+import { ranFor } from "#shared/run-time.ts"
+import type { ChatRecord } from "#server/events.ts"
+import type { BackgroundRunOutcome } from "#server/subagent-orchestrator.ts"
 
 
 type SdkMcpEntry =

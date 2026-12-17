@@ -1,7 +1,7 @@
-import { MermaidDiagram } from "../../MermaidDiagram"
-import { useTextBodyContent } from "./textLoader"
-import { TextBodyFrame } from "./TextBodyFrame"
-import type { PreviewSource } from "../types"
+import { MermaidDiagram } from "#client/components/messages/MermaidDiagram.tsx"
+import { useTextBodyContent } from "#client/components/messages/file-preview/bodies/textLoader.ts"
+import { TextBodyFrame } from "#client/components/messages/file-preview/bodies/TextBodyFrame.tsx"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 export function MermaidBody({ source }: { source: PreviewSource }) {
   const state = useTextBodyContent(source)

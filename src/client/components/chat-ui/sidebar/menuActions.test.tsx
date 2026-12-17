@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { Trash2 } from "lucide-react"
-import { runContextMenuAction, stackActions, type MenuAction } from "./menuActions"
+import { runContextMenuAction, stackActions, type MenuAction } from "#client/components/chat-ui/sidebar/menuActions.tsx"
 
 function fakeSelectEvent() {
   const flags = { prevented: false, stopped: false }

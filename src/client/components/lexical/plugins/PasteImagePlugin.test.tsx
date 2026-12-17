@@ -4,7 +4,7 @@ import {
   normalizeClipboardImageFile,
   trimTrailingPastedNewlines,
   hasClipboardTextPayload,
-} from "./PasteImagePlugin"
+} from "#client/components/lexical/plugins/PasteImagePlugin.tsx"
 
 
 describe("getClipboardImageFiles", () => {

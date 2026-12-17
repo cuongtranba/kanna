@@ -1,8 +1,8 @@
 import { create } from "zustand"
-import { applyPreset, draftFromMcpSource, emptyMcpSourceDraft, type McpSourceDraft } from "../lib/mcpSourceDraft"
-import type { McpSourcePresetId } from "../../shared/mcp-sources/presets"
-import type { McpSource } from "../../shared/mcp-sources/types"
-import { LIST_EDITING, type SectionEditing } from "../lib/sectionEditing"
+import { applyPreset, draftFromMcpSource, emptyMcpSourceDraft, type McpSourceDraft } from "#client/lib/mcpSourceDraft.ts"
+import type { McpSourcePresetId } from "#shared/mcp-sources/presets.ts"
+import type { McpSource } from "#shared/mcp-sources/types.ts"
+import { LIST_EDITING, type SectionEditing } from "#client/lib/sectionEditing.ts"
 
 interface McpSourcesSectionState {
   editing: SectionEditing

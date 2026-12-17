@@ -1,6 +1,6 @@
-import type { AgentProvider, NormalizedToolCall, TranscriptEntry } from "../shared/types"
-import { KANNA_MCP_SERVER_NAME } from "../shared/tools"
-import { recordHistogram, TOOL_CALL_DURATION_MS } from "./observability"
+import type { AgentProvider, NormalizedToolCall, TranscriptEntry } from "#shared/types.ts"
+import { KANNA_MCP_SERVER_NAME } from "#shared/tools.ts"
+import { recordHistogram, TOOL_CALL_DURATION_MS } from "#server/observability.ts"
 
 type ToolCallOutcome = "ok" | "error" | "unfinished"
 

@@ -1,4 +1,4 @@
-import { activeTabIdOf, collectPanes, type PaneLayout, type PaneLeaf } from "../../lib/paneTree"
+import { activeTabIdOf, collectPanes, type PaneLayout, type PaneLeaf } from "#client/lib/paneTree/index.ts"
 
 export function flattenLayoutForMobile(layout: PaneLayout): PaneLeaf {
   const panes = collectPanes(layout.root)

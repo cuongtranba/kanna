@@ -1,17 +1,17 @@
 import { describe, expect, test } from "vite-plus/test"
-import { REPORT_PROBLEM_TOOL_NAME } from "../shared/harness-problem"
+import { REPORT_PROBLEM_TOOL_NAME } from "#shared/harness-problem.ts"
 import {
   CLAUDE_TASK_LIST_TOOL_NAME,
   CLAUDE_TASK_UPDATE_TOOL_NAME,
   INTEGRATE_LOOP_BRANCHES_TOOL_NAME,
-} from "../shared/tools"
+} from "#shared/tools.ts"
 import {
   auditOracle,
   extractOracleScriptPath,
   validateLoopSetup,
   __testing,
   type LoopSetupContext,
-} from "./loop-template"
+} from "#server/loop-template.ts"
 
 const CTX: LoopSetupContext = {
   roster: [

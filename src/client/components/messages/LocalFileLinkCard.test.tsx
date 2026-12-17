@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { LocalFileLinkCard } from "./LocalFileLinkCard"
+import { LocalFileLinkCard } from "#client/components/messages/LocalFileLinkCard.tsx"
 
 describe("LocalFileLinkCard", () => {
   test("renders an attachment card with the link text and fetching state", () => {

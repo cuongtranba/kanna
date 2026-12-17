@@ -8,9 +8,9 @@ import {
   fieldDefSchema,
   remoteKindSchema,
   syncDirectionSchema,
-} from "../../boards/types.schema"
-import type { CardDetailView, StartWorkResult } from "../../boards/start-work"
-import type { BoardSyncStatus } from "../../boards/sync-types"
+} from "#shared/boards/types.schema.ts"
+import type { CardDetailView, StartWorkResult } from "#shared/boards/start-work.ts"
+import type { BoardSyncStatus } from "#shared/boards/sync-types.ts"
 import type {
   Board,
   BoardColumn,
@@ -18,8 +18,8 @@ import type {
   Card,
   CardComment,
   SyncBinding,
-} from "../../boards/types"
-import { assertParity } from "../../type-parity"
+} from "#shared/boards/types.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 const fieldValueSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("text"), value: z.string() }),

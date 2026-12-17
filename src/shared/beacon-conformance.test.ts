@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createPrivateKey, createPublicKey, sign } from "node:crypto"
-import framesFixture from "../../apps/beacon-win7/testdata/conformance/frames.json"
-import pathsFixture from "../../apps/beacon-win7/testdata/conformance/paths.json"
-import signatureFixture from "../../apps/beacon-win7/testdata/conformance/signature.json"
-import { verifyBeaconSignature } from "../server/beacon-crypto"
-import { parseBeaconFrame } from "./beacon-protocol"
-import { isPathInsideRoots } from "./beacon-scope"
-import { isJsonArray, isJsonObject, type JsonValue } from "./json"
+import framesFixture from "#beacon-win7/testdata/conformance/frames.json"
+import pathsFixture from "#beacon-win7/testdata/conformance/paths.json"
+import signatureFixture from "#beacon-win7/testdata/conformance/signature.json"
+import { verifyBeaconSignature } from "#server/beacon-crypto.ts"
+import { parseBeaconFrame } from "#shared/beacon-protocol.ts"
+import { isPathInsideRoots } from "#shared/beacon-scope.ts"
+import { isJsonArray, isJsonObject, type JsonValue } from "#shared/json.ts"
 
 function asJson(value: object | null): JsonValue {
   return JSON.parse(JSON.stringify(value))

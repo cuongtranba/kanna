@@ -1,8 +1,8 @@
-import type { AgentProvider, NormalizedToolCall, PendingToolResolution } from "../shared/types"
-import type { JsonObject, JsonValue } from "../shared/json"
-import { STORE_VERSION } from "../shared/core-types"
-import type { EventStore } from "./event-store"
-import { toJsonObject } from "./json-boundary"
+import type { AgentProvider, NormalizedToolCall, PendingToolResolution } from "#shared/types.ts"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
+import { STORE_VERSION } from "#shared/core-types.ts"
+import type { EventStore } from "#server/event-store.ts"
+import { toJsonObject } from "#server/json-boundary.ts"
 
 export function discardedToolResult(
   tool: NormalizedToolCall & { toolKind: "ask_user_question" | "exit_plan_mode" }

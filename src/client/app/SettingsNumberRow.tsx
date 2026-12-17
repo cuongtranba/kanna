@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
-import { SettingsRow } from "../components/settings/SettingsList"
-import { Input } from "../components/ui/input"
-import { handleTextInputKeyDown } from "../lib/settings-input"
-import { cn } from "../lib/utils"
+import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { handleTextInputKeyDown } from "#client/lib/settings-input.ts"
+import { cn } from "#client/lib/utils.ts"
 
 interface Props {
   title: string

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { ChatBranchListEntry, ChatBranchListResult, ChatDiffSnapshot } from "../../../shared/types"
+import type { ChatBranchListEntry, ChatBranchListResult, ChatDiffSnapshot } from "#shared/types.ts"
 import {
   canIgnoreDiffFile,
   canIgnoreDiffFolder,
@@ -14,7 +14,7 @@ import {
   getDiffPreviewAttachment,
   getMergeBranchGroups,
   shouldLoadDiffPatchNow,
-} from "./repositoryWorkspace"
+} from "#client/components/chat-ui/repositoryWorkspace.ts"
 
 function makeEntry(
   overrides: Partial<ChatBranchListEntry> & { name: string },
@@ -340,8 +340,8 @@ describe("formatFetchTooltip", () => {
 })
 
 function makeDiffFile(
-  overrides: Partial<import("../../../shared/types").ChatDiffFile> & { path: string },
-): import("../../../shared/types").ChatDiffFile {
+  overrides: Partial<import("#shared/types.ts").ChatDiffFile> & { path: string },
+): import("#shared/types.ts").ChatDiffFile {
   return {
     changeType: "modified",
     isUntracked: false,

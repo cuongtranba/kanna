@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { isActiveChatStatus, isPrimaryChatInstance } from "./derived"
+import { isActiveChatStatus, isPrimaryChatInstance } from "#client/app/derived.ts"
 
 describe("isPrimaryChatInstance", () => {
   test("returns true when chatId equals activeChatId (non-null)", () => {

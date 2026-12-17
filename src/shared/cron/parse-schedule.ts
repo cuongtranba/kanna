@@ -1,5 +1,5 @@
 
-import type { CronField, CronSchedule } from "./types"
+import type { CronField, CronSchedule } from "#shared/cron/types.ts"
 
 export type ScheduleParse =
   | { ok: true; schedule: CronSchedule }

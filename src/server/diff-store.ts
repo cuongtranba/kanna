@@ -1,8 +1,8 @@
-import { fileNoLongerChanged } from "../shared/errors"
+import { fileNoLongerChanged } from "#shared/errors.ts"
 import path from "node:path"
-import { formatGitFailure, summarizeGitFailure } from "./diff-store-io.adapter"
-import { runGit } from "./git-runner.adapter"
-import { spawnCapture } from "./process-utils.adapter"
+import { formatGitFailure, summarizeGitFailure } from "#server/diff-store-io.adapter.ts"
+import { runGit } from "#server/git-runner.adapter.ts"
+import { spawnCapture } from "#server/process-utils.adapter.ts"
 import {
   createBranchActionFailure,
   extractGitHubRepoSlug,
@@ -20,21 +20,21 @@ import {
   requireRepo,
   resolveRepo,
   sanitizeRepoName,
-} from "./diff-store-git-branch"
-import type { SelectedBranch } from "./diff-store-git-branch"
-import { normalizeRepoRelativePath } from "./diff-store-parse"
+} from "#server/diff-store-git-branch.ts"
+import type { SelectedBranch } from "#server/diff-store-git-branch.ts"
+import { normalizeRepoRelativePath } from "#server/diff-store-parse.ts"
 import {
   createEmptyState,
   snapshotsEqual,
-} from "./diff-store-state"
-import type { StoredChatDiffState } from "./diff-store-state"
+} from "#server/diff-store-state.ts"
+import type { StoredChatDiffState } from "#server/diff-store-state.ts"
 import {
   computeCurrentFiles,
   createPatch,
   findDirtyPath,
   readBaseFile,
   readWorktreeFile,
-} from "./diff-store-file-ops"
+} from "#server/diff-store-file-ops.ts"
 import type {
   ChatBranchListResult,
   ChatCheckoutBranchResult,
@@ -50,7 +50,7 @@ import type {
   GitRepoVisibility,
   GitSyncAction,
   DiffCommitMode,
-} from "../shared/types"
+} from "#shared/types.ts"
 import {
   checkoutBranch,
   createBranch,
@@ -58,19 +58,19 @@ import {
   mergeBranch,
   previewMergeBranch,
   syncBranch,
-} from "./diff-store-branch-ops"
-import type { DiffStoreBranchOpsDeps } from "./diff-store-branch-ops"
+} from "#server/diff-store-branch-ops.ts"
+import type { DiffStoreBranchOpsDeps } from "#server/diff-store-branch-ops.ts"
 import {
   commitFiles,
   discardFile,
   generateCommitMessage,
   ignoreFile,
-} from "./diff-store-commit-ops"
-import type { DiffStoreCommitOpsDeps } from "./diff-store-commit-ops"
-import type { OAuthTokenPool } from "./oauth-pool/oauth-token-pool"
+} from "#server/diff-store-commit-ops.ts"
+import type { DiffStoreCommitOpsDeps } from "#server/diff-store-commit-ops.ts"
+import type { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
 
 export { runGit, formatGitFailure, extractGitHubRepoSlug, fetchGitHubPullRequests, fetchGitHubReleases }
-export { appendGitIgnoreEntry } from "./diff-store-parse"
+export { appendGitIgnoreEntry } from "#server/diff-store-parse.ts"
 
 export class DiffStore {
   private readonly states = new Map<string, StoredChatDiffState>()

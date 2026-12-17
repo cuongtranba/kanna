@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { ConnectionDraft, ConsumerDraft, EmbeddedDraft, StreamDraft } from "../lib/serviceBusDraft"
+import type { ConnectionDraft, ConsumerDraft, EmbeddedDraft, StreamDraft } from "#client/lib/serviceBusDraft.ts"
 
 export type ConsumerEditorTarget = { kind: "new" } | { kind: "edit"; durableName: string }
 

@@ -1,5 +1,5 @@
 import path from "node:path"
-import type { BeaconOs } from "../shared/beacon-protocol"
+import type { BeaconOs } from "#shared/beacon-protocol.ts"
 
 const HOME_DIRECTORY_NAME = ".kanna-beacon"
 

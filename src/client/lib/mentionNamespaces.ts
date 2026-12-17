@@ -1,5 +1,5 @@
-import { BEACON_MENTION_PREFIX } from "../../shared/beacon-alias"
-import { PROJECT_MENTION_PREFIX } from "../../shared/project-mention"
+import { BEACON_MENTION_PREFIX } from "#shared/beacon-alias.ts"
+import { PROJECT_MENTION_PREFIX } from "#shared/project-mention.ts"
 
 export const AGENT_MENTION_PREFIX = "agent/"
 

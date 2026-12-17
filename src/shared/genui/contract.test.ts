@@ -9,7 +9,7 @@ import {
   parseGenUISpec,
   parseIntentMessage,
   renderGenUIPromptSection,
-} from "./index"
+} from "#shared/genui/index.ts"
 import {
   DERIVED_OPS,
   INLINE_DATASET_MAX_BYTES,
@@ -17,9 +17,9 @@ import {
   METRIC_AGGREGATES,
   METRIC_FORMATS,
   TIME_GRAINS,
-} from "./datasets"
-import { COMPARE_MODES } from "./period"
-import { DATASET_FILTER_OPS } from "./query"
+} from "#shared/genui/datasets.ts"
+import { COMPARE_MODES } from "#shared/genui/period.ts"
+import { DATASET_FILTER_OPS } from "#shared/genui/query.ts"
 
 test("a fence still being streamed is reported open, a finished one closed", () => {
   const streaming = "Here is the report:\n```kanna-ui\n{\"version\":1,"

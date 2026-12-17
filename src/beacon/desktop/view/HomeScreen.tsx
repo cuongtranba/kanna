@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useRef } from "react"
 import { MoreHorizontal } from "lucide-react"
-import { useNow } from "../../../client/hooks/useNow"
-import { runPendingAction, usePendingAction } from "../../../client/stores/pendingActionsStore"
-import type { BeaconActivity } from "../../activity"
-import type { DesktopView } from "../desktop-types"
-import type { DesktopLocale, DesktopStrings } from "../strings"
-import { NO_PARAMS } from "./bridge"
-import { formatClock, groupActivityByDay, presentGrant, presentOutcome } from "./present"
-import { useDesktopViewStore } from "./view-store"
+import { useNow } from "#client/hooks/useNow.ts"
+import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import type { BeaconActivity } from "#beacon/activity.ts"
+import type { DesktopView } from "#beacon/desktop/desktop-types.ts"
+import type { DesktopLocale, DesktopStrings } from "#beacon/desktop/strings.ts"
+import { NO_PARAMS } from "#beacon/desktop/view/bridge.ts"
+import { formatClock, groupActivityByDay, presentGrant, presentOutcome } from "#beacon/desktop/view/present.ts"
+import { useDesktopViewStore } from "#beacon/desktop/view/view-store.ts"
 import {
   ActionButton,
   cx,
@@ -19,7 +19,7 @@ import {
   StateMark,
   useUnpairBusy,
   type Shared,
-} from "./parts"
+} from "#beacon/desktop/view/parts.tsx"
 
 export function HomeScreen({ view, bridge, strings, locale }: Shared & { view: DesktopView }) {
   const openPending = usePendingAction(KEY.openGrant)

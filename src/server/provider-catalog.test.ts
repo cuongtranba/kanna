@@ -11,10 +11,10 @@ import {
   getServerProviderCatalog,
   SERVER_PROVIDERS,
   type ClaudeAuthPoolProbe,
-} from "./provider-catalog"
-import { resolveClaudeApiModelId, PROVIDERS } from "../shared/types"
-import { log } from "../shared/log"
-import type { LlmProviderSnapshot, CustomModelEntry } from "../shared/types"
+} from "#server/provider-catalog.ts"
+import { resolveClaudeApiModelId, PROVIDERS } from "#shared/types.ts"
+import { log } from "#shared/log.ts"
+import type { LlmProviderSnapshot, CustomModelEntry } from "#shared/types.ts"
 
 describe("provider catalog normalization", () => {
   test("maps legacy Claude effort into shared model options", () => {

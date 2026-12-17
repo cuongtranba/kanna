@@ -1,8 +1,8 @@
-import { InboxAgentReadCard } from "./InboxAgentReadCard"
-import { InboxConversation } from "./InboxConversation"
-import { InboxDetailHeader, type InboxDetailHeaderProps } from "./InboxDetailHeader"
-import { InboxProposalCard } from "./InboxProposalCard"
-import { InboxReplyComposer } from "./InboxReplyComposer"
+import { InboxAgentReadCard } from "#client/app/InboxAgentReadCard.tsx"
+import { InboxConversation } from "#client/app/InboxConversation.tsx"
+import { InboxDetailHeader, type InboxDetailHeaderProps } from "#client/app/InboxDetailHeader.tsx"
+import { InboxProposalCard } from "#client/app/InboxProposalCard.tsx"
+import { InboxReplyComposer } from "#client/app/InboxReplyComposer.tsx"
 
 export function InboxThreadDetail({ thread, prevId, nextId, onOpenThread, onBack, onArchived, onSnoozed }: InboxDetailHeaderProps) {
   return (

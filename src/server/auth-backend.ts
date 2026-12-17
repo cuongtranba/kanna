@@ -1,4 +1,4 @@
-import { AUTH_BASE_PATH } from "./remote-mcp/oauth-paths"
+import { AUTH_BASE_PATH } from "#server/remote-mcp/oauth-paths.ts"
 
 export const OWNER_EMAIL = "owner@kanna.local"
 export const SESSION_COOKIE_NAME = "kanna_session"

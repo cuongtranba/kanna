@@ -1,6 +1,6 @@
 
 
-import { MAX_TAB_WIDTH, MIN_TAB_WIDTH } from "../../../shared/pane-tab-width"
+import { MAX_TAB_WIDTH, MIN_TAB_WIDTH } from "#shared/pane-tab-width.ts"
 
 export { MAX_TAB_WIDTH, MIN_TAB_WIDTH }
 

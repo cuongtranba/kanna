@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router-dom"
-import { BoardsRoutePage } from "./BoardsRoutePage"
-import { usePaneLayoutStore } from "../stores/paneLayoutStore"
-import { useBoardsStore } from "../stores/boardsStore"
-import { collectPanes, createDefaultLayout } from "../lib/paneTree"
-import type { KannaState } from "./useKannaState"
-import type { SidebarChatRow, SidebarProjectGroup } from "../../shared/types"
-import type { JsonValue } from "../../shared/json"
+import { BoardsRoutePage } from "#client/app/BoardsRoutePage.tsx"
+import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
+import { useBoardsStore } from "#client/stores/boardsStore.ts"
+import { collectPanes, createDefaultLayout } from "#client/lib/paneTree/index.ts"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import type { SidebarChatRow, SidebarProjectGroup } from "#shared/types.ts"
+import type { JsonValue } from "#shared/json.ts"
 
 
 const BOARD = {

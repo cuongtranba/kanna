@@ -1,25 +1,25 @@
 import { useDraggable } from "@dnd-kit/core"
-import { SessionMark } from "../ui/session-mark"
+import { SessionMark } from "#client/components/ui/session-mark.tsx"
 import { Columns2, Rows2, X } from "lucide-react"
 import { useCallback, useEffect, useRef } from "react"
-import { activeTabIdOf, type PaneLeaf, type SplitPosition } from "../../lib/paneTree"
+import { activeTabIdOf, type PaneLeaf, type SplitPosition } from "#client/lib/paneTree/index.ts"
 import {
   chatDotBgClass,
   type ChatStatusIndicator,
   type SessionStateBadge,
-} from "../../lib/chatStatusIndicator"
-import { cn } from "../../lib/utils"
-import { isMobileViewport } from "../../lib/viewport"
-import { DEFAULT_TAB_MIN_WIDTH } from "../../../shared/pane-tab-width"
-import { useAppSettingsStore } from "../../stores/appSettingsStore"
-import { useViewportStore } from "../../stores/viewportStore"
-import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip"
-import { Kbd } from "../ui/kbd"
-import { tabJumpHint } from "../../lib/tabSwitcher"
-import { useTabSwitcherStore } from "../../stores/tabSwitcherStore"
-import { SHELL_TOP_BAND_CLASS } from "../../lib/shellChrome"
-import { computeTabStripLayout, PHONE_MIN_TAB_WIDTH } from "./tabStripLayout"
-import { describeTab, type TabPresentationContext } from "./tabPresentation"
+} from "#client/lib/chatStatusIndicator.ts"
+import { cn } from "#client/lib/utils.ts"
+import { isMobileViewport } from "#client/lib/viewport.ts"
+import { DEFAULT_TAB_MIN_WIDTH } from "#shared/pane-tab-width.ts"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { useViewportStore } from "#client/stores/viewportStore.ts"
+import { Tooltip, TooltipContent, TooltipTrigger } from "#client/components/ui/tooltip.tsx"
+import { Kbd } from "#client/components/ui/kbd.tsx"
+import { tabJumpHint } from "#client/lib/tabSwitcher.ts"
+import { useTabSwitcherStore } from "#client/stores/tabSwitcherStore.ts"
+import { SHELL_TOP_BAND_CLASS } from "#client/lib/shellChrome.ts"
+import { computeTabStripLayout, PHONE_MIN_TAB_WIDTH } from "#client/components/panes/tabStripLayout.ts"
+import { describeTab, type TabPresentationContext } from "#client/components/panes/tabPresentation.ts"
 
 
 export interface PaneTabStripProps {

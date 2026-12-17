@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { busSubject, isBusEnvelope, subjectMatches } from "./envelope"
+import { busSubject, isBusEnvelope, subjectMatches } from "#shared/service-bus/envelope.ts"
 
 const envelope = {
   v: 1,

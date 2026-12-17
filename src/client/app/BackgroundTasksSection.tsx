@@ -1,12 +1,12 @@
 import { useCallback, useEffect } from "react"
 import { Activity, Bot, ChevronDown, ChevronUp, CircleDashed, SquareTerminal, Workflow } from "lucide-react"
-import type { ChatBackgroundTask } from "../../shared/types"
-import type { BackgroundTaskOutputSnapshot } from "../../shared/protocol"
-import { formatLiveDuration } from "../lib/formatDuration"
-import { useNow } from "../hooks/useNow"
-import { cn } from "../lib/utils"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
-import { BackgroundTasksSectionStore } from "./BackgroundTasksSection.store"
+import type { ChatBackgroundTask } from "#shared/types.ts"
+import type { BackgroundTaskOutputSnapshot } from "#shared/protocol.ts"
+import { formatLiveDuration } from "#client/lib/formatDuration.ts"
+import { useNow } from "#client/hooks/useNow.ts"
+import { cn } from "#client/lib/utils.ts"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
+import { BackgroundTasksSectionStore } from "#client/app/BackgroundTasksSection.store.ts"
 
 function taskIcon(taskType: string | null): typeof Bot {
   if (!taskType) return CircleDashed

@@ -1,10 +1,10 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
-import { WorkflowAgentTranscriptPanel } from "./WorkflowAgentTranscriptPanel"
-import { renderForLoopCheck } from "../lib/testing/renderForLoopCheck"
-import type { TranscriptEntry } from "../../shared/types"
+import "#client/lib/testing/setupHappyDom.ts"
+import { WorkflowAgentTranscriptPanel } from "#client/app/WorkflowAgentTranscriptPanel.tsx"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 function assistantText(text: string): TranscriptEntry {
   return {

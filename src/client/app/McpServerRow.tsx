@@ -1,14 +1,14 @@
 import { useCallback, type ChangeEvent } from "react"
 import { CircleAlert, RefreshCw } from "lucide-react"
-import { Button } from "../components/ui/button"
-import { Spinner } from "../components/ui/spinner"
-import { HoverHint, TruncatedText } from "../components/ui/truncated-text"
-import { SettingsRowActions } from "../components/settings/SettingsList"
-import { cn } from "../lib/utils"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import type { McpOAuthState, McpServerConfig, McpServerTestResult, McpServerTransport } from "../../shared/types"
-import type { DomPort } from "../ports/domPort"
-import { domAdapter } from "../adapters/dom.adapter"
+import { Button } from "#client/components/ui/button.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { HoverHint, TruncatedText } from "#client/components/ui/truncated-text.tsx"
+import { SettingsRowActions } from "#client/components/settings/SettingsList.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import type { McpOAuthState, McpServerConfig, McpServerTestResult, McpServerTransport } from "#shared/types.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 
 export interface McpRowHandlers {
   onDelete: (id: string) => Promise<void>

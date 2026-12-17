@@ -6,7 +6,7 @@ import {
   sanitizeSubagentNameInput,
   toSubagentInput,
   toSubagentPatch,
-} from "./subagentDraft"
+} from "#client/lib/subagentDraft.ts"
 import {
   DEFAULT_CLAUDE_MODEL_OPTIONS,
   DEFAULT_CODEX_MODEL_OPTIONS,
@@ -14,7 +14,7 @@ import {
   type ChatProviderPreferences,
   type Subagent,
   type SubagentInput,
-} from "../../shared/types"
+} from "#shared/types.ts"
 
 const providerDefaults: ChatProviderPreferences = {
   claude: {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
-import { compareVersions, classifyInstallVersionFailure, parseArgs, resolveInstallCommand, runCli } from "./cli-runtime"
-import { CLI_SUPPRESS_OPEN_ONCE_ENV_VAR } from "./restart"
-import { freeLoopbackPort, harnessLifecycle } from "./test-helpers/chatgpt-harness"
+import { compareVersions, classifyInstallVersionFailure, parseArgs, resolveInstallCommand, runCli } from "#server/cli-runtime.ts"
+import { CLI_SUPPRESS_OPEN_ONCE_ENV_VAR } from "#server/restart.ts"
+import { freeLoopbackPort, harnessLifecycle } from "#server/test-helpers/chatgpt-harness.ts"
 
 const chatgptHarnesses = harnessLifecycle()
 

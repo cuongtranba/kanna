@@ -1,5 +1,5 @@
-import { createScopedStore } from "../../lib/createScopedStore"
-import type { CardDetailView } from "../../../shared/boards/start-work"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import type { CardDetailView } from "#shared/boards/start-work.ts"
 
 export interface CardDrawerState {
   detail: CardDetailView | null

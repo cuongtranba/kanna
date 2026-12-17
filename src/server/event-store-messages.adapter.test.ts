@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { QueuedChatMessage, TranscriptEntry } from "../shared/types"
-import type { StorageBackend } from "./storage/backend"
-import type { ToolRequest } from "../shared/permission-policy"
-import type { ChatRecord } from "./events"
+import type { QueuedChatMessage, TranscriptEntry } from "#shared/types.ts"
+import type { StorageBackend } from "#server/storage/backend.ts"
+import type { ToolRequest } from "#shared/permission-policy.ts"
+import type { ChatRecord } from "#server/events.ts"
 import {
   TranscriptCache,
   getChatCount,
@@ -21,10 +21,10 @@ import {
   getMessagesView,
   seedSeenMessageIdsFromTail,
   type MessageReadDeps,
-} from "./event-store-messages.adapter"
-import { getLatestContextWindowUsage } from "./proactive-compact"
-import { storeLayoutFor } from "./event-logs"
-import { SeenMessageIds } from "./seen-message-ids"
+} from "#server/event-store-messages.adapter.ts"
+import { getLatestContextWindowUsage } from "#server/proactive-compact.ts"
+import { storeLayoutFor } from "#server/event-logs.ts"
+import { SeenMessageIds } from "#server/seen-message-ids.ts"
 
 
 function makeStorage(files: Map<string, string> = new Map()): StorageBackend {

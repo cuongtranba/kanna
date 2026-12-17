@@ -1,6 +1,6 @@
 import { SkillsExtension, type SkillCatalog, type SkillFiles, type SkillWarning } from "@modelcontextprotocol/server/ext/skills"
-import { toError } from "../../shared/errors"
-import { log } from "../../shared/log"
+import { toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
 
 export const REMOTE_MCP_SKILLS_RELOAD_MS = 30_000
 

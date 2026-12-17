@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test"
-import { createWebhookHarness } from "../test-helpers/webhook-harness"
-import { deliverWebhook } from "./webhook-delivery"
-import type { WebhookConfig } from "../../shared/webhooks/types"
+import { createWebhookHarness } from "#server/test-helpers/webhook-harness.ts"
+import { deliverWebhook } from "#server/webhooks/webhook-delivery.ts"
+import type { WebhookConfig } from "#shared/webhooks/types.ts"
 
 const BODY = { repo: "kanna", status: "failed" }
 

@@ -12,25 +12,25 @@ import {
   metricLabel,
   type DatasetDecl,
   type DatasetQuery,
-} from "../../../../shared/genui"
-import type { JsonObject } from "../../../../shared/json"
-import { Button } from "../../ui/button"
-import { SegmentedControl } from "../../ui/segmented-control"
-import { cn } from "../../../lib/utils"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
-import { drillStatePath, drillStateSchema, type DrillState } from "../actions"
-import { buildChartModel, type ChartKind, type ChartModel } from "../charts/chart-model"
-import { chartPointFromDatum, type ChartPointRef, type ChartRendererProps } from "../charts/chart-renderer"
-import { useGenUIHost } from "../host"
-import { useDatasetDecl, useDatasetQuery } from "../useDatasetQuery"
-import { useElementUiState } from "../useElementUiState"
-import type { JsonValue } from "../../../../shared/json"
-import { useGenUIView } from "../view-context"
-import { defineElement } from "./define-element"
-import { DataStateNotice, EmptyNotice, TABLE_HEAD_CLASS } from "./primitives"
-import { compareOf, datasetQuery, metricListOf, primaryMetricOf, withDrillFilter } from "./props"
+} from "#shared/genui/index.ts"
+import type { JsonObject } from "#shared/json.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { SegmentedControl } from "#client/components/ui/segmented-control.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { drillStatePath, drillStateSchema, type DrillState } from "#client/components/genui/actions.ts"
+import { buildChartModel, type ChartKind, type ChartModel } from "#client/components/genui/charts/chart-model.ts"
+import { chartPointFromDatum, type ChartPointRef, type ChartRendererProps } from "#client/components/genui/charts/chart-renderer.ts"
+import { useGenUIHost } from "#client/components/genui/host.tsx"
+import { useDatasetDecl, useDatasetQuery } from "#client/components/genui/useDatasetQuery.ts"
+import { useElementUiState } from "#client/components/genui/useElementUiState.ts"
+import type { JsonValue } from "#shared/json.ts"
+import { useGenUIView } from "#client/components/genui/view-context.tsx"
+import { defineElement } from "#client/components/genui/components/define-element.tsx"
+import { DataStateNotice, EmptyNotice, TABLE_HEAD_CLASS } from "#client/components/genui/components/primitives.tsx"
+import { compareOf, datasetQuery, metricListOf, primaryMetricOf, withDrillFilter } from "#client/components/genui/components/props.ts"
 
-const LazyVChartSurface = lazy(() => import("../charts/VChartSurface"))
+const LazyVChartSurface = lazy(() => import("#client/components/genui/charts/VChartSurface.tsx"))
 
 const CHART_HEIGHT = { sm: 200, md: 260, lg: 340 } as const
 

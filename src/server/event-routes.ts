@@ -1,7 +1,7 @@
-import { log } from "../shared/log"
-import type { StoreEvent, StoreEventKind } from "./events"
-import { storeEventKind } from "./events"
-import type { LogName } from "./event-logs"
+import { log } from "#shared/log.ts"
+import type { StoreEvent, StoreEventKind } from "#server/events.ts"
+import { storeEventKind } from "#server/events.ts"
+import type { LogName } from "#server/event-logs.ts"
 
 export type EventFamily =
   | "project"

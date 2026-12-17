@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { BoardTemplate } from "../../../shared/boards/types"
+import type { BoardTemplate } from "#shared/boards/types.ts"
 
 const EMPTY_TEMPLATES: BoardTemplate[] = []
 

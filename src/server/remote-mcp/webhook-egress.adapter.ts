@@ -1,6 +1,6 @@
 import { lookup } from "node:dns/promises"
-import { toError, isRecord } from "../../shared/errors"
-import { isPubliclyRoutable } from "./webhook-address-policy"
+import { toError, isRecord } from "#shared/errors.ts"
+import { isPubliclyRoutable } from "#server/remote-mcp/webhook-address-policy.ts"
 
 export const EGRESS_TIMEOUT_MS = 10_000
 export const EGRESS_MAX_RESPONSE_BYTES = 64 * 1024

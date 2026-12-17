@@ -1,7 +1,7 @@
 
 import { basename, join } from "node:path"
-import { BoardStoreError } from "./board-store"
-import type { BoardRegistry } from "./board-registry"
+import { BoardStoreError } from "#server/board-store.ts"
+import type { BoardRegistry } from "#server/board-registry.ts"
 import {
   buildStartWorkPrompt,
   deriveStartWorkStatus,
@@ -11,11 +11,11 @@ import {
   type StartWorkResult,
   type StartWorkStatus,
   type StartWorkView,
-} from "../shared/boards/start-work"
-import { describeBlockedReason } from "../shared/boards/dependencies"
-import { findActiveColumn, type BoardColumn, type Card, type CardActor } from "../shared/boards/types"
-import type { GitWorktree, StackBinding } from "../shared/types"
-import { resolveDefaultWorktreePath, type AddWorktreeOpts } from "./worktree-store.adapter"
+} from "#shared/boards/start-work.ts"
+import { describeBlockedReason } from "#shared/boards/dependencies.ts"
+import { findActiveColumn, type BoardColumn, type Card, type CardActor } from "#shared/boards/types.ts"
+import type { GitWorktree, StackBinding } from "#shared/types.ts"
+import { resolveDefaultWorktreePath, type AddWorktreeOpts } from "#server/worktree-store.adapter.ts"
 
 const USER: CardActor = { kind: "user" }
 

@@ -1,8 +1,8 @@
-import { isJsonObject, safeJsonParse } from "../../shared/json"
-import type { AuthBackend } from "../auth-backend"
-import type { AuthManager } from "../auth"
-import { OAUTH_PAGE_HEADERS, renderOAuthConsentPage, renderOAuthLoginPage } from "./oauth-pages"
-import { OAUTH_CONSENT_PATH, OAUTH_LOGIN_PATH } from "./oauth-paths"
+import { isJsonObject, safeJsonParse } from "#shared/json.ts"
+import type { AuthBackend } from "#server/auth-backend.ts"
+import type { AuthManager } from "#server/auth.ts"
+import { OAUTH_PAGE_HEADERS, renderOAuthConsentPage, renderOAuthLoginPage } from "#server/remote-mcp/oauth-pages.ts"
+import { OAUTH_CONSENT_PATH, OAUTH_LOGIN_PATH } from "#server/remote-mcp/oauth-paths.ts"
 
 const DEFAULT_SCOPES = ["kanna"]
 const UNKNOWN_CLIENT_NAME = "An application"

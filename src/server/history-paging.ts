@@ -1,5 +1,5 @@
-import type { ChatHistoryPage, ChatHistorySnapshot, TranscriptEntry } from "../shared/types"
-import { cloneTranscriptEntries } from "./events"
+import type { ChatHistoryPage, ChatHistorySnapshot, TranscriptEntry } from "#shared/types.ts"
+import { cloneTranscriptEntries } from "#server/events.ts"
 
 export type HistoryCursor =
   | { kind: "index"; index: number }

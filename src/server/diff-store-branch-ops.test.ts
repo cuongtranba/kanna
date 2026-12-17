@@ -2,8 +2,8 @@ import { describe, expect, test } from "vite-plus/test"
 import { mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { runGit } from "./diff-store"
-import type { DiffStoreBranchOpsDeps } from "./diff-store-branch-ops"
+import { runGit } from "#server/diff-store.ts"
+import type { DiffStoreBranchOpsDeps } from "#server/diff-store-branch-ops.ts"
 import {
   checkoutBranch,
   createBranch,
@@ -11,7 +11,7 @@ import {
   mergeBranch,
   previewMergeBranch,
   syncBranch,
-} from "./diff-store-branch-ops"
+} from "#server/diff-store-branch-ops.ts"
 
 async function makeRepo(): Promise<string> {
   const dir = mkdtempSync(path.join(tmpdir(), "kanna-branch-ops-"))

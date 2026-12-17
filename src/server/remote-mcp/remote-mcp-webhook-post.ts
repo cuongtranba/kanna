@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from "node:crypto"
-import { MS_PER_SECOND } from "./remote-mcp-follow-view"
-import type { EgressError, WebhookEgress } from "./webhook-egress.adapter"
+import { MS_PER_SECOND } from "#server/remote-mcp/remote-mcp-follow-view.ts"
+import type { EgressError, WebhookEgress } from "#server/remote-mcp/webhook-egress.adapter.ts"
 
 export type CallbackFailureReason = EgressError | "http_4xx" | "http_5xx"
 

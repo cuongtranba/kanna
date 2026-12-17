@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 import {
   fitLimitToByteBudget,
   MIN_RECENT_PAGE_ENTRIES,
   RECENT_PAGE_BYTE_BUDGET,
-} from "./history-paging"
+} from "#server/history-paging.ts"
 
 function entryOfSize(id: number, bytes: number): TranscriptEntry {
   return {

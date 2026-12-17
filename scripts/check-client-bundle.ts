@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { measureFirstLoad } from "./first-load-bundle"
+import { measureFirstLoad } from "#scripts/first-load-bundle.ts"
 
 const clientDir = join(import.meta.dirname, "..", "dist", "client")
 const html = readFileSync(join(clientDir, "index.html"), "utf8")

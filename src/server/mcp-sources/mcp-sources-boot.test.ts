@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { Lifetime } from "../lifetime"
-import { runMcpSources, type McpSourceRunnerPort, type McpSourcesSettings } from "./mcp-sources-boot"
+import { Lifetime } from "#server/lifetime.ts"
+import { runMcpSources, type McpSourceRunnerPort, type McpSourcesSettings } from "#server/mcp-sources/mcp-sources-boot.ts"
 
 function makeHarness() {
   const calls: string[] = []

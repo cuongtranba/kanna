@@ -1,7 +1,7 @@
-import { isJsonArray, isJsonObject, type JsonValue } from "../../../shared/json"
-import type { ChatSnapshot, ChatSnapshotMessage, FrozenDataset } from "../../../shared/session-share/types"
-import { normalizeToolCall } from "../../../shared/tools"
-import type { ToolResultEntry, TranscriptEntry } from "../../../shared/transcript-types"
+import { isJsonArray, isJsonObject, type JsonValue } from "#shared/json.ts"
+import type { ChatSnapshot, ChatSnapshotMessage, FrozenDataset } from "#shared/session-share/types.ts"
+import { normalizeToolCall } from "#shared/tools.ts"
+import type { ToolResultEntry, TranscriptEntry } from "#shared/transcript-types.ts"
 
 const NO_DATASETS: Readonly<Record<string, FrozenDataset>> = {}
 

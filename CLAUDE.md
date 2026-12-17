@@ -65,6 +65,12 @@ string. The rules every change follows:
 - **IO seal:** fs, sqlite/pg, child_process, http, `Bun.spawn`/`$`/`file`, `process.env`
   and `process.exit` only in `*.adapter.ts`, tests, `__fixtures__`, `test-helpers` and
   `adapters/`. Anything else takes the operation as an injected port (`bun run lint`).
+- **Imports:** every import of a repo file goes through a `package.json` `imports` alias that
+  names the file with its extension (`#shared/json.ts`, `#server/…`, `#client/…`, `#beacon/…`,
+  `#ops/…`, `#scripts/…`, `#e2e/…`), never a relative `./` or `../` path (except `src/main.tsx`'s CSS and the standalone plugin
+  fixtures). Subpath imports, not
+  tsconfig `paths`: the npm package runs `src/server` from source and ships no tsconfig
+  (`lint:usestate`, ast-grep).
 - **Types:** no `any`, no `as` or `<T>` casts, no `unknown` in any position in production.
   JSON is `JsonValue`/`JsonObject` from `src/shared/json.ts`, narrowed with `isJsonObject`;
   caught errors go through `toError()`. A predicate is written `v is JsonValue & Foo`.

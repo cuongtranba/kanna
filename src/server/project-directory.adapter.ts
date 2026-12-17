@@ -1,5 +1,5 @@
 import { mkdir, stat } from "node:fs/promises"
-import { resolveLocalPath } from "./paths"
+import { resolveLocalPath } from "#server/paths.ts"
 
 export async function ensureProjectDirectory(localPath: string) {
   const resolvedPath = resolveLocalPath(localPath)

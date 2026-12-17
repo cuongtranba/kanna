@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import ts from "typescript"
-import { findComments, isDirectiveComment, stripComments } from "./comment-scan"
+import { findComments, isDirectiveComment, stripComments } from "#scripts/comment-scan.ts"
 
 function parses(fileName: string, text: string): boolean {
   const kind = fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS

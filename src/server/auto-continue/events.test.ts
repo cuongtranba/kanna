@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { ChatAutomationEvent } from "./events"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 
 describe("ChatAutomationEvent", () => {
   test("covers the five lifecycle kinds", () => {

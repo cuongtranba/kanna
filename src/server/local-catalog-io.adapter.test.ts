@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { CATALOG_FILE_MAX_BYTES, readCatalogFileBody, scanLocalCatalog, statMtimes } from "./local-catalog-io.adapter"
+import { CATALOG_FILE_MAX_BYTES, readCatalogFileBody, scanLocalCatalog, statMtimes } from "#server/local-catalog-io.adapter.ts"
 
 const dirs: string[] = []
 function tmp(prefix: string): string {

@@ -1,14 +1,14 @@
 import { describe, expect, test } from "vite-plus/test"
 import { realpathSync } from "node:fs"
 import { homedir } from "node:os"
-import { AgentCoordinator } from "./agent-coordinator"
-import type { HarnessEvent } from "./harness-types"
-import type { SlashCommand, TranscriptEntry } from "../shared/types"
-import type { ChatAutomationEvent } from "./auto-continue/events"
-import type { WorkflowRegistry } from "./workflow-registry"
-import { computeWorkflowsDir } from "./claude-projects-path.adapter"
-import { AsyncEventQueue } from "./test-helpers/async-event-queue"
-import { waitFor } from "./test-helpers/wait-for"
+import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import type { HarnessEvent } from "#server/harness-types.ts"
+import type { SlashCommand, TranscriptEntry } from "#shared/types.ts"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import type { WorkflowRegistry } from "#server/workflow-registry.ts"
+import { computeWorkflowsDir } from "#server/claude-projects-path.adapter.ts"
+import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 
 function createFakeStore() {
   const chat = {
@@ -283,7 +283,7 @@ describe("AgentCoordinator — SDK workflow dir registration", () => {
 
 describe("claudeToolOptions — Workflow tool", () => {
   test("never denies Workflow, so SDK sessions can launch runs that feed the /workflows page", async () => {
-    const { claudeToolOptions } = await import("./claude-session-config")
+    const { claudeToolOptions } = await import("#server/claude-session-config.ts")
     expect(claudeToolOptions({ pathConfined: false, loopBlocked: [] }).disallowedTools).not.toContain("Workflow")
   })
 })

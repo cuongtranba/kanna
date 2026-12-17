@@ -1,11 +1,11 @@
-import { mcpOAuthRedirectUri } from "../../shared/types"
+import { mcpOAuthRedirectUri } from "#shared/types.ts"
 import type {
   McpOAuthPreRegisteredClient,
   McpOAuthState,
   McpServerConfig,
   McpServerInput,
   McpServerTransport,
-} from "../../shared/types"
+} from "#shared/types.ts"
 
 export interface McpServerDraft {
   name: string

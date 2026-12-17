@@ -1,35 +1,35 @@
 import { describe, expect, test } from "vite-plus/test"
-import { DEFAULT_KEYBINDINGS } from "../shared/types"
+import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
 import { randomUUID } from "node:crypto"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { AUTH_DEFAULTS, CLAUDE_AUTH_DEFAULTS, CLAUDE_DRIVER_DEFAULTS, CLAUDE_LIFECYCLE_DEFAULTS, CLOUDFLARE_TUNNEL_DEFAULTS, DEFAULT_OPENROUTER_SDK_MODEL, EMPTY_CHAT_ACTIVITY, PACKAGE_UPDATE_SETTINGS_DEFAULTS, PLUGIN_SETTINGS_DEFAULTS, REMOTE_MCP_SETTINGS_DEFAULTS, PROTOCOL_VERSION, PUSH_DEFAULTS,
-  TELEMETRY_DEFAULTS, TYPOGRAPHY_DEFAULTS, UPLOAD_DEFAULTS } from "../shared/types"
-import { BUILTIN_SLASH_COMMANDS } from "../shared/builtin-commands"
-import type { ClientCommand } from "../shared/protocol"
-import type { AppSettingsSnapshot, ChatActivity, KeybindingsSnapshot, LlmProviderSnapshot, McpServerConfig, McpServerTestResult, OpenRouterModel, UpdateSnapshot } from "../shared/types"
-import { createEmptyState } from "./events"
-import { assertSafeSkillId, assertSafeSkillSource } from "./skills-cli"
-import { createWsRouter } from "./ws-router"
+  TELEMETRY_DEFAULTS, TYPOGRAPHY_DEFAULTS, UPLOAD_DEFAULTS } from "#shared/types.ts"
+import { BUILTIN_SLASH_COMMANDS } from "#shared/builtin-commands.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
+import type { AppSettingsSnapshot, ChatActivity, KeybindingsSnapshot, LlmProviderSnapshot, McpServerConfig, McpServerTestResult, OpenRouterModel, UpdateSnapshot } from "#shared/types.ts"
+import { createEmptyState } from "#server/events.ts"
+import { assertSafeSkillId, assertSafeSkillSource } from "#server/skills-cli.ts"
+import { createWsRouter } from "#server/ws-router.ts"
 import {
   buildInstallSkillCommand,
   buildUninstallSkillCommand,
   listInstalledSkills,
   parseInstalledSkillsLock,
-} from "./ws-router-skills"
-import { resolveMcpTestBearer } from "./ws-router-settings"
-import { createToolCallbackService } from "./tool-callback"
-import { createTestEventStore } from "./storage/test-helpers"
-import { createBoardRegistry } from "./board-registry"
-import { createBoardStore } from "./board-store.adapter"
-import { POLICY_DEFAULT } from "../shared/permission-policy"
-import { DEFAULT_TAB_MIN_WIDTH } from "../shared/pane-tab-width"
-import type { BeaconConfig } from "../shared/beacon-config"
-import type { McpSourceStatus } from "../shared/mcp-sources/types"
-import { DEFAULT_BEACON_SCOPE } from "../shared/beacon-scope"
-import { createBeaconRegistry } from "./beacon-registry"
-import { SERVICE_BUS_PUBLIC_DEFAULTS } from "../shared/service-bus/jetstream-config"
+} from "#server/ws-router-skills.ts"
+import { resolveMcpTestBearer } from "#server/ws-router-settings.ts"
+import { createToolCallbackService } from "#server/tool-callback.ts"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
+import { createBoardRegistry } from "#server/board-registry.ts"
+import { createBoardStore } from "#server/board-store.adapter.ts"
+import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
+import { DEFAULT_TAB_MIN_WIDTH } from "#shared/pane-tab-width.ts"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
+import type { McpSourceStatus } from "#shared/mcp-sources/types.ts"
+import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
+import { createBeaconRegistry } from "#server/beacon-registry.ts"
+import { SERVICE_BUS_PUBLIC_DEFAULTS } from "#shared/service-bus/jetstream-config.ts"
 
 function routerStore<Fields extends object>(fields: Fields): Fields {
   if (!("getSidebarProjectOrder" in fields)) Object.assign(fields, { getSidebarProjectOrder: (): string[] => [] })
@@ -3419,7 +3419,7 @@ function makeAppSettingsStub(initial?: Partial<AppSettingsSnapshot>) {
       notify()
       return snapshot
     },
-    writePatch: async (patch: import("../shared/types").AppSettingsPatch) => {
+    writePatch: async (patch: import("#shared/types.ts").AppSettingsPatch) => {
       if (patch.customMcpServers?.create) {
         const input = patch.customMcpServers.create
         const now = new Date().toISOString()

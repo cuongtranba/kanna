@@ -6,7 +6,7 @@ import {
   $isSlashCommandNode,
   SlashCommandNode,
   type SerializedSlashCommandNode,
-} from "./SlashCommandNode"
+} from "#client/components/lexical/nodes/SlashCommandNode.tsx"
 
 function buildEditor() {
   return createHeadlessEditor({

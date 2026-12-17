@@ -14,12 +14,12 @@ import {
   isClaudeReasoningEffort,
   isCodexReasoningEffort,
   isEndpointProvider,
-} from "../../shared/types"
-import { useAppSettingsStore } from "./appSettingsStore"
-import { createDefaultProviderDefaults, normalizeAntigravityPreference, normalizeClaudePreference, normalizeCodexPreference } from "../../shared/settings/provider-defaults"
-import { antigravityOptionsPatch, claudeOptionsPatch, codexOptionsPatch } from "./providerOptionsPatch"
-import { providerDefaultsEqual } from "./providerDefaultsEqual"
-import { log } from "../../shared/log"
+} from "#shared/types.ts"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { createDefaultProviderDefaults, normalizeAntigravityPreference, normalizeClaudePreference, normalizeCodexPreference } from "#shared/settings/provider-defaults.ts"
+import { antigravityOptionsPatch, claudeOptionsPatch, codexOptionsPatch } from "#client/stores/providerOptionsPatch.ts"
+import { providerDefaultsEqual } from "#client/stores/providerDefaultsEqual.ts"
+import { log } from "#shared/log.ts"
 
 function currentCustomModels(): readonly CustomModelEntry[] {
   return useAppSettingsStore.getState().settings?.customModels ?? []

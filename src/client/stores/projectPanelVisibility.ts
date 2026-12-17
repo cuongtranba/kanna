@@ -1,5 +1,5 @@
-import { DEFAULT_RIGHT_SIDEBAR_VISIBILITY_STATE, useRightSidebarStore } from "./rightSidebarStore"
-import { DEFAULT_PROJECT_TERMINAL_LAYOUT, useTerminalLayoutStore } from "./terminalLayoutStore"
+import { DEFAULT_RIGHT_SIDEBAR_VISIBILITY_STATE, useRightSidebarStore } from "#client/stores/rightSidebarStore.ts"
+import { DEFAULT_PROJECT_TERMINAL_LAYOUT, useTerminalLayoutStore } from "#client/stores/terminalLayoutStore.ts"
 
 export function useProjectPanelVisibility(projectId: string | null) {
   const projectTerminalLayout = useTerminalLayoutStore((store) => (projectId ? store.projects[projectId] : undefined))

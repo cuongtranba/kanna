@@ -7,7 +7,7 @@ import {
   type QueryResult,
   type QueryRow,
   type ValueFormat,
-} from "../../../../shared/genui"
+} from "#shared/genui/index.ts"
 
 export type ChartKind = "line" | "bar" | "area" | "stacked-bar" | "waterfall" | "combo" | "composition"
 export type SeriesRole = "series" | "compare" | "secondary" | "increase" | "decrease" | "total"

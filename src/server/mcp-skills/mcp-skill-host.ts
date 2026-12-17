@@ -1,8 +1,8 @@
 import { SKILL_LIMITS, SkillVerificationError, type Skill } from "@modelcontextprotocol/client/ext/skills"
-import { toError } from "../../shared/errors"
-import type { McpSkillRosterEntry } from "../../shared/kanna-system-prompt"
-import { log } from "../../shared/log"
-import type { McpServerConfig } from "../../shared/mcp-types"
+import { toError } from "#shared/errors.ts"
+import type { McpSkillRosterEntry } from "#shared/kanna-system-prompt.ts"
+import { log } from "#shared/log.ts"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
 import {
   MCP_SKILL_LOADED_MAX,
   MCP_SKILL_RESOURCE_TEXT_MAX_BYTES,
@@ -10,9 +10,9 @@ import {
   MCP_SKILL_TTL_DEFAULT_MS,
   MCP_SKILL_TTL_MAX_MS,
   MCP_SKILL_TTL_MIN_MS,
-} from "../../shared/mcp-skills/limits"
-import { mcpServerKey } from "../genui/dataset-ports"
-import type { McpSkillPort } from "./mcp-skill-port"
+} from "#shared/mcp-skills/limits.ts"
+import { mcpServerKey } from "#server/genui/dataset-ports.ts"
+import type { McpSkillPort } from "#server/mcp-skills/mcp-skill-port.ts"
 
 export type McpSkillOutcome = { ok: true; text: string } | { ok: false; error: string }
 

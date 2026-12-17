@@ -1,5 +1,5 @@
 
-import type { ClipboardPort } from "../ports/clipboardPort"
+import type { ClipboardPort } from "#client/ports/clipboardPort.ts"
 
 export const clipboardAdapter: ClipboardPort = {
   writeText(text: string): Promise<void> {

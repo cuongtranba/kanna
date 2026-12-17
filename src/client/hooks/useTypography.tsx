@@ -1,10 +1,10 @@
 
 import { useEffect, type ReactNode } from "react"
-import { useAppSettingsStore } from "../stores/appSettingsStore"
-import { usePreferencesStore } from "../stores/preferences"
-import { resolveEffectiveScaleStep, resolveTypographyVars } from "../../shared/design/typography"
-import type { DomPort } from "../ports/domPort"
-import { domAdapter } from "../adapters/dom.adapter"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { usePreferencesStore } from "#client/stores/preferences.ts"
+import { resolveEffectiveScaleStep, resolveTypographyVars } from "#shared/design/typography.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 
 export function TypographyProvider({ children, dom = domAdapter }: { children: ReactNode; dom?: DomPort }) {
   const serverDefault = useAppSettingsStore((s) => s.settings?.typography?.scale)

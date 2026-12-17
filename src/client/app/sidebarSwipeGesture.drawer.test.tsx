@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import type { DomPort } from "../ports/domPort"
-import { makeFakeDomPort } from "../lib/testing/fakePorts"
-import type { DrawerVisual } from "./drawerVisual"
-import { useSidebarSwipeGesture } from "./sidebarSwipeGesture"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { makeFakeDomPort } from "#client/lib/testing/fakePorts.ts"
+import type { DrawerVisual } from "#client/app/drawerVisual.ts"
+import { useSidebarSwipeGesture } from "#client/app/sidebarSwipeGesture.ts"
 
 
 const VIEWPORT_WIDTH = 390

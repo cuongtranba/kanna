@@ -1,4 +1,4 @@
-import { OAUTH_CONSENT_PATH, OAUTH_LOGIN_PATH } from "./oauth-paths"
+import { OAUTH_CONSENT_PATH, OAUTH_LOGIN_PATH } from "#server/remote-mcp/oauth-paths.ts"
 
 export interface OAuthLoginPageArgs {
   clientName: string

@@ -1,5 +1,5 @@
-import { createScopedStore } from "../lib/createScopedStore"
-import type { OpenAppTarget } from "./open-external-menu"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import type { OpenAppTarget } from "#client/components/open-external-menu.tsx"
 
 interface OpenExternalSelectState {
   lastTarget: OpenAppTarget

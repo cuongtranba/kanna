@@ -1,7 +1,7 @@
 import process from "node:process"
 import { spawn } from "node:child_process"
-import { CLI_COMMAND, LOG_PREFIX } from "../shared/branding"
-import { log } from "../shared/log"
+import { CLI_COMMAND, LOG_PREFIX } from "#shared/branding.ts"
+import { log } from "#shared/log.ts"
 import {
   CLI_CHILD_ARGS_ENV_VAR,
   CLI_CHILD_COMMAND_ENV_VAR,
@@ -13,7 +13,7 @@ import {
   isUiUpdateRestart,
   parseChildArgsEnv,
   shouldRestartCliProcess,
-} from "./restart"
+} from "#server/restart.ts"
 
 interface ChildExit {
   code: number | null

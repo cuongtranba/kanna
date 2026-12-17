@@ -5,7 +5,7 @@ import path from "node:path"
 import {
   isWorktreeOfSameRepo,
   readOracleScript,
-} from "./loop-template-io.adapter"
+} from "#server/loop-template-io.adapter.ts"
 
 describe("readOracleScript", () => {
   let workdir = ""

@@ -1,7 +1,7 @@
 import { z } from "zod"
-import type { ChatPermissionPolicyOverride, ToolRequestDecision } from "./permission-policy"
-import { jsonValueSchema } from "./genui/json-schema"
-import { assertParity } from "./type-parity"
+import type { ChatPermissionPolicyOverride, ToolRequestDecision } from "#shared/permission-policy.ts"
+import { jsonValueSchema } from "#shared/genui/json-schema.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const chatPermissionPolicyOverrideSchema = z.object({
   defaultAction: z.enum(["ask", "auto-allow", "auto-deny"]).optional(),

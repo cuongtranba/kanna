@@ -1,10 +1,10 @@
 import { useMemo } from "react"
 import { ChevronRight } from "lucide-react"
-import { ToolCallMessage } from "./ToolCallMessage"
-import { MetaRow, MetaLabel } from "./shared"
-import { AnimatedShinyText } from "../ui/animated-shiny-text"
-import { toolCategory, type ToolCategory } from "../../lib/toolPresentation"
-import type { HydratedToolCall, HydratedTranscriptMessage } from "../../../shared/types"
+import { ToolCallMessage } from "#client/components/messages/ToolCallMessage.tsx"
+import { MetaRow, MetaLabel } from "#client/components/messages/shared.tsx"
+import { AnimatedShinyText } from "#client/components/ui/animated-shiny-text.tsx"
+import { toolCategory, type ToolCategory } from "#client/lib/toolPresentation.ts"
+import type { HydratedToolCall, HydratedTranscriptMessage } from "#shared/types.ts"
 
 function isProcessedToolCall(msg: HydratedTranscriptMessage): msg is HydratedToolCall {
   return msg.kind === "tool"

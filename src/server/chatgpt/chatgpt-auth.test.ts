@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
-import { answerEvents } from "../test-helpers/fake-openai"
-import { harnessLifecycle } from "../test-helpers/chatgpt-harness"
+import { answerEvents } from "#server/test-helpers/fake-openai.ts"
+import { harnessLifecycle } from "#server/test-helpers/chatgpt-harness.ts"
 
 const harnesses = harnessLifecycle()
 const THREE_HOURS_MS = 3 * 60 * 60_000

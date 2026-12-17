@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createContext, useContext } from "react"
-import { renderForLoopCheck } from "../lib/testing/renderForLoopCheck"
-import { PluginBoundary } from "./PluginBoundary"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import { PluginBoundary } from "#client/plugins/PluginBoundary.tsx"
 
 const ThemeContext = createContext("none")
 

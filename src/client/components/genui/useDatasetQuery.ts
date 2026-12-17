@@ -7,10 +7,10 @@ import {
   type DatasetDecl,
   type DatasetQuery,
   type QueryResult,
-} from "../../../shared/genui"
-import { useGenUIHost } from "./host"
-import { useGenUIView } from "./view-context"
-import { GenUIViewStore } from "./view-store"
+} from "#shared/genui/index.ts"
+import { useGenUIHost } from "#client/components/genui/host.tsx"
+import { useGenUIView } from "#client/components/genui/view-context.tsx"
+import { GenUIViewStore } from "#client/components/genui/view-store.ts"
 
 export type DatasetState =
   | { status: "loading" }

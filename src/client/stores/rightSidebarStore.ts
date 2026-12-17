@@ -1,8 +1,8 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import { isJsonObject, type JsonObject, type JsonValue } from "../../shared/json"
-import { asJsonValue } from "../lib/asJsonValue"
-import { omitKey, reconcileFlags } from "../lib/recordOps"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { asJsonValue } from "#client/lib/asJsonValue.ts"
+import { omitKey, reconcileFlags } from "#client/lib/recordOps.ts"
 
 export interface ProjectRightSidebarVisibilityState {
   isVisible: boolean

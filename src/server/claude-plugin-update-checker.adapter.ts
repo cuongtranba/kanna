@@ -1,14 +1,14 @@
 import path from "node:path"
-import { errorMessage } from "../shared/errors"
-import { currentHomeDir } from "./home-dir.adapter"
-import { spawnCapture } from "./process-utils.adapter"
-import { safeJsonParse } from "../shared/json"
-import type { InstalledPackage, PackageUpdateChecker, PackageUpdateStatus } from "../shared/packages/types"
+import { errorMessage } from "#shared/errors.ts"
+import { currentHomeDir } from "#server/home-dir.adapter.ts"
+import { spawnCapture } from "#server/process-utils.adapter.ts"
+import { safeJsonParse } from "#shared/json.ts"
+import type { InstalledPackage, PackageUpdateChecker, PackageUpdateStatus } from "#shared/packages/types.ts"
 import {
   parseClaudePluginName,
   parseKnownMarketplaces,
   classifyClaudePluginUpdate,
-} from "../shared/packages/parse-claude-plugin-marketplace"
+} from "#shared/packages/parse-claude-plugin-marketplace.ts"
 
 
 export interface ClaudePluginCheckerSpawnResult {

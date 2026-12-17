@@ -1,4 +1,4 @@
-import type { StoragePort } from "../ports/storagePort"
+import type { StoragePort } from "#client/ports/storagePort.ts"
 
 function storageAdapter(resolve: () => Storage | null): StoragePort {
   return {

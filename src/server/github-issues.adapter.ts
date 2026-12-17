@@ -1,5 +1,5 @@
 
-import { isJsonObject, type JsonValue } from "../shared/json"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import type {
   BoardSyncProvider,
   ProviderAuth,
@@ -10,8 +10,8 @@ import type {
   RateLimit,
   RemoteItem,
   RemoteSource,
-} from "../shared/boards/sync-types"
-import type { RemoteSourceRef } from "../shared/boards/types"
+} from "#shared/boards/sync-types.ts"
+import type { RemoteSourceRef } from "#shared/boards/types.ts"
 
 const API = "https://api.github.com"
 

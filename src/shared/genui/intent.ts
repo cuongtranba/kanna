@@ -1,12 +1,12 @@
 import { z } from "zod"
-import { isJsonObject, safeJsonParse, type JsonObject } from "../json"
-import { AGENT_ACTION_NAMES, type AgentActionName } from "./catalog"
-import { describeDatasetSource, metricLabel, type DatasetDecl } from "./datasets"
-import { extractKannaUiIntentFences, fenceBlock, KANNA_UI_INTENT_FENCE_LANGUAGE } from "./fences"
-import { computeVariance, formatMetricValue, valueFormatOf } from "./format"
-import { jsonObjectSchema } from "./json-schema"
-import type { DatasetFilter, QueryResult } from "./query"
-import { describeCompareMode, describePeriodSpec, type CompareMode, type PeriodSpec } from "./period"
+import { isJsonObject, safeJsonParse, type JsonObject } from "#shared/json.ts"
+import { AGENT_ACTION_NAMES, type AgentActionName } from "#shared/genui/catalog.ts"
+import { describeDatasetSource, metricLabel, type DatasetDecl } from "#shared/genui/datasets.ts"
+import { extractKannaUiIntentFences, fenceBlock, KANNA_UI_INTENT_FENCE_LANGUAGE } from "#shared/genui/fences.ts"
+import { computeVariance, formatMetricValue, valueFormatOf } from "#shared/genui/format.ts"
+import { jsonObjectSchema } from "#shared/genui/json-schema.ts"
+import type { DatasetFilter, QueryResult } from "#shared/genui/query.ts"
+import { describeCompareMode, describePeriodSpec, type CompareMode, type PeriodSpec } from "#shared/genui/period.ts"
 
 export const AGENT_INTENT_ACTIONS = AGENT_ACTION_NAMES
 export type AgentIntentAction = AgentActionName

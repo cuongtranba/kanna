@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
-import type { McpSourceState } from "../../shared/mcp-sources/types"
-import { mcpSourceStateLabel, mcpSourceStateTone } from "./mcpSourcePresentation"
+import type { McpSourceState } from "#shared/mcp-sources/types.ts"
+import { mcpSourceStateLabel, mcpSourceStateTone } from "#client/lib/mcpSourcePresentation.ts"
 
 test("every source state reads as a distinct word and failures are never muted", () => {
   const states: McpSourceState[] = ["disabled", "connecting", "listening", "polling", "backoff", "error"]

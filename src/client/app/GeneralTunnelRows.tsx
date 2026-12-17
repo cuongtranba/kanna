@@ -1,13 +1,13 @@
 import { useEffect } from "react"
-import { CLOUDFLARE_TUNNEL_DEFAULTS, type CloudflareTunnelMode, type CloudflareTunnelSettings } from "../../shared/types"
-import { SettingsRow } from "../components/settings/SettingsList"
-import { Input } from "../components/ui/input"
-import { surfaceErrorIn } from "../lib/commandFeedback"
-import { useAppSettingsStore } from "../stores/appSettingsStore"
-import { useGeneralSettingsStore } from "../stores/generalSettingsStore"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import { PendingSegmentedControl } from "./PendingSegmentedControl"
-import type { KannaState } from "./useKannaState"
+import { CLOUDFLARE_TUNNEL_DEFAULTS, type CloudflareTunnelMode, type CloudflareTunnelSettings } from "#shared/types.ts"
+import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { surfaceErrorIn } from "#client/lib/commandFeedback.ts"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { useGeneralSettingsStore } from "#client/stores/generalSettingsStore.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { PendingSegmentedControl } from "#client/app/PendingSegmentedControl.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 const cloudflareTunnelEnabledOptions = [
   { value: "disabled" as const, label: "Off" },

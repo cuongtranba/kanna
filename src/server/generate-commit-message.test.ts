@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { QuickResponseAdapter } from "./quick-response"
-import { generateCommitMessageDetailed } from "./generate-commit-message"
+import { QuickResponseAdapter } from "#server/quick-response.ts"
+import { generateCommitMessageDetailed } from "#server/generate-commit-message.ts"
 
 describe("generateCommitMessageDetailed", () => {
   test("returns sanitized generated subject and body", async () => {

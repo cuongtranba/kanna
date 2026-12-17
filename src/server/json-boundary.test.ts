@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { toJsonValue } from "./json-boundary"
+import { toJsonValue } from "#server/json-boundary.ts"
 
 class ApiFailure extends Error {
   readonly status = 401

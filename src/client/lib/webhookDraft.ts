@@ -1,7 +1,7 @@
-import { decodeInboundModelChoice, inboundHandlerTarget, type InboundHandling } from "../../shared/inbound/handler"
-import type { ProviderCatalogEntry } from "../../shared/provider-model-types"
-import type { WebhookInput, WebhookMode, WebhookPatch } from "../../shared/webhooks/types"
-import { validateWebhookInput, validateWebhookModel } from "../../shared/webhooks/validate"
+import { decodeInboundModelChoice, inboundHandlerTarget, type InboundHandling } from "#shared/inbound/handler.ts"
+import type { ProviderCatalogEntry } from "#shared/provider-model-types.ts"
+import type { WebhookInput, WebhookMode, WebhookPatch } from "#shared/webhooks/types.ts"
+import { validateWebhookInput, validateWebhookModel } from "#shared/webhooks/validate.ts"
 
 export interface WebhookDraftFields {
   name: string

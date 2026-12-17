@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import { KEYBOARD_RESIZE_STEP, findResizeBoundary } from "./resize"
-import { MIN_PANE_FRACTION } from "./sizes"
-import { createGroup, createPane } from "./tree"
-import type { PaneNode } from "./types"
+import { KEYBOARD_RESIZE_STEP, findResizeBoundary } from "#client/lib/paneTree/resize.ts"
+import { MIN_PANE_FRACTION } from "#client/lib/paneTree/sizes.ts"
+import { createGroup, createPane } from "#client/lib/paneTree/tree.ts"
+import type { PaneNode } from "#client/lib/paneTree/types.ts"
 
 const S = KEYBOARD_RESIZE_STEP
 

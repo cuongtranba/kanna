@@ -1,4 +1,4 @@
-import type { ChatCommandDeps } from "./ws-router-chat"
+import type { ChatCommandDeps } from "#server/ws-router-chat.ts"
 
 type ChatTeardownScope = {
   store: Pick<ChatCommandDeps["store"], "deleteChat">

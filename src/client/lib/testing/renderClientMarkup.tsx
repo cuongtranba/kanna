@@ -1,4 +1,4 @@
-import "./setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { act, type ReactElement } from "react"
 import { createRoot, type Root } from "react-dom/client"
 

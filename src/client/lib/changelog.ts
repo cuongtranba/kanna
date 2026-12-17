@@ -1,4 +1,4 @@
-import type { GithubRelease } from "../../shared/types"
+import type { GithubRelease } from "#shared/types.ts"
 
 const CHANGELOG_CACHE_TTL_MS = 5 * 60 * 1000
 

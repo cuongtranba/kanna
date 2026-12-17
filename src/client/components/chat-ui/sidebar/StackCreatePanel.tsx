@@ -1,10 +1,10 @@
 import { useCallback, useRef, type KeyboardEvent, type FormEvent, type ReactNode } from "react"
-import { Button } from "../../ui/button"
-import { cn } from "../../../lib/utils"
-import { createScopedStore } from "../../../lib/createScopedStore"
-import { canFormStack, STACK_NEEDS_PROJECTS_MESSAGE } from "../../../../shared/stacks"
-import { runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
-import { STACK_PANEL_SAVE_KEY } from "./sidebarPendingActions"
+import { Button } from "#client/components/ui/button.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import { canFormStack, STACK_NEEDS_PROJECTS_MESSAGE } from "#shared/stacks.ts"
+import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { STACK_PANEL_SAVE_KEY } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 
 interface StackCreatePanelProps {
   initialTitle?: string

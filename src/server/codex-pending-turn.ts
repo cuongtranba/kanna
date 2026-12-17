@@ -1,5 +1,5 @@
-import type { ContextWindowUsageSnapshot } from "../shared/types"
-import type { JsonValue } from "../shared/json"
+import type { ContextWindowUsageSnapshot } from "#shared/types.ts"
+import type { JsonValue } from "#shared/json.ts"
 import type {
   CodexRequestId,
   CommandExecutionApprovalDecision,
@@ -7,9 +7,9 @@ import type {
   FileChangeApprovalDecision,
   FileChangeRequestApprovalParams,
   TurnPlanStep,
-} from "./codex-app-server-protocol"
-import type { HarnessEvent, HarnessToolRequest } from "./harness-types"
-import type { AsyncQueue } from "./async-queue"
+} from "#server/codex-app-server-protocol.ts"
+import type { HarnessEvent, HarnessToolRequest } from "#server/harness-types.ts"
+import type { AsyncQueue } from "#server/async-queue.ts"
 
 export interface PendingTurn {
   turnId: string | null

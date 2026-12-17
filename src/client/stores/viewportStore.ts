@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { create } from "zustand"
-import { domAdapter } from "../adapters/dom.adapter"
-import type { DomPort } from "../ports/domPort"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
 
 interface ViewportState {
   width: number

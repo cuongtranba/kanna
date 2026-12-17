@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom"
-import { SettingsPage } from "./SettingsPage"
-import { ThemeProvider } from "../hooks/useTheme"
-import { useAppSettingsStore } from "../stores/appSettingsStore"
-import { usePreferencesStore } from "../stores/preferences"
-import type { KannaState } from "./useKannaState"
-import type { AppSettingsPatch } from "../../shared/types"
+import { SettingsPage } from "#client/app/SettingsPage.tsx"
+import { ThemeProvider } from "#client/hooks/useTheme.tsx"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { usePreferencesStore } from "#client/stores/preferences.ts"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import type { AppSettingsPatch } from "#shared/types.ts"
 
 
 interface Harness {

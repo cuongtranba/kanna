@@ -1,7 +1,7 @@
 
-import type { SlashCommand } from "./types"
-import { parseCronCommand } from "./cron/parse-command"
-import type { CronParseResult } from "./cron/types"
+import type { SlashCommand } from "#shared/types.ts"
+import { parseCronCommand } from "#shared/cron/parse-command.ts"
+import type { CronParseResult } from "#shared/cron/types.ts"
 
 export interface BuiltinClearCommand {
   name: "clear"

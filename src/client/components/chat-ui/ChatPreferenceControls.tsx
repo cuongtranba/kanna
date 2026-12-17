@@ -16,13 +16,13 @@ import {
   type CodexReasoningEffort,
   type OpenRouterModelOptions,
   type ProviderCatalogEntry,
-} from "../../../shared/types"
-import { useAppSettingsStore, selectCustomModels } from "../../stores/appSettingsStore"
-import { cn } from "../../lib/utils"
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
-import { HoverHint } from "../ui/truncated-text"
-import { InputPopoverStore } from "./InputPopover.store"
-import { SearchableModelPopoverStore } from "./SearchableModelPopover.store"
+} from "#shared/types.ts"
+import { useAppSettingsStore, selectCustomModels } from "#client/stores/appSettingsStore.ts"
+import { cn } from "#client/lib/utils.ts"
+import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
+import { HoverHint } from "#client/components/ui/truncated-text.tsx"
+import { InputPopoverStore } from "#client/components/chat-ui/InputPopover.store.ts"
+import { SearchableModelPopoverStore } from "#client/components/chat-ui/SearchableModelPopover.store.ts"
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>
 

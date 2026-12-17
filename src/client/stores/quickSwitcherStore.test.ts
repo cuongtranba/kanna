@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { useQuickSwitcherStore } from "./quickSwitcherStore"
+import { useQuickSwitcherStore } from "#client/stores/quickSwitcherStore.ts"
 
 beforeEach(() => {
   useQuickSwitcherStore.getState().closeSwitcher()

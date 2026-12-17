@@ -1,12 +1,12 @@
 import path from "node:path"
-import type { ProjectPathEntry } from "../shared/commands/results/project"
+import type { ProjectPathEntry } from "#shared/commands/results/project.ts"
 import {
   pathExists,
   readDirEntries,
   statMtimeMsOrNull,
   type DirEntry,
-} from "./project-paths-io.adapter"
-import { tryRunGit } from "./git-runner.adapter"
+} from "#server/project-paths-io.adapter.ts"
+import { tryRunGit } from "#server/git-runner.adapter.ts"
 
 export type ProjectPath = ProjectPathEntry
 

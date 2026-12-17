@@ -1,6 +1,6 @@
-import { isJsonObject, nonEmptyStringField, stringField, type JsonValue } from "../json"
-import { installedPackage } from "./installed-package"
-import type { InstalledPackage } from "./types"
+import { isJsonObject, nonEmptyStringField, stringField, type JsonValue } from "#shared/json.ts"
+import { installedPackage } from "#shared/packages/installed-package.ts"
+import type { InstalledPackage } from "#shared/packages/types.ts"
 
 export interface CodexPluginAvailableEntry {
   id: string

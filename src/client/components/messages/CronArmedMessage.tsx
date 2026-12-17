@@ -1,12 +1,12 @@
 import { useCallback } from "react"
 import { CalendarClock, Check, Copy, Trash2 } from "lucide-react"
-import { useCopyFeedback } from "../../stores/copyFeedbackStore"
-import { runDetached } from "../../lib/runDetached"
-import { pendingActionKey, usePendingAction } from "../../stores/pendingActionsStore"
-import { Spinner } from "../ui/spinner"
-import { TruncatedText } from "../ui/truncated-text"
-import { formatCronCommand } from "../../../shared/cron/parse-command"
-import type { TranscriptMessageOf } from "../../../shared/types"
+import { useCopyFeedback } from "#client/stores/copyFeedbackStore.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
+import { pendingActionKey, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { TruncatedText } from "#client/components/ui/truncated-text.tsx"
+import { formatCronCommand } from "#shared/cron/parse-command.ts"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 
 interface Props {
   message: TranscriptMessageOf<"cron_armed">

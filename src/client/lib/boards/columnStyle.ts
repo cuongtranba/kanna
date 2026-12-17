@@ -1,5 +1,5 @@
 
-import type { ColumnColorToken } from "../../../shared/boards/types"
+import type { ColumnColorToken } from "#shared/boards/types.ts"
 
 export const COLUMN_DOT_CLASS: Readonly<Record<ColumnColorToken, string>> = {
   "muted-icon": "bg-muted-icon",

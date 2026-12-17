@@ -3,9 +3,9 @@ import {
   formatContextWindowTokens,
   formatCostUsd,
   formatPercentage,
-} from "../../lib/contextWindow"
-import { cn } from "../../lib/utils"
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
+} from "#client/lib/contextWindow.ts"
+import { cn } from "#client/lib/utils.ts"
+import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
 
 interface SessionTokenPillProps {
   totals: SessionTotals | null

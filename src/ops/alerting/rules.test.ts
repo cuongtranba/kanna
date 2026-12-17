@@ -7,9 +7,9 @@ import {
   buildRuleGroup,
   promMetricName,
   type AlertRuleSpec,
-} from "./rules"
-import { TICKET_SCOPE_ANNOTATION } from "./webhook-payload"
-import { PROCESS_RSS_BYTES, TURN_DURATION_MS } from "../../server/observability"
+} from "#ops/alerting/rules.ts"
+import { TICKET_SCOPE_ANNOTATION } from "#ops/alerting/webhook-payload.ts"
+import { PROCESS_RSS_BYTES, TURN_DURATION_MS } from "#server/observability.ts"
 
 const REPO_ROOT = join(import.meta.dirname, "../../..")
 

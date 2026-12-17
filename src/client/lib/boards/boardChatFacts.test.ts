@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { buildBoardChatFacts } from "./boardChatFacts"
-import { EMPTY_CHAT_ACTIVITY } from "../../../shared/types"
-import type { SidebarChatRow, SidebarData, SidebarProjectGroup } from "../../../shared/types"
+import { buildBoardChatFacts } from "#client/lib/boards/boardChatFacts.ts"
+import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
+import type { SidebarChatRow, SidebarData, SidebarProjectGroup } from "#shared/types.ts"
 
 
 function row(partial: Partial<SidebarChatRow> & { chatId: string }): SidebarChatRow {

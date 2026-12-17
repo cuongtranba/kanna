@@ -1,7 +1,7 @@
 import { create } from "zustand"
-import type { SubagentInput } from "../../shared/types"
-import { LIST_EDITING, type SectionEditing } from "../lib/sectionEditing"
-import { createDefaultSubagentDraft, type SubagentFieldError } from "../lib/subagentDraft"
+import type { SubagentInput } from "#shared/types.ts"
+import { LIST_EDITING, type SectionEditing } from "#client/lib/sectionEditing.ts"
+import { createDefaultSubagentDraft, type SubagentFieldError } from "#client/lib/subagentDraft.ts"
 
 export interface SubagentFormState {
   draft: SubagentInput

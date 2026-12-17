@@ -1,5 +1,5 @@
-import { createScopedStore } from "../../lib/createScopedStore"
-import type { ChatPermissionPolicy } from "../../../shared/permission-policy"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
 
 type DefaultAction = ChatPermissionPolicy["defaultAction"]
 

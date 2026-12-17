@@ -1,7 +1,7 @@
 import { tool } from "@anthropic-ai/claude-agent-sdk"
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js"
-import type { JsonObject } from "../../shared/json"
-import type { KannaSdkTool, KannaToolFactory } from "../kanna-mcp-tool"
+import type { JsonObject } from "#shared/json.ts"
+import type { KannaSdkTool, KannaToolFactory } from "#server/kanna-mcp-tool.ts"
 
 export const sdkToolFactory: KannaToolFactory<KannaSdkTool> = tool
 

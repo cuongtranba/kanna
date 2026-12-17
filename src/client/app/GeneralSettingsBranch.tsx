@@ -1,13 +1,13 @@
-import { useGeneralSettingsStore } from "../stores/generalSettingsStore"
-import type { DomPort } from "../ports/domPort"
-import { domAdapter } from "../adapters/dom.adapter"
-import { GeneralAppearanceRows } from "./GeneralAppearanceRows"
-import { GeneralPrivacyRows } from "./GeneralPrivacyRows"
-import { GeneralPeerRow } from "./GeneralPeerRow"
-import { GeneralShareRow } from "./GeneralShareRow"
-import { GeneralTerminalRows } from "./GeneralTerminalRows"
-import { GeneralTunnelRows } from "./GeneralTunnelRows"
-import type { KannaState } from "./useKannaState"
+import { useGeneralSettingsStore } from "#client/stores/generalSettingsStore.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { GeneralAppearanceRows } from "#client/app/GeneralAppearanceRows.tsx"
+import { GeneralPrivacyRows } from "#client/app/GeneralPrivacyRows.tsx"
+import { GeneralPeerRow } from "#client/app/GeneralPeerRow.tsx"
+import { GeneralShareRow } from "#client/app/GeneralShareRow.tsx"
+import { GeneralTerminalRows } from "#client/app/GeneralTerminalRows.tsx"
+import { GeneralTunnelRows } from "#client/app/GeneralTunnelRows.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 export function GeneralSettingsBranch({ state, dom = domAdapter }: { state: KannaState; dom?: DomPort }) {
   const appSettingsError = useGeneralSettingsStore((s) => s.appSettingsError)

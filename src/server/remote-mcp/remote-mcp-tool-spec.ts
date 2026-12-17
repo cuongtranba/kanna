@@ -1,11 +1,11 @@
 import type { ServerContext, ToolAnnotations } from "@modelcontextprotocol/server"
 import type { z } from "zod"
-import { COMMAND_REGISTRY, type ClientCommand, type CommandType } from "../../shared/commands"
-import type { SubscriptionTopic } from "../../shared/protocol"
-import type { ToolResult } from "../kanna-mcp-tool"
-import type { RemoteMcpHost } from "./remote-mcp-server"
-import type { ToolRegistrar } from "./remote-mcp-tool-registrar"
-import { commandResult } from "./remote-mcp-views"
+import { COMMAND_REGISTRY, type ClientCommand, type CommandType } from "#shared/commands/index.ts"
+import type { SubscriptionTopic } from "#shared/protocol.ts"
+import type { ToolResult } from "#server/kanna-mcp-tool.ts"
+import type { RemoteMcpHost } from "#server/remote-mcp/remote-mcp-server.ts"
+import type { ToolRegistrar } from "#server/remote-mcp/remote-mcp-tool-registrar.ts"
+import { commandResult } from "#server/remote-mcp/remote-mcp-views.ts"
 
 type RegisteredCommand = (typeof COMMAND_REGISTRY)[number]
 

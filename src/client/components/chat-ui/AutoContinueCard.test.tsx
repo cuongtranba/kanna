@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { AutoContinueCard } from "./AutoContinueCard"
+import { AutoContinueCard } from "#client/components/chat-ui/AutoContinueCard.tsx"
 
 describe("AutoContinueCard", () => {
   test("proposed state renders Schedule and Dismiss buttons", () => {

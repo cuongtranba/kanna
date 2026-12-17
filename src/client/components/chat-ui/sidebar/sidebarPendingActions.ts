@@ -1,4 +1,4 @@
-import { pendingActionKey, usePendingActionsStore } from "../../../stores/pendingActionsStore"
+import { pendingActionKey, usePendingActionsStore } from "#client/stores/pendingActionsStore.ts"
 
 const CHAT_ROW_ACTIONS = ["chat.rename", "chat.fork", "chat.archive", "chat.setPin", "chat.delete", "chat.openInFinder", "chat.setPeerInbound"] as const
 

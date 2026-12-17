@@ -5,7 +5,7 @@ import {
   REPLAYED_LOGS,
   replaySourceOf,
   storeLayoutFor,
-} from "./event-logs"
+} from "#server/event-logs.ts"
 
 describe("event log catalogue", () => {
   const layout = storeLayoutFor("/data")

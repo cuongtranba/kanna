@@ -1,6 +1,6 @@
 import { create } from "zustand"
-import { isColumnColorToken, isColumnSemantic } from "../../../shared/boards/types"
-import type { ColumnSettingsValue } from "./ColumnSettings"
+import { isColumnColorToken, isColumnSemantic } from "#shared/boards/types.ts"
+import type { ColumnSettingsValue } from "#client/components/boards/ColumnSettings.tsx"
 
 interface ColumnSettingsState {
   openColumnId: string | null

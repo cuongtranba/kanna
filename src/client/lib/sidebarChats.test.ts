@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vite-plus/test"
-import { EMPTY_CHAT_ACTIVITY } from "../../shared/types"
-import type { SidebarChatRow } from "../../shared/types"
+import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
+import type { SidebarChatRow } from "#shared/types.ts"
 import {
   getSidebarChatBuckets,
   getSidebarChatTimestamp,
   shouldDefaultCollapseSidebarProject,
-} from "./sidebarChats"
+} from "#client/lib/sidebarChats.ts"
 
 const nowMs = 1_000_000
 const hourMs = 60 * 60 * 1_000

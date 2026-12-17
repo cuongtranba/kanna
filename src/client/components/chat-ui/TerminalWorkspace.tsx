@@ -1,13 +1,13 @@
 import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef } from "react"
 import { Eraser, Plus, X } from "lucide-react"
-import type { SocketStatus, KannaSocket } from "../../app/socket"
-import { Button } from "../ui/button"
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "../ui/resizable"
-import { HotkeyTooltip, HotkeyTooltipContent, HotkeyTooltipTrigger } from "../ui/tooltip"
-import type { ProjectTerminalLayout } from "../../stores/terminalLayoutStore"
-import { TerminalPane } from "./TerminalPane"
-import { getMinimumTerminalWidth, getMinimumTerminalWorkspaceWidth } from "./TerminalWorkspaceLayout"
-import { TerminalWorkspaceStore } from "./TerminalWorkspace.store"
+import type { SocketStatus, KannaSocket } from "#client/app/socket.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "#client/components/ui/resizable.tsx"
+import { HotkeyTooltip, HotkeyTooltipContent, HotkeyTooltipTrigger } from "#client/components/ui/tooltip.tsx"
+import type { ProjectTerminalLayout } from "#client/stores/terminalLayoutStore.ts"
+import { TerminalPane } from "#client/components/chat-ui/TerminalPane.tsx"
+import { getMinimumTerminalWidth, getMinimumTerminalWorkspaceWidth } from "#client/components/chat-ui/TerminalWorkspaceLayout.ts"
+import { TerminalWorkspaceStore } from "#client/components/chat-ui/TerminalWorkspace.store.ts"
 
 interface Props {
   projectId: string

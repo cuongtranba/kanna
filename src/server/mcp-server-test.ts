@@ -1,6 +1,6 @@
-import type { AppSettingsPatch, McpServerConfig, McpServerTestResult } from "../shared/types"
-import { resolveMcpBearer } from "./mcp-bearer"
-import { validateMcpServer } from "./mcp-validator"
+import type { AppSettingsPatch, McpServerConfig, McpServerTestResult } from "#shared/types.ts"
+import { resolveMcpBearer } from "#server/mcp-bearer.ts"
+import { validateMcpServer } from "#server/mcp-validator.ts"
 
 export async function testMcpServer<TWriteResult>(
   entry: McpServerConfig,

@@ -1,10 +1,10 @@
-import type { AppSettingsPatch, AppSettingsSnapshot } from "../../shared/types"
-import type { ChatPermissionPolicy } from "../../shared/permission-policy"
-import { resolveChatCwd, type ChatCwdStore } from "../claude-session-config"
-import { resolveMcpBearer } from "../mcp-bearer"
-import { datasetFileReader } from "./dataset-file.adapter"
-import { GenUIDatasetService } from "./dataset-service"
-import { createMcpDataClient } from "./mcp-data-client.adapter"
+import type { AppSettingsPatch, AppSettingsSnapshot } from "#shared/types.ts"
+import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
+import { resolveChatCwd, type ChatCwdStore } from "#server/claude-session-config.ts"
+import { resolveMcpBearer } from "#server/mcp-bearer.ts"
+import { datasetFileReader } from "#server/genui/dataset-file.adapter.ts"
+import { GenUIDatasetService } from "#server/genui/dataset-service.ts"
+import { createMcpDataClient } from "#server/genui/mcp-data-client.adapter.ts"
 
 export function createGenUIDatasetService<TWriteResult>(
   store: ChatCwdStore,

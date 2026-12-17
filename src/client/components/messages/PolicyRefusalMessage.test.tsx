@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { PolicyRefusalMessage } from "./PolicyRefusalMessage"
-import type { TranscriptMessageOf } from "../../../shared/types"
+import { PolicyRefusalMessage } from "#client/components/messages/PolicyRefusalMessage.tsx"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 
 function buildMessage(overrides: Partial<TranscriptMessageOf<"policy_refusal">> = {}): TranscriptMessageOf<"policy_refusal"> {
   return {

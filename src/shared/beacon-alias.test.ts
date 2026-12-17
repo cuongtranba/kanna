@@ -4,9 +4,9 @@ import {
   buildBeaconMentionIndex,
   resolveBeaconMentions,
   validateBeaconAliasFormat,
-} from "./beacon-alias"
-import type { BeaconConfig } from "./beacon-config"
-import { DEFAULT_BEACON_SCOPE } from "./beacon-scope"
+} from "#shared/beacon-alias.ts"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
+import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
 
 function config(id: string, label: string, alias?: string): BeaconConfig {
   return {

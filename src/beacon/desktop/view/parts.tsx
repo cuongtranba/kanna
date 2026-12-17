@@ -1,12 +1,12 @@
 import { useCallback, type ChangeEvent, type ReactNode } from "react"
 import { Loader2 } from "lucide-react"
-import { stateMarkKind, stateMarkStrokes } from "../../../client/lib/stateMark"
-import type { StatusTone } from "../../../client/lib/statusLabel"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../../../client/stores/pendingActionsStore"
-import type { DesktopRequestName, DesktopView } from "../desktop-types"
-import type { DesktopLocale, DesktopStrings } from "../strings"
-import { type DesktopBridge } from "./bridge"
-import { splitFolderPath } from "./present"
+import { stateMarkKind, stateMarkStrokes } from "#client/lib/stateMark.ts"
+import type { StatusTone } from "#client/lib/statusLabel.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import type { DesktopRequestName, DesktopView } from "#beacon/desktop/desktop-types.ts"
+import type { DesktopLocale, DesktopStrings } from "#beacon/desktop/strings.ts"
+import { type DesktopBridge } from "#beacon/desktop/view/bridge.ts"
+import { splitFolderPath } from "#beacon/desktop/view/present.ts"
 
 export interface Shared {
   bridge: DesktopBridge

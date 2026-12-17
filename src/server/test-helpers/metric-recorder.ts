@@ -9,7 +9,7 @@ import {
   type DataPoint,
   type Histogram,
 } from "@opentelemetry/sdk-metrics"
-import { resetMetricInstrumentCache } from "../observability"
+import { resetMetricInstrumentCache } from "#server/observability.ts"
 
 export interface RecordedHistogram {
   attributes: Attributes

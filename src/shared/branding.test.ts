@@ -6,7 +6,7 @@ import {
   getKeybindingsFilePath,
   getKeybindingsFilePathDisplay,
   getRuntimeProfile,
-} from "./branding"
+} from "#shared/branding.ts"
 
 describe("runtime profile helpers", () => {
   test("defaults to the prod profile when unset", () => {

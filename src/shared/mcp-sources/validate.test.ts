@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import { MCP_SOURCE_PRESETS } from "./presets"
-import { INBOUND_LIMITS } from "../inbound/handler"
-import type { McpSourceInput } from "./types"
-import { parseMcpSourceArgs, validateMcpSource } from "./validate"
+import { MCP_SOURCE_PRESETS } from "#shared/mcp-sources/presets.ts"
+import { INBOUND_LIMITS } from "#shared/inbound/handler.ts"
+import type { McpSourceInput } from "#shared/mcp-sources/types.ts"
+import { parseMcpSourceArgs, validateMcpSource } from "#shared/mcp-sources/validate.ts"
 
 const handler = { mode: "spawn" as const, projectId: "p1", template: "New message", replyHint: "", pushEnabled: true }
 

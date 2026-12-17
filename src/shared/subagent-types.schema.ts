@@ -6,9 +6,9 @@ import {
   type SubagentInput,
   type SubagentPatch,
   type SubagentValidationError,
-} from "./subagent-types"
-import type { SubagentCommandResult, SubagentDeleteResult } from "./protocol"
-import { agentProviderSchema } from "./core-types.schema"
+} from "#shared/subagent-types.ts"
+import type { SubagentCommandResult, SubagentDeleteResult } from "#shared/protocol.ts"
+import { agentProviderSchema } from "#shared/core-types.schema.ts"
 import {
   antigravityModelOptionsSchema,
   claudeModelOptionsSchema,
@@ -17,8 +17,8 @@ import {
   strictPartialAntigravityModelOptionsSchema,
   strictPartialClaudeModelOptionsSchema,
   strictPartialCodexModelOptionsSchema,
-} from "./provider-model-types.schema"
-import { assertParity } from "./type-parity"
+} from "#shared/provider-model-types.schema.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const subagentContextScopeSchema = z.enum(SUBAGENT_CONTEXT_SCOPES)
 export const subagentTriggerModeSchema = z.enum(SUBAGENT_TRIGGER_MODES)

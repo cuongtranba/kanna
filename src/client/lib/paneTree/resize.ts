@@ -1,7 +1,7 @@
 
-import type { PaneDirection } from "./navigation"
-import { findPanePath, getNodeAtPath } from "./tree"
-import { type PaneNode, type SplitDirection, isGroup } from "./types"
+import type { PaneDirection } from "#client/lib/paneTree/navigation.ts"
+import { findPanePath, getNodeAtPath } from "#client/lib/paneTree/tree.ts"
+import { type PaneNode, type SplitDirection, isGroup } from "#client/lib/paneTree/types.ts"
 
 export const KEYBOARD_RESIZE_STEP = 0.05
 

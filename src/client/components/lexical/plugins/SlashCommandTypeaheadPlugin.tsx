@@ -5,20 +5,20 @@ import {
   LexicalTypeaheadMenuPlugin,
   MenuOption,
 } from "@lexical/react/LexicalTypeaheadMenuPlugin"
-import { useSlashCommands } from "../../../hooks/useSlashCommands"
-import { filterCommands, normalizeCommandName } from "../../../lib/slash-commands"
-import { mergePluginCommands } from "../../../lib/plugin-slash-commands"
+import { useSlashCommands } from "#client/hooks/useSlashCommands.ts"
+import { filterCommands, normalizeCommandName } from "#client/lib/slash-commands.ts"
+import { mergePluginCommands } from "#client/lib/plugin-slash-commands.ts"
 import {
   selectPluginCommandCenterItems,
   usePluginContributionsStore,
-} from "../../../stores/pluginContributionsStore"
-import type { AgentProvider, SlashCommand } from "../../../../shared/types"
-import { providerExpandsSlashCommands } from "../../../../shared/provider-model-types"
-import { $createSlashCommandNode } from "../nodes/SlashCommandNode"
-import { clampCommandDescription } from "../../../lib/formatters"
-import { ChatTabScopedStore } from "../../../stores/chatTabScopedStore"
-import { useTypeaheadHoverHighlight } from "./typeahead-hover-highlight"
-import { TypeaheadMenu, useRegexTypeaheadTrigger } from "./typeahead-menu"
+} from "#client/stores/pluginContributionsStore.ts"
+import type { AgentProvider, SlashCommand } from "#shared/types.ts"
+import { providerExpandsSlashCommands } from "#shared/provider-model-types.ts"
+import { $createSlashCommandNode } from "#client/components/lexical/nodes/SlashCommandNode.tsx"
+import { clampCommandDescription } from "#client/lib/formatters.ts"
+import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
+import { useTypeaheadHoverHighlight } from "#client/components/lexical/plugins/typeahead-hover-highlight.ts"
+import { TypeaheadMenu, useRegexTypeaheadTrigger } from "#client/components/lexical/plugins/typeahead-menu.tsx"
 
 
 const SLASH_TRIGGER_RE = /(?:^|\s)(\/(\S*))$/

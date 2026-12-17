@@ -1,9 +1,9 @@
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
-import { cn } from "../../lib/utils"
-import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "../../lib/focusOverlay"
-import { Button, type ButtonProps } from "./button"
+import { cn } from "#client/lib/utils.ts"
+import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "#client/lib/focusOverlay.ts"
+import { Button, type ButtonProps } from "#client/components/ui/button.tsx"
 
 const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger

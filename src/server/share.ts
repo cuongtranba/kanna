@@ -1,12 +1,12 @@
 import { renderANSI } from "uqr"
 import { ConfigHandler, Tunnel } from "cloudflared"
-import type { ShareMode } from "../shared/share"
-import { isTokenShareMode } from "../shared/share"
+import type { ShareMode } from "#shared/share.ts"
+import { isTokenShareMode } from "#shared/share.ts"
 import {
   defaultCloudflaredBin,
   defaultExistsSync,
   defaultInstallCloudflared,
-} from "./share-defaults.adapter"
+} from "#server/share-defaults.adapter.ts"
 
 export interface StartedShareTunnel {
   publicUrl: string | null

@@ -1,4 +1,4 @@
-import { isRecord } from "../shared/errors"
+import { isRecord } from "#shared/errors.ts"
 import {
   CONSUMER_ACK_POLICIES,
   CONSUMER_DELIVER_POLICIES,
@@ -17,7 +17,7 @@ import {
   type ServiceBusSettingsPatch,
   type ServiceBusSettingsPublic,
   type ServiceBusSettingsStored,
-} from "../shared/service-bus/jetstream-config"
+} from "#shared/service-bus/jetstream-config.ts"
 
 export type { ServiceBusSettingsStored }
 

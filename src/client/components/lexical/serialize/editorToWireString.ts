@@ -5,8 +5,8 @@ import {
   $isTextNode,
   $isLineBreakNode,
 } from "lexical"
-import type { ChatAttachment } from "../../../../shared/types"
-import { $getAttachmentNodes } from "../nodes/AttachmentNode"
+import type { ChatAttachment } from "#shared/types.ts"
+import { $getAttachmentNodes } from "#client/components/lexical/nodes/AttachmentNode.tsx"
 
 
 export interface WirePayload {

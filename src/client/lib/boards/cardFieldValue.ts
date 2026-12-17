@@ -1,5 +1,5 @@
 
-import type { CardContent, FieldDef, FieldOption, FieldValue } from "../../../shared/boards/types"
+import type { CardContent, FieldDef, FieldOption, FieldValue } from "#shared/boards/types.ts"
 
 const NO_OPTIONS: readonly FieldOption[] = []
 

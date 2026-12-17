@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createBeaconPairingStore } from "./beacon-pairing"
+import { createBeaconPairingStore } from "#server/beacon-pairing.ts"
 
 describe("beacon pairing store", () => {
   test("a minted code redeems once and is unknown afterwards", () => {

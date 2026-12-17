@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process"
 import path from "node:path"
-import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "../../shared/json"
+import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
 
 export interface OxlintDiagnostic {
   readonly rule: string

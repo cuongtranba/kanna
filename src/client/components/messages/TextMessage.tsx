@@ -1,6 +1,6 @@
 import { memo } from "react"
-import type { TranscriptMessageOf } from "../../../shared/types"
-import { renderMessageMarkdown } from "../lexical/markdown/renderMessage"
+import type { TranscriptMessageOf } from "#shared/types.ts"
+import { renderMessageMarkdown } from "#client/components/lexical/markdown/renderMessage.tsx"
 
 interface Props {
   message: TranscriptMessageOf<"assistant_text">

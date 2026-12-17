@@ -1,10 +1,10 @@
 import { useCallback, type ReactNode } from "react"
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogGhostButton, DialogHeader, DialogPrimaryButton, DialogTitle } from "../../ui/dialog"
-import { Input } from "../../ui/input"
-import { NoticeBanner } from "../../ui/notice-banner"
-import { SegmentedControl, type SegmentedOption } from "../../ui/segmented-control"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../ui/select"
-import { Textarea } from "../../ui/textarea"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogGhostButton, DialogHeader, DialogPrimaryButton, DialogTitle } from "#client/components/ui/dialog.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { NoticeBanner } from "#client/components/ui/notice-banner.tsx"
+import { SegmentedControl, type SegmentedOption } from "#client/components/ui/segmented-control.tsx"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#client/components/ui/select.tsx"
+import { Textarea } from "#client/components/ui/textarea.tsx"
 import {
   HARNESS_DEFAULT_PROVIDERS,
   HARNESS_SECTIONS,
@@ -14,10 +14,10 @@ import {
   type HarnessNetwork,
   type HarnessProfile,
   type HarnessSection,
-} from "../../../../shared/harness-profile"
-import { getProviderCatalog } from "../../../../shared/provider-model-types"
-import { harnessFromDraft, HARNESS_EFFORT_OPTIONS, loosensBoundary } from "../../../lib/harnessDraft"
-import { harnessDraftStore } from "./HarnessDialog.store"
+} from "#shared/harness-profile.ts"
+import { getProviderCatalog } from "#shared/provider-model-types.ts"
+import { harnessFromDraft, HARNESS_EFFORT_OPTIONS, loosensBoundary } from "#client/lib/harnessDraft.ts"
+import { harnessDraftStore } from "#client/components/chat-ui/sidebar/HarnessDialog.store.ts"
 
 interface HarnessDialogProps {
   open: boolean

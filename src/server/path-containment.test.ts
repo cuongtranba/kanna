@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import path from "node:path"
-import { isInsideAny, isPathInside } from "./path-containment"
+import { isInsideAny, isPathInside } from "#server/path-containment.ts"
 
 const ROOT = path.resolve("/workspace/project")
 

@@ -4,7 +4,7 @@ import {
   getPluginBuildDir,
   getPluginsRootDir,
   pluginSocketPathFits,
-} from "./paths"
+} from "#shared/plugins/paths.ts"
 
 const PROD = { KANNA_RUNTIME_PROFILE: "prod" }
 const DEV = { KANNA_RUNTIME_PROFILE: "dev" }

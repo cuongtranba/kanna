@@ -1,6 +1,6 @@
 import { create } from "zustand"
-import type { ClaudeReasoningEffort, CustomModelProvider } from "../../shared/types"
-import { LIST_EDITING, type SectionEditing } from "../lib/sectionEditing"
+import type { ClaudeReasoningEffort, CustomModelProvider } from "#shared/types.ts"
+import { LIST_EDITING, type SectionEditing } from "#client/lib/sectionEditing.ts"
 
 export type ModelsEditingState = SectionEditing<{ provider: CustomModelProvider }>
 

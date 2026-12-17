@@ -1,7 +1,7 @@
 import type { HookInput } from "@anthropic-ai/claude-agent-sdk"
 import { expect, test } from "vite-plus/test"
-import { inboxHandlerTurnKind, inboxInstructScheduleId, inboxReplyScheduleId } from "../shared/inbound/handler-turn"
-import { buildInboxGuardMatcher, inboxToolPolicyOf, type InboxToolPolicy } from "./claude-inbox-guard"
+import { inboxHandlerTurnKind, inboxInstructScheduleId, inboxReplyScheduleId } from "#shared/inbound/handler-turn.ts"
+import { buildInboxGuardMatcher, inboxToolPolicyOf, type InboxToolPolicy } from "#server/claude-inbox-guard.ts"
 
 const REPLY = { tool: "zalo_send_message", args: {}, resultIdPath: "" }
 const SOURCES = [

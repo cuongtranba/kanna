@@ -1,14 +1,14 @@
 
-import type { TranscriptEntry } from "../shared/types"
-import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent, type ChatAutomationEventBase } from "./auto-continue/events"
-import type { LimitDetection } from "./auto-continue/limit-detector"
-import type { AuthErrorDetection } from "./auto-continue/auth-error-detector"
-import { deriveChatSchedules, deriveLoopState, type LoopState } from "./auto-continue/read-model"
-import { log } from "../shared/log"
-import type { OAuthTokenEntry } from "../shared/types"
-import type { ActiveTurn, ClaudeSessionState } from "./claude-session-state"
-import { timestamped } from "../shared/transcript-entry"
-import { AUTH_FAILURE_LABEL, RATE_LIMIT_FAILURE_LABEL } from "./claude-turn-failure"
+import type { TranscriptEntry } from "#shared/types.ts"
+import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent, type ChatAutomationEventBase } from "#server/auto-continue/events.ts"
+import type { LimitDetection } from "#server/auto-continue/limit-detector.ts"
+import type { AuthErrorDetection } from "#server/auto-continue/auth-error-detector.ts"
+import { deriveChatSchedules, deriveLoopState, type LoopState } from "#server/auto-continue/read-model.ts"
+import { log } from "#shared/log.ts"
+import type { OAuthTokenEntry } from "#shared/types.ts"
+import type { ActiveTurn, ClaudeSessionState } from "#server/claude-session-state.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import { AUTH_FAILURE_LABEL, RATE_LIMIT_FAILURE_LABEL } from "#server/claude-turn-failure.ts"
 
 
 export const TOKEN_ROTATION_SCHEDULE_DELAY_MS = 100

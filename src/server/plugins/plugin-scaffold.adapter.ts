@@ -1,7 +1,7 @@
 
 import { join } from "node:path"
-import { KANNA_PLUGIN_MANIFEST_FILENAME } from "../../shared/plugins/manifest"
-import type { PluginScaffoldFile } from "./plugin-scaffold"
+import { KANNA_PLUGIN_MANIFEST_FILENAME } from "#shared/plugins/manifest.ts"
+import type { PluginScaffoldFile } from "#server/plugins/plugin-scaffold.ts"
 
 export async function pluginDirHasManifest(dir: string): Promise<boolean> {
   return Bun.file(join(dir, KANNA_PLUGIN_MANIFEST_FILENAME)).exists()

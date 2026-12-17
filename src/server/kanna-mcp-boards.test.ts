@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { buildBoardToolList } from "./kanna-mcp-boards"
-import { createBoardRegistry, type BoardRegistry } from "./board-registry"
-import { createBoardStore } from "./board-store.adapter"
-import type { BoardStore } from "./board-store"
-import type { BoardTemplateDefinition } from "../shared/boards/types"
-import type { JsonObject } from "../shared/json"
-import type { KannaSdkTool } from "./kanna-mcp-tool"
-import { invokeTool, sdkToolFactory, toolText } from "./test-helpers/sdk-tool"
+import { buildBoardToolList } from "#server/kanna-mcp-boards.ts"
+import { createBoardRegistry, type BoardRegistry } from "#server/board-registry.ts"
+import { createBoardStore } from "#server/board-store.adapter.ts"
+import type { BoardStore } from "#server/board-store.ts"
+import type { BoardTemplateDefinition } from "#shared/boards/types.ts"
+import type { JsonObject } from "#shared/json.ts"
+import type { KannaSdkTool } from "#server/kanna-mcp-tool.ts"
+import { invokeTool, sdkToolFactory, toolText } from "#server/test-helpers/sdk-tool.ts"
 
 const DEFINITION: BoardTemplateDefinition = {
   columns: [
@@ -173,7 +173,7 @@ describe("writes", () => {
 
 describe("registration reaches the real MCP host", () => {
   test("the board tools appear ONLY when boardRegistry is supplied at the spawn site", async () => {
-    const { buildKannaMcpTools } = await import("./kanna-mcp")
+    const { buildKannaMcpTools } = await import("#server/kanna-mcp.ts")
     const base = { projectId: "project-1", localPath: "/tmp", chatId: "chat-1" }
     const boardNames = (list: { name?: string }[]) =>
       list.map((entry) => entry.name ?? "").filter((name) => name.startsWith("board_") || name.startsWith("card_"))

@@ -1,5 +1,5 @@
-import type { PackageInventorySnapshot, PackageUpdateApplier, PackageUpdateChecker, PackageUpdateSnapshot, PackageUpdateStatus, PackageApplyResult, PackageId, PackageAutoApplyHistoryEntry } from "../shared/packages/types"
-import type { PackageUpdateSettings } from "../shared/app-settings-types"
+import type { PackageInventorySnapshot, PackageUpdateApplier, PackageUpdateChecker, PackageUpdateSnapshot, PackageUpdateStatus, PackageApplyResult, PackageId, PackageAutoApplyHistoryEntry } from "#shared/packages/types.ts"
+import type { PackageUpdateSettings } from "#shared/app-settings-types.ts"
 import {
   addCounter,
   PACKAGE_APPLY_DURATION_MS,
@@ -9,7 +9,7 @@ import {
   PACKAGE_UPDATE_RATE_LIMITED,
   recordHistogram,
   withSpan,
-} from "./observability"
+} from "#server/observability.ts"
 
 export interface TimerPort {
   setInterval(fn: () => void, ms: number): ReturnType<typeof setInterval>

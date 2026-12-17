@@ -1,7 +1,7 @@
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign, type KeyObject } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname } from "node:path"
-import type { BeaconKeyStore } from "./ports"
+import type { BeaconKeyStore } from "#beacon/ports.ts"
 
 function loadPrivateKey(path: string): KeyObject {
   if (existsSync(path)) {

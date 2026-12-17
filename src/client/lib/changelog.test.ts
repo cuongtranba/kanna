@@ -7,7 +7,7 @@ import {
   releaseAction,
   resetChangelogCache,
   setCachedChangelog,
-} from "./changelog"
+} from "#client/lib/changelog.ts"
 
 const SAMPLE_RELEASES = [
   {

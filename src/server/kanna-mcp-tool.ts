@@ -1,7 +1,7 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js"
 import type { createSdkMcpServer, InferShape } from "@anthropic-ai/claude-agent-sdk"
 import type { z } from "zod"
-import { isRecord } from "../shared/errors"
+import { isRecord } from "#shared/errors.ts"
 
 export interface ToolResult extends CallToolResult {
   content: { type: "text"; text: string }[]

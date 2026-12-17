@@ -6,18 +6,18 @@ import {
   type ConsumerAckPolicy,
   type ConsumerDeliverPolicy,
   type JetStreamConsumerSettings,
-} from "../../shared/service-bus/jetstream-config"
-import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
-import { SegmentedControl } from "../components/ui/segmented-control"
-import { consumerToDraft, draftToConsumer, newConsumerDraft, problemsOf } from "../lib/serviceBusDraft"
-import { selectServiceBusSettings, useAppSettingsStore } from "../stores/appSettingsStore"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import { useServiceBusStore } from "../stores/serviceBusStore"
-import { useServiceBusSectionStore } from "../stores/serviceBusSectionStore"
-import { surfaceErrorIn } from "../lib/commandFeedback"
-import type { KannaState } from "./useKannaState"
-import { Field, Problems } from "./ServiceBusFields"
+} from "#shared/service-bus/jetstream-config.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { SegmentedControl } from "#client/components/ui/segmented-control.tsx"
+import { consumerToDraft, draftToConsumer, newConsumerDraft, problemsOf } from "#client/lib/serviceBusDraft.ts"
+import { selectServiceBusSettings, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { useServiceBusStore } from "#client/stores/serviceBusStore.ts"
+import { useServiceBusSectionStore } from "#client/stores/serviceBusSectionStore.ts"
+import { surfaceErrorIn } from "#client/lib/commandFeedback.ts"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { Field, Problems } from "#client/app/ServiceBusFields.tsx"
 
 const SAVE_KEY = pendingActionKey("settings.serviceBus", "consumers")
 

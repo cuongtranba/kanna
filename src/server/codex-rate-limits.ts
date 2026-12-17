@@ -1,10 +1,10 @@
-import { isJsonObject, type JsonValue } from "../shared/json"
-import { toError } from "../shared/errors"
-import { log } from "../shared/log"
-import type { CodexErrorInfo } from "../shared/codex-error-classification"
-import type { AsyncQueue } from "./async-queue"
-import type { HarnessEvent } from "./harness-types"
-import type { RateLimitSnapshot, RateLimitWindow, ServerNotification } from "./codex-app-server-protocol"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import { toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import type { CodexErrorInfo } from "#shared/codex-error-classification.ts"
+import type { AsyncQueue } from "#server/async-queue.ts"
+import type { HarnessEvent } from "#server/harness-types.ts"
+import type { RateLimitSnapshot, RateLimitWindow, ServerNotification } from "#server/codex-app-server-protocol.ts"
 
 export const RATE_LIMITS_READ_TIMEOUT_MS = 5_000
 

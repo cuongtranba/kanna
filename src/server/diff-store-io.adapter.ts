@@ -3,7 +3,7 @@ import type { Stats } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import type { BunFile } from "bun"
-import type { CapturedRun } from "./process-utils.adapter"
+import type { CapturedRun } from "#server/process-utils.adapter.ts"
 
 export function makeTempDir(prefix: string): Promise<string> {
   return mkdtemp(path.join(tmpdir(), prefix))

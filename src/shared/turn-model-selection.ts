@@ -1,5 +1,5 @@
-import type { AgentProvider } from "./core-types"
-import type { ChatProviderPreferences, ModelOptions } from "./provider-model-types"
+import type { AgentProvider } from "#shared/core-types.ts"
+import type { ChatProviderPreferences, ModelOptions } from "#shared/provider-model-types.ts"
 
 export interface TurnModelSelection {
   model?: string

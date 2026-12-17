@@ -3,8 +3,8 @@ import { createStore, type StoreApi } from "zustand"
 import {
   createAskUserQuestionMessageState,
   type AskUserQuestionMessageState,
-} from "./AskUserQuestionMessage.store"
-import type { AskUserQuestionAnswerMap } from "../../../shared/types"
+} from "#client/components/messages/AskUserQuestionMessage.store.ts"
+import type { AskUserQuestionAnswerMap } from "#shared/types.ts"
 
 const ANSWERS: AskUserQuestionAnswerMap = { "q-1": ["yes"] }
 

@@ -9,9 +9,9 @@ import {
   REMOTE_KINDS,
   SYNC_DIRECTIONS,
   type FieldDef,
-} from "./types"
-import { CLEANUP_DECISIONS } from "./worktree-cleanup"
-import { assertParity } from "../type-parity"
+} from "#shared/boards/types.ts"
+import { CLEANUP_DECISIONS } from "#shared/boards/worktree-cleanup.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const boardOwnerKindSchema = z.enum(BOARD_OWNER_KINDS)
 export const columnSemanticSchema = z.enum(COLUMN_SEMANTICS)

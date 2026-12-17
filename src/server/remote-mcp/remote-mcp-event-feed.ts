@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
-import { namedBusSubject, type BusSubjectName } from "../../shared/service-bus/subjects"
-import { redactSecrets } from "./redact-secrets"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { namedBusSubject, type BusSubjectName } from "#shared/service-bus/subjects.ts"
+import { redactSecrets } from "#server/remote-mcp/redact-secrets.ts"
 
 export const EVENT_FEED_CAPACITY = 2000
 export const EVENT_FEED_DEFAULT_LIMIT = 100

@@ -7,7 +7,7 @@ import {
   selectEditorPreset,
   selectMinColumnWidth,
   selectScrollbackLines,
-} from "./appSettingsStore"
+} from "#client/stores/appSettingsStore.ts"
 
 describe("terminal preference selectors", () => {
   test("selectScrollbackLines returns default when settings null", () => {

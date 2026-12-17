@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test"
-import { waitFor } from "../test-helpers/wait-for"
-import { harnessLifecycle } from "../test-helpers/chatgpt-harness"
-import type { JsonObject } from "../../shared/json"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
+import { harnessLifecycle } from "#server/test-helpers/chatgpt-harness.ts"
+import type { JsonObject } from "#shared/json.ts"
 
 const harnesses = harnessLifecycle()
 

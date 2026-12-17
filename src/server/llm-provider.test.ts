@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { DEFAULT_OPENAI_SDK_MODEL, DEFAULT_OPENROUTER_SDK_MODEL } from "../shared/types"
+import { DEFAULT_OPENAI_SDK_MODEL, DEFAULT_OPENROUTER_SDK_MODEL } from "#shared/types.ts"
 import {
   normalizeLlmProviderSnapshot,
   OPENAI_BASE_URL,
@@ -10,7 +10,7 @@ import {
   readLlmProviderSnapshot,
   resolveLlmProviderBaseUrl,
   writeLlmProviderSnapshot,
-} from "./llm-provider"
+} from "#server/llm-provider.ts"
 
 let tempDirs: string[] = []
 const TEST_FILE_PATH = "/tmp/kanna-test-llm-provider.json"

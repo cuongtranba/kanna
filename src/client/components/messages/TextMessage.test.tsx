@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import { renderThemed } from "../../lib/testing/renderThemed"
+import { renderThemed } from "#client/lib/testing/renderThemed.tsx"
 
-import { TextMessage } from "./TextMessage"
-import type { TranscriptMessageOf } from "../../../shared/types"
+import { TextMessage } from "#client/components/messages/TextMessage.tsx"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 
 function buildMessage(text: string): TranscriptMessageOf<"assistant_text"> {
   return {

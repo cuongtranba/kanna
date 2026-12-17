@@ -1,4 +1,4 @@
-import { createScopedStore } from "../../lib/createScopedStore"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
 
 interface AutoContinueCardState {
   draft: string

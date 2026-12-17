@@ -1,5 +1,5 @@
-import { AGENT_PROVIDERS, type AgentProvider } from "./core-types"
-import { oneOf } from "./vocab"
+import { AGENT_PROVIDERS, type AgentProvider } from "#shared/core-types.ts"
+import { oneOf } from "#shared/vocab.ts"
 
 export const CUSTOM_MODEL_PROVIDERS = ["claude", "codex"] as const
 export type CustomModelProvider = (typeof CUSTOM_MODEL_PROVIDERS)[number]

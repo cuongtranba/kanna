@@ -5,7 +5,7 @@ import {
   MAX_TICKS,
   REDUCTION_BASELINE_Y,
   REDUCTION_SIZE,
-} from "./reduction"
+} from "#client/lib/reduction.ts"
 
 describe("buildReduction", () => {
   test("one tick per turn, oldest first", () => {

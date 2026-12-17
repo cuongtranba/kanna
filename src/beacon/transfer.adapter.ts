@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { createReadStream } from "node:fs"
 import { lstat, mkdir, open, rename, rm, stat } from "node:fs/promises"
 import { dirname, join } from "node:path"
-import { isPathInsideRoots } from "../shared/beacon-scope"
+import { isPathInsideRoots } from "#shared/beacon-scope.ts"
 import {
   TRANSFER_CHUNK_ATTEMPTS,
   TRANSFER_CHUNK_BYTES,
@@ -14,12 +14,12 @@ import {
   isFatalTransferStatus,
   transferRetryDelayMs,
   type BeaconTransferResult,
-} from "../shared/beacon-transfer"
-import { errorMessage } from "../shared/errors"
-import { isJsonObject, safeJsonParse } from "../shared/json"
-import { containedRealpath, denied, isMissingPathError, nearestExistingAncestor, realRoots } from "./fs.adapter"
-import { beaconUserAgent, defaultSleep, failureReason } from "./http"
-import type { BeaconTransferPort } from "./ports"
+} from "#shared/beacon-transfer.ts"
+import { errorMessage } from "#shared/errors.ts"
+import { isJsonObject, safeJsonParse } from "#shared/json.ts"
+import { containedRealpath, denied, isMissingPathError, nearestExistingAncestor, realRoots } from "#beacon/fs.adapter.ts"
+import { beaconUserAgent, defaultSleep, failureReason } from "#beacon/http.ts"
+import type { BeaconTransferPort } from "#beacon/ports.ts"
 
 export interface BeaconTransferDeps {
   kannaUrl: string

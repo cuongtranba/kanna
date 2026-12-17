@@ -12,14 +12,14 @@ import {
   Workflow,
   type LucideIcon,
 } from "lucide-react"
-import type { ClaudeSessionLifecycleStatus, KannaStatus } from "../../../shared/types"
+import type { ClaudeSessionLifecycleStatus, KannaStatus } from "#shared/types.ts"
 import {
   chatStatusIndicator,
   sessionStateBadge,
   type ChatStatusIndicator,
   type SessionStateBadge,
-} from "../../lib/chatStatusIndicator"
-import type { PageKind, PaneTabTarget } from "../../lib/paneTree"
+} from "#client/lib/chatStatusIndicator.ts"
+import type { PageKind, PaneTabTarget } from "#client/lib/paneTree/index.ts"
 
 
 export interface ChatTabStatus {

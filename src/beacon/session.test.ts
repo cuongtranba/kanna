@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { BEACON_PROTOCOL_VERSION, type BeaconFrame } from "../shared/beacon-protocol"
-import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "../shared/beacon-scope"
-import type { JsonValue } from "../shared/json"
+import { BEACON_PROTOCOL_VERSION, type BeaconFrame } from "#shared/beacon-protocol.ts"
+import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "#shared/beacon-scope.ts"
+import type { JsonValue } from "#shared/json.ts"
 import {
   BeaconScopeError,
   type BeaconFsPort,
@@ -9,9 +9,9 @@ import {
   type BeaconShellPort,
   type BeaconTransferPort,
   type BeaconTransport,
-} from "./ports"
-import type { BeaconActivity } from "./activity"
-import { createBeaconSession } from "./session"
+} from "#beacon/ports.ts"
+import type { BeaconActivity } from "#beacon/activity.ts"
+import { createBeaconSession } from "#beacon/session.ts"
 
 function createFakeTransport() {
   const sent: BeaconFrame[] = []

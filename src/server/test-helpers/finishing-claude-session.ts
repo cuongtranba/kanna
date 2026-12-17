@@ -1,6 +1,6 @@
-import { timestamped } from "../../shared/transcript-entry"
-import type { ClaudeSessionHandle, HarnessEvent } from "../harness-types"
-import { AsyncEventQueue } from "./async-event-queue"
+import { timestamped } from "#shared/transcript-entry.ts"
+import type { ClaudeSessionHandle, HarnessEvent } from "#server/harness-types.ts"
+import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
 
 export function finishingClaudeSession(): () => Promise<ClaudeSessionHandle> {
   return async () => {

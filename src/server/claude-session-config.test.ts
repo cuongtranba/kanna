@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "../shared/harness-profile"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "#shared/harness-profile.ts"
 import {
   buildUserMcpServers,
   buildTaskNotification,
@@ -7,9 +7,9 @@ import {
   resolveSpawnPaths,
   resolveStackProjects,
   claudeToolOptions,
-} from "./claude-session-config"
-import type { McpServerConfig } from "../shared/types"
-import type { BackgroundRunOutcome } from "./subagent-orchestrator"
+} from "#server/claude-session-config.ts"
+import type { McpServerConfig } from "#shared/types.ts"
+import type { BackgroundRunOutcome } from "#server/subagent-orchestrator.ts"
 
 
 function makeStdioServer(overrides: Partial<McpServerConfig & { enabled: boolean }> = {}): McpServerConfig {

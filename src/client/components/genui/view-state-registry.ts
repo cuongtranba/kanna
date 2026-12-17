@@ -1,5 +1,5 @@
 import { createStateStore, type StateStore } from "@json-render/react"
-import type { JsonObject } from "../../../shared/json"
+import type { JsonObject } from "#shared/json.ts"
 
 const MAX_VIEWS = 64
 

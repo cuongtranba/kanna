@@ -3,7 +3,7 @@ import {
   parseKnownMarketplaces,
   parseMarketplaceManifest,
   classifyClaudePluginUpdate,
-} from "./parse-claude-plugin-marketplace"
+} from "#shared/packages/parse-claude-plugin-marketplace.ts"
 
 describe("parseKnownMarketplaces", () => {
   const VALID_FIXTURE = {

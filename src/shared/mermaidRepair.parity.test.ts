@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from "vite-plus/test"
-import { LINK_RULES_FOR_PARITY, repairMermaidSource } from "./mermaidRepair"
+import { LINK_RULES_FOR_PARITY, repairMermaidSource } from "#shared/mermaidRepair.ts"
 
 
 interface MermaidParser {

@@ -1,10 +1,10 @@
-import type { TabPresentationContext } from "../../components/panes/tabPresentation"
-import type { ProjectTerminalLayout } from "../../stores/terminalLayoutStore"
-import type { BoardSummary, BoardViewSnapshot } from "../../../shared/boards/types"
-import type { SidebarData } from "../../../shared/types"
-import { allChatRows } from "../../../shared/sidebar-data"
-import { pluginPagePath } from "../../lib/paneTree"
-import type { PluginSidebarItem } from "../../plugins/contributionRegistry"
+import type { TabPresentationContext } from "#client/components/panes/tabPresentation.ts"
+import type { ProjectTerminalLayout } from "#client/stores/terminalLayoutStore.ts"
+import type { BoardSummary, BoardViewSnapshot } from "#shared/boards/types.ts"
+import type { SidebarData } from "#shared/types.ts"
+import { allChatRows } from "#shared/sidebar-data.ts"
+import { pluginPagePath } from "#client/lib/paneTree/index.ts"
+import type { PluginSidebarItem } from "#client/plugins/contributionRegistry.ts"
 
 
 export interface TabPresentationSources {

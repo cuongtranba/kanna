@@ -1,8 +1,8 @@
 import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { parseInboxEvent, type InboxEvent } from "../../shared/inbox/events"
-import { safeJsonParse } from "../../shared/json"
-import type { InboxLogPort } from "./inbox-registry"
+import { parseInboxEvent, type InboxEvent } from "#shared/inbox/events.ts"
+import { safeJsonParse } from "#shared/json.ts"
+import type { InboxLogPort } from "#server/inbox/inbox-registry.ts"
 
 const INBOX_LOG_FILE = "inbox.jsonl"
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 
-import { markdownDoc } from "./markdown"
-import { resolveStructuredDoc } from "./registry"
+import { markdownDoc } from "#shared/structured-doc/markdown.ts"
+import { resolveStructuredDoc } from "#shared/structured-doc/registry.ts"
 
 describe("resolveStructuredDoc", () => {
   test("resolves markdown extensions (with or without dot, any case)", () => {

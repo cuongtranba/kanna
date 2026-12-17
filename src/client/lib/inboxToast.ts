@@ -1,4 +1,4 @@
-import { runDetached } from "./runDetached"
+import { runDetached } from "#client/lib/runDetached.ts"
 
 export interface InboxToastRequest {
   title: string

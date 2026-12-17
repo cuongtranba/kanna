@@ -1,4 +1,4 @@
-import type { BeaconOs } from "../shared/beacon-protocol"
+import type { BeaconOs } from "#shared/beacon-protocol.ts"
 
 export function beaconOsFor(platform: string): BeaconOs {
   if (platform === "darwin") return "darwin"

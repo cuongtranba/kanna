@@ -1,7 +1,7 @@
 import { z } from "zod"
-import { jsonObjectSchema } from "./genui/json-schema"
-import { TASK_STATUSES, type NormalizedToolCall } from "./tool-call-types"
-import { assertParity } from "./type-parity"
+import { jsonObjectSchema } from "#shared/genui/json-schema.ts"
+import { TASK_STATUSES, type NormalizedToolCall } from "#shared/tool-call-types.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 const askUserQuestionItemSchema = z.object({
   id: z.string().optional(),

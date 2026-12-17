@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { MCP_SKILL_RESOURCE_TEXT_MAX_BYTES } from "./limits"
+import { MCP_SKILL_RESOURCE_TEXT_MAX_BYTES } from "#shared/mcp-skills/limits.ts"
 
 export const READ_SKILL_TOOL = "read_skill"
 export const READ_RESOURCE_TOOL = "read_resource"

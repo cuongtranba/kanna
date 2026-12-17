@@ -1,5 +1,5 @@
-import { isEditorPreset } from "../app-settings-types"
-import type { EditorPreset } from "../core-types"
+import { isEditorPreset } from "#shared/app-settings-types.ts"
+import type { EditorPreset } from "#shared/core-types.ts"
 
 export const DEFAULT_EDITOR_PRESET: EditorPreset = "cursor"
 

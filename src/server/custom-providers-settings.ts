@@ -10,9 +10,9 @@ import {
   type CustomProviderPatch,
   type CustomProviderPublic,
   type CustomProviderValidationError,
-} from "../shared/custom-providers"
-import { normalizeAnthropicBaseUrl } from "../shared/anthropic-base-url"
-import { isRecord } from "../shared/errors"
+} from "#shared/custom-providers.ts"
+import { normalizeAnthropicBaseUrl } from "#shared/anthropic-base-url.ts"
+import { isRecord } from "#shared/errors.ts"
 
 export class CustomProviderValidationException extends Error {
   constructor(readonly validationError: CustomProviderValidationError) {

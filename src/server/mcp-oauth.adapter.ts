@@ -12,9 +12,9 @@ import type {
   OAuthTokens,
   AuthorizationServerMetadata,
 } from "@modelcontextprotocol/sdk/shared/auth.js"
-import { toError } from "../shared/errors"
-import { mcpOAuthRedirectUri } from "../shared/types"
-import type { McpServerConfig, McpOAuthState, McpServerTestResult } from "../shared/types"
+import { toError } from "#shared/errors.ts"
+import { mcpOAuthRedirectUri } from "#shared/types.ts"
+import type { McpServerConfig, McpOAuthState, McpServerTestResult } from "#shared/types.ts"
 
 function causeText(error: Error): string {
   return error.message || error.name

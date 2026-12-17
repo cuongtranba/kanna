@@ -1,7 +1,7 @@
 import { create } from "zustand"
-import { timerAdapter } from "../adapters/timer.adapter"
-import type { TimerPort } from "../ports/timerPort"
-import { MOTION_DURATION } from "../lib/motion"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { MOTION_DURATION } from "#client/lib/motion/index.ts"
 
 interface NewSessionState {
   spawnedChatId: string | null

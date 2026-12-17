@@ -1,11 +1,11 @@
-import { isJsonObject, type JsonValue } from "../shared/json"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import {
   CLIENT_IP_HEADER,
   OWNER_EMAIL,
   SESSION_COOKIE_NAME,
   SIGN_IN_PATH,
   type AuthBackend,
-} from "./auth-backend"
+} from "#server/auth-backend.ts"
 
 const SYNTHETIC_SIGN_IN_ORIGIN = "http://localhost"
 

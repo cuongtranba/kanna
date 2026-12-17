@@ -6,10 +6,10 @@ import {
   withAdditionalDirectoryMemory,
   ADDITIONAL_DIRECTORY_MEMORY_ENV,
   type BuildCanUseToolArgs,
-} from "./claude-spawn-helpers"
-import type { SdkEndpointEnv } from "./sdk-endpoint"
-import type { JsonValue } from "../shared/json"
-import type { HarnessToolRequest } from "./harness-types"
+} from "#server/claude-spawn-helpers.ts"
+import type { SdkEndpointEnv } from "#server/sdk-endpoint.ts"
+import type { JsonValue } from "#shared/json.ts"
+import type { HarnessToolRequest } from "#server/harness-types.ts"
 
 
 function makeArgs(overrides: Partial<BuildCanUseToolArgs> = {}): BuildCanUseToolArgs {

@@ -1,4 +1,4 @@
-import { assertParity } from "./type-parity"
+import { assertParity } from "#shared/type-parity.ts"
 
 export type CodexErrorInfo =
   | "contextWindowExceeded"

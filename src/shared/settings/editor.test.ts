@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vite-plus/test"
-import { EDITOR_PRESETS } from "../core-types"
+import { EDITOR_PRESETS } from "#shared/core-types.ts"
 import {
   DEFAULT_EDITOR_PRESET,
   getDefaultEditorCommandTemplate,
   getEditorPresetLabel,
   normalizeEditorCommandTemplate,
   normalizeEditorPreset,
-} from "./editor"
+} from "#shared/settings/editor.ts"
 
 describe("editor presets", () => {
   test("every preset has a label and a command template that opens a path", () => {

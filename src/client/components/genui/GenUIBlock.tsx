@@ -1,9 +1,9 @@
 import { Component, useMemo, type ReactNode } from "react"
 import { AlertTriangle } from "lucide-react"
-import { contentHash, parseGenUISpec, type GenUIIssue } from "../../../shared/genui"
-import { log } from "../../../shared/log"
-import { useGenUIHost } from "./host"
-import { GenUIView } from "./GenUIView"
+import { contentHash, parseGenUISpec, type GenUIIssue } from "#shared/genui/index.ts"
+import { log } from "#shared/log.ts"
+import { useGenUIHost } from "#client/components/genui/host.tsx"
+import { GenUIView } from "#client/components/genui/GenUIView.tsx"
 
 const SHOWN_ISSUES = 8
 

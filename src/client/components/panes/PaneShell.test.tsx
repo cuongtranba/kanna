@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { createPane, createTab, type PaneLeaf } from "../../lib/paneTree"
-import { TooltipProvider } from "../ui/tooltip"
-import { PaneShell } from "./PaneShell"
-import type { PaneContentRegistry } from "./paneContentRegistry"
-import type { TabPresentationContext } from "./tabPresentation"
+import { createPane, createTab, type PaneLeaf } from "#client/lib/paneTree/index.ts"
+import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
+import { PaneShell } from "#client/components/panes/PaneShell.tsx"
+import type { PaneContentRegistry } from "#client/components/panes/paneContentRegistry.ts"
+import type { TabPresentationContext } from "#client/components/panes/tabPresentation.ts"
 
 const registry: PaneContentRegistry = {
   chat: () => <div data-testid="content-chat" />,

@@ -1,4 +1,4 @@
-import type { FlowLayout } from "./flow-layout"
+import type { FlowLayout } from "#client/components/genui/flow/flow-layout.ts"
 
 export interface FlowRendererProps {
   layout: FlowLayout

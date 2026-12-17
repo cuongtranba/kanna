@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { DEFAULT_BEACON_SCOPE } from "./beacon-scope"
-import type { BeaconConfig } from "./beacon-config"
-import { buildBeaconStatusRows, isBeaconBehind, type BeaconLiveState } from "./beacon-status"
+import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
+import { buildBeaconStatusRows, isBeaconBehind, type BeaconLiveState } from "#shared/beacon-status.ts"
 
 function config(id: string, overrides: Partial<BeaconConfig> = {}): BeaconConfig {
   return {

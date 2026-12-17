@@ -6,8 +6,8 @@ import type {
   GitHubPublishInfo,
   GitHubRepoAvailabilityResult,
   GitRepoVisibility,
-} from "../../shared/types"
-import { omitKey } from "../lib/recordOps"
+} from "#shared/types.ts"
+import { omitKey } from "#client/lib/recordOps.ts"
 
 
 

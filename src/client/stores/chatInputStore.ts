@@ -1,8 +1,8 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import type { SerializedEditorState } from "lexical"
-import type { UploadedAttachment } from "../../shared/types"
-import { omitKey } from "../lib/recordOps"
+import type { UploadedAttachment } from "#shared/types.ts"
+import { omitKey } from "#client/lib/recordOps.ts"
 
 
 export interface DraftEntry {

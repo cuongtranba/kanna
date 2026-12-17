@@ -1,8 +1,8 @@
 
-import { extractMermaidFences, type MermaidFence } from "./mermaid-fences"
-import { hintForMermaidError } from "./mermaid-hints"
-import type { MermaidParsePort, MermaidValidation } from "./mermaid-validation"
-import { parseMermaidError } from "./mermaidError"
+import { extractMermaidFences, type MermaidFence } from "#shared/mermaid-fences.ts"
+import { hintForMermaidError } from "#shared/mermaid-hints.ts"
+import type { MermaidParsePort, MermaidValidation } from "#shared/mermaid-validation.ts"
+import { parseMermaidError } from "#shared/mermaidError.ts"
 
 export interface MermaidFenceValidation {
   fence: MermaidFence

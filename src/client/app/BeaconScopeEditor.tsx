@@ -1,11 +1,11 @@
 import { useCallback, type ChangeEvent } from "react"
 import { Info, X } from "lucide-react"
-import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
-import { HoverHint } from "../components/ui/truncated-text"
-import { beaconDraftKey, useBeaconsSectionStore } from "../stores/beaconsSectionStore"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import type { BeaconScope } from "../../shared/beacon-scope"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { HoverHint } from "#client/components/ui/truncated-text.tsx"
+import { beaconDraftKey, useBeaconsSectionStore } from "#client/stores/beaconsSectionStore.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import type { BeaconScope } from "#shared/beacon-scope.ts"
 
 const EXEC_EXPLANATION =
   "Lets the agent run commands and scripts on this machine. Off means every command and script is refused, and the agent can only read and copy files inside the folders below. "

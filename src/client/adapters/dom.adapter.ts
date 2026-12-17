@@ -1,6 +1,6 @@
 
-import type { DomPort, ComputedStyleLike } from "../ports/domPort"
-import { TYPEAHEAD_MENU_ATTRIBUTE } from "../lib/typeaheadMenuAttribute"
+import type { DomPort, ComputedStyleLike } from "#client/ports/domPort.ts"
+import { TYPEAHEAD_MENU_ATTRIBUTE } from "#client/lib/typeaheadMenuAttribute.ts"
 
 declare global {
   interface Navigator {

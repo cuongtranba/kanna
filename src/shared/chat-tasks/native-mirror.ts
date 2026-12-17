@@ -1,12 +1,12 @@
-import { isJsonObject, type JsonObject, type JsonValue } from "../json"
-import { isTaskStatus, type NormalizedToolCall } from "../tool-call-types"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { isTaskStatus, type NormalizedToolCall } from "#shared/tool-call-types.ts"
 import {
   CHAT_TASK_EVENT_VERSION,
   type NativeTaskDetail,
   type NativeTaskEvent,
   type NativeTaskPatch,
   type NativeTaskRow,
-} from "./types"
+} from "#shared/chat-tasks/types.ts"
 
 export const OBSERVED_NATIVE_TOOL_KINDS: ReadonlySet<NormalizedToolCall["toolKind"]> = new Set<NormalizedToolCall["toolKind"]>([
   "task_create",

@@ -2,8 +2,8 @@ import { useCallback, useLayoutEffect, useRef } from "react"
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react"
 import type { LexicalEditor } from "lexical"
 import type { MenuOption, MenuTextMatch, TriggerFn } from "@lexical/react/LexicalTypeaheadMenuPlugin"
-import { cn } from "../../../lib/utils"
-import { TYPEAHEAD_MENU_ATTRIBUTE } from "../../../lib/typeaheadMenuAttribute"
+import { cn } from "#client/lib/utils.ts"
+import { TYPEAHEAD_MENU_ATTRIBUTE } from "#client/lib/typeaheadMenuAttribute.ts"
 
 export function useRegexTypeaheadTrigger(triggerRegex: RegExp): TriggerFn {
   return useCallback((text: string, _editor: LexicalEditor): MenuTextMatch | null => {

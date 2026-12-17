@@ -1,4 +1,4 @@
-import { pendingActionKey } from "../../stores/pendingActionsStore"
+import { pendingActionKey } from "#client/stores/pendingActionsStore.ts"
 
 export function projectOpenExternalKey(projectId: string | null): string {
   return pendingActionKey("system.openExternal", "project", projectId ?? "")

@@ -1,5 +1,5 @@
-import { DEFAULT_FONT_SCALE_STEP, FONT_SCALE_STEPS, type FontScaleStep } from "../design/typography"
-import { readSettingsSection } from "./read-fields"
+import { DEFAULT_FONT_SCALE_STEP, FONT_SCALE_STEPS, type FontScaleStep } from "#shared/design/typography.ts"
+import { readSettingsSection } from "#shared/settings/read-fields.ts"
 
 export interface TypographySettings {
   scale: FontScaleStep

@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef } from "react"
-import { onRejected } from "../../../../../shared/errors"
-import { TEXT_PREVIEW_LIMIT_BYTES, fetchTextPreview } from "../../attachmentPreview"
-import type { PreviewSource } from "../types"
+import { onRejected } from "#shared/errors.ts"
+import { TEXT_PREVIEW_LIMIT_BYTES, fetchTextPreview } from "#client/components/messages/attachmentPreview.ts"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 export type TextLoadState =
   | { status: "loading" }

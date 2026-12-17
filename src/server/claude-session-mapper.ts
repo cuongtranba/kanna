@@ -1,16 +1,16 @@
-import { normalizeToolCall } from "../shared/tools"
+import { normalizeToolCall } from "#shared/tools.ts"
 import type {
   AssistantTextEntry,
   ToolCallEntry,
   ToolResultEntry,
   TranscriptEntry,
   UserPromptEntry,
-} from "../shared/types"
+} from "#shared/types.ts"
 import type {
   ClaudeSessionAssistantRecord,
   ClaudeSessionRecord,
   ClaudeSessionUserRecord,
-} from "./claude-session-types"
+} from "#server/claude-session-types.ts"
 
 function toMillis(value: string | undefined): number {
   if (!value) return Date.now()

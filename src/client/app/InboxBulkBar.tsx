@@ -1,11 +1,11 @@
 import { useCallback } from "react"
 import { Archive, Mail, MailOpen } from "lucide-react"
-import { Button } from "../components/ui/button"
-import { archiveActionKey, archiveInboxThreads, readActionKey, setInboxThreadsRead } from "../lib/inboxActions"
-import { useInboxStore } from "../stores/inboxStore"
-import { usePendingAction } from "../stores/pendingActionsStore"
-import { InboxSnoozeMenu } from "./InboxSnoozeMenu"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
+import { Button } from "#client/components/ui/button.tsx"
+import { archiveActionKey, archiveInboxThreads, readActionKey, setInboxThreadsRead } from "#client/lib/inboxActions.ts"
+import { useInboxStore } from "#client/stores/inboxStore.ts"
+import { usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { InboxSnoozeMenu } from "#client/app/InboxSnoozeMenu.tsx"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 interface Props {
   threadIds: readonly string[]

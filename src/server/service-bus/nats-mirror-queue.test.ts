@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
-import { createMirrorQueue } from "./nats-mirror-queue"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { createMirrorQueue } from "#server/service-bus/nats-mirror-queue.ts"
 
 function envelope(id: string): BusEnvelope {
   return { v: 1, id, subject: "kanna.test", ts: 1, source: { kind: "inbox" }, direction: "internal", idempotencyKey: id, payload: {} }

@@ -1,11 +1,11 @@
 import type { EditorConfig, LexicalEditor, LexicalNode, SerializedLexicalNode, Spread } from "lexical"
 import type { ReactNode } from "react"
 import { DecoratorNode, $applyNodeReplacement } from "lexical"
-import type { DomPort } from "../../../ports/domPort"
-import { domAdapter } from "../../../adapters/dom.adapter"
-import { KANNA_UI_FENCE_LANGUAGE } from "../../../../shared/genui/fences"
-import { KannaUiBlock } from "../../genui/KannaUiBlock"
-import { KannaUiIntentChip } from "../../genui/KannaUiIntentChip"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { KANNA_UI_FENCE_LANGUAGE } from "#shared/genui/fences.ts"
+import { KannaUiBlock } from "#client/components/genui/KannaUiBlock.tsx"
+import { KannaUiIntentChip } from "#client/components/genui/KannaUiIntentChip.tsx"
 
 export type SerializedKannaUiNode = Spread<{ source: string; closed: boolean; intent: boolean }, SerializedLexicalNode>
 

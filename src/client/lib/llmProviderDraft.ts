@@ -2,7 +2,7 @@ import {
   DEFAULT_OPENAI_SDK_MODEL,
   DEFAULT_OPENROUTER_SDK_MODEL,
   type LlmProviderKind,
-} from "../../shared/types"
+} from "#shared/types.ts"
 
 export interface LlmProviderDraft {
   provider: LlmProviderKind

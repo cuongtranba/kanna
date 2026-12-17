@@ -1,7 +1,7 @@
-import type { DatasetDecl } from "../../shared/genui"
-import type { FrozenDataset } from "../../shared/session-share/types"
-import type { TranscriptEntry } from "../../shared/transcript-types"
-import type { SnapshotChat, SnapshotSources } from "./snapshot-builder"
+import type { DatasetDecl } from "#shared/genui/index.ts"
+import type { FrozenDataset } from "#shared/session-share/types.ts"
+import type { TranscriptEntry } from "#shared/transcript-types.ts"
+import type { SnapshotChat, SnapshotSources } from "#server/session-share/snapshot-builder.ts"
 
 export interface SnapshotChatStore {
   getChat(chatId: string): { id: string; title?: string | null; createdAt?: number } | null

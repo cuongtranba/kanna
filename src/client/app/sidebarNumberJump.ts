@@ -1,5 +1,5 @@
-import { bindingModifiersMatch, findMatchingActionBinding, getBindingsForAction } from "../lib/keybindings"
-import type { SidebarChatRow, SidebarProjectGroup, KeybindingsSnapshot } from "../../shared/types"
+import { bindingModifiersMatch, findMatchingActionBinding, getBindingsForAction } from "#client/lib/keybindings.ts"
+import type { SidebarChatRow, SidebarProjectGroup, KeybindingsSnapshot } from "#shared/types.ts"
 
 export const SIDEBAR_NUMBER_JUMP_LIMIT = 9
 

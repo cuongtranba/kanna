@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { useKannaStateStore } from "../stores/kannaStateStore"
-import { clearCommandError, surfaceCommandError, surfaceErrorIn, withCommandFeedback } from "./commandFeedback"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { clearCommandError, surfaceCommandError, surfaceErrorIn, withCommandFeedback } from "#client/lib/commandFeedback.ts"
 
 beforeEach(() => {
   clearCommandError()

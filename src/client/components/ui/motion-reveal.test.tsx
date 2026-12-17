@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { STAGGER_LIMIT, staggerDelay } from "../../lib/motion"
+import { STAGGER_LIMIT, staggerDelay } from "#client/lib/motion/index.ts"
 
 describe("cascade delays", () => {
   const step = 26

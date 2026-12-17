@@ -7,7 +7,7 @@ import {
   CodexProjectDiscoveryAdapter,
   discoverProjects,
   type ProjectDiscoveryAdapter,
-} from "./discovery.adapter"
+} from "#server/discovery.adapter.ts"
 
 const tempDirs: string[] = []
 

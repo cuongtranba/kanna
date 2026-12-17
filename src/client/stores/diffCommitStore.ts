@@ -1,6 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import { omitKey, reconcileFlags } from "../lib/recordOps"
+import { omitKey, reconcileFlags } from "#client/lib/recordOps.ts"
 
 interface DiffCommitState {
   checkedPathsByProjectId: Record<string, Record<string, boolean>>

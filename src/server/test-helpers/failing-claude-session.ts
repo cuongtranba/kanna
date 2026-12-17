@@ -1,4 +1,4 @@
-import type { ClaudeSessionHandle } from "../harness-types"
+import type { ClaudeSessionHandle } from "#server/harness-types.ts"
 
 export function failingClaudeSession(message = "simulated rate limit"): () => Promise<ClaudeSessionHandle> {
   return async () => {

@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { PackageInventorySnapshot, PackageUpdateSnapshot } from "../../shared/packages/types"
+import type { PackageInventorySnapshot, PackageUpdateSnapshot } from "#shared/packages/types.ts"
 
 interface PackageInventoryState {
   inventory: PackageInventorySnapshot | null

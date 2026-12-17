@@ -1,4 +1,4 @@
-import type { PreviewSource } from "../types"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 export function VideoBody({ source }: { source: PreviewSource }) {
   return (

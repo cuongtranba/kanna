@@ -6,19 +6,19 @@ import { mcp } from "@better-auth/mcp"
 import { betterAuth, type BetterAuthOptions } from "better-auth"
 import { getMigrations } from "better-auth/db/migration"
 import { jwt } from "better-auth/plugins/jwt"
-import { isErrnoException, toError } from "../shared/errors"
-import { log } from "../shared/log"
-import type { AppSettingsManager } from "./app-settings"
-import { createAuthManager, type AuthManager } from "./auth"
+import { isErrnoException, toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import type { AppSettingsManager } from "#server/app-settings.ts"
+import { createAuthManager, type AuthManager } from "#server/auth.ts"
 import {
   CLIENT_IP_HEADER,
   OWNER_EMAIL,
   SESSION_COOKIE_NAME,
   type AuthBackend,
   type RemoteMcpAuthConfig,
-} from "./auth-backend"
-import { createOAuthPort } from "./better-auth-oauth.adapter"
-import { AUTH_BASE_PATH, OAUTH_CONSENT_PATH, OAUTH_LOGIN_PATH, remoteMcpResourceUrl } from "./remote-mcp/oauth-paths"
+} from "#server/auth-backend.ts"
+import { createOAuthPort } from "#server/better-auth-oauth.adapter.ts"
+import { AUTH_BASE_PATH, OAUTH_CONSENT_PATH, OAUTH_LOGIN_PATH, remoteMcpResourceUrl } from "#server/remote-mcp/oauth-paths.ts"
 
 const SECRET_FILE = "auth-secret"
 const DATABASE_FILE = "auth.db"

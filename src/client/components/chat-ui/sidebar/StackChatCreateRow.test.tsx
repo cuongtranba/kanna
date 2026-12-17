@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import type { GitWorktree, StackSummary } from "../../../../shared/types"
-import { StackChatCreateRow } from "./StackChatCreateRow"
+import type { GitWorktree, StackSummary } from "#shared/types.ts"
+import { StackChatCreateRow } from "#client/components/chat-ui/sidebar/StackChatCreateRow.tsx"
 
 const noopAsync = async () => undefined
 

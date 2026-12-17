@@ -1,7 +1,7 @@
 import os from "node:os"
-import { toError } from "../shared/errors"
-import type { InstalledPackage, PackageApplyResult, PackageKind, PackageUpdateApplier } from "../shared/packages/types"
-import { spawnCapture, type CapturedRun } from "./process-utils.adapter"
+import { toError } from "#shared/errors.ts"
+import type { InstalledPackage, PackageApplyResult, PackageKind, PackageUpdateApplier } from "#shared/packages/types.ts"
+import { spawnCapture, type CapturedRun } from "#server/process-utils.adapter.ts"
 
 const APPLY_TIMEOUT_MS = 120_000
 

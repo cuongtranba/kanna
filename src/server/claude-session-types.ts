@@ -1,5 +1,5 @@
 
-import type { JsonArray, JsonObject } from "../shared/json"
+import type { JsonArray, JsonObject } from "#shared/json.ts"
 
 export interface ClaudeSessionRecordBase {
   uuid?: string

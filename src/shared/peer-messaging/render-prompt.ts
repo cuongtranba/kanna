@@ -1,4 +1,4 @@
-import type { PeerChatOrigin } from "../command-origin"
+import type { PeerChatOrigin } from "#shared/command-origin.ts"
 
 const CLOSING_TAG = /<(\/peer-chat-message)/gi
 

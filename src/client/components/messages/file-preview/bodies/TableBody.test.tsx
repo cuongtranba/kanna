@@ -1,9 +1,9 @@
-import "../../../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test, beforeEach, afterEach, vi } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { TableBody } from "./TableBody"
-import { __clearTextBodyCacheForTests } from "./textLoader"
-import type { PreviewSource } from "../types"
+import { TableBody } from "#client/components/messages/file-preview/bodies/TableBody.tsx"
+import { __clearTextBodyCacheForTests } from "#client/components/messages/file-preview/bodies/textLoader.ts"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 beforeEach(() => {
   __clearTextBodyCacheForTests()

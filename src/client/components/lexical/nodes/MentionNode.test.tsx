@@ -6,7 +6,7 @@ import {
   $isMentionNode,
   MentionNode,
   type SerializedMentionNode,
-} from "./MentionNode"
+} from "#client/components/lexical/nodes/MentionNode.tsx"
 
 function buildEditor() {
   return createHeadlessEditor({

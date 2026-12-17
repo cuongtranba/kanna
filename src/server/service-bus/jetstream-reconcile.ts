@@ -9,7 +9,7 @@ import {
   type ServiceBusSettingsStored,
   type WantedConsumerConfig,
   type WantedStreamConfig,
-} from "../../shared/service-bus/jetstream-config"
+} from "#shared/service-bus/jetstream-config.ts"
 
 export interface LiveConsumer {
   name: string

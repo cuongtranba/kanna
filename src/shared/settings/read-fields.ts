@@ -1,4 +1,4 @@
-import { isRecord } from "../errors"
+import { isRecord } from "#shared/errors.ts"
 
 export function readSettingsSection<T>(value: T, section: string, warnings: string[]) {
   const source = isRecord(value) ? value : null

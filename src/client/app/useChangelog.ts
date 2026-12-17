@@ -1,9 +1,9 @@
 import { useCallback, useEffect } from "react"
-import { errorMessage } from "../../shared/errors"
-import type { GithubRelease } from "../../shared/types"
-import { loadChangelog, type FetchReleases } from "../lib/changelog"
-import { runDetached } from "../lib/runDetached"
-import { useChangelogStore, type ChangelogStatus } from "../stores/changelogStore"
+import { errorMessage } from "#shared/errors.ts"
+import type { GithubRelease } from "#shared/types.ts"
+import { loadChangelog, type FetchReleases } from "#client/lib/changelog.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
+import { useChangelogStore, type ChangelogStatus } from "#client/stores/changelogStore.ts"
 
 export interface ChangelogView {
   status: ChangelogStatus

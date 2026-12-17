@@ -1,9 +1,9 @@
 import { useEffect } from "react"
-import { loadPluginContributionsFromServer } from "./loadPluginContributions"
-import { usePluginContributionsStore } from "../stores/pluginContributionsStore"
-import { selectPluginsEnabled, useAppSettingsStore } from "../stores/appSettingsStore"
-import { log } from "../../shared/log"
-import { useOptionalKannaSocket } from "../app/KannaSocketProvider"
+import { loadPluginContributionsFromServer } from "#client/plugins/loadPluginContributions.ts"
+import { usePluginContributionsStore } from "#client/stores/pluginContributionsStore.ts"
+import { selectPluginsEnabled, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { log } from "#shared/log.ts"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 export function usePluginContributions(
   reloadToken: string = "",

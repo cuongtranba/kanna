@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { projectProcessEnv } from "./project-process-env"
+import { projectProcessEnv } from "#server/project-process-env.ts"
 
 describe("projectProcessEnv", () => {
   test("drops the NODE_ENV Kanna itself runs under", () => {

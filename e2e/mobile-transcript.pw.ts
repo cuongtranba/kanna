@@ -1,7 +1,7 @@
 import { test, expect, type CDPSession, type Page } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
-import { startFakeAnthropic, type FakeAnthropic } from "./perf/fake-anthropic"
-import { LONG_SESSION_ID, seedLongSession } from "./perf/long-session-fixture"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { startFakeAnthropic, type FakeAnthropic } from "#e2e/perf/fake-anthropic.ts"
+import { LONG_SESSION_ID, seedLongSession } from "#e2e/perf/long-session-fixture.ts"
 
 const PHONE = { width: 390, height: 844 }
 const SCROLLER = "[class*='scroll-pt-[72px]']"

@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo } from "react"
 import { Plus, Server, X } from "lucide-react"
-import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
-import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover"
-import { TruncatedText } from "../components/ui/truncated-text"
-import { PopoverMenuItem } from "../components/chat-ui/ChatPreferenceControls"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
+import { TruncatedText } from "#client/components/ui/truncated-text.tsx"
+import { PopoverMenuItem } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
 import {
   SettingsEmptyState,
   SettingsList,
   SettingsRow,
   SettingsRowActions,
-} from "../components/settings/SettingsList"
-import { selectCustomProviders, useAppSettingsStore } from "../stores/appSettingsStore"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import { useCustomProvidersSectionStore } from "../stores/customProvidersSectionStore"
+} from "#client/components/settings/SettingsList.tsx"
+import { selectCustomProviders, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { useCustomProvidersSectionStore } from "#client/stores/customProvidersSectionStore.ts"
 import {
   buildCreateInput,
   buildUpdatePatch,
@@ -24,8 +24,8 @@ import {
   keyPlaceholder,
   keyStatusLabel,
   validateDraft,
-} from "../lib/customProviderDraft"
-import { CUSTOM_PROVIDER_PRESETS, type CustomProviderPreset } from "../../shared/custom-provider-presets"
+} from "#client/lib/customProviderDraft.ts"
+import { CUSTOM_PROVIDER_PRESETS, type CustomProviderPreset } from "#shared/custom-provider-presets.ts"
 import {
   CUSTOM_PROVIDER_API_KEY_MAX,
   CUSTOM_PROVIDER_LABEL_MAX,
@@ -34,16 +34,16 @@ import {
   type CustomProviderInput,
   type CustomProviderPatch,
   type CustomProviderPublic,
-} from "../../shared/custom-providers"
-import { errorMessage } from "../../shared/errors"
-import type { KannaState } from "./useKannaState"
+} from "#shared/custom-providers.ts"
+import { errorMessage } from "#shared/errors.ts"
+import type { KannaState } from "#client/app/useKannaState.ts"
 import {
   useAppSettingsCrudHandlers,
   type AppSettingsCrudHandlers,
-} from "./appSettingsCrud"
-import { editorSubmitLabel, submitEditorForm } from "./settingsEditorForm"
-import type { DomPort } from "../ports/domPort"
-import { domAdapter } from "../adapters/dom.adapter"
+} from "#client/app/appSettingsCrud.ts"
+import { editorSubmitLabel, submitEditorForm } from "#client/app/settingsEditorForm.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 
 export type CustomProvidersHandlers = AppSettingsCrudHandlers<CustomProviderInput, CustomProviderPatch>
 

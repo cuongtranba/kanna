@@ -1,8 +1,8 @@
 import { expect, test } from "vite-plus/test"
-import { inboxTab } from "../../shared/inbox/policy"
-import { INBOX_MAX_ITEMS } from "../../shared/inbox/types"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
-import { createInboxHarness } from "../test-helpers/inbox-harness"
+import { inboxTab } from "#shared/inbox/policy.ts"
+import { INBOX_MAX_ITEMS } from "#shared/inbox/types.ts"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { createInboxHarness } from "#server/test-helpers/inbox-harness.ts"
 
 let clock = 1_000
 

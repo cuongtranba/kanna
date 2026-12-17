@@ -1,14 +1,14 @@
 import { useCallback, useMemo } from "react"
 import { Copy, Link2Off } from "lucide-react"
-import { Button } from "../ui/button"
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
-import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip"
-import type { ShareSummary } from "../../../shared/session-share/types"
-import type { ClipboardPort } from "../../ports/clipboardPort"
-import { clipboardAdapter } from "../../adapters/clipboard.adapter"
-import { SharePopoverBodyStore } from "./SharePopoverBody.store"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
-import { errorMessage } from "../../../shared/errors"
+import { Button } from "#client/components/ui/button.tsx"
+import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
+import { Tooltip, TooltipContent, TooltipTrigger } from "#client/components/ui/tooltip.tsx"
+import type { ShareSummary } from "#shared/session-share/types.ts"
+import type { ClipboardPort } from "#client/ports/clipboardPort.ts"
+import { clipboardAdapter } from "#client/adapters/clipboard.adapter.ts"
+import { SharePopoverBodyStore } from "#client/components/share/SharePopoverBody.store.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { errorMessage } from "#shared/errors.ts"
 
 export interface SharePopoverProps {
   chatId: string

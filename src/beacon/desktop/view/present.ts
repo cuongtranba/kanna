@@ -1,8 +1,8 @@
-import type { StatusTone } from "../../../client/lib/statusLabel"
-import type { BeaconScope } from "../../../shared/beacon-scope"
-import type { BeaconActivity, BeaconActivityOutcome } from "../../activity"
-import type { BeaconRunnerSnapshot } from "../../runner"
-import type { DesktopLocale, DesktopStrings } from "../strings"
+import type { StatusTone } from "#client/lib/statusLabel.ts"
+import type { BeaconScope } from "#shared/beacon-scope.ts"
+import type { BeaconActivity, BeaconActivityOutcome } from "#beacon/activity.ts"
+import type { BeaconRunnerSnapshot } from "#beacon/runner.ts"
+import type { DesktopLocale, DesktopStrings } from "#beacon/desktop/strings.ts"
 
 export interface PresentedStatus {
   tone: StatusTone

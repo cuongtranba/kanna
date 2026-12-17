@@ -1,4 +1,4 @@
-import type { ChatBranchListEntry } from "../../../shared/types"
+import type { ChatBranchListEntry } from "#shared/types.ts"
 
 export function getIgnoreFolderEntryFromDiffPath(filePath: string) {
   const normalized = filePath.replaceAll("\\", "/").replace(/\/+/g, "/").replace(/\/$/u, "")

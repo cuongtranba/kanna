@@ -1,20 +1,20 @@
 import type {
   ChatPermissionPolicy,
   PolicyVerdict,
-} from "../shared/permission-policy"
+} from "#shared/permission-policy.ts"
 import { parse as shellParse } from "shell-quote"
 import { minimatch } from "minimatch"
-import { log } from "../shared/log"
-import { isRecord } from "../shared/errors"
-import type { JsonObject } from "../shared/json"
-import type { BeaconConfig } from "../shared/beacon-config"
-import { evaluateBeaconRequest, type BeaconEvalContext } from "../shared/beacon-scope"
-import { beaconScriptHash } from "./beacon-crypto"
-import { currentHomeDir } from "./home-dir.adapter"
-import { expandHomePrefix, resolveUserPath } from "./home-path"
-import { isInsideAny } from "./path-containment"
-import { buildBeaconRequest } from "../shared/beacon-tool-request"
-import { BEACON_LIST_TOOL_NAME, BEACON_TOOL_PREFIX, beaconToolOp } from "../shared/beacon-tools"
+import { log } from "#shared/log.ts"
+import { isRecord } from "#shared/errors.ts"
+import type { JsonObject } from "#shared/json.ts"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
+import { evaluateBeaconRequest, type BeaconEvalContext } from "#shared/beacon-scope.ts"
+import { beaconScriptHash } from "#server/beacon-crypto.ts"
+import { currentHomeDir } from "#server/home-dir.adapter.ts"
+import { expandHomePrefix, resolveUserPath } from "#server/home-path.ts"
+import { isInsideAny } from "#server/path-containment.ts"
+import { buildBeaconRequest } from "#shared/beacon-tool-request.ts"
+import { BEACON_LIST_TOOL_NAME, BEACON_TOOL_PREFIX, beaconToolOp } from "#shared/beacon-tools.ts"
 
 export interface EvaluateArgs {
   toolName: string

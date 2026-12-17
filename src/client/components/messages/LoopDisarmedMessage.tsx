@@ -1,8 +1,8 @@
 import { CircleCheck, CircleSlash, Clock, Hand, TriangleAlert } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
-import { cn } from "../../lib/utils"
-import { TruncatedText } from "../ui/truncated-text"
-import type { TranscriptMessageOf } from "../../../shared/types"
+import { cn } from "#client/lib/utils.ts"
+import { TruncatedText } from "#client/components/ui/truncated-text.tsx"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 
 interface Props {
   message: TranscriptMessageOf<"loop_disarmed">

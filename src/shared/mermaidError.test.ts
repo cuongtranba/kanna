@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { parseMermaidError } from "./mermaidError"
+import { parseMermaidError } from "#shared/mermaidError.ts"
 
 const JISON_PARSE_ERROR = [
   "Parse error on line 35:",

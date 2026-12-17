@@ -11,10 +11,10 @@ import {
   type QueryResult,
   type QueryRow,
   type ValueFormat,
-} from "../../../../shared/genui"
-import { cn } from "../../../lib/utils"
-import { isStringList, useElementUiState } from "../useElementUiState"
-import { sentimentTone, TABLE_HEAD_CLASS, toneInkClass, useExpandableRows } from "./primitives"
+} from "#shared/genui/index.ts"
+import { cn } from "#client/lib/utils.ts"
+import { isStringList, useElementUiState } from "#client/components/genui/useElementUiState.ts"
+import { sentimentTone, TABLE_HEAD_CLASS, toneInkClass, useExpandableRows } from "#client/components/genui/components/primitives.tsx"
 
 type Element = ComponentRenderProps["element"]
 

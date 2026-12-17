@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { PaneTabTarget } from "../../lib/paneTree"
-import { describeTab } from "./tabPresentation"
+import type { PaneTabTarget } from "#client/lib/paneTree/index.ts"
+import { describeTab } from "#client/components/panes/tabPresentation.ts"
 
 describe("describeTab", () => {
   test("names the singleton kind", () => {

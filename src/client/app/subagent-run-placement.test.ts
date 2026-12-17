@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { HydratedTranscriptMessage, SubagentRunSummary } from "../../shared/types"
+import type { HydratedTranscriptMessage, SubagentRunSummary } from "#shared/types.ts"
 import {
   DELEGATE_SUBAGENT_TOOL_NAME,
   extractDelegateCalls,
   matchRunsToDelegateCalls,
   reportOrphanRuns,
-} from "./subagent-run-placement"
+} from "#client/app/subagent-run-placement.ts"
 
 function makeRun(overrides: Partial<SubagentRunSummary>): SubagentRunSummary {
   return {

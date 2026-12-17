@@ -1,12 +1,12 @@
 import { useCallback, type ChangeEvent } from "react"
 import { Pencil } from "lucide-react"
-import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
-import { HoverHint } from "../components/ui/truncated-text"
-import { beaconDraftKey, useBeaconsSectionStore } from "../stores/beaconsSectionStore"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import { validateBeaconAliasFormat } from "../../shared/beacon-alias"
-import { errorMessage } from "../../shared/errors"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { HoverHint } from "#client/components/ui/truncated-text.tsx"
+import { beaconDraftKey, useBeaconsSectionStore } from "#client/stores/beaconsSectionStore.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { validateBeaconAliasFormat } from "#shared/beacon-alias.ts"
+import { errorMessage } from "#shared/errors.ts"
 
 export function BeaconAliasEditButton({
   beaconId,

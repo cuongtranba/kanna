@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { ToolRequest } from "../shared/permission-policy"
-import { claudeTaskListId, type NativeTaskEvent } from "../shared/chat-tasks/types"
-import { EventStore, type TurnTerminalListener } from "./event-store"
-import { storeLayoutFor } from "./event-logs"
-import { InMemoryStorageBackend } from "./storage/in-memory-storage"
+import type { ToolRequest } from "#shared/permission-policy.ts"
+import { claudeTaskListId, type NativeTaskEvent } from "#shared/chat-tasks/types.ts"
+import { EventStore, type TurnTerminalListener } from "#server/event-store.ts"
+import { storeLayoutFor } from "#server/event-logs.ts"
+import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
 
 const DATA_DIR = "/virtual-write-protocol"
 const STALE_EMPTY_CHAT_MAX_AGE_MS = 30 * 60 * 1000

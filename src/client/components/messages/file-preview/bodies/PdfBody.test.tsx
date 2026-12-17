@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { PdfBody } from "./PdfBody"
-import type { PreviewSource } from "../types"
+import { PdfBody } from "#client/components/messages/file-preview/bodies/PdfBody.tsx"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 const SRC: PreviewSource = {
   id: "p", contentUrl: "/u/x.pdf", displayName: "x.pdf", fileName: "x.pdf",

@@ -6,7 +6,7 @@ import {
   isAntigravityReasoningEffort,
   isCodexReasoningEffort,
   type SubagentInput,
-} from "../../shared/types"
+} from "#shared/types.ts"
 
 export interface SubagentEffortControl {
   value: string

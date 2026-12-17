@@ -1,7 +1,7 @@
 import { z } from "zod"
-import type { MintRequest, RevokeRequest } from "./types"
-import type { ShareCommandResult } from "./protocol"
-import { assertParity } from "../type-parity"
+import type { MintRequest, RevokeRequest } from "#shared/session-share/types.ts"
+import type { ShareCommandResult } from "#shared/session-share/protocol.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const mintRequestSchema = z.object({ chatId: z.string(), ttlHours: z.number().optional() })
 export const revokeRequestSchema = z.object({ tokenId: z.string() })

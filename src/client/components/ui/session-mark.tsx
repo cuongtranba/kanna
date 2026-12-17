@@ -1,5 +1,5 @@
-import { cn } from "../../lib/utils"
-import type { SessionMarkKind } from "../../lib/chatStatusIndicator"
+import { cn } from "#client/lib/utils.ts"
+import type { SessionMarkKind } from "#client/lib/chatStatusIndicator.ts"
 
 const R = 4
 const C = 6

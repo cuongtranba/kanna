@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { DEFAULT_KEYBINDINGS, type KeybindingsSnapshot, type SidebarChatRow, type SidebarData } from "../../shared/types"
+import { DEFAULT_KEYBINDINGS, type KeybindingsSnapshot, type SidebarChatRow, type SidebarData } from "#shared/types.ts"
 import {
   clampHighlight,
   filterProjects,
@@ -9,7 +9,7 @@ import {
   shouldToggleQuickSwitcher,
   toQuickSwitcherProjects,
   toQuickSwitcherSessions,
-} from "./quickSwitcher"
+} from "#client/lib/quickSwitcher.ts"
 
 const keybindings: KeybindingsSnapshot = {
   bindings: { ...DEFAULT_KEYBINDINGS },

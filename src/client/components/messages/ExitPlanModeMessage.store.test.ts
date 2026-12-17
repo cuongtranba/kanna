@@ -3,7 +3,7 @@ import { createStore, type StoreApi } from "zustand"
 import {
   createExitPlanModeMessageState,
   type ExitPlanModeMessageState,
-} from "./ExitPlanModeMessage.store"
+} from "#client/components/messages/ExitPlanModeMessage.store.ts"
 
 describe("ExitPlanModeMessage.store", () => {
   let store: StoreApi<ExitPlanModeMessageState>

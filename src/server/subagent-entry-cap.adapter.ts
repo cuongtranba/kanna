@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
-import type { TranscriptEntry, ToolResultEntry } from "../shared/types"
-import { isRecord } from "../shared/errors"
-import { PERSISTED_OUTPUT_THRESHOLD_BYTES, wrapPersistedOutput } from "../shared/persisted-output"
-import { subagentResultsDir } from "./paths"
+import type { TranscriptEntry, ToolResultEntry } from "#shared/types.ts"
+import { isRecord } from "#shared/errors.ts"
+import { PERSISTED_OUTPUT_THRESHOLD_BYTES, wrapPersistedOutput } from "#shared/persisted-output.ts"
+import { subagentResultsDir } from "#server/paths.ts"
 
 
 interface CapArgs {

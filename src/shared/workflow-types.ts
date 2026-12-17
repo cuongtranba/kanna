@@ -53,8 +53,8 @@ export interface WorkflowRunSummary {
   agents: WorkflowAgentSummary[]
 }
 
-import { isJsonObject, numberField, stringField, type JsonValue } from "./json"
-import { oneOf } from "./vocab"
+import { isJsonObject, numberField, stringField, type JsonValue } from "#shared/json.ts"
+import { oneOf } from "#shared/vocab.ts"
 
 const isWorkflowStatus = oneOf(WORKFLOW_STATUSES)
 

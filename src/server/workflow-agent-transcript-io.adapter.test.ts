@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { readWorkflowAgentTranscriptLines } from "./workflow-agent-transcript-io.adapter"
+import { readWorkflowAgentTranscriptLines } from "#server/workflow-agent-transcript-io.adapter.ts"
 
 const dirs: string[] = []
 function tmp(): string { const d = mkdtempSync(join(tmpdir(), "wf-agent-io-")); dirs.push(d); return d }

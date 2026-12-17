@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { branchLabel } from "./branchLabel"
+import { branchLabel } from "#client/lib/branchLabel.ts"
 
 describe("branchLabel", () => {
   test("returns 'Setup Git' when hasGitRepo is false", () => {

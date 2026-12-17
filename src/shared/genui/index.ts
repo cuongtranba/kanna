@@ -20,7 +20,7 @@ export {
   type GenUIActionName,
   type GenUIComponentDef,
   type GenUIComponentName,
-} from "./catalog"
+} from "#shared/genui/catalog.ts"
 export {
   datasetDeclSchema,
   datasetFreezeKey,
@@ -37,7 +37,7 @@ export {
   type MetricDef,
   type MetricFormat,
   type TimeGrain,
-} from "./datasets"
+} from "#shared/genui/datasets.ts"
 export {
   KANNA_UI_FENCE_LANGUAGE,
   KANNA_UI_FENCE_START_REGEX,
@@ -47,7 +47,7 @@ export {
   extractKannaUiIntentFences,
   fenceBlock,
   type KannaUiFence,
-} from "./fences"
+} from "#shared/genui/fences.ts"
 export {
   MISSING_VALUE,
   computeVariance,
@@ -60,7 +60,7 @@ export {
   type Trend,
   type ValueFormat,
   type Variance,
-} from "./format"
+} from "#shared/genui/format.ts"
 export {
   AGENT_INTENT_ACTIONS,
   buildExplainVarianceIntent,
@@ -71,17 +71,17 @@ export {
   type AgentIntentAction,
   type ParsedIntentMessage,
   type ViewContext,
-} from "./intent"
-export { flowEdgeType, flowNodeContext, flowOutline, type FlowLink, type FlowOutlineEntry } from "./flow"
-export { contentHash } from "./hash"
-export { jsonObjectSchema, jsonValueSchema } from "./json-schema"
+} from "#shared/genui/intent.ts"
+export { flowEdgeType, flowNodeContext, flowOutline, type FlowLink, type FlowOutlineEntry } from "#shared/genui/flow.ts"
+export { contentHash } from "#shared/genui/hash.ts"
+export { jsonObjectSchema, jsonValueSchema } from "#shared/genui/json-schema.ts"
 export {
   DATASET_ERROR_CODES,
   DATASET_ERROR_MESSAGES,
   type DatasetErrorCode,
   type DatasetQueryOutcome,
-} from "./protocol"
-export { DATASET_MAX_ROWS, formatForPath, rowsFromCsv, rowsFromJson, rowsFromText, type RowsParse } from "./rows"
+} from "#shared/genui/protocol.ts"
+export { DATASET_MAX_ROWS, formatForPath, rowsFromCsv, rowsFromJson, rowsFromText, type RowsParse } from "#shared/genui/rows.ts"
 export {
   COMPARE_MODES,
   bucketLabel,
@@ -91,8 +91,8 @@ export {
   type CompareMode,
   type PeriodSpec,
   type PeriodWindow,
-} from "./period"
-export { renderGenUIPromptSection, type GenUIPromptOptions } from "./prompt"
+} from "#shared/genui/period.ts"
+export { renderGenUIPromptSection, type GenUIPromptOptions } from "#shared/genui/prompt.ts"
 export {
   QUERY_DEFAULT_LIMIT,
   QUERY_MAX_LIMIT,
@@ -110,7 +110,7 @@ export {
   type QueryResult,
   type QueryRow,
   type Scenario,
-} from "./query"
+} from "#shared/genui/query.ts"
 export {
   GENUI_MAX_ELEMENTS,
   GENUI_PROTOCOL_VERSION,
@@ -121,4 +121,4 @@ export {
   type GenUIIssue,
   type GenUISpec,
   type GenUISpecParse,
-} from "./spec"
+} from "#shared/genui/spec.ts"

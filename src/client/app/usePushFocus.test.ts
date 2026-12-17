@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { ClientCommand } from "../../shared/protocol"
-import { applyPushFocus, resolveFocusedChatId } from "./usePushFocus"
+import type { ClientCommand } from "#shared/protocol.ts"
+import { applyPushFocus, resolveFocusedChatId } from "#client/app/usePushFocus.ts"
 
 describe("resolveFocusedChatId", () => {
   test("returns the active chat id when the document is visible", () => {

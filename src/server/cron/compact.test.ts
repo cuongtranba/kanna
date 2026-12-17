@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
-import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent } from "../auto-continue/events"
-import { compactCronRunEvents } from "./compact"
-import { deriveCronJobs, findRunningCronRuns } from "./read-model"
-import { parseSchedule } from "../../shared/cron/parse-schedule"
-import { MAX_RECENT_CRON_RUNS, type CronSchedule, type CronSkipReason } from "../../shared/cron/types"
+import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { compactCronRunEvents } from "#server/cron/compact.ts"
+import { deriveCronJobs, findRunningCronRuns } from "#server/cron/read-model.ts"
+import { parseSchedule } from "#shared/cron/parse-schedule.ts"
+import { MAX_RECENT_CRON_RUNS, type CronSchedule, type CronSkipReason } from "#shared/cron/types.ts"
 
 const CHAT = "chat-1"
 const NOW = 10_000_000

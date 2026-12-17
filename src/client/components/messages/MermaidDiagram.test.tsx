@@ -1,9 +1,9 @@
-import "../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test, afterEach, vi } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { renderForLoopCheck } from "../../lib/testing/renderForLoopCheck"
-import { makeFakeDomPort } from "../../adapters/testing/makeFakePorts"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
 
 let lastInitTheme: string | null = null
 let themeValue: "light" | "dark" = "light"
@@ -21,7 +21,7 @@ vi.mock("mermaid", () => ({
   },
 }))
 
-const { MermaidDiagram } = await import("./MermaidDiagram")
+const { MermaidDiagram } = await import("#client/components/messages/MermaidDiagram.tsx")
 
 let root: Root | null = null
 let container: HTMLDivElement | null = null

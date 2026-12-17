@@ -1,7 +1,7 @@
 import { ExternalLink, Loader2, Trash2 } from "lucide-react"
-import type { PackageUpdateEntry } from "../../../shared/packages/types"
-import type { InstalledSkillSummary } from "../../../shared/types"
-import { AvailabilityPill, UpdateActionButton, updateActionLabel } from "./PackageUpdateBadge"
+import type { PackageUpdateEntry } from "#shared/packages/types.ts"
+import type { InstalledSkillSummary } from "#shared/types.ts"
+import { AvailabilityPill, UpdateActionButton, updateActionLabel } from "#client/components/settings/PackageUpdateBadge.tsx"
 
 export function InstalledSkillCard({
   skill,

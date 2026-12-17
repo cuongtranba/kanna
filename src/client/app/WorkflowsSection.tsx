@@ -1,22 +1,22 @@
 import { useCallback } from "react"
 import { Activity, FileText } from "lucide-react"
-import { cn } from "../lib/utils"
-import { Spinner } from "../components/ui/spinner"
-import { formatCompactDuration } from "../lib/formatDuration"
-import { statusToneClass, workflowStatusTone, type StatusTone } from "../lib/statusLabel"
-import { useWorkflowRunSelection } from "./useWorkflowRunSelection"
-import { WorkflowRunSelectionStore, type WorkflowRunSelection } from "./WorkflowRunSelection.store"
-import { StateMark } from "../components/ui/state-mark"
-import { WorkflowStatusPill } from "../components/ui/status-pill"
-import { groupWorkflowAgentsByPhase } from "../lib/workflowGrouping"
-import type { WorkflowAgentProgress, WorkflowRun, WorkflowRunSummary } from "../../shared/workflow-types"
+import { cn } from "#client/lib/utils.ts"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { formatCompactDuration } from "#client/lib/formatDuration.ts"
+import { statusToneClass, workflowStatusTone, type StatusTone } from "#client/lib/statusLabel.ts"
+import { useWorkflowRunSelection } from "#client/app/useWorkflowRunSelection.ts"
+import { WorkflowRunSelectionStore, type WorkflowRunSelection } from "#client/app/WorkflowRunSelection.store.ts"
+import { StateMark } from "#client/components/ui/state-mark.tsx"
+import { WorkflowStatusPill } from "#client/components/ui/status-pill.tsx"
+import { groupWorkflowAgentsByPhase } from "#client/lib/workflowGrouping.ts"
+import type { WorkflowAgentProgress, WorkflowRun, WorkflowRunSummary } from "#shared/workflow-types.ts"
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogBody,
-} from "../components/ui/dialog"
+} from "#client/components/ui/dialog.tsx"
 
 
 export interface WorkflowsSectionProps {

@@ -1,13 +1,13 @@
 
-import type { PackageUpdateSettings } from "../shared/types"
-import { isPackageKind, type PackageKind } from "../shared/packages/types"
+import type { PackageUpdateSettings } from "#shared/types.ts"
+import { isPackageKind, type PackageKind } from "#shared/packages/types.ts"
 import {
   PACKAGE_UPDATE_CHECK_INTERVAL_MAX_MS,
   PACKAGE_UPDATE_CHECK_INTERVAL_MIN_MS,
   PACKAGE_UPDATE_SETTINGS_DEFAULTS,
-} from "../shared/types"
-import { assertSafeSkillAgents } from "../shared/skill-agents"
-import { isRecord } from "../shared/errors"
+} from "#shared/types.ts"
+import { assertSafeSkillAgents } from "#shared/skill-agents.ts"
+import { isRecord } from "#shared/errors.ts"
 
 const HOUR_MS = 3_600_000
 const DAY_MS = 24 * HOUR_MS

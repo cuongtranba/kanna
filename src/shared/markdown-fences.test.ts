@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { scanFenceBody } from "./markdown-fences"
+import { scanFenceBody } from "#shared/markdown-fences.ts"
 
 describe("scanFenceBody", () => {
   test("returns the body and the index of the closing fence line", () => {

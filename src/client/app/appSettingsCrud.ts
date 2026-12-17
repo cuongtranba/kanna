@@ -8,10 +8,10 @@ import type {
   McpServerPatch,
   TextSnippetInput,
   TextSnippetPatch,
-} from "../../shared/types"
-import type { CustomProviderInput, CustomProviderPatch } from "../../shared/custom-providers"
-import type { McpSourceInput, McpSourcePatch } from "../../shared/mcp-sources/types"
-import type { KannaState } from "./useKannaState"
+} from "#shared/types.ts"
+import type { CustomProviderInput, CustomProviderPatch } from "#shared/custom-providers.ts"
+import type { McpSourceInput, McpSourcePatch } from "#shared/mcp-sources/types.ts"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 interface CrudEntities {
   customMcpServers: { input: McpServerInput; patch: McpServerPatch }

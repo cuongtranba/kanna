@@ -9,11 +9,11 @@ import {
   type BeaconRequest,
   type BeaconScopeChange,
   type BeaconUpdateStatus,
-} from "../shared/beacon-protocol"
-import type { BeaconScope } from "../shared/beacon-scope"
-import { errorMessage } from "../shared/errors"
-import type { JsonValue } from "../shared/json"
-import { describeBeaconRequest, type BeaconActivity, type BeaconActivityOutcome } from "./activity"
+} from "#shared/beacon-protocol.ts"
+import type { BeaconScope } from "#shared/beacon-scope.ts"
+import { errorMessage } from "#shared/errors.ts"
+import type { JsonValue } from "#shared/json.ts"
+import { describeBeaconRequest, type BeaconActivity, type BeaconActivityOutcome } from "#beacon/activity.ts"
 import {
   BeaconScopeError,
   type BeaconFsPort,
@@ -22,7 +22,7 @@ import {
   type BeaconShellPort,
   type BeaconTransferPort,
   type BeaconTransport,
-} from "./ports"
+} from "#beacon/ports.ts"
 
 export interface BeaconSessionDeps {
   beaconId: string

@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { CloudflareTunnelEvent } from "./cloudflare-tunnel/events"
-import type { PushEvent } from "./push/events"
-import type { ShareEvent } from "./session-share/share-projection"
-import type { StorageBackend } from "./storage/backend"
-import { storeLayoutFor } from "./event-logs"
-import { LogWriter } from "./event-store-writer"
+import type { CloudflareTunnelEvent } from "#server/cloudflare-tunnel/events.ts"
+import type { PushEvent } from "#server/push/events.ts"
+import type { ShareEvent } from "#server/session-share/share-projection.ts"
+import type { StorageBackend } from "#server/storage/backend.ts"
+import { storeLayoutFor } from "#server/event-logs.ts"
+import { LogWriter } from "#server/event-store-writer.ts"
 import {
   appendPushEvent,
   appendShareEvent,
@@ -16,7 +16,7 @@ import {
   loadShareEvents,
   loadTunnelEvents,
   type PeripheralEventsDeps,
-} from "./event-store-peripheral-events.adapter"
+} from "#server/event-store-peripheral-events.adapter.ts"
 
 
 function makeStorage(files: Map<string, string> = new Map()): StorageBackend {

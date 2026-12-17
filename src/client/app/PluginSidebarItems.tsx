@@ -1,6 +1,6 @@
 import { Blocks, ChartNoAxesColumn, ListTodo, LayoutDashboard, type LucideIcon } from "lucide-react"
-import { cn } from "../lib/utils"
-import type { PluginSidebarItem } from "../plugins/contributionRegistry"
+import { cn } from "#client/lib/utils.ts"
+import type { PluginSidebarItem } from "#client/plugins/contributionRegistry.ts"
 
 const PLUGIN_SIDEBAR_ICONS: Record<string, LucideIcon> = {
   Blocks,

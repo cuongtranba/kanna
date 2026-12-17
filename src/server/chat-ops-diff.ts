@@ -1,5 +1,5 @@
-import type { ChatOp, ChatSections, SubagentRunMeta } from "../shared/chat-ops"
-import type { ChatSnapshot, SubagentRunStatus, SubagentRunSummary } from "../shared/types"
+import type { ChatOp, ChatSections, SubagentRunMeta } from "#shared/chat-ops.ts"
+import type { ChatSnapshot, SubagentRunStatus, SubagentRunSummary } from "#shared/types.ts"
 
 export const SECTION_KEYS = [
   "queuedMessages",

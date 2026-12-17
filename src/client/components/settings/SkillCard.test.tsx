@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { InstalledSkillCard } from "./SkillCard"
-import type { InstalledSkillSummary } from "../../../shared/types"
-import type { PackageUpdateEntry } from "../../../shared/packages/types"
+import { InstalledSkillCard } from "#client/components/settings/SkillCard.tsx"
+import type { InstalledSkillSummary } from "#shared/types.ts"
+import type { PackageUpdateEntry } from "#shared/packages/types.ts"
 
 const SKILL: InstalledSkillSummary = {
   name: "my-skill",

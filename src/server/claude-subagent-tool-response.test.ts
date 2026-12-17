@@ -7,7 +7,7 @@ import {
   respondSubagentTool,
   cancelSubagentRun,
   type SubagentToolResponseDeps,
-} from "./claude-subagent-tool-response"
+} from "#server/claude-subagent-tool-response.ts"
 
 
 function makeResolver() {

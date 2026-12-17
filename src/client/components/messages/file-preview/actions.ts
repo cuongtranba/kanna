@@ -1,8 +1,8 @@
-import type { PreviewSource } from "./types"
-import type { DomPort } from "../../../ports/domPort"
-import type { ClipboardPort } from "../../../ports/clipboardPort"
-import { domAdapter } from "../../../adapters/dom.adapter"
-import { clipboardAdapter } from "../../../adapters/clipboard.adapter"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { ClipboardPort } from "#client/ports/clipboardPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { clipboardAdapter } from "#client/adapters/clipboard.adapter.ts"
 
 export type ShareOutcome = "shared" | "copied" | "failed"
 

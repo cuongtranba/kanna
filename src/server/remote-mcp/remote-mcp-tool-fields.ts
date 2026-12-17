@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { DEFAULT_WAIT_SECONDS, MAX_WAIT_SECONDS } from "./remote-mcp-follow-view"
+import { DEFAULT_WAIT_SECONDS, MAX_WAIT_SECONDS } from "#server/remote-mcp/remote-mcp-follow-view.ts"
 
 export const IDEMPOTENCY_KEY_FIELD = z
   .string()

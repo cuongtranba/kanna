@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test"
-import { createMcpSkillAccess } from "./mcp-skill-access"
-import { McpSkillHost } from "./mcp-skill-host"
-import { ACME_REFUNDS, createInProcessSkillPort, manualClock, stdioServer } from "./test-helpers/in-process-skill-port"
+import { createMcpSkillAccess } from "#server/mcp-skills/mcp-skill-access.ts"
+import { McpSkillHost } from "#server/mcp-skills/mcp-skill-host.ts"
+import { ACME_REFUNDS, createInProcessSkillPort, manualClock, stdioServer } from "#server/mcp-skills/test-helpers/in-process-skill-port.ts"
 
 async function accessFor() {
   const port = await createInProcessSkillPort({ acme: ACME_REFUNDS })

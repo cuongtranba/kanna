@@ -2,7 +2,7 @@ import { describe, test, expect, afterEach } from "vite-plus/test"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { initObservability, type ObservabilityHandle } from "./otel.adapter"
+import { initObservability, type ObservabilityHandle } from "#server/otel.adapter.ts"
 
 
 let handle: ObservabilityHandle | null = null

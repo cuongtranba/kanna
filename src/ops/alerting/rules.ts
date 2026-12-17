@@ -38,8 +38,8 @@ import {
   TURN_COST_USD,
   TURN_DURATION_MS,
   TURN_TOKENS,
-} from "../../server/observability"
-import { PERF_ALERT_LABEL, TICKET_SCOPE_ANNOTATION, type AlertAnnotationKey } from "./webhook-payload"
+} from "#server/observability.ts"
+import { PERF_ALERT_LABEL, TICKET_SCOPE_ANNOTATION, type AlertAnnotationKey } from "#ops/alerting/webhook-payload.ts"
 
 export function promMetricName(otelName: string): string {
   return otelName.replaceAll(".", "_")

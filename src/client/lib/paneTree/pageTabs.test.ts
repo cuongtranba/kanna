@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { fallbackPathAfterClose, pluginPagePath, resolvePageRoute } from "./pageTabs"
-import { createDefaultLayout, createPane, createTab } from "./tree"
-import type { PaneLayout, PaneTabTarget } from "./types"
+import { fallbackPathAfterClose, pluginPagePath, resolvePageRoute } from "#client/lib/paneTree/pageTabs.ts"
+import { createDefaultLayout, createPane, createTab } from "#client/lib/paneTree/tree.ts"
+import type { PaneLayout, PaneTabTarget } from "#client/lib/paneTree/types.ts"
 
 function layoutOf(targets: PaneTabTarget[], focusedIndex: number | null): PaneLayout {
   const tabs = targets.map((target) => createTab(target, 0))

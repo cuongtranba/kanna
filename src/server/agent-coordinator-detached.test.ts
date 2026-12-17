@@ -1,9 +1,9 @@
 import { expect, test } from "vite-plus/test"
-import { AgentCoordinator } from "./agent-coordinator"
-import { EventStore } from "./event-store"
-import { InMemoryStorageBackend } from "./storage/in-memory-storage"
-import { AsyncEventQueue } from "./test-helpers/async-event-queue"
-import { waitFor } from "./test-helpers/wait-for"
+import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { EventStore } from "#server/event-store.ts"
+import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
+import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 
 class FlakyDiskStorage extends InMemoryStorageBackend {
   diskGone = false

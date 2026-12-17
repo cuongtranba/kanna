@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react"
-import { cn } from "../../lib/utils"
-import { buttonVariants } from "./button"
+import { cn } from "#client/lib/utils.ts"
+import { buttonVariants } from "#client/components/ui/button.tsx"
 
 type SettingsHeaderButtonVariant = "default" | "outline"
 

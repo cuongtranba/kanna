@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
 import React, { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import type { StackSummary, SidebarChatRow } from "../../../../shared/types"
-import { TooltipProvider } from "../../ui/tooltip"
-import { StacksSection } from "./StacksSection"
+import type { StackSummary, SidebarChatRow } from "#shared/types.ts"
+import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
+import { StacksSection } from "#client/components/chat-ui/sidebar/StacksSection.tsx"
 
 function makeStack(id: string, title: string, memberCount: number, projectIds: string[] = []): StackSummary {
   return {

@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { GIT_REPO_VISIBILITIES, GIT_SYNC_ACTIONS } from "./git-diff-types"
+import { GIT_REPO_VISIBILITIES, GIT_SYNC_ACTIONS } from "#shared/git-diff-types.ts"
 import type {
   BranchActionFailure,
   BranchActionSuccess,
@@ -14,8 +14,8 @@ import type {
   GitHubPublishInfo,
   GitHubRepoAvailabilityResult,
   GitWorktree,
-} from "./git-diff-types"
-import { assertParity } from "./type-parity"
+} from "#shared/git-diff-types.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const diffCommitModeSchema = z.enum(["commit_and_push", "commit_only"])
 

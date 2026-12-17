@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import { DISABLED_SERVICE_BUS_STATUS, type ServiceBusStatus } from "../../shared/service-bus/jetstream-config"
+import { DISABLED_SERVICE_BUS_STATUS, type ServiceBusStatus } from "#shared/service-bus/jetstream-config.ts"
 
 interface ServiceBusState {
   status: ServiceBusStatus

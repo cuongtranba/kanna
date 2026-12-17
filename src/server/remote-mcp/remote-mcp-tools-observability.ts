@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { envelopeToToolResult } from "./remote-mcp-views"
-import { commandTool, topicTool, type RemoteTool } from "./remote-mcp-tool-spec"
+import { envelopeToToolResult } from "#server/remote-mcp/remote-mcp-views.ts"
+import { commandTool, topicTool, type RemoteTool } from "#server/remote-mcp/remote-mcp-tool-spec.ts"
 
 export const observabilityTools: readonly RemoteTool[] = [
   topicTool({

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { boundViolation, normalizeBounded } from "../numeric"
-import { globalPromptAppendViolation, OAUTH_TOKEN_CONCURRENCY_DEFAULT_BOUND, SHARE_DEFAULT_TTL_HOURS_BOUND } from "./bounds"
+import { boundViolation, normalizeBounded } from "#shared/numeric.ts"
+import { globalPromptAppendViolation, OAUTH_TOKEN_CONCURRENCY_DEFAULT_BOUND, SHARE_DEFAULT_TTL_HOURS_BOUND } from "#shared/settings/bounds.ts"
 
 describe("token concurrency bound", () => {
   test("has no ceiling and says so in its message", () => {

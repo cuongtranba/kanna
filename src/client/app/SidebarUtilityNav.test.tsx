@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { MemoryRouter } from "react-router-dom"
-import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
-import { useInboxStore } from "../stores/inboxStore"
-import { SidebarUtilityNav, isUtilityRoute } from "./SidebarUtilityNav"
-import type { PluginSidebarItem } from "../plugins/contributionRegistry"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { useInboxStore } from "#client/stores/inboxStore.ts"
+import { SidebarUtilityNav, isUtilityRoute } from "#client/app/SidebarUtilityNav.tsx"
+import type { PluginSidebarItem } from "#client/plugins/contributionRegistry.ts"
 
 const NO_ITEMS: readonly PluginSidebarItem[] = []
 

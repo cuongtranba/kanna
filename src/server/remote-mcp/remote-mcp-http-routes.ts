@@ -1,9 +1,9 @@
 import type { AuthInfo, McpHttpHandler } from "@modelcontextprotocol/server"
-import { CLIENT_IP_HEADER, type RemoteMcpPrincipal } from "../auth-backend"
-import type { PasswordAuth } from "../better-auth.adapter"
-import { handleOAuthPageRequest } from "./oauth-page-routes"
-import { isRemoteMcpOAuthPath, OAUTH_PAGE_PATHS, REMOTE_MCP_PATH, remoteMcpOriginOf } from "./oauth-paths"
-import type { RemoteMcpBearerVerifier } from "./remote-mcp-bearer"
+import { CLIENT_IP_HEADER, type RemoteMcpPrincipal } from "#server/auth-backend.ts"
+import type { PasswordAuth } from "#server/better-auth.adapter.ts"
+import { handleOAuthPageRequest } from "#server/remote-mcp/oauth-page-routes.ts"
+import { isRemoteMcpOAuthPath, OAUTH_PAGE_PATHS, REMOTE_MCP_PATH, remoteMcpOriginOf } from "#server/remote-mcp/oauth-paths.ts"
+import type { RemoteMcpBearerVerifier } from "#server/remote-mcp/remote-mcp-bearer.ts"
 
 const PROTECTED_RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource"
 const UNAUTHORIZED_CODE = -32000

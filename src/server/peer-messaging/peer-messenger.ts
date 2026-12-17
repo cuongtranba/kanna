@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
-import type { PeerChatOrigin } from "../../shared/command-origin"
-import type { AgentProvider, KannaStatus } from "../../shared/core-types"
+import type { PeerChatOrigin } from "#shared/command-origin.ts"
+import type { AgentProvider, KannaStatus } from "#shared/core-types.ts"
 import {
   PEER_DUPLICATE_WINDOW_MS,
   PEER_LIST_DEFAULT_LIMIT,
@@ -12,12 +12,12 @@ import {
   PEER_RATE_PER_MINUTE,
   PEER_WAIT_DEFAULT_SECONDS,
   PEER_WAIT_MAX_SECONDS,
-} from "../../shared/peer-messaging/limits"
-import { resolvePeerInbound, type PeerInboundMode } from "../../shared/peer-messaging/inbound"
-import { renderPeerPrompt } from "../../shared/peer-messaging/render-prompt"
-import type { QueuedChatMessage } from "../../shared/types"
-import { log } from "../../shared/log"
-import { RateLimiter } from "../rate-limiter"
+} from "#shared/peer-messaging/limits.ts"
+import { resolvePeerInbound, type PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
+import { renderPeerPrompt } from "#shared/peer-messaging/render-prompt.ts"
+import type { QueuedChatMessage } from "#shared/types.ts"
+import { log } from "#shared/log.ts"
+import { RateLimiter } from "#server/rate-limiter.ts"
 
 export type PeerChatStatus = "idle" | "working" | "waiting_for_user"
 
