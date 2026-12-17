@@ -1,7 +1,7 @@
 import type { PluginContext } from "@kanna/plugin"
 import { CLIENT_PKG_MARKER, shout } from "kanna-fixture-client-pkg"
-import { roundTrip } from "#server/__fixtures__/plugins/with-deps/compress.server.ts"
-import { compress } from "#server/__fixtures__/plugins/with-deps/compress.shared.ts"
+import { roundTrip } from "./compress.server"
+import { compress } from "./compress.shared"
 
 export default function contribute(plugin: PluginContext) {
   plugin.handle(compress, roundTrip)

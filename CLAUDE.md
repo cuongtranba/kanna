@@ -67,7 +67,8 @@ string. The rules every change follows:
   `adapters/`. Anything else takes the operation as an injected port (`bun run lint`).
 - **Imports:** every import of a repo file goes through a `package.json` `imports` alias that
   names the file with its extension (`#shared/json.ts`, `#server/…`, `#client/…`, `#beacon/…`,
-  `#ops/…`, `#scripts/…`, `#e2e/…`), never a relative `./` or `../` path. Subpath imports, not
+  `#ops/…`, `#scripts/…`, `#e2e/…`), never a relative `./` or `../` path (except `src/main.tsx`'s CSS and the standalone plugin
+  fixtures). Subpath imports, not
   tsconfig `paths`: the npm package runs `src/server` from source and ships no tsconfig
   (`lint:usestate`, ast-grep).
 - **Types:** no `any`, no `as` or `<T>` casts, no `unknown` in any position in production.

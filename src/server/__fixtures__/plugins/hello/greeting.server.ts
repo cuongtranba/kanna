@@ -1,5 +1,5 @@
 import type { output as ZodOutput } from "zod"
-import { greeting } from "#server/__fixtures__/plugins/hello/greeting.shared.ts"
+import { greeting } from "./greeting.shared"
 
 export const SERVER_ONLY_MARKER = "HELLO_SERVER_ONLY_MARKER"
 

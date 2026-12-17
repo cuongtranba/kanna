@@ -1,7 +1,7 @@
 import type { PluginContext } from "@kanna/plugin"
-import { HelloPanel } from "#server/__fixtures__/plugins/hello/panel.client.tsx"
-import { createGreeting } from "#server/__fixtures__/plugins/hello/greeting.server.ts"
-import { greeting } from "#server/__fixtures__/plugins/hello/greeting.shared.ts"
+import { HelloPanel } from "./panel.client"
+import { createGreeting } from "./greeting.server"
+import { greeting } from "./greeting.shared"
 
 export default function contribute(plugin: PluginContext) {
   plugin.handle(greeting, createGreeting)

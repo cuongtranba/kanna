@@ -7,13 +7,15 @@ note: |
   TypeScript resolve them alike, including from the published npm package, which
   ships no tsconfig. TypeScript does not probe extensions through "imports", so
   the specifier names the file with its extension. src/main.tsx keeps its
-  ./index.css import because src/ root files have no alias.
+  ./index.css import because src/ root files have no alias, and the plugin
+  fixtures are standalone packages with their own package.json.
 files:
   - src/**
   - scripts/**
   - e2e/**
 ignores:
   - src/main.tsx
+  - src/server/__fixtures__/plugins/**
 rule:
   kind: string
   regex: ^["']\.\.?/
