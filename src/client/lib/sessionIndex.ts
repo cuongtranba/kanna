@@ -243,6 +243,13 @@ export function sessionFilterOf(status: KannaStatus): Exclude<SessionFilter, "al
   }
 }
 
+export const SESSION_ORDERS = ["newest", "oldest"] as const
+export type SessionOrder = (typeof SESSION_ORDERS)[number]
+
+export function sessionsInOrder(sessions: readonly SessionEntry[], order: SessionOrder): SessionEntry[] {
+  return [...sessions].sort(order === "newest" ? compareSessions : (left, right) => compareSessions(right, left))
+}
+
 export function sessionsInFilter(sessions: readonly SessionEntry[], filter: SessionFilter): SessionEntry[] {
   if (filter === "all") return [...sessions]
   return sessions.filter((entry) => sessionFilterOf(entry.status) === filter)

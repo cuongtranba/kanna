@@ -192,3 +192,48 @@ test("while reconnecting Home keeps the last sessions, says they may be stale an
   expect(harness.created).toEqual([])
   expect(field.value).toBe("Fix the import")
 })
+
+function idleBacklog(): SidebarData {
+  const path = "/work/alpha/kanna-app"
+  const idle = Array.from({ length: 151 }, (_, index) => chat(`idle-${String(index).padStart(3, "0")}`, `Idle task ${index}`, "idle", path, index === 1 ? 1_000 : 1_000 + index))
+  return {
+    starredProjectGroups: [],
+    projectGroups: [{ groupKey: "p-alpha", localPath: path, chats: [chat("w-new", "Answer the reviewer", "waiting_for_user", path, 9_000), ...idle], previewChats: [], olderChats: [], defaultCollapsed: false }],
+    stacks: [],
+  }
+}
+
+function choice(label: string): HTMLInputElement {
+  const match = [...document.body.querySelectorAll("label")].find((node) => node.textContent?.trim() === label)?.querySelector("input")
+  if (!(match instanceof HTMLInputElement)) throw new Error(`no choice ${label}`)
+  return match
+}
+
+test("Oldest first orders the chosen filter by last activity before the first page is cut, and keeps the filter, the draft and each row's identity", async () => {
+  const harness = await mount({ sessions: buildSessionIndex(idleBacklog()).sessions })
+  const field = harness.container.querySelector("textarea")
+  if (!(field instanceof HTMLTextAreaElement)) throw new Error("no composer")
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, "Keep this draft")
+    field.dispatchEvent(new Event("input", { bubbles: true }))
+  })
+  const filters = harness.container.querySelector("[data-session-filters]")
+  if (!(filters instanceof HTMLElement)) throw new Error("no filters")
+  await click(button(filters, "Idle"))
+  expect(sessionRowIds(harness.container).slice(0, 2)).toEqual(["idle-150", "idle-149"])
+  await click(button(harness.container, "Display options"))
+  await click(choice("Oldest first"))
+  const oldest = sessionRowIds(harness.container)
+  expect(oldest.slice(0, 3)).toEqual(["idle-001", "idle-000", "idle-002"])
+  expect(oldest).toHaveLength(150)
+  expect(oldest).not.toContain("idle-150")
+  expect(button(harness.container, "Show more").textContent).toContain("(1)")
+  expect(button(filters, "Idle").getAttribute("aria-pressed")).toBe("true")
+  expect(field.value).toBe("Keep this draft")
+  await click(choice("Compact rows"))
+  expect(harness.container.querySelector("[data-session-density]")?.getAttribute("data-session-density")).toBe("compact")
+  expect(sessionRowIds(harness.container)).toEqual(oldest)
+  await click(choice("Newest first"))
+  expect(sessionRowIds(harness.container).slice(0, 2)).toEqual(["idle-150", "idle-149"])
+  expect(harness.created).toEqual([])
+})

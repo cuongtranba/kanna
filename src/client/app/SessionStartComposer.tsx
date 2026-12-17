@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FocusEvent, type KeyboardEvent } from "react"
+import { useEffect, useId, useRef, type FocusEvent, type KeyboardEvent } from "react"
 import { Folder, Plus } from "lucide-react"
 import { Button } from "../components/ui/button"
 import type { ProjectOption } from "../lib/sessionIndex"
@@ -23,7 +23,9 @@ export function startSessionKey(projectId: string): string {
 function startHint(label: string | null, hasDraft: boolean, offline: boolean): string {
   if (offline) return "Kanna is reconnecting. Your text stays here until you can start the session."
   if (label === null) return "Choose the project the session works in. Kanna never picks one for you."
-  return hasDraft ? `Sends this as the first message in ${label}.` : `Opens an empty session in ${label}. Nothing runs until you send a message.`
+  return hasDraft
+    ? `Starts a session in ${label} (main checkout) and sends this as its first message.`
+    : `Opens an empty session in ${label} (main checkout). Nothing runs until you send a message.`
 }
 
 function unavailableNotice(chosen: ProjectOption | null, unlisted: boolean, canChooseAnother: boolean): string | null {
@@ -62,6 +64,16 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   const generationRef = useIntentGeneration(owner)
   const hasDraft = draft.text.trim().length > 0
   const hint = notice === null ? startHint(chosen?.label ?? null, hasDraft, offline) : null
+  const hintId = useId()
+  const fieldRef = useRef<HTMLTextAreaElement>(null)
+  const focusRequested = useSessionScopeStore((state) => fixedProjectId !== undefined && state.composerFocusOwner === fixedProjectId)
+  const settleComposerFocus = useSessionScopeStore((state) => state.settleComposerFocus)
+
+  useEffect(() => {
+    if (!focusRequested || fixedProjectId === undefined) return
+    fieldRef.current?.focus()
+    settleComposerFocus(fixedProjectId)
+  }, [focusRequested, fixedProjectId, settleComposerFocus])
 
   const submit = () => {
     if (!chosen || offline) return
@@ -107,8 +119,9 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   }
 
   return (
-    <section aria-label="Start a session" className="rounded-2xl border border-border bg-card p-3" onBlur={handleBlur}>
+    <section aria-label="Start a session" className="rounded-2xl border border-border bg-card p-3 transition-colors focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/30" onBlur={handleBlur}>
       <textarea
+        ref={fieldRef}
         aria-label="What should the session do?"
         placeholder={chosen ? `What should the session in ${chosen.label} do?` : "What should the session do?"}
         rows={3}
@@ -136,12 +149,12 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
               ))}
             </select>
           </label>
-        ) : <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{hint}</p>}
-        <Button className="gap-1.5 shrink-0" disabled={!chosen || offline} pending={pending} onClick={submit}>
+        ) : <p id={hintId} className="min-w-0 flex-1 break-words text-xs text-muted-foreground">{hint}</p>}
+        <Button className="gap-1.5 shrink-0" disabled={!chosen || offline} pending={pending} aria-describedby={hint ? hintId : undefined} onClick={submit}>
           <Plus aria-hidden className="size-4" />New session
         </Button>
       </div>
-      {fixedProjectId === undefined && hint ? <p className="mt-2 text-xs text-muted-foreground">{hint}</p> : null}
+      {fixedProjectId === undefined && hint ? <p id={hintId} className="mt-2 break-words text-xs text-muted-foreground">{hint}</p> : null}
       {notice ? <p role="status" className="mt-2 break-words text-xs text-warning-text">{notice}</p> : null}
       {draft.error ? <p role="alert" className="mt-2 text-xs text-destructive-text">{draft.error}{hasDraft ? " Your text is still here." : ""}</p> : null}
       {chosen && draft.startedChatId ? (

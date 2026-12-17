@@ -4,6 +4,7 @@ import "../lib/testing/setupHappyDom"
 import type { SidebarData } from "../../shared/types"
 import { buildSessionIndex, sessionsInProject, type SessionEntry } from "../lib/sessionIndex"
 import { WORKSPACE_DATA, buttonNamed, clickOn, fixtureChat, mountView, sessionRowIds, typeInto, type MountedView } from "../lib/testing/workspaceFixture"
+import { act } from "react"
 import { useSessionScopeStore } from "../stores/sessionScopeStore"
 import { ProjectView, type ProjectSection, type ProjectViewProps } from "./ProjectPage"
 
@@ -102,7 +103,9 @@ test("while reconnecting the project page keeps its sessions and holds New sessi
   view = await mountView(createElement(ProjectView, { ...projectProps("p-alpha", "overview", recorded), offline: true }))
   expect(sessionRowIds(view.container).sort()).toEqual(["i1", "st1", "w1", "wt1"])
   expect(view.container.querySelector('[role="status"]')?.textContent).toContain("Reconnecting")
-  expect(buttonNamed(view.container, "New session").disabled).toBe(true)
+  const composer = view.container.querySelector('[aria-label="Start a session"]')
+  if (!(composer instanceof HTMLElement)) throw new Error("no composer")
+  expect(buttonNamed(composer, "New session").disabled).toBe(true)
 })
 
 const ALPHA_PATH = "/work/alpha/kanna-app"
@@ -210,4 +213,74 @@ test("a draft typed on one project's overview is still there after visiting anot
   await view.render(createElement(ProjectView, busyProps("overview", recorded)))
   expect(composer().value).toBe("Plan the alpha release")
   expect(rowsIn(view.container, "project-waiting-heading")).toEqual(["dup-wait", "old-wait"])
+})
+
+function headerNewSession(container: HTMLElement): HTMLButtonElement {
+  const node = container.querySelector("[data-project-new-session]")
+  if (!(node instanceof HTMLButtonElement)) throw new Error("no header New session")
+  return node
+}
+
+function composerField(container: HTMLElement): HTMLTextAreaElement {
+  const field = container.querySelector("textarea")
+  if (!(field instanceof HTMLTextAreaElement)) throw new Error("no composer")
+  return field
+}
+
+test("the breadcrumb names this project and its Projects link goes back to the directory", async () => {
+  const recorded = recorder()
+  view = await mountView(createElement(ProjectView, projectProps("p-beta", "sessions", recorded)))
+  const crumbs = view.container.querySelector('nav[aria-label="Breadcrumb"]')
+  if (!(crumbs instanceof HTMLElement)) throw new Error("no breadcrumb")
+  expect(crumbs.querySelector('[aria-current="page"]')?.textContent).toBe("kanna-app · beta")
+  await clickOn(buttonNamed(crumbs, "Projects"))
+  expect(recorded.navigations).toEqual(["/projects"])
+})
+
+test("New session in the header returns each same-named project to its own Overview and focuses its composer with that project's draft, starting nothing", async () => {
+  const recorded = recorder()
+  const started: string[] = []
+  const props = (projectId: "p-alpha" | "p-beta", section: ProjectSection): ProjectViewProps => ({
+    ...projectProps(projectId, section, recorded),
+    onStart: async (target) => {
+      started.push(target)
+      return "chat-new"
+    },
+  })
+  act(() => {
+    useSessionScopeStore.getState().editDraft("p-alpha", "Alpha release plan")
+    useSessionScopeStore.getState().editDraft("p-beta", "Beta spacing fix")
+  })
+  view = await mountView(createElement(ProjectView, props("p-alpha", "sessions")))
+  await clickOn(headerNewSession(view.container))
+  expect(recorded.navigations).toEqual(["/projects/p-alpha"])
+  await view.render(createElement(ProjectView, props("p-alpha", "overview")))
+  expect(document.activeElement).toBe(composerField(view.container))
+  expect(composerField(view.container).value).toBe("Alpha release plan")
+
+  await view.render(createElement(ProjectView, props("p-beta", "changes")))
+  await clickOn(headerNewSession(view.container))
+  expect(recorded.navigations).toEqual(["/projects/p-alpha", "/projects/p-beta"])
+  await view.render(createElement(ProjectView, props("p-beta", "overview")))
+  expect(document.activeElement).toBe(composerField(view.container))
+  expect(composerField(view.container).value).toBe("Beta spacing fix")
+
+  act(() => composerField(view?.container ?? document.body).blur())
+  await clickOn(headerNewSession(view.container))
+  expect(recorded.navigations).toHaveLength(2)
+  expect(document.activeElement).toBe(composerField(view.container))
+  expect(started).toEqual([])
+  expect(useSessionScopeStore.getState().drafts["p-alpha"]?.text).toBe("Alpha release plan")
+  expect(useSessionScopeStore.getState().composerFocusOwner).toBeNull()
+})
+
+test("the start hint says an empty start opens an empty session and a draft is sent as the first message, naming the project and its checkout", async () => {
+  view = await mountView(createElement(ProjectView, projectProps("p-alpha", "overview", recorder())))
+  const composer = view.container.querySelector('[aria-label="Start a session"]')
+  if (!(composer instanceof HTMLElement)) throw new Error("no composer")
+  const start = buttonNamed(composer, "New session")
+  const hint = () => document.getElementById(start.getAttribute("aria-describedby") ?? "")?.textContent
+  expect(hint()).toBe("Opens an empty session in kanna-app · alpha (main checkout). Nothing runs until you send a message.")
+  await typeInto(composerField(view.container), "Plan the alpha release")
+  expect(hint()).toBe("Starts a session in kanna-app · alpha (main checkout) and sends this as its first message.")
 })

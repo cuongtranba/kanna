@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
-import { FolderGit2, GitCompare, Layers, SquareKanban, Star } from "lucide-react"
+import { FolderGit2, GitCompare, Layers, Plus, SquareKanban, Star } from "lucide-react"
 import { Button } from "../components/ui/button"
 import { useNow } from "../hooks/useNow"
 import { chatPath, PROJECT_SECTIONS, PROJECTS_PATH, projectPath, stackPath, type ProjectSection } from "../lib/paneTree"
@@ -75,12 +75,17 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
   const overview = useMemo(() => projectOverviewLists(sessions, OVERVIEW_RECENT_LIMIT), [sessions])
   const setFilter = useSessionScopeStore((state) => state.setFilter)
+  const requestComposerFocus = useSessionScopeStore((state) => state.requestComposerFocus)
   const starring = usePendingAction(starKey(project.projectId))
   const scope = projectScope(project.projectId)
   const projectOption = useMemo(() => [{ ...project }], [project])
   const showSessions = (filter: SessionFilter) => {
     setFilter(scope, filter)
     onNavigate(projectPath(project.projectId, "sessions"))
+  }
+  const startHere = () => {
+    requestComposerFocus(project.projectId)
+    if (section !== "overview") onNavigate(projectPath(project.projectId, "overview"))
   }
   const sessionRows = (entries: readonly SessionEntry[]) => (
     <ul className="divide-y divide-border">
@@ -94,7 +99,15 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
     <WorkspacePageFrame offline={offline}>
         <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 basis-60">
-            <p className="text-xs font-medium text-muted-foreground">Project</p>
+            <nav aria-label="Breadcrumb">
+              <ol className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                <li className="shrink-0">
+                  <button type="button" className="rounded-sm font-medium hover:text-foreground hover:underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" onClick={() => onNavigate(PROJECTS_PATH)}>Projects</button>
+                </li>
+                <li aria-hidden className="shrink-0">/</li>
+                <li aria-current="page" className="min-w-0 truncate">{project.label}</li>
+              </ol>
+            </nav>
             <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-foreground">{project.label}</h1>
             <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{shortenHomePath(project.localPath, homeDir)}</p>
           </div>
@@ -113,6 +126,9 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
             </Button>
             <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onNavigate(`/boards/${encodeURIComponent(project.projectId)}`)}>
               <SquareKanban aria-hidden className="size-4" />Boards
+            </Button>
+            <Button size="sm" variant={section === "overview" ? "outline" : "default"} className="gap-1.5" data-project-new-session onClick={startHere}>
+              <Plus aria-hidden className="size-4" />New session
             </Button>
           </div>
         </header>
