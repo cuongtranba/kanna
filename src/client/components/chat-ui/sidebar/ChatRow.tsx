@@ -86,6 +86,7 @@ function ChatRowImpl({
   const trailingLabel = showShortcutHint && shortcutHint ? shortcutHint : stampLabel
   const showShortcutKeycap = showShortcutHint && Boolean(shortcutHint)
   const isActive = activeChatId === chat.chatId
+  const rowName = ownerLabel ? `${chat.title} (${ownerLabel})` : chat.title
 
   const tone = indicator?.tone ?? null
   const minSlotWidth = chat.canFork ? "min-w-12" : "min-w-6"
@@ -294,6 +295,7 @@ function ChatRowImpl({
                 launch("chat.fork", () => onForkChat(chat.chatId))
               }}
               title="Fork chat"
+              aria-label={`Fork chat: ${rowName}`}
             >
               <Split className="size-3.5" />
             </Button>
@@ -308,6 +310,7 @@ function ChatRowImpl({
               launch("chat.archive", () => onArchiveChat(chat.chatId))
             }}
             title="Archive chat"
+            aria-label={`Archive chat: ${rowName}`}
           >
             <Archive className="size-3.5" />
           </Button>

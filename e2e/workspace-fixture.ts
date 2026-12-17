@@ -39,9 +39,15 @@ function encodeProjectDir(cwd: string): string {
   return cwd.replace(/[^a-zA-Z0-9]/g, "-")
 }
 
-export async function seedWorkspace(home: string, bulkCount = 240, now = Date.now()): Promise<FixtureSession[]> {
+export const DUPLICATE_TITLE = "Duplicate fixture title"
+
+export function duplicateTitleSessions(): FixtureSession[] {
+  return ["work/alpha/kanna-app", "work/beta/kanna-app", "work/rallium"].map((project, index) => ({ id: uuid(2000 + index), project, title: DUPLICATE_TITLE, ageMs: 60_000 }))
+}
+
+export async function seedWorkspace(home: string, bulkCount = 240, now = Date.now(), extra: readonly FixtureSession[] = []): Promise<FixtureSession[]> {
   for (const project of FIXTURE_PROJECTS) await mkdir(join(home, project), { recursive: true })
-  const sessions = fixtureSessions(bulkCount)
+  const sessions = [...fixtureSessions(bulkCount), ...extra]
   for (const session of sessions) {
     const cwd = join(home, session.project)
     const dir = join(home, ".claude", "projects", encodeProjectDir(cwd))

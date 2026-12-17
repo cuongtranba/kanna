@@ -35,7 +35,7 @@ test("tabs cycle from the keyboard, split, resize from the keyboard, drag into a
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${boot.baseUrl}/chat/${chatIds[0]}`)
   await expect(tabNamed(page, first.title)).toHaveAttribute("aria-selected", "true")
-  await page.getByRole("region", { name: "Recent sessions" }).getByRole("button", { name: new RegExp(second.title) }).click()
+  await page.getByRole("region", { name: "Recent sessions" }).getByRole("button", { name: new RegExp(`^${second.title}`) }).click()
   await expect(page.getByRole("tab")).toHaveCount(2)
   await expect(tabNamed(page, second.title)).toHaveAttribute("aria-selected", "true")
 

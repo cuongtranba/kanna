@@ -124,7 +124,7 @@ function FollowingPill({ chatId }: { chatId?: string }) {
           style={{ background: "color-mix(in oklch, var(--muted) 60%, transparent)" }}
         >
           <span aria-hidden className="inline-block w-[6px] h-[6px] rounded-full" style={{ backgroundColor: "var(--warning)" }} />
-          <span className="sr-only @2xl:not-sr-only" style={{ color: "var(--warning)" }}>following</span>
+          <span className="sr-only @2xl:not-sr-only text-warning-text">following</span>
         </span>
       </TooltipTrigger>
       <TooltipContent side="bottom">

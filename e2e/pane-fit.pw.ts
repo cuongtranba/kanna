@@ -62,7 +62,7 @@ async function widths(page: Page): Promise<number[]> {
 }
 
 async function openRail(page: Page, title: string) {
-  await page.getByRole("region", { name: "Recent sessions" }).getByRole("button", { name: new RegExp(title) }).click()
+  await page.getByRole("region", { name: "Recent sessions" }).getByRole("button", { name: new RegExp(`^${title}`) }).click()
   await expect(page.getByRole("tab", { name: new RegExp(title) })).toHaveAttribute("aria-selected", "true")
 }
 

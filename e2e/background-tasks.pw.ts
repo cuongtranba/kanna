@@ -35,7 +35,7 @@ async function openSideBySide(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${boot.baseUrl}/chat/${chatIds[0]}`)
   await expect(page.getByRole("tab", { name: new RegExp(owner.title) })).toHaveAttribute("aria-selected", "true")
-  await page.getByRole("region", { name: "Recent sessions" }).getByRole("button", { name: new RegExp(bystander.title) }).click()
+  await page.getByRole("region", { name: "Recent sessions" }).getByRole("button", { name: new RegExp(`^${bystander.title}`) }).click()
   await expect(page.getByRole("tab")).toHaveCount(2)
   await page.getByRole("button", { name: "Split right" }).click()
   await expect(page.locator("[data-pane-id]")).toHaveCount(2)

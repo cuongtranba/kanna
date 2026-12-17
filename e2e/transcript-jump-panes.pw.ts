@@ -47,7 +47,7 @@ function sessionTabs(page: Page, title: string) {
 }
 
 async function openRail(page: Page, title: string) {
-  await page.getByRole("region", { name: "Recent sessions" }).getByRole("button", { name: new RegExp(title) }).click()
+  await page.getByRole("region", { name: "Recent sessions" }).getByRole("button", { name: new RegExp(`^${title}`) }).click()
   await expect(page.getByRole("tab", { name: new RegExp(title) })).toHaveAttribute("aria-selected", "true")
 }
 
@@ -92,7 +92,7 @@ test("a session already open in one pane is brought forward there when opened ag
   await sideBySide(page, ARTIFACT_TITLE, PALETTE)
   const artifactPane = await paneShowing(page, ARTIFACT_TITLE).getAttribute("data-pane-id")
   await paneShowing(page, PALETTE).getByRole("textbox", { name: "Chat input" }).click()
-  await page.getByRole("region", { name: "Recent sessions" }).getByRole("button", { name: new RegExp(ARTIFACT_TITLE) }).click()
+  await page.getByRole("region", { name: "Recent sessions" }).getByRole("button", { name: new RegExp(`^${ARTIFACT_TITLE}`) }).click()
   await expect(sessionTabs(page, ARTIFACT_TITLE)).toHaveCount(1)
   await expect(panes(page)).toHaveCount(2)
   await expect(paneShowing(page, ARTIFACT_TITLE)).toHaveAttribute("data-pane-id", artifactPane ?? "")
