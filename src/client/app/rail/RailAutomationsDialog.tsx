@@ -20,18 +20,21 @@ import { useCronJobsStore } from "../../stores/cronJobsStore"
 import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
 import { useOptionalKannaSocket } from "../KannaSocketProvider"
 import { RAIL_BUTTON_CLASS, railButtonTone } from "./railButton"
+import { TOUCH_HIT_AREA } from "../ChatPage/detail/cardActions"
 
 const SCHEDULE_ROW_CLASS =
-  "flex w-full min-w-0 items-center gap-[9px] rounded-[9px] px-2.5 py-2 text-left text-sm leading-[1.45] max-md:min-h-11 max-md:py-0"
+  "flex w-full min-w-0 items-center gap-[9px] rounded-[9px] px-2.5 py-2 text-left text-sm leading-[1.45]"
 
-const SCHEDULE_ACTION_CLASS =
-  "-mr-2 flex min-h-7 shrink-0 items-center md:-my-1 gap-1.5 whitespace-nowrap rounded-[9px] px-2 text-sm font-semibold text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent motion-reduce:transition-none max-md:min-h-11 max-md:min-w-11"
+const SCHEDULE_ACTION_CLASS = cn(
+  TOUCH_HIT_AREA,
+  "-my-1 -mr-2 flex min-h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[9px] px-2 text-sm font-semibold text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent motion-reduce:transition-none",
+)
 
 const PAGE_LINK_CLASS =
   "flex min-h-9 items-center rounded-[9px] px-2.5 text-sm leading-[1.45] text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none max-md:min-h-11"
 
 const MANAGE_TRIGGER_CLASS =
-  "flex min-h-7 shrink-0 items-center gap-1 rounded-[9px] px-2 text-13 text-muted-foreground max-md:after:absolute max-md:after:inset-x-0 max-md:after:top-1/2 max-md:after:h-11 max-md:after:-translate-y-1/2 relative transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand data-[state=open]:bg-hover data-[state=open]:text-foreground motion-reduce:transition-none max-md:min-h-11"
+  "flex min-h-7 shrink-0 items-center gap-1 rounded-[9px] px-2 text-13 text-muted-foreground max-md:after:absolute max-md:after:inset-x-0 max-md:after:top-1/2 max-md:after:h-11 max-md:after:-translate-y-1/2 relative transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand data-[state=open]:bg-hover data-[state=open]:text-foreground motion-reduce:transition-none"
 
 const WORKFLOWS_ROUTE_PATTERN = "/workflows/:chatId"
 
@@ -79,8 +82,8 @@ function ScheduleRow({ row, ownerLabel, blocked, noteId }: { row: CronJobsGlobal
   return (
     <li data-chat-id={chatId} data-cron-job={job.jobId} className={SCHEDULE_ROW_CLASS}>
       <WorkspaceIcon name="bolt" />
-      <div className="min-w-0 flex-1 md:flex md:items-baseline md:gap-2">
-        <p className="truncate text-foreground md:max-w-[62%] md:shrink-0">
+      <div className="flex min-w-0 flex-1 items-baseline gap-2">
+        <p className="max-w-[62%] shrink-0 truncate text-foreground">
           {job.instruction} · {humanizeSchedule(job.schedule, job.scheduleText)}
         </p>
         <p className="flex min-w-0 text-13 leading-[1.45] text-muted-foreground">
@@ -196,7 +199,7 @@ export function AutomationsDialog({ dom }: { dom: DomPort }) {
         onOpenAutoFocus={handleOpenAutoFocus}
         onCloseAutoFocus={handleCloseAutoFocus}
       >
-        <div className="flex min-w-0 items-center gap-2 pr-[47px] max-md:-my-[5px]">
+        <div className="flex min-w-0 items-center gap-2 pr-[47px]">
           <DialogTitle className="flex-1 pr-0">Automations</DialogTitle>
           <ManagePages pathname={pathname} />
         </div>

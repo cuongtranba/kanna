@@ -8,6 +8,8 @@ const STREAM_MARK = "[stream]"
 const ASK_MARK = "[ask]"
 const PLAN_MARK = "[plan]"
 const PLAN_INPUT = { plan: "1. Narrow the session rail to 240 px\n2. Re-run the layout checks" }
+const LAYOUT_PLAN_MARK = "[layout-plan]"
+const LAYOUT_PLAN_INPUT = { plan: "I grouped sessions by recent activity. Each row keeps its project label, and pinned sessions stay at the top. Should I apply this layout?" }
 const BACKGROUND_MARK = "[bg]"
 const EDIT_MARK = "[edit]"
 const EDIT_FILE = "Sidebar.tsx"
@@ -94,6 +96,10 @@ function onUser(message: { message?: { content?: unknown }; uuid?: string }) {
   }
   if (prompt.includes(ASK_MARK)) {
     requestDecision("AskUserQuestion", ASK_INPUT)
+    return
+  }
+  if (prompt.includes(LAYOUT_PLAN_MARK)) {
+    requestDecision("ExitPlanMode", LAYOUT_PLAN_INPUT)
     return
   }
   if (prompt.includes(PLAN_MARK)) {

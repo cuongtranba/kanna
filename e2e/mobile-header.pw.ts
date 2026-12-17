@@ -77,8 +77,16 @@ test("on a phone the Automations dialog replaces the drawer instead of stacking 
   await expect(page.getByRole("dialog", { name: "Workspace navigation" })).toHaveCount(0)
   const manage = dialog.getByRole("button", { name: "Manage automation pages" })
   await dialog.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)))
-  const manageBox = await manage.boundingBox()
-  expect(manageBox?.height ?? 0).toBeGreaterThanOrEqual(44)
+  const tapsWithin44px = await manage.evaluate((element) => {
+    const rect = element.getBoundingClientRect()
+    const x = rect.left + rect.width / 2
+    const y = rect.top + rect.height / 2
+    return [[x, y - 21.5], [x, y + 21.5], [x - 21.5, y], [x + 21.5, y]].every(([px, py]) => {
+      const hit = document.elementFromPoint(px ?? 0, py ?? 0)
+      return hit !== null && element.contains(hit)
+    })
+  })
+  expect(tapsWithin44px).toBe(true)
   await manage.focus()
   await page.keyboard.press("Enter")
   const pages = page.getByRole("navigation", { name: "Automation pages" })

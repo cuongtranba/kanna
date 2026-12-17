@@ -109,7 +109,7 @@ export function collectPendingQuestionRuns(
   return pending
 }
 
-const TRANSCRIPT_END_SPACING = { paddingBottom: 24 }
+const TRANSCRIPT_END_SPACING = { paddingBottom: 14 }
 
 interface ChatTranscriptViewportProps {
   activeChatId: string | null
@@ -407,7 +407,7 @@ export const ChatTranscriptViewport = memo(({
   const liveTunnelRecord = liveTunnelId && tunnels ? tunnels[liveTunnelId] : undefined
 
   const listFooter = (
-    <div className="mx-auto w-full max-w-[750px] pt-4">
+    <div className="mx-auto w-full max-w-[750px] pt-4 empty:hidden">
       <PluginsFooterSlot />
       {loopProgress && hasLoopProgressContent(loopProgress) ? (
         <div className="pb-4">
@@ -448,7 +448,7 @@ export const ChatTranscriptViewport = memo(({
           <BackgroundTasksSection chatId={activeChatId} tasks={backgroundTasks} />
         </div>
       ) : null}
-      {isProcessing ? <LiveTurnIndicator chatId={activeChatId} status={runtimeStatus ?? undefined} /> : null}
+      {isProcessing && runtimeStatus !== "waiting_for_user" ? <LiveTurnIndicator chatId={activeChatId} status={runtimeStatus ?? undefined} /> : null}
       {queuedMessages.map((message) => (
         <QueuedUserMessage
           key={message.id}

@@ -9,6 +9,7 @@ import { cn } from "../../lib/utils"
 import { runDetached } from "../../lib/runDetached"
 import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
 import { useTranscriptRenderOptions } from "./render-context"
+import { TRANSCRIPT_PROSE_CLASS } from "./TextMessage"
 import { renderMarkdownBlocks } from "../lexical/markdown/renderMessage"
 import { ExitPlanModeMessageStore } from "./ExitPlanModeMessage.store"
 import { useCopyFeedback, type CopyFeedbackPorts } from "../../stores/copyFeedbackStore"
@@ -228,23 +229,8 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
   return (
     <div data-plan-proposal>
       <div className="relative overflow-hidden group/plan">
-        {input?.plan && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={copied ? "Copied" : "Copy plan"}
-            className={cn(
-              "absolute right-0 top-0 z-10 h-11 w-11 md:h-8 md:w-8 rounded-md text-muted-foreground opacity-100 md:opacity-0 md:group-hover/plan:opacity-100 transition-opacity [@media(hover:none)]:!opacity-100",
-              !copied && "hover:text-foreground",
-              copied && "hover:!bg-transparent hover:!border-transparent"
-            )}
-            onClick={handleCopy}
-          >
-            {copied ? <Check className="h-4 w-4 text-success-text" /> : <Copy className="h-4 w-4" />}
-          </Button>
-        )}
         <div className={cn(
-          "overflow-auto pr-12 no-pre-highlight transition-colors md:pr-10",
+          "overflow-auto no-pre-highlight transition-colors",
           isComplete && !expanded && "max-h-[min(400px,40vh)]",
           isComplete && "hover:!pb-[32px]"
         )}>
@@ -259,7 +245,7 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
             </Button>
           )}
           {input?.plan ? (
-            <div className="prose prose-sm dark:prose-invert max-w-none [&>:first-child]:mt-0 [&>:last-child]:mb-0">
+            <div className={TRANSCRIPT_PROSE_CLASS}>
               {renderMarkdownBlocks(input.plan)}
             </div>
           ) : (
@@ -268,7 +254,20 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
         </div>
       </div>
 
-      <div className={CARD_BOX}>{planFooter}</div>
+      <div className={cn(CARD_BOX, "flex items-start gap-[9px]")}>
+        <div className="min-w-0 flex-1 break-words">{planFooter}</div>
+        {input?.plan ? (
+          <Button
+            variant="none"
+            size="none"
+            aria-label={copied ? "Copied" : "Copy plan"}
+            className={cn(CARD_GHOST_ACTION, "shrink-0 text-muted-foreground", !copied && "hover:text-foreground")}
+            onClick={handleCopy}
+          >
+            {copied ? <Check aria-hidden className="size-[18px] text-success-text" /> : <Copy aria-hidden className="size-[18px]" strokeWidth={1.7} />}
+          </Button>
+        ) : null}
+      </div>
     </div>
   )
 }
