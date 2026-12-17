@@ -1,13 +1,15 @@
-import { useEffect, useId, useRef, type FocusEvent, type KeyboardEvent } from "react"
+import { useEffect, useId, useMemo, useRef, type FocusEvent, type KeyboardEvent } from "react"
 import { PROVIDER_ICON_NAME } from "../components/chat-ui/ChatPreferenceControls"
 import { Spinner } from "../components/ui/spinner"
 import { HoverHint } from "../components/ui/truncated-text"
 import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
 import type { ProjectOption } from "../lib/sessionIndex"
 import { isProjectFolderUnavailable, toError } from "../../shared/errors"
-import { isAgentProvider } from "../../shared/types"
+import { allProjectGroups } from "../../shared/sidebar-data"
+import { isAgentProvider, type SidebarChatRow, type SidebarData } from "../../shared/types"
 import { newSessionComposerId, useChatPreferencesStore } from "../stores/chatPreferencesStore"
-import { DEFAULT_SCOPE_VIEW, EMPTY_START_DRAFT, UNASSIGNED_OWNER, useSessionScopeStore } from "../stores/sessionScopeStore"
+import { useKannaStateStore } from "../stores/kannaStateStore"
+import { DEFAULT_SCOPE_VIEW, EMPTY_START_DRAFT, UNASSIGNED_OWNER, useSessionScopeStore, type SentStart } from "../stores/sessionScopeStore"
 import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
 import { catalogWithProvider, useProviderCatalog } from "./useProviderCatalog"
 
@@ -86,6 +88,54 @@ function AgentPicker({ projectId }: { projectId: string | null }) {
   )
 }
 
+function projectChats(sidebarData: SidebarData, projectId: string): SidebarChatRow[] {
+  const group = allProjectGroups(sidebarData).find((candidate) => candidate.groupKey === projectId)
+  return group ? [...group.chats, ...group.previewChats, ...group.olderChats] : []
+}
+
+function newestOf(chats: readonly SidebarChatRow[]): SidebarChatRow | null {
+  return chats.reduce<SidebarChatRow | null>((newest, chat) => (newest === null || chat._creationTime > newest._creationTime ? chat : newest), null)
+}
+
+function newestChatAt(projectId: string): number | null {
+  return newestOf(projectChats(useKannaStateStore.getState().sidebarData, projectId))?._creationTime ?? null
+}
+
+function useSessionStartedSince(projectId: string | null, sent: SentStart | null): SidebarChatRow | null {
+  const sidebarData = useKannaStateStore((state) => state.sidebarData)
+  return useMemo(() => {
+    if (projectId === null || sent === null) return null
+    const after = sent.newestChatAt
+    return newestOf(projectChats(sidebarData, projectId).filter((chat) => after === null || chat._creationTime > after))
+  }, [projectId, sent, sidebarData])
+}
+
+interface UnconfirmedStartProps {
+  id: string
+  label: string
+  candidate: SidebarChatRow | null
+  onOpen: (chatId: string) => void
+  onKeep: () => void
+  onDiscard: () => void
+}
+
+const NOTICE_ACTION = "inline-flex min-h-11 shrink-0 items-center rounded-sm font-medium text-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-brand md:min-h-0"
+
+function UnconfirmedStart({ id, label, candidate, onOpen, onKeep, onDiscard }: UnconfirmedStartProps) {
+  return (
+    <div id={id} role="status" className="mt-2 flex flex-wrap items-center gap-x-3 px-1.5 text-xs text-warning-text">
+      <p className="w-full min-w-0 break-words">
+        {candidate
+          ? `The page reloaded before Kanna confirmed this start. “${candidate.title}” started in ${label} around then and may be it.`
+          : `The page reloaded before Kanna confirmed this start. No new session has appeared in ${label}; check before you send it again.`}
+      </p>
+      {candidate ? <button type="button" className={NOTICE_ACTION} onClick={() => onOpen(candidate.chatId)}>Open that session</button> : null}
+      <button type="button" className={NOTICE_ACTION} onClick={onKeep}>Keep as a new draft</button>
+      <button type="button" className={NOTICE_ACTION} onClick={onDiscard}>Discard this copy</button>
+    </div>
+  )
+}
+
 function useIntentGeneration(owner: string) {
   const generation = useRef(0)
   const shownOwner = useRef(owner)
@@ -111,6 +161,11 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   const editDraft = useSessionScopeStore((state) => state.editDraft)
   const chooseProject = useSessionScopeStore((state) => state.chooseProject)
   const pending = usePendingAction(startSessionKey(owner))
+  const draftsUnsaved = useSessionScopeStore((state) => state.draftsUnsaved)
+  const keepUnconfirmed = useSessionScopeStore((state) => state.keepUnconfirmed)
+  const discardUnconfirmed = useSessionScopeStore((state) => state.discardUnconfirmed)
+  const startedSince = useSessionStartedSince(projectId, draft.unconfirmed)
+  const unconfirmedId = useId()
   const generationRef = useIntentGeneration(owner)
   const hasDraft = draft.text.trim().length > 0
   const hint = notice === null ? startHint(chosen?.label ?? null, hasDraft, offline) : null
@@ -132,7 +187,8 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
     runPendingAction(startSessionKey(target), async () => {
       const store = useSessionScopeStore.getState()
       const submitted = store.drafts[target] ?? EMPTY_START_DRAFT
-      store.markSent(target, submitted.revision)
+      if (submitted.unconfirmed) return
+      store.markSent(target, submitted.revision, newestChatAt(target))
       try {
         const chatId = await onStart(target, submitted.text.trim())
         const current = useSessionScopeStore.getState().drafts[target] ?? EMPTY_START_DRAFT
@@ -170,6 +226,8 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   }
 
   const startLabel = hasDraft ? "Start and send" : "Create empty session"
+  const hintDescription = hint ? hintId : undefined
+  const startDescription = draft.unconfirmed && chosen ? unconfirmedId : hintDescription
 
   return (
     <section aria-label="Start a session" onBlur={handleBlur} className="relative">
@@ -218,9 +276,9 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
           <AgentPicker projectId={projectId} />
           <button
             type="button"
-            disabled={!chosen || offline || pending}
+            disabled={!chosen || offline || pending || draft.unconfirmed !== null}
             aria-busy={pending || undefined}
-            aria-describedby={hint ? hintId : undefined}
+            aria-describedby={startDescription}
             onClick={submit}
             className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:bg-primary/50 motion-reduce:transition-none max-md:size-11"
           >
@@ -229,6 +287,17 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
           </button>
         </div>
       </div>
+      {chosen && draft.unconfirmed ? (
+        <UnconfirmedStart
+          id={unconfirmedId}
+          label={chosen.label}
+          candidate={startedSince}
+          onOpen={(chatId) => onOpen(chosen.projectId, chatId)}
+          onKeep={() => keepUnconfirmed(chosen.projectId)}
+          onDiscard={() => discardUnconfirmed(chosen.projectId)}
+        />
+      ) : null}
+      {draftsUnsaved && hasDraft ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">This browser would not save the draft, so a reload here would lose it. Copy it somewhere safe.</p> : null}
       {notice ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">{notice}</p> : null}
       {draft.error ? <p role="alert" className="mt-2 break-words px-1.5 text-xs text-destructive-text">{draft.error}{hasDraft ? " Your text is still here." : ""}</p> : null}
       {chosen && draft.startedChatId ? (

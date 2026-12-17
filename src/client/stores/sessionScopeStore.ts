@@ -27,12 +27,18 @@ export interface ScopeView {
   readonly density: SessionDensity
 }
 
+export interface SentStart {
+  readonly revision: number
+  readonly newestChatAt: number | null
+}
+
 export interface StartDraft {
   readonly text: string
   readonly revision: number
   readonly error: string | null
   readonly startedChatId: string | null
-  readonly sentRevision: number | null
+  readonly pending: SentStart | null
+  readonly unconfirmed: SentStart | null
 }
 
 export type StartOutcome =
@@ -42,13 +48,14 @@ export type StartOutcome =
   | { readonly kind: "unavailable" }
 
 export const DEFAULT_SCOPE_VIEW: ScopeView = { filter: "all", visibleLimit: SESSION_PAGE_SIZE, projectId: null, order: "newest", density: "comfortable" }
-export const EMPTY_START_DRAFT: StartDraft = { text: "", revision: 0, error: null, startedChatId: null, sentRevision: null }
+export const EMPTY_START_DRAFT: StartDraft = { text: "", revision: 0, error: null, startedChatId: null, pending: null, unconfirmed: null }
 
 interface SessionScopeState {
   views: Readonly<Record<string, ScopeView>>
   drafts: Readonly<Record<string, StartDraft>>
   startRequested: boolean
   composerFocusOwner: string | null
+  draftsUnsaved: boolean
   setFilter: (scope: string, filter: SessionFilter) => void
   setOrder: (scope: string, order: SessionOrder) => void
   setDensity: (scope: string, density: SessionDensity) => void
@@ -57,8 +64,10 @@ interface SessionScopeState {
   showMore: (scope: string) => void
   editDraft: (owner: string, text: string) => void
   chooseProject: (scope: string, projectId: string | null) => void
-  markSent: (owner: string, revision: number) => void
+  markSent: (owner: string, revision: number, newestChatAt: number | null) => void
   settleStart: (owner: string, revision: number, outcome: StartOutcome) => void
+  keepUnconfirmed: (owner: string) => void
+  discardUnconfirmed: (owner: string) => void
   forgetStarted: (owner: string) => void
   requestStart: () => void
   reset: () => void
@@ -69,21 +78,22 @@ function draftOf(drafts: Readonly<Record<string, StartDraft>>, owner: string): S
 }
 
 function settled(draft: StartDraft, revision: number, outcome: StartOutcome): StartDraft {
-  if (outcome.kind === "failed") return { ...draft, error: outcome.message, sentRevision: null }
-  if (outcome.kind === "unavailable") return { ...draft, error: null, sentRevision: null }
+  const pending = draft.pending?.revision === revision ? null : draft.pending
+  if (outcome.kind === "failed") return { ...draft, error: outcome.message, pending }
+  if (outcome.kind === "unavailable") return { ...draft, error: null, pending }
   const text = draft.revision === revision ? "" : draft.text
-  return { ...draft, text, error: null, startedChatId: outcome.kind === "started" ? outcome.chatId : null, sentRevision: null }
+  return { ...draft, text, error: null, startedChatId: outcome.kind === "started" ? outcome.chatId : null, pending }
 }
 
 function restorableDrafts(drafts: Readonly<Record<string, StartDraft>>): Record<string, StartDraft> {
   return Object.fromEntries(
     Object.entries(drafts)
-      .filter(([, draft]) => draft.text.length > 0 && draft.sentRevision !== draft.revision)
-      .map(([owner, draft]) => [owner, { ...draft, error: null, startedChatId: null, sentRevision: null }]),
+      .filter(([, draft]) => draft.text.length > 0)
+      .map(([owner, draft]) => [owner, { ...draft, error: null, startedChatId: null, pending: null, unconfirmed: draft.unconfirmed ?? draft.pending }]),
   )
 }
 
-function tolerantStorage(storage: StoragePort): StateStorage {
+function tolerantStorage(storage: StoragePort, reportWrite: (saved: boolean) => void): StateStorage {
   return {
     getItem: (key) => {
       try {
@@ -95,7 +105,10 @@ function tolerantStorage(storage: StoragePort): StateStorage {
     setItem: (key, value) => {
       try {
         storage.setItem(key, value)
-      } catch {}
+        reportWrite(true)
+      } catch {
+        reportWrite(false)
+      }
     },
     removeItem: (key) => {
       try {
@@ -105,7 +118,13 @@ function tolerantStorage(storage: StoragePort): StateStorage {
   }
 }
 
-export const createSessionScopeStore = (storage: StoragePort = sessionStorageAdapter) => create<SessionScopeState>()(persist((set) => {
+export const createSessionScopeStore = (storage: StoragePort = sessionStorageAdapter) => {
+  let reportWrite: (saved: boolean) => void = () => {}
+  return create<SessionScopeState>()(persist((set, get) => {
+  reportWrite = (saved) => {
+    if (get().draftsUnsaved === !saved) return
+    set({ draftsUnsaved: !saved })
+  }
   const update = (scope: string, patch: (view: ScopeView) => Partial<ScopeView>) =>
     set((state) => {
       const current = state.views[scope] ?? DEFAULT_SCOPE_VIEW
@@ -116,6 +135,7 @@ export const createSessionScopeStore = (storage: StoragePort = sessionStorageAda
     drafts: {},
     startRequested: false,
     composerFocusOwner: null,
+    draftsUnsaved: false,
     setFilter: (scope, filter) => update(scope, () => ({ filter, visibleLimit: SESSION_PAGE_SIZE })),
     setOrder: (scope, order) => update(scope, () => ({ order })),
     setDensity: (scope, density) => update(scope, () => ({ density })),
@@ -125,7 +145,7 @@ export const createSessionScopeStore = (storage: StoragePort = sessionStorageAda
     editDraft: (owner, text) =>
       set((state) => {
         const current = draftOf(state.drafts, owner)
-        return { drafts: { ...state.drafts, [owner]: { text, revision: current.revision + 1, error: null, startedChatId: null, sentRevision: null } } }
+        return { drafts: { ...state.drafts, [owner]: { ...current, text, revision: current.revision + 1, error: null, startedChatId: null } } }
       }),
     chooseProject: (scope, projectId) =>
       set((state) => {
@@ -138,18 +158,25 @@ export const createSessionScopeStore = (storage: StoragePort = sessionStorageAda
         const target = draftOf(state.drafts, projectId)
         const drafts = {
           ...state.drafts,
-          [projectId]: { text: loose.text, revision: target.revision + 1, error: null, startedChatId: null, sentRevision: null },
+          [projectId]: { ...EMPTY_START_DRAFT, text: loose.text, revision: target.revision + 1 },
           [UNASSIGNED_OWNER]: { ...loose, text: "", revision: loose.revision + 1 },
         }
         return { views, drafts, startRequested: false }
       }),
-    markSent: (owner, revision) =>
+    markSent: (owner, revision, newestChatAt) =>
       set((state) => {
         const current = draftOf(state.drafts, owner)
-        return current.revision === revision ? { drafts: { ...state.drafts, [owner]: { ...current, sentRevision: revision } } } : state
+        return current.revision === revision ? { drafts: { ...state.drafts, [owner]: { ...current, pending: { revision, newestChatAt } } } } : state
       }),
     settleStart: (owner, revision, outcome) =>
       set((state) => ({ drafts: { ...state.drafts, [owner]: settled(draftOf(state.drafts, owner), revision, outcome) } })),
+    keepUnconfirmed: (owner) =>
+      set((state) => ({ drafts: { ...state.drafts, [owner]: { ...draftOf(state.drafts, owner), unconfirmed: null } } })),
+    discardUnconfirmed: (owner) =>
+      set((state) => {
+        const current = draftOf(state.drafts, owner)
+        return { drafts: { ...state.drafts, [owner]: { ...current, text: "", revision: current.revision + 1, error: null, unconfirmed: null } } }
+      }),
     forgetStarted: (owner) =>
       set((state) => ({ drafts: { ...state.drafts, [owner]: { ...draftOf(state.drafts, owner), startedChatId: null } } })),
     requestStart: () => set({ startRequested: true }),
@@ -158,8 +185,9 @@ export const createSessionScopeStore = (storage: StoragePort = sessionStorageAda
 }, {
   name: "session-scopes",
   version: 1,
-  storage: createJSONStorage(() => tolerantStorage(storage)),
+  storage: createJSONStorage(() => tolerantStorage(storage, (saved) => reportWrite(saved))),
   partialize: (state) => ({ views: state.views, drafts: restorableDrafts(state.drafts) }),
 }))
+}
 
 export const useSessionScopeStore = createSessionScopeStore()
