@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
 import "../lib/testing/setupHappyDom"
 import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "../lib/testing/workspaceFixture"
+import { newSessionComposerId, useChatPreferencesStore } from "../stores/chatPreferencesStore"
 import { useSessionScopeStore } from "../stores/sessionScopeStore"
 import { SessionStartComposer, type SessionStartComposerProps } from "./SessionStartComposer"
 import { projectFolderUnavailable } from "../../shared/errors"
@@ -17,6 +18,7 @@ afterEach(() => {
   view?.unmount()
   view = null
   useSessionScopeStore.getState().reset()
+  useChatPreferencesStore.setState(useChatPreferencesStore.getInitialState())
 })
 
 interface Deferred {
@@ -67,6 +69,24 @@ async function chooseProject(container: HTMLElement, projectId: string): Promise
     picker.value = projectId
     picker.dispatchEvent(new Event("change", { bubbles: true }))
   })
+}
+
+function agentPicker(container: HTMLElement): HTMLSelectElement {
+  const picker = container.querySelector('select[aria-label="Agent"]')
+  if (!(picker instanceof HTMLSelectElement)) throw new Error("no agent picker")
+  return picker
+}
+
+async function chooseAgent(container: HTMLElement, provider: string): Promise<void> {
+  const picker = agentPicker(container)
+  await act(async () => {
+    picker.value = provider
+    picker.dispatchEvent(new Event("change", { bubbles: true }))
+  })
+}
+
+function newSessionProvider(projectId: string): string {
+  return useChatPreferencesStore.getState().getComposerState(newSessionComposerId(projectId)).provider
 }
 
 async function pressSubmitKeys(field: HTMLTextAreaElement, isComposing = false): Promise<void> {
@@ -405,4 +425,37 @@ test("a chosen project that gets hidden keeps the draft and the target, cannot s
   await view.render(createElement(SessionStartComposer, homeProps({ onStart })))
   await clickOn(buttonNamed(view.container, "Start and send"))
   expect(starts).toEqual(["p-alpha:Hidden then back"])
+})
+
+test("the Agent picker offers the provider catalogue and choosing one sets this project's new-session agent without starting a session", async () => {
+  const starts: string[] = []
+  view = await mountView(createElement(SessionStartComposer, props({
+    onStart: async (projectId) => {
+      starts.push(projectId)
+      return "chat-new"
+    },
+  })))
+  const picker = agentPicker(view.container)
+  expect([...picker.options].map((option) => option.textContent)).toEqual(["Claude", "Codex", "Antigravity", "OpenRouter"])
+  expect(picker.value).toBe("claude")
+  await chooseAgent(view.container, "codex")
+  expect(agentPicker(view.container).value).toBe("codex")
+  expect(newSessionProvider("p-alpha")).toBe("codex")
+  expect(newSessionProvider("p-beta")).toBe("claude")
+  expect(starts).toEqual([])
+  expect(buttonNamed(view.container, "Create empty session").disabled).toBe(false)
+})
+
+test("on Home the Agent picker waits for a project, says why, and then shows the chosen project's own agent", async () => {
+  useChatPreferencesStore.getState().resetChatComposerFromProvider(newSessionComposerId("p-beta"), "codex")
+  view = await mountView(createElement(SessionStartComposer, homeProps()))
+  const waiting = agentPicker(view.container)
+  expect(waiting.disabled).toBe(true)
+  expect(document.getElementById(waiting.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Choose a project first. Each project keeps its own agent.")
+  await chooseProject(view.container, "p-beta")
+  expect(agentPicker(view.container).disabled).toBe(false)
+  expect(agentPicker(view.container).value).toBe("codex")
+  await chooseProject(view.container, "p-alpha")
+  expect(agentPicker(view.container).value).toBe("claude")
+  expect(useSessionScopeStore.getState().views.home?.projectId).toBe("p-alpha")
 })

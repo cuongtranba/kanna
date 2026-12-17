@@ -1,11 +1,15 @@
 import { useEffect, useId, useRef, type FocusEvent, type KeyboardEvent } from "react"
+import { PROVIDER_ICON_NAME } from "../components/chat-ui/ChatPreferenceControls"
 import { Spinner } from "../components/ui/spinner"
 import { HoverHint } from "../components/ui/truncated-text"
 import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
 import type { ProjectOption } from "../lib/sessionIndex"
 import { isProjectFolderUnavailable, toError } from "../../shared/errors"
+import { isAgentProvider } from "../../shared/types"
+import { newSessionComposerId, useChatPreferencesStore } from "../stores/chatPreferencesStore"
 import { DEFAULT_SCOPE_VIEW, EMPTY_START_DRAFT, UNASSIGNED_OWNER, useSessionScopeStore } from "../stores/sessionScopeStore"
 import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
+import { catalogWithProvider, useProviderCatalog } from "./useProviderCatalog"
 
 export interface SessionStartComposerProps {
   scope: string
@@ -22,12 +26,18 @@ export function startSessionKey(projectId: string): string {
   return `session-start:${projectId}`
 }
 
-function startHint(label: string | null, hasDraft: boolean, offline: boolean): string {
-  if (offline) return "Kanna is reconnecting. Your text stays here until you can start the session."
-  if (label === null) return "Choose the project the session works in. Kanna never picks one for you."
+interface StartHint {
+  lead: string
+  subject: string | null
+  tail: string | null
+}
+
+function startHint(label: string | null, hasDraft: boolean, offline: boolean): StartHint {
+  if (offline) return { lead: "Kanna is reconnecting. Your text stays here.", subject: null, tail: null }
+  if (label === null) return { lead: "Choose a project. Kanna never picks one for you.", subject: null, tail: null }
   return hasDraft
-    ? `Starts a session in ${label} (main checkout) and sends this as its first message.`
-    : `Opens an empty session in ${label} (main checkout). Nothing runs until you send a message.`
+    ? { lead: "Starts in", subject: label, tail: "and sends this message." }
+    : { lead: "Empty session in", subject: `${label}.`, tail: "Nothing runs until you send." }
 }
 
 function unavailableNotice(chosen: ProjectOption | null, unlisted: boolean, canChooseAnother: boolean): string | null {
@@ -38,9 +48,43 @@ function unavailableNotice(chosen: ProjectOption | null, unlisted: boolean, canC
 }
 
 
-const FOOTER_CHIP = "flex min-w-0 items-center gap-1.5 rounded-[9px] bg-secondary px-[9px] py-[7px] text-sm text-footer-text max-roomy:p-1.5 max-roomy:text-13"
+const FOOTER_LABEL = "flex min-w-0 items-center gap-1.5 rounded-[9px] px-[9px] py-[7px] text-sm text-footer-text max-md:min-h-11 max-md:py-0 max-roomy:px-1.5 max-roomy:text-13"
 
-const PROJECT_SELECT = "max-w-[135px] cursor-pointer appearance-none truncate border-0 bg-transparent pr-[17px] text-footer-text outline-none [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_5px_center,right_0_center] [background-repeat:no-repeat] [background-size:5px_5px] focus-visible:outline-2 focus-visible:outline-brand max-roomy:max-w-[97px]"
+const FOOTER_CHIP = `${FOOTER_LABEL} bg-secondary`
+
+const AGENT_LABEL = `${FOOTER_LABEL} ml-auto has-disabled:opacity-60`
+
+const PROJECT_SELECT = "max-w-[135px] cursor-pointer appearance-none truncate border-0 bg-transparent pr-[17px] text-footer-text outline-none [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_5px_center,right_0_center] [background-repeat:no-repeat] [background-size:5px_5px] focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-not-allowed max-md:self-stretch max-roomy:max-w-[97px]"
+
+function AgentPicker({ projectId }: { projectId: string | null }) {
+  const catalog = useProviderCatalog()
+  const provider = useChatPreferencesStore((state) => projectId === null ? null : state.getComposerState(newSessionComposerId(projectId)).provider)
+  const resetChatComposerFromProvider = useChatPreferencesStore((state) => state.resetChatComposerFromProvider)
+  const reasonId = useId()
+  const chooseAgent = (next: string) => {
+    if (projectId === null || !isAgentProvider(next)) return
+    resetChatComposerFromProvider(newSessionComposerId(projectId), next)
+  }
+
+  return (
+    <label className={AGENT_LABEL}>
+      {provider === null ? null : <WorkspaceIcon name={PROVIDER_ICON_NAME[provider]} className="text-claude max-roomy:hidden" />}
+      <select
+        aria-label="Agent"
+        aria-describedby={provider === null ? reasonId : undefined}
+        disabled={provider === null}
+        value={provider ?? ""}
+        onChange={(event) => chooseAgent(event.target.value)}
+        className={PROJECT_SELECT}
+      >
+        {provider === null
+          ? <option value="">Agent</option>
+          : catalogWithProvider(catalog, provider).map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+      </select>
+      {provider === null ? <span id={reasonId} className="sr-only">Choose a project first. Each project keeps its own agent.</span> : null}
+    </label>
+  )
+}
 
 function useIntentGeneration(owner: string) {
   const generation = useRef(0)
@@ -127,7 +171,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   const startLabel = hasDraft ? "Start and send" : "Create empty session"
 
   return (
-    <section aria-label="Start a session" onBlur={handleBlur}>
+    <section aria-label="Start a session" onBlur={handleBlur} className="relative">
       <div className="relative rounded-[20px] border border-compose-border bg-card p-3.5 shadow-compose transition-colors focus-within:border-compose-focus motion-reduce:transition-none max-roomy:p-2.5">
         <textarea
           ref={fieldRef}
@@ -142,7 +186,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
         <div className="mt-[4.5px] flex items-center gap-[5px] max-roomy:flex-wrap max-roomy:gap-0.5">
           {onAddProject ? (
             <HoverHint label="Add project">
-              <button type="button" aria-label="Add project" onClick={onAddProject} className="grid h-8 w-9 shrink-0 place-items-center rounded-[9px] bg-secondary text-footer-text focus-visible:outline-2 focus-visible:outline-brand">
+              <button type="button" aria-label="Add project" onClick={onAddProject} className="grid h-8 w-9 shrink-0 max-md:size-11 place-items-center rounded-[9px] bg-secondary text-footer-text focus-visible:outline-2 focus-visible:outline-brand">
                 <WorkspaceIcon name="plus" />
               </button>
             </HoverHint>
@@ -170,26 +214,33 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
               <span className="truncate">{chosen?.label ?? "Hidden project"}</span>
             </span>
           )}
+          <AgentPicker projectId={projectId} />
           <button
             type="button"
             disabled={!chosen || offline || pending}
             aria-busy={pending || undefined}
             aria-describedby={hint ? hintId : undefined}
             onClick={submit}
-            className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:bg-primary/50 motion-reduce:transition-none"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:bg-primary/50 motion-reduce:transition-none max-md:size-11"
           >
             {pending ? <Spinner className="size-[18px]" /> : <WorkspaceIcon name="send" />}
             <span className="sr-only">{startLabel}</span>
           </button>
         </div>
       </div>
-      {hint ? <p id={hintId} className="mt-2 break-words px-1.5 text-xs text-muted-foreground">{hint}</p> : null}
       {notice ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">{notice}</p> : null}
       {draft.error ? <p role="alert" className="mt-2 break-words px-1.5 text-xs text-destructive-text">{draft.error}{hasDraft ? " Your text is still here." : ""}</p> : null}
       {chosen && draft.startedChatId ? (
         <p role="status" className="mt-2 flex flex-wrap items-center gap-x-2 px-1.5 text-xs text-muted-foreground">
           <span className="min-w-0 break-words">A session started in {chosen.label} while you were elsewhere.</span>
           <button type="button" className="shrink-0 rounded-sm font-medium text-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-brand" onClick={openStarted}>Open session</button>
+        </p>
+      ) : null}
+      {hint ? (
+        <p id={hintId} className="pointer-events-none absolute inset-x-0 top-full mt-1 flex gap-x-1 overflow-hidden whitespace-nowrap px-1.5 text-xs leading-4 text-muted-foreground">
+          <span className="min-w-0 truncate">{hint.lead}</span>
+          {hint.subject === null ? null : <>{" "}<span className="min-w-0 shrink-[100] truncate">{hint.subject}</span></>}
+          {hint.tail === null ? null : <>{" "}<span className="min-w-0 truncate">{hint.tail}</span></>}
         </p>
       ) : null}
     </section>

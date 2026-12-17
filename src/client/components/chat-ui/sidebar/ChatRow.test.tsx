@@ -1,6 +1,10 @@
-import { describe, expect, test } from "vite-plus/test"
+import { afterEach, describe, expect, test } from "vite-plus/test"
+import { act } from "react"
+import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
-import { EMPTY_CHAT_ACTIVITY } from "../../../../shared/types"
+import "../../../lib/testing/setupHappyDom"
+import { EMPTY_CHAT_ACTIVITY, type SidebarChatRow, type SidebarData, type SidebarProjectGroup } from "../../../../shared/types"
+import { buildSessionIndex } from "../../../lib/sessionIndex"
 import { WorkspaceIcon } from "../../workspace/WorkspaceIcon"
 import { ChatRow } from "./ChatRow"
 
@@ -262,5 +266,127 @@ describe("ChatRow", () => {
     )
 
     expect(html).not.toContain("aria-label=\"Silenced\"")
+  })
+})
+
+const SHARED_TITLE = "Fix the release script"
+
+function sameTitledChat(chatId: string, localPath: string): SidebarChatRow {
+  return { ...baseChat, _id: chatId, chatId, title: SHARED_TITLE, localPath }
+}
+
+function projectGroup(groupKey: string, localPath: string, chatId: string): SidebarProjectGroup {
+  return { groupKey, localPath, chats: [sameTitledChat(chatId, localPath)], previewChats: [], olderChats: [], defaultCollapsed: false }
+}
+
+const SAME_NAMED_PROJECTS: SidebarData = {
+  starredProjectGroups: [],
+  projectGroups: [
+    projectGroup("p-work", "/home/fixture/work/kanna", "chat-work"),
+    projectGroup("p-personal", "/home/fixture/personal/kanna", "chat-personal"),
+  ],
+  stacks: [],
+}
+
+function accessibleName(node: Node): string {
+  if (!(node instanceof Element)) return node.textContent ?? ""
+  if (node.getAttribute("aria-hidden") === "true") return ""
+  const label = node.getAttribute("aria-label")
+  if (label) return label
+  return [...node.childNodes].map(accessibleName).join("")
+}
+
+let unmountRows: (() => void) | null = null
+
+afterEach(() => {
+  unmountRows?.()
+  unmountRows = null
+})
+
+async function renderRailRows(data: SidebarData): Promise<HTMLElement> {
+  const index = buildSessionIndex(data)
+  const container = document.createElement("div")
+  document.body.append(container)
+  const root = createRoot(container)
+  unmountRows = () => {
+    act(() => root.unmount())
+    container.remove()
+  }
+  await act(async () => {
+    root.render(
+      <>
+        {index.sessions.map((entry) => (
+          <ChatRow
+            key={entry.chatId}
+            chat={entry.row}
+            activeChatId={null}
+            nowMs={60_000}
+            onSelectChat={() => undefined}
+            onRenameChat={async () => undefined}
+            onOpenInFinder={async () => undefined}
+            onForkChat={async () => undefined}
+            onArchiveChat={async () => undefined}
+            onTogglePin={async () => undefined}
+            onDeleteChat={async () => undefined}
+            ownerLabel={entry.owner.label}
+            ownerVisible
+          />
+        ))}
+      </>,
+    )
+  })
+  return container
+}
+
+function rowButton(container: HTMLElement, chatId: string): HTMLButtonElement {
+  const button = container.querySelector(`[data-chat-id="${chatId}"] button:not([aria-label])`)
+  if (!(button instanceof HTMLButtonElement)) throw new Error(`no row button for ${chatId}`)
+  return button
+}
+
+describe("ChatRow owner label", () => {
+  test("same-titled sessions in same-named projects under different parents show distinct visible owner paths", async () => {
+    const container = await renderRailRows(SAME_NAMED_PROJECTS)
+    const visible = (chatId: string) => {
+      const owner = rowButton(container, chatId).querySelector("[data-row-owner]")
+      if (!(owner instanceof HTMLElement)) throw new Error(`no visible owner for ${chatId}`)
+      expect(owner.closest(".sr-only")).toBeNull()
+      return owner.textContent?.trim() ?? ""
+    }
+    expect(rowButton(container, "chat-work").querySelector("[data-flip-title]")?.textContent).toBe(SHARED_TITLE)
+    expect(rowButton(container, "chat-personal").querySelector("[data-flip-title]")?.textContent).toBe(SHARED_TITLE)
+    expect(visible("chat-work")).toBe("kanna · work")
+    expect(visible("chat-personal")).toBe("kanna · personal")
+  })
+
+  test("each row's accessible name differs and carries its owner label exactly once", async () => {
+    const container = await renderRailRows(SAME_NAMED_PROJECTS)
+    const work = accessibleName(rowButton(container, "chat-work"))
+    const personal = accessibleName(rowButton(container, "chat-personal"))
+    expect(work).not.toBe(personal)
+    expect(work.split("kanna · work")).toHaveLength(2)
+    expect(personal.split("kanna · personal")).toHaveLength(2)
+    expect(work).toContain(SHARED_TITLE)
+    expect(personal).toContain(SHARED_TITLE)
+  })
+
+  test("a row whose title is not shared keeps its owner label out of view but in its name", () => {
+    const html = renderToStaticMarkup(
+      <ChatRow
+        chat={baseChat}
+        activeChatId={null}
+        nowMs={60_000}
+        onSelectChat={() => undefined}
+        onRenameChat={async () => undefined}
+        onOpenInFinder={async () => undefined}
+        onForkChat={async () => undefined}
+        onArchiveChat={async () => undefined}
+        onTogglePin={async () => undefined}
+        onDeleteChat={async () => undefined}
+        ownerLabel="kanna · work"
+      />,
+    )
+    expect(html).not.toContain("data-row-owner")
+    expect(html).toContain('<span class="sr-only"> kanna · work</span>')
   })
 })

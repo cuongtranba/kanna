@@ -410,7 +410,7 @@ function KannaSidebarImpl({
     else selectAll(allIds)
   }, [clearAll, selectAll, shownSelectedChatIds, visibleChats])
 
-  const renderChatRow = useCallback((chat: SidebarChatRow, ownerLabel?: string) => {
+  const renderChatRow = useCallback((chat: SidebarChatRow, ownerLabel?: string, ownerVisible?: boolean) => {
     const visibleIndex = visibleIndexByChatId.get(chat.chatId)
 
     return (
@@ -437,6 +437,7 @@ function KannaSidebarImpl({
         isSelecting={isSelecting}
         onSelectionGesture={(gesture) => handleSelectionGesture(chat.chatId, gesture)}
         ownerLabel={ownerLabel ?? sessionIndex.byId.get(chat.chatId)?.owner.label}
+        ownerVisible={ownerVisible}
         duplicateTag={sessionIndex.byId.get(chat.chatId)?.duplicateTag ?? undefined}
       />
     )

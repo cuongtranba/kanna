@@ -17,7 +17,7 @@ import { cn } from "../../../lib/utils"
 import { CARD_GHOST_ACTION } from "./cardActions"
 import { SessionStatus } from "../../project/SessionStatus"
 
-const TAB_CLASS = "flex shrink-0 items-center gap-[7px] whitespace-nowrap rounded-[8px] px-3 py-1.5 text-sm max-roomy:p-1.5 max-roomy:text-13"
+const TAB_CLASS = "flex shrink-0 items-center gap-[7px] whitespace-nowrap rounded-[8px] px-3 py-1.5 text-sm max-md:min-h-11 max-roomy:p-1.5 max-roomy:text-13"
 
 const INSPECTOR_TABS: ReadonlyArray<{ readonly section: InspectorSection; readonly label: string }> = [
   { section: "changes", label: "Changes" },

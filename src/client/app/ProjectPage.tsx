@@ -17,6 +17,8 @@ import { projectScope, useSessionScopeStore } from "../stores/sessionScopeStore"
 import { LocalProjectsPage } from "./LocalProjectsPage"
 import { PAGE_ENTITY_TITLE_CLASS, PAGE_NOTE_CLASS, PAGE_QUIET_CONTROL_CLASS, PAGE_TITLE_CLASS } from "./PageHeader"
 import { ProjectChanges } from "./project/ProjectChanges"
+import { NO_FILE_CHANGES, type ProjectFileChanges } from "./project/projectFileChanges"
+import { useProjectFileChanges } from "./project/useProjectFileChanges"
 import { PROJECT_LINK_ROW, PROJECT_PLAIN_BUTTON, ProjectHeading, ProjectSessionLinks } from "./project/ProjectSessionLinks"
 import { SessionStatus } from "./project/SessionStatus"
 import { EMPTY_NOTE } from "./projects/directoryRows"
@@ -53,13 +55,14 @@ export interface ProjectViewProps {
   onToggleStar: () => Promise<void>
   homeDir?: string
   offline?: boolean
+  fileChanges?: ProjectFileChanges
 }
 
 function starKey(projectId: string): string {
   return `project-star:${projectId}`
 }
 
-export function ProjectView({ project, section, sessions, stacks, nowMs, onNavigate, onOpenChat, onStart, onOpenStarted, onReviewChanges, onToggleStar, homeDir = "", offline = false }: ProjectViewProps) {
+export function ProjectView({ project, section, sessions, stacks, nowMs, onNavigate, onOpenChat, onStart, onOpenStarted, onReviewChanges, onToggleStar, homeDir = "", offline = false, fileChanges = NO_FILE_CHANGES }: ProjectViewProps) {
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
   const overview = useMemo(() => projectOverviewLists(sessions, OVERVIEW_RECENT_LIMIT), [sessions])
   const setFilter = useSessionScopeStore((state) => state.setFilter)
@@ -189,7 +192,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
         ) : null}
 
         {section === "changes" ? (
-          <ProjectChanges mainPath={project.localPath} sessions={sessions} homeDir={homeDir} onReviewChanges={onReviewChanges} />
+          <ProjectChanges mainPath={project.localPath} sessions={sessions} homeDir={homeDir} fileChanges={fileChanges} onOpenSession={onOpenChat} onReviewChanges={onReviewChanges} />
         ) : null}
     </WorkspacePageFrame>
   )
@@ -212,6 +215,7 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
     () => data.stacks.filter((stack) => stack.projectIds.includes(projectId)).map((stack) => ({ stackId: stack.id, title: stack.title })),
     [data.stacks, projectId],
   )
+  const fileChanges = useProjectFileChanges(state.socket, projectId, project?.localPath ?? "", sessions, section === "changes" && project !== null)
 
   const offline = state.connectionStatus !== "connected"
   if (offline && !project) return <LocalProjectsPage />
@@ -251,6 +255,7 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
       onToggleStar={() => state.handleToggleProjectStar(projectId, !project.starred)}
       homeDir={state.localProjects?.machine.homeDir ?? ""}
       offline={offline}
+      fileChanges={fileChanges}
     />
   )
 }

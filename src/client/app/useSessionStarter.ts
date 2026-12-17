@@ -4,7 +4,7 @@ import { harnessOf } from "../../shared/harness-profile"
 import { allProjectGroups } from "../../shared/sidebar-data"
 import { toSendOptions } from "../lib/composerSendOptions"
 import { composerWithHarnessDefaults } from "../lib/harnessDefaults"
-import { useChatPreferencesStore, type ComposerState } from "../stores/chatPreferencesStore"
+import { newSessionComposerId, useChatPreferencesStore, type ComposerState } from "../stores/chatPreferencesStore"
 import { useKannaStateStore } from "../stores/kannaStateStore"
 import { usePreferencesStore } from "../stores/preferences"
 import { makeChatNavigator } from "./chatNavigator"
@@ -21,7 +21,7 @@ function projectGroupOf(projectId: string) {
 }
 
 function newSessionComposer(projectId: string): ComposerState {
-  const composer = useChatPreferencesStore.getState().getComposerState(`new-session:${projectId}`)
+  const composer = useChatPreferencesStore.getState().getComposerState(newSessionComposerId(projectId))
   return composerWithHarnessDefaults(composer, harnessOf(projectGroupOf(projectId)))
 }
 

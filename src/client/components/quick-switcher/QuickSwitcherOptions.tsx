@@ -28,7 +28,7 @@ export function sessionOptionId(chatId: string): string {
   return `quick-switcher-session-${chatId}`
 }
 
-const OPTION_CLASS = "flex w-full cursor-pointer items-center gap-[9px] rounded-[9px] px-[10px] py-2 text-left text-sm transition-colors duration-150"
+const OPTION_CLASS = "flex w-full cursor-pointer items-center gap-[9px] rounded-[9px] px-[10px] py-2 text-left text-sm leading-[1.45] transition-colors duration-150"
 const KIND_ICON_CLASS = "size-4 text-muted-foreground"
 
 function optionTone(active: boolean): string {

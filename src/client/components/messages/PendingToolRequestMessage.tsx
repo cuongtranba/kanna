@@ -48,17 +48,7 @@ function useToolRequestResponder(toolRequestId: string, onAnswer: AnswerToolRequ
 
 function ToolRequestActions({ responder }: { responder: ToolRequestResponder }) {
   return (
-    <div className="mt-[14px] flex flex-wrap items-center justify-end gap-[9px]">
-      <Button
-        variant="none"
-        size="none"
-        className={CARD_GHOST_ACTION}
-        pending={responder.denying}
-        disabled={responder.answering}
-        onClick={responder.deny}
-      >
-        Deny
-      </Button>
+    <div className="mt-[14px] flex flex-wrap items-center gap-[9px]">
       <Button
         variant="none"
         size="none"
@@ -68,6 +58,16 @@ function ToolRequestActions({ responder }: { responder: ToolRequestResponder }) 
         onClick={() => responder.answer({ kind: "allow" })}
       >
         Allow
+      </Button>
+      <Button
+        variant="none"
+        size="none"
+        className={CARD_GHOST_ACTION}
+        pending={responder.denying}
+        disabled={responder.answering}
+        onClick={responder.deny}
+      >
+        Deny
       </Button>
     </div>
   )

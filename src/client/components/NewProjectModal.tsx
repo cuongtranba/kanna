@@ -105,7 +105,7 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
           />
 
           {tab === "new" ? (
-            <label className="flex flex-col gap-1.5 text-sm text-foreground">
+            <label className="flex flex-col gap-[11px] text-sm leading-[1.45] text-foreground">
               Project name
               <Input
                 ref={inputRef}
@@ -125,7 +125,7 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
               )}
             </label>
           ) : (
-            <label className="flex flex-col gap-1.5 text-sm text-foreground">
+            <label className="flex flex-col gap-[11px] text-sm leading-[1.45] text-foreground">
               Folder path
               <Input
                 ref={existingInputRef}

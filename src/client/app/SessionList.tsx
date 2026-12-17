@@ -109,7 +109,7 @@ export function SessionList({ scope, sessions, nowMs, title, mutedChatIds = NO_M
               type="button"
               aria-pressed={view.filter === option}
               onClick={() => setFilter(scope, option)}
-              className="flex items-center gap-[7px] rounded-[8px] px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-hover aria-pressed:bg-chip aria-pressed:font-[550] aria-pressed:text-tab-text-active aria-pressed:hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none max-roomy:whitespace-nowrap max-roomy:p-1.5 max-roomy:text-13"
+              className="flex items-center gap-[7px] rounded-[8px] px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-hover aria-pressed:bg-chip aria-pressed:font-[550] aria-pressed:text-tab-text-active aria-pressed:hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none max-roomy:whitespace-nowrap max-roomy:p-1.5 max-roomy:text-13 max-roomy:leading-[1.45]"
             >
               {sessionFilterLabel(option)}
               <small className="text-xs tabular-nums text-muted-foreground max-roomy:hidden">{counts[option]}</small>

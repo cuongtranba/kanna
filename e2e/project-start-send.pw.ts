@@ -65,6 +65,8 @@ test("Start and send, by keyboard and by touch, starts the session in its own sa
     const region = desk.getByRole("region", { name: "Start a session" })
     await expect(region.getByRole("button", { name: "New session" })).toHaveCount(0)
     await desk.keyboard.press("Tab")
+    await expect(region.getByRole("combobox", { name: "Agent" })).toBeFocused()
+    await desk.keyboard.press("Tab")
     await expect(region.getByRole("button", { name: "Start and send", exact: true })).toBeFocused()
     await desk.keyboard.press("Enter")
     await expect(desk).toHaveURL(/\/chat\//)

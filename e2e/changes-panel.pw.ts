@@ -81,9 +81,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 640
     await page.setViewportSize(viewport)
     await openChanges(page)
     const message = page.getByPlaceholder("Commit message (override)")
-    const list = page.locator(".overflow-y-auto", { has: page.getByText("rail.ts", { exact: true }) }).last()
-    await list.evaluate((node) => { node.scrollTop = node.scrollHeight })
-    await expect.poll(() => list.evaluate((node) => Math.ceil(node.scrollTop + node.clientHeight) >= node.scrollHeight)).toBe(true)
+    const list = await page.locator(".overflow-y-auto", { has: page.getByText("file-0.ts", { exact: true }) }).last().elementHandle()
+    if (!list) throw new Error("the changed-file list has no element")
+    await expect.poll(async () => {
+      await list.evaluate((node) => { node.scrollTop = node.scrollHeight })
+      return list.evaluate((node) => Math.ceil(node.scrollTop + node.clientHeight) >= node.scrollHeight && [...node.querySelectorAll("*")].some((element) => element.childElementCount === 0 && element.textContent?.trim() === "rail.ts"))
+    }).toBe(true)
     const footerTop = (await message.boundingBox())?.y ?? 0
     const lastRowBottom = await list.evaluate((node) => Math.max(...[...node.querySelectorAll("*")].filter((element) => element.childElementCount === 0 && /^(rail|file-\d+)\.ts$/.test(element.textContent?.trim() ?? "")).map((element) => element.getBoundingClientRect().bottom)))
     expect(lastRowBottom).toBeGreaterThan(0)
@@ -100,9 +103,9 @@ test("an Inspector pane beside a page that is not a session says there is no ses
   await expect(page.getByRole("heading", { name: "Projects", level: 1 })).toBeVisible()
   await expect(page.getByRole("status").filter({ hasText: "Open a session to review its changes" })).toBeVisible()
   await expect(page.getByText("Loading this session's checkout")).toHaveCount(0)
-  const description = page.getByText("Folders Kanna works in, and stacks that group them.")
-  const box = await description.boundingBox()
-  if (!box) throw new Error("description has no box")
+  const search = page.getByRole("searchbox", { name: "Search projects, stacks and folders" })
+  const box = await search.boundingBox()
+  if (!box) throw new Error("project search has no box")
   expect(box.width).toBeGreaterThan(200)
 })
 

@@ -1,63 +1,117 @@
-import { fileNameOfPath, shortenHomePath } from "../../lib/pathUtils"
+import { shortenHomePath } from "../../lib/pathUtils"
 import type { SessionEntry } from "../../lib/sessionIndex"
-import { PROJECT_PLAIN_BUTTON } from "./ProjectSessionLinks"
+import { cn } from "../../lib/utils"
+import { CARD_BOX } from "../ChatPage/detail/cardActions"
+import { PROJECT_PLAIN_BUTTON, ProjectHeading } from "./ProjectSessionLinks"
+import { checkoutsOf, type Checkout, type ProjectFileChanges, type SessionFileChange } from "./projectFileChanges"
 import { SessionStatus } from "./SessionStatus"
-
-interface Checkout {
-  path: string
-  label: string
-  isMain: boolean
-  sessions: SessionEntry[]
-}
-
-export function checkoutsOf(mainPath: string, sessions: readonly SessionEntry[]): Checkout[] {
-  const byPath = new Map<string, SessionEntry[]>([[mainPath, []]])
-  for (const entry of sessions) {
-    const path = entry.row.checkoutPath ?? mainPath
-    byPath.set(path, [...(byPath.get(path) ?? []), entry])
-  }
-  return [...byPath.entries()]
-    .map(([path, entries]) => ({ path, label: path === mainPath ? "Main checkout" : fileNameOfPath(path), isMain: path === mainPath, sessions: entries }))
-    .sort((left, right) => Number(right.isMain) - Number(left.isMain) || left.path.localeCompare(right.path))
-}
 
 export interface ProjectChangesProps {
   readonly mainPath: string
   readonly sessions: readonly SessionEntry[]
   readonly homeDir: string
+  readonly fileChanges: ProjectFileChanges
+  readonly onOpenSession: (chatId: string) => void
   readonly onReviewChanges: (chatId: string) => void
 }
 
-export function ProjectChanges({ mainPath, sessions, homeDir, onReviewChanges }: ProjectChangesProps) {
+const DIFF_LINE_CLASS = "block truncate whitespace-pre px-1 py-0.5 font-mono text-13"
+
+function DiffExcerptLines({ change }: { readonly change: SessionFileChange }) {
+  const { excerpt, file } = change
+  if (excerpt) {
+    return (
+      <div className="mt-3 overflow-hidden rounded-[12px] bg-code-bg p-[14px]">
+        {excerpt.removed !== null ? <code className={cn(DIFF_LINE_CLASS, "text-diff-del")}><span aria-hidden>− </span><span className="sr-only">Removed: </span>{excerpt.removed}</code> : null}
+        {excerpt.added !== null ? <code className={cn(DIFF_LINE_CLASS, "text-diff-add")}><span aria-hidden>+ </span><span className="sr-only">Added: </span>{excerpt.added}</code> : null}
+      </div>
+    )
+  }
+  return (
+    <div className="mt-3 flex flex-wrap gap-x-3 rounded-[12px] bg-code-bg p-[14px] font-mono text-13 tabular-nums">
+      <span className="text-diff-add">+{file.additions}</span>
+      <span className="text-diff-del">−{file.deletions}</span>
+      <span className="text-muted-foreground">{file.changeType}</span>
+    </div>
+  )
+}
+
+function FileChangeCard({ change, onOpenSession }: { readonly change: SessionFileChange; readonly onOpenSession: (chatId: string) => void }) {
+  const { entry, file } = change
+  return (
+    <li data-file-change={file.path} data-session={entry.chatId} className={CARD_BOX}>
+      <div className="flex min-w-0 items-center gap-[9px]">
+        <strong className="min-w-0 break-all text-15 font-semibold text-foreground">{file.path}</strong>
+        <button type="button" className={cn(PROJECT_PLAIN_BUTTON, "ml-auto max-md:min-h-11")} aria-label={`Open session ${entry.title}`} onClick={() => onOpenSession(entry.chatId)}>
+          Open session
+        </button>
+      </div>
+      <DiffExcerptLines change={change} />
+      <div className="mt-3 flex min-w-0 items-center gap-[9px]">
+        <SessionStatus status={entry.status} />
+        <small className="min-w-0 truncate text-13 text-muted-foreground">{entry.title}</small>
+      </div>
+    </li>
+  )
+}
+
+function CheckoutSection({ checkout, homeDir, onReviewChanges }: { readonly checkout: Checkout; readonly homeDir: string; readonly onReviewChanges: (chatId: string) => void }) {
+  return (
+    <section data-checkout={checkout.path} aria-label={checkout.label} className={cn(CARD_BOX, "[overflow-wrap:anywhere]")}>
+      <div className="flex min-h-9 min-w-0 items-center gap-[9px]">
+        <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">{checkout.label}</h2>
+        <span className="ml-auto shrink-0 text-13 text-muted-foreground">{checkout.isMain ? "main" : "worktree"}</span>
+      </div>
+      <div className="rounded-[12px] bg-code-bg p-[14px]">
+        <code className="block p-1 font-mono text-13 text-foreground">{shortenHomePath(checkout.path, homeDir)}</code>
+      </div>
+      {checkout.sessions.length === 0 ? (
+        <p className="mt-3 text-15 text-muted-foreground">No session works in this checkout yet.</p>
+      ) : (
+        <ul className="mt-3 flex flex-col gap-1">
+          {checkout.sessions.map((entry) => (
+            <li key={entry.chatId} className="flex min-w-0 items-center gap-[9px]">
+              <SessionStatus status={entry.status} />
+              <span className="min-w-0 flex-1 truncate text-13 text-muted-foreground">{entry.title}</span>
+              <button type="button" className={cn(PROJECT_PLAIN_BUTTON, "max-md:min-h-11")} aria-label={`Review changes from ${entry.title}`} onClick={() => onReviewChanges(entry.chatId)}>
+                Review changes
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+export function ProjectChanges({ mainPath, sessions, homeDir, fileChanges, onOpenSession, onReviewChanges }: ProjectChangesProps) {
+  const carded = new Set(fileChanges.cards.map((change) => change.entry.chatId))
+  const checkouts = checkoutsOf(mainPath, sessions).filter((checkout) => !(checkout.sessions.length === 1 && carded.has(checkout.sessions[0]?.chatId ?? "")))
   return (
     <div>
-      <p className="text-sm leading-[1.65] text-muted-foreground">Changes are reviewed inside a session, against the checkout that session works in. Pick the session whose checkout you want to inspect.</p>
-      {checkoutsOf(mainPath, sessions).map((checkout) => (
-        <section key={checkout.path} data-checkout={checkout.path} aria-label={checkout.label} className="my-[18px] rounded-[14px] border border-card-border p-[17px] [overflow-wrap:anywhere]">
-          <div className="flex min-h-9 min-w-0 items-center gap-[9px]">
-            <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">{checkout.label}</h2>
-            <span className="ml-auto shrink-0 text-13 text-muted-foreground">{checkout.isMain ? "main" : "worktree"}</span>
-          </div>
-          <div className="rounded-[12px] bg-code-bg p-[14px]">
-            <code className="block p-1 font-mono text-13 text-foreground">{shortenHomePath(checkout.path, homeDir)}</code>
-          </div>
-          {checkout.sessions.length === 0 ? (
-            <p className="mt-3 text-15 text-muted-foreground">No session works in this checkout yet.</p>
-          ) : (
-            <ul className="mt-3 flex flex-col gap-1">
-              {checkout.sessions.map((entry) => (
-                <li key={entry.chatId} className="flex min-w-0 items-center gap-[9px]">
-                  <SessionStatus status={entry.status} />
-                  <span className="min-w-0 flex-1 truncate text-13 text-muted-foreground">{entry.title}</span>
-                  <button type="button" className={PROJECT_PLAIN_BUTTON} aria-label={`Review changes from ${entry.title}`} onClick={() => onReviewChanges(entry.chatId)}>
-                    Review changes
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+      {fileChanges.cards.length > 0 ? (
+        <section aria-labelledby="project-file-changes-heading">
+          <ProjectHeading id="project-file-changes-heading" title="Changed files" />
+          <ul className="flex flex-col">
+            {fileChanges.cards.map((change) => <FileChangeCard key={change.key} change={change} onOpenSession={onOpenSession} />)}
+          </ul>
+          {fileChanges.overflow.map(({ entry, hiddenCount }) => (
+            <div key={entry.chatId} className="flex min-w-0 items-center gap-[9px]">
+              <span className="min-w-0 flex-1 truncate text-13 text-muted-foreground">{entry.title}</span>
+              <button type="button" className={cn(PROJECT_PLAIN_BUTTON, "tabular-nums max-md:min-h-11")} aria-label={`Review ${hiddenCount} more changed files from ${entry.title}`} onClick={() => onReviewChanges(entry.chatId)}>
+                {hiddenCount} more files
+              </button>
+            </div>
+          ))}
         </section>
-      ))}
+      ) : null}
+      {checkouts.length > 0 ? (
+        <section aria-labelledby={fileChanges.cards.length > 0 ? "project-checkouts-heading" : undefined}>
+          {fileChanges.cards.length > 0 ? <ProjectHeading id="project-checkouts-heading" title="Other checkouts" /> : null}
+          <p className="text-sm leading-[1.65] text-muted-foreground">Changes are reviewed inside a session, against the checkout that session works in. Pick the session whose checkout you want to inspect.</p>
+          {checkouts.map((checkout) => <CheckoutSection key={checkout.path} checkout={checkout} homeDir={homeDir} onReviewChanges={onReviewChanges} />)}
+        </section>
+      ) : null}
     </div>
   )
 }

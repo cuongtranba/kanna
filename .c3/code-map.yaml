@@ -159,6 +159,7 @@ c3-117:
   - src/client/app/HomePage.tsx
   - src/client/app/ProjectsDirectoryPage.tsx
   - src/client/app/ProjectPage.tsx
+  - src/client/app/project/**/*.ts
   - src/client/app/project/**/*.tsx
   - src/client/app/projects/**/*.ts
   - src/client/app/projects/**/*.tsx

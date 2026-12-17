@@ -88,7 +88,7 @@ function DialogTitle({
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
-      className={cn("min-w-0 py-0.5 pr-[47px] text-21 font-semibold leading-[1.45] tracking-[-0.65px] text-foreground", className)}
+      className={cn("min-w-0 py-[1.775px] pr-[47px] text-21 font-semibold leading-[1.45] tracking-[-0.65px] text-foreground", className)}
       {...props}
     />
   )

@@ -49,7 +49,7 @@ import {
 } from "../lib/subagentDraft"
 import { subagentEffortControl } from "../lib/subagentEffort"
 import { useSubagentsSectionStore } from "../stores/subagentsSectionStore"
-import { useLiveProviderCatalog, useProviderCatalog } from "./useProviderCatalog"
+import { catalogWithProvider, useLiveProviderCatalog, useProviderCatalog } from "./useProviderCatalog"
 import { FormRow } from "./SubagentFormRow"
 import { SubagentScopeFields } from "./SubagentScopeFields"
 
@@ -225,10 +225,7 @@ function providerOptionsOf(
   availableProviders: readonly ProviderCatalogEntry[],
   current: AgentProvider,
 ): SegmentedOption<AgentProvider>[] {
-  const entries = availableProviders.some((entry) => entry.id === current)
-    ? availableProviders
-    : [...availableProviders, getProviderCatalog(current)]
-  return entries.map((entry) => ({ value: entry.id, label: entry.label }))
+  return catalogWithProvider(availableProviders, current).map((entry) => ({ value: entry.id, label: entry.label }))
 }
 
 const CONTEXT_SCOPE_OPTIONS = [

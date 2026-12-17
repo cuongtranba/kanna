@@ -24,15 +24,30 @@ interface SessionRailSectionsProps {
   lists: RailSessionLists
   archivedCount: number
   onClose: () => void
-  renderChatRow: (chat: SidebarChatRow, ownerLabel?: string) => ReactNode
+  renderChatRow: (chat: SidebarChatRow, ownerLabel?: string, ownerVisible?: boolean) => ReactNode
 }
 
 function RailHeading({ children }: { children: ReactNode }) {
   return <h2 className={RAIL_HEADING_CLASS}>{children}</h2>
 }
 
-function rows(entries: readonly SessionEntry[], renderChatRow: SessionRailSectionsProps["renderChatRow"]) {
-  return entries.map((entry) => renderChatRow(entry.row, entry.owner.label))
+function titleKey(entry: SessionEntry): string {
+  return entry.row.title.trim().toLocaleLowerCase()
+}
+
+function sharedTitles(lists: RailSessionLists): ReadonlySet<string> {
+  const seen = new Set<string>()
+  const shared = new Set<string>()
+  for (const entry of [...lists.pinned, ...lists.recent]) {
+    const key = titleKey(entry)
+    if (seen.has(key)) shared.add(key)
+    seen.add(key)
+  }
+  return shared
+}
+
+function rows(entries: readonly SessionEntry[], shared: ReadonlySet<string>, renderChatRow: SessionRailSectionsProps["renderChatRow"]) {
+  return entries.map((entry) => renderChatRow(entry.row, entry.owner.label, shared.has(titleKey(entry))))
 }
 
 export function SessionRailSections({ lists, archivedCount, onClose, renderChatRow }: SessionRailSectionsProps) {
@@ -44,17 +59,18 @@ export function SessionRailSections({ lists, archivedCount, onClose, renderChatR
     openArchived()
   }
   const hasAny = lists.pinned.length > 0 || lists.recent.length > 0
+  const shared = useMemo(() => sharedTitles(lists), [lists])
   return (
     <div className="flex flex-col">
       {lists.pinned.length > 0 ? (
         <section aria-label="Pinned sessions">
           <RailHeading>Pinned</RailHeading>
-          {rows(lists.pinned, renderChatRow)}
+          {rows(lists.pinned, shared, renderChatRow)}
         </section>
       ) : null}
       <section aria-label={showAll ? "All sessions" : "Recent sessions"}>
         <RailHeading>{showAll ? "All sessions" : "Recent"}</RailHeading>
-        {rows(lists.recent, renderChatRow)}
+        {rows(lists.recent, shared, renderChatRow)}
         {!hasAny ? <p className="px-2.5 py-2 text-13 text-muted-foreground">No sessions yet. Start one from Home or Projects.</p> : null}
       </section>
       <div className="mt-1.5 flex flex-col">

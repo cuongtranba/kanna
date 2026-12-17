@@ -66,5 +66,5 @@ test("holding ArrowDown through a long result list keeps exactly one highlighted
 
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(/\/chat\//)
-  await expect(page.locator("[data-active-destination], [role=tab][aria-selected=true]").first()).toContainText(targetTitle)
+  await expect(page.getByRole("heading", { level: 2, name: targetTitle })).toBeVisible()
 })

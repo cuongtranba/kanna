@@ -274,16 +274,16 @@ test("New session in the header returns each same-named project to its own Overv
   expect(useSessionScopeStore.getState().composerFocusOwner).toBeNull()
 })
 
-test("the start hint says an empty start opens an empty session and a draft is sent as the first message, naming the project and its checkout", async () => {
+test("the start hint says an empty start opens an empty session and a draft is sent as the first message, naming the project", async () => {
   view = await mountView(createElement(ProjectView, projectProps("p-alpha", "overview", recorder())))
   const composer = view.container.querySelector('[aria-label="Start a session"]')
   if (!(composer instanceof HTMLElement)) throw new Error("no composer")
   const start = buttonNamed(composer, "Create empty session")
   const hint = () => document.getElementById(start.getAttribute("aria-describedby") ?? "")?.textContent
-  expect(hint()).toBe("Opens an empty session in kanna-app · alpha (main checkout). Nothing runs until you send a message.")
+  expect(hint()).toBe("Empty session in kanna-app · alpha. Nothing runs until you send.")
   await typeInto(composerField(view.container), "Plan the alpha release")
   expect(start.textContent).toBe("Start and send")
-  expect(hint()).toBe("Starts a session in kanna-app · alpha (main checkout) and sends this as its first message.")
+  expect(hint()).toBe("Starts in kanna-app · alpha and sends this message.")
 })
 
 test("the header's New session only focuses, while the composer's Start and send starts its own same-named project exactly once and keeps the draft when the start fails", async () => {

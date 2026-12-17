@@ -43,6 +43,7 @@ interface Props {
   isSelecting?: boolean
   onSelectionGesture?: (gesture: SelectionGesture) => void
   ownerLabel?: string
+  ownerVisible?: boolean
   duplicateTag?: string
 }
 
@@ -72,6 +73,7 @@ function ChatRowImpl({
   isSelecting = false,
   onSelectionGesture,
   ownerLabel,
+  ownerVisible = false,
   duplicateTag,
 }: Props) {
   const isLiveState = (chat.status === "running" || chat.status === "waiting_for_user") && chat.stateEnteredAt != null
@@ -173,12 +175,36 @@ function ChatRowImpl({
   }
 
   const badge = sessionStateBadge(chat.sessionState)
+  const titleLine = (
+    <span className="flex min-w-0 items-center gap-[11px]">
+      <span data-flip-title className="min-w-0 truncate">{chat.title}</span>
+      {duplicateTag ? <span className="shrink-0 font-mono text-xs font-normal text-muted-foreground">{duplicateTag}</span> : null}
+    </span>
+  )
+  const label = ownerLabel && ownerVisible ? (
+    <span className="flex min-w-0 flex-1 flex-col rail:flex-row rail:items-center rail:gap-2">
+      {titleLine}
+      <span
+        data-row-owner
+        dir="rtl"
+        className="min-w-0 truncate text-left text-xs font-normal text-muted-foreground rail:ml-auto rail:max-w-[45%] rail:shrink-0"
+      >
+        {" "}
+        <bdi dir="ltr">{ownerLabel}</bdi>
+      </span>
+    </span>
+  ) : (
+    <>
+      {titleLine}
+      {ownerLabel ? <span className="sr-only">{` ${ownerLabel}`}</span> : null}
+    </>
+  )
   const mainAction = (
     <button
       type="button"
       className={cn(
         RAIL_BUTTON_CLASS,
-        "min-w-0 flex-1 focus-visible:-outline-offset-2",
+        "min-w-0 flex-1 focus-visible:-outline-offset-2 max-rail:min-h-11",
         isActive ? "font-[550] text-rail-text-active" : "text-rail-text",
         chat.unread && !isActive && "text-rail-text-active",
       )}
@@ -187,9 +213,7 @@ function ChatRowImpl({
       aria-pressed={isSelecting ? isSelected : undefined}
     >
       {leadingIndicator}
-      <span data-flip-title className="min-w-0 truncate">{chat.title}</span>
-      {duplicateTag ? <span className="shrink-0 font-mono text-xs font-normal text-muted-foreground">{duplicateTag}</span> : null}
-      {ownerLabel ? <span className="sr-only">{` ${ownerLabel}`}</span> : null}
+      {label}
       {badge ? (
         <HoverHint label={badge.title}>
           <span className={cn("flex shrink-0 items-center", badge.toneClass)} aria-label={badge.title}>

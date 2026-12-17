@@ -294,7 +294,7 @@ export function QuickSwitcher({
           onChange={handleQueryChange}
           onKeyDown={handleKeyDown}
           placeholder={step === "projects" ? placeholder : `Search sessions in ${projectName}`}
-          className="my-3 shrink-0 max-md:text-base"
+          className="my-3 shrink-0 max-md:py-[9.55px] max-md:text-base"
         />
 
         {step === "sessions" ? (
