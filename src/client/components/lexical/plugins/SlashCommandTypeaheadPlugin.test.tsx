@@ -298,7 +298,38 @@ function applySelectionOverQuery(
   return text
 }
 
+function applySelectionOverSplit(command: SlashCommand, kept: string, query: string, after = ""): string {
+  const editor = buildEditor()
+  let text = ""
+  editor.update(
+    () => {
+      const root = $getRoot()
+      root.clear()
+      const para = $createParagraphNode()
+      const keptNode = $createTextNode(kept)
+      const queryNode = $createTextNode(query)
+      para.append(keptNode, queryNode)
+      if (after.length > 0) para.append($createTextNode(after))
+      root.append(para)
+      $applySlashCommandSelection({ command, promptByName: NO_PROMPTS, textNodeContainingQuery: queryNode })
+    },
+    { discrete: true },
+  )
+  editor.getEditorState().read(() => {
+    text = $getRoot().getTextContent()
+  })
+  return text
+}
+
 describe("$applySlashCommandSelection", () => {
+  it("replaces the whole typed token when the picker split the text with a match from an earlier keystroke (S3 #18: /longh/longhint-fixture-beta)", () => {
+    expect(applySelectionOverSplit(makeCmd("longhint-fixture-beta"), "/longh", "int-fixture")).toBe("/longhint-fixture-beta ")
+  })
+
+  it("keeps the text before the typed token when the earlier match reached past it", () => {
+    expect(applySelectionOverSplit(makeCmd("clear"), "ask ", "then /cl", " later")).toBe("ask then /clear  later")
+  })
+
   it("inserts /name for a catalog command", () => {
     expect(applySelectionOverQuery(makeCmd("clear"), NO_PROMPTS)).toBe("/clear ")
   })

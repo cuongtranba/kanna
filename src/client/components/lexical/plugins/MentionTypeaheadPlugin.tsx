@@ -17,7 +17,7 @@ import { selectBeaconRows, useBeaconsStore } from "../../../stores/beaconsStore"
 import { $createMentionNode, type CreateMentionNodeArgs } from "../nodes/MentionNode"
 import { ChatTabScopedStore } from "../../../stores/chatTabScopedStore"
 import { useTypeaheadHoverHighlight } from "./typeahead-hover-highlight"
-import { TypeaheadMenu, TypeaheadPlugin, useRegexTypeaheadTrigger } from "./typeahead-menu"
+import { $liveQueryNode, TypeaheadMenu, TypeaheadPlugin, useRegexTypeaheadTrigger } from "./typeahead-menu"
 
 
 const MENTION_TRIGGER_RE = /(?:^|\s)(@((?:[^@\s]){0,200}))$/
@@ -209,10 +209,11 @@ export function MentionTypeaheadPlugin({
   const onSelectOption = useCallback(
     (
       option: MentionMenuOption,
-      textNodeContainingQuery: TextNode | null,
+      splitQuery: TextNode | null,
       closeMenu: () => void,
     ) => {
       const mentionNode = $createMentionNode(createMentionArgs(option.data))
+      const textNodeContainingQuery = $liveQueryNode(splitQuery, MENTION_TRIGGER_RE)
 
       if (textNodeContainingQuery !== null) {
         textNodeContainingQuery.replace(mentionNode)

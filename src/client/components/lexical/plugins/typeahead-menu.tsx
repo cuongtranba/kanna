@@ -1,22 +1,43 @@
 import { useCallback, useLayoutEffect, useRef } from "react"
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react"
-import type { LexicalEditor } from "lexical"
+import { $createTextNode, $isTextNode, type LexicalEditor, type LexicalNode, type TextNode } from "lexical"
 import { LexicalTypeaheadMenuPlugin } from "@lexical/react/LexicalTypeaheadMenuPlugin"
 import type { MenuOption, MenuTextMatch, TriggerFn, TypeaheadMenuPluginProps } from "@lexical/react/LexicalTypeaheadMenuPlugin"
 import { cn } from "../../../lib/utils"
 import { TYPEAHEAD_MENU_ATTRIBUTE } from "../../../lib/typeaheadMenuAttribute"
 
+function regexTypeaheadMatch(triggerRegex: RegExp, text: string): MenuTextMatch | null {
+  const match = triggerRegex.exec(text)
+  if (match === null) return null
+  const leadOffset = match.index + (match[0].length - match[1].length)
+  return {
+    leadOffset,
+    matchingString: match[2] ?? "",
+    replaceableString: match[1],
+  }
+}
+
 export function useRegexTypeaheadTrigger(triggerRegex: RegExp): TriggerFn {
-  return useCallback((text: string, _editor: LexicalEditor): MenuTextMatch | null => {
-    const match = triggerRegex.exec(text)
-    if (match === null) return null
-    const leadOffset = match.index + (match[0].length - match[1].length)
-    return {
-      leadOffset,
-      matchingString: match[2] ?? "",
-      replaceableString: match[1],
-    }
-  }, [triggerRegex])
+  return useCallback((text: string, _editor: LexicalEditor): MenuTextMatch | null => regexTypeaheadMatch(triggerRegex, text), [triggerRegex])
+}
+
+function joinablePart(before: LexicalNode | null, split: TextNode): TextNode | null {
+  if (!$isTextNode(before) || !before.isSimpleText()) return null
+  return before.getFormat() === split.getFormat() && before.getStyle() === split.getStyle() ? before : null
+}
+
+export function $liveQueryNode(split: TextNode | null, triggerRegex: RegExp): TextNode | null {
+  if (split === null) return null
+  const before = joinablePart(split.getPreviousSibling(), split)
+  const typed = (before?.getTextContent() ?? "") + split.getTextContent()
+  const match = regexTypeaheadMatch(triggerRegex, typed)
+  if (match === null) return split
+  const kept = typed.slice(0, typed.length - match.replaceableString.length)
+  if (before !== null && kept.length === 0) before.remove()
+  else if (before !== null) before.setTextContent(kept)
+  else if (kept.length > 0) split.insertBefore($createTextNode(kept))
+  split.setTextContent(match.replaceableString)
+  return split
 }
 
 type TypeaheadPluginProps<T extends MenuOption> = Pick<TypeaheadMenuPluginProps<T>, "options" | "onQueryChange" | "onSelectOption" | "triggerFn" | "menuRenderFn">

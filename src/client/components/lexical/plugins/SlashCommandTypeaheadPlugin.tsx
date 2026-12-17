@@ -15,7 +15,7 @@ import { $createSlashCommandNode } from "../nodes/SlashCommandNode"
 import { clampCommandDescription } from "../../../lib/formatters"
 import { ChatTabScopedStore } from "../../../stores/chatTabScopedStore"
 import { useTypeaheadHoverHighlight } from "./typeahead-hover-highlight"
-import { TypeaheadMenu, TypeaheadPlugin, useRegexTypeaheadTrigger } from "./typeahead-menu"
+import { $liveQueryNode, TypeaheadMenu, TypeaheadPlugin, useRegexTypeaheadTrigger } from "./typeahead-menu"
 
 
 const SLASH_TRIGGER_RE = /(?:^|\s)(\/(\S*))$/
@@ -56,8 +56,9 @@ export interface ApplySlashCommandSelectionArgs {
 export function $applySlashCommandSelection({
   command,
   promptByName,
-  textNodeContainingQuery,
+  textNodeContainingQuery: splitQuery,
 }: ApplySlashCommandSelectionArgs): void {
+  const textNodeContainingQuery = $liveQueryNode(splitQuery, SLASH_TRIGGER_RE)
   const pluginPrompt = promptByName.get(normalizeCommandName(command.name))
   if (pluginPrompt !== undefined) {
     const promptNode = $createTextNode(pluginPrompt)
