@@ -107,7 +107,7 @@
         "clsx": "^2.1.1",
         "happy-dom": "^21.0.1",
         "lucide-react": "^1.37.0",
-        "oxlint-plugin-eslint": "1.97.0",
+        "oxlint-plugin-eslint": "1.98.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "react-router-dom": "^7.12.0",
@@ -1455,7 +1455,7 @@
 
     "oxlint": ["oxlint@1.98.0", "", { "optionalDependencies": { "@oxlint/binding-android-arm-eabi": "1.98.0", "@oxlint/binding-android-arm64": "1.98.0", "@oxlint/binding-darwin-arm64": "1.98.0", "@oxlint/binding-darwin-x64": "1.98.0", "@oxlint/binding-freebsd-x64": "1.98.0", "@oxlint/binding-linux-arm-gnueabihf": "1.98.0", "@oxlint/binding-linux-arm-musleabihf": "1.98.0", "@oxlint/binding-linux-arm64-gnu": "1.98.0", "@oxlint/binding-linux-arm64-musl": "1.98.0", "@oxlint/binding-linux-ppc64-gnu": "1.98.0", "@oxlint/binding-linux-riscv64-gnu": "1.98.0", "@oxlint/binding-linux-riscv64-musl": "1.98.0", "@oxlint/binding-linux-s390x-gnu": "1.98.0", "@oxlint/binding-linux-x64-gnu": "1.98.0", "@oxlint/binding-linux-x64-musl": "1.98.0", "@oxlint/binding-openharmony-arm64": "1.98.0", "@oxlint/binding-win32-arm64-msvc": "1.98.0", "@oxlint/binding-win32-ia32-msvc": "1.98.0", "@oxlint/binding-win32-x64-msvc": "1.98.0" }, "peerDependencies": { "oxlint-tsgolint": ">=7.0.2008", "vite-plus": "*" }, "optionalPeers": ["oxlint-tsgolint", "vite-plus"], "bin": { "oxlint": "bin/oxlint" } }, "sha512-k/3NgYWuZy5u6bTZ0vM5Wp3lFF31iu5fiUZ5VCLE6YtwOigHNg9+KNZpVTVpV5uhwloUAcwrbB5D+xpYmJ+aiQ=="],
 
-    "oxlint-plugin-eslint": ["oxlint-plugin-eslint@1.97.0", "", {}, "sha512-lpj5Qi6awKoku+QBQQs/w4JqZ4fRR8c1XgsqIaoqhoNIoB3y9QIzRh1AE/LFCn5qmdpwVomovYwzWhb1zeIdXw=="],
+    "oxlint-plugin-eslint": ["oxlint-plugin-eslint@1.98.0", "", {}, "sha512-uVfgLcGpqgAo8GslKoXHcF310xqUXLn1JCq/h1hVXqpUo4hpC3mILRnlNrnYbIVTNEzjoLcaVttj5XtY+o/n7w=="],
 
     "package-manager-detector": ["package-manager-detector@1.6.0", "", {}, "sha512-61A5ThoTiDG/C8s8UMZwSorAGwMJ0ERVGj2OjoW5pAalsNOg15+iQiPzrLJ4jhZ1HJzmC2PIHT2oEiH3R5fzNA=="],
 
