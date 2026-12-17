@@ -226,7 +226,7 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
   }
 
   return (
-    <div className="my-[18px] overflow-hidden rounded-[14px] border border-card-border bg-background">
+    <div className="my-[18px] overflow-hidden rounded-[14px] border border-box-line bg-background">
       <div className="relative overflow-hidden group/plan">
         {input?.plan && (
           <Button

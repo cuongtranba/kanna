@@ -129,6 +129,7 @@
     --compose-border: #e4dce0;
     --compose-focus: #cda7b6;
     --card-border: #e5e2e7;
+    --box-line: #e2dfe4;
     --card-border-hover: #c7becb;
     --pill-border: #dedbe0;
     --claude: #cd6541;
@@ -309,6 +310,7 @@
     --compose-border: oklch(31% 0.012 13);
     --compose-focus: oklch(48% 0.06 355);
     --card-border: oklch(29% 0.008 13);
+    --box-line: oklch(30% 0.008 13);
     --card-border-hover: oklch(42% 0.012 13);
     --pill-border: oklch(33% 0.008 13);
     --claude: oklch(70% 0.14 40);
@@ -420,6 +422,7 @@
   --color-compose-border: var(--compose-border);
   --color-compose-focus: var(--compose-focus);
   --color-card-border: var(--card-border);
+  --color-box-line: var(--box-line);
   --color-card-border-hover: var(--card-border-hover);
   --color-pill-border: var(--pill-border);
   --color-claude: var(--claude);

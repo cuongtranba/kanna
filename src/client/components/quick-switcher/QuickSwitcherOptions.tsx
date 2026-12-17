@@ -50,7 +50,7 @@ export function ArchivedScopeToggle({ pressed, onToggle }: { pressed: boolean; o
       type="button"
       aria-pressed={pressed}
       onClick={onToggle}
-      className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] px-[10px] py-2 text-13 text-muted-foreground transition-colors duration-150 hover:bg-hover hover:text-foreground aria-pressed:bg-selected aria-pressed:text-foreground focus-visible:outline-2 focus-visible:outline-brand"
+      className="flex h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] px-[10px] text-13 text-muted-foreground max-md:-my-[5px] max-md:h-11 transition-colors duration-150 hover:bg-hover hover:text-foreground aria-pressed:bg-selected aria-pressed:text-foreground focus-visible:outline-2 focus-visible:outline-brand"
     >
       <Archive aria-hidden className="size-4 shrink-0" />
       Archived

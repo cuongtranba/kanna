@@ -21,7 +21,7 @@ import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin"
 import { ContentEditable } from "@lexical/react/LexicalContentEditable"
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin"
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext"
-import { Bot, Radio, SlidersHorizontal } from "lucide-react"
+import { ArrowDown, Bot, Radio, SlidersHorizontal } from "lucide-react"
 import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
 
 import {
@@ -55,6 +55,7 @@ import {
 import { useComposerArrival } from "./ComposerArrival"
 import { useComposerUploads } from "./useComposerUploads"
 import { CHAT_INPUT_ATTRIBUTE } from "../../app/chatFocusPolicy"
+import { TOUCH_HIT_AREA } from "../../app/ChatPage/detail/cardActions"
 import { toSendOptions } from "../../lib/composerSendOptions"
 import type { HarnessProfile } from "../../../shared/harness-profile"
 import { useComposerState } from "./useComposerState"
@@ -146,6 +147,7 @@ interface Props {
   previousPrompt?: string | null
   ports?: ChatInputPorts
   hasUnpausedCronJob?: boolean
+  onScrollToLatest?: (() => void) | null
 }
 
 export interface ChatInputHandle {
@@ -287,6 +289,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     previousPrompt = null,
     ports,
     hasUnpausedCronJob = false,
+    onScrollToLatest = null,
   },
   forwardedRef,
 ) => {
@@ -601,7 +604,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
   }
 
   return (
-    <div className={cn("px-[7%] pb-8 max-wide:px-[4.5%] max-roomy:pb-4", isStandalone && "pb-5")}>
+    <div className={cn("px-[7%] pb-9 max-wide:px-[4.5%] max-roomy:pb-4", isStandalone && "pb-5")}>
       <div className="mx-auto max-w-[750px]">
         <div
           className={cn("relative rounded-[20px] border border-compose-border bg-background p-[14px] shadow-compose transition-colors focus-within:border-compose-focus max-roomy:p-2.5 dark:bg-card", composerArrival.className)}
@@ -650,7 +653,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
           <LexicalComposer initialConfig={editorConfig}>
             <div
               {...{ [CHAT_INPUT_ATTRIBUTE]: "" }}
-              className="relative min-w-0"
+              className="relative mb-[5.3px] min-w-0"
             >
               <RichTextPlugin
                 contentEditable={
@@ -732,10 +735,23 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
               </Dialog>
             </div>
             {(sessionTotals ?? activeContextWindow) ? (
-              <div className="hidden shrink-0 items-center gap-2 md:flex">
+              <div className="flex shrink-0 items-center gap-2">
                 <SessionTokenPill totals={sessionTotals ?? null} />
                 {activeContextWindow ? <ContextWindowMeter usage={activeContextWindow} /> : null}
               </div>
+            ) : null}
+            {onScrollToLatest ? (
+              <Button
+                type="button"
+                variant="none"
+                size="none"
+                aria-label="Scroll to latest message"
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={onScrollToLatest}
+                className={cn("size-9 shrink-0 rounded-full border border-border bg-card text-foreground hover:bg-hover", TOUCH_HIT_AREA)}
+              >
+                <ArrowDown aria-hidden className="size-[18px]" />
+              </Button>
             ) : null}
             <Button
               type="button"
@@ -778,12 +794,6 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
           </div>
         ) : null}
 
-        {(sessionTotals ?? activeContextWindow) ? (
-          <div className="flex items-center justify-end gap-2 px-1 pt-2 md:hidden">
-            <SessionTokenPill totals={sessionTotals ?? null} />
-            {activeContextWindow ? <ContextWindowMeter usage={activeContextWindow} /> : null}
-          </div>
-        ) : null}
       </div>
 
       <FilePreviewSheet

@@ -60,6 +60,12 @@ async function hitsItself(page: Page, name: string): Promise<boolean> {
   })
 }
 
+function drawnPart(action: Box, view: Box): Box | null {
+  const top = Math.max(action.top, view.top)
+  const bottom = Math.min(action.bottom, view.bottom)
+  return bottom > top ? { ...action, top, bottom } : null
+}
+
 function overlaps(a: Box, b: Box): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 }
@@ -86,7 +92,8 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
       const action = await box(page, name)
       const visible = action.bottom > scroller.top && action.top < scroller.bottom
       if (visible) expect(await hitsItself(page, name)).toBe(true)
-      expect(overlaps(action, jump)).toBe(false)
+      const drawn = drawnPart(action, scroller)
+      if (drawn) expect(overlaps(drawn, jump)).toBe(false)
     }
 
     for (const name of ACTIONS) {

@@ -52,7 +52,7 @@ function QuestionCard({
   }
 
   return (
-    <div className="my-[18px] w-full overflow-hidden rounded-[14px] border border-card-border bg-background">
+    <div className="my-[18px] w-full overflow-hidden rounded-[14px] border border-box-line bg-background">
       <div className="relative">
         <div className="px-[17px] pt-[17px] pb-3">
           {hasMeta && (

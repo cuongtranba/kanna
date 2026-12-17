@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, type DragEvent } from "react"
-import { ArrowDown } from "lucide-react"
 import { turnDurationsFromMessages } from "../../lib/reduction"
 import type { DomPort } from "../../ports/domPort"
 import type { TimerPort } from "../../ports/timerPort"
@@ -606,18 +605,6 @@ export function ChatTabContent({
       </CardContent>
 
       <div className="relative z-20 shrink-0 bg-background">
-        {showScrollToBottom && state.messages.length > 0 ? (
-          <div className="flex justify-center pt-2">
-            <button
-              type="button"
-              onClick={handleScrollToBottom}
-              aria-label="Scroll to latest message"
-              className="flex size-11 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-sm text-foreground transition-colors hover:bg-muted md:size-9"
-            >
-              <ArrowDown aria-hidden="true" className="h-5 w-5" />
-            </button>
-          </div>
-        ) : null}
           <ChatInput
             ref={chatInputRef}
             inputElementRef={chatInputElementRef}
@@ -635,6 +622,7 @@ export function ChatTabContent({
             sessionTotals={sessionTotals}
             previousPrompt={state.previousPrompt}
             hasUnpausedCronJob={(state.chatSnapshot?.cronJobs ?? EMPTY_CRON_JOBS).some((j) => !j.paused)}
+            onScrollToLatest={showScrollToBottom && state.messages.length > 0 ? handleScrollToBottom : null}
           />
       </div>
     </Card>

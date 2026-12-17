@@ -45,7 +45,7 @@ function TranscriptRowFrameImpl({
       {authorLabel ? (
         <div className="mb-4 flex items-center gap-[9px]">
           <KannaMark />
-          <strong className="min-w-0 truncate text-sm font-semibold text-foreground">{authorLabel}</strong>
+          <strong className="min-w-0 truncate text-sm leading-[1.45] font-semibold text-foreground">{authorLabel}</strong>
         </div>
       ) : null}
       <KannaTranscriptRow row={row} toolGroupExpanded={toolGroupExpanded} />

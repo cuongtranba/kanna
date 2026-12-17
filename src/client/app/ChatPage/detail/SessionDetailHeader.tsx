@@ -14,10 +14,10 @@ import { runPendingAction, usePendingAction } from "../../../stores/pendingActio
 import { useProjectPanelVisibility } from "../../../stores/projectPanelVisibility"
 import { useChatTabState } from "../ChatTabRoot"
 import { cn } from "../../../lib/utils"
-import { CARD_GHOST_ACTION } from "./cardActions"
+import { CARD_GHOST_ACTION, TOUCH_HIT_AREA } from "./cardActions"
 import { SessionStatus } from "../../project/SessionStatus"
 
-const TAB_CLASS = "flex shrink-0 items-center gap-[7px] whitespace-nowrap rounded-[8px] px-3 py-1.5 text-sm max-md:min-h-11 max-roomy:p-1.5 max-roomy:text-13"
+const TAB_CLASS = cn("flex shrink-0 items-center gap-[7px] whitespace-nowrap rounded-[8px] px-3 py-1.5 text-sm leading-[1.45] max-roomy:p-1.5 max-roomy:text-13", TOUCH_HIT_AREA)
 
 const INSPECTOR_TABS: ReadonlyArray<{ readonly section: InspectorSection; readonly label: string }> = [
   { section: "changes", label: "Changes" },
@@ -76,7 +76,7 @@ export function SessionDetailHeader({ onToggleInspector }: { readonly onToggleIn
           size="none"
           pending={pinPending}
           onClick={handleTogglePin}
-          className={cn("shrink-0", CARD_GHOST_ACTION)}
+          className={cn("shrink-0", CARD_GHOST_ACTION, TOUCH_HIT_AREA, "max-md:min-h-0")}
         >
           {pinPending ? null : <WorkspaceIcon name="pin" />}
           {pinned ? "Unpin" : "Pin"}
@@ -85,7 +85,8 @@ export function SessionDetailHeader({ onToggleInspector }: { readonly onToggleIn
       <h2 className="my-[17px] text-27 font-semibold leading-[1.45] tracking-[-0.65px] text-foreground [overflow-wrap:anywhere] max-roomy:text-22">
         {title}
       </h2>
-      <nav aria-label="Session views" className="flex gap-[3px] overflow-x-auto border-b border-border pb-[13px]">
+      <div className="overflow-x-auto max-md:-mt-[6.6px] max-md:pt-[6.6px]">
+      <nav aria-label="Session views" className="flex w-max min-w-full gap-[3px] border-b border-border pb-[13px]">
         <span aria-current="page" className={cn(TAB_CLASS, "bg-chip font-[550] text-tab-text-active")}>Conversation</span>
         {INSPECTOR_TABS.map((tab) => (
           <button
@@ -109,6 +110,7 @@ export function SessionDetailHeader({ onToggleInspector }: { readonly onToggleIn
           )}
         </WorkspaceNavigation>
       </nav>
+      </div>
     </div>
   )
 }

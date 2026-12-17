@@ -33,7 +33,7 @@ function QuestionSummaryCard({
 }) {
   return (
     <div className="w-full flow-root" data-testid={testId}>
-      <div className="my-[18px] overflow-hidden rounded-[14px] border border-card-border bg-background">
+      <div className="my-[18px] overflow-hidden rounded-[14px] border border-box-line bg-background">
         <div className="flex flex-row items-center justify-between gap-3 border-b border-border px-[17px] py-3 text-sm font-semibold">
           <p>Question{questions.length !== 1 ? "s" : ""}</p>
           <p className="font-normal text-muted-foreground">{statusLabel}</p>
@@ -104,7 +104,7 @@ function AskUserQuestionMessageInner({ message, onSubmit, isLatest }: Props) {
 
     return (
       <div className="w-full flow-root" aria-busy={submitPending || undefined}>
-        <div className="my-[18px] overflow-hidden rounded-[14px] border border-card-border bg-background">
+        <div className="my-[18px] overflow-hidden rounded-[14px] border border-box-line bg-background">
           <div className="flex flex-row items-center justify-between gap-3 border-b border-border px-[17px] py-3 text-sm font-semibold">
             <p>Question{questions.length !== 1 ? "s" : ""}</p>
             <p className="flex items-center gap-1.5 font-normal text-muted-foreground">
