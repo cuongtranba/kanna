@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { mergeAppSettingsPatch } from "./merge-settings-sections"
-import { defaultAppSettingsSnapshot } from "../../server/app-settings"
+import { defaultAppSettingsSnapshot } from "#server/app-settings.ts"
 
 describe("mergeAppSettingsPatch", () => {
   test("merges nested provider options without dropping sibling fields", () => {

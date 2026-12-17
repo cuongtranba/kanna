@@ -1,6 +1,6 @@
 import { useEffect } from "react"
-import { useOptionalResolvedTheme } from "../../hooks/useTheme"
-import { log } from "../../../shared/log"
+import { useOptionalResolvedTheme } from "#client/hooks/useTheme.tsx"
+import { log } from "#shared/log.ts"
 import { ShikiHtmlStore } from "./useShikiHtml.store"
 
 const SHIKI_SIZE_CEILING = 200 * 1024

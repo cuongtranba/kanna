@@ -1,4 +1,4 @@
-import { isInFlightStatus } from "../../shared/chat-status"
+import { isInFlightStatus } from "#shared/chat-status.ts"
 import type { DedupeRecord, DedupeStore, DedupeTarget } from "./remote-mcp-dedupe"
 import { dedupeIdsOf } from "./remote-mcp-dedupe"
 import { readChat } from "./remote-mcp-views"

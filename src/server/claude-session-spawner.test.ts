@@ -1,20 +1,20 @@
 
 
 import { describe, test, expect } from "vite-plus/test"
-import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "../shared/harness-profile"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "#shared/harness-profile.ts"
 import { harnessSpawnKey, workspaceBoundary } from "./harness-boundary"
 import { spawnClaudeTurn, type SpawnClaudeTurnArgs, type SpawnClaudeTurnDeps } from "./claude-session-spawner"
 import { OAuthPoolUnavailableError } from "./oauth-errors"
-import { POLICY_DEFAULT } from "../shared/permission-policy"
+import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
 import { ClaudeSessionState } from "./claude-session-state"
 import type { ActiveTurn } from "./claude-session-state"
 import type { ClaudeSessionHandle } from "./harness-types"
-import type { LlmProviderSnapshot } from "../shared/types"
-import type { CustomProviderCredential } from "../shared/custom-providers"
+import type { LlmProviderSnapshot } from "#shared/types.ts"
+import type { CustomProviderCredential } from "#shared/custom-providers.ts"
 import type { SdkEndpointEnv } from "./sdk-endpoint"
-import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "../shared/inbox/autonomy"
-import type { McpPollSource } from "../shared/mcp-sources/types"
-import type { McpServerConfig } from "../shared/mcp-types"
+import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "#shared/inbox/autonomy.ts"
+import type { McpPollSource } from "#shared/mcp-sources/types.ts"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
 
 
 function makeFakeHandle(overrides: Partial<ClaudeSessionHandle> = {}): ClaudeSessionHandle {

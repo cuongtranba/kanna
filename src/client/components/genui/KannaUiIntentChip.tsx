@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { LayoutDashboard } from "lucide-react"
-import { describeIntentPayload } from "../../../shared/genui/intent"
+import { describeIntentPayload } from "#shared/genui/intent.ts"
 
 export function KannaUiIntentChip({ source }: { source: string }) {
   const { label, context } = useMemo(() => describeIntentPayload(source), [source])

@@ -1,8 +1,8 @@
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { isErrnoException } from "../../shared/errors"
-import { safeJsonParse } from "../../shared/json"
-import { log } from "../../shared/log"
+import { isErrnoException } from "#shared/errors.ts"
+import { safeJsonParse } from "#shared/json.ts"
+import { log } from "#shared/log.ts"
 import {
   EVENT_SUBSCRIPTIONS_FILE,
   SUBSCRIPTION_FILE,

@@ -1,7 +1,7 @@
 import { z } from "zod"
-import { toError } from "../../shared/errors"
-import { isJsonObject, objectField, safeJsonParse, stringField, type JsonObject, type JsonValue } from "../../shared/json"
-import { CHATGPT_USAGE_SETTINGS_HINT, CHATGPT_USAGE_SETTINGS_URL } from "../../shared/chatgpt/usage-settings"
+import { toError } from "#shared/errors.ts"
+import { isJsonObject, objectField, safeJsonParse, stringField, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { CHATGPT_USAGE_SETTINGS_HINT, CHATGPT_USAGE_SETTINGS_URL } from "#shared/chatgpt/usage-settings.ts"
 import {
   failure,
   sanitizeProviderText,

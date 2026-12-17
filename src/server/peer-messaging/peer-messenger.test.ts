@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { PeerChatOrigin } from "../../shared/command-origin"
-import type { KannaStatus } from "../../shared/core-types"
-import type { PeerInboundMode } from "../../shared/peer-messaging/inbound"
-import type { QueuedChatMessage } from "../../shared/types"
+import type { PeerChatOrigin } from "#shared/command-origin.ts"
+import type { KannaStatus } from "#shared/core-types.ts"
+import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
+import type { QueuedChatMessage } from "#shared/types.ts"
 import { PeerMessenger, type PeerChatInfo } from "./peer-messenger"
 
 interface StartedTurn {

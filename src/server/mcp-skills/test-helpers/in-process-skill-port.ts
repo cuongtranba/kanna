@@ -2,9 +2,9 @@ import { Client, InMemoryTransport } from "@modelcontextprotocol/client"
 import { SkillsClient, type Skill } from "@modelcontextprotocol/client/ext/skills"
 import { McpServer } from "@modelcontextprotocol/server"
 import { SkillsExtension, skillEntry } from "@modelcontextprotocol/server/ext/skills"
-import type { McpServerConfig } from "../../../shared/mcp-types"
-import type { McpSkillClock } from "../mcp-skill-host"
-import type { McpSkillPort } from "../mcp-skill-port"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
+import type { McpSkillClock } from "#server/mcp-skills/mcp-skill-host.ts"
+import type { McpSkillPort } from "#server/mcp-skills/mcp-skill-port.ts"
 
 export type SkillFilesByPath = Record<string, Record<string, string>>
 

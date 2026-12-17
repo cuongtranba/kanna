@@ -1,5 +1,5 @@
-import type { JsonObject, JsonValue } from "../json"
-import type { TranscriptEntry } from "../transcript-types"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
+import type { TranscriptEntry } from "#shared/transcript-types.ts"
 
 export const CHAT_SNAPSHOT_VERSION = 2 as const
 

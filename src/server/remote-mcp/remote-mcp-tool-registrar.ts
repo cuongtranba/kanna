@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto"
 import { CLIENT_INFO_META_KEY, type AuthInfo, type McpServer, type ServerContext, type ToolAnnotations } from "@modelcontextprotocol/server"
 import type { z } from "zod"
-import { remoteMcpVia, type RemoteMcpOrigin } from "../../shared/command-origin"
-import { isJsonObject, safeJsonParse, type JsonValue } from "../../shared/json"
-import { log } from "../../shared/log"
-import { toJsonValue } from "../json-boundary"
-import type { ToolResult } from "../kanna-mcp-tool"
-import { addCounter, REMOTE_MCP_TOOL_CALL } from "../observability"
+import { remoteMcpVia, type RemoteMcpOrigin } from "#shared/command-origin.ts"
+import { isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
+import { log } from "#shared/log.ts"
+import { toJsonValue } from "#server/json-boundary.ts"
+import type { ToolResult } from "#server/kanna-mcp-tool.ts"
+import { addCounter, REMOTE_MCP_TOOL_CALL } from "#server/observability.ts"
 import {
   auditArgs,
   auditOutcome,

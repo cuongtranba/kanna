@@ -1,8 +1,8 @@
 import { useCallback, type ReactNode } from "react"
-import { Button } from "../ui/button"
-import { cn } from "../../lib/utils"
-import { log } from "../../../shared/log"
-import { errorMessage as describeError, onRejected } from "../../../shared/errors"
+import { Button } from "#client/components/ui/button.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { log } from "#shared/log.ts"
+import { errorMessage as describeError, onRejected } from "#shared/errors.ts"
 import { TranscriptActionCardStore } from "./TranscriptActionCard.store"
 
 export type CardActionVariant = "primary" | "secondary" | "ghost" | "destructive"

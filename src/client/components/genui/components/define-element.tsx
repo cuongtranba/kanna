@@ -1,7 +1,7 @@
 import { useMemo, type ComponentType } from "react"
 import type { ComponentRenderProps } from "@json-render/react"
 import type { z } from "zod"
-import type { JsonObject } from "../../../../shared/json"
+import type { JsonObject } from "#shared/json.ts"
 import { PropsIssue } from "./primitives"
 import { resolvedProps } from "./props"
 

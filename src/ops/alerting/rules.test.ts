@@ -9,7 +9,7 @@ import {
   type AlertRuleSpec,
 } from "./rules"
 import { TICKET_SCOPE_ANNOTATION } from "./webhook-payload"
-import { PROCESS_RSS_BYTES, TURN_DURATION_MS } from "../../server/observability"
+import { PROCESS_RSS_BYTES, TURN_DURATION_MS } from "#server/observability.ts"
 
 const REPO_ROOT = join(import.meta.dirname, "../../..")
 

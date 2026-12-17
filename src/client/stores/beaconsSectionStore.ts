@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { BeaconMintResult } from "../../shared/beacon-config"
+import type { BeaconMintResult } from "#shared/beacon-config.ts"
 
 const NO_DRAFTS: Readonly<Record<string, string>> = {}
 const NO_UPDATE_ERRORS: Readonly<Record<string, string>> = {}

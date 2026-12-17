@@ -5,7 +5,7 @@ import type {
   RevokeRequest,
   ShareError,
   ShareSummary,
-} from "../../shared/session-share/types"
+} from "#shared/session-share/types.ts"
 import {
   applyShareEvent,
   buildShareProjection,

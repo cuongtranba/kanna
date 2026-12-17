@@ -4,10 +4,10 @@ import type {
   SidebarChatRow,
   SidebarData,
   SidebarProjectGroup,
-} from "../../shared/types"
+} from "#shared/types.ts"
 import { actionMatchesEvent } from "./keybindings"
 import { fileNameOfPath } from "./pathUtils"
-import { allProjectGroups } from "../../shared/sidebar-data"
+import { allProjectGroups } from "#shared/sidebar-data.ts"
 
 export const TERMINAL_CONTAINER_SELECTOR = ".kanna-terminal"
 

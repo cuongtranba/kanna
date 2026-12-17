@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import type { InboxThread } from "../../shared/inbox/types"
-import type { PushPayload } from "../../shared/types"
+import type { InboxThread } from "#shared/inbox/types.ts"
+import type { PushPayload } from "#shared/types.ts"
 import type { PushEvent, PushEventStore } from "./events"
 import {
   PushManager,

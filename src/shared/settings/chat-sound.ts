@@ -1,5 +1,5 @@
-import { isChatSoundId, isChatSoundPreference } from "../app-settings-types"
-import type { ChatSoundId, ChatSoundPreference } from "../core-types"
+import { isChatSoundId, isChatSoundPreference } from "#shared/app-settings-types.ts"
+import type { ChatSoundId, ChatSoundPreference } from "#shared/core-types.ts"
 
 export const DEFAULT_CHAT_SOUND_PREFERENCE: ChatSoundPreference = "always"
 export const DEFAULT_CHAT_SOUND_ID: ChatSoundId = "funk"

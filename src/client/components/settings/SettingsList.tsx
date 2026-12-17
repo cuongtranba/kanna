@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { Pencil, Trash2, type LucideIcon } from "lucide-react"
-import { Button } from "../ui/button"
-import { cn } from "../../lib/utils"
+import { Button } from "#client/components/ui/button.tsx"
+import { cn } from "#client/lib/utils.ts"
 
 export function SettingsRow({
   title,

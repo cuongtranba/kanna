@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { EMPTY_CHAT_ACTIVITY } from "../../shared/types"
+import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
 import {
   chatDotBgClass,
   chatDotTextClass,

@@ -1,5 +1,5 @@
-import type { FileProbeResult } from "../../api/files"
-import { createScopedStore } from "../../lib/createScopedStore"
+import type { FileProbeResult } from "#client/api/files.ts"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
 
 export interface PendingAgentMessage {
   headline: string

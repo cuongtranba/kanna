@@ -1,5 +1,5 @@
-import { toError } from "../../shared/errors"
-import { log } from "../../shared/log"
+import { toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
 import type { AutopilotClock } from "./inbox-autopilot"
 import type { InboxRegistry } from "./inbox-registry"
 

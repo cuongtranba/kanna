@@ -1,8 +1,8 @@
 import { z } from "zod"
-import { renderJsonSchema } from "../../shared/commands"
-import type { JsonValue } from "../../shared/json"
-import type { DynamicToolSpec } from "../codex-app-server-protocol"
-import type { CodexKannaTools } from "../codex-dynamic-tool-call"
+import { renderJsonSchema } from "#shared/commands/index.ts"
+import type { JsonValue } from "#shared/json.ts"
+import type { DynamicToolSpec } from "#server/codex-app-server-protocol.ts"
+import type { CodexKannaTools } from "#server/codex-dynamic-tool-call.ts"
 import {
   LIST_PEER_CHATS_DESCRIPTION,
   SEND_CHAT_MESSAGE_DESCRIPTION,
@@ -13,12 +13,12 @@ import {
   type ListPeerChatsInput,
   type SendChatMessageInput,
   type WaitForChatMessageInput,
-} from "../../shared/peer-messaging/tool-specs.schema"
-import { LIST_PEER_CHATS_TOOL, SEND_CHAT_MESSAGE_TOOL, WAIT_FOR_CHAT_MESSAGE_TOOL } from "../../shared/peer-messaging/tool-names"
+} from "#shared/peer-messaging/tool-specs.schema.ts"
+import { LIST_PEER_CHATS_TOOL, SEND_CHAT_MESSAGE_TOOL, WAIT_FOR_CHAT_MESSAGE_TOOL } from "#shared/peer-messaging/tool-names.ts"
 import type { PeerMessenger } from "./peer-messenger"
-import type { McpSkillTools } from "../kanna-mcp-skills"
-import { callMcpSkillTool, MCP_SKILL_TOOL_SPECS } from "../mcp-skills/mcp-skill-codex-tools"
-import type { ChatGptCodexTools } from "../chatgpt/chatgpt-tools"
+import type { McpSkillTools } from "#server/kanna-mcp-skills.ts"
+import { callMcpSkillTool, MCP_SKILL_TOOL_SPECS } from "#server/mcp-skills/mcp-skill-codex-tools.ts"
+import type { ChatGptCodexTools } from "#server/chatgpt/chatgpt-tools.ts"
 
 export interface PeerSubagent {
   runId: string

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "vite-plus/test"
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { runOxlint } from "../lint/oxlint-run.adapter"
+import { runOxlint } from "#ops/lint/oxlint-run.adapter.ts"
 
 const ROOT = path.resolve(import.meta.dirname, "../../..")
 const LINT_ROOT = mkdtempSync(path.join(tmpdir(), "kanna-pending-gate-"))

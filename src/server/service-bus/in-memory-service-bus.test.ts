@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 import { createInMemoryServiceBus } from "./in-memory-service-bus"
 
 function envelopeFor(subject: string): BusEnvelope {

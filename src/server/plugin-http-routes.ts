@@ -1,7 +1,7 @@
-import { isValidPluginId } from "../shared/plugins/manifest"
+import { isValidPluginId } from "#shared/plugins/manifest.ts"
 import { parseLogTail } from "./plugin-cli"
 import type { PluginService } from "./plugins/plugin-service"
-import { isJsonObject, type JsonObject, type JsonValue } from "../shared/json"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 
 const PLUGIN_PATH_PATTERN = /^\/api\/plugins(?:\/([^/]+)((?:\/[^/]+)*))?\/?$/
 

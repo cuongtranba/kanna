@@ -1,12 +1,12 @@
-import "../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
-import type { HydratedOfferDownloadToolCall } from "../../../shared/types"
+import type { HydratedOfferDownloadToolCall } from "#shared/types.ts"
 import { OfferDownloadMessage } from "./OfferDownloadMessage"
-import { makeFakeHttpPort } from "../../adapters/testing/makeFakePorts"
-import type { HttpPort } from "../../ports/httpPort"
+import { makeFakeHttpPort } from "#client/adapters/testing/makeFakePorts.ts"
+import type { HttpPort } from "#client/ports/httpPort.ts"
 
 function buildMessage(overrides: Partial<HydratedOfferDownloadToolCall> = {}): HydratedOfferDownloadToolCall {
   return {

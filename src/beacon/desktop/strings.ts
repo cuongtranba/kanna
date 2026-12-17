@@ -1,4 +1,4 @@
-import type { BeaconActivityVerb } from "../activity"
+import type { BeaconActivityVerb } from "#beacon/activity.ts"
 
 export type DesktopLocale = "en" | "vi"
 

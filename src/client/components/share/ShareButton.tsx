@@ -1,6 +1,6 @@
 import { forwardRef } from "react"
 import { Link2 } from "lucide-react"
-import { Button } from "../ui/button"
+import { Button } from "#client/components/ui/button.tsx"
 
 export type ShareButtonProps = React.ComponentPropsWithoutRef<typeof Button>
 

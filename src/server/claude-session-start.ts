@@ -9,14 +9,14 @@ import {
   type SDKUserMessage,
   type SlashCommand,
 } from "@anthropic-ai/claude-agent-sdk"
-import type { CompactionTrigger } from "../shared/transcript-types"
+import type { CompactionTrigger } from "#shared/transcript-types.ts"
 import { createKannaMcpServer, type KannaMcpArgs } from "./kanna-mcp"
-import { KANNA_MCP_SERVER_NAME } from "../shared/tools"
+import { KANNA_MCP_SERVER_NAME } from "#shared/tools.ts"
 import { isBypassPermissionsAllowed } from "./claude-bypass-permissions.adapter"
 import { homedir } from "node:os"
 import type { UUID } from "node:crypto"
-import type { McpServerConfig } from "../shared/types"
-import { KANNA_SYSTEM_PROMPT_BASE } from "../shared/kanna-system-prompt"
+import type { McpServerConfig } from "#shared/types.ts"
+import { KANNA_SYSTEM_PROMPT_BASE } from "#shared/kanna-system-prompt.ts"
 import {
   buildCanUseTool,
   buildClaudeEnv,
@@ -42,13 +42,13 @@ import type { SdkEndpointEnv } from "./sdk-endpoint"
 import { AsyncMessageQueue, toClaudeMessageStream, type ClaudeQueryPort } from "./claude-sdk-queue"
 import { createClaudeHarnessStream } from "./claude-harness-stream"
 import { parseConfiguredContextWindowFromModelId } from "./claude-usage-math"
-import { log } from "../shared/log"
-import { toError } from "../shared/errors"
+import { log } from "#shared/log.ts"
+import { toError } from "#shared/errors.ts"
 import type { ClaudeSessionHandle, HarnessToolRequest } from "./harness-types"
 import type { ToolCallbackService } from "./tool-callback"
-import type { ChatPermissionPolicy } from "../shared/permission-policy"
-import type { ModelPrice } from "../shared/token-pricing"
-import type { JsonValue } from "../shared/json"
+import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
+import type { ModelPrice } from "#shared/token-pricing.ts"
+import type { JsonValue } from "#shared/json.ts"
 
 export const CLAUDE_CODE_MODE_SETTINGS = {
   env: { CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1" },

@@ -4,7 +4,7 @@ import {
   createTab,
   type PaneLayout,
   type PaneNode,
-} from "../lib/paneTree"
+} from "#client/lib/paneTree/index.ts"
 
 
 export interface LegacyTerminal {

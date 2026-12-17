@@ -1,4 +1,4 @@
-import { withScopedStore } from "../../lib/createScopedStore"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 import { ShikiHtmlStore } from "./useShikiHtml.store"
 import { resolveShikiLang, stripShikiWrappers, useShikiHtml } from "./useShikiHtml"
 

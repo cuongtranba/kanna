@@ -1,10 +1,10 @@
 import { test, expect, describe } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
-import { makeFakeDomPort } from "../adapters/testing/makeFakePorts"
+import "#client/lib/testing/setupHappyDom.ts"
+import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { McpServersSection } from "./McpServersSection"
-import type { McpServerConfig, McpServerPatch } from "../../shared/types"
+import type { McpServerConfig, McpServerPatch } from "#shared/types.ts"
 
 const noopHandlers = {
   onCreate: async () => {},
@@ -198,7 +198,7 @@ describe("McpServersSection — editor", () => {
   })
 })
 
-function httpServer(id: string, oauth?: import("../../shared/types").McpOAuthState): McpServerConfig {
+function httpServer(id: string, oauth?: import("#shared/types.ts").McpOAuthState): McpServerConfig {
   return {
     id,
     name: id,

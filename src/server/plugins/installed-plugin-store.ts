@@ -1,5 +1,5 @@
 
-import type { InstalledPluginConfig } from "../../shared/plugins/settings"
+import type { InstalledPluginConfig } from "#shared/plugins/settings.ts"
 import type { InstalledPluginStore } from "./plugin-service"
 
 export interface InstalledPluginSettings<TWriteResult> {

@@ -1,6 +1,6 @@
 import { VisibilityConditionStrictSchema, validateSpec, type VisibilityCondition } from "@json-render/core"
 import { z } from "zod"
-import { isJsonArray, isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "../json"
+import { isJsonArray, isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
 import {
   GENUI_ACTIONS,
   GENUI_COMPONENTS,

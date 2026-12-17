@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test"
 import { createHeadlessEditor } from "@lexical/headless"
 import { $createParagraphNode, $createTextNode, $getRoot } from "lexical"
-import { $createMentionNode, MentionNode } from "../nodes/MentionNode"
+import { $createMentionNode, MentionNode } from "#client/components/lexical/nodes/MentionNode.tsx"
 import {
   MentionMenuOption,
   NAMESPACE_PREVIEW_LIMIT,
@@ -9,11 +9,11 @@ import {
   createMentionArgs,
 } from "./MentionTypeaheadPlugin"
 import type { MentionOption } from "./MentionTypeaheadPlugin"
-import type { ProjectSuggestion } from "../../../hooks/useProjectSuggestions"
-import type { SubagentSuggestion } from "../../../hooks/useSubagentSuggestions"
-import type { BeaconSuggestion } from "../../../hooks/useBeaconSuggestions"
-import type { ProjectPath } from "../../../hooks/useMentionSuggestions"
-import type { Subagent } from "../../../../shared/types"
+import type { ProjectSuggestion } from "#client/hooks/useProjectSuggestions.ts"
+import type { SubagentSuggestion } from "#client/hooks/useSubagentSuggestions.ts"
+import type { BeaconSuggestion } from "#client/hooks/useBeaconSuggestions.ts"
+import type { ProjectPath } from "#client/hooks/useMentionSuggestions.ts"
+import type { Subagent } from "#shared/types.ts"
 
 function makeSubagent(id: string, name: string, description?: string): Subagent {
   return { id, name, description } as unknown as Subagent

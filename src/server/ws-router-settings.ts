@@ -10,12 +10,12 @@ import type {
   CodexModelCatalog,
   Subagent,
   SubagentValidationError,
-} from "../shared/types"
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
+} from "#shared/types.ts"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 import type { AnalyticsReporter } from "./analytics"
 import { KeybindingsManager } from "./keybindings"
 import { ackResult } from "./ws-router-ack"
-import type { BeaconMintResult, BeaconUpdateResult } from "../shared/beacon-config"
+import type { BeaconMintResult, BeaconUpdateResult } from "#shared/beacon-config.ts"
 import { getBeaconPairingStore } from "./beacon-pairing-host"
 import type { BeaconRegistry } from "./beacon-registry"
 import { validateMcpServer } from "./mcp-validator"
@@ -25,10 +25,10 @@ import { testOAuthToken } from "./claude-oauth-probe.adapter"
 import { startMcpOAuth, completeMcpOAuth } from "./mcp-oauth.adapter"
 import type { McpOAuthCallbackCatcher } from "./mcp-oauth-callback.adapter"
 import type { McpOAuthCallbackOutcome } from "./mcp-oauth-callback-page"
-import { mcpOAuthCallbackPort } from "../shared/types"
-import { toError } from "../shared/errors"
+import { mcpOAuthCallbackPort } from "#shared/types.ts"
+import { toError } from "#shared/errors.ts"
 import { fetchGitHubReleases } from "./diff-store"
-import { log } from "../shared/log"
+import { log } from "#shared/log.ts"
 import {
   searchSkills,
   installSkill,

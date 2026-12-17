@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, test } from "vite-plus/test"
 import { createElement, useState } from "react"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../../lib/testing/setupHappyDom"
-import { TooltipProvider } from "../ui/tooltip"
+import "#client/lib/testing/setupHappyDom.ts"
+import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import { SharePopover, SharePopoverBody } from "./SharePopover"
 import { ShareButton } from "./ShareButton"
-import type { ShareSummary } from "../../../shared/session-share/types"
+import type { ShareSummary } from "#shared/session-share/types.ts"
 
 const FIXED_NOW = 1_700_000_000_000
 

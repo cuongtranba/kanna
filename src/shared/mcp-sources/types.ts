@@ -1,8 +1,8 @@
-import type { InboundHandler } from "../inbound/handler"
-import type { McpSourceAutonomy } from "../inbox/autonomy"
-import type { JsonObject, JsonValue } from "../json"
-import { clampRounded } from "../numeric"
-import { oneOf } from "../vocab"
+import type { InboundHandler } from "#shared/inbound/handler.ts"
+import type { McpSourceAutonomy } from "#shared/inbox/autonomy.ts"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
+import { clampRounded } from "#shared/numeric.ts"
+import { oneOf } from "#shared/vocab.ts"
 
 export const MCP_SOURCE_MODES = ["subscribe", "poll"] as const
 export type McpSourceMode = (typeof MCP_SOURCE_MODES)[number]

@@ -1,11 +1,11 @@
 import os from "node:os"
-import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "../shared/json"
-import { DEFAULT_SKILL_AGENTS, assertSafeSkillAgents } from "../shared/skill-agents"
-import type { SkillAgent } from "../shared/skill-agents"
+import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { DEFAULT_SKILL_AGENTS, assertSafeSkillAgents } from "#shared/skill-agents.ts"
+import type { SkillAgent } from "#shared/skill-agents.ts"
 import { spawnCapture } from "./process-utils.adapter"
 import { assertSafeSkillId, assertSafeSkillSource, getGlobalSkillLockPath, NPX, skillsCliEnv } from "./skills-cli"
 import { readTextFileOrThrow } from "./diff-store-io.adapter"
-import type { InstalledSkillsSnapshot, SkillInstallResult, SkillSearchSnapshot, SkillUninstallResult } from "../shared/types"
+import type { InstalledSkillsSnapshot, SkillInstallResult, SkillSearchSnapshot, SkillUninstallResult } from "#shared/types.ts"
 
 function asString(value: JsonValue | undefined) {
   return typeof value === "string" ? value : ""

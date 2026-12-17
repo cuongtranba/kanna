@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { type OxlintConfig } from "oxlint"
-import { lintConfig } from "../../../lint.config"
-import { isRecord } from "../../shared/errors"
+import { lintConfig } from "#lint.config.ts"
+import { isRecord } from "#shared/errors.ts"
 import {
   coveredBy,
   PATTERN_BUDGETS,

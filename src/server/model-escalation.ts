@@ -1,5 +1,5 @@
-import { log } from "../shared/log"
-import { toError } from "../shared/errors"
+import { log } from "#shared/log.ts"
+import { toError } from "#shared/errors.ts"
 
 export interface ModelEscalationEnqueueOptions {
   autoContinue?: { scheduleId: string }

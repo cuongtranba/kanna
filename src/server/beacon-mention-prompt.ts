@@ -1,5 +1,5 @@
-import { BEACON_MENTION_PREFIX, buildBeaconMentionIndex, resolveBeaconMentions } from "../shared/beacon-alias"
-import type { BeaconConfig } from "../shared/beacon-config"
+import { BEACON_MENTION_PREFIX, buildBeaconMentionIndex, resolveBeaconMentions } from "#shared/beacon-alias.ts"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
 
 export function renderBeaconMentionBlock(
   content: string,

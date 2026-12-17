@@ -1,16 +1,16 @@
 import { Suspense, lazy } from "react"
-import { resolvePageRoute, type PageTabTarget } from "../../lib/paneTree"
-import { Spinner } from "../ui/spinner"
+import { resolvePageRoute, type PageTabTarget } from "#client/lib/paneTree/index.ts"
+import { Spinner } from "#client/components/ui/spinner.tsx"
 
-const LocalProjectsPage = lazy(() => import("../../app/LocalProjectsPage").then((module) => ({ default: module.LocalProjectsPage })))
-const BoardsRoutePage = lazy(() => import("../../app/BoardsRoutePage").then((module) => ({ default: module.BoardsRoutePage })))
-const StackBoardsRoutePage = lazy(() => import("../../app/StackBoardsRoutePage").then((module) => ({ default: module.StackBoardsRoutePage })))
-const SettingsPage = lazy(() => import("../../app/SettingsPage").then((module) => ({ default: module.SettingsPage })))
-const WorkflowsPage = lazy(() => import("../../app/WorkflowsPage").then((module) => ({ default: module.WorkflowsPage })))
-const WebhooksPage = lazy(() => import("../../app/WebhooksPage").then((module) => ({ default: module.WebhooksPage })))
-const InboxPage = lazy(() => import("../../app/InboxPage").then((module) => ({ default: module.InboxPage })))
-const CronJobsPage = lazy(() => import("../../app/CronJobsPage").then((module) => ({ default: module.CronJobsPage })))
-const PluginPage = lazy(() => import("../../app/PluginPage").then((module) => ({ default: module.PluginPage })))
+const LocalProjectsPage = lazy(() => import("#client/app/LocalProjectsPage.tsx").then((module) => ({ default: module.LocalProjectsPage })))
+const BoardsRoutePage = lazy(() => import("#client/app/BoardsRoutePage.tsx").then((module) => ({ default: module.BoardsRoutePage })))
+const StackBoardsRoutePage = lazy(() => import("#client/app/StackBoardsRoutePage.tsx").then((module) => ({ default: module.StackBoardsRoutePage })))
+const SettingsPage = lazy(() => import("#client/app/SettingsPage.tsx").then((module) => ({ default: module.SettingsPage })))
+const WorkflowsPage = lazy(() => import("#client/app/WorkflowsPage.tsx").then((module) => ({ default: module.WorkflowsPage })))
+const WebhooksPage = lazy(() => import("#client/app/WebhooksPage.tsx").then((module) => ({ default: module.WebhooksPage })))
+const InboxPage = lazy(() => import("#client/app/InboxPage.tsx").then((module) => ({ default: module.InboxPage })))
+const CronJobsPage = lazy(() => import("#client/app/CronJobsPage.tsx").then((module) => ({ default: module.CronJobsPage })))
+const PluginPage = lazy(() => import("#client/app/PluginPage.tsx").then((module) => ({ default: module.PluginPage })))
 
 function PageTabFallback() {
   return (

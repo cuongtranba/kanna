@@ -9,7 +9,7 @@ import {
   stdioServer,
   type SkillServerSpec,
 } from "./test-helpers/in-process-skill-port"
-import type { McpServerConfig } from "../../shared/mcp-types"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
 
 const NONE: ReadonlySet<string> = new Set()
 async function hostFor(specs: Record<string, SkillServerSpec>, servers: McpServerConfig[], clock = manualClock()) {

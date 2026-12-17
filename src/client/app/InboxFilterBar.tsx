@@ -1,10 +1,10 @@
 import { useCallback, useMemo } from "react"
-import type { InboxFilter } from "../../shared/inbox/types"
-import { SearchableSelect, type SearchableOption } from "../components/ui/searchable-select"
-import { INBOX_SOURCE_FILTERS } from "../lib/inboxPresentation"
-import type { InboundTargets } from "../lib/webhookTargets"
-import { cn } from "../lib/utils"
-import { useInboxStore } from "../stores/inboxStore"
+import type { InboxFilter } from "#shared/inbox/types.ts"
+import { SearchableSelect, type SearchableOption } from "#client/components/ui/searchable-select.tsx"
+import { INBOX_SOURCE_FILTERS } from "#client/lib/inboxPresentation.ts"
+import type { InboundTargets } from "#client/lib/webhookTargets.ts"
+import { cn } from "#client/lib/utils.ts"
+import { useInboxStore } from "#client/stores/inboxStore.ts"
 
 interface Props {
   filter: InboxFilter

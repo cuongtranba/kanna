@@ -1,4 +1,4 @@
-import { normalizeBounded, type NumericBound } from "../numeric"
+import { normalizeBounded, type NumericBound } from "#shared/numeric.ts"
 import { readSettingsSection } from "./read-fields"
 
 export interface UploadSettings {

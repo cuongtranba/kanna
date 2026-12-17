@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import type { QueuedChatMessage } from "../../../shared/types"
+import type { QueuedChatMessage } from "#shared/types.ts"
 import { QueuedUserMessage } from "./QueuedUserMessage"
 
 describe("QueuedUserMessage", () => {

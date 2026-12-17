@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { useChatStateStore } from "../stores/chatStateStore"
+import { useChatStateStore } from "#client/stores/chatStateStore.ts"
 import { __testing } from "./useKannaState"
 
 const { acquireChatSubscription, hasLiveSubscriptionForChat } = __testing

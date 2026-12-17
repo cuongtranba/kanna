@@ -1,4 +1,4 @@
-import type { KeybindingsSnapshot } from "../../shared/types"
+import type { KeybindingsSnapshot } from "#shared/types.ts"
 import {
   bindingHasShift,
   bindingMatchesEventIgnoringShift,

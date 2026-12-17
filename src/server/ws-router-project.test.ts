@@ -8,8 +8,8 @@ import type {
   ProjectUpdateManagerDep,
 } from "./ws-router-project"
 import { handleProjectCommand } from "./ws-router-project"
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
-import type { UpdateInstallResult, UpdateSnapshot } from "../shared/types"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
+import type { UpdateInstallResult, UpdateSnapshot } from "#shared/types.ts"
 
 
 function makeStore(overrides: Partial<ProjectStoreDep> = {}): ProjectStoreDep {

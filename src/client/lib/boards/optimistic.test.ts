@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { moveCardInView, moveColumnInView } from "./optimistic"
 import type { CardMoveRequest } from "./dnd"
-import type { BoardViewSnapshot, Card } from "../../../shared/boards/types"
+import type { BoardViewSnapshot, Card } from "#shared/boards/types.ts"
 
 function card(id: string, columnId: string, rank: string): Card {
   return {

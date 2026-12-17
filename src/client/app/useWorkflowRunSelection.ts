@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from "react"
-import { LOG_PREFIX } from "../../shared/branding"
-import { onRejected } from "../../shared/errors"
-import { log } from "../../shared/log"
-import type { WorkflowRun, WorkflowRunSummary } from "../../shared/workflow-types"
-import { runDetached } from "../lib/runDetached"
+import { LOG_PREFIX } from "#shared/branding.ts"
+import { onRejected } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import type { WorkflowRun, WorkflowRunSummary } from "#shared/workflow-types.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
 import { selectedRunIdOf, WorkflowRunSelectionStore, type WorkflowRunSelection } from "./WorkflowRunSelection.store"
 
 export interface WorkflowRunSelectionView {

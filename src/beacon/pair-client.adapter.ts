@@ -1,5 +1,5 @@
-import { errorMessage } from "../shared/errors"
-import { isJsonObject, safeJsonParse } from "../shared/json"
+import { errorMessage } from "#shared/errors.ts"
+import { isJsonObject, safeJsonParse } from "#shared/json.ts"
 import { failureReason } from "./http"
 import type { BeaconPairClient, BeaconPairingResult } from "./ports"
 

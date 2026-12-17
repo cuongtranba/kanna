@@ -1,6 +1,6 @@
 
-import { STORE_VERSION } from "../shared/types"
-import type { JsonObject, JsonValue } from "../shared/json"
+import { STORE_VERSION } from "#shared/types.ts"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
 import type { SubagentRunEvent } from "./events"
 
 

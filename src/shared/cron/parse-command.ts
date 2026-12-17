@@ -9,10 +9,10 @@ import {
   type CronParseError,
   type CronParseResult,
 } from "./types"
-import { CLAUDE_REASONING_OPTIONS, isClaudeReasoningEffort } from "../provider-model-types"
+import { CLAUDE_REASONING_OPTIONS, isClaudeReasoningEffort } from "#shared/provider-model-types.ts"
 import { levenshtein, parseSchedule } from "./parse-schedule"
-import { boundViolation } from "../numeric"
-import { TIME_BUDGET_MINUTES_BOUND } from "../run-time"
+import { boundViolation } from "#shared/numeric.ts"
+import { TIME_BUDGET_MINUTES_BOUND } from "#shared/run-time.ts"
 
 interface Token {
   text: string

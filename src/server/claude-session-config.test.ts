@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "../shared/harness-profile"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "#shared/harness-profile.ts"
 import {
   buildUserMcpServers,
   buildTaskNotification,
@@ -8,7 +8,7 @@ import {
   resolveStackProjects,
   claudeToolOptions,
 } from "./claude-session-config"
-import type { McpServerConfig } from "../shared/types"
+import type { McpServerConfig } from "#shared/types.ts"
 import type { BackgroundRunOutcome } from "./subagent-orchestrator"
 
 

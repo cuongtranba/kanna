@@ -5,7 +5,7 @@ import {
   PASTE_COMMAND,
   type PasteCommandType,
 } from "lexical"
-import { uploadFile } from "../../../lib/uploadFile.adapter"
+import { uploadFile } from "#client/lib/uploadFile.adapter.ts"
 import { runInlineUpload } from "./inlineUploadPending"
 import { uploadFilesIntoEditor, type UploadFileFn } from "./inlineUploads"
 

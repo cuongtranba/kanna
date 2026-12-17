@@ -5,18 +5,18 @@ import {
   OAUTH_TOKEN_BASE_URL_MAX,
   OAUTH_TOKEN_MAX_CONCURRENT_MIN,
   clampTokenConcurrency,
-} from "../../../shared/types"
-import { BASE_URL_SCHEME_MESSAGE, parseBaseUrlDraft } from "../../../shared/anthropic-base-url"
-import { claudeCredentialKind } from "../../../shared/claude-credential"
-import { maskToken } from "../../lib/oauthTokenMask"
-import { Input } from "../ui/input"
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "../ui/tooltip"
-import { HoverHint, TruncatedText } from "../ui/truncated-text"
-import { Spinner } from "../ui/spinner"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
-import { useOAuthTokenPoolCardStore } from "../../stores/oauthTokenPoolCardStore"
-import type { TimerPort } from "../../ports/timerPort"
-import { timerAdapter } from "../../adapters/timer.adapter"
+} from "#shared/types.ts"
+import { BASE_URL_SCHEME_MESSAGE, parseBaseUrlDraft } from "#shared/anthropic-base-url.ts"
+import { claudeCredentialKind } from "#shared/claude-credential.ts"
+import { maskToken } from "#client/lib/oauthTokenMask.ts"
+import { Input } from "#client/components/ui/input.tsx"
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "#client/components/ui/tooltip.tsx"
+import { HoverHint, TruncatedText } from "#client/components/ui/truncated-text.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { useOAuthTokenPoolCardStore } from "#client/stores/oauthTokenPoolCardStore.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
 
 
 function formatLimitedUntil(msUntilReset: number): string {

@@ -1,9 +1,9 @@
 import { useEffect } from "react"
-import type { DomPort } from "../ports/domPort"
-import { domAdapter } from "../adapters/dom.adapter"
-import { BREAKPOINT_MD } from "../lib/viewport"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { BREAKPOINT_MD } from "#client/lib/viewport.ts"
 import type { DrawerVisual } from "./drawerVisual"
-import { runDetached } from "../lib/runDetached"
+import { runDetached } from "#client/lib/runDetached.ts"
 
 export const SIDEBAR_SWIPE_MOBILE_BREAKPOINT_PX = BREAKPOINT_MD
 export const SIDEBAR_SWIPE_OPEN_START_MIN_X = 0

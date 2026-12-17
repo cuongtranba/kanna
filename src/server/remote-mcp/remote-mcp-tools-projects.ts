@@ -1,7 +1,7 @@
 import { z } from "zod"
-import type { JsonObject } from "../../shared/json"
-import { toJsonValue } from "../json-boundary"
-import { fail } from "../kanna-mcp-tool"
+import type { JsonObject } from "#shared/json.ts"
+import { toJsonValue } from "#server/json-boundary.ts"
+import { fail } from "#server/kanna-mcp-tool.ts"
 import type { RemoteMcpHost } from "./remote-mcp-server"
 import { commandTool, mcpOnlyTool, topicTool, type RemoteTool } from "./remote-mcp-tool-spec"
 import {

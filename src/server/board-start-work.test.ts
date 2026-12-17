@@ -3,8 +3,8 @@ import { createBoardRegistry, type BoardRegistry } from "./board-registry"
 import { createBoardStore } from "./board-store.adapter"
 import type { BoardStore } from "./board-store"
 import { cardBranchName, cardWorktreeDir, startWork, startWorkView, type StartWorkDeps } from "./board-start-work"
-import type { BoardTemplateDefinition } from "../shared/boards/types"
-import type { GitWorktree, StackBinding } from "../shared/types"
+import type { BoardTemplateDefinition } from "#shared/boards/types.ts"
+import type { GitWorktree, StackBinding } from "#shared/types.ts"
 import type { AddWorktreeOpts } from "./worktree-store.adapter"
 
 const DEFINITION: BoardTemplateDefinition = {

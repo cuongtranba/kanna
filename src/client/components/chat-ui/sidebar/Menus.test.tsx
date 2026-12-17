@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import { act } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { renderForLoopCheck } from "../../../lib/testing/renderForLoopCheck"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { ChatRowMenu, ProjectSectionMenu } from "./Menus"
 
 type MenuProps = Omit<Parameters<typeof ProjectSectionMenu>[0], "children">

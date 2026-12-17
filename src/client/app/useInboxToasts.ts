@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
-import { raisesNotification } from "../../shared/inbox/policy"
-import type { InboxThread } from "../../shared/inbox/types"
-import { sonnerInboxToastPort, type InboxToastPort } from "../lib/inboxToast"
-import { selectInboxThreads, selectSnapshotAt, useInboxStore } from "../stores/inboxStore"
+import { raisesNotification } from "#shared/inbox/policy.ts"
+import type { InboxThread } from "#shared/inbox/types.ts"
+import { sonnerInboxToastPort, type InboxToastPort } from "#client/lib/inboxToast.ts"
+import { selectInboxThreads, selectSnapshotAt, useInboxStore } from "#client/stores/inboxStore.ts"
 
 export const MAX_INBOX_TOASTS = 3
 

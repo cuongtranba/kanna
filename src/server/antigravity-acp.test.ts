@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { HarnessEvent, HarnessToolRequest } from "./harness-types"
-import { isJsonArray, isJsonObject, stringField, type JsonObject } from "../shared/json"
+import { isJsonArray, isJsonObject, stringField, type JsonObject } from "#shared/json.ts"
 import { AGENT_TOOLS_MCP_PATH, AgentToolsBridge } from "./agent-tools-bridge"
 import { AntigravityAcpManager, type StartAntigravityTurnArgs } from "./antigravity-acp"
 import type { CustomMcpServerGrant } from "./claude-session-config-helpers"
-import type { McpServerConfig } from "../shared/types"
+import type { McpServerConfig } from "#shared/types.ts"
 import { FakeAcpAgent } from "./test-helpers/fake-acp-process"
 import { waitFor } from "./test-helpers/wait-for"
 

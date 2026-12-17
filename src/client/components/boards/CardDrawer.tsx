@@ -1,18 +1,18 @@
 import { useCallback, useEffect } from "react"
 import { ExternalLink, Pencil, X } from "lucide-react"
-import { Button } from "../ui/button"
-import { Textarea } from "../ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
-import { cn } from "../../lib/utils"
+import { Button } from "#client/components/ui/button.tsx"
+import { Textarea } from "#client/components/ui/textarea.tsx"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#client/components/ui/select.tsx"
+import { cn } from "#client/lib/utils.ts"
 import { CardDrawerStore } from "./CardDrawer.store"
 import { CardDependencies, type BlockerCandidate } from "./CardDependencies"
-import { usePaneLayoutStore } from "../../stores/paneLayoutStore"
-import { chatDotBgClass, chatStatusIndicator } from "../../lib/chatStatusIndicator"
-import { statusLabel } from "../../lib/statusLabel"
-import { prefixedSelectValue } from "../../lib/selectValue"
-import { NO_BOARD_CHAT_FACTS, type BoardChatFacts } from "../../lib/boards/boardChatFacts"
-import { COLUMN_DOT_CLASS } from "../../lib/boards/columnStyle"
-import { authorLabel, describeStartWork, workDetailRows } from "../../lib/boards/cardDrawerText"
+import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
+import { chatDotBgClass, chatStatusIndicator } from "#client/lib/chatStatusIndicator.ts"
+import { statusLabel } from "#client/lib/statusLabel.ts"
+import { prefixedSelectValue } from "#client/lib/selectValue.ts"
+import { NO_BOARD_CHAT_FACTS, type BoardChatFacts } from "#client/lib/boards/boardChatFacts.ts"
+import { COLUMN_DOT_CLASS } from "#client/lib/boards/columnStyle.ts"
+import { authorLabel, describeStartWork, workDetailRows } from "#client/lib/boards/cardDrawerText.ts"
 import {
   fieldDisplayText,
   fieldDraftText,
@@ -22,25 +22,25 @@ import {
   selectedOptionId,
   selectedOptionIds,
   toggledOptionIds,
-} from "../../lib/boards/cardFieldValue"
+} from "#client/lib/boards/cardFieldValue.ts"
 import type {
   CardContent,
   CardLink,
   ColumnColorToken,
   FieldDef,
   FieldValue,
-} from "../../../shared/boards/types"
-import { startWorkLabel } from "../../../shared/boards/start-work"
-import { cardText, isGithubMirroredField } from "../../../shared/boards/well-known-fields"
+} from "#shared/boards/types.ts"
+import { startWorkLabel } from "#shared/boards/start-work.ts"
+import { cardText, isGithubMirroredField } from "#shared/boards/well-known-fields.ts"
 import {
   describeWorktreeContents,
   discardBlockedReason,
   mergeBlockedReason,
   type CleanupDecision,
-} from "../../../shared/boards/worktree-cleanup"
-import type { CardBlocker } from "../../../shared/boards/dependencies"
-import { onRejected } from "../../../shared/errors"
-import type { CommandPort } from "../../ports/commandPort"
+} from "#shared/boards/worktree-cleanup.ts"
+import type { CardBlocker } from "#shared/boards/dependencies.ts"
+import { onRejected } from "#shared/errors.ts"
+import type { CommandPort } from "#client/ports/commandPort.ts"
 
 
 export type CardDrawerSocket = CommandPort

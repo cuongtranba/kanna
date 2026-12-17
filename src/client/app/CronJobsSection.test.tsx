@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import type { CronJobSnapshot, CronRunSnapshot } from "../../shared/cron/types"
+import type { CronJobSnapshot, CronRunSnapshot } from "#shared/cron/types.ts"
 import { CronJobsSection } from "./CronJobsSection"
 
 function job(overrides: Partial<CronJobSnapshot> = {}): CronJobSnapshot {

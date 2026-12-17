@@ -1,4 +1,4 @@
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 import { parseAgentTranscriptLines } from "./agent-transcript-parse"
 import { readAgentTranscriptLines as defaultRead } from "./subagent-transcript-io.adapter"
 

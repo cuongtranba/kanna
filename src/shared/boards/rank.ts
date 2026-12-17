@@ -1,6 +1,6 @@
 
 import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing"
-import { errorMessage, toError } from "../errors"
+import { errorMessage, toError } from "#shared/errors.ts"
 
 export const REBALANCE_KEY_LENGTH = 48
 

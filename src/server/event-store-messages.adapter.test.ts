@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { QueuedChatMessage, TranscriptEntry } from "../shared/types"
+import type { QueuedChatMessage, TranscriptEntry } from "#shared/types.ts"
 import type { StorageBackend } from "./storage/backend"
-import type { ToolRequest } from "../shared/permission-policy"
+import type { ToolRequest } from "#shared/permission-policy.ts"
 import type { ChatRecord } from "./events"
 import {
   TranscriptCache,

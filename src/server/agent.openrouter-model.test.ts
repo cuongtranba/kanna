@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { AgentCoordinator } from "./agent-coordinator"
 import type { HarnessEvent } from "./harness-types"
-import type { LlmProviderSnapshot, SlashCommand, TranscriptEntry } from "../shared/types"
+import type { LlmProviderSnapshot, SlashCommand, TranscriptEntry } from "#shared/types.ts"
 import type { ChatAutomationEvent } from "./auto-continue/events"
 import { AsyncEventQueue } from "./test-helpers/async-event-queue"
 import { waitFor } from "./test-helpers/wait-for"

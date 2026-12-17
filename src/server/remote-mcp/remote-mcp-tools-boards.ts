@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { boardOwnerKindSchema } from "../../shared/boards/types.schema"
-import { fail } from "../kanna-mcp-tool"
+import { boardOwnerKindSchema } from "#shared/boards/types.schema.ts"
+import { fail } from "#server/kanna-mcp-tool.ts"
 import { envelopeToToolResult } from "./remote-mcp-views"
 import { commandTool, topicTool, type RemoteTool } from "./remote-mcp-tool-spec"
 

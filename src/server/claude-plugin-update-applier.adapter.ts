@@ -1,5 +1,5 @@
-import { parseClaudePluginName } from "../shared/packages/parse-claude-plugin-marketplace"
-import type { PackageUpdateApplier } from "../shared/packages/types"
+import { parseClaudePluginName } from "#shared/packages/parse-claude-plugin-marketplace.ts"
+import type { PackageUpdateApplier } from "#shared/packages/types.ts"
 import { createCliPluginUpdateApplier } from "./package-apply-command.adapter"
 
 export function createClaudePluginUpdateApplier(claudeBinary: string | null): PackageUpdateApplier {

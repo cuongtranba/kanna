@@ -1,5 +1,5 @@
 import { lookup } from "node:dns/promises"
-import { toError, isRecord } from "../../shared/errors"
+import { toError, isRecord } from "#shared/errors.ts"
 import { isPubliclyRoutable } from "./webhook-address-policy"
 
 export const EGRESS_TIMEOUT_MS = 10_000

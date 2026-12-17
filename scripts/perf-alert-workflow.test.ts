@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { existsSync } from "node:fs"
-import { PERF_ALERT_EVENT_TYPE } from "../src/ops/alerting/webhook-payload"
+import { PERF_ALERT_EVENT_TYPE } from "#ops/alerting/webhook-payload.ts"
 
 
 const WORKFLOW_PATH = new URL("../.github/workflows/perf-alert.yml", import.meta.url)
@@ -60,7 +60,7 @@ describe("perf-alert issue script", () => {
 
   test("imports nothing outside the repo", () => {
     for (const [, specifier] of issueScript.matchAll(/\bfrom\s+"([^"]+)"/g)) {
-      expect(specifier.startsWith("."), specifier).toBe(true)
+      expect(/^[.#]/.test(specifier), specifier).toBe(true)
     }
   })
 

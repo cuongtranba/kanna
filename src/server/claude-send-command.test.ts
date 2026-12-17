@@ -12,15 +12,15 @@ import {
   sendCommand,
   type SendCommandDeps,
 } from "./claude-send-command"
-import type { CommandOrigin } from "../shared/command-origin"
-import type { QueuedChatMessage, ChatAttachment, CustomModelEntry, TranscriptEntry } from "../shared/types"
-import type { ChatProviderPreferences, ModelOptions } from "../shared/provider-model-types"
-import { FULL_ACCESS_HARNESS, type HarnessProfile } from "../shared/harness-profile"
+import type { CommandOrigin } from "#shared/command-origin.ts"
+import type { QueuedChatMessage, ChatAttachment, CustomModelEntry, TranscriptEntry } from "#shared/types.ts"
+import type { ChatProviderPreferences, ModelOptions } from "#shared/provider-model-types.ts"
+import { FULL_ACCESS_HARNESS, type HarnessProfile } from "#shared/harness-profile.ts"
 import type { StartTurnForChatArgs } from "./claude-turn-starter"
 import { ClaudeSessionState, type ActiveTurn } from "./claude-session-state"
 import { PendingToolSlots } from "./pending-tool-slot"
-import type { JsonValue } from "../shared/json"
-import { buildCodexCompactPrompt } from "../shared/builtin-commands"
+import type { JsonValue } from "#shared/json.ts"
+import { buildCodexCompactPrompt } from "#shared/builtin-commands.ts"
 
 
 function makeQueuedMessage(overrides: Partial<QueuedChatMessage> = {}): QueuedChatMessage {

@@ -1,5 +1,5 @@
 
-import type { AgentProvider, ChatBackgroundTask, KannaStatus, PendingToolSnapshot } from "../shared/types"
+import type { AgentProvider, ChatBackgroundTask, KannaStatus, PendingToolSnapshot } from "#shared/types.ts"
 import type { ActiveTurn, ClaudeSessionState, StartingTurn } from "./claude-session-state"
 import type { PendingToolSlots } from "./pending-tool-slot"
 

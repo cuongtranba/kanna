@@ -4,9 +4,9 @@ import {
   type BeaconOs,
   type BeaconScopeChange,
   type BeaconUpdateStatus,
-} from "../shared/beacon-protocol"
-import type { BeaconScope } from "../shared/beacon-scope"
-import { errorMessage } from "../shared/errors"
+} from "#shared/beacon-protocol.ts"
+import type { BeaconScope } from "#shared/beacon-scope.ts"
+import { errorMessage } from "#shared/errors.ts"
 import type { BeaconActivity } from "./activity"
 import type {
   BeaconFsPort,

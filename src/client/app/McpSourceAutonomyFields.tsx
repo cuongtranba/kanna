@@ -1,9 +1,9 @@
-import { INBOX_AUTONOMY_LEVELS } from "../../shared/inbox/autonomy"
-import { Input } from "../components/ui/input"
-import { SegmentedControl, type SegmentedOption } from "../components/ui/segmented-control"
-import { Textarea } from "../components/ui/textarea"
-import { INBOX_AUTONOMY_LEVEL_LABEL } from "../lib/inboxAutonomy"
-import type { McpSourceDraft } from "../lib/mcpSourceDraft"
+import { INBOX_AUTONOMY_LEVELS } from "#shared/inbox/autonomy.ts"
+import { Input } from "#client/components/ui/input.tsx"
+import { SegmentedControl, type SegmentedOption } from "#client/components/ui/segmented-control.tsx"
+import { Textarea } from "#client/components/ui/textarea.tsx"
+import { INBOX_AUTONOMY_LEVEL_LABEL } from "#client/lib/inboxAutonomy.ts"
+import type { McpSourceDraft } from "#client/lib/mcpSourceDraft.ts"
 import { Field } from "./McpSourceFormField"
 
 const LEVEL_OPTIONS: SegmentedOption<McpSourceDraft["autonomyLevel"]>[] = INBOX_AUTONOMY_LEVELS.map((level) => ({

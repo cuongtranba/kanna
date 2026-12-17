@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { PROVIDERS } from "../types"
+import { PROVIDERS } from "#shared/types.ts"
 import { validateWebhookInput, validateWebhookModel } from "./validate"
 
 test("a notify or inline hook needs a chat and a spawn hook needs a project", () => {

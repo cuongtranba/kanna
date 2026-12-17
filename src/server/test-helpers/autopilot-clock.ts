@@ -1,4 +1,4 @@
-import type { AutopilotClock } from "../inbox/inbox-autopilot"
+import type { AutopilotClock } from "#server/inbox/inbox-autopilot.ts"
 
 interface ScheduledRun {
   at: number

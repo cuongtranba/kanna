@@ -33,48 +33,48 @@ import {
   type Subagent,
   normalizeClaudeContextWindow,
   resolveClaudeContextWindowTokens,
-} from "../../../shared/types"
-import { Button } from "../ui/button"
-import { Spinner } from "../ui/spinner"
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog"
-import { Kbd } from "../ui/kbd"
-import { ScrollArea } from "../ui/scroll-area"
-import { cn } from "../../lib/utils"
-import { useIsStandalone } from "../../hooks/useIsStandalone"
-import { useChatInputStore } from "../../stores/chatInputStore"
+} from "#shared/types.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "#client/components/ui/dialog.tsx"
+import { Kbd } from "#client/components/ui/kbd.tsx"
+import { ScrollArea } from "#client/components/ui/scroll-area.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { useIsStandalone } from "#client/hooks/useIsStandalone.ts"
+import { useChatInputStore } from "#client/stores/chatInputStore.ts"
 import {
   ChatTabScopedStore,
   type ComposerAttachment as StoreComposerAttachment,
-} from "../../stores/chatTabScopedStore"
+} from "#client/stores/chatTabScopedStore.ts"
 import {
   NEW_CHAT_COMPOSER_ID,
   type ComposerState,
   useChatPreferencesStore,
   withComposerReasoningEffort,
-} from "../../stores/chatPreferencesStore"
+} from "#client/stores/chatPreferencesStore.ts"
 import { useComposerArrival } from "./ComposerArrival"
 import { useComposerUploads } from "./useComposerUploads"
-import { CHAT_INPUT_ATTRIBUTE } from "../../app/chatFocusPolicy"
-import { toSendOptions } from "../../lib/composerSendOptions"
-import type { HarnessProfile } from "../../../shared/harness-profile"
+import { CHAT_INPUT_ATTRIBUTE } from "#client/app/chatFocusPolicy.ts"
+import { toSendOptions } from "#client/lib/composerSendOptions.ts"
+import type { HarnessProfile } from "#shared/harness-profile.ts"
 import { useComposerState } from "./useComposerState"
 import { ChatPreferenceControls, type ModelLock } from "./ChatPreferenceControls"
 import { ContextWindowMeter } from "./ContextWindowMeter"
 import { SessionTokenPill } from "./SessionTokenPill"
-import { AttachmentFileCard, AttachmentImageCard } from "../messages/AttachmentCard"
-import { FilePreviewSheet } from "../messages/file-preview/FilePreviewSheet"
-import { toPreviewSourceFromAttachment } from "../messages/file-preview/types"
-import { classifyAttachmentPreview } from "../messages/attachmentPreview"
+import { AttachmentFileCard, AttachmentImageCard } from "#client/components/messages/AttachmentCard.tsx"
+import { FilePreviewSheet } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
+import { toPreviewSourceFromAttachment } from "#client/components/messages/file-preview/types.ts"
+import { classifyAttachmentPreview } from "#client/components/messages/attachmentPreview.ts"
 import {
   overrideContextWindowMaxTokens,
   type ContextWindowSnapshot,
   type SessionTotals,
-} from "../../lib/contextWindow"
-import { useAppSettingsStore, selectCustomBeacons, selectCustomModels, selectTextSnippets } from "../../stores/appSettingsStore"
-import { createAgentMentionRegex } from "../../../shared/mention-pattern"
+} from "#client/lib/contextWindow.ts"
+import { useAppSettingsStore, selectCustomBeacons, selectCustomModels, selectTextSnippets } from "#client/stores/appSettingsStore.ts"
+import { createAgentMentionRegex } from "#shared/mention-pattern.ts"
 
-import { buildKannaEditorConfig } from "../lexical/config"
-import { KANNA_COMPOSER_NODES } from "../lexical/nodes"
+import { buildKannaEditorConfig } from "#client/components/lexical/config.ts"
+import { KANNA_COMPOSER_NODES } from "#client/components/lexical/nodes/index.ts"
 import {
   MentionTypeaheadPlugin,
   SlashCommandTypeaheadPlugin,
@@ -84,16 +84,16 @@ import {
   DraftPersistencePlugin,
   SnippetExpandPlugin,
   type SubmitPayload,
-} from "../lexical/plugins"
-import { useInlineUploadsPending } from "../lexical/plugins/inlineUploadPending"
-import { serializeEditorToWire } from "../lexical/serialize/editorToWireString"
-import { log } from "../../../shared/log"
-import { beaconMentionChips } from "../../lib/beaconMentionChips"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
-import type { DomPort } from "../../ports/domPort"
-import type { CommandPort } from "../../ports/commandPort"
-import { domAdapter } from "../../adapters/dom.adapter"
-import { useOptionalKannaSocket } from "../../app/KannaSocketProvider"
+} from "#client/components/lexical/plugins/index.ts"
+import { useInlineUploadsPending } from "#client/components/lexical/plugins/inlineUploadPending.ts"
+import { serializeEditorToWire } from "#client/components/lexical/serialize/editorToWireString.ts"
+import { log } from "#shared/log.ts"
+import { beaconMentionChips } from "#client/lib/beaconMentionChips.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { CommandPort } from "#client/ports/commandPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 
 export function isStopAffordance(canCancel: boolean, hasTextToSend: boolean): boolean {

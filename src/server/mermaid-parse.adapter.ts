@@ -1,8 +1,8 @@
 
-import { type HostBag, type LoadedModule } from "../shared/dynamic-module"
-import { isRecord } from "../shared/errors"
-import { createLazyLoader } from "../shared/lazyModule"
-import type { MermaidParsePort, MermaidParseResult } from "../shared/mermaid-validation"
+import { type HostBag, type LoadedModule } from "#shared/dynamic-module.ts"
+import { isRecord } from "#shared/errors.ts"
+import { createLazyLoader } from "#shared/lazyModule.ts"
+import type { MermaidParsePort, MermaidParseResult } from "#shared/mermaid-validation.ts"
 
 interface MermaidModule {
   initialize: (config: { startOnLoad: boolean; securityLevel: "strict" }) => void

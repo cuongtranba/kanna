@@ -1,4 +1,4 @@
-import type { AntigravityModelOptions, ChatProviderPreferences, ClaudeModelOptions, CodexModelOptions } from "../../shared/types"
+import type { AntigravityModelOptions, ChatProviderPreferences, ClaudeModelOptions, CodexModelOptions } from "#shared/types.ts"
 
 function claudeModelOptionsEqual(a: ClaudeModelOptions, b: ClaudeModelOptions) {
   return a.reasoningEffort === b.reasoningEffort && a.contextWindow === b.contextWindow

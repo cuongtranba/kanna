@@ -1,4 +1,4 @@
-import { log } from "../shared/log"
+import { log } from "#shared/log.ts"
 import { createSerialQueue } from "./serial-lane"
 import type { StorageBackend } from "./storage/backend"
 

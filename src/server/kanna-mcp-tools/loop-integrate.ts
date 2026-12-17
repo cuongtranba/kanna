@@ -1,7 +1,7 @@
 import { tool } from "@anthropic-ai/claude-agent-sdk"
-import { ok, fail, type KannaSdkToolList } from "../kanna-mcp-tool"
-import type { ChatTaskProjection } from "../../shared/chat-tasks/read-model"
-import { readLoopTaskWorkspace } from "../../shared/loop-progress"
+import { ok, fail, type KannaSdkToolList } from "#server/kanna-mcp-tool.ts"
+import type { ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
+import { readLoopTaskWorkspace } from "#shared/loop-progress.ts"
 
 export interface LoopTaskPort {
   project(chatId: string): ChatTaskProjection

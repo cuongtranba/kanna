@@ -1,9 +1,9 @@
 import type { ReactNode } from "react"
-import type { InboundHandlerMode } from "../../shared/inbound/handler"
-import { SearchableSelect, type SearchableOption } from "../components/ui/searchable-select"
-import { SegmentedControl, type SegmentedOption } from "../components/ui/segmented-control"
-import { inboundModeConsequence, inboundModeLabel } from "../lib/webhookPresentation"
-import type { InboundTargets } from "../lib/webhookTargets"
+import type { InboundHandlerMode } from "#shared/inbound/handler.ts"
+import { SearchableSelect, type SearchableOption } from "#client/components/ui/searchable-select.tsx"
+import { SegmentedControl, type SegmentedOption } from "#client/components/ui/segmented-control.tsx"
+import { inboundModeConsequence, inboundModeLabel } from "#client/lib/webhookPresentation.ts"
+import type { InboundTargets } from "#client/lib/webhookTargets.ts"
 
 const MODE_OPTIONS: SegmentedOption<InboundHandlerMode>[] = (["notify", "inline", "spawn"] as const).map((mode) => ({
   value: mode,

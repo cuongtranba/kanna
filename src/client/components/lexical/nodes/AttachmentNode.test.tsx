@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test"
 import { createHeadlessEditor } from "@lexical/headless"
 import { $createParagraphNode, $getRoot } from "lexical"
-import type { ChatAttachment } from "../../../../shared/types"
+import type { ChatAttachment } from "#shared/types.ts"
 import {
   AttachmentNode,
   $createAttachmentNode,

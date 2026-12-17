@@ -1,8 +1,8 @@
 import { homedir } from "node:os"
 import OpenAI from "openai"
-import { isJsonObject, type JsonValue } from "../shared/json"
-import { getLlmProviderFilePath } from "../shared/branding"
-import { shortenHomePath } from "../shared/home-path"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import { getLlmProviderFilePath } from "#shared/branding.ts"
+import { shortenHomePath } from "#shared/home-path.ts"
 import { toJsonValue } from "./json-boundary"
 import { readJsonSettingsFile, writeJsonSettingsFile } from "./json-settings-file.adapter"
 import {
@@ -12,7 +12,7 @@ import {
   type LlmProviderKind,
   type LlmProviderSnapshot,
   type LlmProviderValidationResult,
-} from "../shared/types"
+} from "#shared/types.ts"
 
 
 export const OPENAI_BASE_URL = "https://api.openai.com/v1"

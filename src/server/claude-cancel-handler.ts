@@ -1,5 +1,5 @@
 
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 import type { ActiveTurn, ClaudeSessionState, StartingTurn } from "./claude-session-state"
 import { discardedToolResult, type PendingToolSlots } from "./pending-tool-slot"
 import {
@@ -7,7 +7,7 @@ import {
   type HarnessTurn,
 } from "./harness-types"
 import { logClaudeSteer } from "./claude-steer-log"
-import { timestamped } from "../shared/transcript-entry"
+import { timestamped } from "#shared/transcript-entry.ts"
 
 
 interface DrainingStreamsMap {

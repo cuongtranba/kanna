@@ -10,10 +10,10 @@ import {
   $createLocalFileLinkNode,
   MermaidNode,
   LocalFileLinkNode,
-} from "../nodes"
-import { LOCAL_FILE_HREF_PREFIX_PATTERN, parseLocalFileLink } from "../../../lib/pathUtils"
-import { MERMAID_FENCE_START_REGEX } from "../../../../shared/mermaid-fences"
-import { FENCE_END_REGEX, scanFenceBody } from "../../../../shared/markdown-fences"
+} from "#client/components/lexical/nodes/index.ts"
+import { LOCAL_FILE_HREF_PREFIX_PATTERN, parseLocalFileLink } from "#client/lib/pathUtils.ts"
+import { MERMAID_FENCE_START_REGEX } from "#shared/mermaid-fences.ts"
+import { FENCE_END_REGEX, scanFenceBody } from "#shared/markdown-fences.ts"
 import { KANNA_BUILTIN_TRANSFORMERS } from "./gfmTransformers"
 import { KANNA_UI_FENCE, KANNA_UI_INTENT_FENCE } from "./kannaUiTransformers"
 

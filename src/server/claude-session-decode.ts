@@ -1,5 +1,5 @@
-import { isJsonArray, isJsonObject, objectField, safeJsonParse, stringField } from "../shared/json"
-import type { JsonArray, JsonObject, JsonValue } from "../shared/json"
+import { isJsonArray, isJsonObject, objectField, safeJsonParse, stringField } from "#shared/json.ts"
+import type { JsonArray, JsonObject, JsonValue } from "#shared/json.ts"
 import type {
   ClaudeSessionAssistantBlock,
   ClaudeSessionRecord,

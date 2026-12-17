@@ -1,6 +1,6 @@
 import { z } from "zod"
-import type { JsonValue } from "../json"
-import { assertParity } from "../type-parity"
+import type { JsonValue } from "#shared/json.ts"
+import { assertParity } from "#shared/type-parity.ts"
 import { INBOX_AUTONOMY_LEVELS, type InboxAutonomyLevel } from "./autonomy"
 import {
   INBOX_OUTBOUND_SETTLED_STATUSES,

@@ -1,6 +1,6 @@
-import type { HarnessProblemOrigin, HarnessProblemReport } from "../shared/harness-problem"
-import { isInboxHandlerScheduleId } from "../shared/inbound/handler-turn"
-import type { CronRunTag } from "../shared/cron/types"
+import type { HarnessProblemOrigin, HarnessProblemReport } from "#shared/harness-problem.ts"
+import { isInboxHandlerScheduleId } from "#shared/inbound/handler-turn.ts"
+import type { CronRunTag } from "#shared/cron/types.ts"
 import type { EventStore } from "./event-store"
 import { addCounter, HARNESS_PROBLEMS } from "./observability"
 

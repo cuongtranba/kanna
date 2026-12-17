@@ -1,4 +1,4 @@
-import type { SplitPosition } from "../../lib/paneTree"
+import type { SplitPosition } from "#client/lib/paneTree/index.ts"
 
 
 export const MERGE_ZONE_RATIO = 0.4

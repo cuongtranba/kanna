@@ -1,5 +1,5 @@
-import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "../../shared/json"
-import { log } from "../../shared/log"
+import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { log } from "#shared/log.ts"
 
 export interface LimitDetection {
   chatId: string

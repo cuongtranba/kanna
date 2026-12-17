@@ -1,6 +1,6 @@
-import { chatStatusIndicator, type ChatDotTone } from "../chatStatusIndicator"
-import { statusLabel } from "../statusLabel"
-import type { ChatActivity, KannaStatus } from "../../../shared/types"
+import { chatStatusIndicator, type ChatDotTone } from "#client/lib/chatStatusIndicator.ts"
+import { statusLabel } from "#client/lib/statusLabel.ts"
+import type { ChatActivity, KannaStatus } from "#shared/types.ts"
 
 export interface CardChatFacts {
   status: KannaStatus

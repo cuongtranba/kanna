@@ -1,11 +1,11 @@
-import { normalizeToolCall } from "../shared/tools"
+import { normalizeToolCall } from "#shared/tools.ts"
 import type {
   AssistantTextEntry,
   ToolCallEntry,
   ToolResultEntry,
   TranscriptEntry,
   UserPromptEntry,
-} from "../shared/types"
+} from "#shared/types.ts"
 import type {
   ClaudeSessionAssistantRecord,
   ClaudeSessionRecord,

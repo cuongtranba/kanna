@@ -1,5 +1,5 @@
-import type { InboxEvent } from "../../shared/inbox/events"
-import { harnessProblemRetryOf, isAttention, isReportRetriedBy, isSnoozable, isSnoozed, isToolRequestPutFor, settledToolRequestId } from "../../shared/inbox/policy"
+import type { InboxEvent } from "#shared/inbox/events.ts"
+import { harnessProblemRetryOf, isAttention, isReportRetriedBy, isSnoozable, isSnoozed, isToolRequestPutFor, settledToolRequestId } from "#shared/inbox/policy.ts"
 import {
   INBOX_MAX_ITEMS,
   INBOX_THREAD_MAX_DRAFTS,
@@ -8,7 +8,7 @@ import {
   type InboxActivityItem,
   type InboxThread,
   type InboxThreadState,
-} from "../../shared/inbox/types"
+} from "#shared/inbox/types.ts"
 
 export interface InboxState {
   threads: Map<string, InboxThread>

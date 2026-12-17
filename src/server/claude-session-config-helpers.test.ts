@@ -6,8 +6,8 @@ import {
   resolveChatPolicy,
   type ClaudeSessionConfigHelpersDeps,
 } from "./claude-session-config-helpers"
-import { POLICY_DEFAULT } from "../shared/permission-policy"
-import type { McpServerConfig, McpOAuthState } from "../shared/types"
+import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
+import type { McpServerConfig, McpOAuthState } from "#shared/types.ts"
 
 
 function makeServer(overrides: Partial<McpServerConfig & { enabled: boolean }> = {}): McpServerConfig {

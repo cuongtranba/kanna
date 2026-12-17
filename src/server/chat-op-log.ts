@@ -1,4 +1,4 @@
-import type { ChatOp } from "../shared/chat-ops"
+import type { ChatOp } from "#shared/chat-ops.ts"
 
 interface ChatOpLogState {
   seq: number

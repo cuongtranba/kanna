@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { AGENT_PROVIDERS } from "../core-types"
+import { AGENT_PROVIDERS } from "#shared/core-types.ts"
 import { providerAllowsAuto } from "./autonomy"
 
 test("Auto-send is offered only to handlers whose tool calls Kanna can stop", () => {

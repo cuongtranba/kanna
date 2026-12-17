@@ -2,7 +2,7 @@ import {
   MCP_SOURCE_AUTONOMY_DEFAULTS,
   type InboxAutonomyLevel,
   type McpSourceAutonomy,
-} from "../../shared/inbox/autonomy"
+} from "#shared/inbox/autonomy.ts"
 
 export interface McpSourceAutonomyDraft {
   autonomyLevel: InboxAutonomyLevel

@@ -4,9 +4,9 @@ import { StreamableHTTPClientTransport, StreamableHTTPError } from "@modelcontex
 import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js"
 import { WebSocketClientTransport } from "@modelcontextprotocol/sdk/client/websocket.js"
 import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js"
-import type { McpServerConfig, McpServerTestResult } from "../shared/types"
-import { toError } from "../shared/errors"
-import { nonEmptyStringField, objectField, parseJsonObject } from "../shared/json"
+import type { McpServerConfig, McpServerTestResult } from "#shared/types.ts"
+import { toError } from "#shared/errors.ts"
+import { nonEmptyStringField, objectField, parseJsonObject } from "#shared/json.ts"
 import { projectProcessEnv } from "./project-process-env"
 
 const DEFAULT_TIMEOUT_MS = 10_000

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
-import { resolveModelPrice } from "../shared/token-pricing"
-import { DEFAULT_CODEX_CHAT_MODEL } from "../shared/provider-model-types"
+import { resolveModelPrice } from "#shared/token-pricing.ts"
+import { DEFAULT_CODEX_CHAT_MODEL } from "#shared/provider-model-types.ts"
 import { defaultSpawnCodexAppServer } from "./codex-spawn.adapter"
 import { createInterface } from "node:readline"
 import type { StdioProcess } from "./stdio-process"
@@ -8,7 +8,7 @@ import type {
   CodexReasoningEffort,
   ServiceTier,
   TranscriptEntry,
-} from "../shared/types"
+} from "#shared/types.ts"
 import { relocateExternalFileIntoProject } from "./projectFileRelocation.adapter"
 import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "./harness-types"
 import {
@@ -41,15 +41,15 @@ import {
   isServerNotification,
   isServerRequest,
 } from "./codex-app-server-protocol"
-import { safeJsonParse } from "../shared/json"
+import { safeJsonParse } from "#shared/json.ts"
 import { AsyncQueue } from "./async-queue"
 import type { PendingTurn } from "./codex-pending-turn"
-import { timestamped } from "../shared/transcript-entry"
-import { errorMessage as sharedErrorMessage, toError } from "../shared/errors"
-import type { JsonObject, JsonValue } from "../shared/json"
-import { log } from "../shared/log"
+import { timestamped } from "#shared/transcript-entry.ts"
+import { errorMessage as sharedErrorMessage, toError } from "#shared/errors.ts"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
+import { log } from "#shared/log.ts"
 import type { CustomMcpServerGrant, ResolveCustomMcpServers } from "./claude-session-config-helpers"
-import { type CodexErrorInfo } from "../shared/codex-error-classification"
+import { type CodexErrorInfo } from "#shared/codex-error-classification.ts"
 import {
   type TranslationContext,
   buildResultEntry,

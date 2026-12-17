@@ -1,5 +1,5 @@
-import type { AgentCoordinatorArgs } from "../agent-coordinator-types"
-import type { ClaudeSessionHandle } from "../harness-types"
+import type { AgentCoordinatorArgs } from "#server/agent-coordinator-types.ts"
+import type { ClaudeSessionHandle } from "#server/harness-types.ts"
 
 export const PARKED_QUESTION_ID = "question-1"
 

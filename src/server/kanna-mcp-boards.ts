@@ -2,8 +2,8 @@
 import { z } from "zod"
 import type { BoardRegistry } from "./board-registry"
 import { BoardStoreError } from "./board-store"
-import { errorMessage } from "../shared/errors"
-import type { CardActor } from "../shared/boards/types"
+import { errorMessage } from "#shared/errors.ts"
+import type { CardActor } from "#shared/boards/types.ts"
 import { ok, fail, requireNonBlank, type KannaToolFactory, type ToolResult } from "./kanna-mcp-tool"
 
 const CARD_WINDOW = 20

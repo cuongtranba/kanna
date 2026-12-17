@@ -1,4 +1,4 @@
-import { oneOf } from "../vocab"
+import { oneOf } from "#shared/vocab.ts"
 
 export const PACKAGE_KINDS = ["skill", "claude-plugin", "codex-plugin"] as const
 export type PackageKind = (typeof PACKAGE_KINDS)[number]

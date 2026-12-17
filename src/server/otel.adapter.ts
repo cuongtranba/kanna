@@ -8,7 +8,7 @@ import { AggregationType, MeterProvider, PeriodicExportingMetricReader } from "@
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http"
 import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http"
 import { resourceFromAttributes } from "@opentelemetry/resources"
-import { log } from "../shared/log"
+import { log } from "#shared/log.ts"
 import {
   resetMetricInstrumentCache,
   CHILD_PROCESS_COUNT,

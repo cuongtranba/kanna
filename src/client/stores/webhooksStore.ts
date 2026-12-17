@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { WebhookSummary } from "../../shared/webhooks/types"
+import type { WebhookSummary } from "#shared/webhooks/types.ts"
 
 const EMPTY: readonly WebhookSummary[] = []
 

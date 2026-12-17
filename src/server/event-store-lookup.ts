@@ -1,4 +1,4 @@
-import { chatNotFound, projectNotFound, StaleStateError } from "../shared/errors"
+import { chatNotFound, projectNotFound, StaleStateError } from "#shared/errors.ts"
 
 interface Tombstoned {
   deletedAt?: number

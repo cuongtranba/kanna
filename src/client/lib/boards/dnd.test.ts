@@ -5,7 +5,7 @@ import {
   resolveCardDrop,
   resolveColumnDrop,
 } from "./dnd"
-import type { BoardColumn, BoardViewSnapshot, Card } from "../../../shared/boards/types"
+import type { BoardColumn, BoardViewSnapshot, Card } from "#shared/boards/types.ts"
 
 function card(id: string, columnId: string): Card {
   return {

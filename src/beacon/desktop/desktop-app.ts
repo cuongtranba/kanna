@@ -1,8 +1,8 @@
-import { parseBeaconPairingInput, type BeaconPairingTarget } from "../../shared/beacon-pair-link"
-import type { BeaconOs } from "../../shared/beacon-protocol"
-import type { BeaconScope } from "../../shared/beacon-scope"
-import { errorMessage, onRejected } from "../../shared/errors"
-import type { BeaconActivity } from "../activity"
+import { parseBeaconPairingInput, type BeaconPairingTarget } from "#shared/beacon-pair-link.ts"
+import type { BeaconOs } from "#shared/beacon-protocol.ts"
+import type { BeaconScope } from "#shared/beacon-scope.ts"
+import { errorMessage, onRejected } from "#shared/errors.ts"
+import type { BeaconActivity } from "#beacon/activity.ts"
 import type {
   BeaconKeyStore,
   BeaconPairClient,
@@ -10,9 +10,9 @@ import type {
   BeaconState,
   BeaconStateStore,
   BeaconUpdateResult,
-} from "../ports"
-import { pairBeacon } from "../pairing"
-import type { BeaconRunner, BeaconRunnerExit, BeaconRunnerSnapshot } from "../runner"
+} from "#beacon/ports.ts"
+import { pairBeacon } from "#beacon/pairing.ts"
+import type { BeaconRunner, BeaconRunnerExit, BeaconRunnerSnapshot } from "#beacon/runner.ts"
 import type {
   DesktopAppHandlers,
   DesktopCommandResult,

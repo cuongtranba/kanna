@@ -1,4 +1,4 @@
-import { CLI_COMMAND } from "../../shared/branding"
+import { CLI_COMMAND } from "#shared/branding.ts"
 
 export interface ChatGptEndpoints {
   issuer: string

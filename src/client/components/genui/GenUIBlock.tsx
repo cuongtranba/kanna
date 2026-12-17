@@ -1,7 +1,7 @@
 import { Component, useMemo, type ReactNode } from "react"
 import { AlertTriangle } from "lucide-react"
-import { contentHash, parseGenUISpec, type GenUIIssue } from "../../../shared/genui"
-import { log } from "../../../shared/log"
+import { contentHash, parseGenUISpec, type GenUIIssue } from "#shared/genui/index.ts"
+import { log } from "#shared/log.ts"
 import { useGenUIHost } from "./host"
 import { GenUIView } from "./GenUIView"
 

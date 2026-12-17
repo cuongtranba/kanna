@@ -1,4 +1,4 @@
-import { log } from "../shared/log"
+import { log } from "#shared/log.ts"
 import type { StoreEvent, StoreEventKind } from "./events"
 import { storeEventKind } from "./events"
 import type { LogName } from "./event-logs"

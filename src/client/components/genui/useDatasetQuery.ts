@@ -7,7 +7,7 @@ import {
   type DatasetDecl,
   type DatasetQuery,
   type QueryResult,
-} from "../../../shared/genui"
+} from "#shared/genui/index.ts"
 import { useGenUIHost } from "./host"
 import { useGenUIView } from "./view-context"
 import { GenUIViewStore } from "./view-store"

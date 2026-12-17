@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react"
 import { createStore, useStore } from "zustand"
-import { onRejected } from "../../../../shared/errors"
-import type { JsonValue } from "../../../../shared/json"
+import { onRejected } from "#shared/errors.ts"
+import type { JsonValue } from "#shared/json.ts"
 
 export type ViewportFetchState = "idle" | "loading" | "ready" | "error"
 

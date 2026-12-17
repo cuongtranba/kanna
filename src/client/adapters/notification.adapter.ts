@@ -1,5 +1,5 @@
 
-import type { NotificationPort, NotificationPermission } from "../ports/notificationPort"
+import type { NotificationPort, NotificationPermission } from "#client/ports/notificationPort.ts"
 
 export const notificationAdapter: NotificationPort = {
   isSupported(): boolean {

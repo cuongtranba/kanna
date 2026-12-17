@@ -1,6 +1,6 @@
 import { QuickResponseAdapter } from "./quick-response"
-import { isJsonObject, type JsonValue } from "../shared/json"
-import { isUntitledChat } from "../shared/types"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import { isUntitledChat } from "#shared/types.ts"
 
 const TITLE_SCHEMA = {
   type: "object",

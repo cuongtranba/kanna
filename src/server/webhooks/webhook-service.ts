@@ -1,6 +1,6 @@
-import type { InboxRegistry } from "../inbox/inbox-registry"
-import type { BusSink } from "../service-bus/service-bus"
-import type { JsonValue } from "../../shared/json"
+import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
+import type { BusSink } from "#server/service-bus/service-bus.ts"
+import type { JsonValue } from "#shared/json.ts"
 import { verifyWebhookRequest } from "./webhook-auth"
 import {
   deliverWebhook,

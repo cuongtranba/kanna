@@ -1,9 +1,9 @@
 import { z } from "zod"
 import { CRON_MODES, type CronField, type CronJobPatch, type CronSchedule } from "./types"
-import { agentProviderSchema } from "../core-types.schema"
-import { strictModelOptionsSchema } from "../provider-model-types.schema"
-import { assertParity } from "../type-parity"
-import { TIME_BUDGET_MINUTES_BOUND } from "../run-time"
+import { agentProviderSchema } from "#shared/core-types.schema.ts"
+import { strictModelOptionsSchema } from "#shared/provider-model-types.schema.ts"
+import { assertParity } from "#shared/type-parity.ts"
+import { TIME_BUDGET_MINUTES_BOUND } from "#shared/run-time.ts"
 
 export const cronModeSchema = z.enum(CRON_MODES)
 

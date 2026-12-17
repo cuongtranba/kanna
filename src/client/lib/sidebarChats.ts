@@ -1,4 +1,4 @@
-import type { SidebarChatRow } from "../../shared/types"
+import type { SidebarChatRow } from "#shared/types.ts"
 import { SIDEBAR_RECENT_WINDOW_MS } from "./formatters"
 
 export interface SidebarChatBuckets {

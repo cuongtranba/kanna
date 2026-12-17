@@ -14,9 +14,9 @@ import {
 } from "./claude-loop-commands"
 
 import { makeDeps, makeStore } from "./test-helpers/loop-command-fakes"
-import { deriveChatTasks } from "../shared/chat-tasks/read-model"
-import { FULL_ACCESS_HARNESS } from "../shared/harness-profile"
-import { claudeTaskListId, type NativeTaskEvent, type NativeTaskPatch } from "../shared/chat-tasks/types"
+import { deriveChatTasks } from "#shared/chat-tasks/read-model.ts"
+import { FULL_ACCESS_HARNESS } from "#shared/harness-profile.ts"
+import { claudeTaskListId, type NativeTaskEvent, type NativeTaskPatch } from "#shared/chat-tasks/types.ts"
 
 describe("module surface", () => {
   test("exports only the loop + delivery handlers", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { useWorkflowsStore, selectRuns } from "./workflowsStore"
-import type { WorkflowRunSummary } from "../../shared/workflow-types"
+import type { WorkflowRunSummary } from "#shared/workflow-types.ts"
 
 const run = (runId: string): WorkflowRunSummary => ({ runId, status: "running", phases: [], agents: [] })
 

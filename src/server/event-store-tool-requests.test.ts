@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { ToolRequest } from "../shared/permission-policy"
+import type { ToolRequest } from "#shared/permission-policy.ts"
 import type { ToolRequestEvent } from "./events"
 import {
   applyToolRequestEvent,

@@ -1,4 +1,4 @@
-import type { JsonValue } from "../json"
+import type { JsonValue } from "#shared/json.ts"
 import { describe, test, expect } from "vite-plus/test"
 import { parseClaudePluginList, parseClaudePluginsFile } from "./parse-claude-plugins"
 

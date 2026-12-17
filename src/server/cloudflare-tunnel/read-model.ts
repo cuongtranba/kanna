@@ -1,4 +1,4 @@
-import type { CloudflareTunnelRecord } from "../../shared/types"
+import type { CloudflareTunnelRecord } from "#shared/types.ts"
 import type { CloudflareTunnelEvent } from "./events"
 
 export interface ChatTunnelsProjection {

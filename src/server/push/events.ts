@@ -1,4 +1,4 @@
-import type { PushSubscriptionRecord } from "../../shared/types"
+import type { PushSubscriptionRecord } from "#shared/types.ts"
 
 export type PushEvent =
   | { kind: "subscription_added"; ts: number; id: string; record: PushSubscriptionRecord }

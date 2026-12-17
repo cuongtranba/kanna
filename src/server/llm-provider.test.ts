@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { DEFAULT_OPENAI_SDK_MODEL, DEFAULT_OPENROUTER_SDK_MODEL } from "../shared/types"
+import { DEFAULT_OPENAI_SDK_MODEL, DEFAULT_OPENROUTER_SDK_MODEL } from "#shared/types.ts"
 import {
   normalizeLlmProviderSnapshot,
   OPENAI_BASE_URL,

@@ -7,7 +7,7 @@ import {
   type PanelProps,
   type SeparatorProps,
 } from "react-resizable-panels"
-import { cn } from "../../lib/utils"
+import { cn } from "#client/lib/utils.ts"
 
 const ResizablePanelGroup = ({
   className,

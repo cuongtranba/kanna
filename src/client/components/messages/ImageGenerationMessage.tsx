@@ -1,8 +1,8 @@
-import type { HydratedImageGenerationToolCall } from "../../../shared/types"
+import type { HydratedImageGenerationToolCall } from "#shared/types.ts"
 import { InlinePreviewCard } from "./file-preview/InlinePreviewCard"
 import { FilePreviewSheet } from "./file-preview/FilePreviewSheet"
 import type { PreviewSource } from "./file-preview/types"
-import { createToggleStore } from "../../lib/createToggleStore"
+import { createToggleStore } from "#client/lib/createToggleStore.ts"
 
 const ImageGenerationMessageStore = createToggleStore("ImageGenerationMessage")
 

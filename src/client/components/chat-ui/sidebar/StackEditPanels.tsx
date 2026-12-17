@@ -1,8 +1,8 @@
 
 import type { ReactNode } from "react"
-import type { StackSummary } from "../../../../shared/types"
-import { runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
-import { Spinner } from "../../ui/spinner"
+import type { StackSummary } from "#shared/types.ts"
+import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { Spinner } from "#client/components/ui/spinner.tsx"
 import { StackCreatePanel } from "./StackCreatePanel"
 import { removeStackKey } from "./sidebarPendingActions"
 

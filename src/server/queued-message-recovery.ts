@@ -1,5 +1,5 @@
 
-import { log } from "../shared/log"
+import { log } from "#shared/log.ts"
 import { addCounter, QUEUED_MESSAGE_RECOVERED } from "./observability"
 
 export interface QueuedMessageRecoveryDeps {

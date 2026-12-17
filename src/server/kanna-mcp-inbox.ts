@@ -1,7 +1,7 @@
 import { z } from "zod"
-import { errorMessage } from "../shared/errors"
-import { INBOX_PROPOSAL_REASON_MAX_CHARS } from "../shared/inbox/autonomy"
-import { INBOX_DRAFT_MAX_CHARS, INBOX_REPLY_MAX_CHARS, INBOX_SUMMARY_MAX_CHARS, INBOX_VERDICTS } from "../shared/inbox/types"
+import { errorMessage } from "#shared/errors.ts"
+import { INBOX_PROPOSAL_REASON_MAX_CHARS } from "#shared/inbox/autonomy.ts"
+import { INBOX_DRAFT_MAX_CHARS, INBOX_REPLY_MAX_CHARS, INBOX_SUMMARY_MAX_CHARS, INBOX_VERDICTS } from "#shared/inbox/types.ts"
 import type { InboxRegistry } from "./inbox/inbox-registry"
 import { fail, ok, type KannaToolFactory } from "./kanna-mcp-tool"
 

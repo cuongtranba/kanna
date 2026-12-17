@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { ImageBody } from "./ImageBody"
-import type { PreviewSource } from "../types"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 const SRC: PreviewSource = {
   id: "i", contentUrl: "/u/a.png", displayName: "a.png", fileName: "a.png",

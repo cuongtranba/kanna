@@ -1,5 +1,5 @@
-import type { Subagent } from "../shared/types"
-import { createAgentMentionRegex } from "../shared/mention-pattern"
+import type { Subagent } from "#shared/types.ts"
+import { createAgentMentionRegex } from "#shared/mention-pattern.ts"
 
 export type ParsedMention =
   | { kind: "subagent"; subagentId: string; raw: string }

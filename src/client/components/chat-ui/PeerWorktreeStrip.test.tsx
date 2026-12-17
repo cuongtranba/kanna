@@ -2,7 +2,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, test } from "vite-plus/test"
 import { PeerWorktreeStrip } from "./PeerWorktreeStrip"
-import type { ResolvedStackBinding } from "../../../shared/types"
+import type { ResolvedStackBinding } from "#shared/types.ts"
 
 const makeBinding = (overrides: Partial<ResolvedStackBinding> = {}): ResolvedStackBinding => ({
   projectId: "proj-1",

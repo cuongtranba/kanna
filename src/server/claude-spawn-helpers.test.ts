@@ -8,7 +8,7 @@ import {
   type BuildCanUseToolArgs,
 } from "./claude-spawn-helpers"
 import type { SdkEndpointEnv } from "./sdk-endpoint"
-import type { JsonValue } from "../shared/json"
+import type { JsonValue } from "#shared/json.ts"
 import type { HarnessToolRequest } from "./harness-types"
 
 

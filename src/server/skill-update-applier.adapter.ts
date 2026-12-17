@@ -1,8 +1,8 @@
 import { assertSafeSkillId, assertSafeSkillSource, getGlobalSkillLockPath, NPX, skillsCliEnv } from "./skills-cli"
 import { readTextFileOrThrow } from "./diff-store-io.adapter"
-import { isJsonObject, type JsonValue } from "../shared/json"
-import { deriveSkillFolder, repinTarget } from "../shared/packages/skill-update-classifier"
-import type { PackageUpdateApplier, PackageApplyResult, PackageUpdateEntry } from "../shared/packages/types"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import { deriveSkillFolder, repinTarget } from "#shared/packages/skill-update-classifier.ts"
+import type { PackageUpdateApplier, PackageApplyResult, PackageUpdateEntry } from "#shared/packages/types.ts"
 import { applyDeadline, applyFailure, exitFailure, runApplyCommand, thrownFailure } from "./package-apply-command.adapter"
 
 function buildUpdateSkillCommand(skillName: string): string[] {

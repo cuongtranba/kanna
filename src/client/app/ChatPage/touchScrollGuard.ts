@@ -1,4 +1,4 @@
-import type { TimerPort } from "../../ports/timerPort"
+import type { TimerPort } from "#client/ports/timerPort.ts"
 
 export const TOUCH_GESTURE_SETTLE_MS = 120
 const LIST_CONTENT_SELECTOR = ":scope > .legend-list-content-container"

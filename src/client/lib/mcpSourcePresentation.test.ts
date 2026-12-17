@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import type { McpSourceState } from "../../shared/mcp-sources/types"
+import type { McpSourceState } from "#shared/mcp-sources/types.ts"
 import { mcpSourceStateLabel, mcpSourceStateTone } from "./mcpSourcePresentation"
 
 test("every source state reads as a distinct word and failures are never muted", () => {

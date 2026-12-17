@@ -1,13 +1,13 @@
-import { errorMessage } from "../../shared/errors"
-import { localStorageAdapter } from "../adapters/storage.adapter"
-import { pushAdapter } from "../adapters/push.adapter"
-import { notificationAdapter } from "../adapters/notification.adapter"
-import type { PushPermissionState } from "../stores/pushSettingsStore"
-import type { StoragePort } from "../ports/storagePort"
-import type { DomPort } from "../ports/domPort"
+import { errorMessage } from "#shared/errors.ts"
+import { localStorageAdapter } from "#client/adapters/storage.adapter.ts"
+import { pushAdapter } from "#client/adapters/push.adapter.ts"
+import { notificationAdapter } from "#client/adapters/notification.adapter.ts"
+import type { PushPermissionState } from "#client/stores/pushSettingsStore.ts"
+import type { StoragePort } from "#client/ports/storagePort.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
 import type { KannaSocket } from "./socket"
-import type { PushPort } from "../ports/pushPort"
-import type { NotificationPort } from "../ports/notificationPort"
+import type { PushPort } from "#client/ports/pushPort.ts"
+import type { NotificationPort } from "#client/ports/notificationPort.ts"
 
 export interface PushSupportSnapshot {
   state: PushPermissionState

@@ -15,7 +15,7 @@ import {
   $isMermaidNode,
   $isLocalFileLinkNode,
   KANNA_MESSAGE_NODES,
-} from "../nodes"
+} from "#client/components/lexical/nodes/index.ts"
 import { KANNA_MESSAGE_TRANSFORMERS, LOCAL_FILE_LINK } from "./messageTransformers"
 import type { LexicalEditor } from "lexical"
 

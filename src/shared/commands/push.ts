@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { defineCommand, defineCommands, noParams, noResult, remoteExcluded } from "./define"
-import { pushSubscribeRequestPayloadSchema } from "../types.schema"
+import { pushSubscribeRequestPayloadSchema } from "#shared/types.schema.ts"
 
 const BROWSER_SOCKET_REASON =
   "Web push state belongs to one browser: it keys on the service-worker device identity and the socket that is viewing a chat, and a remote MCP client has neither."

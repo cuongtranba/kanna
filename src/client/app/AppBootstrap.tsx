@@ -1,6 +1,6 @@
 import { memo } from "react"
 import { Flower } from "lucide-react"
-import { APP_NAME } from "../../shared/branding"
+import { APP_NAME } from "#shared/branding.ts"
 
 interface AppBootstrapProps {
   label?: string

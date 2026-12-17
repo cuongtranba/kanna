@@ -1,6 +1,6 @@
 import { Archive, Trash2 } from "lucide-react"
-import { runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
-import { Spinner } from "../../ui/spinner"
+import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { Spinner } from "#client/components/ui/spinner.tsx"
 import { BULK_ARCHIVE_CHATS_KEY, BULK_DELETE_CHATS_KEY } from "./sidebarPendingActions"
 
 interface Props {

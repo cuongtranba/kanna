@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { EventStore } from "./event-store"
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 import { getRecentMessagesPageTail } from "./event-store-messages.adapter"
 import { MAX_SEEN_MESSAGE_IDS, type SeenMessageIds } from "./seen-message-ids"
 

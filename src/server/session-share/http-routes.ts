@@ -1,4 +1,4 @@
-import type { ChatSnapshot, ShareError } from "../../shared/session-share/types"
+import type { ChatSnapshot, ShareError } from "#shared/session-share/types.ts"
 import type { ShareResult } from "./index"
 import { isShareTokenId } from "./token"
 

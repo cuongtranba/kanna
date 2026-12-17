@@ -1,9 +1,9 @@
 import { useMemo } from "react"
-import { withCustomProviders } from "../../shared/custom-providers"
-import { mergeCustomModels, PROVIDERS, withCodexModels, type OpenRouterModel, type ProviderCatalogEntry } from "../../shared/types"
-import { selectCustomModels, selectCustomProviders, useAppSettingsStore } from "../stores/appSettingsStore"
-import { selectCodexModels, useCodexModelsStore } from "../stores/codexModelsStore"
-import { selectOpenRouterModels, useOpenRouterModelsStore } from "../stores/openrouterModelsStore"
+import { withCustomProviders } from "#shared/custom-providers.ts"
+import { mergeCustomModels, PROVIDERS, withCodexModels, type OpenRouterModel, type ProviderCatalogEntry } from "#shared/types.ts"
+import { selectCustomModels, selectCustomProviders, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { selectCodexModels, useCodexModelsStore } from "#client/stores/codexModelsStore.ts"
+import { selectOpenRouterModels, useOpenRouterModelsStore } from "#client/stores/openrouterModelsStore.ts"
 
 export function useProviderCatalog(): ProviderCatalogEntry[] {
   const customModels = useAppSettingsStore(selectCustomModels)

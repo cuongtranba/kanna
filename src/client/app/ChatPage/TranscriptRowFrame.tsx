@@ -1,7 +1,7 @@
 import { type ReactNode, memo } from "react"
-import { KannaTranscriptRow, type ResolvedTranscriptRow } from "../KannaTranscript"
-import { cn } from "../../lib/utils"
-import { DELEGATE_SUBAGENT_TOOL_NAME } from "../subagent-run-placement"
+import { KannaTranscriptRow, type ResolvedTranscriptRow } from "#client/app/KannaTranscript.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { DELEGATE_SUBAGENT_TOOL_NAME } from "#client/app/subagent-run-placement.ts"
 
 
 export function delegateRunIdOf(row: ResolvedTranscriptRow): string | null {

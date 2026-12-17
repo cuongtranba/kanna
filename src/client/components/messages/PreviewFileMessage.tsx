@@ -1,4 +1,4 @@
-import type { ChatAttachment, HydratedPreviewFileToolCall } from "../../../shared/types"
+import type { ChatAttachment, HydratedPreviewFileToolCall } from "#shared/types.ts"
 import { ProbedFileCard } from "./ProbedFileCard"
 
 interface Props {

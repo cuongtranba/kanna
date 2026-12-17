@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { loadPluginContributions, type PluginListEntry } from "./loadPluginContributions"
 import type { PluginModule } from "./evaluatePlugin"
-import { isRecord } from "../../shared/errors"
+import { isRecord } from "#shared/errors.ts"
 import type { PluginContext } from "./contributionRegistry"
 
 function listing(...entries: PluginListEntry[]) {

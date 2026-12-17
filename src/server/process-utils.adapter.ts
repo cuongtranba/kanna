@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process"
-import { isErrnoException, toError } from "../shared/errors"
+import { isErrnoException, toError } from "#shared/errors.ts"
 
 function formatSpawnError(command: string, error: Error): Error {
   if (isErrnoException(error) && error.code === "ENOENT") {

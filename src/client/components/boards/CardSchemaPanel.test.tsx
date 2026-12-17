@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { CardSchemaPanel, type CardSchemaPanelSocket } from "./CardSchemaPanel"
-import type { FieldDef } from "../../../shared/boards/types"
-import type { ClientCommand } from "../../../shared/protocol"
+import type { FieldDef } from "#shared/boards/types.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
 
 const FIELDS: readonly FieldDef[] = [
   { id: "description", label: "Description", kind: "longtext", options: null, required: false },

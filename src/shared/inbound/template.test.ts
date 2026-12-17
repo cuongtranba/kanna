@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
-import { INBOX_REPORT_TOOL_NAME } from "../tools"
-import { resolveJsonPath, type JsonValue } from "../json"
+import { INBOX_REPORT_TOOL_NAME } from "#shared/tools.ts"
+import { resolveJsonPath, type JsonValue } from "#shared/json.ts"
 import { INBOUND_PROMPT_BODY_MAX_CHARS } from "./handler"
 import {
   inboundUntrustedNotice,

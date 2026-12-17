@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { isJsonObject, safeJsonParse, type JsonObject } from "../json"
+import { isJsonObject, safeJsonParse, type JsonObject } from "#shared/json.ts"
 import { AGENT_ACTION_NAMES, type AgentActionName } from "./catalog"
 import { describeDatasetSource, metricLabel, type DatasetDecl } from "./datasets"
 import { extractKannaUiIntentFences, fenceBlock, KANNA_UI_INTENT_FENCE_LANGUAGE } from "./fences"

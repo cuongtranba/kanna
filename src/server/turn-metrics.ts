@@ -1,5 +1,5 @@
-import { classifyCodexFailure, type CodexErrorInfoTag, type CodexFailureClass } from "../shared/codex-error-classification"
-import { splitBilledTokens } from "../shared/token-pricing"
+import { classifyCodexFailure, type CodexErrorInfoTag, type CodexFailureClass } from "#shared/codex-error-classification.ts"
+import { splitBilledTokens } from "#shared/token-pricing.ts"
 import { isAuthErrorText } from "./auto-continue/auth-error-detector"
 import {
   AUTH_FAILURE_LABEL,

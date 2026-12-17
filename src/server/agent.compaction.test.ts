@@ -4,7 +4,7 @@ import { COMPACTION_STARTED } from "./observability"
 import { startMetricRecorder, type MetricRecorder } from "./test-helpers/metric-recorder"
 import type { CompactionEvent } from "./claude-session-start"
 import type { ClaudeSessionHandle } from "./harness-types"
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 function fakeHandle(): ClaudeSessionHandle {
   return {

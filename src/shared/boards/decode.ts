@@ -1,5 +1,5 @@
 
-import { isJsonObject, type JsonObject, type JsonValue } from "../json"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 import {
   isColumnColorToken,
   isColumnSemantic,

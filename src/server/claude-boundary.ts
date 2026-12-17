@@ -1,7 +1,7 @@
 import path from "node:path"
 import { homedir } from "node:os"
 import type { HookCallbackMatcher, HookInput, HookJSONOutput, SandboxSettings, Settings } from "@anthropic-ai/claude-agent-sdk"
-import type { JsonObject } from "../shared/json"
+import type { JsonObject } from "#shared/json.ts"
 import { toJsonObject } from "./json-boundary"
 import { isInsideAny } from "./path-containment"
 import type { HarnessBoundary } from "./harness-boundary"

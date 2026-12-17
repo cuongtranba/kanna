@@ -1,6 +1,6 @@
-import { createScopedStore } from "../../lib/createScopedStore"
-import { mergeTranscriptEntries } from "../../lib/mergeTranscriptEntries"
-import type { ChatHistoryPage, TranscriptEntry } from "../../../shared/types"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import { mergeTranscriptEntries } from "#client/lib/mergeTranscriptEntries.ts"
+import type { ChatHistoryPage, TranscriptEntry } from "#shared/types.ts"
 
 interface SubagentMessageState {
   expanded: boolean

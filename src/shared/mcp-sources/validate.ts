@@ -4,9 +4,9 @@ import {
   inboundReplyHintErrors,
   inboundTemplateErrors,
   validateInboundTarget,
-} from "../inbound/handler"
-import { validateMcpSourceAutonomy } from "../inbox/autonomy"
-import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "../json"
+} from "#shared/inbound/handler.ts"
+import { validateMcpSourceAutonomy } from "#shared/inbox/autonomy.ts"
+import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { isMcpSourceMode, type McpReplyArg, type McpSource, type McpSourceInput, type McpSourceReply } from "./types"
 
 type McpSourceShape = McpSourceInput | McpSource

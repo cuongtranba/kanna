@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { useShallow } from "zustand/react/shallow"
-import { useSidebarSelectionStore } from "../stores/sidebarSelectionStore"
+import { useSidebarSelectionStore } from "#client/stores/sidebarSelectionStore.ts"
 import { FocusScope } from "@radix-ui/react-focus-scope"
 
 function cssVars(vars: Record<`--${string}`, string>): CSSProperties {
@@ -8,27 +8,27 @@ function cssVars(vars: Record<`--${string}`, string>): CSSProperties {
 }
 import { Download, Flower, FoldVertical, PanelLeft, UnfoldVertical, X, Menu, Plus, CheckSquare } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
-import { APP_NAME } from "../../shared/branding"
-import { Button } from "../components/ui/button"
-import { HoverHint } from "../components/ui/truncated-text"
+import { APP_NAME } from "#shared/branding.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { HoverHint } from "#client/components/ui/truncated-text.tsx"
 import { SidebarUtilityNav, isUtilityRoute } from "./SidebarUtilityNav"
-import { usePluginContributionsStore, selectPluginSidebarItems } from "../stores/pluginContributionsStore"
-import { ImportSessionsDialog } from "../components/ImportSessionsDialog"
-import { fileNameOfPath } from "../lib/pathUtils"
-import { cn } from "../lib/utils"
-import { SHELL_TOP_BAND_CLASS } from "../lib/shellChrome"
-import { ChatRow, type SelectionGesture } from "../components/chat-ui/sidebar/ChatRow"
-import { SidebarBulkActionBar } from "../components/chat-ui/sidebar/SidebarBulkActionBar"
-import { SidebarMobileActions } from "../components/chat-ui/sidebar/SidebarMobileActions"
-import { LocalProjectsSection } from "../components/chat-ui/sidebar/LocalProjectsSection"
-import { StacksSection } from "../components/chat-ui/sidebar/StacksSection"
-import { StackEditPanels } from "../components/chat-ui/sidebar/StackEditPanels"
-import { StackChatCreateRow } from "../components/chat-ui/sidebar/StackChatCreateRow"
-import { ArchivedChatsDialog } from "../components/chat-ui/sidebar/ArchivedChatsDialog"
-import { createChatKey } from "../components/chat-ui/sidebar/sidebarPendingActions"
-import { runPendingAction } from "../stores/pendingActionsStore"
-import { getResolvedKeybindings } from "../lib/keybindings"
-import type { KeybindingsSnapshot, SidebarData, SidebarChatRow, SidebarProjectGroup, StackBinding, UpdateSnapshot } from "../../shared/types"
+import { usePluginContributionsStore, selectPluginSidebarItems } from "#client/stores/pluginContributionsStore.ts"
+import { ImportSessionsDialog } from "#client/components/ImportSessionsDialog.tsx"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
+import { cn } from "#client/lib/utils.ts"
+import { SHELL_TOP_BAND_CLASS } from "#client/lib/shellChrome.ts"
+import { ChatRow, type SelectionGesture } from "#client/components/chat-ui/sidebar/ChatRow.tsx"
+import { SidebarBulkActionBar } from "#client/components/chat-ui/sidebar/SidebarBulkActionBar.tsx"
+import { SidebarMobileActions } from "#client/components/chat-ui/sidebar/SidebarMobileActions.tsx"
+import { LocalProjectsSection } from "#client/components/chat-ui/sidebar/LocalProjectsSection.tsx"
+import { StacksSection } from "#client/components/chat-ui/sidebar/StacksSection.tsx"
+import { StackEditPanels } from "#client/components/chat-ui/sidebar/StackEditPanels.tsx"
+import { StackChatCreateRow } from "#client/components/chat-ui/sidebar/StackChatCreateRow.tsx"
+import { ArchivedChatsDialog } from "#client/components/chat-ui/sidebar/ArchivedChatsDialog.tsx"
+import { createChatKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
+import { runPendingAction } from "#client/stores/pendingActionsStore.ts"
+import { getResolvedKeybindings } from "#client/lib/keybindings.ts"
+import type { KeybindingsSnapshot, SidebarData, SidebarChatRow, SidebarProjectGroup, StackBinding, UpdateSnapshot } from "#shared/types.ts"
 import type { SocketStatus } from "./socket"
 import type { SidebarActions } from "./useSidebarActions"
 import {
@@ -38,7 +38,7 @@ import {
   isSidebarModifierShortcut,
   shouldShowSidebarNumberJumpHints,
 } from "./sidebarNumberJump"
-import { log } from "../../shared/log"
+import { log } from "#shared/log.ts"
 import {
   useKannaSidebarStore,
   clampSidebarWidth,
@@ -48,17 +48,17 @@ import {
   SIDEBAR_CONTENT_MIN_WIDTH,
   SIDEBAR_CONTENT_MIN_WIDTH_SETTINGS,
   resolveSidebarWidth,
-} from "../stores/kannaSidebarStore"
-import { useViewportStore } from "../stores/viewportStore"
-import { useKannaStateStore } from "../stores/kannaStateStore"
-import { useComposerFocusStore } from "../stores/composerFocusStore"
-import type { DomPort } from "../ports/domPort"
-import type { TimerPort } from "../ports/timerPort"
-import { domAdapter } from "../adapters/dom.adapter"
-import { timerAdapter } from "../adapters/timer.adapter"
-import { isMobileViewport } from "../lib/viewport"
-import { chatPath } from "../lib/paneTree"
-import { allProjectGroups } from "../../shared/sidebar-data"
+} from "#client/stores/kannaSidebarStore.ts"
+import { useViewportStore } from "#client/stores/viewportStore.ts"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { useComposerFocusStore } from "#client/stores/composerFocusStore.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
+import { isMobileViewport } from "#client/lib/viewport.ts"
+import { chatPath } from "#client/lib/paneTree/index.ts"
+import { allProjectGroups } from "#shared/sidebar-data.ts"
 
 export { DEFAULT_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH, clampSidebarWidth }
 

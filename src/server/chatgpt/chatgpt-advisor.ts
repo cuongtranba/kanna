@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
-import { CHATGPT_USAGE_SETTINGS_HINT, CHATGPT_USAGE_SETTINGS_URL } from "../../shared/chatgpt/usage-settings"
-import type { ChatGptLoginOutcome, ChatGptLogoutResult, ChatGptOverview, ChatGptProfileState } from "../../shared/chatgpt/types.schema"
-import { createKeyedLanes } from "../serial-lane"
+import { CHATGPT_USAGE_SETTINGS_HINT, CHATGPT_USAGE_SETTINGS_URL } from "#shared/chatgpt/usage-settings.ts"
+import type { ChatGptLoginOutcome, ChatGptLogoutResult, ChatGptOverview, ChatGptProfileState } from "#shared/chatgpt/types.schema.ts"
+import { createKeyedLanes } from "#server/serial-lane.ts"
 import {
   createChatGptCredentialStore,
   hasTokens,

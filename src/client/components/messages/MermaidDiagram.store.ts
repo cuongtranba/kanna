@@ -1,5 +1,5 @@
-import { createScopedStore } from "../../lib/createScopedStore"
-import type { MermaidRepair } from "../../../shared/mermaidRepair"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import type { MermaidRepair } from "#shared/mermaidRepair.ts"
 
 type RenderState =
   | { status: "loading" }

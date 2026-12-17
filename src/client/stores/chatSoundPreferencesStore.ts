@@ -1,12 +1,12 @@
 import { create } from "zustand"
-import { CHAT_SOUND_IDS } from "../../shared/core-types"
+import { CHAT_SOUND_IDS } from "#shared/core-types.ts"
 import {
   DEFAULT_CHAT_SOUND_ID,
   DEFAULT_CHAT_SOUND_PREFERENCE,
   normalizeChatSoundId,
   normalizeChatSoundPreference,
-} from "../../shared/settings/chat-sound"
-import type { ChatSoundId, ChatSoundPreference } from "../../shared/types"
+} from "#shared/settings/chat-sound.ts"
+import type { ChatSoundId, ChatSoundPreference } from "#shared/types.ts"
 
 export type { ChatSoundId, ChatSoundPreference }
 

@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "../../shared/json"
+import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
 import type { McpSourceCursorStorePort, McpSourceCursors } from "./mcp-source-runner"
 
 const FILE_NAME = "mcp-source-cursors.json"

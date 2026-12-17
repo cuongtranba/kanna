@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { MCP_SOURCE_PRESETS } from "./presets"
-import { INBOUND_LIMITS } from "../inbound/handler"
+import { INBOUND_LIMITS } from "#shared/inbound/handler.ts"
 import type { McpSourceInput } from "./types"
 import { parseMcpSourceArgs, validateMcpSource } from "./validate"
 

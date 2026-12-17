@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { SidebarData } from "../../shared/types"
+import type { SidebarData } from "#shared/types.ts"
 import type { ChatNavigatorPort } from "./chatNavigator"
-import { useKannaStateStore } from "../stores/kannaStateStore"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { closeUnlistedChat, getNewestRemainingChatId, leaveRemovedChats } from "./chatLifecycle"
 
 type SidebarGroup = SidebarData["projectGroups"][number]

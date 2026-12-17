@@ -1,6 +1,6 @@
 import path from "node:path"
-import type { AgentProvider } from "../shared/core-types"
-import type { HarnessProfile } from "../shared/harness-profile"
+import type { AgentProvider } from "#shared/core-types.ts"
+import type { HarnessProfile } from "#shared/harness-profile.ts"
 import { cardWorktreeDir } from "./board-start-work"
 
 export interface HarnessBoundary {

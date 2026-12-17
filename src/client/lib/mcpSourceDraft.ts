@@ -4,8 +4,8 @@ import {
   inboundHandlerTarget,
   type InboundHandler,
   type InboundHandlerMode,
-} from "../../shared/inbound/handler"
-import { MCP_SOURCE_PRESETS, type McpSourcePresetId } from "../../shared/mcp-sources/presets"
+} from "#shared/inbound/handler.ts"
+import { MCP_SOURCE_PRESETS, type McpSourcePresetId } from "#shared/mcp-sources/presets.ts"
 import {
   MCP_SOURCE_INTERVAL_MIN_MS,
   type McpSource,
@@ -13,9 +13,9 @@ import {
   type McpSourceMode,
   type McpSourcePatch,
   type McpSourceReply,
-} from "../../shared/mcp-sources/types"
+} from "#shared/mcp-sources/types.ts"
 import { autonomyDraftFrom, autonomyFromDraft, emptyAutonomyDraft, type McpSourceAutonomyDraft } from "./mcpSourceAutonomyDraft"
-import { parseMcpReplyArgs, parseMcpSourceArgs, validateMcpSource } from "../../shared/mcp-sources/validate"
+import { parseMcpReplyArgs, parseMcpSourceArgs, validateMcpSource } from "#shared/mcp-sources/validate.ts"
 
 export interface McpSourceDraft extends McpSourceAutonomyDraft {
   name: string

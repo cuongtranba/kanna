@@ -1,0 +1,13 @@
+id: no-parent-relative-import-ts
+valid:
+  - import { toError } from "#shared/errors.ts"
+  - import { sibling } from "./sibling"
+  - export { toError } from "#shared/errors.ts"
+  - const mod = await import("#server/cli.ts")
+  - const dir = new URL("../..", import.meta.url)
+invalid:
+  - import { toError } from "../shared/errors"
+  - import type { Chat } from "../../shared/types"
+  - export { toError } from "../shared/errors"
+  - export * from "../shared/errors"
+  - const mod = await import("../server/cli")

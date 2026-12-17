@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
-import { renderForLoopCheck } from "../lib/testing/renderForLoopCheck"
-import { makeFakeDomPort } from "../adapters/testing/makeFakePorts"
-import { useAppSettingsStore } from "../stores/appSettingsStore"
-import { usePreferencesStore } from "../stores/preferences"
-import type { AppSettingsSnapshot } from "../../shared/types"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { usePreferencesStore } from "#client/stores/preferences.ts"
+import type { AppSettingsSnapshot } from "#shared/types.ts"
 import { TypographyProvider } from "./useTypography"
 
 function setServerScale(scale: string): void {

@@ -1,11 +1,11 @@
 import { Check, CircleAlert, Copy, ExternalLink } from "lucide-react"
 import type { ReactNode } from "react"
-import { Button, buttonVariants } from "../components/ui/button"
-import { Input } from "../components/ui/input"
-import { Spinner } from "../components/ui/spinner"
-import { HoverHint } from "../components/ui/truncated-text"
-import { cn } from "../lib/utils"
-import type { McpOAuthState } from "../../shared/types"
+import { Button, buttonVariants } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { HoverHint } from "#client/components/ui/truncated-text.tsx"
+import { cn } from "#client/lib/utils.ts"
+import type { McpOAuthState } from "#shared/types.ts"
 
 export type McpOAuthSignInStage = "idle" | "waiting" | "signedIn" | "failed"
 

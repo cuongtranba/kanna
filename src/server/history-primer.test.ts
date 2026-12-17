@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 import { buildHistoryPrimer, extractPreviousAssistantReply, PRIMER_MAX_CHARS, shouldInjectPrimer } from "./history-primer"
 
 function userEntry(text: string, createdAt: number): TranscriptEntry {

@@ -3,9 +3,9 @@ import {
   MAX_RECENT_CRON_RUNS,
   type CronJobSnapshot,
   type CronRunSnapshot,
-} from "../../shared/cron/types"
+} from "#shared/cron/types.ts"
 import { nextFireAt } from "./next-fire"
-import type { ChatAutomationEvent } from "../auto-continue/events"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 
 interface JobAccum {
   job: Omit<CronJobSnapshot, "nextFireAt" | "lastRun" | "recentRuns">

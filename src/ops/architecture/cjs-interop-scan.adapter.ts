@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import path from "node:path"
-import { type LoadedModule } from "../../shared/dynamic-module"
-import { isRecord } from "../../shared/errors"
-import { isJsonObject, type JsonObject, type JsonValue } from "../../shared/json"
+import { type LoadedModule } from "#shared/dynamic-module.ts"
+import { isRecord } from "#shared/errors.ts"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { listProductionSources } from "./budget-scan.adapter"
 import {
   BUNDLED_ROOTS,

@@ -1,7 +1,7 @@
-import { renderMarkdownBlocks } from "../../../lexical/markdown/renderMessage"
+import { renderMarkdownBlocks } from "#client/components/lexical/markdown/renderMessage.tsx"
 import { useTextBodyContent } from "./textLoader"
 import { TextBodyFrame } from "./TextBodyFrame"
-import type { PreviewSource } from "../types"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 export function MarkdownBody({ source }: { source: PreviewSource }) {
   const state = useTextBodyContent(source)

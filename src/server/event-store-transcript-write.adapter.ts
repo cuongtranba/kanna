@@ -1,9 +1,9 @@
-import { LOG_PREFIX } from "../shared/branding"
-import type { JsonObject } from "../shared/json"
-import { log } from "../shared/log"
-import { STORE_VERSION } from "../shared/types"
-import type { TranscriptEntry } from "../shared/types"
-import type { ToolRequest } from "../shared/permission-policy"
+import { LOG_PREFIX } from "#shared/branding.ts"
+import type { JsonObject } from "#shared/json.ts"
+import { log } from "#shared/log.ts"
+import { STORE_VERSION } from "#shared/types.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
+import type { ToolRequest } from "#shared/permission-policy.ts"
 import type { ChatEvent, ChatRecord, StoreEvent } from "./events"
 import { cloneTranscriptEntries } from "./events"
 import { isSendToStartingProfilingEnabled } from "./claude-steer-log"
@@ -21,7 +21,7 @@ import {
 import { deleteToolRequestsForChat } from "./event-store-tool-requests"
 import { applyChatMessageMetadata, getForkedChatTitle } from "./event-store-chat-lifecycle"
 import { ensureSeenIdsSeeded, getMessages, type MessageReadDeps } from "./event-store-messages.adapter"
-import type { ChatOp } from "../shared/chat-ops"
+import type { ChatOp } from "#shared/chat-ops.ts"
 
 const STALE_EMPTY_CHAT_MAX_AGE_MS = 30 * 60 * 1000
 

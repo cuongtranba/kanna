@@ -1,4 +1,4 @@
-import type { ShareError } from "../../../shared/session-share/types"
+import type { ShareError } from "#shared/session-share/types.ts"
 
 export function describeShareFailure(error: ShareError): string {
   switch (error.kind) {

@@ -1,11 +1,11 @@
 import { test, expect, describe, beforeEach } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
-import { makeFakeDomPort } from "../adapters/testing/makeFakePorts"
+import "#client/lib/testing/setupHappyDom.ts"
+import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { TextSnippetsSection, type TextSnippetsSectionHandlers } from "./TextSnippetsSection"
-import { useTextSnippetsSectionStore } from "../stores/textSnippetsSectionStore"
-import type { TextSnippet } from "../../shared/types"
+import { useTextSnippetsSectionStore } from "#client/stores/textSnippetsSectionStore.ts"
+import type { TextSnippet } from "#shared/types.ts"
 
 beforeEach(() => {
   useTextSnippetsSectionStore.setState({ editing: { kind: "list" } })

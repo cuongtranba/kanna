@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { isJsonObject, type JsonObject, type JsonValue } from "../json"
-import { MCP_SERVER_NAME_PATTERN } from "../settings/validation"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { MCP_SERVER_NAME_PATTERN } from "#shared/settings/validation.ts"
 import { jsonByteLength, jsonObjectSchema, jsonValueSchema } from "./json-schema"
 
 export const GENUI_IDENTIFIER = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/

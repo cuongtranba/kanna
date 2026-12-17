@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from "node:crypto"
 import { createLocalJWKSet, jwtVerify } from "jose"
 import { z } from "zod"
-import { toError } from "../../shared/errors"
-import { isJsonObject, objectField, safeJsonParse, stringField, type JsonValue } from "../../shared/json"
+import { toError } from "#shared/errors.ts"
+import { isJsonObject, objectField, safeJsonParse, stringField, type JsonValue } from "#shared/json.ts"
 import { profileIdOf, type ChatGptProfile } from "./chatgpt-credentials"
 import {
   CHATGPT_AGENT_NAME,

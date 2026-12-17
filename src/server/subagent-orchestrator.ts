@@ -5,11 +5,11 @@ import {
   type Subagent,
   type SubagentErrorCode,
   type TranscriptEntry,
-} from "../shared/types"
+} from "#shared/types.ts"
 import crypto from "node:crypto"
-import { LOG_PREFIX } from "../shared/branding"
-import { log } from "../shared/log"
-import { toError } from "../shared/errors"
+import { LOG_PREFIX } from "#shared/branding.ts"
+import { log } from "#shared/log.ts"
+import { toError } from "#shared/errors.ts"
 import {
   addCounter,
   recordHistogram,
@@ -18,15 +18,15 @@ import {
   SUBAGENT_RUN_FINISHED,
   SUBAGENT_TOKENS,
 } from "./observability"
-import { splitBilledTokens } from "../shared/token-pricing"
-import { deriveChunkLabel } from "../shared/loop-progress"
+import { splitBilledTokens } from "#shared/token-pricing.ts"
+import { deriveChunkLabel } from "#shared/loop-progress.ts"
 import type { EventStore } from "./event-store"
 import { buildHistoryPrimer, extractPreviousAssistantReply } from "./history-primer"
 import { parseMentions, type ParsedMention } from "./mention-parser"
-import { SUBAGENT_RUN_TIMEOUT_MS_DEFAULT } from "../shared/settings/bounds"
+import { SUBAGENT_RUN_TIMEOUT_MS_DEFAULT } from "#shared/settings/bounds.ts"
 import { PausableTimeout } from "./subagent-pausable-timeout"
 import { RunInjection, type UndeliveredPeerMessage } from "./subagent-run-injection"
-import type { PeerChatOrigin } from "../shared/command-origin"
+import type { PeerChatOrigin } from "#shared/command-origin.ts"
 
 type RunStopReason = "timeout" | "max_turns" | "user_cancelled" | "chat_cancelled"
 

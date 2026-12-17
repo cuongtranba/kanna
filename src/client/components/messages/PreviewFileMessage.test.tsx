@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import type { HydratedPreviewFileToolCall } from "../../../shared/types"
+import type { HydratedPreviewFileToolCall } from "#shared/types.ts"
 import { PreviewFileMessage } from "./PreviewFileMessage"
 
 function buildMessage(overrides: Partial<HydratedPreviewFileToolCall> = {}): HydratedPreviewFileToolCall {

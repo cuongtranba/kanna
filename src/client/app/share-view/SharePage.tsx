@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query"
 import { useParams } from "react-router-dom"
-import type { ShareError } from "../../../shared/session-share/types"
-import { shareQueryOptions } from "../../api/share"
-import type { HttpPort } from "../../ports/httpPort"
+import type { ShareError } from "#shared/session-share/types.ts"
+import { shareQueryOptions } from "#client/api/share.ts"
+import type { HttpPort } from "#client/ports/httpPort.ts"
 import { ShareViewPage } from "./ShareViewPage"
-import { errorMessage } from "../../../shared/errors"
+import { errorMessage } from "#shared/errors.ts"
 
 function errorTitle(error: ShareError): string {
   switch (error.kind) {

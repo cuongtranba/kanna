@@ -7,12 +7,12 @@ import {
   type BuildSubagentProviderRunForChatArgs,
 } from "./claude-subagent-wiring"
 import type { ProviderRunStart } from "./subagent-orchestrator"
-import { WORKSPACE_HARNESS, type HarnessProfile } from "../shared/harness-profile"
+import { WORKSPACE_HARNESS, type HarnessProfile } from "#shared/harness-profile.ts"
 import { AntigravityAcpManager } from "./antigravity-acp"
-import type { Subagent } from "../shared/subagent-types"
+import type { Subagent } from "#shared/subagent-types.ts"
 import type { ToolCallbackService } from "./tool-callback"
 import { buildKannaMcpTools, type KannaMcpDelegationContext } from "./kanna-mcp"
-import type { PeerChatOrigin } from "../shared/command-origin"
+import type { PeerChatOrigin } from "#shared/command-origin.ts"
 import { PeerMessenger, type PeerChatInfo } from "./peer-messaging/peer-messenger"
 
 

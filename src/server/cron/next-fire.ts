@@ -1,6 +1,6 @@
 
 import { CronTime } from "cron"
-import type { CronSchedule } from "../../shared/cron/types"
+import type { CronSchedule } from "#shared/cron/types.ts"
 
 export function nextFireAt(schedule: CronSchedule, fromMs: number, anchorMs: number): number | null {
   if (schedule.type === "interval") {

@@ -32,7 +32,7 @@ import type {
   ChatMergePreviewResult,
   ChatSyncResult,
   GitSyncAction,
-} from "../shared/types"
+} from "#shared/types.ts"
 
 export interface DiffStoreBranchOpsDeps {
   readonly refreshSnapshot: (repoPath: string) => Promise<boolean>

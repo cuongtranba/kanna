@@ -1,9 +1,9 @@
-import type { InboxPage } from "../../shared/inbox/types.schema"
-import { toError } from "../../shared/errors"
-import { isInboxInstructScheduleId } from "../../shared/inbound/handler-turn"
-import { INBOX_PROPOSAL_REASON_MAX_CHARS, type InboxAutonomyLevel } from "../../shared/inbox/autonomy"
-import type { InboxEvent, InboxQueuedOutbound } from "../../shared/inbox/events"
-import { describeEnvelope, describeMessageText } from "../../shared/inbox/describe"
+import type { InboxPage } from "#shared/inbox/types.schema.ts"
+import { toError } from "#shared/errors.ts"
+import { isInboxInstructScheduleId } from "#shared/inbound/handler-turn.ts"
+import { INBOX_PROPOSAL_REASON_MAX_CHARS, type InboxAutonomyLevel } from "#shared/inbox/autonomy.ts"
+import type { InboxEvent, InboxQueuedOutbound } from "#shared/inbox/events.ts"
+import { describeEnvelope, describeMessageText } from "#shared/inbox/describe.ts"
 import {
   inboxItemMatchesFilter,
   inboxThreadMatchesFilter,
@@ -12,7 +12,7 @@ import {
   isSnoozed,
   isUnreadHarnessProblem,
   raisesNotification,
-} from "../../shared/inbox/policy"
+} from "#shared/inbox/policy.ts"
 import {
   INBOX_DRAFT_INSTRUCTION_MAX_CHARS,
   INBOX_DRAFT_MAX_CHARS,
@@ -34,13 +34,13 @@ import {
   type InboxThread,
   type InboxUnsnoozeReason,
   type InboxVerdict,
-} from "../../shared/inbox/types"
-import { log } from "../../shared/log"
+} from "#shared/inbox/types.ts"
+import { log } from "#shared/log.ts"
 import { agentSendsSince } from "./inbox-autonomy"
-import { createSerialQueue } from "../serial-lane"
-import { createBusEnvelope, inboundSourceId, type BusEnvelope } from "../../shared/service-bus/envelope"
-import { ALL_BUS_SUBJECTS, inboxBusSubject, isInboxSubject, namedBusSubject } from "../../shared/service-bus/subjects"
-import type { ServiceBus } from "../service-bus/service-bus"
+import { createSerialQueue } from "#server/serial-lane.ts"
+import { createBusEnvelope, inboundSourceId, type BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { ALL_BUS_SUBJECTS, inboxBusSubject, isInboxSubject, namedBusSubject } from "#shared/service-bus/subjects.ts"
+import type { ServiceBus } from "#server/service-bus/service-bus.ts"
 import {
   applyInboxEvent,
   compactInboxEvents,

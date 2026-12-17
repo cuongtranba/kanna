@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { UploadedAttachment } from "../../../shared/types"
-import { makeFakeCommandPort } from "../../adapters/testing/makeFakePorts"
-import { getClipboardImageFiles } from "../lexical/plugins/PasteImagePlugin"
+import type { UploadedAttachment } from "#shared/types.ts"
+import { makeFakeCommandPort } from "#client/adapters/testing/makeFakePorts.ts"
+import { getClipboardImageFiles } from "#client/components/lexical/plugins/PasteImagePlugin.tsx"
 import { deleteUploadedAttachment, willExceedAttachmentLimit } from "./useComposerUploads"
 
 function createClipboardItem(args: {

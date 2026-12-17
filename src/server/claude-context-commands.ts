@@ -1,7 +1,7 @@
 
-import { AGENT_PROVIDERS, type AgentProvider } from "../shared/core-types"
-import type { TranscriptEntry } from "../shared/types"
-import { timestamped } from "../shared/transcript-entry"
+import { AGENT_PROVIDERS, type AgentProvider } from "#shared/core-types.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
 import type { ClaudeSessionState } from "./claude-session-state"
 import { isSessionInUse } from "./claude-session-state-queries"
 

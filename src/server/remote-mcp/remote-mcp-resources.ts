@@ -1,5 +1,5 @@
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server"
-import type { ServerEnvelope } from "../../shared/protocol"
+import type { ServerEnvelope } from "#shared/protocol.ts"
 import { snapshotDataOf } from "./remote-mcp-views"
 import type { RemoteMcpHost } from "./remote-mcp-server"
 

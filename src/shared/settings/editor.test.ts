@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { EDITOR_PRESETS } from "../core-types"
+import { EDITOR_PRESETS } from "#shared/core-types.ts"
 import {
   DEFAULT_EDITOR_PRESET,
   getDefaultEditorCommandTemplate,

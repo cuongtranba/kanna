@@ -1,11 +1,11 @@
 import type { ReactNode } from "react"
 import { GitBranch, GitPullRequest, Search } from "lucide-react"
-import type { ChatBranchListEntry } from "../../../shared/types"
-import { cn } from "../../lib/utils"
-import { pendingActionKey, usePendingAction } from "../../stores/pendingActionsStore"
-import { Input } from "../ui/input"
-import { SectionCaption } from "../ui/plate"
-import { Spinner } from "../ui/spinner"
+import type { ChatBranchListEntry } from "#shared/types.ts"
+import { cn } from "#client/lib/utils.ts"
+import { pendingActionKey, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { Input } from "#client/components/ui/input.tsx"
+import { SectionCaption } from "#client/components/ui/plate.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
 import { formatRelativeTime } from "./repositoryWorkspace"
 
 export function BranchSearchInput({

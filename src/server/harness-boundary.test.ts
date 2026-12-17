@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { join } from "node:path"
-import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "../shared/harness-profile"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "#shared/harness-profile.ts"
 import { boundaryRefusal, confinedBoundary, workspaceBoundary } from "./harness-boundary"
 
 describe("harness boundary", () => {

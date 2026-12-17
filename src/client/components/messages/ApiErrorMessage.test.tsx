@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { ApiErrorMessage } from "./ApiErrorMessage"
-import type { TranscriptMessageOf } from "../../../shared/types"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 
 function buildMessage(overrides: Partial<TranscriptMessageOf<"api_error">> = {}): TranscriptMessageOf<"api_error"> {
   return {

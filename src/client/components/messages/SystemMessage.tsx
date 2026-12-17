@@ -1,13 +1,13 @@
 import { useMemo, type ReactNode } from "react"
 import { Asterisk, ChevronRight, Slash, UserRound } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
-import type { TranscriptMessageOf } from "../../../shared/types"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 import { MetaRow, MetaLabel, MetaText, MetaPill, ExpandableRow, VerticalLineContainer } from "./shared"
-import { toTitleCase } from "../../lib/formatters"
-import { toolIconByName } from "../../lib/toolPresentation"
-import { cn } from "../../lib/utils"
-import { mcpToolName, parseMcpToolName } from "../../../shared/tools"
-import { createToggleStore } from "../../lib/createToggleStore"
+import { toTitleCase } from "#client/lib/formatters.ts"
+import { toolIconByName } from "#client/lib/toolPresentation.ts"
+import { cn } from "#client/lib/utils.ts"
+import { mcpToolName, parseMcpToolName } from "#shared/tools.ts"
+import { createToggleStore } from "#client/lib/createToggleStore.ts"
 
 const CollapsibleSectionStore = createToggleStore("CollapsibleSection")
 const ExpandableMcpServerStore = createToggleStore("ExpandableMcpServer")

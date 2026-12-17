@@ -16,7 +16,7 @@ import {
   gitRepoVisibilitySchema,
   gitSyncActionSchema,
   snapshotChangedResultSchema,
-} from "../git-diff-types.schema"
+} from "#shared/git-diff-types.schema.ts"
 
 const chatAndPathParams = z.object({ ...chatIdShape, path: z.string() })
 const branchRefField = chatBranchRefSchema.describe("The branch: kind local, remote (with remoteRef) or pull_request (with prNumber and headRefName)")

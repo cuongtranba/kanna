@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { EMPTY_CHAT_ACTIVITY } from "../../shared/types"
-import type { SidebarChatRow } from "../../shared/types"
+import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
+import type { SidebarChatRow } from "#shared/types.ts"
 import {
   getSidebarChatBuckets,
   getSidebarChatTimestamp,

@@ -1,6 +1,6 @@
-import { type HostBag, type LoadedModule } from "../../shared/dynamic-module"
-import { isRecord } from "../../shared/errors"
-import { PLUGIN_HOST_GLOBAL } from "../../shared/plugins/host-modules"
+import { type HostBag, type LoadedModule } from "#shared/dynamic-module.ts"
+import { isRecord } from "#shared/errors.ts"
+import { PLUGIN_HOST_GLOBAL } from "#shared/plugins/host-modules.ts"
 import type { createPluginHostRegistry } from "./hostModuleRegistry"
 
 type HostGlobal = HostBag

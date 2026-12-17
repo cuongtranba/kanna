@@ -1,5 +1,5 @@
-import { escapeHtml, renderPage } from "../remote-mcp/oauth-pages"
-import type { ChatGptLoginOutcome } from "../../shared/chatgpt/types.schema"
+import { escapeHtml, renderPage } from "#server/remote-mcp/oauth-pages.ts"
+import type { ChatGptLoginOutcome } from "#shared/chatgpt/types.schema.ts"
 import { CHATGPT_SIGN_IN_STEPS } from "./chatgpt-endpoints"
 
 const CHECK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`

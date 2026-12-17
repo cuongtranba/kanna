@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { engine } from "animejs"
-import type { DomPort } from "../../ports/domPort"
-import { makeFakeDomPort } from "../testing/fakePorts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { makeFakeDomPort } from "#client/lib/testing/fakePorts.ts"
 import {
   REDUCED_MOTION_QUERY,
   STAGGER_LIMIT,

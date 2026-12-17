@@ -1,8 +1,8 @@
 import { z } from "zod"
 import { defineCommand, defineCommands, noParams, noResult, REMOTE_ALLOWED, remoteExcluded } from "./define"
 import { projectIdParams, projectIdShape } from "./fragments"
-import { diffPatchResultSchema } from "../git-diff-types.schema"
-import { harnessProfileSchema } from "../harness-profile.schema"
+import { diffPatchResultSchema } from "#shared/git-diff-types.schema.ts"
+import { harnessProfileSchema } from "#shared/harness-profile.schema.ts"
 import {
   importClaudeSessionsResultSchema,
   importSessionsByIdsResultSchema,

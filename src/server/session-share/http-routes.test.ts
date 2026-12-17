@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { handleShareApiRequest } from "./http-routes"
-import { CHAT_SNAPSHOT_VERSION, type ChatSnapshot } from "../../shared/session-share/types"
+import { CHAT_SNAPSHOT_VERSION, type ChatSnapshot } from "#shared/session-share/types.ts"
 import type { ShareResult } from "./index"
 
 const TOKEN = "a".repeat(40)

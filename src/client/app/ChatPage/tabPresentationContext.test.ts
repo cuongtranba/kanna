@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
 import { buildTabPresentationContext } from "./tabPresentationContext"
-import { describeTab } from "../../components/panes/tabPresentation"
-import type { ProjectTerminalLayout } from "../../stores/terminalLayoutStore"
-import type { BoardSummary, BoardViewSnapshot } from "../../../shared/boards/types"
-import type { SidebarChatRow, SidebarData, SidebarProjectGroup } from "../../../shared/types"
+import { describeTab } from "#client/components/panes/tabPresentation.ts"
+import type { ProjectTerminalLayout } from "#client/stores/terminalLayoutStore.ts"
+import type { BoardSummary, BoardViewSnapshot } from "#shared/boards/types.ts"
+import type { SidebarChatRow, SidebarData, SidebarProjectGroup } from "#shared/types.ts"
 
 
 function chat(chatId: string, title: string, extra: Partial<SidebarChatRow> = {}): SidebarChatRow {

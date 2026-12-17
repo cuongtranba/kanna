@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from "react"
-import { log } from "../../shared/log"
+import { log } from "#shared/log.ts"
 
 export interface PluginBoundaryProps {
   readonly pluginId: string

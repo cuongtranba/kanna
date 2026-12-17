@@ -1,12 +1,12 @@
-import { datasetFreezeKey, extractKannaUiFences, parseGenUISpec, type DatasetDecl } from "../../shared/genui"
+import { datasetFreezeKey, extractKannaUiFences, parseGenUISpec, type DatasetDecl } from "#shared/genui/index.ts"
 import {
   CHAT_SNAPSHOT_VERSION,
   type AttachmentManifestEntry,
   type ChatMeta,
   type ChatSnapshotV2,
   type FrozenDataset,
-} from "../../shared/session-share/types"
-import type { TranscriptEntry } from "../../shared/transcript-types"
+} from "#shared/session-share/types.ts"
+import type { TranscriptEntry } from "#shared/transcript-types.ts"
 import { shareableEntries } from "./shareable-entries"
 
 export type SnapshotChat = Omit<ChatMeta, "model">

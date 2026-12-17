@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { SECTION_KEYS, diffChatMeta } from "./chat-ops-diff"
-import type { ChatRuntime, ChatSnapshot, SubagentRunSummary, TranscriptEntry } from "../shared/types"
+import type { ChatRuntime, ChatSnapshot, SubagentRunSummary, TranscriptEntry } from "#shared/types.ts"
 
 function makeRuntime(overrides?: Partial<ChatRuntime>): ChatRuntime {
   return {

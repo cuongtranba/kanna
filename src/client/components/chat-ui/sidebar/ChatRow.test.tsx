@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { EMPTY_CHAT_ACTIVITY } from "../../../../shared/types"
+import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
 import { ChatRow } from "./ChatRow"
 
 const baseChat = {

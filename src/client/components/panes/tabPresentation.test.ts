@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { PaneTabTarget } from "../../lib/paneTree"
+import type { PaneTabTarget } from "#client/lib/paneTree/index.ts"
 import { describeTab } from "./tabPresentation"
 
 describe("describeTab", () => {

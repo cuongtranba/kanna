@@ -6,13 +6,13 @@ import {
   type HarnessNetwork,
   type HarnessProfile,
   type HarnessSection,
-} from "../../shared/harness-profile"
-import { harnessProfileSchema } from "../../shared/harness-profile.schema"
+} from "#shared/harness-profile.ts"
+import { harnessProfileSchema } from "#shared/harness-profile.schema.ts"
 import {
   ANTIGRAVITY_REASONING_OPTIONS,
   CLAUDE_REASONING_OPTIONS,
   CODEX_REASONING_OPTIONS,
-} from "../../shared/provider-model-types"
+} from "#shared/provider-model-types.ts"
 
 export interface HarnessProviderDraft {
   model: string

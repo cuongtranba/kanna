@@ -1,12 +1,12 @@
 import { useMemo } from "react"
 import { Link } from "react-router-dom"
 import { CalendarClock, ExternalLink } from "lucide-react"
-import { useCronJobsStore } from "../stores/cronJobsStore"
-import type { CronJobsGlobalRow } from "../../shared/cron/types"
-import { fileNameOfPath } from "../lib/pathUtils"
-import { SHELL_PAGE_SCROLL_CLASS } from "../lib/shellChrome"
+import { useCronJobsStore } from "#client/stores/cronJobsStore.ts"
+import type { CronJobsGlobalRow } from "#shared/cron/types.ts"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
+import { SHELL_PAGE_SCROLL_CLASS } from "#client/lib/shellChrome.ts"
 import { CronJobRow } from "./CronJobRow"
-import { chatPath } from "../lib/paneTree"
+import { chatPath } from "#client/lib/paneTree/index.ts"
 
 export function CronJobsPage() {
   const rows = useCronJobsStore((s) => s.rows)

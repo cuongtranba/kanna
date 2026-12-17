@@ -1,6 +1,6 @@
 import process from "node:process"
-import { LOG_PREFIX } from "../shared/branding"
-import { log } from "../shared/log"
+import { LOG_PREFIX } from "#shared/branding.ts"
+import { log } from "#shared/log.ts"
 import { getBunVersion, loadPackageVersion } from "./cli-bootstrap.adapter"
 import {
   fetchLatestPackageVersion,

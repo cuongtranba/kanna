@@ -1,5 +1,5 @@
-import { isJsonObject, type JsonValue } from "../json"
-import { oneOf } from "../vocab"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import { oneOf } from "#shared/vocab.ts"
 
 export const BUS_DIRECTIONS = ["inbound", "internal"] as const
 export type BusDirection = (typeof BUS_DIRECTIONS)[number]

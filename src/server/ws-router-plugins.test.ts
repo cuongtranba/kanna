@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 import type { PluginService } from "./plugins/plugin-service"
 import { handlePluginsCommand } from "./ws-router-plugins"
 

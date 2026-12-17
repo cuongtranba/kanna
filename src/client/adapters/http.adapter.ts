@@ -1,6 +1,6 @@
 
-import type { JsonValue } from "../../shared/json"
-import type { HttpPort, HttpRequestOptions, HttpResponse } from "../ports/httpPort"
+import type { JsonValue } from "#shared/json.ts"
+import type { HttpPort, HttpRequestOptions, HttpResponse } from "#client/ports/httpPort.ts"
 
 function extractHeaders(headers: Headers): Record<string, string> {
   const result: Record<string, string> = {}

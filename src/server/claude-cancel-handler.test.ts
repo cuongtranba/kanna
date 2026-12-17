@@ -5,7 +5,7 @@ import { ClaudeSessionState } from "./claude-session-state"
 import type { ActiveTurn, StartingTurn } from "./claude-session-state"
 import { PendingToolSlots, type ParkedTool } from "./pending-tool-slot"
 import type { HarnessTurn, ClaudeSessionHandle } from "./harness-types"
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 
 function makeFakeTurn(overrides: Partial<HarnessTurn> = {}): HarnessTurn {

@@ -1,4 +1,4 @@
-import type { ServiceBusState, ServiceBusStatus } from "../../shared/service-bus/jetstream-config"
+import type { ServiceBusState, ServiceBusStatus } from "#shared/service-bus/jetstream-config.ts"
 import type { StatusTone } from "./statusLabel"
 
 const LABEL: Record<ServiceBusState, string> = {

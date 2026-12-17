@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
-import { namedBusSubject, type BusSubjectName } from "../../shared/service-bus/subjects"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { namedBusSubject, type BusSubjectName } from "#shared/service-bus/subjects.ts"
 import { redactSecrets } from "./redact-secrets"
 
 export const EVENT_FEED_CAPACITY = 2000

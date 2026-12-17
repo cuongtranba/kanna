@@ -1,13 +1,13 @@
-import { errorMessage } from "../shared/errors"
-import { isJsonObject, type JsonValue } from "../shared/json"
-import type { InstalledPackage, PackageUpdateChecker, PackageUpdateStatus } from "../shared/packages/types"
+import { errorMessage } from "#shared/errors.ts"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import type { InstalledPackage, PackageUpdateChecker, PackageUpdateStatus } from "#shared/packages/types.ts"
 import {
   resolveGitHubRepo,
   buildTreeIndex,
   classifySkillUpdate,
   type GitTreeEntry,
-} from "../shared/packages/skill-update-classifier"
-import { pickLatestSemverTag } from "../shared/packages/tag-order"
+} from "#shared/packages/skill-update-classifier.ts"
+import { pickLatestSemverTag } from "#shared/packages/tag-order.ts"
 
 
 function isGitEntryType(t: JsonValue): t is GitTreeEntry["type"] {

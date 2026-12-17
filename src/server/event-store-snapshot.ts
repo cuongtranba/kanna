@@ -1,12 +1,12 @@
 
 import path from "node:path"
-import { LOG_PREFIX } from "../shared/branding"
-import type { JsonValue } from "../shared/json"
-import { log } from "../shared/log"
-import type { AgentProvider, TranscriptEntry } from "../shared/types"
-import { STORE_VERSION } from "../shared/types"
+import { LOG_PREFIX } from "#shared/branding.ts"
+import type { JsonValue } from "#shared/json.ts"
+import { log } from "#shared/log.ts"
+import type { AgentProvider, TranscriptEntry } from "#shared/types.ts"
+import { STORE_VERSION } from "#shared/types.ts"
 import type { StorageBackend } from "./storage/backend"
-import { compactChatTaskEvents } from "../shared/chat-tasks/compact"
+import { compactChatTaskEvents } from "#shared/chat-tasks/compact.ts"
 import { compactAutoContinueEvents } from "./auto-continue/compact"
 import {
   type ChatRecord,

@@ -1,8 +1,8 @@
-import type { ContextWindowUsageSnapshot, ProviderUsage } from "../shared/types"
-import { computeCostUsd } from "../shared/token-pricing"
-import type { ModelPrice } from "../shared/token-pricing"
+import type { ContextWindowUsageSnapshot, ProviderUsage } from "#shared/types.ts"
+import { computeCostUsd } from "#shared/token-pricing.ts"
+import type { ModelPrice } from "#shared/token-pricing.ts"
 import type { HarnessEvent } from "./harness-types"
-import { timestamped } from "../shared/transcript-entry"
+import { timestamped } from "#shared/transcript-entry.ts"
 import {
   type ClaudeRawSdkMessage,
   getClaudeAssistantMessageUsageId,
@@ -16,8 +16,8 @@ import {
 } from "./claude-usage-math"
 import { ClaudeLimitDetector } from "./auto-continue/limit-detector"
 import { createLiveBlockAccumulator } from "./claude-live-block"
-import { log } from "../shared/log"
-import { toError } from "../shared/errors"
+import { log } from "#shared/log.ts"
+import { toError } from "#shared/errors.ts"
 
 function turnCostFromRunningTotal(runningTotalUsd: number, previousTotalUsd: number): number {
   return runningTotalUsd >= previousTotalUsd ? runningTotalUsd - previousTotalUsd : runningTotalUsd

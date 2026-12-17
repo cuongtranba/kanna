@@ -1,4 +1,4 @@
-import { isJsonObject, stringField, type JsonValue } from "../json"
+import { isJsonObject, stringField, type JsonValue } from "#shared/json.ts"
 
 export const KANNA_PLUGIN_MANIFEST_FILENAME = "kanna-plugin.json"
 

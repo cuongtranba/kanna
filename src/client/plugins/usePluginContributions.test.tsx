@@ -1,10 +1,10 @@
 import { describe, expect, test, afterEach } from "vite-plus/test"
-import { defaultAppSettingsSnapshot } from "../../server/app-settings"
-import { renderForLoopCheck } from "../lib/testing/renderForLoopCheck"
+import { defaultAppSettingsSnapshot } from "#server/app-settings.ts"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { usePluginContributions } from "./usePluginContributions"
 import type { LoadedPluginContributions } from "./loadPluginContributions"
-import { usePluginContributionsStore } from "../stores/pluginContributionsStore"
-import { useAppSettingsStore } from "../stores/appSettingsStore"
+import { usePluginContributionsStore } from "#client/stores/pluginContributionsStore.ts"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 
 const APP_SETTINGS_INITIAL = useAppSettingsStore.getInitialState()
 

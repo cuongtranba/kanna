@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react"
-import { ChatTabScopedStore, type MentionSuggestionsState } from "../stores/chatTabScopedStore"
-import { fetchProjectPaths, type ProjectPath } from "../api/projects"
-import type { CommandPort } from "../ports/commandPort"
-import type { TimerPort } from "../ports/timerPort"
-import { useOptionalKannaSocket } from "../app/KannaSocketProvider"
-import { timerAdapter } from "../adapters/timer.adapter"
-import { onRejected } from "../../shared/errors"
+import { ChatTabScopedStore, type MentionSuggestionsState } from "#client/stores/chatTabScopedStore.ts"
+import { fetchProjectPaths, type ProjectPath } from "#client/api/projects.ts"
+import type { CommandPort } from "#client/ports/commandPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
+import { onRejected } from "#shared/errors.ts"
 
 export type { ProjectPath }
 

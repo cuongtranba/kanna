@@ -10,14 +10,14 @@ import type {
   LlmProviderSnapshot,
   McpOAuthState,
   Subagent,
-} from "../shared/types"
+} from "#shared/types.ts"
 import type { EventStore } from "./event-store"
 import type { LimitDetector } from "./auto-continue/limit-detector"
 import type { ScheduleManager } from "./auto-continue/schedule-manager"
 import type { TunnelGateway } from "./cloudflare-tunnel/gateway"
 import type { OAuthTokenPool } from "./oauth-pool/oauth-token-pool"
 import type { ToolCallbackService } from "./tool-callback"
-import type { ChatPermissionPolicy } from "../shared/permission-policy"
+import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
 import type { AgentRuntimeConfig } from "./agent-runtime-config"
 
 export interface ClaudeSessionLifecycleOptions {
@@ -55,11 +55,11 @@ export interface AgentCoordinatorArgs {
   peerMessenger?: import("./peer-messaging/peer-messenger").PeerMessenger
   chatgpt?: import("./chatgpt/chatgpt-advisor").ChatGptAdvisor
   mcpSkills?: import("./mcp-skills/mcp-skill-access").McpSkillAccess
-  getBeacons?: () => readonly import("../shared/beacon-config").BeaconConfig[]
+  getBeacons?: () => readonly import("#shared/beacon-config.ts").BeaconConfig[]
   subagentTranscriptRegistry?: import("./subagent-transcript-registry").SubagentTranscriptRegistry
   readLlmProvider?: () => Promise<LlmProviderSnapshot>
-  getCustomProviderCredential?: (id: string) => import("../shared/custom-providers").CustomProviderCredential | null
-  listOpenRouterModels?: () => Promise<import("../shared/types").OpenRouterModel[]>
+  getCustomProviderCredential?: (id: string) => import("#shared/custom-providers.ts").CustomProviderCredential | null
+  listOpenRouterModels?: () => Promise<import("#shared/types.ts").OpenRouterModel[]>
   localCatalog?: import("./local-catalog").LocalCatalogService
   cliCommands?: import("./claude-cli-commands").ClaudeCliCommands
   persistOAuthState?: (id: string, oauth: McpOAuthState) => void

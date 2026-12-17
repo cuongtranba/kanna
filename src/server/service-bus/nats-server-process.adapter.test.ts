@@ -3,7 +3,7 @@ import { spawn as nodeSpawn } from "node:child_process"
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { SERVICE_BUS_DEFAULTS } from "../../shared/service-bus/jetstream-config"
+import { SERVICE_BUS_DEFAULTS } from "#shared/service-bus/jetstream-config.ts"
 import {
   READY_LINE,
   RESTART_BACKOFF_INITIAL_MS,

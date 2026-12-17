@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import { buildClaudeEnv } from "./claude-spawn-helpers"
 import { OAuthTokenPool } from "./oauth-pool/oauth-token-pool"
 import { ClaudeLimitDetector } from "./auto-continue/limit-detector"
-import type { OAuthTokenEntry } from "../shared/types"
+import type { OAuthTokenEntry } from "#shared/types.ts"
 
 describe("buildClaudeEnv", () => {
   test("strips CLAUDECODE and preserves other keys", () => {

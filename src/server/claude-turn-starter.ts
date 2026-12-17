@@ -1,4 +1,4 @@
-import type { AgentProvider } from "../shared/types"
+import type { AgentProvider } from "#shared/types.ts"
 import {
   isAntigravityReasoningEffort,
   isCodexReasoningEffort,
@@ -6,11 +6,11 @@ import {
   providerUsesSdkSession,
   DEFAULT_CHAT_TITLE,
   isUntitledChat,
-} from "../shared/types"
+} from "#shared/types.ts"
 import { isClaudeSdkProvider } from "./provider-catalog"
 import type { ChatRecord } from "./events"
 import type { ActiveTurn, StartingTurn } from "./claude-session-state"
-import type { JsonValue } from "../shared/json"
+import type { JsonValue } from "#shared/json.ts"
 import {
   interruptWithGrace,
   type HarnessTurn,
@@ -31,16 +31,16 @@ import { decideMentionedProjectBindings } from "./project-mention-attach"
 import { pathExists } from "./project-paths-io.adapter"
 import { resolveChatHarness, resolveProjectInstructions, resolveSpawnPaths, resolveStackProjects } from "./claude-session-config"
 import { boundaryRefusal, workspaceBoundary } from "./harness-boundary"
-import { buildCodexDeveloperInstructions } from "../shared/kanna-system-prompt"
-import { isPeerChatOrigin } from "../shared/command-origin"
-import { renderPeerPrompt } from "../shared/peer-messaging/render-prompt"
-import { timestamped } from "../shared/transcript-entry"
+import { buildCodexDeveloperInstructions } from "#shared/kanna-system-prompt.ts"
+import { isPeerChatOrigin } from "#shared/command-origin.ts"
+import { renderPeerPrompt } from "#shared/peer-messaging/render-prompt.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
 import { appendTurnError } from "./claude-turn-outcome"
-import { errorMessage, projectNotFound } from "../shared/errors"
+import { errorMessage, projectNotFound } from "#shared/errors.ts"
 import { logClaudeSteer, logSendToStartingProfile } from "./claude-steer-log"
-import { log } from "../shared/log"
+import { log } from "#shared/log.ts"
 import { withSpan } from "./observability"
-import { LOG_PREFIX } from "../shared/branding"
+import { LOG_PREFIX } from "#shared/branding.ts"
 import { isGenUIEnabled } from "./genui/genui-config"
 
 const PRIMER_TAIL_LIMIT = 1000

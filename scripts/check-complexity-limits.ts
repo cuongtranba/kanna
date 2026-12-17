@@ -1,9 +1,9 @@
 import { rmSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { type OxlintConfig } from "oxlint"
-import { lintConfig } from "../lint.config"
-import { LINT_LIMIT_PINS, PRODUCTION_EXCLUDES } from "../src/ops/architecture/budget"
-import { runOxlint } from "../src/ops/lint/oxlint-run.adapter"
+import { lintConfig } from "#lint.config.ts"
+import { LINT_LIMIT_PINS, PRODUCTION_EXCLUDES } from "#ops/architecture/budget.ts"
+import { runOxlint } from "#ops/lint/oxlint-run.adapter.ts"
 
 const ROOT = path.resolve(import.meta.dirname, "..")
 const PROBE_CONFIG = path.join(ROOT, ".lint-limits-probe.json")

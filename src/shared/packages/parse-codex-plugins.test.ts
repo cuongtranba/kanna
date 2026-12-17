@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vite-plus/test"
 import { parseCodexPluginList, parseCodexPluginAvailable } from "./parse-codex-plugins"
-import fixture from "../../server/__fixtures__/codex-plugin-list.json"
+import fixture from "#server/__fixtures__/codex-plugin-list.json"
 
 describe("parseCodexPluginList", () => {
   test("parses installed plugins from real {installed, available} format", () => {

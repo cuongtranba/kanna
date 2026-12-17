@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react"
-import type { TranscriptEntry } from "../../../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 export type GetSubagentTranscript = (agentId: string) => Promise<TranscriptEntry[]>
 

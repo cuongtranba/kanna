@@ -1,19 +1,19 @@
 import { useCallback } from "react"
 import { ChevronDown, ChevronUp, Trash2, X } from "lucide-react"
-import { Button } from "../ui/button"
-import { Input } from "../ui/input"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
 import { ColorChoice } from "./ColorChoice"
 import { CardSchemaStore } from "./CardSchemaPanel.store"
-import { FIELD_KIND_LABELS, missingLoadBearingIds } from "../../lib/boards/cardSchemaDraft"
-import { loadBearingFieldNote } from "../../../shared/boards/well-known-fields"
+import { FIELD_KIND_LABELS, missingLoadBearingIds } from "#client/lib/boards/cardSchemaDraft.ts"
+import { loadBearingFieldNote } from "#shared/boards/well-known-fields.ts"
 import {
   COLUMN_COLOR_TOKENS,
   FIELD_KINDS,
   type FieldDef,
   type FieldOption,
-} from "../../../shared/boards/types"
-import { onRejected } from "../../../shared/errors"
-import type { CommandPort } from "../../ports/commandPort"
+} from "#shared/boards/types.ts"
+import { onRejected } from "#shared/errors.ts"
+import type { CommandPort } from "#client/ports/commandPort.ts"
 
 
 export type CardSchemaPanelSocket = CommandPort

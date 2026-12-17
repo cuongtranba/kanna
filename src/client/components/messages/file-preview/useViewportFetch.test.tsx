@@ -1,8 +1,8 @@
-import "../../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test, beforeEach, afterEach, vi } from "vite-plus/test"
 import { useRef, act } from "react"
 import { createRoot } from "react-dom/client"
-import { renderForLoopCheck } from "../../../lib/testing/renderForLoopCheck"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { useViewportFetch, __clearViewportFetchCacheForTests, type ViewportFetchResult } from "./useViewportFetch"
 
 type IOEntry = Partial<IntersectionObserverEntry> & { isIntersecting: boolean; target: Element }

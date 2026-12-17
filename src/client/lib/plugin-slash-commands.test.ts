@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { mergePluginCommands, pluginCommandName } from "./plugin-slash-commands"
-import type { PluginCommandCenterItem } from "../plugins/contributionRegistry"
-import type { SlashCommand } from "../../shared/types"
+import type { PluginCommandCenterItem } from "#client/plugins/contributionRegistry.ts"
+import type { SlashCommand } from "#shared/types.ts"
 
 function catalogEntry(name: string, scope: SlashCommand["scope"] = "builtin"): SlashCommand {
   return { name, description: "", argumentHint: "", scope }

@@ -1,10 +1,10 @@
-import { toError } from "../../shared/errors"
-import { extractKannaUiFences, formatGenUIIssues, parseGenUISpec, type DatasetDecl, type GenUIIssue } from "../../shared/genui"
-import { contentHash } from "../../shared/genui/hash"
-import { log } from "../../shared/log"
-import { VALIDATE_UI_TOOL_NAME } from "../../shared/tools"
-import type { ModelEscalation } from "../model-escalation"
-import { addCounter, GENUI_SPEC_CHECKED } from "../observability"
+import { toError } from "#shared/errors.ts"
+import { extractKannaUiFences, formatGenUIIssues, parseGenUISpec, type DatasetDecl, type GenUIIssue } from "#shared/genui/index.ts"
+import { contentHash } from "#shared/genui/hash.ts"
+import { log } from "#shared/log.ts"
+import { VALIDATE_UI_TOOL_NAME } from "#shared/tools.ts"
+import type { ModelEscalation } from "#server/model-escalation.ts"
+import { addCounter, GENUI_SPEC_CHECKED } from "#server/observability.ts"
 
 export type DatasetResolvabilityCheck = (chatId: string, decl: DatasetDecl) => Promise<string | null>
 

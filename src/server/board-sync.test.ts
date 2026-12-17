@@ -3,9 +3,9 @@ import { createBoardSync, type BoardSync } from "./board-sync"
 import { createBoardRegistry, type BoardRegistry } from "./board-registry"
 import { createBoardStore } from "./board-store.adapter"
 import type { BoardStore } from "./board-store"
-import type { BoardSyncProvider, PullInput, PushInput, PushOutcome, RemoteItem } from "../shared/boards/sync-types"
-import type { BoardTemplateDefinition, ProviderId } from "../shared/boards/types"
-import { resolveStartWorkProjectId } from "../shared/boards/start-work"
+import type { BoardSyncProvider, PullInput, PushInput, PushOutcome, RemoteItem } from "#shared/boards/sync-types.ts"
+import type { BoardTemplateDefinition, ProviderId } from "#shared/boards/types.ts"
+import { resolveStartWorkProjectId } from "#shared/boards/start-work.ts"
 
 const T0 = 1_700_000_000_000
 const MINUTE = 60_000

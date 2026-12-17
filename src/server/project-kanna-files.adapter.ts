@@ -1,6 +1,6 @@
 import { rm, rmdir } from "node:fs/promises"
 import path from "node:path"
-import { isErrnoException } from "../shared/errors"
+import { isErrnoException } from "#shared/errors.ts"
 import { cardWorktreeDir } from "./board-start-work"
 import { projectKannaDir, projectKannaSubdirs, resolveLocalPath } from "./paths"
 

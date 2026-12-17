@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { DomPort } from "../ports/domPort"
-import type { TimerPort } from "../ports/timerPort"
-import { makeFakeDomPort, makeFakeTimerPort } from "../lib/testing/fakePorts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { makeFakeDomPort, makeFakeTimerPort } from "#client/lib/testing/fakePorts.ts"
 import { createDrawerVisual } from "./drawerVisual"
 
 

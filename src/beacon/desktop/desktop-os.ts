@@ -1,7 +1,7 @@
 import path from "node:path"
-import { BEACON_LINK_SCHEME } from "../../shared/beacon-pair-link"
-import type { BeaconOs } from "../../shared/beacon-protocol"
-import { beaconFilePaths } from "../paths"
+import { BEACON_LINK_SCHEME } from "#shared/beacon-pair-link.ts"
+import type { BeaconOs } from "#shared/beacon-protocol.ts"
+import { beaconFilePaths } from "#beacon/paths.ts"
 
 export const BEACON_APP_NAME = "Kanna Beacon"
 export const BEACON_APP_IDENTIFIER = "dev.kanna.beacon"

@@ -1,7 +1,7 @@
 
 import { describe, expect, test } from "vite-plus/test"
 import { probeFileUrl, deleteUploadedFile, fetchFileTextPreview } from "./files"
-import { makeFakeCommandPort, makeFakeHttpPort } from "../adapters/testing/makeFakePorts"
+import { makeFakeCommandPort, makeFakeHttpPort } from "#client/adapters/testing/makeFakePorts.ts"
 
 describe("probeFileUrl", () => {
   test("returns ready with mimeType and size on 200", async () => {

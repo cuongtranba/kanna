@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
-import { renderClientMarkup } from "../../lib/testing/renderClientMarkup"
-import { useLiveBlockStore } from "../../stores/liveBlockStore"
-import { makeFakeDomPort, makeFakeTimerPort, type FakeTimerPort } from "../../adapters/testing/makeFakePorts"
-import { ThemeProvider } from "../../hooks/useTheme"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { useLiveBlockStore } from "#client/stores/liveBlockStore.ts"
+import { makeFakeDomPort, makeFakeTimerPort, type FakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
+import { ThemeProvider } from "#client/hooks/useTheme.tsx"
 import { LiveTurnIndicator, type LiveTurnPorts } from "./LiveTurnIndicator"
 import { TextMessage } from "./TextMessage"
 

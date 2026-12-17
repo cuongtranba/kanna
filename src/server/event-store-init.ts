@@ -1,4 +1,4 @@
-import type { AgentProvider, TranscriptEntry } from "../shared/types"
+import type { AgentProvider, TranscriptEntry } from "#shared/types.ts"
 import { resetStoreState, type StoreState } from "./events"
 import type { StorageBackend } from "./storage/backend"
 import type { TranscriptCache } from "./event-store-messages.adapter"

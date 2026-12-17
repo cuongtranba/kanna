@@ -1,6 +1,6 @@
 import { create } from "zustand"
-import type { LiveBlock } from "../../shared/live-block"
-import { omitKey } from "../lib/recordOps"
+import type { LiveBlock } from "#shared/live-block.ts"
+import { omitKey } from "#client/lib/recordOps.ts"
 
 interface LiveBlockState {
   byChat: Record<string, LiveBlock>

@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
 import { policy } from "./permission-gate"
-import { POLICY_DEFAULT } from "../shared/permission-policy"
-import type { BeaconConfig } from "../shared/beacon-config"
+import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
 import { beaconScriptHash } from "./beacon-crypto"
-import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "../shared/beacon-scope"
-import type { JsonObject } from "../shared/json"
+import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "#shared/beacon-scope.ts"
+import type { JsonObject } from "#shared/json.ts"
 
 describe("policy.evaluate basics", () => {
   test("defaultAction 'ask' → ask verdict", () => {

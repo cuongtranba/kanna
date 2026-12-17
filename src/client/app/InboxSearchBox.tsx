@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef } from "react"
 import { Search, X } from "lucide-react"
-import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
-import { selectSearchQuery, useInboxStore } from "../stores/inboxStore"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { selectSearchQuery, useInboxStore } from "#client/stores/inboxStore.ts"
 
 export function InboxSearchBox() {
   const query = useInboxStore(selectSearchQuery)

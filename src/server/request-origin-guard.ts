@@ -1,7 +1,7 @@
-import { BEACON_SOCKET_ROUTE } from "../shared/beacon-protocol"
-import { TRANSFER_COMPLETE_ROUTE, TRANSFER_ROUTE } from "../shared/beacon-transfer"
-import { API_PATH_PREFIX, HTTP_ROUTES } from "../shared/http-routes"
-import { WEBHOOK_ROUTE_PATTERN } from "../shared/webhooks/types"
+import { BEACON_SOCKET_ROUTE } from "#shared/beacon-protocol.ts"
+import { TRANSFER_COMPLETE_ROUTE, TRANSFER_ROUTE } from "#shared/beacon-transfer.ts"
+import { API_PATH_PREFIX, HTTP_ROUTES } from "#shared/http-routes.ts"
+import { WEBHOOK_ROUTE_PATTERN } from "#shared/webhooks/types.ts"
 import { hasSessionCookie, originMatchesRequest } from "./auth"
 import { isRemoteMcpOAuthPath, OAUTH_PAGE_PATHS, REMOTE_MCP_PATH } from "./remote-mcp/oauth-paths"
 

@@ -1,7 +1,7 @@
 import type { AutoContinueScheduleEvent } from "./events"
 import { deriveChatSchedules } from "./read-model"
-import { log } from "../../shared/log"
-import { toError } from "../../shared/errors"
+import { log } from "#shared/log.ts"
+import { toError } from "#shared/errors.ts"
 
 export interface Clock {
   now(): number

@@ -12,10 +12,10 @@ import {
   type InboxThread,
 } from "./types"
 import { INBOX_AUTONOMY_LEVELS } from "./autonomy"
-import { HARNESS_PROBLEM_RETRY_ROUTES } from "../harness-problem"
-import { BUS_SOURCE_KINDS, type BusSource } from "../service-bus/envelope"
-import { jsonValueSchema } from "../genui/json-schema"
-import { assertParity } from "../type-parity"
+import { HARNESS_PROBLEM_RETRY_ROUTES } from "#shared/harness-problem.ts"
+import { BUS_SOURCE_KINDS, type BusSource } from "#shared/service-bus/envelope.ts"
+import { jsonValueSchema } from "#shared/genui/json-schema.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const inboxFilterSchema = z.object({
   sourceKind: z.enum(BUS_SOURCE_KINDS).optional(),

@@ -1,4 +1,4 @@
-import { withScopedStore } from "../../../lib/createScopedStore"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 import { createElement, useCallback, useRef } from "react"
 import { Share2, Download } from "lucide-react"
 import {
@@ -6,9 +6,9 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "../../ui/dialog"
-import { Button } from "../../ui/button"
-import { classifyAttachmentPreview, classifyAttachmentIcon, describeFile } from "../attachmentPreview"
+} from "#client/components/ui/dialog.tsx"
+import { Button } from "#client/components/ui/button.tsx"
+import { classifyAttachmentPreview, classifyAttachmentIcon, describeFile } from "#client/components/messages/attachmentPreview.ts"
 import { ImageBody } from "./bodies/ImageBody"
 import { PdfBody } from "./bodies/PdfBody"
 import { MarkdownBody } from "./bodies/MarkdownBody"
@@ -22,8 +22,8 @@ import { MermaidBody } from "./bodies/MermaidBody"
 import { downloadFile, shareViaWebShare } from "./actions"
 import type { PreviewSource } from "./types"
 import { SheetBodyStore } from "./SheetBody.store"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
-import { formatByteSize } from "../../../lib/formatByteSize"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { formatByteSize } from "#client/lib/formatByteSize.ts"
 
 interface Props {
   source: PreviewSource | null

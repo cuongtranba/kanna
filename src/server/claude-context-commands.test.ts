@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { AGENT_PROVIDERS, type AgentProvider } from "../shared/core-types"
-import type { TranscriptEntry } from "../shared/types"
+import { AGENT_PROVIDERS, type AgentProvider } from "#shared/core-types.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
 import type { ClaudeSessionState } from "./claude-session-state"
 import { buildHistoryPrimer } from "./history-primer"
 import {

@@ -1,9 +1,9 @@
-import "../../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test } from "vite-plus/test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { FilePreviewSheet, SheetBody, shouldCloseFromDragEnd } from "./FilePreviewSheet"
-import { Dialog } from "../../ui/dialog"
+import { Dialog } from "#client/components/ui/dialog.tsx"
 import type { PreviewOrigin, PreviewSource } from "./types"
 
 const SRC: PreviewSource = {

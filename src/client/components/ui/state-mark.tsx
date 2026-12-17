@@ -1,6 +1,6 @@
-import { cn } from "../../lib/utils"
-import { stateMarkKind, stateMarkStrokes } from "../../lib/stateMark"
-import { statusToneClass, type StatusTone } from "../../lib/statusLabel"
+import { cn } from "#client/lib/utils.ts"
+import { stateMarkKind, stateMarkStrokes } from "#client/lib/stateMark.ts"
+import { statusToneClass, type StatusTone } from "#client/lib/statusLabel.ts"
 
 export function StateMark({ tone, className }: { tone: StatusTone; className?: string }) {
   const strokes = stateMarkStrokes(stateMarkKind(tone))

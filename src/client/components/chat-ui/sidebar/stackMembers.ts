@@ -1,4 +1,4 @@
-import type { StackSummary } from "../../../../shared/types"
+import type { StackSummary } from "#shared/types.ts"
 
 export function stackMembers<P extends { id: string }>(
   stack: Pick<StackSummary, "projectIds">,

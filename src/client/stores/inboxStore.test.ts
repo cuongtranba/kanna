@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import type { InboxActivityItem, InboxDraft, InboxSnapshot, InboxThread } from "../../shared/inbox/types"
+import type { InboxActivityItem, InboxDraft, InboxSnapshot, InboxThread } from "#shared/inbox/types.ts"
 import { displayedReplyDraft, selectInboxItems, selectInboxThreads, selectSelectedThread, useInboxStore } from "./inboxStore"
 
 function thread(id: string, lastMessageAt: number): InboxThread {

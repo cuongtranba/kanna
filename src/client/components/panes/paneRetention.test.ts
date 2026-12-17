@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { PaneTab } from "../../lib/paneTree"
+import type { PaneTab } from "#client/lib/paneTree/index.ts"
 import {
   DEFAULT_RETENTION_CAP,
   noteTabActivated,

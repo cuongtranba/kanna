@@ -9,7 +9,7 @@ import {
   generateTitleInBackground,
   type ChatManagementDeps,
 } from "./claude-chat-management"
-import type { QueuedChatMessage } from "../shared/types"
+import type { QueuedChatMessage } from "#shared/types.ts"
 
 
 function makeQueuedMessage(overrides?: Partial<QueuedChatMessage>): QueuedChatMessage {

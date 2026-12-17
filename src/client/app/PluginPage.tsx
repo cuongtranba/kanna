@@ -1,6 +1,6 @@
 import { Blocks } from "lucide-react"
-import { PluginBoundary } from "../plugins/PluginBoundary"
-import { selectPluginFooterPanels, usePluginContributionsStore } from "../stores/pluginContributionsStore"
+import { PluginBoundary } from "#client/plugins/PluginBoundary.tsx"
+import { selectPluginFooterPanels, usePluginContributionsStore } from "#client/stores/pluginContributionsStore.ts"
 import { PLUGIN_THEME } from "./PluginsFooterSlot"
 
 export interface PluginPageProps {

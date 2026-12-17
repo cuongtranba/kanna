@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { toJsonValue } from "../json-boundary"
-import { fail } from "../kanna-mcp-tool"
+import { toJsonValue } from "#server/json-boundary.ts"
+import { fail } from "#server/kanna-mcp-tool.ts"
 import { progressReporter } from "./remote-mcp-follow"
 import { DEFAULT_WAIT_SECONDS, MS_PER_SECOND, resolveWaitLimit } from "./remote-mcp-follow-view"
 import { isTerminalOperation, readOperation, waitForOperation, type OperationView } from "./remote-mcp-operations"

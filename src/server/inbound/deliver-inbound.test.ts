@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test"
-import type { InboundHandler } from "../../shared/inbound/handler"
-import { INBOX_REPORT_TOOL_NAME } from "../../shared/tools"
-import { createWebhookHarness } from "../test-helpers/webhook-harness"
+import type { InboundHandler } from "#shared/inbound/handler.ts"
+import { INBOX_REPORT_TOOL_NAME } from "#shared/tools.ts"
+import { createWebhookHarness } from "#server/test-helpers/webhook-harness.ts"
 import { deliverInbound, type InboundDelivery } from "./deliver-inbound"
 
 function handler(overrides: Partial<InboundHandler>): InboundHandler {

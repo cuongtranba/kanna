@@ -1,7 +1,7 @@
 
-import { CLI_COMMAND } from "../shared/branding"
-import { errorMessage } from "../shared/errors"
-import type { PluginLogEntry } from "../shared/plugins/log-ring"
+import { CLI_COMMAND } from "#shared/branding.ts"
+import { errorMessage } from "#shared/errors.ts"
+import type { PluginLogEntry } from "#shared/plugins/log-ring.ts"
 import { parsePluginCommand, PLUGIN_COMMAND_USAGE, type PluginCliCommand } from "./plugin-cli"
 import type { PluginService, PluginSummary } from "./plugins/plugin-service"
 import { getPluginService } from "./plugins/plugin-service-host"

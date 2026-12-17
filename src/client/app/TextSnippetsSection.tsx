@@ -1,18 +1,18 @@
 import { useCallback, useMemo } from "react"
 import { Plus, Type } from "lucide-react"
-import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
-import { Textarea } from "../components/ui/textarea"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { Textarea } from "#client/components/ui/textarea.tsx"
 import {
   SettingsEmptyState,
   SettingsList,
   SettingsRowActions,
-} from "../components/settings/SettingsList"
-import { useAppSettingsStore, selectTextSnippets } from "../stores/appSettingsStore"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import type { TextSnippet, TextSnippetInput, TextSnippetPatch } from "../../shared/types"
+} from "#client/components/settings/SettingsList.tsx"
+import { useAppSettingsStore, selectTextSnippets } from "#client/stores/appSettingsStore.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import type { TextSnippet, TextSnippetInput, TextSnippetPatch } from "#shared/types.ts"
 import type { KannaState } from "./useKannaState"
-import type { SectionEditing } from "../lib/sectionEditing"
+import type { SectionEditing } from "#client/lib/sectionEditing.ts"
 import {
   useAppSettingsCrudHandlers,
   type AppSettingsCrudHandlers,
@@ -20,10 +20,10 @@ import {
 import { editorSubmitLabel, submitEditorForm } from "./settingsEditorForm"
 import {
   useTextSnippetsSectionStore,
-} from "../stores/textSnippetsSectionStore"
-import { SNIPPET_SHORTCUT_PATTERN } from "../../shared/settings/validation"
-import type { DomPort } from "../ports/domPort"
-import { domAdapter } from "../adapters/dom.adapter"
+} from "#client/stores/textSnippetsSectionStore.ts"
+import { SNIPPET_SHORTCUT_PATTERN } from "#shared/settings/validation.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 
 export type TextSnippetsSectionHandlers = AppSettingsCrudHandlers<
   TextSnippetInput,

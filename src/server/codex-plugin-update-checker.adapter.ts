@@ -1,7 +1,7 @@
-import { errorMessage } from "../shared/errors"
-import { safeJsonParse, type JsonValue } from "../shared/json"
-import type { InstalledPackage, PackageUpdateChecker, PackageUpdateStatus } from "../shared/packages/types"
-import { parseCodexPluginAvailable } from "../shared/packages/parse-codex-plugins"
+import { errorMessage } from "#shared/errors.ts"
+import { safeJsonParse, type JsonValue } from "#shared/json.ts"
+import type { InstalledPackage, PackageUpdateChecker, PackageUpdateStatus } from "#shared/packages/types.ts"
+import { parseCodexPluginAvailable } from "#shared/packages/parse-codex-plugins.ts"
 import { currentHomeDir } from "./home-dir.adapter"
 import { spawnCapture } from "./process-utils.adapter"
 

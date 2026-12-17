@@ -1,6 +1,6 @@
 import { useCallback, useId, useMemo, type ChangeEvent, type KeyboardEvent } from "react"
 import { Check, ChevronDown, Search } from "lucide-react"
-import { cn } from "../../lib/utils"
+import { cn } from "#client/lib/utils.ts"
 import { Popover, PopoverContent, PopoverTrigger } from "./popover"
 import { SearchableSelectStore } from "./searchable-select.store"
 

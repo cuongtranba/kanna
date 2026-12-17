@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vite-plus/test"
-import type { InstalledPackage } from "../shared/packages/types"
+import type { InstalledPackage } from "#shared/packages/types.ts"
 import { createSkillUpdateChecker } from "./skill-update-checker.adapter"
 
 

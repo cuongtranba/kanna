@@ -6,9 +6,9 @@ import type { RemoteMcpSettings } from "./remote-mcp"
 import type { TelemetrySettings } from "./telemetry"
 import type { TypographySettings } from "./typography"
 import type { UploadSettings } from "./uploads"
-import type { InstalledPluginConfig, PluginSettings } from "../plugins/settings"
-import { FONT_SCALE_STEPS } from "../design/typography"
-import { assertParity } from "../type-parity"
+import type { InstalledPluginConfig, PluginSettings } from "#shared/plugins/settings.ts"
+import { FONT_SCALE_STEPS } from "#shared/design/typography.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const cloudflareTunnelModeSchema = z.enum(CLOUDFLARE_TUNNEL_MODES)
 

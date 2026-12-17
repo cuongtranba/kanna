@@ -7,7 +7,7 @@ import { createTestEventStore } from "./storage/test-helpers"
 import { createSubagentTranscriptRegistry } from "./subagent-transcript-registry"
 import { handleObservabilityCommand } from "./ws-router-observability"
 import { encodeCwd } from "./claude-projects-path.adapter"
-import type { ServerEnvelope } from "../shared/protocol"
+import type { ServerEnvelope } from "#shared/protocol.ts"
 
 describe("subagent drill-in for imported chats (e2e)", () => {
   test("lazily derives + registers the subagents dir and serves the child transcript", async () => {

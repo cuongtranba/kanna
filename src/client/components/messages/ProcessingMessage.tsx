@@ -1,6 +1,6 @@
 import { Loader2, X } from "lucide-react"
 import { MetaRow, MetaContent } from "./shared"
-import { AnimatedShinyText } from "../ui/animated-shiny-text"
+import { AnimatedShinyText } from "#client/components/ui/animated-shiny-text.tsx"
 
 const STATUS_LABELS: Record<string, string> = {
   connecting: "Connecting...",

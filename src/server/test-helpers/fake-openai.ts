@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto"
 import { exportJWK, generateKeyPair, SignJWT } from "jose"
-import { CHATGPT_SCOPES, type ChatGptEndpoints } from "../chatgpt/chatgpt-endpoints"
-import type { JsonObject } from "../../shared/json"
+import { CHATGPT_SCOPES, type ChatGptEndpoints } from "#server/chatgpt/chatgpt-endpoints.ts"
+import type { JsonObject } from "#shared/json.ts"
 
 export interface FakeRequest {
   method: string

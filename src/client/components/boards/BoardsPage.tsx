@@ -1,25 +1,25 @@
 import { useCallback, useEffect } from "react"
 import { MoreHorizontal, Plus } from "lucide-react"
-import { Button } from "../ui/button"
-import { Spinner } from "../ui/spinner"
-import { Input } from "../ui/input"
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
-import { cn } from "../../lib/utils"
-import { ownerKey, selectBoards, useBoardsStore } from "../../stores/boardsStore"
+import { Button } from "#client/components/ui/button.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { ownerKey, selectBoards, useBoardsStore } from "#client/stores/boardsStore.ts"
 import { selectTemplates, useBoardsPageStore, type TemplatesStatus } from "./BoardsPage.store"
-import { COLUMN_DOT_CLASS } from "../../lib/boards/columnStyle"
+import { COLUMN_DOT_CLASS } from "#client/lib/boards/columnStyle.ts"
 import {
   pendingActionKey,
   runPendingAction,
   usePendingAction,
   usePendingActionsStore,
-} from "../../stores/pendingActionsStore"
-import { LOG_PREFIX } from "../../../shared/branding"
-import { onRejected } from "../../../shared/errors"
-import { log } from "../../../shared/log"
-import type { BoardsSnapshot, ClientCommand, SubscriptionTopic } from "../../../shared/protocol"
-import type { CommandPort } from "../../ports/commandPort"
-import type { BoardOwnerKind, BoardSummary, BoardTemplate } from "../../../shared/boards/types"
+} from "#client/stores/pendingActionsStore.ts"
+import { LOG_PREFIX } from "#shared/branding.ts"
+import { onRejected } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import type { BoardsSnapshot, ClientCommand, SubscriptionTopic } from "#shared/protocol.ts"
+import type { CommandPort } from "#client/ports/commandPort.ts"
+import type { BoardOwnerKind, BoardSummary, BoardTemplate } from "#shared/boards/types.ts"
 
 
 export interface BoardsPageSocket extends CommandPort {

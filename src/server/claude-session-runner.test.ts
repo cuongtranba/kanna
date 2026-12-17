@@ -7,8 +7,8 @@ import { ClaudeSessionState } from "./claude-session-state"
 import type { ActiveTurn, CompactionTurnKind } from "./claude-session-state"
 import { PendingToolSlots, type ParkedTool } from "./pending-tool-slot"
 import type { HarnessEvent } from "./harness-types"
-import type { TranscriptEntry } from "../shared/types"
-import type { LiveBlock } from "../shared/live-block"
+import type { TranscriptEntry } from "#shared/types.ts"
+import type { LiveBlock } from "#shared/live-block.ts"
 
 
 function makeSession(overrides: Partial<ConstructorParameters<typeof ClaudeSessionState>[0]> = {}): ClaudeSessionState {

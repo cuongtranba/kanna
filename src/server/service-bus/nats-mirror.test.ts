@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
-import { SERVICE_BUS_DEFAULTS, type ServiceBusSettingsStored, type ServiceBusStatus } from "../../shared/service-bus/jetstream-config"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { SERVICE_BUS_DEFAULTS, type ServiceBusSettingsStored, type ServiceBusStatus } from "#shared/service-bus/jetstream-config.ts"
 import type { JetStreamAdmin } from "./jetstream-reconcile"
 import { createNatsMirror, type LinkState, type NatsLink } from "./nats-mirror"
 

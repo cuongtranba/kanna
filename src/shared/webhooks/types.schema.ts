@@ -1,8 +1,8 @@
 import { z } from "zod"
 import type { WebhookSummary, WebhookInput, WebhookPatch } from "./types"
-import { agentProviderSchema } from "../core-types.schema"
-import { inboundHandlerModeSchema, inboundHandlingSchema } from "../inbound/handler.schema"
-import { assertParity } from "../type-parity"
+import { agentProviderSchema } from "#shared/core-types.schema.ts"
+import { inboundHandlerModeSchema, inboundHandlingSchema } from "#shared/inbound/handler.schema.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const webhookKindSchema = z.enum(["generic"])
 

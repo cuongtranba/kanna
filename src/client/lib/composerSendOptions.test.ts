@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { ComposerState } from "../stores/chatPreferencesStore"
+import type { ComposerState } from "#client/stores/chatPreferencesStore.ts"
 import { fromSendOptions, toSendOptions } from "./composerSendOptions"
 
 const CLAUDE_STATE: ComposerState = {

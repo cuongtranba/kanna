@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { SessionMark } from "./session-mark"
-import type { SessionMarkKind } from "../../lib/chatStatusIndicator"
+import type { SessionMarkKind } from "#client/lib/chatStatusIndicator.ts"
 
 const KINDS: readonly SessionMarkKind[] = ["filled", "half", "ring", "dashed"]
 

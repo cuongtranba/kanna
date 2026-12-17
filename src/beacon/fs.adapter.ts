@@ -1,8 +1,8 @@
 import { createHash, type Hash } from "node:crypto"
 import { open, readdir, realpath, stat } from "node:fs/promises"
 import { basename, dirname, join, resolve } from "node:path"
-import { isPathInsideRoots } from "../shared/beacon-scope"
-import type { JsonValue } from "../shared/json"
+import { isPathInsideRoots } from "#shared/beacon-scope.ts"
+import type { JsonValue } from "#shared/json.ts"
 import { BeaconScopeError, type BeaconFsPort } from "./ports"
 
 const BINARY_SNIFF_BYTES = 8192

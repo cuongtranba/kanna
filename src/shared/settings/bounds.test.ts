@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { boundViolation, normalizeBounded } from "../numeric"
+import { boundViolation, normalizeBounded } from "#shared/numeric.ts"
 import { globalPromptAppendViolation, OAUTH_TOKEN_CONCURRENCY_DEFAULT_BOUND, SHARE_DEFAULT_TTL_HOURS_BOUND } from "./bounds"
 
 describe("token concurrency bound", () => {

@@ -9,10 +9,10 @@ import {
   valueFormatOf,
   type DatasetDecl,
   type QueryResult,
-} from "../../../../shared/genui"
-import { isJsonObject, type JsonObject, type JsonValue } from "../../../../shared/json"
-import { cn } from "../../../lib/utils"
-import { useDatasetDecl, useDatasetQuery } from "../useDatasetQuery"
+} from "#shared/genui/index.ts"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { cn } from "#client/lib/utils.ts"
+import { useDatasetDecl, useDatasetQuery } from "#client/components/genui/useDatasetQuery.ts"
 import { useDrillState } from "./financial-chart"
 import { defineElement } from "./define-element"
 import { DataStateNotice, PropsIssue, TABLE_HEAD_CLASS, useExpandableRows } from "./primitives"

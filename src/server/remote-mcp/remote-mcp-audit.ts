@@ -1,5 +1,5 @@
-import type { RemoteMcpOrigin } from "../../shared/command-origin"
-import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "../../shared/json"
+import type { RemoteMcpOrigin } from "#shared/command-origin.ts"
+import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { redactSecrets } from "./redact-secrets"
 
 export const AUDIT_MAX_STRING_CHARS = 500

@@ -14,7 +14,7 @@ import {
   type ChatProviderPreferences,
   type Subagent,
   type SubagentInput,
-} from "../../shared/types"
+} from "#shared/types.ts"
 
 const providerDefaults: ChatProviderPreferences = {
   claude: {

@@ -1,4 +1,4 @@
-import { isJsonObject, nonEmptyStringField, objectField, stringField, type JsonValue } from "../json"
+import { isJsonObject, nonEmptyStringField, objectField, stringField, type JsonValue } from "#shared/json.ts"
 import { installedPackage } from "./installed-package"
 import type { InstalledPackage } from "./types"
 

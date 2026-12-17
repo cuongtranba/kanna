@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import type { InstalledPluginConfig } from "../../shared/plugins/settings"
+import type { InstalledPluginConfig } from "#shared/plugins/settings.ts"
 import { createPluginService, type InstalledPluginStore, type PluginService } from "./plugin-service"
 
 const HELLO = join(import.meta.dirname, "..", "__fixtures__", "plugins", "hello")

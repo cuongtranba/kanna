@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { OpenRouterModel } from "../../shared/types"
+import type { OpenRouterModel } from "#shared/types.ts"
 
 const EMPTY: OpenRouterModel[] = []
 

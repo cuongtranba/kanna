@@ -1,6 +1,6 @@
-import type { JsonValue } from "../json"
+import type { JsonValue } from "#shared/json.ts"
 import type { TimeGrain } from "./datasets"
-import { oneOf } from "../vocab"
+import { oneOf } from "#shared/vocab.ts"
 
 export interface TimePoint {
   year: number

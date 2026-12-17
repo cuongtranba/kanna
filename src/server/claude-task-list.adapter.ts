@@ -1,6 +1,6 @@
 import { mkdir, readFile, readdir, rm, stat, unlink, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { isErrnoException } from "../shared/errors"
+import { isErrnoException } from "#shared/errors.ts"
 import { currentHomeDir } from "./home-dir.adapter"
 
 const LIST_LOCK_STALE_MS = 10_000

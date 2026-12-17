@@ -3,13 +3,13 @@ import {
   ALERT_RULES,
   RULE_GROUP_TITLE,
   buildRuleGroup,
-} from "../src/ops/alerting/rules"
+} from "#ops/alerting/rules.ts"
 import {
   CONTACT_POINT_NAME,
   buildContactPoint,
   mergePerfRoute,
   type NotificationPolicy,
-} from "../src/ops/alerting/webhook-payload"
+} from "#ops/alerting/webhook-payload.ts"
 
 const dryRun = process.argv.includes("--dry-run")
 

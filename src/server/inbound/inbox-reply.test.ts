@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
-import type { InboundHandler } from "../../shared/inbound/handler"
-import { createWebhookHarness } from "../test-helpers/webhook-harness"
+import type { InboundHandler } from "#shared/inbound/handler.ts"
+import { createWebhookHarness } from "#server/test-helpers/webhook-harness.ts"
 import { deliverInbound } from "./deliver-inbound"
 import { instructInboxThread, replyToInboxThread } from "./inbox-reply"
 

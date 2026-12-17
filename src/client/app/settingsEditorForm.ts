@@ -1,4 +1,4 @@
-import { errorMessage } from "../../shared/errors"
+import { errorMessage } from "#shared/errors.ts"
 
 export interface EditorSubmitState {
   error?: string | null

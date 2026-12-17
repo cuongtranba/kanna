@@ -1,12 +1,12 @@
 import { z } from "zod"
-import { errorMessage, isRecord } from "../shared/errors"
-import { PLUGIN_LOG_DEFAULT_TAIL, type PluginLogEntry } from "../shared/plugins/log-ring"
+import { errorMessage, isRecord } from "#shared/errors.ts"
+import { PLUGIN_LOG_DEFAULT_TAIL, type PluginLogEntry } from "#shared/plugins/log-ring.ts"
 import {
   isValidPluginId,
   KANNA_PLUGIN_MANIFEST_FILENAME,
   parseKannaPluginManifest,
   resolvePluginEntry,
-} from "../shared/plugins/manifest"
+} from "#shared/plugins/manifest.ts"
 import { buildPluginBundles } from "./plugins/plugin-build.adapter"
 import { buildPluginScaffoldFiles } from "./plugins/plugin-scaffold"
 import { pluginDirHasManifest, writePluginScaffold } from "./plugins/plugin-scaffold.adapter"

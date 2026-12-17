@@ -1,9 +1,9 @@
 import { z } from "zod"
 import { defineCommand, defineCommands, noParams, noResult, REMOTE_ALLOWED } from "./define"
 import { projectIdShape } from "./fragments"
-import { beaconMintResultSchema, beaconUpdateResultSchema } from "../beacon-config.schema"
-import { editorOpenSettingsSchema } from "../core-types.schema"
-import { updateInstallResultSchema, updateSnapshotSchema } from "../types.schema"
+import { beaconMintResultSchema, beaconUpdateResultSchema } from "#shared/beacon-config.schema.ts"
+import { editorOpenSettingsSchema } from "#shared/core-types.schema.ts"
+import { updateInstallResultSchema, updateSnapshotSchema } from "#shared/types.schema.ts"
 import { okResultSchema } from "./results/common"
 import {
   installedSkillsSnapshotSchema,

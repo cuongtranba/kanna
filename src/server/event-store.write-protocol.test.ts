@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { ToolRequest } from "../shared/permission-policy"
-import { claudeTaskListId, type NativeTaskEvent } from "../shared/chat-tasks/types"
+import type { ToolRequest } from "#shared/permission-policy.ts"
+import { claudeTaskListId, type NativeTaskEvent } from "#shared/chat-tasks/types.ts"
 import { EventStore, type TurnTerminalListener } from "./event-store"
 import { storeLayoutFor } from "./event-logs"
 import { InMemoryStorageBackend } from "./storage/in-memory-storage"

@@ -1,6 +1,6 @@
 import { useTextBodyContent } from "./textLoader"
 import { PREVIEW_PRE_CLASS, TextBodyFrame } from "./TextBodyFrame"
-import type { PreviewSource } from "../types"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 export function TextBody({ source }: { source: PreviewSource }) {
   const state = useTextBodyContent(source)

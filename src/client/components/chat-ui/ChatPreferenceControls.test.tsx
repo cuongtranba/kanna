@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { PROVIDERS } from "../../../shared/types"
-import { withCustomProviders, type CustomProviderPublic } from "../../../shared/custom-providers"
+import { PROVIDERS } from "#shared/types.ts"
+import { withCustomProviders, type CustomProviderPublic } from "#shared/custom-providers.ts"
 import { ChatPreferenceControls } from "./ChatPreferenceControls"
 
 const GLM: CustomProviderPublic = {

@@ -1,6 +1,6 @@
 import { verifyJwsAccessToken } from "better-auth/oauth2"
-import { toError } from "../shared/errors"
-import { log } from "../shared/log"
+import { toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
 import type {
   AuthBackend,
   OAuthClientDescription,

@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import { STORE_VERSION } from "../shared/types"
-import type { ToolRequest } from "../shared/permission-policy"
+import { STORE_VERSION } from "#shared/types.ts"
+import type { ToolRequest } from "#shared/permission-policy.ts"
 import { AUTO_CONTINUE_EVENT_VERSION } from "./auto-continue/events"
 import type { ChatAutomationEvent } from "./auto-continue/events"
 import { createEmptyState } from "./events"
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 import { applyStoreEvent } from "./event-store-apply"
 
 

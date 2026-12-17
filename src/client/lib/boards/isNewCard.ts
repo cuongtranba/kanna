@@ -1,4 +1,4 @@
-import type { Card } from "../../../shared/boards/types"
+import type { Card } from "#shared/boards/types.ts"
 
 export function isNewCard(card: Card, newSince: number | null): boolean {
   return newSince !== null && card.createdAt > newSince

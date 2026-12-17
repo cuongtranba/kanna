@@ -1,0 +1,60 @@
+id: no-parent-relative-import
+snapshots:
+  const mod = await import("../server/cli"):
+    labels:
+    - source: "\"../server/cli\""
+      style: primary
+      start: 25
+      end: 40
+    - source: import
+      style: secondary
+      start: 18
+      end: 24
+    - source: import("../server/cli")
+      style: secondary
+      start: 18
+      end: 41
+    - source: ("../server/cli")
+      style: secondary
+      start: 24
+      end: 41
+  export * from "../shared/errors":
+    labels:
+    - source: "\"../shared/errors\""
+      style: primary
+      start: 14
+      end: 32
+    - source: export * from "../shared/errors"
+      style: secondary
+      start: 0
+      end: 32
+  "export { toError } from \"../shared/errors\"":
+    labels:
+    - source: "\"../shared/errors\""
+      style: primary
+      start: 24
+      end: 42
+    - source: export { toError } from "../shared/errors"
+      style: secondary
+      start: 0
+      end: 42
+  "import type { Chat } from \"../../shared/types\"":
+    labels:
+    - source: "\"../../shared/types\""
+      style: primary
+      start: 26
+      end: 46
+    - source: import type { Chat } from "../../shared/types"
+      style: secondary
+      start: 0
+      end: 46
+  "import { toError } from \"../shared/errors\"":
+    labels:
+    - source: "\"../shared/errors\""
+      style: primary
+      start: 24
+      end: 42
+    - source: import { toError } from "../shared/errors"
+      style: secondary
+      start: 0
+      end: 42

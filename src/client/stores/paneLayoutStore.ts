@@ -20,11 +20,11 @@ import {
   type PaneLayout,
   type PaneTabTarget,
   type SplitPosition,
-} from "../lib/paneTree"
-import { isRecord } from "../../shared/errors"
-import { asJsonValue } from "../lib/asJsonValue"
+} from "#client/lib/paneTree/index.ts"
+import { isRecord } from "#shared/errors.ts"
+import { asJsonValue } from "#client/lib/asJsonValue.ts"
 import { buildLayoutFromLegacy, type LegacyProjectLayout } from "./paneLayoutMigration"
-import { recordRecentTab } from "../lib/tabSwitcher"
+import { recordRecentTab } from "#client/lib/tabSwitcher.ts"
 
 
 interface PaneLayoutState {

@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vite-plus/test"
-import { renderThemed } from "../../lib/testing/renderThemed"
-import { TestThemeProvider } from "../../lib/testing/TestThemeProvider"
+import { renderThemed } from "#client/lib/testing/renderThemed.tsx"
+import { TestThemeProvider } from "#client/lib/testing/TestThemeProvider.tsx"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { SubagentTaskMessage } from "./SubagentTaskMessage"
 import { SubagentTranscriptFetchProvider } from "./subagent-fetch-context"
-import type { SubagentTaskResult, TranscriptEntry } from "../../../shared/types"
+import type { SubagentTaskResult, TranscriptEntry } from "#shared/types.ts"
 
 const RESULT: SubagentTaskResult = {
   agentId: "a1",

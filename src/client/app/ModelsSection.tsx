@@ -1,21 +1,21 @@
 import { useCallback, useMemo } from "react"
 import { Plus, Cpu } from "lucide-react"
-import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../components/ui/select"
+} from "#client/components/ui/select.tsx"
 import {
   SettingsEmptyState,
   SettingsList,
   SettingsRowActions,
-} from "../components/settings/SettingsList"
-import { useAppSettingsStore, selectCustomModels } from "../stores/appSettingsStore"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
+} from "#client/components/settings/SettingsList.tsx"
+import { useAppSettingsStore, selectCustomModels } from "#client/stores/appSettingsStore.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import {
   CLAUDE_CONTEXT_WINDOW_OPTIONS,
   CLAUDE_REASONING_OPTIONS,
@@ -27,7 +27,7 @@ import {
   type CustomModelInput,
   type CustomModelPatch,
   type ProviderContextWindowOption,
-} from "../../shared/types"
+} from "#shared/types.ts"
 import type { KannaState } from "./useKannaState"
 import {
   useAppSettingsCrudHandlers,
@@ -37,9 +37,9 @@ import { editorSubmitLabel, submitEditorForm } from "./settingsEditorForm"
 import {
   useModelsSectionStore,
   type ModelsEditingState,
-} from "../stores/modelsSectionStore"
-import type { DomPort } from "../ports/domPort"
-import { domAdapter } from "../adapters/dom.adapter"
+} from "#client/stores/modelsSectionStore.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 
 export type ModelsSectionHandlers = AppSettingsCrudHandlers<CustomModelInput, CustomModelPatch>
 

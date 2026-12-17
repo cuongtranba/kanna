@@ -1,10 +1,10 @@
 
-import type { ChatAttachment, QueuedChatMessage, TranscriptEntry } from "../shared/types"
+import type { ChatAttachment, QueuedChatMessage, TranscriptEntry } from "#shared/types.ts"
 import { AUTO_CONTINUE_EVENT_VERSION, isAutoContinueScheduleEvent, type AutoContinueScheduleEvent, type ChatAutomationEvent } from "./auto-continue/events"
 import { deriveChatSchedules } from "./auto-continue/read-model"
 import type { SendMessageOptions } from "./claude-turn-starter-types"
 import { appendTurnError } from "./claude-turn-outcome"
-import { errorMessage } from "../shared/errors"
+import { errorMessage } from "#shared/errors.ts"
 import { addCounter, AUTOCONTINUE_FIRED } from "./observability"
 
 

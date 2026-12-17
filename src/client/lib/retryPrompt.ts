@@ -1,4 +1,4 @@
-import type { ChatAttachment, HydratedTranscriptMessage } from "../../shared/types"
+import type { ChatAttachment, HydratedTranscriptMessage } from "#shared/types.ts"
 
 export interface RetryPrompt {
   content: string

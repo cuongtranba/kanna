@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { EVENT_ROUTES } from "../event-routes"
+import { EVENT_ROUTES } from "#server/event-routes.ts"
 import { STORE_EVENT_SUBJECT } from "./store-event-subjects"
 
 describe("store event subjects", () => {

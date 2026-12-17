@@ -1,6 +1,6 @@
-import { StateMarkLabel } from "../components/ui/state-mark"
-import type { InboxStateDisplay } from "../lib/inboxPresentation"
-import { cn } from "../lib/utils"
+import { StateMarkLabel } from "#client/components/ui/state-mark.tsx"
+import type { InboxStateDisplay } from "#client/lib/inboxPresentation.ts"
+import { cn } from "#client/lib/utils.ts"
 import { InboxAvatar } from "./InboxAvatar"
 
 export interface InboxRowSelection {

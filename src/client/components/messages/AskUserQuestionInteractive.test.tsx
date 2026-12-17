@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../../lib/testing/setupHappyDom"
-import type { AskUserQuestionAnswerMap, AskUserQuestionItem } from "../../../shared/types"
+import "#client/lib/testing/setupHappyDom.ts"
+import type { AskUserQuestionAnswerMap, AskUserQuestionItem } from "#shared/types.ts"
 import { AskUserQuestionInteractive } from "./AskUserQuestionInteractive"
 
 function singleQuestion(): AskUserQuestionItem[] {

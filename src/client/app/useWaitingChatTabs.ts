@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
-import type { SidebarData } from "../../shared/types"
-import { usePaneLayoutStore } from "../stores/paneLayoutStore"
+import type { SidebarData } from "#shared/types.ts"
+import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
 import { getChatsNewlyWaiting } from "./chatNotifications"
 
 export function useWaitingChatTabs(sidebarData: SidebarData, sidebarReady: boolean) {

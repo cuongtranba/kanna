@@ -1,11 +1,11 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js"
-import { toError } from "../../shared/errors"
-import { jsonValueSchema } from "../../shared/genui/json-schema"
-import type { JsonObject } from "../../shared/json"
-import { log } from "../../shared/log"
-import type { McpServerConfig } from "../../shared/mcp-types"
-import { buildTransport } from "../mcp-validator"
+import { toError } from "#shared/errors.ts"
+import { jsonValueSchema } from "#shared/genui/json-schema.ts"
+import type { JsonObject } from "#shared/json.ts"
+import { log } from "#shared/log.ts"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
+import { buildTransport } from "#server/mcp-validator.ts"
 import { mcpServerKey, type McpDataClient, type McpToolDescriptor, type McpToolResult } from "./dataset-ports"
 
 const CALL_TIMEOUT_MS = 20_000

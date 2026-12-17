@@ -1,8 +1,8 @@
 
-import { log } from "../shared/log"
-import { billedUsageOfResult } from "../shared/token-pricing"
-import { toError } from "../shared/errors"
-import type { AgentProvider, Subagent, TranscriptEntry } from "../shared/types"
+import { log } from "#shared/log.ts"
+import { billedUsageOfResult } from "#shared/token-pricing.ts"
+import { toError } from "#shared/errors.ts"
+import type { AgentProvider, Subagent, TranscriptEntry } from "#shared/types.ts"
 import type { LimitDetector, LimitDetection } from "./auto-continue/limit-detector"
 import type { AuthErrorDetection } from "./auto-continue/auth-error-detector"
 import { backgroundTaskLaunchesFromToolResult, toolCallDescription } from "./claude-prompt-helpers"

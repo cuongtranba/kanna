@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { PROTOCOL_VERSION } from "../../shared/types"
-import type { ServerEnvelope } from "../../shared/protocol"
+import { PROTOCOL_VERSION } from "#shared/types.ts"
+import type { ServerEnvelope } from "#shared/protocol.ts"
 import { dispatchSend, followChat, latestTurnBaseline, type SendCommand } from "./send-and-wait"
 import { assistantText, pendingRequest, queuedMessage, scriptedHost, snapshotOf, toolCall, userPrompt } from "./test-helpers/chat-snapshots"
 

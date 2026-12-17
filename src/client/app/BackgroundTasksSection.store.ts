@@ -1,5 +1,5 @@
-import { createScopedStore } from "../lib/createScopedStore"
-import type { BackgroundTaskOutputSnapshot } from "../../shared/protocol"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import type { BackgroundTaskOutputSnapshot } from "#shared/protocol.ts"
 
 interface BackgroundTasksSectionState {
   expandedTaskId: string | null

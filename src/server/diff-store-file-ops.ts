@@ -17,7 +17,7 @@ import {
 } from "./diff-store-parse"
 import type { DirtyPathEntry } from "./diff-store-parse"
 import { inferAttachmentContentType } from "./uploads"
-import type { ChatDiffFile } from "../shared/types"
+import type { ChatDiffFile } from "#shared/types.ts"
 
 export type { DirtyPathEntry }
 

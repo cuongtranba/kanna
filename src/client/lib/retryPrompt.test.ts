@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { ChatAttachment, HydratedTranscriptMessage } from "../../shared/types"
+import type { ChatAttachment, HydratedTranscriptMessage } from "#shared/types.ts"
 import { findRetryPromptForResult } from "./retryPrompt"
 
 function prompt(

@@ -1,9 +1,9 @@
 
-import { log } from "../shared/log"
-import { toError } from "../shared/errors"
-import { formatMermaidCorrection } from "../shared/mermaid-report"
-import { validateMermaidFences } from "../shared/mermaid-validate"
-import type { MermaidParsePort } from "../shared/mermaid-validation"
+import { log } from "#shared/log.ts"
+import { toError } from "#shared/errors.ts"
+import { formatMermaidCorrection } from "#shared/mermaid-report.ts"
+import { validateMermaidFences } from "#shared/mermaid-validate.ts"
+import type { MermaidParsePort } from "#shared/mermaid-validation.ts"
 import type { ModelEscalation } from "./model-escalation"
 
 export interface MermaidRepairOutcome {

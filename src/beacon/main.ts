@@ -1,5 +1,5 @@
-import { BEACON_DOWNLOAD_PAGE, parsePairTarget, type BeaconPairingTarget } from "../shared/beacon-pair-link"
-import { BEACON_PROTOCOL_VERSION, type BeaconOs } from "../shared/beacon-protocol"
+import { BEACON_DOWNLOAD_PAGE, parsePairTarget, type BeaconPairingTarget } from "#shared/beacon-pair-link.ts"
+import { BEACON_PROTOCOL_VERSION, type BeaconOs } from "#shared/beacon-protocol.ts"
 import { pairBeacon } from "./pairing"
 import { createBeaconRunner, type BeaconRunnerStatus, type BeaconTransferContext } from "./runner"
 import type {

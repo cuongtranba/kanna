@@ -11,16 +11,16 @@ import type {
   SubagentErrorCode,
   SubagentRunSnapshot,
   TranscriptEntry,
-} from "../shared/types"
+} from "#shared/types.ts"
 import type { ChatAutomationEvent } from "./auto-continue/events"
-import type { ChatTaskEvent } from "../shared/chat-tasks/types"
-import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
-import type { JsonArray, JsonObject } from "../shared/json"
-import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
-import type { HarnessProblemKind, HarnessProblemOrigin, HarnessProblemRetryRoute } from "../shared/harness-problem"
-import type { HarnessProfile } from "../shared/harness-profile"
-import type { CronRunTag } from "../shared/cron/types"
-import type { STORE_VERSION } from "../shared/types"
+import type { ChatTaskEvent } from "#shared/chat-tasks/types.ts"
+import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "#shared/permission-policy.ts"
+import type { JsonArray, JsonObject } from "#shared/json.ts"
+import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
+import type { HarnessProblemKind, HarnessProblemOrigin, HarnessProblemRetryRoute } from "#shared/harness-problem.ts"
+import type { HarnessProfile } from "#shared/harness-profile.ts"
+import type { CronRunTag } from "#shared/cron/types.ts"
+import type { STORE_VERSION } from "#shared/types.ts"
 
 type StoreVersion = typeof STORE_VERSION
 

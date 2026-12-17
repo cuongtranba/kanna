@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { renderJsonSchema } from "../../shared/commands"
-import type { JsonValue } from "../../shared/json"
+import { renderJsonSchema } from "#shared/commands/index.ts"
+import type { JsonValue } from "#shared/json.ts"
 import {
   READ_RESOURCE_DESCRIPTION,
   READ_RESOURCE_TOOL,
@@ -8,10 +8,10 @@ import {
   READ_SKILL_TOOL,
   readResourceInputSchema,
   readSkillInputSchema,
-} from "../../shared/mcp-skills/tool-specs"
-import type { DynamicToolSpec } from "../codex-app-server-protocol"
-import type { KannaToolOutcome } from "../codex-dynamic-tool-call"
-import type { McpSkillTools } from "../kanna-mcp-skills"
+} from "#shared/mcp-skills/tool-specs.ts"
+import type { DynamicToolSpec } from "#server/codex-app-server-protocol.ts"
+import type { KannaToolOutcome } from "#server/codex-dynamic-tool-call.ts"
+import type { McpSkillTools } from "#server/kanna-mcp-skills.ts"
 import type { McpSkillOutcome } from "./mcp-skill-host"
 
 export const MCP_SKILL_TOOL_SPECS: readonly DynamicToolSpec[] = [

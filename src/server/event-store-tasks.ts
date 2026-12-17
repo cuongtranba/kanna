@@ -1,10 +1,10 @@
-import { compactChatTaskEvents } from "../shared/chat-tasks/compact"
-import { OBSERVED_NATIVE_TOOL_KINDS, observeNativeTaskCall } from "../shared/chat-tasks/native-mirror"
-import { deriveChatTasks, type ChatTaskProjection } from "../shared/chat-tasks/read-model"
-import { claudeTaskListId, type ChatTaskEvent, type NativeTaskEvent } from "../shared/chat-tasks/types"
-import { isJsonObject, type JsonValue } from "../shared/json"
-import type { NormalizedToolCall } from "../shared/tool-call-types"
-import type { TranscriptEntry } from "../shared/types"
+import { compactChatTaskEvents } from "#shared/chat-tasks/compact.ts"
+import { OBSERVED_NATIVE_TOOL_KINDS, observeNativeTaskCall } from "#shared/chat-tasks/native-mirror.ts"
+import { deriveChatTasks, type ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
+import { claudeTaskListId, type ChatTaskEvent, type NativeTaskEvent } from "#shared/chat-tasks/types.ts"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import type { NormalizedToolCall } from "#shared/tool-call-types.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 const MAX_PENDING_NATIVE_TASK_CALLS = 64
 

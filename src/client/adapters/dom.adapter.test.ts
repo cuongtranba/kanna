@@ -1,4 +1,4 @@
-import "../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { domAdapter } from "./dom.adapter"
 

@@ -1,10 +1,10 @@
 import { create } from "zustand"
-import { LIST_EDITING, type SectionEditing } from "../lib/sectionEditing"
+import { LIST_EDITING, type SectionEditing } from "#client/lib/sectionEditing.ts"
 import {
   deriveDraftId,
   emptyCustomProviderDraft,
   type CustomProviderDraft,
-} from "../lib/customProviderDraft"
+} from "#client/lib/customProviderDraft.ts"
 
 export interface CustomProviderEditorForm extends CustomProviderDraft {
   error: string | null

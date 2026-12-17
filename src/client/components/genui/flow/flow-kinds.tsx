@@ -1,8 +1,8 @@
 import { Database, Diamond, Globe, Play, RectangleHorizontal, Square, type LucideIcon } from "lucide-react"
-import type { FlowNode } from "../../../../shared/genui"
-import { cn } from "../../../lib/utils"
-import { toneInkClass, type Tone } from "../components/primitives"
-import { fileNameOfPath } from "../../../lib/pathUtils"
+import type { FlowNode } from "#shared/genui/index.ts"
+import { cn } from "#client/lib/utils.ts"
+import { toneInkClass, type Tone } from "#client/components/genui/components/primitives.tsx"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 
 type FlowNodeKind = NonNullable<FlowNode["kind"]>
 

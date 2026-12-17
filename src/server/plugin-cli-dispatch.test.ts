@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { PLUGIN_LOG_DEFAULT_TAIL, tailLogEntries, type PluginLogEntry } from "../shared/plugins/log-ring"
+import { PLUGIN_LOG_DEFAULT_TAIL, tailLogEntries, type PluginLogEntry } from "#shared/plugins/log-ring.ts"
 import { runCli } from "./cli-runtime"
 import {
   formatInstalled,

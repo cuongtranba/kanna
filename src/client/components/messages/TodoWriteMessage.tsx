@@ -1,6 +1,6 @@
 import { Check, Circle, ListChecks, Loader2 } from "lucide-react"
-import { cn } from "../../lib/utils"
-import type { HydratedToolCall } from "../../../shared/types"
+import { cn } from "#client/lib/utils.ts"
+import type { HydratedToolCall } from "#shared/types.ts"
 
 const STATUS_CONFIG = {
   completed:   { Icon: Check,   iconClass: "text-success-text",                textClass: "text-muted-foreground" },

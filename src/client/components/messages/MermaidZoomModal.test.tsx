@@ -1,4 +1,4 @@
-import "../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test, afterEach } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"

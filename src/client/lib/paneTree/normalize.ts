@@ -1,4 +1,4 @@
-import { isJsonObject, type JsonValue } from "../../../shared/json"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import { normalizeTabTarget } from "./tabTarget"
 import { collectPanes, createDefaultLayout, createGroup, createPane, createTab } from "./tree"
 import {

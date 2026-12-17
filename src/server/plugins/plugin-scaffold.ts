@@ -1,5 +1,5 @@
 
-import { KANNA_PLUGIN_API_VERSION, KANNA_PLUGIN_MANIFEST_FILENAME } from "../../shared/plugins/manifest"
+import { KANNA_PLUGIN_API_VERSION, KANNA_PLUGIN_MANIFEST_FILENAME } from "#shared/plugins/manifest.ts"
 
 export interface PluginScaffoldFile {
   readonly path: string

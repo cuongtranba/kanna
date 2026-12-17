@@ -9,7 +9,7 @@ import type {
   MiscTerminalsDep,
 } from "./ws-router-misc"
 import { handleMiscCommand } from "./ws-router-misc"
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 
 
 function makeStore(overrides: Partial<MiscStoreDep> = {}): MiscStoreDep {
@@ -107,7 +107,7 @@ function makeDeps(opts: {
     analytics: { track: vi.fn(() => {}) },
     listWorktrees: async (path) => {
       worktreeCallPaths.push(path)
-      return (opts.worktreeResult ?? []) as import("../shared/types").GitWorktree[]
+      return (opts.worktreeResult ?? []) as import("#shared/types.ts").GitWorktree[]
     },
     getOriginHost: () => opts.originHost ?? "http://localhost:3000",
     send: (envelope: ServerEnvelope) => { sent.push(envelope) },

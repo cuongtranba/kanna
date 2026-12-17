@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vite-plus/test"
-import { APP_VERSION } from "../shared/branding"
+import { APP_VERSION } from "#shared/branding.ts"
 import { resolveOtelConfig, sanitizeServiceNamePart } from "./otel-config"
 
 const TELEMETRY_ON = { enabled: true, endpoint: "https://kanna-otel.lowbit.link" }

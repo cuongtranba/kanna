@@ -10,13 +10,13 @@ import {
   $nodesOfType,
   DecoratorNode,
 } from "lexical"
-import type { ChatAttachment } from "../../../../shared/types"
-import type { DomPort } from "../../../ports/domPort"
-import { domAdapter } from "../../../adapters/dom.adapter"
+import type { ChatAttachment } from "#shared/types.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import {
   AttachmentFileCard,
   AttachmentImageCard,
-} from "../../messages/AttachmentCard"
+} from "#client/components/messages/AttachmentCard.tsx"
 
 
 export type SerializedAttachmentNode = Spread<

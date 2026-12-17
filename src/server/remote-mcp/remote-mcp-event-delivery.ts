@@ -1,8 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
-import { toError } from "../../shared/errors"
-import { isJsonObject, safeJsonParse, type JsonObject } from "../../shared/json"
-import { log } from "../../shared/log"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
+import { toError } from "#shared/errors.ts"
+import { isJsonObject, safeJsonParse, type JsonObject } from "#shared/json.ts"
+import { log } from "#shared/log.ts"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 import {
   CALLBACK_VERIFICATION_REUSE_MS,
   CHAT_EVENT,

@@ -17,8 +17,8 @@ import {
   type GenUIActionName,
   type GenUISpec,
   type QueryResult,
-} from "../../../shared/genui"
-import type { JsonObject } from "../../../shared/json"
+} from "#shared/genui/index.ts"
+import type { JsonObject } from "#shared/json.ts"
 import type { GenUIHost } from "./host"
 import type { GenUIViewState } from "./view-store"
 

@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { createModelEscalation } from "../model-escalation"
+import { createModelEscalation } from "#server/model-escalation.ts"
 import { createGenUIGuard } from "./genui-guard"
 import { runValidateUi } from "./validate-ui-tool"
 

@@ -1,5 +1,5 @@
-import type { InboundHandling } from "../../shared/inbound/handler"
-import { webhookUrlPath, type WebhookDeliveryOutcome, type WebhookMode } from "../../shared/webhooks/types"
+import type { InboundHandling } from "#shared/inbound/handler.ts"
+import { webhookUrlPath, type WebhookDeliveryOutcome, type WebhookMode } from "#shared/webhooks/types.ts"
 
 const MODE_LABEL: Readonly<Record<WebhookMode, string>> = {
   notify: "Notify",

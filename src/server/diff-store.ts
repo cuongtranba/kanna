@@ -1,4 +1,4 @@
-import { fileNoLongerChanged } from "../shared/errors"
+import { fileNoLongerChanged } from "#shared/errors.ts"
 import path from "node:path"
 import { formatGitFailure, summarizeGitFailure } from "./diff-store-io.adapter"
 import { runGit } from "./git-runner.adapter"
@@ -50,7 +50,7 @@ import type {
   GitRepoVisibility,
   GitSyncAction,
   DiffCommitMode,
-} from "../shared/types"
+} from "#shared/types.ts"
 import {
   checkoutBranch,
   createBranch,

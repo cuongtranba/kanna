@@ -2,8 +2,8 @@ import * as reactQueryModule from "@tanstack/react-query"
 import * as reactModule from "react"
 import * as reactJsxRuntimeModule from "react/jsx-runtime"
 import * as zodModule from "zod"
-import { type LoadedModule } from "../../shared/dynamic-module"
-import { CLIENT_HOST_MODULES, hostModuleUnavailableMessage } from "../../shared/plugins/host-modules"
+import { type LoadedModule } from "#shared/dynamic-module.ts"
+import { CLIENT_HOST_MODULES, hostModuleUnavailableMessage } from "#shared/plugins/host-modules.ts"
 import { useKannaWorkspace } from "./pluginWorkspaceApi"
 
 const KANNA_PLUGIN_RUNTIME: Readonly<Record<string, LoadedModule>> = { useKannaWorkspace }

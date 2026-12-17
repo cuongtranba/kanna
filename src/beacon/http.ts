@@ -1,4 +1,4 @@
-import { isJsonObject, safeJsonParse } from "../shared/json"
+import { isJsonObject, safeJsonParse } from "#shared/json.ts"
 
 export function beaconUserAgent(beaconVersion: string): string {
   return `kanna-beacon/${beaconVersion}`

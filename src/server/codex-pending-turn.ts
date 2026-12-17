@@ -1,5 +1,5 @@
-import type { ContextWindowUsageSnapshot } from "../shared/types"
-import type { JsonValue } from "../shared/json"
+import type { ContextWindowUsageSnapshot } from "#shared/types.ts"
+import type { JsonValue } from "#shared/json.ts"
 import type {
   CodexRequestId,
   CommandExecutionApprovalDecision,

@@ -11,10 +11,10 @@ import {
   type StartWorkResult,
   type StartWorkStatus,
   type StartWorkView,
-} from "../shared/boards/start-work"
-import { describeBlockedReason } from "../shared/boards/dependencies"
-import { findActiveColumn, type BoardColumn, type Card, type CardActor } from "../shared/boards/types"
-import type { GitWorktree, StackBinding } from "../shared/types"
+} from "#shared/boards/start-work.ts"
+import { describeBlockedReason } from "#shared/boards/dependencies.ts"
+import { findActiveColumn, type BoardColumn, type Card, type CardActor } from "#shared/boards/types.ts"
+import type { GitWorktree, StackBinding } from "#shared/types.ts"
 import { resolveDefaultWorktreePath, type AddWorktreeOpts } from "./worktree-store.adapter"
 
 const USER: CardActor = { kind: "user" }

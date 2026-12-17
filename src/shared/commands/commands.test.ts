@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { JsonObject } from "../json"
+import type { JsonObject } from "#shared/json.ts"
 import { COMMAND_REGISTRY, parseClientCommand } from "./index"
 
 describe("command registry", () => {

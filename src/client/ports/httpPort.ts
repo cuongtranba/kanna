@@ -1,5 +1,5 @@
 
-import type { JsonValue } from "../../shared/json"
+import type { JsonValue } from "#shared/json.ts"
 
 export interface HttpRequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"

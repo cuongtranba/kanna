@@ -1,6 +1,6 @@
 import { z } from "zod"
-import type { JsonObject } from "../json"
-import { isJsonObject } from "../json"
+import type { JsonObject } from "#shared/json.ts"
+import { isJsonObject } from "#shared/json.ts"
 import { GENUI_IDENTIFIER } from "./datasets"
 import { COMPARE_MODES } from "./period"
 import { datasetFilterSchema, periodSpecSchema, SCENARIOS } from "./query"

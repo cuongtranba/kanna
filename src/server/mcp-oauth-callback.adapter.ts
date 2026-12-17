@@ -1,7 +1,7 @@
 import type { Server } from "bun"
-import { MCP_OAUTH_CALLBACK_PATH } from "../shared/types"
-import { toError } from "../shared/errors"
-import { log } from "../shared/log"
+import { MCP_OAUTH_CALLBACK_PATH } from "#shared/types.ts"
+import { toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
 import { OAUTH_PAGE_HEADERS } from "./remote-mcp/oauth-pages"
 import { renderMcpOAuthCallbackPage, type McpOAuthCallbackOutcome } from "./mcp-oauth-callback-page"
 

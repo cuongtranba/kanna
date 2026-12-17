@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../../lib/testing/setupHappyDom"
-import { renderForLoopCheck } from "../../lib/testing/renderForLoopCheck"
+import "#client/lib/testing/setupHappyDom.ts"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { TranscriptRenderOptionsProvider, useTranscriptRenderOptions } from "./render-context"
 
 const STABLE_OPTIONS = { askUserQuestionSurface: "footer" } as const

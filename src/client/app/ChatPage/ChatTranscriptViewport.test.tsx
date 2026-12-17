@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { SubagentPendingTool, SubagentRunSummary } from "../../../shared/types"
+import type { SubagentPendingTool, SubagentRunSummary } from "#shared/types.ts"
 import { collectPendingQuestionRuns, selectPendingMainQuestion } from "./ChatTranscriptViewport"
 
 function makeRun(over: Partial<SubagentRunSummary> = {}): SubagentRunSummary {

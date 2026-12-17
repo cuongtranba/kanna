@@ -1,7 +1,7 @@
-import { Button } from "../ui/button"
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from "../ui/dialog"
-import { SegmentedControl } from "../ui/segmented-control"
-import type { ChatPermissionPolicy, ChatPermissionPolicyOverride } from "../../../shared/permission-policy"
+import { Button } from "#client/components/ui/button.tsx"
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from "#client/components/ui/dialog.tsx"
+import { SegmentedControl } from "#client/components/ui/segmented-control.tsx"
+import type { ChatPermissionPolicy, ChatPermissionPolicyOverride } from "#shared/permission-policy.ts"
 import { ChatPolicyDialogStore } from "./ChatPolicyDialog.store"
 
 interface Props {

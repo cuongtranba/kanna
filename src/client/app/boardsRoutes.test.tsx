@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 
 

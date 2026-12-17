@@ -1,4 +1,4 @@
-import { VALIDATE_UI_TOOL_NAME } from "../tools"
+import { VALIDATE_UI_TOOL_NAME } from "#shared/tools.ts"
 import { alternatives, GENUI_ACTIONS, GENUI_COMPONENTS } from "./catalog"
 import {
   DERIVED_OPS,

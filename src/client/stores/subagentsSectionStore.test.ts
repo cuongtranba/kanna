@@ -1,6 +1,6 @@
 import { test, expect, describe, beforeEach } from "vite-plus/test"
 import { useSubagentsSectionStore } from "./subagentsSectionStore"
-import { DEFAULT_CLAUDE_MODEL_OPTIONS, type SubagentInput } from "../../shared/types"
+import { DEFAULT_CLAUDE_MODEL_OPTIONS, type SubagentInput } from "#shared/types.ts"
 
 function draft(over: Partial<SubagentInput> = {}): SubagentInput {
   return {

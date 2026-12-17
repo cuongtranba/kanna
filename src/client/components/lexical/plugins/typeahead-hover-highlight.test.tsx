@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test"
 import { act, useState } from "react"
 import type { MouseEvent as ReactMouseEvent } from "react"
-import { renderClientMarkup } from "../../../lib/testing/renderClientMarkup"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import {
   isPointerDisplacement,
   useTypeaheadHoverHighlight,

@@ -1,4 +1,4 @@
-import type { TranscriptEntry } from "../../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 export function mergeTranscriptEntries(olderEntries: TranscriptEntry[], recentEntries: TranscriptEntry[]): TranscriptEntry[] {
   const deduped = new Map<string, TranscriptEntry>()

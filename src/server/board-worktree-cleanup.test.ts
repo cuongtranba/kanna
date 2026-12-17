@@ -7,9 +7,9 @@ import {
   worktreeCleanupView,
   type WorktreeCleanupDeps,
 } from "./board-worktree-cleanup"
-import { CLEANUP_DECLINED } from "../shared/boards/worktree-cleanup"
-import type { BoardTemplateDefinition, Card } from "../shared/boards/types"
-import type { GitWorktree } from "../shared/types"
+import { CLEANUP_DECLINED } from "#shared/boards/worktree-cleanup.ts"
+import type { BoardTemplateDefinition, Card } from "#shared/boards/types.ts"
+import type { GitWorktree } from "#shared/types.ts"
 
 const DEFINITION: BoardTemplateDefinition = {
   columns: [

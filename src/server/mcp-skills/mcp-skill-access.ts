@@ -1,5 +1,5 @@
-import type { McpSkillRosterEntry } from "../../shared/kanna-system-prompt"
-import { buildMcpSkillInvocation, parseSlashInvocation, type SlashCommandExpansion } from "../../shared/slash-expansion"
+import type { McpSkillRosterEntry } from "#shared/kanna-system-prompt.ts"
+import { buildMcpSkillInvocation, parseSlashInvocation, type SlashCommandExpansion } from "#shared/slash-expansion.ts"
 import type { McpSkillHost, ReservedSkillNames } from "./mcp-skill-host"
 
 export interface McpSkillAccess {

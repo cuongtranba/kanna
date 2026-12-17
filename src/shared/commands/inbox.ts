@@ -1,8 +1,8 @@
 import { z } from "zod"
 import { defineCommand, defineCommands, REMOTE_ALLOWED, remoteExcluded } from "./define"
 import { idParams } from "./fragments"
-import { INBOX_AUTONOMY_LEVELS } from "../inbox/autonomy"
-import { inboxFilterSchema, inboxPageSchema } from "../inbox/types.schema"
+import { INBOX_AUTONOMY_LEVELS } from "#shared/inbox/autonomy.ts"
+import { inboxFilterSchema, inboxPageSchema } from "#shared/inbox/types.schema.ts"
 import {
   createdWebhookSchema,
   deletedWebhookSchema,
@@ -10,7 +10,7 @@ import {
   updatedWebhookSchema,
   webhookInputSchema,
   webhookPatchSchema,
-} from "../webhooks/types.schema"
+} from "#shared/webhooks/types.schema.ts"
 import { chatIdResultSchema } from "./results/chat"
 import { inboxOutboundIdResultSchema, inboxReplyResultSchema, inboxRetryProblemResultSchema } from "./results/inbox"
 import { okResultSchema } from "./results/common"

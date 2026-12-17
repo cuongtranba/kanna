@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer } from "react"
-import type { DomPort, TimerPort } from "../../ports"
-import { prefersReducedMotion } from "../../lib/motion"
+import type { DomPort, TimerPort } from "#client/ports/index.ts"
+import { prefersReducedMotion } from "#client/lib/motion/index.ts"
 import {
   INITIAL_TYPEWRITER_STATE,
   syncSnapshot,

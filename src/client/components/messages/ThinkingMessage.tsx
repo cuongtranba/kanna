@@ -1,5 +1,5 @@
 import { memo } from "react"
-import type { TranscriptMessageOf } from "../../../shared/types"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 import { ThinkingBlock } from "./ThinkingBlock"
 
 interface Props {

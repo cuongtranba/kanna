@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createBusEnvelope } from "../../shared/service-bus/envelope"
-import type { JsonValue } from "../../shared/json"
-import { namedBusSubject, transcriptBusSubject } from "../../shared/service-bus/subjects"
+import { createBusEnvelope } from "#shared/service-bus/envelope.ts"
+import type { JsonValue } from "#shared/json.ts"
+import { namedBusSubject, transcriptBusSubject } from "#shared/service-bus/subjects.ts"
 import { REDACTED } from "./redact-secrets"
 import { createEventFeed } from "./remote-mcp-event-feed"
 

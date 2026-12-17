@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import type { PaneLeaf, PaneTabKind, PaneTabTarget } from "../../lib/paneTree"
+import type { PaneLeaf, PaneTabKind, PaneTabTarget } from "#client/lib/paneTree/index.ts"
 
 export type PaneRenderer<T extends PaneTabTarget = PaneTabTarget> = (
   target: T,

@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
-import type { CronJobPatch, CronJobSnapshot } from "../../shared/cron/types"
+import "#client/lib/testing/setupHappyDom.ts"
+import type { CronJobPatch, CronJobSnapshot } from "#shared/cron/types.ts"
 import { CronJobEditDialog } from "./CronJobEditDialog"
 
 function job(overrides: Partial<CronJobSnapshot> = {}): CronJobSnapshot {

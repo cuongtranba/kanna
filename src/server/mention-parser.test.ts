@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { Subagent } from "../shared/types"
+import type { Subagent } from "#shared/types.ts"
 import { parseMentions } from "./mention-parser"
 
 function subagent(name: string, id = name): Subagent {

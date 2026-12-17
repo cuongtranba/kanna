@@ -1,4 +1,4 @@
-import { WEBHOOK_BODY_MAX_BYTES, WEBHOOK_ROUTE_PATTERN } from "../../shared/webhooks/types"
+import { WEBHOOK_BODY_MAX_BYTES, WEBHOOK_ROUTE_PATTERN } from "#shared/webhooks/types.ts"
 import type { WebhookService } from "./webhook-service"
 import { jsonReject } from "./webhook-response"
 

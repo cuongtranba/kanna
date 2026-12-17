@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { AgentCoordinator } from "./agent-coordinator"
 import type { ChatAutomationEvent } from "./auto-continue/events"
-import type { TranscriptEntry, SlashCommand } from "../shared/types"
+import type { TranscriptEntry, SlashCommand } from "#shared/types.ts"
 
 function createLoopStore() {
   const chat = {

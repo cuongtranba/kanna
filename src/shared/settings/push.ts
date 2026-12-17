@@ -1,4 +1,4 @@
-import { DEFAULT_VAPID_SUBJECT, isValidVapidSubject } from "../vapid-subject"
+import { DEFAULT_VAPID_SUBJECT, isValidVapidSubject } from "#shared/vapid-subject.ts"
 import { readSettingsSection } from "./read-fields"
 
 export interface PushSettings {

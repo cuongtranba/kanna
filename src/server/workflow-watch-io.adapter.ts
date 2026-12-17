@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync, watch } from "node:fs"
 import { join, dirname, basename } from "node:path"
-import { isJsonObject, safeJsonParse, type JsonValue } from "../shared/json"
+import { isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
 import { readJsonlLinesAt } from "./subagent-transcript-io.adapter"
 
 export interface WorkflowRawFile { runId: string; raw: JsonValue }

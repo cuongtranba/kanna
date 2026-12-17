@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import type { PeerChatOrigin } from "../command-origin"
+import type { PeerChatOrigin } from "#shared/command-origin.ts"
 import { renderPeerPrompt } from "./render-prompt"
 
 const ORIGIN: PeerChatOrigin = {

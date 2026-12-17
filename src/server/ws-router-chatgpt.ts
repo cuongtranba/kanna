@@ -1,7 +1,7 @@
 import { hasAuthorizationResult, withoutIdTokenHint } from "./chatgpt/chatgpt-oauth"
 import type { ChatGptAdvisor } from "./chatgpt/chatgpt-advisor"
 import type { LoopbackCallbackCatcher } from "./mcp-oauth-callback.adapter"
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 import { ackResult } from "./ws-router-ack"
 
 const NOT_AVAILABLE = "ChatGPT sign-in is not available on this server"

@@ -11,11 +11,11 @@ import {
   metricLabel,
   valueFormatOf,
   type DatasetQuery,
-} from "../../../../shared/genui"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../ui/select"
-import { cn } from "../../../lib/utils"
-import { useDatasetDecl, useDatasetQuery } from "../useDatasetQuery"
-import { useGenUIView } from "../view-context"
+} from "#shared/genui/index.ts"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#client/components/ui/select.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { useDatasetDecl, useDatasetQuery } from "#client/components/genui/useDatasetQuery.ts"
+import { useGenUIView } from "#client/components/genui/view-context.tsx"
 import { useDrillState } from "./financial-chart"
 import { defineElement } from "./define-element"
 import { DataStateNotice, PropsIssue, sentimentTone, toneInkClass, TrendIcon } from "./primitives"

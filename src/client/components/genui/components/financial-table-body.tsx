@@ -11,9 +11,9 @@ import {
   type QueryResult,
   type QueryRow,
   type ValueFormat,
-} from "../../../../shared/genui"
-import { cn } from "../../../lib/utils"
-import { isStringList, useElementUiState } from "../useElementUiState"
+} from "#shared/genui/index.ts"
+import { cn } from "#client/lib/utils.ts"
+import { isStringList, useElementUiState } from "#client/components/genui/useElementUiState.ts"
 import { sentimentTone, TABLE_HEAD_CLASS, toneInkClass, useExpandableRows } from "./primitives"
 
 type Element = ComponentRenderProps["element"]

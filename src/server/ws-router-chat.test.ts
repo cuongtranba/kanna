@@ -7,7 +7,7 @@ import type {
   ChatToolCallbackServiceDep,
 } from "./ws-router-chat"
 import { handleChatCommand } from "./ws-router-chat"
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 import { createInboxHarness, publishHarnessProblem } from "./test-helpers/inbox-harness"
 
 
@@ -305,7 +305,7 @@ describe("handleChatCommand", () => {
 
 
   test("chat.loadHistory — returns messages page", async () => {
-    const page: import("../shared/types").ChatHistoryPage = { messages: [] as import("../shared/types").TranscriptEntry[], hasOlder: false, olderCursor: null }
+    const page: import("#shared/types.ts").ChatHistoryPage = { messages: [] as import("#shared/types.ts").TranscriptEntry[], hasOlder: false, olderCursor: null }
     const deps = makeDeps({
       storeOverrides: {
         getMessagesPageBefore: vi.fn(() => page),

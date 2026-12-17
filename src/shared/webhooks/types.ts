@@ -1,5 +1,5 @@
-import type { AgentProvider } from "../core-types"
-import type { InboundHandlerMode, InboundHandling } from "../inbound/handler"
+import type { AgentProvider } from "#shared/core-types.ts"
+import type { InboundHandlerMode, InboundHandling } from "#shared/inbound/handler.ts"
 
 export type WebhookMode = InboundHandlerMode
 

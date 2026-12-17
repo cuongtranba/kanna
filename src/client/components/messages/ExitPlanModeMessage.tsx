@@ -1,15 +1,15 @@
-import { withScopedStore } from "../../lib/createScopedStore"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 import { useCallback, useRef, useEffect, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
 import { Check, CheckCheck, Pencil, CornerDownLeft, ChevronDown, Copy, Send } from "lucide-react"
-import type { HydratedToolCall } from "../../../shared/types"
-import { Button } from "../ui/button"
-import { cn } from "../../lib/utils"
-import { runDetached } from "../../lib/runDetached"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
+import type { HydratedToolCall } from "#shared/types.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useTranscriptRenderOptions } from "./render-context"
-import { renderMarkdownBlocks } from "../lexical/markdown/renderMessage"
+import { renderMarkdownBlocks } from "#client/components/lexical/markdown/renderMessage.tsx"
 import { ExitPlanModeMessageStore } from "./ExitPlanModeMessage.store"
-import { useCopyFeedback, type CopyFeedbackPorts } from "../../stores/copyFeedbackStore"
+import { useCopyFeedback, type CopyFeedbackPorts } from "#client/stores/copyFeedbackStore.ts"
 
 interface Props {
   message: Extract<HydratedToolCall, { toolKind: "exit_plan_mode" }>

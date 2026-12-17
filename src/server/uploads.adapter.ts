@@ -4,9 +4,9 @@ import { copyFile, link, mkdir, open, readFile, rm, stat } from "node:fs/promise
 import type { FileHandle } from "node:fs/promises"
 import path from "node:path"
 import { fileTypeFromBuffer } from "file-type"
-import { isErrnoException } from "../shared/errors"
-import { buildRoutePath, HTTP_ROUTES } from "../shared/http-routes"
-import type { UploadedAttachment } from "../shared/types"
+import { isErrnoException } from "#shared/errors.ts"
+import { buildRoutePath, HTTP_ROUTES } from "#shared/http-routes.ts"
+import type { UploadedAttachment } from "#shared/types.ts"
 import { getProjectUploadDir, projectUploadRelativePath } from "./paths"
 
 export const DEFAULT_BINARY_MIME_TYPE = "application/octet-stream"

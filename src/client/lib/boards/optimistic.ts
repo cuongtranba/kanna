@@ -1,5 +1,5 @@
 
-import type { BoardViewSnapshot, Card } from "../../../shared/boards/types"
+import type { BoardViewSnapshot, Card } from "#shared/boards/types.ts"
 import { findCardColumn, type CardMoveRequest } from "./dnd"
 
 

@@ -6,12 +6,12 @@ import type {
   SlashCommandKind,
   Subagent,
   TranscriptEntry,
-} from "../shared/types"
-import type { BeaconConfig } from "../shared/beacon-config"
-import type { CommandOrigin } from "../shared/command-origin"
-import type { CronRunTag } from "../shared/cron/types"
-import type { JsonValue } from "../shared/json"
-import type { KannaSystemPromptOptions, SkillRosterEntry } from "../shared/kanna-system-prompt"
+} from "#shared/types.ts"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
+import type { CommandOrigin } from "#shared/command-origin.ts"
+import type { CronRunTag } from "#shared/cron/types.ts"
+import type { JsonValue } from "#shared/json.ts"
+import type { KannaSystemPromptOptions, SkillRosterEntry } from "#shared/kanna-system-prompt.ts"
 import type { McpSkillAccess } from "./mcp-skills/mcp-skill-access"
 import type { ChatRecord, ProjectRecord } from "./events"
 import type { ActiveTurn, ClaudeSessionState, CompactionTurnKind, StartingTurn } from "./claude-session-state"

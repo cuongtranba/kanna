@@ -1,15 +1,15 @@
 import { useCallback } from "react"
 import { MoreHorizontal } from "lucide-react"
-import { Button } from "../ui/button"
-import { Input } from "../ui/input"
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
 import { ColorChoice } from "./ColorChoice"
 import { useColumnSettingsStore } from "./ColumnSettings.store"
 import {
   COLUMN_COLOR_TOKENS,
   type ColumnColorToken,
   type ColumnSemantic,
-} from "../../../shared/boards/types"
+} from "#shared/boards/types.ts"
 
 
 export interface ColumnSettingsValue {

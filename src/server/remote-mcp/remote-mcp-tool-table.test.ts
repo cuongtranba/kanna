@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { COMMAND_REGISTRY, remotePolicyOf, type CommandType } from "../../shared/commands"
-import { subscriptionTopicSchema } from "../../shared/protocol.schema"
+import { COMMAND_REGISTRY, remotePolicyOf, type CommandType } from "#shared/commands/index.ts"
+import { subscriptionTopicSchema } from "#shared/protocol.schema.ts"
 import { REMOTE_TOOLS } from "./remote-mcp-tool-table"
 import type { RemoteTool } from "./remote-mcp-tool-spec"
 

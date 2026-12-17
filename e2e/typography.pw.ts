@@ -8,7 +8,7 @@ import {
   FONT_SCALE_MULTIPLIERS,
   FONT_SCALE_STEPS,
   type FontScaleStep,
-} from "../src/shared/design/typography"
+} from "#shared/design/typography.ts"
 
 
 let boot: KannaBoot | undefined

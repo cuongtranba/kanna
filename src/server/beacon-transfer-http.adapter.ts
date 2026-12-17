@@ -1,14 +1,14 @@
 import { constants } from "node:fs"
 import { mkdir, open, rename, rm, stat } from "node:fs/promises"
 import path from "node:path"
-import { errorMessage } from "../shared/errors"
-import { isJsonObject, safeJsonParse } from "../shared/json"
+import { errorMessage } from "#shared/errors.ts"
+import { isJsonObject, safeJsonParse } from "#shared/json.ts"
 import {
   SHA256_HEX,
   TRANSFER_COMPLETE_ROUTE,
   TRANSFER_MAX_CHUNK_BYTES,
   TRANSFER_ROUTE,
-} from "../shared/beacon-transfer"
+} from "#shared/beacon-transfer.ts"
 import { hashFileStreaming } from "./beacon-transfer-files.adapter"
 import { partPathOf } from "./beacon-transfer-files"
 import type { BeaconTransferTickets, TransferOutcome, TransferTicket } from "./beacon-transfer-tickets"

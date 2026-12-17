@@ -1,4 +1,4 @@
-import { fileNoLongerChanged } from "../shared/errors"
+import { fileNoLongerChanged } from "#shared/errors.ts"
 import path from "node:path"
 import {
   formatGitFailure,
@@ -30,7 +30,7 @@ import {
 import type {
   DiffCommitMode,
   DiffCommitResult,
-} from "../shared/types"
+} from "#shared/types.ts"
 import { generateCommitMessageDetailed } from "./generate-commit-message"
 import type { OAuthTokenPool } from "./oauth-pool/oauth-token-pool"
 import { QuickResponseAdapter } from "./quick-response"

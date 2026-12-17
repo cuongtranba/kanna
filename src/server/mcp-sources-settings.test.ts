@@ -3,8 +3,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { AppSettingsManager } from "./app-settings"
-import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "../shared/inbox/autonomy"
-import type { McpSourceInput, McpSourceReply } from "../shared/mcp-sources/types"
+import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "#shared/inbox/autonomy.ts"
+import type { McpSourceInput, McpSourceReply } from "#shared/mcp-sources/types.ts"
 
 let dirs: string[] = []
 let managers: AppSettingsManager[] = []

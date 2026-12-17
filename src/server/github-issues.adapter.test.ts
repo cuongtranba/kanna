@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createGitHubIssuesProvider } from "./github-issues.adapter"
-import type { RemoteSourceRef } from "../shared/boards/types"
+import type { RemoteSourceRef } from "#shared/boards/types.ts"
 
 const SOURCE: RemoteSourceRef = { provider: "github-issues", owner: "o", repo: "r" }
 const AUTH = { token: "t" }

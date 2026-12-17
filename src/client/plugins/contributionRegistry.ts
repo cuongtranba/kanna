@@ -1,6 +1,6 @@
 import type { ComponentType } from "react"
-import type { JsonValue } from "../../shared/json"
-import type { PluginClientContributionMethod } from "../../shared/plugins/host-modules"
+import type { JsonValue } from "#shared/json.ts"
+import type { PluginClientContributionMethod } from "#shared/plugins/host-modules.ts"
 
 export interface PluginTheme {
   readonly colors: {

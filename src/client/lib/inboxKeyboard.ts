@@ -1,6 +1,6 @@
-import type { KeybindingAction } from "../../shared/app-settings-types"
+import type { KeybindingAction } from "#shared/app-settings-types.ts"
 import type { InboxRecord } from "./inboxFilter"
-import { isTypingTarget } from "../components/panes/paneKeyboard"
+import { isTypingTarget } from "#client/components/panes/paneKeyboard.ts"
 import { KEYBINDING_ACTION_LABELS } from "./keybindings"
 
 export type InboxKeyCommand =

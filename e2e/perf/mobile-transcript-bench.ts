@@ -3,7 +3,7 @@ import { dirname, join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 import { chromium, type CDPSession, type Page } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "../boot"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
 import { startFakeAnthropic, type FakeAnthropic } from "./fake-anthropic"
 import { LONG_SESSION_ID, seedLongSession } from "./long-session-fixture"
 

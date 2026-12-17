@@ -5,19 +5,19 @@ import type {
   ServerSnapshot,
   SubscriptionTopic,
   WsEvent,
-} from "../../shared/protocol"
-import { LOG_PREFIX } from "../../shared/branding"
-import { log } from "../../shared/log"
-import { generateUUID } from "../lib/utils"
-import { runDetached } from "../lib/runDetached"
+} from "#shared/protocol.ts"
+import { LOG_PREFIX } from "#shared/branding.ts"
+import { log } from "#shared/log.ts"
+import { generateUUID } from "#client/lib/utils.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
 import type { FrameReceipt } from "./sendToStartingProfiler"
-import type { CommandPort, CommandReply } from "../ports/commandPort"
-import type { DomPort } from "../ports/domPort"
-import type { TimerPort } from "../ports/timerPort"
-import type { WebSocketPort, WebSocketLike } from "../ports/webSocketPort"
-import { domAdapter } from "../adapters/dom.adapter"
-import { timerAdapter } from "../adapters/timer.adapter"
-import { webSocketAdapter } from "../adapters/websocket.adapter"
+import type { CommandPort, CommandReply } from "#client/ports/commandPort.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import type { WebSocketPort, WebSocketLike } from "#client/ports/webSocketPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
+import { webSocketAdapter } from "#client/adapters/websocket.adapter.ts"
 
 export interface KannaSocketPorts {
   dom?: DomPort

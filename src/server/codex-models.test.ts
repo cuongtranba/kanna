@@ -1,8 +1,8 @@
 import { expect, test } from "vite-plus/test"
 import { EventEmitter } from "node:events"
 import { PassThrough } from "node:stream"
-import type { JsonObject, JsonValue } from "../shared/json"
-import { isJsonObject, safeJsonParse } from "../shared/json"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
+import { isJsonObject, safeJsonParse } from "#shared/json.ts"
 import { CODEX_MODEL_LIST_TTL_MS, CodexModelCache, fetchCodexModels, staticCodexModelCatalog } from "./codex-models"
 import type { StdioProcess } from "./stdio-process"
 

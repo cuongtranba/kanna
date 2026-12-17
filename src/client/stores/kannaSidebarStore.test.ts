@@ -8,7 +8,7 @@ import {
   resolveSidebarWidth,
   useKannaSidebarStore,
 } from "./kannaSidebarStore"
-import { EMPTY_CHAT_ACTIVITY, type SidebarProjectGroup } from "../../shared/types"
+import { EMPTY_CHAT_ACTIVITY, type SidebarProjectGroup } from "#shared/types.ts"
 
 function reset() {
   useKannaSidebarStore.setState({

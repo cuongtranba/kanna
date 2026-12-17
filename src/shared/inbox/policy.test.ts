@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import type { JsonValue } from "../json"
+import type { JsonValue } from "#shared/json.ts"
 import { isAttention, inboxTab, raisesNotification, threadSentByAgent } from "./policy"
 import type { InboxActivityItem, InboxThread, InboxThreadState } from "./types"
 

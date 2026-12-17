@@ -1,4 +1,4 @@
-import { errorMessage } from "../shared/errors"
+import { errorMessage } from "#shared/errors.ts"
 import {
   LIST_PEER_CHATS_DESCRIPTION,
   SEND_CHAT_MESSAGE_DESCRIPTION,
@@ -6,9 +6,9 @@ import {
   listPeerChatsInputShape,
   sendChatMessageInputShape,
   waitForChatMessageInputShape,
-} from "../shared/peer-messaging/tool-specs.schema"
+} from "#shared/peer-messaging/tool-specs.schema.ts"
 import { fail, ok, type KannaToolFactory, type ToolResult } from "./kanna-mcp-tool"
-import { LIST_PEER_CHATS_TOOL, SEND_CHAT_MESSAGE_TOOL, WAIT_FOR_CHAT_MESSAGE_TOOL } from "../shared/peer-messaging/tool-names"
+import { LIST_PEER_CHATS_TOOL, SEND_CHAT_MESSAGE_TOOL, WAIT_FOR_CHAT_MESSAGE_TOOL } from "#shared/peer-messaging/tool-names.ts"
 import type { PeerMessenger } from "./peer-messaging/peer-messenger"
 import { listPeerChats, sendChatMessage, waitForChatMessage, type PeerSubagent, type PeerToolResult } from "./peer-messaging/peer-tools"
 import type { KannaMcpDelegationContext } from "./kanna-mcp"

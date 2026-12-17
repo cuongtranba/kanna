@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import { TunnelManager, type SpawnFn, type ChildHandle } from "./tunnel-manager.adapter"
-import { waitFor } from "../test-helpers/wait-for"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 import type { CloudflareTunnelEvent } from "./events"
 
 interface FakeChild extends ChildHandle {

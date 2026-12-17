@@ -7,7 +7,7 @@ import {
   logSendToStartingProfile,
   type SendToStartingProfile,
 } from "./claude-steer-log"
-import { log } from "../shared/log"
+import { log } from "#shared/log.ts"
 
 
 function withEnv(key: string, value: string | undefined, fn: () => void) {

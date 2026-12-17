@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 import { useChatStateStore, selectChatSlice, EMPTY_CHAT_SLICE } from "./chatStateStore"
-import type { ChatOpsEvent } from "../../shared/chat-ops"
-import type { ChatRuntime, ChatSnapshot, TranscriptEntry } from "../../shared/types"
+import type { ChatOpsEvent } from "#shared/chat-ops.ts"
+import type { ChatRuntime, ChatSnapshot, TranscriptEntry } from "#shared/types.ts"
 
 function makeRuntime(chatId: string): ChatRuntime {
   return {

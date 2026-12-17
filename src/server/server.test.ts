@@ -14,10 +14,10 @@ import {
   UPLOAD_DEFAULTS,
   type AppSettingsSnapshot,
   type McpServerConfig,
-} from "../shared/types"
+} from "#shared/types.ts"
 import { buildAgentAppSettingsView } from "./server"
-import { DEFAULT_TAB_MIN_WIDTH } from "../shared/pane-tab-width"
-import { SERVICE_BUS_PUBLIC_DEFAULTS } from "../shared/service-bus/jetstream-config"
+import { DEFAULT_TAB_MIN_WIDTH } from "#shared/pane-tab-width.ts"
+import { SERVICE_BUS_PUBLIC_DEFAULTS } from "#shared/service-bus/jetstream-config.ts"
 
 function makeSnapshot(overrides: Partial<AppSettingsSnapshot> = {}): AppSettingsSnapshot {
   return {

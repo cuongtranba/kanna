@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import type { ServerWebSocket } from "bun"
-import type { JsonValue } from "../shared/json"
+import type { JsonValue } from "#shared/json.ts"
 import {
   SCOPE_SYNC_PROTOCOL,
   UPDATE_PROTOCOL,
@@ -8,11 +8,11 @@ import {
   type BeaconRequest,
   type BeaconResponseFrame,
   type BeaconUpdateStatus,
-} from "../shared/beacon-protocol"
-import type { BeaconScope } from "../shared/beacon-scope"
-import { TRANSFER_PROTOCOL } from "../shared/beacon-transfer"
-import type { BeaconLiveState } from "../shared/beacon-status"
-import type { BeaconUpdateResult } from "../shared/beacon-config"
+} from "#shared/beacon-protocol.ts"
+import type { BeaconScope } from "#shared/beacon-scope.ts"
+import { TRANSFER_PROTOCOL } from "#shared/beacon-transfer.ts"
+import type { BeaconLiveState } from "#shared/beacon-status.ts"
+import type { BeaconUpdateResult } from "#shared/beacon-config.ts"
 import { createBeaconTransferTickets, type BeaconTransferHost } from "./beacon-transfer-tickets"
 import type { BeaconSocketState } from "./ws-router-utils"
 

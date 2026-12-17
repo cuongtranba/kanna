@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { DEFAULT_KEYBINDINGS } from "../shared/types"
-import type { KeybindingsSnapshot } from "../shared/types"
-import type { ClientCommand } from "../shared/protocol"
+import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
+import type { KeybindingsSnapshot } from "#shared/types.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
 import { createWsRouter } from "./ws-router"
 import { createTestEventStore } from "./storage/test-helpers"
 

@@ -1,15 +1,15 @@
 
-import type { TranscriptEntry } from "../../shared/types"
-import type { CronParseError, CronParseResult } from "../../shared/cron/types"
-import type { AgentProvider } from "../../shared/core-types"
-import type { ModelOptions } from "../../shared/provider-model-types"
+import type { TranscriptEntry } from "#shared/types.ts"
+import type { CronParseError, CronParseResult } from "#shared/cron/types.ts"
+import type { AgentProvider } from "#shared/core-types.ts"
+import type { ModelOptions } from "#shared/provider-model-types.ts"
 import type { CronRepair } from "./repair"
 import type { CronConfirm } from "./confirm"
-import { formatCronCommand } from "../../shared/cron/parse-command"
-import { chatAutomationEnvelope, type ChatAutomationEvent, type CronEvent } from "../auto-continue/events"
+import { formatCronCommand } from "#shared/cron/parse-command.ts"
+import { chatAutomationEnvelope, type ChatAutomationEvent, type CronEvent } from "#server/auto-continue/events.ts"
 import { deriveCronJobs } from "./read-model"
 import { planCronArm } from "./preview"
-import { timestamped } from "../../shared/transcript-entry"
+import { timestamped } from "#shared/transcript-entry.ts"
 
 export interface CronCommandStore {
   appendMessage(chatId: string, entry: TranscriptEntry): Promise<void>

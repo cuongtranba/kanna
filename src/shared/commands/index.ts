@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "../json"
+import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { boardCommands } from "./board"
 import { chatCommands } from "./chat"
 import { chatgptCommands } from "./chatgpt"

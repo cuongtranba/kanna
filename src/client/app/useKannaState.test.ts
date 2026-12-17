@@ -14,9 +14,9 @@ import {
   shouldMarkActiveChatRead,
   shouldAutoFollowTranscript,
 } from "./useKannaState"
-import { EMPTY_CHAT_ACTIVITY } from "../../shared/types"
-import type { ChatAttachment, ChatSnapshot, SidebarData, UserPromptEntry } from "../../shared/types"
-import { useSlashCommandsStore } from "../stores/slashCommandsStore"
+import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
+import type { ChatAttachment, ChatSnapshot, SidebarData, UserPromptEntry } from "#shared/types.ts"
+import { useSlashCommandsStore } from "#client/stores/slashCommandsStore.ts"
 
 function createSidebarData(): SidebarData {
   return {

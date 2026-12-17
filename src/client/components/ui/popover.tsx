@@ -1,7 +1,7 @@
 import * as React from "react"
 import * as PopoverPrimitive from "@radix-ui/react-popover"
-import { cn } from "../../lib/utils"
-import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "../../lib/focusOverlay"
+import { cn } from "#client/lib/utils.ts"
+import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "#client/lib/focusOverlay.ts"
 
 const Popover = PopoverPrimitive.Root
 

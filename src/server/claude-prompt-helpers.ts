@@ -1,6 +1,6 @@
 
-import type { ChatAttachment, NormalizedToolCall } from "../shared/types"
-import { isRecord } from "../shared/errors"
+import type { ChatAttachment, NormalizedToolCall } from "#shared/types.ts"
+import { isRecord } from "#shared/errors.ts"
 
 
 function escapeXmlAttribute(value: string) {

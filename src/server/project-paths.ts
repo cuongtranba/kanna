@@ -1,5 +1,5 @@
 import path from "node:path"
-import type { ProjectPathEntry } from "../shared/commands/results/project"
+import type { ProjectPathEntry } from "#shared/commands/results/project.ts"
 import {
   pathExists,
   readDirEntries,

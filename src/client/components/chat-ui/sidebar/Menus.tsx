@@ -1,8 +1,8 @@
 import { type ReactNode } from "react"
 import { Archive, Code, Copy, EyeOff, FolderOpen, MessageSquare, MessageSquareOff, Pencil, Pin, PinOff, ScrollText, ShieldAlert, ShieldCheck, Split, SquareKanban, Star, StarOff, Trash2 } from "lucide-react"
-import { ContextMenu, ContextMenuTrigger } from "../../ui/context-menu"
-import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover"
-import { InputPopoverStore } from "../InputPopover.store"
+import { ContextMenu, ContextMenuTrigger } from "#client/components/ui/context-menu.tsx"
+import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
+import { InputPopoverStore } from "#client/components/chat-ui/InputPopover.store.ts"
 import {
   ContextMenuActions,
   PopoverMenuActions,

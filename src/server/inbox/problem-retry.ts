@@ -4,12 +4,12 @@ import {
   renderHarnessProblemRetryMessage,
   type HarnessProblemRetryRoute,
   type ReportedHarnessProblem,
-} from "../../shared/harness-problem"
-import { reportedProblemOf } from "../../shared/inbox/policy"
-import type { AgentCoordinator } from "../agent-coordinator"
-import type { EventStore } from "../event-store"
-import { addCounter, HARNESS_PROBLEM_RETRIES } from "../observability"
-import { createSerialQueue } from "../serial-lane"
+} from "#shared/harness-problem.ts"
+import { reportedProblemOf } from "#shared/inbox/policy.ts"
+import type { AgentCoordinator } from "#server/agent-coordinator.ts"
+import type { EventStore } from "#server/event-store.ts"
+import { addCounter, HARNESS_PROBLEM_RETRIES } from "#server/observability.ts"
+import { createSerialQueue } from "#server/serial-lane.ts"
 import type { InboxRegistry } from "./inbox-registry"
 
 export type ProblemRetryResult = { ok: true; route: HarnessProblemRetryRoute } | { ok: false; error: string }

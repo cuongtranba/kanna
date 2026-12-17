@@ -1,9 +1,9 @@
 import { createConnection } from "node:net"
 import { createInterface } from "node:readline"
-import { type LoadedModule } from "../../shared/dynamic-module"
-import { errorMessage, isRecord } from "../../shared/errors"
-import { type JsonValue } from "../../shared/json"
-import { hostModuleUnavailableMessage, PLUGIN_HOST_GLOBAL, type PluginClientContributionMethod } from "../../shared/plugins/host-modules"
+import { type LoadedModule } from "#shared/dynamic-module.ts"
+import { errorMessage, isRecord } from "#shared/errors.ts"
+import { type JsonValue } from "#shared/json.ts"
+import { hostModuleUnavailableMessage, PLUGIN_HOST_GLOBAL, type PluginClientContributionMethod } from "#shared/plugins/host-modules.ts"
 import { SERVER_HOST_MODULE_TABLE } from "./server-host-modules"
 import {
   encodePluginLine,

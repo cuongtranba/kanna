@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto"
-import { log } from "../../shared/log"
-import type { InboundHandling } from "../../shared/inbound/handler"
-import type { AgentProvider } from "../../shared/types"
+import { log } from "#shared/log.ts"
+import type { InboundHandling } from "#shared/inbound/handler.ts"
+import type { AgentProvider } from "#shared/types.ts"
 import {
   WEBHOOK_RATE_LIMIT_PER_MINUTE,
   WEBHOOK_RECENT_DELIVERY_IDS,
@@ -11,8 +11,8 @@ import {
   type WebhookPatch,
   type WebhooksSnapshot,
   type WebhookSummary,
-} from "../../shared/webhooks/types"
-import { mergeWebhookModel, validateWebhookInput } from "../../shared/webhooks/validate"
+} from "#shared/webhooks/types.ts"
+import { mergeWebhookModel, validateWebhookInput } from "#shared/webhooks/validate.ts"
 import {
   compileWebhookFilter,
   rejectingWebhookFilter,
@@ -20,7 +20,7 @@ import {
   type WebhookFilterInput,
   type WebhookFilterVerdict,
 } from "./webhook-filter"
-import { RateLimiter, type RateDecision } from "../rate-limiter"
+import { RateLimiter, type RateDecision } from "#server/rate-limiter.ts"
 
 export interface StoredWebhook extends WebhookConfig {
   secret: string

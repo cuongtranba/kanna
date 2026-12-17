@@ -1,6 +1,6 @@
 import { test, expect } from "vite-plus/test"
 import { startMcpOAuth, ensureFreshMcpToken } from "./mcp-oauth.adapter"
-import type { McpServerConfig, McpOAuthState } from "../shared/types"
+import type { McpServerConfig, McpOAuthState } from "#shared/types.ts"
 import type { OAuthClientInformationFull, OAuthTokens, AuthorizationServerMetadata } from "@modelcontextprotocol/sdk/shared/auth.js"
 
 function baseConfig(): McpServerConfig {

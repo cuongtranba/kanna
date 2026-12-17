@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { STORE_VERSION } from "../shared/types"
-import { FULL_ACCESS_HARNESS, harnessOf, newProjectHarness, type HarnessProfile } from "../shared/harness-profile"
+import { STORE_VERSION } from "#shared/types.ts"
+import { FULL_ACCESS_HARNESS, harnessOf, newProjectHarness, type HarnessProfile } from "#shared/harness-profile.ts"
 import { EventStore } from "./event-store"
 
 const tempDirs: string[] = []

@@ -1,4 +1,4 @@
-import { oklchToRgbString, parseOklchColor } from "../../../../shared/design/contrast"
+import { oklchToRgbString, parseOklchColor } from "#shared/design/contrast.ts"
 import { CATEGORICAL_SLOTS } from "./chart-model"
 
 export interface ChartTheme {

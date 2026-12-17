@@ -13,7 +13,7 @@ import {
   slugFieldId,
   toggleRequired,
 } from "./cardSchemaDraft"
-import type { FieldDef } from "../../../shared/boards/types"
+import type { FieldDef } from "#shared/boards/types.ts"
 
 const FIELDS: readonly FieldDef[] = [
   { id: "description", label: "Description", kind: "longtext", options: null, required: false },

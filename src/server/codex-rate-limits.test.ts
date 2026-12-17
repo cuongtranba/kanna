@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { JsonValue } from "../shared/json"
+import type { JsonValue } from "#shared/json.ts"
 import { AsyncQueue } from "./async-queue"
 import type { HarnessEvent } from "./harness-types"
 import { CodexRateLimits, usageLimitResetAt, type CodexRequest } from "./codex-rate-limits"

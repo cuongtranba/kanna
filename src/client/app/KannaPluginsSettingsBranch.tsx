@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { selectInstalledPlugins, selectPluginsEnabled, useAppSettingsStore } from "../stores/appSettingsStore"
+import { selectInstalledPlugins, selectPluginsEnabled, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useOptionalKannaSocket } from "./KannaSocketProvider"
 import { buildKannaPluginsSectionHandlers, KannaPluginsSection } from "./KannaPluginsSection"
 

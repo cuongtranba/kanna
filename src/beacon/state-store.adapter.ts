@@ -1,6 +1,6 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
-import { isJsonObject, safeJsonParse } from "../shared/json"
+import { isJsonObject, safeJsonParse } from "#shared/json.ts"
 import type { BeaconState, BeaconStateStore } from "./ports"
 
 export function createStateStore(path: string): BeaconStateStore {

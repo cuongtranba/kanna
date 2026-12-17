@@ -6,12 +6,12 @@ import { EventStore } from "./event-store"
 import { deriveChatSnapshot } from "./read-models"
 import { diffChatMeta } from "./chat-ops-diff"
 import type { ChatMetaSignatures } from "./chat-ops-diff"
-import { applyChatOps } from "../shared/chat-ops"
-import { parseSchedule } from "../shared/cron/parse-schedule"
+import { applyChatOps } from "#shared/chat-ops.ts"
+import { parseSchedule } from "#shared/cron/parse-schedule.ts"
 import { AUTO_CONTINUE_EVENT_VERSION } from "./auto-continue/events"
-import { STORE_VERSION } from "../shared/types"
-import { MAX_SUBAGENT_RUNS_PER_CHAT } from "../shared/subagent-types"
-import type { ChatSnapshot, KannaStatus, TranscriptEntry } from "../shared/types"
+import { STORE_VERSION } from "#shared/types.ts"
+import { MAX_SUBAGENT_RUNS_PER_CHAT } from "#shared/subagent-types.ts"
+import type { ChatSnapshot, KannaStatus, TranscriptEntry } from "#shared/types.ts"
 
 const FIXED_NOW = 1700000100000
 const FULL_LIMIT = 1000

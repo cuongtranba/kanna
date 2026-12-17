@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process"
 import { mkdir, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
-import type { BeaconOs } from "../../shared/beacon-protocol"
+import type { BeaconOs } from "#shared/beacon-protocol.ts"
 import {
   LINK_MIME_TYPE,
   MAC_LOGIN_LABEL,

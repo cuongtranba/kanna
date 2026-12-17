@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
-import { usePluginContributionsStore } from "../stores/pluginContributionsStore"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { usePluginContributionsStore } from "#client/stores/pluginContributionsStore.ts"
 import { PluginPage } from "./PluginPage"
 
 const cleanups: Array<() => Promise<void>> = []

@@ -1,6 +1,6 @@
-import { cn } from "../../lib/utils"
-import { type ContextWindowSnapshot, formatContextWindowTokens, formatPercentage } from "../../lib/contextWindow"
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
+import { cn } from "#client/lib/utils.ts"
+import { type ContextWindowSnapshot, formatContextWindowTokens, formatPercentage } from "#client/lib/contextWindow.ts"
+import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
 
 export function ContextWindowMeter({ usage }: { usage: ContextWindowSnapshot }) {
   const usedPercentage = usage.usedPercentage !== null && Number.isFinite(usage.usedPercentage)

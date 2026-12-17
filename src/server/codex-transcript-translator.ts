@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
-import { computeCostUsd, type ModelPrice } from "../shared/token-pricing"
-import { buildContentUrlForFilePath } from "../shared/projectFileUrl"
+import { computeCostUsd, type ModelPrice } from "#shared/token-pricing.ts"
+import { buildContentUrlForFilePath } from "#shared/projectFileUrl.ts"
 import { inferAttachmentContentType } from "./uploads"
 import type {
   AskUserQuestionItem,
@@ -8,13 +8,13 @@ import type {
   ImageGenerationStatus,
   TodoItem,
   TranscriptEntry,
-} from "../shared/types"
-import { log } from "../shared/log"
-import { asRecord } from "../shared/errors"
-import { asFiniteNumber } from "../shared/numeric"
+} from "#shared/types.ts"
+import { log } from "#shared/log.ts"
+import { asRecord } from "#shared/errors.ts"
+import { asFiniteNumber } from "#shared/numeric.ts"
 import { toJsonArray, toJsonObject } from "./json-boundary"
-import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "../shared/json"
-import { codexErrorInfoTag } from "../shared/codex-error-classification"
+import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { codexErrorInfoTag } from "#shared/codex-error-classification.ts"
 import type {
   CollabAgentToolCallItem,
   DynamicToolCallOutputContentItem,
@@ -26,7 +26,7 @@ import type {
   TurnPlanStep,
 } from "./codex-app-server-protocol"
 import { dynamicToolPayload, genericDynamicToolCall } from "./codex-tool-payloads"
-import { timestamped } from "../shared/transcript-entry"
+import { timestamped } from "#shared/transcript-entry.ts"
 import { mirroredUsageSnapshot } from "./context-usage-snapshot"
 
 export interface TranslationContext {

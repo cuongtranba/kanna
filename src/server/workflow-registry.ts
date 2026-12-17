@@ -1,9 +1,9 @@
 import type { WorkflowJournalEntry, WorkflowRawFile, WorkflowRunDirInfo } from "./workflow-watch-io.adapter"
-import { parseWorkflowRunFile, toRunSummary } from "../shared/workflow-types"
-import type { WorkflowAgentProgress, WorkflowRun, WorkflowRunSummary } from "../shared/workflow-types"
+import { parseWorkflowRunFile, toRunSummary } from "#shared/workflow-types.ts"
+import type { WorkflowAgentProgress, WorkflowRun, WorkflowRunSummary } from "#shared/workflow-types.ts"
 import { parseAgentTranscriptLines } from "./agent-transcript-parse"
 import { createWatchedRegistry } from "./watched-registry"
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 export interface WorkflowRegistryDeps {
   read: (dir: string) => WorkflowRawFile[]

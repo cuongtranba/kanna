@@ -1,6 +1,6 @@
-import type { BeaconFrame, BeaconOs } from "../shared/beacon-protocol"
-import type { BeaconTransferResult } from "../shared/beacon-transfer"
-import type { JsonValue } from "../shared/json"
+import type { BeaconFrame, BeaconOs } from "#shared/beacon-protocol.ts"
+import type { BeaconTransferResult } from "#shared/beacon-transfer.ts"
+import type { JsonValue } from "#shared/json.ts"
 
 export class BeaconScopeError extends Error {
   constructor(message: string) {

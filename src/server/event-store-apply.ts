@@ -1,4 +1,4 @@
-import type { AgentProvider, TranscriptEntry } from "../shared/types"
+import type { AgentProvider, TranscriptEntry } from "#shared/types.ts"
 import type { StoreEvent, StoreState } from "./events"
 import { isEventOf } from "./event-routes"
 import {

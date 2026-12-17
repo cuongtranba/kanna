@@ -1,5 +1,5 @@
 import { summarizeGitFailure } from "./diff-store-io.adapter"
-import type { ChatSyncResult, DiffCommitMode, DiffCommitResult } from "../shared/types"
+import type { ChatSyncResult, DiffCommitMode, DiffCommitResult } from "#shared/types.ts"
 
 export type GitFailureContext = "commit" | "push" | "pull" | "fetch" | "publish"
 

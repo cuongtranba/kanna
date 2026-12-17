@@ -1,5 +1,5 @@
 import type { StateCreator } from "zustand"
-import { createScopedStore } from "../../lib/createScopedStore"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
 
 const MIN_SCALE = 0.25
 const MAX_SCALE = 8

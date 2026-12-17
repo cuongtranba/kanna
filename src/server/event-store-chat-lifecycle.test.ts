@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { AgentProvider } from "../shared/types"
+import type { AgentProvider } from "#shared/types.ts"
 import type { ChatRecord, ChatTimingState, ProjectRecord, StackRecord, StoreState } from "./events"
 import type { ChatAutomationEvent } from "./auto-continue/events"
-import { MAX_RECENT_CRON_RUNS } from "../shared/cron/types"
+import { MAX_RECENT_CRON_RUNS } from "#shared/cron/types.ts"
 import {
   applyChatLifecycleEvent,
   applyChatMessageMetadata,

@@ -4,10 +4,10 @@ import type {
   HydratedAskUserQuestionToolCall,
   HydratedExitPlanModeToolCall,
   SubagentPendingTool,
-} from "../../../shared/types"
+} from "#shared/types.ts"
 import { useCallback } from "react"
-import { CLAUDE_ASK_USER_QUESTION_TOOL_NAME, CLAUDE_EXIT_PLAN_MODE_TOOL_NAME, normalizeToolCall } from "../../../shared/tools"
-import { Spinner } from "../ui/spinner"
+import { CLAUDE_ASK_USER_QUESTION_TOOL_NAME, CLAUDE_EXIT_PLAN_MODE_TOOL_NAME, normalizeToolCall } from "#shared/tools.ts"
+import { Spinner } from "#client/components/ui/spinner.tsx"
 import { AskUserQuestionMessage } from "./AskUserQuestionMessage"
 import { ExitPlanModeMessage, useExitPlanModeResponding } from "./ExitPlanModeMessage"
 

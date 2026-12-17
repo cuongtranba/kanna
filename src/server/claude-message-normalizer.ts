@@ -1,13 +1,13 @@
 
-import type { TranscriptEntry } from "../shared/types"
-import type { CompactBoundaryMetadata } from "../shared/transcript-types"
-import { isRecord } from "../shared/errors"
+import type { TranscriptEntry } from "#shared/types.ts"
+import type { CompactBoundaryMetadata } from "#shared/transcript-types.ts"
+import { isRecord } from "#shared/errors.ts"
 import { toJsonArray, toJsonObject } from "./json-boundary"
-import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "../shared/json"
-import { normalizeToolCall } from "../shared/tools"
-import { SANDBOX_UNAVAILABLE_MESSAGE } from "../shared/harness-profile"
-import { timestamped } from "../shared/transcript-entry"
-import { retractionEntries } from "../shared/transcript-retraction"
+import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { normalizeToolCall } from "#shared/tools.ts"
+import { SANDBOX_UNAVAILABLE_MESSAGE } from "#shared/harness-profile.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import { retractionEntries } from "#shared/transcript-retraction.ts"
 
 
 function stringFromUnknown<T>(value: T): string {

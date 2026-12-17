@@ -1,14 +1,14 @@
 import { useCallback } from "react"
 import { MessageCircleQuestion } from "lucide-react"
-import type { HydratedToolCall, AskUserQuestionItem, AskUserQuestionAnswerMap } from "../../../shared/types"
-import { errorMessage } from "../../../shared/errors"
-import { cn } from "../../lib/utils"
-import { askUserQuestionAnswerFor, askUserQuestionKey } from "../../lib/askUserQuestionJson"
+import type { HydratedToolCall, AskUserQuestionItem, AskUserQuestionAnswerMap } from "#shared/types.ts"
+import { errorMessage } from "#shared/errors.ts"
+import { cn } from "#client/lib/utils.ts"
+import { askUserQuestionAnswerFor, askUserQuestionKey } from "#client/lib/askUserQuestionJson.ts"
 import { useTranscriptRenderOptions } from "./render-context"
 import { AskUserQuestionInteractive } from "./AskUserQuestionInteractive"
 import { AskUserQuestionMessageStore } from "./AskUserQuestionMessage.store"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
-import { Spinner } from "../ui/spinner"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { Spinner } from "#client/components/ui/spinner.tsx"
 
 interface Props {
   message: Extract<HydratedToolCall, { toolKind: "ask_user_question" }>

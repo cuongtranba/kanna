@@ -1,4 +1,4 @@
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 import type { WorkflowRegistry } from "./workflow-registry"
 import type { SubagentTranscriptRegistry } from "./subagent-transcript-registry"
 import type { EventStore } from "./event-store"

@@ -8,8 +8,8 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import { timerAdapter } from "../../adapters/timer.adapter"
-import type { TimerPort } from "../../ports/timerPort"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
 import { Button } from "./button"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "./dialog"
 import { Input } from "./input"

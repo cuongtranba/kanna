@@ -6,15 +6,15 @@ import {
   DELEGATE_SUBAGENT_TOOL_NAME,
   INTEGRATE_LOOP_BRANCHES_TOOL_NAME,
   STOP_LOOP_TOOL_NAME,
-} from "../shared/tools"
-import { unattendedFraming } from "../shared/harness-problem"
-import type { AgentProvider } from "../shared/core-types"
+} from "#shared/tools.ts"
+import { unattendedFraming } from "#shared/harness-problem.ts"
+import type { AgentProvider } from "#shared/core-types.ts"
 import {
   LOOP_FAILED_APPROACH_LABEL,
   LOOP_TASK_BRANCH_LABEL,
   LOOP_TASK_WORKTREE_LABEL,
   LOOP_WORKER_OWNER_PLACEHOLDER,
-} from "../shared/loop-progress"
+} from "#shared/loop-progress.ts"
 
 export interface ParallelPromptArgs {
   goal: string

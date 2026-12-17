@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { compactCronRunEvents } from "../cron/compact"
+import { compactCronRunEvents } from "#server/cron/compact.ts"
 import { compactAutoContinueEvents } from "./compact"
 import { compactLoopWakeEvents } from "./compact-loop-wakes"
 import type { ChatAutomationEvent } from "./events"

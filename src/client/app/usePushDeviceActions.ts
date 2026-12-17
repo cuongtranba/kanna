@@ -1,5 +1,5 @@
 import { useCallback } from "react"
-import { usePushSettingsStore } from "../stores/pushSettingsStore"
+import { usePushSettingsStore } from "#client/stores/pushSettingsStore.ts"
 import type { KannaState } from "./useKannaState"
 import {
   clearStoredPushDeviceId,

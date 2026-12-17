@@ -1,7 +1,7 @@
 
-import { formatCronRepairRequest } from "../../shared/cron/repair-report"
-import type { CronParseError, CronParsePart } from "../../shared/cron/types"
-import type { ModelEscalation } from "../model-escalation"
+import { formatCronRepairRequest } from "#shared/cron/repair-report.ts"
+import type { CronParseError, CronParsePart } from "#shared/cron/types.ts"
+import type { ModelEscalation } from "#server/model-escalation.ts"
 
 const REPAIRABLE_PARTS: readonly CronParsePart[] = [
   "instruction",

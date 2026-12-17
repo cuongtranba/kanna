@@ -1,6 +1,6 @@
 
-import { isRecord } from "../shared/errors"
-import { isJsonArray, isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "../shared/json"
+import { isRecord } from "#shared/errors.ts"
+import { isJsonArray, isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "#shared/json.ts"
 
 const MAX_DEPTH = 64
 

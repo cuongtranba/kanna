@@ -1,5 +1,5 @@
-import type { PackageInventorySnapshot, PackageUpdateApplier, PackageUpdateChecker, PackageUpdateSnapshot, PackageUpdateStatus, PackageApplyResult, PackageId, PackageAutoApplyHistoryEntry } from "../shared/packages/types"
-import type { PackageUpdateSettings } from "../shared/app-settings-types"
+import type { PackageInventorySnapshot, PackageUpdateApplier, PackageUpdateChecker, PackageUpdateSnapshot, PackageUpdateStatus, PackageApplyResult, PackageId, PackageAutoApplyHistoryEntry } from "#shared/packages/types.ts"
+import type { PackageUpdateSettings } from "#shared/app-settings-types.ts"
 import {
   addCounter,
   PACKAGE_APPLY_DURATION_MS,

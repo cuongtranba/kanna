@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import type { TranscriptMessageOf } from "../../../shared/types"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 import { LoopDisarmedMessage } from "./LoopDisarmedMessage"
 
 const base = { id: "m-1", timestamp: "2026-08-30T00:00:00Z" }

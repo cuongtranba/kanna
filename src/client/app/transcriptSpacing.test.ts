@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { HydratedTranscriptMessage } from "../../shared/transcript-types"
+import type { HydratedTranscriptMessage } from "#shared/transcript-types.ts"
 import { buildResolvedTranscriptRows } from "./KannaTranscript"
 import { NO_LATEST_TOOL_IDS } from "./derived"
 import {

@@ -1,7 +1,7 @@
-import type { BusEnvelope } from "../service-bus/envelope"
-import { namedBusSubject } from "../service-bus/subjects"
-import { isJsonObject, type JsonValue } from "../json"
-import { reportedHarnessProblem, retriedHarnessProblem, type ReportedHarnessProblem, type RetriedHarnessProblem } from "../harness-problem"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { namedBusSubject } from "#shared/service-bus/subjects.ts"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import { reportedHarnessProblem, retriedHarnessProblem, type ReportedHarnessProblem, type RetriedHarnessProblem } from "#shared/harness-problem.ts"
 import {
   INBOX_REPLY_MAX_CHARS,
   type InboxActivityItem,

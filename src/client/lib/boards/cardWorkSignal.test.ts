@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { EMPTY_CHAT_ACTIVITY, type ChatActivity } from "../../../shared/types"
+import { EMPTY_CHAT_ACTIVITY, type ChatActivity } from "#shared/types.ts"
 import { cardWorkSignal, type CardChatFacts } from "./cardWorkSignal"
 
 function facts(rows: Record<string, CardChatFacts>): Record<string, CardChatFacts> {

@@ -1,36 +1,36 @@
 import { useEffect } from "react"
 import { Monitor, Moon, Sun } from "lucide-react"
-import { APP_VERSION } from "../../shared/branding"
-import { isChatSoundId, isChatSoundPreference, isEditorPreset, type UpdateSnapshot } from "../../shared/types"
-import { isFontScaleStep, resolveEffectiveScaleStep, type FontScaleStep } from "../../shared/design/typography"
-import type { EditorPreset } from "../../shared/protocol"
-import { EDITOR_OPTIONS, EditorIcon } from "../components/editor-icons"
-import { SettingsRow } from "../components/settings/SettingsList"
-import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
-import { SegmentedControl } from "../components/ui/segmented-control"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select"
-import { useTheme, type ThemePreference } from "../hooks/useTheme"
-import { playChatNotificationSound } from "../lib/chatSounds"
-import { runDetached } from "../lib/runDetached"
-import { handleTextInputKeyDown } from "../lib/settings-input"
+import { APP_VERSION } from "#shared/branding.ts"
+import { isChatSoundId, isChatSoundPreference, isEditorPreset, type UpdateSnapshot } from "#shared/types.ts"
+import { isFontScaleStep, resolveEffectiveScaleStep, type FontScaleStep } from "#shared/design/typography.ts"
+import type { EditorPreset } from "#shared/protocol.ts"
+import { EDITOR_OPTIONS, EditorIcon } from "#client/components/editor-icons.tsx"
+import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { SegmentedControl } from "#client/components/ui/segmented-control.tsx"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "#client/components/ui/select.tsx"
+import { useTheme, type ThemePreference } from "#client/hooks/useTheme.tsx"
+import { playChatNotificationSound } from "#client/lib/chatSounds.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
+import { handleTextInputKeyDown } from "#client/lib/settings-input.ts"
 import {
   selectChatSoundId,
   selectChatSoundPreference,
   selectEditorCommandTemplate,
   selectEditorPreset,
   useAppSettingsStore,
-} from "../stores/appSettingsStore"
+} from "#client/stores/appSettingsStore.ts"
 import {
   CHAT_SOUND_OPTIONS,
   useChatSoundPreferencesStore,
   type ChatSoundId,
   type ChatSoundPreference,
-} from "../stores/chatSoundPreferencesStore"
-import { useGeneralSettingsStore } from "../stores/generalSettingsStore"
-import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import { usePreferencesStore } from "../stores/preferences"
-import { getDefaultEditorCommandTemplate, useTerminalPreferencesStore } from "../stores/terminalPreferencesStore"
+} from "#client/stores/chatSoundPreferencesStore.ts"
+import { useGeneralSettingsStore } from "#client/stores/generalSettingsStore.ts"
+import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { usePreferencesStore } from "#client/stores/preferences.ts"
+import { getDefaultEditorCommandTemplate, useTerminalPreferencesStore } from "#client/stores/terminalPreferencesStore.ts"
 import type { KannaState } from "./useKannaState"
 import { useAppSettingsWriter } from "./useAppSettingsWriter"
 

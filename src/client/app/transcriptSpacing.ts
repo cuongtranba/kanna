@@ -1,4 +1,4 @@
-import type { HydratedTranscriptMessage } from "../../shared/transcript-types"
+import type { HydratedTranscriptMessage } from "#shared/transcript-types.ts"
 import type { ResolvedTranscriptRow } from "./KannaTranscript"
 
 export type TranscriptGapPx = 0 | 4 | 8 | 12 | 16 | 24 | 32

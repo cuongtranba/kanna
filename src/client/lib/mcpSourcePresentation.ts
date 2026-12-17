@@ -3,7 +3,7 @@ import {
   MCP_SOURCE_INTERVAL_MIN_MS,
   type McpSourceMode,
   type McpSourceState,
-} from "../../shared/mcp-sources/types"
+} from "#shared/mcp-sources/types.ts"
 import type { StatusTone } from "./statusLabel"
 
 const STATE_LABEL: Readonly<Record<McpSourceState, string>> = {

@@ -6,8 +6,8 @@ import { createInMemoryServiceBus } from "./service-bus/in-memory-service-bus"
 import { InMemoryStorageBackend } from "./storage/in-memory-storage"
 import { parkingClaudeSession, PARKED_QUESTION_ID, PARKED_QUESTIONS } from "./test-helpers/parking-claude-session"
 import { waitFor } from "./test-helpers/wait-for"
-import { isJsonObject, type JsonObject } from "../shared/json"
-import type { BusEnvelope } from "../shared/service-bus/envelope"
+import { isJsonObject, type JsonObject } from "#shared/json.ts"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 
 async function parkedTurn() {
   const store = new EventStore("/virtual-chat-tool-events", new InMemoryStorageBackend())

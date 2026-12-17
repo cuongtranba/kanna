@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { ToolRequest } from "../shared/permission-policy"
-import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "../shared/app-settings-types"
-import { WORKSPACE_HARNESS } from "../shared/harness-profile"
+import type { ToolRequest } from "#shared/permission-policy.ts"
+import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "#shared/app-settings-types.ts"
+import { WORKSPACE_HARNESS } from "#shared/harness-profile.ts"
 import type { ChatRecord, ProjectRecord, StackRecord } from "./events"
 import {
   buildAddProjectToStackEvent,

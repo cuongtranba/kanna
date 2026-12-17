@@ -1,10 +1,10 @@
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
-import type { ProviderCatalogEntry } from "../shared/provider-model-types"
-import { isAgentProvider } from "../shared/types"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
+import type { ProviderCatalogEntry } from "#shared/provider-model-types.ts"
+import { isAgentProvider } from "#shared/types.ts"
 import { ackResult } from "./ws-router-ack"
-import type { WebhookInput, WebhookPatch } from "../shared/webhooks/types"
-import { isInboundHandlerMode, isInboundHandling, type InboundHandling } from "../shared/inbound/handler"
-import { mergeWebhookModel, validateWebhookModel } from "../shared/webhooks/validate"
+import type { WebhookInput, WebhookPatch } from "#shared/webhooks/types.ts"
+import { isInboundHandlerMode, isInboundHandling, type InboundHandling } from "#shared/inbound/handler.ts"
+import { mergeWebhookModel, validateWebhookModel } from "#shared/webhooks/validate.ts"
 import type { WebhookMutation, WebhookRegistry } from "./webhooks/webhook-registry"
 
 function text(value: string | null | undefined): string | undefined {

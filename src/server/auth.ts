@@ -1,4 +1,4 @@
-import { isJsonObject, type JsonValue } from "../shared/json"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import {
   CLIENT_IP_HEADER,
   OWNER_EMAIL,

@@ -6,7 +6,7 @@ import type {
   ChatBranchHistoryEntry,
   ChatBranchHistorySnapshot,
   GithubRelease,
-} from "../shared/types"
+} from "#shared/types.ts"
 
 const LOG_RECORD_SEPARATOR = "\u001e"
 const LOG_FIELD_SEPARATOR = "\u001f"

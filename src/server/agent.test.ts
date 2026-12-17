@@ -14,12 +14,12 @@ import {
   parseConfiguredContextWindowFromModelId,
   resolveFinalTurnUsage,
 } from "./claude-usage-math"
-import { deriveChatTasks } from "../shared/chat-tasks/read-model"
+import { deriveChatTasks } from "#shared/chat-tasks/read-model.ts"
 import { getLatestContextWindowUsage } from "./proactive-compact"
-import type { ChatPermissionPolicy } from "../shared/permission-policy"
-import { POLICY_DEFAULT } from "../shared/permission-policy"
+import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
+import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
 import type { HarnessEvent, HarnessTurn } from "./harness-types"
-import type { ChatAttachment, McpServerConfig, SlashCommand, TranscriptEntry } from "../shared/types"
+import type { ChatAttachment, McpServerConfig, SlashCommand, TranscriptEntry } from "#shared/types.ts"
 import { AUTO_CONTINUE_EVENT_VERSION } from "./auto-continue/events"
 import type { ChatAutomationEvent } from "./auto-continue/events"
 import type { WorkflowRegistry } from "./workflow-registry"

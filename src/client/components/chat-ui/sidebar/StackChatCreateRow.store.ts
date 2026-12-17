@@ -1,5 +1,5 @@
 import type { StateCreator } from "zustand"
-import { createScopedStore } from "../../../lib/createScopedStore"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
 
 export interface StackChatCreateRowState {
   selectedWorktrees: Map<string, string>

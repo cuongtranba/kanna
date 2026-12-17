@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react"
-import { DEFAULT_NEW_PROJECT_ROOT } from "../../shared/branding"
-import type { TimerPort } from "../ports/timerPort"
-import { timerAdapter } from "../adapters/timer.adapter"
+import { DEFAULT_NEW_PROJECT_ROOT } from "#shared/branding.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
 import { Button } from "./ui/button"
 import {
   Dialog,
@@ -18,9 +18,9 @@ import {
   useNewProjectName,
   useNewProjectExistingPath,
   type NewProjectModalTab,
-} from "../stores/newProjectModalStore"
-import { fileNameOfPath } from "../lib/pathUtils"
-import type { ProjectRequest } from "../lib/projectRequest"
+} from "#client/stores/newProjectModalStore.ts"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
+import type { ProjectRequest } from "#client/lib/projectRequest.ts"
 
 export interface NewProjectModalPorts {
   timer?: TimerPort

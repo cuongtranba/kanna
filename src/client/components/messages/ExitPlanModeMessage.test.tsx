@@ -1,9 +1,9 @@
 
 import { describe, expect, test } from "vite-plus/test"
-import { renderThemed } from "../../lib/testing/renderThemed"
+import { renderThemed } from "#client/lib/testing/renderThemed.tsx"
 
 import { ExitPlanModeMessage } from "./ExitPlanModeMessage"
-import type { HydratedToolCall } from "../../../shared/types"
+import type { HydratedToolCall } from "#shared/types.ts"
 
 function planMessage(plan: string): Extract<HydratedToolCall, { toolKind: "exit_plan_mode" }> {
   return {

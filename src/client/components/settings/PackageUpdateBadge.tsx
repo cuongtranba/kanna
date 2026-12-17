@@ -1,9 +1,9 @@
 import { Loader2 } from "lucide-react"
-import { Button } from "../ui/button"
-import { STATUS_PILL_CLASS } from "../../../shared/design/tone-pairings"
-import { repinTarget } from "../../../shared/packages/skill-update-classifier"
-import type { PackageUpdateEntry, UpdateAvailability } from "../../../shared/packages/types"
-import { cn } from "../../lib/utils"
+import { Button } from "#client/components/ui/button.tsx"
+import { STATUS_PILL_CLASS } from "#shared/design/tone-pairings.ts"
+import { repinTarget } from "#shared/packages/skill-update-classifier.ts"
+import type { PackageUpdateEntry, UpdateAvailability } from "#shared/packages/types.ts"
+import { cn } from "#client/lib/utils.ts"
 
 const AVAILABILITY_LABEL: Record<Exclude<UpdateAvailability, "up_to_date">, string> = {
   outdated: "Outdated",

@@ -2,7 +2,7 @@ import { expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import { MessageCodeBlock } from "./MessageCodeBlock"
-import { TestThemeProvider } from "../../../lib/testing/TestThemeProvider"
+import { TestThemeProvider } from "#client/lib/testing/TestThemeProvider.tsx"
 
 test("renders a copy button and the code text for a fenced block with a language", () => {
   const html = renderToStaticMarkup(

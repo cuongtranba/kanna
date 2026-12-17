@@ -10,7 +10,7 @@ import { startWork, startWorkView, type StartWorkDeps } from "./board-start-work
 import { addWorktree, listWorktrees, localBranchExists } from "./worktree-store.adapter"
 import { git, makeTempRepo, type TempRepo } from "./test-helpers/worktree-repo"
 import { resolveSpawnPaths } from "./claude-session-config"
-import type { BoardTemplateDefinition } from "../shared/boards/types"
+import type { BoardTemplateDefinition } from "#shared/boards/types.ts"
 
 
 const DEFINITION: BoardTemplateDefinition = {

@@ -1,9 +1,9 @@
 import { expect, test } from "vite-plus/test"
-import { inboxTab } from "../../shared/inbox/policy"
-import type { InboxThread } from "../../shared/inbox/types"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
-import { createFakeAutopilotClock } from "../test-helpers/autopilot-clock"
-import { createInboxHarness } from "../test-helpers/inbox-harness"
+import { inboxTab } from "#shared/inbox/policy.ts"
+import type { InboxThread } from "#shared/inbox/types.ts"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { createFakeAutopilotClock } from "#server/test-helpers/autopilot-clock.ts"
+import { createInboxHarness } from "#server/test-helpers/inbox-harness.ts"
 import { startInboxSnoozeWaker } from "./inbox-snooze-waker"
 
 const START = 1_000_000

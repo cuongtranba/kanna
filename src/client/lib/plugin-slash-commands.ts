@@ -1,5 +1,5 @@
-import type { SlashCommand } from "../../shared/types"
-import type { PluginCommandCenterItem } from "../plugins/contributionRegistry"
+import type { SlashCommand } from "#shared/types.ts"
+import type { PluginCommandCenterItem } from "#client/plugins/contributionRegistry.ts"
 import { normalizeCommandName } from "./slash-commands"
 
 const EMPTY_PROMPTS: ReadonlyMap<string, string> = new Map()

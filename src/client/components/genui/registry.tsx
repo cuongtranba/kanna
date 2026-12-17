@@ -1,5 +1,5 @@
 import type { ComponentRenderer, ComponentRenderProps } from "@json-render/react"
-import { GENUI_COMPONENTS, type GenUIComponentName } from "../../../shared/genui"
+import { GENUI_COMPONENTS, type GenUIComponentName } from "#shared/genui/index.ts"
 import { FinancialChartElement } from "./components/financial-chart"
 import {
   CompareSelectorElement,

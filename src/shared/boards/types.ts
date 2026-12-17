@@ -1,6 +1,6 @@
 
 import type { CardBlocker } from "./dependencies"
-import { oneOf } from "../vocab"
+import { oneOf } from "#shared/vocab.ts"
 
 
 export const BOARD_OWNER_KINDS = ["project", "stack"] as const

@@ -1,10 +1,10 @@
 import { useMemo } from "react"
-import type { KeybindingAction } from "../../shared/app-settings-types"
-import { domAdapter } from "../adapters/dom.adapter"
-import { formatBindingKeys, getBindingsForAction, pickPlatformBinding } from "../lib/keybindings"
-import { isMacUserAgent } from "../lib/quickSwitcher"
-import type { DomPort } from "../ports/domPort"
-import { selectKeybindings, useKannaStateStore } from "../stores/kannaStateStore"
+import type { KeybindingAction } from "#shared/app-settings-types.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { formatBindingKeys, getBindingsForAction, pickPlatformBinding } from "#client/lib/keybindings.ts"
+import { isMacUserAgent } from "#client/lib/quickSwitcher.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { selectKeybindings, useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 
 export function useInboxShortcutKeys(action: KeybindingAction, dom: DomPort = domAdapter): readonly string[] {
   const keybindings = useKannaStateStore(selectKeybindings)

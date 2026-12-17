@@ -1,4 +1,4 @@
-import { TRANSFER_PART_SUFFIX } from "../shared/beacon-transfer"
+import { TRANSFER_PART_SUFFIX } from "#shared/beacon-transfer.ts"
 
 export type TransferPathOutcome<TValue> = ({ ok: true } & TValue) | { ok: false; error: string }
 

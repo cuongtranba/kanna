@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { createMcpOAuthCallbackCatcher, type McpOAuthCallbackCatcher } from "./mcp-oauth-callback.adapter"
 import { catchMcpOAuthCallback } from "./ws-router-settings"
 import { defaultAppSettingsSnapshot } from "./app-settings"
-import type { AppSettingsPatch, AppSettingsSnapshot, McpServerConfig } from "../shared/types"
+import type { AppSettingsPatch, AppSettingsSnapshot, McpServerConfig } from "#shared/types.ts"
 import type { McpOAuthCallbackOutcome } from "./mcp-oauth-callback-page"
 
 const catchers: McpOAuthCallbackCatcher[] = []

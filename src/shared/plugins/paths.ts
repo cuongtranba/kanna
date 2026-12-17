@@ -1,4 +1,4 @@
-import { getDataRootDir } from "../branding"
+import { getDataRootDir } from "#shared/branding.ts"
 
 type RuntimeEnv = Record<string, string | undefined> | undefined
 

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
-import type { AppSettingsManager } from "../app-settings"
-import type { EventStore } from "../event-store"
+import type { AppSettingsManager } from "#server/app-settings.ts"
+import type { EventStore } from "#server/event-store.ts"
 import type { CloudflareTunnelEvent } from "./events"
 import { tunnelEnvelope } from "./events"
 import { TunnelLifecycle } from "./lifecycle"

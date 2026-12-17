@@ -8,10 +8,10 @@ import {
   $isRangeSelection,
   $isTextNode,
 } from "lexical"
-import { KANNA_COMPOSER_NODES } from "../nodes"
-import { serializeEditorToWire } from "../serialize/editorToWireString"
+import { KANNA_COMPOSER_NODES } from "#client/components/lexical/nodes/index.ts"
+import { serializeEditorToWire } from "#client/components/lexical/serialize/editorToWireString.ts"
 import { decideTab, findSnippetForCaret } from "./SnippetExpandPlugin"
-import type { TextSnippet } from "../../../../shared/types"
+import type { TextSnippet } from "#shared/types.ts"
 
 function snippet(shortcut: string, expansion: string): TextSnippet {
   return { id: `${shortcut}-id`, shortcut, expansion, createdAt: 0, updatedAt: 0 }

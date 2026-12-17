@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { DEFAULT_BEACON_SCOPE } from "../shared/beacon-scope"
-import type { BeaconConfig } from "../shared/beacon-config"
+import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
 import {
   applyBeaconSetters,
   BeaconValidationException,

@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { isErrnoException } from "../shared/errors"
-import type { JsonValue } from "../shared/json"
+import { isErrnoException } from "#shared/errors.ts"
+import type { JsonValue } from "#shared/json.ts"
 
 export interface JsonSettingsFileReader<Snapshot> {
   label: string

@@ -1,6 +1,6 @@
 import { test, expect, describe, beforeEach } from "vite-plus/test"
 import { useMcpServersSectionStore } from "./mcpServersSectionStore"
-import type { McpServerConfig } from "../../shared/types"
+import type { McpServerConfig } from "#shared/types.ts"
 
 const httpServer: McpServerConfig = {
   id: "design",

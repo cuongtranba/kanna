@@ -5,7 +5,7 @@ import {
   normalizeToolContent,
   type ClaudeRawSdkMessage,
 } from "./claude-message-normalizer"
-import type { CompactBoundaryEntry } from "../shared/transcript-types"
+import type { CompactBoundaryEntry } from "#shared/transcript-types.ts"
 
 
 describe("getClaudeAssistantMessageUsageId", () => {

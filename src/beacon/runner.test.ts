@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { BeaconFrame } from "../shared/beacon-protocol"
-import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "../shared/beacon-scope"
+import type { BeaconFrame } from "#shared/beacon-protocol.ts"
+import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "#shared/beacon-scope.ts"
 import type { BeaconActivity } from "./activity"
 import type { BeaconTransport, BeaconUpdater, BeaconUpdateResult } from "./ports"
 import { RESTARTING_REFUSAL } from "./session"

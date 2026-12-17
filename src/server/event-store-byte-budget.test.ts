@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 import {
   fitLimitToByteBudget,
   MIN_RECENT_PAGE_ENTRIES,

@@ -1,4 +1,4 @@
-import { isJsonObject, type JsonValue } from "../../../shared/json"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import { resolvePageRoute } from "./pageTabs"
 import type { PaneTabKind, PaneTabTarget } from "./types"
 

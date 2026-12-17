@@ -1,7 +1,7 @@
-import { toError } from "../../shared/errors"
-import { HTTP_ROUTES, buildRoutePath } from "../../shared/http-routes"
-import type { CommandPort } from "../ports/commandPort"
-import type { PluginFooterPanel } from "../app/PluginsFooterSection"
+import { toError } from "#shared/errors.ts"
+import { HTTP_ROUTES, buildRoutePath } from "#shared/http-routes.ts"
+import type { CommandPort } from "#client/ports/commandPort.ts"
+import type { PluginFooterPanel } from "#client/app/PluginsFooterSection.tsx"
 import {
   createPluginContext,
   createPluginContributionRegistry,

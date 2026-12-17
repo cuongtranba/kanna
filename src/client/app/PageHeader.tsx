@@ -1,6 +1,6 @@
 import type { ComponentType } from "react"
 import { Monitor } from "lucide-react"
-import { cn } from "../lib/utils"
+import { cn } from "#client/lib/utils.ts"
 
 interface PageHeaderProps {
   narrow?: boolean

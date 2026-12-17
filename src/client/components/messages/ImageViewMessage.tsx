@@ -1,8 +1,8 @@
-import { fileNameOfPath } from "../../lib/pathUtils"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 import { InlinePreviewCard } from "./file-preview/InlinePreviewCard"
 import { FilePreviewSheet } from "./file-preview/FilePreviewSheet"
 import type { PreviewSource } from "./file-preview/types"
-import { createToggleStore } from "../../lib/createToggleStore"
+import { createToggleStore } from "#client/lib/createToggleStore.ts"
 
 const ImageViewMessageStore = createToggleStore("ImageViewMessage")
 

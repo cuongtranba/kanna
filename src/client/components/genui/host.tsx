@@ -1,5 +1,5 @@
 import { createContext, useContext, type ComponentType, type ReactNode } from "react"
-import type { DatasetDecl, DatasetQuery, DatasetQueryOutcome } from "../../../shared/genui"
+import type { DatasetDecl, DatasetQuery, DatasetQueryOutcome } from "#shared/genui/index.ts"
 import type { ChartRendererProps } from "./charts/chart-renderer"
 import type { FlowRendererProps } from "./flow/flow-renderer"
 

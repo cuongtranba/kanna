@@ -1,5 +1,5 @@
 
-import { errorMessage } from "../shared/errors"
+import { errorMessage } from "#shared/errors.ts"
 import { nonInteractiveGitEnv } from "./git-runner.adapter"
 import { spawnCapture } from "./process-utils.adapter"
 

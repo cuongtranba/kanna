@@ -1,8 +1,8 @@
 import { useCallback } from "react"
-import { Button } from "../components/ui/button"
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "../components/ui/dialog"
-import { bearerCurlSample, hmacCurlSample, webhookUrl } from "../lib/webhookPresentation"
-import { useWebhooksStore } from "../stores/webhooksStore"
+import { Button } from "#client/components/ui/button.tsx"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "#client/components/ui/dialog.tsx"
+import { bearerCurlSample, hmacCurlSample, webhookUrl } from "#client/lib/webhookPresentation.ts"
+import { useWebhooksStore } from "#client/stores/webhooksStore.ts"
 import { WebhookCopyButton } from "./WebhookCopyButton"
 
 function Sample({ copyId, title, text }: { copyId: string; title: string; text: string }) {

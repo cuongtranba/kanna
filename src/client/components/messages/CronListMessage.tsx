@@ -1,10 +1,10 @@
 import { CalendarClock } from "lucide-react"
-import { cronModeConsequence } from "../../../shared/cron/arm-summary"
-import type { CronJobSnapshot } from "../../../shared/cron/types"
-import { humanizeSchedule } from "../../../shared/cron/humanize"
-import { CRON_USAGE_LINES } from "../../../shared/cron/parse-command"
+import { cronModeConsequence } from "#shared/cron/arm-summary.ts"
+import type { CronJobSnapshot } from "#shared/cron/types.ts"
+import { humanizeSchedule } from "#shared/cron/humanize.ts"
+import { CRON_USAGE_LINES } from "#shared/cron/parse-command.ts"
 import { CronRunStatusPill } from "./CronRunMessage"
-import type { TranscriptMessageOf } from "../../../shared/types"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 
 interface Props {
   message: TranscriptMessageOf<"cron_list">

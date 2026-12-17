@@ -2,8 +2,8 @@ import { query, type SDKMessage } from "@anthropic-ai/claude-agent-sdk"
 import { rm } from "node:fs/promises"
 import { homedir } from "node:os"
 import { join } from "node:path"
-import { claudeTaskListId } from "../src/shared/chat-tasks/types"
-import { isJsonObject, type JsonValue } from "../src/shared/json"
+import { claudeTaskListId } from "#shared/chat-tasks/types.ts"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
 
 interface Turn {
   sessionId: string

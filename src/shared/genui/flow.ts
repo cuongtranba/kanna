@@ -1,4 +1,4 @@
-import type { JsonObject } from "../json"
+import type { JsonObject } from "#shared/json.ts"
 import type { FlowDiagramProps, FlowEdge, FlowNode } from "./catalog"
 
 export interface FlowLink {

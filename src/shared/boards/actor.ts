@@ -1,4 +1,4 @@
-import type { CommandOrigin } from "../command-origin"
+import type { CommandOrigin } from "#shared/command-origin.ts"
 import type { CardActor } from "./types"
 
 const USER: CardActor = { kind: "user" }

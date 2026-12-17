@@ -10,7 +10,7 @@ import {
   toolCallDescription,
   findLastUserMessageId,
 } from "./claude-prompt-helpers"
-import type { ChatAttachment, NormalizedToolCall } from "../shared/types"
+import type { ChatAttachment, NormalizedToolCall } from "#shared/types.ts"
 
 
 function makeAttachment(overrides: Partial<ChatAttachment> = {}): ChatAttachment {

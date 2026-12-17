@@ -9,10 +9,10 @@ import {
   type BeaconRequest,
   type BeaconScopeChange,
   type BeaconUpdateStatus,
-} from "../shared/beacon-protocol"
-import type { BeaconScope } from "../shared/beacon-scope"
-import { errorMessage } from "../shared/errors"
-import type { JsonValue } from "../shared/json"
+} from "#shared/beacon-protocol.ts"
+import type { BeaconScope } from "#shared/beacon-scope.ts"
+import { errorMessage } from "#shared/errors.ts"
+import type { JsonValue } from "#shared/json.ts"
 import { describeBeaconRequest, type BeaconActivity, type BeaconActivityOutcome } from "./activity"
 import {
   BeaconScopeError,

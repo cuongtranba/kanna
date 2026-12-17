@@ -1,6 +1,6 @@
-import type { JsonObject, JsonValue } from "../../shared/json"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
 import type { FollowResult } from "./send-and-wait"
-import { toJsonValue } from "../json-boundary"
+import { toJsonValue } from "#server/json-boundary.ts"
 
 export const MS_PER_SECOND = 1000
 export const DEFAULT_WAIT_SECONDS = 45

@@ -15,7 +15,7 @@ import {
 } from "./claude-autocontinue-commands"
 import { ScheduleManager, type Clock } from "./auto-continue/schedule-manager"
 import { waitFor } from "./test-helpers/wait-for"
-import type { QueuedChatMessage, TranscriptEntry } from "../shared/types"
+import type { QueuedChatMessage, TranscriptEntry } from "#shared/types.ts"
 
 
 function makeQueuedMessage(): QueuedChatMessage {

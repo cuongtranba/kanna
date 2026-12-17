@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { BEACON_RELEASE_TARGETS, type BeaconReleaseTarget } from "../src/beacon/self-update"
+import { BEACON_RELEASE_TARGETS, type BeaconReleaseTarget } from "#beacon/self-update.ts"
 
 const ENTRY = "src/beacon/entry.adapter.ts"
 const OUT_DIR = "dist-beacon"

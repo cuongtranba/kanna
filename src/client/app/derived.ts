@@ -2,8 +2,8 @@ import {
   CLAUDE_ASK_USER_QUESTION_TOOL_NAME,
   CLAUDE_EXIT_PLAN_MODE_TOOL_NAME,
   CLAUDE_TODO_WRITE_TOOL_NAME,
-} from "../../shared/tools"
-import type { HydratedTranscriptMessage, HydratedToolCall, KannaStatus } from "../../shared/types"
+} from "#shared/tools.ts"
+import type { HydratedTranscriptMessage, HydratedToolCall, KannaStatus } from "#shared/types.ts"
 
 function isProcessedToolCall(m: HydratedTranscriptMessage): m is HydratedToolCall {
   return m.kind === "tool"

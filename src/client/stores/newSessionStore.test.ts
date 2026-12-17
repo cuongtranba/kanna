@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import type { TimerPort } from "../ports/timerPort"
-import { MOTION_DURATION } from "../lib/motion"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { MOTION_DURATION } from "#client/lib/motion/index.ts"
 import { selectIsAnySpawning, selectIsSpawning, useNewSessionStore } from "./newSessionStore"
 
 function controllableTimer() {

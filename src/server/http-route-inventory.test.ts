@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { expandRoutePath, HTTP_ROUTES, listHttpRoutes } from "../shared/http-routes"
+import { expandRoutePath, HTTP_ROUTES, listHttpRoutes } from "#shared/http-routes.ts"
 import { startKannaServer } from "./server"
 
 const CLIENT_BUNDLE_MISSING = 503

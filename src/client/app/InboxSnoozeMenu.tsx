@@ -1,18 +1,18 @@
 import { memo, useCallback, useMemo, type ChangeEvent } from "react"
 import { Clock } from "lucide-react"
-import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
-import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover"
-import { snoozeActionKey, snoozeInboxThreads } from "../lib/inboxActions"
-import { formatSnoozeUntil, parseSnoozeInput, snoozePresets, type SnoozePreset } from "../lib/inboxSnooze"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
+import { snoozeActionKey, snoozeInboxThreads } from "#client/lib/inboxActions.ts"
+import { formatSnoozeUntil, parseSnoozeInput, snoozePresets, type SnoozePreset } from "#client/lib/inboxSnooze.ts"
 import {
   selectSnoozeCustom,
   selectSnoozeMenu,
   selectSnoozeOpenedAt,
   useInboxStore,
   type SnoozeMenuId,
-} from "../stores/inboxStore"
-import { usePendingAction } from "../stores/pendingActionsStore"
+} from "#client/stores/inboxStore.ts"
+import { usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { InboxShortcutHint } from "./InboxShortcutHint"
 import { useOptionalKannaSocket } from "./KannaSocketProvider"
 

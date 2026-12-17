@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createLocalSkillAccess, type SkillCatalog } from "./skill-invocation"
-import type { SkillRosterEntry } from "../shared/kanna-system-prompt"
+import type { SkillRosterEntry } from "#shared/kanna-system-prompt.ts"
 
 const SKILL_FILE = "/proj/.claude/skills/kanna-test/SKILL.md"
 const COMMAND_FILE = "/proj/.claude/commands/review.md"

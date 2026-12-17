@@ -2,7 +2,7 @@
 import { cronModeConsequence } from "./arm-summary"
 import { CRON_SHORTCUTS } from "./parse-schedule"
 import type { CronParseError } from "./types"
-import { ARM_CRON_TOOL_NAME, VALIDATE_CRON_TOOL_NAME } from "../tools"
+import { ARM_CRON_TOOL_NAME, VALIDATE_CRON_TOOL_NAME } from "#shared/tools.ts"
 
 export function formatCronDefect(error: CronParseError): string {
   const parts = [`Invalid /cron (${error.part}): ${error.message}`]

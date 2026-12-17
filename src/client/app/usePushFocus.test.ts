@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { ClientCommand } from "../../shared/protocol"
+import type { ClientCommand } from "#shared/protocol.ts"
 import { applyPushFocus, resolveFocusedChatId } from "./usePushFocus"
 
 describe("resolveFocusedChatId", () => {

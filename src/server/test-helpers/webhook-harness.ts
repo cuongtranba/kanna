@@ -1,12 +1,12 @@
-import { EventStore } from "../event-store"
-import { InMemoryStorageBackend } from "../storage/in-memory-storage"
-import { InboxRegistry } from "../inbox/inbox-registry"
-import { createInMemoryServiceBus } from "../service-bus/in-memory-service-bus"
+import { EventStore } from "#server/event-store.ts"
+import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
+import { InboxRegistry } from "#server/inbox/inbox-registry.ts"
+import { createInMemoryServiceBus } from "#server/service-bus/in-memory-service-bus.ts"
 import { createMemoryInboxLog } from "./inbox-harness"
-import { WebhookRegistry, type StoredWebhook, type WebhookStorePort } from "../webhooks/webhook-registry"
-import { WebhookService } from "../webhooks/webhook-service"
-import type { WebhookDeliveryAgent } from "../webhooks/webhook-delivery"
-import { createBusTap } from "../service-bus/event-store-tap"
+import { WebhookRegistry, type StoredWebhook, type WebhookStorePort } from "#server/webhooks/webhook-registry.ts"
+import { WebhookService } from "#server/webhooks/webhook-service.ts"
+import type { WebhookDeliveryAgent } from "#server/webhooks/webhook-delivery.ts"
+import { createBusTap } from "#server/service-bus/event-store-tap.ts"
 
 export function createMemoryWebhookStore(): WebhookStorePort & { saved: StoredWebhook[] } {
   const port = {

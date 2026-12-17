@@ -1,5 +1,5 @@
-import type { BeaconRequest } from "../shared/beacon-protocol"
-import { isJsonObject, type JsonObject, type JsonValue } from "../shared/json"
+import type { BeaconRequest } from "#shared/beacon-protocol.ts"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 
 export type BeaconActivityVerb = "read" | "list" | "search" | "run" | "script" | "send" | "receive"
 

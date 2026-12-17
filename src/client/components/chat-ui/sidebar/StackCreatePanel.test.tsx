@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { TooltipProvider } from "../../ui/tooltip"
+import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import { StackCreatePanel } from "./StackCreatePanel"
 
 const noopAsync = async () => undefined

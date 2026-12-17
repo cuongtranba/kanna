@@ -1,5 +1,5 @@
 
-import type { AppSettingsManager } from "../app-settings"
+import type { AppSettingsManager } from "#server/app-settings.ts"
 import { createPluginService, type InstalledPluginStore, type PluginService } from "./plugin-service"
 
 let instance: PluginService | null = null

@@ -1,5 +1,5 @@
 import { CalendarClock } from "lucide-react"
-import type { CronJobSnapshot } from "../../shared/cron/types"
+import type { CronJobSnapshot } from "#shared/cron/types.ts"
 import { CronJobRow } from "./CronJobRow"
 
 interface Props {

@@ -1,12 +1,12 @@
 
-import type { TranscriptEntry } from "../shared/types"
-import type { JsonValue } from "../shared/json"
-import { providerUsesSdkSession } from "../shared/provider-model-types"
+import type { TranscriptEntry } from "#shared/types.ts"
+import type { JsonValue } from "#shared/json.ts"
+import { providerUsesSdkSession } from "#shared/provider-model-types.ts"
 import { readPlanDecision } from "./claude-spawn-helpers"
 import type { ActiveTurn } from "./claude-session-state"
 import { discardedToolResult, type PendingToolSlots } from "./pending-tool-slot"
 import { normalizeToolContent } from "./claude-message-normalizer"
-import { timestamped } from "../shared/transcript-entry"
+import { timestamped } from "#shared/transcript-entry.ts"
 
 
 interface ToolRespondStore {

@@ -1,7 +1,7 @@
-import type { HarnessProblemRetryMark } from "../harness-problem"
-import type { JsonValue } from "../json"
-import type { BusSource } from "../service-bus/envelope"
-import { oneOf } from "../vocab"
+import type { HarnessProblemRetryMark } from "#shared/harness-problem.ts"
+import type { JsonValue } from "#shared/json.ts"
+import type { BusSource } from "#shared/service-bus/envelope.ts"
+import { oneOf } from "#shared/vocab.ts"
 import type { InboxAutonomyLevel } from "./autonomy"
 
 export const INBOX_THREAD_STATES = ["new", "needs_you", "fyi", "handled", "replied", "archived"] as const

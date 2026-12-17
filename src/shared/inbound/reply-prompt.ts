@@ -1,6 +1,6 @@
-import type { JsonValue } from "../json"
-import { INBOX_REPLY_MAX_CHARS, INBOX_SUMMARY_MAX_CHARS } from "../inbox/types"
-import { INBOX_REPORT_TOOL_NAME } from "../tools"
+import type { JsonValue } from "#shared/json.ts"
+import { INBOX_REPLY_MAX_CHARS, INBOX_SUMMARY_MAX_CHARS } from "#shared/inbox/types.ts"
+import { INBOX_REPORT_TOOL_NAME } from "#shared/tools.ts"
 import {
   fenced,
   inboundUntrustedNotice,

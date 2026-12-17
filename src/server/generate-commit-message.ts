@@ -1,8 +1,8 @@
 import path from "node:path"
 import { QuickResponseAdapter } from "./quick-response"
 import type { z } from "zod"
-import { isJsonObject, type JsonValue } from "../shared/json"
-import type { generateCommitMessageResultSchema } from "../shared/git-diff-types.schema"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import type { generateCommitMessageResultSchema } from "#shared/git-diff-types.schema.ts"
 
 interface CommitMessageFile {
   path: string

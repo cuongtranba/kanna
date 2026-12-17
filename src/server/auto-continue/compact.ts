@@ -1,4 +1,4 @@
-import { compactCronRunEvents } from "../cron/compact"
+import { compactCronRunEvents } from "#server/cron/compact.ts"
 import { compactLoopWakeEvents } from "./compact-loop-wakes"
 import type { ChatAutomationEvent } from "./events"
 

@@ -1,10 +1,10 @@
-import type { SidebarChatRow, SidebarProjectGroup } from "../../../../shared/types"
-import { formatSidebarAgeLabel } from "../../../lib/formatters"
-import { getSidebarChatTimestamp } from "../../../lib/sidebarChats"
-import { runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
+import type { SidebarChatRow, SidebarProjectGroup } from "#shared/types.ts"
+import { formatSidebarAgeLabel } from "#client/lib/formatters.ts"
+import { getSidebarChatTimestamp } from "#client/lib/sidebarChats.ts"
+import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { unarchiveChatKey } from "./sidebarPendingActions"
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../ui/dialog"
-import { Spinner } from "../../ui/spinner"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "#client/components/ui/dialog.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
 
 function ArchivedChatButton({
   chat,

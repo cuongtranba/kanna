@@ -4,7 +4,7 @@ import {
   createAskUserQuestionMessageState,
   type AskUserQuestionMessageState,
 } from "./AskUserQuestionMessage.store"
-import type { AskUserQuestionAnswerMap } from "../../../shared/types"
+import type { AskUserQuestionAnswerMap } from "#shared/types.ts"
 
 const ANSWERS: AskUserQuestionAnswerMap = { "q-1": ["yes"] }
 

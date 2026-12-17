@@ -1,6 +1,6 @@
-import type { TranscriptEntry } from "../shared/types"
-import { timestamped } from "../shared/transcript-entry"
-import { isJsonObject, type JsonObject, type JsonValue } from "../shared/json"
+import type { TranscriptEntry } from "#shared/types.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 import type {
   ToolRequestUserInputParams,
   ToolRequestUserInputQuestion,

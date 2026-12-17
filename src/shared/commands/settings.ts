@@ -7,23 +7,23 @@ import {
   claudeAuthSettingsSchema,
   keybindingsBindingsSchema,
   keybindingsSnapshotSchema,
-} from "../app-settings-types.schema"
-import { llmProviderKindSchema } from "../core-types.schema"
-import { mcpOAuthCompleteResultSchema, mcpOAuthStartResultSchema, mcpServerTestCommandResultSchema } from "../mcp-types.schema"
-import { codexModelCatalogSchema, openRouterModelSchema } from "../provider-model-types.schema"
-import { cloudflareTunnelSettingsSchema } from "../settings/settings.schema"
+} from "#shared/app-settings-types.schema.ts"
+import { llmProviderKindSchema } from "#shared/core-types.schema.ts"
+import { mcpOAuthCompleteResultSchema, mcpOAuthStartResultSchema, mcpServerTestCommandResultSchema } from "#shared/mcp-types.schema.ts"
+import { codexModelCatalogSchema, openRouterModelSchema } from "#shared/provider-model-types.schema.ts"
+import { cloudflareTunnelSettingsSchema } from "#shared/settings/settings.schema.ts"
 import {
   subagentCommandResultSchema,
   subagentDeleteResultSchema,
   subagentInputSchema,
   subagentPatchSchema,
-} from "../subagent-types.schema"
+} from "#shared/subagent-types.schema.ts"
 import {
   githubReleaseSchema,
   llmProviderSnapshotSchema,
   llmProviderValidationResultSchema,
   oauthTokenTestResultSchema,
-} from "../types.schema"
+} from "#shared/types.schema.ts"
 
 const llmProviderParams = z.object({
   provider: llmProviderKindSchema,

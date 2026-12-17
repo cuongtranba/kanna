@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { renderClientMarkup, type ClientRenderResult } from "../../lib/testing/renderClientMarkup"
+import { renderClientMarkup, type ClientRenderResult } from "#client/lib/testing/renderClientMarkup.tsx"
 import { ShareViewPage } from "./ShareViewPage"
-import { datasetDeclSchema, datasetFreezeKey } from "../../../shared/genui"
-import type { JsonObject } from "../../../shared/json"
-import { CHAT_SNAPSHOT_VERSION, type ChatSnapshot, type ChatSnapshotV2 } from "../../../shared/session-share/types"
-import type { TranscriptEntry } from "../../../shared/transcript-types"
+import { datasetDeclSchema, datasetFreezeKey } from "#shared/genui/index.ts"
+import type { JsonObject } from "#shared/json.ts"
+import { CHAT_SNAPSHOT_VERSION, type ChatSnapshot, type ChatSnapshotV2 } from "#shared/session-share/types.ts"
+import type { TranscriptEntry } from "#shared/transcript-types.ts"
 
 const READS: TranscriptEntry[] = ["a.ts", "b.ts", "c.ts"].flatMap((file, index): TranscriptEntry[] => [
   { kind: "tool_call", _id: `call-${index}`, createdAt: 10 + index, tool: { kind: "tool", toolKind: "read_file", toolName: "Read", toolId: `toolu_${index}`, input: { filePath: `/repo/${file}` } } },

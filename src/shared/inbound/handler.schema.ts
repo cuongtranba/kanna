@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { INBOUND_HANDLER_MODES, INBOUND_HANDLINGS, type InboundHandler } from "./handler"
-import { agentProviderSchema } from "../core-types.schema"
-import { assertParity } from "../type-parity"
+import { agentProviderSchema } from "#shared/core-types.schema.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const inboundHandlerModeSchema = z.enum(INBOUND_HANDLER_MODES)
 

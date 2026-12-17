@@ -1,5 +1,5 @@
-import type { TranscriptEntry } from "../shared/types"
-import { timestamped } from "../shared/transcript-entry"
+import type { TranscriptEntry } from "#shared/types.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
 
 export interface TurnErrorAppendStore {
   appendMessage(chatId: string, entry: TranscriptEntry): Promise<void>

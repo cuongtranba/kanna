@@ -2,10 +2,10 @@ import { describe, expect, test } from "vite-plus/test"
 import { getAppAuthStateFromStatus, shouldPlayChatNotificationSound, shouldRedirectToChangelog } from "./App"
 import { getChatNotificationSnapshot, getChatSoundBurstCount, getChatsNewlyWaiting, getNotificationTitle, getNotificationTitleCount } from "./chatNotifications"
 import { DEFAULT_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH, clampSidebarWidth } from "./KannaSidebar"
-import { isBrowserUnfocused, shouldPlayChatSound } from "../lib/chatSounds"
-import { makeFakeDomPort } from "../adapters/testing/makeFakePorts"
-import { EMPTY_CHAT_ACTIVITY } from "../../shared/types"
-import type { AppSettingsSnapshot, SidebarChatRow, SidebarData } from "../../shared/types"
+import { isBrowserUnfocused, shouldPlayChatSound } from "#client/lib/chatSounds.ts"
+import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
+import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
+import type { AppSettingsSnapshot, SidebarChatRow, SidebarData } from "#shared/types.ts"
 
 function createProjectGroup(chats: SidebarChatRow[]) {
   return {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { BEACON_UPDATE_STATES } from "../../shared/beacon-protocol"
+import { BEACON_UPDATE_STATES } from "#shared/beacon-protocol.ts"
 import { beaconUpdateLabel, beaconUpdateTone, isBeaconUpdateInFlight } from "./beaconUpdateStatus"
 
 describe("beacon update status", () => {

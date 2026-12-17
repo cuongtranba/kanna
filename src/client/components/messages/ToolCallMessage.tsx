@@ -1,16 +1,16 @@
 import { X } from "lucide-react"
-import { isRecord } from "../../../shared/errors"
-import type { HydratedToolCall, ReadFileImageBlock } from "../../../shared/types"
+import { isRecord } from "#shared/errors.ts"
+import type { HydratedToolCall, ReadFileImageBlock } from "#shared/types.ts"
 import { MetaRow, MetaLabel, MetaCodeBlock, ExpandableRow, VerticalLineContainer, LucideIconWrapper } from "./shared"
 import { useMemo, type ReactNode } from "react"
 import { useShallow } from "zustand/react/shallow"
-import { AnimatedShinyText } from "../ui/animated-shiny-text"
-import { toolIcon, toolTitle } from "../../lib/toolPresentation"
+import { AnimatedShinyText } from "#client/components/ui/animated-shiny-text.tsx"
+import { toolIcon, toolTitle } from "#client/lib/toolPresentation.ts"
 import { FileContentView } from "./FileContentView"
 import { ImageViewMessage } from "./ImageViewMessage"
 import { WorkflowMessage } from "./WorkflowMessage"
 import { SubagentTaskMessage } from "./SubagentTaskMessage"
-import { useWorkflowsStore, selectRuns } from "../../stores/workflowsStore"
+import { useWorkflowsStore, selectRuns } from "#client/stores/workflowsStore.ts"
 
 interface Props {
   message: HydratedToolCall

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { SidebarData, SidebarProjectGroup } from "../../shared/types"
+import type { SidebarData, SidebarProjectGroup } from "#shared/types.ts"
 import { filterProjectSuggestions, projectRowsFromSidebar } from "./useProjectSuggestions"
 
 const PROJECTS = [

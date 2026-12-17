@@ -1,11 +1,11 @@
-import type { ChatDiffSnapshot } from "../../shared/types"
-import type { StoragePort } from "../ports/storagePort"
-import type { DomPort } from "../ports/domPort"
-import type { TimerPort } from "../ports/timerPort"
+import type { ChatDiffSnapshot } from "#shared/types.ts"
+import type { StoragePort } from "#client/ports/storagePort.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
 import type { SocketStatus } from "./socket"
-import type { UpdateSnapshot } from "../../shared/types"
-import { sameDiffs } from "../../shared/equality"
-import { runDetached } from "../lib/runDetached"
+import type { UpdateSnapshot } from "#shared/types.ts"
+import { sameDiffs } from "#shared/equality.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
 
 
 export { sameDiffs }

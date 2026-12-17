@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { APP_VERSION } from "../../shared/branding"
+import { APP_VERSION } from "#shared/branding.ts"
 import { DEFAULT_WAIT_SECONDS, MS_PER_SECOND, SILENT_WAIT_CAP_SECONDS } from "./remote-mcp-follow-view"
 import { envelopeToToolResult } from "./remote-mcp-views"
 import { mcpOnlyTool, topicTool, type RemoteTool } from "./remote-mcp-tool-spec"

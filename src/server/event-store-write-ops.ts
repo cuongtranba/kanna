@@ -1,13 +1,13 @@
 
-import { projectNotFound, queuedMessageNotFound } from "../shared/errors"
+import { projectNotFound, queuedMessageNotFound } from "#shared/errors.ts"
 import path from "node:path"
-import type { AgentProvider, ModelOptions, QueuedChatMessage, StackBinding } from "../shared/types"
-import { STORE_VERSION, DEFAULT_CHAT_TITLE } from "../shared/types"
-import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "../shared/app-settings-types"
-import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
-import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
-import type { HarnessProblemReport, HarnessProblemRetryRoute } from "../shared/harness-problem"
-import { harnessOf, type HarnessProfile } from "../shared/harness-profile"
+import type { AgentProvider, ModelOptions, QueuedChatMessage, StackBinding } from "#shared/types.ts"
+import { STORE_VERSION, DEFAULT_CHAT_TITLE } from "#shared/types.ts"
+import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "#shared/app-settings-types.ts"
+import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "#shared/permission-policy.ts"
+import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
+import type { HarnessProblemReport, HarnessProblemRetryRoute } from "#shared/harness-problem.ts"
+import { harnessOf, type HarnessProfile } from "#shared/harness-profile.ts"
 import type {
   ChatEvent,
   ChatRecord,
@@ -21,7 +21,7 @@ import type {
   TurnEvent,
   TurnRunConfig,
 } from "./events"
-import { canFormStack, STACK_MIN_PROJECTS } from "../shared/stacks"
+import { canFormStack, STACK_MIN_PROJECTS } from "#shared/stacks.ts"
 import { resolveLocalPath } from "./paths"
 import { liveRecord, requireLiveChat, requireLiveProject, requireLiveStack } from "./event-store-lookup"
 

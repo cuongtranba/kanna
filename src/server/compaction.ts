@@ -1,11 +1,11 @@
 import type { Attributes } from "@opentelemetry/api"
-import type { AgentProvider } from "../shared/types"
+import type { AgentProvider } from "#shared/types.ts"
 import type {
   CompactBoundaryMetadata,
   CompactionTrigger,
   CompactSummaryEntry,
-} from "../shared/transcript-types"
-import { timestamped } from "../shared/transcript-entry"
+} from "#shared/transcript-types.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
 import {
   addCounter,
   recordHistogram,

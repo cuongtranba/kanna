@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
-import { deriveChatTasks } from "../../shared/chat-tasks/read-model"
-import { claudeTaskListId, type NativeTaskEvent } from "../../shared/chat-tasks/types"
+import { deriveChatTasks } from "#shared/chat-tasks/read-model.ts"
+import { claudeTaskListId, type NativeTaskEvent } from "#shared/chat-tasks/types.ts"
 import { integrateLoopBranches } from "./loop-integrate"
 
 const CHAT = "chat-1"

@@ -1,13 +1,13 @@
 import { useCallback } from "react"
-import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
-import { SegmentedControl } from "../components/ui/segmented-control"
-import { Textarea } from "../components/ui/textarea"
-import { draftToStream, lowersLimits, problemsOf, recreateFields, sameStream, streamToDraft } from "../lib/serviceBusDraft"
-import { selectServiceBusSettings, useAppSettingsStore } from "../stores/appSettingsStore"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import { useServiceBusSectionStore } from "../stores/serviceBusSectionStore"
-import { surfaceErrorIn } from "../lib/commandFeedback"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { SegmentedControl } from "#client/components/ui/segmented-control.tsx"
+import { Textarea } from "#client/components/ui/textarea.tsx"
+import { draftToStream, lowersLimits, problemsOf, recreateFields, sameStream, streamToDraft } from "#client/lib/serviceBusDraft.ts"
+import { selectServiceBusSettings, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { useServiceBusSectionStore } from "#client/stores/serviceBusSectionStore.ts"
+import { surfaceErrorIn } from "#client/lib/commandFeedback.ts"
 import {
   STREAM_DISCARDS,
   STREAM_RETENTIONS,
@@ -15,7 +15,7 @@ import {
   type StreamDiscard,
   type StreamRetention,
   type StreamStorage,
-} from "../../shared/service-bus/jetstream-config"
+} from "#shared/service-bus/jetstream-config.ts"
 import type { KannaState } from "./useKannaState"
 import { Field, Problems } from "./ServiceBusFields"
 

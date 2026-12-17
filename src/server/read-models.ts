@@ -17,21 +17,21 @@ import type {
   StackSummary,
   SubagentRunSnapshot,
   SubagentRunSummary,
-} from "../shared/types"
-import { mergeCustomModels, SUBAGENT_RECENT_ENTRY_LIMIT } from "../shared/types"
-import type { ProviderCatalogEntry } from "../shared/provider-model-types"
-import { withCustomProviders, type CustomProviderPublic } from "../shared/custom-providers"
-import { buildLoopProgress } from "../shared/loop-progress"
-import { currentNativeTasks, deriveChatTasks, unmigratedLegacyTasks, type ChatTaskProjection } from "../shared/chat-tasks/read-model"
+} from "#shared/types.ts"
+import { mergeCustomModels, SUBAGENT_RECENT_ENTRY_LIMIT } from "#shared/types.ts"
+import type { ProviderCatalogEntry } from "#shared/provider-model-types.ts"
+import { withCustomProviders, type CustomProviderPublic } from "#shared/custom-providers.ts"
+import { buildLoopProgress } from "#shared/loop-progress.ts"
+import { currentNativeTasks, deriveChatTasks, unmigratedLegacyTasks, type ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
 import type { ChatRecord, ChatTimingState, StoreState } from "./events"
 import { resolveLocalPath } from "./paths"
 import { resolveSpawnPaths, resolveStackProjects } from "./claude-session-config"
-import { aggregateStackActivity } from "../shared/stack-activity"
+import { aggregateStackActivity } from "#shared/stack-activity.ts"
 import { SERVER_PROVIDERS } from "./provider-catalog"
 import { deriveChatSchedules, deriveLoopState } from "./auto-continue/read-model"
 import { deriveCronJobs } from "./cron/read-model"
-import { cronJobRunProvider } from "../shared/cron/types"
-import type { CronJobSnapshot } from "../shared/cron/types"
+import { cronJobRunProvider } from "#shared/cron/types.ts"
+import type { CronJobSnapshot } from "#shared/cron/types.ts"
 import type { WorkflowRegistry } from "./workflow-registry"
 
 const EMPTY_CRON_JOBS: readonly CronJobSnapshot[] = []

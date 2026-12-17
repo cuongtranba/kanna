@@ -1,5 +1,5 @@
 
-import type { AgentProvider, SubagentRunSnapshot, TranscriptEntry } from "../shared/types"
+import type { AgentProvider, SubagentRunSnapshot, TranscriptEntry } from "#shared/types.ts"
 import type {
   ChatEvent,
   ChatRecord,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 import { createMirrorQueue } from "./nats-mirror-queue"
 
 function envelope(id: string): BusEnvelope {

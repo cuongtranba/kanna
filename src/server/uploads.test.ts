@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { deleteProjectUpload, inferAttachmentContentType, persistProjectUpload } from "./uploads"
 import { getProjectUploadDir } from "./paths"
-import type { UploadedAttachment } from "../shared/types"
+import type { UploadedAttachment } from "#shared/types.ts"
 import { startKannaServer } from "./server"
 
 const PNG_BASE64 =

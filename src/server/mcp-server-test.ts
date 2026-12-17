@@ -1,4 +1,4 @@
-import type { AppSettingsPatch, McpServerConfig, McpServerTestResult } from "../shared/types"
+import type { AppSettingsPatch, McpServerConfig, McpServerTestResult } from "#shared/types.ts"
 import { resolveMcpBearer } from "./mcp-bearer"
 import { validateMcpServer } from "./mcp-validator"
 

@@ -1,9 +1,9 @@
 import type { EditorConfig, LexicalEditor, LexicalNode, SerializedLexicalNode, Spread } from "lexical"
 import type { ReactNode } from "react"
 import { DecoratorNode, $applyNodeReplacement } from "lexical"
-import type { DomPort } from "../../../ports/domPort"
-import { domAdapter } from "../../../adapters/dom.adapter"
-import { MermaidDiagram } from "../../messages/MermaidDiagram"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { MermaidDiagram } from "#client/components/messages/MermaidDiagram.tsx"
 
 
 export type SerializedMermaidNode = Spread<

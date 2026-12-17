@@ -1,28 +1,28 @@
 import { useCallback, useMemo, type ChangeEvent } from "react"
-import type { InboundHandling } from "../../shared/inbound/handler"
-import type { SidebarData } from "../../shared/types"
-import type { WebhookInput, WebhookMode, WebhookSummary } from "../../shared/webhooks/types"
-import { Button } from "../components/ui/button"
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "../components/ui/dialog"
-import { Input } from "../components/ui/input"
-import { SegmentedControl, type SegmentedOption } from "../components/ui/segmented-control"
-import { Textarea } from "../components/ui/textarea"
+import type { InboundHandling } from "#shared/inbound/handler.ts"
+import type { SidebarData } from "#shared/types.ts"
+import type { WebhookInput, WebhookMode, WebhookSummary } from "#shared/webhooks/types.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "#client/components/ui/dialog.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { SegmentedControl, type SegmentedOption } from "#client/components/ui/segmented-control.tsx"
+import { Textarea } from "#client/components/ui/textarea.tsx"
 import {
   buildWebhookInput,
   buildWebhookPatch,
   validateWebhookDraft,
   webhookDraftStartsTurn,
-} from "../lib/webhookDraft"
+} from "#client/lib/webhookDraft.ts"
 import {
   webhookHandlingConsequence,
   webhookHandlingLabel,
-} from "../lib/webhookPresentation"
-import { listInboundModelOptions, listInboundTargets } from "../lib/webhookTargets"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import { useWebhooksStore } from "../stores/webhooksStore"
+} from "#client/lib/webhookPresentation.ts"
+import { listInboundModelOptions, listInboundTargets } from "#client/lib/webhookTargets.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { useWebhooksStore } from "#client/stores/webhooksStore.ts"
 import { useOptionalKannaSocket } from "./KannaSocketProvider"
 import { useProviderCatalog } from "./useProviderCatalog"
-import { sendCommandWithFeedback } from "../lib/commandFeedback"
+import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
 import { WebhookCreateStore } from "./WebhookCreateDialog.store"
 import { InboundHandlerFields } from "./InboundHandlerFields"
 import { WebhookGenericFields } from "./WebhookGenericFields"

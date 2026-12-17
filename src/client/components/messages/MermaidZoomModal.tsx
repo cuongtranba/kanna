@@ -1,11 +1,11 @@
-import { withScopedStore } from "../../lib/createScopedStore"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 import { useEffect, type PointerEvent as ReactPointerEvent } from "react"
 import { createPortal } from "react-dom"
 import { Minus, Plus, RotateCcw, X } from "lucide-react"
-import { Button } from "../ui/button"
+import { Button } from "#client/components/ui/button.tsx"
 import { MermaidZoomModalStore } from "./MermaidZoomModal.store"
-import type { DomPort } from "../../ports"
-import { domAdapter } from "../../adapters"
+import type { DomPort } from "#client/ports/index.ts"
+import { domAdapter } from "#client/adapters/index.ts"
 
 interface Props {
   svg: string

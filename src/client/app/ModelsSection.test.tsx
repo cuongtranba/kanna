@@ -1,11 +1,11 @@
 import { test, expect, describe, beforeEach } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { ModelsSection, type ModelsSectionHandlers } from "./ModelsSection"
-import { useModelsSectionStore } from "../stores/modelsSectionStore"
-import type { CustomModelEntry } from "../../shared/types"
-import type { DomPort } from "../ports/domPort"
+import { useModelsSectionStore } from "#client/stores/modelsSectionStore.ts"
+import type { CustomModelEntry } from "#shared/types.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
 
 beforeEach(() => {
   useModelsSectionStore.setState({ editing: { kind: "list" } })

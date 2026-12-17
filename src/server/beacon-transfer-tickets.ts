@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto"
-import { TRANSFER_IDLE_TIMEOUT_MS, type TransferDirection } from "../shared/beacon-transfer"
+import { TRANSFER_IDLE_TIMEOUT_MS, type TransferDirection } from "#shared/beacon-transfer.ts"
 
 export type TransferTicketState = "active" | "completed" | "failed"
 export type TicketEndReason = "completed" | "failed" | "revoked" | "idle"

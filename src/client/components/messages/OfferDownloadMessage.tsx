@@ -1,5 +1,5 @@
-import type { HttpPort } from "../../ports/httpPort"
-import type { ChatAttachment, HydratedOfferDownloadToolCall } from "../../../shared/types"
+import type { HttpPort } from "#client/ports/httpPort.ts"
+import type { ChatAttachment, HydratedOfferDownloadToolCall } from "#shared/types.ts"
 import { ProbedFileCard } from "./ProbedFileCard"
 
 interface Props {

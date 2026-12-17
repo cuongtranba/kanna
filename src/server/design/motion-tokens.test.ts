@@ -8,7 +8,7 @@ import {
   MOTION_EASE_CSS,
   SEQUENCE_DURATIONS,
   type MotionDurationName,
-} from "../../client/lib/motion/tokens"
+} from "#client/lib/motion/tokens.ts"
 
 
 const CSS_PATH = join(import.meta.dirname, "../../..", "src/index.css")

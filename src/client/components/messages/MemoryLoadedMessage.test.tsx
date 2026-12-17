@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { MemoryLoadedMessage } from "./MemoryLoadedMessage"
-import type { TranscriptMessageOf } from "../../../shared/types"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 
 function buildMessage(overrides: Partial<TranscriptMessageOf<"memory_loaded">> = {}): TranscriptMessageOf<"memory_loaded"> {
   return {

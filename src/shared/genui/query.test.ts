@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import type { JsonObject } from "../json"
+import type { JsonObject } from "#shared/json.ts"
 import { datasetDeclSchema, runDatasetQuery, type DatasetDecl, type DatasetQuery, type QueryResult } from "./index"
 
 const PNL: DatasetDecl = datasetDeclSchema.parse({

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createCronConfirm } from "./confirm"
-import { createModelEscalation, type ModelEscalationConfig } from "../model-escalation"
-import type { CronArmSummary } from "../../shared/cron/types"
+import { createModelEscalation, type ModelEscalationConfig } from "#server/model-escalation.ts"
+import type { CronArmSummary } from "#shared/cron/types.ts"
 
 const SUMMARY: CronArmSummary = {
   jobId: "cron-abc123",

@@ -1,4 +1,4 @@
-import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "../shared/json"
+import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 import type { TurnPlanStep } from "./codex-app-server-protocol"
 
 export interface ParsedPlan {

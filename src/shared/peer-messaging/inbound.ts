@@ -1,4 +1,4 @@
-import { oneOf } from "../vocab"
+import { oneOf } from "#shared/vocab.ts"
 
 export const PEER_INBOUND_MODES = ["accept", "refuse"] as const
 

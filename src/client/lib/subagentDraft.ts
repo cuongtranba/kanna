@@ -1,8 +1,8 @@
-import { isRecord } from "../../shared/errors"
+import { isRecord } from "#shared/errors.ts"
 import {
   SUBAGENT_NAME_DISALLOWED_RUN,
   SUBAGENT_NAME_MAX,
-} from "../../shared/settings/validation"
+} from "#shared/settings/validation.ts"
 import {
   DEFAULT_ANTIGRAVITY_MODEL_OPTIONS,
   DEFAULT_CLAUDE_MODEL_OPTIONS,
@@ -17,7 +17,7 @@ import {
   type SubagentTriggerMode,
   type SubagentValidationError,
   type SubagentValidationErrorCode,
-} from "../../shared/types"
+} from "#shared/types.ts"
 
 export const DEFAULT_SUBAGENT_TRIGGER_MODE: SubagentTriggerMode = "auto"
 

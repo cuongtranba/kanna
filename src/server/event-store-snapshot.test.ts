@@ -3,7 +3,7 @@ import type { StorageBackend } from "./storage/backend"
 import type { SnapshotFile } from "./events"
 import { createEmptyState } from "./events"
 import { REPLAYED_LOGS, storeLayoutFor } from "./event-logs"
-import { STORE_VERSION } from "../shared/types"
+import { STORE_VERSION } from "#shared/types.ts"
 import {
   buildSnapshotFile,
   calcShouldTruncateLogs,
@@ -17,10 +17,10 @@ import {
   writeSidebarOrderFile,
   type LegacyTranscriptStats,
 } from "./event-store-snapshot"
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 import type { ChatAutomationEvent } from "./auto-continue/events"
 import { deriveCronJobs } from "./cron/read-model"
-import { MAX_RECENT_CRON_RUNS } from "../shared/cron/types"
+import { MAX_RECENT_CRON_RUNS } from "#shared/cron/types.ts"
 import type { StoreEvent } from "./events"
 
 

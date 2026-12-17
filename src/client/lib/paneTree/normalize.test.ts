@@ -3,7 +3,7 @@ import { normalizeLayout } from "./normalize"
 import { buildTabId } from "./tabTarget"
 import { collectPanes, createGroup, createPane, createTab, getTreeDepth } from "./tree"
 import { DEFAULT_PANE_ID } from "./types"
-import type { JsonValue } from "../../../shared/json"
+import type { JsonValue } from "#shared/json.ts"
 
 const term = (id: string) => createTab({ kind: "terminal", terminalId: id }, 0)
 

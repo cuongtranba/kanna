@@ -1,8 +1,8 @@
-import type { WorktreeCleanupOutcome } from "../shared/commands/results/board"
+import type { WorktreeCleanupOutcome } from "#shared/commands/results/board.ts"
 
 import { BoardStoreError } from "./board-store"
 import type { BoardRegistry } from "./board-registry"
-import { resolveStartWorkProjectId } from "../shared/boards/start-work"
+import { resolveStartWorkProjectId } from "#shared/boards/start-work.ts"
 import {
   CLEANUP_DECLINED,
   discardBlockedReason,
@@ -10,8 +10,8 @@ import {
   pendingCleanupWorktree,
   type CleanupDecision,
   type WorktreeCleanupView,
-} from "../shared/boards/worktree-cleanup"
-import { DETACHED_BRANCH, type GitWorktree } from "../shared/types"
+} from "#shared/boards/worktree-cleanup.ts"
+import { DETACHED_BRANCH, type GitWorktree } from "#shared/types.ts"
 import { cardBranchName, type StartWorkProject } from "./board-start-work"
 
 export interface MergePreview {

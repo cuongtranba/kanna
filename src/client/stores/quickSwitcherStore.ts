@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import { clampHighlight } from "../lib/quickSwitcher"
+import { clampHighlight } from "#client/lib/quickSwitcher.ts"
 
 export type QuickSwitcherStep = "projects" | "sessions"
 

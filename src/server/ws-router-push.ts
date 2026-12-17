@@ -1,5 +1,5 @@
-import type { PushSubscribeRequestPayload } from "../shared/types"
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
+import type { PushSubscribeRequestPayload } from "#shared/types.ts"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 import { ackResult } from "./ws-router-ack"
 
 

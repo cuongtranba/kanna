@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process"
-import type { BeaconOs } from "../shared/beacon-protocol"
+import type { BeaconOs } from "#shared/beacon-protocol.ts"
 import type { BeaconExecLimits, BeaconRequestSink, BeaconShellPort } from "./ports"
 
 export const TIMEOUT_EXIT_CODE = 124

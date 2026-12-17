@@ -3,12 +3,12 @@ import type { ActiveTurn } from "./claude-session-state"
 import type { PendingToolSlots } from "./pending-tool-slot"
 import { recordToolAnswer } from "./claude-tool-respond"
 import { randomUUID } from "node:crypto"
-import type { JsonObject } from "../shared/json"
-import { timestamped } from "../shared/transcript-entry"
-import { providerUsesSdkSession } from "../shared/provider-model-types"
-import type { AgentProvider, AskUserQuestionItem, ChatAttachment, ContextWindowUsageSnapshot, CustomModelEntry, QueuedChatMessage, TranscriptEntry } from "../shared/types"
-import { FALLBACK_AGENT_PROVIDER, resolveClaudeApiModelId } from "../shared/types"
-import type { ClientCommand } from "../shared/protocol"
+import type { JsonObject } from "#shared/json.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import { providerUsesSdkSession } from "#shared/provider-model-types.ts"
+import type { AgentProvider, AskUserQuestionItem, ChatAttachment, ContextWindowUsageSnapshot, CustomModelEntry, QueuedChatMessage, TranscriptEntry } from "#shared/types.ts"
+import { FALLBACK_AGENT_PROVIDER, resolveClaudeApiModelId } from "#shared/types.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
 import {
   logSendToStartingProfile,
   type SendToStartingProfile,
@@ -25,24 +25,24 @@ import {
   normalizeCodexModelOptions,
   normalizeServerModel,
 } from "./provider-catalog"
-import { wrapSteeredMessage } from "../shared/steered-message"
-import { isPeerChatOrigin } from "../shared/command-origin"
+import { wrapSteeredMessage } from "#shared/steered-message.ts"
+import { isPeerChatOrigin } from "#shared/command-origin.ts"
 import { isChatBusy } from "./claude-session-state-queries"
 import type { ClaudeSessionState, SessionBackgroundTask } from "./claude-session-state"
 import {
   buildCodexCompactPrompt,
   parseBuiltinCommand,
   type BuiltinCommand,
-} from "../shared/builtin-commands"
-import type { SlashCommandExpansion } from "../shared/slash-expansion"
-import { providerExpandsSlashCommands } from "../shared/types"
-import { firstCustomModelId, isConfiguredCustomModel, type CustomProviderPublic } from "../shared/custom-providers"
-import type { ChatProviderPreferences, CodexModelCatalog, ModelOptions } from "../shared/provider-model-types"
+} from "#shared/builtin-commands.ts"
+import type { SlashCommandExpansion } from "#shared/slash-expansion.ts"
+import { providerExpandsSlashCommands } from "#shared/types.ts"
+import { firstCustomModelId, isConfiguredCustomModel, type CustomProviderPublic } from "#shared/custom-providers.ts"
+import type { ChatProviderPreferences, CodexModelCatalog, ModelOptions } from "#shared/provider-model-types.ts"
 import {
   providerDefaultSelection,
   resolveTurnModelSelection,
-} from "../shared/turn-model-selection"
-import { harnessDefaultSelection, harnessOf, type HarnessProfile } from "../shared/harness-profile"
+} from "#shared/turn-model-selection.ts"
+import { harnessDefaultSelection, harnessOf, type HarnessProfile } from "#shared/harness-profile.ts"
 
 
 interface SendCommandStore {
@@ -125,7 +125,7 @@ export interface SendCommandDeps {
 
   clearChatContext(chatId: string): Promise<void>
 
-  runCronCommand(chatId: string, result: import("../shared/cron/types").CronParseResult, selection?: import("./cron/commands").CronModelSelection): Promise<string | null>
+  runCronCommand(chatId: string, result: import("#shared/cron/types.ts").CronParseResult, selection?: import("./cron/commands").CronModelSelection): Promise<string | null>
 
   expandSlashCommand(chatId: string, content: string): SlashCommandExpansion | null
 

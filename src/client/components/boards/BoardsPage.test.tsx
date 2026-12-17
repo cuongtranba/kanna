@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { BoardsPage, type BoardsPageSocket } from "./BoardsPage"
-import { useBoardsStore } from "../../stores/boardsStore"
+import { useBoardsStore } from "#client/stores/boardsStore.ts"
 import { useBoardsPageStore } from "./BoardsPage.store"
-import type { BoardsSnapshot, ClientCommand, SubscriptionTopic } from "../../../shared/protocol"
+import type { BoardsSnapshot, ClientCommand, SubscriptionTopic } from "#shared/protocol.ts"
 
 
 async function mount(props: {

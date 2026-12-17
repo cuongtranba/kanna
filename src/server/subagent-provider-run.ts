@@ -1,4 +1,4 @@
-import type { JsonValue } from "../shared/json"
+import type { JsonValue } from "#shared/json.ts"
 import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "./harness-types"
 import type { CodexAppServerManager } from "./codex-app-server"
 import type { AntigravityAcpManager } from "./antigravity-acp"
@@ -9,28 +9,28 @@ import type {
   ResolvedStackBinding,
   Subagent,
   TranscriptEntry,
-} from "../shared/types"
+} from "#shared/types.ts"
 import {
   isAntigravityReasoningEffort,
   isEndpointProvider,
   normalizeClaudeContextWindow,
   resolveClaudeApiModelId,
-} from "../shared/types"
+} from "#shared/types.ts"
 import { endpointEnvOf, type SdkEndpoint } from "./sdk-endpoint"
 import {
   buildCodexDeveloperInstructions,
   renderInstructionSections,
   renderStackProjectsBlock,
   type KannaSystemPromptOptions,
-} from "../shared/kanna-system-prompt"
+} from "#shared/kanna-system-prompt.ts"
 import type { ClaudeSessionHandle } from "./harness-types"
 import type { LiveTurnSource, ProviderRunStart } from "./subagent-orchestrator"
 import type { RunInjection } from "./subagent-run-injection"
 import type { StartClaudeSessionArgs } from "./claude-session-start"
 import { boundaryRefusal, type HarnessBoundary } from "./harness-boundary"
-import { log } from "../shared/log"
-import { unattendedFraming } from "../shared/harness-problem"
-import { subagentTimeLimitNotice } from "../shared/run-time"
+import { log } from "#shared/log.ts"
+import { unattendedFraming } from "#shared/harness-problem.ts"
+import { subagentTimeLimitNotice } from "#shared/run-time.ts"
 import { ToolCallMeter } from "./tool-call-meter"
 
 export type SubagentSessionArgs = Pick<

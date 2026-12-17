@@ -1,7 +1,7 @@
 
-import type { StartWorkResult } from "../../../shared/boards/start-work"
-import type { CardActor } from "../../../shared/boards/types"
-import type { ChatActivity } from "../../../shared/types"
+import type { StartWorkResult } from "#shared/boards/start-work.ts"
+import type { CardActor } from "#shared/boards/types.ts"
+import type { ChatActivity } from "#shared/types.ts"
 
 export function authorLabel(kind: CardActor["kind"]): string {
   switch (kind) {

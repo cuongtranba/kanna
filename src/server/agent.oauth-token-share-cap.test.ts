@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { AgentCoordinator } from "./agent-coordinator"
 import { OAuthTokenPool } from "./oauth-pool/oauth-token-pool"
-import type { OAuthTokenEntry, SlashCommand, TranscriptEntry } from "../shared/types"
+import type { OAuthTokenEntry, SlashCommand, TranscriptEntry } from "#shared/types.ts"
 import type { ChatAutomationEvent } from "./auto-continue/events"
 import { AsyncEventQueue } from "./test-helpers/async-event-queue"
 import { waitFor } from "./test-helpers/wait-for"

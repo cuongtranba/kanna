@@ -1,7 +1,7 @@
-import { isJsonObject, type JsonValue } from "../json"
-import type { BusEnvelope } from "../service-bus/envelope"
-import { namedBusSubject } from "../service-bus/subjects"
-import { HARNESS_PROBLEM_KIND_LABELS, isHarnessProblemKind } from "../harness-problem"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { namedBusSubject } from "#shared/service-bus/subjects.ts"
+import { HARNESS_PROBLEM_KIND_LABELS, isHarnessProblemKind } from "#shared/harness-problem.ts"
 import { INBOX_MESSAGE_TEXT_MAX_CHARS, INBOX_PREVIEW_MAX_CHARS } from "./types"
 
 const HARNESS_PROBLEM = namedBusSubject("harnessProblem")

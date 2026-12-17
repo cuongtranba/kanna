@@ -5,8 +5,8 @@ import {
   isEndpointProvider,
   type AgentProvider,
   type ModelOptions,
-} from "../../shared/types"
-import type { ComposerState } from "../stores/chatPreferencesStore"
+} from "#shared/types.ts"
+import type { ComposerState } from "#client/stores/chatPreferencesStore.ts"
 
 export interface ComposerSendOptions {
   provider?: AgentProvider

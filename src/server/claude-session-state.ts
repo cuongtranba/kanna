@@ -1,4 +1,4 @@
-import type { AgentProvider, KannaStatus, SlashCommand } from "../shared/types"
+import type { AgentProvider, KannaStatus, SlashCommand } from "#shared/types.ts"
 import type { ClaudeSessionHandle, HarnessTurn } from "./harness-types"
 import { ANTHROPIC_ENDPOINT_KEY, type SessionEndpointKey } from "./sdk-endpoint"
 
@@ -42,9 +42,9 @@ export interface ActiveTurn {
   profilingStartedAt?: number
   waitStartedAt: number | null
   compactionTurn?: CompactionTurnKind
-  cronRun?: import("../shared/cron/types").CronRunTag
-  usage?: import("../shared/subagent-types").ProviderUsage
-  codexErrorInfo?: import("../shared/codex-error-classification").CodexErrorInfoTag
+  cronRun?: import("#shared/cron/types.ts").CronRunTag
+  usage?: import("#shared/subagent-types.ts").ProviderUsage
+  codexErrorInfo?: import("#shared/codex-error-classification.ts").CodexErrorInfoTag
   userMessageId: string | null
   scheduleId?: string
   midTurnInjections?: number

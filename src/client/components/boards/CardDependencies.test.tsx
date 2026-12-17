@@ -2,8 +2,8 @@ import { describe, expect, test } from "vite-plus/test"
 import { createRoot } from "react-dom/client"
 import { act } from "react"
 import { CardDependencies, type BlockerCandidate } from "./CardDependencies"
-import type { CardBlocker } from "../../../shared/boards/dependencies"
-import type { ClientCommand } from "../../../shared/protocol"
+import type { CardBlocker } from "#shared/boards/dependencies.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
 
 const CANDIDATES: readonly BlockerCandidate[] = [
   { id: "card-1", title: "Regenerate the client" },

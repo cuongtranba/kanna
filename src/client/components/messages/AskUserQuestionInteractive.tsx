@@ -1,12 +1,12 @@
-import { withScopedStore } from "../../lib/createScopedStore"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 import { Check, ChevronLeft } from "lucide-react"
-import type { AskUserQuestionAnswerMap, AskUserQuestionItem, AskUserQuestionOption } from "../../../shared/types"
-import { cn } from "../../lib/utils"
-import { askUserQuestionKey, effectiveAskUserQuestionAnswers } from "../../lib/askUserQuestionJson"
-import { Button } from "../ui/button"
+import type { AskUserQuestionAnswerMap, AskUserQuestionItem, AskUserQuestionOption } from "#shared/types.ts"
+import { cn } from "#client/lib/utils.ts"
+import { askUserQuestionKey, effectiveAskUserQuestionAnswers } from "#client/lib/askUserQuestionJson.ts"
+import { Button } from "#client/components/ui/button.tsx"
 import { AskUserQuestionInteractiveStore } from "./AskUserQuestionInteractive.store"
-import type { TimerPort } from "../../ports"
-import { timerAdapter } from "../../adapters"
+import type { TimerPort } from "#client/ports/index.ts"
+import { timerAdapter } from "#client/adapters/index.ts"
 
 const EMPTY_SELECTION: readonly string[] = []
 

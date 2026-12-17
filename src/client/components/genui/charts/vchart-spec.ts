@@ -10,7 +10,7 @@ import type {
   ISpec,
   ITooltipSpec,
 } from "@visactor/vchart"
-import { formatMetricValue } from "../../../../shared/genui"
+import { formatMetricValue } from "#shared/genui/index.ts"
 import type { ChartModel, ChartPoint, ChartSeries, SeriesRole } from "./chart-model"
 import type { ChartTheme } from "./chart-theme"
 

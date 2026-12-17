@@ -1,5 +1,5 @@
-import type { ChatActivity, ClaudeSessionLifecycleStatus, KannaStatus } from "../../shared/types"
-import { formatBackgroundWork } from "../../shared/stack-activity"
+import type { ChatActivity, ClaudeSessionLifecycleStatus, KannaStatus } from "#shared/types.ts"
+import { formatBackgroundWork } from "#shared/stack-activity.ts"
 import { statusLabel } from "./statusLabel"
 
 

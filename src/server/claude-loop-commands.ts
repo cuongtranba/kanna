@@ -1,15 +1,15 @@
 
-import type { TranscriptEntry } from "../shared/types"
-import type { Subagent, AgentProvider } from "../shared/types"
-import { loopFailureBudget } from "../shared/loop-progress"
-import { loopTimeBudgetNotice, loopTimeBudgetSpentNotice, timeBudgetSpent } from "../shared/run-time"
-import type { LoopDisarmReason } from "../shared/transcript-types"
+import type { TranscriptEntry } from "#shared/types.ts"
+import type { Subagent, AgentProvider } from "#shared/types.ts"
+import { loopFailureBudget } from "#shared/loop-progress.ts"
+import { loopTimeBudgetNotice, loopTimeBudgetSpentNotice, timeBudgetSpent } from "#shared/run-time.ts"
+import type { LoopDisarmReason } from "#shared/transcript-types.ts"
 import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent } from "./auto-continue/events"
 import { deriveChatSchedules, deriveLastLoopSpec, deriveLoopState, type LoopSpec, type LoopState } from "./auto-continue/read-model"
 import { clearClaudeSessionContext } from "./claude-context-commands"
-import { timestamped } from "../shared/transcript-entry"
+import { timestamped } from "#shared/transcript-entry.ts"
 import { composeLoopWakePrompt, type LoopRunLiveness } from "./loop-wake-prompt"
-import { currentNativeTasks, type ChatTaskProjection } from "../shared/chat-tasks/read-model"
+import { currentNativeTasks, type ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
 import { buildTaskNotification, resolveSpawnPaths } from "./claude-session-config"
 import {
   auditOracle,
@@ -22,10 +22,10 @@ import type { BackgroundRunOutcome } from "./subagent-orchestrator"
 import type { ClaudeSessionState } from "./claude-session-state"
 import type { ArmedLoopInfo, SetupLoopHandlerResult } from "./kanna-mcp"
 import type { ChatRecord } from "./events"
-import { log } from "../shared/log"
-import { CLAUDE_TASK_CREATE_TOOL_NAME, CLAUDE_TASK_LIST_TOOL_NAME } from "../shared/tools"
+import { log } from "#shared/log.ts"
+import { CLAUDE_TASK_CREATE_TOOL_NAME, CLAUDE_TASK_LIST_TOOL_NAME } from "#shared/tools.ts"
 import { withSpan } from "./observability"
-import { harnessOf, type HarnessProfile } from "../shared/harness-profile"
+import { harnessOf, type HarnessProfile } from "#shared/harness-profile.ts"
 
 
 interface LoopCommandStore {
@@ -86,7 +86,7 @@ export interface LoopCommandDeps {
 
 export { clearClaudeSessionContext } from "./claude-context-commands"
 
-export { MAX_CONSECUTIVE_LOOP_FAILURES } from "../shared/loop-progress"
+export { MAX_CONSECUTIVE_LOOP_FAILURES } from "#shared/loop-progress.ts"
 
 const ARM_VERIFY_TIMEOUT_MS = 300_000
 

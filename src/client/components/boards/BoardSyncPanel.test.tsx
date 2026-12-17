@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { BoardSyncPanel, type BoardSyncPanelSocket } from "./BoardSyncPanel"
-import type { BoardSyncStatus } from "../../../shared/boards/sync-types"
-import type { SyncBinding, SyncConflict } from "../../../shared/boards/types"
-import type { ClientCommand } from "../../../shared/protocol"
+import type { BoardSyncStatus } from "#shared/boards/sync-types.ts"
+import type { SyncBinding, SyncConflict } from "#shared/boards/types.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
 
 const BINDING: SyncBinding = {
   id: "bind-1",

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import { fallbackTitleFromMessage, generateTitleForChat, generateTitleForChatDetailed } from "./generate-title"
 import { envWithoutParentClaudeCode, getQuickResponseWorkspace, QuickResponseAdapter, runClaudeStructured } from "./quick-response"
 import { OAuthTokenPool } from "./oauth-pool/oauth-token-pool"
-import type { OAuthTokenEntry } from "../shared/types"
+import type { OAuthTokenEntry } from "#shared/types.ts"
 
 describe("QuickResponseAdapter", () => {
   test("returns the SDK structured result when configured and it validates", async () => {

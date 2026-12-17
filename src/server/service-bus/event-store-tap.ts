@@ -1,9 +1,9 @@
-import { createBusEnvelope } from "../../shared/service-bus/envelope"
-import { subjectOfSuffix, transcriptBusSubject } from "../../shared/service-bus/subjects"
-import type { TranscriptEntry } from "../../shared/types"
-import { toJsonValue } from "../json-boundary"
-import { storeEventKind, type StoreEvent } from "../events"
-import { EVENT_ROUTES } from "../event-routes"
+import { createBusEnvelope } from "#shared/service-bus/envelope.ts"
+import { subjectOfSuffix, transcriptBusSubject } from "#shared/service-bus/subjects.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
+import { toJsonValue } from "#server/json-boundary.ts"
+import { storeEventKind, type StoreEvent } from "#server/events.ts"
+import { EVENT_ROUTES } from "#server/event-routes.ts"
 import type { BusSink } from "./service-bus"
 import {
   storeEventChatId,

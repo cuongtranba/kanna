@@ -1,9 +1,9 @@
 import { describe, test, expect } from "vite-plus/test"
 import { PackageUpdateManager } from "./package-update-manager"
 import type { PackageUpdateManagerDeps, TimerPort } from "./package-update-manager"
-import type { InstalledPackage, PackageInventorySnapshot, PackageUpdateApplier, PackageUpdateChecker, PackageUpdateStatus, PackageApplyResult } from "../shared/packages/types"
-import type { PackageUpdateSettings } from "../shared/app-settings-types"
-import { PACKAGE_UPDATE_SETTINGS_DEFAULTS } from "../shared/app-settings-types"
+import type { InstalledPackage, PackageInventorySnapshot, PackageUpdateApplier, PackageUpdateChecker, PackageUpdateStatus, PackageApplyResult } from "#shared/packages/types.ts"
+import type { PackageUpdateSettings } from "#shared/app-settings-types.ts"
+import { PACKAGE_UPDATE_SETTINGS_DEFAULTS } from "#shared/app-settings-types.ts"
 
 
 function makePkg(id: string, kind: "skill" | "claude-plugin" | "codex-plugin" = "skill"): InstalledPackage {

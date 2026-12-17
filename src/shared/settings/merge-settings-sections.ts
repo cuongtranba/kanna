@@ -1,5 +1,5 @@
-import { applyServiceBusPatchToPublic } from "../service-bus/jetstream-config"
-import type { AppSettingsPatch, AppSettingsSnapshot } from "../types"
+import { applyServiceBusPatchToPublic } from "#shared/service-bus/jetstream-config.ts"
+import type { AppSettingsPatch, AppSettingsSnapshot } from "#shared/types.ts"
 
 export type SettingsSections = Pick<
   AppSettingsSnapshot,

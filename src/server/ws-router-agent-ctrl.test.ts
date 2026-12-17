@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import type { AgentCtrlCommandDeps, AgentCtrlAgentDep, TunnelGatewayDep } from "./ws-router-agent-ctrl"
 import { handleAgentCtrlCommand } from "./ws-router-agent-ctrl"
-import type { ClientCommand } from "../shared/protocol"
+import type { ClientCommand } from "#shared/protocol.ts"
 
 
 function makeAgent(overrides: Partial<AgentCtrlAgentDep> = {}): AgentCtrlAgentDep {

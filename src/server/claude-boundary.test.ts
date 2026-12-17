@@ -2,7 +2,7 @@ import type { HookInput } from "@anthropic-ai/claude-agent-sdk"
 import { describe, expect, test } from "vite-plus/test"
 import { homedir } from "node:os"
 import { join } from "node:path"
-import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "../shared/harness-profile"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "#shared/harness-profile.ts"
 import { buildBoundaryGuardMatcher, claudeWorkingDirectories, type BoundaryFs } from "./claude-boundary"
 import { confinedBoundary, workspaceBoundary, type HarnessBoundary } from "./harness-boundary"
 

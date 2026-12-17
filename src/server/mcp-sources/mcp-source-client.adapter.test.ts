@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server"
 import { SdkError, SdkErrorCode, type McpSubscription } from "@modelcontextprotocol/client"
 import { z } from "zod"
-import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "../../shared/json"
-import type { McpServerConfig } from "../../shared/mcp-types"
+import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
 import {
   createMcpSourceConnector,
   isLegacyProtocolError,

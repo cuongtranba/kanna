@@ -1,6 +1,6 @@
-import type { JsonObject, JsonValue } from "../../shared/json"
-import type { McpServerConfig } from "../../shared/mcp-types"
-import type { ChatPermissionPolicy } from "../../shared/permission-policy"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
+import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
 
 export type ResolvedDatasetFile =
   | { ok: true; absolutePath: string; revision: string; size: number }

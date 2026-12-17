@@ -1,6 +1,6 @@
-import "../../../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test, beforeEach, afterEach, vi } from "vite-plus/test"
-import { renderThemed } from "../../../../lib/testing/renderThemed"
+import { renderThemed } from "#client/lib/testing/renderThemed.tsx"
 import { CodeBody } from "./CodeBody"
 
 beforeEach(() => {

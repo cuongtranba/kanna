@@ -4,7 +4,7 @@ import type { AgentCoordinator } from "./agent-coordinator"
 import type { CronScheduler } from "./cron/scheduler"
 import type { EventStore } from "./event-store"
 import { recoverQueuedMessages } from "./queued-message-recovery"
-import { log } from "../shared/log"
+import { log } from "#shared/log.ts"
 
 export function rehydrateScheduledWork(services: {
   store: EventStore

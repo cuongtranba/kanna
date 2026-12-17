@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
-import { TEXT_PREVIEW_LIMIT_BYTES } from "../../attachmentPreview"
-import { formatByteSize } from "../../../../lib/formatByteSize"
+import { TEXT_PREVIEW_LIMIT_BYTES } from "#client/components/messages/attachmentPreview.ts"
+import { formatByteSize } from "#client/lib/formatByteSize.ts"
 import type { TextLoadState } from "./textLoader"
 
 interface TextBodyFrameProps {

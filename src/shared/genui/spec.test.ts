@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import type { JsonObject } from "../json"
+import type { JsonObject } from "#shared/json.ts"
 import { parseGenUISpec, type GenUIIssue } from "./index"
 
 const PNL_DATASET: JsonObject = {

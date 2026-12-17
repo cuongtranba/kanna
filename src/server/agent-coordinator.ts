@@ -1,7 +1,7 @@
 import { type LoopTaskPort, type SetupLoopHandlerResult } from "./kanna-mcp"
-import { unmigratedLegacyTasks } from "../shared/chat-tasks/read-model"
-import { renderLegacyTaskMigrationPrompt } from "../shared/chat-tasks/legacy-migration"
-import { claudeTaskListId } from "../shared/chat-tasks/types"
+import { unmigratedLegacyTasks } from "#shared/chat-tasks/read-model.ts"
+import { renderLegacyTaskMigrationPrompt } from "#shared/chat-tasks/legacy-migration.ts"
+import { claudeTaskListId } from "#shared/chat-tasks/types.ts"
 import { chatToolEventObserver, PendingToolSlots } from "./pending-tool-slot"
 import type { LoopSetupInput } from "./loop-template"
 import type {
@@ -12,8 +12,8 @@ import type {
   PendingToolSnapshot,
   QueuedChatMessage,
   Subagent,
-} from "../shared/types"
-import type { ClientCommand } from "../shared/protocol"
+} from "#shared/types.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
 import { EventStore, type TurnOutcome } from "./event-store"
 import type { AnalyticsReporter } from "./analytics"
 import { NoopAnalyticsReporter } from "./analytics"
@@ -38,22 +38,22 @@ import {
   type SubagentWiringDeps,
 } from "./claude-subagent-wiring"
 import type { ToolCallbackService } from "./tool-callback"
-import type { ChatPermissionPolicy } from "../shared/permission-policy"
-import { POLICY_DEFAULT } from "../shared/permission-policy"
+import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
+import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
 import {
   type ClaudeSessionConfigHelpersDeps,
   getEnabledCustomMcpServers as getEnabledCustomMcpServersFn,
   buildOAuthBearers as buildOAuthBearersFn,
   resolveChatPolicy as resolveChatPolicyFn,
 } from "./claude-session-config-helpers"
-import { toError } from "../shared/errors"
-import type { JsonValue } from "../shared/json"
+import { toError } from "#shared/errors.ts"
+import type { JsonValue } from "#shared/json.ts"
 import {
   buildBackgroundTaskWakePrompt,
   buildBackgroundTasksAbandonedMessage,
 } from "./claude-prompt-helpers"
 import { appendTurnError } from "./claude-turn-outcome"
-import { log } from "../shared/log"
+import { log } from "#shared/log.ts"
 import type { SendToStartingProfile } from "./claude-steer-log"
 import type { SendMessageOptions, StartTurnForChatArgs } from "./claude-turn-starter-types"
 import type { ActiveTurn, ClaudeSessionState, StartingTurn } from "./claude-session-state"
@@ -108,7 +108,7 @@ import {
   disarmCronJobsForChat as disarmCronJobsForChatFn,
   type CronCommandDeps,
 } from "./cron/commands"
-import { parseCronCommand } from "../shared/cron/parse-command"
+import { parseCronCommand } from "#shared/cron/parse-command.ts"
 import {
   fireCronJob as fireCronJobFn,
   recordCronTurnOutcome as recordCronTurnOutcomeFn,
@@ -242,7 +242,7 @@ export class AgentCoordinator {
   readonly peerMessenger: import("./peer-messaging/peer-messenger").PeerMessenger | null
   readonly chatgpt: import("./chatgpt/chatgpt-advisor").ChatGptAdvisor | null
   readonly mcpSkills: import("./mcp-skills/mcp-skill-access").McpSkillAccess | null
-  readonly getBeacons: () => readonly import("../shared/beacon-config").BeaconConfig[]
+  readonly getBeacons: () => readonly import("#shared/beacon-config.ts").BeaconConfig[]
   readonly backgroundTaskOutputRegistry: import("./background-task-output-registry").BackgroundTaskOutputRegistry | null
   readonly liveBlocks: import("./live-block-throttle").LiveBlockHub | null
   readonly subagentTranscriptRegistry: import("./subagent-transcript-registry").SubagentTranscriptRegistry | null
@@ -252,8 +252,8 @@ export class AgentCoordinator {
   private readonly sessionConfig: ClaudeSessionConfigHelpersDeps
   private readonly sessionLifecycle: SessionLifecycleDeps
   readonly readLlmProvider: () => Promise<LlmProviderSnapshot>
-  readonly getCustomProviderCredential: (id: string) => import("../shared/custom-providers").CustomProviderCredential | null
-  readonly listOpenRouterModelsFn: (() => Promise<import("../shared/types").OpenRouterModel[]>) | null
+  readonly getCustomProviderCredential: (id: string) => import("#shared/custom-providers.ts").CustomProviderCredential | null
+  readonly listOpenRouterModelsFn: (() => Promise<import("#shared/types.ts").OpenRouterModel[]>) | null
   readonly persistOAuthStateFn: ((id: string, oauth: McpOAuthState) => void) | null
   readonly subagentPendingResolvers = new Map<
     string,
@@ -1104,7 +1104,7 @@ export class AgentCoordinator {
 
   async runCronCommand(
     chatId: string,
-    result: import("../shared/cron/types").CronParseResult,
+    result: import("#shared/cron/types.ts").CronParseResult,
     selection?: import("./cron/commands").CronModelSelection,
   ): Promise<string | null> {
     return runCronCommandFn(this.cronCommandDeps(), chatId, result, selection)
@@ -1124,7 +1124,7 @@ export class AgentCoordinator {
   async updateCron(
     chatId: string,
     jobId: string,
-    patch: import("../shared/cron/types").CronJobPatch,
+    patch: import("#shared/cron/types.ts").CronJobPatch,
   ): Promise<void> {
     await runCronCommandFn(this.cronCommandDeps(), chatId, {
       ok: true,

@@ -1,8 +1,8 @@
-import type { InboundHandler } from "../../shared/inbound/handler"
-import { renderInstructPrompt, renderReplyPrompt } from "../../shared/inbound/reply-prompt"
-import { inboxInstructScheduleId, inboxReplyScheduleId } from "../../shared/inbound/handler-turn"
-import type { InboxThread } from "../../shared/inbox/types"
-import type { InboxRegistry } from "../inbox/inbox-registry"
+import type { InboundHandler } from "#shared/inbound/handler.ts"
+import { renderInstructPrompt, renderReplyPrompt } from "#shared/inbound/reply-prompt.ts"
+import { inboxInstructScheduleId, inboxReplyScheduleId } from "#shared/inbound/handler-turn.ts"
+import type { InboxThread } from "#shared/inbox/types.ts"
+import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 import { queueHandlerTurn, type InboundDeliveryAgent, type InboundDeliveryStore } from "./deliver-inbound"
 
 export type InboxReplyStore = Pick<InboundDeliveryStore, "getChat">

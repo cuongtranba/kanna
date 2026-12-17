@@ -1,9 +1,9 @@
 import { Loader2, X } from "lucide-react"
 import { MetaRow, MetaContent } from "./shared"
-import { AnimatedShinyText } from "../ui/animated-shiny-text"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
-import { Spinner } from "../ui/spinner"
-import { cn } from "../../lib/utils"
+import { AnimatedShinyText } from "#client/components/ui/animated-shiny-text.tsx"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { cn } from "#client/lib/utils.ts"
 
 interface DrainingIndicatorProps {
   chatId: string | null

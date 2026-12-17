@@ -1,6 +1,6 @@
-import { isRecord } from "../shared/errors"
-import { parseJsonObject } from "../shared/json"
-import { log } from "../shared/log"
+import { isRecord } from "#shared/errors.ts"
+import { parseJsonObject } from "#shared/json.ts"
+import { log } from "#shared/log.ts"
 import type {
   CollabAgentToolCallItem,
   CommandExecutionItem,

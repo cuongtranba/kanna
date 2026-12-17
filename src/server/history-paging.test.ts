@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { ChatHistoryPage, TranscriptEntry } from "../shared/types"
+import type { ChatHistoryPage, TranscriptEntry } from "#shared/types.ts"
 import {
   coalesceContextWindowUpdates,
   decodeHistoryCursor,

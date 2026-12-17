@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { FULL_ACCESS_HARNESS, type HarnessProfile } from "../shared/harness-profile"
+import { FULL_ACCESS_HARNESS, type HarnessProfile } from "#shared/harness-profile.ts"
 import type { ChatRecord, ProjectRecord } from "./events"
 import type { ModelEscalation } from "./model-escalation"
 import { createCoordinatorTurnEndGuards } from "./turn-end-guards"

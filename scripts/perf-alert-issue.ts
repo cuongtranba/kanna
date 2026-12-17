@@ -4,7 +4,7 @@ import {
   type CloseReason,
   type KnownIssue,
   type PerfAlertPayload,
-} from "../src/ops/alerting/perf-issue"
+} from "#ops/alerting/perf-issue.ts"
 
 const token = process.env.GITHUB_TOKEN
 const repo = process.env.GITHUB_REPOSITORY

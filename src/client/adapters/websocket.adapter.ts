@@ -1,5 +1,5 @@
 
-import type { WebSocketPort } from "../ports/webSocketPort"
+import type { WebSocketPort } from "#client/ports/webSocketPort.ts"
 
 export const webSocketAdapter: WebSocketPort = {
   CONNECTING: WebSocket.CONNECTING,

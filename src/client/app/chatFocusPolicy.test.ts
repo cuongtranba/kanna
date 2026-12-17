@@ -9,7 +9,7 @@ import {
   isTextEntryTarget,
   resolveChatFocusAction,
 } from "./chatFocusPolicy"
-import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "../lib/focusOverlay"
+import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "#client/lib/focusOverlay.ts"
 
 class FakeElement {
   parent: FakeElement | null

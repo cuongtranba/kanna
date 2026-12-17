@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { parseSha256Sums, releaseAssetUrl } from "../shared/release-sums"
+import { parseSha256Sums, releaseAssetUrl } from "#shared/release-sums.ts"
 import {
   BEACON_RELEASE_TARGETS,
   UPDATE_RETRY_BACKOFF_MS,

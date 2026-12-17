@@ -1,19 +1,19 @@
 import { useCallback } from "react"
 import { DownloadCloud, Loader2 } from "lucide-react"
-import { renderMarkdownToReact } from "../components/lexical/markdown/lexicalToReact"
-import { buttonVariants } from "../components/ui/button"
-import { SettingsHeaderButton } from "../components/ui/settings-header-button"
-import { formatPublishedDate, normalizeVersionTag, releaseAction } from "../lib/changelog"
-import { cn } from "../lib/utils"
-import type { ChangelogStatus } from "../stores/changelogStore"
+import { renderMarkdownToReact } from "#client/components/lexical/markdown/lexicalToReact.tsx"
+import { buttonVariants } from "#client/components/ui/button.tsx"
+import { SettingsHeaderButton } from "#client/components/ui/settings-header-button.tsx"
+import { formatPublishedDate, normalizeVersionTag, releaseAction } from "#client/lib/changelog.ts"
+import { cn } from "#client/lib/utils.ts"
+import type { ChangelogStatus } from "#client/stores/changelogStore.ts"
 import {
   pendingActionKey,
   runPendingAction,
   usePendingAction,
   usePendingActionsStore,
   usePendingScope,
-} from "../stores/pendingActionsStore"
-import type { GithubRelease, UpdateSnapshot } from "../../shared/types"
+} from "#client/stores/pendingActionsStore.ts"
+import type { GithubRelease, UpdateSnapshot } from "#shared/types.ts"
 
 export function ChangelogSection({
   status,

@@ -1,7 +1,7 @@
 
 import type { Board, BoardColumn, Card, CardDetail, CardLink } from "./types"
 import type { WorktreeCleanupView } from "./worktree-cleanup"
-import { CARD_MOVE_TOOL_NAME } from "../tools"
+import { CARD_MOVE_TOOL_NAME } from "#shared/tools.ts"
 import { cardLabels, cardText, type WellKnownField } from "./well-known-fields"
 
 export type StartWorkStatus =

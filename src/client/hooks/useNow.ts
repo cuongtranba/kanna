@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import type { TimerPort } from "../ports/timerPort"
-import { timerAdapter } from "../adapters/timer.adapter"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
 
 export interface UseNowPorts {
   timer: TimerPort

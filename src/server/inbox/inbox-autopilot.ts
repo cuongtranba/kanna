@@ -1,14 +1,14 @@
-import type { AgentProvider } from "../../shared/core-types"
-import { toError } from "../../shared/errors"
+import type { AgentProvider } from "#shared/core-types.ts"
+import { toError } from "#shared/errors.ts"
 import {
   INBOX_TAKEOVER_PAUSE_MS,
   isWithinQuietHours,
   providerAllowsAuto,
   type McpSourceAutonomy,
-} from "../../shared/inbox/autonomy"
-import { outboundTextViolations } from "../../shared/inbox/outbound-text"
-import type { InboxProposeSend, InboxProposal, InboxThread } from "../../shared/inbox/types"
-import { log } from "../../shared/log"
+} from "#shared/inbox/autonomy.ts"
+import { outboundTextViolations } from "#shared/inbox/outbound-text.ts"
+import type { InboxProposeSend, InboxProposal, InboxThread } from "#shared/inbox/types.ts"
+import { log } from "#shared/log.ts"
 import { agentSendsSince, decideProposal, type ProposalDecision } from "./inbox-autonomy"
 import type { InboxOutbox, InboxSendResult } from "./inbox-outbox"
 import type { InboxRegistry } from "./inbox-registry"

@@ -1,11 +1,11 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import type { ObservabilityCommandDeps } from "./ws-router-observability"
 import { handleObservabilityCommand } from "./ws-router-observability"
-import type { ClientCommand } from "../shared/protocol"
+import type { ClientCommand } from "#shared/protocol.ts"
 import type { ChatRecord, ProjectRecord } from "./events"
 import { encodeCwd } from "./claude-projects-path.adapter"
-import { MAX_SUBAGENT_ENTRIES_PER_RUN } from "../shared/subagent-types"
-import type { ChatHistoryPage } from "../shared/types"
+import { MAX_SUBAGENT_ENTRIES_PER_RUN } from "#shared/subagent-types.ts"
+import type { ChatHistoryPage } from "#shared/types.ts"
 import { createTestEventStore } from "./storage/test-helpers"
 
 const REAL_CWD = process.cwd()

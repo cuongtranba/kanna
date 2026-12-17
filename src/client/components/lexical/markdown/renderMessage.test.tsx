@@ -3,7 +3,7 @@ import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import { renderMessageMarkdown, useRenderedMessage } from "./renderMessage"
-import { TestThemeProvider } from "../../../lib/testing/TestThemeProvider"
+import { TestThemeProvider } from "#client/lib/testing/TestThemeProvider.tsx"
 
 
 function render(text: string): string {

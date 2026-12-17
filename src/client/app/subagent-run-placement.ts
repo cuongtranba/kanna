@@ -1,5 +1,5 @@
-import type { HydratedTranscriptMessage, SubagentRunSummary } from "../../shared/types"
-import { log } from "../../shared/log"
+import type { HydratedTranscriptMessage, SubagentRunSummary } from "#shared/types.ts"
+import { log } from "#shared/log.ts"
 
 export const DELEGATE_SUBAGENT_TOOL_NAME = "mcp__kanna__delegate_subagent"
 

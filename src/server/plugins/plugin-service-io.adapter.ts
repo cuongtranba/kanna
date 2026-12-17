@@ -4,9 +4,9 @@ import { createServer, type Socket } from "node:net"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
-import { errorMessage } from "../../shared/errors"
-import { KANNA_PLUGIN_MANIFEST_FILENAME } from "../../shared/plugins/manifest"
-import { pluginSocketPathFits } from "../../shared/plugins/paths"
+import { errorMessage } from "#shared/errors.ts"
+import { KANNA_PLUGIN_MANIFEST_FILENAME } from "#shared/plugins/manifest.ts"
+import { pluginSocketPathFits } from "#shared/plugins/paths.ts"
 import {
   encodePluginLine,
   parsePluginChildMessage,

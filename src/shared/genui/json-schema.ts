@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { JsonObject, JsonValue } from "../json"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
 
 export const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
   z.union([

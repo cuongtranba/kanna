@@ -1,5 +1,5 @@
-import { parseBeaconFrame, type BeaconFrame } from "../shared/beacon-protocol"
-import { safeJsonParse } from "../shared/json"
+import { parseBeaconFrame, type BeaconFrame } from "#shared/beacon-protocol.ts"
+import { safeJsonParse } from "#shared/json.ts"
 import type { BeaconTransport } from "./ports"
 
 export interface WebSocketTransportDeps {

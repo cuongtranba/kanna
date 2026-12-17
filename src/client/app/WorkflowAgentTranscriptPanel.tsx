@@ -1,10 +1,10 @@
 import { useCallback, useEffect } from "react"
 import { ArrowLeft, Loader2, RefreshCw } from "lucide-react"
-import type { TranscriptEntry } from "../../shared/types"
-import { processTranscriptMessages } from "../lib/parseTranscript"
-import { onRejected } from "../../shared/errors"
-import { SubagentEntryRow } from "../components/messages/SubagentEntryRow"
-import { SubagentTranscriptFetchProvider } from "../components/messages/subagent-fetch-context"
+import type { TranscriptEntry } from "#shared/types.ts"
+import { processTranscriptMessages } from "#client/lib/parseTranscript.ts"
+import { onRejected } from "#shared/errors.ts"
+import { SubagentEntryRow } from "#client/components/messages/SubagentEntryRow.tsx"
+import { SubagentTranscriptFetchProvider } from "#client/components/messages/subagent-fetch-context.tsx"
 import { WorkflowAgentTranscriptStore } from "./WorkflowAgentTranscriptPanel.store"
 
 export interface WorkflowAgentTranscriptPanelProps {

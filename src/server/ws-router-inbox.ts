@@ -1,5 +1,5 @@
-import { inboxReplyTextError } from "../shared/inbox/policy"
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
+import { inboxReplyTextError } from "#shared/inbox/policy.ts"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 import { ackResult } from "./ws-router-ack"
 import type { InboxReplyResult } from "./inbound/inbox-reply"
 import type { InboxRegistry } from "./inbox/inbox-registry"

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { RefreshCw } from "lucide-react"
 import { getKeybindingsSubtitle, resolveSettingsSectionId } from "./SettingsPage"
-import { SettingsHeaderButton } from "../components/ui/settings-header-button"
+import { SettingsHeaderButton } from "#client/components/ui/settings-header-button.tsx"
 
 describe("resolveSettingsSectionId", () => {
   test("accepts known settings sections", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { BeaconUpdateHooks, BeaconUpdateStep } from "../ports"
+import type { BeaconUpdateHooks, BeaconUpdateStep } from "#beacon/ports.ts"
 import {
   createDesktopSelfUpdate,
   DEV_BUILD_CANNOT_UPDATE,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { JsonValue } from "../shared/json"
+import type { JsonValue } from "#shared/json.ts"
 import { EventEmitter } from "node:events"
 import { PassThrough } from "node:stream"
 import { mkdtempSync, rmSync, writeFileSync, existsSync, readFileSync } from "node:fs"
@@ -7,7 +7,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { CodexAppServerManager, normalizeCodexTokenUsage, type CodexSessionScope } from "./codex-app-server"
 import type { CustomMcpServerGrant } from "./claude-session-config-helpers"
-import type { McpServerConfig } from "../shared/types"
+import type { McpServerConfig } from "#shared/types.ts"
 
 class FakeCodexProcess extends EventEmitter {
   readonly stdin = new PassThrough()

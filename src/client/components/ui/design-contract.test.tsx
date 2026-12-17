@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { renderForLoopCheck } from "../../lib/testing/renderForLoopCheck"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { Button } from "./button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./dialog"
 import { StateMarkLabel } from "./state-mark"

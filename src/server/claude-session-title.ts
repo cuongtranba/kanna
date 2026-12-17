@@ -1,4 +1,4 @@
-import { DEFAULT_CHAT_TITLE } from "../shared/types"
+import { DEFAULT_CHAT_TITLE } from "#shared/types.ts"
 import type { ClaudeSessionRecord, ClaudeSessionUserRecord } from "./claude-session-types"
 
 const IMPORTED_SESSION_TITLE = "Imported session"

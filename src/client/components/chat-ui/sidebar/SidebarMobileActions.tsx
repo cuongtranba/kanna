@@ -1,8 +1,8 @@
 import { useCallback } from "react"
 import { Plus, Search } from "lucide-react"
 import { useNavigate } from "react-router-dom"
-import { Button } from "../../ui/button"
-import { useQuickSwitcherStore } from "../../../stores/quickSwitcherStore"
+import { Button } from "#client/components/ui/button.tsx"
+import { useQuickSwitcherStore } from "#client/stores/quickSwitcherStore.ts"
 
 interface Props {
   onClose: () => void

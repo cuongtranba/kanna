@@ -11,9 +11,9 @@ import type {
   OAuthClientMetadata,
   OAuthTokens,
 } from "@modelcontextprotocol/sdk/shared/auth.js"
-import { isJsonObject, safeJsonParse, type JsonObject } from "../../shared/json"
-import { CLIENT_IP_HEADER } from "../auth-backend"
-import { startKannaServer } from "../server"
+import { isJsonObject, safeJsonParse, type JsonObject } from "#shared/json.ts"
+import { CLIENT_IP_HEADER } from "#server/auth-backend.ts"
+import { startKannaServer } from "#server/server.ts"
 import type { BearerVerdict } from "./remote-mcp-bearer"
 import { handleRemoteMcpRequest, type RemoteMcpRouteServices } from "./remote-mcp-http-routes"
 

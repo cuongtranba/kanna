@@ -11,12 +11,12 @@ import {
   type Transport,
 } from "@modelcontextprotocol/client"
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio"
-import { APP_VERSION } from "../../shared/branding"
-import { toError } from "../../shared/errors"
-import { safeJsonParse, type JsonValue } from "../../shared/json"
-import type { McpServerConfig } from "../../shared/mcp-types"
-import { toJsonValue } from "../json-boundary"
-import { networkHeaders, stdioEnv, terminateQuietly, type SessionTerminator } from "../mcp-validator"
+import { APP_VERSION } from "#shared/branding.ts"
+import { toError } from "#shared/errors.ts"
+import { safeJsonParse, type JsonValue } from "#shared/json.ts"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
+import { toJsonValue } from "#server/json-boundary.ts"
+import { networkHeaders, stdioEnv, terminateQuietly, type SessionTerminator } from "#server/mcp-validator.ts"
 import {
   McpToolRejectedError,
   type McpSourceCloseReason,

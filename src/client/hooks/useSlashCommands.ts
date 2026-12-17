@@ -1,5 +1,5 @@
-import { useSlashCommandsStore } from "../stores/slashCommandsStore"
-import type { SlashCommand } from "../../shared/types"
+import { useSlashCommandsStore } from "#client/stores/slashCommandsStore.ts"
+import type { SlashCommand } from "#shared/types.ts"
 
 const EMPTY: SlashCommand[] = []
 

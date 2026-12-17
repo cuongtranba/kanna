@@ -1,4 +1,4 @@
-import type { ToolRequest, ToolRequestDecision, ToolRequestStatus } from "../shared/permission-policy"
+import type { ToolRequest, ToolRequestDecision, ToolRequestStatus } from "#shared/permission-policy.ts"
 import type { ToolRequestEvent } from "./events"
 import {
   buildPutToolRequestEvent,

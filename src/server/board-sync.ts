@@ -1,10 +1,10 @@
-import type { BindingPullResult, DrainSummary, PullSummary } from "../shared/commands/results/board"
+import type { BindingPullResult, DrainSummary, PullSummary } from "#shared/commands/results/board.ts"
 
-import type { CardActor, ProviderId, SyncBinding } from "../shared/boards/types"
-import { columnForRemoteState } from "../shared/boards/types"
-import type { BoardSyncProvider, PushChange } from "../shared/boards/sync-types"
+import type { CardActor, ProviderId, SyncBinding } from "#shared/boards/types.ts"
+import { columnForRemoteState } from "#shared/boards/types.ts"
+import type { BoardSyncProvider, PushChange } from "#shared/boards/sync-types.ts"
 import type { BoardRegistry } from "./board-registry"
-import { toError } from "../shared/errors"
+import { toError } from "#shared/errors.ts"
 import { BoardStoreError, type BoardSyncStore } from "./board-store"
 import {
   advanceWatermarks,

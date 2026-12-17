@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { CloudflareTunnelCard } from "./CloudflareTunnelCard"
-import type { CloudflareTunnelRecord } from "../../../shared/types"
+import type { CloudflareTunnelRecord } from "#shared/types.ts"
 
 const baseRecord: CloudflareTunnelRecord = {
   tunnelId: "t1",

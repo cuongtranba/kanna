@@ -1,12 +1,12 @@
-import type { AgentProvider } from "../core-types"
-import type { ProviderCatalogEntry } from "../provider-model-types"
+import type { AgentProvider } from "#shared/core-types.ts"
+import type { ProviderCatalogEntry } from "#shared/provider-model-types.ts"
 import {
   inboundNameErrors,
   inboundPathErrors,
   inboundReplyHintErrors,
   inboundTemplateErrors,
   validateInboundTarget,
-} from "../inbound/handler"
+} from "#shared/inbound/handler.ts"
 import { WEBHOOK_FILTER_MAX_CHARS, WEBHOOK_MODEL_MAX_CHARS, type WebhookInput } from "./types"
 
 export interface WebhookModelFields {

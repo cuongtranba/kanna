@@ -1,4 +1,4 @@
-import { isJsonObject, nonEmptyStringField, stringField, type JsonObject, type JsonValue } from "../json"
+import { isJsonObject, nonEmptyStringField, stringField, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { installedPackage } from "./installed-package"
 import { parseClaudePluginName } from "./parse-claude-plugin-marketplace"
 import type { InstalledPackage } from "./types"

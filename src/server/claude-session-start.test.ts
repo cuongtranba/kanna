@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises"
 import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { confinedBoundary, workspaceBoundary } from "./harness-boundary"
-import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "../shared/harness-profile"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "#shared/harness-profile.ts"
 import {
   startClaudeSession,
   type CompactionEvent,
@@ -14,7 +14,7 @@ import type { ClaudeQuery } from "./claude-sdk-queue"
 import { LOOP_BLOCKED_NATIVE_TOOLS } from "./claude-spawn-helpers"
 import { boundaryFsAdapter } from "./claude-boundary-fs.adapter"
 import { buildUserMcpServers } from "./claude-session-config"
-import type { McpServerConfig } from "../shared/mcp-types"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
 
 let mockQueryFn: () => ClaudeQuery
 let capturedQueryArgs: unknown

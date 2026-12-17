@@ -1,5 +1,5 @@
-import { isRecord } from "../../shared/errors"
-import type { JsonValue } from "../../shared/json"
+import { isRecord } from "#shared/errors.ts"
+import type { JsonValue } from "#shared/json.ts"
 
 export function asJsonValue<T>(value: T): JsonValue {
   if (value === null || value === undefined) return null

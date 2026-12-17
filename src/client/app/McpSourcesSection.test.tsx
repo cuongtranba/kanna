@@ -1,12 +1,12 @@
-import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "../../shared/inbox/autonomy"
+import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "#shared/inbox/autonomy.ts"
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
-import { renderForLoopCheck } from "../lib/testing/renderForLoopCheck"
-import type { McpPollSource, McpSourceStatus } from "../../shared/mcp-sources/types"
-import type { McpServerConfig } from "../../shared/types"
-import { useMcpSourcesSectionStore } from "../stores/mcpSourcesSectionStore"
+import "#client/lib/testing/setupHappyDom.ts"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import type { McpPollSource, McpSourceStatus } from "#shared/mcp-sources/types.ts"
+import type { McpServerConfig } from "#shared/types.ts"
+import { useMcpSourcesSectionStore } from "#client/stores/mcpSourcesSectionStore.ts"
 import { McpSourcesSection, type McpSourcesSectionHandlers } from "./McpSourcesSection"
 
 const SERVER: McpServerConfig = {

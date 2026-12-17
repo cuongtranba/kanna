@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SnapshotStore } from "./snapshot-store.adapter"
 import { generateShareToken } from "./token"
-import { CHAT_SNAPSHOT_VERSION, type ChatSnapshot } from "../../shared/session-share/types"
+import { CHAT_SNAPSHOT_VERSION, type ChatSnapshot } from "#shared/session-share/types.ts"
 
 let dir: string
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "kanna-share-")) })

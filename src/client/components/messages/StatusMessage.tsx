@@ -1,5 +1,5 @@
 import { Minimize, TriangleAlert } from "lucide-react"
-import type { TranscriptMessageOf } from "../../../shared/types"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 import { MetaRow, MetaLabel } from "./shared"
 
 interface Props {

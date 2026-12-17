@@ -1,18 +1,18 @@
 import { sendNotification } from "web-push"
-import { log } from "../../shared/log"
-import { isRecord } from "../../shared/errors"
-import { INBOX_PUSH_PROPOSAL_BODY, INBOX_PUSH_SEND_ACTION, inboxPushPreview } from "../../shared/inbox/push"
-import type { InboxProposal, InboxThread } from "../../shared/inbox/types"
+import { log } from "#shared/log.ts"
+import { isRecord } from "#shared/errors.ts"
+import { INBOX_PUSH_PROPOSAL_BODY, INBOX_PUSH_SEND_ACTION, inboxPushPreview } from "#shared/inbox/push.ts"
+import type { InboxProposal, InboxThread } from "#shared/inbox/types.ts"
 import type {
   KannaStatus,
   PushPayload,
   PushSubscriptionRecord,
   PushTransitionKind,
-} from "../../shared/types"
+} from "#shared/types.ts"
 import type { PushEvent, PushEventStore } from "./events"
 import type { VapidKeypair } from "./vapid.adapter"
 
-export type { PushPayload, PushTransitionKind } from "../../shared/types"
+export type { PushPayload, PushTransitionKind } from "#shared/types.ts"
 
 export type TurnOutcome = "finished" | "failed" | "cancelled"
 

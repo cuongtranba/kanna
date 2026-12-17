@@ -1,6 +1,6 @@
 import { GitBranch } from "lucide-react"
-import { WorkflowStatusPill } from "../ui/status-pill"
-import type { WorkflowRunSummary } from "../../../shared/workflow-types"
+import { WorkflowStatusPill } from "#client/components/ui/status-pill.tsx"
+import type { WorkflowRunSummary } from "#shared/workflow-types.ts"
 
 interface Props {
   name?: string

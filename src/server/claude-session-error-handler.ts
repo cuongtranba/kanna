@@ -1,13 +1,13 @@
 
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent, type ChatAutomationEventBase } from "./auto-continue/events"
 import type { LimitDetection } from "./auto-continue/limit-detector"
 import type { AuthErrorDetection } from "./auto-continue/auth-error-detector"
 import { deriveChatSchedules, deriveLoopState, type LoopState } from "./auto-continue/read-model"
-import { log } from "../shared/log"
-import type { OAuthTokenEntry } from "../shared/types"
+import { log } from "#shared/log.ts"
+import type { OAuthTokenEntry } from "#shared/types.ts"
 import type { ActiveTurn, ClaudeSessionState } from "./claude-session-state"
-import { timestamped } from "../shared/transcript-entry"
+import { timestamped } from "#shared/transcript-entry.ts"
 import { AUTH_FAILURE_LABEL, RATE_LIMIT_FAILURE_LABEL } from "./claude-turn-failure"
 
 

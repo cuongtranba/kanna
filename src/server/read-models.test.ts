@@ -3,8 +3,8 @@ import { canForkChat, computeChatActivity, deriveChatSnapshot, deriveLocalProjec
 import type { ComputeChatActivityDeps } from "./read-models"
 import type { ChatRecord } from "./events"
 import { createEmptyState } from "./events"
-import type { AgentProvider, TranscriptEntry } from "../shared/types"
-import { SUBAGENT_RECENT_ENTRY_LIMIT, type SubagentRunSnapshot } from "../shared/subagent-types"
+import type { AgentProvider, TranscriptEntry } from "#shared/types.ts"
+import { SUBAGENT_RECENT_ENTRY_LIMIT, type SubagentRunSnapshot } from "#shared/subagent-types.ts"
 
 describe("read models", () => {
   test("include provider data in sidebar rows", () => {

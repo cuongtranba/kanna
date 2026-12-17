@@ -7,10 +7,10 @@ import {
   UpdateRestartRuntime,
   type UpdateRestartSnapshot,
 } from "./appRuntime"
-import type { ChatDiffSnapshot } from "../../shared/types"
-import type { StoragePort } from "../ports/storagePort"
-import type { DomPort } from "../ports/domPort"
-import type { TimerPort } from "../ports/timerPort"
+import type { ChatDiffSnapshot } from "#shared/types.ts"
+import type { StoragePort } from "#client/ports/storagePort.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
 
 
 function makeMinimalDiff(overrides?: Partial<ChatDiffSnapshot>): ChatDiffSnapshot {

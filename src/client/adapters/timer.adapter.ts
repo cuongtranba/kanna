@@ -1,5 +1,5 @@
 
-import type { TimerPort } from "../ports/timerPort"
+import type { TimerPort } from "#client/ports/timerPort.ts"
 
 export const timerAdapter: TimerPort = {
   setTimeout(callback: () => void, ms: number): number {

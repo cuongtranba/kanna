@@ -1,7 +1,7 @@
-import { toError } from "../../shared/errors"
-import { log } from "../../shared/log"
-import { subjectMatches, type BusEnvelope } from "../../shared/service-bus/envelope"
-import { addCounter, BUS_HANDLER_ERRORS_TOTAL, BUS_PUBLISHED_TOTAL } from "../observability"
+import { toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import { subjectMatches, type BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { addCounter, BUS_HANDLER_ERRORS_TOTAL, BUS_PUBLISHED_TOTAL } from "#server/observability.ts"
 import type { BusHandler, BusSink, ServiceBus } from "./service-bus"
 
 interface Subscription {

@@ -1,4 +1,4 @@
-import type { ShareClientCommand } from "../commands"
+import type { ShareClientCommand } from "#shared/commands/index.ts"
 import type { MintResponse, ShareError, ShareSummary } from "./types"
 
 export const SHARE_CMD_MINT = "share.mint" as const

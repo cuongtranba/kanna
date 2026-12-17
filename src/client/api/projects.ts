@@ -1,5 +1,5 @@
-import type { CommandPort } from "../ports/commandPort"
-import type { ProjectPathEntry } from "../../shared/commands/results/project"
+import type { CommandPort } from "#client/ports/commandPort.ts"
+import type { ProjectPathEntry } from "#shared/commands/results/project.ts"
 
 export type ProjectPath = ProjectPathEntry
 

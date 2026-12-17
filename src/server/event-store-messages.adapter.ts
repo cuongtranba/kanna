@@ -3,10 +3,10 @@ import type {
   ContextWindowUsageSnapshot,
   QueuedChatMessage,
   TranscriptEntry,
-} from "../shared/types"
+} from "#shared/types.ts"
 import { scanLatestContextWindowUsage } from "./proactive-compact"
 import type { StorageBackend } from "./storage/backend"
-import type { ToolRequest } from "../shared/permission-policy"
+import type { ToolRequest } from "#shared/permission-policy.ts"
 import type { ChatRecord, StoreState } from "./events"
 import { cloneTranscriptEntries } from "./events"
 import {

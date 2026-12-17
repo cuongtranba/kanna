@@ -1,6 +1,6 @@
-import { BUS_SUBJECT_SUFFIX } from "../../shared/service-bus/subjects"
-import type { TranscriptEntry } from "../../shared/types"
-import { isChatAutomationEvent, storeEventKind, type StoreEvent, type StoreEventKind } from "../events"
+import { BUS_SUBJECT_SUFFIX } from "#shared/service-bus/subjects.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
+import { isChatAutomationEvent, storeEventKind, type StoreEvent, type StoreEventKind } from "#server/events.ts"
 
 export const STORE_EVENT_SUBJECT = {
   project_opened: BUS_SUBJECT_SUFFIX.projectOpened,

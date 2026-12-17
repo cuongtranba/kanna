@@ -5,7 +5,7 @@ import {
   getProjectIdForChat,
   resolveComposeIntent,
 } from "./useAppGlobalState"
-import type { SidebarData } from "../../shared/types"
+import type { SidebarData } from "#shared/types.ts"
 
 type SidebarGroup = SidebarData["projectGroups"][number]
 type SidebarChat = SidebarGroup["chats"][number]

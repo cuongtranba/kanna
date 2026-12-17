@@ -1,9 +1,9 @@
-import type { JsonValue } from "../shared/json"
+import type { JsonValue } from "#shared/json.ts"
 import {
   CLAUDE_AUTO_COMPACT_WINDOW_AUTO,
   isClaudeAutoCompactWindow,
   type ClaudeAutoCompactWindow,
-} from "../shared/settings/claude-auto-compact-window"
+} from "#shared/settings/claude-auto-compact-window.ts"
 import { normalizeBooleanSetting } from "./app-settings-boolean"
 
 export interface ClaudeSessionSettingsFile {

@@ -1,6 +1,6 @@
 import { existsSync, rmSync } from "node:fs"
 import { createConnection, createServer, type Server } from "node:net"
-import { isJsonObject, safeJsonParse } from "../../shared/json"
+import { isJsonObject, safeJsonParse } from "#shared/json.ts"
 
 export type InstanceMessage = { kind: "show" } | { kind: "link"; url: string }
 

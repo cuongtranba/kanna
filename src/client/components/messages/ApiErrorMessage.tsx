@@ -3,8 +3,8 @@ import {
   claudeApiErrorLinksStatusPage,
   describeClaudeApiError,
   type ClaudeApiErrorDescription,
-} from "../../../shared/claude-api-error-classification"
-import type { TranscriptMessageOf } from "../../../shared/types"
+} from "#shared/claude-api-error-classification.ts"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 
 interface Props {
   message: TranscriptMessageOf<"api_error">

@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { isJsonArray, isJsonObject, objectField, stringField, type JsonObject, type JsonValue } from "../shared/json"
+import { isJsonArray, isJsonObject, objectField, stringField, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { AGENT_TOOLS_MCP_PATH, AgentToolsBridge } from "./agent-tools-bridge"
 import type { CodexKannaTools } from "./codex-dynamic-tool-call"
 

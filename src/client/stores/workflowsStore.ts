@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { WorkflowRunSummary } from "../../shared/workflow-types"
+import type { WorkflowRunSummary } from "#shared/workflow-types.ts"
 
 const EMPTY: WorkflowRunSummary[] = []
 

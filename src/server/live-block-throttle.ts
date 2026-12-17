@@ -1,4 +1,4 @@
-import type { LiveBlock } from "../shared/live-block"
+import type { LiveBlock } from "#shared/live-block.ts"
 
 export const LIVE_BLOCK_SEND_INTERVAL_MS = 100
 

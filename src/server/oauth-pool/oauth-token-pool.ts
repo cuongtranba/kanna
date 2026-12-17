@@ -1,5 +1,5 @@
-import type { OAuthTokenEntry } from "../../shared/types"
-import { OAUTH_TOKEN_CONCURRENCY_DEFAULT, clampTokenConcurrency } from "../../shared/types"
+import type { OAuthTokenEntry } from "#shared/types.ts"
+import { OAUTH_TOKEN_CONCURRENCY_DEFAULT, clampTokenConcurrency } from "#shared/types.ts"
 
 export type TokenStatusPatch = Partial<Pick<OAuthTokenEntry,
   "status" | "limitedUntil" | "lastUsedAt" | "lastErrorAt" | "lastErrorMessage"

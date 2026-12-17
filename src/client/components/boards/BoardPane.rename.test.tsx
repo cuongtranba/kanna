@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { BoardPane, type BoardPaneSocket } from "./BoardPane"
-import { useBoardsStore } from "../../stores/boardsStore"
-import type { BoardSnapshot, ClientCommand, SubscriptionTopic } from "../../../shared/protocol"
-import type { BoardViewSnapshot } from "../../../shared/boards/types"
+import { useBoardsStore } from "#client/stores/boardsStore.ts"
+import type { BoardSnapshot, ClientCommand, SubscriptionTopic } from "#shared/protocol.ts"
+import type { BoardViewSnapshot } from "#shared/boards/types.ts"
 
 
 const VIEW: BoardViewSnapshot = {

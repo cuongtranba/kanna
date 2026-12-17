@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { SessionShareService, type ShareEventSink } from "./index"
 import type { ShareEvent } from "./share-projection"
 import { SnapshotStore } from "./snapshot-store.adapter"
-import { CHAT_SNAPSHOT_VERSION, type ChatSnapshot } from "../../shared/session-share/types"
+import { CHAT_SNAPSHOT_VERSION, type ChatSnapshot } from "#shared/session-share/types.ts"
 
 class FakeEventStore implements ShareEventSink {
   events: ShareEvent[] = []

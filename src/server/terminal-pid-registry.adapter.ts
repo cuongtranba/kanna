@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "../shared/json"
+import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
 import { createSerialQueue } from "./serial-lane"
 import { signalProcessGroup } from "./process-utils.adapter"
 

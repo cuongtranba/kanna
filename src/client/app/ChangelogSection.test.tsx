@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { ChangelogSection } from "./ChangelogSection"
-import { formatPublishedDate } from "../lib/changelog"
-import type { UpdateSnapshot } from "../../shared/types"
+import { formatPublishedDate } from "#client/lib/changelog.ts"
+import type { UpdateSnapshot } from "#shared/types.ts"
 
 const SAMPLE_RELEASES = [
   {

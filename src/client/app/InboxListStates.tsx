@@ -1,8 +1,8 @@
 import { useCallback } from "react"
 import { Link } from "react-router-dom"
-import { Button } from "../components/ui/button"
-import { INBOX_QUICK_FILTERS, type InboxEmptyReason, type InboxQuickFilter, type InboxTabId } from "../lib/inboxFilter"
-import { useInboxStore } from "../stores/inboxStore"
+import { Button } from "#client/components/ui/button.tsx"
+import { INBOX_QUICK_FILTERS, type InboxEmptyReason, type InboxQuickFilter, type InboxTabId } from "#client/lib/inboxFilter.ts"
+import { useInboxStore } from "#client/stores/inboxStore.ts"
 
 const SKELETON_ROWS = [0, 1, 2, 3, 4]
 

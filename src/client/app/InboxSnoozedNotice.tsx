@@ -1,10 +1,10 @@
 import { useCallback } from "react"
 import { Clock } from "lucide-react"
-import { Button } from "../components/ui/button"
-import { unsnoozeActionKey, unsnoozeInboxThread } from "../lib/inboxActions"
-import { formatSnoozeUntil } from "../lib/inboxSnooze"
-import { selectSnapshotAt, useInboxStore } from "../stores/inboxStore"
-import { usePendingAction } from "../stores/pendingActionsStore"
+import { Button } from "#client/components/ui/button.tsx"
+import { unsnoozeActionKey, unsnoozeInboxThread } from "#client/lib/inboxActions.ts"
+import { formatSnoozeUntil } from "#client/lib/inboxSnooze.ts"
+import { selectSnapshotAt, useInboxStore } from "#client/stores/inboxStore.ts"
+import { usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useOptionalKannaSocket } from "./KannaSocketProvider"
 
 interface Props {

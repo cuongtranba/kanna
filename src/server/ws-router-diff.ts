@@ -1,4 +1,4 @@
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 import type { DiffStore } from "./diff-store"
 import { ackResult } from "./ws-router-ack"
 

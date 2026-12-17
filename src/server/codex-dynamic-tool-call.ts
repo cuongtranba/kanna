@@ -1,5 +1,5 @@
-import { isJsonObject, type JsonValue } from "../shared/json"
-import { timestamped } from "../shared/transcript-entry"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
 import type { DynamicToolCallRequest, DynamicToolCallResponse, DynamicToolSpec, TurnPlanStep } from "./codex-app-server-protocol"
 import { parsePlanSteps } from "./codex-plan-steps"
 import { dynamicToolPayload, genericDynamicToolCall } from "./codex-tool-payloads"

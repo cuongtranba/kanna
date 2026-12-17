@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import { isColumnColorToken, isColumnSemantic } from "../../../shared/boards/types"
+import { isColumnColorToken, isColumnSemantic } from "#shared/boards/types.ts"
 import type { ColumnSettingsValue } from "./ColumnSettings"
 
 interface ColumnSettingsState {

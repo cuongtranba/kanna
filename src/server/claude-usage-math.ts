@@ -1,6 +1,6 @@
-import type { ContextWindowUsageSnapshot } from "../shared/types"
-import { asRecord } from "../shared/errors"
-import { asFiniteNumber } from "../shared/numeric"
+import type { ContextWindowUsageSnapshot } from "#shared/types.ts"
+import { asRecord } from "#shared/errors.ts"
+import { asFiniteNumber } from "#shared/numeric.ts"
 import { mirroredUsageSnapshot } from "./context-usage-snapshot"
 
 export function normalizeClaudeUsageSnapshot<T>(

@@ -1,6 +1,6 @@
-import type { AgentProvider, NormalizedToolCall, PendingToolResolution } from "../shared/types"
-import type { JsonObject, JsonValue } from "../shared/json"
-import { STORE_VERSION } from "../shared/core-types"
+import type { AgentProvider, NormalizedToolCall, PendingToolResolution } from "#shared/types.ts"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
+import { STORE_VERSION } from "#shared/core-types.ts"
 import type { EventStore } from "./event-store"
 import { toJsonObject } from "./json-boundary"
 

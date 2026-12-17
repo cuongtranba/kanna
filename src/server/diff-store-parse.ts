@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import path from "node:path"
-import type { ChatDiffFile } from "../shared/types"
+import type { ChatDiffFile } from "#shared/types.ts"
 
 export interface DirtyPathEntry {
   path: string

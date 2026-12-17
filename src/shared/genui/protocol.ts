@@ -2,7 +2,7 @@ import { z } from "zod"
 import { TIME_GRAINS } from "./datasets"
 import { COMPARE_MODES } from "./period"
 import type { QueryResult } from "./query"
-import { assertParity } from "../type-parity"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const DATASET_ERROR_CODES = [
   "invalid_dataset",

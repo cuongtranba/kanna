@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { MemoryRouter } from "react-router-dom"
-import type { CronJobSnapshot } from "../../../shared/cron/types"
+import type { CronJobSnapshot } from "#shared/cron/types.ts"
 import { CronArmedMessage } from "./CronArmedMessage"
 import { CronCommandErrorMessage } from "./CronCommandErrorMessage"
 import { CronJobChangeMessage } from "./CronJobChangeMessage"

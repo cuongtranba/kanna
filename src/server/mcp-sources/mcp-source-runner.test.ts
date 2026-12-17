@@ -1,9 +1,9 @@
-import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "../../shared/inbox/autonomy"
+import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "#shared/inbox/autonomy.ts"
 import { describe, expect, test } from "vite-plus/test"
-import type { JsonObject, JsonValue } from "../../shared/json"
-import type { McpPollSource, McpSubscribeSource } from "../../shared/mcp-sources/types"
-import type { McpServerConfig } from "../../shared/mcp-types"
-import type { InboundDelivery, InboundDeliveryResult } from "../inbound/deliver-inbound"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
+import type { McpPollSource, McpSubscribeSource } from "#shared/mcp-sources/types.ts"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
+import type { InboundDelivery, InboundDeliveryResult } from "#server/inbound/deliver-inbound.ts"
 import {
   McpSourceRunner,
   McpSourceUnavailableError,

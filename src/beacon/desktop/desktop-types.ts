@@ -1,7 +1,7 @@
-import type { BeaconPairingTarget } from "../../shared/beacon-pair-link"
-import type { BeaconOs, BeaconScopeChange } from "../../shared/beacon-protocol"
-import type { BeaconActivity } from "../activity"
-import type { BeaconRunnerSnapshot } from "../runner"
+import type { BeaconPairingTarget } from "#shared/beacon-pair-link.ts"
+import type { BeaconOs, BeaconScopeChange } from "#shared/beacon-protocol.ts"
+import type { BeaconActivity } from "#beacon/activity.ts"
+import type { BeaconRunnerSnapshot } from "#beacon/runner.ts"
 
 export type DesktopPairError =
   | { kind: "expired" }

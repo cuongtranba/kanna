@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from "react"
-import type { ChatInputHandle } from "../../components/chat-ui/ChatInput"
-import type { TimerPort } from "../../ports/timerPort"
-import { useComposerFocusStore } from "../../stores/composerFocusStore"
+import type { ChatInputHandle } from "#client/components/chat-ui/ChatInput.tsx"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { useComposerFocusStore } from "#client/stores/composerFocusStore.ts"
 
 export function useComposerFocusRequest(args: {
   chatId: string | null

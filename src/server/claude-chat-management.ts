@@ -1,8 +1,8 @@
-import type { JsonObject } from "../shared/json"
+import type { JsonObject } from "#shared/json.ts"
 
-import { errorMessage, queuedMessageNotFound } from "../shared/errors"
-import type { AgentProvider, QueuedChatMessage } from "../shared/types"
-import type { ClientCommand } from "../shared/protocol"
+import { errorMessage, queuedMessageNotFound } from "#shared/errors.ts"
+import type { AgentProvider, QueuedChatMessage } from "#shared/types.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
 import type { ClaudeSessionState, CompactionTurnKind } from "./claude-session-state"
 import { isProactiveCompactTurn } from "./claude-session-state"
 import type { GenerateChatTitleResult } from "./generate-title"

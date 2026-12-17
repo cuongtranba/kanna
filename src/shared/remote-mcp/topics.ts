@@ -1,6 +1,6 @@
-import type { JsonValue } from "../json"
-import type { SubscriptionTopic } from "../protocol"
-import { subscriptionTopicSchema } from "../protocol.schema"
+import type { JsonValue } from "#shared/json.ts"
+import type { SubscriptionTopic } from "#shared/protocol.ts"
+import { subscriptionTopicSchema } from "#shared/protocol.schema.ts"
 
 export function parseSubscriptionTopic(value: JsonValue): SubscriptionTopic | null {
   const result = subscriptionTopicSchema.safeParse(value)

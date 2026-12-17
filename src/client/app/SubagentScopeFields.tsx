@@ -1,6 +1,6 @@
-import { Input } from "../components/ui/input"
-import { Textarea } from "../components/ui/textarea"
-import type { SubagentInput } from "../../shared/types"
+import { Input } from "#client/components/ui/input.tsx"
+import { Textarea } from "#client/components/ui/textarea.tsx"
+import type { SubagentInput } from "#shared/types.ts"
 import { FormRow } from "./SubagentFormRow"
 
 export function SubagentScopeFields(props: {

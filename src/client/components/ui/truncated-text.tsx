@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip"
-import { cn } from "../../lib/utils"
+import { cn } from "#client/lib/utils.ts"
 
 type TruncatedTextProps = {
   tooltip: React.ReactNode

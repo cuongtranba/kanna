@@ -6,7 +6,7 @@ import {
   applyFallbackSettingsPatch,
 } from "./ws-router-defaults"
 import { defaultAppSettingsSnapshot } from "./app-settings"
-import type { AppSettingsSnapshot, SubagentInput } from "../shared/types"
+import type { AppSettingsSnapshot, SubagentInput } from "#shared/types.ts"
 
 
 function makeSnapshot(): AppSettingsSnapshot {

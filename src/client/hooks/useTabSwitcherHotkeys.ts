@@ -1,6 +1,6 @@
 import { useEffect } from "react"
-import type { KeybindingsSnapshot } from "../../shared/types"
-import { bindingModifiersReleased } from "../lib/keybindings"
+import type { KeybindingsSnapshot } from "#shared/types.ts"
+import { bindingModifiersReleased } from "#client/lib/keybindings.ts"
 import {
   focusedPaneOf,
   matchTabSwitcherTrigger,
@@ -9,11 +9,11 @@ import {
   tabJumpDigit,
   tabJumpTarget,
   type TabSwitcherTrigger,
-} from "../lib/tabSwitcher"
-import { usePaneLayoutStore } from "../stores/paneLayoutStore"
-import { useTabSwitcherStore } from "../stores/tabSwitcherStore"
-import type { DomPort } from "../ports/domPort"
-import { domAdapter } from "../adapters/dom.adapter"
+} from "#client/lib/tabSwitcher.ts"
+import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
+import { useTabSwitcherStore } from "#client/stores/tabSwitcherStore.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 
 const STEP_KEYS: Readonly<Record<string, 1 | -1>> = {
   ArrowDown: 1,

@@ -4,9 +4,9 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js"
-import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "../../shared/json"
-import { startKannaServer } from "../server"
-import { parkingClaudeSession, PARKED_QUESTION_ID, PARKED_QUESTIONS } from "../test-helpers/parking-claude-session"
+import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { startKannaServer } from "#server/server.ts"
+import { parkingClaudeSession, PARKED_QUESTION_ID, PARKED_QUESTIONS } from "#server/test-helpers/parking-claude-session.ts"
 
 const PASSWORD = "secret"
 

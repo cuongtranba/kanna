@@ -1,6 +1,6 @@
-import { jsonText, resolveJsonPath, type JsonValue } from "../json"
-import { INBOX_SUMMARY_MAX_CHARS } from "../inbox/types"
-import { INBOX_REPORT_TOOL_NAME } from "../tools"
+import { jsonText, resolveJsonPath, type JsonValue } from "#shared/json.ts"
+import { INBOX_SUMMARY_MAX_CHARS } from "#shared/inbox/types.ts"
+import { INBOX_REPORT_TOOL_NAME } from "#shared/tools.ts"
 import { INBOUND_PROMPT_BODY_MAX_CHARS, type InboundHandling } from "./handler"
 
 const PLACEHOLDER = /\{\{\s*([A-Za-z0-9_.-]*)\s*\}\}/g

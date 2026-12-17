@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { makeFakeTimerPort } from "../../adapters/testing/makeFakePorts"
+import { makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { installTouchScrollGuard } from "./touchScrollGuard"
 
 const HOLD_LIMIT_PX = 600

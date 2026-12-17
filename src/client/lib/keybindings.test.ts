@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { DEFAULT_KEYBINDINGS } from "../../shared/types"
+import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
 import { bindingMatchesEvent, findMatchingActionBinding, parseKeybindingInput } from "./keybindings"
-import type { KeybindingsSnapshot } from "../../shared/types"
+import type { KeybindingsSnapshot } from "#shared/types.ts"
 
 describe("parseKeybindingInput", () => {
   test("splits comma-separated values, trims whitespace, and lowercases", () => {

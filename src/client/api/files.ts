@@ -1,8 +1,8 @@
 
-import type { CommandPort } from "../ports/commandPort"
-import type { HttpPort } from "../ports/httpPort"
-import { HTTP_ROUTES, matchRoutePath } from "../../shared/http-routes"
-import { httpAdapter } from "../adapters/http.adapter"
+import type { CommandPort } from "#client/ports/commandPort.ts"
+import type { HttpPort } from "#client/ports/httpPort.ts"
+import { HTTP_ROUTES, matchRoutePath } from "#shared/http-routes.ts"
+import { httpAdapter } from "#client/adapters/http.adapter.ts"
 
 export type FileProbeResult =
   | { kind: "ready"; mimeType: string; size: number }

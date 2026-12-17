@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { DomPort } from "../ports/domPort"
+import type { DomPort } from "#client/ports/domPort.ts"
 import { fileNameOfPath, isAbsoluteLocalFilePath, parentDirOfPath, parseLocalFileLink, shortenHomePath, shouldOpenLocalFileLinkInEditor, toLocalFileUrl } from "./pathUtils"
 
 describe("parseLocalFileLink", () => {

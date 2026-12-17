@@ -1,4 +1,4 @@
-import type { BeaconUpdateState, BeaconUpdateStatus } from "../../shared/beacon-protocol"
+import type { BeaconUpdateState, BeaconUpdateStatus } from "#shared/beacon-protocol.ts"
 import type { StatusTone } from "./statusLabel"
 
 const IN_FLIGHT: ReadonlySet<BeaconUpdateState> = new Set(["checking", "downloading", "installing", "restarting"])

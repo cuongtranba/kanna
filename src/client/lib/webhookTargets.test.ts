@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import type { SidebarData } from "../../shared/types"
+import type { SidebarData } from "#shared/types.ts"
 import { describeWebhookTarget, listInboundTargets } from "./webhookTargets"
 
 const SIDEBAR: SidebarData = {

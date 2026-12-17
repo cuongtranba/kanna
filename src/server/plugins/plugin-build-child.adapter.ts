@@ -1,4 +1,4 @@
-import { errorMessage, toError } from "../../shared/errors"
+import { errorMessage, toError } from "#shared/errors.ts"
 import {
   buildPluginBundlesInProcess,
   PLUGIN_BUILD_RESULT_MARKER,

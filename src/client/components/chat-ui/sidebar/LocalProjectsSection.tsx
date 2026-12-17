@@ -20,24 +20,24 @@ import {
   arrayMove,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import { Button } from "../../ui/button"
-import { Spinner } from "../../ui/spinner"
-import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip"
-import { HoverHint } from "../../ui/truncated-text"
-import { AnimatePresence, MotionReveal } from "../../ui/motion-reveal"
-import { MOTION_DURATION } from "../../../lib/motion"
-import type { SidebarChatRow, SidebarProjectGroup } from "../../../../shared/types"
-import { APP_NAME } from "../../../../shared/branding"
-import { fileNameOfPath } from "../../../lib/pathUtils"
-import { openContextMenuFromButton } from "../../../lib/openContextMenuFromButton"
-import { cn } from "../../../lib/utils"
+import { Button } from "#client/components/ui/button.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { Tooltip, TooltipContent, TooltipTrigger } from "#client/components/ui/tooltip.tsx"
+import { HoverHint } from "#client/components/ui/truncated-text.tsx"
+import { AnimatePresence, MotionReveal } from "#client/components/ui/motion-reveal.tsx"
+import { MOTION_DURATION } from "#client/lib/motion/index.ts"
+import type { SidebarChatRow, SidebarProjectGroup } from "#shared/types.ts"
+import { APP_NAME } from "#shared/branding.ts"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
+import { openContextMenuFromButton } from "#client/lib/openContextMenuFromButton.ts"
+import { cn } from "#client/lib/utils.ts"
 import { ProjectSectionMenu } from "./Menus"
 import { InstructionsDialog } from "./InstructionsDialog"
 import { HarnessDialog } from "./HarnessDialog"
-import { useSetProjectHarness } from "../../../app/useSetProjectHarness"
-import { harnessOf, type HarnessProfile } from "../../../../shared/harness-profile"
-import { useKannaSidebarStore } from "../../../stores/kannaSidebarStore"
-import { runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
+import { useSetProjectHarness } from "#client/app/useSetProjectHarness.ts"
+import { harnessOf, type HarnessProfile } from "#shared/harness-profile.ts"
+import { useKannaSidebarStore } from "#client/stores/kannaSidebarStore.ts"
+import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import {
   REORDER_PROJECT_GROUPS_KEY,
   createChatKey,
@@ -45,8 +45,8 @@ import {
   useProjectPending,
   type ProjectAction,
 } from "./sidebarPendingActions"
-import type { DomPort } from "../../../ports/domPort"
-import { domAdapter } from "../../../adapters/dom.adapter"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 
 interface Props {
   projectGroups: SidebarProjectGroup[]

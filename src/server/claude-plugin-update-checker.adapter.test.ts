@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vite-plus/test"
 import { createClaudePluginUpdateChecker, type ClaudePluginCheckerDeps } from "./claude-plugin-update-checker.adapter"
-import type { InstalledPackage } from "../shared/packages/types"
+import type { InstalledPackage } from "#shared/packages/types.ts"
 
 const PLUGINS_DIR = "/home/user/.claude/plugins"
 

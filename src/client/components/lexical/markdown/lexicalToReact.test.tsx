@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { ThemeProvider } from "../../../hooks/useTheme"
+import { ThemeProvider } from "#client/hooks/useTheme.tsx"
 import { renderMarkdownToReact } from "./lexicalToReact"
 
 function render(markdown: string): string {

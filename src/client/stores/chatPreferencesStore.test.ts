@@ -4,7 +4,7 @@ import {
   useChatPreferencesStore,
 } from "./chatPreferencesStore"
 import { useAppSettingsStore } from "./appSettingsStore"
-import type { AppSettingsSnapshot, CustomModelEntry } from "../../shared/types"
+import type { AppSettingsSnapshot, CustomModelEntry } from "#shared/types.ts"
 
 const INITIAL_STATE = useChatPreferencesStore.getInitialState()
 const APP_SETTINGS_INITIAL_STATE = useAppSettingsStore.getInitialState()

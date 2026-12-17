@@ -1,5 +1,5 @@
 import { useOutletContext } from "react-router-dom"
-import { LocalDev } from "../components/LocalDev"
+import { LocalDev } from "#client/components/LocalDev.tsx"
 import type { KannaState } from "./useKannaState"
 
 export function LocalProjectsPage() {

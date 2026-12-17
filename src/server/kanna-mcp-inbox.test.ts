@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
 import { z } from "zod"
-import type { BusEnvelope } from "../shared/service-bus/envelope"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 import { buildInboxToolList } from "./kanna-mcp-inbox"
 import { createInboxHarness } from "./test-helpers/inbox-harness"
 import { invokeTool, sdkToolFactory, toolText } from "./test-helpers/sdk-tool"

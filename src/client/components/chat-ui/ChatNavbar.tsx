@@ -1,19 +1,19 @@
 import { Bell, BellOff, Flower, GitBranch, Menu, MoreHorizontal, PanelLeft, PanelRight, SquarePen, Terminal } from "lucide-react"
-import { ShareButton } from "../share/ShareButton"
-import { SharePopover } from "../share/SharePopover"
-import type { ShareSummary } from "../../../shared/session-share/types"
-import type { EditorOpenSettings, OpenExternalAction } from "../../../shared/protocol"
-import type { AgentProvider, ChatStateTimings, KannaStatus, ResolvedStackBinding } from "../../../shared/types"
+import { ShareButton } from "#client/components/share/ShareButton.tsx"
+import { SharePopover } from "#client/components/share/SharePopover.tsx"
+import type { ShareSummary } from "#shared/session-share/types.ts"
+import type { EditorOpenSettings, OpenExternalAction } from "#shared/protocol.ts"
+import type { AgentProvider, ChatStateTimings, KannaStatus, ResolvedStackBinding } from "#shared/types.ts"
 import { PeerWorktreeStrip } from "./PeerWorktreeStrip"
-import { Button } from "../ui/button"
-import { CardHeader } from "../ui/card"
-import { HotkeyTooltip, HotkeyTooltipContent, HotkeyTooltipTrigger, Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip"
-import { cn } from "../../lib/utils"
-import { formatCompactDuration, formatLiveDuration } from "../../lib/formatDuration"
-import { statusLabel, statusTone, statusToneClass } from "../../lib/statusLabel"
-import { StateMark } from "../ui/state-mark"
-import { Reduction } from "../ui/reduction"
-import { Spinner } from "../ui/spinner"
+import { Button } from "#client/components/ui/button.tsx"
+import { CardHeader } from "#client/components/ui/card.tsx"
+import { HotkeyTooltip, HotkeyTooltipContent, HotkeyTooltipTrigger, Tooltip, TooltipContent, TooltipTrigger } from "#client/components/ui/tooltip.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { formatCompactDuration, formatLiveDuration } from "#client/lib/formatDuration.ts"
+import { statusLabel, statusTone, statusToneClass } from "#client/lib/statusLabel.ts"
+import { StateMark } from "#client/components/ui/state-mark.tsx"
+import { Reduction } from "#client/components/ui/reduction.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
 
 const EMPTY_DURATIONS: readonly number[] = []
 
@@ -49,14 +49,14 @@ function SessionSigil({
   )
 }
 
-import { branchLabel as computeBranchLabel } from "../../lib/branchLabel"
-import { openContextMenuFromButton } from "../../lib/openContextMenuFromButton"
-import { OpenExternalSelect } from "../open-external-menu"
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "../ui/context-menu"
-import { ChatTabScopedStore } from "../../stores/chatTabScopedStore"
-import { useFollowedSessionsStore, selectIsFollowing } from "../../stores/followedSessionsStore"
-import type { DomPort } from "../../ports/domPort"
-import { domAdapter } from "../../adapters/dom.adapter"
+import { branchLabel as computeBranchLabel } from "#client/lib/branchLabel.ts"
+import { openContextMenuFromButton } from "#client/lib/openContextMenuFromButton.ts"
+import { OpenExternalSelect } from "#client/components/open-external-menu.tsx"
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "#client/components/ui/context-menu.tsx"
+import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
+import { useFollowedSessionsStore, selectIsFollowing } from "#client/stores/followedSessionsStore.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 
 function NavbarOverflowMenu({
   showOnDesktop,

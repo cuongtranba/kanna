@@ -1,4 +1,4 @@
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 import { normalizeClaudeStreamMessage } from "./claude-message-normalizer"
 
 export function parseAgentTranscriptLines(lines: string[]): TranscriptEntry[] {

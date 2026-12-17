@@ -2,18 +2,18 @@
 import { Database } from "bun:sqlite"
 import { mkdirSync } from "node:fs"
 import path from "node:path"
-import { LOG_PREFIX } from "../shared/branding"
-import { errorMessage } from "../shared/errors"
-import { isJsonObject, type JsonObject, type JsonValue } from "../shared/json"
+import { LOG_PREFIX } from "#shared/branding.ts"
+import { errorMessage } from "#shared/errors.ts"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 import {
   decodeActor,
   decodeCardContent,
   decodeFieldDefs,
   decodeFieldValue,
   decodeTemplateDefinition,
-} from "../shared/boards/decode"
-import { log } from "../shared/log"
-import { needsRebalance, rankBetween, ranksBetween } from "../shared/boards/rank"
+} from "#shared/boards/decode.ts"
+import { log } from "#shared/log.ts"
+import { needsRebalance, rankBetween, ranksBetween } from "#shared/boards/rank.ts"
 import {
   isBoardOwnerKind,
   isCardLinkKind,
@@ -37,8 +37,8 @@ import {
   type SyncConflict,
   type SyncLink,
   type SyncOutboxEntry,
-} from "../shared/boards/types"
-import { sourceRefKey } from "../shared/boards/repo-slug"
+} from "#shared/boards/types.ts"
+import { sourceRefKey } from "#shared/boards/repo-slug.ts"
 import {
   BoardStoreError,
   requireText,

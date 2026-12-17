@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { MemoryRouter } from "react-router-dom"
-import type { CommandOrigin } from "../../../shared/command-origin"
-import { ThemeProvider } from "../../hooks/useTheme"
+import type { CommandOrigin } from "#shared/command-origin.ts"
+import { ThemeProvider } from "#client/hooks/useTheme.tsx"
 import { UserMessage } from "./UserMessage"
 import { UserMessageStore } from "./UserMessage.store"
 

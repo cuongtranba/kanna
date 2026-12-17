@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { JsonValue } from "../shared/json"
-import type { ClaudeModelOptions, CustomModelEntry, Subagent, TranscriptEntry } from "../shared/types"
-import type { PeerChatOrigin } from "../shared/command-origin"
+import type { JsonValue } from "#shared/json.ts"
+import type { ClaudeModelOptions, CustomModelEntry, Subagent, TranscriptEntry } from "#shared/types.ts"
+import type { PeerChatOrigin } from "#shared/command-origin.ts"
 import type { HarnessEvent, HarnessTurn, HarnessToolRequest } from "./harness-types"
 import { RunInjection, type UndeliveredPeerMessage } from "./subagent-run-injection"
 import type { StartCodexSessionArgs, CodexSessionScope } from "./codex-app-server"
@@ -9,7 +9,7 @@ import { buildSubagentProviderRun, composeInitialPrompt, composeSubagentSystemPr
 import { CodexAppServerManager, type StartCodexTurnArgs } from "./codex-app-server"
 import { AntigravityAcpManager } from "./antigravity-acp"
 import { FakeAcpAgent } from "./test-helpers/fake-acp-process"
-import { REPORT_PROBLEM_TOOL_NAME } from "../shared/harness-problem"
+import { REPORT_PROBLEM_TOOL_NAME } from "#shared/harness-problem.ts"
 
 
 function makeSubagent(over: Partial<Subagent> = {}): Subagent {

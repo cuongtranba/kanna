@@ -6,8 +6,8 @@ import {
 } from "./claude-tool-respond"
 import type { ActiveTurn } from "./claude-session-state"
 import { PendingToolSlots, type ParkedTool } from "./pending-tool-slot"
-import type { JsonValue } from "../shared/json"
-import type { AgentProvider, AskUserQuestionToolCall, ExitPlanModeToolCall } from "../shared/types"
+import type { JsonValue } from "#shared/json.ts"
+import type { AgentProvider, AskUserQuestionToolCall, ExitPlanModeToolCall } from "#shared/types.ts"
 
 
 function askUserQuestionTool(toolId: string): AskUserQuestionToolCall {

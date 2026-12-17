@@ -1,6 +1,6 @@
-import type { InboxThread } from "../../shared/inbox/types"
-import { StateMarkLabel } from "../components/ui/state-mark"
-import { isAgentReading, reportSummaryText, verdictDisplay } from "../lib/inboxPresentation"
+import type { InboxThread } from "#shared/inbox/types.ts"
+import { StateMarkLabel } from "#client/components/ui/state-mark.tsx"
+import { isAgentReading, reportSummaryText, verdictDisplay } from "#client/lib/inboxPresentation.ts"
 
 export function InboxAgentReadCard({ thread }: { thread: InboxThread }) {
   return (

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vite-plus/test"
 import { createHeadlessEditor } from "@lexical/headless"
 import { $createParagraphNode, $getRoot } from "lexical"
-import type { ChatAttachment } from "../../../../shared/types"
-import { AttachmentNode, $getAttachmentNodes } from "../nodes"
+import type { ChatAttachment } from "#shared/types.ts"
+import { AttachmentNode, $getAttachmentNodes } from "#client/components/lexical/nodes/index.ts"
 import { INLINE_UPLOAD_LIMITS, uploadFilesIntoEditor, type UploadFileFn } from "./inlineUploads"
 
 

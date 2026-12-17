@@ -1,11 +1,11 @@
 
-import type { CronSchedule } from "../../shared/cron/types"
+import type { CronSchedule } from "#shared/cron/types.ts"
 import { nextFireAt } from "./next-fire"
 import { foldCronJobs } from "./read-model"
-import type { ChatAutomationEvent } from "../auto-continue/events"
-import { realClock, type Clock } from "../auto-continue/schedule-manager"
-import { log } from "../../shared/log"
-import { toError } from "../../shared/errors"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { realClock, type Clock } from "#server/auto-continue/schedule-manager.ts"
+import { log } from "#shared/log.ts"
+import { toError } from "#shared/errors.ts"
 import { cronJobKey } from "./job-key"
 
 const MAX_TIMER_CHUNK_MS = 6 * 3_600_000

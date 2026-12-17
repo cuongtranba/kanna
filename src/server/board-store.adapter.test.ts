@@ -5,7 +5,7 @@ import path from "node:path"
 import { createBoardStore } from "./board-store.adapter"
 import { BoardStoreError, validateCardContent, type BoardStore } from "./board-store"
 import { BUILTIN_BOARD_TEMPLATES } from "./board-templates"
-import type { BoardTemplateDefinition, CardActor, FieldDef, RemoteSourceRef } from "../shared/boards/types"
+import type { BoardTemplateDefinition, CardActor, FieldDef, RemoteSourceRef } from "#shared/boards/types.ts"
 
 const USER: CardActor = { kind: "user" }
 const AGENT: CardActor = { kind: "agent", chatId: "chat-1" }
