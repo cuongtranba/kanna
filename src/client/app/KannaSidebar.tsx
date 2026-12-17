@@ -14,7 +14,7 @@ import { HoverHint } from "../components/ui/truncated-text"
 import { SidebarUtilityNav, isUtilityRoute } from "./SidebarUtilityNav"
 import { RailPrimaryNav } from "./RailPrimaryNav"
 import { RailViewToggle, SessionRailSections, useSessionRail } from "../components/chat-ui/sidebar/SessionRailSections"
-import { projectOwnerLabels } from "../lib/sessionIndex"
+import { projectOwnerLabels, sessionIndexOf } from "../lib/sessionIndex"
 import { usePluginContributionsStore, selectPluginSidebarItems } from "../stores/pluginContributionsStore"
 import { ImportSessionsDialog } from "../components/ImportSessionsDialog"
 import { fileNameOfPath } from "../lib/pathUtils"
@@ -265,6 +265,7 @@ function KannaSidebarImpl({
   )
 
   const { lists: railLists, archivedCount } = useSessionRail(data)
+  const sessionIndex = sessionIndexOf(data)
   const projectLabels = useMemo(() => projectOwnerLabels(allGroups), [allGroups])
   const visibleChats = useMemo(
     () => railView === "sessions"
@@ -439,10 +440,12 @@ function KannaSidebarImpl({
         isSelected={isSelecting ? selectedChatIds.has(chat.chatId) : undefined}
         isSelecting={isSelecting}
         onSelectionGesture={(gesture) => handleSelectionGesture(chat.chatId, gesture)}
-        ownerLabel={ownerLabel}
+        ownerLabel={ownerLabel ?? sessionIndex.byId.get(chat.chatId)?.owner.label}
+        ownerVisible={ownerLabel !== undefined}
+        duplicateTag={sessionIndex.duplicateTags.get(chat.chatId)}
       />
     )
-  }, [activeChatId, isSelecting, mutedChatIds, navigate, nowMs, onArchiveChat, onClose, onDeleteChat, onEditChatPermissions, onForkChat, onOpenExternalPath, onRenameChat, onTogglePinChat, resolvedKeybindings, selectedChatIds, showNumberJumpHints, handleSelectionGesture, visibleIndexByChatId])
+  }, [sessionIndex, activeChatId, isSelecting, mutedChatIds, navigate, nowMs, onArchiveChat, onClose, onDeleteChat, onEditChatPermissions, onForkChat, onOpenExternalPath, onRenameChat, onTogglePinChat, resolvedKeybindings, selectedChatIds, showNumberJumpHints, handleSelectionGesture, visibleIndexByChatId])
 
   useEffect(() => {
     const intervalId = timer.setInterval(() => {

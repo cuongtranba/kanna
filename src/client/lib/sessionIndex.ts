@@ -38,6 +38,7 @@ export interface SessionIndex {
   sessions: SessionEntry[]
   archived: SessionEntry[]
   byId: ReadonlyMap<string, SessionEntry>
+  duplicateTags: ReadonlyMap<string, string>
 }
 
 export interface RailSessionLists {
@@ -174,7 +175,38 @@ export function buildSessionIndex(data: SidebarData): SessionIndex {
 
   sessions.sort(compareSessions)
   archived.sort(compareSessions)
-  return { sessions, archived, byId }
+  return { sessions, archived, byId, duplicateTags: duplicateTitleTags(sessions) }
+}
+
+const DUPLICATE_TAG_MIN_LENGTH = 4
+
+function sharesScope(left: SessionEntry, right: SessionEntry): boolean {
+  return left.owner.projectId === right.owner.projectId || left.owner.label === right.owner.label
+}
+
+function shortIdTag(chatId: string, siblings: readonly SessionEntry[]): string {
+  const hex = (id: string) => id.replaceAll("-", "")
+  const own = hex(chatId)
+  const others = siblings.filter((entry) => entry.chatId !== chatId).map((entry) => hex(entry.chatId))
+  let length = DUPLICATE_TAG_MIN_LENGTH
+  while (length < own.length && others.some((other) => other.startsWith(own.slice(0, length)))) length += 1
+  return `#${own.slice(0, length)}`
+}
+
+function duplicateTitleTags(sessions: readonly SessionEntry[]): Map<string, string> {
+  const byTitle = new Map<string, SessionEntry[]>()
+  for (const entry of sessions) {
+    const bucket = byTitle.get(entry.title)
+    if (bucket) bucket.push(entry)
+    else byTitle.set(entry.title, [entry])
+  }
+  const tags = new Map<string, string>()
+  for (const bucket of byTitle.values()) {
+    for (const entry of bucket) {
+      if (bucket.some((other) => other !== entry && sharesScope(entry, other))) tags.set(entry.chatId, shortIdTag(entry.chatId, bucket))
+    }
+  }
+  return tags
 }
 
 const INDEX_CACHE = new WeakMap<SidebarData, SessionIndex>()

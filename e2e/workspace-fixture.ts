@@ -42,7 +42,7 @@ function encodeProjectDir(cwd: string): string {
 export const DUPLICATE_TITLE = "Duplicate fixture title"
 
 export function duplicateTitleSessions(): FixtureSession[] {
-  return ["work/alpha/kanna-app", "work/beta/kanna-app", "work/rallium"].map((project, index) => ({ id: uuid(2000 + index), project, title: DUPLICATE_TITLE, ageMs: 60_000 }))
+  return ["work/alpha/kanna-app", "work/beta/kanna-app", "work/rallium", "work/alpha/kanna-app"].map((project, index) => ({ id: uuid(2000 + index), project, title: DUPLICATE_TITLE, ageMs: 60_000 }))
 }
 
 export async function seedWorkspace(home: string, bulkCount = 240, now = Date.now(), extra: readonly FixtureSession[] = []): Promise<FixtureSession[]> {

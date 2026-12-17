@@ -46,6 +46,8 @@ interface Props {
   isSelecting?: boolean
   onSelectionGesture?: (gesture: SelectionGesture) => void
   ownerLabel?: string
+  ownerVisible?: boolean
+  duplicateTag?: string
 }
 
 function ChatRowImpl({
@@ -67,6 +69,8 @@ function ChatRowImpl({
   isSelecting = false,
   onSelectionGesture,
   ownerLabel,
+  ownerVisible = true,
+  duplicateTag,
 }: Props) {
   const isLiveState = (chat.status === "running" || chat.status === "waiting_for_user") && chat.stateEnteredAt != null
   const indicator = chatStatusIndicator(chat)
@@ -86,7 +90,12 @@ function ChatRowImpl({
   const trailingLabel = showShortcutHint && shortcutHint ? shortcutHint : stampLabel
   const showShortcutKeycap = showShortcutHint && Boolean(shortcutHint)
   const isActive = activeChatId === chat.chatId
-  const rowName = ownerLabel ? `${chat.title} (${ownerLabel})` : chat.title
+  const taggedTitle = duplicateTag ? `${chat.title} ${duplicateTag}` : chat.title
+  const rowName = ownerLabel ? `${taggedTitle} (${ownerLabel})` : taggedTitle
+  const titleTone = cn(
+    isActive ? "font-medium text-foreground" : "text-foreground/90",
+    chat.status === "idle" && !chat.unread && !isActive ? "text-muted-foreground" : "",
+  )
 
   const tone = indicator?.tone ?? null
   const minSlotWidth = chat.canFork ? "min-w-12" : "min-w-6"
@@ -208,32 +217,15 @@ function ChatRowImpl({
         <ShieldAlert className="size-3 shrink-0 text-warning-text" aria-label="Per-chat permission override active" />
       ) : null}
       {chat.pinnedAt !== undefined ? <Pin className="size-3 shrink-0 text-muted-foreground" aria-label="Pinned" /> : null}
-      {ownerLabel ? (
-        <span className="grid min-w-0 flex-1">
-          <span
-            data-flip-title
-            className={cn(
-              "truncate text-sm",
-              isActive ? "font-medium text-foreground" : "text-foreground/90",
-              chat.status === "idle" && !chat.unread && !isActive ? "text-muted-foreground" : "",
-            )}
-          >
+      <span className={cn("min-w-0 flex-1", ownerLabel && ownerVisible && "grid")}>
+        <span className="flex min-w-0 items-baseline gap-1.5">
+          <span data-flip-title className={cn("min-w-0 truncate text-sm", titleTone)}>
             {chat.title}
           </span>
-          <span className="truncate text-xs text-muted-foreground">{ownerLabel}</span>
+          {duplicateTag ? <span className="shrink-0 font-mono text-xs text-muted-foreground">{duplicateTag}</span> : null}
         </span>
-      ) : (
-        <span
-          data-flip-title
-          className={cn(
-            "min-w-0 flex-1 truncate text-sm",
-            isActive ? "font-medium text-foreground" : "text-foreground/90",
-            chat.status === "idle" && !chat.unread && !isActive ? "text-muted-foreground" : "",
-          )}
-        >
-          {chat.title}
-        </span>
-      )}
+        {ownerLabel ? <span className={ownerVisible ? "truncate text-xs text-muted-foreground" : "sr-only"}>{ownerLabel}</span> : null}
+      </span>
       {silent ? <BellOff className="size-3 shrink-0 text-muted-foreground" aria-label="Silenced" /> : null}
       {trailingLabelContent}
     </button>
