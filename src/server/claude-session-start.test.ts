@@ -256,6 +256,28 @@ describe("startClaudeSession", () => {
     await expect(handle.setMcpBearers?.(new Map([["srv-1", "new"]]))).rejects.toThrow("remote (HTTP 401)")
   })
 
+  test("setMcpBearers resolves when the only server Claude Code could not reconnect carries no bearer", async () => {
+    const LOCAL_SERVER: McpServerConfig = {
+      id: "srv-2",
+      name: "local",
+      enabled: true,
+      transport: "stdio",
+      command: "/nonexistent/mcp-bin",
+      args: [],
+      env: {},
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+      lastTest: { status: "untested" },
+    }
+    mockQueryFn = () => ({
+      ...defaultFakeQ(),
+      setMcpServers: async (servers) => ({ added: Object.keys(servers), removed: [], errors: { local: "ENOENT" } }),
+    })
+    const handle = await startClaudeSession({ ...BASE_ARGS, customMcpServers: [OAUTH_SERVER, LOCAL_SERVER] }, { ...makeFakeDeps(), buildUserMcpServers })
+
+    await expect(handle.setMcpBearers?.(new Map([["srv-1", "new"]]))).resolves.toBeUndefined()
+  })
+
   test("codeMode:true passes the Code Mode env through the SDK settings option", async () => {
     await startClaudeSession({ ...BASE_ARGS, codeMode: true }, makeFakeDeps())
     const args = capturedQueryArgs as { options: { settings?: unknown } }
