@@ -3,7 +3,10 @@ import { act, createElement } from "react"
 import "../lib/testing/setupHappyDom"
 import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "../lib/testing/workspaceFixture"
 import { newSessionComposerId, useChatPreferencesStore } from "../stores/chatPreferencesStore"
+import { useKannaStateStore } from "../stores/kannaStateStore"
 import { useSessionScopeStore } from "../stores/sessionScopeStore"
+import { fixtureChat } from "../lib/testing/workspaceFixture"
+import type { SidebarData } from "../../shared/types"
 import { SessionStartComposer, type SessionStartComposerProps } from "./SessionStartComposer"
 import { projectFolderUnavailable } from "../../shared/errors"
 
@@ -18,6 +21,8 @@ afterEach(() => {
   view?.unmount()
   view = null
   useSessionScopeStore.getState().reset()
+  useKannaStateStore.setState(useKannaStateStore.getInitialState())
+  window.sessionStorage.clear()
   useChatPreferencesStore.setState(useChatPreferencesStore.getInitialState())
 })
 
@@ -458,4 +463,76 @@ test("on Home the Agent picker waits for a project, says why, and then shows the
   await chooseProject(view.container, "p-alpha")
   expect(agentPicker(view.container).value).toBe("claude")
   expect(useSessionScopeStore.getState().views.home?.projectId).toBe("p-alpha")
+})
+
+const SENT_AT = 5_000
+
+function startedChat(chatId: string, title: string, createdAt: number) {
+  return { ...fixtureChat(chatId, title, "running", "/work/alpha/kanna-app", createdAt), _creationTime: createdAt }
+}
+
+function sidebarWith(chats: ReturnType<typeof startedChat>[]): SidebarData {
+  return { starredProjectGroups: [], stacks: [], projectGroups: [{ groupKey: "p-alpha", localPath: "/work/alpha/kanna-app", chats, previewChats: [], olderChats: [], defaultCollapsed: false }] }
+}
+
+function seedUnconfirmed(text: string, sent: { sendId: string; text: string | null; revision: number }) {
+  useSessionScopeStore.setState({ drafts: { "p-alpha": { text, revision: sent.revision + (sent.text === text ? 0 : 1), error: null, startedChatId: null, pending: null, unconfirmed: { ...sent, newestChatAt: SENT_AT } } } })
+}
+
+function openButtons(container: HTMLElement): HTMLButtonElement[] {
+  const list = container.querySelector('[aria-label="New sessions in kanna-app · alpha"]')
+  return list ? [...list.querySelectorAll("button")] : []
+}
+
+test("every session that appeared since an unconfirmed start is offered, each Open has a name that tells same-titled sessions apart, and the one pressed is the one opened", async () => {
+  const ids = ["dup00000-0001", "dup00000-0002", "dup00000-0003", "aaaa1111-0004", "bbbb2222-0005", "cccc3333-0006", "dddd4444-0007"]
+  useKannaStateStore.setState({ sidebarData: sidebarWith(ids.map((chatId, index) => startedChat(chatId, "Fix the flaky test", SENT_AT + 10 + index))) })
+  seedUnconfirmed("Fix the flaky test", { sendId: "send-a", text: "Fix the flaky test", revision: 3 })
+  const opened: string[] = []
+  view = await mountView(createElement(SessionStartComposer, props({ onOpen: (projectId, chatId) => opened.push(`${projectId}:${chatId}`) })))
+  const buttons = openButtons(view.container)
+  expect(buttons).toHaveLength(ids.length)
+  const names = buttons.map((button) => button.textContent ?? "")
+  expect(new Set(names).size).toBe(ids.length)
+  for (const name of names) expect(name).toMatch(/^Open “Fix the flaky test” #[0-9a-z]{8,}$/)
+  expect(buttons.every((button) => !button.disabled && button.tabIndex !== -1)).toBe(true)
+  const target = buttons.find((button) => button.textContent?.includes("dup000000003")) ?? null
+  if (!target) throw new Error("the third same-prefixed session has no distinct Open")
+  await clickOn(target)
+  expect(opened).toEqual(["p-alpha:dup00000-0003"])
+})
+
+test("an Open pressed after its start was resolved elsewhere does not open anything", async () => {
+  useKannaStateStore.setState({ sidebarData: sidebarWith([startedChat("chat-held-1", "Held start", SENT_AT + 1)]) })
+  seedUnconfirmed("Held start", { sendId: "send-a", text: "Held start", revision: 3 })
+  const opened: string[] = []
+  view = await mountView(createElement(SessionStartComposer, props({ onOpen: (_projectId, chatId) => opened.push(chatId) })))
+  const [stale] = openButtons(view.container)
+  if (!stale) throw new Error("no Open button")
+  useSessionScopeStore.setState({ drafts: { "p-alpha": { text: "Held start", revision: 3, error: null, startedChatId: null, pending: null, unconfirmed: { sendId: "send-b", text: "Held start", revision: 3, newestChatAt: SENT_AT + 5 } } } })
+  stale.dispatchEvent(new MouseEvent("click", { bubbles: true }))
+  expect(opened).toEqual([])
+})
+
+test("regression: a draft stored by R14f whose sent text was not kept renders, never offers it back, and unlocks Start once dismissed", async () => {
+  window.sessionStorage.setItem("session-scopes", JSON.stringify({ version: 1, state: { views: {}, drafts: { "p-alpha": { text: "", revision: 7, error: null, startedChatId: null, pending: null, unconfirmed: { revision: 6, newestChatAt: SENT_AT } } } } }))
+  await useSessionScopeStore.persist.rehydrate()
+  view = await mountView(createElement(SessionStartComposer, props()))
+  const notice = view.container.querySelector('[role="group"][aria-label="Unconfirmed start"]')
+  expect(notice?.textContent).toContain("no longer has the text of that send")
+  expect([...view.container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain("Put the sent text back")
+  expect(buttonNamed(view.container, "Create empty session").disabled).toBe(true)
+  await clickOn(buttonNamed(view.container, "Dismiss this notice"))
+  expect(draftField(view.container).value).toBe("")
+  expect(buttonNamed(view.container, "Create empty session").disabled).toBe(false)
+})
+
+test("regression: a draft stored by R14e is not locked: it renders with its text and can be sent", async () => {
+  window.sessionStorage.setItem("session-scopes", JSON.stringify({ version: 1, state: { views: {}, drafts: { "p-alpha": { text: "typed in R14e", revision: 4, error: null, startedChatId: null, sentRevision: null } } } }))
+  await useSessionScopeStore.persist.rehydrate()
+  const starts: string[] = []
+  view = await mountView(createElement(SessionStartComposer, props({ onStart: async (_projectId, content) => { starts.push(content); return "chat-new" } })))
+  expect(draftField(view.container).value).toBe("typed in R14e")
+  await clickOn(buttonNamed(view.container, "Start and send"))
+  expect(starts).toEqual(["typed in R14e"])
 })

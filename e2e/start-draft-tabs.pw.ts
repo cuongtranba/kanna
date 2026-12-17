@@ -331,3 +331,41 @@ test("when the browser refuses to store the draft, the composer says a reload wo
   await expect(composer(page)).toHaveValue("a draft with room again")
   await context.close()
 })
+
+test("seven same-titled sessions started from several tabs are all offered after a reload, reachable one by one with the keyboard, named apart, and only the chosen one opens", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const first = await context.newPage()
+  const starts = await holdStartAnswers(first, true)
+  await openProject(first, "alpha")
+  await sendHeld(first, starts, "same title start")
+  const heldChatId: string = JSON.parse(starts.held[0] ?? "{}").result?.chatId ?? ""
+  expect(heldChatId).not.toBe("")
+  const chatIds = [heldChatId]
+  for (let index = 0; index < 6; index += 1) {
+    const tab = await context.newPage()
+    await openProject(tab, "alpha")
+    await composer(tab).fill("same title start")
+    await tab.getByRole("button", { name: "Start and send" }).click()
+    await expect(tab).toHaveURL(/\/chat\/[^/]+$/)
+    chatIds.push(tab.url().split("/chat/")[1] ?? "")
+    await tab.close()
+  }
+  await first.reload()
+  const opens = unconfirmed(first).getByRole("list").getByRole("button")
+  await expect(opens).toHaveCount(7)
+  const names = await opens.allTextContents()
+  expect(new Set(names).size).toBe(7)
+  for (const chatId of chatIds) await expect(opens.filter({ hasText: idTag(chatId) })).toHaveCount(1)
+  await opens.first().focus()
+  const reached = [await first.evaluate(() => document.activeElement?.textContent ?? "")]
+  for (let index = 1; index < 7; index += 1) {
+    await first.keyboard.press("Tab")
+    reached.push(await first.evaluate(() => document.activeElement?.textContent ?? ""))
+  }
+  expect(reached).toEqual(names)
+  await opens.filter({ hasText: idTag(heldChatId) }).focus()
+  await first.keyboard.press("Enter")
+  await expect(first).toHaveURL(new RegExp(`/chat/${heldChatId}$`))
+  expect(starts.sends).toHaveLength(1)
+  await context.close()
+})

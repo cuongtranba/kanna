@@ -106,22 +106,32 @@ function newestChatAt(projectId: string): number | null {
   return newestOf(projectChats(useKannaStateStore.getState().sidebarData, projectId))?._creationTime ?? null
 }
 
-const CANDIDATE_LIMIT = 5
 const CANDIDATE_ID_LENGTH = 8
+
+function sessionsStartedSince(sidebarData: SidebarData, projectId: string, sent: SentStart): SidebarChatRow[] {
+  const after = sent.newestChatAt
+  return projectChats(sidebarData, projectId)
+    .filter((chat) => after === null || chat._creationTime > after)
+    .sort((left, right) => right._creationTime - left._creationTime)
+}
 
 function useSessionsStartedSince(projectId: string | null, sent: SentStart | null): SidebarChatRow[] {
   const sidebarData = useKannaStateStore((state) => state.sidebarData)
-  return useMemo(() => {
-    if (projectId === null || sent === null) return []
-    const after = sent.newestChatAt
-    return projectChats(sidebarData, projectId)
-      .filter((chat) => after === null || chat._creationTime > after)
-      .sort((left, right) => right._creationTime - left._creationTime)
-  }, [projectId, sent, sidebarData])
+  return useMemo(() => (projectId === null || sent === null ? [] : sessionsStartedSince(sidebarData, projectId, sent)), [projectId, sent, sidebarData])
 }
 
-function candidateTag(chatId: string): string {
-  return `#${chatId.replaceAll("-", "").slice(0, CANDIDATE_ID_LENGTH)}`
+function stillOffered(owner: string, sendId: string, chatId: string): boolean {
+  const sent = useSessionScopeStore.getState().drafts[owner]?.unconfirmed ?? null
+  if (sent === null || sent.sendId !== sendId) return false
+  return sessionsStartedSince(useKannaStateStore.getState().sidebarData, owner, sent).some((chat) => chat.chatId === chatId)
+}
+
+function candidateTags(candidates: readonly SidebarChatRow[]): ReadonlyMap<string, string> {
+  const compact = candidates.map((chat) => [chat.chatId, chat.chatId.replaceAll("-", "")] as const)
+  const longest = Math.max(CANDIDATE_ID_LENGTH, ...compact.map(([, id]) => id.length))
+  let length = CANDIDATE_ID_LENGTH
+  while (length < longest && new Set(compact.map(([, id]) => id.slice(0, length))).size < compact.length) length += 1
+  return new Map(compact.map(([chatId, id]) => [chatId, `#${id.slice(0, length)}`]))
 }
 
 interface UnconfirmedStartProps {
@@ -130,7 +140,7 @@ interface UnconfirmedStartProps {
   sent: SentStart
   fieldText: string
   candidates: readonly SidebarChatRow[]
-  onOpen: (chatId: string) => void
+  onOpen: (sendId: string, chatId: string) => void
   onResolve: (sendId: string, choice: UnconfirmedChoice) => void
 }
 
@@ -151,6 +161,7 @@ function SentTextCopy({ sendId, text }: { sendId: string; text: string }) {
 }
 
 function resolveLabels(sent: SentStart, fieldText: string): { keep: string | null; discard: string } {
+  if (sent.text === null) return { keep: null, discard: "Dismiss this notice" }
   if (fieldText.trim().length === 0) return { keep: "Put the sent text back", discard: "Discard the sent copy" }
   if (fieldText === sent.text) return { keep: "Keep as a new draft", discard: "Discard this copy" }
   return { keep: null, discard: "Dismiss the sent copy, keep my edit" }
@@ -158,27 +169,29 @@ function resolveLabels(sent: SentStart, fieldText: string): { keep: string | nul
 
 function UnconfirmedStart({ id, label, sent, fieldText, candidates, onOpen, onResolve }: UnconfirmedStartProps) {
   const labels = resolveLabels(sent, fieldText)
-  const listed = candidates.slice(0, CANDIDATE_LIMIT)
+  const listed = candidates
+  const tags = candidateTags(listed)
+  const lost = sent.text === null ? " This browser no longer has the text of that send; the field holds what was typed after it." : ""
   return (
     <div id={id} role="group" aria-label="Unconfirmed start" className="mt-2 flex flex-wrap items-center gap-x-3 px-1.5 text-xs text-warning-text">
       <p role="status" className="w-full min-w-0 break-words">
         {listed.length > 0
-          ? `Kanna did not confirm this start before the page reloaded or lost its connection. Sessions that appeared in ${label} since then are listed below; Kanna cannot tell which one, if any, holds this message, so check before you send it again.`
-          : `Kanna did not confirm this start before the page reloaded or lost its connection. No new session has appeared in ${label} yet; check before you send it again.`}
+          ? `Kanna did not confirm this start before the page reloaded or lost its connection. Sessions that appeared in ${label} since then are listed below; Kanna cannot tell which one, if any, holds this message, so check before you send it again.${lost}`
+          : `Kanna did not confirm this start before the page reloaded or lost its connection. No new session has appeared in ${label} yet; check before you send it again.${lost}`}
       </p>
       {listed.length > 0 ? (
-        <ul aria-label={`New sessions in ${label}`} className="w-full min-w-0">
+        <ul aria-label={`New sessions in ${label}`} className="max-h-48 w-full min-w-0 overflow-y-auto">
           {listed.map((chat) => (
-            <li key={chat.chatId} className="flex min-w-0 items-center gap-x-2">
-              <button type="button" className={`${NOTICE_ACTION} min-w-0 shrink`} onClick={() => onOpen(chat.chatId)}>
-                <span className="min-w-0 truncate">Open “{chat.title}”</span>
+            <li key={chat.chatId} className="flex min-w-0 items-center">
+              <button type="button" className={`${NOTICE_ACTION} min-w-0 shrink gap-x-2`} onClick={() => onOpen(sent.sendId, chat.chatId)}>
+                <span className="min-w-0 truncate">Open “{chat.title}”</span>{" "}
+                <span className="shrink-0 font-mono text-muted-foreground">{tags.get(chat.chatId)}</span>
               </button>
-              <span className="shrink-0 font-mono text-muted-foreground">{candidateTag(chat.chatId)}</span>
             </li>
           ))}
         </ul>
       ) : null}
-      {labels.keep === null ? <SentTextCopy sendId={sent.sendId} text={sent.text} /> : null}
+      {labels.keep === null && sent.text !== null ? <SentTextCopy sendId={sent.sendId} text={sent.text} /> : null}
       {labels.keep === null ? null : <button type="button" className={NOTICE_ACTION} onClick={() => onResolve(sent.sendId, "keep")}>{labels.keep}</button>}
       <button type="button" className={NOTICE_ACTION} onClick={() => onResolve(sent.sendId, "discard")}>{labels.discard}</button>
     </div>
@@ -348,7 +361,9 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
           sent={draft.unconfirmed}
           fieldText={draft.text}
           candidates={startedSince}
-          onOpen={(chatId) => onOpen(chosen.projectId, chatId)}
+          onOpen={(sendId, chatId) => {
+            if (stillOffered(chosen.projectId, sendId, chatId)) onOpen(chosen.projectId, chatId)
+          }}
           onResolve={(sendId, choice) => resolveUnconfirmed(chosen.projectId, sendId, choice)}
         />
       ) : null}
