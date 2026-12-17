@@ -104,10 +104,8 @@ export function ProjectChanges({ mainPath, sessions, homeDir, fileChanges, onOpe
     <div>
       {fileChanges.cards.length > 0 ? (
         <section aria-labelledby="project-file-changes-heading">
-          {checkouts.length > 0
-            ? <ProjectHeading id="project-file-changes-heading" title="Changed files" />
-            : <h2 id="project-file-changes-heading" className="sr-only">Changed files</h2>}
-          <ul className="flex flex-col">
+          <h2 id="project-file-changes-heading" className="sr-only">Changed files</h2>
+          <ul>
             {fileChanges.cards.map((change) => <FileChangeCard key={change.key} change={change} onOpenSession={onOpenSession} />)}
           </ul>
           {fileChanges.overflow.map(({ entry, hiddenCount }) => (
