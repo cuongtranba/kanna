@@ -33,7 +33,7 @@ async function openAlpha(page: Page) {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${boot.baseUrl}/chat/${chatIds.get(ALPHA_TITLE)}`)
-  await expect(page.getByRole("tab", { name: new RegExp(ALPHA_TITLE) })).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByRole("heading", { level: 2, name: ALPHA_TITLE, exact: true })).toBeVisible()
 }
 
 async function openTerminal(page: Page) {

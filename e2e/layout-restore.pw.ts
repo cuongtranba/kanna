@@ -51,7 +51,7 @@ test("a layout saved by an older version is set aside and the deep link opens it
     version: 1,
   })
   await page.goto(`${boot.baseUrl}/chat/${chatIds.get(RAIL)}`)
-  await expect(page.getByRole("tab", { name: new RegExp(RAIL) })).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByRole("heading", { level: 2, name: RAIL, exact: true })).toBeVisible()
   await expect(page.locator("[data-pane-id]")).toHaveCount(1)
   await expect(page).toHaveURL(new RegExp(`/chat/${chatIds.get(RAIL)}$`))
 })
@@ -90,7 +90,7 @@ test("a saved tab for a page that no longer exists is dropped while the other ta
   await page.keyboard.press("Delete")
   await expect(panes).toHaveCount(1)
   await expect(page).toHaveURL(new RegExp(`/chat/${chatIds.get(RAIL)}$`))
-  await expect(page.getByRole("tab", { name: new RegExp(RAIL) })).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByRole("heading", { level: 2, name: RAIL, exact: true })).toBeVisible()
 })
 
 test("a saved layout holding one session in two panes is restored with that session in one pane only, and every other tab kept", async ({ page }) => {

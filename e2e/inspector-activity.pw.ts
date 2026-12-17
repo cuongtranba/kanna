@@ -58,7 +58,7 @@ test.afterAll(async () => {
 })
 
 function sessionPane(page: Page, title: string) {
-  return page.locator("[data-pane-id]").filter({ has: page.locator('[role="tab"][aria-selected="true"]').filter({ hasText: title }) })
+  return page.locator("[data-pane-id]").filter({ has: page.getByRole("heading", { level: 2, name: title, exact: true }) })
 }
 
 async function openActivity(page: Page, title: string) {
