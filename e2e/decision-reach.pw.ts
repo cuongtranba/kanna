@@ -112,3 +112,20 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
     await expect(page.getByRole("button", { name: "Approve & Clear" })).toBeVisible()
   })
 }
+
+test("at 1024px wide the transcript keeps its size when the jump to latest appears, so nothing moves while reading", async ({ browser }) => {
+  if (!boot) throw new Error("boot failed")
+  const context = await browser.newContext({ viewport: { width: 1024, height: 768 } })
+  const page = await context.newPage()
+  await page.goto(`${boot.baseUrl}/chat/${chatId}`)
+  await expect(page.getByRole("button", { name: "Approve & Clear" })).toBeAttached()
+  const jump = page.getByRole("button", { name: JUMP })
+  await page.locator(SCROLLER).evaluate((el) => { el.scrollTop = el.scrollHeight })
+  await expect(jump).toHaveCount(0)
+  const atEnd = await scrollerBox(page)
+
+  await page.locator(SCROLLER).evaluate((el) => { el.scrollTop = 0 })
+  await expect(jump).toBeVisible()
+  expect(await scrollerBox(page)).toEqual(atEnd)
+  await context.close()
+})

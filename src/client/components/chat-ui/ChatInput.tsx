@@ -659,7 +659,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
                 contentEditable={
                   <ContentEditable
                     placeholder={
-                      <div className="pointer-events-none absolute top-[5px] left-1.5 flex items-center gap-2 text-16 text-placeholder select-none">
+                      <div className={cn("pointer-events-none absolute top-[5px] left-1.5 flex items-center gap-2 text-16 text-placeholder select-none", onScrollToLatest && "right-11")}>
                         <span className="min-w-0 truncate">{placeholder}</span>
                         {previousPrompt ? (
                           <span className="hidden shrink-0 md:inline-flex items-center gap-1 text-xs">
@@ -669,7 +669,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
                         ) : null}
                       </div>
                     }
-                    className="min-h-[69px] max-h-[200px] w-full overflow-auto border-0 bg-transparent px-1.5 py-[5px] text-16 leading-[1.45] shadow-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+                    className={cn("min-h-[69px] max-h-[200px] w-full overflow-auto border-0 bg-transparent px-1.5 py-[5px] text-16 leading-[1.45] shadow-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0", onScrollToLatest && "pr-11")}
                     aria-label="Chat input"
                     aria-placeholder={placeholder}
                     aria-multiline="true"
@@ -678,6 +678,19 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
                 }
                 ErrorBoundary={LexicalErrorBoundary}
               />
+              {onScrollToLatest ? (
+                <Button
+                  type="button"
+                  variant="none"
+                  size="none"
+                  aria-label="Scroll to latest message"
+                  onPointerDown={(event) => event.preventDefault()}
+                  onClick={onScrollToLatest}
+                  className={cn(TOUCH_HIT_AREA, "absolute top-0 right-0 size-9 rounded-full border border-border bg-card text-foreground hover:bg-hover")}
+                >
+                  <ArrowDown aria-hidden className="size-[18px]" />
+                </Button>
+              ) : null}
               <HistoryPlugin />
               <MentionTypeaheadPlugin projectId={projectId ?? null} />
               <SlashCommandTypeaheadPlugin projectId={projectId ?? null} provider={selectedProvider} />
@@ -739,19 +752,6 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
                 <SessionTokenPill totals={sessionTotals ?? null} />
                 {activeContextWindow ? <ContextWindowMeter usage={activeContextWindow} /> : null}
               </div>
-            ) : null}
-            {onScrollToLatest ? (
-              <Button
-                type="button"
-                variant="none"
-                size="none"
-                aria-label="Scroll to latest message"
-                onPointerDown={(event) => event.preventDefault()}
-                onClick={onScrollToLatest}
-                className={cn("size-9 shrink-0 rounded-full border border-border bg-card text-foreground hover:bg-hover", TOUCH_HIT_AREA)}
-              >
-                <ArrowDown aria-hidden className="size-[18px]" />
-              </Button>
             ) : null}
             <Button
               type="button"
