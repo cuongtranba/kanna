@@ -426,6 +426,7 @@ export function useAppGlobalState(
 
   useEffect(() => socket.onStatus((status) => useKannaStateStore.getState().setConnectionStatus(status)), [socket])
   useEffect(() => bindPushDeviceIdentity(socket, { storage: localStore }), [socket, localStore])
+  useEffect(() => socket.onStatus((status) => { if (status !== "connected") useCronJobsStore.getState().markUnconfirmed() }), [socket])
   useEffect(() => bindNotificationNavigation(dom), [dom])
 
   useEffect(() => {
@@ -486,16 +487,9 @@ export function useAppGlobalState(
   }, [socket])
 
   useEffect(() => {
-    const stopStatus = socket.onStatus((status) => {
-      if (status !== "connected") useCronJobsStore.getState().markUnconfirmed()
-    })
-    const stopRows = socket.subscribe<CronJobsGlobalSnapshot>({ type: "cron-jobs" }, (snapshot) => {
+    return socket.subscribe<CronJobsGlobalSnapshot>({ type: "cron-jobs" }, (snapshot) => {
       useCronJobsStore.getState().setRows(snapshot.rows)
     })
-    return () => {
-      stopStatus()
-      stopRows()
-    }
   }, [socket])
 
   useEffect(() => {
