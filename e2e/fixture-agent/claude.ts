@@ -91,6 +91,8 @@ function onUser(message: { message?: { content?: unknown }; uuid?: string }) {
     return
   }
   if (prompt.includes(PLAN_MARK)) {
+    const said = prompt.replace(PLAN_MARK, "").trim()
+    if (said) emit({ type: "assistant", message: { id: `fixture-plan-${replies}`, type: "message", role: "assistant", model, content: [{ type: "text", text: `Fixture agent reply: ${said}` }], stop_reason: null, stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
     requestDecision("ExitPlanMode", PLAN_INPUT)
     return
   }

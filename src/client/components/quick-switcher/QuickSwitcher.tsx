@@ -310,7 +310,7 @@ export function QuickSwitcher({
           id={LIST_ID}
           role="listbox"
           aria-label={step === "projects" ? "Results" : `Sessions in ${projectName}`}
-          className="-mx-[18px] max-h-[min(26rem,55vh)] min-h-0 flex-1 overflow-y-auto overscroll-contain px-[18px]"
+          className="-mx-[18px] max-h-[min(384px,55vh)] min-h-0 flex-1 overflow-y-auto overscroll-contain px-[18px]"
         >
           {step === "projects" ? results.map((result, index) => (
             <ResultOption

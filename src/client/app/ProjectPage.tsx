@@ -111,7 +111,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
               type="button"
               data-project-new-session
               onClick={startHere}
-              className="flex shrink-0 items-center gap-[9px] rounded-[9px] bg-primary px-[15px] py-[10px] text-sm text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none max-gallery:p-[9px]"
+              className="flex shrink-0 items-center gap-[9px] rounded-[9px] bg-primary px-[15px] py-[10px] text-sm leading-[1.45] text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none max-gallery:p-[9px]"
             >
               <WorkspaceIcon name="plus" />New session
             </button>
@@ -125,7 +125,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
               type="button"
               aria-current={option === section ? "page" : undefined}
               onClick={() => onNavigate(projectPath(project.projectId, option))}
-              className="flex items-center rounded-none border-b-2 border-transparent px-[14px] py-[11px] text-sm text-muted-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand motion-reduce:transition-none aria-[current=page]:border-brand-strong aria-[current=page]:bg-transparent aria-[current=page]:text-scope-text-active aria-[current=page]:hover:bg-transparent max-gallery:px-[7px] max-gallery:py-[10px]"
+              className="flex items-center rounded-none border-b-2 border-transparent px-[14px] py-[11px] text-sm leading-[1.45] text-muted-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand motion-reduce:transition-none aria-[current=page]:border-brand-strong aria-[current=page]:bg-transparent aria-[current=page]:text-scope-text-active aria-[current=page]:hover:bg-transparent max-gallery:px-[7px] max-gallery:py-[10px]"
             >
               {SECTION_LABELS[option]}
             </button>
@@ -144,7 +144,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
                   type="button"
                   data-status-count={filter}
                   onClick={() => showSessions(filter)}
-                  className="flex flex-1 items-center justify-between gap-[9px] rounded-[9px] border border-border p-[14px] text-left text-sm text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none max-gallery:gap-1.5 max-gallery:p-[9px]"
+                  className="flex flex-1 items-center justify-between gap-[9px] rounded-[9px] border border-border p-[14px] text-left text-sm leading-[1.45] text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none max-gallery:gap-1.5 max-gallery:p-[9px]"
                 >
                   <SessionStatus status={status} label={sessionFilterLabel(filter)} iconClassName="max-gallery:hidden" />
                   <strong className="shrink-0 text-20 font-semibold leading-[1.45] tabular-nums">{counts[filter]}</strong>

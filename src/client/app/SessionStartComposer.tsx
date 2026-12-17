@@ -48,7 +48,7 @@ function unavailableNotice(chosen: ProjectOption | null, unlisted: boolean, canC
 }
 
 
-const FOOTER_LABEL = "flex min-w-0 items-center gap-1.5 rounded-[9px] px-[9px] py-[7px] text-sm text-footer-text max-md:min-h-11 max-md:py-0 max-roomy:px-1.5 max-roomy:text-13"
+const FOOTER_LABEL = "flex min-w-0 items-center gap-1.5 rounded-[9px] px-[9px] py-[7px] text-sm leading-[1.45] text-footer-text max-md:min-h-11 max-md:py-0 max-roomy:px-1.5 max-roomy:text-13"
 
 const FOOTER_CHIP = `${FOOTER_LABEL} bg-secondary`
 
@@ -181,7 +181,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
           value={draft.text}
           onChange={(event) => editDraft(owner, event.target.value)}
           onKeyDown={handleKeyDown}
-          className="block h-[69px] w-full resize-none border-0 bg-transparent px-1.5 py-[5px] text-16 leading-[1.45] text-foreground outline-none placeholder:text-placeholder"
+          className="block h-[69px] w-full resize-none max-md:h-[61.8px] border-0 bg-transparent px-1.5 py-[5px] text-16 leading-[1.45] text-foreground outline-none placeholder:text-placeholder"
         />
         <div className="mt-[4.5px] flex items-center gap-[5px] max-roomy:flex-wrap max-roomy:gap-0.5">
           {onAddProject ? (

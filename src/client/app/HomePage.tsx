@@ -46,7 +46,7 @@ function greeting(nowMs: number): string {
 
 const HOME_CRUMBS: readonly WorkspaceCrumb[] = [{ label: "Home", icon: "home" }]
 
-const HELLO_LINK = "inline rounded-sm p-0 text-15 text-hello-link hover:underline focus-visible:outline-2 focus-visible:outline-brand max-roomy:text-sm"
+const HELLO_LINK = "inline rounded-sm p-0 text-15 leading-[1.45] text-hello-link hover:underline focus-visible:outline-2 focus-visible:outline-brand max-roomy:text-sm max-roomy:leading-[1.45]"
 
 function attentionLine(needsYou: number): string {
   if (needsYou === 0) return "You’re all caught up"

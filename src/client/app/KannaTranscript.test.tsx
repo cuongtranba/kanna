@@ -375,6 +375,27 @@ Please check the latest error first.`,
     expect(countRowWrappers(html)).toBe(2)
   })
 
+  test("skips an account row that knows nothing and shows the first one that names the account", () => {
+    const html = renderTranscript([
+      {
+        id: "account-empty",
+        kind: "account_info",
+        accountInfo: {},
+        timestamp: new Date().toISOString(),
+      },
+      {
+        id: "account-known",
+        kind: "account_info",
+        accountInfo: { email: "a@example.com", subscriptionType: "Pro" },
+        timestamp: new Date().toISOString(),
+      },
+    ])
+
+    expect(countRowWrappers(html)).toBe(1)
+    expect(html).toContain("a@example.com")
+    expect(html).not.toContain("Unknown account")
+  })
+
   test("renders one wrapper for visible transcript rows", () => {
     const html = renderTranscript([
       {

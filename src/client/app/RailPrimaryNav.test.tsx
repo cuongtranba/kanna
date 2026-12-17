@@ -1,11 +1,20 @@
-import { describe, expect, test } from "vite-plus/test"
+import { afterEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { MemoryRouter } from "react-router-dom"
+import { MemoryRouter, useLocation } from "react-router-dom"
+import type { CronJobsGlobalRow } from "../../shared/cron/types"
+import { humanizeSchedule } from "../../shared/cron/humanize"
+import { makeFakeDomPort, makeFakeTimerPort } from "../lib/testing/fakePorts"
 import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
+import { waitFor } from "../lib/testing/waitFor"
+import type { WebSocketLike, WebSocketPort } from "../ports/webSocketPort"
+import { useCronJobsStore } from "../stores/cronJobsStore"
 import { useInboxStore } from "../stores/inboxStore"
+import { usePendingActionsStore } from "../stores/pendingActionsStore"
 import { domAdapter } from "../adapters/dom.adapter"
+import { KannaSocketProvider } from "./KannaSocketProvider"
 import { RailPrimaryNav } from "./RailPrimaryNav"
+import { KannaSocket } from "./socket"
 import type { PluginSidebarItem } from "../plugins/contributionRegistry"
 
 const NO_ITEMS: readonly PluginSidebarItem[] = []
@@ -89,5 +98,188 @@ describe("RailPrimaryNav", () => {
       await cleanup()
     }
     expect(render()).toContain("New session<span class=\"sr-only\">, choose a project</span>")
+  })
+})
+
+function cronRow(index: number, paused = false): CronJobsGlobalRow {
+  return {
+    projectId: `project-${String(index)}`,
+    projectPath: `/repo/project-${String(index)}`,
+    chatId: `chat-${String(index)}`,
+    chatTitle: `chat ${String(index)}`,
+    job: {
+      jobId: `cron-${String(index)}`,
+      instruction: `check ci ${String(index)}`,
+      mode: "inline",
+      scheduleText: "every 5m",
+      schedule: { type: "interval", ms: 300_000 },
+      paused,
+      armedAt: 1_000,
+      nextFireAt: paused ? null : 301_000,
+      lastRun: null,
+      recentRuns: [],
+    },
+  }
+}
+
+function heldAckSocket() {
+  const sent: string[] = []
+  const held: string[] = []
+  const messageHandlers: Array<(event?: Event | MessageEvent) => void> = []
+  const ws: WebSocketLike = {
+    readyState: 1,
+    send: (data) => {
+      sent.push(data)
+      const envelope = JSON.parse(data)
+      if (envelope.type === "command") held.push(envelope.id)
+    },
+    close: () => {},
+    addEventListener: (type, handler) => {
+      if (type === "message") messageHandlers.push(handler)
+    },
+  }
+  const webSocket: WebSocketPort = { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3, create: () => ws }
+  const socket = new KannaSocket("ws://localhost/ws", { dom: makeFakeDomPort(), timer: makeFakeTimerPort(), webSocket })
+  socket.start()
+  return {
+    socket,
+    commands: () => sent.map((frame) => JSON.parse(frame)).filter((envelope) => envelope.type === "command").map((envelope) => envelope.command),
+    releaseAcks: () => act(async () => {
+      for (const id of held.splice(0)) {
+        const ack = new MessageEvent("message", { data: JSON.stringify({ v: 1, type: "ack", id, result: { ok: true } }) })
+        messageHandlers.forEach((handler) => handler(ack))
+      }
+    }),
+  }
+}
+
+const visitedPaths: string[] = []
+
+function PathProbe() {
+  const { pathname } = useLocation()
+  visitedPaths.push(pathname)
+  return null
+}
+
+async function mountWithDialog(path = "/", onClose: () => void = () => {}) {
+  const harness = heldAckSocket()
+  const rendered = await renderClientMarkup(
+    <MemoryRouter initialEntries={[path]}>
+      <KannaSocketProvider socket={harness.socket}>
+        <RailPrimaryNav keybindings={null} pluginItems={NO_ITEMS} currentProject={null} onCreateChat={async () => {}} onClose={onClose} dom={domAdapter} />
+        <PathProbe />
+      </KannaSocketProvider>
+    </MemoryRouter>,
+  )
+  return {
+    ...harness,
+    container: rendered.container,
+    cleanup: async () => {
+      await rendered.cleanup()
+      harness.socket.dispose()
+    },
+  }
+}
+
+function automationsTrigger(container: HTMLElement): HTMLButtonElement {
+  const trigger = [...container.querySelectorAll("button")].find((button) => button.textContent === "Automations")
+  if (!trigger) throw new Error("no Automations entry in the rail")
+  return trigger
+}
+
+function openDialog(): HTMLElement | null {
+  return document.querySelector('[role="dialog"]')
+}
+
+function scheduleButton(jobId: string): HTMLButtonElement {
+  const button = document.querySelector(`[role="dialog"] button[data-cron-job="${jobId}"]`)
+  if (!(button instanceof HTMLButtonElement)) throw new Error(`no schedule row for ${jobId}`)
+  return button
+}
+
+describe("RailPrimaryNav Automations dialog", () => {
+  afterEach(() => {
+    useCronJobsStore.setState(useCronJobsStore.getInitialState())
+    usePendingActionsStore.setState(usePendingActionsStore.getInitialState())
+    visitedPaths.length = 0
+  })
+
+  test("the rail entry opens a dialog listing every armed cron job with its schedule and toggle, and Escape returns focus to the entry", async () => {
+    useCronJobsStore.getState().setRows([cronRow(1), cronRow(2, true)])
+    const view = await mountWithDialog()
+    try {
+      const trigger = automationsTrigger(view.container)
+      trigger.focus()
+      await act(async () => trigger.click())
+      const dialog = openDialog()
+      expect(dialog?.querySelector("h2")?.textContent).toBe("Automations")
+      const when = humanizeSchedule({ type: "interval", ms: 300_000 }, "every 5m")
+      expect(scheduleButton("cron-1").textContent).toBe(`check ci 1 · ${when}Pause`)
+      expect(scheduleButton("cron-2").textContent).toBe(`check ci 2 · ${when}Resume`)
+      expect(visitedPaths.at(-1)).toBe("/")
+      const escapesSeenByWindow: string[] = []
+      const recordEscape = (event: KeyboardEvent) => { if (event.key === "Escape") escapesSeenByWindow.push(event.key) }
+      window.addEventListener("keydown", recordEscape)
+      try {
+        const focused = document.activeElement ?? document.body
+        await act(async () => {
+          focused.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))
+        })
+      } finally {
+        window.removeEventListener("keydown", recordEscape)
+      }
+      expect(escapesSeenByWindow).toEqual([])
+      expect(openDialog()).toBeNull()
+      await waitFor(() => document.activeElement === trigger)
+      expect(document.activeElement).toBe(trigger)
+    } finally {
+      await view.cleanup()
+    }
+  })
+
+  test("a schedule row pauses its own job in its own chat once, shows it pending until the server acks, then offers the action again", async () => {
+    useCronJobsStore.getState().setRows([cronRow(1), cronRow(2)])
+    const view = await mountWithDialog()
+    try {
+      await act(async () => automationsTrigger(view.container).click())
+      await act(async () => scheduleButton("cron-2").click())
+      await act(async () => scheduleButton("cron-2").click())
+      expect(view.commands()).toEqual([{ type: "cron.pause", chatId: "chat-2", jobId: "cron-2" }])
+      expect(scheduleButton("cron-2").disabled).toBe(true)
+      expect(scheduleButton("cron-2").getAttribute("aria-busy")).toBe("true")
+      expect(scheduleButton("cron-2").textContent).toContain("Pausing")
+      expect(scheduleButton("cron-1").disabled).toBe(false)
+      await view.releaseAcks()
+      expect(scheduleButton("cron-2").disabled).toBe(false)
+      expect(scheduleButton("cron-2").textContent).toContain("Pause")
+    } finally {
+      await view.cleanup()
+    }
+  })
+
+  test("with no schedules the dialog says so and its page links still open the full pages, closing the dialog and the drawer", async () => {
+    let closed = 0
+    const view = await mountWithDialog("/chat/c-7", () => { closed += 1 })
+    try {
+      await act(async () => automationsTrigger(view.container).click())
+      const dialog = openDialog()
+      expect(dialog?.textContent).toContain("No cron jobs armed")
+      expect(dialog?.querySelector('[role="dialog"] ul')).toBeNull()
+      const links = [...(dialog?.querySelectorAll('nav[aria-label="Automation pages"] a') ?? [])]
+      expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+        ["Automations", "/automations"],
+        ["Cron jobs", "/cron"],
+        ["Webhooks", "/webhooks"],
+        ["Workflows", "/workflows/c-7"],
+      ])
+      const cron = links.find((link) => link.textContent === "Cron jobs")
+      if (!(cron instanceof HTMLAnchorElement)) throw new Error("no Cron jobs link")
+      await act(async () => cron.click())
+      expect(visitedPaths.at(-1)).toBe("/cron")
+      expect(openDialog()).toBeNull()
+      expect(closed).toBe(1)
+    } finally {
+      await view.cleanup()
+    }
   })
 })

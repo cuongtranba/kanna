@@ -5,6 +5,7 @@ import { CARD_BOX } from "../ChatPage/detail/cardActions"
 import { PROJECT_PLAIN_BUTTON, ProjectHeading } from "./ProjectSessionLinks"
 import { checkoutsOf, type Checkout, type ProjectFileChanges, type SessionFileChange } from "./projectFileChanges"
 import { SessionStatus } from "./SessionStatus"
+import { useDiffExcerptStore } from "./useProjectFileChanges"
 
 export interface ProjectChangesProps {
   readonly mainPath: string
@@ -15,20 +16,32 @@ export interface ProjectChangesProps {
   readonly onReviewChanges: (chatId: string) => void
 }
 
-const DIFF_LINE_CLASS = "block truncate whitespace-pre px-1 py-0.5 font-mono text-13"
+const DIFF_LINE_CLASS = "block truncate whitespace-pre p-1 font-mono text-sm leading-[1.45]"
 
 function DiffExcerptLines({ change }: { readonly change: SessionFileChange }) {
-  const { excerpt, file } = change
-  if (excerpt) {
+  const { excerpt: read, file } = change
+  const retry = useDiffExcerptStore((store) => store.retry)
+  if (read.status === "failed") {
+    return (
+      <div data-excerpt-failed className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[12px] bg-code-bg p-[14px]">
+        <p className="min-w-0 flex-1 break-words text-13 text-destructive-text">Could not load this change.</p>
+        <button type="button" className={cn(PROJECT_PLAIN_BUTTON, "max-md:min-h-11")} aria-label={`Retry loading the change to ${file.path}`} onClick={() => retry(change.key)}>
+          Retry
+        </button>
+      </div>
+    )
+  }
+  if (read.status === "loaded" && read.excerpt) {
+    const { removed, added } = read.excerpt
     return (
       <div className="mt-3 overflow-hidden rounded-[12px] bg-code-bg p-[14px]">
-        {excerpt.removed !== null ? <code className={cn(DIFF_LINE_CLASS, "text-diff-del")}><span aria-hidden>− </span><span className="sr-only">Removed: </span>{excerpt.removed}</code> : null}
-        {excerpt.added !== null ? <code className={cn(DIFF_LINE_CLASS, "text-diff-add")}><span aria-hidden>+ </span><span className="sr-only">Added: </span>{excerpt.added}</code> : null}
+        {removed !== null ? <code className={cn(DIFF_LINE_CLASS, "text-diff-del")}><span aria-hidden>− </span><span className="sr-only">Removed: </span>{removed}</code> : null}
+        {added !== null ? <code className={cn(DIFF_LINE_CLASS, "text-diff-add")}><span aria-hidden>+ </span><span className="sr-only">Added: </span>{added}</code> : null}
       </div>
     )
   }
   return (
-    <div className="mt-3 flex flex-wrap gap-x-3 rounded-[12px] bg-code-bg p-[14px] font-mono text-13 tabular-nums">
+    <div aria-busy={read.status === "loading"} className="mt-3 flex flex-wrap gap-x-3 rounded-[12px] bg-code-bg p-[14px] font-mono text-13 tabular-nums">
       <span className="text-diff-add">+{file.additions}</span>
       <span className="text-diff-del">−{file.deletions}</span>
       <span className="text-muted-foreground">{file.changeType}</span>
@@ -41,7 +54,7 @@ function FileChangeCard({ change, onOpenSession }: { readonly change: SessionFil
   return (
     <li data-file-change={file.path} data-session={entry.chatId} className={CARD_BOX}>
       <div className="flex min-w-0 items-center gap-[9px]">
-        <strong className="min-w-0 break-all text-15 font-semibold text-foreground">{file.path}</strong>
+        <strong className="min-w-0 break-all text-sm leading-[1.45] font-semibold text-foreground">{file.path}</strong>
         <button type="button" className={cn(PROJECT_PLAIN_BUTTON, "ml-auto max-md:min-h-11")} aria-label={`Open session ${entry.title}`} onClick={() => onOpenSession(entry.chatId)}>
           Open session
         </button>

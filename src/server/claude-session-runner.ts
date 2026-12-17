@@ -13,7 +13,7 @@ import { ToolCallMeter } from "./tool-call-meter"
 import { providerOfEndpointKey } from "./sdk-endpoint"
 import type { ClaudeSessionState, ActiveTurn } from "./claude-session-state"
 import type { HarnessEvent } from "./harness-types"
-import { isProactiveCompactTurn } from "./claude-session-state"
+import { isProactiveCompactTurn, markTurnStarted } from "./claude-session-state"
 import type { PendingToolSlots } from "./pending-tool-slot"
 import type { TurnEndGuard } from "./turn-end-guard"
 import { createLiveBlockPublisher, type LiveBlockSink } from "./claude-live-publisher"
@@ -336,7 +336,7 @@ export async function runClaudeSession(
       }
       const active = deps.activeTurns.get(session.chatId)
       if (event.entry.kind === "system_init" && active) {
-        active.status = "running"
+        markTurnStarted(active)
         const chat = deps.store.getChat(session.chatId)
         if (
           chat?.pendingForkSessionToken

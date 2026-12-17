@@ -5,6 +5,7 @@ import { Button } from "../ui/button"
 import { cn } from "../../lib/utils"
 import { CARD_BOX, CARD_GHOST_ACTION, CARD_PRIMARY_ACTION } from "../../app/ChatPage/detail/cardActions"
 import { StateMarkLabel } from "../ui/state-mark"
+import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
 import { TRANSCRIPT_CODE_CLASS } from "./shared"
 import { useCallback } from "react"
 import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
@@ -57,6 +58,7 @@ function ToolRequestActions({ responder }: { responder: ToolRequestResponder }) 
         disabled={responder.denying}
         onClick={() => responder.answer({ kind: "allow" })}
       >
+        {responder.answering ? null : <WorkspaceIcon name="done" />}
         Allow
       </Button>
       <Button
@@ -67,6 +69,7 @@ function ToolRequestActions({ responder }: { responder: ToolRequestResponder }) 
         disabled={responder.answering}
         onClick={responder.deny}
       >
+        {responder.denying ? null : <WorkspaceIcon name="close" />}
         Deny
       </Button>
     </div>

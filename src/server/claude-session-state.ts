@@ -51,6 +51,10 @@ export interface ActiveTurn {
   retryOnFreshSession?: () => Promise<void>
 }
 
+export function markTurnStarted(turn: Pick<ActiveTurn, "status">): void {
+  if (turn.status !== "waiting_for_user") turn.status = "running"
+}
+
 export interface ClaudeSessionStateInit {
   id: string
   chatId: string

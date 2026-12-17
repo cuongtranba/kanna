@@ -57,6 +57,7 @@ export function getTranscriptGapAboveForTones(
 ): TranscriptGapPx {
   if (above === null) return 0
 
+  if (above === "chrome" && below === "chrome") return 4
   if (above === "chrome" || below === "chrome") return 8
 
   if (above === "user" && below === "user") return 4

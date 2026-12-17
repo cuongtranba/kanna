@@ -1,6 +1,6 @@
 import { withScopedStore } from "../../lib/createScopedStore"
 import { useCallback, useRef, useEffect, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
-import { Check, Pencil, CornerDownLeft, ChevronDown, Copy } from "lucide-react"
+import { Check, Eraser, Pencil, CornerDownLeft, ChevronDown, Copy } from "lucide-react"
 import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
 import { CARD_GHOST_ACTION, CARD_PRIMARY_ACTION } from "../../app/ChatPage/detail/cardActions"
 import type { HydratedToolCall } from "../../../shared/types"
@@ -154,24 +154,24 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
             <Button
               variant="none"
               size="none"
-              pending={approvingClear}
+              pending={approving}
               disabled={responding}
-              onClick={handleApproveClear}
+              onClick={handleApprove}
               className={CARD_PRIMARY_ACTION}
             >
-              {approvingClear ? null : <WorkspaceIcon name="done" />}
-              Approve & Clear
+              {approving ? null : <WorkspaceIcon name="done" />}
+              Approve
             </Button>
             <Button
               variant="none"
               size="none"
-              pending={approving}
+              pending={approvingClear}
               disabled={responding}
-              onClick={handleApprove}
+              onClick={handleApproveClear}
               className={CARD_GHOST_ACTION}
             >
-              {approving ? null : <Check aria-hidden className="size-[18px]" strokeWidth={1.7} />}
-              Approve
+              {approvingClear ? null : <Eraser aria-hidden className="size-[18px]" strokeWidth={1.7} />}
+              Approve & Clear
             </Button>
             <Button
               variant="none"
@@ -244,9 +244,9 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
           </Button>
         )}
         <div className={cn(
-          "px-[17px] pt-[17px] pb-0 overflow-auto no-pre-highlight transition-colors",
-          isComplete && !expanded ? "max-h-[min(400px,40vh)] " : "",
-          isComplete ? "hover:!pb-[32px]" : ''
+          "overflow-auto px-[17px] pt-[17px] pb-[14px] no-pre-highlight transition-colors",
+          isComplete && !expanded && "max-h-[min(400px,40vh)]",
+          isComplete && "hover:!pb-[32px]"
         )}>
           {isComplete && (
             <Button
@@ -259,9 +259,8 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
             </Button>
           )}
           {input?.plan ? (
-            <div className="prose prose-sm dark:prose-invert max-w-none">
+            <div className="prose prose-sm dark:prose-invert max-w-none [&>:first-child]:mt-0 [&>:last-child]:mb-0">
               {renderMarkdownBlocks(input.plan)}
-              <div className="mt-5" />
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">No plan provided</p>
@@ -269,7 +268,7 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
         </div>
       </div>
 
-      <div className="border-t border-border p-[17px] max-roomy:p-3">{planFooter}</div>
+      <div className="px-[17px] pb-[17px]">{planFooter}</div>
     </div>
   )
 }

@@ -26,7 +26,7 @@ const ROW_PADDING: Readonly<Record<SessionDensity, string>> = {
   compact: "py-[7px]",
 }
 
-const PLAIN_BUTTON = "flex items-center gap-[9px] rounded-[9px] px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"
+const PLAIN_BUTTON = "flex items-center gap-[9px] rounded-[9px] px-2.5 py-2 text-left text-sm leading-[1.45] text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"
 
 function SessionDisplayOptions({ scope, view }: { scope: string; view: ScopeView }) {
   const setOrder = useSessionScopeStore((state) => state.setOrder)
@@ -109,10 +109,10 @@ export function SessionList({ scope, sessions, nowMs, title, mutedChatIds = NO_M
               type="button"
               aria-pressed={view.filter === option}
               onClick={() => setFilter(scope, option)}
-              className="flex items-center gap-[7px] rounded-[8px] px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-hover aria-pressed:bg-chip aria-pressed:font-[550] aria-pressed:text-tab-text-active aria-pressed:hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none max-roomy:whitespace-nowrap max-roomy:p-1.5 max-roomy:text-13 max-roomy:leading-[1.45]"
+              className="flex items-center gap-[7px] rounded-[8px] px-3 py-1.5 text-sm leading-[1.45] text-muted-foreground transition-colors hover:bg-hover aria-pressed:bg-chip aria-pressed:font-[550] aria-pressed:text-tab-text-active aria-pressed:hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none max-roomy:whitespace-nowrap max-roomy:p-1.5 max-roomy:text-13 max-roomy:leading-[1.45]"
             >
               {sessionFilterLabel(option)}
-              <small className="text-xs tabular-nums text-muted-foreground max-roomy:hidden">{counts[option]}</small>
+              <small className="text-xs leading-[1.45] tabular-nums text-muted-foreground max-roomy:hidden">{counts[option]}</small>
             </button>
           ))}
         </div>
@@ -159,7 +159,7 @@ export function SessionListRow({ entry, nowMs, muted, density = "comfortable", o
         <span className="flex min-w-0 items-center gap-1.5">
           {entry.pinnedAt !== null ? <><WorkspaceIcon name="pin" className="size-3.5 text-muted-foreground" /><span className="sr-only">Pinned</span></> : null}
           {entry.row.hasPolicyOverride ? <ShieldAlert aria-label="Permission override active" className="size-3.5 shrink-0 text-warning-text" /> : null}
-          <strong className={cn("truncate text-15 max-roomy:text-sm", entry.unread ? "font-semibold" : "font-medium")}>{entry.title}</strong>
+          <strong className={cn("truncate text-15 max-roomy:text-sm max-roomy:leading-[1.45]", entry.unread ? "font-semibold" : "font-medium")}>{entry.title}</strong>
           {entry.duplicateTag ? <span className="shrink-0 font-mono text-xs text-muted-foreground">{entry.duplicateTag}</span> : null}
           {entry.unread ? <span className="sr-only">Unread</span> : null}
         </span>

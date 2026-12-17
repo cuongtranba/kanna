@@ -411,6 +411,27 @@ describe("runClaudeSession", () => {
     expect(active.status).toBe("running")
   })
 
+  test("a system_init that lands after a tool request parked keeps the chat waiting for the user", async () => {
+    const session = makeSession()
+    const active = makeActiveTurn(session.chatId, { status: "waiting_for_user" })
+    const activeTurns = new Map([[session.chatId, active]])
+
+    const deps = makeDeps(session, {
+      activeTurns,
+      store: {
+        ...makeDeps(session).store,
+        getChat: () => ({ compactFailureCount: 0, pendingForkSessionToken: null }),
+      },
+    })
+    session.session.stream = fakeStream([
+      { type: "transcript", entry: fakeSystemInitEntry() },
+    ])
+
+    await runClaudeSession(deps, session)
+
+    expect(active.status).toBe("waiting_for_user")
+  })
+
   test("successful result entry calls recordTurnFinished and clears activeTurns", async () => {
     const session = makeSession()
     session.pendingPromptSeqs = [1]

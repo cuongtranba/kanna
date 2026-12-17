@@ -21,6 +21,7 @@ function pageHeader(page: Page) {
 async function openFromRail(page: Page, destination: string) {
   await pageHeader(page).getByRole("button", { name: "Open sidebar" }).click()
   await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: destination }).click()
+  if (destination === "Automations") await page.getByRole("dialog", { name: "Automations" }).getByRole("link", { name: "Automations", exact: true }).click()
   await expect(page.getByRole("navigation", { name: "Workspace" })).toBeHidden()
 }
 

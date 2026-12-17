@@ -4,7 +4,7 @@ import type { HydratedToolCall, HydratedTranscriptMessage, AutoContinueSchedule 
 import { UserMessage } from "../components/messages/UserMessage"
 import { RawJsonMessage } from "../components/messages/RawJsonMessage"
 import { SystemMessage } from "../components/messages/SystemMessage"
-import { AccountInfoMessage } from "../components/messages/AccountInfoMessage"
+import { AccountInfoMessage, hasAccountDetails } from "../components/messages/AccountInfoMessage"
 import { CronArmedMessage } from "../components/messages/CronArmedMessage"
 import { CronCommandErrorMessage } from "../components/messages/CronCommandErrorMessage"
 import { CronJobChangeMessage } from "../components/messages/CronJobChangeMessage"
@@ -105,7 +105,7 @@ function isMessageVisible(
     case "system_init":
       return messages.findIndex((entry) => entry.kind === "system_init") === index
     case "account_info":
-      return messages.findIndex((entry) => entry.kind === "account_info") === index
+      return messages.findIndex((entry) => entry.kind === "account_info" && hasAccountDetails(entry.accountInfo)) === index
     case "tool":
       return message.toolKind !== "todo_write" || message.id === latestToolIds.todoWrite
     case "result": {

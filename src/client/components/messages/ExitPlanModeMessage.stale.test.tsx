@@ -72,6 +72,22 @@ test("approving a plan that another window already answered says the choice was 
   expect(view.container.textContent).not.toContain("Your choice was not sent")
 })
 
+test("Approve keeps the context and Approve & Clear clears it, whichever button leads the row", async () => {
+  const sent: Array<{ confirmed: boolean; clearContext: boolean | undefined }> = []
+  const view = await mount(async (_toolUseId, confirmed, clearContext) => {
+    sent.push({ confirmed, clearContext })
+  })
+  await act(async () => { button(view.container, "Approve")?.click() })
+  await settle()
+  await act(async () => { button(view.container, "Approve & Clear")?.click() })
+  await settle()
+
+  expect(sent).toEqual([
+    { confirmed: true, clearContext: undefined },
+    { confirmed: true, clearContext: true },
+  ])
+})
+
 test("a plan answer that fails for another reason keeps the plan answerable and says why", async () => {
   const view = await mount(async () => {
     throw new Error("Not connected to the Kanna server")

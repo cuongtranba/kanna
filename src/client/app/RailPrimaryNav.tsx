@@ -7,7 +7,7 @@ import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
 import { formatUnreadBadge } from "../lib/inboxPresentation"
 import { formatBindingKeys, getBindingsForAction, pickPlatformBinding } from "../lib/keybindings"
 import { isMacUserAgent } from "../lib/quickSwitcher"
-import { AUTOMATION_PATH_PREFIXES, AUTOMATIONS_PATH, HOME_PATH, PROJECTS_PATH, STACKS_PATH, pluginPagePath } from "../lib/paneTree"
+import { AUTOMATION_PATH_PREFIXES, HOME_PATH, PROJECTS_PATH, STACKS_PATH, pluginPagePath } from "../lib/paneTree"
 import { cn } from "../lib/utils"
 import { selectInboxUnreadCount, useInboxStore } from "../stores/inboxStore"
 import { useQuickSwitcherStore } from "../stores/quickSwitcherStore"
@@ -18,6 +18,7 @@ import type { PluginSidebarItem } from "../plugins/contributionRegistry"
 import type { DomPort } from "../ports/domPort"
 import { PluginSidebarItems } from "./PluginSidebarItems"
 import { RAIL_BUTTON_CLASS, RAIL_PRIMARY_TONE, railButtonTone } from "./rail/railButton"
+import { RailAutomationsDialog } from "./rail/RailAutomationsDialog"
 
 const INBOX_PREFIX = "/inbox"
 const PLUGINS_PREFIX = "/plugins/"
@@ -51,7 +52,7 @@ function BindingHint({ keybindings, action, isMac, onPrimary = false }: { keybin
   const binding = pickPlatformBinding(getBindingsForAction(keybindings, action), isMac)
   if (!binding) return null
   return (
-    <Kbd className={cn("ml-auto shrink-0 whitespace-nowrap", onPrimary && "text-primary-foreground/80")}>
+    <Kbd className={cn("ml-auto shrink-0 whitespace-nowrap leading-[1.45]", onPrimary && "text-primary-foreground/80")}>
       {formatBindingKeys(binding, isMac).join(" ")}
     </Kbd>
   )
@@ -127,11 +128,9 @@ export function RailPrimaryNav({ keybindings, pluginItems, currentProject, onCre
         ) : null}
       />
       <RailNavButton icon={<WorkspaceIcon name="folder" />} label="Projects" active={pathname.startsWith(PROJECTS_PATH) || pathname.startsWith(STACKS_PATH)} onClick={go(PROJECTS_PATH)} />
-      <RailNavButton
-        icon={<WorkspaceIcon name="bolt" />}
-        label="Automations"
+      <RailAutomationsDialog
         active={AUTOMATION_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))}
-        onClick={go(AUTOMATIONS_PATH)}
+        onNavigate={onClose}
       />
       <PluginSidebarItems
         items={pluginItems}

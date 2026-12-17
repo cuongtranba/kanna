@@ -238,10 +238,10 @@ export function SystemMessage({ message, rawJson }: Props) {
           </VerticalLineContainer>
         }
       >
-        <div className="relative flex size-5 items-center justify-center">
-          <Asterisk aria-hidden strokeWidth={1.7} className="size-4 text-brand" />
+        <div className="relative flex size-[18px] items-center justify-center">
+          <Asterisk aria-hidden strokeWidth={1.7} className="size-3.5 text-brand" />
         </div>
-        <MetaLabel>Session Started</MetaLabel>
+        <MetaLabel className="text-12 leading-[18px]">Session started</MetaLabel>
       </ExpandableRow>
     </MetaRow>
   )

@@ -144,7 +144,7 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
             </label>
           )}
         </DialogBody>
-        <Button className="w-full justify-start" onClick={handleSubmit} disabled={!canSubmit}>
+        <Button className="w-full justify-start leading-[1.45]" onClick={handleSubmit} disabled={!canSubmit}>
           <WorkspaceIcon name="plus" />
           Create project
         </Button>

@@ -5,9 +5,9 @@ import { cn } from "../../lib/utils"
 import { PAGE_SECTION_TITLE_CLASS } from "../PageHeader"
 import { SessionStatus } from "./SessionStatus"
 
-export const PROJECT_LINK_ROW = "flex w-fit min-w-0 max-w-full items-center gap-[9px] rounded-[9px] px-[10px] py-2 text-left text-sm text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"
+export const PROJECT_LINK_ROW = "flex w-fit min-w-0 max-w-full items-center gap-[9px] rounded-[9px] px-[10px] py-2 text-left text-sm leading-[1.45] text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"
 
-export const PROJECT_PLAIN_BUTTON = "flex shrink-0 items-center gap-[9px] rounded-[9px] px-[10px] py-2 text-sm text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"
+export const PROJECT_PLAIN_BUTTON = "flex shrink-0 items-center gap-[9px] rounded-[9px] px-[10px] py-2 text-sm leading-[1.45] text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"
 
 export function ProjectHeading({ id, title, action }: { readonly id: string; readonly title: string; readonly action?: ReactNode }) {
   return (

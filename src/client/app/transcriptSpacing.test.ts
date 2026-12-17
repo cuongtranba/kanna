@@ -52,7 +52,10 @@ describe("getTranscriptGapAboveForTones", () => {
     expect(getTranscriptGapAboveForTones("assistant", "chrome")).toBe(8)
     expect(getTranscriptGapAboveForTones("chrome", "assistant")).toBe(8)
     expect(getTranscriptGapAboveForTones("tool", "chrome")).toBe(8)
-    expect(getTranscriptGapAboveForTones("chrome", "chrome")).toBe(8)
+  })
+
+  test("stacked chrome meta lines sit closer than chrome and content so they read as one block", () => {
+    expect(getTranscriptGapAboveForTones("chrome", "chrome")).toBe(4)
   })
 
   test("chrome beats the tool-run rule so a result still separates from its tools", () => {

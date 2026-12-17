@@ -29,11 +29,23 @@ export interface DiffExcerpt {
   readonly added: string | null
 }
 
+export type ExcerptRead =
+  | { readonly status: "loading" }
+  | { readonly status: "loaded"; readonly excerpt: DiffExcerpt | null }
+  | { readonly status: "failed" }
+
+export const EXCERPT_LOADING: ExcerptRead = { status: "loading" }
+
+export interface ExcerptSlot {
+  readonly read: ExcerptRead
+  readonly generation: number
+}
+
 export interface SessionFileChange {
   readonly key: string
   readonly entry: SessionEntry
   readonly file: ChatDiffFile
-  readonly excerpt: DiffExcerpt | null
+  readonly excerpt: ExcerptRead
 }
 
 export interface SessionChangeOverflow {
@@ -52,8 +64,8 @@ export function attributedSessions(mainPath: string, sessions: readonly SessionE
   return checkoutsOf(mainPath, sessions).flatMap((checkout) => (!checkout.isMain && checkout.sessions.length === 1 ? checkout.sessions : []))
 }
 
-export function fileChangeKey(chatId: string, file: ChatDiffFile): string {
-  return `${chatId}\u0000${file.path}\u0000${file.patchDigest}`
+export function fileChangeKey(projectId: string, chatId: string, file: ChatDiffFile): string {
+  return `${projectId}\u0000${chatId}\u0000${file.path}\u0000${file.patchDigest}`
 }
 
 export function diffExcerptOf(patch: string): DiffExcerpt | null {
@@ -77,7 +89,7 @@ export function sessionFileChanges(
   projectId: string,
   owners: readonly SessionEntry[],
   diffs: Readonly<Record<string, ChatDiffSnapshot | null>>,
-  excerpts: Readonly<Record<string, DiffExcerpt | null>>,
+  slots: Readonly<Record<string, ExcerptSlot>>,
 ): ProjectFileChanges {
   const cards: SessionFileChange[] = []
   const overflow: SessionChangeOverflow[] = []
@@ -85,8 +97,8 @@ export function sessionFileChanges(
     const snapshot = diffs[gitSnapshotKey(projectId, entry.chatId)]
     if (!snapshot || snapshot.status !== "ready") continue
     for (const file of snapshot.files.slice(0, FILE_CARDS_PER_SESSION)) {
-      const key = fileChangeKey(entry.chatId, file)
-      cards.push({ key, entry, file, excerpt: excerpts[key] ?? null })
+      const key = fileChangeKey(projectId, entry.chatId, file)
+      cards.push({ key, entry, file, excerpt: slots[key]?.read ?? EXCERPT_LOADING })
     }
     if (snapshot.files.length > FILE_CARDS_PER_SESSION) overflow.push({ entry, hiddenCount: snapshot.files.length - FILE_CARDS_PER_SESSION })
   }

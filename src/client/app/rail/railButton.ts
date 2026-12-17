@@ -1,7 +1,7 @@
 import { cn } from "../../lib/utils"
 
 export const RAIL_BUTTON_CLASS =
-  "flex w-full min-h-[37px] items-center gap-[11px] rounded-[9px] px-2.5 py-2 text-left text-sm transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+  "flex w-full min-h-[37px] items-center gap-[11px] rounded-[9px] px-2.5 py-2 text-left text-sm leading-[1.45] transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
 
 export const RAIL_PRIMARY_TONE = "bg-primary text-primary-foreground hover:bg-primary-hover"
 

@@ -26,7 +26,7 @@ export interface SessionStatusProps {
 export function SessionStatus({ status, label = statusLabel(status), iconClassName }: SessionStatusProps) {
   const look = STATUS_LOOKS[status]
   return (
-    <span className={cn("flex shrink-0 items-center gap-1.5 whitespace-nowrap text-13 max-roomy:text-xs", look.text)}>
+    <span className={cn("flex shrink-0 items-center gap-1.5 whitespace-nowrap text-13 leading-[1.45] max-roomy:text-xs max-roomy:leading-[1.45]", look.text)}>
       <WorkspaceIcon name={look.icon} className={cn("size-4", look.iconTone, iconClassName)} />
       {label}
     </span>
