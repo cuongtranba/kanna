@@ -737,6 +737,7 @@ function KannaSidebarImpl({
           </div>
         </div>
 
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
         <RailPrimaryNav
           keybindings={keybindings}
           pluginItems={pluginSidebarItems}
@@ -782,11 +783,8 @@ function KannaSidebarImpl({
 
         <div
           ref={scrollContainerRef}
-          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden"
-          style={{
-            WebkitOverflowScrolling: "touch",
-            touchAction: "pan-y",
-          }}
+          className="flex-1 min-h-32 overflow-y-auto overflow-x-hidden"
+          style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}
         >
           <div className="p-[7px]">
             {railView === "sessions" ? (
@@ -843,6 +841,7 @@ function KannaSidebarImpl({
             />
             </> : null}
           </div>
+        </div>
         </div>
 
         {isSelecting && (

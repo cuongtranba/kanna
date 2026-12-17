@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { test, expect, type Page, type WebSocketRoute } from "@playwright/test"
+import AxeBuilder from "@axe-core/playwright"
 import { bootKanna, type KannaBoot } from "./boot"
 import { LONG_SESSION_ID, seedLongSession } from "./perf/long-session-fixture"
 import { wsCommand } from "./ws-command"
@@ -182,4 +183,34 @@ test("a query typed through an input method filters the / picker while it is com
   await page.keyboard.press("Enter")
   await expect(menu).toHaveCount(0)
   await expect(editor).toHaveText(/^\/picker-skill-11\s$/)
+})
+
+test("the composer announces no listbox while the / picker is closed, empty or dismissed, and while it shows commands exactly one named listbox whose highlighted option the editor points at", async ({ page }) => {
+  await openChat(page)
+  const editor = page.locator("[contenteditable='true']").first()
+  await editor.click()
+  const listboxes = page.getByRole("listbox")
+  await expect(listboxes).toHaveCount(0)
+
+  await page.keyboard.type("/picker-skill")
+  const picker = page.getByRole("listbox", { name: "Slash commands" })
+  await expect(picker.getByRole("option")).toHaveCount(SKILL_COUNT, { timeout: 30_000 })
+  await expect(listboxes).toHaveCount(1)
+  await page.keyboard.press("ArrowDown")
+  const activeOption = await editor.evaluate((element) => document.getElementById(element.getAttribute("aria-activedescendant") ?? "")?.textContent ?? null)
+  expect(activeOption).toContain("/picker-skill-01")
+  await expect(picker.getByRole("option", { selected: true })).toContainText("/picker-skill-01")
+  const scan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).include(SLASH_MENU).analyze()
+  expect(scan.violations.map((violation) => violation.id)).toEqual([])
+
+  await page.keyboard.type("-zzqxv")
+  await expect(listboxes).toHaveCount(0)
+
+  await page.keyboard.press("ControlOrMeta+a")
+  await page.keyboard.press("Backspace")
+  await page.keyboard.type("/picker-skill")
+  await expect(picker.getByRole("option")).toHaveCount(SKILL_COUNT)
+  await page.keyboard.press("Escape")
+  await expect(listboxes).toHaveCount(0)
+  await expect(editor).toHaveText("/picker-skill")
 })

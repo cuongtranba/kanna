@@ -1,7 +1,8 @@
 import { useCallback, useLayoutEffect, useRef } from "react"
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react"
 import type { LexicalEditor } from "lexical"
-import type { MenuOption, MenuTextMatch, TriggerFn } from "@lexical/react/LexicalTypeaheadMenuPlugin"
+import { LexicalTypeaheadMenuPlugin } from "@lexical/react/LexicalTypeaheadMenuPlugin"
+import type { MenuOption, MenuTextMatch, TriggerFn, TypeaheadMenuPluginProps } from "@lexical/react/LexicalTypeaheadMenuPlugin"
 import { cn } from "../../../lib/utils"
 import { TYPEAHEAD_MENU_ATTRIBUTE } from "../../../lib/typeaheadMenuAttribute"
 
@@ -17,6 +18,19 @@ export function useRegexTypeaheadTrigger(triggerRegex: RegExp): TriggerFn {
     }
   }, [triggerRegex])
 }
+
+type TypeaheadPluginProps<T extends MenuOption> = Pick<TypeaheadMenuPluginProps<T>, "options" | "onQueryChange" | "onSelectOption" | "triggerFn" | "menuRenderFn">
+
+export function TypeaheadPlugin<T extends MenuOption>(props: TypeaheadPluginProps<T>) {
+  return <LexicalTypeaheadMenuPlugin<T> {...props} anchorClassName="invisible" preselectFirstItem={false} />
+}
+
+const LEXICAL_ACTIVE_OPTION_ID_PREFIX = "typeahead-item-"
+
+const TYPEAHEAD_MENU_LABEL = {
+  slash: "Slash commands",
+  mention: "Mentions",
+} as const
 
 interface HighlightMemory {
   readonly query: string
@@ -37,7 +51,7 @@ function highlightAfterRender(
 }
 
 interface TypeaheadMenuProps<T extends MenuOption> {
-  kind: string
+  kind: keyof typeof TYPEAHEAD_MENU_LABEL
   query: string
   maxHeightClass: string
   rowClassName: string
@@ -82,6 +96,7 @@ export function TypeaheadMenu<T extends MenuOption>({
     <ul
       ref={listRef}
       role="listbox"
+      aria-label={TYPEAHEAD_MENU_LABEL[kind]}
       {...{ [TYPEAHEAD_MENU_ATTRIBUTE]: kind }}
       className={cn(
         "absolute bottom-full left-0 mb-2 w-full max-w-md md:max-w-xl overflow-auto rounded-md border border-border bg-popover shadow-md",
@@ -92,6 +107,8 @@ export function TypeaheadMenu<T extends MenuOption>({
         <li
           key={option.key}
           ref={option.setRefElement}
+          id={`${LEXICAL_ACTIVE_OPTION_ID_PREFIX}${index}`}
+          tabIndex={-1}
           role="option"
           aria-selected={index === selectedIndex}
           onMouseDown={(event) => {

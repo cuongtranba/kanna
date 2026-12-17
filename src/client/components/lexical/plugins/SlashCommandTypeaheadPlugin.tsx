@@ -1,10 +1,7 @@
 import { useCallback, useMemo } from "react"
 import type { ReactNode, RefObject } from "react"
 import { $createTextNode, $insertNodes, TextNode } from "lexical"
-import {
-  LexicalTypeaheadMenuPlugin,
-  MenuOption,
-} from "@lexical/react/LexicalTypeaheadMenuPlugin"
+import { MenuOption } from "@lexical/react/LexicalTypeaheadMenuPlugin"
 import { useSlashCommands } from "../../../hooks/useSlashCommands"
 import { filterCommands, normalizeCommandName } from "../../../lib/slash-commands"
 import { mergePluginCommands } from "../../../lib/plugin-slash-commands"
@@ -18,7 +15,7 @@ import { $createSlashCommandNode } from "../nodes/SlashCommandNode"
 import { clampCommandDescription } from "../../../lib/formatters"
 import { ChatTabScopedStore } from "../../../stores/chatTabScopedStore"
 import { useTypeaheadHoverHighlight } from "./typeahead-hover-highlight"
-import { TypeaheadMenu, useRegexTypeaheadTrigger } from "./typeahead-menu"
+import { TypeaheadMenu, TypeaheadPlugin, useRegexTypeaheadTrigger } from "./typeahead-menu"
 
 
 const SLASH_TRIGGER_RE = /(?:^|\s)(\/(\S*))$/
@@ -208,13 +205,12 @@ export function SlashCommandTypeaheadPlugin({
   )
 
   return (
-    <LexicalTypeaheadMenuPlugin<SlashCommandMenuOption>
+    <TypeaheadPlugin<SlashCommandMenuOption>
       options={options}
       onQueryChange={setQuery}
       onSelectOption={onSelectOption}
       triggerFn={triggerFn}
       menuRenderFn={menuRenderFn}
-      preselectFirstItem={false}
     />
   )
 }

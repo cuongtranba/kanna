@@ -1,10 +1,7 @@
 import { useCallback, useMemo } from "react"
 import type { ReactNode, RefObject } from "react"
 import { $createTextNode, $insertNodes, TextNode } from "lexical"
-import {
-  LexicalTypeaheadMenuPlugin,
-  MenuOption,
-} from "@lexical/react/LexicalTypeaheadMenuPlugin"
+import { MenuOption } from "@lexical/react/LexicalTypeaheadMenuPlugin"
 import { AtSign, Bot, Folder, FileText, FolderGit2, Radio } from "lucide-react"
 import { useMentionSuggestions } from "../../../hooks/useMentionSuggestions"
 import { useSubagentSuggestions } from "../../../hooks/useSubagentSuggestions"
@@ -20,7 +17,7 @@ import { selectBeaconRows, useBeaconsStore } from "../../../stores/beaconsStore"
 import { $createMentionNode, type CreateMentionNodeArgs } from "../nodes/MentionNode"
 import { ChatTabScopedStore } from "../../../stores/chatTabScopedStore"
 import { useTypeaheadHoverHighlight } from "./typeahead-hover-highlight"
-import { TypeaheadMenu, useRegexTypeaheadTrigger } from "./typeahead-menu"
+import { TypeaheadMenu, TypeaheadPlugin, useRegexTypeaheadTrigger } from "./typeahead-menu"
 
 
 const MENTION_TRIGGER_RE = /(?:^|\s)(@((?:[^@\s]){0,200}))$/
@@ -275,13 +272,12 @@ export function MentionTypeaheadPlugin({
   )
 
   return (
-    <LexicalTypeaheadMenuPlugin<MentionMenuOption>
+    <TypeaheadPlugin<MentionMenuOption>
       options={options}
       onQueryChange={setQuery}
       onSelectOption={onSelectOption}
       triggerFn={triggerFn}
       menuRenderFn={menuRenderFn}
-      preselectFirstItem={false}
     />
   )
 }

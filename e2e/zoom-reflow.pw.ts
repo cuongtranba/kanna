@@ -11,8 +11,7 @@ test.beforeAll(async ({ browser }) => {
   const page = await browser.newPage()
   await page.goto(boot.baseUrl)
   await page.waitForSelector("[data-sidebar]", { state: "attached" })
-  const [session] = fixtureSessions(0)
-  const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: [session?.id] }))
+  const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: fixtureSessions(0).map((session) => session.id) }))
   chatId = imported.result?.results?.[0]?.chatId ?? ""
   await page.close()
   if (!chatId) throw new Error(`import failed: ${JSON.stringify(imported)}`)
@@ -102,5 +101,49 @@ test("in a narrow split beside the Inspector every chat header and composer acti
   expect(box.width).toBeLessThan(700)
   const composerArea = page.locator("div").filter({ has: page.getByRole("textbox", { name: "Chat input" }) }).filter({ has: page.getByRole("button", { name: "Full Access" }) }).last()
   await expectReachableWithin(chatButtons(page).or(composerArea.getByRole("button")), { left: box.x, right: box.x + box.width })
+  await page.context().close()
+})
+
+async function expectFullyShownInItsList(target: Locator) {
+  const shown = await target.evaluate((element) => {
+    let list = element.parentElement
+    while (list && getComputedStyle(list).overflowY !== "auto") list = list.parentElement
+    const box = element.getBoundingClientRect()
+    const listBox = list?.getBoundingClientRect()
+    const points = [[box.left + 3, box.top + 3], [box.right - 3, box.top + 3], [box.left + 3, box.bottom - 3], [box.right - 3, box.bottom - 3], [box.left + box.width / 2, box.top + box.height / 2]]
+    return {
+      insideList: listBox !== undefined && box.top >= listBox.top - 0.5 && box.bottom <= listBox.bottom + 0.5,
+      everyPointHitsIt: points.every(([x, y]) => { const hit = document.elementFromPoint(x ?? 0, y ?? 0); return hit !== null && element.contains(hit) }),
+    }
+  })
+  expect(shown).toEqual({ insideList: true, everyPointHitsIt: true })
+}
+
+function opacityAlongAncestors(control: Locator): Promise<number> {
+  return control.evaluate((element) => { let opacity = 1; for (let node: Element | null = element; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity); return opacity })
+}
+
+test("at a 640 x 400 CSS viewport at pixel ratio 2, the 200% zoom reflow, tabbing to the last session in the rail shows the whole row and its Fork and Archive actions", async ({ browser }) => {
+  const page = await openPage(browser, { width: 640, height: 400 }, false, `/chat/${chatId}`, 2)
+  await expect(page.getByRole("textbox", { name: "Chat input" })).toBeVisible()
+  await page.getByRole("button", { name: "Open sidebar" }).filter({ visible: true }).first().click()
+  const rail = page.locator("[data-sidebar]").filter({ visible: true })
+  await expect.poll(async () => (await rail.boundingBox())?.x ?? -1).toBeGreaterThanOrEqual(0)
+  const rows = rail.locator("[data-chat-id]")
+  await expect(rows).toHaveCount(fixtureSessions(0).length)
+  const lastRow = rows.last()
+
+  await rows.first().locator("button").first().focus()
+  for (let presses = 0; presses < 60 && !(await lastRow.evaluate((row) => row.contains(document.activeElement))); presses++) await page.keyboard.press("Tab")
+  expect(await lastRow.evaluate((row) => row.contains(document.activeElement))).toBe(true)
+  await expectFullyShownInItsList(lastRow)
+
+  for (const name of [/^Fork chat:/, /^Archive chat:/]) {
+    await page.keyboard.press("Tab")
+    const action = lastRow.getByRole("button", { name })
+    await expect(action).toBeFocused()
+    await expect.poll(() => opacityAlongAncestors(action)).toBe(1)
+    await expectFullyShownInItsList(action)
+  }
   await page.context().close()
 })

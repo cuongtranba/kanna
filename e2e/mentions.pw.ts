@@ -39,10 +39,11 @@ test("an @ mention picked from the project's files is sent to the agent as that 
   const input = page.getByRole("textbox", { name: "Chat input" })
   await input.click()
   await page.keyboard.type("Check @rail-wid")
-  const option = page.getByRole("option", { name: "src/rail/rail-width.ts" })
+  const option = page.getByRole("listbox", { name: "Mentions" }).getByRole("option", { name: "src/rail/rail-width.ts" })
   await expect(option).toBeVisible()
+  await expect(page.getByRole("listbox")).toHaveCount(1)
   await option.click()
-  await expect(option).toHaveCount(0)
+  await expect(page.getByRole("listbox")).toHaveCount(0)
   await page.keyboard.type(" before resizing")
   await page.keyboard.press("Enter")
 
