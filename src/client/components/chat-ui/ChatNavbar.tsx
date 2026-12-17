@@ -78,15 +78,18 @@ function NavbarOverflowMenu({
   onToggleEmbeddedTerminal,
   silent,
   onToggleSilent,
+  onNewChat,
+  newChatPending,
   dom,
 }: {
   showOnDesktop: boolean
   onToggleEmbeddedTerminal?: () => void
   silent: boolean
   onToggleSilent?: () => void
+  onNewChat: () => void
+  newChatPending: boolean
   dom: DomPort
 }) {
-  if (!onToggleEmbeddedTerminal && !onToggleSilent) return null
   const silenceLabel = silent ? "Unsilence notifications" : "Silence notifications"
 
   return (
@@ -103,6 +106,10 @@ function NavbarOverflowMenu({
         </Button>
       </ContextMenuTrigger>
       <ContextMenuContent>
+        <ContextMenuItem disabled={newChatPending} aria-busy={newChatPending || undefined} onSelect={onNewChat}>
+          {newChatPending ? <Spinner className="size-3.5" /> : <WorkspaceIcon name="plus" className="size-3.5" />}
+          <span className="text-xs font-medium">New chat</span>
+        </ContextMenuItem>
         {onToggleEmbeddedTerminal ? (
           <ContextMenuItem
             onSelect={(event) => {
@@ -343,6 +350,8 @@ export function ChatNavbar({
               onToggleEmbeddedTerminal={onToggleEmbeddedTerminal}
               silent={silent ?? false}
               onToggleSilent={onToggleSilent}
+              onNewChat={onNewChat}
+              newChatPending={newChatPending}
               dom={dom}
             />
             {onToggleEmbeddedTerminal ? (
@@ -411,7 +420,7 @@ export function ChatNavbar({
               onClick={onNewChat}
               pending={newChatPending}
               aria-label="New chat"
-              className={NAV_ICON_BUTTON_CLASS}
+              className={cn(NAV_ICON_BUTTON_CLASS, silenceInOverflow ? "hidden @2xl:flex" : "flex")}
             >
               {newChatPending ? null : <WorkspaceIcon name="plus" />}
             </Button>

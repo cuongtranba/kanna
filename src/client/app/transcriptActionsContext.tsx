@@ -23,6 +23,7 @@ export interface TranscriptActionsContextValue {
   onDismissLegacyTasks: () => Promise<void>
   onAutoContinueCancel: (scheduleId: string) => Promise<void>
   onRetryFailedTurn: ((resultMessageId: string) => void | Promise<void>) | undefined
+  onViewChanges?: () => void
   onCronRemove: ((jobId: string) => void) | undefined
   schedules: Record<string, AutoContinueSchedule>
   cronJobs: readonly CronJobSnapshot[]

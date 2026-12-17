@@ -9,13 +9,12 @@ import { WorkspaceIcon } from "../../../components/workspace/WorkspaceIcon"
 import { WorkspaceNavigation } from "../../../components/workspace/WorkspaceHeader"
 import { projectPath } from "../../../lib/paneTree"
 import { projectOwnerLabels } from "../../../lib/sessionIndex"
-import { useInspectorStore } from "../../../stores/inspectorStore"
 import { runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
-import { useProjectPanelVisibility } from "../../../stores/projectPanelVisibility"
 import { useChatTabState } from "../ChatTabRoot"
 import { cn } from "../../../lib/utils"
 import { CARD_GHOST_ACTION, TOUCH_HIT_AREA } from "./cardActions"
 import { SessionStatus } from "../../project/SessionStatus"
+import { useOpenInspectorSection } from "./useOpenInspectorSection"
 
 const TAB_CLASS = cn("flex shrink-0 items-center gap-[7px] whitespace-nowrap rounded-[8px] px-3 py-1.5 text-sm leading-[1.45] max-roomy:p-1.5 max-roomy:text-13", TOUCH_HIT_AREA)
 
@@ -40,19 +39,11 @@ export function SessionDetailHeader({ onToggleInspector }: { readonly onToggleIn
   const groups = useMemo(() => allProjectGroups(state.sidebarData), [state.sidebarData])
   const projectName = useMemo(() => (projectId ? projectOwnerLabels(groups).get(projectId) ?? null : null), [groups, projectId])
   const row = useMemo(() => findChatRow(groups, chatId), [groups, chatId])
-  const { showRightSidebar } = useProjectPanelVisibility(projectId)
-  const setSection = useInspectorStore((store) => store.setSection)
-  const requestInspectorFocus = useInspectorStore((store) => store.requestFocus)
+  const openInspectorSection = useOpenInspectorSection(projectId, onToggleInspector)
   const pinKey = chatRowActionKey("chat.setPin", chatId ?? "")
   const pinPending = usePendingAction(pinKey)
   const pinned = row?.pinnedAt !== undefined
   const toggleChatPin = state.handleToggleChatPin
-
-  const openInspectorSection = useCallback((section: InspectorSection) => {
-    setSection(section)
-    if (showRightSidebar) requestInspectorFocus()
-    else onToggleInspector()
-  }, [onToggleInspector, requestInspectorFocus, setSection, showRightSidebar])
 
   const handleTogglePin = useCallback(() => {
     if (!chatId) return

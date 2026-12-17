@@ -20,6 +20,7 @@ import { useShareStore } from "../../components/share/share-store"
 import { COMPOSE_CHAT_KEY } from "../useAppGlobalState"
 import { ChatTranscriptViewport } from "./ChatTranscriptViewport"
 import { SessionDetailHeader } from "./detail/SessionDetailHeader"
+import { useOpenInspectorSection } from "./detail/useOpenInspectorSection"
 import { TranscriptActionsProvider, type TranscriptActionsContextValue } from "../transcriptActionsContext"
 import {
   hasFileDragTypes,
@@ -200,6 +201,8 @@ export function ChatTabContent({
   )
 
   const detailHeader = useMemo(() => <SessionDetailHeader onToggleInspector={onToggleRightSidebar} />, [onToggleRightSidebar])
+  const openInspectorSection = useOpenInspectorSection(projectId, onToggleRightSidebar)
+  const handleViewChanges = useCallback(() => openInspectorSection("changes"), [openInspectorSection])
   const assistantLabel = state.availableProviders.find((provider) => provider.id === state.runtime?.provider)?.label ?? null
 
   const runtimeTitle = state.runtime?.title
@@ -351,6 +354,7 @@ export function ChatTabContent({
     onDismissLegacyTasks: handleDismissLegacyTasks,
     onAutoContinueCancel: handleAutoContinueCancel,
     onRetryFailedTurn: handleRetryFailedTurn,
+    onViewChanges: handleViewChanges,
     onCronRemove: handleCronRemove,
     schedules: state.chatSnapshot?.schedules ?? EMPTY_SCHEDULES,
     cronJobs: state.chatSnapshot?.cronJobs ?? EMPTY_CRON_JOBS,
@@ -395,6 +399,7 @@ export function ChatTabContent({
     handleDismissLegacyTasks,
     handleAutoContinueCancel,
     handleRetryFailedTurn,
+    handleViewChanges,
     handleCronRemove,
     state.chatSnapshot?.schedules,
     state.chatSnapshot?.cronJobs,

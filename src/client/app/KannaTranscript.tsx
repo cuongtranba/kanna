@@ -40,7 +40,7 @@ import { sameFields } from "../../shared/equality"
 import { DELEGATE_SUBAGENT_TOOL_NAME } from "./subagent-run-placement"
 import { PREVIEW_FILE_TOOL_NAME } from "../../shared/tools"
 import { useTranscriptActions, type TranscriptActionsContextValue } from "./transcriptActionsContext"
-import { SPECIAL_TRANSCRIPT_TOOL_NAMES, type LatestToolIds } from "./derived"
+import { SPECIAL_TRANSCRIPT_TOOL_NAMES, type CompletedTurn, type LatestToolIds } from "./derived"
 
 const RESULT_VISIBLE_AFTER_MS = 60_000
 
@@ -65,6 +65,7 @@ export interface ResolvedSingleTranscriptRow {
   localPath?: string
   isLatestAskUserQuestion: boolean
   isLatestExitPlanMode: boolean
+  completedTurn: CompletedTurn | null
 }
 
 export interface ResolvedToolGroupTranscriptRow {
@@ -110,7 +111,7 @@ function isMessageVisible(
       return message.toolKind !== "todo_write" || message.id === latestToolIds.todoWrite
     case "result": {
       const adjacentToClear = messages[index - 1]?.kind === "context_cleared" || messages[index + 1]?.kind === "context_cleared"
-      return !adjacentToClear && (!message.success || message.durationMs > RESULT_VISIBLE_AFTER_MS)
+      return !adjacentToClear && (!message.success || message.durationMs > RESULT_VISIBLE_AFTER_MS || message.id === latestToolIds.completedTurn?.resultId)
     }
     case "context_window_updated":
       return false
@@ -185,6 +186,8 @@ function isResolvedTranscriptRowUnchanged(left: ResolvedTranscriptRow, right: Re
       && left.localPath === right.localPath
       && left.isLatestAskUserQuestion === right.isLatestAskUserQuestion
       && left.isLatestExitPlanMode === right.isLatestExitPlanMode
+      && left.completedTurn?.resultId === right.completedTurn?.resultId
+      && left.completedTurn?.changedFiles === right.completedTurn?.changedFiles
       && sameMessage(left.message, right.message)
   }
 
@@ -249,6 +252,7 @@ function pickSingleRowActions(actions: TranscriptActionsContextValue) {
     onAutoContinueReschedule,
     onAutoContinueCancel,
     onRetryFailedTurn,
+    onViewChanges,
     onCronRemove,
     chatId,
   } = actions
@@ -262,6 +266,7 @@ function pickSingleRowActions(actions: TranscriptActionsContextValue) {
     onAutoContinueReschedule,
     onAutoContinueCancel,
     onRetryFailedTurn,
+    onViewChanges,
     onCronRemove,
     chatId,
   }
@@ -275,7 +280,7 @@ interface TranscriptSingleRowProps {
 }
 
 const TranscriptSingleRow = memo(({ row, actions }: TranscriptSingleRowProps) => {
-  const { message, index, isLoading, localPath, isLatestAskUserQuestion, isLatestExitPlanMode } = row
+  const { message, index, isLoading, localPath, isLatestAskUserQuestion, isLatestExitPlanMode, completedTurn } = row
   const {
     onAskUserQuestionSubmit,
     onExitPlanModeConfirm,
@@ -286,6 +291,7 @@ const TranscriptSingleRow = memo(({ row, actions }: TranscriptSingleRowProps) =>
     onAutoContinueReschedule,
     onAutoContinueCancel,
     onRetryFailedTurn,
+    onViewChanges,
     onCronRemove,
     chatId,
   } = actions
@@ -383,7 +389,7 @@ const TranscriptSingleRow = memo(({ row, actions }: TranscriptSingleRowProps) =>
         rendered = <ToolCallMessage key={message.id} message={message} isLoading={isLoading} localPath={localPath} chatId={chatId} />
         break
       case "result":
-        rendered = <ResultMessage key={message.id} message={message} onRetry={onRetryFailedTurn} />
+        rendered = <ResultMessage key={message.id} message={message} onRetry={onRetryFailedTurn} completedTurn={completedTurn} durationVisible={message.durationMs > RESULT_VISIBLE_AFTER_MS} onViewChanges={onViewChanges} />
         break
       case "interrupted":
         rendered = <InterruptedMessage key={message.id} message={message} />
@@ -520,6 +526,7 @@ export function buildResolvedTranscriptRows(
       localPath,
       isLatestAskUserQuestion: item.message.id === latestToolIds.askUserQuestion,
       isLatestExitPlanMode: item.message.id === latestToolIds.exitPlanMode,
+      completedTurn: item.message.id === latestToolIds.completedTurn?.resultId ? latestToolIds.completedTurn : null,
     })
   }
 

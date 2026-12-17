@@ -40,7 +40,7 @@ function manualTimer() {
 }
 
 function rowsFor(ids: readonly string[]): ResolvedTranscriptRow[] {
-  return ids.map((id, index) => ({ kind: "single", id: `row-${id}`, message: { id, kind: "assistant_text", timestamp: "2026-01-01T00:00:00.000Z", text: id }, index, isLoading: false, isLatestAskUserQuestion: false, isLatestExitPlanMode: false }))
+  return ids.map((id, index) => ({ kind: "single", id: `row-${id}`, message: { id, kind: "assistant_text", timestamp: "2026-01-01T00:00:00.000Z", text: id }, index, isLoading: false, isLatestAskUserQuestion: false, isLatestExitPlanMode: false, completedTurn: null }))
 }
 
 interface ViewerProps {

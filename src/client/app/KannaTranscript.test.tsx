@@ -11,7 +11,7 @@ import {
   type StableResolvedTranscriptRowsState,
 } from "./KannaTranscript"
 import { TranscriptActionsProvider, type TranscriptActionsContextValue } from "./transcriptActionsContext"
-import { NO_LATEST_TOOL_IDS } from "./derived"
+import { getLatestToolIds, NO_LATEST_TOOL_IDS } from "./derived"
 import {
   extractDelegateCalls,
   matchRunsToDelegateCalls,
@@ -822,6 +822,56 @@ function renderTranscriptWithRuns(
     </TranscriptActionsProvider>
   )
 }
+
+function renderWithOutcome(messages: HydratedTranscriptMessage[]) {
+  const rows = buildResolvedTranscriptRows(messages, { isLoading: false, latestToolIds: getLatestToolIds(messages) })
+  return renderToStaticMarkup(
+    <TranscriptActionsProvider value={{ ...DEFAULT_ACTIONS, onViewChanges: NOOP }}>
+      {rows.map((row) => <KannaTranscriptRow key={row.id} row={row} />)}
+    </TranscriptActionsProvider>
+  )
+}
+
+function turnResult(id: string, success: boolean): HydratedTranscriptMessage {
+  return { id, kind: "result", success, cancelled: false, result: success ? "Done" : "Failed", durationMs: 2_000, timestamp: new Date().toISOString() }
+}
+
+const EDIT: HydratedTranscriptMessage = {
+  id: "edit-1",
+  kind: "tool",
+  toolKind: "edit_file",
+  toolName: "Edit",
+  toolId: "edit-1",
+  input: { filePath: "src/Sidebar.tsx", oldString: "a", newString: "b" },
+  timestamp: new Date().toISOString(),
+}
+
+const PROMPT: HydratedTranscriptMessage = { id: "prompt-2", kind: "user_prompt", content: "Next step", timestamp: new Date().toISOString() }
+
+describe("the outcome of the latest turn", () => {
+  test("a last turn that succeeded after editing a file shows Completed and View changes", () => {
+    const html = renderWithOutcome([EDIT, turnResult("result-1", true)])
+    expect(html).toContain('data-turn-outcome="completed"')
+    expect(html).toContain("View changes")
+  })
+
+  test("a last turn that succeeded without touching a file shows Completed but no View changes", () => {
+    const html = renderWithOutcome([createToolMessage("bash-1"), turnResult("result-1", true)])
+    expect(html).toContain('data-turn-outcome="completed"')
+    expect(html).not.toContain("View changes")
+  })
+
+  test("regression: a failed turn, or a success followed by a new prompt, is never shown as Completed", () => {
+    expect(renderWithOutcome([EDIT, turnResult("result-1", false)])).not.toContain('data-turn-outcome="completed"')
+    expect(renderWithOutcome([EDIT, turnResult("result-1", true), PROMPT])).not.toContain('data-turn-outcome="completed"')
+  })
+
+  test("only the latest successful turn gets the outcome card, and an earlier turn's edits do not count", () => {
+    const html = renderWithOutcome([EDIT, turnResult("result-1", true), PROMPT, createToolMessage("bash-2"), turnResult("result-2", true)])
+    expect(html.split('data-turn-outcome="completed"').length - 1).toBe(1)
+    expect(html).not.toContain("View changes")
+  })
+})
 
 describe("KannaTranscript subagent runs", () => {
   test("renders subagent run row anchored after the delegate tool call, not the user prompt", () => {

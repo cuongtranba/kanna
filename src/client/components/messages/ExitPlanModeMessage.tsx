@@ -2,7 +2,7 @@ import { withScopedStore } from "../../lib/createScopedStore"
 import { useCallback, useRef, useEffect, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
 import { Check, Eraser, Pencil, CornerDownLeft, ChevronDown, Copy } from "lucide-react"
 import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
-import { CARD_GHOST_ACTION, CARD_PRIMARY_ACTION } from "../../app/ChatPage/detail/cardActions"
+import { CARD_BOX, CARD_GHOST_ACTION, CARD_PRIMARY_ACTION } from "../../app/ChatPage/detail/cardActions"
 import type { HydratedToolCall } from "../../../shared/types"
 import { Button } from "../ui/button"
 import { cn } from "../../lib/utils"
@@ -226,7 +226,7 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
   }
 
   return (
-    <div className="my-[18px] overflow-hidden rounded-[14px] border border-box-line bg-background">
+    <div data-plan-proposal>
       <div className="relative overflow-hidden group/plan">
         {input?.plan && (
           <Button
@@ -234,7 +234,7 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
             size="icon"
             aria-label={copied ? "Copied" : "Copy plan"}
             className={cn(
-              "absolute top-2 right-2 z-10 h-11 w-11 md:h-8 md:w-8 rounded-md text-muted-foreground opacity-100 md:opacity-0 md:group-hover/plan:opacity-100 transition-opacity [@media(hover:none)]:!opacity-100",
+              "absolute right-0 top-0 z-10 h-11 w-11 md:h-8 md:w-8 rounded-md text-muted-foreground opacity-100 md:opacity-0 md:group-hover/plan:opacity-100 transition-opacity [@media(hover:none)]:!opacity-100",
               !copied && "hover:text-foreground",
               copied && "hover:!bg-transparent hover:!border-transparent"
             )}
@@ -244,7 +244,7 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
           </Button>
         )}
         <div className={cn(
-          "overflow-auto px-[17px] pt-[17px] pb-[14px] no-pre-highlight transition-colors",
+          "overflow-auto pr-12 no-pre-highlight transition-colors md:pr-10",
           isComplete && !expanded && "max-h-[min(400px,40vh)]",
           isComplete && "hover:!pb-[32px]"
         )}>
@@ -268,7 +268,7 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
         </div>
       </div>
 
-      <div className="px-[17px] pb-[17px]">{planFooter}</div>
+      <div className={CARD_BOX}>{planFooter}</div>
     </div>
   )
 }
