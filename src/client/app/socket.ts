@@ -8,6 +8,7 @@ import type {
 } from "../../shared/protocol"
 import { LOG_PREFIX } from "../../shared/branding"
 import { log } from "../../shared/log"
+import { CommandOutcomeUnknownError } from "../../shared/errors"
 import { generateUUID } from "../lib/utils"
 import { runDetached } from "../lib/runDetached"
 import type { FrameReceipt } from "./sendToStartingProfiler"
@@ -115,7 +116,7 @@ export class KannaSocket implements CommandPort {
     this.ws?.close()
     this.ws = null
     for (const pending of this.pending.values()) {
-      pending.reject(new Error("Socket disposed"))
+      pending.reject(new CommandOutcomeUnknownError("Socket disposed"))
     }
     this.pending.clear()
   }
@@ -260,7 +261,7 @@ export class KannaSocket implements CommandPort {
       this.clearPingState()
       this.emitStatus("disconnected")
       for (const pending of this.pending.values()) {
-        pending.reject(new Error("Disconnected"))
+        pending.reject(new CommandOutcomeUnknownError("Disconnected"))
       }
       this.pending.clear()
       if (reconnectImmediately) {

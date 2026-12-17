@@ -4,13 +4,17 @@ import { Spinner } from "../components/ui/spinner"
 import { HoverHint } from "../components/ui/truncated-text"
 import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
 import type { ProjectOption } from "../lib/sessionIndex"
-import { isProjectFolderUnavailable, toError } from "../../shared/errors"
+import { isCommandOutcomeUnknown, isProjectFolderUnavailable, toError } from "../../shared/errors"
 import { allProjectGroups } from "../../shared/sidebar-data"
 import { isAgentProvider, type SidebarChatRow, type SidebarData } from "../../shared/types"
 import { newSessionComposerId, useChatPreferencesStore } from "../stores/chatPreferencesStore"
 import { useKannaStateStore } from "../stores/kannaStateStore"
-import { DEFAULT_SCOPE_VIEW, EMPTY_START_DRAFT, UNASSIGNED_OWNER, useSessionScopeStore, type SentStart } from "../stores/sessionScopeStore"
-import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
+import { DEFAULT_SCOPE_VIEW, EMPTY_START_DRAFT, UNASSIGNED_OWNER, useSessionScopeStore, type SentStart, type StartOutcome, type UnconfirmedChoice } from "../stores/sessionScopeStore"
+import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
+import { copyWithFeedback, useCopied } from "../stores/copyFeedbackStore"
+import { clipboardAdapter } from "../adapters/clipboard.adapter"
+import { withCommandFeedback } from "../lib/commandFeedback"
+import { generateUUID } from "../lib/utils"
 import { catalogWithProvider, useProviderCatalog } from "./useProviderCatalog"
 
 export interface SessionStartComposerProps {
@@ -90,7 +94,8 @@ function AgentPicker({ projectId }: { projectId: string | null }) {
 
 function projectChats(sidebarData: SidebarData, projectId: string): SidebarChatRow[] {
   const group = allProjectGroups(sidebarData).find((candidate) => candidate.groupKey === projectId)
-  return group ? [...group.chats, ...group.previewChats, ...group.olderChats] : []
+  if (!group) return []
+  return [...new Map([...group.chats, ...group.previewChats, ...group.olderChats].map((chat) => [chat.chatId, chat])).values()]
 }
 
 function newestOf(chats: readonly SidebarChatRow[]): SidebarChatRow | null {
@@ -101,39 +106,89 @@ function newestChatAt(projectId: string): number | null {
   return newestOf(projectChats(useKannaStateStore.getState().sidebarData, projectId))?._creationTime ?? null
 }
 
-function useSessionStartedSince(projectId: string | null, sent: SentStart | null): SidebarChatRow | null {
+const CANDIDATE_LIMIT = 5
+const CANDIDATE_ID_LENGTH = 8
+
+function useSessionsStartedSince(projectId: string | null, sent: SentStart | null): SidebarChatRow[] {
   const sidebarData = useKannaStateStore((state) => state.sidebarData)
   return useMemo(() => {
-    if (projectId === null || sent === null) return null
+    if (projectId === null || sent === null) return []
     const after = sent.newestChatAt
-    return newestOf(projectChats(sidebarData, projectId).filter((chat) => after === null || chat._creationTime > after))
+    return projectChats(sidebarData, projectId)
+      .filter((chat) => after === null || chat._creationTime > after)
+      .sort((left, right) => right._creationTime - left._creationTime)
   }, [projectId, sent, sidebarData])
+}
+
+function candidateTag(chatId: string): string {
+  return `#${chatId.replaceAll("-", "").slice(0, CANDIDATE_ID_LENGTH)}`
 }
 
 interface UnconfirmedStartProps {
   id: string
   label: string
-  candidate: SidebarChatRow | null
+  sent: SentStart
+  fieldText: string
+  candidates: readonly SidebarChatRow[]
   onOpen: (chatId: string) => void
-  onKeep: () => void
-  onDiscard: () => void
+  onResolve: (sendId: string, choice: UnconfirmedChoice) => void
 }
 
 const NOTICE_ACTION = "inline-flex min-h-11 shrink-0 items-center rounded-sm font-medium text-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-brand md:min-h-0"
 
-function UnconfirmedStart({ id, label, candidate, onOpen, onKeep, onDiscard }: UnconfirmedStartProps) {
+function SentTextCopy({ sendId, text }: { sendId: string; text: string }) {
+  const key = pendingActionKey("session-start.copy-sent", sendId)
+  const copying = usePendingAction(key)
+  const copied = useCopied(key)
+  const copy = () => runPendingAction(key, () => withCommandFeedback(() => copyWithFeedback(key, () => clipboardAdapter.writeText(text))))
   return (
-    <div id={id} role="status" className="mt-2 flex flex-wrap items-center gap-x-3 px-1.5 text-xs text-warning-text">
-      <p className="w-full min-w-0 break-words">
-        {candidate
-          ? `The page reloaded before Kanna confirmed this start. “${candidate.title}” started in ${label} around then and may be it.`
-          : `The page reloaded before Kanna confirmed this start. No new session has appeared in ${label}; check before you send it again.`}
-      </p>
-      {candidate ? <button type="button" className={NOTICE_ACTION} onClick={() => onOpen(candidate.chatId)}>Open that session</button> : null}
-      <button type="button" className={NOTICE_ACTION} onClick={onKeep}>Keep as a new draft</button>
-      <button type="button" className={NOTICE_ACTION} onClick={onDiscard}>Discard this copy</button>
+    <div className="w-full min-w-0">
+      <p className="text-muted-foreground">Text that was sent:</p>
+      <blockquote className="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap break-words rounded-sm bg-secondary px-2 py-1 text-foreground">{text}</blockquote>
+      <button type="button" className={NOTICE_ACTION} aria-busy={copying || undefined} disabled={copying} onClick={copy}>{copied ? "Copied the sent text" : "Copy the sent text"}</button>
     </div>
   )
+}
+
+function resolveLabels(sent: SentStart, fieldText: string): { keep: string | null; discard: string } {
+  if (fieldText.trim().length === 0) return { keep: "Put the sent text back", discard: "Discard the sent copy" }
+  if (fieldText === sent.text) return { keep: "Keep as a new draft", discard: "Discard this copy" }
+  return { keep: null, discard: "Dismiss the sent copy, keep my edit" }
+}
+
+function UnconfirmedStart({ id, label, sent, fieldText, candidates, onOpen, onResolve }: UnconfirmedStartProps) {
+  const labels = resolveLabels(sent, fieldText)
+  const listed = candidates.slice(0, CANDIDATE_LIMIT)
+  return (
+    <div id={id} role="group" aria-label="Unconfirmed start" className="mt-2 flex flex-wrap items-center gap-x-3 px-1.5 text-xs text-warning-text">
+      <p role="status" className="w-full min-w-0 break-words">
+        {listed.length > 0
+          ? `Kanna did not confirm this start before the page reloaded or lost its connection. Sessions that appeared in ${label} since then are listed below; Kanna cannot tell which one, if any, holds this message, so check before you send it again.`
+          : `Kanna did not confirm this start before the page reloaded or lost its connection. No new session has appeared in ${label} yet; check before you send it again.`}
+      </p>
+      {listed.length > 0 ? (
+        <ul aria-label={`New sessions in ${label}`} className="w-full min-w-0">
+          {listed.map((chat) => (
+            <li key={chat.chatId} className="flex min-w-0 items-center gap-x-2">
+              <button type="button" className={`${NOTICE_ACTION} min-w-0 shrink`} onClick={() => onOpen(chat.chatId)}>
+                <span className="min-w-0 truncate">Open “{chat.title}”</span>
+              </button>
+              <span className="shrink-0 font-mono text-muted-foreground">{candidateTag(chat.chatId)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {labels.keep === null ? <SentTextCopy sendId={sent.sendId} text={sent.text} /> : null}
+      {labels.keep === null ? null : <button type="button" className={NOTICE_ACTION} onClick={() => onResolve(sent.sendId, "keep")}>{labels.keep}</button>}
+      <button type="button" className={NOTICE_ACTION} onClick={() => onResolve(sent.sendId, "discard")}>{labels.discard}</button>
+    </div>
+  )
+}
+
+function startFailure(error: Error): StartOutcome {
+  if (isCommandOutcomeUnknown(error)) return { kind: "unknown" }
+  if (isProjectFolderUnavailable(error)) return { kind: "unavailable" }
+  return { kind: "failed", message: error.message }
 }
 
 function useIntentGeneration(owner: string) {
@@ -162,9 +217,8 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   const chooseProject = useSessionScopeStore((state) => state.chooseProject)
   const pending = usePendingAction(startSessionKey(owner))
   const draftsUnsaved = useSessionScopeStore((state) => state.draftsUnsaved)
-  const keepUnconfirmed = useSessionScopeStore((state) => state.keepUnconfirmed)
-  const discardUnconfirmed = useSessionScopeStore((state) => state.discardUnconfirmed)
-  const startedSince = useSessionStartedSince(projectId, draft.unconfirmed)
+  const resolveUnconfirmed = useSessionScopeStore((state) => state.resolveUnconfirmed)
+  const startedSince = useSessionsStartedSince(projectId, draft.unconfirmed)
   const unconfirmedId = useId()
   const generationRef = useIntentGeneration(owner)
   const hasDraft = draft.text.trim().length > 0
@@ -187,21 +241,21 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
     runPendingAction(startSessionKey(target), async () => {
       const store = useSessionScopeStore.getState()
       const submitted = store.drafts[target] ?? EMPTY_START_DRAFT
-      if (submitted.unconfirmed) return
-      store.markSent(target, submitted.revision, newestChatAt(target))
+      const sendId = generateUUID()
+      if (!store.markSent(target, { sendId, revision: submitted.revision, newestChatAt: newestChatAt(target) })) return
       try {
         const chatId = await onStart(target, submitted.text.trim())
         const current = useSessionScopeStore.getState().drafts[target] ?? EMPTY_START_DRAFT
         const stillWanted = generationRef.current === submittedGeneration && current.revision === submitted.revision
         if (!stillWanted) {
-          store.settleStart(target, submitted.revision, { kind: "started", chatId })
+          store.settleStart(target, sendId, { kind: "started", chatId })
           return
         }
-        store.settleStart(target, submitted.revision, { kind: "opened" })
+        store.settleStart(target, sendId, { kind: "opened" })
         onOpen(target, chatId)
       } catch (failure) {
         const error = toError(failure)
-        store.settleStart(target, submitted.revision, isProjectFolderUnavailable(error) ? { kind: "unavailable" } : { kind: "failed", message: error.message })
+        store.settleStart(target, sendId, startFailure(error))
       }
     })
   }
@@ -291,13 +345,14 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
         <UnconfirmedStart
           id={unconfirmedId}
           label={chosen.label}
-          candidate={startedSince}
+          sent={draft.unconfirmed}
+          fieldText={draft.text}
+          candidates={startedSince}
           onOpen={(chatId) => onOpen(chosen.projectId, chatId)}
-          onKeep={() => keepUnconfirmed(chosen.projectId)}
-          onDiscard={() => discardUnconfirmed(chosen.projectId)}
+          onResolve={(sendId, choice) => resolveUnconfirmed(chosen.projectId, sendId, choice)}
         />
       ) : null}
-      {draftsUnsaved && hasDraft ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">This browser would not save the draft, so a reload here would lose it. Copy it somewhere safe.</p> : null}
+      {draftsUnsaved && (hasDraft || draft.unconfirmed !== null) ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">This browser would not save the draft, so a reload here would lose it. Copy it somewhere safe.</p> : null}
       {notice ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">{notice}</p> : null}
       {draft.error ? <p role="alert" className="mt-2 break-words px-1.5 text-xs text-destructive-text">{draft.error}{hasDraft ? " Your text is still here." : ""}</p> : null}
       {chosen && draft.startedChatId ? (

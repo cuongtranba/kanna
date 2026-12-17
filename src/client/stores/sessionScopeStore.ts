@@ -28,9 +28,13 @@ export interface ScopeView {
 }
 
 export interface SentStart {
+  readonly sendId: string
+  readonly text: string
   readonly revision: number
   readonly newestChatAt: number | null
 }
+
+export type UnconfirmedChoice = "keep" | "discard"
 
 export interface StartDraft {
   readonly text: string
@@ -46,6 +50,7 @@ export type StartOutcome =
   | { readonly kind: "started"; readonly chatId: string }
   | { readonly kind: "failed"; readonly message: string }
   | { readonly kind: "unavailable" }
+  | { readonly kind: "unknown" }
 
 export const DEFAULT_SCOPE_VIEW: ScopeView = { filter: "all", visibleLimit: SESSION_PAGE_SIZE, projectId: null, order: "newest", density: "comfortable" }
 export const EMPTY_START_DRAFT: StartDraft = { text: "", revision: 0, error: null, startedChatId: null, pending: null, unconfirmed: null }
@@ -64,10 +69,9 @@ interface SessionScopeState {
   showMore: (scope: string) => void
   editDraft: (owner: string, text: string) => void
   chooseProject: (scope: string, projectId: string | null) => void
-  markSent: (owner: string, revision: number, newestChatAt: number | null) => void
-  settleStart: (owner: string, revision: number, outcome: StartOutcome) => void
-  keepUnconfirmed: (owner: string) => void
-  discardUnconfirmed: (owner: string) => void
+  markSent: (owner: string, sent: Omit<SentStart, "text">) => boolean
+  settleStart: (owner: string, sendId: string, outcome: StartOutcome) => void
+  resolveUnconfirmed: (owner: string, sendId: string, choice: UnconfirmedChoice) => void
   forgetStarted: (owner: string) => void
   requestStart: () => void
   reset: () => void
@@ -77,18 +81,32 @@ function draftOf(drafts: Readonly<Record<string, StartDraft>>, owner: string): S
   return drafts[owner] ?? EMPTY_START_DRAFT
 }
 
-function settled(draft: StartDraft, revision: number, outcome: StartOutcome): StartDraft {
-  const pending = draft.pending?.revision === revision ? null : draft.pending
-  if (outcome.kind === "failed") return { ...draft, error: outcome.message, pending }
-  if (outcome.kind === "unavailable") return { ...draft, error: null, pending }
-  const text = draft.revision === revision ? "" : draft.text
-  return { ...draft, text, error: null, startedChatId: outcome.kind === "started" ? outcome.chatId : null, pending }
+function settled(draft: StartDraft, sendId: string, outcome: StartOutcome): StartDraft {
+  const sent = draft.pending
+  if (sent === null || sent.sendId !== sendId) return draft
+  if (outcome.kind === "unknown") return { ...draft, error: null, pending: null, unconfirmed: sent }
+  if (outcome.kind === "failed") return { ...draft, error: outcome.message, pending: null }
+  if (outcome.kind === "unavailable") return { ...draft, error: null, pending: null }
+  const text = draft.revision === sent.revision ? "" : draft.text
+  return { ...draft, text, error: null, startedChatId: outcome.kind === "started" ? outcome.chatId : null, pending: null }
+}
+
+function resolved(draft: StartDraft, sendId: string, choice: UnconfirmedChoice): StartDraft {
+  const sent = draft.unconfirmed
+  if (sent === null || sent.sendId !== sendId) return draft
+  const untouched = draft.revision === sent.revision
+  if (choice === "discard") return untouched ? { ...draft, text: "", revision: draft.revision + 1, error: null, unconfirmed: null } : { ...draft, unconfirmed: null }
+  return draft.text.trim().length === 0 ? { ...draft, text: sent.text, revision: draft.revision + 1, error: null, unconfirmed: null } : { ...draft, unconfirmed: null }
+}
+
+function holdsWork(draft: StartDraft): boolean {
+  return draft.text.length > 0 || draft.pending !== null || draft.unconfirmed !== null
 }
 
 function restorableDrafts(drafts: Readonly<Record<string, StartDraft>>): Record<string, StartDraft> {
   return Object.fromEntries(
     Object.entries(drafts)
-      .filter(([, draft]) => draft.text.length > 0)
+      .filter(([, draft]) => holdsWork(draft))
       .map(([owner, draft]) => [owner, { ...draft, error: null, startedChatId: null, pending: null, unconfirmed: draft.unconfirmed ?? draft.pending }]),
   )
 }
@@ -158,25 +176,21 @@ export const createSessionScopeStore = (storage: StoragePort = sessionStorageAda
         const target = draftOf(state.drafts, projectId)
         const drafts = {
           ...state.drafts,
-          [projectId]: { ...EMPTY_START_DRAFT, text: loose.text, revision: target.revision + 1 },
+          [projectId]: { ...target, text: loose.text, revision: target.revision + 1, error: null, startedChatId: null },
           [UNASSIGNED_OWNER]: { ...loose, text: "", revision: loose.revision + 1 },
         }
         return { views, drafts, startRequested: false }
       }),
-    markSent: (owner, revision, newestChatAt) =>
-      set((state) => {
-        const current = draftOf(state.drafts, owner)
-        return current.revision === revision ? { drafts: { ...state.drafts, [owner]: { ...current, pending: { revision, newestChatAt } } } } : state
-      }),
-    settleStart: (owner, revision, outcome) =>
-      set((state) => ({ drafts: { ...state.drafts, [owner]: settled(draftOf(state.drafts, owner), revision, outcome) } })),
-    keepUnconfirmed: (owner) =>
-      set((state) => ({ drafts: { ...state.drafts, [owner]: { ...draftOf(state.drafts, owner), unconfirmed: null } } })),
-    discardUnconfirmed: (owner) =>
-      set((state) => {
-        const current = draftOf(state.drafts, owner)
-        return { drafts: { ...state.drafts, [owner]: { ...current, text: "", revision: current.revision + 1, error: null, unconfirmed: null } } }
-      }),
+    markSent: (owner, sent) => {
+      const current = draftOf(get().drafts, owner)
+      if (current.revision !== sent.revision || current.pending !== null || current.unconfirmed !== null) return false
+      set((state) => ({ drafts: { ...state.drafts, [owner]: { ...current, error: null, pending: { ...sent, text: current.text } } } }))
+      return true
+    },
+    settleStart: (owner, sendId, outcome) =>
+      set((state) => ({ drafts: { ...state.drafts, [owner]: settled(draftOf(state.drafts, owner), sendId, outcome) } })),
+    resolveUnconfirmed: (owner, sendId, choice) =>
+      set((state) => ({ drafts: { ...state.drafts, [owner]: resolved(draftOf(state.drafts, owner), sendId, choice) } })),
     forgetStarted: (owner) =>
       set((state) => ({ drafts: { ...state.drafts, [owner]: { ...draftOf(state.drafts, owner), startedChatId: null } } })),
     requestStart: () => set({ startRequested: true }),

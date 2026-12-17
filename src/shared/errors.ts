@@ -34,6 +34,12 @@ export function onRejected(handle: (error: Error) => void): (reason: unknown) =>
 
 export class StaleStateError extends Error {}
 
+export class CommandOutcomeUnknownError extends Error {}
+
+export function isCommandOutcomeUnknown(error: Error): boolean {
+  return error instanceof CommandOutcomeUnknownError
+}
+
 export function chatNotFound(): StaleStateError {
   return new StaleStateError("Chat not found")
 }

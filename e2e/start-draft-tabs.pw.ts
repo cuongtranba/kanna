@@ -1,4 +1,4 @@
-import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test"
+import { test, expect, type Browser, type BrowserContext, type Page, type WebSocketRoute } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "./boot"
 import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
 import { wsCommand } from "./ws-command"
@@ -43,23 +43,29 @@ async function openProject(page: Page, name: string) {
 
 interface HeldStarts {
   forward: boolean
-  active: boolean
-  sendIds: Set<string>
+  holding: boolean
+  sends: Array<{ id: string; content: string }>
   held: string[]
+  route: WebSocketRoute | null
 }
 
 async function holdStartAnswers(page: Page, forward: boolean): Promise<HeldStarts> {
-  const state: HeldStarts = { forward, active: true, sendIds: new Set(), held: [] }
+  const state: HeldStarts = { forward, holding: true, sends: [], held: [], route: null }
+  const heldIds = new Set<string>()
   await page.routeWebSocket(/\/ws$/, (socket) => {
+    state.route = socket
     const server = socket.connectToServer()
     socket.onMessage((message) => {
       const text = typeof message === "string" ? message : message.toString()
       const envelope = JSON.parse(text)
-      if (state.active && envelope.type === "command" && envelope.command?.type === "chat.send") {
-        state.sendIds.add(envelope.id)
-        if (!state.forward) {
-          state.held.push(text)
-          return
+      if (envelope.type === "command" && envelope.command?.type === "chat.send") {
+        state.sends.push({ id: envelope.id, content: envelope.command.content })
+        if (state.holding) {
+          heldIds.add(envelope.id)
+          if (!state.forward) {
+            state.held.push(text)
+            return
+          }
         }
       }
       server.send(message)
@@ -67,7 +73,7 @@ async function holdStartAnswers(page: Page, forward: boolean): Promise<HeldStart
     server.onMessage((message) => {
       const text = typeof message === "string" ? message : message.toString()
       const envelope = JSON.parse(text)
-      if (typeof envelope.id === "string" && state.sendIds.has(envelope.id)) {
+      if (typeof envelope.id === "string" && heldIds.has(envelope.id)) {
         state.held.push(text)
         return
       }
@@ -75,6 +81,21 @@ async function holdStartAnswers(page: Page, forward: boolean): Promise<HeldStart
     })
   })
   return state
+}
+
+function unconfirmed(page: Page) {
+  return page.getByRole("group", { name: "Unconfirmed start" })
+}
+
+function idTag(chatId: string): string {
+  return `#${chatId.replaceAll("-", "").slice(0, 8)}`
+}
+
+async function sendHeld(page: Page, starts: HeldStarts, text: string) {
+  const before = starts.held.length
+  await composer(page).fill(text)
+  await page.getByRole("button", { name: "Start and send" }).click()
+  await expect.poll(() => starts.held.length).toBe(before + 1)
 }
 
 async function twoTabs(browser: Browser): Promise<{ context: BrowserContext; first: Page; second: Page }> {
@@ -114,22 +135,21 @@ test("a start draft typed in one tab survives a reload after another tab writes 
   await context.close()
 })
 
-test("a start Kanna carried out but never confirmed before a reload comes back unconfirmed, links the session it made and is never sent twice", async ({ browser }) => {
+test("a start Kanna carried out but never confirmed before a reload comes back unconfirmed, lists the session it made by id without opening it, and is never sent twice", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const page = await context.newPage()
   const starts = await holdStartAnswers(page, true)
   await openProject(page, "alpha")
-  await composer(page).fill("alpha start answered too late")
-  await page.getByRole("button", { name: "Start and send" }).click()
-  await expect.poll(() => starts.held.length).toBe(1)
+  await sendHeld(page, starts, "alpha start answered too late")
   const chatId = JSON.parse(starts.held[0] ?? "{}").result?.chatId
   expect(typeof chatId).toBe("string")
   await page.reload()
   await expect(composer(page)).toHaveValue("alpha start answered too late")
-  const notice = page.getByRole("status").filter({ hasText: "The page reloaded before Kanna confirmed this start." })
-  await expect(notice).toContainText("may be it")
+  const notice = unconfirmed(page)
+  await expect(notice.getByRole("status")).toContainText("Kanna cannot tell which one, if any, holds this message")
+  await expect(page).toHaveURL(new RegExp(`/projects/${projectIds.get("alpha")}$`))
   await expect(page.getByRole("button", { name: "Start and send" })).toBeDisabled()
-  await notice.getByRole("button", { name: "Open that session" }).click()
+  await notice.getByRole("listitem").filter({ hasText: idTag(chatId) }).getByRole("button").click()
   await expect(page).toHaveURL(new RegExp(`/chat/${chatId}$`))
   await page.goBack()
   await expect(composer(page)).toHaveValue("alpha start answered too late")
@@ -138,32 +158,141 @@ test("a start Kanna carried out but never confirmed before a reload comes back u
   await page.reload()
   await expect(composer(page)).toHaveValue("")
   await expect(notice).toHaveCount(0)
-  expect(starts.sendIds.size).toBe(1)
+  expect(starts.sends).toHaveLength(1)
   await context.close()
 })
 
-test("a start that never reached Kanna before a reload comes back unconfirmed and is sent again only after the user keeps it as a new draft", async ({ browser }) => {
+test("a start that never reached Kanna stays unconfirmed across two reloads and is sent again only after the user keeps it", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const page = await context.newPage()
   const starts = await holdStartAnswers(page, false)
   await openProject(page, "beta")
-  await composer(page).fill("beta start lost on the way")
-  await page.getByRole("button", { name: "Start and send" }).click()
-  await expect.poll(() => starts.held.length).toBe(1)
+  await sendHeld(page, starts, "beta start lost on the way")
+  await page.reload()
   await page.reload()
   await expect(composer(page)).toHaveValue("beta start lost on the way")
-  const notice = page.getByRole("status").filter({ hasText: "The page reloaded before Kanna confirmed this start." })
-  await expect(notice).toContainText("No new session has appeared in")
-  await expect(notice.getByRole("button", { name: "Open that session" })).toHaveCount(0)
+  const notice = unconfirmed(page)
+  await expect(notice.getByRole("status")).toContainText("No new session has appeared in")
+  await expect(notice.getByRole("listitem")).toHaveCount(0)
   const start = page.getByRole("button", { name: "Start and send" })
   await expect(start).toBeDisabled()
   await notice.getByRole("button", { name: "Keep as a new draft" }).click()
   await expect(notice).toHaveCount(0)
-  starts.active = false
+  starts.holding = false
   await start.click()
   await expect(page).toHaveURL(/\/chat\/[^/]+$/)
   await page.goBack()
   await expect(composer(page)).toHaveValue("")
+  expect(starts.sends.map((send) => send.content)).toEqual(["beta start lost on the way", "beta start lost on the way"])
+  await context.close()
+})
+
+test("regression: text B typed before the reload is kept when the unconfirmed copy of A is dismissed, and A stays readable until then", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  const starts = await holdStartAnswers(page, false)
+  await openProject(page, "alpha")
+  await sendHeld(page, starts, "A: the message that was sent")
+  await composer(page).fill("B: typed while waiting")
+  await page.reload()
+  await expect(composer(page)).toHaveValue("B: typed while waiting")
+  const notice = unconfirmed(page)
+  await expect(notice.getByRole("blockquote")).toHaveText("A: the message that was sent")
+  await expect(notice.getByRole("button", { name: "Copy the sent text" })).toBeVisible()
+  await expect(notice.getByRole("button", { name: "Keep as a new draft" })).toHaveCount(0)
+  await notice.getByRole("button", { name: "Dismiss the sent copy, keep my edit" }).click()
+  await expect(notice).toHaveCount(0)
+  await expect(composer(page)).toHaveValue("B: typed while waiting")
+  await page.reload()
+  await expect(composer(page)).toHaveValue("B: typed while waiting")
+  await expect(notice).toHaveCount(0)
+  expect(starts.sends).toHaveLength(1)
+  await context.close()
+})
+
+test("regression: text B typed after the reload survives dismissing the sent copy, and a cleared field gets A back only on request", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  const starts = await holdStartAnswers(page, false)
+  await openProject(page, "beta")
+  await sendHeld(page, starts, "A: sent from beta")
+  await page.reload()
+  await composer(page).fill("B: typed after the reload")
+  const notice = unconfirmed(page)
+  await notice.getByRole("button", { name: "Dismiss the sent copy, keep my edit" }).click()
+  await expect(composer(page)).toHaveValue("B: typed after the reload")
+  await composer(page).fill("")
+  await page.reload()
+  await expect(composer(page)).toHaveValue("")
+  await expect(notice).toHaveCount(0)
+  await openProject(page, "alpha")
+  await sendHeld(page, starts, "A2: sent then cleared")
+  await composer(page).fill("")
+  await page.reload()
+  await expect(composer(page)).toHaveValue("")
+  await expect(notice.getByRole("blockquote")).toHaveCount(0)
+  await notice.getByRole("button", { name: "Put the sent text back" }).click()
+  await expect(composer(page)).toHaveValue("A2: sent then cleared")
+  expect(starts.sends).toHaveLength(2)
+  await context.close()
+})
+
+test("two tabs starting sessions side by side in one project: the reloaded tab lists both new sessions by id and opens only the one chosen", async ({ browser }) => {
+  const { context, first, second } = await twoTabs(browser)
+  const starts = await holdStartAnswers(first, true)
+  await openProject(first, "alpha")
+  await openProject(second, "alpha")
+  await sendHeld(first, starts, "first tab start, answer held")
+  const heldChatId = JSON.parse(starts.held[0] ?? "{}").result?.chatId
+  await composer(second).fill("second tab start, answered")
+  await second.getByRole("button", { name: "Start and send" }).click()
+  await expect(second).toHaveURL(/\/chat\/[^/]+$/)
+  const otherChatId = second.url().split("/chat/")[1] ?? ""
+  expect(otherChatId).not.toBe(heldChatId)
+  await first.reload()
+  const notice = unconfirmed(first)
+  await expect(notice.getByRole("listitem").filter({ hasText: idTag(heldChatId) })).toHaveCount(1)
+  await expect(notice.getByRole("listitem").filter({ hasText: idTag(otherChatId) })).toHaveCount(1)
+  await expect(first).toHaveURL(new RegExp(`/projects/${projectIds.get("alpha")}$`))
+  await expect(composer(first)).toHaveValue("first tab start, answer held")
+  await notice.getByRole("listitem").filter({ hasText: idTag(heldChatId) }).getByRole("button").click()
+  await expect(first).toHaveURL(new RegExp(`/chat/${heldChatId}$`))
+  expect(starts.sends).toHaveLength(1)
+  await context.close()
+})
+
+test("an unconfirmed start belongs to its project: another project's draft is untouched and the notice comes back with its owner", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  const starts = await holdStartAnswers(page, false)
+  await openProject(page, "alpha")
+  await sendHeld(page, starts, "alpha unconfirmed")
+  await page.reload()
+  await openProject(page, "beta")
+  await expect(unconfirmed(page)).toHaveCount(0)
+  await composer(page).fill("beta draft stays")
+  await openProject(page, "alpha")
+  await unconfirmed(page).getByRole("button", { name: "Discard this copy" }).click()
+  await expect(composer(page)).toHaveValue("")
+  await openProject(page, "beta")
+  await expect(composer(page)).toHaveValue("beta draft stays")
+  expect(starts.sends).toHaveLength(1)
+  await context.close()
+})
+
+test("a connection lost before Kanna answers leaves the start unconfirmed, not failed, without a reload", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  const starts = await holdStartAnswers(page, false)
+  await openProject(page, "beta")
+  await sendHeld(page, starts, "beta start cut off")
+  await starts.route?.close()
+  const notice = unconfirmed(page)
+  await expect(notice.getByRole("status")).toContainText("lost its connection")
+  await expect(page.getByRole("alert").filter({ hasText: "Disconnected" })).toHaveCount(0)
+  await expect(composer(page)).toHaveValue("beta start cut off")
+  await expect(page.getByRole("button", { name: "Start and send" })).toBeDisabled()
+  expect(starts.sends).toHaveLength(1)
   await context.close()
 })
 
