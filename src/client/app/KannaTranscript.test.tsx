@@ -836,17 +836,26 @@ function turnResult(id: string, success: boolean): HydratedTranscriptMessage {
   return { id, kind: "result", success, cancelled: false, result: success ? "Done" : "Failed", durationMs: 2_000, timestamp: new Date().toISOString() }
 }
 
-const EDIT: HydratedTranscriptMessage = {
-  id: "edit-1",
-  kind: "tool",
-  toolKind: "edit_file",
-  toolName: "Edit",
-  toolId: "edit-1",
-  input: { filePath: "src/Sidebar.tsx", oldString: "a", newString: "b" },
-  timestamp: new Date().toISOString(),
+function editCall(id: string, outcome: { result?: string; isError?: boolean }): HydratedTranscriptMessage {
+  return {
+    id,
+    kind: "tool",
+    toolKind: "edit_file",
+    toolName: "Edit",
+    toolId: id,
+    input: { filePath: "src/Sidebar.tsx", oldString: "a", newString: "b" },
+    ...outcome,
+    timestamp: new Date().toISOString(),
+  }
 }
 
-const PROMPT: HydratedTranscriptMessage = { id: "prompt-2", kind: "user_prompt", content: "Next step", timestamp: new Date().toISOString() }
+const EDIT = editCall("edit-1", { result: "The file src/Sidebar.tsx has been updated." })
+
+function prompt(id: string): HydratedTranscriptMessage {
+  return { id, kind: "user_prompt", content: "Next step", timestamp: new Date().toISOString() }
+}
+
+const PROMPT = prompt("prompt-2")
 
 describe("the outcome of the latest turn", () => {
   test("a last turn that succeeded after editing a file shows Completed and View changes", () => {
@@ -870,6 +879,29 @@ describe("the outcome of the latest turn", () => {
     const html = renderWithOutcome([EDIT, turnResult("result-1", true), PROMPT, createToolMessage("bash-2"), turnResult("result-2", true)])
     expect(html.split('data-turn-outcome="completed"').length - 1).toBe(1)
     expect(html).not.toContain("View changes")
+  })
+
+  test("regression: an edit that failed, was denied or never returned does not offer View changes", () => {
+    for (const edit of [
+      editCall("edit-error", { result: "String to replace not found in file.", isError: true }),
+      editCall("edit-denied", { result: "The user denied this tool use.", isError: true }),
+      editCall("edit-pending", {}),
+    ]) {
+      const html = renderWithOutcome([prompt("prompt-1"), edit, turnResult("result-1", true)])
+      expect(html).toContain('data-turn-outcome="completed"')
+      expect(html).not.toContain("View changes")
+    }
+  })
+
+  test("regression: an edit from an earlier turn that was cut off before its result does not count for the next turn", () => {
+    const html = renderWithOutcome([prompt("prompt-1"), EDIT, prompt("prompt-2"), createToolMessage("bash-2"), turnResult("result-2", true)])
+    expect(html).toContain('data-turn-outcome="completed"')
+    expect(html).not.toContain("View changes")
+  })
+
+  test("a cancelled last turn shows no outcome card even when it edited a file", () => {
+    const cancelled: HydratedTranscriptMessage = { id: "result-1", kind: "result", success: true, cancelled: true, result: "Cancelled", durationMs: 2_000, timestamp: new Date().toISOString() }
+    expect(renderWithOutcome([prompt("prompt-1"), EDIT, cancelled])).not.toContain('data-turn-outcome="completed"')
   })
 })
 

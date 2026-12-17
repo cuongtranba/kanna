@@ -36,6 +36,10 @@ export const NO_LATEST_TOOL_IDS: LatestToolIds = {
 
 const FILE_CHANGING_TOOL_KINDS = new Set<HydratedToolCall["toolKind"]>(["write_file", "edit_file", "delete_file"])
 
+function changedAFile(message: HydratedTranscriptMessage): boolean {
+  return isProcessedToolCall(message) && FILE_CHANGING_TOOL_KINDS.has(message.toolKind) && message.result !== undefined && message.isError !== true
+}
+
 function findCompletedTurn(messages: HydratedTranscriptMessage[]): CompletedTurn | null {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index]
@@ -45,8 +49,8 @@ function findCompletedTurn(messages: HydratedTranscriptMessage[]): CompletedTurn
     let changedFiles = false
     for (let earlier = index - 1; earlier >= 0; earlier -= 1) {
       const entry = messages[earlier]
-      if (entry.kind === "result") break
-      if (isProcessedToolCall(entry) && FILE_CHANGING_TOOL_KINDS.has(entry.toolKind)) changedFiles = true
+      if (entry.kind === "result" || entry.kind === "user_prompt") break
+      if (changedAFile(entry)) changedFiles = true
     }
     return { resultId: message.id, changedFiles }
   }
