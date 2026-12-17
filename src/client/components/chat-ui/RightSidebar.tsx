@@ -55,6 +55,7 @@ import { Textarea } from "../ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "../ui/dialog"
 import { RepositoryStatusLabel } from "./RepositoryStatusLabel"
+import { DIFF_ADD_TEXT, DIFF_DEL_TEXT, DIFF_PATCH_TOKENS, INSPECTOR_CHIP, INSPECTOR_META, INSPECTOR_PRESSABLE_ROW } from "../inspector/inspectorStyle"
 import {
   canIgnoreDiffFile,
   canIgnoreDiffFolder,
@@ -140,8 +141,8 @@ function IconButton(props: {
           aria-label={props.label}
           onClick={props.onClick}
           className={cn(
-            "flex h-11 w-11 md:h-7 md:w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-            props.active && "bg-accent text-foreground"
+            "flex h-11 w-11 md:h-8 md:w-8 shrink-0 cursor-pointer items-center justify-center rounded-[9px] text-muted-foreground transition-colors duration-150 hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none",
+            props.active && "bg-selected text-foreground"
           )}
         >
           {props.children}
@@ -184,7 +185,7 @@ function StageCheckbox({
         onClick()
       }}
       className={cn(
-        "flex size-4.5 shrink-0 items-center justify-center rounded border transition-colors",
+        "flex size-4.5 shrink-0 cursor-pointer items-center justify-center rounded-[5px] border transition-colors focus-visible:outline-2 focus-visible:outline-brand",
         checked || mixed
           ? "border-foreground bg-foreground text-background"
           : "border-border bg-background text-transparent",
@@ -206,12 +207,12 @@ function CommitHistoryRow({ entry, isPendingPush = false, ports }: { entry: Chat
     tagSection = (
       <div className="flex shrink-0 flex-wrap justify-end gap-1">
         {entry.tags.map((tag) => (
-          <span key={tag} className="inline-flex items-center rounded-full bg-muted border border-border  px-2 py-0.5 text-xs">
+          <span key={tag} className={INSPECTOR_CHIP}>
             {tag}
           </span>
         ))}
         {isPendingPush ? (
-          <span className="inline-flex items-center rounded-full bg-muted border border-border  px-2 py-0.5 text-xs">
+          <span className={INSPECTOR_CHIP}>
             <ArrowUp className="size-3" />
           </span>
         ) : null}
@@ -220,7 +221,7 @@ function CommitHistoryRow({ entry, isPendingPush = false, ports }: { entry: Chat
   } else if (isPendingPush) {
     tagSection = (
       <div className="flex shrink-0 flex-wrap justify-end gap-1">
-        <span className="inline-flex items-center rounded-full bg-muted border border-border  px-2 py-0.5 text-xs">
+        <span className={INSPECTOR_CHIP}>
           <ArrowUp className="size-3" />
         </span>
       </div>
@@ -237,18 +238,18 @@ function CommitHistoryRow({ entry, isPendingPush = false, ports }: { entry: Chat
         dom.openWindow(entry.githubUrl, "_blank", "noopener,noreferrer")
       }}
       className={cn(
-        "flex w-full items-start gap-3 rounded-lg border border-border bg-background pl-3 pr-2 py-2 text-left transition-colors",
-        isClickable ? "hover:bg-accent" : "cursor-default opacity-60"
+        "flex w-full items-start gap-3 rounded-[9px] px-2.5 py-2 text-left",
+        isClickable ? INSPECTOR_PRESSABLE_ROW : "cursor-default opacity-60"
       )}
     >
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium text-foreground">{entry.summary}</div>
         {entry.description ? (
-          <div className="mt-1 line-clamp-2 whitespace-pre-wrap text-xs text-muted-foreground">
+          <div className={cn("mt-[3px] line-clamp-2 whitespace-pre-wrap", INSPECTOR_META)}>
             {entry.description}
           </div>
         ) : null}
-        <div className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+        <div className={cn("mt-[3px] flex min-w-0 items-center gap-1", INSPECTOR_META)}>
           {entry.authorName ? <span className="truncate">{entry.authorName}</span> : null}
           {entry.authorName && relativeTime ? <span aria-hidden="true">•</span> : null}
           {relativeTime ? <span>{relativeTime}</span> : null}
@@ -438,11 +439,11 @@ function GitHubPublishModal({
     infoContent = (
       <div className="space-y-2 text-sm text-muted-foreground">
         <p>GitHub CLI is not installed.</p>
-        <div className="rounded-lg border border-border px-3 py-2 font-mono text-xs text-foreground">
+        <div className="rounded-[9px] bg-pre-bg px-3 py-2 font-mono text-xs text-foreground">
           brew install gh
         </div>
         <p>Then run:</p>
-        <div className="rounded-lg border border-border px-3 py-2 font-mono text-xs text-foreground">
+        <div className="rounded-[9px] bg-pre-bg px-3 py-2 font-mono text-xs text-foreground">
           gh auth login
         </div>
       </div>
@@ -451,7 +452,7 @@ function GitHubPublishModal({
     infoContent = (
       <div className="space-y-2 text-sm text-muted-foreground">
         <p>GitHub CLI is installed but not signed in.</p>
-        <div className="rounded-lg border border-border px-3 py-2 font-mono text-xs text-foreground">
+        <div className="rounded-[9px] bg-pre-bg px-3 py-2 font-mono text-xs text-foreground">
           gh auth login
         </div>
       </div>
@@ -532,7 +533,7 @@ function GitHubPublishModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="sm" className="max-w-[min(92vw,475px)]" returnFocusRef={returnFocusRef}>
-        <DialogBody className="space-y-2 px-4 pb-4 pt-4">
+        <DialogBody className="space-y-2">
           <div className="space-y-1">
             <DialogTitle>Push to GitHub</DialogTitle>
             <DialogDescription>Create a GitHub repository from this local project using GitHub CLI.</DialogDescription>
@@ -718,7 +719,7 @@ function MergeBranchModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="sm" className="max-w-[min(92vw,475px)]">
-        <DialogBody className="flex min-h-0 flex-col gap-3 px-4 pb-4 pt-4">
+        <DialogBody className="flex min-h-0 flex-col gap-3">
           <div className="space-y-1">
             <DialogTitle>Merge into {currentBranchName ?? "current branch"}</DialogTitle>
             <DialogDescription>
@@ -893,7 +894,7 @@ function BranchSwitcher({
     )
   } else if (error) {
     branchListContent = (
-      <div className="rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground">{error}</div>
+      <div className="rounded-[9px] border border-card-border px-3 py-2 text-sm text-muted-foreground">{error}</div>
     )
   } else if (entryView === "pull_requests") {
     branchListContent = (
@@ -946,7 +947,7 @@ function BranchSwitcher({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex min-w-0 max-w-full items-center gap-1 rounded-md px-1.5 py-1 text-sm transition-colors hover:bg-accent hover:text-foreground"
+          className="flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-[9px] px-2 py-1.5 text-sm text-foreground transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"
           aria-label={`${currentBranchName ?? "Detached HEAD"}, open branch switcher`}
         >
           <GitBranch className="h-3.5 w-3.5 shrink-0" />
@@ -994,7 +995,7 @@ function BranchSwitcher({
               size="sm"
               disabled={isLoading || isMutating || Boolean(error)}
               onClick={openMergeModal}
-              className="h-9 w-full justify-center rounded-lg px-3 text-sm"
+              className="h-9 w-full justify-center px-3 text-sm"
             >
               <span className="block max-w-full truncate">
                 <GitMerge className="mr-1.5 inline h-3.5 w-3.5 shrink-0" />
@@ -1199,7 +1200,7 @@ function DiffFileCard({
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        <div ref={cardRef} key={file.path} aria-busy={isFileActionPending || undefined} className="relative rounded-lg border border-border bg-background">
+        <div ref={cardRef} key={file.path} aria-busy={isFileActionPending || undefined} className="relative rounded-[14px] border border-card-border bg-card">
           {!isCollapsed ? <div ref={sentinelRef} className="pointer-events-none absolute inset-x-0 top-0 h-px" aria-hidden="true" /> : null}
           <div
             role="button"
@@ -1211,10 +1212,10 @@ function DiffFileCard({
               handleToggleRequest()
             }}
             className={cn(
-              "group/header sticky top-0 z-20 flex cursor-pointer items-center justify-between gap-3 bg-background pl-[7px] pr-2.5 py-1.5 text-13 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-              !isCollapsed && !isStuck && "rounded-t-[calc(theme(borderRadius.lg)-1px)]",
-              isCollapsed && "rounded-[calc(theme(borderRadius.lg)-1px)]",
-              !isCollapsed && "border-b border-border/50"
+              "group/header sticky top-0 z-20 flex cursor-pointer items-center justify-between gap-3 bg-card py-2 pl-[11px] pr-2.5 text-sm text-foreground transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none",
+              !isCollapsed && !isStuck && "rounded-t-[13px]",
+              isCollapsed && "rounded-[13px]",
+              !isCollapsed && "border-b border-border"
             )}
           >
             <div className="flex min-w-0 items-center">
@@ -1222,13 +1223,13 @@ function DiffFileCard({
                 checked={isChecked}
                 onClick={onToggleChecked}
               />
-              <div className="min-w-0 truncate select-none ml-2 mr-1">{file.path}</div>
+              <div className="ml-[9px] mr-1 min-w-0 truncate font-medium select-none">{file.path}</div>
             </div>
             <div className="flex shrink-0 items-center gap-2 select-none">
               <span className="whitespace-nowrap text-xs font-mono">
-                {file.additions > 0 ? <span className="text-success-text">+{file.additions}</span> : null}
+                {file.additions > 0 ? <span className={DIFF_ADD_TEXT}>+{file.additions}</span> : null}
                 {file.deletions > 0 ? (
-                  <span className={file.additions > 0 ? "ml-2 text-destructive" : "text-destructive"}>
+                  <span className={cn(DIFF_DEL_TEXT, file.additions > 0 && "ml-2")}>
                     -{file.deletions}
                   </span>
                 ) : null}
@@ -1238,7 +1239,7 @@ function DiffFileCard({
                 aria-label={`Open actions for ${file.path}`}
                 onClick={(event) => openContextMenuFromButton(event, dom, cardRef.current)}
                 disabled={isFileActionPending}
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[6px] text-muted-foreground transition-colors hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand"
               >
                 {isFileActionPending ? <Spinner /> : <Ellipsis className="h-3.5 w-3.5 shrink-0" />}
               </button>
@@ -1246,7 +1247,7 @@ function DiffFileCard({
             </div>
           </div>
           {!isCollapsed ? (
-            <div className="kanna-diff-patch overflow-hidden rounded-b-[calc(theme(borderRadius.lg)-1px)] pb-[1px]">
+            <div className={cn("kanna-diff-patch overflow-hidden rounded-b-[13px] pb-[1px]", DIFF_PATCH_TOKENS)}>
               {patchContent}
             </div>
           ) : null}
@@ -1592,7 +1593,7 @@ function CheckoutPanel({
       const isCollapsed = collapsedPaths[file.path] ?? true
       const isChecked = checkedPaths[file.path] ?? true
       return (
-        <div className="pb-1.5">
+        <div className="pb-2">
           <DiffFileCardStore.Provider init={undefined}>
             <DiffFileCard
               file={file}
@@ -1667,7 +1668,7 @@ function CheckoutPanel({
           size="sm"
           onClick={() => launchSync()}
           disabled={isSyncing}
-          className="h-7 gap-1.5 px-2 text-xs hover:!bg-transparent hover:!border-border/0"
+          className="h-7 gap-1.5 px-2 text-13"
         >
           {isSyncing ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
           <span>Publish Branch</span>
@@ -1684,7 +1685,7 @@ function CheckoutPanel({
                   size="sm"
                   onClick={() => launchSync()}
                   disabled={isSyncing}
-                  className="h-7 gap-1.5 px-2 text-xs hover:!bg-transparent hover:!border-border/0"
+                  className="h-7 gap-1.5 px-2 text-13"
                 >
                   {isSyncing ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
                   <span>Fetch</span>
@@ -1698,11 +1699,11 @@ function CheckoutPanel({
               size="sm"
               onClick={() => launchSync()}
               disabled={isSyncing}
-              className="h-7 gap-1.5 px-2 text-xs hover:!bg-transparent hover:!border-border/0"
+              className="h-7 gap-1.5 px-2 text-13"
             >
               {isSyncing ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
               <span>Pull</span>
-              <span className="inline-flex min-w-4 items-center justify-center rounded-full bg-muted px-1 text-xs text-muted-foreground">
+              <span className="inline-flex min-w-4 items-center justify-center rounded-full bg-chip px-1 text-xs text-muted-foreground">
                 {behindCount}
               </span>
             </Button>
@@ -1729,7 +1730,7 @@ function CheckoutPanel({
               onClick={() => {
                 dom.openWindow(compareUrl, "_blank", "noopener,noreferrer")
               }}
-              className="h-7 gap-1.5 px-2 text-xs hover:!bg-transparent hover:!border-border/0"
+              className="h-7 gap-1.5 px-2 text-13"
             >
               <GitPullRequest className="h-3.5 w-3.5" />
               <span>PR</span>
@@ -1763,7 +1764,7 @@ function CheckoutPanel({
       )
     } else {
       mainContent = (
-        <div className="h-full overflow-y-auto [scrollbar-gutter:stable] space-y-1.5 p-1.5">
+        <div className="h-full space-y-0.5 overflow-y-auto px-[13px] py-1.5 [scrollbar-gutter:stable]">
           {branchHistory.map((entry, index) => <CommitHistoryRow key={entry.sha} entry={entry} isPendingPush={index < aheadCount} ports={ports} />)}
         </div>
       )
@@ -1813,9 +1814,9 @@ function CheckoutPanel({
   }
 
   return (
-    <div className="h-full min-h-0 border-l border-border bg-background">
+    <div className="h-full min-h-0">
       <div className="flex h-full min-h-0 flex-col">
-        <div className="flex shrink-0 items-center gap-2 border-b border-border pl-2.5 pr-2 py-2">
+        <div className="flex shrink-0 items-center gap-2 px-[13px] pb-1 pt-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             {diffs.status === "ready" ? (
               <BranchSwitcher
@@ -1832,11 +1833,11 @@ function CheckoutPanel({
         </div>
         <CheckoutLabel checkout={checkout} />
         <div className="relative flex min-h-0 flex-1 flex-col">
-          <div className="sticky top-0 z-30 shrink-0 pl-[14px] pr-[12px] pt-[6px] bg-gradient-to-b from-background to-transparent">
+          <div className="sticky top-0 z-30 shrink-0 bg-gradient-to-b from-card to-transparent px-[13px] pt-[6px]">
             <div className="relative h-[40px]  flex min-w-0 items-center justify-center gap-[13px]">
               <div className="grid min-w-0 flex-1 grid-cols-[1fr_auto_1fr] items-center gap-[13px]">
                 {viewMode === "changes" ? (
-                  <div className="flex items-center gap-2 justify-self-start text-xs text-muted-foreground/70">
+                  <div className={cn("flex items-center gap-2 justify-self-start whitespace-nowrap", INSPECTOR_META)}>
                     <StageCheckbox
                       checked={allSelected}
                       mixed={someSelected}
@@ -1895,19 +1896,19 @@ function CheckoutPanel({
                   renderItem={renderDiffFileItem}
                   extraData={{ collapsedPaths, checkedPaths, patchesByPath, patchErrorsByPath, loadingPatchPaths, diffRenderMode, wrapLines }}
                   estimatedItemSize={44}
-                  className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] p-1.5"
+                  className="min-h-0 flex-1 overflow-y-auto px-[13px] py-1.5 [scrollbar-gutter:stable]"
                   contentContainerStyle={{ paddingBottom: 16 }}
                 />
 
                 {viewMode === "changes" ? (
-                  <div data-commit-footer className="shrink-0 border-t border-border bg-background px-2 pt-2 pb-3">
-                    <div className="space-y-0 rounded-xl mx-auto max-w-[700px]">
+                  <div data-commit-footer className="shrink-0 border-t border-border bg-card p-[13px]">
+                    <div className="mx-auto max-w-[700px] space-y-0">
                       <Input
                         value={summary}
                         onChange={handleSummaryChange}
                         onKeyDown={handleCommitKeyDown}
                         placeholder="Commit message (override)"
-                        className="rounded-t-xl rounded-b-none px-3"
+                        className="rounded-t-[9px] rounded-b-none px-3"
                         disabled={isBusy || diffs.status !== "ready"}
                       />
                       <Textarea
@@ -1916,15 +1917,14 @@ function CheckoutPanel({
                         onKeyDown={handleCommitKeyDown}
                         placeholder="Description"
                         rows={3}
-                        className="-mt-px rounded-t-none rounded-b-xl px-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background mb-2"
+                        className="-mt-px mb-2 rounded-t-none rounded-b-[9px] px-3 outline-none focus-visible:outline-2 focus-visible:outline-brand"
                         disabled={isBusy || diffs.status !== "ready"}
                       />
-                      <div className="w-full flex flex-row">
                       <ContextMenu>
                         <ContextMenuTrigger asChild>
                           <Button
                             type="button"
-                            className="-mt-px w-full rounded-xl"
+                            className="w-full"
                             disabled={hasSummary ? !canCommit : !canGenerate}
                             onClick={launchPrimaryCommitAction}
                           >
@@ -1950,7 +1950,6 @@ function CheckoutPanel({
                           </ContextMenuContent>
                         ) : null}
                       </ContextMenu>
-                      </div>
                     </div>
                   </div>
                 ) : null}

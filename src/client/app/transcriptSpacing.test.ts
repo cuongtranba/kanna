@@ -5,10 +5,8 @@ import { NO_LATEST_TOOL_IDS } from "./derived"
 import {
   TRANSCRIPT_GAP_CLASS,
   TRANSCRIPT_ROW_TONE_BY_MESSAGE_KIND,
-  TRANSCRIPT_RULE_CLASS,
   buildTranscriptGapClassMap,
   getTranscriptGapAboveForTones,
-  transcriptGapHasRule,
   type TranscriptRowTone,
 } from "./transcriptSpacing"
 
@@ -30,10 +28,16 @@ describe("getTranscriptGapAboveForTones", () => {
     expect(getTranscriptGapAboveForTones("tool", "assistant")).toBe(4)
   })
 
-  test("a new user turn gets full separation from what came before", () => {
-    expect(getTranscriptGapAboveForTones("assistant", "user")).toBe(32)
-    expect(getTranscriptGapAboveForTones("tool", "user")).toBe(32)
-    expect(getTranscriptGapAboveForTones("user", "tool")).toBe(32)
+  test("a new user turn gets the widest separation from what came before", () => {
+    expect(getTranscriptGapAboveForTones("assistant", "user")).toBe(28)
+    expect(getTranscriptGapAboveForTones("tool", "user")).toBe(28)
+    expect(getTranscriptGapAboveForTones("card", "user")).toBe(28)
+  })
+
+  test("the reply under a user turn sits just inside the turn boundary", () => {
+    expect(getTranscriptGapAboveForTones("user", "assistant")).toBe(26)
+    expect(getTranscriptGapAboveForTones("user", "tool")).toBe(26)
+    expect(getTranscriptGapAboveForTones("user", "card")).toBe(26)
   })
 
   test("stacked user messages stay tight", () => {
@@ -41,7 +45,7 @@ describe("getTranscriptGapAboveForTones", () => {
   })
 
   test("assistant prose blocks breathe less than turn boundaries", () => {
-    expect(getTranscriptGapAboveForTones("assistant", "assistant")).toBe(12)
+    expect(getTranscriptGapAboveForTones("assistant", "assistant")).toBe(16)
   })
 
   test("chrome dividers get their own reduced air on both sides", () => {
@@ -56,12 +60,13 @@ describe("getTranscriptGapAboveForTones", () => {
   })
 
   test("cards fall back to the default rhythm", () => {
-    expect(getTranscriptGapAboveForTones("card", "card")).toBe(32)
-    expect(getTranscriptGapAboveForTones("assistant", "card")).toBe(32)
+    expect(getTranscriptGapAboveForTones("card", "card")).toBe(18)
+    expect(getTranscriptGapAboveForTones("assistant", "card")).toBe(18)
+    expect(getTranscriptGapAboveForTones("card", "tool")).toBe(18)
   })
 
   test("every tone pair resolves to a value on the design spacing scale", () => {
-    const allowed = new Set([0, 4, 8, 12, 16, 24, 32])
+    const allowed = new Set([0, 4, 8, 16, 18, 26, 28])
     for (const above of [...ALL_TONES, null]) {
       for (const below of ALL_TONES) {
         expect(allowed.has(getTranscriptGapAboveForTones(above, below))).toBe(true)
@@ -75,9 +80,10 @@ describe("TRANSCRIPT_GAP_CLASS", () => {
     expect(TRANSCRIPT_GAP_CLASS[0]).toBe("pb-0")
     expect(TRANSCRIPT_GAP_CLASS[4]).toBe("pb-1")
     expect(TRANSCRIPT_GAP_CLASS[8]).toBe("pb-2")
-    expect(TRANSCRIPT_GAP_CLASS[12]).toBe("pb-3")
     expect(TRANSCRIPT_GAP_CLASS[16]).toBe("pb-4")
-    expect(TRANSCRIPT_GAP_CLASS[24]).toBe("pb-6")
+    expect(TRANSCRIPT_GAP_CLASS[18]).toBe("pb-4.5")
+    expect(TRANSCRIPT_GAP_CLASS[26]).toBe("pb-6.5")
+    expect(TRANSCRIPT_GAP_CLASS[28]).toBe("pb-7")
     for (const value of Object.values(TRANSCRIPT_GAP_CLASS)) {
       expect(value).not.toContain("[")
     }
@@ -124,12 +130,9 @@ describe("buildTranscriptGapClassMap over real resolved rows", () => {
     return rows.map((row) => gapById.get(row.id))
   }
 
-  test("the plate rule draws inside the gap and never adds space of its own", () => {
-    expect(TRANSCRIPT_RULE_CLASS).not.toMatch(/\bborder-[tb]\b/)
-    expect(TRANSCRIPT_RULE_CLASS).not.toMatch(/\b[pm]t-/)
-    expect(TRANSCRIPT_RULE_CLASS).not.toMatch(/\bmb-/)
+  test("a gap is bottom padding alone: no rule, border or top space between rows", () => {
     for (const gapClass of Object.values(TRANSCRIPT_GAP_CLASS)) {
-      expect(gapClass).toMatch(/^pb-/)
+      expect(gapClass).toMatch(/^pb-\d+(\.\d+)?$/)
     }
   })
 
@@ -137,11 +140,6 @@ describe("buildTranscriptGapClassMap over real resolved rows", () => {
     const window = gapsFor([userPrompt("u2"), assistantText("a2")])
     const withOlder = gapsFor([userPrompt("u1"), assistantText("a1"), userPrompt("u2"), assistantText("a2")])
     expect(withOlder.slice(2)).toEqual(window)
-  })
-
-  test("only a turn boundary carries the rule", () => {
-    const ruled = ([0, 4, 8, 12, 16, 24, 32] as const).filter(transcriptGapHasRule)
-    expect(ruled).toEqual([32])
   })
 
   test("the last row never carries a gap", () => {
@@ -156,17 +154,16 @@ describe("buildTranscriptGapClassMap over real resolved rows", () => {
       bashTool("t2"),
       bashTool("t3"),
     ])
-    expect(gaps[0]).toContain("pb-8")
+    expect(gaps[0]).toBe("pb-6.5")
     expect(gaps[1]).toBe("pb-1")
     expect(gaps[2]).toBe("pb-0")
-    expect(gaps[0]).toContain("before:bg-border")
-    expect(gaps[1]).not.toContain("before:bg-border")
+    expect(gaps).toHaveLength(3)
   })
 
   test("a second user turn is fully separated from the tools above it", () => {
     const gaps = gapsFor([userPrompt("u1"), bashTool("t1"), userPrompt("u2")])
-    expect(gaps[1]).toContain("pb-8")
-    expect(gaps[1]).toContain("before:bg-border")
+    expect(gaps[0]).toBe("pb-6.5")
+    expect(gaps[1]).toBe("pb-7")
     expect(gaps.at(-1)).toBe("pb-0")
   })
 

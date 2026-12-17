@@ -1,16 +1,29 @@
 import type { ReactNode } from "react"
+import { WorkspaceHeader, type WorkspaceCrumb } from "../components/workspace/WorkspaceHeader"
 
-export function WorkspacePageFrame({ children, offline = false }: { children: ReactNode; offline?: boolean }) {
+const NO_CRUMBS: readonly WorkspaceCrumb[] = []
+
+export interface WorkspacePageFrameProps {
+  readonly children: ReactNode
+  readonly crumbs?: readonly WorkspaceCrumb[]
+  readonly trailing?: ReactNode
+  readonly art?: ReactNode
+  readonly offline?: boolean
+}
+
+export function WorkspacePageFrame({ children, crumbs, trailing, art, offline = false }: WorkspacePageFrameProps) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
-      <div className="mx-auto w-full max-w-[880px] px-4 pb-16 pt-8 md:px-8 md:pt-14">
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-background leading-[1.45] text-foreground">
+      {art ? <div aria-hidden className="pointer-events-none absolute left-0 top-0 h-[307px] w-full max-roomy:h-[235px]">{art}</div> : null}
+      {crumbs || trailing ? <WorkspaceHeader crumbs={crumbs ?? NO_CRUMBS} trailing={trailing} /> : <div aria-hidden className="h-[58px] shrink-0" />}
+      <article className="relative mx-auto w-[min(850px,86%)] shrink-0 pb-9 max-wide:w-[91%]">
         {offline ? (
-          <p role="status" className="mb-6 rounded-lg border border-border bg-muted px-3 py-2 text-sm text-muted-foreground">
+          <p role="status" className="mt-4 break-words rounded-[9px] border border-border bg-field px-3 py-2 text-sm text-muted-foreground">
             Reconnecting to Kanna. This is what it last reported, so it may be out of date. Starting sessions and other changes wait until it is back.
           </p>
         ) : null}
         {children}
-      </div>
+      </article>
     </div>
   )
 }

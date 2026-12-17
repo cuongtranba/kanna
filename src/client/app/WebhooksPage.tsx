@@ -1,9 +1,8 @@
 import { useCallback, useMemo } from "react"
-import { Plus, Webhook } from "lucide-react"
+import { Plus } from "lucide-react"
 import type { WebhookInput } from "../../shared/webhooks/types"
 import { domAdapter } from "../adapters/dom.adapter"
 import { Button } from "../components/ui/button"
-import { SHELL_PAGE_SCROLL_CLASS } from "../lib/shellChrome"
 import { listInboundTargets } from "../lib/webhookTargets"
 import { useKannaStateStore } from "../stores/kannaStateStore"
 import { useWebhooksStore } from "../stores/webhooksStore"
@@ -14,6 +13,14 @@ import { WebhookRow } from "./WebhookRow"
 import { WebhookSecretDialog } from "./WebhookSecretDialog"
 import { revealCreatedWebhookSecret } from "./webhookCommands"
 import { sendCommandWithFeedback } from "../lib/commandFeedback"
+import { WorkspaceNavigation, type WorkspaceCrumb, type WorkspaceNavigate } from "../components/workspace/WorkspaceHeader"
+import { PAGE_BOX_CLASS, PAGE_PRIMARY_ACTION_CLASS, PageTitleRow, automationsCrumb } from "./PageHeader"
+import { EMPTY_NOTE } from "./projects/directoryRows"
+import { WorkspacePageFrame } from "./WorkspacePageFrame"
+
+function webhookCrumbs(navigate: WorkspaceNavigate): readonly WorkspaceCrumb[] {
+  return [automationsCrumb(navigate), { label: "Webhooks" }]
+}
 
 export function WebhooksPage() {
   const socket = useOptionalKannaSocket()
@@ -33,36 +40,33 @@ export function WebhooksPage() {
   )
 
   return (
-    <div className={SHELL_PAGE_SCROLL_CLASS}>
-      <div className="mx-auto w-full max-w-[900px] px-4 py-8">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="flex items-center gap-2.5 text-lg font-semibold text-foreground">
-            <Webhook className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-            Webhooks
-            <span className="text-sm font-normal text-muted-foreground tabular-nums">{hooks.length}</span>
-          </h1>
-          <Button size="sm" onClick={openCreate}>
-            <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            New webhook
-          </Button>
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          An outside system POSTs to a webhook url with its secret. Kanna leaves a card in a chat, queues a prompt in a
-          chat, or starts a new chat. Webhook urls are reachable wherever
-          Kanna is reachable.
-        </p>
-        {hooks.length === 0 ? (
-          <p className="mt-6 text-sm text-muted-foreground">No webhooks yet. Create one to get a url.</p>
-        ) : (
-          <div className="mt-6 overflow-hidden rounded-2xl border border-border">
-            {hooks.map((hook, index) => (
-              <WebhookRow key={hook.id} hook={hook} targets={targets} catalog={catalog} origin={origin} divider={index < hooks.length - 1} />
-            ))}
-          </div>
-        )}
-      </div>
-      <WebhookCreateDialog sidebarData={sidebarData} onCreate={handleCreate} />
-      <WebhookSecretDialog origin={origin} />
-    </div>
+    <WorkspaceNavigation>
+      {(navigate) => (
+        <WorkspacePageFrame crumbs={webhookCrumbs(navigate)}>
+          <PageTitleRow
+            title="Webhooks"
+            meta={hooks.length}
+            actions={
+              <Button size="none" onClick={openCreate} className={PAGE_PRIMARY_ACTION_CLASS}>
+                <Plus aria-hidden strokeWidth={1.7} className="size-[18px]" />
+                New webhook
+              </Button>
+            }
+            subtitle="An outside system POSTs to a webhook url with its secret. Kanna leaves a card in a chat, queues a prompt in a chat, or starts a new chat. Webhook urls are reachable wherever Kanna is reachable."
+          />
+          {hooks.length === 0 ? (
+            <p className={EMPTY_NOTE}>No webhooks yet. Create one to get a url.</p>
+          ) : (
+            <div className={PAGE_BOX_CLASS}>
+              {hooks.map((hook, index) => (
+                <WebhookRow key={hook.id} hook={hook} targets={targets} catalog={catalog} origin={origin} divider={index < hooks.length - 1} />
+              ))}
+            </div>
+          )}
+          <WebhookCreateDialog sidebarData={sidebarData} onCreate={handleCreate} />
+          <WebhookSecretDialog origin={origin} />
+        </WorkspacePageFrame>
+      )}
+    </WorkspaceNavigation>
   )
 }

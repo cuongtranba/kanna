@@ -1,13 +1,15 @@
+import { cn } from "../../lib/utils"
+import { TRANSCRIPT_CODE_CLASS } from "./shared"
+
 interface Props {
   json: string
 }
 
 export function RawJsonMessage({ json }: Props) {
   return (
-    <div className="flex gap-3 justify-start">
-    
-      <div className="flex-1 max-w-[90%]">
-        <pre className="text-xs font-mono whitespace-pre-wrap break-words bg-muted rounded-lg p-3 overflow-auto max-h-96">
+    <div className="flex justify-start gap-3">
+      <div className="max-w-[90%] flex-1">
+        <pre className={cn(TRANSCRIPT_CODE_CLASS, "max-h-96 overflow-auto whitespace-pre-wrap break-words text-xs")}>
           {json}
         </pre>
       </div>

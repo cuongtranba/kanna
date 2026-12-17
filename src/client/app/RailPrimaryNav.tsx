@@ -1,8 +1,9 @@
 import type { ReactNode } from "react"
-import { FolderOpen, House, Inbox, Search, SquarePen, Zap, type LucideIcon } from "lucide-react"
+import { Inbox } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
 import type { KeybindingAction, KeybindingsSnapshot } from "../../shared/types"
-import { Kbd, KbdGroup } from "../components/ui/kbd"
+import { Kbd } from "../components/ui/kbd"
+import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
 import { formatUnreadBadge } from "../lib/inboxPresentation"
 import { formatBindingKeys, getBindingsForAction, pickPlatformBinding } from "../lib/keybindings"
 import { isMacUserAgent } from "../lib/quickSwitcher"
@@ -16,49 +17,43 @@ import { createChatKey } from "../components/chat-ui/sidebar/sidebarPendingActio
 import type { PluginSidebarItem } from "../plugins/contributionRegistry"
 import type { DomPort } from "../ports/domPort"
 import { PluginSidebarItems } from "./PluginSidebarItems"
+import { RAIL_BUTTON_CLASS, RAIL_PRIMARY_TONE, railButtonTone } from "./rail/railButton"
 
 const INBOX_PREFIX = "/inbox"
 const PLUGINS_PREFIX = "/plugins/"
 
 interface RailNavButtonProps {
-  icon: LucideIcon
+  icon: ReactNode
   label: string
   active?: boolean
   detail?: string
-  emphasis?: boolean
+  primary?: boolean
   trailing?: ReactNode
   onClick: () => void
 }
 
-function RailNavButton({ icon: Icon, label, active = false, detail, emphasis = false, trailing, onClick }: RailNavButtonProps) {
+function RailNavButton({ icon, label, active = false, detail, primary = false, trailing, onClick }: RailNavButtonProps) {
   return (
     <button
       type="button"
       aria-current={active ? "page" : undefined}
       onClick={onClick}
-      className={cn(
-        "flex min-h-9 w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors duration-[var(--motion-quick)] motion-reduce:transition-none",
-        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
-        active ? "bg-muted font-medium text-foreground" : "text-foreground/85 hover:bg-muted/50",
-        emphasis && !active ? "text-foreground" : "",
-      )}
+      className={cn(RAIL_BUTTON_CLASS, primary ? RAIL_PRIMARY_TONE : railButtonTone(active))}
     >
-      <Icon aria-hidden className={cn("size-4 shrink-0", emphasis ? "text-logo" : "text-muted-foreground")} />
+      {icon}
       <span className="min-w-0 flex-1 truncate">{label}{detail ? <span className="sr-only">{detail}</span> : null}</span>
       {trailing}
     </button>
   )
 }
 
-function BindingHint({ keybindings, action, isMac }: { keybindings: KeybindingsSnapshot | null; action: KeybindingAction; isMac: boolean }) {
+function BindingHint({ keybindings, action, isMac, onPrimary = false }: { keybindings: KeybindingsSnapshot | null; action: KeybindingAction; isMac: boolean; onPrimary?: boolean }) {
   const binding = pickPlatformBinding(getBindingsForAction(keybindings, action), isMac)
   if (!binding) return null
   return (
-    <KbdGroup className="hidden shrink-0 md:inline-flex">
-      {formatBindingKeys(binding, isMac).map((key) => (
-        <Kbd key={key} className="h-4 min-w-4 rounded-sm border-border/50 bg-transparent px-1 text-xs text-muted-foreground">{key}</Kbd>
-      ))}
-    </KbdGroup>
+    <Kbd className={cn("ml-auto shrink-0 whitespace-nowrap", onPrimary && "text-primary-foreground/80")}>
+      {formatBindingKeys(binding, isMac).join(" ")}
+    </Kbd>
   )
 }
 
@@ -105,35 +100,35 @@ export function RailPrimaryNav({ keybindings, pluginItems, currentProject, onCre
   }
 
   return (
-    <nav aria-label="Workspace" className="flex shrink-0 flex-col gap-0.5 px-[7px] pb-1 pt-2">
+    <nav aria-label="Workspace" className="flex shrink-0 flex-col gap-[3px]">
       <RailNavButton
-        icon={SquarePen}
+        icon={<WorkspaceIcon name="plus" />}
         label={currentProject ? "Create empty session" : "New session"}
         detail={currentProject ? ` in ${currentProject.label}` : ", choose a project"}
-        emphasis
+        primary
         onClick={newSession}
-        trailing={<BindingHint keybindings={keybindings} action="createChatInCurrentProject" isMac={isMac} />}
+        trailing={<BindingHint keybindings={keybindings} action="createChatInCurrentProject" isMac={isMac} onPrimary />}
       />
       <RailNavButton
-        icon={Search}
+        icon={<WorkspaceIcon name="search" />}
         label="Search"
         onClick={openSearch}
         trailing={<BindingHint keybindings={keybindings} action="openProjectSwitcher" isMac={isMac} />}
       />
-      <RailNavButton icon={House} label="Home" active={pathname === HOME_PATH} onClick={go(HOME_PATH)} />
+      <RailNavButton icon={<WorkspaceIcon name="home" />} label="Home" active={pathname === HOME_PATH} onClick={go(HOME_PATH)} />
       <RailNavButton
-        icon={Inbox}
+        icon={<Inbox aria-hidden strokeWidth={1.7} className="size-[18px] shrink-0" />}
         label="Inbox"
         active={pathname.startsWith(INBOX_PREFIX)}
         detail={inboxUnread > 0 ? `, ${String(inboxUnread)} unread` : undefined}
         onClick={go(INBOX_PREFIX)}
         trailing={inboxUnread > 0 ? (
-          <span className="shrink-0 font-mono text-xs tabular-nums text-foreground">{formatUnreadBadge(inboxUnread)}</span>
+          <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">{formatUnreadBadge(inboxUnread)}</span>
         ) : null}
       />
-      <RailNavButton icon={FolderOpen} label="Projects" active={pathname.startsWith(PROJECTS_PATH) || pathname.startsWith(STACKS_PATH)} onClick={go(PROJECTS_PATH)} />
+      <RailNavButton icon={<WorkspaceIcon name="folder" />} label="Projects" active={pathname.startsWith(PROJECTS_PATH) || pathname.startsWith(STACKS_PATH)} onClick={go(PROJECTS_PATH)} />
       <RailNavButton
-        icon={Zap}
+        icon={<WorkspaceIcon name="bolt" />}
         label="Automations"
         active={AUTOMATION_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))}
         onClick={go(AUTOMATIONS_PATH)}

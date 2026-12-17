@@ -4,7 +4,7 @@ import { join } from "node:path"
 
 const RAW_INK = /\btext-(warning|info|success)(?![a-z-])/g
 
-const VERBATIM_EXCEPTION = new Set(["src/client/components/messages/FileContentView.tsx"])
+const VERBATIM_EXCEPTION = new Set<string>()
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {

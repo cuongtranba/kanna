@@ -20,6 +20,7 @@ import { findRetryPromptForResult } from "../../lib/retryPrompt"
 import { useShareStore } from "../../components/share/share-store"
 import { COMPOSE_CHAT_KEY } from "../useAppGlobalState"
 import { ChatTranscriptViewport } from "./ChatTranscriptViewport"
+import { SessionDetailHeader } from "./detail/SessionDetailHeader"
 import { TranscriptActionsProvider, type TranscriptActionsContextValue } from "../transcriptActionsContext"
 import {
   hasFileDragTypes,
@@ -235,6 +236,9 @@ export function ChatTabContent({
     () => turnDurationsFromMessages(state.messages),
     [state.messages],
   )
+
+  const detailHeader = useMemo(() => <SessionDetailHeader onToggleInspector={onToggleRightSidebar} />, [onToggleRightSidebar])
+  const assistantLabel = state.availableProviders.find((provider) => provider.id === state.runtime?.provider)?.label ?? null
 
   const runtimeTitle = state.runtime?.title
   const showEmptyState = state.messages.length === 0 && runtimeTitle !== undefined && isUntitledChat(runtimeTitle)
@@ -591,8 +595,6 @@ export function ChatTabContent({
       <CardContent className="flex flex-1 min-h-0 flex-col overflow-hidden p-0 relative">
         <ChatNavbar
           turnDurationsMs={turnDurationsMs}
-          sidebarCollapsed={state.sidebarCollapsed}
-          onExpandSidebar={state.expandSidebar}
           onNewChat={state.handleCompose}
           localPath={state.navbarLocalPath}
           embeddedTerminalVisible={showTerminalPane}
@@ -637,6 +639,8 @@ export function ChatTabContent({
             isEmptyStateTypingComplete={isEmptyStateTypingComplete}
             isPageFileDragActive={isPageFileDragActive}
             showEmptyState={showEmptyState}
+            detailHeader={detailHeader}
+            assistantLabel={assistantLabel}
           />
         </TranscriptActionsProvider>
       </CardContent>

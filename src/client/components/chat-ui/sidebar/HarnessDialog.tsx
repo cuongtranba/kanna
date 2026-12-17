@@ -79,9 +79,9 @@ const NO_EFFORT = "inherit"
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }): ReactNode {
   return (
     <div className="space-y-1.5">
-      <span className="block text-sm font-medium text-foreground">{title}</span>
+      <span className="block text-sm font-[550] text-foreground">{title}</span>
       {children}
-      {hint ? <p className="text-xs text-muted-foreground break-words">{hint}</p> : null}
+      {hint ? <p className="break-words text-13 text-muted-foreground">{hint}</p> : null}
     </div>
   )
 }
@@ -162,7 +162,7 @@ function HarnessDialogInner({ open, onOpenChange, title, profile, onSave }: Harn
             <SegmentedControl value={draft.boundary} onValueChange={handleBoundary} options={BOUNDARY_OPTIONS} size="sm" />
           </Section>
           {loosensBoundary(profile.boundary, draft) ? (
-            <NoticeBanner variant="warning" className="rounded-lg border">
+            <NoticeBanner variant="warning" className="rounded-[14px] border">
               Agents in this project will be able to write anywhere on this machine, including files outside the project.
             </NoticeBanner>
           ) : null}
@@ -172,7 +172,7 @@ function HarnessDialogInner({ open, onOpenChange, title, profile, onSave }: Harn
               {draft.network === "allowlist" ? (
                 <Textarea
                   aria-label="Allowed domains"
-                  className="min-h-20 font-mono"
+                  className="min-h-20 font-mono text-13"
                   value={draft.domains}
                   onChange={handleDomains}
                   placeholder={"github.com\n*.npmjs.org"}
@@ -207,7 +207,7 @@ function HarnessDialogInner({ open, onOpenChange, title, profile, onSave }: Harn
           <Section title="Unattended time budget (minutes)" hint="Cron jobs and loops in this project stop after this long unless they set their own. Leave empty for none.">
             <Input aria-label="Unattended time budget" inputMode="numeric" className="tabular-nums" value={draft.timeBudget} onChange={handleBudget} />
           </Section>
-          {error ? <p role="alert" className="text-xs text-destructive-text break-words">{error}</p> : null}
+          {error ? <p role="alert" className="break-words text-13 text-destructive-text">{error}</p> : null}
         </DialogBody>
         <DialogFooter>
           <DialogGhostButton onClick={() => handleOpenChange(false)}>Cancel</DialogGhostButton>

@@ -1,19 +1,26 @@
 import { useMemo } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
-import { FolderGit2, GitCompare, Layers, Plus, SquareKanban, Star } from "lucide-react"
+import { SquareKanban, Star } from "lucide-react"
 import { Button } from "../components/ui/button"
+import { ProjectBadge } from "../components/workspace/ProjectBadge"
+import type { WorkspaceCrumb } from "../components/workspace/WorkspaceHeader"
+import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
 import { useNow } from "../hooks/useNow"
 import { chatPath, PROJECT_SECTIONS, PROJECTS_PATH, projectPath, stackPath, type ProjectSection } from "../lib/paneTree"
-import { fileNameOfPath, shortenHomePath } from "../lib/pathUtils"
 import { countSessionsByFilter, projectOptions, projectOverviewLists, sessionFilterLabel, sessionIndexOf, sessionsInProject, type ProjectOption, type SessionEntry, type SessionFilter } from "../lib/sessionIndex"
-import { statusToneClass, type StatusTone } from "../lib/statusLabel"
 import { cn } from "../lib/utils"
+import type { KannaStatus } from "../../shared/types"
 import { useKannaStateStore } from "../stores/kannaStateStore"
 import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
 import { useRightSidebarStore } from "../stores/rightSidebarStore"
 import { projectScope, useSessionScopeStore } from "../stores/sessionScopeStore"
 import { LocalProjectsPage } from "./LocalProjectsPage"
-import { SessionList, SessionListRow } from "./SessionList"
+import { PAGE_ENTITY_TITLE_CLASS, PAGE_NOTE_CLASS, PAGE_QUIET_CONTROL_CLASS, PAGE_TITLE_CLASS } from "./PageHeader"
+import { ProjectChanges } from "./project/ProjectChanges"
+import { PROJECT_LINK_ROW, PROJECT_PLAIN_BUTTON, ProjectHeading, ProjectSessionLinks } from "./project/ProjectSessionLinks"
+import { SessionStatus } from "./project/SessionStatus"
+import { EMPTY_NOTE } from "./projects/directoryRows"
+import { SessionList } from "./SessionList"
 import { SessionStartComposer } from "./SessionStartComposer"
 import type { KannaState } from "./useKannaState"
 import { WorkspacePageFrame } from "./WorkspacePageFrame"
@@ -23,13 +30,14 @@ export type { ProjectSection } from "../lib/paneTree"
 
 const SECTION_LABELS: Readonly<Record<ProjectSection, string>> = { overview: "Overview", sessions: "Sessions", changes: "Changes" }
 const OVERVIEW_RECENT_LIMIT = 5
-const SUMMARY_FILTERS: ReadonlyArray<{ filter: Exclude<SessionFilter, "all">; tone: StatusTone }> = [
-  { filter: "needs_you", tone: "attention" },
-  { filter: "running", tone: "active" },
-  { filter: "failed", tone: "destructive" },
-  { filter: "idle", tone: "muted" },
+const SUMMARY_FILTERS: ReadonlyArray<{ filter: Exclude<SessionFilter, "all">; status: KannaStatus }> = [
+  { filter: "needs_you", status: "waiting_for_user" },
+  { filter: "running", status: "running" },
+  { filter: "failed", status: "failed" },
+  { filter: "idle", status: "idle" },
 ]
 const NO_SESSIONS: readonly SessionEntry[] = []
+const MISSING_PROJECT_CRUMBS: readonly WorkspaceCrumb[] = [{ label: "Project" }]
 
 export interface ProjectViewProps {
   project: ProjectOption
@@ -47,29 +55,9 @@ export interface ProjectViewProps {
   offline?: boolean
 }
 
-interface Checkout {
-  path: string
-  label: string
-  isMain: boolean
-  sessions: SessionEntry[]
-}
-
-export function checkoutsOf(mainPath: string, sessions: readonly SessionEntry[]): Checkout[] {
-  const byPath = new Map<string, SessionEntry[]>([[mainPath, []]])
-  for (const entry of sessions) {
-    const path = entry.row.checkoutPath ?? mainPath
-    byPath.set(path, [...(byPath.get(path) ?? []), entry])
-  }
-  return [...byPath.entries()]
-    .map(([path, entries]) => ({ path, label: path === mainPath ? "Main checkout" : fileNameOfPath(path), isMain: path === mainPath, sessions: entries }))
-    .sort((left, right) => Number(right.isMain) - Number(left.isMain) || left.path.localeCompare(right.path))
-}
-
 function starKey(projectId: string): string {
   return `project-star:${projectId}`
 }
-
-const LINK_ROW = "flex min-h-10 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-sm text-foreground hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
 
 export function ProjectView({ project, section, sessions, stacks, nowMs, onNavigate, onOpenChat, onStart, onOpenStarted, onReviewChanges, onToggleStar, homeDir = "", offline = false }: ProjectViewProps) {
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
@@ -79,6 +67,10 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
   const starring = usePendingAction(starKey(project.projectId))
   const scope = projectScope(project.projectId)
   const projectOption = useMemo(() => [{ ...project }], [project])
+  const crumbs = useMemo<readonly WorkspaceCrumb[]>(
+    () => [{ label: "Projects", icon: "folder", onSelect: () => onNavigate(PROJECTS_PATH) }, { label: project.label }],
+    [onNavigate, project.label],
+  )
   const showSessions = (filter: SessionFilter) => {
     setFilter(scope, filter)
     onNavigate(projectPath(project.projectId, "sessions"))
@@ -87,35 +79,20 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
     requestComposerFocus(project.projectId)
     if (section !== "overview") onNavigate(projectPath(project.projectId, "overview"))
   }
-  const sessionRows = (entries: readonly SessionEntry[]) => (
-    <ul className="divide-y divide-border">
-      {entries.map((entry) => (
-        <li key={entry.chatId}><SessionListRow entry={entry} nowMs={nowMs} muted={false} onOpen={onOpenChat} /></li>
-      ))}
-    </ul>
-  )
 
   return (
-    <WorkspacePageFrame offline={offline}>
-        <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 basis-60">
-            <nav aria-label="Breadcrumb">
-              <ol className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                <li className="shrink-0">
-                  <button type="button" className="rounded-sm font-medium hover:text-foreground hover:underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" onClick={() => onNavigate(PROJECTS_PATH)}>Projects</button>
-                </li>
-                <li aria-hidden className="shrink-0">/</li>
-                <li aria-current="page" className="min-w-0 truncate">{project.label}</li>
-              </ol>
-            </nav>
-            <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-foreground">{project.label}</h1>
-            <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{shortenHomePath(project.localPath, homeDir)}</p>
+    <WorkspacePageFrame offline={offline} crumbs={crumbs}>
+        <div className="mb-[21px] mt-9 flex flex-wrap items-center gap-[9px] max-gallery:mt-5">
+          <ProjectBadge projectId={project.projectId} className="size-[49px] rounded-[15px]" iconClassName="size-[30px]" />
+          <div className="min-w-0 max-w-[82%]">
+            <h1 className={PAGE_ENTITY_TITLE_CLASS}>{project.label}</h1>
+            <p className="text-13 text-muted-foreground [overflow-wrap:anywhere]">{project.displayPath}</p>
           </div>
-          <div className="flex min-w-0 flex-wrap gap-2">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-[9px]">
             <Button
-              className="gap-1.5"
-              variant="outline"
-              size="sm"
+              variant="none"
+              size="none"
+              className={PAGE_QUIET_CONTROL_CLASS}
               aria-pressed={project.starred}
               pending={starring}
               disabled={offline}
@@ -124,23 +101,28 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
               <Star aria-hidden className={cn("size-4", project.starred ? "fill-current" : "")} />
               {project.starred ? "Starred" : "Star"}
             </Button>
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onNavigate(`/boards/${encodeURIComponent(project.projectId)}`)}>
+            <Button variant="none" size="none" className={PAGE_QUIET_CONTROL_CLASS} onClick={() => onNavigate(`/boards/${encodeURIComponent(project.projectId)}`)}>
               <SquareKanban aria-hidden className="size-4" />Boards
             </Button>
-            <Button size="sm" variant={section === "overview" ? "outline" : "default"} className="gap-1.5" data-project-new-session onClick={startHere}>
-              <Plus aria-hidden className="size-4" />New session
-            </Button>
+            <button
+              type="button"
+              data-project-new-session
+              onClick={startHere}
+              className="flex shrink-0 items-center gap-[9px] rounded-[9px] bg-primary px-[15px] py-[10px] text-sm text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none max-gallery:p-[9px]"
+            >
+              <WorkspaceIcon name="plus" />New session
+            </button>
           </div>
-        </header>
+        </div>
 
-        <nav aria-label="Project sections" className="mb-6 flex gap-1 border-b border-border">
+        <nav aria-label="Project sections" className="mb-6 flex flex-wrap gap-[5px] border-b border-border">
           {PROJECT_SECTIONS.map((option) => (
             <button
               key={option}
               type="button"
               aria-current={option === section ? "page" : undefined}
               onClick={() => onNavigate(projectPath(project.projectId, option))}
-              className="-mb-px inline-flex min-h-10 items-center border-b-2 border-transparent px-3 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+              className="flex items-center rounded-none border-b-2 border-transparent px-[14px] py-[11px] text-sm text-muted-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand motion-reduce:transition-none aria-[current=page]:border-brand-strong aria-[current=page]:bg-transparent aria-[current=page]:text-scope-text-active aria-[current=page]:hover:bg-transparent max-gallery:px-[7px] max-gallery:py-[10px]"
             >
               {SECTION_LABELS[option]}
             </button>
@@ -148,48 +130,51 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
         </nav>
 
         {section === "overview" ? (
-          <div className="flex flex-col gap-8">
-            <SessionStartComposer scope={scope} projects={projectOption} fixedProjectId={project.projectId} onStart={onStart} onOpen={onOpenStarted} offline={offline} />
-            <nav aria-label="Sessions by status" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {SUMMARY_FILTERS.map(({ filter, tone }) => (
+          <div>
+            <div className="mb-[22px]">
+              <SessionStartComposer scope={scope} projects={projectOption} fixedProjectId={project.projectId} onStart={onStart} onOpen={onOpenStarted} offline={offline} />
+            </div>
+            <nav aria-label="Sessions by status" className="my-[19px] flex flex-wrap gap-2.5 max-gallery:gap-[5px]">
+              {SUMMARY_FILTERS.map(({ filter, status }) => (
                 <button
                   key={filter}
                   type="button"
                   data-status-count={filter}
                   onClick={() => showSessions(filter)}
-                  className="flex min-h-14 min-w-0 flex-col items-start justify-center gap-0.5 rounded-lg border border-border px-3 py-2 text-left hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                  className="flex flex-1 items-center justify-between gap-[9px] rounded-[9px] border border-border p-[14px] text-left text-sm text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none max-gallery:gap-1.5 max-gallery:p-[9px]"
                 >
-                  <span className="max-w-full truncate text-xs text-muted-foreground">{sessionFilterLabel(filter)}</span>
-                  <span className={cn("text-lg font-semibold tabular-nums", counts[filter] > 0 ? statusToneClass(tone) : "text-muted-foreground")}>{counts[filter]}</span>
+                  <SessionStatus status={status} label={sessionFilterLabel(filter)} iconClassName="max-gallery:hidden" />
+                  <strong className="shrink-0 text-20 font-semibold leading-[1.45] tabular-nums">{counts[filter]}</strong>
                 </button>
               ))}
             </nav>
             {overview.waiting.length > 0 ? (
               <section aria-labelledby="project-waiting-heading">
-                <h2 id="project-waiting-heading" className="mb-2 text-base font-medium text-foreground">Waiting for you</h2>
-                {sessionRows(overview.waiting)}
+                <ProjectHeading id="project-waiting-heading" title="Waiting for you" />
+                <ProjectSessionLinks entries={overview.waiting} onOpen={onOpenChat} />
               </section>
             ) : null}
             <section aria-labelledby="project-recent-heading">
-              <div className="mb-2 flex items-baseline justify-between gap-3">
-                <h2 id="project-recent-heading" className="min-w-0 truncate text-base font-medium text-foreground">Recent sessions</h2>
-                {sessions.length > 0 ? (
-                  <Button variant="ghost" size="sm" className="shrink-0 tabular-nums" onClick={() => showSessions("all")}>View all {counts.all}</Button>
+              <ProjectHeading
+                id="project-recent-heading"
+                title="Recent sessions"
+                action={sessions.length > 0 ? (
+                  <button type="button" className={cn(PROJECT_PLAIN_BUTTON, "tabular-nums")} onClick={() => showSessions("all")}>View all {counts.all}</button>
                 ) : null}
-              </div>
-              {sessions.length === 0 ? <p className="py-4 text-sm text-muted-foreground">No sessions in this project yet.</p> : null}
-              {sessions.length > 0 && overview.recent.length === 0 ? <p className="py-4 text-sm text-muted-foreground">Every session in this project is waiting for you.</p> : null}
-              {overview.recent.length > 0 ? sessionRows(overview.recent) : null}
+              />
+              {sessions.length === 0 ? <p className={EMPTY_NOTE}>No sessions in this project yet.</p> : null}
+              {sessions.length > 0 && overview.recent.length === 0 ? <p className={EMPTY_NOTE}>Every session in this project is waiting for you.</p> : null}
+              {overview.recent.length > 0 ? <ProjectSessionLinks entries={overview.recent} onOpen={onOpenChat} /> : null}
             </section>
             {stacks.length > 0 ? (
               <section aria-labelledby="project-stacks-heading">
-                <h2 id="project-stacks-heading" className="mb-2 text-base font-medium text-foreground">Stacks</h2>
+                <ProjectHeading id="project-stacks-heading" title="Stacks" />
                 <ul className="flex flex-col">
                   {stacks.map((stack) => (
-                    <li key={stack.stackId}>
-                      <button type="button" className={LINK_ROW} onClick={() => onNavigate(stackPath(stack.stackId))}>
-                        <Layers aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                        <span className="min-w-0 flex-1 truncate">{stack.title}</span>
+                    <li key={stack.stackId} className="flex min-w-0">
+                      <button type="button" className={PROJECT_LINK_ROW} onClick={() => onNavigate(stackPath(stack.stackId))}>
+                        <WorkspaceIcon name="layers" className="size-4 text-muted-foreground" />
+                        <span className="min-w-0 truncate">{stack.title}</span>
                       </button>
                     </li>
                   ))}
@@ -204,33 +189,7 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
         ) : null}
 
         {section === "changes" ? (
-          <div className="flex flex-col gap-6">
-            <p className="text-sm text-muted-foreground">Changes are reviewed inside a session, against the checkout that session works in. Pick the session whose checkout you want to inspect.</p>
-            {checkoutsOf(project.localPath, sessions).map((checkout) => (
-              <section key={checkout.path} data-checkout={checkout.path} aria-label={checkout.label} className="rounded-xl border border-border bg-card p-3">
-                <div className="flex min-w-0 items-center gap-2">
-                  <FolderGit2 aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                  <h2 className="min-w-0 truncate text-sm font-medium text-foreground">{checkout.label}</h2>
-                  <span className="shrink-0 text-xs text-muted-foreground">{checkout.isMain ? "main" : "worktree"}</span>
-                </div>
-                <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{shortenHomePath(checkout.path, homeDir)}</p>
-                {checkout.sessions.length === 0 ? (
-                  <p className="mt-2 text-xs text-muted-foreground">No session works in this checkout yet.</p>
-                ) : (
-                  <ul className="mt-2 flex flex-col">
-                    {checkout.sessions.map((entry) => (
-                      <li key={entry.chatId} className="flex min-w-0 items-center gap-2 py-1">
-                        <span className="min-w-0 flex-1 truncate text-sm text-foreground">{entry.title}</span>
-                        <Button variant="ghost" size="sm" className="shrink-0 gap-1.5" aria-label={`Review changes from ${entry.title}`} onClick={() => onReviewChanges(entry.chatId)}>
-                          <GitCompare aria-hidden className="size-4" />Review changes
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            ))}
-          </div>
+          <ProjectChanges mainPath={project.localPath} sessions={sessions} homeDir={homeDir} onReviewChanges={onReviewChanges} />
         ) : null}
     </WorkspacePageFrame>
   )
@@ -258,13 +217,15 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
   if (offline && !project) return <LocalProjectsPage />
   if (!project) {
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col items-start gap-3 px-6 pt-16">
-        <h1 className="text-xl font-semibold text-foreground">This project is not saved in Kanna</h1>
-        <p className="text-sm text-muted-foreground">It may have been hidden or removed, or the link points at another machine. Its sessions and files were not changed.</p>
-        <Button variant="outline" onClick={() => {
-          navigate(PROJECTS_PATH)
-        }}>Back to Projects</Button>
-      </div>
+      <WorkspacePageFrame crumbs={MISSING_PROJECT_CRUMBS}>
+        <div className="mt-9 flex flex-col items-start gap-3 max-gallery:mt-5">
+          <h1 className={PAGE_TITLE_CLASS}>This project is not saved in Kanna</h1>
+          <p className={PAGE_NOTE_CLASS}>It may have been hidden or removed, or the link points at another machine. Its sessions and files were not changed.</p>
+          <Button variant="outline" onClick={() => {
+            navigate(PROJECTS_PATH)
+          }}>Back to Projects</Button>
+        </div>
+      </WorkspacePageFrame>
     )
   }
 

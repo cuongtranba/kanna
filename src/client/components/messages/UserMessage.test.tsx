@@ -21,25 +21,30 @@ describe("UserMessage plate", () => {
     expect(render("hello there")).toContain("hello there")
   })
 
-  test("sits on the rail rather than in a right-aligned bubble", () => {
+  test("sits in a right-aligned bubble rather than on the rail", () => {
     const html = render("hi")
-    expect(html).toContain("items-start")
-    expect(html).not.toContain("items-end")
+    expect(html).toContain("items-end")
+    expect(html).toContain("ml-auto")
+    expect(html).not.toContain("items-start")
   })
 
-  test("makes the speaker gloss immediately scannable", () => {
+  test("sets the prompt in the bubble's reading type", () => {
     const html = render("hi")
 
-    expect(html).toContain("text-15")
-    expect(html).toContain("font-semibold")
+    expect(html).toContain("text-16")
+    expect(html).toContain("leading-[1.65]")
     expect(html).toContain("text-foreground")
   })
 
-  test("carries a left-border accent to anchor the prompt on the rail", () => {
+  test("draws the prototype bubble: tinted fill, 17px radius, 12px by 18px padding, at most 92% wide", () => {
     const html = render("hi")
-    expect(html).toContain("border-l-2")
-    expect(html).toContain("border-foreground/25")
-    expect(html).toContain("pl-3")
+    expect(html).toContain("bg-bubble")
+    expect(html).toContain("rounded-[17px]")
+    expect(html).toContain("px-[18px]")
+    expect(html).toContain("py-3")
+    expect(html).toContain("w-fit")
+    expect(html).toContain("max-w-[92%]")
+    expect(html).toContain("[overflow-wrap:anywhere]")
   })
 
   test("exposes a data-user-prompt marker for navigation", () => {
@@ -47,20 +52,21 @@ describe("UserMessage plate", () => {
     expect(html).toContain('data-user-prompt="true"')
   })
 
-  test("carries no box, radius, or fill", () => {
+  test("carries no rail accent, border, or shadow around the bubble", () => {
     const html = render("hi")
-    expect(html).not.toMatch(/\brounded-/)
-    expect(html).not.toMatch(/\bbg-/)
+    expect(html).not.toMatch(/\bborder-l/)
+    expect(html).not.toMatch(/\bborder\b/)
     expect(html).not.toMatch(/\bshadow/)
   })
 
-  test("names the speaker in the margin, and hides that gloss from screen readers", () => {
+  test("announces the speaker exactly once, to screen readers only", () => {
     const html = render("hi")
-    expect(html).toContain(">You<")
-    expect(html).toContain('aria-hidden="true"')
+    expect(html.split(">You<").length - 1).toBe(1)
+    expect(html).toContain('<span class="sr-only">You</span>')
+    expect(html).not.toContain('aria-hidden="true"')
   })
 
-  test("stacks the speaker above the text, so the prompt starts on the rail", () => {
+  test("stacks attachments, the bubble and its metadata in one column", () => {
     const html = render("hi")
     expect(html).toContain("flex-col")
     expect(html).not.toContain("sm:flex-row")

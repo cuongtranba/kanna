@@ -1,10 +1,14 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
-import { activeTabIdOf, type PaneLeaf, type SplitPosition } from "../../lib/paneTree"
+import { activeTabIdOf, type PaneLeaf, type PaneTabTarget, type SplitPosition } from "../../lib/paneTree"
 import { cn } from "../../lib/utils"
+import { isDrawerViewport } from "../../lib/viewport"
+import { usePaneLayoutStore } from "../../stores/paneLayoutStore"
 import { PaneScopedStore } from "../../stores/paneScopedStore"
+import { useViewportStore } from "../../stores/viewportStore"
+import { WorkspaceHeaderAccessory } from "../workspace/WorkspaceHeader"
 import type { PaneContentRegistry } from "./paneContentRegistry"
 import { renderPaneContent, sameRenderers } from "./paneContentRegistry"
-import { PaneTabStrip } from "./PaneTabStrip"
+import { PaneTabStrip, PhoneTabSwitcher } from "./PaneTabStrip"
 import { selectRetainedTabIds } from "./paneRetention"
 import { sameTabPresentation, type TabPresentationContext } from "./tabPresentation"
 
@@ -24,6 +28,10 @@ export interface PaneShellProps {
   onCloseTab: (tabId: string) => void
   onShiftTab: (tabId: string, delta: 1 | -1) => void
   onSplit: (args: SplitArgs) => void
+}
+
+function rendersOwnHeader(target: PaneTabTarget | undefined): boolean {
+  return target?.kind === "chat" || target?.kind === "page"
 }
 
 function samePaneShellProps(prev: PaneShellProps, next: PaneShellProps): boolean {
@@ -97,6 +105,20 @@ function PaneShellInner({
     if (activeTabId) noteTabActivated(activeTabId)
   }, [activeTabId, noteTabActivated])
 
+  const phone = useViewportStore((state) => isDrawerViewport(state.width))
+  const workspaceIsSplit = usePaneLayoutStore((state) => state.layout.root.kind === "group")
+  const activeHasOwnHeader = rendersOwnHeader(pane.tabs.find((tab) => tab.tabId === activeTabId)?.target)
+  const showTabStrip = phone
+    ? !activeHasOwnHeader
+    : workspaceIsSplit || pane.tabs.length > 1 || !activeHasOwnHeader
+
+  const headerAccessory = useMemo(
+    () => phone && activeHasOwnHeader && pane.tabs.length > 1 ? (
+      <PhoneTabSwitcher pane={pane} presentation={presentation} onSelectTab={onSelectTab} onCloseTab={onCloseTab} />
+    ) : null,
+    [phone, activeHasOwnHeader, pane, presentation, onSelectTab, onCloseTab],
+  )
+
   const retainedTabIds = useMemo(
     () => new Set(selectRetainedTabIds({ tabs: pane.tabs, activeTabId, recency: tabRecency })),
     [pane.tabs, activeTabId, tabRecency],
@@ -104,35 +126,39 @@ function PaneShellInner({
 
   return (
     <div ref={containerRef} className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-      <PaneTabStrip
-        pane={pane}
-        isPaneFocused={isFocused}
-        width={layoutWidth}
-        presentation={presentation}
-        onSelectTab={onSelectTab}
-        onCloseTab={onCloseTab}
-        onShiftTab={onShiftTab}
-        onSplit={handleSplit}
-      />
-      <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
-        {pane.tabs
-          .filter((tab) => retainedTabIds.has(tab.tabId))
-          .map((tab) => {
-            const isActiveTab = tab.tabId === activeTabId
-            return (
-              <div
-                key={tab.tabId}
-                className={cn(
-                  "absolute inset-0 flex min-h-0 min-w-0 flex-col",
-                  !isActiveTab && "invisible pointer-events-none",
-                )}
-                inert={!isActiveTab}
-              >
-                {renderPaneContent(registry, tab.target, pane, isFocused && isActiveTab, isActiveTab)}
-              </div>
-            )
-          })}
-      </div>
+      {showTabStrip ? (
+        <PaneTabStrip
+          pane={pane}
+          isPaneFocused={isFocused}
+          width={layoutWidth}
+          presentation={presentation}
+          onSelectTab={onSelectTab}
+          onCloseTab={onCloseTab}
+          onShiftTab={onShiftTab}
+          onSplit={handleSplit}
+        />
+      ) : null}
+      <WorkspaceHeaderAccessory.Provider value={headerAccessory}>
+        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          {pane.tabs
+            .filter((tab) => retainedTabIds.has(tab.tabId))
+            .map((tab) => {
+              const isActiveTab = tab.tabId === activeTabId
+              return (
+                <div
+                  key={tab.tabId}
+                  className={cn(
+                    "absolute inset-0 flex min-h-0 min-w-0 flex-col",
+                    !isActiveTab && "invisible pointer-events-none",
+                  )}
+                  inert={!isActiveTab}
+                >
+                  {renderPaneContent(registry, tab.target, pane, isFocused && isActiveTab, isActiveTab)}
+                </div>
+              )
+            })}
+        </div>
+      </WorkspaceHeaderAccessory.Provider>
     </div>
   )
 }

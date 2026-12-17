@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "./boot"
 
 const PHONE = { width: 390, height: 844 }
+const DRAWER_WIDTH = 250
 
 let boot: KannaBoot | undefined
 
@@ -38,14 +39,16 @@ async function sampleShellRight(page: Page, durationMs: number): Promise<number[
 test("a closed drawer being dragged is drawn at the finger, not hidden until release", async ({ page }) => {
   await openHome(page)
 
-  const right = await page.evaluate(() => {
+  const drawn = await page.evaluate(() => {
     document.documentElement.classList.add("kanna-drawer-dragging")
     document.documentElement.style.setProperty("--kanna-drawer-progress", "0.5")
     const shell = document.querySelector(".kanna-sidebar-shell")
-    return shell && getComputedStyle(shell).display !== "none" ? Math.round(shell.getBoundingClientRect().right) : null
+    if (!shell || getComputedStyle(shell).display === "none") return null
+    const box = shell.getBoundingClientRect()
+    return { width: Math.round(box.width), right: Math.round(box.right) }
   })
 
-  expect(right).toBe(PHONE.width / 2)
+  expect(drawn).toEqual({ width: DRAWER_WIDTH, right: DRAWER_WIDTH / 2 })
 })
 
 test("tapping the menu slides the drawer in rather than popping it open", async ({ page }) => {
@@ -56,19 +59,27 @@ test("tapping the menu slides the drawer in rather than popping it open", async 
   await menu.click()
   const rights = await samples
 
-  expect(rights.some((right) => right > 0 && right < PHONE.width - 1)).toBe(true)
-  await expect.poll(() => page.locator(".kanna-sidebar-shell").evaluate((shell) => Math.round(shell.getBoundingClientRect().right))).toBe(PHONE.width)
+  expect(rights.some((right) => right > 0 && right < DRAWER_WIDTH - 1)).toBe(true)
+  await expect.poll(() => page.locator(".kanna-sidebar-shell").evaluate((shell) => Math.round(shell.getBoundingClientRect().right))).toBe(DRAWER_WIDTH)
 })
 
-test("a phone dialog rises as a bottom sheet", async ({ page }) => {
+test("a phone dialog scales in centred on the screen, as on desktop, instead of rising as a bottom sheet", async ({ page }) => {
   await openHome(page)
   await page.keyboard.press("Control+k")
   const dialog = page.getByRole("dialog").last()
   await expect(dialog).toBeVisible()
 
-  const animation = await dialog.evaluate((el) => getComputedStyle(el).animationName)
+  const placed = await dialog.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    return {
+      animation: getComputedStyle(el).animationName,
+      centreX: Math.round((box.left + box.right) / 2),
+      centreY: Math.round((box.top + box.bottom) / 2),
+      inside: box.left >= 0 && box.right <= window.innerWidth && box.top >= 0 && box.bottom <= window.innerHeight,
+    }
+  })
 
-  expect(animation).toBe("kanna-sheet-in")
+  expect(placed).toEqual({ animation: "kanna-dialog-in", centreX: PHONE.width / 2, centreY: PHONE.height / 2, inside: true })
 })
 
 test("with reduced motion the drawer opens without travelling", async ({ page }) => {
@@ -81,7 +92,7 @@ test("with reduced motion the drawer opens without travelling", async ({ page })
   const rights = await samples
 
   expect(rights.length).toBeGreaterThan(0)
-  expect(rights.every((right) => right === PHONE.width)).toBe(true)
+  expect(rights.every((right) => right === DRAWER_WIDTH)).toBe(true)
 })
 
 test("a desktop dialog scales in instead of rising as a sheet", async ({ page }) => {

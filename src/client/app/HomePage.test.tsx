@@ -111,10 +111,10 @@ function sessionRowIds(container: HTMLElement): string[] {
   return [...container.querySelectorAll("[data-session-row]")].map((node) => node.getAttribute("data-session-row") ?? "")
 }
 
-test("the waiting link counts distinct waiting sessions and narrows the list to them", async () => {
+test("the attention link counts distinct waiting sessions and narrows the list to them", async () => {
   const harness = await mount()
-  const waiting = button(harness.container, "waiting for you")
-  expect(waiting.textContent).toContain("2")
+  const waiting = button(harness.container, "need your attention")
+  expect(waiting.textContent).toBe("2 sessions need your attention")
   await click(waiting)
   expect(sessionRowIds(harness.container)).toEqual(["w1", "w2"])
 })
@@ -203,10 +203,11 @@ function idleBacklog(): SidebarData {
   }
 }
 
-function choice(label: string): HTMLInputElement {
-  const match = [...document.body.querySelectorAll("label")].find((node) => node.textContent?.trim() === label)?.querySelector("input")
-  if (!(match instanceof HTMLInputElement)) throw new Error(`no choice ${label}`)
-  return match
+async function chooseDisplayOption(container: HTMLElement, label: string) {
+  await click(button(container, "Display options"))
+  const match = [...document.body.querySelectorAll("button")].find((node) => node.textContent?.trim() === label)
+  if (!(match instanceof HTMLButtonElement)) throw new Error(`no display option ${label}`)
+  await click(match)
 }
 
 test("Oldest first orders the chosen filter by last activity before the first page is cut, and keeps the filter, the draft and each row's identity", async () => {
@@ -221,8 +222,7 @@ test("Oldest first orders the chosen filter by last activity before the first pa
   if (!(filters instanceof HTMLElement)) throw new Error("no filters")
   await click(button(filters, "Idle"))
   expect(sessionRowIds(harness.container).slice(0, 2)).toEqual(["idle-150", "idle-149"])
-  await click(button(harness.container, "Display options"))
-  await click(choice("Oldest first"))
+  await chooseDisplayOption(harness.container, "Show oldest first")
   const oldest = sessionRowIds(harness.container)
   expect(oldest.slice(0, 3)).toEqual(["idle-001", "idle-000", "idle-002"])
   expect(oldest).toHaveLength(150)
@@ -230,10 +230,15 @@ test("Oldest first orders the chosen filter by last activity before the first pa
   expect(button(harness.container, "Show more").textContent).toContain("(1)")
   expect(button(filters, "Idle").getAttribute("aria-pressed")).toBe("true")
   expect(field.value).toBe("Keep this draft")
-  await click(choice("Compact rows"))
+  await chooseDisplayOption(harness.container, "Compact rows")
   expect(harness.container.querySelector("[data-session-density]")?.getAttribute("data-session-density")).toBe("compact")
   expect(sessionRowIds(harness.container)).toEqual(oldest)
-  await click(choice("Newest first"))
+  await chooseDisplayOption(harness.container, "Show newest first")
   expect(sessionRowIds(harness.container).slice(0, 2)).toEqual(["idle-150", "idle-149"])
   expect(harness.created).toEqual([])
+})
+
+test("with nothing waiting the attention link says everyone is caught up", async () => {
+  const harness = await mount({ sessions: buildSessionIndex(idleBacklog()).sessions.filter((entry) => entry.status !== "waiting_for_user") })
+  expect(button(harness.container, "caught up").textContent).toBe("You’re all caught up")
 })

@@ -7,6 +7,7 @@ import {
 } from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { Button } from "../../ui/button"
+import { DialogOverlay, DialogTitle } from "../../ui/dialog"
 import { TruncatedText } from "../../ui/truncated-text"
 import { cn } from "../../../lib/utils"
 import { useIsMobile } from "../../../hooks/useIsMobile"
@@ -112,7 +113,7 @@ function StackChatCreateRowInner({
       aria-describedby={errorMessage ? errorId : undefined}
       className={cn(
         "flex flex-col gap-3",
-        !isMobile && "px-3 py-3 border border-border rounded-lg bg-card"
+        !isMobile && "rounded-[14px] border border-border bg-background p-3"
       )}
     >
       <fieldset disabled={isSubmitting} className="contents">
@@ -128,13 +129,13 @@ function StackChatCreateRowInner({
                 <div className="flex items-baseline justify-between gap-2 min-w-0">
                   <TruncatedText
                     inline
-                    className="text-15 font-semibold leading-snug min-w-0"
+                    className="min-w-0 text-sm font-[550] leading-snug text-foreground"
                     tooltip={project.title}
                   >
                     {project.title}
                   </TruncatedText>
                   {!isSingleProject && (
-                    <label className="shrink-0 inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+                    <label className="inline-flex shrink-0 cursor-pointer select-none items-center gap-1.5 text-13 text-muted-foreground">
                       <input
                         type="radio"
                         name="primaryProject"
@@ -153,7 +154,7 @@ function StackChatCreateRowInner({
                   value={selectedPath}
                   onChange={(e) => selectWorktree(project.id, e.target.value)}
                   disabled={onlyOneWorktree}
-                  className="w-full text-13 font-mono tabular-nums border border-border rounded-md px-2 py-1.5 bg-background text-foreground truncate disabled:opacity-70 disabled:cursor-not-allowed"
+                  className="w-full truncate rounded-[9px] border border-input bg-background px-2.5 py-2 font-mono text-13 tabular-nums text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-70"
                   aria-label={`Worktree for ${project.title}`}
                 >
                   {project.worktrees.map((wt) => (
@@ -171,13 +172,13 @@ function StackChatCreateRowInner({
           <p
             id={errorId}
             role="alert"
-            className="text-xs leading-snug text-destructive"
+            className="break-words text-13 leading-snug text-destructive-text"
           >
             {errorMessage}
           </p>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-1.5">
           <Button type="submit" size="sm" pending={isSubmitting}>
             {isSubmitting ? "Creating…" : "Create Chat"}
           </Button>
@@ -199,11 +200,11 @@ function StackChatCreateRowInner({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 motion-reduce:animate-none" />
+        <DialogOverlay />
         <DialogPrimitive.Content
           aria-label={`Create chat in ${stack.title}`}
           className={cn(
-            "fixed inset-x-0 bottom-0 z-50 flex flex-col gap-3 rounded-t-2xl border-t border-border bg-card px-4 pt-5",
+            "fixed inset-x-0 bottom-0 z-50 flex flex-col gap-3 rounded-t-[18px] border-t border-border bg-card px-[18px] pt-5 shadow-dialog",
             "pb-[max(env(safe-area-inset-bottom),16px)]",
             "max-h-[85dvh] overflow-y-auto",
             "data-[state=open]:animate-in data-[state=closed]:animate-out",
@@ -212,9 +213,9 @@ function StackChatCreateRowInner({
           )}
         >
           <div className="mx-auto mb-1 h-1 w-9 rounded-full bg-border" aria-hidden />
-          <DialogPrimitive.Title className="text-15 font-semibold leading-snug">
+          <DialogTitle className="pr-0">
             New chat in {stack.title}
-          </DialogPrimitive.Title>
+          </DialogTitle>
           {body}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

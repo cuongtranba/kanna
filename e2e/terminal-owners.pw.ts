@@ -39,7 +39,12 @@ async function openSession(page: Page, title: string) {
 }
 
 function sessionPane(page: Page, title: string) {
-  return page.locator("[data-pane-id]").filter({ has: page.locator('[role="tab"][aria-selected="true"]').filter({ hasText: title }) })
+  const panes = page.locator("[data-pane-id]")
+  const selectedTab = panes.filter({ has: page.locator('[role="tab"][aria-selected="true"]').filter({ hasText: title }) })
+  const soleSession = panes
+    .filter({ hasNot: page.locator("[data-pane-tab-strip]") })
+    .filter({ has: page.getByRole("heading", { level: 2, name: title }) })
+  return selectedTab.or(soleSession)
 }
 
 async function terminalSection(page: Page, checkout: string) {

@@ -1,6 +1,9 @@
 import { useCallback, useRef, type KeyboardEvent, type FormEvent, type ReactNode } from "react"
 import { errorMessage } from "../../../../shared/errors"
 import { Button } from "../../ui/button"
+import { Input } from "../../ui/input"
+import { Textarea } from "../../ui/textarea"
+import { RAIL_PRIMARY_TONE } from "../../../app/rail/railButton"
 import { cn } from "../../../lib/utils"
 import { createScopedStore } from "../../../lib/createScopedStore"
 import { canFormStack, STACK_NEEDS_PROJECTS_MESSAGE } from "../../../../shared/stacks"
@@ -172,9 +175,9 @@ function StackCreatePanelInner({
       onSubmit={handleFormSubmit}
       onKeyDown={handleEscapeKey}
       aria-busy={saving || undefined}
-      className="flex flex-col gap-2 px-2.5 py-2 border border-border rounded-lg bg-background"
+      className="my-1.5 flex flex-col gap-2.5 rounded-[14px] border border-border bg-background p-3"
     >
-      <input
+      <Input
         type="text"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
@@ -182,10 +185,11 @@ function StackCreatePanelInner({
         placeholder="Stack name"
         aria-label="Stack name"
         autoFocus
-        className="w-full text-sm px-2 py-1 rounded border border-border bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+        notLoginCredential
+        className="px-2.5 py-2"
       />
 
-      <div ref={chipContainerRef} className="flex flex-wrap gap-1">
+      <div ref={chipContainerRef} className="flex flex-wrap gap-1.5">
         {chips.map((project, index) => {
           const isSelected = selectedIds.has(project.id)
           return (
@@ -196,36 +200,36 @@ function StackCreatePanelInner({
               onKeyDown={(e) => handleChipKeyDown(e, index)}
               aria-pressed={isSelected}
               className={cn(
-                "rounded-full px-2 py-0.5 text-xs border transition-colors",
+                "inline-flex min-h-7 max-w-full items-center rounded-[9px] border px-2.5 text-13 transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand",
                 isSelected
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "border-border text-muted-foreground hover:border-foreground"
+                  ? cn("border-primary", RAIL_PRIMARY_TONE)
+                  : "border-pill-border text-rail-text hover:bg-hover"
               )}
             >
-              {project.title}
+              <span className="truncate">{project.title}</span>
             </button>
           )
         })}
       </div>
 
-      <textarea
+      <Textarea
         value={instructions}
         onChange={(e) => setInstructions(e.target.value)}
         placeholder="How these projects relate (optional) — e.g. api is upstream of web; regenerate the client after a schema change"
         aria-label="Stack instructions"
         rows={3}
-        className="w-full text-sm px-2 py-1 rounded border border-border bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+        className="resize-none"
       />
 
-      {error ? <p role="alert" className="text-xs text-destructive-text break-words">{error}</p> : null}
+      {error ? <p role="alert" className="break-words text-13 text-destructive-text">{error}</p> : null}
 
       {!hasEnoughProjects && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-13 text-muted-foreground">
           {STACK_NEEDS_PROJECTS_MESSAGE}
         </p>
       )}
 
-      <div className="flex gap-2 pt-1">
+      <div className="flex flex-wrap gap-1.5">
         <Button
           type="submit"
           size="sm"

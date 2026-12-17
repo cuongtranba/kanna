@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type FocusEvent, type KeyboardEvent } from "react"
-import { Folder, Plus } from "lucide-react"
-import { Button } from "../components/ui/button"
+import { Spinner } from "../components/ui/spinner"
+import { HoverHint } from "../components/ui/truncated-text"
+import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
 import type { ProjectOption } from "../lib/sessionIndex"
 import { isProjectFolderUnavailable, toError } from "../../shared/errors"
 import { DEFAULT_SCOPE_VIEW, EMPTY_START_DRAFT, UNASSIGNED_OWNER, useSessionScopeStore } from "../stores/sessionScopeStore"
@@ -13,6 +14,7 @@ export interface SessionStartComposerProps {
   autoFocus?: boolean
   onStart: (projectId: string, content: string) => Promise<string>
   onOpen: (projectId: string, chatId: string) => void
+  onAddProject?: () => void
   offline?: boolean
 }
 
@@ -36,6 +38,10 @@ function unavailableNotice(chosen: ProjectOption | null, unlisted: boolean, canC
 }
 
 
+const FOOTER_CHIP = "flex min-w-0 items-center gap-1.5 rounded-[9px] bg-secondary px-[9px] py-[7px] text-sm text-footer-text max-roomy:p-1.5 max-roomy:text-13"
+
+const PROJECT_SELECT = "max-w-[135px] cursor-pointer appearance-none truncate border-0 bg-transparent pr-[17px] text-footer-text outline-none [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_5px_center,right_0_center] [background-repeat:no-repeat] [background-size:5px_5px] focus-visible:outline-2 focus-visible:outline-brand max-roomy:max-w-[97px]"
+
 function useIntentGeneration(owner: string) {
   const generation = useRef(0)
   const shownOwner = useRef(owner)
@@ -50,7 +56,7 @@ function useIntentGeneration(owner: string) {
   return generation
 }
 
-export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocus = false, onStart, onOpen, offline = false }: SessionStartComposerProps) {
+export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocus = false, onStart, onOpen, onAddProject, offline = false }: SessionStartComposerProps) {
   const view = useSessionScopeStore((state) => state.views[scope] ?? DEFAULT_SCOPE_VIEW)
   const projectId = fixedProjectId ?? view.projectId
   const chosen = projects.find((project) => project.projectId === projectId) ?? null
@@ -118,49 +124,72 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
     submit()
   }
 
+  const startLabel = hasDraft ? "Start and send" : "Create empty session"
+
   return (
-    <section aria-label="Start a session" className="rounded-2xl border border-border bg-card p-3 transition-colors focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/30" onBlur={handleBlur}>
-      <textarea
-        ref={fieldRef}
-        aria-label="What should the session do?"
-        placeholder={chosen ? `What should the session in ${chosen.label} do?` : "What should the session do?"}
-        rows={3}
-        autoFocus={autoFocus && chosen !== null}
-        value={draft.text}
-        onChange={(event) => editDraft(owner, event.target.value)}
-        onKeyDown={handleKeyDown}
-        className="block min-h-20 w-full resize-y bg-transparent px-1 py-1 text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm"
-      />
-      <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
-        {fixedProjectId === undefined ? (
-          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-3">
-            <Folder aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-            <select
-              aria-label="Project for the new session"
-              autoFocus={autoFocus && chosen === null}
-              value={projectId ?? ""}
-              onChange={(event) => chooseProject(scope, event.target.value === "" ? null : event.target.value)}
-              className="min-h-10 min-w-0 flex-1 truncate bg-transparent text-sm text-foreground outline-none"
-            >
-              <option value="">Choose a project</option>
-              {unlisted ? <option value={projectId}>Hidden project</option> : null}
-              {projects.map((project) => (
-                <option key={project.projectId} value={project.projectId}>{project.folderMissing ? `${project.label} (folder missing)` : project.label}</option>
-              ))}
-            </select>
-          </label>
-        ) : <p id={hintId} className="min-w-0 flex-1 break-words text-xs text-muted-foreground">{hint}</p>}
-        <Button className="gap-1.5 shrink-0" disabled={!chosen || offline} pending={pending} aria-describedby={hint ? hintId : undefined} onClick={submit}>
-          <Plus aria-hidden className="size-4" />{hasDraft ? "Start and send" : "Create empty session"}
-        </Button>
+    <section aria-label="Start a session" onBlur={handleBlur}>
+      <div className="relative rounded-[20px] border border-compose-border bg-card p-3.5 shadow-compose transition-colors focus-within:border-compose-focus motion-reduce:transition-none max-roomy:p-2.5">
+        <textarea
+          ref={fieldRef}
+          aria-label="What should the session do?"
+          placeholder={chosen ? `What should the session in ${chosen.label} do?` : "What would you like to work on?"}
+          autoFocus={autoFocus && chosen !== null}
+          value={draft.text}
+          onChange={(event) => editDraft(owner, event.target.value)}
+          onKeyDown={handleKeyDown}
+          className="block h-[69px] w-full resize-none border-0 bg-transparent px-1.5 py-[5px] text-16 leading-[1.45] text-foreground outline-none placeholder:text-placeholder"
+        />
+        <div className="mt-[4.5px] flex items-center gap-[5px] max-roomy:flex-wrap max-roomy:gap-0.5">
+          {onAddProject ? (
+            <HoverHint label="Add project">
+              <button type="button" aria-label="Add project" onClick={onAddProject} className="grid h-8 w-9 shrink-0 place-items-center rounded-[9px] bg-secondary text-footer-text focus-visible:outline-2 focus-visible:outline-brand">
+                <WorkspaceIcon name="plus" />
+              </button>
+            </HoverHint>
+          ) : null}
+          {fixedProjectId === undefined ? (
+            <label className={FOOTER_CHIP}>
+              <WorkspaceIcon name="folder" className="max-roomy:hidden" />
+              <select
+                aria-label="Project for the new session"
+                autoFocus={autoFocus && chosen === null}
+                value={projectId ?? ""}
+                onChange={(event) => chooseProject(scope, event.target.value === "" ? null : event.target.value)}
+                className={PROJECT_SELECT}
+              >
+                <option value="">Choose a project</option>
+                {unlisted ? <option value={projectId}>Hidden project</option> : null}
+                {projects.map((project) => (
+                  <option key={project.projectId} value={project.projectId}>{project.folderMissing ? `${project.label} (folder missing)` : project.label}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <span className={FOOTER_CHIP}>
+              <WorkspaceIcon name="folder" className="max-roomy:hidden" />
+              <span className="truncate">{chosen?.label ?? "Hidden project"}</span>
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={!chosen || offline || pending}
+            aria-busy={pending || undefined}
+            aria-describedby={hint ? hintId : undefined}
+            onClick={submit}
+            className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:bg-primary/50 motion-reduce:transition-none"
+          >
+            {pending ? <Spinner className="size-[18px]" /> : <WorkspaceIcon name="send" />}
+            <span className="sr-only">{startLabel}</span>
+          </button>
+        </div>
       </div>
-      {fixedProjectId === undefined && hint ? <p id={hintId} className="mt-2 break-words text-xs text-muted-foreground">{hint}</p> : null}
-      {notice ? <p role="status" className="mt-2 break-words text-xs text-warning-text">{notice}</p> : null}
-      {draft.error ? <p role="alert" className="mt-2 text-xs text-destructive-text">{draft.error}{hasDraft ? " Your text is still here." : ""}</p> : null}
+      {hint ? <p id={hintId} className="mt-2 break-words px-1.5 text-xs text-muted-foreground">{hint}</p> : null}
+      {notice ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">{notice}</p> : null}
+      {draft.error ? <p role="alert" className="mt-2 break-words px-1.5 text-xs text-destructive-text">{draft.error}{hasDraft ? " Your text is still here." : ""}</p> : null}
       {chosen && draft.startedChatId ? (
-        <p role="status" className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+        <p role="status" className="mt-2 flex flex-wrap items-center gap-x-2 px-1.5 text-xs text-muted-foreground">
           <span className="min-w-0 break-words">A session started in {chosen.label} while you were elsewhere.</span>
-          <button type="button" className="shrink-0 font-medium text-foreground underline underline-offset-2" onClick={openStarted}>Open session</button>
+          <button type="button" className="shrink-0 rounded-sm font-medium text-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-brand" onClick={openStarted}>Open session</button>
         </p>
       ) : null}
     </section>

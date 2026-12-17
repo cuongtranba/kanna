@@ -24,9 +24,9 @@ export function ProcessingMessage({ status }: ProcessingMessageProps) {
     <MetaRow className="ml-[1px]">
       <MetaContent>
         {isFailed ? (
-          <X className="size-4.5 text-destructive" />
+          <X aria-hidden strokeWidth={1.7} className="size-4 text-destructive-text" />
         ) : (
-          <Loader2 className="size-4.5 animate-spin text-muted-icon" />
+          <Loader2 aria-hidden strokeWidth={1.7} className="size-4 animate-spin text-muted-foreground" />
         )}
         <AnimatedShinyText className="ml-[1px] text-sm">
           {label}

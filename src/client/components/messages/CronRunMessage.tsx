@@ -22,19 +22,19 @@ export function CronRunMessage({ message, cronJobs }: Props) {
       <div className="flex items-center gap-2">
         <CalendarClock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="text-sm font-medium text-foreground">Cron run</span>
-        <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{message.jobId}</span>
+        <span className="min-w-0 truncate font-mono text-13 text-muted-foreground">{message.jobId}</span>
         <span className="ml-auto flex items-center gap-3">
-          <span className="text-xs text-muted-foreground tabular-nums">
+          <span className="text-13 text-muted-foreground tabular-nums">
             {formatStartedClock(message.firedAt)}
           </span>
           <CronRunStatusPill status={status} />
         </span>
       </div>
-      <p className="mt-1.5 text-sm text-foreground/90">{message.instruction}</p>
+      <p className="mt-1.5 text-sm text-foreground">{message.instruction}</p>
       {message.spawnedChatId ? (
         <Link
           to={chatPath(message.spawnedChatId)}
-          className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+          className="mt-2 inline-flex items-center gap-1.5 text-13 text-footer-text underline-offset-2 hover:text-foreground hover:underline"
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           Open run chat
@@ -50,7 +50,7 @@ export function CronRunStatusPill({ status }: { status: CronRunStatus }) {
 
 export function CronPausedPill() {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-xs font-medium text-muted-foreground">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-chip px-2 py-0.5 text-xs text-muted-foreground">
       <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
       Paused
     </span>

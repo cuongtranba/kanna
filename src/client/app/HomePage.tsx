@@ -1,11 +1,14 @@
 import { useMemo } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
-import { Download, FolderOpen, Plus } from "lucide-react"
+import { Download } from "lucide-react"
 import { Button } from "../components/ui/button"
+import { LandscapeCanvas } from "../components/workspace/LandscapeCanvas"
+import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
+import type { WorkspaceCrumb } from "../components/workspace/WorkspaceHeader"
+import { HOME_LANDSCAPE_SEED } from "../lib/landscape"
 import { useNow } from "../hooks/useNow"
 import { chatPath, PROJECTS_PATH } from "../lib/paneTree"
 import { countSessionsByFilter, projectOptions, sessionIndexOf, type ProjectOption, type SessionEntry } from "../lib/sessionIndex"
-import { cn } from "../lib/utils"
 import { useKannaSidebarStore } from "../stores/kannaSidebarStore"
 import { useKannaStateStore } from "../stores/kannaStateStore"
 import { HOME_SCOPE, useSessionScopeStore } from "../stores/sessionScopeStore"
@@ -41,7 +44,14 @@ function greeting(nowMs: number): string {
   return "Good evening"
 }
 
-const LINK_CLASS = "rounded-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+const HOME_CRUMBS: readonly WorkspaceCrumb[] = [{ label: "Home", icon: "home" }]
+
+const HELLO_LINK = "inline rounded-sm p-0 text-15 text-hello-link hover:underline focus-visible:outline-2 focus-visible:outline-brand max-roomy:text-sm"
+
+function attentionLine(needsYou: number): string {
+  if (needsYou === 0) return "You’re all caught up"
+  return `${needsYou} session${needsYou === 1 ? " needs" : "s need"} your attention`
+}
 
 export function HomeView({
   sessions,
@@ -61,47 +71,31 @@ export function HomeView({
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
 
   return (
-    <WorkspacePageFrame offline={offline}>
-        <header className="mb-8">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{greeting(nowMs)}</h1>
-          <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-15 text-muted-foreground">
-            {counts.needs_you > 0 ? (
-              <button type="button" className={LINK_CLASS} onClick={() => setFilter(HOME_SCOPE, "needs_you")}>
-                <span className="tabular-nums">{counts.needs_you}</span> waiting for you
-              </button>
-            ) : (
-              <span>Nothing is waiting for you</span>
-            )}
-            <span aria-hidden>·</span>
-            <button type="button" className={LINK_CLASS} onClick={() => setFilter(HOME_SCOPE, "running")}>
-              <span className="tabular-nums">{counts.running}</span> running
-            </button>
-          </p>
-        </header>
+    <WorkspacePageFrame offline={offline} crumbs={HOME_CRUMBS} art={<LandscapeCanvas seed={HOME_LANDSCAPE_SEED} scale={1} className="h-full w-full" />}>
+      <div className="pb-[33px] pt-[61px] max-wide:pt-12 max-roomy:bg-linear-to-b max-roomy:from-transparent max-roomy:to-background/54 max-roomy:pb-[23px] max-roomy:pt-[59px]">
+        <h1 className="mb-[9px] break-words font-display text-hello font-normal leading-[1.17] tracking-[-1.7px] text-foreground max-roomy:text-31">{greeting(nowMs)}</h1>
+        <p className="text-sm">
+          <button type="button" className={HELLO_LINK} onClick={() => setFilter(HOME_SCOPE, "needs_you")}>{attentionLine(counts.needs_you)}</button>
+          {" \u00a0·\u00a0 "}
+          <button type="button" className={HELLO_LINK} onClick={() => setFilter(HOME_SCOPE, "running")}>{counts.running} running</button>
+        </p>
+      </div>
 
-        {projects.length === 0 ? (
-          <section aria-labelledby="home-empty-heading" className="rounded-2xl border border-border bg-card p-5">
-            <h2 id="home-empty-heading" className="text-base font-medium text-foreground">Start with a project</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Kanna works inside a folder on this machine. Open one you already have, create a new one, or bring in your Claude Code history.</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button onClick={onOpenProjects} className="gap-1.5"><FolderOpen aria-hidden className="size-4" />Open project</Button>
-              <Button variant="outline" onClick={onCreateProject} className="gap-1.5"><Plus aria-hidden className="size-4" />Create project</Button>
-              <Button variant="ghost" onClick={onImportSessions} className="gap-1.5"><Download aria-hidden className="size-4" />Import Claude sessions</Button>
-            </div>
-          </section>
-        ) : (
-          <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={focusStart} onStart={onStart} onOpen={onOpenStarted} offline={offline} />
-        )}
-
-        <section aria-labelledby="home-sessions-heading" className="mt-10">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 id="home-sessions-heading" className="text-lg font-medium text-foreground">Sessions</h2>
-            <button type="button" className={cn(LINK_CLASS, "shrink-0 text-sm text-muted-foreground")} onClick={onOpenProjects}>
-              Projects
-            </button>
+      {projects.length === 0 ? (
+        <section aria-labelledby="home-empty-heading" className="rounded-[20px] border border-compose-border bg-card p-3.5 shadow-compose max-roomy:p-2.5">
+          <h2 id="home-empty-heading" className="px-1.5 text-16 font-semibold text-foreground">Start with a project</h2>
+          <p className="mt-1 px-1.5 text-sm text-muted-foreground">Kanna works inside a folder on this machine. Open one you already have, create a new one, or bring in your Claude Code history.</p>
+          <div className="mt-4 flex flex-wrap gap-[5px]">
+            <Button onClick={onOpenProjects} className="gap-1.5 rounded-[9px] hover:bg-primary-hover"><WorkspaceIcon name="folder" />Open project</Button>
+            <Button variant="none" size="sm" onClick={onCreateProject} className="gap-1.5 rounded-[9px] bg-secondary text-footer-text hover:bg-hover"><WorkspaceIcon name="plus" />Create project</Button>
+            <Button variant="none" size="sm" onClick={onImportSessions} className="gap-1.5 rounded-[9px] text-footer-text hover:bg-hover"><Download aria-hidden className="size-[18px]" />Import Claude sessions</Button>
           </div>
-          <SessionList scope={HOME_SCOPE} sessions={sessions} nowMs={nowMs} mutedChatIds={mutedChatIds} onOpenChat={onOpenChat} />
         </section>
+      ) : (
+        <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={focusStart} onStart={onStart} onOpen={onOpenStarted} onAddProject={onCreateProject} offline={offline} />
+      )}
+
+      <SessionList scope={HOME_SCOPE} title="Sessions" sessions={sessions} nowMs={nowMs} mutedChatIds={mutedChatIds} onOpenChat={onOpenChat} />
     </WorkspacePageFrame>
   )
 }

@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from "react"
 import { Asterisk, ChevronRight, Slash, UserRound } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import type { TranscriptMessageOf } from "../../../shared/types"
-import { MetaRow, MetaLabel, MetaText, MetaPill, ExpandableRow, VerticalLineContainer } from "./shared"
+import { MetaRow, MetaLabel, MetaText, MetaPill, ExpandableRow, VerticalLineContainer, TRANSCRIPT_CODE_CLASS } from "./shared"
 import { toTitleCase } from "../../lib/formatters"
 import { toolIconByName } from "../../lib/toolPresentation"
 import { cn } from "../../lib/utils"
@@ -10,6 +10,9 @@ import { mcpToolName, parseMcpToolName } from "../../../shared/tools"
 import { createToggleStore } from "../../lib/createToggleStore"
 
 const CollapsibleSectionStore = createToggleStore("CollapsibleSection")
+
+const SECTION_TOGGLE_CLASS =
+  "flex cursor-pointer items-center gap-1 rounded-[7px] text-footer-text transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"
 const ExpandableMcpServerStore = createToggleStore("ExpandableMcpServer")
 const RawMessageSectionStore = createToggleStore("RawMessageSection")
 
@@ -24,10 +27,10 @@ function CollapsibleSectionInner({ title, count, children, badge }: { title: str
   if (count === 0) return null
   return (
     <div className="flex flex-col gap-1.5">
-      <button onClick={() => setOpen(!open)} className="flex items-center gap-1 cursor-pointer group/section hover:opacity-60 transition-opacity">
-        <ChevronRight className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform duration-200", open && "rotate-90")} />
-        <span className="text-muted-foreground font-medium">{title}</span>
-        <span className="text-muted-foreground/60">{count}</span>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={SECTION_TOGGLE_CLASS}>
+        <ChevronRight aria-hidden strokeWidth={1.7} className={cn("size-3.5 text-chevron transition-transform duration-200 motion-reduce:transition-none", open && "rotate-90")} />
+        <span>{title}</span>
+        <span className="tabular-nums text-muted-foreground">{count}</span>
         {badge}
       </button>
       {open && <div className="ml-5">{children}</div>}
@@ -73,9 +76,9 @@ interface McpServerWithTools {
 function StatusDot({ status }: { status: string }) {
   let color: string
   if (status === "connected") {
-    color = "bg-success"
+    color = "bg-status-done"
   } else if (status === "pending") {
-    color = "bg-warning"
+    color = "bg-status-waiting"
   } else {
     color = "bg-destructive"
   }
@@ -104,22 +107,22 @@ function ExpandableMcpServerInner({ server }: { server: McpServerWithTools }) {
         onClick={() => isConnected && server.tools.length > 0 && setOpen(!open)}
         className={cn(
           "flex items-center gap-1.5",
-          isConnected && server.tools.length > 0 && "cursor-pointer hover:opacity-60 transition-opacity"
+          isConnected && server.tools.length > 0 && "cursor-pointer rounded-[7px] transition-colors duration-150 hover:text-foreground motion-reduce:transition-none"
         )}
       >
         {isConnected && server.tools.length > 0 && (
-          <ChevronRight className={cn("h-3 w-3 text-muted-foreground transition-transform duration-200", open && "rotate-90")} />
+          <ChevronRight aria-hidden strokeWidth={1.7} className={cn("size-3 text-chevron transition-transform duration-200 motion-reduce:transition-none", open && "rotate-90")} />
         )}
         <StatusDot status={server.status} />
-        <span className="text-muted-foreground font-medium">{toTitleCase(server.name)}</span>
+        <span className="text-footer-text">{toTitleCase(server.name)}</span>
         {isConnected ? (
-          <span className="text-muted-foreground/50">{server.tools.length} tools</span>
+          <span className="tabular-nums text-muted-foreground">{server.tools.length} tools</span>
         ) : (
-          <span className="text-muted-foreground/50">{statusLabel(server.status)}</span>
+          <span className="text-muted-foreground">{statusLabel(server.status)}</span>
         )}
       </button>
       {!isConnected && server.error && (
-        <span className="text-destructive ml-5">{server.error}</span>
+        <span className="ml-5 text-destructive-text">{server.error}</span>
       )}
       {open && server.tools.length > 0 && (
         <div className="flex flex-wrap gap-1.5 ml-5">
@@ -149,7 +152,7 @@ function McpServerSection({ servers }: { servers: McpServerWithTools[] }) {
   const badge = disconnected.length > 0 ? (
     <span className="flex items-center gap-1 ml-1">
       <StatusDot status="failed" />
-      <span className="text-muted-foreground/60">{disconnected.length} disconnected</span>
+      <span className="text-muted-foreground">{disconnected.length} disconnected</span>
     </span>
   ) : null
 
@@ -172,12 +175,12 @@ function RawMessageSectionInner({ rawJson }: { rawJson: string }) {
   const setOpen = RawMessageSectionStore.useScopedStore((s) => s.set)
   return (
     <div className="flex flex-col gap-1.5">
-      <button onClick={() => setOpen(!open)} className="flex items-center gap-1 cursor-pointer group/section hover:opacity-60 transition-opacity">
-        <ChevronRight className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform duration-200", open && "rotate-90")} />
-        <span className="text-muted-foreground font-medium">Raw Message</span>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={SECTION_TOGGLE_CLASS}>
+        <ChevronRight aria-hidden strokeWidth={1.7} className={cn("size-3.5 text-chevron transition-transform duration-200 motion-reduce:transition-none", open && "rotate-90")} />
+        <span>Raw Message</span>
       </button>
       {open && (
-        <pre className="ml-5 text-xs whitespace-pre-wrap break-all border border-border rounded-md p-3 overflow-x-auto max-h-96 overflow-y-auto">
+        <pre className={cn(TRANSCRIPT_CODE_CLASS, "ml-5 max-h-96 overflow-auto whitespace-pre-wrap break-all text-xs")}>
           {rawJson}
         </pre>
       )}
@@ -223,7 +226,7 @@ export function SystemMessage({ message, rawJson }: Props) {
     <MetaRow>
       <ExpandableRow
         expandedContent={
-          <VerticalLineContainer className="my-4 text-xs">
+          <VerticalLineContainer className="my-3 text-13">
             <div className="flex flex-col gap-3">
               <MetaText>{message.model}</MetaText>
               <PillSection title="Tools" items={coreTools} getIcon={(tool) => toolIconByName(tool)} />
@@ -235,7 +238,9 @@ export function SystemMessage({ message, rawJson }: Props) {
           </VerticalLineContainer>
         }
       >
-        <Asterisk className="h-5 w-5 text-logo" />
+        <div className="relative flex size-5 items-center justify-center">
+          <Asterisk aria-hidden strokeWidth={1.7} className="size-4 text-brand" />
+        </div>
         <MetaLabel>Session Started</MetaLabel>
       </ExpandableRow>
     </MetaRow>

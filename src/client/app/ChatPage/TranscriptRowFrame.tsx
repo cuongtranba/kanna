@@ -1,6 +1,7 @@
 import { type ReactNode, memo } from "react"
 import { KannaTranscriptRow, type ResolvedTranscriptRow } from "../KannaTranscript"
 import { cn } from "../../lib/utils"
+import { KannaMark } from "../../components/workspace/WorkspaceIcon"
 import { DELEGATE_SUBAGENT_TOOL_NAME } from "../subagent-run-placement"
 
 
@@ -18,6 +19,7 @@ interface TranscriptRowFrameProps {
   arriveIndex: number | undefined
   toolGroupExpanded: boolean | undefined
   runTree: ReactNode
+  authorLabel?: string | null
 }
 
 function TranscriptRowFrameImpl({
@@ -26,11 +28,12 @@ function TranscriptRowFrameImpl({
   arriveIndex,
   toolGroupExpanded,
   runTree,
+  authorLabel = null,
 }: TranscriptRowFrameProps) {
   return (
     <div
       className={cn(
-        "mx-auto w-full max-w-[800px]",
+        "mx-auto w-full max-w-[750px]",
         gapClass,
         arriveIndex !== undefined && "kanna-transcript-row-in",
       )}
@@ -39,6 +42,12 @@ function TranscriptRowFrameImpl({
         : { animationDelay: `calc(${arriveIndex} * var(--motion-stagger-loose))` }}
       data-transcript-row-id={row.id}
     >
+      {authorLabel ? (
+        <div className="mb-4 flex items-center gap-[9px]">
+          <KannaMark />
+          <strong className="min-w-0 truncate text-sm font-semibold text-foreground">{authorLabel}</strong>
+        </div>
+      ) : null}
       <KannaTranscriptRow row={row} toolGroupExpanded={toolGroupExpanded} />
       {runTree}
     </div>

@@ -14,7 +14,7 @@ export function StackChatCreateSlot({ stack, projects, onCreateStackChat }: Stac
   const loading = useKannaSidebarStore((s) => s.stackChatLoading)
   const close = useKannaSidebarStore((s) => s.closeStackChatCreate)
   if (stack.id !== createId) return null
-  if (loading) return <p className="text-xs text-muted-foreground">Loading worktrees…</p>
+  if (loading) return <p className="py-1 text-13 text-muted-foreground">Loading worktrees…</p>
   const rowProjects = stack.projectIds.map((pid) => ({
     id: pid,
     title: projects.find((p) => p.id === pid)?.title ?? pid,

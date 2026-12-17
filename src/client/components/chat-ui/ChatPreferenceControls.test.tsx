@@ -97,8 +97,10 @@ describe("ChatPreferenceControls", () => {
         onPlanModeChange={() => {}}
       />
     )
-    expect(html).toContain("min-h-[36px]")
+    expect(html).toContain("px-[9px] py-[7px]")
+    expect(html).toContain("rounded-[9px]")
     expect(html).toContain("touch-manipulation")
+    expect(html).toContain("focus-visible:outline-brand")
   })
 
   test("locks the model picker when a model lock is supplied", () => {

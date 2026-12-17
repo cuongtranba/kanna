@@ -1,5 +1,7 @@
 import { withScopedStore } from "../../lib/createScopedStore"
 import { Check, ChevronLeft } from "lucide-react"
+import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
+import { CARD_GHOST_ACTION, CARD_PRIMARY_ACTION } from "../../app/ChatPage/detail/cardActions"
 import type { AskUserQuestionAnswerMap, AskUserQuestionItem, AskUserQuestionOption } from "../../../shared/types"
 import { cn } from "../../lib/utils"
 import { askUserQuestionKey, effectiveAskUserQuestionAnswers } from "../../lib/askUserQuestionJson"
@@ -16,7 +18,8 @@ function QuestionCard({
   currentIndex,
   totalQuestions,
   onBack,
-  children
+  children,
+  actions,
 }: {
   question: string
   header?: string
@@ -24,6 +27,7 @@ function QuestionCard({
   totalQuestions: number
   onBack?: () => void
   children: React.ReactNode
+  actions: React.ReactNode
 }) {
   const showBackButton = onBack && currentIndex > 0
   const hasMeta = showBackButton || totalQuestions > 1 || Boolean(header)
@@ -31,8 +35,10 @@ function QuestionCard({
   if (showBackButton) {
     backOrProgress = (
       <button
+        type="button"
+        aria-label="Previous question"
         onClick={onBack}
-        className="text-muted-foreground hover:opacity-60 transition-opacity flex items-center"
+        className="flex items-center rounded-md text-muted-foreground transition-opacity hover:opacity-60 focus-visible:outline-2 focus-visible:outline-brand"
       >
         <ChevronLeft className="h-4 w-4 -ml-0.5" strokeWidth={3} />
       </button>
@@ -46,9 +52,9 @@ function QuestionCard({
   }
 
   return (
-    <div className="rounded-2xl border border-border overflow-hidden">
+    <div className="my-[18px] w-full overflow-hidden rounded-[14px] border border-card-border bg-background">
       <div className="relative">
-        <div className="p-3 px-4 bg-card border-b border-border">
+        <div className="px-[17px] pt-[17px] pb-3">
           {hasMeta && (
             <div className="flex flex-row items-center gap-2 mb-1">
               {backOrProgress}
@@ -57,7 +63,7 @@ function QuestionCard({
               ) : null}
             </div>
           )}
-          <h3 className="font-medium text-foreground text-sm text-pretty">{question}</h3>
+          <h3 className="text-15 font-semibold text-foreground text-pretty">{question}</h3>
         </div>
         {totalQuestions > 1 && (
           <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-border">
@@ -69,6 +75,7 @@ function QuestionCard({
         )}
       </div>
       {children}
+      <div className="flex flex-wrap items-center gap-[9px] border-t border-border p-[17px] max-roomy:p-3">{actions}</div>
     </div>
   )
 }
@@ -76,9 +83,9 @@ function QuestionCard({
 function OptionContent({ label, description }: { label: string; description?: string }) {
   return (
     <>
-      <span className="text-foreground text-sm">{label}</span>
+      <span className="text-15 text-foreground">{label}</span>
       {description && (
-        <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
+        <p className="mt-0.5 text-13 text-muted-foreground">{description}</p>
       )}
     </>
   )
@@ -97,11 +104,11 @@ function Checkbox({
     "flex-shrink-0 w-5 h-5 border-1 flex items-center justify-center",
     multiSelect ? "rounded" : "rounded-full",
     selected
-      ? "border-transparent bg-foreground"
-      : "border-muted-foreground/50 bg-background",
+      ? "border-transparent bg-primary"
+      : "border-input bg-background",
     onClick && selected && "cursor-pointer"
   )
-  const content = selected ? <Check strokeWidth={3} className="translate-y-[0.5px] h-3 w-3 text-white dark:text-background" /> : null
+  const content = selected ? <Check strokeWidth={3} className="translate-y-[0.5px] h-3 w-3 text-primary-foreground" /> : null
   if (onClick) {
     return (
       <button type="button" onClick={onClick} className={className}>
@@ -117,22 +124,21 @@ function OptionRow({
   selected,
   multiSelect,
   onClick,
-  isLast
 }: {
   option: AskUserQuestionOption
   selected: boolean
   multiSelect?: boolean
   onClick?: () => void
-  isLast?: boolean
 }) {
-  const baseClasses = "w-full text-left p-3 pt-2.5 pl-4 pr-5 bg-background"
-  const borderClass = !isLast ? "border-b border-border" : ""
+  const baseClasses = "w-full border-t border-border bg-background px-[17px] py-3 text-left"
 
   if (onClick) {
     return (
       <button
         onClick={onClick}
-        className={cn(baseClasses, borderClass, "transition-colors cursor-pointer")}
+        type="button"
+        aria-pressed={selected}
+        className={cn(baseClasses, "cursor-pointer transition-colors hover:bg-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand")}
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex-1 min-w-0">
@@ -145,7 +151,7 @@ function OptionRow({
   }
 
   return (
-    <div className={cn(baseClasses, borderClass)}>
+    <div className={baseClasses}>
       <OptionContent label={option.label} description={option.description} />
     </div>
   )
@@ -255,67 +261,69 @@ function AskUserQuestionInteractiveInner(
   const selectedOptions = getSelectedOptions(currentQuestion)
   const customInput = customInputs[askUserQuestionKey(currentQuestion)] || ""
 
-  return (
-    <div className="w-full space-y-3">
-      <QuestionCard
-        question={currentQuestion.question}
-        header={currentQuestion.header}
-        currentIndex={currentIndex}
-        totalQuestions={questions.length}
-        onBack={currentIndex > 0 ? handleBack : undefined}
-      >
-        {currentQuestion.options?.map((option) => (
-          <OptionRow
-            key={option.label}
-            option={option}
-            selected={selectedOptions.includes(option.label)}
-            multiSelect={currentQuestion.multiSelect}
-            onClick={() => handleOptionSelect(currentQuestion, option.label)}
-          />
-        ))}
-        <div className="transition-colors bg-background">
-          <div className="flex pr-5 items-center justify-between gap-3">
-            <input
-              type="text"
-              value={customInput}
-              onChange={(e) => handleCustomInputChange(currentQuestion, e.target.value)}
-              onKeyDown={handleCustomInputEnter}
-              placeholder="Other..."
-              className="flex-1 px-3 !py-1 pl-4 min-h-[55px] min-w-0 text-sm bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-md text-foreground placeholder:text-muted-foreground"
-            />
-            <Checkbox
-              selected={Boolean(customInput)}
-              multiSelect={currentQuestion.multiSelect}
-              onClick={currentQuestion.multiSelect && customInput ? () => clearCustomInput(currentQuestion) : undefined}
-            />
-          </div>
-        </div>
-      </QuestionCard>
+  const actions = (
+    <>
+      {!isLastQuestion && currentHasAnswer && (currentQuestion.multiSelect || Boolean(customInput)) && (
+        <Button variant="none" size="none" onClick={handleNext} className={CARD_PRIMARY_ACTION}>Next</Button>
+      )}
+      {isLastQuestion && (
+        <Button
+          variant="none"
+          size="none"
+          onClick={handleSubmit}
+          pending={submitPending}
+          disabled={!allQuestionsAnswered || responding}
+          className={cn(CARD_PRIMARY_ACTION, !allQuestionsAnswered && "cursor-not-allowed")}
+        >
+          {submitPending ? null : <WorkspaceIcon name="done" />}
+          Submit
+        </Button>
+      )}
+      {onCancel ? (
+        <Button variant="none" size="none" className={CARD_GHOST_ACTION} pending={cancelPending} disabled={submitPending} onClick={onCancel}>
+          {cancelPending ? null : <WorkspaceIcon name="close" />}
+          Cancel
+        </Button>
+      ) : null}
+    </>
+  )
 
-      <div className="flex items-center mx-2">
-        {onCancel ? (
-          <Button size="sm" variant="outline" className="rounded-full" pending={cancelPending} disabled={submitPending} onClick={onCancel}>
-            Cancel
-          </Button>
-        ) : null}
-        <div className="ml-auto flex gap-2">
-          {!isLastQuestion && currentHasAnswer && (currentQuestion.multiSelect || Boolean(customInput)) && (
-            <Button size="sm" onClick={handleNext}>Next</Button>
-          )}
-          {isLastQuestion && (
-            <Button
-              size="sm"
-              onClick={handleSubmit}
-              pending={submitPending}
-              disabled={!allQuestionsAnswered || responding}
-              className={cn(!allQuestionsAnswered && "opacity-50 cursor-not-allowed", "rounded-full")}
-            >
-              Submit
-            </Button>
-          )}
+  return (
+    <QuestionCard
+      question={currentQuestion.question}
+      header={currentQuestion.header}
+      currentIndex={currentIndex}
+      totalQuestions={questions.length}
+      onBack={currentIndex > 0 ? handleBack : undefined}
+      actions={actions}
+    >
+      {currentQuestion.options?.map((option) => (
+        <OptionRow
+          key={option.label}
+          option={option}
+          selected={selectedOptions.includes(option.label)}
+          multiSelect={currentQuestion.multiSelect}
+          onClick={() => handleOptionSelect(currentQuestion, option.label)}
+        />
+      ))}
+      <div className="border-t border-border bg-background">
+        <div className="flex items-center justify-between gap-3 pr-[17px]">
+          <input
+            type="text"
+            value={customInput}
+            onChange={(e) => handleCustomInputChange(currentQuestion, e.target.value)}
+            onKeyDown={handleCustomInputEnter}
+            placeholder="Other..."
+            className="min-h-[52px] min-w-0 flex-1 rounded-md bg-transparent px-[17px] text-15 text-foreground outline-none placeholder:text-placeholder focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          />
+          <Checkbox
+            selected={Boolean(customInput)}
+            multiSelect={currentQuestion.multiSelect}
+            onClick={currentQuestion.multiSelect && customInput ? () => clearCustomInput(currentQuestion) : undefined}
+          />
         </div>
       </div>
-    </div>
+    </QuestionCard>
   )
 }
 

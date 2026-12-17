@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react"
-import { Bot, Code2, FileCode2, FileText, Image, LayoutDashboard, ListOrdered, Network, Plus, SquareTerminal, X } from "lucide-react"
+import { Bot, Code2, FileCode2, FileText, Image, LayoutDashboard, ListOrdered, Network, SquareTerminal } from "lucide-react"
 import { getProviderCatalog } from "../../../shared/provider-model-types"
 import type { ChatBackgroundTask, ChatHistoryPage, ChatRuntime, HydratedTranscriptMessage, QueuedChatMessage, ResolvedStackBinding, SubagentRunSummary, TranscriptEntry } from "../../../shared/types"
 import { BackgroundTasksSection } from "../../app/BackgroundTasksSection"
@@ -10,6 +10,8 @@ import { runStepsKey, useInspectorActivityStore } from "../../stores/inspectorAc
 import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
 import { useTranscriptJumpStore, type TranscriptViewer } from "../../stores/transcriptJumpStore"
 import { Button } from "../ui/button"
+import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
+import { INSPECTOR_EMPTY, INSPECTOR_ICON_STROKE, INSPECTOR_META, INSPECTOR_ROW, RUN_STATUS_TEXT } from "./inspectorStyle"
 
 export const INSPECTOR_SECTIONS = ["changes", "terminal", "activity", "artifacts", "context"] as const
 export type InspectorSection = (typeof INSPECTOR_SECTIONS)[number]
@@ -70,16 +72,16 @@ export function Inspector({ owner, section, onSectionChange, onClose, panels, fo
 
   return (
     <section role="region" aria-label="Inspector" className="@container flex h-full min-h-0 flex-col border-l border-border bg-background">
-      <header className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
+      <header className="flex min-h-[58px] shrink-0 items-center gap-[9px] py-2 pl-[22px] pr-[13px] @max-md:pl-[13px]">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-foreground">{owner?.title ?? "No session in focus"}</p>
-          {owner?.checkoutLabel ? <p className="truncate text-xs text-muted-foreground">{owner.checkoutLabel}</p> : null}
+          <p className="truncate text-sm font-semibold text-foreground">{owner?.title ?? "No session in focus"}</p>
+          {owner?.checkoutLabel ? <p className={cn("truncate", INSPECTOR_META)}>{owner.checkoutLabel}</p> : null}
         </div>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Close inspector" className="shrink-0" onClick={onClose}>
-          <X aria-hidden className="size-4" />
+        <Button type="button" variant="ghost" size="icon" aria-label="Close inspector" className="shrink-0 text-header-text" onClick={onClose}>
+          <WorkspaceIcon name="close" />
         </Button>
       </header>
-      <div ref={tablistRef} role="tablist" aria-label="Inspector sections" className="flex shrink-0 flex-wrap gap-1 border-b border-border px-2 py-1.5">
+      <div ref={tablistRef} role="tablist" aria-label="Inspector sections" className="mx-[13px] flex shrink-0 gap-[3px] overflow-x-auto border-b border-border pb-[13px]">
         {INSPECTOR_SECTIONS.map((candidate) => (
           <button
             key={candidate}
@@ -92,8 +94,8 @@ export function Inspector({ owner, section, onSectionChange, onClose, panels, fo
             onClick={() => onSectionChange(candidate)}
             onKeyDown={handleTabKey}
             className={cn(
-              "shrink-0 rounded-md px-2.5 py-1 text-sm @max-md:px-2 @max-md:text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-              candidate === section ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+              "flex shrink-0 cursor-pointer items-center whitespace-nowrap rounded-[8px] px-3 py-1.5 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none @max-md:px-1.5 @max-md:text-13",
+              candidate === section ? "bg-chip font-[550] text-tab-text-active" : "text-muted-foreground hover:bg-hover",
             )}
           >
             {SECTION_LABELS[candidate]}
@@ -108,11 +110,11 @@ export function Inspector({ owner, section, onSectionChange, onClose, panels, fo
 }
 
 function PanelScroll({ children }: { children: ReactNode }) {
-  return <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3">{children}</div>
+  return <div className="min-h-0 flex-1 space-y-[22px] overflow-y-auto px-[13px] pb-[18px] pt-[14px]">{children}</div>
 }
 
 function PanelHeading({ id, children }: { id: string; children: ReactNode }) {
-  return <h3 id={id} className="mb-2 text-xs font-medium text-muted-foreground">{children}</h3>
+  return <h3 id={id} className="mb-[7px] px-2.5 text-13 font-[550] text-muted-foreground">{children}</h3>
 }
 
 function firstLine(text: string): string {
@@ -167,23 +169,23 @@ function RunSteps({ chatId, run, loadRunEntries }: { chatId: string; run: Subage
   }
 
   return (
-    <li className="rounded-lg border border-border">
-      <div className="flex items-center gap-2 px-3 py-2">
-        <Bot aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+    <li className={INSPECTOR_ROW}>
+      <div className="flex items-center gap-[9px] px-2.5 py-2">
+        <Bot aria-hidden strokeWidth={INSPECTOR_ICON_STROKE} className="size-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm text-foreground">{run.label ?? run.subagentName}</p>
-          <p className="truncate text-xs text-muted-foreground">{run.subagentName} · {run.status} · {run.entryCount} steps</p>
+          <p className={cn("mt-[3px] truncate", INSPECTOR_META)}>{run.subagentName} · <span className={RUN_STATUS_TEXT[run.status]}>{run.status}</span> · {run.entryCount} steps</p>
         </div>
         <Button type="button" size="sm" variant="ghost" className="shrink-0" aria-expanded={expanded} onClick={handleToggle}>
           {expanded ? "Hide steps" : "Show steps"}
         </Button>
       </div>
       {expanded ? (
-        <div className="border-t border-border px-3 py-2">
-          {loading && pages === null ? <p role="status" className="text-xs text-muted-foreground">Loading steps…</p> : null}
-          <ol className="space-y-1">
+        <div className="pb-2 pl-[35px] pr-2.5">
+          {loading && pages === null ? <p role="status" className={INSPECTOR_META}>Loading steps…</p> : null}
+          <ol className="space-y-1 border-l border-border pl-[9px]">
             {(pages?.entries ?? []).map((entry) => (
-              <li key={entry._id} className="truncate text-xs text-foreground">{stepSummary(entry)}</li>
+              <li key={entry._id} className="truncate text-13 text-foreground">{stepSummary(entry)}</li>
             ))}
           </ol>
           {pages?.hasOlder ? (
@@ -201,13 +203,13 @@ export function ActivityPanel({ chatId, queuedMessages, backgroundTasks, subagen
     <PanelScroll>
       <section aria-labelledby="inspector-queue">
         <PanelHeading id="inspector-queue">Queue</PanelHeading>
-        {queuedMessages.length === 0 ? <p className="text-sm text-muted-foreground">Nothing queued.</p> : (
+        {queuedMessages.length === 0 ? <p className={INSPECTOR_EMPTY}>Nothing queued.</p> : (
           <>
-            <p className="mb-1 text-sm text-foreground">{queuedMessages.length} queued</p>
-            <ol className="space-y-1">
+            <p className={cn("mb-1 px-2.5", INSPECTOR_META)}>{queuedMessages.length} queued</p>
+            <ol>
               {queuedMessages.map((message) => (
-                <li key={message.id} className="flex min-w-0 items-center gap-2 text-sm text-foreground">
-                  <ListOrdered aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                <li key={message.id} className={cn("flex min-w-0 items-center gap-[9px] px-2.5 py-2 text-sm text-foreground", INSPECTOR_ROW)}>
+                  <ListOrdered aria-hidden strokeWidth={INSPECTOR_ICON_STROKE} className="size-4 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 truncate">{firstLine(message.content) || "Attachment only"}</span>
                 </li>
               ))}
@@ -217,12 +219,12 @@ export function ActivityPanel({ chatId, queuedMessages, backgroundTasks, subagen
       </section>
       <section aria-labelledby="inspector-tasks">
         <PanelHeading id="inspector-tasks">Background tasks</PanelHeading>
-        {backgroundTasks.length === 0 ? <p className="text-sm text-muted-foreground">No background tasks running.</p> : <BackgroundTasksSection chatId={chatId} tasks={backgroundTasks} />}
+        {backgroundTasks.length === 0 ? <p className={INSPECTOR_EMPTY}>No background tasks running.</p> : <BackgroundTasksSection chatId={chatId} tasks={backgroundTasks} />}
       </section>
       <section aria-labelledby="inspector-runs">
         <PanelHeading id="inspector-runs">Subagent runs</PanelHeading>
-        {runs.length === 0 ? <p className="text-sm text-muted-foreground">No subagent runs in this session.</p> : (
-          <ul className="space-y-2">
+        {runs.length === 0 ? <p className={INSPECTOR_EMPTY}>No subagent runs in this session.</p> : (
+          <ul className="space-y-0.5">
             {runs.map((run) => <RunSteps key={run.runId} chatId={chatId} run={run} loadRunEntries={loadRunEntries} />)}
           </ul>
         )}
@@ -254,13 +256,13 @@ function ArtifactRow({ viewer, artifact }: { viewer: TranscriptViewer; artifact:
   const Icon = ARTIFACT_ICONS[artifact.kind]
   const handleJump = () => requestJump(viewer, artifact.messageId, sourceKey)
   return (
-    <li data-artifact-id={artifact.id} className="flex items-start gap-2 rounded-lg border border-border px-3 py-2">
-      <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+    <li data-artifact-id={artifact.id} className={cn("flex items-start gap-[9px] px-2.5 py-2", INSPECTOR_ROW)}>
+      <Icon aria-hidden strokeWidth={INSPECTOR_ICON_STROKE} className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
         <p data-artifact-label className="truncate text-sm text-foreground">{artifact.label}</p>
-        <p className="truncate text-xs text-muted-foreground">{ARTIFACT_KIND_LABELS[artifact.kind]}</p>
+        <p className={cn("mt-[3px] truncate", INSPECTOR_META)}>{ARTIFACT_KIND_LABELS[artifact.kind]}</p>
         {outcome === "not-loaded" ? (
-          <p role="status" className="mt-1 text-xs text-muted-foreground">Not in the loaded transcript. Load older messages in the session to reach it.</p>
+          <p role="status" className={cn("mt-1", INSPECTOR_META)}>Not in the loaded transcript. Load older messages in the session to reach it.</p>
         ) : null}
       </div>
       <Button type="button" size="sm" variant="ghost" className="shrink-0" pending={outcome === "looking"} onClick={handleJump}>Jump to source</Button>
@@ -272,8 +274,8 @@ export function ArtifactsPanel({ viewer, localPath, messages }: { viewer: Transc
   const artifacts = useMemo(() => indexArtifacts(messages, localPath), [localPath, messages])
   return (
     <PanelScroll>
-      {artifacts.length === 0 ? <p className="text-sm text-muted-foreground">No rendered output in the loaded transcript yet.</p> : (
-        <ul className="space-y-2" aria-label="Rendered output">
+      {artifacts.length === 0 ? <p className={INSPECTOR_EMPTY}>No rendered output in the loaded transcript yet.</p> : (
+        <ul className="space-y-0.5" aria-label="Rendered output">
           {artifacts.map((artifact) => <ArtifactRow key={artifact.id} viewer={viewer} artifact={artifact} />)}
         </ul>
       )}
@@ -290,8 +292,8 @@ interface ContextPanelProps {
 function ContextRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="break-words text-sm text-foreground">{children}</dd>
+      <dt className={INSPECTOR_META}>{label}</dt>
+      <dd className="mt-[3px] break-words text-sm text-foreground">{children}</dd>
     </div>
   )
 }
@@ -301,8 +303,8 @@ export function ContextPanel({ runtime, entries, resolvedBindings }: ContextPane
   const memoryFiles = useMemo(() => [...new Set(entries.flatMap((entry) => entry.kind === "memory_loaded" ? [entry.path] : []))], [entries])
   return (
     <PanelScroll>
-      <dl className="space-y-3">
-        <ContextRow label="Working folder"><span className="font-mono text-xs">{runtime.localPath}</span></ContextRow>
+      <dl className="space-y-[14px] px-2.5">
+        <ContextRow label="Working folder"><span className="break-all rounded-[6px] bg-code-bg px-1.5 py-0.5 font-mono text-xs">{runtime.localPath}</span></ContextRow>
         <ContextRow label="Agent">{runtime.provider === null ? "Not started yet" : getProviderCatalog(runtime.provider).label}</ContextRow>
         <ContextRow label="Mode">{runtime.planMode ? "Plan mode on" : "Plan mode off"}</ContextRow>
         <ContextRow label="Permissions">{runtime.policyOverride === null ? "Project default" : "Changed for this session"}</ContextRow>
@@ -320,7 +322,7 @@ export function ContextPanel({ runtime, entries, resolvedBindings }: ContextPane
             <ul className="space-y-0.5">
               {memoryFiles.map((path) => (
                 <li key={path} className="flex min-w-0 items-center gap-1.5">
-                  <FileText aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                  <FileText aria-hidden strokeWidth={INSPECTOR_ICON_STROKE} className="size-3.5 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 break-all font-mono text-xs">{path}</span>
                 </li>
               ))}
@@ -350,19 +352,19 @@ interface TerminalPanelProps {
 export function TerminalPanel({ terminals, onShow, onNew }: TerminalPanelProps) {
   return (
     <PanelScroll>
-      {terminals.length === 0 ? <p className="text-sm text-muted-foreground">No terminals for this project yet.</p> : (
-        <ul className="space-y-2">
+      {terminals.length === 0 ? <p className={INSPECTOR_EMPTY}>No terminals for this project yet.</p> : (
+        <ul className="space-y-0.5">
           {terminals.map((terminal) => (
-            <li key={terminal.id} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
-              <SquareTerminal aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            <li key={terminal.id} className={cn("flex items-center gap-[9px] px-2.5 py-1.5", INSPECTOR_ROW)}>
+              <SquareTerminal aria-hidden strokeWidth={INSPECTOR_ICON_STROKE} className="size-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate text-sm text-foreground">{terminal.title}</span>
               <Button type="button" size="sm" variant="ghost" className="shrink-0" aria-label={`Show ${terminal.title}`} onClick={() => onShow(terminal.id)}>Show</Button>
             </li>
           ))}
         </ul>
       )}
-      <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={onNew}>
-        <Plus aria-hidden className="size-4" />New terminal
+      <Button type="button" variant="outline" className="ml-2.5" onClick={onNew}>
+        <WorkspaceIcon name="plus" className="size-4" />New terminal
       </Button>
     </PanelScroll>
   )

@@ -1,4 +1,4 @@
-import {  Minimize } from "lucide-react"
+import { Minimize } from "lucide-react"
 import type { TranscriptMessageOf } from "../../../shared/types"
 import { MetaRow, MetaLabel, ExpandableRow, VerticalLineContainer } from "./shared"
 import { renderMarkdownToReact } from "../lexical/markdown/lexicalToReact"
@@ -12,15 +12,15 @@ export function CompactSummaryMessage({ message }: Props) {
     <MetaRow>
       <ExpandableRow
         expandedContent={
-          <VerticalLineContainer className="my-4 text-xs">
+          <VerticalLineContainer className="my-3 text-sm">
             <div className="prose prose-sm dark:prose-invert max-w-none">
               {renderMarkdownToReact(message.summary)}
             </div>
           </VerticalLineContainer>
         }
       >
-        <div className="w-5 h-5 relative flex items-center justify-center">
-          <Minimize className="h-4.5 w-4.5 text-muted-foreground" />
+        <div className="relative flex size-5 items-center justify-center">
+          <Minimize aria-hidden strokeWidth={1.7} className="size-4 text-muted-foreground" />
         </div>
         <MetaLabel>Summarized</MetaLabel>
       </ExpandableRow>

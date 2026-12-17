@@ -3,11 +3,13 @@ import type { GitWorktree, SidebarProjectGroup } from "../../shared/types"
 import { clampRounded } from "../../shared/numeric"
 import { localStorageAdapter } from "../adapters/storage.adapter"
 import type { StoragePort } from "../ports/storagePort"
+import { isCompactRailViewport } from "../lib/viewport"
 
 const SIDEBAR_WIDTH_STORAGE_KEY = "kanna:sidebar-width"
 const RAIL_VIEW_STORAGE_KEY = "kanna:rail-view"
-export const DEFAULT_SIDEBAR_WIDTH = 275
-export const MIN_SIDEBAR_WIDTH = 220
+export const DEFAULT_SIDEBAR_WIDTH = 244
+export const COMPACT_SIDEBAR_WIDTH = 213
+export const MIN_SIDEBAR_WIDTH = 200
 export const MAX_SIDEBAR_WIDTH = 520
 
 export interface KannaSidebarStorePorts {
@@ -24,7 +26,7 @@ export function clampSidebarWidth(width: number) {
 }
 
 export interface ResolveSidebarWidthArgs {
-  requestedWidth: number
+  requestedWidth: number | null
   viewportWidth: number
   contentMinWidth?: number
 }
@@ -34,22 +36,33 @@ export function resolveSidebarWidth({
   viewportWidth,
   contentMinWidth = SIDEBAR_CONTENT_MIN_WIDTH,
 }: ResolveSidebarWidthArgs) {
-  const requested = clampSidebarWidth(requestedWidth)
+  const requested = requestedWidth === null
+    ? defaultSidebarWidth(viewportWidth)
+    : clampSidebarWidth(requestedWidth)
   if (!Number.isFinite(viewportWidth) || viewportWidth <= 0) return requested
 
   const affordable = Math.min(MAX_SIDEBAR_WIDTH, viewportWidth - contentMinWidth)
   return Math.max(MIN_SIDEBAR_WIDTH, Math.min(affordable, requested))
 }
 
-function readStoredSidebarWidth(ports: KannaSidebarStorePorts = {}) {
+function defaultSidebarWidth(viewportWidth: number) {
+  return isCompactRailViewport(viewportWidth) ? COMPACT_SIDEBAR_WIDTH : DEFAULT_SIDEBAR_WIDTH
+}
+
+function readStoredSidebarWidth(ports: KannaSidebarStorePorts = {}): number | null {
   const storage = ports.storage ?? localStorageAdapter
   const stored = storage.getItem(SIDEBAR_WIDTH_STORAGE_KEY)
-  return stored ? clampSidebarWidth(Number(stored)) : DEFAULT_SIDEBAR_WIDTH
+  return stored ? clampSidebarWidth(Number(stored)) : null
 }
 
 function persistSidebarWidth(width: number, ports: KannaSidebarStorePorts = {}) {
   const storage = ports.storage ?? localStorageAdapter
   storage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(clampSidebarWidth(width)))
+}
+
+function forgetSidebarWidth(ports: KannaSidebarStorePorts = {}) {
+  const storage = ports.storage ?? localStorageAdapter
+  storage.removeItem(SIDEBAR_WIDTH_STORAGE_KEY)
 }
 
 function readStoredRailView(ports: KannaSidebarStorePorts = {}): RailView {
@@ -105,7 +118,7 @@ interface KannaSidebarState {
   revealedChatId: string | null
   nowMs: number
   showNumberJumpHints: boolean
-  sidebarWidth: number
+  sidebarWidth: number | null
   isResizingSidebar: boolean
   archivedProjectId: string | null
   expandedStackIds: Set<string>
@@ -130,6 +143,7 @@ interface KannaSidebarState {
   nudgeSidebarWidth: (delta: number) => void
   setSidebarWidthAndPersist: (width: number) => void
   commitSidebarWidth: () => void
+  resetSidebarWidth: () => void
   setIsResizingSidebar: (resizing: boolean) => void
 
   toggleStackExpanded: (stackId: string) => void
@@ -259,7 +273,7 @@ export const useKannaSidebarStore = create<KannaSidebarState>()((set) => ({
 
   nudgeSidebarWidth: (delta) =>
     set((state) => {
-      const sidebarWidth = clampSidebarWidth(state.sidebarWidth + delta)
+      const sidebarWidth = clampSidebarWidth((state.sidebarWidth ?? DEFAULT_SIDEBAR_WIDTH) + delta)
       if (sidebarWidth === state.sidebarWidth) return state
       persistSidebarWidth(sidebarWidth)
       return { sidebarWidth }
@@ -273,10 +287,16 @@ export const useKannaSidebarStore = create<KannaSidebarState>()((set) => ({
 
   commitSidebarWidth: () =>
     set((state) => {
+      if (state.sidebarWidth === null) return state
       const sidebarWidth = clampSidebarWidth(state.sidebarWidth)
       persistSidebarWidth(sidebarWidth)
       return sidebarWidth === state.sidebarWidth ? state : { sidebarWidth }
     }),
+
+  resetSidebarWidth: () => {
+    forgetSidebarWidth()
+    set({ sidebarWidth: null })
+  },
 
   setIsResizingSidebar: (resizing) => set({ isResizingSidebar: resizing }),
 

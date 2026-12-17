@@ -1,5 +1,5 @@
 import { Blocks, ChartNoAxesColumn, ListTodo, LayoutDashboard, type LucideIcon } from "lucide-react"
-import { cn } from "../lib/utils"
+import { railButtonClass } from "./rail/railButton"
 import type { PluginSidebarItem } from "../plugins/contributionRegistry"
 
 const PLUGIN_SIDEBAR_ICONS: Record<string, LucideIcon> = {
@@ -27,7 +27,7 @@ export function PluginSidebarItems({ items, selectedKey, onSelect }: PluginSideb
   if (items.length === 0) return null
 
   return (
-    <ul className="flex flex-col gap-0.5" data-testid="plugin-sidebar-items">
+    <ul className="flex flex-col gap-[3px]" data-testid="plugin-sidebar-items">
       {items.map((item) => {
         const Icon = resolvePluginIcon(item.icon)
         const key = itemKey(item)
@@ -38,14 +38,12 @@ export function PluginSidebarItems({ items, selectedKey, onSelect }: PluginSideb
               type="button"
               data-testid={`plugin-sidebar-item:${key}`}
               disabled={!onSelect}
+              aria-current={selected ? "page" : undefined}
               onClick={onSelect ? () => onSelect(item) : undefined}
-              className={cn(
-                "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted",
-                selected && "bg-muted font-medium",
-              )}
+              className={railButtonClass(selected, "disabled:pointer-events-none disabled:opacity-50")}
             >
-              <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="truncate">{item.title}</span>
+              <Icon className="size-[18px] shrink-0" strokeWidth={1.7} aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{item.title}</span>
             </button>
           </li>
         )

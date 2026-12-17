@@ -15,16 +15,16 @@ export function PolicyRefusalMessage({ message }: Props) {
   const body = stripApiErrorPrefix(message.text)
   return (
     <div className="w-full max-w-[70ch]">
-      <div className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2.5 space-y-1.5">
-        <div className="flex items-center gap-2 text-xs font-medium text-warning-text">
-          <ShieldAlert className="h-3.5 w-3.5" />
-          <span className=" tracking-wide">Blocked by Usage Policy</span>
+      <div className="space-y-1.5 rounded-[14px] border border-warning/40 bg-warning/10 px-[17px] py-3">
+        <div className="flex items-center gap-2 text-13 font-[550] text-warning-text">
+          <ShieldAlert aria-hidden strokeWidth={1.7} className="size-4 shrink-0" />
+          <span className="min-w-0">Blocked by Usage Policy</span>
         </div>
-        <div className="text-sm whitespace-pre-wrap break-words text-foreground/90">
+        <div className="whitespace-pre-wrap break-words text-sm text-foreground">
           {body}
         </div>
-        <div className="flex items-center gap-3 text-xs text-muted-foreground pt-0.5">
-          <a href={USAGE_POLICY_URL} target="_blank" rel="noreferrer" className="hover:underline">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-13 text-muted-foreground">
+          <a href={USAGE_POLICY_URL} target="_blank" rel="noreferrer" className="text-footer-text underline-offset-2 hover:underline">
             Usage Policy
           </a>
           {message.requestId && (

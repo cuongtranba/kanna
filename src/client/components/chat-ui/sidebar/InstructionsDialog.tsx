@@ -1,4 +1,3 @@
-
 import { useCallback, type ReactNode } from "react"
 import { createScopedStore } from "../../../lib/createScopedStore"
 import {
@@ -71,14 +70,14 @@ function InstructionsDialogInner({
         <DialogBody>
           <Textarea
             aria-label={`Instructions for ${title}`}
-            className="min-h-40 font-mono"
+            className="min-h-40 font-mono text-13"
             value={value}
             onChange={(event) => setValue(event.target.value)}
             placeholder="e.g. never edit generated/ by hand; run pnpm gen after schema changes"
           />
           <p className={cn(
             "mt-1.5 text-right text-xs tabular-nums",
-            overCap ? "text-destructive" : "text-muted-foreground",
+            overCap ? "text-destructive-text" : "text-muted-foreground",
           )}>
             {value.length} / {GLOBAL_PROMPT_APPEND_MAX_CHARS}
           </p>

@@ -25,7 +25,7 @@ import {
 import { useTranscriptActions } from "../transcriptActionsContext"
 import type { LatestToolIds } from "../derived"
 import { CronJobsSection } from "../CronJobsSection"
-import { buildTranscriptGapClassMap } from "../transcriptSpacing"
+import { buildTranscriptGapClassMap, transcriptRowTone } from "../transcriptSpacing"
 import type { KannaState } from "../useKannaState"
 import type { SubagentRunSummary, HydratedToolCall } from "../../../shared/types"
 import { SubagentMessage } from "../../components/messages/SubagentMessage"
@@ -128,7 +128,25 @@ interface ChatTranscriptViewportProps {
   showEmptyState: boolean
   onOpenLocalLink: KannaState["handleOpenLocalLink"]
   headerOffsetPx?: number
+  detailHeader?: React.ReactNode
+  assistantLabel?: string | null
   ports?: ChatTranscriptViewportPorts
+}
+
+export function collectTurnStartRowIds(rows: readonly ResolvedTranscriptRow[]): ReadonlySet<string> {
+  const ids = new Set<string>()
+  let afterPrompt = false
+  for (const row of rows) {
+    const tone = transcriptRowTone(row)
+    if (tone === "user") {
+      afterPrompt = true
+      continue
+    }
+    if (!afterPrompt || tone === "chrome") continue
+    ids.add(row.id)
+    afterPrompt = false
+  }
+  return ids
 }
 
 export const ChatTranscriptViewport = memo(({
@@ -149,6 +167,8 @@ export const ChatTranscriptViewport = memo(({
   showEmptyState,
   onOpenLocalLink,
   headerOffsetPx = CHAT_NAVBAR_OFFSET_PX,
+  detailHeader = null,
+  assistantLabel = null,
   ports,
 }: ChatTranscriptViewportProps) => {
   const {
@@ -208,6 +228,7 @@ export const ChatTranscriptViewport = memo(({
   }), [isProcessing, latestToolIds, localPath, messages])
   const resolvedRows = useStableResolvedRows(rawRows)
   const gapClassByRowId = useMemo(() => buildTranscriptGapClassMap(resolvedRows), [resolvedRows])
+  const turnStartRowIds = useMemo(() => collectTurnStartRowIds(resolvedRows), [resolvedRows])
   const expandToolGroup = useCallback((groupId: string) => onToolGroupExpandedChange(groupId, true), [onToolGroupExpandedChange])
   const paneId = useChatTabPaneId()
   useTranscriptJump(activeChatId, paneId, resolvedRows, listRef, timer, expandToolGroup)
@@ -363,9 +384,12 @@ export const ChatTranscriptViewport = memo(({
         arriveIndex={arrivingRows.indexOf(item.id)}
         toolGroupExpanded={item.kind === "tool-group" ? (toolGroupExpanded[item.id] ?? false) : undefined}
         runTree={run ? renderRunTree(run, 0) : null}
+        authorLabel={assistantLabel !== null && turnStartRowIds.has(item.id) ? assistantLabel : null}
       />
     )
-  }, [toolGroupExpanded, runsByDelegateToolId, renderRunTree, gapClassByRowId, arrivingRows])
+  }, [toolGroupExpanded, runsByDelegateToolId, renderRunTree, gapClassByRowId, arrivingRows, assistantLabel, turnStartRowIds])
+
+  const listScrollStyle = useMemo(() => ({ scrollPaddingTop: headerOffsetPx }), [headerOffsetPx])
 
   const extraData = useMemo(
     () => ({ toolGroupExpanded, schedules, tunnels, liveTunnelId }),
@@ -373,7 +397,8 @@ export const ChatTranscriptViewport = memo(({
   )
 
   const listHeader = (
-    <div className="relative mx-auto w-full max-w-[800px]" style={{ paddingTop: `${headerOffsetPx}px` }}>
+    <div className="relative mx-auto w-full max-w-[750px]" style={{ paddingTop: `${headerOffsetPx}px` }}>
+      {detailHeader}
       {isHistoryLoading ? (
         <div role="status" className="pointer-events-none absolute inset-x-0 top-full z-10 flex justify-center pt-2">
           <span className="text-sm translate-y-[-0.5px]">
@@ -387,7 +412,7 @@ export const ChatTranscriptViewport = memo(({
   const liveTunnelRecord = liveTunnelId && tunnels ? tunnels[liveTunnelId] : undefined
 
   const listFooter = (
-    <div className="mx-auto w-full max-w-[800px] pt-4">
+    <div className="mx-auto w-full max-w-[750px] pt-4">
       <PluginsFooterSlot />
       {loopProgress && hasLoopProgressContent(loopProgress) ? (
         <div className="pb-4">
@@ -499,6 +524,7 @@ export const ChatTranscriptViewport = memo(({
       <GenUIHostProvider value={genuiHost}>
         <LegendList<ResolvedTranscriptRow>
           ref={listRef}
+          data-transcript-scroller
           data={resolvedRows}
           extraData={extraData}
           keyExtractor={keyExtractor}
@@ -512,7 +538,8 @@ export const ChatTranscriptViewport = memo(({
           onScroll={handleScroll}
           onStartReached={handleStartReached}
           onStartReachedThreshold={0.1}
-          className="h-full flex-1 overflow-x-hidden overscroll-y-contain touch-pan-y px-3 scroll-pt-[72px] [scrollbar-gutter:auto]"
+          className="h-full flex-1 overflow-x-hidden overscroll-y-contain touch-pan-y px-[7%] max-wide:px-[4.5%] [scrollbar-gutter:auto]"
+          style={listScrollStyle}
           contentContainerStyle={{ paddingBottom: transcriptPaddingBottom + 30 }}
           ListHeaderComponent={listHeader}
           ListFooterComponent={listFooter}
@@ -561,7 +588,7 @@ export const ChatTranscriptViewport = memo(({
             bottom: transcriptPaddingBottom,
           }}
         >
-          <div className="mx-auto flex h-full max-w-[800px] items-center justify-center">
+          <div className="mx-auto flex h-full max-w-[750px] items-center justify-center">
             <div className="flex flex-col items-center justify-center gap-4 text-muted-foreground opacity-70">
               <Flower strokeWidth={1.5} className="kanna-empty-state-flower size-8 text-muted-foreground" />
               <div

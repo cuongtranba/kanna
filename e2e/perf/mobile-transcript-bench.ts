@@ -22,7 +22,7 @@ const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".output", "
 const PHONE = { width: 390, height: 844 }
 const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
 const PREPEND_FLINGS = Number(arg("prepend-flings", "30"))
-const SCROLLER = "[class*='scroll-pt-[72px]']"
+const SCROLLER = "[data-transcript-scroller]"
 
 const COLLECTOR = `
 window.__bench = (() => {

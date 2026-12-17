@@ -29,9 +29,9 @@ export interface TranscriptActionCardProps {
 }
 
 const TONE_CLASS: Record<CardTone, string> = {
-  neutral: "border-border bg-card",
-  muted: "border-border/50 bg-card/50 opacity-75",
-  success: "border-emerald-500/30 bg-emerald-500/5",
+  neutral: "border-card-border bg-card",
+  muted: "border-card-border bg-card opacity-75",
+  success: "border-card-border bg-diff-add-bg",
   error: "border-destructive/40 bg-destructive/5",
 }
 
@@ -95,27 +95,27 @@ function TranscriptActionCardContent({
     <div
       data-focus-fallback-ignore
       className={cn(
-        "rounded-lg border px-4 py-3 text-sm space-y-2 transition-colors",
+        "rounded-[14px] border p-[17px] text-sm space-y-2 transition-colors",
         TONE_CLASS[tone],
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1 min-w-0 flex-1">
-          <div className="font-medium leading-tight">{title}</div>
+          <div className="font-[550] leading-snug">{title}</div>
           {description ? (
-            <div className="text-muted-foreground text-xs leading-snug">{description}</div>
+            <div className="text-muted-foreground text-13 leading-snug">{description}</div>
           ) : null}
         </div>
       </div>
 
-      {body ? <div className="text-xs leading-snug">{body}</div> : null}
+      {body ? <div className="text-13 leading-snug">{body}</div> : null}
 
       {errorMessage ? (
-        <div className="text-destructive text-xs leading-snug">{errorMessage}</div>
+        <div className="text-destructive-text text-13 leading-snug">{errorMessage}</div>
       ) : null}
 
       {actionError ? (
-        <div className="text-destructive text-xs leading-snug" role="alert">{actionError}</div>
+        <div className="text-destructive-text text-13 leading-snug" role="alert">{actionError}</div>
       ) : null}
 
       {actions.length > 0 ? (

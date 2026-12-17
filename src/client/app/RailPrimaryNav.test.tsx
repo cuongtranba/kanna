@@ -56,10 +56,12 @@ describe("RailPrimaryNav", () => {
     const idle = render(items)
     expect(idle).toContain("Hello")
     expect(idle).toContain("Automations")
-    expect(idle).not.toMatch(/data-testid="plugin-sidebar-item:hello:main"[^>]*disabled/)
-    expect(idle).not.toMatch(/plugin-sidebar-item:hello:main"[^>]*bg-muted font-medium/)
+    expect(idle).not.toMatch(/data-testid="plugin-sidebar-item:hello:main"[^>]*\sdisabled=""/)
+    expect(idle).not.toMatch(/plugin-sidebar-item:hello:main"[^>]*aria-current="page"/)
+    expect(idle).not.toMatch(/plugin-sidebar-item:hello:main"[^>]*bg-selected font-\[550\]/)
     const open = render(items, "/plugins/hello/main")
-    expect(open).toMatch(/plugin-sidebar-item:hello:main"[^>]*bg-muted font-medium/)
+    expect(open).toMatch(/plugin-sidebar-item:hello:main"[^>]*aria-current="page"/)
+    expect(open).toMatch(/plugin-sidebar-item:hello:main"[^>]*bg-selected font-\[550\]/)
   })
 
   test("inside a project the create-now action is named Create empty session in that project and creates exactly one chat there; elsewhere it is New session, choose a project", async () => {

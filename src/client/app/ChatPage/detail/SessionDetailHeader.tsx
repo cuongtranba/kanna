@@ -1,0 +1,114 @@
+import { useCallback, useMemo } from "react"
+import type { KannaStatus, SidebarChatRow, SidebarProjectGroup } from "../../../../shared/types"
+import { allProjectGroups } from "../../../../shared/sidebar-data"
+import type { InspectorSection } from "../../../components/inspector/Inspector"
+import { chatRowActionKey } from "../../../components/chat-ui/sidebar/sidebarPendingActions"
+import { Button } from "../../../components/ui/button"
+import { ProjectBadge } from "../../../components/workspace/ProjectBadge"
+import { WorkspaceIcon } from "../../../components/workspace/WorkspaceIcon"
+import { WorkspaceNavigation } from "../../../components/workspace/WorkspaceHeader"
+import { projectPath } from "../../../lib/paneTree"
+import { projectOwnerLabels } from "../../../lib/sessionIndex"
+import { useInspectorStore } from "../../../stores/inspectorStore"
+import { runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
+import { useProjectPanelVisibility } from "../../../stores/projectPanelVisibility"
+import { useChatTabState } from "../ChatTabRoot"
+import { cn } from "../../../lib/utils"
+import { CARD_GHOST_ACTION } from "./cardActions"
+import { SessionStatus } from "../../project/SessionStatus"
+
+const TAB_CLASS = "flex shrink-0 items-center gap-[7px] whitespace-nowrap rounded-[8px] px-3 py-1.5 text-sm max-roomy:p-1.5 max-roomy:text-13"
+
+const INSPECTOR_TABS: ReadonlyArray<{ readonly section: InspectorSection; readonly label: string }> = [
+  { section: "changes", label: "Changes" },
+  { section: "activity", label: "Activity" },
+]
+
+function findChatRow(groups: readonly SidebarProjectGroup[], chatId: string | null): SidebarChatRow | null {
+  if (!chatId) return null
+  for (const group of groups) {
+    const row = group.chats.find((chat) => chat.chatId === chatId) ?? group.archivedChats?.find((chat) => chat.chatId === chatId)
+    if (row) return row
+  }
+  return null
+}
+
+export function SessionDetailHeader({ onToggleInspector }: { readonly onToggleInspector: () => void }) {
+  const state = useChatTabState()
+  const chatId = state.activeChatId
+  const projectId = state.activeProjectId
+  const groups = useMemo(() => allProjectGroups(state.sidebarData), [state.sidebarData])
+  const projectName = useMemo(() => (projectId ? projectOwnerLabels(groups).get(projectId) ?? null : null), [groups, projectId])
+  const row = useMemo(() => findChatRow(groups, chatId), [groups, chatId])
+  const { showRightSidebar } = useProjectPanelVisibility(projectId)
+  const setSection = useInspectorStore((store) => store.setSection)
+  const requestInspectorFocus = useInspectorStore((store) => store.requestFocus)
+  const pinKey = chatRowActionKey("chat.setPin", chatId ?? "")
+  const pinPending = usePendingAction(pinKey)
+  const pinned = row?.pinnedAt !== undefined
+  const toggleChatPin = state.handleToggleChatPin
+
+  const openInspectorSection = useCallback((section: InspectorSection) => {
+    setSection(section)
+    if (showRightSidebar) requestInspectorFocus()
+    else onToggleInspector()
+  }, [onToggleInspector, requestInspectorFocus, setSection, showRightSidebar])
+
+  const handleTogglePin = useCallback(() => {
+    if (!chatId) return
+    runPendingAction(pinKey, () => toggleChatPin(chatId, !pinned))
+  }, [chatId, pinKey, pinned, toggleChatPin])
+
+  if (!chatId || !projectId) return null
+
+  const title = state.runtime?.title ?? row?.title ?? ""
+  const status: KannaStatus = state.runtime?.status ?? row?.status ?? "idle"
+
+  return (
+    <div className="pb-7 pt-[26px]">
+      <div className="flex items-center gap-[9px]">
+        <ProjectBadge projectId={projectId} className="max-roomy:size-[31px]" />
+        <span className="min-w-0 truncate text-sm text-foreground">{projectName}</span>
+        <span aria-hidden className="ml-auto" />
+        <SessionStatus status={status} />
+        <Button
+          variant="none"
+          size="none"
+          pending={pinPending}
+          onClick={handleTogglePin}
+          className={cn("shrink-0", CARD_GHOST_ACTION)}
+        >
+          {pinPending ? null : <WorkspaceIcon name="pin" />}
+          {pinned ? "Unpin" : "Pin"}
+        </Button>
+      </div>
+      <h2 className="my-[17px] text-27 font-semibold leading-[1.45] tracking-[-0.65px] text-foreground [overflow-wrap:anywhere] max-roomy:text-22">
+        {title}
+      </h2>
+      <nav aria-label="Session views" className="flex gap-[3px] overflow-x-auto border-b border-border pb-[13px]">
+        <span aria-current="page" className={cn(TAB_CLASS, "bg-chip font-[550] text-tab-text-active")}>Conversation</span>
+        {INSPECTOR_TABS.map((tab) => (
+          <button
+            key={tab.section}
+            type="button"
+            onClick={() => openInspectorSection(tab.section)}
+            className={cn(TAB_CLASS, "cursor-pointer text-muted-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand")}
+          >
+            {tab.label}
+          </button>
+        ))}
+        <WorkspaceNavigation>
+          {(navigate) => (
+            <button
+              type="button"
+              onClick={() => navigate(projectPath(projectId, "sessions"))}
+              className={cn(TAB_CLASS, "ml-auto cursor-pointer text-muted-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand")}
+            >
+              Back to list
+            </button>
+          )}
+        </WorkspaceNavigation>
+      </nav>
+    </div>
+  )
+}

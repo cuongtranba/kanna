@@ -30,11 +30,18 @@ function tabNamed(page: Page, title: string) {
   return page.getByRole("tab", { name: new RegExp(title) })
 }
 
+async function expectSoleSession(page: Page, title: string) {
+  await expect(panes(page)).toHaveCount(1)
+  await expect(page.locator("[data-pane-tab-strip]")).toHaveCount(0)
+  await expect(page.getByRole("tab")).toHaveCount(0)
+  await expect(panes(page).getByRole("heading", { level: 2, name: title })).toBeVisible()
+}
+
 test("tabs cycle from the keyboard, split, resize from the keyboard, drag into another pane and close with Delete", async ({ page }) => {
   if (!boot || !first || !second) throw new Error("boot failed")
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${boot.baseUrl}/chat/${chatIds[0]}`)
-  await expect(tabNamed(page, first.title)).toHaveAttribute("aria-selected", "true")
+  await expectSoleSession(page, first.title)
   await page.getByRole("region", { name: "Recent sessions" }).getByRole("button", { name: new RegExp(`^${second.title}`) }).click()
   await expect(page.getByRole("tab")).toHaveCount(2)
   await expect(tabNamed(page, second.title)).toHaveAttribute("aria-selected", "true")
@@ -74,6 +81,6 @@ test("tabs cycle from the keyboard, split, resize from the keyboard, drag into a
   const closing = tabNamed(page, first.title)
   await closing.focus()
   await page.keyboard.press("Delete")
-  await expect(page.getByRole("tab")).toHaveCount(1)
-  await expect(tabNamed(page, second.title)).toHaveAttribute("aria-selected", "true")
+  await expectSoleSession(page, second.title)
+  await expect(panes(page).getByRole("heading", { level: 2, name: first.title })).toHaveCount(0)
 })

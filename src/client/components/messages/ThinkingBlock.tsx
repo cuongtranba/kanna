@@ -6,6 +6,9 @@ import { createToggleStore } from "../../lib/createToggleStore"
 
 const ThinkingBlockStore = createToggleStore("ThinkingBlock")
 
+export const THINKING_BODY_CLASS =
+  "prose prose-sm mt-2 max-w-[70ch] border-l border-border pl-3 text-sm leading-[1.6] text-muted-foreground dark:prose-invert"
+
 interface Props {
   content: string
 }
@@ -22,19 +25,21 @@ function ThinkingBlockInner({ content }: Props) {
         type="button"
         onClick={() => setExpanded(!expanded)}
         aria-expanded={expanded}
-        className="group/thinking flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+        className="group/thinking flex cursor-pointer items-center gap-1.5 rounded-[7px] text-13 text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"
       >
-        <Brain className="h-3.5 w-3.5" />
-        <span className="font-medium tracking-wider">Thinking</span>
+        <Brain aria-hidden strokeWidth={1.7} className="size-4" />
+        <span>Thinking</span>
         <ChevronRight
+          aria-hidden
+          strokeWidth={1.7}
           className={cn(
-            "h-3.5 w-3.5 transition-transform duration-200",
+            "size-3.5 text-chevron transition-transform duration-200 motion-reduce:transition-none",
             expanded && "rotate-90"
           )}
         />
       </button>
       {expanded && (
-        <div className="mt-2 border-l-2 border-muted-foreground/20 pl-3 text-sm text-muted-foreground italic prose prose-sm dark:prose-invert max-w-[70ch]">
+        <div className={THINKING_BODY_CLASS}>
           {renderMarkdownToReact(trimmed)}
         </div>
       )}

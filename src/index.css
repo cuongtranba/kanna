@@ -32,29 +32,29 @@
 
 @layer base {
   :root {
-    --background: oklch(99.5% 0.003 13);
-    --foreground: oklch(16% 0.01 13);
-    --card: oklch(99.5% 0.003 13);
-    --card-foreground: oklch(16% 0.01 13);
-    --popover: oklch(99.5% 0.003 13);
-    --popover-foreground: oklch(16% 0.01 13);
-    --primary: oklch(20% 0.012 13);
-    --primary-foreground: oklch(98% 0.005 13);
-    --secondary: oklch(96% 0.005 13);
-    --secondary-foreground: oklch(18% 0.01 13);
-    --muted: oklch(97% 0.005 13);
-    --muted-foreground: oklch(46% 0.013 13);
-    --accent: oklch(96% 0.005 13);
-    --accent-foreground: oklch(18% 0.01 13);
+    --background: #ffffff;
+    --foreground: #28262d;
+    --card: #ffffff;
+    --card-foreground: #28262d;
+    --popover: #ffffff;
+    --popover-foreground: #28262d;
+    --primary: #28262c;
+    --primary-foreground: #ffffff;
+    --secondary: #f6f5f7;
+    --secondary-foreground: #28262d;
+    --muted: #f1f0f2;
+    --muted-foreground: #5b5761;
+    --accent: #eceaed;
+    --accent-foreground: #28262d;
     --destructive: var(--logo);
     --destructive-foreground: oklch(98% 0.005 13);
     --destructive-text: oklch(56% 0.18 13);
     --destructive-filled: oklch(48% 0.16 13);
     --destructive-filled-foreground: oklch(98% 0.005 13);
-    --overlay: oklch(20% 0.01 13);
-    --border: oklch(91% 0.008 13);
-    --input: oklch(91% 0.008 13);
-    --ring: oklch(18% 0.01 13);
+    --overlay: #252030;
+    --border: #ebe9ec;
+    --input: #dedce1;
+    --ring: #ba4064;
     --radius: 0.5rem;
     --muted-icon: oklch(82% 0.008 13);
     --logo: oklch(71.2% 0.194 13.428);
@@ -86,6 +86,89 @@
     --chart-axis: oklch(82% 0.008 13);
 
     /*
+      Kanna v2 workspace palette, taken value for value from the approved
+      prototype (Kanna-Next-Reference.html). The shell sits on --shell, the
+      main surface is white and framed by --frame-border; every grey below is a
+      named step of that prototype, not an approximation.
+    */
+    --shell: #f6f5f6;
+    --frame-border: #e6e4e7;
+    --hover: #eceaed;
+    --selected: #e9e7eb;
+    --chip: #f1f0f2;
+    --bubble: #f5f4f6;
+    --field: #f7f6f8;
+    --row-hover: #faf9fa;
+    --primary-hover: #444149;
+    --brand: #ba4064;
+    --brand-strong: #be4167;
+    --brand-tint: #fff1f4;
+    --rail-text: #504d56;
+    --rail-text-active: #252229;
+    --header-text: #57525d;
+    --hello-link: #59505b;
+    --footer-text: #57515b;
+    --tab-text-active: #25242b;
+    --scope-text-active: #27232c;
+    --chevron: #746f77;
+    --placeholder: #737077;
+    --status-waiting: #a8621c;
+    --status-running: #4e69b6;
+    --status-done: #339577;
+    --status-text: #726f7a;
+    --badge-0-bg: #fff0f4;
+    --badge-0-fg: #c34267;
+    --badge-1-bg: #eaeefb;
+    --badge-1-fg: #516ab9;
+    --badge-2-bg: #e2f5ef;
+    --badge-2-fg: #278568;
+    --badge-3-bg: #f3edff;
+    --badge-3-fg: #8654bb;
+    --avatar-bg: #ead8dc;
+    --avatar-fg: #73414e;
+    --compose-border: #e4dce0;
+    --compose-focus: #cda7b6;
+    --card-border: #e5e2e7;
+    --card-border-hover: #c7becb;
+    --pill-border: #dedbe0;
+    --claude: #cd6541;
+    --diff-del: #a52e47;
+    --diff-del-bg: #fff1f2;
+    --diff-add: #18744e;
+    --diff-add-bg: #ebfbf4;
+    --code-bg: #f6f6f8;
+    --pre-bg: #f5f5f6;
+    --palette-focus: #c998a9;
+    --petal-1: #e04c79;
+    --petal-2: #fa829c;
+    --petal-3: #b32957;
+    --scenery-bg: #f5edf0;
+    --scrim: #10102044;
+    --landscape-sky-1: #f3edf8;
+    --landscape-sky-2: #ffdfdc;
+    --landscape-sky-3: #ffe8d9;
+    --landscape-sky-4: #ffffff;
+    --landscape-sun: #ff927c;
+    --landscape-haze: #fff6ee44;
+    --landscape-ridge-1: #efb6b6;
+    --landscape-ridge-2: #d59fb0;
+    --landscape-ridge-3: #af87a3;
+    --landscape-ridge-4: #806786;
+    --landscape-ridge-5: #463d60;
+    --landscape-birds: #554058;
+    --landscape-wash-1: #fffafaee;
+    --landscape-wash-2: #fff8f5e6;
+    --landscape-wash-3: #fff6f000;
+    --landscape-fade-1: #ffffff00;
+    --landscape-fade-2: #ffffff;
+    --backdrop: #25203036;
+    --elevation-frame: 0 2px 5px #31233305;
+    --elevation-compose: 0 6px 22px #4426370e, 0 1px 4px #4426370a;
+    --elevation-dialog: 0 22px 80px #281e3826;
+    --elevation-card: 0 2px 6px #32203a06;
+    --elevation-card-hover: 0 5px 18px #30253715;
+
+    /*
       Height of the shell's top chrome band. The sidebar header and every pane
       tab strip are both the topmost row of their column, so they share this one
       value — that is what keeps their top edges, their labels, and their bottom
@@ -99,7 +182,8 @@
       through every consuming rule. Values are byte-identical to what they
       replace — this is a redirection, not a restyle.
     */
-    --kanna-font-body: "Body", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --kanna-font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    --kanna-font-display: Georgia, serif;
     --kanna-font-logo: "Bricolage Grotesque Variable", "Bricolage Grotesque", sans-serif;
     --kanna-font-mono: "Roboto Mono", monospace;
 
@@ -187,6 +271,67 @@
     --chart-8: oklch(66.9% 0.159 22.3);
     --chart-grid: oklch(28% 0.008 13);
     --chart-axis: oklch(38% 0.008 13);
+    --shell: oklch(16.5% 0.008 13);
+    --frame-border: oklch(27% 0.008 13);
+    --hover: oklch(26% 0.01 13);
+    --selected: oklch(28% 0.01 13);
+    --chip: oklch(26% 0.01 13);
+    --bubble: oklch(25% 0.01 13);
+    --field: oklch(24% 0.01 13);
+    --row-hover: oklch(23% 0.01 13);
+    --primary-hover: oklch(88% 0.005 13);
+    --brand: oklch(72% 0.15 5);
+    --brand-strong: oklch(72% 0.15 5);
+    --brand-tint: oklch(28% 0.04 5);
+    --rail-text: oklch(84% 0.008 13);
+    --rail-text-active: oklch(98% 0.003 13);
+    --header-text: oklch(82% 0.008 13);
+    --hello-link: oklch(82% 0.01 13);
+    --footer-text: oklch(84% 0.008 13);
+    --tab-text-active: oklch(98% 0.003 13);
+    --scope-text-active: oklch(98% 0.003 13);
+    --chevron: oklch(72% 0.012 13);
+    --placeholder: oklch(64% 0.012 13);
+    --status-waiting: oklch(78% 0.13 65);
+    --status-running: oklch(76% 0.1 265);
+    --status-done: oklch(74% 0.12 160);
+    --status-text: oklch(74% 0.012 13);
+    --badge-0-bg: oklch(30% 0.05 0);
+    --badge-0-fg: oklch(78% 0.13 0);
+    --badge-1-bg: oklch(30% 0.05 265);
+    --badge-1-fg: oklch(78% 0.1 265);
+    --badge-2-bg: oklch(30% 0.05 165);
+    --badge-2-fg: oklch(78% 0.1 165);
+    --badge-3-bg: oklch(30% 0.05 300);
+    --badge-3-fg: oklch(78% 0.1 300);
+    --avatar-bg: oklch(34% 0.04 5);
+    --avatar-fg: oklch(86% 0.05 5);
+    --compose-border: oklch(31% 0.012 13);
+    --compose-focus: oklch(48% 0.06 355);
+    --card-border: oklch(29% 0.008 13);
+    --card-border-hover: oklch(42% 0.012 13);
+    --pill-border: oklch(33% 0.008 13);
+    --claude: oklch(70% 0.14 40);
+    --diff-del: oklch(78% 0.12 15);
+    --diff-del-bg: oklch(27% 0.05 15);
+    --diff-add: oklch(78% 0.12 160);
+    --diff-add-bg: oklch(27% 0.05 160);
+    --code-bg: oklch(24% 0.008 13);
+    --pre-bg: oklch(24% 0.008 13);
+    --palette-focus: oklch(55% 0.08 355);
+    --scenery-bg: oklch(26% 0.02 355);
+    --scrim: oklch(5% 0.01 13 / 0.45);
+    --landscape-wash-1: oklch(20% 0.01 13 / 0.93);
+    --landscape-wash-2: oklch(20% 0.01 13 / 0.9);
+    --landscape-wash-3: oklch(20% 0.01 13 / 0);
+    --landscape-fade-1: oklch(20% 0.01 13 / 0);
+    --landscape-fade-2: oklch(20% 0.01 13);
+    --backdrop: oklch(5% 0.01 13 / 0.5);
+    --elevation-frame: 0 2px 5px oklch(0% 0 0 / 0.25);
+    --elevation-compose: 0 6px 22px oklch(0% 0 0 / 0.3), 0 1px 4px oklch(0% 0 0 / 0.2);
+    --elevation-dialog: 0 22px 80px oklch(0% 0 0 / 0.5);
+    --elevation-card: 0 2px 6px oklch(0% 0 0 / 0.2);
+    --elevation-card-hover: 0 5px 18px oklch(0% 0 0 / 0.35);
   }
 }
 
@@ -237,6 +382,70 @@
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-info-text: var(--info-text);
+  --color-shell: var(--shell);
+  --color-frame-border: var(--frame-border);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-chip: var(--chip);
+  --color-bubble: var(--bubble);
+  --color-field: var(--field);
+  --color-row-hover: var(--row-hover);
+  --color-primary-hover: var(--primary-hover);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-tint: var(--brand-tint);
+  --color-rail-text: var(--rail-text);
+  --color-rail-text-active: var(--rail-text-active);
+  --color-header-text: var(--header-text);
+  --color-hello-link: var(--hello-link);
+  --color-footer-text: var(--footer-text);
+  --color-tab-text-active: var(--tab-text-active);
+  --color-scope-text-active: var(--scope-text-active);
+  --color-chevron: var(--chevron);
+  --color-placeholder: var(--placeholder);
+  --color-status-waiting: var(--status-waiting);
+  --color-status-running: var(--status-running);
+  --color-status-done: var(--status-done);
+  --color-status-text: var(--status-text);
+  --color-badge-0-bg: var(--badge-0-bg);
+  --color-badge-0-fg: var(--badge-0-fg);
+  --color-badge-1-bg: var(--badge-1-bg);
+  --color-badge-1-fg: var(--badge-1-fg);
+  --color-badge-2-bg: var(--badge-2-bg);
+  --color-badge-2-fg: var(--badge-2-fg);
+  --color-badge-3-bg: var(--badge-3-bg);
+  --color-badge-3-fg: var(--badge-3-fg);
+  --color-avatar-bg: var(--avatar-bg);
+  --color-avatar-fg: var(--avatar-fg);
+  --color-compose-border: var(--compose-border);
+  --color-compose-focus: var(--compose-focus);
+  --color-card-border: var(--card-border);
+  --color-card-border-hover: var(--card-border-hover);
+  --color-pill-border: var(--pill-border);
+  --color-claude: var(--claude);
+  --color-diff-del: var(--diff-del);
+  --color-diff-del-bg: var(--diff-del-bg);
+  --color-diff-add: var(--diff-add);
+  --color-diff-add-bg: var(--diff-add-bg);
+  --color-code-bg: var(--code-bg);
+  --color-pre-bg: var(--pre-bg);
+  --color-palette-focus: var(--palette-focus);
+  --color-petal-1: var(--petal-1);
+  --color-petal-2: var(--petal-2);
+  --color-petal-3: var(--petal-3);
+  --color-scenery-bg: var(--scenery-bg);
+  --color-scrim: var(--scrim);
+  --color-backdrop: var(--backdrop);
+  --shadow-frame: var(--elevation-frame);
+  --shadow-compose: var(--elevation-compose);
+  --shadow-dialog: var(--elevation-dialog);
+  --shadow-card: var(--elevation-card);
+  --shadow-card-hover: var(--elevation-card-hover);
+  --font-display: var(--kanna-font-display);
+  --breakpoint-rail: 50.0625rem;
+  --breakpoint-wide: 62.5625rem;
+  --breakpoint-gallery: 40.6875rem;
+  --breakpoint-roomy: 36.3125rem;
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
@@ -254,6 +463,14 @@
   --text-18: 1.125rem;
   --text-20: 1.25rem;
   --text-22: 1.375rem;
+  --text-17: 1.0625rem;
+  --text-21: 1.3125rem;
+  --text-27: 1.6875rem;
+  --text-29: 1.8125rem;
+  --text-31: 1.9375rem;
+  --text-33: 2.0625rem;
+  --text-39: 2.4375rem;
+  --text-hello: clamp(2.125rem, 3.2vw, 3.0625rem);
 }
 
 
@@ -280,9 +497,12 @@
      to rest; `min(0%, …)` stops the full-width shell there, because past
      fully open it would slide right and bare a strip of the page beneath.
 
-  Scoped below md deliberately: the class should never appear on a desktop
-  viewport, and this media query means a bug that applied it anyway could not
-  move a docked sidebar.
+  Scoped to the drawer range (max-width 800px, RAIL_DRAWER_MAX_WIDTH in
+  lib/viewport.ts, Tailwind `max-rail:`) deliberately: the class should never
+  appear on a docked-rail viewport, and this media query means a bug that
+  applied it anyway could not move a docked sidebar. The drawer is 250px wide
+  (RAIL_DRAWER_WIDTH_PX), so 100% of its own width is the travel; the scrim
+  fades with the same progress.
 */
 /*
   The Mobile-Input-16 Rule for touch screens (DESIGN.md). The 16px floor in
@@ -301,10 +521,15 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 800px) {
   .kanna-drawer-dragging .kanna-sidebar-shell {
     display: flex;
     transform: translateX(min(0%, calc((var(--kanna-drawer-progress, 1) - 1) * 100%)));
+  }
+
+  .kanna-drawer-dragging .kanna-drawer-scrim {
+    display: block;
+    opacity: clamp(0, var(--kanna-drawer-progress, 1), 1);
   }
 }
 
@@ -327,7 +552,7 @@
   }
 
   body {
-    background-color: var(--color-background);
+    background-color: var(--color-shell);
     color: var(--color-foreground);
     font-family: var(--kanna-font-body);
     /* font-weight: ; */
@@ -471,9 +696,9 @@
   }
 
   diffs-container {
-    --diffs-bg: var(--background) !important;
-    --diffs-light-bg: var(--background) !important;
-    --diffs-dark-bg: var(--background) !important;
+    --diffs-bg: var(--pre-bg) !important;
+    --diffs-light-bg: var(--pre-bg) !important;
+    --diffs-dark-bg: var(--pre-bg) !important;
     --diffs-gap-block: 0px !important;
     --diffs-bg-separator: var(--background) !important;
     --diffs-font-size: 0.75rem;
@@ -982,15 +1207,16 @@
   }
 
   /*
-    ── Dialogs and sheets (DESIGN.md "Dialogs / Popovers / Sheets") ────────
+    ── Dialogs (the prototype's centred <dialog> over a tinted backdrop) ────
     Radix writes data-state and keeps a closing node mounted until its exit
-    animation ends, so both directions are plain CSS. A desktop dialog scales
-    0.98 → 1 with a fade; below md the same Content is a bottom sheet that
-    rises from under the screen edge and falls back on close. Movement is
-    `transform`, which composes after Tailwind's centring `translate`, so the
-    centring utilities and the keyframes never fight. The exit fills forwards
-    because its end state is invisible: the node unmounts on animationend and
-    must not flash back to rest for a frame first. Reduced motion is the one
+    animation ends, so both directions are plain CSS. A dialog is centred at
+    every width, as in the prototype, and scales 0.98 → 1 with a fade; the
+    backdrop fades with it. The prototype also blurs the backdrop, which this
+    repo forbids, so only its tint is kept. Movement is `transform`, which
+    composes after Tailwind's centring `translate`, so the centring
+    utilities and the keyframes never fight. The exit fills forwards because
+    its end state is invisible: the node unmounts on animationend and must
+    not flash back to rest for a frame first. Reduced motion is the one
     global gate at the top of this file.
   */
   @keyframes kanna-overlay-in {
@@ -1009,14 +1235,6 @@
     to { opacity: 0; transform: scale(0.98); }
   }
 
-  @keyframes kanna-sheet-in {
-    from { transform: translateY(100%); }
-  }
-
-  @keyframes kanna-sheet-out {
-    to { transform: translateY(100%); }
-  }
-
   .kanna-dialog-overlay[data-state="open"] {
     animation: kanna-overlay-in var(--motion-quick) var(--motion-ease-arriving);
   }
@@ -1031,16 +1249,6 @@
 
   .kanna-dialog-content[data-state="closed"] {
     animation: kanna-dialog-out var(--motion-instant) var(--motion-ease-arriving) forwards;
-  }
-
-  @media (max-width: 767px) {
-    .kanna-dialog-content[data-state="open"] {
-      animation: kanna-sheet-in var(--motion-panel) var(--motion-ease-panel);
-    }
-
-    .kanna-dialog-content[data-state="closed"] {
-      animation: kanna-sheet-out var(--motion-carry) var(--motion-ease-panel) forwards;
-    }
   }
 
 }

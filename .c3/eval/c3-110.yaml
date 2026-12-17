@@ -2,6 +2,7 @@ fact: c3-110
 claim: "app-shell is implemented in src/client/app/App.tsx, useKannaState, useAppGlobalState, and related shell infrastructure"
 code:
   - src/client/app/WorkspacePageFrame.tsx
+  - src/client/components/workspace/**/*.tsx
   - src/client/app/workspaceCommands.ts
   - src/client/app/App.test.tsx
   - src/client/app/App.tsx

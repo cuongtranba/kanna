@@ -22,7 +22,7 @@ function RetryableFailureCard({ resultMessageId, body, onRetry }: RetryableFailu
     { id: "retry", label: "Retry", variant: "primary", onClick: handleRetry },
   ]
   return (
-    <div className="mx-2 my-1">
+    <div>
       <TranscriptActionCard title="Turn failed" tone="error" body={body} actions={actions} />
     </div>
   )
@@ -40,7 +40,7 @@ export function ResultMessage({ message, onRetry }: Props) {
       card = <RetryableFailureCard resultMessageId={message.id} body={body} onRetry={onRetry} />
     } else if (hasBody) {
       card = (
-        <div className="px-4 py-3 mx-2 my-1 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm whitespace-pre-wrap">
+        <div className="rounded-[14px] border border-destructive/20 bg-destructive/10 px-[17px] py-3 text-sm whitespace-pre-wrap [overflow-wrap:anywhere] text-destructive-text">
           {renderChatLinks(body)}
         </div>
       )

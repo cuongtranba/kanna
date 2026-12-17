@@ -4,6 +4,7 @@ import "../lib/testing/setupHappyDom"
 import { buildSessionIndex, NO_PROJECT_ACTIVITY, projectActivityById } from "../lib/sessionIndex"
 import { buttonNamed, clickOn, mountView, typeInto, WORKSPACE_DATA, type MountedView } from "../lib/testing/workspaceFixture"
 import { useProjectsDirectoryStore } from "../stores/projectsDirectoryStore"
+import { useProjectsLayoutStore } from "./projects/projectsLayoutStore"
 import { ProjectsDirectoryView, type ProjectsDirectoryViewProps } from "./ProjectsDirectoryPage"
 
 let view: MountedView | null = null
@@ -12,6 +13,7 @@ afterEach(() => {
   view?.unmount()
   view = null
   useProjectsDirectoryStore.getState().setQuery("")
+  useProjectsLayoutStore.setState({ layout: "gallery" })
 })
 
 function searchBox(container: HTMLElement): HTMLInputElement {
@@ -90,11 +92,11 @@ test("opening a discovered folder twice registers it once and lands on the proje
   expect(recorded.navigations).toEqual(["/projects/p-new"])
 })
 
-test("stacks open their own page, and the directory offers Add project, Import and New stack", async () => {
+test("stacks open their own page, and the directory offers New project, Import and New stack", async () => {
   const recorded = recorder()
   view = await mountView(createElement(ProjectsDirectoryView, directoryProps(recorded)))
   await clickOn(buttonNamed(view.container, "Platform stack"))
-  await clickOn(buttonNamed(view.container, "Add project"))
+  await clickOn(buttonNamed(view.container, "New project"))
   await clickOn(buttonNamed(view.container, "Import Claude sessions"))
   await clickOn(buttonNamed(view.container, "New stack"))
   expect(recorded.navigations).toEqual(["/stacks/s1"])
@@ -114,7 +116,7 @@ test("one search narrows saved projects, stacks and discovered folders by name o
   expect(results(view.container)).toEqual(["folder:/work/new-tool"])
   await typeInto(search, "zzz")
   expect(results(view.container)).toEqual([])
-  expect(view.container.textContent).toContain("Nothing matches “zzz”")
+  expect(view.container.textContent).toContain("No matching projects.")
 })
 
 test("a typed search offers a Clear search button that empties the field, restores every result and keeps focus in the field", async () => {
@@ -155,7 +157,7 @@ test("while reconnecting the directory keeps its projects, stacks and folders bu
   view = await mountView(createElement(ProjectsDirectoryView, directoryProps(recorded, { offline: true })))
   expect(results(view.container)).toEqual(["project:p-alpha", "project:p-beta", "stack:s1", "folder:/work/new-tool"])
   expect(view.container.querySelector('[role="status"]')?.textContent).toContain("Reconnecting")
-  for (const name of ["Add project", "New stack", "Import Claude sessions", "new-tool"]) {
+  for (const name of ["New project", "New stack", "Import Claude sessions", "new-tool"]) {
     expect(buttonNamed(view.container, name).disabled).toBe(true)
   }
   await clickOn(buttonNamed(view.container, "new-tool"))
@@ -173,10 +175,17 @@ test("each saved row shows waiting, running, total and last activity counted fro
   const empty = { projectId: "p-empty", label: "empty-tool", localPath: "/work/empty-tool", starred: false, activity: ACTIVITY.get("p-empty") ?? NO_PROJECT_ACTIVITY }
   const base = directoryProps(recorded)
   view = await mountView(createElement(ProjectsDirectoryView, { ...base, projects: [...base.projects, empty] }))
-  expect(activityText(view.container, "p-alpha")).toBe("1 waiting1 running4 sessionsActive 5m ago")
-  expect(activityText(view.container, "p-beta")).toBe("1 waiting1 sessionActive 5m ago")
-  expect(activityText(view.container, "p-empty")).toBe("No sessions yet")
+  expect(activityText(view.container, "p-alpha")).toBe("4 sessions1 waiting1 running5m ago")
+  expect(activityText(view.container, "p-beta")).toBe("1 session1 waiting5m ago")
+  expect(activityText(view.container, "p-empty")).toBe("0 sessionsNew")
+  const list = buttonNamed(view.container, "List")
+  expect(list.getAttribute("aria-pressed")).toBe("false")
+  await clickOn(list)
+  expect(buttonNamed(view.container, "List").getAttribute("aria-pressed")).toBe("true")
+  expect(activityText(view.container, "p-alpha")).toBe("1 waiting1 running4 sessions5m ago")
+  expect(activityText(view.container, "p-beta")).toBe("1 waiting1 session5m ago")
+  expect(activityText(view.container, "p-empty")).toBe("0 sessionsNew")
   await typeInto(searchBox(view.container), "beta/")
   expect(results(view.container)).toEqual(["project:p-beta"])
-  expect(activityText(view.container, "p-beta")).toBe("1 waiting1 sessionActive 5m ago")
+  expect(activityText(view.container, "p-beta")).toBe("1 waiting1 session5m ago")
 })

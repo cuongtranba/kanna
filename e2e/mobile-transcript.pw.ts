@@ -4,7 +4,7 @@ import { fixtureAgentProgressTicks, STREAM_MARK } from "./fixture-agent"
 import { LONG_SESSION_ID, seedLongSession } from "./perf/long-session-fixture"
 
 const PHONE = { width: 390, height: 844 }
-const SCROLLER = "[class*='scroll-pt-[72px]']"
+const SCROLLER = "[data-transcript-scroller]"
 const JUMP = "Scroll to latest message"
 
 let boot: KannaBoot | undefined

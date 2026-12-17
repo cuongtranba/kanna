@@ -25,7 +25,7 @@ const DISARM_COPY: Record<TranscriptMessageOf<"loop_disarmed">["reason"], Disarm
   },
   repeated_failures: {
     Icon: TriangleAlert,
-    iconClass: "text-destructive",
+    iconClass: "text-destructive-text",
     title: "Loop stopped after repeated failures",
     detail:
       "Kanna disarmed the loop because its iterations kept failing. Read the failed approaches in the tracking file before re-arming it.",
@@ -62,10 +62,10 @@ export function LoopDisarmedMessage({ message }: Props) {
         <div className="min-w-0 flex-1">
           <div className="text-sm font-medium text-foreground">{title}</div>
 
-          {detail ? <p className="mt-1 text-sm text-foreground/90">{detail}</p> : null}
+          {detail ? <p className="mt-1 text-sm text-foreground">{detail}</p> : null}
 
           {hasLocation ? (
-            <div className="mt-2 flex flex-col gap-0.5 text-xs text-muted-foreground">
+            <div className="mt-2 flex flex-col gap-0.5 text-13 text-muted-foreground">
               {message.trackingFileRel !== undefined ? (
                 <TruncatedText tooltip={message.trackingFileRel} inline>
                   <span>
@@ -84,7 +84,7 @@ export function LoopDisarmedMessage({ message }: Props) {
           ) : null}
 
           {message.resumable ? (
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="mt-2 text-13 text-muted-foreground">
               This loop can be re-armed with the <span className="font-mono">resume_loop</span> tool.
             </p>
           ) : null}

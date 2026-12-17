@@ -21,7 +21,7 @@ import { useInboxToasts } from "./useInboxToasts"
 import { useWaitingChatTabs } from "./useWaitingChatTabs"
 import { getChatSoundBurstCount, getNotificationTitle } from "./chatNotifications"
 import { cn } from "../lib/utils"
-import { SHELL_CONTENT_CARD_CLASS } from "../lib/shellChrome"
+import { SHELL_CONTENT_CARD_CLASS, SHELL_CONTENT_CARD_RAIL_HIDDEN_CLASS } from "../lib/shellChrome"
 import { selectIsAnySpawning, useNewSessionStore } from "../stores/newSessionStore"
 import { KannaSidebar } from "./KannaSidebar"
 import { useSidebarActions } from "./useSidebarActions"
@@ -37,7 +37,7 @@ import { useSidebarSwipeGesture } from "./sidebarSwipeGesture"
 import { createDrawerVisual, usePresentDrawerOnToggle } from "./drawerVisual"
 import { selectInboxUnreadCount, useInboxStore } from "../stores/inboxStore"
 import { useViewportStore, useViewportSubscription } from "../stores/viewportStore"
-import { isMobileViewport } from "../lib/viewport"
+import { isDrawerViewport } from "../lib/viewport"
 import type { AppSettingsSnapshot, LocalProjectSummary } from "../../shared/types"
 import { log } from "../../shared/log"
 import { useAppShellStore } from "../stores/appShellStore"
@@ -288,7 +288,8 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   const appSettings = useAppSettingsStore((s) => s.settings)
   const currentVersion = APP_VERSION
   const viewportWidth = useViewportStore((viewport) => viewport.width)
-  const mobileSidebarModalOpen = state.sidebarOpen && isMobileViewport(viewportWidth)
+  const drawerViewport = isDrawerViewport(viewportWidth)
+  const mobileSidebarModalOpen = state.sidebarOpen && drawerViewport
   const isSpawningChat = useNewSessionStore(selectIsAnySpawning)
   useViewportSubscription()
   useSidebarSwipeGesture({
@@ -297,7 +298,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     onClose: state.closeSidebar,
     visual: drawerVisual,
   })
-  usePresentDrawerOnToggle(state.sidebarOpen, isMobileViewport(viewportWidth), drawerVisual)
+  usePresentDrawerOnToggle(state.sidebarOpen, drawerViewport, drawerVisual)
   const previousSidebarDataRef = useRef<ReturnType<typeof useKannaState>["sidebarData"] | null>(null)
   const { handleCreateChat, importClaudeSessions, importClaudeSession } = state
   const handleImportClaudeSessions = useCallback(async () => {
@@ -396,7 +397,6 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
       collapsed={state.sidebarCollapsed}
       onClose={state.closeSidebar}
       onCollapse={state.collapseSidebar}
-      onExpand={state.expandSidebar}
       currentProjectId={shownProjectId}
       keybindings={state.keybindings}
       actions={sidebarActions}
@@ -417,7 +417,6 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     state.collapseSidebar,
     state.connectionStatus,
     state.editorLabel,
-    state.expandSidebar,
     state.keybindings,
     state.sidebarCollapsed,
     state.sidebarData,
@@ -488,7 +487,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   }
 
   return (
-    <div className="flex flex-col h-[100dvh] min-h-[100dvh] overflow-hidden">
+    <div className="flex h-[100dvh] min-h-[100dvh] flex-col overflow-hidden bg-shell">
       <div
         className="flex flex-1 min-h-0 overflow-hidden"
         data-kanna-spawning={isSpawningChat ? "true" : undefined}
@@ -498,6 +497,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
           className={cn(
             "flex flex-1 flex-col overflow-hidden",
             SHELL_CONTENT_CARD_CLASS,
+            state.sidebarCollapsed && SHELL_CONTENT_CARD_RAIL_HIDDEN_CLASS,
             isSpawningChat && "kanna-surface-forward",
           )}
           inert={mobileSidebarModalOpen ? true : undefined}

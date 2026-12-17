@@ -10,8 +10,10 @@ import { useKannaSidebarStore } from "../stores/kannaSidebarStore"
 import { useKannaStateStore } from "../stores/kannaStateStore"
 import { useSidebarSelectionStore } from "../stores/sidebarSelectionStore"
 import { useQuickSwitcherStore } from "../stores/quickSwitcherStore"
+import { useViewportStore } from "../stores/viewportStore"
 import { KannaSidebar } from "./KannaSidebar"
 import { SHELL_TOP_BAND_CLASS } from "../lib/shellChrome"
+import { APP_NAME } from "../../shared/branding"
 
 const STACKS_EMPTY_COPY = "Add your first stack"
 const HEADING_TESTID = 'data-testid="sidebar-section-heading"'
@@ -39,7 +41,6 @@ function sidebarProps(data: SidebarData, overrides: Partial<SidebarProps> = {}):
     collapsed: false,
     onClose: () => undefined,
     onCollapse: () => undefined,
-    onExpand: () => undefined,
     currentProjectId: null,
     keybindings: null,
     actions: {
@@ -153,10 +154,24 @@ describe("KannaSidebar Stacks Boards affordance", () => {
 })
 
 describe("KannaSidebar top chrome band", () => {
-  test("the brand header takes its height from the shared top-band token", async () => {
-    const html = await renderSidebar({ starredProjectGroups: [], projectGroups: [], stacks: [] })
-
-    expect(html).toContain(SHELL_TOP_BAND_CLASS)
+  test("the brand row is the prototype brand block: mark, app name and the collapse control, spaced by its own margins instead of the top-band height", async () => {
+    const { container, cleanup } = await renderClientMarkup(createElement(
+      MemoryRouter,
+      null,
+      createElement(TooltipProvider, null, createElement(KannaSidebar, sidebarProps({ starredProjectGroups: [], projectGroups: [], stacks: [] }))),
+    ))
+    try {
+      const collapse = container.querySelector('button[aria-label="Collapse sidebar"]')
+      const brand = collapse?.parentElement
+      if (!brand) throw new Error("no brand row")
+      expect(brand.textContent).toContain(APP_NAME)
+      expect(brand.querySelector("svg path.fill-petal-1")).not.toBeNull()
+      expect(brand.className).toContain("mx-1.5 mb-[21px] mt-1")
+      expect(brand.className).toContain("text-21 font-[650] tracking-[-0.8px]")
+      expect(brand.className).not.toContain(SHELL_TOP_BAND_CLASS)
+    } finally {
+      await cleanup()
+    }
   })
 })
 
@@ -316,15 +331,17 @@ describe("KannaSidebar reveals the active chat", () => {
 })
 
 describe("KannaSidebar mobile project search", () => {
-  test("the mobile drawer's search button opens the project switcher and closes the drawer", () => {
+  test("in the drawer, the rail's Search item opens the project switcher and closes the drawer", () => {
     let closeCount = 0
     const data: SidebarData = { starredProjectGroups: [], projectGroups: [], stacks: [] }
+    useViewportStore.getState().syncViewport(390, 844)
     const container = document.createElement("div")
     document.body.appendChild(container)
     const root = createRoot(container)
     unmountSidebar = () => {
       act(() => root.unmount())
       container.remove()
+      useViewportStore.setState(useViewportStore.getInitialState())
     }
     act(() => {
       root.render(createElement(
@@ -338,8 +355,9 @@ describe("KannaSidebar mobile project search", () => {
       ))
     })
 
-    const search = container.querySelector('button[aria-label="Search projects"]')
-    if (!search) throw new Error("no Search projects button")
+    const search = [...container.querySelectorAll('nav[aria-label="Workspace"] button')].find((button) => button.textContent?.startsWith("Search"))
+    if (!search) throw new Error("no Search item in the rail")
+    expect(container.querySelector('button[aria-label="Close sidebar"]')).not.toBeNull()
     act(() => {
       search.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
     })

@@ -1,14 +1,20 @@
-import { useMemo } from "react"
+import { useCallback, useMemo } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
-import { Folder, SquareKanban } from "lucide-react"
+import { SquareKanban } from "lucide-react"
 import { Button } from "../components/ui/button"
+import type { WorkspaceCrumb } from "../components/workspace/WorkspaceHeader"
+import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
 import { useNow } from "../hooks/useNow"
+import { cn } from "../lib/utils"
 import { chatPath, PROJECTS_PATH, projectPath } from "../lib/paneTree"
 import { projectOwnerLabels, sessionIndexOf, sessionsInStack, type SessionEntry } from "../lib/sessionIndex"
 import { allProjectGroups } from "../../shared/sidebar-data"
 import { useKannaStateStore } from "../stores/kannaStateStore"
 import { stackScope } from "../stores/sessionScopeStore"
 import { LocalProjectsPage } from "./LocalProjectsPage"
+import { PAGE_ENTITY_TITLE_CLASS, PAGE_NOTE_CLASS, PAGE_QUIET_CONTROL_CLASS, PAGE_TITLE_CLASS, projectsCrumb } from "./PageHeader"
+import { PROJECT_LINK_ROW } from "./project/ProjectSessionLinks"
+import { DirectorySectionHeading } from "./projects/directoryRows"
 import { SessionList } from "./SessionList"
 import type { KannaState } from "./useKannaState"
 import { WorkspacePageFrame } from "./WorkspacePageFrame"
@@ -23,28 +29,28 @@ export interface StackViewProps {
 }
 
 export function StackView({ stack, sessions, nowMs, onNavigate, onOpenChat, offline = false }: StackViewProps) {
+  const crumbs = useMemo<readonly WorkspaceCrumb[]>(() => [projectsCrumb(onNavigate), { label: stack.title }], [onNavigate, stack.title])
   return (
-    <WorkspacePageFrame offline={offline}>
-        <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 basis-60">
-            <p className="text-xs font-medium text-muted-foreground">Stack</p>
-            <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-foreground">{stack.title}</h1>
+    <WorkspacePageFrame offline={offline} crumbs={crumbs}>
+        <div className="mb-[21px] mt-9 flex flex-wrap items-center gap-[9px] max-gallery:mt-5">
+          <span aria-hidden className="grid size-[49px] shrink-0 place-items-center rounded-[15px] bg-chip text-muted-foreground">
+            <WorkspaceIcon name="layers" className="size-[30px]" />
+          </span>
+          <div className="min-w-0 max-w-[82%]">
+            <h1 className={PAGE_ENTITY_TITLE_CLASS}>{stack.title}</h1>
+            <p className="text-13 text-muted-foreground">Stack</p>
           </div>
-          <Button variant="outline" size="sm" className="shrink-0 gap-1.5" onClick={() => onNavigate(`/boards/stack/${encodeURIComponent(stack.stackId)}`)}>
-            <SquareKanban aria-hidden className="size-4" />Boards
+          <Button variant="none" size="none" className={cn("ml-auto shrink-0", PAGE_QUIET_CONTROL_CLASS)} onClick={() => onNavigate(`/boards/stack/${encodeURIComponent(stack.stackId)}`)}>
+            <SquareKanban aria-hidden strokeWidth={1.7} className="size-4" />Boards
           </Button>
-        </header>
-        <section aria-labelledby="stack-members-heading" className="mb-8">
-          <h2 id="stack-members-heading" className="mb-2 text-base font-medium text-foreground">Projects in this stack</h2>
-          <ul className="flex flex-wrap gap-2">
+        </div>
+        <section aria-labelledby="stack-members-heading">
+          <DirectorySectionHeading id="stack-members-heading" title="Projects in this stack" />
+          <ul className="flex flex-col gap-0.5">
             {stack.members.map((member) => (
-              <li key={member.projectId} className="min-w-0">
-                <button
-                  type="button"
-                  onClick={() => onNavigate(projectPath(member.projectId))}
-                  className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-border px-3 text-sm text-foreground hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  <Folder aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              <li key={member.projectId} className="flex min-w-0">
+                <button type="button" onClick={() => onNavigate(projectPath(member.projectId))} className={PROJECT_LINK_ROW}>
+                  <WorkspaceIcon name="folder" className="text-muted-foreground" />
                   <span className="min-w-0 truncate">{member.label}</span>
                 </button>
               </li>
@@ -52,12 +58,14 @@ export function StackView({ stack, sessions, nowMs, onNavigate, onOpenChat, offl
           </ul>
         </section>
         <section aria-labelledby="stack-sessions-heading">
-          <h2 id="stack-sessions-heading" className="mb-3 text-base font-medium text-foreground">Stack sessions</h2>
+          <DirectorySectionHeading id="stack-sessions-heading" title="Stack sessions" />
           <SessionList scope={stackScope(stack.stackId)} sessions={sessions} nowMs={nowMs} onOpenChat={onOpenChat} />
         </section>
     </WorkspacePageFrame>
   )
 }
+
+const MISSING_STACK_CRUMBS: readonly WorkspaceCrumb[] = [{ label: "Stack" }]
 
 export function StackPage({ stackId }: { stackId: string }) {
   const state = useOutletContext<KannaState>()
@@ -75,17 +83,24 @@ export function StackPage({ stackId }: { stackId: string }) {
   const allSessions = sessionIndexOf(data).sessions
   const sessions = useMemo(() => sessionsInStack(allSessions, stackId), [allSessions, stackId])
 
+  const onNavigate = useCallback((path: string) => {
+    navigate(path)
+  }, [navigate])
+  const onOpenChat = useCallback((chatId: string) => {
+    navigate(chatPath(chatId))
+  }, [navigate])
+
   const offline = state.connectionStatus !== "connected"
   if (offline && !stack) return <LocalProjectsPage />
   if (!stack) {
     return (
-      <div className="mx-auto flex w-full max-w-[560px] flex-col items-start gap-3 px-6 pt-16">
-        <h1 className="text-xl font-semibold text-foreground">This stack no longer exists</h1>
-        <p className="text-sm text-muted-foreground">It may have been deleted. Its member projects and their sessions are unchanged.</p>
-        <Button variant="outline" onClick={() => {
-          navigate(PROJECTS_PATH)
-        }}>Back to Projects</Button>
-      </div>
+      <WorkspacePageFrame crumbs={MISSING_STACK_CRUMBS}>
+        <div className="mt-9 flex flex-col items-start gap-3 max-gallery:mt-5">
+          <h1 className={PAGE_TITLE_CLASS}>This stack no longer exists</h1>
+          <p className={PAGE_NOTE_CLASS}>It may have been deleted. Its member projects and their sessions are unchanged.</p>
+          <Button variant="outline" onClick={() => onNavigate(PROJECTS_PATH)}>Back to Projects</Button>
+        </div>
+      </WorkspacePageFrame>
     )
   }
 
@@ -95,12 +110,8 @@ export function StackPage({ stackId }: { stackId: string }) {
       stack={stack}
       sessions={sessions}
       nowMs={nowMs}
-      onNavigate={(path) => {
-        navigate(path)
-      }}
-      onOpenChat={(chatId) => {
-        navigate(chatPath(chatId))
-      }}
+      onNavigate={onNavigate}
+      onOpenChat={onOpenChat}
     />
   )
 }

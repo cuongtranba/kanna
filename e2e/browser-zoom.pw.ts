@@ -68,7 +68,11 @@ test("real 200% browser zoom halves the CSS viewport and doubles the pixel ratio
   expect(await contentPastRightEdge(page)).toEqual([])
 
   await page.getByRole("button", { name: "Open sidebar" }).click()
-  for (const name of ["Home", "Projects", "Settings"]) await expect(page.getByRole("button", { name, exact: true }).or(page.getByRole("link", { name, exact: true })).first()).toBeInViewport()
+  for (const name of ["Home", "Projects", "Settings"]) {
+    const destination = page.getByRole("button", { name, exact: true }).or(page.getByRole("link", { name, exact: true })).first()
+    await destination.scrollIntoViewIfNeeded()
+    await expect(destination).toBeInViewport({ ratio: 1 })
+  }
   expect(await contentPastRightEdge(page)).toEqual([])
   await page.getByRole("button", { name: "Close sidebar" }).click()
 

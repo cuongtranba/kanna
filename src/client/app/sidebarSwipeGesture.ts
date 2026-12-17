@@ -1,11 +1,12 @@
 import { useEffect } from "react"
 import type { DomPort } from "../ports/domPort"
 import { domAdapter } from "../adapters/dom.adapter"
-import { BREAKPOINT_MD } from "../lib/viewport"
+import { RAIL_DRAWER_MAX_WIDTH, isDrawerViewport } from "../lib/viewport"
+import { RAIL_DRAWER_WIDTH_PX } from "../lib/shellChrome"
 import type { DrawerVisual } from "./drawerVisual"
 import { runDetached } from "../lib/runDetached"
 
-export const SIDEBAR_SWIPE_MOBILE_BREAKPOINT_PX = BREAKPOINT_MD
+export const SIDEBAR_SWIPE_MOBILE_BREAKPOINT_PX = RAIL_DRAWER_MAX_WIDTH + 1
 export const SIDEBAR_SWIPE_OPEN_START_MIN_X = 0
 export const SIDEBAR_SWIPE_OPEN_START_MAX_X = 60
 export const SIDEBAR_SWIPE_MIN_HORIZONTAL_PX = 60
@@ -34,7 +35,7 @@ export function evaluateSidebarSwipe(
   end: SwipePoint,
   ctx: SwipeGestureContext
 ): SwipeGestureOutcome {
-  if (ctx.viewportWidth >= SIDEBAR_SWIPE_MOBILE_BREAKPOINT_PX) return null
+  if (!isDrawerViewport(ctx.viewportWidth)) return null
   if (ctx.startedInHorizontalScroller) return null
 
   const dx = end.x - start.x
@@ -64,7 +65,7 @@ export function sidebarDragProgress(
   drawerWidth: number,
   ctx: SwipeGestureContext,
 ): number | null {
-  if (ctx.viewportWidth >= SIDEBAR_SWIPE_MOBILE_BREAKPOINT_PX) return null
+  if (!isDrawerViewport(ctx.viewportWidth)) return null
   if (ctx.startedInHorizontalScroller) return null
   if (!(drawerWidth > 0)) return null
 
@@ -86,7 +87,7 @@ export function shouldPreventNativeBack(
   current: SwipePoint,
   ctx: SwipeGestureContext
 ): boolean {
-  if (ctx.viewportWidth >= SIDEBAR_SWIPE_MOBILE_BREAKPOINT_PX) return false
+  if (!isDrawerViewport(ctx.viewportWidth)) return false
   if (ctx.startedInHorizontalScroller) return false
 
   const dx = current.x - start.x
@@ -157,7 +158,7 @@ export function useSidebarSwipeGesture({ sidebarOpen, onOpen, onClose, visual, p
       const progress = sidebarDragProgress(
         startPoint,
         { x: touch.clientX, y: touch.clientY, t: event.timeStamp },
-        dom.getInnerWidth(),
+        RAIL_DRAWER_WIDTH_PX,
         { sidebarOpen, viewportWidth: dom.getInnerWidth(), startedInHorizontalScroller: inScroller },
       )
       if (progress !== null) visual.track(progress)

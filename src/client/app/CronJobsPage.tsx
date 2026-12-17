@@ -1,12 +1,19 @@
 import { useMemo } from "react"
 import { Link } from "react-router-dom"
-import { CalendarClock, ExternalLink } from "lucide-react"
+import { ExternalLink } from "lucide-react"
 import { useCronJobsStore } from "../stores/cronJobsStore"
 import type { CronJobsGlobalRow } from "../../shared/cron/types"
+import { WorkspaceNavigation, type WorkspaceNavigate, type WorkspaceCrumb } from "../components/workspace/WorkspaceHeader"
 import { fileNameOfPath } from "../lib/pathUtils"
-import { SHELL_PAGE_SCROLL_CLASS } from "../lib/shellChrome"
 import { CronJobRow } from "./CronJobRow"
 import { chatPath } from "../lib/paneTree"
+import { PAGE_BOX_CLASS, PageTitleRow, automationsCrumb } from "./PageHeader"
+import { EMPTY_NOTE } from "./projects/directoryRows"
+import { WorkspacePageFrame } from "./WorkspacePageFrame"
+
+function cronCrumbs(navigate: WorkspaceNavigate): readonly WorkspaceCrumb[] {
+  return [automationsCrumb(navigate), { label: "Cron jobs" }]
+}
 
 export function CronJobsPage() {
   const rows = useCronJobsStore((s) => s.rows)
@@ -22,50 +29,48 @@ export function CronJobsPage() {
   }, [rows])
 
   return (
-    <div className={SHELL_PAGE_SCROLL_CLASS}>
-      <div className="mx-auto w-full max-w-[900px] px-4 py-8">
-        <h1 className="flex items-center gap-2.5 text-lg font-semibold text-foreground">
-          <CalendarClock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-          Cron jobs
-          <span className="text-sm font-normal text-muted-foreground tabular-nums">{rows.length} armed</span>
-        </h1>
-        {rows.length === 0 ? (
-          <p className="mt-6 text-sm text-muted-foreground">
-            No cron jobs armed anywhere. Arm one from any chat with{" "}
-            <code className="font-mono text-xs">/cron &lt;instruction&gt; inline|spawn &lt;schedule&gt;</code>.
-          </p>
-        ) : (
-          <div className="mt-6 space-y-6">
-            {groups.map((group) => (
-              <div key={group.projectPath} className="rounded-2xl border border-border overflow-hidden">
-                <h2 className="border-b border-border bg-card p-3 px-4 text-sm font-medium text-foreground">
-                  {fileNameOfPath(group.projectPath)}
-                  <span className="ml-2 font-mono text-xs font-normal text-muted-foreground">{group.projectPath}</span>
-                </h2>
-                <div>
-                  {group.rows.map((row, index) => (
-                    <CronJobRow
-                      key={`${row.chatId} ${row.job.jobId}`}
-                      job={row.job}
-                      chatId={row.chatId}
-                      divider={index < group.rows.length - 1}
-                      trailing={
-                        <Link
-                          to={chatPath(row.chatId)}
-                          className="inline-flex items-center gap-1 text-primary hover:underline"
-                        >
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                          {row.chatTitle || "Open chat"}
-                        </Link>
-                      }
-                    />
-                  ))}
+    <WorkspaceNavigation>
+      {(navigate) => (
+        <WorkspacePageFrame crumbs={cronCrumbs(navigate)}>
+          <PageTitleRow title="Cron jobs" meta={`${String(rows.length)} armed`} />
+          {rows.length === 0 ? (
+            <p className={EMPTY_NOTE}>
+              No cron jobs armed anywhere. Arm one from any chat with{" "}
+              <code className="font-mono text-13">/cron &lt;instruction&gt; inline|spawn &lt;schedule&gt;</code>.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-[18px]">
+              {groups.map((group) => (
+                <div key={group.projectPath} className={PAGE_BOX_CLASS}>
+                  <h2 className="flex min-w-0 items-baseline gap-[9px] border-b border-border px-[17px] py-3 text-sm font-semibold text-foreground">
+                    <span className="shrink-0">{fileNameOfPath(group.projectPath)}</span>
+                    <span className="min-w-0 truncate font-mono text-xs font-normal text-muted-foreground">{group.projectPath}</span>
+                  </h2>
+                  <div>
+                    {group.rows.map((row, index) => (
+                      <CronJobRow
+                        key={`${row.chatId} ${row.job.jobId}`}
+                        job={row.job}
+                        chatId={row.chatId}
+                        divider={index < group.rows.length - 1}
+                        trailing={
+                          <Link
+                            to={chatPath(row.chatId)}
+                            className="inline-flex items-center gap-1 text-brand hover:underline"
+                          >
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            {row.chatTitle || "Open chat"}
+                          </Link>
+                        }
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+              ))}
+            </div>
+          )}
+        </WorkspacePageFrame>
+      )}
+    </WorkspaceNavigation>
   )
 }

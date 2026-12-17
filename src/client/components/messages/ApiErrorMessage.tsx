@@ -30,11 +30,11 @@ function statusLabel(status: number): string {
 function DescribedErrorBody({ description, rawText }: { description: ClaudeApiErrorDescription; rawText: string }) {
   return (
     <>
-      <div className="text-sm break-words text-foreground/90 space-y-1">
+      <div className="space-y-1 break-words text-sm text-foreground">
         <p>{description.explanation}</p>
         <p>{description.remedy}</p>
       </div>
-      <div className="text-xs whitespace-pre-wrap break-words text-muted-foreground">
+      <div className="whitespace-pre-wrap break-words text-13 text-muted-foreground">
         {rawText}
       </div>
     </>
@@ -47,22 +47,22 @@ export function ApiErrorMessage({ message }: Props) {
   const linksStatusPage = claudeApiErrorLinksStatusPage(message.status)
   return (
     <div className="w-full max-w-[70ch]">
-      <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 space-y-1.5">
-        <div className="flex items-center gap-2 text-xs font-medium text-destructive-text">
-          <AlertTriangle className="h-3.5 w-3.5" />
-          <span className=" tracking-wide">{label}</span>
+      <div className="space-y-1.5 rounded-[14px] border border-destructive/20 bg-destructive/5 px-[17px] py-3">
+        <div className="flex items-center gap-2 text-13 font-[550] text-destructive-text">
+          <AlertTriangle aria-hidden strokeWidth={1.7} className="size-4 shrink-0" />
+          <span className="min-w-0 break-words">{label}</span>
         </div>
         {description ? (
           <DescribedErrorBody description={description} rawText={message.text} />
         ) : (
-          <div className="text-sm whitespace-pre-wrap break-words text-foreground/90">
+          <div className="whitespace-pre-wrap break-words text-sm text-foreground">
             {message.text}
           </div>
         )}
         {(message.requestId || linksStatusPage) && (
-          <div className="flex items-center gap-3 text-xs text-muted-foreground pt-0.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-13 text-muted-foreground">
             {linksStatusPage && (
-              <a href={STATUS_PAGE_URL} target="_blank" rel="noreferrer" className="hover:underline">
+              <a href={STATUS_PAGE_URL} target="_blank" rel="noreferrer" className="text-footer-text underline-offset-2 hover:underline">
                 Check status
               </a>
             )}

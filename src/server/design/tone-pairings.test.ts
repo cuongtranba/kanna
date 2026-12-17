@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { join } from "node:path"
-import { contrastRatio, compositeOver, oklchLuminance } from "../../shared/design/contrast"
+import { contrastRatio, compositeOver, oklchLuminance, oklchToRgbString } from "../../shared/design/contrast"
 import { parseTokens } from "../../shared/design/tokens"
 import { STATUS_PILL_CLASS, TONE_PAIRINGS } from "../../shared/design/tone-pairings"
 
@@ -55,6 +55,12 @@ describe("muted editorial text — WCAG AAA (7:1)", () => {
 })
 
 describe("contrast engine sanity", () => {
+  test("hex tokens are measured at the exact colour they paint", () => {
+    expect(oklchToRgbString(tokens.light.foreground)).toBe("rgb(40, 38, 45)")
+    expect(oklchToRgbString(tokens.light.background)).toBe("rgb(255, 255, 255)")
+    expect(oklchToRgbString(tokens.light.ring)).toBe("rgb(186, 64, 100)")
+  })
+
   test("near-black on near-white gives high ratio", () => {
     const ratio = measuredContrast(
       { fg: "foreground", bg: "background", alpha: 1, base: "background" },

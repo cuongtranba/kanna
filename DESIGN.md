@@ -162,9 +162,9 @@ The complete catalog lives in `src/shared/design/tone-pairings.ts` (`TONE_PAIRIN
 
 `--warning`, `--info`, and `--success` are chosen to be legible as fills. As text they fail WCAG AA, which is what the `-text` variants are for. `bg-warning` on a dot is correct; `text-warning` on a label is a bug.
 
-Enforced by `src/server/design/raw-ink-guard.test.ts`, which scans `src/client` + `src/shared` and fails on any `text-{semantic}` outside a single documented exception. The guard also asserts every exemption is still needed, so a stale one cannot be reused to smuggle a new violation in.
+Enforced by `src/server/design/raw-ink-guard.test.ts`, which scans `src/client` + `src/shared` and fails on any `text-{semantic}`; its exception list is empty. The guard also asserts every exemption is still needed, so a stale one cannot be reused to smuggle a new violation in.
 
-**The one exception:** a diff's own **body** (`FileContentView`) is verbatim material and keeps the colour every developer already reads it in. The tally beside it is ordinary ink and is not exempt.
+**No exception, not even the diff body:** a diff's own **body** (`FileContentView`) paints removed and added lines with the prototype's diff pair, `text-diff-del` on `bg-diff-del-bg` and `text-diff-add` on `bg-diff-add-bg`, never raw `text-success`. Those pairs clear 4.5:1 in both themes (light 6.2:1 and 5.4:1, dark 7.3:1 and 7.8:1). The tally beside it is ordinary ink as well.
 
 **Contrast gate (enforced, two layers):**
 1. `bun run lint:usestate` (ast-grep, `rules/no-inline-tint-pairing.yml`): bans inline `text-{color}[-foreground]` + `bg-{color}/` class pairs in `src/client/**`. Use `STATUS_PILL_CLASS[status]` from the catalog instead.

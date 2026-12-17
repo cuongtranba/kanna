@@ -1,0 +1,116 @@
+import { createContext, useCallback, useContext, type ReactNode } from "react"
+import { useInRouterContext, useNavigate } from "react-router-dom"
+import { chatPath } from "../../lib/paneTree"
+import { cn } from "../../lib/utils"
+import { isDrawerViewport } from "../../lib/viewport"
+import { useKannaStateStore } from "../../stores/kannaStateStore"
+import { useViewportStore } from "../../stores/viewportStore"
+import { AttentionBell } from "./AttentionQueue"
+import { WorkspaceIcon, type WorkspaceIconName } from "./WorkspaceIcon"
+
+export interface WorkspaceCrumb {
+  readonly label: string
+  readonly icon?: WorkspaceIconName
+  readonly onSelect?: () => void
+}
+
+export interface WorkspaceHeaderProps {
+  readonly crumbs: readonly WorkspaceCrumb[]
+  readonly trailing?: ReactNode
+  readonly className?: string
+}
+
+export const WORKSPACE_HEADER_BUTTON_CLASS =
+  "flex min-w-0 items-center gap-[9px] rounded-[9px] p-[7px] transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand max-rail:min-h-11 max-rail:min-w-11 max-rail:justify-center"
+
+export const WorkspaceHeaderAccessory = createContext<ReactNode>(null)
+
+export type WorkspaceNavigate = (path: string) => void
+
+const NO_NAVIGATION: WorkspaceNavigate = () => undefined
+
+function RoutedNavigation({ children }: { children: (navigate: WorkspaceNavigate) => ReactNode }) {
+  const navigate = useNavigate()
+  const go = useCallback((path: string) => {
+    navigate(path)
+  }, [navigate])
+  return children(go)
+}
+
+export function WorkspaceNavigation({ children }: { children: (navigate: WorkspaceNavigate) => ReactNode }) {
+  const routed = useInRouterContext()
+  if (routed) return <RoutedNavigation>{children}</RoutedNavigation>
+  return children(NO_NAVIGATION)
+}
+
+function openWorkspaceSidebar() {
+  const store = useKannaStateStore.getState()
+  if (isDrawerViewport(useViewportStore.getState().width)) store.setSidebarOpen(true)
+  else store.setSidebarCollapsed(false)
+}
+
+function OpenSidebarButton() {
+  const railCollapsed = useKannaStateStore((state) => state.sidebarCollapsed)
+  return (
+    <button
+      type="button"
+      aria-label="Open sidebar"
+      onClick={openWorkspaceSidebar}
+      className={cn(WORKSPACE_HEADER_BUTTON_CLASS, "shrink-0", railCollapsed ? "flex" : "hidden max-rail:flex")}
+    >
+      <WorkspaceIcon name="panel" />
+    </button>
+  )
+}
+
+function CrumbItem({ crumb, current }: { crumb: WorkspaceCrumb; current: boolean }) {
+  const content = (
+    <>
+      {crumb.icon ? <WorkspaceIcon name={crumb.icon} /> : null}
+      <span data-active-destination={current ? "" : undefined} className="min-w-0 truncate">{crumb.label}</span>
+    </>
+  )
+  if (!crumb.onSelect) {
+    return (
+      <span aria-current={current ? "page" : undefined} className="flex min-w-0 items-center gap-[9px]">
+        {content}
+      </span>
+    )
+  }
+  return (
+    <button type="button" onClick={crumb.onSelect} aria-current={current ? "page" : undefined} className={WORKSPACE_HEADER_BUTTON_CLASS}>
+      {content}
+    </button>
+  )
+}
+
+export function WorkspaceHeader({ crumbs, trailing, className }: WorkspaceHeaderProps) {
+  const accessory = useContext(WorkspaceHeaderAccessory)
+  return (
+    <header
+      className={cn(
+        "relative z-[1] flex h-[58px] shrink-0 items-center gap-[9px] px-[22px] text-sm leading-[1.45] text-header-text max-gallery:gap-1 max-roomy:px-3",
+        className,
+      )}
+    >
+      <OpenSidebarButton />
+      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-[9px] max-gallery:gap-1">
+        {crumbs.map((crumb, index) => (
+          <span key={`${String(index)}:${crumb.label}`} className="flex min-w-0 items-center gap-[9px] max-gallery:gap-1">
+            {index > 0 ? <span aria-hidden className="shrink-0">/</span> : null}
+            <CrumbItem crumb={crumb} current={index === crumbs.length - 1} />
+          </span>
+        ))}
+      </nav>
+      <div className="ml-auto flex items-center justify-end gap-[9px] max-gallery:gap-1">
+        {trailing}
+        {accessory}
+      </div>
+      <WorkspaceNavigation>
+        {(navigate) => (
+          <AttentionBell className={cn(WORKSPACE_HEADER_BUTTON_CLASS, "shrink-0")} onOpenChat={(chatId) => navigate(chatPath(chatId))} />
+        )}
+      </WorkspaceNavigation>
+    </header>
+  )
+}

@@ -3,7 +3,9 @@ import { subagentRunEntriesLoader } from "../../components/messages/subagent-run
 import { ChangesWithoutSession } from "../../components/chat-ui/CheckoutIdentityViews"
 import { RightSidebar } from "../../components/chat-ui/RightSidebar"
 import { ActivityPanel, ArtifactsPanel, ContextPanel, Inspector, TerminalPanel, type InspectorOwner, type InspectorSection } from "../../components/inspector/Inspector"
+import { INSPECTOR_EMPTY } from "../../components/inspector/inspectorStyle"
 import { checkoutPlace } from "../../lib/checkoutOwner"
+import { cn } from "../../lib/utils"
 import { useInspectorStore } from "../../stores/inspectorStore"
 import { usePaneLayoutStore } from "../../stores/paneLayoutStore"
 import type { TranscriptViewer } from "../../stores/transcriptJumpStore"
@@ -22,7 +24,7 @@ interface InspectorPaneProps {
 }
 
 function NoSessionPanel() {
-  return <p className="p-3 text-sm text-muted-foreground">Open a session to inspect it.</p>
+  return <p className={cn("pt-[14px]", INSPECTOR_EMPTY, "px-[23px]")}>Open a session to inspect it.</p>
 }
 
 export function InspectorPane({ state, rightSidebarProps, terminals, onShowTerminal, onNewTerminal, onClose }: InspectorPaneProps) {

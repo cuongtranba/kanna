@@ -1,9 +1,9 @@
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
-import { X } from "lucide-react"
 import { cn } from "../../lib/utils"
 import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "../../lib/focusOverlay"
 import { Button, type ButtonProps } from "./button"
+import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
 
 const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger
@@ -17,7 +17,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "kanna-dialog-overlay fixed inset-0 z-50 bg-overlay/50",
+      "kanna-dialog-overlay fixed inset-0 z-50 bg-backdrop",
       className,
     )}
     {...props}
@@ -26,9 +26,9 @@ const DialogOverlay = React.forwardRef<
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
 const sizeClasses = {
-  sm: "max-w-sm",
-  md: "max-w-md",
-  lg: "max-w-lg",
+  sm: "max-w-[min(24rem,calc(100%-34px))]",
+  md: "max-w-[min(520px,calc(100%-34px))]",
+  lg: "max-w-[min(600px,calc(100%-34px))]",
 }
 
 const DialogContent = React.forwardRef<
@@ -54,8 +54,8 @@ const DialogContent = React.forwardRef<
       ref={ref}
       {...{ [FOCUS_FALLBACK_IGNORE_ATTRIBUTE]: "" }}
       className={cn(
-        "kanna-dialog-content fixed left-1/2 bottom-0 z-50 w-full -translate-x-1/2 rounded-t-lg bg-card max-md:max-h-[calc(100dvh-1rem)] max-md:pb-[env(safe-area-inset-bottom)] md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:rounded-lg md:border md:border-border",
-        "max-h-[85vh] flex flex-col",
+        "kanna-dialog-content fixed left-1/2 top-1/2 z-50 w-[94vw] -translate-x-1/2 -translate-y-1/2 rounded-[18px] border border-border bg-card p-[18px] text-foreground shadow-dialog outline-none",
+        "max-h-[min(85dvh,calc(100dvh-2rem))] flex flex-col gap-3",
         sizeClasses[size],
         className,
       )}
@@ -63,8 +63,8 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground md:right-2 md:top-2 md:h-8 md:w-8">
-        <X className="h-4 w-4" />
+      <DialogPrimitive.Close className="absolute right-[15px] top-[13px] flex h-11 w-11 cursor-pointer items-center justify-center rounded-[9px] text-foreground transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:pointer-events-none md:right-[18px] md:top-[18px] md:h-[34px] md:w-[38px]">
+        <WorkspaceIcon name="close" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
@@ -76,7 +76,7 @@ DialogContent.displayName = DialogPrimitive.Content.displayName
 function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("shrink-0 flex flex-col space-y-1.5 p-4 border-b border-border", className)}
+      className={cn("shrink-0 flex flex-col gap-1", className)}
       {...props}
     />
   )
@@ -88,7 +88,7 @@ function DialogTitle({
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
-      className={cn("text-lg font-medium leading-none tracking-tight", className)}
+      className={cn("min-w-0 py-0.5 pr-[47px] text-21 font-semibold leading-[1.45] tracking-[-0.65px] text-foreground", className)}
       {...props}
     />
   )
@@ -107,14 +107,14 @@ function DialogDescription({
 }
 
 function DialogBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex-1 min-h-0 overflow-y-auto px-4 pb-4 pt-3.5", className)} {...props} />
+  return <div className={cn("-mx-[18px] -my-1 flex-1 min-h-0 overflow-y-auto px-[18px] py-1", className)} {...props} />
 }
 
 function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "shrink-0 flex justify-end gap-2 border-t border-border bg-background p-2 rounded-b-xl",
+        "shrink-0 flex flex-wrap justify-end gap-2",
         className,
       )}
       {...props}

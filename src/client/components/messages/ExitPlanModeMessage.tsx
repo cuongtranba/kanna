@@ -1,6 +1,8 @@
 import { withScopedStore } from "../../lib/createScopedStore"
 import { useCallback, useRef, useEffect, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
-import { Check, CheckCheck, Pencil, CornerDownLeft, ChevronDown, Copy, Send } from "lucide-react"
+import { Check, Pencil, CornerDownLeft, ChevronDown, Copy } from "lucide-react"
+import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
+import { CARD_GHOST_ACTION, CARD_PRIMARY_ACTION } from "../../app/ChatPage/detail/cardActions"
 import type { HydratedToolCall } from "../../../shared/types"
 import { Button } from "../ui/button"
 import { cn } from "../../lib/utils"
@@ -113,9 +115,9 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
   let planFooter: ReactNode
   if (isComplete) {
     planFooter = (
-      <div className="flex justify-end mx-2">
+      <div className="flex items-center">
         <span
-          className="pl-4 inline text-sm font-medium bg-background text-foreground/60 border border-border py-1.5 px-3 rounded-[20px] leading-relaxed max-w-[85%] sm:max-w-[80%]"
+          className="inline max-w-full rounded-[9px] bg-chip px-2.5 py-2 text-sm text-foreground/70 leading-relaxed [overflow-wrap:anywhere]"
         >
           <em>{resultLabel}</em>
           <CornerDownLeft className="inline h-4 w-4 ml-1.5 -mt-0.5" />
@@ -124,20 +126,20 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
     )
   } else if (answeredElsewhere) {
     planFooter = (
-      <div className="flex flex-col items-end gap-1 mx-2 text-right">
-        <span className="inline text-sm font-medium bg-background text-foreground/60 border border-border py-1.5 px-3 rounded-[20px] leading-relaxed">No longer waiting</span>
+      <div className="flex flex-col items-start gap-1">
+        <span className="inline rounded-[9px] bg-chip px-2.5 py-2 text-sm text-foreground/70 leading-relaxed">No longer waiting</span>
         <p className="text-sm text-muted-foreground text-pretty">Your choice was not sent. This plan was answered in another window or stopped waiting.</p>
       </div>
     )
   } else if (!isLatest) {
     planFooter = (
-      <div className="flex justify-end mx-2">
+      <div className="flex">
         <span className="inline text-sm text-muted-foreground italic">Plan pending (newer prompt active)</span>
       </div>
     )
   } else if (renderOptions.readonly) {
     planFooter = (
-      <div className="flex justify-end mx-2">
+      <div className="flex">
         <span className="inline text-sm text-muted-foreground italic">Plan pending in original session</span>
       </div>
     )
@@ -145,43 +147,42 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
     planFooter = (
       <div className="flex flex-col gap-3">
         {sendError ? (
-          <p role="alert" className="mx-2 text-right text-sm text-destructive-text text-pretty">Your choice was not sent: {sendError}</p>
+          <p role="alert" className="text-sm text-destructive-text text-pretty">Your choice was not sent: {sendError}</p>
         ) : null}
         {!showEditInput && (
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-end gap-2 mx-2">
+          <div className="flex flex-wrap items-center gap-[9px]">
             <Button
-              size="sm"
+              variant="none"
+              size="none"
               pending={approvingClear}
               disabled={responding}
               onClick={handleApproveClear}
-              className="rounded-full bg-primary text-background pr-4 md:order-last"
+              className={CARD_PRIMARY_ACTION}
             >
-              {approvingClear ? null : <CheckCheck className="h-4 w-4 mr-1.5" />}
+              {approvingClear ? null : <WorkspaceIcon name="done" />}
               Approve & Clear
             </Button>
-            <div className="flex items-stretch md:items-center gap-2 md:contents">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={responding}
-                onClick={openEdit}
-                className="rounded-full border-border flex-1 md:flex-initial md:order-first"
-              >
-                <Pencil className="h-4 w-4 mr-1.5" />
-                Suggest Edits
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                pending={approving}
-                disabled={responding}
-                onClick={handleApprove}
-                className="rounded-full border-border flex-1 md:flex-initial"
-              >
-                {approving ? null : <Check className="h-4 w-4 mr-1.5" />}
-                Approve
-              </Button>
-            </div>
+            <Button
+              variant="none"
+              size="none"
+              pending={approving}
+              disabled={responding}
+              onClick={handleApprove}
+              className={CARD_GHOST_ACTION}
+            >
+              {approving ? null : <Check aria-hidden className="size-[18px]" strokeWidth={1.7} />}
+              Approve
+            </Button>
+            <Button
+              variant="none"
+              size="none"
+              disabled={responding}
+              onClick={openEdit}
+              className={CARD_GHOST_ACTION}
+            >
+              <Pencil aria-hidden className="size-[18px]" strokeWidth={1.7} />
+              Suggest Edits
+            </Button>
           </div>
         )}
 
@@ -194,26 +195,28 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
               onKeyDown={handleEditKeyDown}
               placeholder="Describe what you'd like to change..."
               rows={3}
-              className="w-full rounded-2xl border border-border bg-muted dark:bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground resize-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="w-full resize-none rounded-[9px] border border-input bg-field px-[11px] py-2.5 text-15 text-foreground outline-none placeholder:text-placeholder focus-visible:border-compose-focus"
             />
-            <div className="flex items-center justify-end gap-2 mx-2">
+            <div className="flex flex-wrap items-center gap-[9px]">
               <Button
-                size="sm"
-                variant="ghost"
-                onClick={cancelEdit}
-                className="rounded-full text-muted-foreground"
-              >
-                Cancel
-              </Button>
-              <Button
-                size="sm"
+                variant="none"
+                size="none"
                 pending={adjusting}
                 disabled={!editMessage.trim() || responding}
                 onClick={handleAdjust}
-                className="rounded-full bg-primary text-background disabled:opacity-50 disabled:pointer-events-none"
+                className={CARD_PRIMARY_ACTION}
               >
-                {adjusting ? null : <Send className="h-4 w-4 mr-1.5" />}
+                {adjusting ? null : <WorkspaceIcon name="send" />}
                 Adjust Plan
+              </Button>
+              <Button
+                variant="none"
+                size="none"
+                onClick={cancelEdit}
+                className={CARD_GHOST_ACTION}
+              >
+                <WorkspaceIcon name="close" />
+                Cancel
               </Button>
             </div>
           </div>
@@ -223,8 +226,8 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="relative rounded-2xl border border-border overflow-hidden group/plan">
+    <div className="my-[18px] overflow-hidden rounded-[14px] border border-card-border bg-background">
+      <div className="relative overflow-hidden group/plan">
         {input?.plan && (
           <Button
             variant="ghost"
@@ -241,7 +244,7 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
           </Button>
         )}
         <div className={cn(
-          "!pt-5 !pb-0 px-4 md:py-4.5 md:px-5.5 bg-muted dark:bg-card overflow-scroll no-pre-highlight transition-colors",
+          "px-[17px] pt-[17px] pb-0 overflow-auto no-pre-highlight transition-colors",
           isComplete && !expanded ? "max-h-[min(400px,40vh)] " : "",
           isComplete ? "hover:!pb-[32px]" : ''
         )}>
@@ -266,7 +269,7 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
         </div>
       </div>
 
-      {planFooter}
+      <div className="border-t border-border p-[17px] max-roomy:p-3">{planFooter}</div>
     </div>
   )
 }

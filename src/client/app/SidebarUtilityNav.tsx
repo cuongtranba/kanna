@@ -1,7 +1,9 @@
-import { Settings } from "lucide-react"
+import { UserRound } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { cn } from "../lib/utils"
 import { AUTOMATION_PATH_PREFIXES, HOME_PATH, PROJECTS_PATH, STACKS_PATH } from "../lib/paneTree"
+import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
+import { railButtonClass } from "./rail/railButton"
 import type { SocketStatus } from "./socket"
 
 const INBOX_PREFIX = "/inbox"
@@ -30,9 +32,10 @@ export function SidebarUtilityNav({ onClose, connectionStatus }: SidebarUtilityN
   const { pathname } = useLocation()
   const indicator = connectionIndicator(connectionStatus)
   const active = pathname.startsWith(SETTINGS_PREFIX)
+  const connected = connectionStatus === "connected"
 
   return (
-    <div className="flex items-center gap-2 border-t border-border px-[7px] py-1.5">
+    <div className="flex shrink-0 items-center gap-[3px]">
       <button
         type="button"
         aria-current={active ? "page" : undefined}
@@ -40,18 +43,21 @@ export function SidebarUtilityNav({ onClose, connectionStatus }: SidebarUtilityN
           navigate(`${SETTINGS_PREFIX}/general`)
           onClose()
         }}
-        className={cn(
-          "flex min-h-9 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors duration-[var(--motion-quick)] motion-reduce:transition-none",
-          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
-          active ? "bg-muted font-medium text-foreground" : "text-foreground/85 hover:bg-muted/50",
-        )}
+        className={railButtonClass(active, "min-w-0 flex-1")}
       >
-        <Settings aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <span aria-hidden className="relative grid size-[30px] shrink-0 place-items-center rounded-full bg-avatar-bg text-xs font-semibold text-avatar-fg">
+          <UserRound strokeWidth={1.7} className="size-4" />
+          <span className={cn("absolute -bottom-px -right-px size-2.5 rounded-full ring-2 ring-shell", indicator.dotClass)} />
+        </span>
         <span className="min-w-0 flex-1 truncate">Settings</span>
+        <WorkspaceIcon name="gear" className="ml-auto" />
       </button>
-      <span className="flex shrink-0 items-center gap-1.5 pr-2" role="status" aria-label={`Server ${indicator.label.toLowerCase()}`}>
-        <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", indicator.dotClass)} aria-hidden />
-        <span className="text-xs tabular-nums text-muted-foreground">{indicator.label}</span>
+      <span
+        role="status"
+        aria-label={`Server ${indicator.label.toLowerCase()}`}
+        className={connected ? "sr-only" : "shrink-0 whitespace-nowrap px-1 text-xs tabular-nums text-muted-foreground"}
+      >
+        {indicator.label}
       </span>
     </div>
   )

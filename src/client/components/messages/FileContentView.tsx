@@ -1,4 +1,17 @@
 import { useMemo } from "react"
+import { cn } from "../../lib/utils"
+
+const CODE_SURFACE_CLASS = "my-1.5 overflow-hidden rounded-[12px] bg-code-bg"
+
+const CODE_SCROLL_CLASS = "max-h-64 overflow-auto py-2.5 md:max-h-[50vh]"
+
+const CODE_TABLE_CLASS = "w-full border-collapse font-mono text-13 leading-[1.6]"
+
+const DIFF_LINE_LOOK: Record<DiffLine["type"], { row: string; text: string; gutter: string; mark: string }> = {
+  removed: { row: "bg-diff-del-bg", text: "text-diff-del", gutter: "text-diff-del", mark: "−" },
+  added: { row: "bg-diff-add-bg", text: "text-diff-add", gutter: "text-diff-add", mark: "+" },
+  context: { row: "", text: "text-foreground", gutter: "text-muted-foreground", mark: " " },
+}
 
 interface FileContentViewProps {
   content: string
@@ -121,53 +134,18 @@ export function FileContentView({ content, isDiff = false, oldString, newString 
 
   if (isDiff && diffLines.length > 0) {
     return (
-      <div className="my-1 rounded-lg border border-border overflow-hidden">
-        <div className="overflow-auto max-h-64 md:max-h-[50vh]">
-          <table className="w-full border-collapse text-xs font-mono">
+      <div className={CODE_SURFACE_CLASS}>
+        <div className={CODE_SCROLL_CLASS}>
+          <table className={CODE_TABLE_CLASS}>
             <tbody>
               {diffLines.map((line, i) => {
-                let bg: string
-                if (line.type === "removed") {
-                  bg = "bg-destructive/10 dark:bg-destructive/15"
-                } else if (line.type === "added") {
-                  bg = "bg-success/10 dark:bg-success/15"
-                } else {
-                  bg = ""
-                }
-
-                let textColor: string
-                if (line.type === "removed") {
-                  textColor = "text-destructive"
-                } else if (line.type === "added") {
-                  textColor = "text-success"
-                } else {
-                  textColor = "text-foreground"
-                }
-
-                let gutterColor: string
-                if (line.type === "removed") {
-                  gutterColor = "text-destructive/50"
-                } else if (line.type === "added") {
-                  gutterColor = "text-success/50"
-                } else {
-                  gutterColor = "text-muted-foreground/50"
-                }
-
-                let gutterChar: string
-                if (line.type === "removed") {
-                  gutterChar = "-"
-                } else if (line.type === "added") {
-                  gutterChar = "+"
-                } else {
-                  gutterChar = " "
-                }
-
+                const look = DIFF_LINE_LOOK[line.type]
                 return (
-                  <tr key={i} className={bg}>
-                    <td className={`px-2 py-0 select-none w-0 whitespace-nowrap ${gutterColor}`}>
-                      {gutterChar}
+                  <tr key={i} className={look.row}>
+                    <td className={cn("w-0 select-none whitespace-nowrap py-0 pl-[14px] pr-2", look.gutter)}>
+                      {look.mark}
                     </td>
-                    <td className={`px-2 py-0 whitespace-pre select-all ${textColor}`}>
+                    <td className={cn("select-all whitespace-pre py-0 pl-1 pr-[14px]", look.text)}>
                       {line.content.slice(1)}
                     </td>
                   </tr>
@@ -181,18 +159,18 @@ export function FileContentView({ content, isDiff = false, oldString, newString 
   }
 
   return (
-    <div className="my-1 rounded-lg border border-border overflow-hidden">
-      <div className="overflow-auto max-h-64 md:max-h-[50vh]">
-        <table className="w-full border-collapse text-xs font-mono">
+    <div className={CODE_SURFACE_CLASS}>
+      <div className={CODE_SCROLL_CLASS}>
+        <table className={CODE_TABLE_CLASS}>
           <tbody>
             {parsedLines.map((line, i) => (
               <tr key={i}>
                 {hasLineNumbers && (
-                  <td className="px-2 py-0 select-none w-0 whitespace-nowrap text-muted-foreground/50 text-right">
+                  <td className="w-0 select-none whitespace-nowrap py-0 pl-[14px] pr-2 text-right tabular-nums text-muted-foreground">
                     {line.lineNumber !== null ? line.lineNumber : ""}
                   </td>
                 )}
-                <td className="px-2 py-0 whitespace-pre select-all text-foreground">
+                <td className={cn("select-all whitespace-pre py-0 pr-[14px] text-foreground", hasLineNumbers ? "pl-1" : "pl-[14px]")}>
                   {stripXmlTags(line.content)}
                 </td>
               </tr>

@@ -1,36 +1,28 @@
 import { useMemo, useRef, type KeyboardEvent } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
-import { Download, Folder, FolderSearch, Layers, Plus, Search, Star, X } from "lucide-react"
 import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
+import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
+import type { WorkspaceCrumb } from "../components/workspace/WorkspaceHeader"
 import { useProjectsDirectoryStore } from "../stores/projectsDirectoryStore"
 import { NewProjectModal } from "../components/NewProjectModal"
 import { CREATE_PROJECT_KEY, openProjectKey } from "../components/chat-ui/sidebar/sidebarPendingActions"
 import { projectPath, stackPath } from "../lib/paneTree"
 import { surfaceCommandError } from "../lib/commandFeedback"
 import { shortenHomePath } from "../lib/pathUtils"
-import { NO_PROJECT_ACTIVITY, projectActivityById, projectOptions, sessionIndexOf, type ProjectActivity } from "../lib/sessionIndex"
-import { formatSidebarAgeLabel } from "../lib/formatters"
-import { statusToneClass } from "../lib/statusLabel"
+import { NO_PROJECT_ACTIVITY, projectActivityById, projectOptions, sessionIndexOf } from "../lib/sessionIndex"
 import { useNow } from "../hooks/useNow"
-import { cn } from "../lib/utils"
 import { useKannaSidebarStore } from "../stores/kannaSidebarStore"
 import { useKannaStateStore } from "../stores/kannaStateStore"
-import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
+import { runPendingAction } from "../stores/pendingActionsStore"
 import { useKannaSocketInstance } from "./KannaSocketProvider"
 import { LocalProjectsPage } from "./LocalProjectsPage"
 import type { KannaState } from "./useKannaState"
 import { WorkspacePageFrame } from "./WorkspacePageFrame"
-import { StateMarkLabel } from "../components/ui/state-mark"
-
-export interface DirectoryProject {
-  projectId: string
-  label: string
-  localPath: string
-  starred: boolean
-  activity: ProjectActivity
-  folderMissing?: boolean
-}
+import { PAGE_PRIMARY_ACTION_CLASS, PAGE_TITLE_CLASS } from "./PageHeader"
+import { ProjectCard } from "./projects/ProjectCard"
+import { DirectorySectionHeading, DiscoveredRow, EMPTY_NOTE, ProjectListRow, QUIET_BUTTON, StackRow } from "./projects/directoryRows"
+import type { DirectoryProject } from "./projects/directoryProject"
+import { useProjectsLayoutStore } from "./projects/projectsLayoutStore"
 
 export interface ProjectsDirectoryViewProps {
   projects: readonly DirectoryProject[]
@@ -46,59 +38,23 @@ export interface ProjectsDirectoryViewProps {
   offline?: boolean
 }
 
-const PROJECT_ROW = "grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 px-2 py-2.5 text-left hover:bg-muted/40 sm:grid-cols-[auto_minmax(0,1fr)_auto] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-
-const ROW = "flex w-full min-w-0 items-center gap-3 px-2 py-2.5 text-left hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-
 const RESULT_SELECTOR = "[data-directory-result]"
 
-function lastActivityLabel(at: number, nowMs: number): string {
-  const age = formatSidebarAgeLabel(at, nowMs)
-  return age === "now" ? "Active now" : `Active ${age} ago`
-}
-
-function ProjectActivitySummary({ activity, nowMs }: { activity: ProjectActivity; nowMs: number }) {
-  if (activity.lastActivityAt === null) {
-    return <span className="text-xs text-muted-foreground">No sessions yet</span>
-  }
-  const { counts } = activity
-  return (
-    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
-      {counts.needs_you > 0 ? <span className={cn("shrink-0 font-medium", statusToneClass("attention"))}>{counts.needs_you} waiting</span> : null}
-      {counts.running > 0 ? <span className={cn("shrink-0 font-medium", statusToneClass("active"))}>{counts.running} running</span> : null}
-      <span className="shrink-0">{counts.all} {counts.all === 1 ? "session" : "sessions"}</span>
-      <span className="shrink-0">{lastActivityLabel(activity.lastActivityAt, nowMs)}</span>
-    </span>
-  )
-}
-
-function discoveredActionLabel(opening: boolean, offline: boolean): string {
-  if (opening) return "Opening…"
-  if (offline) return "Unavailable while reconnecting"
-  return "Open"
-}
+const PROJECTS_CRUMBS: readonly WorkspaceCrumb[] = [{ label: "Projects", icon: "folder" }]
 
 function matchesQuery(query: string, fields: readonly string[]): boolean {
   return query === "" || fields.some((field) => field.toLowerCase().includes(query))
 }
 
-function DiscoveredRow({ localPath, title, homeDir, offline, onOpen, onKeyDown }: { localPath: string; title: string; homeDir: string; offline: boolean; onOpen: (localPath: string) => void; onKeyDown: (event: KeyboardEvent<HTMLElement>) => void }) {
-  const opening = usePendingAction(openProjectKey(localPath))
-  return (
-    <button type="button" data-directory-result={`folder:${localPath}`} className={ROW} aria-busy={opening || undefined} disabled={opening || offline} onKeyDown={onKeyDown} onClick={() => onOpen(localPath)}>
-      <FolderSearch aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-      <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className="truncate text-sm font-medium text-foreground">{title}</span>
-        <span className="truncate font-mono text-xs text-muted-foreground">{shortenHomePath(localPath, homeDir)}</span>
-      </span>
-      <span className="shrink-0 text-xs text-muted-foreground">{discoveredActionLabel(opening, offline)}</span>
-    </button>
-  )
+function emptyProjectsNote(filtering: boolean): string {
+  return filtering ? "No matching projects." : "No projects yet. Add one with New project, or open a folder discovered below."
 }
 
 export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate, onOpenDiscovered, onAddProject, onImportSessions, onCreateStack, nowMs, homeDir = "", offline = false }: ProjectsDirectoryViewProps) {
   const rawQuery = useProjectsDirectoryStore((store) => store.query)
   const setQuery = useProjectsDirectoryStore((store) => store.setQuery)
+  const layout = useProjectsLayoutStore((store) => store.layout)
+  const toggleLayout = useProjectsLayoutStore((store) => store.toggleLayout)
   const resultsRef = useRef<HTMLDivElement | null>(null)
   const searchRef = useRef<HTMLInputElement | null>(null)
   const query = rawQuery.trim().toLowerCase()
@@ -111,19 +67,21 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
       if (projectId) onNavigate(projectPath(projectId))
     })
   }
+  const openProject = (projectId: string) => onNavigate(projectPath(projectId))
+  const openStack = (stackId: string) => onNavigate(stackPath(stackId))
+  const describe = (localPath: string) => shortenHomePath(localPath, homeDir)
 
-  const shownProjects = projects.filter((project) => matchesQuery(query, [project.label, project.localPath, shortenHomePath(project.localPath, homeDir)]))
+  const shownProjects = projects.filter((project) => matchesQuery(query, [project.label, project.localPath, describe(project.localPath)]))
   const shownStacks = stacks.filter((stack) => matchesQuery(query, [stack.title, ...stack.memberLabels]))
-  const shownDiscovered = discovered.filter((entry) => matchesQuery(query, [entry.title, entry.localPath, shortenHomePath(entry.localPath, homeDir)]))
+  const shownDiscovered = discovered.filter((entry) => matchesQuery(query, [entry.title, entry.localPath, describe(entry.localPath)]))
   const openFirstMatch = () => {
     const project = shownProjects[0]
-    if (project) return onNavigate(projectPath(project.projectId))
+    if (project) return openProject(project.projectId)
     const stack = shownStacks[0]
-    if (stack) return onNavigate(stackPath(stack.stackId))
+    if (stack) return openStack(stack.stackId)
     const folder = shownDiscovered[0]
     if (folder) openDiscovered(folder.localPath)
   }
-  const nothingMatches = filtering && shownProjects.length === 0 && shownStacks.length === 0 && shownDiscovered.length === 0
 
   const walkResults = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
@@ -155,118 +113,85 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
   }
 
   return (
-    <WorkspacePageFrame offline={offline}>
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0 flex-1 basis-60">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Projects</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Folders Kanna works in, and stacks that group them.</p>
+    <WorkspacePageFrame offline={offline} crumbs={PROJECTS_CRUMBS}>
+      <div className="mt-9 mb-[21px] flex flex-wrap items-center gap-[9px] max-gallery:mt-5">
+        <h1 className={PAGE_TITLE_CLASS}>Projects</h1>
+        <Button variant="ghost" size="none" aria-pressed={layout === "list"} onClick={toggleLayout} className={`ml-auto ${QUIET_BUTTON}`}>List</Button>
+        <Button size="none" disabled={offline} onClick={onAddProject} className={PAGE_PRIMARY_ACTION_CLASS}>
+          <WorkspaceIcon name="plus" />
+          New project
+        </Button>
+      </div>
+
+      <label className="mb-3 flex items-center gap-[9px] rounded-[10px] bg-field px-3 text-foreground focus-within:outline-1 focus-within:outline-palette-focus">
+        <WorkspaceIcon name="search" />
+        <input
+          type="search"
+          value={rawQuery}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={handleSearchKey}
+          aria-label="Search projects, stacks and folders"
+          aria-describedby="directory-search-hint"
+          placeholder="Find a project…"
+          ref={searchRef}
+          className="m-0 min-w-0 flex-1 border-0 bg-transparent py-3 text-base leading-[1.45] text-foreground outline-none placeholder:text-placeholder rail:text-sm [&::-webkit-search-cancel-button]:appearance-none"
+        />
+        {rawQuery === "" ? null : (
+          <button
+            type="button"
+            aria-label="Clear search"
+            className="-mr-1 grid size-7 shrink-0 place-items-center rounded-[7px] text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand"
+            onClick={clearSearch}
+          >
+            <WorkspaceIcon name="close" className="size-4" />
+          </button>
+        )}
+        <span id="directory-search-hint" className="sr-only">Arrow keys move through the matches. Enter opens the first one. Escape clears the search.</span>
+      </label>
+
+      <div ref={resultsRef}>
+        {layout === "gallery" ? (
+          <div className="mt-[13px] mb-10 grid grid-cols-2 gap-[19px] max-gallery:grid-cols-1">
+            {shownProjects.length === 0 ? <p className={EMPTY_NOTE}>{emptyProjectsNote(filtering)}</p> : null}
+            {shownProjects.map((project) => (
+              <ProjectCard key={project.projectId} project={project} description={describe(project.localPath)} nowMs={nowMs} onOpen={openProject} onKeyDown={walkResults} />
+            ))}
           </div>
-          <div className="flex min-w-0 flex-wrap gap-2">
-            <Button size="sm" disabled={offline} onClick={onAddProject} className="gap-1.5"><Plus aria-hidden className="size-4" />Add project</Button>
-            <Button size="sm" variant="outline" disabled={offline} onClick={onCreateStack} className="gap-1.5"><Layers aria-hidden className="size-4" />New stack</Button>
-            <Button size="sm" variant="ghost" disabled={offline} onClick={onImportSessions} className="gap-1.5"><Download aria-hidden className="size-4" />Import Claude sessions</Button>
+        ) : (
+          <div className="mt-[13px] mb-10">
+            {shownProjects.length === 0 ? <p className={EMPTY_NOTE}>{emptyProjectsNote(filtering)}</p> : null}
+            {shownProjects.map((project) => (
+              <ProjectListRow key={project.projectId} project={project} description={describe(project.localPath)} nowMs={nowMs} onOpen={openProject} onKeyDown={walkResults} />
+            ))}
           </div>
-        </header>
-
-        <div className="relative mb-8">
-          <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            value={rawQuery}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={handleSearchKey}
-            aria-label="Search projects, stacks and folders"
-            aria-describedby="directory-search-hint"
-            placeholder="Search by name or path"
-            ref={searchRef}
-            className="h-11 pl-9 pr-11 [&::-webkit-search-cancel-button]:appearance-none"
-          />
-          {rawQuery === "" ? null : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Clear search"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-              onClick={clearSearch}
-            >
-              <X aria-hidden className="size-4" />
-            </Button>
-          )}
-          <p id="directory-search-hint" className="sr-only">Arrow keys move through the matches. Enter opens the first one. Escape clears the search.</p>
-        </div>
-
-        {nothingMatches ? (
-          <p className="py-4 text-sm text-muted-foreground">Nothing matches “{rawQuery.trim()}”. Search covers project names, folder paths and stacks.</p>
-        ) : null}
-
-        <div ref={resultsRef}>
-
-        {filtering && shownProjects.length === 0 ? null : (
-        <section aria-labelledby="directory-saved-heading">
-          <h2 id="directory-saved-heading" className="mb-2 text-base font-medium text-foreground">Saved</h2>
-          {shownProjects.length === 0 ? (
-            <p className="py-4 text-sm text-muted-foreground">No saved projects yet. Add one, or open a folder discovered below.</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {shownProjects.map((project) => (
-                <li key={project.projectId}>
-                  <button type="button" data-directory-result={`project:${project.projectId}`} className={PROJECT_ROW} onKeyDown={walkResults} onClick={() => onNavigate(projectPath(project.projectId))}>
-                    <Folder aria-hidden className="size-4 shrink-0 self-center text-muted-foreground" />
-                    <span className="grid min-w-0 gap-0.5">
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="truncate text-sm font-medium text-foreground">{project.label}</span>
-                        {project.starred ? <Star aria-label="Starred" className="size-3 shrink-0 fill-current text-muted-foreground" /> : null}
-                        {project.folderMissing ? <StateMarkLabel tone="attention" label="Folder missing" className="shrink-0" /> : null}
-                      </span>
-                      <span className="truncate font-mono text-xs text-muted-foreground">{shortenHomePath(project.localPath, homeDir)}</span>
-                    </span>
-                    <span data-project-activity className="col-start-2 min-w-0 sm:col-start-3 sm:row-start-1 sm:justify-self-end sm:self-center">
-                      <ProjectActivitySummary activity={project.activity} nowMs={nowMs} />
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
         )}
 
         {filtering && shownStacks.length === 0 ? null : (
-        <section aria-labelledby="directory-stacks-heading" className="mt-10">
-          <h2 id="directory-stacks-heading" className="mb-2 text-base font-medium text-foreground">Stacks</h2>
-          {shownStacks.length === 0 ? (
-            <p className="py-4 text-sm text-muted-foreground">No stacks yet. A stack runs one session across several projects.</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {shownStacks.map((stack) => (
-                <li key={stack.stackId}>
-                  <button type="button" data-directory-result={`stack:${stack.stackId}`} className={ROW} onKeyDown={walkResults} onClick={() => onNavigate(stackPath(stack.stackId))}>
-                    <Layers aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="grid min-w-0 flex-1 gap-0.5">
-                      <span className="truncate text-sm font-medium text-foreground">{stack.title}</span>
-                      <span className="truncate text-xs text-muted-foreground">{stack.memberLabels.join(", ")}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+          <section aria-labelledby="directory-stacks-heading">
+            <DirectorySectionHeading id="directory-stacks-heading" title="Stacks">
+              <Button variant="ghost" size="none" disabled={offline} onClick={onCreateStack} className={QUIET_BUTTON}>New stack</Button>
+            </DirectorySectionHeading>
+            {shownStacks.length === 0 ? <p className={EMPTY_NOTE}>No stacks yet. A stack runs one session across several projects.</p> : null}
+            {shownStacks.map((stack) => (
+              <StackRow key={stack.stackId} stackId={stack.stackId} title={stack.title} memberLabels={stack.memberLabels} onOpen={openStack} onKeyDown={walkResults} />
+            ))}
+          </section>
         )}
 
-        {shownDiscovered.length > 0 ? (
-          <section aria-labelledby="directory-discovered-heading" className="mt-10">
-            <h2 id="directory-discovered-heading" className="text-base font-medium text-foreground">Discovered on this machine</h2>
-            <p className="mb-2 mt-1 text-xs text-muted-foreground">Folders with agent history that Kanna has not saved yet. Opening one saves it.</p>
-            <ul className="divide-y divide-border">
-              {shownDiscovered.map((entry) => (
-                <li key={entry.localPath}><DiscoveredRow localPath={entry.localPath} title={entry.title} homeDir={homeDir} offline={offline} onOpen={openDiscovered} onKeyDown={walkResults} /></li>
-              ))}
-            </ul>
+        {filtering && shownDiscovered.length === 0 ? null : (
+          <section aria-labelledby="directory-discovered-heading">
+            <DirectorySectionHeading id="directory-discovered-heading" title="Discovered on this machine">
+              <Button variant="ghost" size="none" disabled={offline} onClick={onImportSessions} className={QUIET_BUTTON}>Import Claude sessions</Button>
+            </DirectorySectionHeading>
+            <p className="m-0 mb-1.5 text-sm leading-[1.65] text-muted-foreground">
+              {shownDiscovered.length === 0 ? "No other folders with agent history. Import Claude sessions to bring in past work." : "Folders with agent history that Kanna has not saved yet. Opening one saves it."}
+            </p>
+            {shownDiscovered.map((entry) => (
+              <DiscoveredRow key={entry.localPath} localPath={entry.localPath} title={entry.title} description={describe(entry.localPath)} offline={offline} onOpen={openDiscovered} onKeyDown={walkResults} />
+            ))}
           </section>
-        ) : null}
-        </div>
+        )}
+      </div>
     </WorkspacePageFrame>
   )
 }

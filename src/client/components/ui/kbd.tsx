@@ -4,7 +4,7 @@ function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
   return (
     <kbd
       className={cn(
-        "pointer-events-none inline-flex h-5 min-w-5 items-center justify-center rounded border border-border/60 bg-muted/50 px-1.5 font-mono text-xs font-medium text-current select-none",
+        "pointer-events-none inline-flex items-center [font-family:inherit] text-xs font-normal text-muted-foreground select-none",
         className,
       )}
       {...props}
@@ -15,7 +15,7 @@ function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
 function KbdGroup({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
-      className={cn("inline-flex items-center gap-0.5", className)}
+      className={cn("inline-flex items-center gap-1", className)}
       {...props}
     />
   )

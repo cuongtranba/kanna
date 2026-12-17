@@ -25,7 +25,7 @@ export function ReadResultImages({ images }: { images: ReadonlyArray<ReadFileIma
       {images.map((image, index) => {
         const mimeType = image.mimeType || "image/png"
         return (
-          <div key={`${mimeType}:${index}`} className="overflow-hidden rounded-lg border border-border bg-muted/20">
+          <div key={`${mimeType}:${index}`} className="overflow-hidden rounded-[12px] bg-code-bg">
             <img
               src={`data:${mimeType};base64,${image.data}`}
               alt={`Read result ${index + 1}`}
@@ -47,8 +47,8 @@ function ReadResultBody({ result, resultText }: { result: Extract<HydratedToolCa
   if (images.length === 0) return <FileContentView content={resultText} />
   return (
     <div>
-      <span className="font-medium text-muted-foreground">Image</span>
-      <div className="mt-1">
+      <span className="text-13 text-muted-foreground">Image</span>
+      <div className="mt-1.5">
         <ReadResultImages images={images} />
       </div>
     </div>
@@ -171,12 +171,12 @@ export function ToolCallMessage({ message, isLoading = false, localPath, chatId 
   } else {
     toolContent = (
       <>
-        <div className={`w-5 h-5 relative flex items-center justify-center`}>
+        <div className="relative flex size-5 items-center justify-center">
           {message.isError
-            ? <X className="size-4 text-destructive" />
-            : <LucideIconWrapper icon={toolIcon(message)} className="size-4 text-muted-icon" />}
+            ? <X strokeWidth={1.7} className="size-4 text-destructive-text" />
+            : <LucideIconWrapper icon={toolIcon(message)} className="size-4 text-muted-foreground" />}
         </div>
-        <MetaLabel className="text-left transition-opacity duration-200 truncate">
+        <MetaLabel className="truncate text-left">
           <AnimatedShinyText animate={showLoadingState}>
             {label}
           </AnimatedShinyText>
@@ -189,7 +189,7 @@ export function ToolCallMessage({ message, isLoading = false, localPath, chatId 
     <MetaRow className="w-full">
       <ExpandableRow
         expandedContent={
-          <VerticalLineContainer className="my-4 text-sm">
+          <VerticalLineContainer className="my-3 text-sm">
             <div className="flex flex-col gap-2">
               {inputView(message)}
               {resultView(message, resultText)}

@@ -6,23 +6,20 @@ import { FocusScope } from "@radix-ui/react-focus-scope"
 function cssVars(vars: Record<`--${string}`, string>): CSSProperties {
   return Object.assign({} satisfies CSSProperties, vars)
 }
-import { Download, Flower, FoldVertical, PanelLeft, UnfoldVertical, X, Plus, CheckSquare } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
-import { APP_NAME } from "../../shared/branding"
-import { Button } from "../components/ui/button"
-import { HoverHint } from "../components/ui/truncated-text"
-import { SidebarUtilityNav, isUtilityRoute } from "./SidebarUtilityNav"
+import { SidebarUtilityNav } from "./SidebarUtilityNav"
 import { RailPrimaryNav } from "./RailPrimaryNav"
-import { RailViewToggle, SessionRailSections, useSessionRail } from "../components/chat-ui/sidebar/SessionRailSections"
+import { RailBrand } from "./rail/RailBrand"
+import { RailCollapseAll, RailToolbar } from "./rail/RailToolbar"
+import { SessionRailSections, useSessionRail } from "../components/chat-ui/sidebar/SessionRailSections"
 import { projectOwnerLabels, sessionIndexOf } from "../lib/sessionIndex"
 import { usePluginContributionsStore, selectPluginSidebarItems } from "../stores/pluginContributionsStore"
 import { ImportSessionsDialog } from "../components/ImportSessionsDialog"
 import { fileNameOfPath } from "../lib/pathUtils"
 import { cn } from "../lib/utils"
-import { SHELL_TOP_BAND_CLASS } from "../lib/shellChrome"
+import { RAIL_DRAWER_WIDTH_PX } from "../lib/shellChrome"
 import { ChatRow, type SelectionGesture } from "../components/chat-ui/sidebar/ChatRow"
 import { SidebarBulkActionBar } from "../components/chat-ui/sidebar/SidebarBulkActionBar"
-import { SidebarMobileActions } from "../components/chat-ui/sidebar/SidebarMobileActions"
 import { LocalProjectsSection } from "../components/chat-ui/sidebar/LocalProjectsSection"
 import { StacksSection } from "../components/chat-ui/sidebar/StacksSection"
 import { StackEditPanels } from "../components/chat-ui/sidebar/StackEditPanels"
@@ -62,7 +59,7 @@ import type { DomPort } from "../ports/domPort"
 import type { TimerPort } from "../ports/timerPort"
 import { domAdapter } from "../adapters/dom.adapter"
 import { timerAdapter } from "../adapters/timer.adapter"
-import { isMobileViewport } from "../lib/viewport"
+import { isDrawerViewport } from "../lib/viewport"
 import { chatPath, PROJECTS_PATH } from "../lib/paneTree"
 import { allProjectGroups } from "../../shared/sidebar-data"
 
@@ -83,7 +80,6 @@ interface KannaSidebarProps {
   collapsed: boolean
   onClose: () => void
   onCollapse: () => void
-  onExpand: () => void
   currentProjectId: string | null
   keybindings: KeybindingsSnapshot | null
   actions: SidebarActions
@@ -103,7 +99,6 @@ function KannaSidebarImpl({
   collapsed,
   onClose,
   onCollapse,
-  onExpand,
   currentProjectId,
   keybindings,
   actions,
@@ -170,7 +165,8 @@ function KannaSidebarImpl({
   const pluginSidebarItems = usePluginContributionsStore(selectPluginSidebarItems)
   const requestedSidebarWidth = useKannaSidebarStore((s) => s.sidebarWidth)
   const viewportWidth = useViewportStore((s) => s.width)
-  const mobileModalOpen = open && isMobileViewport(viewportWidth)
+  const drawerViewport = isDrawerViewport(viewportWidth)
+  const mobileModalOpen = open && drawerViewport
   const sidebarWidth = resolveSidebarWidth({
     requestedWidth: requestedSidebarWidth,
     viewportWidth,
@@ -210,7 +206,7 @@ function KannaSidebarImpl({
   const setNowMs = useKannaSidebarStore((s) => s.setNowMs)
   const setShowNumberJumpHints = useKannaSidebarStore((s) => s.setShowNumberJumpHints)
   const setSidebarWidth = useKannaSidebarStore((s) => s.setSidebarWidth)
-  const nudgeSidebarWidth = useKannaSidebarStore((s) => s.nudgeSidebarWidth)
+  const resetSidebarWidth = useKannaSidebarStore((s) => s.resetSidebarWidth)
   const commitSidebarWidth = useKannaSidebarStore((s) => s.commitSidebarWidth)
   const setSidebarWidthAndPersist = useKannaSidebarStore((s) => s.setSidebarWidthAndPersist)
   const setIsResizingSidebar = useKannaSidebarStore((s) => s.setIsResizingSidebar)
@@ -338,14 +334,14 @@ function KannaSidebarImpl({
   }, [sidebarWidth, setIsResizingSidebar])
 
   const handleResizeKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "ArrowLeft") nudgeSidebarWidth(-16)
-    else if (event.key === "ArrowRight") nudgeSidebarWidth(16)
+    if (event.key === "ArrowLeft") setSidebarWidthAndPersist(sidebarWidth - 16)
+    else if (event.key === "ArrowRight") setSidebarWidthAndPersist(sidebarWidth + 16)
     else if (event.key === "Home") setSidebarWidthAndPersist(MIN_SIDEBAR_WIDTH)
     else if (event.key === "End") setSidebarWidthAndPersist(MAX_SIDEBAR_WIDTH)
-    else if (event.key === "Enter") setSidebarWidthAndPersist(DEFAULT_SIDEBAR_WIDTH)
+    else if (event.key === "Enter") resetSidebarWidth()
     else return
     event.preventDefault()
-  }, [nudgeSidebarWidth, setSidebarWidthAndPersist])
+  }, [resetSidebarWidth, setSidebarWidthAndPersist, sidebarWidth])
 
   const projectIdByPath = useMemo(
     () => new Map(allGroups.map((group) => [group.localPath, group.groupKey])),
@@ -441,7 +437,6 @@ function KannaSidebarImpl({
         isSelecting={isSelecting}
         onSelectionGesture={(gesture) => handleSelectionGesture(chat.chatId, gesture)}
         ownerLabel={ownerLabel ?? sessionIndex.byId.get(chat.chatId)?.owner.label}
-        ownerVisible={ownerLabel !== undefined}
         duplicateTag={sessionIndex.byId.get(chat.chatId)?.duplicateTag ?? undefined}
       />
     )
@@ -630,114 +625,28 @@ function KannaSidebarImpl({
     isConnected: connectionStatus === "connected",
   }
   const hasVisibleChats = activeVisibleCount > 0
-  const isUtilityPageActive = isUtilityRoute(location.pathname)
   const showDevBadge = updateSnapshot
     ? updateSnapshot.latestVersion === `${updateSnapshot.currentVersion}-dev`
     : false
   return (
     <>
-      {collapsed && isUtilityPageActive && (
-        <div className="hidden md:flex fixed left-0 top-0 h-full z-40 items-start pt-4 pl-5 border-l border-border/0">
-          <div className="flex items-center gap-1">
-            <Flower className="size-6 text-logo" />
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onExpand}
-              title="Expand sidebar"
-              aria-label="Expand sidebar"
-            >
-              <PanelLeft className="h-5 w-5" />
-            </Button>
-          </div>
-        </div>
-      )}
-
       <FocusScope key={mobileModalOpen ? "mobile-modal" : "sidebar"} asChild loop trapped={mobileModalOpen}>
-      <div
+      <aside
         data-sidebar="open"
         role={mobileModalOpen ? "dialog" : undefined}
         aria-modal={mobileModalOpen ? "true" : undefined}
         aria-label={mobileModalOpen ? "Workspace navigation" : undefined}
         className={cn(
-          "fixed inset-0 z-50 bg-background dark:bg-card flex flex-col h-[100dvh] select-none",
-          "kanna-sidebar-shell md:relative md:inset-auto md:w-[var(--sidebar-width)] md:mr-0 md:h-[calc(100%-16px)] md:my-2 md:ml-2 md:border md:border-border md:rounded-2xl",
-          open ? "flex" : "hidden md:flex",
-          collapsed && "md:hidden"
+          "kanna-sidebar-shell flex-col gap-[3px] overflow-y-auto overflow-x-hidden bg-shell px-[13px] py-3 select-none",
+          "max-rail:fixed max-rail:inset-y-0 max-rail:left-0 max-rail:z-50 max-rail:h-[100dvh] max-rail:w-[var(--rail-drawer-width)]",
+          "rail:relative rail:h-full rail:w-[var(--sidebar-width)] rail:shrink-0",
+          open ? "flex" : "hidden rail:flex",
+          collapsed && "rail:hidden"
         )}
-        style={cssVars({ "--sidebar-width": `${sidebarWidth}px` })}
+        style={cssVars({ "--sidebar-width": `${sidebarWidth}px`, "--rail-drawer-width": `${RAIL_DRAWER_WIDTH_PX}px` })}
       >
-        <div className={cn(
-          "px-[5px] border-b grid grid-cols-[80px_minmax(0,1fr)_80px] items-center md:px-[7px] md:pl-3 md:flex md:justify-between",
-          SHELL_TOP_BAND_CLASS,
-        )}>
-          <div className="md:hidden">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-10 rounded-lg hover:!border-border/0"
-              onClick={onClose}
-              title="Close sidebar"
-              aria-label="Close sidebar"
-            >
-              <X className="h-5 w-5" />
-            </Button>
-          </div>
-          <div className="flex items-center justify-self-center gap-2 md:justify-self-auto">
-            <HoverHint label="Collapse sidebar">
-              <button
-                type="button"
-                onClick={onCollapse}
-                aria-label="Collapse sidebar"
-                className="hidden md:flex group/sidebar-collapse relative items-center justify-center h-5 w-5 sm:h-6 sm:w-6"
-              >
-                <Flower className="absolute inset-0.5 h-4 w-4 sm:h-5 sm:w-5 text-logo transition-[transform,opacity] motion-reduce:transition-none duration-200 ease-out opacity-100 scale-100 group-hover/sidebar-collapse:opacity-0 group-hover/sidebar-collapse:scale-0" />
-                <PanelLeft className="absolute inset-0 h-4 w-4 sm:h-6 sm:w-6 text-muted-foreground transition-[transform,opacity] motion-reduce:transition-none duration-200 ease-out opacity-0 scale-0 group-hover/sidebar-collapse:opacity-100 group-hover/sidebar-collapse:scale-80 hover:opacity-50" />
-              </button>
-            </HoverHint>
-            <Flower className="h-5 w-5 sm:h-6 sm:w-6 text-logo md:hidden" />
-            <span className="font-logo text-base sm:text-md text-foreground">{APP_NAME}</span>
-          </div>
-          <div className="flex items-center justify-self-end md:justify-self-auto">
-            <SidebarMobileActions onClose={onClose} />
-            {showDevBadge ? (
-              <HoverHint label="Development build">
-                <span className="mr-1 hidden md:inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-bold tracking-wider text-muted-foreground">
-                  DEV
-                </span>
-              </HoverHint>
-            ) : null}
-            {onImportClaudeSessions ? (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setImportDialogOpen(true)}
-                disabled={isImporting}
-                className="inline-flex size-10 rounded-lg hover:!border-border/0"
-                title="Import Claude Code sessions"
-                aria-label="Import Claude Code sessions"
-              >
-                <Download className="size-4" />
-              </Button>
-            ) : null}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => {
-                navigate(PROJECTS_PATH)
-                onClose()
-                onOpenAddProjectModal()
-              }}
-              className="hidden md:inline-flex size-10 rounded-lg hover:!border-border/0"
-              title="New project"
-              aria-label="New project"
-            >
-              <Plus className="size-4" />
-            </Button>
-          </div>
-        </div>
+        <RailBrand showDevBadge={showDevBadge} drawer={drawerViewport} onCollapse={onCollapse} onClose={onClose} />
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
         <RailPrimaryNav
           keybindings={keybindings}
           pluginItems={pluginSidebarItems}
@@ -747,51 +656,21 @@ function KannaSidebarImpl({
           dom={dom}
         />
 
-        <RailViewToggle />
-
-        {allSidebarGroupKeys.length > 0 && (
-          <div className="flex items-center justify-between pl-2 pr-2 pt-1 pb-1 shrink-0">
-            <button
-              type="button"
-              onClick={isSelecting ? stopSelecting : startSelecting}
-              aria-pressed={isSelecting}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-transparent px-2.5 py-1 text-xs font-medium tracking-[0.005em] text-muted-foreground hover:border-border hover:bg-muted/50 hover:text-foreground aria-pressed:border-border aria-pressed:bg-muted/40 aria-pressed:text-foreground transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <CheckSquare className="size-3.5" aria-hidden />
-              {isSelecting ? "Cancel" : "Select"}
-            </button>
-            {railView === "projects" ? <button
-              type="button"
-              onClick={toggleAllSections}
-              aria-pressed={allSectionsCollapsed}
-              className="group/collapse-all inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-transparent px-2.5 py-1 text-xs font-medium tracking-[0.005em] text-muted-foreground hover:border-border hover:bg-muted/50 hover:text-foreground aria-pressed:border-border aria-pressed:bg-muted/40 aria-pressed:text-foreground transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {allSectionsCollapsed ? (
-                <>
-                  <UnfoldVertical className="size-3.5 text-muted-foreground/80 group-hover/collapse-all:text-foreground group-aria-pressed/collapse-all:text-foreground transition-colors duration-150 motion-reduce:transition-none" aria-hidden />
-                  Expand all
-                </>
-              ) : (
-                <>
-                  <FoldVertical className="size-3.5 text-muted-foreground/80 group-hover/collapse-all:text-foreground transition-colors duration-150 motion-reduce:transition-none" aria-hidden />
-                  Collapse all
-                </>
-              )}
-            </button> : null}
-          </div>
-        )}
-
         <div
           ref={scrollContainerRef}
-          className="flex-1 min-h-32 overflow-y-auto overflow-x-hidden"
+          className="flex min-h-32 flex-1 flex-col overflow-y-auto overflow-x-hidden"
           style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}
         >
-          <div className="p-[7px]">
             {railView === "sessions" ? (
               <SessionRailSections lists={railLists} archivedCount={archivedCount} onClose={onClose} renderChatRow={renderChatRow} />
             ) : null}
+            {railView === "projects" && allSidebarGroupKeys.length > 0 ? (
+              <div className="mt-[25px]">
+                <RailCollapseAll allCollapsed={allSectionsCollapsed} onToggle={toggleAllSections} />
+              </div>
+            ) : null}
             {railView === "projects" && !hasVisibleChats && allGroups.length === 0 ? (
-              <p className="text-sm text-muted-foreground p-2 mt-6 text-center">No conversations yet</p>
+              <p className="mt-6 p-2 text-center text-13 text-muted-foreground">No conversations yet</p>
             ) : null}
 
             {railView === "projects" ? <>
@@ -840,9 +719,13 @@ function KannaSidebarImpl({
               onReorderGroups={onReorderProjectGroups}
             />
             </> : null}
-          </div>
         </div>
-        </div>
+
+        <RailToolbar
+          canSelect={allSidebarGroupKeys.length > 0}
+          isSelecting={isSelecting}
+          onToggleSelecting={isSelecting ? stopSelecting : startSelecting}
+        />
 
         {isSelecting && (
           <SidebarBulkActionBar
@@ -867,17 +750,12 @@ function KannaSidebarImpl({
           aria-valuemin={MIN_SIDEBAR_WIDTH}
           aria-valuemax={MAX_SIDEBAR_WIDTH}
           tabIndex={0}
-          className={cn(
-            "hidden md:block absolute -right-1 top-3 bottom-3 z-20 w-2 cursor-col-resize rounded-full",
-            "focus-visible:outline-none"
-          )}
+          className="absolute -right-1 top-3 bottom-3 z-20 hidden w-2 cursor-col-resize rounded-full focus-visible:outline-none rail:block"
           onPointerDown={handleResizeStart}
-          onDoubleClick={() => {
-            setSidebarWidthAndPersist(DEFAULT_SIDEBAR_WIDTH)
-          }}
+          onDoubleClick={resetSidebarWidth}
           onKeyDown={handleResizeKeyDown}
         />
-      </div>
+      </aside>
       </FocusScope>
 
       <ArchivedChatsDialog
@@ -897,7 +775,11 @@ function KannaSidebarImpl({
         />
       ) : null}
 
-      {open ? <div className="fixed inset-0 bg-overlay/40 z-40 md:hidden" onClick={onClose} /> : null}
+      <div
+        aria-hidden
+        className={cn("kanna-drawer-scrim fixed inset-0 z-40 bg-scrim rail:hidden", open ? "block" : "hidden")}
+        onClick={onClose}
+      />
     </>
   )
 }

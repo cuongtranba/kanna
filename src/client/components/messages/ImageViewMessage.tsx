@@ -20,7 +20,7 @@ function ImageViewMessageInner({ toolId, path, contentUrl, mimeType }: Props) {
 
   if (!contentUrl) {
     return (
-      <div className="rounded-lg border border-border bg-muted/20 px-3 py-2 text-sm text-muted-foreground">
+      <div className="rounded-[12px] bg-code-bg px-[14px] py-2.5 text-sm text-muted-foreground">
         {path}
       </div>
     )

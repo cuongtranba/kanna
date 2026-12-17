@@ -19,13 +19,13 @@ interface SelectEvent {
 }
 
 const DESTRUCTIVE_CONTEXT_CLASS =
-  "text-destructive dark:text-red-400 hover:bg-destructive/10 focus:bg-destructive/10 dark:hover:bg-red-500/20 dark:focus:bg-red-500/20"
+  "text-destructive-text hover:bg-destructive/10 focus:bg-destructive/10"
 
 const POPOVER_ITEM_CLASS =
-  "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs font-medium hover:bg-muted focus-visible:bg-muted outline-hidden"
+  "flex w-full items-center gap-[9px] rounded-[9px] px-2.5 py-2 text-left text-sm hover:bg-hover focus-visible:bg-hover outline-hidden"
 
 const DESTRUCTIVE_POPOVER_CLASS =
-  "text-destructive dark:text-red-400 hover:bg-destructive/10 focus-visible:bg-destructive/10 dark:hover:bg-red-500/20 dark:focus-visible:bg-red-500/20"
+  "text-destructive-text hover:bg-destructive/10 focus-visible:bg-destructive/10"
 
 export function runContextMenuAction(action: MenuAction, event: SelectEvent): void {
   if (action.keepsMenuOpen) event.preventDefault()
@@ -44,8 +44,8 @@ export function ContextMenuActions({ actions }: { actions: MenuAction[] }): Reac
             className={action.destructive ? DESTRUCTIVE_CONTEXT_CLASS : undefined}
             onSelect={(event) => runContextMenuAction(action, event)}
           >
-            <action.icon className="h-3.5 w-3.5" />
-            <span className="text-xs font-medium">{action.label}</span>
+            <action.icon className="size-4" strokeWidth={1.7} />
+            <span>{action.label}</span>
           </ContextMenuItem>
           {action.separatorAfter ? <ContextMenuSeparator /> : null}
         </Fragment>
@@ -75,7 +75,7 @@ export function PopoverMenuActions({
             }}
             className={action.destructive ? `${POPOVER_ITEM_CLASS} ${DESTRUCTIVE_POPOVER_CLASS}` : POPOVER_ITEM_CLASS}
           >
-            <action.icon className="h-3.5 w-3.5" />
+            <action.icon className="size-4" strokeWidth={1.7} />
             <span>{action.label}</span>
           </button>
           {action.separatorAfter ? <div className="my-1 h-px bg-border" /> : null}

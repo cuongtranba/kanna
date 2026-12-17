@@ -1,7 +1,11 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { EMPTY_CHAT_ACTIVITY } from "../../../../shared/types"
+import { WorkspaceIcon } from "../../workspace/WorkspaceIcon"
 import { ChatRow } from "./ChatRow"
+
+const RUN_ICON = renderToStaticMarkup(<WorkspaceIcon name="run" className="size-4" />)
+const DONE_ICON = renderToStaticMarkup(<WorkspaceIcon name="done" className="size-4" />)
 
 const baseChat = {
   _id: "chat-row-1",
@@ -34,6 +38,7 @@ describe("ChatRow", () => {
     )
 
     expect(html).toContain(">1m<")
+    expect(html).toContain(DONE_ICON)
   })
 
   test("marks a pinned chat with an accessible Pinned label", () => {
@@ -154,7 +159,8 @@ describe("ChatRow", () => {
     )
     expect(html).toContain(">1 agent<")
     expect(html).not.toContain(">1m<")
-    expect(html).toContain("bg-warning")
+    expect(html).toContain(RUN_ICON)
+    expect(html).not.toContain(DONE_ICON)
   })
 
   test("silent + live state: status label is in-flow, not absolute-positioned over BellOff", () => {

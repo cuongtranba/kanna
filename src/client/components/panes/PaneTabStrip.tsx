@@ -1,7 +1,7 @@
 import { useDroppable } from "@dnd-kit/core"
 import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable"
 import { SessionMark } from "../ui/session-mark"
-import { ChevronsUpDown, Columns2, Menu, Rows2, X } from "lucide-react"
+import { ChevronsUpDown, Columns2, Rows2 } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef } from "react"
 import { activeTabIdOf, type PaneLeaf, type SplitPosition } from "../../lib/paneTree"
 import {
@@ -10,7 +10,7 @@ import {
   type SessionStateBadge,
 } from "../../lib/chatStatusIndicator"
 import { cn } from "../../lib/utils"
-import { isMobileViewport } from "../../lib/viewport"
+import { isDrawerViewport } from "../../lib/viewport"
 import { DEFAULT_TAB_MIN_WIDTH } from "../../../shared/pane-tab-width"
 import { useAppSettingsStore } from "../../stores/appSettingsStore"
 import { useViewportStore } from "../../stores/viewportStore"
@@ -22,9 +22,9 @@ import { SHELL_TOP_BAND_CLASS } from "../../lib/shellChrome"
 import { computeTabStripLayout } from "./tabStripLayout"
 import { stripDropId, tabDragId } from "./paneDndIds"
 import { describeTab, type TabPresentationContext } from "./tabPresentation"
-import { Button } from "../ui/button"
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "../ui/popover"
-import { useKannaStateStore } from "../../stores/kannaStateStore"
+import { WorkspaceHeader } from "../workspace/WorkspaceHeader"
+import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
 
 
 export interface PaneTabStripProps {
@@ -48,59 +48,65 @@ const MIDDLE_MOUSE_BUTTON = 1
 
 export function PaneTabStrip(props: PaneTabStripProps) {
   const viewportWidth = useViewportStore((state) => state.width)
-  if (isMobileViewport(viewportWidth)) return <PhoneTabHeader {...props} />
+  if (isDrawerViewport(viewportWidth)) return <PhoneTabHeader {...props} />
   return <DesktopTabStrip {...props} />
 }
 
+export type PhoneTabSwitcherProps = Pick<PaneTabStripProps, "pane" | "presentation" | "onSelectTab" | "onCloseTab">
+
 function PhoneTabHeader({ pane, presentation, onSelectTab, onCloseTab }: PaneTabStripProps) {
-  const setSidebarOpen = useKannaStateStore((state) => state.setSidebarOpen)
   const activeTabId = activeTabIdOf(pane)
   const activeTab = pane.tabs.find((tab) => tab.tabId === activeTabId) ?? pane.tabs[0] ?? null
   const active = activeTab ? describeTab(activeTab.target, presentation) : null
-  const ActiveIcon = active?.icon ?? null
 
   return (
-    <div
-      data-pane-tab-strip
-      className={cn("flex shrink-0 items-center gap-1 border-b border-border bg-background px-1", SHELL_TOP_BAND_CLASS)}
-    >
-      <Button variant="ghost" size="icon-mobile" aria-label="Open sidebar" className="shrink-0" onClick={() => setSidebarOpen(true)}>
-        <Menu aria-hidden className="size-5" />
-      </Button>
-      <p className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium text-foreground">
-        {ActiveIcon ? <ActiveIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : null}
-        <span data-active-destination className="min-w-0 truncate">{active?.label ?? ""}</span>
-        {active?.indicator ? <span className="sr-only">{active.indicator.label}</span> : null}
-      </p>
-      <Popover>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={`Switch tab, ${pane.tabs.length} open`}
-            className="flex h-11 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <span aria-hidden className="tabular-nums">{pane.tabs.length}</span>
-            <ChevronsUpDown aria-hidden className="size-4" />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-[min(20rem,calc(100vw-1rem))] p-1">
-          <nav aria-label="Open tabs">
-            <ul data-phone-tab-list className="flex max-h-[60vh] flex-col overflow-y-auto">
-              {pane.tabs.map((tab) => (
-                <PhoneTabRow
-                  key={tab.tabId}
-                  tabId={tab.tabId}
-                  isActive={tab.tabId === activeTabId}
-                  view={describeTab(tab.target, presentation)}
-                  onSelect={onSelectTab}
-                  onClose={onCloseTab}
-                />
-              ))}
-            </ul>
-          </nav>
-        </PopoverContent>
-      </Popover>
+    <div data-pane-tab-strip className="shrink-0 bg-background">
+      <WorkspaceHeader
+        crumbs={active ? [{ label: active.label }] : []}
+        trailing={
+          <>
+            {active?.indicator ? <span className="sr-only">{active.indicator.label}</span> : null}
+            {pane.tabs.length > 1 ? (
+              <PhoneTabSwitcher pane={pane} presentation={presentation} onSelectTab={onSelectTab} onCloseTab={onCloseTab} />
+            ) : null}
+          </>
+        }
+      />
     </div>
+  )
+}
+
+export function PhoneTabSwitcher({ pane, presentation, onSelectTab, onCloseTab }: PhoneTabSwitcherProps) {
+  const activeTabId = activeTabIdOf(pane)
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Switch tab, ${pane.tabs.length} open`}
+          className="flex shrink-0 items-center justify-center gap-1 rounded-[9px] p-[7px] text-13 text-muted-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand max-rail:min-h-11 max-rail:min-w-11"
+        >
+          <span aria-hidden className="tabular-nums">{pane.tabs.length}</span>
+          <ChevronsUpDown aria-hidden className="size-4" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-[min(20rem,calc(100vw-1rem))] rounded-[14px] p-[6px]">
+        <nav aria-label="Open tabs">
+          <ul data-phone-tab-list className="flex max-h-[60vh] flex-col gap-0.5 overflow-y-auto">
+            {pane.tabs.map((tab) => (
+              <PhoneTabRow
+                key={tab.tabId}
+                tabId={tab.tabId}
+                isActive={tab.tabId === activeTabId}
+                view={describeTab(tab.target, presentation)}
+                onSelect={onSelectTab}
+                onClose={onCloseTab}
+              />
+            ))}
+          </ul>
+        </nav>
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -121,8 +127,8 @@ function PhoneTabRow({ tabId, isActive, view, onSelect, onClose }: {
           aria-current={isActive ? "page" : undefined}
           onClick={() => onSelect(tabId)}
           className={cn(
-            "flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left text-sm",
-            isActive ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60",
+            "flex min-h-11 min-w-0 flex-1 items-center gap-[9px] rounded-[9px] px-[10px] text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-brand",
+            isActive ? "bg-selected font-[550] text-tab-text-active" : "text-rail-text hover:bg-hover",
           )}
         >
           <Icon aria-hidden className="size-4 shrink-0" />
@@ -134,9 +140,9 @@ function PhoneTabRow({ tabId, isActive, view, onSelect, onClose }: {
           type="button"
           aria-label={`Close ${view.label}`}
           onClick={() => onClose(tabId)}
-          className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
+          className="flex size-11 shrink-0 items-center justify-center rounded-[9px] text-muted-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand"
         >
-          <X aria-hidden className="size-4" />
+          <WorkspaceIcon name="close" className="size-4" />
         </button>
       ) : null}
     </li>
@@ -194,7 +200,7 @@ function DesktopTabStrip({
       ref={setStripRef}
       data-pane-tab-strip
       className={cn(
-        "flex shrink-0 items-stretch border-b border-border bg-background",
+        "flex shrink-0 items-center border-b border-border bg-shell",
         SHELL_TOP_BAND_CLASS,
       )}
     >
@@ -204,7 +210,7 @@ function DesktopTabStrip({
         aria-label="Open tabs"
         data-swipe-scroll-x={layout.scrolls ? "true" : undefined}
         className={cn(
-          "flex min-w-0 flex-1 items-stretch",
+          "flex min-w-0 flex-1 items-center self-stretch",
           layout.scrolls &&
             "overflow-x-auto overscroll-x-contain touch-pan-x motion-safe:scroll-smooth",
         )}
@@ -241,7 +247,7 @@ function DesktopTabStrip({
         </SortableContext>
       </div>
 
-      <div className="flex shrink-0 items-center gap-0.5 px-1">
+      <div className="flex shrink-0 items-center gap-0.5 pr-0.5">
           <StripAction
             label="Split right"
             disabledReason={SPLIT_NEEDS_TWO_TABS}
@@ -348,7 +354,7 @@ function PaneTab({
       data-tab-active={isActive ? "true" : "false"}
       aria-keyshortcuts={closable ? "Delete Alt+Shift+ArrowLeft Alt+Shift+ArrowRight" : "Alt+Shift+ArrowLeft Alt+Shift+ArrowRight"}
       onKeyDown={handleKeyDown}
-      className="flex min-w-0 flex-1 items-center gap-1.5 self-stretch focus-visible:outline-none"
+      className="flex min-w-0 flex-1 items-center gap-[7px] self-stretch focus-visible:outline-none"
     >
       <TabGlyph jumpHint={jumpHint} indicator={indicator} Icon={Icon} />
       {indicator ? <span className="sr-only">{indicator.label}</span> : null}
@@ -363,7 +369,7 @@ function PaneTab({
         </span>
       ) : null}
 
-      {showLabel ? <span data-flip-title className="min-w-0 flex-1 truncate text-xs">{label}</span> : null}
+      {showLabel ? <span data-flip-title className="min-w-0 flex-1 truncate text-13">{label}</span> : null}
     </div>
   )
 
@@ -375,8 +381,8 @@ function PaneTab({
       onAuxClick={handleAuxClick}
       onMouseDown={handleMouseDown}
       className={cn(
-        "group relative flex shrink-0 cursor-pointer items-center gap-1.5 border-r border-border px-3 has-[[role=tab]:focus-visible]:ring-2 has-[[role=tab]:focus-visible]:ring-ring has-[[role=tab]:focus-visible]:ring-inset",
-        isActive ? "bg-background text-foreground" : "text-muted-foreground hover:bg-muted/40",
+        "group relative flex h-9 shrink-0 cursor-pointer items-center gap-[7px] rounded-[9px] border-x-2 border-transparent bg-clip-padding px-2 text-13 transition-colors has-[[role=tab]:focus-visible]:outline-2 has-[[role=tab]:focus-visible]:outline-brand",
+        isActive ? "bg-background font-[550] text-tab-text-active" : "text-muted-foreground hover:bg-hover",
         "touch-none",
         isDragging && "opacity-50",
       )}
@@ -387,7 +393,7 @@ function PaneTab({
           aria-hidden
           data-tab-indicator={isPaneFocused ? "focused" : "unfocused"}
           className={cn(
-            "absolute inset-x-0 top-0 h-0.5",
+            "absolute inset-x-2 bottom-[3px] h-0.5 rounded-full",
             isPaneFocused ? "bg-destructive" : "bg-border",
           )}
         />
@@ -416,9 +422,9 @@ function PaneTab({
           aria-hidden
           tabIndex={-1}
           onClick={handleClose}
-          className="ml-auto flex size-8 max-md:size-11 shrink-0 items-center justify-center rounded-sm opacity-0 hover:bg-muted focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+          className="ml-auto flex size-6 shrink-0 items-center justify-center rounded-[7px] opacity-0 transition-colors hover:bg-selected focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
         >
-          <X className="size-3" />
+          <WorkspaceIcon name="close" className="size-3.5" />
         </button>
       ) : null}
     </div>
@@ -435,7 +441,7 @@ function TabGlyph({ jumpHint, indicator, Icon }: {
       <Kbd
         aria-hidden
         data-tab-jump-hint={jumpHint}
-        className="h-4 min-w-4 shrink-0 rounded-sm border-border bg-background px-0.5 text-xs text-foreground"
+        className="h-4 min-w-4 shrink-0 rounded-[5px] border-border bg-background px-0.5 text-xs text-foreground"
       >
         {jumpHint}
       </Kbd>
@@ -452,7 +458,7 @@ function TabGlyph({ jumpHint, indicator, Icon }: {
       </span>
     )
   }
-  return <Icon className="size-3.5 shrink-0" />
+  return <Icon className="size-4 shrink-0" />
 }
 
 interface StripActionProps {
@@ -477,11 +483,11 @@ function StripAction({ label, icon: Icon, onClick, disabled, disabledReason }: S
           aria-disabled={disabled}
           onClick={handleClick}
           className={cn(
-            "flex size-[22px] items-center justify-center rounded-sm text-muted-icon",
-            disabled ? "cursor-default opacity-40" : "hover:bg-muted hover:text-foreground",
+            "flex size-6 items-center justify-center rounded-[7px] text-header-text transition-colors focus-visible:outline-2 focus-visible:outline-brand",
+            disabled ? "cursor-default opacity-40" : "hover:bg-hover hover:text-foreground",
           )}
         >
-          <Icon className="size-3.5" />
+          <Icon className="size-4" />
         </button>
       </TooltipTrigger>
       <TooltipContent side="bottom">

@@ -13,7 +13,7 @@ const Textarea = React.forwardRef<
       data-1p-ignore
       autoComplete="off"
       className={cn(
-        "flex w-full rounded-lg border border-border bg-background px-2.5 py-2 text-sm placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
+        "flex w-full rounded-[9px] border border-input bg-background p-[11px] text-sm text-foreground placeholder:text-placeholder focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       ref={ref}

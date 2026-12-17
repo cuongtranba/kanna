@@ -14,8 +14,12 @@ test.afterAll(async () => {
   await boot?.stop()
 })
 
+function pageHeader(page: Page) {
+  return page.locator("header").filter({ has: page.getByRole("navigation", { name: "Breadcrumb" }) })
+}
+
 async function openFromRail(page: Page, destination: string) {
-  await page.locator("[data-pane-tab-strip]").getByRole("button", { name: "Open sidebar" }).click()
+  await pageHeader(page).getByRole("button", { name: "Open sidebar" }).click()
   await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: destination }).click()
   await expect(page.getByRole("navigation", { name: "Workspace" })).toBeHidden()
 }
@@ -26,8 +30,9 @@ test("a phone shows one header naming the active destination in full, with every
   await openFromRail(page, "Projects")
   await openFromRail(page, "Automations")
 
-  const header = page.locator("[data-pane-tab-strip]")
+  const header = pageHeader(page)
   await expect(header).toHaveCount(1)
+  await expect(page.locator("[data-pane-tab-strip]")).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Open sidebar" })).toHaveCount(1)
   await expect(header.locator("[data-active-destination]")).toHaveText("Automations")
   const headerBox = await header.boundingBox()
@@ -36,6 +41,11 @@ test("a phone shows one header naming the active destination in full, with every
   expect(headingBox.y - (headerBox.y + headerBox.height)).toBeLessThan(64)
 
   const trigger = header.getByRole("button", { name: /^Switch tab, \d+ open$/ })
+  for (const control of [header.getByRole("button", { name: "Open sidebar" }), trigger]) {
+    const box = await control.boundingBox()
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
+  }
   const openCount = Number((await trigger.getAttribute("aria-label"))?.match(/\d+/)?.[0])
   expect(openCount).toBeGreaterThan(1)
   await trigger.click()
@@ -46,7 +56,8 @@ test("a phone shows one header naming the active destination in full, with every
   const otherName = (await other.textContent()) ?? ""
   expect(otherName.length).toBeGreaterThan(0)
   await other.click()
-  await expect(header.locator("[data-active-destination]")).toHaveText(otherName)
+  await expect(header.getByRole("navigation", { name: "Breadcrumb" })).toContainText(otherName)
+  await expect(header.locator("[data-active-destination]")).not.toHaveText("Automations")
   await expect(page.locator("[data-phone-tab-list]")).toHaveCount(0)
 })
 
@@ -55,7 +66,7 @@ test("the phone tab switcher works from the keyboard alone", async ({ page }) =>
   await page.goto(boot.baseUrl)
   await openFromRail(page, "Projects")
 
-  const header = page.locator("[data-pane-tab-strip]")
+  const header = pageHeader(page)
   await header.getByRole("button", { name: /^Switch tab, \d+ open$/ }).focus()
   await page.keyboard.press("Enter")
   const target = page.locator("[data-phone-tab-list] [data-tab-id]:not([aria-current])").first()
@@ -67,6 +78,7 @@ test("the phone tab switcher works from the keyboard alone", async ({ page }) =>
   }
   await expect(target).toBeFocused()
   await page.keyboard.press("Enter")
-  await expect(header.locator("[data-active-destination]")).toHaveText(targetName)
+  await expect(header.getByRole("navigation", { name: "Breadcrumb" })).toContainText(targetName)
+  await expect(header.locator("[data-active-destination]")).not.toHaveText("Projects")
   await expect(page.locator("[data-phone-tab-list]")).toHaveCount(0)
 })

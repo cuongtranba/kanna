@@ -26,7 +26,7 @@ interface Props {
 
 function AwaitingResponseLabel({ pending }: { pending: boolean }) {
   return (
-    <div className="text-xs tracking-wide text-muted-foreground mb-1 flex items-center gap-1.5">
+    <div className="mb-1 flex items-center gap-1.5 text-13 text-muted-foreground">
       {pending ? <Spinner className="size-3" /> : null}
       {pending ? "sending response…" : "awaiting your response"}
     </div>

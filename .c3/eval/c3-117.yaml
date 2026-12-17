@@ -4,6 +4,9 @@ code:
   - src/client/app/HomePage.tsx
   - src/client/app/ProjectsDirectoryPage.tsx
   - src/client/app/ProjectPage.tsx
+  - src/client/app/project/**/*.tsx
+  - src/client/app/projects/**/*.ts
+  - src/client/app/projects/**/*.tsx
   - src/client/app/SessionList.tsx
   - src/client/app/SessionStartComposer.tsx
   - src/client/app/useSessionStarter.ts

@@ -93,7 +93,7 @@ test("while the server is unreachable the directory and a stack keep what they l
 
   await expect(page.getByRole("status").filter({ hasText: "Reconnecting to Kanna" })).toBeVisible({ timeout: 15_000 })
   await expect(results(page)).toHaveCount(before)
-  for (const name of ["Add project", "New stack", "Import Claude sessions"]) {
+  for (const name of ["New project", "New stack", "Import Claude sessions"]) {
     await expect(page.getByRole("button", { name, exact: true })).toBeDisabled()
   }
   await results(page).filter({ hasText: "Fixture platform stack" }).click()

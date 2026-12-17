@@ -1,13 +1,20 @@
 import { useMemo } from "react"
 import { useNavigate } from "react-router-dom"
 import { CalendarClock, ChevronRight, Webhook, Workflow, type LucideIcon } from "lucide-react"
+import type { WorkspaceCrumb } from "../components/workspace/WorkspaceHeader"
 import { useNow } from "../hooks/useNow"
 import { formatSidebarAgeLabel } from "../lib/formatters"
 import { sessionIndexOf, type SessionEntry } from "../lib/sessionIndex"
+import { cn } from "../lib/utils"
 import { useKannaStateStore } from "../stores/kannaStateStore"
+import { PAGE_NOTE_CLASS, PAGE_ROW_META_CLASS, PageTitleRow } from "./PageHeader"
+import { PROJECT_LINK_ROW } from "./project/ProjectSessionLinks"
+import { DirectorySectionHeading, EMPTY_NOTE } from "./projects/directoryRows"
 import { WorkspacePageFrame } from "./WorkspacePageFrame"
 
 const WORKFLOW_PICKER_LIMIT = 8
+const AUTOMATIONS_CRUMBS: readonly WorkspaceCrumb[] = [{ label: "Automations", icon: "bolt" }]
+const DESTINATION_ROW = cn(PROJECT_LINK_ROW, "w-full")
 
 export interface AutomationsViewProps {
   sessions: readonly SessionEntry[]
@@ -17,17 +24,13 @@ export interface AutomationsViewProps {
 
 function DestinationRow({ icon: Icon, title, detail, onClick }: { icon: LucideIcon; title: string; detail: string; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-full min-w-0 items-center gap-3 px-1 py-3 text-left hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-    >
-      <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-      <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className="truncate text-15 font-medium text-foreground">{title}</span>
-        <span className="truncate text-sm text-muted-foreground">{detail}</span>
+    <button type="button" onClick={onClick} className={DESTINATION_ROW}>
+      <Icon aria-hidden strokeWidth={1.7} className="size-[18px] shrink-0 text-muted-foreground" />
+      <span className="block min-w-0 flex-1">
+        <span className="block truncate">{title}</span>
+        <span className={PAGE_ROW_META_CLASS}>{detail}</span>
       </span>
-      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      <ChevronRight aria-hidden strokeWidth={1.7} className="size-4 shrink-0 text-chevron" />
     </button>
   )
 }
@@ -35,22 +38,21 @@ function DestinationRow({ icon: Icon, title, detail, onClick }: { icon: LucideIc
 export function AutomationsView({ sessions, nowMs, onNavigate }: AutomationsViewProps) {
   const recent = sessions.slice(0, WORKFLOW_PICKER_LIMIT)
   return (
-    <WorkspacePageFrame>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Automations</h1>
-        <p className="mt-2 text-15 text-muted-foreground">Work that runs without you typing: schedules, inbound hooks and multi-agent workflows.</p>
-        <ul className="mt-8 divide-y divide-border border-y border-border">
-          <li><DestinationRow icon={CalendarClock} title="Cron jobs" detail="Schedules and loops, each owned by a session" onClick={() => onNavigate("/cron")} /></li>
-          <li><DestinationRow icon={Webhook} title="Webhooks" detail="Inbound endpoints that start or wake a session" onClick={() => onNavigate("/webhooks")} /></li>
+    <WorkspacePageFrame crumbs={AUTOMATIONS_CRUMBS}>
+        <PageTitleRow title="Automations" subtitle="Work that runs without you typing: schedules, inbound hooks and multi-agent workflows." />
+        <ul className="flex flex-col gap-0.5">
+          <li className="flex min-w-0"><DestinationRow icon={CalendarClock} title="Cron jobs" detail="Schedules and loops, each owned by a session" onClick={() => onNavigate("/cron")} /></li>
+          <li className="flex min-w-0"><DestinationRow icon={Webhook} title="Webhooks" detail="Inbound endpoints that start or wake a session" onClick={() => onNavigate("/webhooks")} /></li>
         </ul>
-        <section aria-labelledby="automations-workflows-heading" className="mt-10">
-          <h2 id="automations-workflows-heading" className="text-lg font-medium text-foreground">Workflows</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Workflow runs belong to a session. Pick the session whose runs you want to see.</p>
+        <section aria-labelledby="automations-workflows-heading">
+          <DirectorySectionHeading id="automations-workflows-heading" title="Workflows" />
+          <p className={cn(PAGE_NOTE_CLASS, "-mt-1.5 mb-2.5")}>Workflow runs belong to a session. Pick the session whose runs you want to see.</p>
           {recent.length === 0 ? (
-            <p className="py-6 text-sm text-muted-foreground">No sessions yet, so there are no workflow runs to show.</p>
+            <p className={EMPTY_NOTE}>No sessions yet, so there are no workflow runs to show.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-border">
+            <ul className="flex flex-col gap-0.5">
               {recent.map((entry) => (
-                <li key={entry.chatId}>
+                <li key={entry.chatId} className="flex min-w-0">
                   <DestinationRow
                     icon={Workflow}
                     title={entry.title}

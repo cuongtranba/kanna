@@ -2,6 +2,8 @@ import { useCallback, type ReactNode } from "react"
 import { WorkflowsPageViewStore } from "./WorkflowsPage.store"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { ArrowLeft, Loader2, Workflow } from "lucide-react"
+import { WORKSPACE_HEADER_BUTTON_CLASS, type WorkspaceCrumb, type WorkspaceNavigate } from "../components/workspace/WorkspaceHeader"
+import { PAGE_NOTE_CLASS, PageTopBar, automationsCrumb } from "./PageHeader"
 import { useShallow } from "zustand/react/shallow"
 import type { KannaState } from "./useKannaState"
 import { useWorkflowsStore, selectRuns } from "../stores/workflowsStore"
@@ -9,12 +11,14 @@ import { WorkflowsSection, WorkflowRunDetail, isAgentLive } from "./WorkflowsSec
 import { useWorkflowRunSelection } from "./useWorkflowRunSelection"
 import { WorkflowRunSelectionStore } from "./WorkflowRunSelection.store"
 import { WorkflowAgentTranscriptPanel } from "./WorkflowAgentTranscriptPanel"
-import { SettingsHeaderButton } from "../components/ui/settings-header-button"
 import { cn } from "../lib/utils"
 import type { WorkflowRun, WorkflowRunSummary } from "../../shared/workflow-types"
 import type { TranscriptEntry } from "../../shared/types"
 import { chatPath } from "../lib/paneTree"
 
+function workflowCrumbs(navigate: WorkspaceNavigate): readonly WorkspaceCrumb[] {
+  return [automationsCrumb(navigate), { label: "Workflows" }]
+}
 
 export interface WorkflowsPageViewProps {
   runs: WorkflowRunSummary[]
@@ -57,12 +61,12 @@ function WorkflowsPageViewInner({ runs, getRunDetail, getAgentTranscript, onBack
     detailContent = <WorkflowDetailPlaceholder text="Couldn't load this run. Select it again to retry." />
   } else if (selection.kind === "not-found") {
     detailContent = <WorkflowDetailPlaceholder text="Run not found or no longer available." />
-  } else if (selectedAgent && runObj) {
+  } else if (selectedAgent?.agentId !== undefined && runObj) {
     detailContent = (
       <WorkflowAgentTranscriptPanel
         key={selectedAgentId ?? ""}
         runId={runObj.runId}
-        agentId={selectedAgent.agentId!}
+        agentId={selectedAgent.agentId}
         agentLabel={selectedAgent.label}
         promptPreview={selectedAgent.promptPreview}
         agentIsRunning={isAgentLive(selectedAgent.state)}
@@ -83,30 +87,27 @@ function WorkflowsPageViewInner({ runs, getRunDetail, getAgentTranscript, onBack
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-border px-4 py-3 md:px-6">
-        <Workflow className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-        <h1 className="text-lg font-semibold text-foreground">Workflows</h1>
-        {runs.length > 0 ? (
-          <span
-            className="shrink-0 text-xs font-medium tracking-wide text-muted-foreground tabular-nums"
-            style={{ fontVariantNumeric: "tabular-nums" }}
-          >
-            {runs.length} {runs.length === 1 ? "run" : "runs"}
-          </span>
-        ) : null}
-        {onBackToChat ? (
-          <SettingsHeaderButton
-            aria-label="Back to chat"
-            className="ml-auto"
-            icon={<ArrowLeft className="size-3.5" aria-hidden />}
-            onClick={onBackToChat}
-          >
-            Back to chat
-          </SettingsHeaderButton>
-        ) : null}
-      </div>
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+      <PageTopBar
+        trail={workflowCrumbs}
+        trailing={
+          <>
+            {runs.length > 0 ? (
+              <span className="shrink-0 text-13 tabular-nums text-muted-foreground">
+                {runs.length} {runs.length === 1 ? "run" : "runs"}
+              </span>
+            ) : null}
+            {onBackToChat ? (
+              <button type="button" aria-label="Back to chat" className={cn(WORKSPACE_HEADER_BUTTON_CLASS, "shrink-0")} onClick={onBackToChat}>
+                <ArrowLeft aria-hidden strokeWidth={1.7} className="size-[18px] shrink-0" />
+                <span className="min-w-0 truncate max-roomy:sr-only">Back to chat</span>
+              </button>
+            ) : null}
+          </>
+        }
+      />
+      <h1 className="sr-only">Workflows</h1>
+      <div className="flex min-h-0 flex-1 overflow-hidden border-t border-border">
         <div
           className={cn(
             "w-full shrink-0 overflow-auto p-3 md:w-80 md:border-r md:border-border",
@@ -130,7 +131,7 @@ function WorkflowsPageViewInner({ runs, getRunDetail, getAgentTranscript, onBack
               type="button"
               onClick={handleClearSelection}
               aria-label="Back to runs"
-              className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:hidden"
+              className="mb-3 inline-flex items-center gap-1.5 rounded-[9px] px-[10px] py-2 text-13 text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand md:hidden"
             >
               <ArrowLeft className="size-3.5" aria-hidden />
               All runs
@@ -156,11 +157,11 @@ export function WorkflowsPageView(props: WorkflowsPageViewProps) {
 function WorkflowDetailPlaceholder({ text }: { text: string }) {
   return (
     <div className="flex h-full items-center justify-center">
-      <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-8 py-10 text-center">
-        <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-          <Workflow className="size-5" aria-hidden />
+      <div className="flex flex-col items-center gap-3 rounded-[14px] border border-dashed border-card-border px-8 py-10 text-center">
+        <div className="grid size-9 place-items-center rounded-[11px] bg-chip text-muted-foreground">
+          <Workflow className="size-[18px]" strokeWidth={1.7} aria-hidden />
         </div>
-        <p className="text-sm text-muted-foreground">{text}</p>
+        <p className={PAGE_NOTE_CLASS}>{text}</p>
       </div>
     </div>
   )
@@ -189,8 +190,11 @@ export function WorkflowsPage({ chatId }: { chatId?: string }) {
 
   if (!chatId) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-        Open a chat to view its workflows.
+      <div className="flex h-full min-h-0 flex-col bg-background">
+        <PageTopBar trail={workflowCrumbs} />
+        <div className={cn(PAGE_NOTE_CLASS, "flex flex-1 items-center justify-center px-6")}>
+          Open a chat to view its workflows.
+        </div>
       </div>
     )
   }

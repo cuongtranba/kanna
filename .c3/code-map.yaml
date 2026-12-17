@@ -17,6 +17,7 @@ c3-103:
   - src/index.css
 c3-110:
   - src/client/app/WorkspacePageFrame.tsx
+  - src/client/components/workspace/**/*.tsx
   - src/client/app/workspaceCommands.ts
   - src/client/app/App.test.tsx
   - src/client/app/App.tsx
@@ -60,6 +61,8 @@ c3-110:
   - src/client/lib/testing/renderThemed.tsx
 c3-111:
   - src/client/app/RailPrimaryNav.tsx
+  - src/client/app/rail/**/*.ts
+  - src/client/app/rail/**/*.tsx
   - src/client/app/KannaSidebar.tsx
   - src/client/app/sidebarNumberJump.test.ts
   - src/client/app/sidebarNumberJump.ts
@@ -89,6 +92,7 @@ c3-115:
   - src/client/components/chat-ui/**/*.ts
   - src/client/components/chat-ui/**/*.tsx
   - src/client/components/inspector/**/*.tsx
+  - src/client/components/inspector/**/*.ts
   - src/client/components/lexical/config.ts
   - src/client/components/lexical/nodes/**
   - src/client/components/lexical/plugins/**
@@ -155,6 +159,9 @@ c3-117:
   - src/client/app/HomePage.tsx
   - src/client/app/ProjectsDirectoryPage.tsx
   - src/client/app/ProjectPage.tsx
+  - src/client/app/project/**/*.tsx
+  - src/client/app/projects/**/*.ts
+  - src/client/app/projects/**/*.tsx
   - src/client/app/SessionList.tsx
   - src/client/app/SessionStartComposer.tsx
   - src/client/app/useSessionStarter.ts

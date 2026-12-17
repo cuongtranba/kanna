@@ -53,6 +53,40 @@ export function parseOklchColor(value: string): (Oklch & { alpha: number }) | nu
   return { l: match[2] ? lightness / 100 : lightness, c: Number(match[3]), h: Number(match[4]), alpha: alphaValue }
 }
 
+const HEX_VALUE = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
+
+function decodeSrgbChannel(encoded: number): number {
+  const unit = encoded / 255
+  return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4
+}
+
+function linearSrgbToOklch(r: number, g: number, b: number): Oklch {
+  const lms_l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const lms_m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const lms_s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  const l = 0.2104542553 * lms_l + 0.793617785 * lms_m - 0.0040720468 * lms_s
+  const a = 1.9779984951 * lms_l - 2.428592205 * lms_m + 0.4505937099 * lms_s
+  const bAxis = 0.0259040371 * lms_l + 0.7827717662 * lms_m - 0.808675766 * lms_s
+  const hue = (Math.atan2(bAxis, a) * 180) / Math.PI
+  return { l, c: Math.hypot(a, bAxis), h: hue < 0 ? hue + 360 : hue }
+}
+
+export function parseHexColor(value: string): (Oklch & { alpha: number }) | null {
+  const match = HEX_VALUE.exec(value.trim())
+  if (!match) return null
+  const digits = match[1]
+  const pairs = digits.length <= 4 ? [...digits].map((digit) => digit + digit) : digits.match(/../g) ?? []
+  const [r, g, b, a] = pairs.map((pair) => Number.parseInt(pair, 16))
+  return {
+    ...linearSrgbToOklch(decodeSrgbChannel(r), decodeSrgbChannel(g), decodeSrgbChannel(b)),
+    alpha: a === undefined ? 1 : a / 255,
+  }
+}
+
+export function parseCssColor(value: string): (Oklch & { alpha: number }) | null {
+  return parseOklchColor(value) ?? parseHexColor(value)
+}
+
 function encodeSrgbChannel(linear: number): number {
   const clamped = Math.max(0, Math.min(1, linear))
   const encoded = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * clamped ** (1 / 2.4) - 0.055

@@ -141,6 +141,10 @@ describe("SubagentMessage", () => {
     expect(html).toContain("ls")
   })
 
+  function entryRowsMarkup(html: string): string {
+    return html.slice(html.indexOf("</header>") + "</header>".length)
+  }
+
   test("pending tool_call (no result yet) shows shiny loading state while run is running", () => {
     const run = makeRunSnapshot({
       status: "running",
@@ -154,7 +158,8 @@ describe("SubagentMessage", () => {
       ] as TranscriptEntry[],
     })
     const html = renderToStaticMarkup(<SubagentMessage run={run} indentDepth={0} localPath="/tmp" />)
-    expect(html).toContain("animate-shiny-pulse")
+    expect(html).toContain("</header>")
+    expect(entryRowsMarkup(html)).toContain("animate-shiny-pulse")
   })
 
   test("resolved tool_call does NOT show shiny loading state even while running", () => {
@@ -171,7 +176,9 @@ describe("SubagentMessage", () => {
       ] as TranscriptEntry[],
     })
     const html = renderToStaticMarkup(<SubagentMessage run={run} indentDepth={0} localPath="/tmp" />)
-    expect(html).not.toContain("animate-shiny-pulse")
+    expect(html).toContain("</header>")
+    expect(entryRowsMarkup(html)).toContain("ls")
+    expect(entryRowsMarkup(html)).not.toContain("animate-shiny-pulse")
   })
 
   test("each subagent row gets fade-in animation wrapper", () => {

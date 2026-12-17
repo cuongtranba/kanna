@@ -1,24 +1,21 @@
 import { type MouseEvent, type ReactNode, memo } from "react"
-import { Archive, BellOff, Check, Pin, ShieldAlert, Split } from "lucide-react"
+import { Archive, BellOff, Check, ShieldAlert, Split } from "lucide-react"
 import type { SidebarChatRow } from "../../../../shared/types"
 import { Button } from "../../ui/button"
 import { Kbd } from "../../ui/kbd"
 import { HoverHint } from "../../ui/truncated-text"
 import { SessionMark } from "../../ui/session-mark"
+import { WorkspaceIcon, type WorkspaceIconName } from "../../workspace/WorkspaceIcon"
 import { cn } from "../../../lib/utils"
 import { formatCompactDuration, formatLiveDuration } from "../../../lib/formatDuration"
 import { statusLabel } from "../../../lib/statusLabel"
 import { formatBackgroundWork } from "../../../../shared/stack-activity"
-import {
-  chatDotBgClass,
-  chatDotTextClass,
-  chatStatusIndicator,
-  sessionStateBadge,
-} from "../../../lib/chatStatusIndicator"
+import { chatStatusIndicator, sessionStateBadge } from "../../../lib/chatStatusIndicator"
 import { selectIsSpawning, useNewSessionStore } from "../../../stores/newSessionStore"
 import { runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
 import { useAppSettingsStore } from "../../../stores/appSettingsStore"
 import { useOptionalKannaSocket } from "../../../app/KannaSocketProvider"
+import { RAIL_BUTTON_CLASS } from "../../../app/rail/railButton"
 import { surfaceCommandError } from "../../../lib/commandFeedback"
 import { DEFAULT_PEER_INBOUND_MODE, resolvePeerInbound } from "../../../../shared/peer-messaging/inbound"
 import { Spinner } from "../../ui/spinner"
@@ -46,8 +43,14 @@ interface Props {
   isSelecting?: boolean
   onSelectionGesture?: (gesture: SelectionGesture) => void
   ownerLabel?: string
-  ownerVisible?: boolean
   duplicateTag?: string
+}
+
+function railStateIcon(chat: SidebarChatRow, backgroundWork: string | null): WorkspaceIconName {
+  if (chat.pinnedAt !== undefined) return "pin"
+  if (chat.status === "running" || chat.status === "starting") return "run"
+  if (chat.status === "waiting_for_user" || chat.status === "failed" || chat.hasProblem) return "wait"
+  return backgroundWork ? "run" : "done"
 }
 
 function ChatRowImpl({
@@ -69,7 +72,6 @@ function ChatRowImpl({
   isSelecting = false,
   onSelectionGesture,
   ownerLabel,
-  ownerVisible = true,
   duplicateTag,
 }: Props) {
   const isLiveState = (chat.status === "running" || chat.status === "waiting_for_user") && chat.stateEnteredAt != null
@@ -87,18 +89,14 @@ function ChatRowImpl({
     stampLabel = formatCompactDuration(nowMs - (chat.lastMessageAt ?? chat._creationTime))
   }
 
-  const trailingLabel = showShortcutHint && shortcutHint ? shortcutHint : stampLabel
   const showShortcutKeycap = showShortcutHint && Boolean(shortcutHint)
   const isActive = activeChatId === chat.chatId
   const taggedTitle = duplicateTag ? `${chat.title} ${duplicateTag}` : chat.title
   const rowName = ownerLabel ? `${taggedTitle} (${ownerLabel})` : taggedTitle
-  const titleTone = cn(
-    isActive ? "font-medium text-foreground" : "text-foreground/90",
-    chat.status === "idle" && !chat.unread && !isActive ? "text-muted-foreground" : "",
-  )
+  const statusHint = isLiveState || backgroundLabel ? stampLabel : [indicator?.label, stampLabel].filter(Boolean).join(" · ")
+  const hint = [ownerLabel, statusHint].filter(Boolean).join(" · ")
+  const stateIcon = railStateIcon(chat, backgroundWork)
 
-  const tone = indicator?.tone ?? null
-  const minSlotWidth = chat.canFork ? "min-w-12" : "min-w-6"
   const isSpawning = useNewSessionStore(selectIsSpawning(chat.chatId))
   const rowPending = useChatRowPending(chat.chatId)
   const forkPending = usePendingAction(chatRowActionKey("chat.fork", chat.chatId))
@@ -136,108 +134,84 @@ function ChatRowImpl({
     if (event.shiftKey) event.preventDefault()
   }
 
-  let rowBgClass: string
-  if (isSelecting) {
-    rowBgClass = isSelected ? "bg-muted/60" : "hover:bg-muted/40"
-  } else {
-    rowBgClass = isActive ? "bg-muted" : "hover:bg-muted/40"
-  }
+  const highlighted = isSelecting ? isSelected : isActive
+  const rowBgClass = highlighted ? "bg-selected" : "hover:bg-hover focus-within:bg-hover"
 
   let leadingIndicator: ReactNode
   if (isSelecting) {
-    const checkboxBorderBg = isSelected
-      ? "border-foreground bg-foreground"
-      : "border-muted-foreground/50 bg-transparent"
     leadingIndicator = (
-      <span className={cn(
-        "flex h-3.5 w-3.5 rounded-sm border items-center justify-center transition-colors duration-100",
-        checkboxBorderBg
+      <span aria-hidden className={cn(
+        "flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors duration-100",
+        isSelected ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background",
       )}>
-        {isSelected && <Check className="h-2.5 w-2.5 text-background" strokeWidth={3} />}
+        {isSelected && <Check className="size-3" strokeWidth={3} />}
       </span>
     )
   } else {
-    leadingIndicator = tone
-      ? <span className={cn("h-2 w-2 rounded-full", chatDotBgClass(tone))} />
-      : null
+    leadingIndicator = (
+      <HoverHint label={hint}>
+        <span
+          className={cn("flex shrink-0 items-center", chat.status === "failed" && "text-destructive-text")}
+          role={chat.pinnedAt !== undefined ? "img" : undefined}
+          aria-label={chat.pinnedAt !== undefined ? "Pinned" : undefined}
+        >
+          <WorkspaceIcon name={stateIcon} className="size-4" />
+        </span>
+      </HoverHint>
+    )
   }
 
-  let trailingLabelContent: ReactNode = null
+  let trailingContent: ReactNode = null
   if (rowPending) {
-    trailingLabelContent = (
-      <span className="flex items-center justify-end pr-1 text-muted-foreground">
-        <Spinner />
+    trailingContent = <span className="ml-auto flex shrink-0 items-center text-muted-foreground"><Spinner /></span>
+  } else if (showShortcutKeycap) {
+    trailingContent = (
+      <span className="ml-auto hidden shrink-0 items-center text-xs text-muted-foreground rail:flex">
+        <Kbd>{shortcutHint}</Kbd>
       </span>
     )
-  } else if (trailingLabel) {
-    if (showShortcutKeycap) {
-      trailingLabelContent = (
-        <span className="hidden md:flex items-center justify-end pr-0.5 text-xs text-foreground transition-opacity duration-150 group-hover:opacity-0">
-          <Kbd className="h-4 min-w-4 rounded-sm border-border/50 bg-transparent px-1 text-xs">
-            {shortcutHint}
-          </Kbd>
-        </span>
-      )
-    } else {
-      trailingLabelContent = (
-        <span
-          className={cn(
-            "hidden md:flex items-center justify-end pr-1 text-xs tabular-nums transition-opacity duration-150 group-hover:opacity-0 whitespace-nowrap",
-            isLiveState || backgroundLabel ? chatDotTextClass(tone) : "text-muted-foreground"
-          )}
-        >
-          {trailingLabel}
-        </span>
-      )
-    }
   }
 
+  const badge = sessionStateBadge(chat.sessionState)
   const mainAction = (
     <button
       type="button"
-      className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 text-left origin-left transition-transform duration-[var(--motion-instant)] ease-[var(--motion-ease-arriving)] active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100"
+      className={cn(
+        RAIL_BUTTON_CLASS,
+        "min-w-0 flex-1 focus-visible:-outline-offset-2",
+        isActive ? "font-[550] text-rail-text-active" : "text-rail-text",
+        chat.unread && !isActive && "text-rail-text-active",
+      )}
       onClick={handleMainClick}
       onMouseDown={handleMainMouseDown}
       aria-pressed={isSelecting ? isSelected : undefined}
     >
-      <span className="relative flex h-3.5 w-3.5 shrink-0 items-center justify-center" aria-hidden>
-        {leadingIndicator}
-      </span>
-      {(() => {
-        const badge = sessionStateBadge(chat.sessionState)
-        return badge ? (
-          <HoverHint label={badge.title}>
-            <span className={cn("flex shrink-0 items-center", badge.toneClass)} aria-label={badge.title}>
-              <SessionMark kind={badge.kind} />
-            </span>
-          </HoverHint>
-        ) : null
-      })()}
-      {chat.hasPolicyOverride ? (
-        <ShieldAlert className="size-3 shrink-0 text-warning-text" aria-label="Per-chat permission override active" />
-      ) : null}
-      {chat.pinnedAt !== undefined ? <Pin className="size-3 shrink-0 text-muted-foreground" aria-label="Pinned" /> : null}
-      <span className={cn("min-w-0 flex-1", ownerLabel && ownerVisible && "grid")}>
-        <span className="flex min-w-0 items-baseline gap-1.5">
-          <span data-flip-title className={cn("min-w-0 truncate text-sm", titleTone)}>
-            {chat.title}
+      {leadingIndicator}
+      <span data-flip-title className="min-w-0 truncate">{chat.title}</span>
+      {duplicateTag ? <span className="shrink-0 font-mono text-xs font-normal text-muted-foreground">{duplicateTag}</span> : null}
+      {ownerLabel ? <span className="sr-only">{` ${ownerLabel}`}</span> : null}
+      {badge ? (
+        <HoverHint label={badge.title}>
+          <span className={cn("flex shrink-0 items-center", badge.toneClass)} aria-label={badge.title}>
+            <SessionMark kind={badge.kind} />
           </span>
-          {duplicateTag ? <span className="shrink-0 font-mono text-xs text-muted-foreground">{duplicateTag}</span> : null}
-        </span>
-        {ownerLabel ? <span className={ownerVisible ? "truncate text-xs text-muted-foreground" : "sr-only"}>{ownerLabel}</span> : null}
-      </span>
-      {silent ? <BellOff className="size-3 shrink-0 text-muted-foreground" aria-label="Silenced" /> : null}
-      {trailingLabelContent}
+        </HoverHint>
+      ) : null}
+      {chat.hasPolicyOverride ? (
+        <ShieldAlert className="size-3.5 shrink-0 text-warning-text" aria-label="Per-chat permission override active" />
+      ) : null}
+      {silent ? <BellOff className="size-3.5 shrink-0 text-muted-foreground" aria-label="Silenced" /> : null}
+      {showShortcutKeycap ? null : <span className="sr-only">{stampLabel}</span>}
+      {trailingContent}
     </button>
   )
 
-  const row = (
+  return (
     <div
-      key={chat._id}
       data-chat-id={chat.chatId}
       aria-busy={rowPending || undefined}
       className={cn(
-        "group relative flex items-center rounded-md pr-1 transition-colors duration-[var(--motion-quick)]",
+        "group relative flex items-center rounded-[9px] transition-colors duration-150 motion-reduce:transition-none",
         rowBgClass,
         isSpawning && "kanna-spawn-row-in",
       )}
@@ -270,48 +244,48 @@ function ChatRowImpl({
       {!isSelecting && (
         <div
           className={cn(
-            "flex h-8 shrink-0 items-center justify-end gap-0",
-            "transition-[opacity,transform] duration-[var(--motion-quick)] ease-[var(--motion-ease-arriving)] motion-reduce:transition-none",
-            "md:translate-x-2 md:opacity-0 md:group-hover:translate-x-0 md:group-hover:opacity-100 md:focus-within:translate-x-0 md:focus-within:opacity-100",
-            minSlotWidth
+            "flex shrink-0 items-center rounded-r-[9px] pr-1",
+            "rail:absolute rail:inset-y-0 rail:right-0 rail:bg-inherit rail:pl-1",
+            "transition-opacity duration-[var(--motion-quick)] motion-reduce:transition-none",
+            "rail:pointer-events-none rail:opacity-0 rail:group-hover:pointer-events-auto rail:group-hover:opacity-100 rail:focus-within:pointer-events-auto rail:focus-within:opacity-100",
           )}
         >
           {chat.canFork ? (
+            <HoverHint label="Fork chat">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 cursor-pointer rounded-[7px] text-rail-text hover:!bg-selected !border-0"
+                pending={forkPending}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  launch("chat.fork", () => onForkChat(chat.chatId))
+                }}
+                aria-label={`Fork chat: ${rowName}`}
+              >
+                <Split className="size-3.5" />
+              </Button>
+            </HoverHint>
+          ) : null}
+          <HoverHint label="Archive chat">
             <Button
               variant="ghost"
               size="icon"
-              className="size-8 cursor-pointer rounded-sm hover:!bg-transparent !border-0"
-              pending={forkPending}
+              className="size-7 cursor-pointer rounded-[7px] text-rail-text hover:!bg-selected !border-0"
+              pending={archivePending}
               onClick={(event) => {
                 event.stopPropagation()
-                launch("chat.fork", () => onForkChat(chat.chatId))
+                launch("chat.archive", () => onArchiveChat(chat.chatId))
               }}
-              title="Fork chat"
-              aria-label={`Fork chat: ${rowName}`}
+              aria-label={`Archive chat: ${rowName}`}
             >
-              <Split className="size-3.5" />
+              <Archive className="size-3.5" />
             </Button>
-          ) : null}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 cursor-pointer rounded-sm hover:!bg-transparent !border-0"
-            pending={archivePending}
-            onClick={(event) => {
-              event.stopPropagation()
-              launch("chat.archive", () => onArchiveChat(chat.chatId))
-            }}
-            title="Archive chat"
-            aria-label={`Archive chat: ${rowName}`}
-          >
-            <Archive className="size-3.5" />
-          </Button>
+          </HoverHint>
         </div>
       )}
     </div>
   )
-
-  return row
 }
 
 export const ChatRow = memo(ChatRowImpl)

@@ -253,7 +253,6 @@ export interface AppGlobalState extends StackCommands {
   openSidebar: () => void
   closeSidebar: () => void
   collapseSidebar: () => void
-  expandSidebar: () => void
   openAddProjectModal: () => void
   closeAddProjectModal: () => void
   handleCreateChat: (projectId: string) => Promise<void>
@@ -1074,7 +1073,6 @@ export function useAppGlobalState(
   const openSidebar = useCallback(() => useKannaStateStore.getState().setSidebarOpen(true), [])
   const closeSidebar = useCallback(() => useKannaStateStore.getState().setSidebarOpen(false), [])
   const collapseSidebar = useCallback(() => useKannaStateStore.getState().setSidebarCollapsed(true), [])
-  const expandSidebar = useCallback(() => useKannaStateStore.getState().setSidebarCollapsed(false), [])
   const openAddProjectModal = useCallback(() => useKannaStateStore.getState().setAddProjectModalOpen(true), [])
   const closeAddProjectModal = useCallback(() => useKannaStateStore.getState().setAddProjectModalOpen(false), [])
 
@@ -1120,7 +1118,6 @@ export function useAppGlobalState(
       openSidebar,
       closeSidebar,
       collapseSidebar,
-      expandSidebar,
       openAddProjectModal,
       closeAddProjectModal,
       handleCreateChat,
@@ -1167,6 +1164,6 @@ export function useAppGlobalState(
       handleOpenLocalLink,
       handleCompose,
       chatNavigator,
-  }), [activeChatId, addProjectModalOpen, chatNavigator, closeAddProjectModal, closeSidebar, collapseSidebar, commandError, connectionStatus, expandSidebar, handleArchiveBulkChats, handleArchiveChat, handleCheckForUpdates, handleCompleteMcpOAuth, handleCompose, handleCopyPath, handleCreateChat, handleCreateProject, handleCreateStackChat, handleDeleteBulkChats, handleDeleteChat, handleDeleteProject, handleForceReload, handleForkChat, handleHideProject, handleInstallUpdate, handleListStackWorktrees, handleMintBeaconPairingCode, handleOpenArchivedChat, handleOpenExternal, handleOpenExternalPath, handleOpenLocalLink, handleOpenLocalProject, handleReadAppSettings, handleReadLlmProvider, handleRenameChat, handleReorderProjectGroups, handleSetChatPolicyOverride, handleSignOut, handleStartMcpOAuth, handleTestMcpServer, handleTestOAuthToken, handleToggleChatPin, handleToggleProjectStar, handleUpdateBeacon, handleValidateLlmProvider, handleWriteAppSettings, handleWriteClaudeAuth, handleWriteCloudflareTunnel, handleWriteLlmProvider, importClaudeSession, importClaudeSessions, keybindings, llmProvider, localProjects, localProjectsReady, openAddProjectModal, openSidebar, pushConfig, resolvedSidebarData, sidebarCollapsed, sidebarOpen, sidebarReady, socket, stackCommands, startingLocalPath, uiRestart.active, uiRestart.label, updateSnapshot])
+  }), [activeChatId, addProjectModalOpen, chatNavigator, closeAddProjectModal, closeSidebar, collapseSidebar, commandError, connectionStatus, handleArchiveBulkChats, handleArchiveChat, handleCheckForUpdates, handleCompleteMcpOAuth, handleCompose, handleCopyPath, handleCreateChat, handleCreateProject, handleCreateStackChat, handleDeleteBulkChats, handleDeleteChat, handleDeleteProject, handleForceReload, handleForkChat, handleHideProject, handleInstallUpdate, handleListStackWorktrees, handleMintBeaconPairingCode, handleOpenArchivedChat, handleOpenExternal, handleOpenExternalPath, handleOpenLocalLink, handleOpenLocalProject, handleReadAppSettings, handleReadLlmProvider, handleRenameChat, handleReorderProjectGroups, handleSetChatPolicyOverride, handleSignOut, handleStartMcpOAuth, handleTestMcpServer, handleTestOAuthToken, handleToggleChatPin, handleToggleProjectStar, handleUpdateBeacon, handleValidateLlmProvider, handleWriteAppSettings, handleWriteClaudeAuth, handleWriteCloudflareTunnel, handleWriteLlmProvider, importClaudeSession, importClaudeSessions, keybindings, llmProvider, localProjects, localProjectsReady, openAddProjectModal, openSidebar, pushConfig, resolvedSidebarData, sidebarCollapsed, sidebarOpen, sidebarReady, socket, stackCommands, startingLocalPath, uiRestart.active, uiRestart.label, updateSnapshot])
 }
 

@@ -7,8 +7,6 @@ import { ChatTabScopedStore } from "../../stores/chatTabScopedStore"
 
 function baseProps() {
   return {
-    sidebarCollapsed: false,
-    onExpandSidebar: () => {},
     onNewChat: () => {},
     currentChatId: "chat-1",
   }

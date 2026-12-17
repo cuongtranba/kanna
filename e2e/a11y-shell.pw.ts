@@ -69,18 +69,20 @@ for (const scheme of ["light", "dark"] as const) {
   }
 }
 
-test("767 px is a phone: one header, drawer closes on Escape and gives focus back; 768 px is a desktop tab strip", async ({ page }) => {
+test("800 px is a phone: one header, drawer closes on Escape and gives focus back; 801 px docks the rail beside the page", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
-  await page.setViewportSize({ width: 767, height: 900 })
+  await page.setViewportSize({ width: 800, height: 900 })
   await page.goto(`${boot.baseUrl}/projects`)
-  const menu = page.locator("[data-pane-tab-strip]").getByRole("button", { name: "Open sidebar" })
+  const header = page.locator("header").filter({ has: page.getByRole("navigation", { name: "Breadcrumb" }) })
+  await expect(header).toHaveCount(1)
+  await expect(page.locator("[data-pane-tab-strip]")).toHaveCount(0)
+  const menu = header.getByRole("button", { name: "Open sidebar" })
   await expect(page.locator("[data-active-destination]")).toHaveText("Projects")
   await expect(page.getByRole("tablist", { name: "Open tabs" })).toHaveCount(0)
-  for (const control of [menu, page.getByRole("button", { name: /^Switch tab, \d+ open$/ })]) {
-    const box = await control.boundingBox()
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
-    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
-  }
+  await expect(page.getByRole("button", { name: /^Switch tab, \d+ open$/ })).toHaveCount(0)
+  const menuBox = await menu.boundingBox()
+  expect(menuBox?.height ?? 0).toBeGreaterThanOrEqual(44)
+  expect(menuBox?.width ?? 0).toBeGreaterThanOrEqual(44)
   await menu.click()
   const workspace = page.getByRole("navigation", { name: "Workspace" })
   await expect(workspace).toBeVisible()
@@ -88,10 +90,11 @@ test("767 px is a phone: one header, drawer closes on Escape and gives focus bac
   await expect(workspace).toBeHidden()
   await expect(menu).toBeFocused()
 
-  await page.setViewportSize({ width: 768, height: 900 })
-  await expect(page.getByRole("tablist", { name: "Open tabs" })).toBeVisible()
-  await expect(page.locator("[data-active-destination]")).toHaveCount(0)
+  await page.setViewportSize({ width: 801, height: 900 })
   await expect(page.getByRole("navigation", { name: "Workspace" })).toBeVisible()
+  await expect(menu).toBeHidden()
+  await expect(page.getByRole("button", { name: /^Switch tab, \d+ open$/ })).toHaveCount(0)
+  await expect(page.locator("[data-active-destination]")).toHaveText("Projects")
 })
 
 interface DuplicateSession {
@@ -124,7 +127,7 @@ async function openChatWithRail(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 })
   await page.goto(`${boot.baseUrl}/chat/${chatOf(fixtureSessions(0)[0]?.id)}`)
   await expect(page.getByRole("textbox", { name: "Chat input" })).toBeVisible()
-  if (width < 768) await page.getByRole("button", { name: "Open sidebar" }).first().click()
+  if (width <= 800) await page.getByRole("button", { name: "Open sidebar" }).first().click()
   const sidebar = page.locator("[data-sidebar]").filter({ visible: true }).filter({ has: page.getByRole("navigation", { name: "Workspace" }) })
   await expect(sidebar.getByText(DUPLICATE_TITLE)).toHaveCount(DUPLICATES.length)
   return sidebar
@@ -150,7 +153,7 @@ function escaped(text: string): string {
 
 for (const scheme of ["light", "dark"] as const) {
   for (const width of [1440, 390]) {
-    test(`an open chat with duplicate session titles in its rail passes WCAG 2.1 AA checks at ${width} px in ${scheme} mode${width < 768 ? " with the drawer open" : ""}`, async ({ page }) => {
+    test(`an open chat with duplicate session titles in its rail passes WCAG 2.1 AA checks at ${width} px in ${scheme} mode${width <= 800 ? " with the drawer open" : ""}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme })
       await openChatWithRail(page, width)
       const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze()
