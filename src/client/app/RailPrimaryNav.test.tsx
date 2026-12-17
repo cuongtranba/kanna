@@ -3,17 +3,21 @@ import { act } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { MemoryRouter, useLocation } from "react-router-dom"
 import type { CronJobsGlobalRow } from "../../shared/cron/types"
+import { EMPTY_CHAT_ACTIVITY, type SidebarChatRow } from "../../shared/types"
 import { humanizeSchedule } from "../../shared/cron/humanize"
 import { makeFakeDomPort, makeFakeTimerPort } from "../lib/testing/fakePorts"
 import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
 import { waitFor } from "../lib/testing/waitFor"
 import type { WebSocketLike, WebSocketPort } from "../ports/webSocketPort"
+import { useAutomationsDialogStore } from "../stores/automationsDialogStore"
 import { useCronJobsStore } from "../stores/cronJobsStore"
 import { useInboxStore } from "../stores/inboxStore"
+import { useKannaStateStore } from "../stores/kannaStateStore"
 import { usePendingActionsStore } from "../stores/pendingActionsStore"
 import { domAdapter } from "../adapters/dom.adapter"
 import { KannaSocketProvider } from "./KannaSocketProvider"
 import { RailPrimaryNav } from "./RailPrimaryNav"
+import { AutomationsDialog } from "./rail/RailAutomationsDialog"
 import { KannaSocket } from "./socket"
 import type { PluginSidebarItem } from "../plugins/contributionRegistry"
 
@@ -101,6 +105,10 @@ describe("RailPrimaryNav", () => {
   })
 })
 
+function sidebarChat(chatId: string, localPath: string): SidebarChatRow {
+  return { _id: chatId, _creationTime: 0, chatId, title: "Nightly checks", status: "idle", unread: false, localPath, provider: "claude", lastMessageAt: 1, activity: EMPTY_CHAT_ACTIVITY }
+}
+
 function cronRow(index: number, paused = false): CronJobsGlobalRow {
   return {
     projectId: `project-${String(index)}`,
@@ -167,6 +175,7 @@ async function mountWithDialog(path = "/", onClose: () => void = () => {}) {
     <MemoryRouter initialEntries={[path]}>
       <KannaSocketProvider socket={harness.socket}>
         <RailPrimaryNav keybindings={null} pluginItems={NO_ITEMS} currentProject={null} onCreateChat={async () => {}} onClose={onClose} dom={domAdapter} />
+        <AutomationsDialog dom={domAdapter} />
         <PathProbe />
       </KannaSocketProvider>
     </MemoryRouter>,
@@ -191,9 +200,15 @@ function openDialog(): HTMLElement | null {
   return document.querySelector('[role="dialog"]')
 }
 
-function scheduleButton(jobId: string): HTMLButtonElement {
-  const button = document.querySelector(`[role="dialog"] button[data-cron-job="${jobId}"]`)
-  if (!(button instanceof HTMLButtonElement)) throw new Error(`no schedule row for ${jobId}`)
+function scheduleRow(chatId: string, jobId: string): HTMLElement {
+  const row = document.querySelector(`[role="dialog"] li[data-chat-id="${chatId}"][data-cron-job="${jobId}"]`)
+  if (!(row instanceof HTMLElement)) throw new Error(`no schedule row for ${chatId} ${jobId}`)
+  return row
+}
+
+function scheduleButton(jobId: string, chatId = jobId.replace("cron", "chat")): HTMLButtonElement {
+  const button = scheduleRow(chatId, jobId).querySelector("button")
+  if (!(button instanceof HTMLButtonElement)) throw new Error(`no schedule action for ${jobId}`)
   return button
 }
 
@@ -201,6 +216,8 @@ describe("RailPrimaryNav Automations dialog", () => {
   afterEach(() => {
     useCronJobsStore.setState(useCronJobsStore.getInitialState())
     usePendingActionsStore.setState(usePendingActionsStore.getInitialState())
+    useKannaStateStore.setState(useKannaStateStore.getInitialState())
+    useAutomationsDialogStore.setState(useAutomationsDialogStore.getInitialState())
     visitedPaths.length = 0
   })
 
@@ -214,8 +231,8 @@ describe("RailPrimaryNav Automations dialog", () => {
       const dialog = openDialog()
       expect(dialog?.querySelector("h2")?.textContent).toBe("Automations")
       const when = humanizeSchedule({ type: "interval", ms: 300_000 }, "every 5m")
-      expect(scheduleButton("cron-1").textContent).toBe(`check ci 1 · ${when}Pause`)
-      expect(scheduleButton("cron-2").textContent).toBe(`check ci 2 · ${when}Resume`)
+      expect(scheduleRow("chat-1", "cron-1").textContent).toBe(`check ci 1 · ${when}project-1 · chat 1Pause`)
+      expect(scheduleRow("chat-2", "cron-2").textContent).toBe(`check ci 2 · ${when}project-2 · chat 2Resume`)
       expect(visitedPaths.at(-1)).toBe("/")
       const escapesSeenByWindow: string[] = []
       const recordEscape = (event: KeyboardEvent) => { if (event.key === "Escape") escapesSeenByWindow.push(event.key) }
@@ -238,6 +255,7 @@ describe("RailPrimaryNav Automations dialog", () => {
   })
 
   test("a schedule row pauses its own job in its own chat once, shows it pending until the server acks, then offers the action again", async () => {
+    useKannaStateStore.setState({ connectionStatus: "connected" })
     useCronJobsStore.getState().setRows([cronRow(1), cronRow(2)])
     const view = await mountWithDialog()
     try {
@@ -278,6 +296,68 @@ describe("RailPrimaryNav Automations dialog", () => {
       expect(visitedPaths.at(-1)).toBe("/cron")
       expect(openDialog()).toBeNull()
       expect(closed).toBe(1)
+    } finally {
+      await view.cleanup()
+    }
+  })
+  test("two jobs with the same instruction and schedule in two same-named projects are told apart by owner, and each action pauses only its own chat's job", async () => {
+    const twin = (chatId: string, localPath: string): CronJobsGlobalRow => ({
+      ...cronRow(1),
+      projectId: `p-${chatId}`,
+      projectPath: localPath,
+      chatId,
+      chatTitle: "Nightly checks",
+      job: { ...cronRow(1).job, jobId: "cron-shared" },
+    })
+    useKannaStateStore.setState({
+      connectionStatus: "connected",
+      sidebarData: {
+        starredProjectGroups: [],
+        stacks: [],
+        projectGroups: [
+          { groupKey: "p-alpha", localPath: "/work/alpha/kanna-app", chats: [sidebarChat("c-alpha", "/work/alpha/kanna-app")], previewChats: [], olderChats: [], defaultCollapsed: false },
+          { groupKey: "p-beta", localPath: "/work/beta/kanna-app", chats: [sidebarChat("c-beta", "/work/beta/kanna-app")], previewChats: [], olderChats: [], defaultCollapsed: false },
+        ],
+      },
+    })
+    useCronJobsStore.getState().setRows([twin("c-alpha", "/work/alpha/kanna-app"), twin("c-beta", "/work/beta/kanna-app")])
+    const view = await mountWithDialog()
+    try {
+      await act(async () => automationsTrigger(view.container).click())
+      const alpha = scheduleRow("c-alpha", "cron-shared")
+      const beta = scheduleRow("c-beta", "cron-shared")
+      expect(alpha.textContent).toContain("kanna-app · alpha · Nightly checks")
+      expect(beta.textContent).toContain("kanna-app · beta · Nightly checks")
+      const betaAction = scheduleButton("cron-shared", "c-beta")
+      expect(betaAction.getAttribute("aria-label")).toBe("Pause “check ci 1” in Nightly checks, kanna-app · beta")
+      const instruction = beta.querySelector("p")
+      if (!(instruction instanceof HTMLElement)) throw new Error("no instruction text")
+      await act(async () => instruction.click())
+      await act(async () => beta.click())
+      expect(view.commands()).toEqual([])
+      await act(async () => betaAction.click())
+      expect(view.commands()).toEqual([{ type: "cron.pause", chatId: "c-beta", jobId: "cron-shared" }])
+      expect(scheduleButton("cron-shared", "c-alpha").disabled).toBe(false)
+    } finally {
+      await view.cleanup()
+    }
+  })
+
+  test("while Kanna is disconnected the dialog still lists every job but blocks pause and resume and says why", async () => {
+    useKannaStateStore.setState({ connectionStatus: "disconnected" })
+    useCronJobsStore.getState().setRows([cronRow(1), cronRow(2, true)])
+    const view = await mountWithDialog()
+    try {
+      await act(async () => automationsTrigger(view.container).click())
+      const note = openDialog()?.querySelector('[role="status"]')
+      expect(note?.textContent).toContain("Offline")
+      for (const jobId of ["cron-1", "cron-2"]) {
+        const action = scheduleButton(jobId)
+        expect(action.disabled).toBe(true)
+        expect(action.getAttribute("aria-describedby")).toBe(note?.id)
+        await act(async () => action.click())
+      }
+      expect(view.commands()).toEqual([])
     } finally {
       await view.cleanup()
     }

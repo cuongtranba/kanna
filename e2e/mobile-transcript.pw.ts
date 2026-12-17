@@ -103,8 +103,8 @@ test("streaming at the bottom keeps following without offering a jump to latest"
   const jumpShown = await page.evaluate(async (label) => await new Promise<boolean>((resolve) => {
     const until = performance.now() + 3_000
     const tick = () => {
-      const wrapper = document.querySelector(`button[aria-label="${label}"]`)?.parentElement
-      if (wrapper?.classList.contains("opacity-100")) return resolve(true)
+      const jump = document.querySelector(`button[aria-label="${label}"]`)
+      if (jump && jump.getClientRects().length > 0) return resolve(true)
       if (performance.now() > until) return resolve(false)
       requestAnimationFrame(tick)
     }

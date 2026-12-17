@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type DragEvent } from "react"
+import { useCallback, useEffect, useMemo, useRef, type DragEvent } from "react"
+import { ArrowDown } from "lucide-react"
 import { turnDurationsFromMessages } from "../../lib/reduction"
 import type { DomPort } from "../../ports/domPort"
 import type { TimerPort } from "../../ports/timerPort"
@@ -13,7 +14,6 @@ import { selectEditorCommandTemplate, selectEditorPreset, useAppSettingsStore } 
 import { useStickyChatFocus } from "../useStickyChatFocus"
 import { usePushFocus } from "../usePushFocus"
 import { useComposerFocusRequest } from "./useComposerFocusRequest"
-import { getNextMeasuredInputHeight, getTranscriptPaddingBottom } from "../useKannaState"
 import { useChatTabState } from "./ChatTabRoot"
 import { EMPTY_CRON_JOBS, EMPTY_SCHEDULES } from "../KannaTranscript"
 import { findRetryPromptForResult } from "../../lib/retryPrompt"
@@ -51,42 +51,6 @@ const EMPTY_MUTED_CHAT_IDS: string[] = []
 const EMPTY_SUBAGENT_RUNS: Record<string, SubagentRunSummary> = {}
 
 
-
-function useTranscriptPaddingBottom() {
-  const inputRef = useRef<HTMLDivElement>(null)
-  const inputHeight = ChatTabScopedStore.useScopedStore((s) => s.inputHeight)
-  const setInputHeight = ChatTabScopedStore.useScopedStore((s) => s.setInputHeight)
-  const chatTabStoreApi = ChatTabScopedStore.useScopedStoreApi()
-
-  const syncInputHeight = useCallback(() => {
-    const element = inputRef.current
-    if (!element) return
-    const measuredHeight = element.getBoundingClientRect().height
-    const current = chatTabStoreApi.getState().inputHeight
-    const next = getNextMeasuredInputHeight(current, measuredHeight)
-    if (next !== current) {
-      setInputHeight(next)
-    }
-  }, [setInputHeight, chatTabStoreApi])
-
-  useLayoutEffect(() => {
-    const element = inputRef.current
-    if (!element) return
-
-    const observer = new ResizeObserver(() => {
-      syncInputHeight()
-    })
-    observer.observe(element)
-    syncInputHeight()
-    return () => observer.disconnect()
-  }, [syncInputHeight])
-
-  return {
-    inputRef,
-    syncInputHeight,
-    transcriptPaddingBottom: getTranscriptPaddingBottom(inputHeight),
-  }
-}
 
 function useEmptyStateTyping(showEmptyState: boolean, activeChatId: string | null, timer: TimerPort) {
   const typedEmptyStateText = useChatPageStore((s) => s.typedEmptyStateText)
@@ -196,7 +160,6 @@ export function ChatTabContent({
   const chatInputElementRef = useRef<HTMLTextAreaElement>(null)
   const chatInputRef = useRef<ChatInputHandle | null>(null)
 
-  const { inputRef, syncInputHeight, transcriptPaddingBottom } = useTranscriptPaddingBottom()
   const showScrollToBottom = ChatTabScopedStore.useScopedStore((s) => s.showScrollToBottom)
   const setShowScrollToBottom = ChatTabScopedStore.useScopedStore((s) => s.setShowScrollToBottom)
   const setToolGroupExpanded = ChatTabScopedStore.useScopedStore((s) => s.setToolGroupExpanded)
@@ -627,14 +590,11 @@ export function ChatTabContent({
             isShown={isShown}
             listRef={transcriptListRef}
             messages={state.messages}
-            transcriptPaddingBottom={transcriptPaddingBottom}
             isHistoryLoading={state.isHistoryLoading}
             hasOlderHistory={state.hasOlderHistory}
             loadOlderHistory={state.loadOlderHistory}
             onOpenLocalLink={state.handleOpenLocalLink}
-            showScrollButton={showScrollToBottom && state.messages.length > 0}
             onIsAtEndChange={onIsAtEndChange}
-            scrollToBottom={handleScrollToBottom}
             typedEmptyStateText={typedEmptyStateText}
             isEmptyStateTypingComplete={isEmptyStateTypingComplete}
             isPageFileDragActive={isPageFileDragActive}
@@ -645,12 +605,22 @@ export function ChatTabContent({
         </TranscriptActionsProvider>
       </CardContent>
 
-      <div className="absolute bottom-0 left-0 right-0 z-20 pointer-events-none">
-        <div className="bg-gradient-to-t from-background via-background pointer-events-auto" ref={inputRef}>
+      <div className="relative z-20 shrink-0 bg-background">
+        {showScrollToBottom && state.messages.length > 0 ? (
+          <div className="flex justify-center pt-2">
+            <button
+              type="button"
+              onClick={handleScrollToBottom}
+              aria-label="Scroll to latest message"
+              className="flex size-11 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-sm text-foreground transition-colors hover:bg-muted md:size-9"
+            >
+              <ArrowDown aria-hidden="true" className="h-5 w-5" />
+            </button>
+          </div>
+        ) : null}
           <ChatInput
             ref={chatInputRef}
             inputElementRef={chatInputElementRef}
-            onLayoutChange={syncInputHeight}
             key={state.activeChatId ?? "new-chat"}
             onSubmit={handleChatSubmit}
             onCancel={handleCancel}
@@ -666,7 +636,6 @@ export function ChatTabContent({
             previousPrompt={state.previousPrompt}
             hasUnpausedCronJob={(state.chatSnapshot?.cronJobs ?? EMPTY_CRON_JOBS).some((j) => !j.paused)}
           />
-        </div>
       </div>
     </Card>
   )

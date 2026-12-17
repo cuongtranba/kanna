@@ -26,6 +26,7 @@ import { selectIsAnySpawning, useNewSessionStore } from "../stores/newSessionSto
 import { KannaSidebar } from "./KannaSidebar"
 import { useSidebarActions } from "./useSidebarActions"
 import { QuickSwitcher } from "../components/quick-switcher/QuickSwitcher"
+import { AutomationsDialog } from "./rail/RailAutomationsDialog"
 import { displayedProject, workspaceCommands } from "./workspaceCommands"
 import { useQuickSwitcherHotkey } from "../hooks/useQuickSwitcherHotkey"
 import { AppBootstrap } from "./AppBootstrap"
@@ -518,6 +519,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
         onOpenProjectPath={handleQuickSwitcherOpenProjectPath}
         ports={ports}
       />
+      <AutomationsDialog dom={dom} />
       <ChatPolicyDialog
         open={permissionsChatId != null && permissionsChatId === state.activeChatId}
         chatTitle={permissionsChatTitle}

@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { persist } from "zustand/middleware"
 import type { SessionFilter, SessionOrder } from "../lib/sessionIndex"
 
 export const SESSION_PAGE_SIZE = 150
@@ -70,7 +71,15 @@ function settled(draft: StartDraft, revision: number, outcome: StartOutcome): St
   return { ...draft, text, error: null, startedChatId: outcome.kind === "started" ? outcome.chatId : null }
 }
 
-export const useSessionScopeStore = create<SessionScopeState>()((set) => {
+function restorableDrafts(drafts: Readonly<Record<string, StartDraft>>): Record<string, StartDraft> {
+  return Object.fromEntries(
+    Object.entries(drafts)
+      .filter(([, draft]) => draft.text.length > 0)
+      .map(([owner, draft]) => [owner, { ...draft, error: null, startedChatId: null }]),
+  )
+}
+
+export const useSessionScopeStore = create<SessionScopeState>()(persist((set) => {
   const update = (scope: string, patch: (view: ScopeView) => Partial<ScopeView>) =>
     set((state) => {
       const current = state.views[scope] ?? DEFAULT_SCOPE_VIEW
@@ -115,4 +124,8 @@ export const useSessionScopeStore = create<SessionScopeState>()((set) => {
     requestStart: () => set({ startRequested: true }),
     reset: () => set({ views: {}, drafts: {}, startRequested: false, composerFocusOwner: null }),
   }
-})
+}, {
+  name: "session-scopes",
+  version: 1,
+  partialize: (state) => ({ views: state.views, drafts: restorableDrafts(state.drafts) }),
+}))

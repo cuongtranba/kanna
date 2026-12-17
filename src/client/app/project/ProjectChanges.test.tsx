@@ -5,8 +5,10 @@ import type { ChatDiffFile, ChatDiffSnapshot } from "../../../shared/git-diff-ty
 import type { ClientCommand, SubscriptionTopic } from "../../../shared/protocol"
 import { makeFakeCommandPort } from "../../adapters/testing/makeFakePorts"
 import { buildSessionIndex, sessionsInProject } from "../../lib/sessionIndex"
-import { WORKSPACE_DATA, buttonNamed, clickOn, mountView, type MountedView } from "../../lib/testing/workspaceFixture"
+import { WORKSPACE_DATA, buttonNamed, clickOn, mountView, typeInto, type MountedView } from "../../lib/testing/workspaceFixture"
 import { useKannaStateStore } from "../../stores/kannaStateStore"
+import { useSessionScopeStore } from "../../stores/sessionScopeStore"
+import { ProjectView, type ProjectSection } from "../ProjectPage"
 import { ProjectChanges } from "./ProjectChanges"
 import { fileChangeKey, NO_FILE_CHANGES } from "./projectFileChanges"
 import { DIFF_EXCERPT_CACHE_LIMIT, useDiffExcerptStore, useProjectFileChanges, type ProjectChangesSocket } from "./useProjectFileChanges"
@@ -29,7 +31,8 @@ afterEach(() => {
   view?.unmount()
   view = null
   useKannaStateStore.getState().setDiffSnapshotsByKey({})
-  useDiffExcerptStore.setState({ slots: {}, generation: 0 })
+  useDiffExcerptStore.setState({ slots: {}, generation: 0, claims: {} })
+  useSessionScopeStore.getState().reset()
 })
 
 function readySnapshot(files: ChatDiffFile[]): ChatDiffSnapshot {
@@ -231,10 +234,10 @@ test("a read superseded by reopening the view cannot mark the newer read failed 
 
 test("the excerpt cache keeps at most its limit of files, evicting the oldest reads but never a file the open view shows", () => {
   const store = useDiffExcerptStore.getState()
-  const oldest = store.claim(["old-0", "old-1"])
+  const oldest = store.claim("view", ["old-0", "old-1"])
   for (const request of oldest) useDiffExcerptStore.getState().settle(request, null)
   for (let index = 0; index < DIFF_EXCERPT_CACHE_LIMIT; index += 1) {
-    const [request] = useDiffExcerptStore.getState().claim([`key-${index}`, "old-0"])
+    const [request] = useDiffExcerptStore.getState().claim("view", [`key-${index}`, "old-0"])
     if (request) useDiffExcerptStore.getState().settle(request, null)
   }
   const keys = Object.keys(useDiffExcerptStore.getState().slots)
@@ -242,4 +245,107 @@ test("the excerpt cache keeps at most its limit of files, evicting the oldest re
   expect(keys).toContain("old-0")
   expect(keys).not.toContain("old-1")
   expect(keys).toContain(`key-${DIFF_EXCERPT_CACHE_LIMIT - 1}`)
+})
+
+
+function TwoViews({ socket, showFirst }: { readonly socket: ProjectChangesSocket; readonly showFirst: boolean }) {
+  return createElement("div", null,
+    showFirst ? createElement("section", { key: "first", "data-view": "first" }, createElement(LiveChanges, { socket, opened: NO_OPENED })) : null,
+    createElement("section", { key: "second", "data-view": "second" }, createElement(LiveChanges, { socket, opened: NO_OPENED })),
+  )
+}
+
+function cardIn(mounted: MountedView, viewName: string): HTMLElement {
+  const card = mounted.container.querySelector(`[data-view="${viewName}"] [data-file-change="src/auth/session.ts"]`)
+  if (!(card instanceof HTMLElement)) throw new Error(`no card in ${viewName}`)
+  return card
+}
+
+test("two open Changes views of one project share a single patch read, and closing one while it is in flight still lets the other show the excerpt", async () => {
+  const held = heldReads()
+  const socket = fakeSocket(held.read)
+  view = await mountView(createElement(TwoViews, { socket, showFirst: true }))
+  socket.publish("wt1", readySnapshot([AUTH_FILE]))
+  await view.render(createElement(TwoViews, { socket, showFirst: true }))
+  expect(held.reads).toHaveLength(1)
+
+  await view.render(createElement(TwoViews, { socket, showFirst: false }))
+  await act(async () => held.reads[0]?.resolve(AUTH_PATCH))
+
+  expect(held.reads).toHaveLength(1)
+  expect(cardIn(view, "second").querySelector(".text-diff-add")?.textContent).toBe("+ Added: const TTL = 3600")
+})
+
+test("a view that moves on to other files never abandons a read another view is still waiting for", () => {
+  const store = useDiffExcerptStore.getState()
+  const [first] = store.claim("first", ["p-alpha\u0000wt1\u0000a.ts\u0000d1"])
+  const [second] = useDiffExcerptStore.getState().claim("second", ["p-beta\u0000wt9\u0000b.ts\u0000d2"])
+  useDiffExcerptStore.getState().claim("first", [])
+  useDiffExcerptStore.getState().release("first")
+  if (!first || !second) throw new Error("no reads started")
+  useDiffExcerptStore.getState().settle(second, null)
+
+  const slots = useDiffExcerptStore.getState().slots
+  expect(slots[second.key]?.read).toEqual({ status: "loaded", excerpt: null })
+  expect(slots[first.key]).toBeUndefined()
+})
+
+const BETA_MAIN_PATH = "/work/beta/kanna-app"
+const BETA_SESSIONS = sessionsInProject(buildSessionIndex(WORKSPACE_DATA).sessions, "p-beta")
+
+function LiveProject({ socket, projectId, section }: { readonly socket: ProjectChangesSocket; readonly projectId: "p-alpha" | "p-beta"; readonly section: ProjectSection }) {
+  const alpha = projectId === "p-alpha"
+  const mainPath = alpha ? MAIN_PATH : BETA_MAIN_PATH
+  const sessions = alpha ? ALPHA_SESSIONS : BETA_SESSIONS
+  const fileChanges = useProjectFileChanges(socket, projectId, mainPath, sessions, section === "changes")
+  return createElement(ProjectView, {
+    project: { projectId, label: alpha ? "kanna-app · alpha" : "kanna-app · beta", localPath: mainPath, starred: false, folderMissing: false, displayPath: mainPath },
+    section,
+    sessions,
+    stacks: [],
+    nowMs: 1_000,
+    onNavigate: () => {},
+    onOpenChat: () => {},
+    onStart: async () => "chat-new",
+    onOpenStarted: () => {},
+    onReviewChanges: () => {},
+    onToggleStar: async () => {},
+    fileChanges,
+  })
+}
+
+function composerOf(mounted: MountedView): HTMLTextAreaElement {
+  const field = mounted.container.querySelector("textarea")
+  if (!(field instanceof HTMLTextAreaElement)) throw new Error("no composer")
+  return field
+}
+
+test("switching the Changes view to another project mid-read drops the late result, reads the first project's file once more on return without looping, keeps the card on its own session, and keeps each project's draft", async () => {
+  const held = heldReads()
+  const socket = fakeSocket(held.read)
+  view = await mountView(createElement(LiveProject, { socket, projectId: "p-alpha", section: "overview" }))
+  await typeInto(composerOf(view), "Ship the alpha auth change")
+  await view.render(createElement(LiveProject, { socket, projectId: "p-alpha", section: "changes" }))
+  socket.publish("wt1", readySnapshot([AUTH_FILE]))
+  await view.render(createElement(LiveProject, { socket, projectId: "p-alpha", section: "changes" }))
+  expect(held.reads).toHaveLength(1)
+
+  await view.render(createElement(LiveProject, { socket, projectId: "p-beta", section: "changes" }))
+  await act(async () => held.reads[0]?.resolve(AUTH_PATCH))
+  expect(view.container.querySelector("[data-file-change]")).toBeNull()
+  expect(useDiffExcerptStore.getState().slots[fileChangeKey("p-alpha", "wt1", AUTH_FILE)]).toBeUndefined()
+  await view.render(createElement(LiveProject, { socket, projectId: "p-beta", section: "overview" }))
+  expect(composerOf(view).value).toBe("")
+
+  await view.render(createElement(LiveProject, { socket, projectId: "p-alpha", section: "changes" }))
+  await settleReads()
+  expect(held.reads).toHaveLength(2)
+  await act(async () => held.reads[1]?.resolve(AUTH_PATCH))
+  await settleReads()
+  expect(held.reads).toHaveLength(2)
+  expect(authCard(view).getAttribute("data-session")).toBe("wt1")
+  expect(authCard(view).querySelector(".text-diff-add")?.textContent).toBe("+ Added: const TTL = 3600")
+
+  await view.render(createElement(LiveProject, { socket, projectId: "p-alpha", section: "overview" }))
+  expect(composerOf(view).value).toBe("Ship the alpha auth change")
 })

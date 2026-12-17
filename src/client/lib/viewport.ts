@@ -14,6 +14,8 @@ export function isDesktopViewport(width: number): boolean {
 
 export const RAIL_DRAWER_MAX_WIDTH = 800
 
+export const DRAWER_OPENER_ATTRIBUTE = "data-drawer-opener"
+
 export function isDrawerViewport(width: number): boolean {
   return isMeasured(width) && width <= RAIL_DRAWER_MAX_WIDTH
 }

@@ -18,7 +18,7 @@ import type { PluginSidebarItem } from "../plugins/contributionRegistry"
 import type { DomPort } from "../ports/domPort"
 import { PluginSidebarItems } from "./PluginSidebarItems"
 import { RAIL_BUTTON_CLASS, RAIL_PRIMARY_TONE, railButtonTone } from "./rail/railButton"
-import { RailAutomationsDialog } from "./rail/RailAutomationsDialog"
+import { RailAutomationsButton } from "./rail/RailAutomationsDialog"
 
 const INBOX_PREFIX = "/inbox"
 const PLUGINS_PREFIX = "/plugins/"
@@ -128,9 +128,9 @@ export function RailPrimaryNav({ keybindings, pluginItems, currentProject, onCre
         ) : null}
       />
       <RailNavButton icon={<WorkspaceIcon name="folder" />} label="Projects" active={pathname.startsWith(PROJECTS_PATH) || pathname.startsWith(STACKS_PATH)} onClick={go(PROJECTS_PATH)} />
-      <RailAutomationsDialog
+      <RailAutomationsButton
         active={AUTOMATION_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))}
-        onNavigate={onClose}
+        onCloseDrawer={onClose}
       />
       <PluginSidebarItems
         items={pluginItems}

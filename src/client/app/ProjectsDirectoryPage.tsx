@@ -134,7 +134,7 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
           aria-describedby="directory-search-hint"
           placeholder="Find a project…"
           ref={searchRef}
-          className="m-0 min-w-0 flex-1 border-0 bg-transparent py-3 text-base leading-[1.45] text-foreground outline-none placeholder:text-placeholder rail:text-sm [&::-webkit-search-cancel-button]:appearance-none"
+          className="m-0 min-w-0 flex-1 border-0 bg-transparent py-3 text-base leading-[20.3px] text-foreground outline-none placeholder:text-placeholder rail:text-sm [&::-webkit-search-cancel-button]:appearance-none"
         />
         {rawQuery === "" ? null : (
           <button
@@ -150,6 +150,8 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
       </label>
 
       <div ref={resultsRef}>
+        <section aria-labelledby="directory-saved-heading">
+        <h2 id="directory-saved-heading" className="sr-only">Saved</h2>
         {layout === "gallery" ? (
           <div className="mt-[13px] mb-10 grid grid-cols-2 gap-[19px] max-gallery:grid-cols-1">
             {shownProjects.length === 0 ? <p className={EMPTY_NOTE}>{emptyProjectsNote(filtering)}</p> : null}
@@ -165,6 +167,7 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
             ))}
           </div>
         )}
+        </section>
 
         {filtering && shownStacks.length === 0 ? null : (
           <section aria-labelledby="directory-stacks-heading">

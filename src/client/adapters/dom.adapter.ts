@@ -1,6 +1,7 @@
 
 import type { DomPort, ComputedStyleLike } from "../ports/domPort"
 import { TYPEAHEAD_MENU_ATTRIBUTE } from "../lib/typeaheadMenuAttribute"
+import { DRAWER_OPENER_ATTRIBUTE } from "../lib/viewport"
 
 declare global {
   interface Navigator {
@@ -94,6 +95,12 @@ export const domAdapter: DomPort = {
 
   getActiveElement(): Element | null {
     return document.activeElement
+  },
+
+  focusVisibleDrawerOpener(): void {
+    const opener = [...document.querySelectorAll(`[${DRAWER_OPENER_ATTRIBUTE}]`)]
+      .find((element) => element instanceof HTMLElement && element.getClientRects().length > 0)
+    if (opener instanceof HTMLElement) opener.focus()
   },
 
   getSelection(): Selection | null {

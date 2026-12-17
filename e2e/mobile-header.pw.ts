@@ -62,6 +62,22 @@ test("a phone shows one header naming the active destination in full, with every
   await expect(page.locator("[data-phone-tab-list]")).toHaveCount(0)
 })
 
+test("on a phone the Automations dialog replaces the drawer instead of stacking on it, and Escape hands focus to the visible sidebar opener", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.goto(boot.baseUrl)
+  const opener = pageHeader(page).getByRole("button", { name: "Open sidebar" })
+  await opener.click()
+  await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Automations" }).click()
+  const dialog = page.getByRole("dialog", { name: "Automations" })
+  await expect(dialog).toBeVisible()
+  await expect(page.getByRole("navigation", { name: "Workspace" })).toBeHidden()
+  await expect(page.getByRole("dialog", { name: "Workspace navigation" })).toHaveCount(0)
+  await expect(dialog.getByRole("navigation", { name: "Automation pages" }).getByRole("link")).toHaveCount(4)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(opener).toBeFocused()
+})
+
 test("the phone tab switcher works from the keyboard alone", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.goto(boot.baseUrl)

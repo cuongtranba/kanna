@@ -5,7 +5,7 @@ import { useTranscriptSelectionMemory } from "./useTranscriptSelectionMemory"
 import { memo, useCallback, useEffect, useMemo, useRef } from "react"
 import { useChatPageStore } from "../../stores/chatPageStore"
 import { ChatTabScopedStore } from "../../stores/chatTabScopedStore"
-import { ArrowDown, Bot, Flower, MessageCircleQuestion, Upload } from "lucide-react"
+import { Bot, Flower, MessageCircleQuestion, Upload } from "lucide-react"
 import { AnimatedShinyText } from "../../components/ui/animated-shiny-text"
 import { DrainingIndicator } from "../../components/messages/DrainingIndicator"
 import { QueuedUserMessage } from "../../components/messages/QueuedUserMessage"
@@ -15,7 +15,6 @@ import { SubagentRunEntriesProvider } from "../../components/messages/subagent-r
 import { LiveTurnIndicator } from "../../components/messages/LiveTurnIndicator"
 import { ContextMenu, ContextMenuTrigger } from "../../components/ui/context-menu"
 import { OpenExternalContextMenuContent } from "../../components/open-external-menu"
-import { cn } from "../../lib/utils"
 import { shouldOpenLocalFileLinkInEditor } from "../../lib/pathUtils"
 import {
   buildResolvedTranscriptRows,
@@ -110,18 +109,17 @@ export function collectPendingQuestionRuns(
   return pending
 }
 
+const TRANSCRIPT_END_SPACING = { paddingBottom: 24 }
+
 interface ChatTranscriptViewportProps {
   activeChatId: string | null
   isShown: boolean
   listRef: React.RefObject<LegendListRef | null>
   messages: KannaState["messages"]
-  transcriptPaddingBottom: number
   isHistoryLoading: boolean
   hasOlderHistory: boolean
   loadOlderHistory: () => Promise<void>
-  showScrollButton: boolean
   onIsAtEndChange: (isAtEnd: boolean) => void
-  scrollToBottom: () => void
   typedEmptyStateText: string
   isEmptyStateTypingComplete: boolean
   isPageFileDragActive: boolean
@@ -154,13 +152,10 @@ export const ChatTranscriptViewport = memo(({
   isShown,
   listRef,
   messages,
-  transcriptPaddingBottom,
   isHistoryLoading,
   hasOlderHistory,
   loadOlderHistory,
-  showScrollButton,
   onIsAtEndChange,
-  scrollToBottom,
   typedEmptyStateText,
   isEmptyStateTypingComplete,
   isPageFileDragActive,
@@ -540,7 +535,7 @@ export const ChatTranscriptViewport = memo(({
           onStartReachedThreshold={0.1}
           className="h-full flex-1 overflow-x-hidden overscroll-y-contain touch-pan-y px-[7%] max-wide:px-[4.5%] [scrollbar-gutter:auto]"
           style={listScrollStyle}
-          contentContainerStyle={{ paddingBottom: transcriptPaddingBottom + 30 }}
+          contentContainerStyle={TRANSCRIPT_END_SPACING}
           ListHeaderComponent={listHeader}
           ListFooterComponent={listFooter}
         />
@@ -585,7 +580,7 @@ export const ChatTranscriptViewport = memo(({
           className="pointer-events-none absolute inset-x-4 animate-fade-in"
           style={{
             top: headerOffsetPx,
-            bottom: transcriptPaddingBottom,
+            bottom: 0,
           }}
         >
           <div className="mx-auto flex h-full max-w-[750px] items-center justify-center">
@@ -630,23 +625,6 @@ export const ChatTranscriptViewport = memo(({
         </div>
       ) : null}
 
-      <div
-        style={{ bottom: transcriptPaddingBottom - 20 }}
-        className={cn(
-          "absolute left-1/2 z-10 -translate-x-1/2 transition-[transform,opacity] motion-reduce:transition-none",
-          showScrollButton
-            ? "scale-100 opacity-100 duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            : "pointer-events-none scale-75 opacity-0 duration-200 ease-out",
-        )}
-      >
-        <button
-          onClick={scrollToBottom}
-          aria-label="Scroll to latest message"
-          className="flex size-11 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-sm text-foreground transition-colors hover:bg-muted md:size-9"
-        >
-          <ArrowDown aria-hidden="true" className="h-5 w-5" />
-        </button>
-      </div>
     </>
   )
 })

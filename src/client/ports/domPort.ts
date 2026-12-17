@@ -36,6 +36,8 @@ export interface DomPort {
 
   getActiveElement(): Element | null
 
+  focusVisibleDrawerOpener(): void
+
   getSelection(): Selection | null
 
   hasFocusOverlay(): boolean

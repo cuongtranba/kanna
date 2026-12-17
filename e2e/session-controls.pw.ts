@@ -5,6 +5,7 @@ import { wsCommand } from "./ws-command"
 
 const TITLE = "Review sidebar layout for the session rail"
 const RENAMED = "Rail layout review, renamed"
+const OTHER = "Review sidebar spacing on mobile"
 
 let boot: KannaBoot | undefined
 const chatIds = new Map<string, string>()
@@ -34,8 +35,26 @@ function chatId(): string {
   return id
 }
 
+function idOf(title: string): string {
+  const id = chatIds.get(title)
+  if (!id) throw new Error(`fixture chat missing: ${title}`)
+  return id
+}
+
 function row(page: Page) {
   return page.locator(`[data-sidebar] [data-chat-id="${chatId()}"]`).first()
+}
+
+function otherRow(page: Page) {
+  return page.locator(`[data-sidebar] [data-chat-id="${idOf(OTHER)}"]`).first()
+}
+
+async function expectOtherUntouched(page: Page) {
+  await expect(otherRow(page)).toContainText(OTHER)
+  await expect(otherRow(page).getByLabel("Pinned")).toHaveCount(0)
+  await expect(otherRow(page).getByLabel("Silenced")).toHaveCount(0)
+  await expect(otherRow(page).getByLabel("Per-chat permission override active")).toHaveCount(0)
+  await expect(page.locator('[role="tab"][aria-selected="false"]').filter({ hasText: OTHER })).toBeVisible()
 }
 
 async function rowMenu(page: Page, item: string) {
@@ -46,24 +65,36 @@ async function rowMenu(page: Page, item: string) {
 test("pin, rename, silence and a permission override show on the session's row, tab and header without a reload", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto(`${boot.baseUrl}/chat/${chatId()}`)
-  await expect(row(page)).toBeVisible()
+  await page.goto(`${boot.baseUrl}/chat/${idOf(OTHER)}`)
+  await expect(page.getByRole("heading", { level: 2, name: OTHER, exact: true })).toBeVisible()
+  await row(page).click()
+  await expect(page).toHaveURL(`${boot.baseUrl}/chat/${chatId()}`)
+  const selectedTab = page.locator('[role="tab"][aria-selected="true"]')
+  await expect(selectedTab).toContainText(TITLE)
+  await expect(page.getByRole("heading", { level: 2, name: TITLE, exact: true })).toBeVisible()
+  await expectOtherUntouched(page)
   const navigations: string[] = []
   page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) navigations.push(frame.url()) })
 
   await rowMenu(page, "Pin to top")
   await expect(row(page).getByLabel("Pinned")).toBeVisible()
   await expect(page.locator("[data-sidebar]").getByText("Pinned", { exact: true })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Unpin", exact: true })).toBeVisible()
+  await expectOtherUntouched(page)
 
   await rowMenu(page, "Rename")
   const rename = page.getByRole("dialog", { name: "Rename Chat" })
   await rename.getByRole("textbox").fill(RENAMED)
   await rename.getByRole("button", { name: "Rename" }).click()
   await expect(row(page)).toContainText(RENAMED)
-  await expect(page.locator('[role="tab"][aria-selected="true"]').filter({ hasText: RENAMED })).toBeVisible()
+  await expect(selectedTab).toContainText(RENAMED)
+  await expect(page.getByRole("heading", { level: 2, name: RENAMED, exact: true })).toBeVisible()
+  await expectOtherUntouched(page)
 
   await page.locator("[data-chat-navbar]").getByRole("button", { name: /^Silence/ }).click()
   await expect(row(page).getByLabel("Silenced")).toBeVisible()
+  await expect(page.locator("[data-chat-navbar]").getByRole("button", { name: /^Unsilence/ })).toBeVisible()
+  await expectOtherUntouched(page)
   await page.locator("[data-chat-navbar]").getByRole("button", { name: /^Unsilence/ }).click()
   await expect(row(page).getByLabel("Silenced")).toHaveCount(0)
 
@@ -72,12 +103,15 @@ test("pin, rename, silence and a permission override show on the session's row, 
   await policy.getByRole("button", { name: "Auto-deny" }).click()
   await policy.getByRole("button", { name: "Apply" }).click()
   await expect(row(page).getByLabel("Per-chat permission override active")).toBeVisible()
+  await expectOtherUntouched(page)
   await rowMenu(page, "Permissions…")
   await page.getByRole("dialog", { name: `Permissions — ${RENAMED}` }).getByRole("button", { name: "Reset to defaults" }).click()
   await expect(row(page).getByLabel("Per-chat permission override active")).toHaveCount(0)
 
   await rowMenu(page, "Unpin")
   await expect(row(page).getByLabel("Pinned")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Pin", exact: true })).toBeVisible()
+  await expectOtherUntouched(page)
   expect(navigations).toEqual([])
 })
 

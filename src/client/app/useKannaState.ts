@@ -184,16 +184,6 @@ export function shouldAutoFollowTranscript(distanceFromBottom: number) {
   return distanceFromBottom < 24
 }
 
-export const TRANSCRIPT_PADDING_BOTTOM_OFFSET = 30
-
-export function getTranscriptPaddingBottom(inputHeight: number) {
-  return inputHeight + TRANSCRIPT_PADDING_BOTTOM_OFFSET
-}
-
-export function getNextMeasuredInputHeight(previousHeight: number, measuredHeight: number) {
-  return measuredHeight > 0 ? measuredHeight : previousHeight
-}
-
 export function getActiveChatSnapshot(chatSnapshot: ChatSnapshot | null, activeChatId: string | null): ChatSnapshot | null {
   if (!chatSnapshot) return null
   if (!activeChatId) return null

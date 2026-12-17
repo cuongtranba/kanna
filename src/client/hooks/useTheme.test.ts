@@ -24,6 +24,7 @@ function createFakeDomPort(overrides: Partial<DomPort> = {}): DomPort {
     setHref: () => { },
     addServiceWorkerMessageListener: () => () => { },
     getActiveElement: () => null,
+    focusVisibleDrawerOpener: () => {},
     getSelection: () => null,
     hasFocusOverlay: () => false,
     hasTypeaheadMenuOpen: () => false,

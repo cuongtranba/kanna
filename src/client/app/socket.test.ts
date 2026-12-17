@@ -148,6 +148,7 @@ class FakeDomPort implements DomPort {
   }
 
   getActiveElement(): Element | null { return null }
+  focusVisibleDrawerOpener(): void {}
   getSelection(): Selection | null { return null }
   hasFocusOverlay(): boolean { return false }
   hasTypeaheadMenuOpen(): boolean { return false }

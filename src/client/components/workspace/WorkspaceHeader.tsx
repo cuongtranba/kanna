@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, type ReactNode } from "react"
 import { useInRouterContext, useNavigate } from "react-router-dom"
 import { chatPath } from "../../lib/paneTree"
 import { cn } from "../../lib/utils"
-import { isDrawerViewport } from "../../lib/viewport"
+import { DRAWER_OPENER_ATTRIBUTE, isDrawerViewport } from "../../lib/viewport"
 import { useKannaStateStore } from "../../stores/kannaStateStore"
 import { useViewportStore } from "../../stores/viewportStore"
 import { AttentionBell } from "./AttentionQueue"
@@ -55,6 +55,7 @@ function OpenSidebarButton() {
     <button
       type="button"
       aria-label="Open sidebar"
+      {...{ [DRAWER_OPENER_ATTRIBUTE]: "" }}
       onClick={openWorkspaceSidebar}
       className={cn(WORKSPACE_HEADER_BUTTON_CLASS, "shrink-0", railCollapsed ? "flex" : "hidden max-rail:flex")}
     >

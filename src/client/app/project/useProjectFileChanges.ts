@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react"
+import { useEffect, useId, useMemo } from "react"
 import { create } from "zustand"
 import type { ChatDiffSnapshot } from "../../../shared/git-diff-types"
 import type { SubscriptionTopic } from "../../../shared/protocol"
@@ -27,12 +27,13 @@ export interface ExcerptRequest {
 interface DiffExcerptState {
   readonly slots: Readonly<Record<string, ExcerptSlot>>
   readonly generation: number
-  claim(visibleKeys: readonly string[]): ExcerptRequest[]
+  readonly claims: Readonly<Record<string, readonly string[]>>
+  claim(consumer: string, visibleKeys: readonly string[]): ExcerptRequest[]
   settle(request: ExcerptRequest, excerpt: DiffExcerpt | null): void
   fail(request: ExcerptRequest): void
   retry(key: string): void
-  reopen(): void
-  abandonPending(): void
+  reopen(projectId: string): void
+  release(consumer: string): void
 }
 
 type Slots = Readonly<Record<string, ExcerptSlot>>
@@ -48,6 +49,19 @@ function evictOldest(slots: Slots, keep: ReadonlySet<string>): Slots {
   return withoutKeys(slots, new Set(evictable.slice(0, keys.length - DIFF_EXCERPT_CACHE_LIMIT)))
 }
 
+function claimedKeys(claims: Readonly<Record<string, readonly string[]>>): Set<string> {
+  return new Set(Object.values(claims).flat())
+}
+
+function withoutUnclaimedReads(slots: Slots, claimed: ReadonlySet<string>): Slots {
+  const abandoned = new Set(Object.keys(slots).filter((key) => !claimed.has(key) && slots[key]?.read.status === "loading"))
+  return abandoned.size === 0 ? slots : withoutKeys(slots, abandoned)
+}
+
+function belongsTo(projectId: string, key: string): boolean {
+  return key.startsWith(`${projectId}\u0000`)
+}
+
 function isCurrent(slots: Slots, request: ExcerptRequest): boolean {
   const slot = slots[request.key]
   return slot !== undefined && slot.generation === request.generation && slot.read.status === "loading"
@@ -56,15 +70,20 @@ function isCurrent(slots: Slots, request: ExcerptRequest): boolean {
 export const useDiffExcerptStore = create<DiffExcerptState>()((set, get) => ({
   slots: {},
   generation: 0,
-  claim: (visibleKeys) => {
+  claims: {},
+  claim: (consumer, visibleKeys) => {
     const { slots, generation } = get()
-    const visible = new Set(visibleKeys)
-    const abandoned = new Set(Object.keys(slots).filter((key) => !visible.has(key) && slots[key]?.read.status === "loading"))
+    const claims = { ...get().claims, [consumer]: visibleKeys }
+    const claimed = claimedKeys(claims)
     const started = visibleKeys.filter((key) => slots[key] === undefined).map((key, index) => ({ key, generation: generation + index + 1 }))
-    if (abandoned.size === 0 && started.length === 0) return []
-    const next: Record<string, ExcerptSlot> = { ...withoutKeys(slots, abandoned) }
+    const pruned = withoutUnclaimedReads(slots, claimed)
+    if (started.length === 0 && pruned === slots) {
+      set({ claims })
+      return []
+    }
+    const next: Record<string, ExcerptSlot> = { ...pruned }
     for (const request of started) next[request.key] = { read: { status: "loading" }, generation: request.generation }
-    set({ slots: evictOldest(next, visible), generation: generation + started.length })
+    set({ claims, slots: evictOldest(next, claimed), generation: generation + started.length })
     return started
   },
   settle: (request, excerpt) => {
@@ -79,13 +98,13 @@ export const useDiffExcerptStore = create<DiffExcerptState>()((set, get) => ({
     if (get().slots[key]?.read.status !== "failed") return
     set((state) => ({ slots: withoutKeys(state.slots, new Set([key])) }))
   },
-  reopen: () => {
-    const failed = new Set(Object.entries(get().slots).filter(([, slot]) => slot.read.status === "failed").map(([key]) => key))
+  reopen: (projectId) => {
+    const failed = new Set(Object.entries(get().slots).filter(([key, slot]) => slot.read.status === "failed" && belongsTo(projectId, key)).map(([key]) => key))
     if (failed.size > 0) set((state) => ({ slots: withoutKeys(state.slots, failed) }))
   },
-  abandonPending: () => {
-    const pending = new Set(Object.entries(get().slots).filter(([, slot]) => slot.read.status === "loading").map(([key]) => key))
-    if (pending.size > 0) set((state) => ({ slots: withoutKeys(state.slots, pending) }))
+  release: (consumer) => {
+    const claims = Object.fromEntries(Object.entries(get().claims).filter(([owner]) => owner !== consumer))
+    set((state) => ({ claims, slots: withoutUnclaimedReads(state.slots, claimedKeys(claims)) }))
   },
 }))
 
@@ -108,6 +127,7 @@ export function useProjectFileChanges(
   const ownerIds = owners.map((entry) => entry.chatId).join("\n")
   const diffs = useKannaStateStore((store) => store.diffSnapshotsByKey)
   const slots = useDiffExcerptStore((store) => store.slots)
+  const consumer = useId()
 
   useEffect(() => {
     if (!active || ownerIds === "") return
@@ -123,13 +143,13 @@ export function useProjectFileChanges(
 
   useEffect(() => {
     if (!active) return
-    useDiffExcerptStore.getState().reopen()
-    return () => useDiffExcerptStore.getState().abandonPending()
-  }, [active, projectId])
+    useDiffExcerptStore.getState().reopen(projectId)
+    return () => useDiffExcerptStore.getState().release(consumer)
+  }, [active, consumer, projectId])
 
   useEffect(() => {
     if (!active) return
-    const started = new Map(useDiffExcerptStore.getState().claim(changes.cards.map((card) => card.key)).map((request) => [request.key, request]))
+    const started = new Map(useDiffExcerptStore.getState().claim(consumer, changes.cards.map((card) => card.key)).map((request) => [request.key, request]))
     for (const card of changes.cards) {
       const request = started.get(card.key)
       if (!request) continue
@@ -141,7 +161,7 @@ export function useProjectFileChanges(
         }),
       )
     }
-  }, [active, changes.cards, projectId, socket])
+  }, [active, changes.cards, consumer, projectId, socket])
 
   return active ? changes : NO_FILE_CHANGES
 }
