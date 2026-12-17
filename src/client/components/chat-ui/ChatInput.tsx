@@ -705,7 +705,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
             </div>
           </LexicalComposer>
 
-          <div className="flex items-center gap-[5px] max-roomy:flex-wrap max-roomy:gap-0.5">
+          <div className="flex items-center gap-[5px] max-md:flex-wrap max-roomy:gap-0.5">
             <Button
               type="button"
               variant="none"
@@ -748,8 +748,8 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
               </Dialog>
             </div>
             {(sessionTotals ?? activeContextWindow) ? (
-              <div className="flex shrink-0 items-center gap-2">
-                <SessionTokenPill totals={sessionTotals ?? null} />
+              <div className="flex shrink-0 items-center gap-2 max-md:contents">
+                {sessionTotals ? <div className="flex shrink-0 max-md:order-last max-md:basis-full"><SessionTokenPill totals={sessionTotals} /></div> : null}
                 {activeContextWindow ? <ContextWindowMeter usage={activeContextWindow} /> : null}
               </div>
             ) : null}

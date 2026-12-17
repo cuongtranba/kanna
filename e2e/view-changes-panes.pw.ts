@@ -132,3 +132,19 @@ for (const via of ["keyboard", "pointer"] as const) {
     await expect(paneShowing(page, WORKTREE_TITLE)).toHaveAttribute("data-pane-focused", "true")
   })
 }
+
+test("on a phone the session's token totals sit clear of Chat settings in the composer footer", async ({ browser }) => {
+  if (!boot) throw new Error("boot failed")
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+  const page = await context.newPage()
+  await page.goto(`${boot.baseUrl}/chat/${chatOf(MAIN_TITLE)}`)
+  const settings = page.getByRole("button", { name: "Chat settings" })
+  const tokens = page.getByRole("button", { name: /^Session tokens/ })
+  await expect(settings).toBeVisible()
+  await expect(tokens).toBeVisible()
+  const [a, b] = [await settings.boundingBox(), await tokens.boundingBox()]
+  if (!a || !b) throw new Error("footer controls have no box")
+  const overlaps = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+  expect(overlaps).toBe(false)
+  await context.close()
+})
