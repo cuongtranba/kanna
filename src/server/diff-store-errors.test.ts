@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { classifyGitFailure, createSyncFailure } from "./diff-store-errors"
+import { classifyGitFailure, createSyncFailure } from "#server/diff-store-errors.ts"
 
 describe("classifyGitFailure", () => {
   test("names remote authentication failures once for every remote context", () => {

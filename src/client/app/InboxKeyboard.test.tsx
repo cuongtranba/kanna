@@ -9,9 +9,9 @@ import { waitFor } from "#client/lib/testing/waitFor.ts"
 import type { WebSocketLike, WebSocketPort } from "#client/ports/webSocketPort.ts"
 import { useInboxStore } from "#client/stores/inboxStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
-import { InboxPage } from "./InboxPage"
-import { KannaSocketProvider } from "./KannaSocketProvider"
-import { KannaSocket } from "./socket"
+import { InboxPage } from "#client/app/InboxPage.tsx"
+import { KannaSocketProvider } from "#client/app/KannaSocketProvider.tsx"
+import { KannaSocket } from "#client/app/socket.ts"
 
 function thread(id: string, lastMessageAt: number, overrides: Partial<InboxThread> = {}): InboxThread {
   return {

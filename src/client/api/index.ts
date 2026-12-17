@@ -1,5 +1,5 @@
 
-export * from "./auth"
-export * from "./share"
-export * from "./projects"
-export * from "./files"
+export * from "#client/api/auth.ts"
+export * from "#client/api/share.ts"
+export * from "#client/api/projects.ts"
+export * from "#client/api/files.ts"

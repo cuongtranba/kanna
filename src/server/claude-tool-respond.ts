@@ -2,10 +2,10 @@
 import type { TranscriptEntry } from "#shared/types.ts"
 import type { JsonValue } from "#shared/json.ts"
 import { providerUsesSdkSession } from "#shared/provider-model-types.ts"
-import { readPlanDecision } from "./claude-spawn-helpers"
-import type { ActiveTurn } from "./claude-session-state"
-import { discardedToolResult, type PendingToolSlots } from "./pending-tool-slot"
-import { normalizeToolContent } from "./claude-message-normalizer"
+import { readPlanDecision } from "#server/claude-spawn-helpers.ts"
+import type { ActiveTurn } from "#server/claude-session-state.ts"
+import { discardedToolResult, type PendingToolSlots } from "#server/pending-tool-slot.ts"
+import { normalizeToolContent } from "#server/claude-message-normalizer.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
 
 

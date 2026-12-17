@@ -3,7 +3,7 @@ import { act } from "react"
 import { createRoot } from "react-dom/client"
 import "#client/lib/testing/setupHappyDom.ts"
 import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
-import { McpServersSection } from "./McpServersSection"
+import { McpServersSection } from "#client/app/McpServersSection.tsx"
 import type { McpServerConfig, McpServerPatch } from "#shared/types.ts"
 
 const noopHandlers = {

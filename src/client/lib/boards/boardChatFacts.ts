@@ -1,5 +1,5 @@
 import type { SidebarData } from "#shared/types.ts"
-import type { CardChatFacts } from "./cardWorkSignal"
+import type { CardChatFacts } from "#client/lib/boards/cardWorkSignal.ts"
 import { allChatRows } from "#shared/sidebar-data.ts"
 
 export interface BoardChatFacts extends CardChatFacts {

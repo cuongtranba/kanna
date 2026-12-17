@@ -6,8 +6,8 @@ import type {
   ProjectStoreDep,
   ProjectTerminalsDep,
   ProjectUpdateManagerDep,
-} from "./ws-router-project"
-import { handleProjectCommand } from "./ws-router-project"
+} from "#server/ws-router-project.ts"
+import { handleProjectCommand } from "#server/ws-router-project.ts"
 import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 import type { UpdateInstallResult, UpdateSnapshot } from "#shared/types.ts"
 

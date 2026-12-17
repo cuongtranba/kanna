@@ -6,7 +6,7 @@ import type { EventStore } from "#server/event-store.ts"
 import type { PendingChatTool } from "#server/events.ts"
 import { toJsonValue } from "#server/json-boundary.ts"
 import { fail, ok, type ToolResult } from "#server/kanna-mcp-tool.ts"
-import type { RemoteMcpHost } from "./remote-mcp-server"
+import type { RemoteMcpHost } from "#server/remote-mcp/remote-mcp-server.ts"
 
 const MAX_SUMMARY_CHARS = 160
 

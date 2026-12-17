@@ -3,9 +3,9 @@ import { homedir } from "node:os"
 import path from "node:path"
 import type { AgentProvider } from "#shared/types.ts"
 import { isJsonObject, parseJsonObject, type JsonObject } from "#shared/json.ts"
-import { resolveLocalPath } from "./paths"
-import { claudeProjectsRoot } from "./claude-projects-path.adapter"
-import { codexDir, scanCodexSessions } from "./codex-session-scanner.adapter"
+import { resolveLocalPath } from "#server/paths.ts"
+import { claudeProjectsRoot } from "#server/claude-projects-path.adapter.ts"
+import { codexDir, scanCodexSessions } from "#server/codex-session-scanner.adapter.ts"
 
 export interface DiscoveredProject {
   localPath: string

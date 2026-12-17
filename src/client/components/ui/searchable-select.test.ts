@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { filterSearchableOptions, type SearchableOption } from "./searchable-select"
+import { filterSearchableOptions, type SearchableOption } from "#client/components/ui/searchable-select.tsx"
 
 const OPTIONS: SearchableOption[] = [
   { value: "p1", label: "kanna", hint: "/Users/me/work/kanna" },

@@ -6,7 +6,7 @@ import { renderThemed } from "#client/lib/testing/renderThemed.tsx"
 import { TestThemeProvider } from "#client/lib/testing/TestThemeProvider.tsx"
 import { makeFakeClipboardPort } from "#client/adapters/testing/makeFakePorts.ts"
 
-import { MermaidFallbackCodeBlock } from "./shared"
+import { MermaidFallbackCodeBlock } from "#client/components/messages/shared.tsx"
 
 let root: Root | null = null
 let container: HTMLDivElement | null = null

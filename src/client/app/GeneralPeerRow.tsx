@@ -1,9 +1,9 @@
 import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
 import { DEFAULT_PEER_INBOUND_MODE, type PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
-import { PendingSegmentedControl } from "./PendingSegmentedControl"
-import type { KannaState } from "./useKannaState"
-import { useAppSettingsWriter } from "./useAppSettingsWriter"
+import { PendingSegmentedControl } from "#client/app/PendingSegmentedControl.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { useAppSettingsWriter } from "#client/app/useAppSettingsWriter.ts"
 
 const OPTIONS: { value: PeerInboundMode; label: string }[] = [
   { value: "accept", label: "Accept" },

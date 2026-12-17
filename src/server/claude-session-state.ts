@@ -1,6 +1,6 @@
 import type { AgentProvider, KannaStatus, SlashCommand } from "#shared/types.ts"
-import type { ClaudeSessionHandle, HarnessTurn } from "./harness-types"
-import { ANTHROPIC_ENDPOINT_KEY, type SessionEndpointKey } from "./sdk-endpoint"
+import type { ClaudeSessionHandle, HarnessTurn } from "#server/harness-types.ts"
+import { ANTHROPIC_ENDPOINT_KEY, type SessionEndpointKey } from "#server/sdk-endpoint.ts"
 
 export interface SessionBackgroundTask {
   taskType: string | null

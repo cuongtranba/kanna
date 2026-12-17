@@ -19,7 +19,7 @@ import {
   type WebhookFilter,
   type WebhookFilterInput,
   type WebhookFilterVerdict,
-} from "./webhook-filter"
+} from "#server/webhooks/webhook-filter.ts"
 import { RateLimiter, type RateDecision } from "#server/rate-limiter.ts"
 
 export interface StoredWebhook extends WebhookConfig {

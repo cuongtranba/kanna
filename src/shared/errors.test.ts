@@ -9,7 +9,7 @@ import {
   projectNotFound,
   queuedMessageNotFound,
   toError,
-} from "./errors"
+} from "#shared/errors.ts"
 
 describe("toError", () => {
   test("passes an Error through untouched", () => {

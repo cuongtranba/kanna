@@ -2,7 +2,7 @@ import { toError } from "#shared/errors.ts"
 import { log } from "#shared/log.ts"
 import { subjectMatches, type BusEnvelope } from "#shared/service-bus/envelope.ts"
 import { addCounter, BUS_HANDLER_ERRORS_TOTAL, BUS_PUBLISHED_TOTAL } from "#server/observability.ts"
-import type { BusHandler, BusSink, ServiceBus } from "./service-bus"
+import type { BusHandler, BusSink, ServiceBus } from "#server/service-bus/service-bus.ts"
 
 interface Subscription {
   pattern: string

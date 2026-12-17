@@ -7,9 +7,9 @@ import { BEACON_PROTOCOL_VERSION, MIN_BEACON_PROTOCOL, type BeaconFrame } from "
 import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
 import { buildBeaconStatusRows } from "#shared/beacon-status.ts"
 import { APP_VERSION } from "#shared/branding.ts"
-import { AppSettingsManager } from "./app-settings"
-import { createBeaconConnection, type BeaconConnectionSocket } from "./beacon-connection"
-import { createBeaconRegistry } from "./beacon-registry"
+import { AppSettingsManager } from "#server/app-settings.ts"
+import { createBeaconConnection, type BeaconConnectionSocket } from "#server/beacon-connection.ts"
+import { createBeaconRegistry } from "#server/beacon-registry.ts"
 
 type SendPayload = Parameters<BeaconConnectionSocket["send"]>[0]
 

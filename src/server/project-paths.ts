@@ -5,8 +5,8 @@ import {
   readDirEntries,
   statMtimeMsOrNull,
   type DirEntry,
-} from "./project-paths-io.adapter"
-import { tryRunGit } from "./git-runner.adapter"
+} from "#server/project-paths-io.adapter.ts"
+import { tryRunGit } from "#server/git-runner.adapter.ts"
 
 export type ProjectPath = ProjectPathEntry
 

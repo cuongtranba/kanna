@@ -1,5 +1,5 @@
 import path from "node:path"
-import { currentHomeDir } from "./home-dir.adapter"
+import { currentHomeDir } from "#server/home-dir.adapter.ts"
 
 export const NPX = process.platform === "win32" ? "npx.cmd" : "npx"
 

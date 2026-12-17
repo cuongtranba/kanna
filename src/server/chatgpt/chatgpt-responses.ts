@@ -10,7 +10,7 @@ import {
   type ChatGptModel,
   type ChatGptModelsResult,
   type ChatGptUsage,
-} from "./chatgpt-result"
+} from "#server/chatgpt/chatgpt-result.ts"
 
 export interface ChatGptApiCall {
   fetchFn: typeof fetch

@@ -26,9 +26,9 @@ import { useDatasetDecl, useDatasetQuery } from "#client/components/genui/useDat
 import { useElementUiState } from "#client/components/genui/useElementUiState.ts"
 import type { JsonValue } from "#shared/json.ts"
 import { useGenUIView } from "#client/components/genui/view-context.tsx"
-import { defineElement } from "./define-element"
-import { DataStateNotice, EmptyNotice, TABLE_HEAD_CLASS } from "./primitives"
-import { compareOf, datasetQuery, metricListOf, primaryMetricOf, withDrillFilter } from "./props"
+import { defineElement } from "#client/components/genui/components/define-element.tsx"
+import { DataStateNotice, EmptyNotice, TABLE_HEAD_CLASS } from "#client/components/genui/components/primitives.tsx"
+import { compareOf, datasetQuery, metricListOf, primaryMetricOf, withDrillFilter } from "#client/components/genui/components/props.ts"
 
 const LazyVChartSurface = lazy(() => import("#client/components/genui/charts/VChartSurface.tsx"))
 

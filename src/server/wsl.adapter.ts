@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs"
 import process from "node:process"
-import { spawnSyncCapture } from "./process-utils.adapter"
+import { spawnSyncCapture } from "#server/process-utils.adapter.ts"
 
 let cachedIsWsl: boolean | null = null
 

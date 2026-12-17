@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createInstalledPluginStore, type InstalledPluginSettings } from "./installed-plugin-store"
+import { createInstalledPluginStore, type InstalledPluginSettings } from "#server/plugins/installed-plugin-store.ts"
 import type { InstalledPluginConfig } from "#shared/plugins/settings.ts"
 
 interface Written {

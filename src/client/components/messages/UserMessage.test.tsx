@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { MemoryRouter } from "react-router-dom"
 import type { CommandOrigin } from "#shared/command-origin.ts"
 import { ThemeProvider } from "#client/hooks/useTheme.tsx"
-import { UserMessage } from "./UserMessage"
-import { UserMessageStore } from "./UserMessage.store"
+import { UserMessage } from "#client/components/messages/UserMessage.tsx"
+import { UserMessageStore } from "#client/components/messages/UserMessage.store.ts"
 
 function render(content: string) {
   return renderToStaticMarkup(

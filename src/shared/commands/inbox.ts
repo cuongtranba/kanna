@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { defineCommand, defineCommands, REMOTE_ALLOWED, remoteExcluded } from "./define"
-import { idParams } from "./fragments"
+import { defineCommand, defineCommands, REMOTE_ALLOWED, remoteExcluded } from "#shared/commands/define.ts"
+import { idParams } from "#shared/commands/fragments.ts"
 import { INBOX_AUTONOMY_LEVELS } from "#shared/inbox/autonomy.ts"
 import { inboxFilterSchema, inboxPageSchema } from "#shared/inbox/types.schema.ts"
 import {
@@ -11,9 +11,9 @@ import {
   webhookInputSchema,
   webhookPatchSchema,
 } from "#shared/webhooks/types.schema.ts"
-import { chatIdResultSchema } from "./results/chat"
-import { inboxOutboundIdResultSchema, inboxReplyResultSchema, inboxRetryProblemResultSchema } from "./results/inbox"
-import { okResultSchema } from "./results/common"
+import { chatIdResultSchema } from "#shared/commands/results/chat.ts"
+import { inboxOutboundIdResultSchema, inboxReplyResultSchema, inboxRetryProblemResultSchema } from "#shared/commands/results/inbox.ts"
+import { okResultSchema } from "#shared/commands/results/common.ts"
 
 const WEBHOOK_SECRET_REASON =
   "A webhook secret is a credential: create and rotateSecret return it once and the hook accepts anything signed with it, so a remote client could mint or read a credential. Webhook management stays in the browser UI."

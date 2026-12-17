@@ -2,11 +2,11 @@ import { describe, expect, test, vi } from "vite-plus/test"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { createFollowedSessionRegistry, type FollowedSessionRegistryDeps } from "./followed-session-registry"
-import { statSessionFile } from "./followed-session-io.adapter"
-import { importSessionsByIds, type SessionImportedInfo } from "./claude-session-importer.adapter"
-import { createClaudeSessionTail } from "./claude-session-tail"
-import { createTestEventStore } from "./storage/test-helpers"
+import { createFollowedSessionRegistry, type FollowedSessionRegistryDeps } from "#server/followed-session-registry.ts"
+import { statSessionFile } from "#server/followed-session-io.adapter.ts"
+import { importSessionsByIds, type SessionImportedInfo } from "#server/claude-session-importer.adapter.ts"
+import { createClaudeSessionTail } from "#server/claude-session-tail.ts"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
 
 function makeRegistry(over: Partial<FollowedSessionRegistryDeps> = {}) {
   let nowMs = 1_000_000

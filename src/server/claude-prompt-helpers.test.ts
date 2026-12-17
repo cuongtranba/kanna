@@ -9,7 +9,7 @@ import {
   backgroundTaskLaunchesFromToolResult,
   toolCallDescription,
   findLastUserMessageId,
-} from "./claude-prompt-helpers"
+} from "#server/claude-prompt-helpers.ts"
 import type { ChatAttachment, NormalizedToolCall } from "#shared/types.ts"
 
 

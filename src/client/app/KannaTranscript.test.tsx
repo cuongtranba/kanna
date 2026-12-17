@@ -9,14 +9,14 @@ import {
   computeStableResolvedTranscriptRows,
   KannaTranscriptRow,
   type StableResolvedTranscriptRowsState,
-} from "./KannaTranscript"
-import { TranscriptActionsProvider, type TranscriptActionsContextValue } from "./transcriptActionsContext"
-import { NO_LATEST_TOOL_IDS } from "./derived"
+} from "#client/app/KannaTranscript.tsx"
+import { TranscriptActionsProvider, type TranscriptActionsContextValue } from "#client/app/transcriptActionsContext.tsx"
+import { NO_LATEST_TOOL_IDS } from "#client/app/derived.ts"
 import {
   extractDelegateCalls,
   matchRunsToDelegateCalls,
   DELEGATE_SUBAGENT_TOOL_NAME,
-} from "./subagent-run-placement"
+} from "#client/app/subagent-run-placement.ts"
 
 const ROW_WRAPPER_MARKER = "data-transcript-row-id="
 

@@ -1,5 +1,5 @@
 import { normalizeBounded, type NumericBound } from "#shared/numeric.ts"
-import { readSettingsSection } from "./read-fields"
+import { readSettingsSection } from "#shared/settings/read-fields.ts"
 
 export interface UploadSettings {
   maxFileSizeMb: number

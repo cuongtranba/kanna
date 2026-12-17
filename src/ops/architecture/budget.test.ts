@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import path from "node:path"
-import { measureDuplication, measureModules, measurePatterns, measureTestSources, readLintLimits } from "./budget-scan.adapter"
+import { measureDuplication, measureModules, measurePatterns, measureTestSources, readLintLimits } from "#ops/architecture/budget-scan.adapter.ts"
 import {
   checkModuleBudget,
   coveredBy,
@@ -16,8 +16,8 @@ import {
   TEST_PATTERN_BUDGETS,
   type ModuleMeasurement,
   type PatternMeasurement,
-} from "./budget"
-import { CLONE_WINDOW_LINES, countCloneBlocks, findLeakedLiterals } from "./duplication"
+} from "#ops/architecture/budget.ts"
+import { CLONE_WINDOW_LINES, countCloneBlocks, findLeakedLiterals } from "#ops/architecture/duplication.ts"
 
 const measuredModules = (entries: Record<string, number>): ModuleMeasurement[] =>
   Object.entries(entries).map(([path, lines]) => ({ path, lines }))

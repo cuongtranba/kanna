@@ -21,13 +21,13 @@ import { runPendingAction, usePendingAction } from "#client/stores/pendingAction
 import { useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useGeneralSettingsStore } from "#client/stores/generalSettingsStore.ts"
 import { useProvidersSectionStore } from "#client/stores/providersSectionStore.ts"
-import { CustomProvidersSettingsBranch } from "./CustomProvidersSection"
-import { PendingSegmentedControl } from "./PendingSegmentedControl"
-import { QuickResponseRow } from "./QuickResponseRow"
-import { SettingsNumberRow } from "./SettingsNumberRow"
-import type { KannaState } from "./useKannaState"
-import { useAppSettingsWriter } from "./useAppSettingsWriter"
-import { useProviderCatalog } from "./useProviderCatalog"
+import { CustomProvidersSettingsBranch } from "#client/app/CustomProvidersSection.tsx"
+import { PendingSegmentedControl } from "#client/app/PendingSegmentedControl.tsx"
+import { QuickResponseRow } from "#client/app/QuickResponseRow.tsx"
+import { SettingsNumberRow } from "#client/app/SettingsNumberRow.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { useAppSettingsWriter } from "#client/app/useAppSettingsWriter.ts"
+import { useProviderCatalog } from "#client/app/useProviderCatalog.ts"
 
 const MIN_IDLE_MINUTES = Math.round(CLAUDE_IDLE_TIMEOUT_MS_BOUND.min / 60_000)
 const MAX_IDLE_MINUTES = Math.round(CLAUDE_IDLE_TIMEOUT_MS_BOUND.max / 60_000)

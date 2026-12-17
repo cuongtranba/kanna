@@ -4,7 +4,7 @@ import {
   dropTargetForColumnEdge,
   resolveCardDrop,
   resolveColumnDrop,
-} from "./dnd"
+} from "#client/lib/boards/dnd.ts"
 import type { BoardColumn, BoardViewSnapshot, Card } from "#shared/boards/types.ts"
 
 function card(id: string, columnId: string): Card {

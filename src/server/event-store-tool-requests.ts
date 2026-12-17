@@ -1,9 +1,9 @@
 import type { ToolRequest, ToolRequestDecision, ToolRequestStatus } from "#shared/permission-policy.ts"
-import type { ToolRequestEvent } from "./events"
+import type { ToolRequestEvent } from "#server/events.ts"
 import {
   buildPutToolRequestEvent,
   buildResolveToolRequestEvent,
-} from "./event-store-write-ops"
+} from "#server/event-store-write-ops.ts"
 
 
 export interface ToolRequestWriteDeps {

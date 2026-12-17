@@ -23,7 +23,7 @@ import {
 } from "#client/lib/paneTree/index.ts"
 import { isRecord } from "#shared/errors.ts"
 import { asJsonValue } from "#client/lib/asJsonValue.ts"
-import { buildLayoutFromLegacy, type LegacyProjectLayout } from "./paneLayoutMigration"
+import { buildLayoutFromLegacy, type LegacyProjectLayout } from "#client/stores/paneLayoutMigration.ts"
 import { recordRecentTab } from "#client/lib/tabSwitcher.ts"
 
 

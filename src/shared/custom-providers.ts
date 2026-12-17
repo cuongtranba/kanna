@@ -1,5 +1,5 @@
-import { normalizeAnthropicBaseUrl } from "./anthropic-base-url"
-import type { ProviderCatalogEntry } from "./provider-model-types"
+import { normalizeAnthropicBaseUrl } from "#shared/anthropic-base-url.ts"
+import type { ProviderCatalogEntry } from "#shared/provider-model-types.ts"
 
 export const CUSTOM_PROVIDER_ID_REGEX = /^[a-z][a-z0-9-]{0,31}$/
 export const CUSTOM_PROVIDER_LABEL_MAX = 64

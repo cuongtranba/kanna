@@ -1,10 +1,10 @@
 import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test, beforeEach } from "vite-plus/test"
 import { renderThemed } from "#client/lib/testing/renderThemed.tsx"
-import { TextBody } from "./TextBody"
-import { JsonBody } from "./JsonBody"
-import { MarkdownBody } from "./MarkdownBody"
-import { __clearTextBodyCacheForTests, __seedTextBodyCacheForTests } from "./textLoader"
+import { TextBody } from "#client/components/messages/file-preview/bodies/TextBody.tsx"
+import { JsonBody } from "#client/components/messages/file-preview/bodies/JsonBody.tsx"
+import { MarkdownBody } from "#client/components/messages/file-preview/bodies/MarkdownBody.tsx"
+import { __clearTextBodyCacheForTests, __seedTextBodyCacheForTests } from "#client/components/messages/file-preview/bodies/textLoader.ts"
 import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 const makeSrc = (mime: string, name: string): PreviewSource => ({

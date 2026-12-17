@@ -7,9 +7,9 @@ import type { DatasetQueryOutcome } from "#shared/genui/protocol.ts"
 import type { JsonObject, JsonValue } from "#shared/json.ts"
 import type { McpServerConfig } from "#shared/mcp-types.ts"
 import { POLICY_DEFAULT, type ChatPermissionPolicy } from "#shared/permission-policy.ts"
-import { datasetFileReader } from "./dataset-file.adapter"
-import type { McpDataClient } from "./dataset-ports"
-import { GenUIDatasetService } from "./dataset-service"
+import { datasetFileReader } from "#server/genui/dataset-file.adapter.ts"
+import type { McpDataClient } from "#server/genui/dataset-ports.ts"
+import { GenUIDatasetService } from "#server/genui/dataset-service.ts"
 
 let root: string
 let outside: string

@@ -7,10 +7,10 @@ import { z } from "zod"
 import type { JsonObject } from "#shared/json.ts"
 import { PLUGIN_LOG_DEFAULT_TAIL, tailLogEntries } from "#shared/plugins/log-ring.ts"
 import { KANNA_PLUGIN_MANIFEST_FILENAME } from "#shared/plugins/manifest.ts"
-import { buildPluginToolList } from "./kanna-mcp-plugins"
-import { buildPluginScaffoldFiles } from "./plugins/plugin-scaffold"
-import type { PluginSummary } from "./plugins/plugin-service"
-import { invokeTool, sdkToolFactory, toolText } from "./test-helpers/sdk-tool"
+import { buildPluginToolList } from "#server/kanna-mcp-plugins.ts"
+import { buildPluginScaffoldFiles } from "#server/plugins/plugin-scaffold.ts"
+import type { PluginSummary } from "#server/plugins/plugin-service.ts"
+import { invokeTool, sdkToolFactory, toolText } from "#server/test-helpers/sdk-tool.ts"
 
 
 interface CapturedTool {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { buildLoopProgress, deriveChunkLabel, parseChunkMarker, readLoopTaskWorkspace } from "./loop-progress"
-import type { NativeTaskRecord } from "./chat-tasks/read-model"
-import type { SubagentRunSnapshot } from "./types"
+import { buildLoopProgress, deriveChunkLabel, parseChunkMarker, readLoopTaskWorkspace } from "#shared/loop-progress.ts"
+import type { NativeTaskRecord } from "#shared/chat-tasks/read-model.ts"
+import type { SubagentRunSnapshot } from "#shared/types.ts"
 
 function run(overrides: Partial<SubagentRunSnapshot>): SubagentRunSnapshot {
   return {

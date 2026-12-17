@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { readFileSync, statSync } from "node:fs"
-import { decodeClaudeSessionLines } from "./claude-session-decode"
-import type { ClaudeSessionRecord, ParsedClaudeSession } from "./claude-session-types"
+import { decodeClaudeSessionLines } from "#server/claude-session-decode.ts"
+import type { ClaudeSessionRecord, ParsedClaudeSession } from "#server/claude-session-types.ts"
 
 export function parseClaudeSessionFile(filePath: string): ParsedClaudeSession | null {
   let raw: string

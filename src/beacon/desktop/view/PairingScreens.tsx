@@ -2,9 +2,9 @@ import { useCallback, type ChangeEvent, type FormEvent } from "react"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import type { DesktopPairError, DesktopScreen, DesktopView } from "#beacon/desktop/desktop-types.ts"
 import type { DesktopStrings } from "#beacon/desktop/strings.ts"
-import { NO_PARAMS } from "./bridge"
-import { useDesktopViewStore } from "./view-store"
-import { ActionButton, hostOf, KEY, MarkLabel, type Shared } from "./parts"
+import { NO_PARAMS } from "#beacon/desktop/view/bridge.ts"
+import { useDesktopViewStore } from "#beacon/desktop/view/view-store.ts"
+import { ActionButton, hostOf, KEY, MarkLabel, type Shared } from "#beacon/desktop/view/parts.tsx"
 
 export function WelcomeScreen({ inputRejected, bridge, strings }: Shared & { inputRejected: boolean; view: DesktopView }) {
   const pasteText = useDesktopViewStore((state) => state.pasteText)

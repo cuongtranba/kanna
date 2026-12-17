@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { CLOUDFLARE_TUNNEL_DEFAULTS, normalizeCloudflareTunnelSettings } from "./cloudflare-tunnel"
+import { CLOUDFLARE_TUNNEL_DEFAULTS, normalizeCloudflareTunnelSettings } from "#shared/settings/cloudflare-tunnel.ts"
 
 describe("normalizeCloudflareTunnelSettings", () => {
   test("returns defaults when value is undefined", () => {

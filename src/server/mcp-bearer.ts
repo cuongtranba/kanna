@@ -1,5 +1,5 @@
 import type { AppSettingsPatch, McpServerConfig } from "#shared/types.ts"
-import { ensureFreshMcpToken } from "./mcp-oauth.adapter"
+import { ensureFreshMcpToken } from "#server/mcp-oauth.adapter.ts"
 
 export async function resolveMcpBearer<TWriteResult>(
   entry: McpServerConfig,

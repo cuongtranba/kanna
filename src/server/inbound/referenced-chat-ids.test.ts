@@ -5,7 +5,7 @@ import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 import { createInboxHarness } from "#server/test-helpers/inbox-harness.ts"
 import { createMemoryWebhookStore } from "#server/test-helpers/webhook-harness.ts"
 import { WebhookRegistry } from "#server/webhooks/webhook-registry.ts"
-import { createReferencedChatIds } from "./referenced-chat-ids"
+import { createReferencedChatIds } from "#server/inbound/referenced-chat-ids.ts"
 
 const SOURCE: McpPollSource = {
   id: "poll",

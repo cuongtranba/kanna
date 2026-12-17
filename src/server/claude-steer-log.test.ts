@@ -6,7 +6,7 @@ import {
   logClaudeSteer,
   logSendToStartingProfile,
   type SendToStartingProfile,
-} from "./claude-steer-log"
+} from "#server/claude-steer-log.ts"
 import { log } from "#shared/log.ts"
 
 

@@ -6,7 +6,7 @@ import {
   transitionUpdateRestart,
   UpdateRestartRuntime,
   type UpdateRestartSnapshot,
-} from "./appRuntime"
+} from "#client/app/appRuntime.ts"
 import type { ChatDiffSnapshot } from "#shared/types.ts"
 import type { StoragePort } from "#client/ports/storagePort.ts"
 import type { DomPort } from "#client/ports/domPort.ts"

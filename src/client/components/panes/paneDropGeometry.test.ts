@@ -3,7 +3,7 @@ import {
   MERGE_ZONE_RATIO,
   resolvePaneDropIntent,
   resolveTabInsertionIndex,
-} from "./paneDropGeometry"
+} from "#client/components/panes/paneDropGeometry.ts"
 
 const rect = { left: 0, top: 0, width: 200, height: 100 }
 

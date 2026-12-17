@@ -1,6 +1,6 @@
 import type { PushSubscribeRequestPayload } from "#shared/types.ts"
 import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
-import { ackResult } from "./ws-router-ack"
+import { ackResult } from "#server/ws-router-ack.ts"
 
 
 export interface PushManagerDep {

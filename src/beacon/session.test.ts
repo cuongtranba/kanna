@@ -9,9 +9,9 @@ import {
   type BeaconShellPort,
   type BeaconTransferPort,
   type BeaconTransport,
-} from "./ports"
-import type { BeaconActivity } from "./activity"
-import { createBeaconSession } from "./session"
+} from "#beacon/ports.ts"
+import type { BeaconActivity } from "#beacon/activity.ts"
+import { createBeaconSession } from "#beacon/session.ts"
 
 function createFakeTransport() {
   const sent: BeaconFrame[] = []

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { ReadResultImages, ToolCallMessage } from "./ToolCallMessage"
+import { ReadResultImages, ToolCallMessage } from "#client/components/messages/ToolCallMessage.tsx"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import type { HydratedToolCall } from "#shared/types.ts"
 import { useWorkflowsStore } from "#client/stores/workflowsStore.ts"

@@ -3,8 +3,8 @@ import type { ReactNode } from "react"
 import type { StackSummary } from "#shared/types.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { Spinner } from "#client/components/ui/spinner.tsx"
-import { StackCreatePanel } from "./StackCreatePanel"
-import { removeStackKey } from "./sidebarPendingActions"
+import { StackCreatePanel } from "#client/components/chat-ui/sidebar/StackCreatePanel.tsx"
+import { removeStackKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 
 export function StackEditPanels({
   stacks,

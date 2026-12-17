@@ -13,7 +13,7 @@ import {
   COMPACTION_POST_TOKENS,
   COMPACTION_PRE_TOKENS,
   COMPACTION_STARTED,
-} from "./observability"
+} from "#server/observability.ts"
 
 const UNKNOWN = "unknown"
 

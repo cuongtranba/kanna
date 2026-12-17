@@ -1,9 +1,9 @@
 
 import { describe, test, expect, vi } from "vite-plus/test"
-import { runTurn, type RunTurnDeps } from "./claude-turn-runner"
-import { buildHistoryPrimer } from "./history-primer"
-import type { ActiveTurn } from "./claude-session-state"
-import type { HarnessEvent, HarnessTurn } from "./harness-types"
+import { runTurn, type RunTurnDeps } from "#server/claude-turn-runner.ts"
+import { buildHistoryPrimer } from "#server/history-primer.ts"
+import type { ActiveTurn } from "#server/claude-session-state.ts"
+import type { HarnessEvent, HarnessTurn } from "#server/harness-types.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
 
 function entry(partial: Partial<TranscriptEntry> & { kind: string }): TranscriptEntry {

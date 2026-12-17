@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { INBOUND_HANDLER_MODES, INBOUND_HANDLINGS, type InboundHandler } from "./handler"
+import { INBOUND_HANDLER_MODES, INBOUND_HANDLINGS, type InboundHandler } from "#shared/inbound/handler.ts"
 import { agentProviderSchema } from "#shared/core-types.schema.ts"
 import { assertParity } from "#shared/type-parity.ts"
 

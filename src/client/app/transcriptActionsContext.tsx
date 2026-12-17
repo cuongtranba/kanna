@@ -8,9 +8,9 @@ import type { CloudflareTunnelRecord } from "#shared/settings/cloudflare-tunnel.
 import type { WorkflowRunSummary, WorkflowRun } from "#shared/workflow-types.ts"
 import type { GetSubagentTranscript } from "#client/components/messages/subagent-fetch-context.tsx"
 import type { GetSubagentRunEntries } from "#client/components/messages/subagent-run-entries-context.tsx"
-import type { KannaState } from "./useKannaState"
+import type { KannaState } from "#client/app/useKannaState.ts"
 import { DEFAULT_EDITOR_PRESET } from "#client/stores/terminalPreferencesStore.ts"
-import { NO_LATEST_TOOL_IDS } from "./derived"
+import { NO_LATEST_TOOL_IDS } from "#client/app/derived.ts"
 
 export interface TranscriptActionsContextValue {
   onAskUserQuestionSubmit: (toolUseId: string, questions: AskUserQuestionItem[], answers: AskUserQuestionAnswerMap) => void | Promise<void>

@@ -1,7 +1,7 @@
 import { test, expect } from "vite-plus/test"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { validateMcpServer, networkHeaders } from "./mcp-validator"
+import { validateMcpServer, networkHeaders } from "#server/mcp-validator.ts"
 import type { McpServerConfig } from "#shared/types.ts"
 import { isJsonObject, safeJsonParse, type JsonObject } from "#shared/json.ts"
 

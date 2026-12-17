@@ -3,7 +3,7 @@ import { onRejected } from "#shared/errors.ts"
 import { log } from "#shared/log.ts"
 import { createSerialQueue } from "#server/serial-lane.ts"
 import type { StorageBackend } from "#server/storage/backend.ts"
-import type { RemoteMcpAuditSink } from "./remote-mcp-audit"
+import type { RemoteMcpAuditSink } from "#server/remote-mcp/remote-mcp-audit.ts"
 
 export const AUDIT_FILE_NAME = "remote-mcp-calls.jsonl"
 export const AUDIT_ROTATE_BYTES = 10 * 1024 * 1024

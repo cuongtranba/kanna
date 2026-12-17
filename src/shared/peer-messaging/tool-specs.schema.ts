@@ -5,7 +5,7 @@ import {
   PEER_MESSAGE_MAX_CHARS,
   PEER_WAIT_DEFAULT_SECONDS,
   PEER_WAIT_MAX_SECONDS,
-} from "./limits"
+} from "#shared/peer-messaging/limits.ts"
 
 export const LIST_PEER_CHATS_DESCRIPTION =
   "List the other chats on this Kanna server, in every project, that you can message. "

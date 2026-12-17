@@ -1,7 +1,7 @@
 import { useCallback } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { BoardsPage } from "#client/components/boards/BoardsPage.tsx"
-import type { KannaState } from "./useKannaState"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 export function StackBoardsRoutePage({ stackId }: { stackId: string }) {
   const state = useOutletContext<KannaState>()

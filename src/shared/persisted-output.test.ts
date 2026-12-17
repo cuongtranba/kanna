@@ -4,7 +4,7 @@ import {
   buildPersistedPreview,
   stripPersistedOutput,
   wrapPersistedOutput,
-} from "./persisted-output"
+} from "#shared/persisted-output.ts"
 
 describe("persisted output envelope", () => {
   test("wrap then strip leaves the saved-to-disk notice and the preview", () => {

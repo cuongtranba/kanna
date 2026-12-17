@@ -11,8 +11,8 @@ import { waitFor } from "#client/lib/testing/waitFor.ts"
 import { useCronJobsStore } from "#client/stores/cronJobsStore.ts"
 import { EMPTY_SIDEBAR_DATA, useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import type { WebSocketLike, WebSocketPort, WsEventPayload } from "#client/ports/webSocketPort.ts"
-import { createPluginHostRegistry } from "./hostModuleRegistry"
-import { useKannaWorkspace } from "./pluginWorkspaceApi"
+import { createPluginHostRegistry } from "#client/plugins/hostModuleRegistry.ts"
+import { useKannaWorkspace } from "#client/plugins/pluginWorkspaceApi.ts"
 
 type Handler = (event?: WsEventPayload) => void
 

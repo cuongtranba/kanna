@@ -7,7 +7,7 @@ import {
   normalizeBeacons,
   updateBeacon,
   validateBeaconLabel,
-} from "./beacon-settings"
+} from "#server/beacon-settings.ts"
 
 const valid = {
   id: "b1",

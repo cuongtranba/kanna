@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { buildClaudeEnv } from "./claude-spawn-helpers"
-import { OAuthTokenPool } from "./oauth-pool/oauth-token-pool"
-import { ClaudeLimitDetector } from "./auto-continue/limit-detector"
+import { buildClaudeEnv } from "#server/claude-spawn-helpers.ts"
+import { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
+import { ClaudeLimitDetector } from "#server/auto-continue/limit-detector.ts"
 import type { OAuthTokenEntry } from "#shared/types.ts"
 
 describe("buildClaudeEnv", () => {

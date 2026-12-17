@@ -2,7 +2,7 @@ import { hydrateToolResult, STRUCTURED_RESULT_TOOL_KINDS } from "#shared/tools.t
 import type { HydratedToolCall, HydratedToolCallBase, HydratedTranscriptMessage, NormalizedToolCall, SubagentTaskResult, SubagentTaskToolCall, SubagentToolStats, SystemInitEntry, ToolCallEntry, ToolRequestResolvedEntry, ToolResultEntry, ResultEntry, TranscriptEntry } from "#shared/types.ts"
 import type { JsonArray, JsonObject, JsonValue } from "#shared/json.ts"
 import { isJsonObject } from "#shared/json.ts"
-import { asJsonValue } from "./asJsonValue"
+import { asJsonValue } from "#client/lib/asJsonValue.ts"
 import { withoutRetractedEntries } from "#shared/transcript-retraction.ts"
 
 type MutableToolCall = HydratedToolCallBase<string, NormalizedToolCall["input"], HydratedToolCall["result"]> & {

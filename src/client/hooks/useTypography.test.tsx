@@ -5,7 +5,7 @@ import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { usePreferencesStore } from "#client/stores/preferences.ts"
 import type { AppSettingsSnapshot } from "#shared/types.ts"
-import { TypographyProvider } from "./useTypography"
+import { TypographyProvider } from "#client/hooks/useTypography.tsx"
 
 function setServerScale(scale: string): void {
   useAppSettingsStore.setState({

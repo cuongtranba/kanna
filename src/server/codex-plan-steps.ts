@@ -1,5 +1,5 @@
 import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
-import type { TurnPlanStep } from "./codex-app-server-protocol"
+import type { TurnPlanStep } from "#server/codex-app-server-protocol.ts"
 
 export interface ParsedPlan {
   steps: TurnPlanStep[]

@@ -12,7 +12,7 @@ import { createAgentMentionRegex } from "#shared/mention-pattern.ts"
 import {
   ChatInput,
   isStopAffordance,
-} from "./ChatInput"
+} from "#client/components/chat-ui/ChatInput.tsx"
 
 
 describe("ChatInput", () => {

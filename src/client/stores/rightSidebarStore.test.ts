@@ -5,7 +5,7 @@ import {
   migrateRightSidebarStore,
   RIGHT_SIDEBAR_MIN_WIDTH_PX,
   useRightSidebarStore,
-} from "./rightSidebarStore"
+} from "#client/stores/rightSidebarStore.ts"
 
 const PROJECT_ID = "project-1"
 

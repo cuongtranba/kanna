@@ -22,8 +22,8 @@ import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 import { surfaceCommandError } from "#client/lib/commandFeedback.ts"
 import { DEFAULT_PEER_INBOUND_MODE, resolvePeerInbound } from "#shared/peer-messaging/inbound.ts"
 import { Spinner } from "#client/components/ui/spinner.tsx"
-import { ChatRowMenu } from "./Menus"
-import { chatRowActionKey, useChatRowPending, type ChatRowAction } from "./sidebarPendingActions"
+import { ChatRowMenu } from "#client/components/chat-ui/sidebar/Menus.tsx"
+import { chatRowActionKey, useChatRowPending, type ChatRowAction } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 
 export type SelectionGesture = "toggle" | "range"
 

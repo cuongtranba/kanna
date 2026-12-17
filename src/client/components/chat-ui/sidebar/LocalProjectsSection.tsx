@@ -31,9 +31,9 @@ import { APP_NAME } from "#shared/branding.ts"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 import { openContextMenuFromButton } from "#client/lib/openContextMenuFromButton.ts"
 import { cn } from "#client/lib/utils.ts"
-import { ProjectSectionMenu } from "./Menus"
-import { InstructionsDialog } from "./InstructionsDialog"
-import { HarnessDialog } from "./HarnessDialog"
+import { ProjectSectionMenu } from "#client/components/chat-ui/sidebar/Menus.tsx"
+import { InstructionsDialog } from "#client/components/chat-ui/sidebar/InstructionsDialog.tsx"
+import { HarnessDialog } from "#client/components/chat-ui/sidebar/HarnessDialog.tsx"
 import { useSetProjectHarness } from "#client/app/useSetProjectHarness.ts"
 import { harnessOf, type HarnessProfile } from "#shared/harness-profile.ts"
 import { useKannaSidebarStore } from "#client/stores/kannaSidebarStore.ts"
@@ -44,7 +44,7 @@ import {
   projectActionKey,
   useProjectPending,
   type ProjectAction,
-} from "./sidebarPendingActions"
+} from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 

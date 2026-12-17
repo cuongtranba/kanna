@@ -5,7 +5,7 @@ import type {
   ClaudeSessionRecord,
   ClaudeSessionRecordBase,
   ClaudeSessionUserBlock,
-} from "./claude-session-types"
+} from "#server/claude-session-types.ts"
 
 const OTHER_BLOCK: { type: "other" } = { type: "other" }
 

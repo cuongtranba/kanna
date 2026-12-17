@@ -1,8 +1,8 @@
 import { describe, expect, test, afterEach } from "vite-plus/test"
 import { defaultAppSettingsSnapshot } from "#server/app-settings.ts"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
-import { usePluginContributions } from "./usePluginContributions"
-import type { LoadedPluginContributions } from "./loadPluginContributions"
+import { usePluginContributions } from "#client/plugins/usePluginContributions.ts"
+import type { LoadedPluginContributions } from "#client/plugins/loadPluginContributions.ts"
 import { usePluginContributionsStore } from "#client/stores/pluginContributionsStore.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 

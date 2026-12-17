@@ -10,7 +10,7 @@ import {
   macLaunchAgentPlist,
   windowsRunKeyArgs,
   windowsUrlSchemeArgs,
-} from "./desktop-os"
+} from "#beacon/desktop/desktop-os.ts"
 
 const LINUX_LINK_ENTRY = "kanna-beacon-link.desktop"
 

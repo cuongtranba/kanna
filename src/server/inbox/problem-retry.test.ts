@@ -7,8 +7,8 @@ import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
 import { createInboxHarness, createMemoryInboxLog } from "#server/test-helpers/inbox-harness.ts"
 import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
-import { InboxRegistry } from "./inbox-registry"
-import { createProblemRetry } from "./problem-retry"
+import { InboxRegistry } from "#server/inbox/inbox-registry.ts"
+import { createProblemRetry } from "#server/inbox/problem-retry.ts"
 
 const CRON_RUN = { jobId: "job-1", runId: "run-1", originChatId: "origin-chat" }
 

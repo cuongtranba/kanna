@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { collectPanes, getTreeDepth } from "#client/lib/paneTree/index.ts"
 import { MAX_TREE_DEPTH } from "#client/lib/paneTree/index.ts"
-import { buildLayoutFromLegacy, type LegacyProjectLayout } from "./paneLayoutMigration"
+import { buildLayoutFromLegacy, type LegacyProjectLayout } from "#client/stores/paneLayoutMigration.ts"
 
 function legacy(overrides: Partial<LegacyProjectLayout> = {}): LegacyProjectLayout {
   return {

@@ -1,12 +1,12 @@
-import { oneOf } from "./vocab"
-import type { AgentProvider } from "./core-types"
+import { oneOf } from "#shared/vocab.ts"
+import type { AgentProvider } from "#shared/core-types.ts"
 import {
   isAntigravityReasoningEffort,
   isClaudeReasoningEffort,
   isCodexReasoningEffort,
   type ModelOptions,
-} from "./provider-model-types"
-import type { TurnModelSelection } from "./turn-model-selection"
+} from "#shared/provider-model-types.ts"
+import type { TurnModelSelection } from "#shared/turn-model-selection.ts"
 
 export const HARNESS_BOUNDARIES = ["workspace", "full"] as const
 export type HarnessBoundary = (typeof HARNESS_BOUNDARIES)[number]

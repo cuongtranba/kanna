@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { generateKeyPairSync, sign } from "node:crypto"
-import { beaconKeyFingerprint, beaconScriptHash, generateChallengeNonce, verifyBeaconSignature } from "./beacon-crypto"
+import { beaconKeyFingerprint, beaconScriptHash, generateChallengeNonce, verifyBeaconSignature } from "#server/beacon-crypto.ts"
 
 function makeIdentity() {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519")

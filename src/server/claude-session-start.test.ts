@@ -2,18 +2,18 @@ import { describe, test, expect, beforeEach, afterEach } from "vite-plus/test"
 import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises"
 import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
-import { confinedBoundary, workspaceBoundary } from "./harness-boundary"
+import { confinedBoundary, workspaceBoundary } from "#server/harness-boundary.ts"
 import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "#shared/harness-profile.ts"
 import {
   startClaudeSession,
   type CompactionEvent,
   type StartClaudeSessionArgs,
   type StartClaudeSessionDeps,
-} from "./claude-session-start"
-import type { ClaudeQuery } from "./claude-sdk-queue"
-import { LOOP_BLOCKED_NATIVE_TOOLS } from "./claude-spawn-helpers"
-import { boundaryFsAdapter } from "./claude-boundary-fs.adapter"
-import { buildUserMcpServers } from "./claude-session-config"
+} from "#server/claude-session-start.ts"
+import type { ClaudeQuery } from "#server/claude-sdk-queue.ts"
+import { LOOP_BLOCKED_NATIVE_TOOLS } from "#server/claude-spawn-helpers.ts"
+import { boundaryFsAdapter } from "#server/claude-boundary-fs.adapter.ts"
+import { buildUserMcpServers } from "#server/claude-session-config.ts"
 import type { McpServerConfig } from "#shared/mcp-types.ts"
 
 let mockQueryFn: () => ClaudeQuery

@@ -23,12 +23,12 @@ import {
 } from "#client/lib/boards/dnd.ts"
 import { filterCards } from "#client/lib/boards/filterCards.ts"
 import { isNewCard, countNewCards } from "#client/lib/boards/isNewCard.ts"
-import { selectDropAtColumnEnd, selectDropBeforeCard, useBoardDragStore } from "./BoardDrag.store"
-import { selectBoardFilter, useBoardFilterStore } from "./BoardFilter.store"
-import { InboxFilterBar } from "./InboxFilterBar"
-import { ColumnSettings, type ColumnSettingsValue } from "./ColumnSettings"
-import { ColumnAdderStore } from "./ColumnAdder.store"
-import { selectCardDraft, useCardAdderStore } from "./CardAdder.store"
+import { selectDropAtColumnEnd, selectDropBeforeCard, useBoardDragStore } from "#client/components/boards/BoardDrag.store.ts"
+import { selectBoardFilter, useBoardFilterStore } from "#client/components/boards/BoardFilter.store.ts"
+import { InboxFilterBar } from "#client/components/boards/InboxFilterBar.tsx"
+import { ColumnSettings, type ColumnSettingsValue } from "#client/components/boards/ColumnSettings.tsx"
+import { ColumnAdderStore } from "#client/components/boards/ColumnAdder.store.ts"
+import { selectCardDraft, useCardAdderStore } from "#client/components/boards/CardAdder.store.ts"
 import {
   ContextMenu,
   ContextMenuContent,

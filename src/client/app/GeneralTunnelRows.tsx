@@ -6,8 +6,8 @@ import { surfaceErrorIn } from "#client/lib/commandFeedback.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useGeneralSettingsStore } from "#client/stores/generalSettingsStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { PendingSegmentedControl } from "./PendingSegmentedControl"
-import type { KannaState } from "./useKannaState"
+import { PendingSegmentedControl } from "#client/app/PendingSegmentedControl.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 const cloudflareTunnelEnabledOptions = [
   { value: "disabled" as const, label: "Off" },

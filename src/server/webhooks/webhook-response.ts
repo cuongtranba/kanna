@@ -1,4 +1,4 @@
-import type { Admission } from "./webhook-registry"
+import type { Admission } from "#server/webhooks/webhook-registry.ts"
 
 export function jsonReject(status: number, error: string, headers?: Record<string, string>): Response {
   return Response.json({ ok: false, error }, { status, headers })

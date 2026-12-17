@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import { policy } from "./permission-gate"
+import { policy } from "#server/permission-gate.ts"
 import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
 import type { BeaconConfig } from "#shared/beacon-config.ts"
-import { beaconScriptHash } from "./beacon-crypto"
+import { beaconScriptHash } from "#server/beacon-crypto.ts"
 import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "#shared/beacon-scope.ts"
 import type { JsonObject } from "#shared/json.ts"
 

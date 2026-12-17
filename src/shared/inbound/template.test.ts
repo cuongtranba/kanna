@@ -1,14 +1,14 @@
 import { expect, test } from "vite-plus/test"
 import { INBOX_REPORT_TOOL_NAME } from "#shared/tools.ts"
 import { resolveJsonPath, type JsonValue } from "#shared/json.ts"
-import { INBOUND_PROMPT_BODY_MAX_CHARS } from "./handler"
+import { INBOUND_PROMPT_BODY_MAX_CHARS } from "#shared/inbound/handler.ts"
 import {
   inboundUntrustedNotice,
   INBOUND_TRUNCATION_MARKER,
   renderHandlerInstruction,
   renderInboundPrompt,
   renderUntrustedText,
-} from "./template"
+} from "#shared/inbound/template.ts"
 
 test("resolveJsonPath walks objects and arrays and returns undefined for a miss", () => {
   const body = { a: { b: [{ c: 1 }] } }

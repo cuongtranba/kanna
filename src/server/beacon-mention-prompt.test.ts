@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { BeaconConfig } from "#shared/beacon-config.ts"
 import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
-import { withBeaconMentions } from "./beacon-mention-prompt"
+import { withBeaconMentions } from "#server/beacon-mention-prompt.ts"
 
 const beacon: BeaconConfig = {
   id: "beacon-1",

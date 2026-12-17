@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { defineCommand, defineCommands, noParams, noResult, REMOTE_ALLOWED } from "./define"
+import { defineCommand, defineCommands, noParams, noResult, REMOTE_ALLOWED } from "#shared/commands/define.ts"
 import { jsonValueSchema } from "#shared/genui/json-schema.ts"
 import {
   boardOwnerKindSchema,
@@ -24,7 +24,7 @@ import {
   syncBindingSchema,
   syncUnbindResultSchema,
   worktreeCleanupOutcomeSchema,
-} from "./results/board"
+} from "#shared/commands/results/board.ts"
 
 const boardIdParams = z.object({ boardId: z.string() })
 const cardIdParams = z.object({ cardId: z.string().describe("Id of the card") })

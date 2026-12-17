@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import { AgentCoordinator } from "./agent-coordinator"
-import { OAuthTokenPool } from "./oauth-pool/oauth-token-pool"
+import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
 import type { OAuthTokenEntry, SlashCommand, TranscriptEntry } from "#shared/types.ts"
-import type { ChatAutomationEvent } from "./auto-continue/events"
-import { AsyncEventQueue } from "./test-helpers/async-event-queue"
-import { waitFor } from "./test-helpers/wait-for"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 
 function createMultiChatStore(chatIds: string[]) {
   const chats = new Map<string, {

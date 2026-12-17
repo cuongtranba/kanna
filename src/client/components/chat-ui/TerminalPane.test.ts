@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { getMacOptionInputSequence, getTerminalFontSize, getTerminalOptions } from "./TerminalPane"
+import { getMacOptionInputSequence, getTerminalFontSize, getTerminalOptions } from "#client/components/chat-ui/TerminalPane.tsx"
 
 describe("getTerminalOptions", () => {
   test("treats Option as Meta on macOS", () => {

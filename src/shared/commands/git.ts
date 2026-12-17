@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { defineCommand, defineCommands, noResult, REMOTE_ALLOWED } from "./define"
-import { chatIdParams, chatIdShape } from "./fragments"
+import { defineCommand, defineCommands, noResult, REMOTE_ALLOWED } from "#shared/commands/define.ts"
+import { chatIdParams, chatIdShape } from "#shared/commands/fragments.ts"
 import {
   branchActionResultSchema,
   chatBranchListResultSchema,

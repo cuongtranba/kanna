@@ -3,8 +3,8 @@ import { act } from "react"
 import { createRoot } from "react-dom/client"
 import "#client/lib/testing/setupHappyDom.ts"
 import type { AskUserQuestionAnswerMap, AskUserQuestionItem, HydratedToolCall } from "#shared/types.ts"
-import { AskUserQuestionMessage } from "./AskUserQuestionMessage"
-import { TranscriptRenderOptionsProvider } from "./render-context"
+import { AskUserQuestionMessage } from "#client/components/messages/AskUserQuestionMessage.tsx"
+import { TranscriptRenderOptionsProvider } from "#client/components/messages/render-context.tsx"
 
 type AskMessage = Extract<HydratedToolCall, { toolKind: "ask_user_question" }>
 

@@ -1,4 +1,4 @@
-import { clampRounded } from "./numeric"
+import { clampRounded } from "#shared/numeric.ts"
 
 export const MIN_TAB_WIDTH = 60
 export const MAX_TAB_WIDTH = 200

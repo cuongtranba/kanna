@@ -2,9 +2,9 @@ import { tool } from "@anthropic-ai/claude-agent-sdk"
 import { z } from "zod"
 import { formatGenUIIssues, type DatasetDecl } from "#shared/genui/index.ts"
 import { fail, ok, type ToolResult } from "#server/kanna-mcp-tool.ts"
-import { datasetFileReader } from "./dataset-file.adapter"
-import { checkFileDatasetInCwd } from "./dataset-service"
-import { reviewGenUISpec } from "./genui-guard"
+import { datasetFileReader } from "#server/genui/dataset-file.adapter.ts"
+import { checkFileDatasetInCwd } from "#server/genui/dataset-service.ts"
+import { reviewGenUISpec } from "#server/genui/genui-guard.ts"
 
 export const VALIDATE_UI_DESCRIPTION =
   "Check a Kanna generative-UI spec BEFORE you put it in a ```kanna-ui fence. "

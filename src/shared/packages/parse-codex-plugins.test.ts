@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vite-plus/test"
-import { parseCodexPluginList, parseCodexPluginAvailable } from "./parse-codex-plugins"
+import { parseCodexPluginList, parseCodexPluginAvailable } from "#shared/packages/parse-codex-plugins.ts"
 import fixture from "#server/__fixtures__/codex-plugin-list.json"
 
 describe("parseCodexPluginList", () => {

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { compactCronRunEvents } from "#server/cron/compact.ts"
-import { compactAutoContinueEvents } from "./compact"
-import { compactLoopWakeEvents } from "./compact-loop-wakes"
-import type { ChatAutomationEvent } from "./events"
+import { compactAutoContinueEvents } from "#server/auto-continue/compact.ts"
+import { compactLoopWakeEvents } from "#server/auto-continue/compact-loop-wakes.ts"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 
 const VERSION = 3 as const
 const CHAT = "chat-1"

@@ -3,16 +3,16 @@ import type { BindingPullResult, DrainSummary, PullSummary } from "#shared/comma
 import type { CardActor, ProviderId, SyncBinding } from "#shared/boards/types.ts"
 import { columnForRemoteState } from "#shared/boards/types.ts"
 import type { BoardSyncProvider, PushChange } from "#shared/boards/sync-types.ts"
-import type { BoardRegistry } from "./board-registry"
+import type { BoardRegistry } from "#server/board-registry.ts"
 import { toError } from "#shared/errors.ts"
-import { BoardStoreError, type BoardSyncStore } from "./board-store"
+import { BoardStoreError, type BoardSyncStore } from "#server/board-store.ts"
 import {
   advanceWatermarks,
   contentFromRemote,
   localStateOf,
   reconcileItem,
   SYNCED_FIELDS,
-} from "./board-sync-reconcile"
+} from "#server/board-sync-reconcile.ts"
 
 const SYNC_ACTOR: CardActor = { kind: "sync", providerId: "github-issues" }
 

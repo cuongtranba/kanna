@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { loadOrGenerateVapidKeys } from "./vapid.adapter"
+import { loadOrGenerateVapidKeys } from "#server/push/vapid.adapter.ts"
 import { DEFAULT_VAPID_SUBJECT } from "#shared/vapid-subject.ts"
 
 const tempDirs: string[] = []

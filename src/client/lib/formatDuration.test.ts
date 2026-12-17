@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { formatCompactDuration, formatCountdown, formatLiveDuration } from "./formatDuration"
+import { formatCompactDuration, formatCountdown, formatLiveDuration } from "#client/lib/formatDuration.ts"
 
 describe("formatCompactDuration", () => {
   test("under a minute → Ns", () => {

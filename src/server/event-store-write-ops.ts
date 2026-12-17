@@ -20,10 +20,10 @@ import type {
   ToolRequestEvent,
   TurnEvent,
   TurnRunConfig,
-} from "./events"
+} from "#server/events.ts"
 import { canFormStack, STACK_MIN_PROJECTS } from "#shared/stacks.ts"
-import { resolveLocalPath } from "./paths"
-import { liveRecord, requireLiveChat, requireLiveProject, requireLiveStack } from "./event-store-lookup"
+import { resolveLocalPath } from "#server/paths.ts"
+import { liveRecord, requireLiveChat, requireLiveProject, requireLiveStack } from "#server/event-store-lookup.ts"
 
 
 export type OpenProjectResult =
@@ -613,4 +613,4 @@ export function buildResolveToolRequestEvent(
 }
 
 
-export type { ProjectRecord } from "./events"
+export type { ProjectRecord } from "#server/events.ts"

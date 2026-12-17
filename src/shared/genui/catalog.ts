@@ -1,10 +1,10 @@
 import { z } from "zod"
 import type { JsonObject } from "#shared/json.ts"
 import { isJsonObject } from "#shared/json.ts"
-import { GENUI_IDENTIFIER } from "./datasets"
-import { COMPARE_MODES } from "./period"
-import { datasetFilterSchema, periodSpecSchema, SCENARIOS } from "./query"
-import { jsonObjectSchema, jsonValueSchema } from "./json-schema"
+import { GENUI_IDENTIFIER } from "#shared/genui/datasets.ts"
+import { COMPARE_MODES } from "#shared/genui/period.ts"
+import { datasetFilterSchema, periodSpecSchema, SCENARIOS } from "#shared/genui/query.ts"
+import { jsonObjectSchema, jsonValueSchema } from "#shared/genui/json-schema.ts"
 
 const identifier = z.string().regex(GENUI_IDENTIFIER)
 const shortText = z.string().min(1).max(200)

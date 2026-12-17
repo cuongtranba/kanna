@@ -3,8 +3,8 @@ import type { TranscriptEntry } from "#shared/types.ts"
 import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import { parseCronCommand } from "#shared/cron/parse-command.ts"
 import type { CronJobPatch, CronParseError, CronParseResult } from "#shared/cron/types.ts"
-import { deriveCronJobs } from "./read-model"
-import { disarmCronJobsForChat, runCronCommand, type CronCommandDeps } from "./commands"
+import { deriveCronJobs } from "#server/cron/read-model.ts"
+import { disarmCronJobsForChat, runCronCommand, type CronCommandDeps } from "#server/cron/commands.ts"
 
 const CHAT = "chat-1"
 

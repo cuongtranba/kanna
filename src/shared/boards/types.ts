@@ -1,5 +1,5 @@
 
-import type { CardBlocker } from "./dependencies"
+import type { CardBlocker } from "#shared/boards/dependencies.ts"
 import { oneOf } from "#shared/vocab.ts"
 
 

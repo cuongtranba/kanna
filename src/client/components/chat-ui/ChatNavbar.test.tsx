@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
-import { ChatNavbar } from "./ChatNavbar"
+import { ChatNavbar } from "#client/components/chat-ui/ChatNavbar.tsx"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import { useFollowedSessionsStore } from "#client/stores/followedSessionsStore.ts"
 import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"

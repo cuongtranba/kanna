@@ -6,9 +6,9 @@ import type { JsonObject } from "#shared/json.ts"
 import { renderClientMarkup, type ClientRenderResult } from "#client/lib/testing/renderClientMarkup.tsx"
 import { renderMessageMarkdown } from "#client/components/lexical/markdown/renderMessage.tsx"
 import { renderMarkdownToReact } from "#client/components/lexical/markdown/lexicalToReact.tsx"
-import type { ChartRendererProps } from "./charts/chart-renderer"
-import type { FlowRendererProps } from "./flow/flow-renderer"
-import { GenUIHostProvider, READONLY_GENUI_HOST, type GenUIHost } from "./host"
+import type { ChartRendererProps } from "#client/components/genui/charts/chart-renderer.ts"
+import type { FlowRendererProps } from "#client/components/genui/flow/flow-renderer.ts"
+import { GenUIHostProvider, READONLY_GENUI_HOST, type GenUIHost } from "#client/components/genui/host.tsx"
 
 const MONTHS = ["2026-05", "2026-06", "2026-07", "2026-08"]
 

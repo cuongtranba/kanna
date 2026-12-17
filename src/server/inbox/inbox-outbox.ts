@@ -7,7 +7,7 @@ import { log } from "#shared/log.ts"
 import type { McpSourceReply } from "#shared/mcp-sources/types.ts"
 import { textAt } from "#server/mcp-sources/mcp-source-fetch.ts"
 import { McpSourceUnavailableError, McpToolRejectedError } from "#server/mcp-sources/mcp-source-runner.ts"
-import type { InboxOutboundOutcome, InboxRegistry } from "./inbox-registry"
+import type { InboxOutboundOutcome, InboxRegistry } from "#server/inbox/inbox-registry.ts"
 
 export interface OutboxSource {
   id: string

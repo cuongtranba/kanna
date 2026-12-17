@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { ImageBody } from "./ImageBody"
+import { ImageBody } from "#client/components/messages/file-preview/bodies/ImageBody.tsx"
 import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 const SRC: PreviewSource = {

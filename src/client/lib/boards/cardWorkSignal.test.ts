@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { EMPTY_CHAT_ACTIVITY, type ChatActivity } from "#shared/types.ts"
-import { cardWorkSignal, type CardChatFacts } from "./cardWorkSignal"
+import { cardWorkSignal, type CardChatFacts } from "#client/lib/boards/cardWorkSignal.ts"
 
 function facts(rows: Record<string, CardChatFacts>): Record<string, CardChatFacts> {
   return rows

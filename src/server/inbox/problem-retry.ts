@@ -10,7 +10,7 @@ import type { AgentCoordinator } from "#server/agent-coordinator.ts"
 import type { EventStore } from "#server/event-store.ts"
 import { addCounter, HARNESS_PROBLEM_RETRIES } from "#server/observability.ts"
 import { createSerialQueue } from "#server/serial-lane.ts"
-import type { InboxRegistry } from "./inbox-registry"
+import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 
 export type ProblemRetryResult = { ok: true; route: HarnessProblemRetryRoute } | { ok: false; error: string }
 

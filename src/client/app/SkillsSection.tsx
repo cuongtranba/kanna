@@ -16,7 +16,7 @@ import { usePackageInventoryStore } from "#client/stores/packageInventoryStore.t
 import { useSkillsSectionStore } from "#client/stores/skillsSectionStore.ts"
 import { timerAdapter } from "#client/adapters/timer.adapter.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
-import type { KannaState } from "./useKannaState"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 function installSkillKey(skillId: string): string {
   return pendingActionKey("skills.install", skillId)

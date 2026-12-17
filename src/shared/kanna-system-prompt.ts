@@ -1,5 +1,5 @@
-import type { ProjectInstructionBlock, ResolvedStackBinding, Subagent } from "./types"
-import { renderGenUIPromptSection } from "./genui/prompt"
+import type { ProjectInstructionBlock, ResolvedStackBinding, Subagent } from "#shared/types.ts"
+import { renderGenUIPromptSection } from "#shared/genui/prompt.ts"
 import {
   APPEND_TRACKING_ROW_TOOL_NAME,
   CLAUDE_ASK_USER_QUESTION_TOOL_NAME,
@@ -14,10 +14,10 @@ import {
   REPLACE_TRACKING_SECTION_TOOL_NAME,
   VALIDATE_MERMAID_TOOL_NAME,
   kannaToolName,
-} from "./tools"
-import { READ_RESOURCE_TOOL, READ_SKILL_TOOL } from "./mcp-skills/tool-specs"
-import { CHATGPT_ASK_TOOL } from "./chatgpt/tool-names"
-import { FULL_ACCESS_HARNESS, type HarnessIdentity, type HarnessProfile } from "./harness-profile"
+} from "#shared/tools.ts"
+import { READ_RESOURCE_TOOL, READ_SKILL_TOOL } from "#shared/mcp-skills/tool-specs.ts"
+import { CHATGPT_ASK_TOOL } from "#shared/chatgpt/tool-names.ts"
+import { FULL_ACCESS_HARNESS, type HarnessIdentity, type HarnessProfile } from "#shared/harness-profile.ts"
 
 const IDENTITY_OPENING: Readonly<Record<HarnessIdentity, string>> = {
   coding:

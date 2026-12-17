@@ -4,8 +4,8 @@ import { TestThemeProvider } from "#client/lib/testing/TestThemeProvider.tsx"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 import "#client/lib/testing/setupHappyDom.ts"
-import { SubagentTaskMessage } from "./SubagentTaskMessage"
-import { SubagentTranscriptFetchProvider } from "./subagent-fetch-context"
+import { SubagentTaskMessage } from "#client/components/messages/SubagentTaskMessage.tsx"
+import { SubagentTranscriptFetchProvider } from "#client/components/messages/subagent-fetch-context.tsx"
 import type { SubagentTaskResult, TranscriptEntry } from "#shared/types.ts"
 
 const RESULT: SubagentTaskResult = {

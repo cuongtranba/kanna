@@ -11,8 +11,8 @@ import {
   resourceContentsValue,
   toolResultValue,
   type McpListenClient,
-} from "./mcp-source-client.adapter"
-import { McpToolRejectedError, type McpSourceCloseReason, type McpSourceConnection } from "./mcp-source-runner"
+} from "#server/mcp-sources/mcp-source-client.adapter.ts"
+import { McpToolRejectedError, type McpSourceCloseReason, type McpSourceConnection } from "#server/mcp-sources/mcp-source-runner.ts"
 
 const stoppers: (() => void)[] = []
 

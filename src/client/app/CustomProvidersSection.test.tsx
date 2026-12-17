@@ -10,7 +10,7 @@ import {
   CustomProvidersSection,
   CustomProvidersSettingsBranch,
   type CustomProvidersHandlers,
-} from "./CustomProvidersSection"
+} from "#client/app/CustomProvidersSection.tsx"
 
 const GLM_KEY = "sk-test-0000-abcd"
 

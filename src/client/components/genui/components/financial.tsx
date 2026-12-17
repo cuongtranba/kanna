@@ -16,11 +16,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#
 import { cn } from "#client/lib/utils.ts"
 import { useDatasetDecl, useDatasetQuery } from "#client/components/genui/useDatasetQuery.ts"
 import { useGenUIView } from "#client/components/genui/view-context.tsx"
-import { useDrillState } from "./financial-chart"
-import { defineElement } from "./define-element"
-import { DataStateNotice, PropsIssue, sentimentTone, toneInkClass, TrendIcon } from "./primitives"
-import { FinancialTableBody, type TableBodyConfig } from "./financial-table-body"
-import { ALL_VALUES, compareOf, datasetQuery, metricListOf, withDrillFilter } from "./props"
+import { useDrillState } from "#client/components/genui/components/financial-chart.tsx"
+import { defineElement } from "#client/components/genui/components/define-element.tsx"
+import { DataStateNotice, PropsIssue, sentimentTone, toneInkClass, TrendIcon } from "#client/components/genui/components/primitives.tsx"
+import { FinancialTableBody, type TableBodyConfig } from "#client/components/genui/components/financial-table-body.tsx"
+import { ALL_VALUES, compareOf, datasetQuery, metricListOf, withDrillFilter } from "#client/components/genui/components/props.ts"
 
 export function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1)

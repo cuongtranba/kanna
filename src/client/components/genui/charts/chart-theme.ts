@@ -1,5 +1,5 @@
 import { oklchToRgbString, parseOklchColor } from "#shared/design/contrast.ts"
-import { CATEGORICAL_SLOTS } from "./chart-model"
+import { CATEGORICAL_SLOTS } from "#client/components/genui/charts/chart-model.ts"
 
 export interface ChartTheme {
   series: readonly string[]

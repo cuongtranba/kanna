@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { ThemeProvider } from "#client/hooks/useTheme.tsx"
-import { renderMarkdownToReact } from "./lexicalToReact"
+import { renderMarkdownToReact } from "#client/components/lexical/markdown/lexicalToReact.tsx"
 
 function render(markdown: string): string {
   return renderToStaticMarkup(

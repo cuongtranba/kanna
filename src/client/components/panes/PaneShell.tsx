@@ -2,11 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import { activeTabIdOf, type PaneLeaf, type SplitPosition } from "#client/lib/paneTree/index.ts"
 import { cn } from "#client/lib/utils.ts"
 import { PaneScopedStore } from "#client/stores/paneScopedStore.ts"
-import type { PaneContentRegistry } from "./paneContentRegistry"
-import { renderPaneContent } from "./paneContentRegistry"
-import { PaneTabStrip } from "./PaneTabStrip"
-import { selectRetainedTabIds } from "./paneRetention"
-import type { TabPresentationContext } from "./tabPresentation"
+import type { PaneContentRegistry } from "#client/components/panes/paneContentRegistry.ts"
+import { renderPaneContent } from "#client/components/panes/paneContentRegistry.ts"
+import { PaneTabStrip } from "#client/components/panes/PaneTabStrip.tsx"
+import { selectRetainedTabIds } from "#client/components/panes/paneRetention.ts"
+import type { TabPresentationContext } from "#client/components/panes/tabPresentation.ts"
 
 
 export interface SplitArgs {

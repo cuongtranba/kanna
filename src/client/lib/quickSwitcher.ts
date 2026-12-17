@@ -5,8 +5,8 @@ import type {
   SidebarData,
   SidebarProjectGroup,
 } from "#shared/types.ts"
-import { actionMatchesEvent } from "./keybindings"
-import { fileNameOfPath } from "./pathUtils"
+import { actionMatchesEvent } from "#client/lib/keybindings.ts"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 
 export const TERMINAL_CONTAINER_SELECTOR = ".kanna-terminal"

@@ -6,8 +6,8 @@ import {
   type PasteCommandType,
 } from "lexical"
 import { uploadFile } from "#client/lib/uploadFile.adapter.ts"
-import { runInlineUpload } from "./inlineUploadPending"
-import { uploadFilesIntoEditor, type UploadFileFn } from "./inlineUploads"
+import { runInlineUpload } from "#client/components/lexical/plugins/inlineUploadPending.ts"
+import { uploadFilesIntoEditor, type UploadFileFn } from "#client/components/lexical/plugins/inlineUploads.ts"
 
 
 const CLIPBOARD_EXTENSION_BY_MIME_TYPE: Record<string, string> = {

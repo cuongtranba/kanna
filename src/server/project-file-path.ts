@@ -1,6 +1,6 @@
 import path from "node:path"
-import { statPathOrNull } from "./fs-stat.adapter"
-import { isPathInside } from "./path-containment"
+import { statPathOrNull } from "#server/fs-stat.adapter.ts"
+import { isPathInside } from "#server/path-containment.ts"
 
 export interface ResolvedProjectFilePath {
   relativePath: string

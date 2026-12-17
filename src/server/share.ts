@@ -6,7 +6,7 @@ import {
   defaultCloudflaredBin,
   defaultExistsSync,
   defaultInstallCloudflared,
-} from "./share-defaults.adapter"
+} from "#server/share-defaults.adapter.ts"
 
 export interface StartedShareTunnel {
   publicUrl: string | null

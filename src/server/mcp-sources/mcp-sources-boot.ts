@@ -8,9 +8,9 @@ import { deliverInbound } from "#server/inbound/deliver-inbound.ts"
 import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 import { resolveMcpBearer } from "#server/mcp-bearer.ts"
 import type { BusSink } from "#server/service-bus/service-bus.ts"
-import { createMcpSourceConnector } from "./mcp-source-client.adapter"
-import { createFileMcpSourceCursorStore } from "./mcp-source-cursor-store.adapter"
-import { McpSourceRunner, type McpSourceClock } from "./mcp-source-runner"
+import { createMcpSourceConnector } from "#server/mcp-sources/mcp-source-client.adapter.ts"
+import { createFileMcpSourceCursorStore } from "#server/mcp-sources/mcp-source-cursor-store.adapter.ts"
+import { McpSourceRunner, type McpSourceClock } from "#server/mcp-sources/mcp-source-runner.ts"
 
 export interface McpSourcesRuntime {
   snapshot(): McpSourcesSnapshot

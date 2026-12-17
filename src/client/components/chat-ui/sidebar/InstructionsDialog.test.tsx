@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "#shared/app-settings-types.ts"
-import { InstructionsDialog } from "./InstructionsDialog"
+import { InstructionsDialog } from "#client/components/chat-ui/sidebar/InstructionsDialog.tsx"
 
 function props(overrides: Partial<Parameters<typeof InstructionsDialog>[0]> = {}) {
   return {

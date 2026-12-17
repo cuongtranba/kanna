@@ -1,11 +1,11 @@
 import { homedir } from "node:os"
 import path from "node:path"
 import { getDataDir } from "#shared/branding.ts"
-import type { StorageBackend } from "./storage/backend"
-import { FsStorageBackend } from "./storage/fs-storage.adapter"
+import type { StorageBackend } from "#server/storage/backend.ts"
+import { FsStorageBackend } from "#server/storage/fs-storage.adapter.ts"
 import type { AgentProvider, ChatHistoryPage, ModelOptions, QueuedChatMessage, StackBinding, SubagentRunSnapshot, TranscriptEntry } from "#shared/types.ts"
-import type { ChatAutomationEvent } from "./auto-continue/events"
-import * as ChatTasks from "./event-store-tasks"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import * as ChatTasks from "#server/event-store-tasks.ts"
 import { CHAT_TASK_EVENT_VERSION, claudeTaskListId, type ChatTaskEvent, type NativeTaskEvent } from "#shared/chat-tasks/types.ts"
 import { currentNativeTasks, unmigratedLegacyTasks, type ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
 import {
@@ -18,19 +18,19 @@ import {
   type TurnRunConfig,
   createEmptyState,
   isChatAutomationEvent,
-} from "./events"
-import { logOfEvent } from "./event-routes"
-import { storeLayoutFor, type StoreLayout } from "./event-logs"
-import { LogWriter } from "./event-store-writer"
-import { liveRecord, requireLiveChat } from "./event-store-lookup"
-import { SeenMessageIds } from "./seen-message-ids"
+} from "#server/events.ts"
+import { logOfEvent } from "#server/event-routes.ts"
+import { storeLayoutFor, type StoreLayout } from "#server/event-logs.ts"
+import { LogWriter } from "#server/event-store-writer.ts"
+import { liveRecord, requireLiveChat } from "#server/event-store-lookup.ts"
+import { SeenMessageIds } from "#server/seen-message-ids.ts"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "#shared/permission-policy.ts"
 import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
 import type { HarnessProblemReport } from "#shared/harness-problem.ts"
 import { FULL_ACCESS_HARNESS, type HarnessProfile } from "#shared/harness-profile.ts"
-import type { CloudflareTunnelEvent } from "./cloudflare-tunnel/events"
-import type { PushEvent, PushEventStore } from "./push/events"
-import type { ShareEvent } from "./session-share/share-projection"
+import type { CloudflareTunnelEvent } from "#server/cloudflare-tunnel/events.ts"
+import type { PushEvent, PushEventStore } from "#server/push/events.ts"
+import type { ShareEvent } from "#server/session-share/share-projection.ts"
 import {
   getSubagentRuns as getSubagentRunsFromMap,
   getSubagentRunEntriesPage as getSubagentRunEntriesPageFromMap,
@@ -38,11 +38,11 @@ import {
   runningSubagentRuns as runningSubagentRunsFromMap,
   appendSubagentEvent as appendSubagentEventFn,
   type AppendSubagentDeps,
-} from "./event-store-subagent"
+} from "#server/event-store-subagent.ts"
 import {
   danglingChatToolResolutions,
   listPendingChatTools as listPendingChatToolsFromMap,
-} from "./event-store-chat-tools"
+} from "#server/event-store-chat-tools.ts"
 import {
   getToolRequest as getToolRequestFromMap,
   listPendingToolRequests as listPendingToolRequestsFromMap,
@@ -50,13 +50,13 @@ import {
   putToolRequest as putToolRequestFn,
   resolveToolRequest as resolveToolRequestFn,
   type ToolRequestWriteDeps,
-} from "./event-store-tool-requests"
-import { recordCompactionFinished } from "./compaction"
-import { applyStoreEvent } from "./event-store-apply"
-import { ChatOpLog } from "./chat-op-log"
-import * as PeripheralEvents from "./event-store-peripheral-events.adapter"
-import * as MessageRead from "./event-store-messages.adapter"
-import * as TranscriptWrite from "./event-store-transcript-write.adapter"
+} from "#server/event-store-tool-requests.ts"
+import { recordCompactionFinished } from "#server/compaction.ts"
+import { applyStoreEvent } from "#server/event-store-apply.ts"
+import { ChatOpLog } from "#server/chat-op-log.ts"
+import * as PeripheralEvents from "#server/event-store-peripheral-events.adapter.ts"
+import * as MessageRead from "#server/event-store-messages.adapter.ts"
+import * as TranscriptWrite from "#server/event-store-transcript-write.adapter.ts"
 import {
   createBootState,
   initializeEventStore,
@@ -66,8 +66,8 @@ import {
   migrateLegacyTranscripts as migrateLegacyTranscriptsFn,
   type EventStoreInitDeps,
   type LegacyTranscriptStats,
-} from "./event-store-init"
-import { writeSidebarOrderFile } from "./event-store-snapshot"
+} from "#server/event-store-init.ts"
+import { writeSidebarOrderFile } from "#server/event-store-snapshot.ts"
 import {
   buildAddProjectToStackEvent,
   buildChatPolicyOverrideEvent,
@@ -105,7 +105,7 @@ import {
   buildTurnFinishedEvent,
   buildTurnStartedEvent,
   computeNewSidebarOrder,
-} from "./event-store-write-ops"
+} from "#server/event-store-write-ops.ts"
 
 export type TurnOutcome = "finished" | "failed" | "cancelled"
 
@@ -325,7 +325,7 @@ export class EventStore implements PushEventStore {
   async createChat(
     projectId: string,
     options?: { stackId?: string; stackBindings?: StackBinding[] },
-  ): Promise<import("./events").ChatRecord> {
+  ): Promise<import("#server/events.ts").ChatRecord> {
     const event = buildCreateChatEvent(
       { projectsById: this.state.projectsById, stacksById: this.state.stacksById },
       projectId,
@@ -437,7 +437,7 @@ export class EventStore implements PushEventStore {
     await this.commit(buildTurnStartedEvent(this.state.chatsById, chatId, runConfig))
   }
 
-  tap: import("./service-bus/event-store-tap").EventStoreTap | null = null
+  tap: import("#server/service-bus/event-store-tap.ts").EventStoreTap | null = null
 
   subscribeTurnTerminal(listener: TurnTerminalListener): () => void {
     this.turnTerminalListeners.add(listener)

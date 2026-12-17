@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
 import { INBOX_REPORT_TOOL_NAME } from "#shared/tools.ts"
-import { renderInstructPrompt, renderReplyPrompt } from "./reply-prompt"
+import { renderInstructPrompt, renderReplyPrompt } from "#shared/inbound/reply-prompt.ts"
 
 const MESSAGE = { from: "ada@example.com", subject: "Hello" }
 

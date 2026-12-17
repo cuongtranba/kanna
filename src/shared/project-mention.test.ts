@@ -3,7 +3,7 @@ import {
   buildProjectMentionIndex,
   parseProjectMentionSlugs,
   resolveProjectMentions,
-} from "./project-mention"
+} from "#shared/project-mention.ts"
 
 describe("buildProjectMentionIndex", () => {
   test("uses the basename when it is unique", () => {

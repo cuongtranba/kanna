@@ -1,5 +1,5 @@
 
-import type { CardLink } from "./types"
+import type { CardLink } from "#shared/boards/types.ts"
 
 export const BLOCKED_BY = "blocked_by" as const
 

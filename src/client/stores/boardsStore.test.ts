@@ -4,7 +4,7 @@ import {
   selectBoardPageSize,
   useBoardsStore,
   type BoardsState,
-} from "./boardsStore"
+} from "#client/stores/boardsStore.ts"
 import type { BoardViewSnapshot } from "#shared/boards/types.ts"
 
 function view(cursors: Record<string, string | null>): BoardViewSnapshot {

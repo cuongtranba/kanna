@@ -1,6 +1,6 @@
 import { withScopedStore } from "#client/lib/createScopedStore.tsx"
-import { ShikiHtmlStore } from "./useShikiHtml.store"
-import { resolveShikiLang, stripShikiWrappers, useShikiHtml } from "./useShikiHtml"
+import { ShikiHtmlStore } from "#client/components/messages/useShikiHtml.store.ts"
+import { resolveShikiLang, stripShikiWrappers, useShikiHtml } from "#client/components/messages/useShikiHtml.ts"
 
 function HighlightedCodeInner({ source, lang }: { source: string; lang: string }) {
   const resolvedLang = resolveShikiLang(lang)

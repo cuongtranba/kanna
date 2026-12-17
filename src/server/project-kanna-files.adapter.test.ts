@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "vite-plus/test"
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { removeProjectKannaFiles } from "./project-kanna-files.adapter"
+import { removeProjectKannaFiles } from "#server/project-kanna-files.adapter.ts"
 
 const roots: string[] = []
 

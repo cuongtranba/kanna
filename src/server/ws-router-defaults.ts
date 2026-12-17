@@ -10,7 +10,7 @@ import type {
   Subagent,
   SubagentPatch,
 } from "#shared/types.ts"
-import { defaultAppSettingsSnapshot, type AppSettingsManager } from "./app-settings"
+import { defaultAppSettingsSnapshot, type AppSettingsManager } from "#server/app-settings.ts"
 
 function mergeSubagentModelOptions(
   current: Subagent["modelOptions"],

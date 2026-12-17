@@ -1,7 +1,7 @@
 import path from "node:path"
 import type { SlashCommand } from "#shared/types.ts"
 import type { SkillRosterEntry } from "#shared/kanna-system-prompt.ts"
-import type { CatalogKind, CatalogScope, RawCatalogEntry } from "./local-catalog-io.adapter"
+import type { CatalogKind, CatalogScope, RawCatalogEntry } from "#server/local-catalog-io.adapter.ts"
 
 export interface LocalCatalogScanner {
   (args: { cwd: string; homeDir?: string }): RawCatalogEntry[]

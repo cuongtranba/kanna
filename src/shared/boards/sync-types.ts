@@ -1,5 +1,5 @@
 
-import type { ProviderId, RemoteSourceRef, SyncBinding, SyncConflict } from "./types"
+import type { ProviderId, RemoteSourceRef, SyncBinding, SyncConflict } from "#shared/boards/types.ts"
 
 export interface RemoteItem {
   externalId: string

@@ -3,7 +3,7 @@ import { useEffect, type PointerEvent as ReactPointerEvent } from "react"
 import { createPortal } from "react-dom"
 import { Minus, Plus, RotateCcw, X } from "lucide-react"
 import { Button } from "#client/components/ui/button.tsx"
-import { MermaidZoomModalStore } from "./MermaidZoomModal.store"
+import { MermaidZoomModalStore } from "#client/components/messages/MermaidZoomModal.store.ts"
 import type { DomPort } from "#client/ports/index.ts"
 import { domAdapter } from "#client/adapters/index.ts"
 

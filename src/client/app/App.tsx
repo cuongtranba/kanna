@@ -17,30 +17,30 @@ import type { ChatSoundPreference } from "#client/stores/chatSoundPreferencesSto
 import { selectChatSoundId, selectChatSoundPreference, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { usePluginContributions } from "#client/plugins/usePluginContributions.ts"
 import { playChatNotificationSound, shouldPlayChatSound } from "#client/lib/chatSounds.ts"
-import { useInboxToasts } from "./useInboxToasts"
-import { useWaitingChatTabs } from "./useWaitingChatTabs"
-import { getChatSoundBurstCount, getNotificationTitle } from "./chatNotifications"
+import { useInboxToasts } from "#client/app/useInboxToasts.ts"
+import { useWaitingChatTabs } from "#client/app/useWaitingChatTabs.ts"
+import { getChatSoundBurstCount, getNotificationTitle } from "#client/app/chatNotifications.ts"
 import { cn } from "#client/lib/utils.ts"
 import { SHELL_CONTENT_CARD_CLASS } from "#client/lib/shellChrome.ts"
 import { selectIsAnySpawning, useNewSessionStore } from "#client/stores/newSessionStore.ts"
-import { KannaSidebar } from "./KannaSidebar"
-import { useSidebarActions } from "./useSidebarActions"
+import { KannaSidebar } from "#client/app/KannaSidebar.tsx"
+import { useSidebarActions } from "#client/app/useSidebarActions.ts"
 import { QuickSwitcher } from "#client/components/quick-switcher/QuickSwitcher.tsx"
 import { useQuickSwitcherHotkey } from "#client/hooks/useQuickSwitcherHotkey.ts"
-import { AppBootstrap } from "./AppBootstrap"
-import { SharePage } from "./share-view/SharePage"
-import { useKannaState } from "./useKannaState"
-import { KannaSocketProvider } from "./KannaSocketProvider"
-import { AppGlobalProvider } from "./AppGlobalProvider"
-import { useSidebarSwipeGesture } from "./sidebarSwipeGesture"
-import { createDrawerVisual, usePresentDrawerOnToggle } from "./drawerVisual"
+import { AppBootstrap } from "#client/app/AppBootstrap.tsx"
+import { SharePage } from "#client/app/share-view/SharePage.tsx"
+import { useKannaState } from "#client/app/useKannaState.ts"
+import { KannaSocketProvider } from "#client/app/KannaSocketProvider.tsx"
+import { AppGlobalProvider } from "#client/app/AppGlobalProvider.tsx"
+import { useSidebarSwipeGesture } from "#client/app/sidebarSwipeGesture.ts"
+import { createDrawerVisual, usePresentDrawerOnToggle } from "#client/app/drawerVisual.ts"
 import { selectInboxUnreadCount, useInboxStore } from "#client/stores/inboxStore.ts"
 import { useViewportStore, useViewportSubscription } from "#client/stores/viewportStore.ts"
 import { isMobileViewport } from "#client/lib/viewport.ts"
 import type { AppSettingsSnapshot, LocalProjectSummary } from "#shared/types.ts"
 import { log } from "#shared/log.ts"
 import { useAppShellStore } from "#client/stores/appShellStore.ts"
-import { PasswordScreenStore } from "./PasswordScreen.store"
+import { PasswordScreenStore } from "#client/app/PasswordScreen.store.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import type { StoragePort } from "#client/ports/storagePort.ts"
@@ -74,7 +74,7 @@ const WORKSPACE_PATHS = [
   "/boards/stack/:stackId/:boardId",
   PLUGIN_PAGE_ROUTE_PATTERN,
 ] as const
-const WorkspacePage = lazy(() => import("./ChatPage").then((module) => ({ default: module.WorkspacePage })))
+const WorkspacePage = lazy(() => import("#client/app/ChatPage/index.tsx").then((module) => ({ default: module.WorkspacePage })))
 
 function DeferredRoute({ children }: { children: ReactNode }) {
   return <Suspense fallback={<AppBootstrap label="Opening workspace" />}>{children}</Suspense>

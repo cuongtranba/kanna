@@ -1,6 +1,6 @@
 
 import type { CronSkipReason } from "#shared/cron/types.ts"
-import { cronJobKey, cronJobKeyPrefix } from "./job-key"
+import { cronJobKey, cronJobKeyPrefix } from "#server/cron/job-key.ts"
 
 export const SKIP_FLUSH_WINDOW_MS = 60_000
 

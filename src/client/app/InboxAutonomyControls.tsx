@@ -7,7 +7,7 @@ import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
 import { inboxAutonomyView, isAgentPaused, SOURCE_DEFAULT_VALUE, type InboxAutonomyView } from "#client/lib/inboxAutonomy.ts"
 import { selectMcpSources, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 function AgentPausedChip({ thread }: { thread: InboxThread }) {
   const socket = useOptionalKannaSocket()

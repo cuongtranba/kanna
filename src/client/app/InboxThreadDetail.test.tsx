@@ -7,9 +7,9 @@ import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { waitFor } from "#client/lib/testing/waitFor.ts"
 import type { WebSocketLike, WebSocketPort } from "#client/ports/webSocketPort.ts"
 import { useInboxStore } from "#client/stores/inboxStore.ts"
-import { InboxThreadDetail } from "./InboxThreadDetail"
-import { KannaSocketProvider } from "./KannaSocketProvider"
-import { KannaSocket } from "./socket"
+import { InboxThreadDetail } from "#client/app/InboxThreadDetail.tsx"
+import { KannaSocketProvider } from "#client/app/KannaSocketProvider.tsx"
+import { KannaSocket } from "#client/app/socket.ts"
 
 function outbound(overrides: Partial<InboxOutboundMessage>): InboxOutboundMessage {
   return { id: "o1", ts: 2000, text: "on my way", by: "you", status: "sent", ...overrides }

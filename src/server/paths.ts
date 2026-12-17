@@ -1,6 +1,6 @@
 import { homedir } from "node:os"
 import path from "node:path"
-import { isPathInside } from "./path-containment"
+import { isPathInside } from "#server/path-containment.ts"
 
 export type RealpathFn = (p: string) => string
 

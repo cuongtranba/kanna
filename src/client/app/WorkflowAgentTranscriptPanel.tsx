@@ -5,7 +5,7 @@ import { processTranscriptMessages } from "#client/lib/parseTranscript.ts"
 import { onRejected } from "#shared/errors.ts"
 import { SubagentEntryRow } from "#client/components/messages/SubagentEntryRow.tsx"
 import { SubagentTranscriptFetchProvider } from "#client/components/messages/subagent-fetch-context.tsx"
-import { WorkflowAgentTranscriptStore } from "./WorkflowAgentTranscriptPanel.store"
+import { WorkflowAgentTranscriptStore } from "#client/app/WorkflowAgentTranscriptPanel.store.ts"
 
 export interface WorkflowAgentTranscriptPanelProps {
   runId: string

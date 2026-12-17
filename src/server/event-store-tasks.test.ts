@@ -6,7 +6,7 @@ import { currentNativeTasks, unmigratedLegacyTasks } from "#shared/chat-tasks/re
 import { normalizeToolCall } from "#shared/tools.ts"
 import type { JsonObject } from "#shared/json.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
-import { EventStore } from "./event-store"
+import { EventStore } from "#server/event-store.ts"
 
 const tempDirs: string[] = []
 

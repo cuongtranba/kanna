@@ -8,7 +8,7 @@ import {
   hasActiveTextSelection,
   isTextEntryTarget,
   resolveChatFocusAction,
-} from "./chatFocusPolicy"
+} from "#client/app/chatFocusPolicy.ts"
 import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "#client/lib/focusOverlay.ts"
 
 class FakeElement {

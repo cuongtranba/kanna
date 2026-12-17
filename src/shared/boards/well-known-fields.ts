@@ -1,4 +1,4 @@
-import type { CardContent, FieldValue } from "./types"
+import type { CardContent, FieldValue } from "#shared/boards/types.ts"
 
 export const WELL_KNOWN_FIELDS = ["description", "labels", "assignee", "acceptanceCriteria", "externalUrl"] as const
 

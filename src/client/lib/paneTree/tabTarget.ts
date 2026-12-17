@@ -1,6 +1,6 @@
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
-import { resolvePageRoute } from "./pageTabs"
-import type { PaneTabKind, PaneTabTarget } from "./types"
+import { resolvePageRoute } from "#client/lib/paneTree/pageTabs.ts"
+import type { PaneTabKind, PaneTabTarget } from "#client/lib/paneTree/types.ts"
 
 const SINGLETON_KINDS: ReadonlySet<PaneTabKind> = new Set<PaneTabKind>(["changes"])
 

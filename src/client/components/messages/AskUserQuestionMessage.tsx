@@ -4,9 +4,9 @@ import type { HydratedToolCall, AskUserQuestionItem, AskUserQuestionAnswerMap } 
 import { errorMessage } from "#shared/errors.ts"
 import { cn } from "#client/lib/utils.ts"
 import { askUserQuestionAnswerFor, askUserQuestionKey } from "#client/lib/askUserQuestionJson.ts"
-import { useTranscriptRenderOptions } from "./render-context"
-import { AskUserQuestionInteractive } from "./AskUserQuestionInteractive"
-import { AskUserQuestionMessageStore } from "./AskUserQuestionMessage.store"
+import { useTranscriptRenderOptions } from "#client/components/messages/render-context.tsx"
+import { AskUserQuestionInteractive } from "#client/components/messages/AskUserQuestionInteractive.tsx"
+import { AskUserQuestionMessageStore } from "#client/components/messages/AskUserQuestionMessage.store.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 

@@ -6,9 +6,9 @@ import { AgentCoordinator } from "#server/agent-coordinator.ts"
 import { EventStore } from "#server/event-store.ts"
 import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
-import type { ChatAutomationEvent } from "./events"
-import { ClaudeLimitDetector } from "./limit-detector"
-import { ScheduleManager, type Clock } from "./schedule-manager"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { ClaudeLimitDetector } from "#server/auto-continue/limit-detector.ts"
+import { ScheduleManager, type Clock } from "#server/auto-continue/schedule-manager.ts"
 
 
 class FakeClock implements Clock {

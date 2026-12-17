@@ -3,9 +3,9 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
-import { handleProjectPathsCommand, handleUploadDeleteCommand } from "./ws-router-project-files"
-import { listProjectPaths } from "./project-paths"
-import { deleteProjectUpload, persistProjectUpload } from "./uploads"
+import { handleProjectPathsCommand, handleUploadDeleteCommand } from "#server/ws-router-project-files.ts"
+import { listProjectPaths } from "#server/project-paths.ts"
+import { deleteProjectUpload, persistProjectUpload } from "#server/uploads.ts"
 
 const tempDirs: string[] = []
 

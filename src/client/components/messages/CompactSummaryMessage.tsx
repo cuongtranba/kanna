@@ -1,6 +1,6 @@
 import {  Minimize } from "lucide-react"
 import type { TranscriptMessageOf } from "#shared/types.ts"
-import { MetaRow, MetaLabel, ExpandableRow, VerticalLineContainer } from "./shared"
+import { MetaRow, MetaLabel, ExpandableRow, VerticalLineContainer } from "#client/components/messages/shared.tsx"
 import { renderMarkdownToReact } from "#client/components/lexical/markdown/lexicalToReact.tsx"
 
 interface Props {

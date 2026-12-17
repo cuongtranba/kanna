@@ -16,13 +16,13 @@ import type {
   TaskUpdateToolResult,
   TodoItem,
   WorkflowToolResult,
-} from "./types"
-import { isJsonObject, type JsonObject, type JsonValue } from "./json"
-import { isTaskStatus } from "./tool-call-types"
-import { beaconToolOp, summarizeBeaconCall } from "./beacon-tools"
-import { SEND_CHAT_MESSAGE_TOOL, WAIT_FOR_CHAT_MESSAGE_TOOL } from "./peer-messaging/tool-names"
+} from "#shared/types.ts"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { isTaskStatus } from "#shared/tool-call-types.ts"
+import { beaconToolOp, summarizeBeaconCall } from "#shared/beacon-tools.ts"
+import { SEND_CHAT_MESSAGE_TOOL, WAIT_FOR_CHAT_MESSAGE_TOOL } from "#shared/peer-messaging/tool-names.ts"
 
-export * from "./beacon-tools"
+export * from "#shared/beacon-tools.ts"
 
 export const KANNA_MCP_SERVER_NAME = "kanna"
 

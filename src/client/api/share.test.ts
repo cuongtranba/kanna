@@ -1,6 +1,6 @@
 
 import { describe, expect, test } from "vite-plus/test"
-import { fetchShareSnapshot, shareQueryKeys, shareQueryOptions } from "./share"
+import { fetchShareSnapshot, shareQueryKeys, shareQueryOptions } from "#client/api/share.ts"
 import { makeFakeHttpPort } from "#client/adapters/testing/makeFakePorts.ts"
 
 const MOCK_SNAPSHOT = {

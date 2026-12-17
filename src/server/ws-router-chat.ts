@@ -4,8 +4,8 @@ import type { ChatHistoryPage, StackBinding } from "#shared/types.ts"
 import type { ClientCommand, CommandResult, ServerEnvelope } from "#shared/protocol.ts"
 import type { ChatPermissionPolicyOverride, ToolRequestDecision } from "#shared/permission-policy.ts"
 import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
-import { ackResult } from "./ws-router-ack"
-import { deleteChatCascade } from "./chat-teardown"
+import { ackResult } from "#server/ws-router-ack.ts"
+import { deleteChatCascade } from "#server/chat-teardown.ts"
 
 
 export interface ChatStoreDep {

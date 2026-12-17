@@ -4,7 +4,7 @@ import { SegmentedControl, type SegmentedOption } from "#client/components/ui/se
 import { Textarea } from "#client/components/ui/textarea.tsx"
 import { INBOX_AUTONOMY_LEVEL_LABEL } from "#client/lib/inboxAutonomy.ts"
 import type { McpSourceDraft } from "#client/lib/mcpSourceDraft.ts"
-import { Field } from "./McpSourceFormField"
+import { Field } from "#client/app/McpSourceFormField.tsx"
 
 const LEVEL_OPTIONS: SegmentedOption<McpSourceDraft["autonomyLevel"]>[] = INBOX_AUTONOMY_LEVELS.map((level) => ({
   value: level,

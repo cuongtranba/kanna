@@ -11,8 +11,8 @@ import type {
   ITooltipSpec,
 } from "@visactor/vchart"
 import { formatMetricValue } from "#shared/genui/index.ts"
-import type { ChartModel, ChartPoint, ChartSeries, SeriesRole } from "./chart-model"
-import type { ChartTheme } from "./chart-theme"
+import type { ChartModel, ChartPoint, ChartSeries, SeriesRole } from "#client/components/genui/charts/chart-model.ts"
+import type { ChartTheme } from "#client/components/genui/charts/chart-theme.ts"
 
 export const BAR_MAX_WIDTH = 24
 export const LINE_WIDTH = 2

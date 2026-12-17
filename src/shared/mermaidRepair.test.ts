@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { repairMermaidSource } from "./mermaidRepair"
+import { repairMermaidSource } from "#shared/mermaidRepair.ts"
 
 describe("repairMermaidSource", () => {
   test("leaves a diagram with no known defect byte-identical", () => {

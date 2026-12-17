@@ -1,5 +1,5 @@
-import { clampPairSizes, normalizeSizes, redistributeToMinimum } from "./sizes"
-import { buildTabId, tabTargetsEqual } from "./tabTarget"
+import { clampPairSizes, normalizeSizes, redistributeToMinimum } from "#client/lib/paneTree/sizes.ts"
+import { buildTabId, tabTargetsEqual } from "#client/lib/paneTree/tabTarget.ts"
 import {
   collectPanes,
   createGroup,
@@ -13,7 +13,7 @@ import {
   getTreeDepth,
   insertTabIntoPane,
   replaceNodeAtPath,
-} from "./tree"
+} from "#client/lib/paneTree/tree.ts"
 import {
   DEFAULT_PANE_ID,
   MAX_TREE_DEPTH,
@@ -24,7 +24,7 @@ import {
   type SplitPosition,
   isGroup,
   isPane,
-} from "./types"
+} from "#client/lib/paneTree/types.ts"
 
 
 function directionOf(position: SplitPosition) {

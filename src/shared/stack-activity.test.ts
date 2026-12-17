@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import { EMPTY_CHAT_ACTIVITY, type ChatActivity } from "./types"
+import { EMPTY_CHAT_ACTIVITY, type ChatActivity } from "#shared/types.ts"
 import {
   EMPTY_STACK_ACTIVITY,
   aggregateStackActivity,
   formatStackActivity,
-} from "./stack-activity"
+} from "#shared/stack-activity.ts"
 
 function activity(overrides: Partial<ChatActivity> = {}): ChatActivity {
   return { ...EMPTY_CHAT_ACTIVITY, ...overrides }

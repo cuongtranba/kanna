@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { applyChatOps } from "./chat-ops"
-import type { ChatOp } from "./chat-ops"
-import type { ChatRuntime, ChatSnapshot, SubagentRunSummary, TranscriptEntry } from "./types"
+import { applyChatOps } from "#shared/chat-ops.ts"
+import type { ChatOp } from "#shared/chat-ops.ts"
+import type { ChatRuntime, ChatSnapshot, SubagentRunSummary, TranscriptEntry } from "#shared/types.ts"
 
 function makeRuntime(overrides?: Partial<ChatRuntime>): ChatRuntime {
   return {

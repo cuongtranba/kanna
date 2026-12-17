@@ -7,7 +7,7 @@ import { cn } from "#client/lib/utils.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useGlobalInstructionsStore } from "#client/stores/globalInstructionsStore.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import type { KannaState } from "./useKannaState"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 const GLOBAL_INSTRUCTIONS_SAVE_KEY = "settings.globalInstructions"
 

@@ -1,7 +1,7 @@
 
 import { useCallback } from "react"
 import { surfaceCommandError } from "#client/lib/commandFeedback.ts"
-import type { KannaSocket } from "./socket"
+import type { KannaSocket } from "#client/app/socket.ts"
 
 export interface StackCommands {
   handleCreateStack: (title: string, projectIds: string[], instructions?: string) => Promise<void>

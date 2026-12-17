@@ -2,8 +2,8 @@ import { BEACON_SOCKET_ROUTE } from "#shared/beacon-protocol.ts"
 import { TRANSFER_COMPLETE_ROUTE, TRANSFER_ROUTE } from "#shared/beacon-transfer.ts"
 import { API_PATH_PREFIX, HTTP_ROUTES } from "#shared/http-routes.ts"
 import { WEBHOOK_ROUTE_PATTERN } from "#shared/webhooks/types.ts"
-import { hasSessionCookie, originMatchesRequest } from "./auth"
-import { isRemoteMcpOAuthPath, OAUTH_PAGE_PATHS, REMOTE_MCP_PATH } from "./remote-mcp/oauth-paths"
+import { hasSessionCookie, originMatchesRequest } from "#server/auth.ts"
+import { isRemoteMcpOAuthPath, OAUTH_PAGE_PATHS, REMOTE_MCP_PATH } from "#server/remote-mcp/oauth-paths.ts"
 
 export interface RequestOriginGuardOptions {
   hasPassword: boolean

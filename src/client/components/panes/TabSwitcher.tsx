@@ -10,7 +10,7 @@ import type { KeybindingsSnapshot } from "#shared/types.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { Kbd, KbdGroup } from "#client/components/ui/kbd.tsx"
-import { describeTab, type TabPresentation, type TabPresentationContext } from "./tabPresentation"
+import { describeTab, type TabPresentation, type TabPresentationContext } from "#client/components/panes/tabPresentation.ts"
 
 const LIST_ID = "tab-switcher-list"
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createRoot } from "react-dom/client"
 import { act } from "react"
-import { CardDependencies, type BlockerCandidate } from "./CardDependencies"
+import { CardDependencies, type BlockerCandidate } from "#client/components/boards/CardDependencies.tsx"
 import type { CardBlocker } from "#shared/boards/dependencies.ts"
 import type { ClientCommand } from "#shared/protocol.ts"
 

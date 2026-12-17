@@ -1,7 +1,7 @@
 import path from "node:path"
 import { LOG_PREFIX } from "#shared/branding.ts"
 import { log } from "#shared/log.ts"
-import type { StorageBackend } from "./storage/backend"
+import type { StorageBackend } from "#server/storage/backend.ts"
 
 export interface JsonlRecord<T> {
   value: T

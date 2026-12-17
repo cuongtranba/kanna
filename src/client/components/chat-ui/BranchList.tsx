@@ -6,7 +6,7 @@ import { pendingActionKey, usePendingAction } from "#client/stores/pendingAction
 import { Input } from "#client/components/ui/input.tsx"
 import { SectionCaption } from "#client/components/ui/plate.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
-import { formatRelativeTime } from "./repositoryWorkspace"
+import { formatRelativeTime } from "#client/components/chat-ui/repositoryWorkspace.ts"
 
 export function BranchSearchInput({
   value,

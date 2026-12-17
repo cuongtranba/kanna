@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { AgentProvider } from "#shared/types.ts"
-import type { ChatRecord, ChatTimingState, ProjectRecord, StackRecord, StoreState } from "./events"
-import type { ChatAutomationEvent } from "./auto-continue/events"
+import type { ChatRecord, ChatTimingState, ProjectRecord, StackRecord, StoreState } from "#server/events.ts"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import { MAX_RECENT_CRON_RUNS } from "#shared/cron/types.ts"
 import {
   applyChatLifecycleEvent,
@@ -12,7 +12,7 @@ import {
   getForkedChatTitle,
   normalizeSidebarProjectOrder,
   updateChatTiming,
-} from "./event-store-chat-lifecycle"
+} from "#server/event-store-chat-lifecycle.ts"
 
 
 const TS = 1_700_000_000_000

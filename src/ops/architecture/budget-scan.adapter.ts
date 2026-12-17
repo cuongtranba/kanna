@@ -11,8 +11,8 @@ import {
   type ModuleMeasurement,
   type PatternBudget,
   type PatternMeasurement,
-} from "./budget"
-import { countCloneBlocks, findLeakedLiterals, type SourceText } from "./duplication"
+} from "#ops/architecture/budget.ts"
+import { countCloneBlocks, findLeakedLiterals, type SourceText } from "#ops/architecture/duplication.ts"
 
 const SOURCE_EXTENSIONS = [".ts", ".tsx"]
 

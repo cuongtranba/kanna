@@ -18,14 +18,14 @@ import type { SocketStatus } from "#client/app/socket.ts"
 import { PageHeader } from "#client/app/PageHeader.tsx"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 import { cn } from "#client/lib/utils.ts"
-import { NewProjectModal } from "./NewProjectModal"
-import { Button } from "./ui/button"
-import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip"
+import { NewProjectModal } from "#client/components/NewProjectModal.tsx"
+import { Button } from "#client/components/ui/button.tsx"
+import { Tooltip, TooltipContent, TooltipTrigger } from "#client/components/ui/tooltip.tsx"
 import { useCopyFeedback } from "#client/stores/copyFeedbackStore.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 import type { ProjectRequest } from "#client/lib/projectRequest.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { CREATE_PROJECT_KEY, openProjectKey } from "./chat-ui/sidebar/sidebarPendingActions"
+import { CREATE_PROJECT_KEY, openProjectKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 
 interface LocalDevProps {
   connectionStatus: SocketStatus

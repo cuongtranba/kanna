@@ -8,7 +8,7 @@ import { startKannaServer } from "#server/server.ts"
 import { finishingClaudeSession } from "#server/test-helpers/finishing-claude-session.ts"
 import { parkingClaudeSession } from "#server/test-helpers/parking-claude-session.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
-import { allowlistedEgressPolicy, createWebhookEgress } from "./webhook-egress.adapter"
+import { allowlistedEgressPolicy, createWebhookEgress } from "#server/remote-mcp/webhook-egress.adapter.ts"
 
 const PASSWORD = "secret"
 const TEST_TIMEOUT_MS = 30_000

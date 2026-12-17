@@ -12,7 +12,7 @@ import {
 import type { McpServerConfig } from "#shared/mcp-types.ts"
 import type { InboundDelivery, InboundDeliveryResult } from "#server/inbound/deliver-inbound.ts"
 import { addCounter, MCP_SOURCE_ERRORS, MCP_SOURCE_ITEMS } from "#server/observability.ts"
-import { fetcherFor, textAt, type McpSourceFetcher } from "./mcp-source-fetch"
+import { fetcherFor, textAt, type McpSourceFetcher } from "#server/mcp-sources/mcp-source-fetch.ts"
 
 export class McpToolRejectedError extends Error {
   constructor(message: string) {

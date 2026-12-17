@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { getAppleMobileWebAppStatusBarStyle, syncThemeMetadata } from "./useTheme"
+import { getAppleMobileWebAppStatusBarStyle, syncThemeMetadata } from "#client/hooks/useTheme.tsx"
 import type { ComputedStyleLike, DomPort } from "#client/ports/domPort.ts"
 
 function createFakeDomPort(overrides: Partial<DomPort> = {}): DomPort {

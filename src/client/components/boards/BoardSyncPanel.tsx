@@ -3,7 +3,7 @@ import { X } from "lucide-react"
 import { Button } from "#client/components/ui/button.tsx"
 import { Input } from "#client/components/ui/input.tsx"
 import { SegmentedControl, type SegmentedOption } from "#client/components/ui/segmented-control.tsx"
-import { BoardSyncPanelStore } from "./BoardSyncPanel.store"
+import { BoardSyncPanelStore } from "#client/components/boards/BoardSyncPanel.store.ts"
 import {
   formatRepoSlug,
   parseRepoSlug,

@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
 import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
-import { describeEnvelope, describeMessageText } from "./describe"
+import { describeEnvelope, describeMessageText } from "#shared/inbox/describe.ts"
 
 function envelope(subject: string, payload: BusEnvelope["payload"]): BusEnvelope {
   return {

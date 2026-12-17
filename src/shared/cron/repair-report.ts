@@ -1,7 +1,7 @@
 
-import { cronModeConsequence } from "./arm-summary"
-import { CRON_SHORTCUTS } from "./parse-schedule"
-import type { CronParseError } from "./types"
+import { cronModeConsequence } from "#shared/cron/arm-summary.ts"
+import { CRON_SHORTCUTS } from "#shared/cron/parse-schedule.ts"
+import type { CronParseError } from "#shared/cron/types.ts"
 import { ARM_CRON_TOOL_NAME, VALIDATE_CRON_TOOL_NAME } from "#shared/tools.ts"
 
 export function formatCronDefect(error: CronParseError): string {

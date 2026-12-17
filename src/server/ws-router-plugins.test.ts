@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
-import type { PluginService } from "./plugins/plugin-service"
-import { handlePluginsCommand } from "./ws-router-plugins"
+import type { PluginService } from "#server/plugins/plugin-service.ts"
+import { handlePluginsCommand } from "#server/ws-router-plugins.ts"
 
 function fakeService(reloaded: string[]): PluginService {
   return {

@@ -8,7 +8,7 @@ import { formatSidebarAgeLabel } from "#client/lib/formatters.ts"
 import { retryInboxProblem, retryProblemActionKey } from "#client/lib/inboxActions.ts"
 import { useInboxStore } from "#client/stores/inboxStore.ts"
 import { usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 const ROW_CLASS = "pb-3 pl-[76px] pr-4"
 const NOTE_LABEL = "What did you fix? (optional)"

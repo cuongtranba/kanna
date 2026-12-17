@@ -9,9 +9,9 @@ import { formatContextWindowTokens } from "#client/lib/contextWindow.ts"
 import { processTranscriptMessages } from "#client/lib/parseTranscript.ts"
 import { onRejected } from "#shared/errors.ts"
 import type { SubagentTaskResult, SubagentToolStats } from "#shared/types.ts"
-import { SubagentEntryRow } from "./SubagentEntryRow"
-import { useSubagentTranscriptFetch } from "./subagent-fetch-context"
-import { SubagentTaskMessageStore } from "./SubagentTaskMessage.store"
+import { SubagentEntryRow } from "#client/components/messages/SubagentEntryRow.tsx"
+import { useSubagentTranscriptFetch } from "#client/components/messages/subagent-fetch-context.tsx"
+import { SubagentTaskMessageStore } from "#client/components/messages/SubagentTaskMessage.store.ts"
 
 interface Props {
   subagentType?: string

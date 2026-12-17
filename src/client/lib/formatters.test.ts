@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { formatBashCommandTitle, formatSidebarAgeLabel, truncateEndEllipsis } from "./formatters"
+import { formatBashCommandTitle, formatSidebarAgeLabel, truncateEndEllipsis } from "#client/lib/formatters.ts"
 
 describe("formatBashCommandTitle", () => {
   test("unwraps codex zsh -lc commands", () => {

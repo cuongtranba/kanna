@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { mergeAppSettingsPatch } from "./merge-settings-sections"
+import { mergeAppSettingsPatch } from "#shared/settings/merge-settings-sections.ts"
 import { defaultAppSettingsSnapshot } from "#server/app-settings.ts"
 
 describe("mergeAppSettingsPatch", () => {

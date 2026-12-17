@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { getIgnoreFolderEntryFromDiffPath } from "./gitSidebarPaths"
+import { getIgnoreFolderEntryFromDiffPath } from "#client/app/ChatPage/gitSidebarPaths.ts"
 
 describe("getIgnoreFolderEntryFromDiffPath", () => {
   test("returns the parent folder with a trailing slash", () => {

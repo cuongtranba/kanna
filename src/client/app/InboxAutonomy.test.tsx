@@ -11,10 +11,10 @@ import { waitFor } from "#client/lib/testing/waitFor.ts"
 import type { WebSocketLike, WebSocketPort } from "#client/ports/webSocketPort.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useInboxStore } from "#client/stores/inboxStore.ts"
-import { InboxFilterBar } from "./InboxFilterBar"
-import { InboxThreadDetail } from "./InboxThreadDetail"
-import { KannaSocketProvider } from "./KannaSocketProvider"
-import { KannaSocket } from "./socket"
+import { InboxFilterBar } from "#client/app/InboxFilterBar.tsx"
+import { InboxThreadDetail } from "#client/app/InboxThreadDetail.tsx"
+import { KannaSocketProvider } from "#client/app/KannaSocketProvider.tsx"
+import { KannaSocket } from "#client/app/socket.ts"
 
 const REPLY_TARGET: McpSource["reply"] = { tool: "send", args: { text: "{{reply.text}}" }, resultIdPath: "" }
 const HOUR_MS = 60 * 60 * 1000

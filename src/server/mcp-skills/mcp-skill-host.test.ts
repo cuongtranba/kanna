@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { McpSkillHost } from "./mcp-skill-host"
+import { McpSkillHost } from "#server/mcp-skills/mcp-skill-host.ts"
 import {
   ACME_REFUNDS as ACME,
   REFUNDS_POLICY as POLICY,
@@ -8,7 +8,7 @@ import {
   manualClock,
   stdioServer,
   type SkillServerSpec,
-} from "./test-helpers/in-process-skill-port"
+} from "#server/mcp-skills/test-helpers/in-process-skill-port.ts"
 import type { McpServerConfig } from "#shared/mcp-types.ts"
 
 const NONE: ReadonlySet<string> = new Set()

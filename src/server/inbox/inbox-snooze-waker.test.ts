@@ -4,7 +4,7 @@ import type { InboxThread } from "#shared/inbox/types.ts"
 import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 import { createFakeAutopilotClock } from "#server/test-helpers/autopilot-clock.ts"
 import { createInboxHarness } from "#server/test-helpers/inbox-harness.ts"
-import { startInboxSnoozeWaker } from "./inbox-snooze-waker"
+import { startInboxSnoozeWaker } from "#server/inbox/inbox-snooze-waker.ts"
 
 const START = 1_000_000
 const HOUR_MS = 3_600_000

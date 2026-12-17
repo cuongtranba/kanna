@@ -1,6 +1,6 @@
 import type { ChatSnapshot, ShareError } from "#shared/session-share/types.ts"
-import type { ShareResult } from "./index"
-import { isShareTokenId } from "./token"
+import type { ShareResult } from "#server/session-share/index.ts"
+import { isShareTokenId } from "#server/session-share/token.ts"
 
 interface ShareReadSurface {
   getShare(tokenId: string): Promise<ShareResult<{ snapshot: ChatSnapshot }>>

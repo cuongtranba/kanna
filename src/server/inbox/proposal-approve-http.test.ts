@@ -8,9 +8,9 @@ import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 import { createFakeAutopilotClock } from "#server/test-helpers/autopilot-clock.ts"
 import { createInboxHarness } from "#server/test-helpers/inbox-harness.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
-import { createInboxAutopilot } from "./inbox-autopilot"
-import { createInboxOutbox } from "./inbox-outbox"
-import { handleProposalApproveRequest } from "./proposal-approve-http"
+import { createInboxAutopilot } from "#server/inbox/inbox-autopilot.ts"
+import { createInboxOutbox } from "#server/inbox/inbox-outbox.ts"
+import { handleProposalApproveRequest } from "#server/inbox/proposal-approve-http.ts"
 
 const REPLY: McpSourceReply = { tool: "send", args: { threadId: "{{message.threadId}}", text: "{{reply.text}}" }, resultIdPath: "msgId" }
 const START = 1_000_000

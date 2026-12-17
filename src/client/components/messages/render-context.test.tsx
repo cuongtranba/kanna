@@ -3,7 +3,7 @@ import { act } from "react"
 import { createRoot } from "react-dom/client"
 import "#client/lib/testing/setupHappyDom.ts"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
-import { TranscriptRenderOptionsProvider, useTranscriptRenderOptions } from "./render-context"
+import { TranscriptRenderOptionsProvider, useTranscriptRenderOptions } from "#client/components/messages/render-context.tsx"
 
 const STABLE_OPTIONS = { askUserQuestionSurface: "footer" } as const
 

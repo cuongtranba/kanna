@@ -3,7 +3,7 @@ import { appendFile, mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import type { InboxEvent } from "#shared/inbox/events.ts"
-import { createFileInboxLog } from "./inbox-log.adapter"
+import { createFileInboxLog } from "#server/inbox/inbox-log.adapter.ts"
 
 let dir = ""
 

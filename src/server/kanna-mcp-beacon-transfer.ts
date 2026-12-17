@@ -6,11 +6,11 @@ import { errorMessage } from "#shared/errors.ts"
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import type { BeaconToolArgs } from "#shared/beacon-tool-request.ts"
 import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
-import type { BeaconDispatchOptions, BeaconDispatchOutcome } from "./kanna-mcp-beacon"
-import type { BeaconTransferFiles } from "./beacon-transfer-files"
-import type { BeaconTransferTickets, TicketEndReason, TransferTicket } from "./beacon-transfer-tickets"
-import { abortSignalOf, ok, fail, type KannaToolFactory, type ToolInput, type ToolResult } from "./kanna-mcp-tool"
-import { pathMatchesDeny } from "./permission-gate"
+import type { BeaconDispatchOptions, BeaconDispatchOutcome } from "#server/kanna-mcp-beacon.ts"
+import type { BeaconTransferFiles } from "#server/beacon-transfer-files.ts"
+import type { BeaconTransferTickets, TicketEndReason, TransferTicket } from "#server/beacon-transfer-tickets.ts"
+import { abortSignalOf, ok, fail, type KannaToolFactory, type ToolInput, type ToolResult } from "#server/kanna-mcp-tool.ts"
+import { pathMatchesDeny } from "#server/permission-gate.ts"
 
 export interface BeaconTransferToolContext {
   chatId: string

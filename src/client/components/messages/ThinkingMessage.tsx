@@ -1,6 +1,6 @@
 import { memo } from "react"
 import type { TranscriptMessageOf } from "#shared/types.ts"
-import { ThinkingBlock } from "./ThinkingBlock"
+import { ThinkingBlock } from "#client/components/messages/ThinkingBlock.tsx"
 
 interface Props {
   message: TranscriptMessageOf<"assistant_thinking">

@@ -1,7 +1,7 @@
 import { useCallback } from "react"
 import { X } from "lucide-react"
 import { cn } from "#client/lib/utils.ts"
-import { useBoardFilterStore, selectBoardFilter } from "./BoardFilter.store"
+import { useBoardFilterStore, selectBoardFilter } from "#client/components/boards/BoardFilter.store.ts"
 
 interface InboxFilterBarProps {
   boardId: string

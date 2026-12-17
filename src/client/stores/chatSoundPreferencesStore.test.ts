@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { useChatSoundPreferencesStore } from "./chatSoundPreferencesStore"
+import { useChatSoundPreferencesStore } from "#client/stores/chatSoundPreferencesStore.ts"
 
 const INITIAL_STATE = useChatSoundPreferencesStore.getInitialState()
 

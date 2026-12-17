@@ -4,8 +4,8 @@ import { isPathInside } from "#server/path-containment.ts"
 import { resolveProjectFilePath } from "#server/project-file-path.ts"
 import { getServerFile, realPathOrNull, statFile } from "#server/server-io.adapter.ts"
 import { inferAttachmentContentType, persistProjectUpload } from "#server/uploads.ts"
-import { mcpOnlyTool, type RemoteTool } from "./remote-mcp-tool-spec"
-import { jsonResult } from "./remote-mcp-views"
+import { mcpOnlyTool, type RemoteTool } from "#server/remote-mcp/remote-mcp-tool-spec.ts"
+import { jsonResult } from "#server/remote-mcp/remote-mcp-views.ts"
 
 const BYTES_PER_MB = 1024 * 1024
 const BASE64_EXPANSION = 4 / 3

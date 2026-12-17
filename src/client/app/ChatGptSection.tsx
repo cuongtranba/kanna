@@ -12,8 +12,8 @@ import { cn } from "#client/lib/utils.ts"
 import { selectChatGptOverview, useChatGptStore } from "#client/stores/chatGptStore.ts"
 import { copyWithFeedback, useCopied } from "#client/stores/copyFeedbackStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
-import { McpOAuthSignInPanel } from "./McpOAuthSignInPanel"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
+import { McpOAuthSignInPanel } from "#client/app/McpOAuthSignInPanel.tsx"
 
 const START_KEY = pendingActionKey("chatgpt.startLogin")
 const ADD_KEY = pendingActionKey("chatgpt.startLogin", "new")

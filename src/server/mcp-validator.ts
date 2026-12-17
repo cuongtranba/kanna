@@ -7,7 +7,7 @@ import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js"
 import type { McpServerConfig, McpServerTestResult } from "#shared/types.ts"
 import { toError } from "#shared/errors.ts"
 import { nonEmptyStringField, objectField, parseJsonObject } from "#shared/json.ts"
-import { projectProcessEnv } from "./project-process-env"
+import { projectProcessEnv } from "#server/project-process-env.ts"
 
 const DEFAULT_TIMEOUT_MS = 10_000
 const TERMINATE_TIMEOUT_MS = 3000

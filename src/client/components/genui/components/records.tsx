@@ -8,8 +8,8 @@ import { cn } from "#client/lib/utils.ts"
 import { formatCompactDuration } from "#client/lib/formatDuration.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useGenUIView } from "#client/components/genui/view-context.tsx"
-import { defineElement } from "./define-element"
-import { ToneIcon, toneInkClass, type Tone } from "./primitives"
+import { defineElement } from "#client/components/genui/components/define-element.tsx"
+import { ToneIcon, toneInkClass, type Tone } from "#client/components/genui/components/primitives.tsx"
 
 export function useRunAction(action: string, params: JsonObject, id: string) {
   const { execute } = useActions()

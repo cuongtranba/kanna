@@ -1,4 +1,4 @@
-import { toError } from "./errors"
+import { toError } from "#shared/errors.ts"
 
 const STALE_CHUNK_SIGNATURES = [
   "failed to fetch dynamically imported module",

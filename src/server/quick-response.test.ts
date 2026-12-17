@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { fallbackTitleFromMessage, generateTitleForChat, generateTitleForChatDetailed } from "./generate-title"
-import { envWithoutParentClaudeCode, getQuickResponseWorkspace, QuickResponseAdapter, runClaudeStructured } from "./quick-response"
-import { OAuthTokenPool } from "./oauth-pool/oauth-token-pool"
+import { fallbackTitleFromMessage, generateTitleForChat, generateTitleForChatDetailed } from "#server/generate-title.ts"
+import { envWithoutParentClaudeCode, getQuickResponseWorkspace, QuickResponseAdapter, runClaudeStructured } from "#server/quick-response.ts"
+import { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
 import type { OAuthTokenEntry } from "#shared/types.ts"
 
 describe("QuickResponseAdapter", () => {

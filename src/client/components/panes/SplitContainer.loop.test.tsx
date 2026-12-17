@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { createDefaultLayout, createGroup, createPane, createTab, type PaneLayout } from "#client/lib/paneTree/index.ts"
 import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
-import { SplitContainer } from "./SplitContainer"
+import { SplitContainer } from "#client/components/panes/SplitContainer.tsx"
 
 const term = (id: string) => createTab({ kind: "terminal", terminalId: id }, 0)
 

@@ -1,5 +1,5 @@
 import path from "node:path"
-import type { StorageBackend } from "./backend"
+import type { StorageBackend } from "#server/storage/backend.ts"
 
 function normalize(p: string): string {
   return path.normalize(p)

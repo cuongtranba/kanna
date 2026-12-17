@@ -1,4 +1,4 @@
-import type { InstalledPackage, PackageKind } from "./types"
+import type { InstalledPackage, PackageKind } from "#shared/packages/types.ts"
 
 type InstalledPackageFields = Pick<
   InstalledPackage,

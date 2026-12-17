@@ -1,5 +1,5 @@
 import { VALIDATE_UI_TOOL_NAME } from "#shared/tools.ts"
-import { alternatives, GENUI_ACTIONS, GENUI_COMPONENTS } from "./catalog"
+import { alternatives, GENUI_ACTIONS, GENUI_COMPONENTS } from "#shared/genui/catalog.ts"
 import {
   DERIVED_OPS,
   DIMENSION_KINDS,
@@ -9,10 +9,10 @@ import {
   METRIC_DIRECTIONS,
   METRIC_FORMATS,
   TIME_GRAINS,
-} from "./datasets"
-import { COMPARE_MODES } from "./period"
-import { DATASET_FILTER_OPS } from "./query"
-import { KANNA_UI_FENCE_LANGUAGE } from "./fences"
+} from "#shared/genui/datasets.ts"
+import { COMPARE_MODES } from "#shared/genui/period.ts"
+import { DATASET_FILTER_OPS } from "#shared/genui/query.ts"
+import { KANNA_UI_FENCE_LANGUAGE } from "#shared/genui/fences.ts"
 
 const EXAMPLE = JSON.stringify({
   version: 1,

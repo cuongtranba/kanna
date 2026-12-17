@@ -36,12 +36,12 @@ import {
   type CustomProviderPublic,
 } from "#shared/custom-providers.ts"
 import { errorMessage } from "#shared/errors.ts"
-import type { KannaState } from "./useKannaState"
+import type { KannaState } from "#client/app/useKannaState.ts"
 import {
   useAppSettingsCrudHandlers,
   type AppSettingsCrudHandlers,
-} from "./appSettingsCrud"
-import { editorSubmitLabel, submitEditorForm } from "./settingsEditorForm"
+} from "#client/app/appSettingsCrud.ts"
+import { editorSubmitLabel, submitEditorForm } from "#client/app/settingsEditorForm.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 

@@ -5,7 +5,7 @@ import {
   superviseRestarts,
   type ForwardedSignal,
   type SupervisorPort,
-} from "./supervisor"
+} from "#beacon/supervisor.ts"
 
 function scriptedPort(codes: number[]) {
   const spawned: Array<{ kills: ForwardedSignal[]; exit: (code: number) => void }> = []

@@ -1,7 +1,7 @@
 import { describe, test, expect } from "vite-plus/test"
-import { createCodexPluginUpdateChecker, type CodexPluginCheckerDeps } from "./codex-plugin-update-checker.adapter"
+import { createCodexPluginUpdateChecker, type CodexPluginCheckerDeps } from "#server/codex-plugin-update-checker.adapter.ts"
 import type { InstalledPackage } from "#shared/packages/types.ts"
-import pluginListFixture from "./__fixtures__/codex-plugin-list.json"
+import pluginListFixture from "#server/__fixtures__/codex-plugin-list.json"
 
 
 function makePlugin(overrides: Partial<InstalledPackage> = {}): InstalledPackage {

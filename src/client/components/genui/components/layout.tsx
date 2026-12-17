@@ -5,8 +5,8 @@ import { Button } from "#client/components/ui/button.tsx"
 import { SegmentedControl } from "#client/components/ui/segmented-control.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { isString, useElementUiState } from "#client/components/genui/useElementUiState.ts"
-import { defineElement } from "./define-element"
-import { ToneIcon, toneInkClass } from "./primitives"
+import { defineElement } from "#client/components/genui/components/define-element.tsx"
+import { ToneIcon, toneInkClass } from "#client/components/genui/components/primitives.tsx"
 
 const GAP = { sm: "gap-2", md: "gap-3", lg: "gap-5" } as const
 

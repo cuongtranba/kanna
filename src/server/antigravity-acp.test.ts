@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { HarnessEvent, HarnessToolRequest } from "./harness-types"
+import type { HarnessEvent, HarnessToolRequest } from "#server/harness-types.ts"
 import { isJsonArray, isJsonObject, stringField, type JsonObject } from "#shared/json.ts"
-import { AGENT_TOOLS_MCP_PATH, AgentToolsBridge } from "./agent-tools-bridge"
-import { AntigravityAcpManager, type StartAntigravityTurnArgs } from "./antigravity-acp"
-import type { CustomMcpServerGrant } from "./claude-session-config-helpers"
+import { AGENT_TOOLS_MCP_PATH, AgentToolsBridge } from "#server/agent-tools-bridge.ts"
+import { AntigravityAcpManager, type StartAntigravityTurnArgs } from "#server/antigravity-acp.ts"
+import type { CustomMcpServerGrant } from "#server/claude-session-config-helpers.ts"
 import type { McpServerConfig } from "#shared/types.ts"
-import { FakeAcpAgent } from "./test-helpers/fake-acp-process"
-import { waitFor } from "./test-helpers/wait-for"
+import { FakeAcpAgent } from "#server/test-helpers/fake-acp-process.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 
 const MESSAGE_CHUNK = (text: string) => ({ sessionUpdate: "agent_message_chunk", content: { type: "text", text } })
 

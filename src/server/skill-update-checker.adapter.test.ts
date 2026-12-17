@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vite-plus/test"
 import type { InstalledPackage } from "#shared/packages/types.ts"
-import { createSkillUpdateChecker } from "./skill-update-checker.adapter"
+import { createSkillUpdateChecker } from "#server/skill-update-checker.adapter.ts"
 
 
 function makeSkill(overrides: Partial<InstalledPackage> = {}): InstalledPackage {

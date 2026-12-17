@@ -5,7 +5,7 @@ import {
   resolveModelPrice,
   splitBilledTokens,
   stripModelVariantSuffix,
-} from "./token-pricing"
+} from "#shared/token-pricing.ts"
 
 describe("computeCostUsd", () => {
   test("sums input+output at per-MTok rates", () => {

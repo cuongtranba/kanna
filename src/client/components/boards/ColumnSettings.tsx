@@ -3,8 +3,8 @@ import { MoreHorizontal } from "lucide-react"
 import { Button } from "#client/components/ui/button.tsx"
 import { Input } from "#client/components/ui/input.tsx"
 import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
-import { ColorChoice } from "./ColorChoice"
-import { useColumnSettingsStore } from "./ColumnSettings.store"
+import { ColorChoice } from "#client/components/boards/ColorChoice.tsx"
+import { useColumnSettingsStore } from "#client/components/boards/ColumnSettings.store.ts"
 import {
   COLUMN_COLOR_TOKENS,
   type ColumnColorToken,

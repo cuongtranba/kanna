@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { installDomShim, parseMermaid } from "./mermaid-parse.adapter"
+import { installDomShim, parseMermaid } from "#server/mermaid-parse.adapter.ts"
 
 const KIOSK_DIAGRAM = [
   "flowchart TD",

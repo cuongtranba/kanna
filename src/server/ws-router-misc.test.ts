@@ -7,8 +7,8 @@ import type {
   MiscSessionShareDep,
   MiscStoreDep,
   MiscTerminalsDep,
-} from "./ws-router-misc"
-import { handleMiscCommand } from "./ws-router-misc"
+} from "#server/ws-router-misc.ts"
+import { handleMiscCommand } from "#server/ws-router-misc.ts"
 import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 
 

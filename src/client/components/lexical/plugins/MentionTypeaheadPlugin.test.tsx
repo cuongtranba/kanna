@@ -7,8 +7,8 @@ import {
   NAMESPACE_PREVIEW_LIMIT,
   composeMentionOptions,
   createMentionArgs,
-} from "./MentionTypeaheadPlugin"
-import type { MentionOption } from "./MentionTypeaheadPlugin"
+} from "#client/components/lexical/plugins/MentionTypeaheadPlugin.tsx"
+import type { MentionOption } from "#client/components/lexical/plugins/MentionTypeaheadPlugin.tsx"
 import type { ProjectSuggestion } from "#client/hooks/useProjectSuggestions.ts"
 import type { SubagentSuggestion } from "#client/hooks/useSubagentSuggestions.ts"
 import type { BeaconSuggestion } from "#client/hooks/useBeaconSuggestions.ts"

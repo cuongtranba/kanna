@@ -12,8 +12,8 @@ import { ChatPreferenceControls } from "#client/components/chat-ui/ChatPreferenc
 import { selectCustomModels, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { CronJobEditStore, cronModelPatch, parseTimeBudgetDraft } from "./CronJobEditDialog.store"
-import { useProviderCatalog } from "./useProviderCatalog"
+import { CronJobEditStore, cronModelPatch, parseTimeBudgetDraft } from "#client/app/CronJobEditDialog.store.ts"
+import { useProviderCatalog } from "#client/app/useProviderCatalog.ts"
 
 interface Props {
   job: CronJobSnapshot

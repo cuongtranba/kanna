@@ -1,7 +1,7 @@
 import { isJsonArray, isJsonObject, type JsonValue } from "#shared/json.ts"
 import type { SlashCommand } from "#shared/types.ts"
-import type { ClaudeCliCommandStore } from "./claude-cli-commands"
-import { readJsonSettingsFile, writeJsonSettingsFile } from "./json-settings-file.adapter"
+import type { ClaudeCliCommandStore } from "#server/claude-cli-commands.ts"
+import { readJsonSettingsFile, writeJsonSettingsFile } from "#server/json-settings-file.adapter.ts"
 
 function normalizeCommands(value: JsonValue): SlashCommand[] {
   if (!isJsonArray(value)) return []

@@ -3,7 +3,7 @@ import { createStore, type StoreApi } from "zustand"
 import {
   createSearchableModelPopoverState,
   type SearchableModelPopoverState,
-} from "./SearchableModelPopover.store"
+} from "#client/components/chat-ui/SearchableModelPopover.store.ts"
 
 describe("SearchableModelPopover.store", () => {
   let store: StoreApi<SearchableModelPopoverState>

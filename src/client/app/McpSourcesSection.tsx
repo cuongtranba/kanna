@@ -12,9 +12,9 @@ import { selectCustomMcpServers, selectMcpSources, useAppSettingsStore } from "#
 import { useMcpSourcesSectionStore } from "#client/stores/mcpSourcesSectionStore.ts"
 import { useMcpSourcesStore } from "#client/stores/mcpSourcesStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { useAppSettingsCrudHandlers, useAppSettingsSetEnabled, type AppSettingsCrudHandlers } from "./appSettingsCrud"
-import { McpSourceForm } from "./McpSourceForm"
-import type { KannaState } from "./useKannaState"
+import { useAppSettingsCrudHandlers, useAppSettingsSetEnabled, type AppSettingsCrudHandlers } from "#client/app/appSettingsCrud.ts"
+import { McpSourceForm } from "#client/app/McpSourceForm.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 export interface McpSourcesSectionHandlers extends AppSettingsCrudHandlers<McpSourceInput, McpSourcePatch> {
   onSetEnabled: (id: string, enabled: boolean) => Promise<void>

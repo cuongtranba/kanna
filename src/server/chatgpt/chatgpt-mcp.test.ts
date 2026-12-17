@@ -10,8 +10,8 @@ import { createCodexKannaTools } from "#server/peer-messaging/peer-tools.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
 import { answerEvents } from "#server/test-helpers/fake-openai.ts"
 import { harnessLifecycle, type ChatGptHarness } from "#server/test-helpers/chatgpt-harness.ts"
-import { runChatGptCli } from "./chatgpt-cli"
-import { createChatGptCodexTools } from "./chatgpt-tools"
+import { runChatGptCli } from "#server/chatgpt/chatgpt-cli.ts"
+import { createChatGptCodexTools } from "#server/chatgpt/chatgpt-tools.ts"
 
 const harnesses = harnessLifecycle()
 const PEER_TOOLS = ["list_peer_chats", "send_chat_message", "wait_for_chat_message"]

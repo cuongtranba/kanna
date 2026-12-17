@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createMermaidGuard } from "./mermaid-guard"
-import { createModelEscalation, type ModelEscalationConfig } from "./model-escalation"
+import { createMermaidGuard } from "#server/mermaid-guard.ts"
+import { createModelEscalation, type ModelEscalationConfig } from "#server/model-escalation.ts"
 import type { MermaidParsePort } from "#shared/mermaid-validation.ts"
 
 const BROKEN = 'flowchart TD\n  A --> B[/opt/app/current symlink]'

@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { inboundScheduleId, inboxHandlerTurnKind, inboxInstructScheduleId, inboxReplyScheduleId } from "./handler-turn"
+import { inboundScheduleId, inboxHandlerTurnKind, inboxInstructScheduleId, inboxReplyScheduleId } from "#shared/inbound/handler-turn.ts"
 
 test("every schedule id the inbox builds maps back to its turn kind", () => {
   const webhook = inboundScheduleId({ kind: "webhook", hookId: "h1", hookName: "CI" }, "d1")

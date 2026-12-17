@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { JsonObject } from "#shared/json.ts"
-import { decodeClaudeSessionRecord } from "./claude-session-decode"
-import { mapClaudeRecordsToEntries, sourceUuidOfEntryId } from "./claude-session-mapper"
+import { decodeClaudeSessionRecord } from "#server/claude-session-decode.ts"
+import { mapClaudeRecordsToEntries, sourceUuidOfEntryId } from "#server/claude-session-mapper.ts"
 
 function mapLines(lines: JsonObject[]) {
   const records = lines.flatMap((line) => decodeClaudeSessionRecord(line) ?? [])

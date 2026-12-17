@@ -4,7 +4,7 @@ import {
   buildLocalFileContentUrl,
   buildProjectFileContentUrl,
   isAbsoluteFilePath,
-} from "./projectFileUrl"
+} from "#shared/projectFileUrl.ts"
 
 describe("buildProjectFileContentUrl", () => {
   test("encodes project id and segments", () => {

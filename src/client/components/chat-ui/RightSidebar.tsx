@@ -35,14 +35,14 @@ import { reportCommandFailure } from "#client/lib/commandFeedback.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useRightSidebarStore } from "#client/stores/rightSidebarStore.ts"
 import { useRightSidebarUiStore } from "#client/stores/rightSidebarUiStore.ts"
-import { DiffFileCardStore } from "./DiffFileCard.store"
+import { DiffFileCardStore } from "#client/components/chat-ui/DiffFileCard.store.ts"
 import { AttachmentFileCard, AttachmentImageCard } from "#client/components/messages/AttachmentCard.tsx"
 import { FilePreviewSheet } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
 import { toPreviewSourceFromAttachment } from "#client/components/messages/file-preview/types.ts"
 import { classifyAttachmentPreview } from "#client/components/messages/attachmentPreview.ts"
 import { Button } from "#client/components/ui/button.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
-import { BranchListSection, BranchSearchInput } from "./BranchList"
+import { BranchListSection, BranchSearchInput } from "#client/components/chat-ui/BranchList.tsx"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "#client/components/ui/context-menu.tsx"
 import { GithubMark } from "#client/components/ui/github-mark.tsx"
 import { Input } from "#client/components/ui/input.tsx"
@@ -63,7 +63,7 @@ import {
   filterMergeBranchGroups,
   getMergeBranchGroups,
   shouldLoadDiffPatchNow,
-} from "./repositoryWorkspace"
+} from "#client/components/chat-ui/repositoryWorkspace.ts"
 
 export { canIgnoreDiffFile, canIgnoreDiffFolder, shouldLoadDiffPatchNow }
 

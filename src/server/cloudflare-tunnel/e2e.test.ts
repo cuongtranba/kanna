@@ -5,11 +5,11 @@ import { join } from "node:path"
 import { AppSettingsManager } from "#server/app-settings.ts"
 import { EventStore } from "#server/event-store.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
-import type { CloudflareTunnelEvent } from "./events"
-import { TunnelGateway } from "./gateway"
-import { TunnelLifecycle } from "./lifecycle"
-import { deriveChatTunnels } from "./read-model"
-import { TunnelManager, type ChildHandle } from "./tunnel-manager.adapter"
+import type { CloudflareTunnelEvent } from "#server/cloudflare-tunnel/events.ts"
+import { TunnelGateway } from "#server/cloudflare-tunnel/gateway.ts"
+import { TunnelLifecycle } from "#server/cloudflare-tunnel/lifecycle.ts"
+import { deriveChatTunnels } from "#server/cloudflare-tunnel/read-model.ts"
+import { TunnelManager, type ChildHandle } from "#server/cloudflare-tunnel/tunnel-manager.adapter.ts"
 
 interface FakeChild extends ChildHandle {
   emitStdout: (chunk: string) => void

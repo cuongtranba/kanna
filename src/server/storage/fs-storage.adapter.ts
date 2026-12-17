@@ -1,6 +1,6 @@
 import { appendFile, mkdir, rename, rm } from "node:fs/promises"
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs"
-import type { StorageBackend } from "./backend"
+import type { StorageBackend } from "#server/storage/backend.ts"
 
 export class FsStorageBackend implements StorageBackend {
   async mkdir(path: string): Promise<void> {

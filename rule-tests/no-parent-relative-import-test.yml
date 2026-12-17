@@ -1,11 +1,13 @@
 id: no-parent-relative-import
 valid:
   - import { toError } from "#shared/errors.ts"
-  - import { sibling } from "./sibling"
+  - import { sibling } from "#client/lib/sibling.ts"
   - export { toError } from "#shared/errors.ts"
   - const mod = await import("#server/cli.ts")
   - const dir = new URL("../..", import.meta.url)
 invalid:
+  - import { sibling } from "./sibling"
+  - import "./side-effect"
   - import { toError } from "../shared/errors"
   - import type { Chat } from "../../shared/types"
   - export { toError } from "../shared/errors"

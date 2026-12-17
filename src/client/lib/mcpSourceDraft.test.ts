@@ -8,7 +8,7 @@ import {
   emptyMcpSourceDraft,
   mcpSourceInputFromDraft,
   mcpSourcePatchFromInput,
-} from "./mcpSourceDraft"
+} from "#client/lib/mcpSourceDraft.ts"
 
 const POLL: McpPollSource = {
   id: "s1",

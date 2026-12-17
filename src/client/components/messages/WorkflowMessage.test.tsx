@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
-import { WorkflowMessage } from "./WorkflowMessage"
+import { WorkflowMessage } from "#client/components/messages/WorkflowMessage.tsx"
 
 describe("WorkflowMessage", () => {
   test("renders name + live status pill, no render loop", async () => {

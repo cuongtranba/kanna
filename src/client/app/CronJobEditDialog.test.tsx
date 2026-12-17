@@ -4,7 +4,7 @@ import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import "#client/lib/testing/setupHappyDom.ts"
 import type { CronJobPatch, CronJobSnapshot } from "#shared/cron/types.ts"
-import { CronJobEditDialog } from "./CronJobEditDialog"
+import { CronJobEditDialog } from "#client/app/CronJobEditDialog.tsx"
 
 function job(overrides: Partial<CronJobSnapshot> = {}): CronJobSnapshot {
   return {

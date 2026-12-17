@@ -1,14 +1,14 @@
 import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 import type { BusSink } from "#server/service-bus/service-bus.ts"
 import type { JsonValue } from "#shared/json.ts"
-import { verifyWebhookRequest } from "./webhook-auth"
+import { verifyWebhookRequest } from "#server/webhooks/webhook-auth.ts"
 import {
   deliverWebhook,
   type WebhookDeliveryAgent,
   type WebhookDeliveryStore,
-} from "./webhook-delivery"
-import type { StoredWebhook, WebhookRegistry } from "./webhook-registry"
-import { admissionResponse, jsonReject } from "./webhook-response"
+} from "#server/webhooks/webhook-delivery.ts"
+import type { StoredWebhook, WebhookRegistry } from "#server/webhooks/webhook-registry.ts"
+import { admissionResponse, jsonReject } from "#server/webhooks/webhook-response.ts"
 
 const MAX_DELIVERY_ID_CHARS = 128
 const DELIVERY_ID_HEADERS = ["x-github-delivery", "idempotency-key", "x-request-id"]

@@ -6,7 +6,7 @@ import {
   type NativeTaskEvent,
   type NativeTaskPatch,
   type NativeTaskRow,
-} from "./types"
+} from "#shared/chat-tasks/types.ts"
 
 export const OBSERVED_NATIVE_TOOL_KINDS: ReadonlySet<NormalizedToolCall["toolKind"]> = new Set<NormalizedToolCall["toolKind"]>([
   "task_create",

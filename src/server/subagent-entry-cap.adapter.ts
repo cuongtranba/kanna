@@ -4,7 +4,7 @@ import path from "node:path"
 import type { TranscriptEntry, ToolResultEntry } from "#shared/types.ts"
 import { isRecord } from "#shared/errors.ts"
 import { PERSISTED_OUTPUT_THRESHOLD_BYTES, wrapPersistedOutput } from "#shared/persisted-output.ts"
-import { subagentResultsDir } from "./paths"
+import { subagentResultsDir } from "#server/paths.ts"
 
 
 interface CapArgs {

@@ -7,9 +7,9 @@ import {
   createPluginContributionRegistry,
   type PluginCommandCenterItem,
   type PluginSidebarItem,
-} from "./contributionRegistry"
-import { evaluatePluginModuleFromUrl, type PluginModule } from "./evaluatePlugin"
-import { createPluginHostRegistry } from "./hostModuleRegistry"
+} from "#client/plugins/contributionRegistry.ts"
+import { evaluatePluginModuleFromUrl, type PluginModule } from "#client/plugins/evaluatePlugin.ts"
+import { createPluginHostRegistry } from "#client/plugins/hostModuleRegistry.ts"
 
 export interface PluginListEntry {
   readonly id: string

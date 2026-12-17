@@ -2,8 +2,8 @@ import { describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { initToolCallbackOnBoot } from "./tool-callback"
-import { createTestEventStore } from "./storage/test-helpers"
+import { initToolCallbackOnBoot } from "#server/tool-callback.ts"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
 
 describe("tool-callback boot wiring", () => {
   test("initToolCallbackOnBoot calls recoverOnStartup before returning service", async () => {

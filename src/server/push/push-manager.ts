@@ -9,8 +9,8 @@ import type {
   PushSubscriptionRecord,
   PushTransitionKind,
 } from "#shared/types.ts"
-import type { PushEvent, PushEventStore } from "./events"
-import type { VapidKeypair } from "./vapid.adapter"
+import type { PushEvent, PushEventStore } from "#server/push/events.ts"
+import type { VapidKeypair } from "#server/push/vapid.adapter.ts"
 
 export type { PushPayload, PushTransitionKind } from "#shared/types.ts"
 

@@ -8,12 +8,12 @@ import type { BeaconConfig } from "#shared/beacon-config.ts"
 import type { BeaconFrame, BeaconRequest, BeaconResponseFrame } from "#shared/beacon-protocol.ts"
 import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "#shared/beacon-scope.ts"
 import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
-import { createBeaconRegistry, type BeaconRegistry, type BeaconSocket } from "./beacon-registry"
-import { buildBeaconToolList, dispatchBeaconRequest } from "./kanna-mcp-beacon"
-import { buildKannaMcpTools, type KannaMcpDelegationContext } from "./kanna-mcp"
-import { createTestEventStore } from "./storage/test-helpers"
-import { invokeTool, sdkToolFactory, toolText } from "./test-helpers/sdk-tool"
-import { createToolCallbackService, type ToolCallbackService } from "./tool-callback"
+import { createBeaconRegistry, type BeaconRegistry, type BeaconSocket } from "#server/beacon-registry.ts"
+import { buildBeaconToolList, dispatchBeaconRequest } from "#server/kanna-mcp-beacon.ts"
+import { buildKannaMcpTools, type KannaMcpDelegationContext } from "#server/kanna-mcp.ts"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
+import { invokeTool, sdkToolFactory, toolText } from "#server/test-helpers/sdk-tool.ts"
+import { createToolCallbackService, type ToolCallbackService } from "#server/tool-callback.ts"
 
 type SendPayload = Parameters<BeaconSocket["send"]>[0]
 type Responder = (request: BeaconRequest, id: string) => BeaconResponseFrame[]

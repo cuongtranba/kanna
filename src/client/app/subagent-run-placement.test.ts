@@ -5,7 +5,7 @@ import {
   extractDelegateCalls,
   matchRunsToDelegateCalls,
   reportOrphanRuns,
-} from "./subagent-run-placement"
+} from "#client/app/subagent-run-placement.ts"
 
 function makeRun(overrides: Partial<SubagentRunSummary>): SubagentRunSummary {
   return {

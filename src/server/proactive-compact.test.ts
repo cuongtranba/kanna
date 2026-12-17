@@ -10,7 +10,7 @@ import {
   getLatestContextWindowUsage,
   scanLatestContextWindowUsage,
   shouldProactivelyCompact,
-} from "./proactive-compact"
+} from "#server/proactive-compact.ts"
 
 const usageEntry = (usedTokens: number, maxTokens: number, createdAt = 0): TranscriptEntry => ({
   _id: `u-${createdAt}`,

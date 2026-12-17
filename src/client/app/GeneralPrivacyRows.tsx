@@ -8,11 +8,11 @@ import type { DomPort } from "#client/ports/domPort.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useGeneralSettingsStore } from "#client/stores/generalSettingsStore.ts"
 import { usePushSettingsStore } from "#client/stores/pushSettingsStore.ts"
-import { PendingSegmentedControl } from "./PendingSegmentedControl"
+import { PendingSegmentedControl } from "#client/app/PendingSegmentedControl.tsx"
 import { surfaceErrorIn } from "#client/lib/commandFeedback.ts"
-import { detectPushSupport, getStoredPushDeviceId } from "./pushClient"
-import { usePushDeviceActions } from "./usePushDeviceActions"
-import type { KannaState } from "./useKannaState"
+import { detectPushSupport, getStoredPushDeviceId } from "#client/app/pushClient.ts"
+import { usePushDeviceActions } from "#client/app/usePushDeviceActions.ts"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 const analyticsOptions = [
   { value: "disabled" as const, label: "Off" },

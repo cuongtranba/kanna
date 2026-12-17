@@ -2,7 +2,7 @@
 import type { TranscriptEntry } from "#shared/types.ts"
 import type { CompactBoundaryMetadata } from "#shared/transcript-types.ts"
 import { isRecord } from "#shared/errors.ts"
-import { toJsonArray, toJsonObject } from "./json-boundary"
+import { toJsonArray, toJsonObject } from "#server/json-boundary.ts"
 import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { normalizeToolCall } from "#shared/tools.ts"
 import { SANDBOX_UNAVAILABLE_MESSAGE } from "#shared/harness-profile.ts"

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { STORE_VERSION } from "#shared/types.ts"
 import { FULL_ACCESS_HARNESS, harnessOf, newProjectHarness, type HarnessProfile } from "#shared/harness-profile.ts"
-import { EventStore } from "./event-store"
+import { EventStore } from "#server/event-store.ts"
 
 const tempDirs: string[] = []
 

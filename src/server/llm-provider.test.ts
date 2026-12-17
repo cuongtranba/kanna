@@ -10,7 +10,7 @@ import {
   readLlmProviderSnapshot,
   resolveLlmProviderBaseUrl,
   writeLlmProviderSnapshot,
-} from "./llm-provider"
+} from "#server/llm-provider.ts"
 
 let tempDirs: string[] = []
 const TEST_FILE_PATH = "/tmp/kanna-test-llm-provider.json"

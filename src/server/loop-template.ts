@@ -14,8 +14,8 @@ import {
 import { LOOP_FAILED_APPROACH_LABEL, LOOP_PARALLEL_STEP_INVARIANTS, LOOP_STEP_INVARIANTS } from "#shared/loop-progress.ts"
 import { boundViolation } from "#shared/numeric.ts"
 import { TIME_BUDGET_MINUTES_BOUND } from "#shared/run-time.ts"
-import { shellCommandIsParseable } from "./input-validation"
-import { renderParallelLoopPrompt } from "./loop-prompt-parallel"
+import { shellCommandIsParseable } from "#server/input-validation.ts"
+import { renderParallelLoopPrompt } from "#server/loop-prompt-parallel.ts"
 
 export const MAX_PARALLELISM = 3
 

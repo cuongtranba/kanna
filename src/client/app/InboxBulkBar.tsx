@@ -4,8 +4,8 @@ import { Button } from "#client/components/ui/button.tsx"
 import { archiveActionKey, archiveInboxThreads, readActionKey, setInboxThreadsRead } from "#client/lib/inboxActions.ts"
 import { useInboxStore } from "#client/stores/inboxStore.ts"
 import { usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { InboxSnoozeMenu } from "./InboxSnoozeMenu"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
+import { InboxSnoozeMenu } from "#client/app/InboxSnoozeMenu.tsx"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 interface Props {
   threadIds: readonly string[]

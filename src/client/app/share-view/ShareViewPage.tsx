@@ -9,9 +9,9 @@ import { getLatestToolIds } from "#client/app/derived.ts"
 import { buildResolvedTranscriptRows } from "#client/app/KannaTranscript.tsx"
 import { DEFAULT_TRANSCRIPT_ACTIONS, TranscriptActionsProvider } from "#client/app/transcriptActionsContext.tsx"
 import { buildTranscriptGapClassMap } from "#client/app/transcriptSpacing.ts"
-import { createShareGenUIHost } from "./shareGenUIHost"
-import { ShareViewStore } from "./ShareView.store"
-import { snapshotDatasets, snapshotTranscriptEntries } from "./snapshotEntries"
+import { createShareGenUIHost } from "#client/app/share-view/shareGenUIHost.ts"
+import { ShareViewStore } from "#client/app/share-view/ShareView.store.ts"
+import { snapshotDatasets, snapshotTranscriptEntries } from "#client/app/share-view/snapshotEntries.ts"
 
 export interface ShareViewPageProps {
   snapshot: ChatSnapshot

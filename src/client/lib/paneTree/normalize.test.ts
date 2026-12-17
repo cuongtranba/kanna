@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import { normalizeLayout } from "./normalize"
-import { buildTabId } from "./tabTarget"
-import { collectPanes, createGroup, createPane, createTab, getTreeDepth } from "./tree"
-import { DEFAULT_PANE_ID } from "./types"
+import { normalizeLayout } from "#client/lib/paneTree/normalize.ts"
+import { buildTabId } from "#client/lib/paneTree/tabTarget.ts"
+import { collectPanes, createGroup, createPane, createTab, getTreeDepth } from "#client/lib/paneTree/tree.ts"
+import { DEFAULT_PANE_ID } from "#client/lib/paneTree/types.ts"
 import type { JsonValue } from "#shared/json.ts"
 
 const term = (id: string) => createTab({ kind: "terminal", terminalId: id }, 0)

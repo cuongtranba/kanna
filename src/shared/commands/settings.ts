@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { defineCommand, defineCommands, noParams, REMOTE_ALLOWED } from "./define"
-import { idParams } from "./fragments"
+import { defineCommand, defineCommands, noParams, REMOTE_ALLOWED } from "#shared/commands/define.ts"
+import { idParams } from "#shared/commands/fragments.ts"
 import {
   appSettingsPatchSchema,
   appSettingsSnapshotSchema,

@@ -1,17 +1,17 @@
 import type { AgentProvider, TranscriptEntry } from "#shared/types.ts"
-import type { StoreEvent, StoreState } from "./events"
-import { isEventOf } from "./event-routes"
+import type { StoreEvent, StoreState } from "#server/events.ts"
+import { isEventOf } from "#server/event-routes.ts"
 import {
   applyChatLifecycleEvent,
   applyChatMessageMetadata,
   applyAutoContinueToState,
   applyProjectEvent,
   applyStackEvent,
-} from "./event-store-chat-lifecycle"
-import { applyChatToolEvent } from "./event-store-chat-tools"
-import { applySubagentEvent } from "./event-store-subagent"
-import { applyChatTaskEvent } from "./event-store-tasks"
-import { applyToolRequestEvent } from "./event-store-tool-requests"
+} from "#server/event-store-chat-lifecycle.ts"
+import { applyChatToolEvent } from "#server/event-store-chat-tools.ts"
+import { applySubagentEvent } from "#server/event-store-subagent.ts"
+import { applyChatTaskEvent } from "#server/event-store-tasks.ts"
+import { applyToolRequestEvent } from "#server/event-store-tool-requests.ts"
 
 export function applyStoreEvent(
   event: StoreEvent,

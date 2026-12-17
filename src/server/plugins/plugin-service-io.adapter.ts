@@ -12,7 +12,7 @@ import {
   parsePluginChildMessage,
   type PluginChildMessage,
   type PluginHostCallMessage,
-} from "./plugin-rpc-protocol"
+} from "#server/plugins/plugin-rpc-protocol.ts"
 
 export async function readPluginManifestText(sourceDir: string): Promise<string> {
   return Bun.file(join(sourceDir, KANNA_PLUGIN_MANIFEST_FILENAME)).text()

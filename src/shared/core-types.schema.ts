@@ -8,7 +8,7 @@ import {
   DEFAULT_PROVIDER_PREFERENCES,
   EDITOR_PRESETS,
   LLM_PROVIDER_KINDS,
-} from "./core-types"
+} from "#shared/core-types.ts"
 
 export const agentProviderSchema = z.enum(AGENT_PROVIDERS)
 export const editorPresetSchema = z.enum(EDITOR_PRESETS)

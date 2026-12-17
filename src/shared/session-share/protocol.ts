@@ -1,5 +1,5 @@
 import type { ShareClientCommand } from "#shared/commands/index.ts"
-import type { MintResponse, ShareError, ShareSummary } from "./types"
+import type { MintResponse, ShareError, ShareSummary } from "#shared/session-share/types.ts"
 
 export const SHARE_CMD_MINT = "share.mint" as const
 export const SHARE_CMD_REVOKE = "share.revoke" as const

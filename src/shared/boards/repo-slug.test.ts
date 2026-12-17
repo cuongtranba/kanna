@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { formatRepoSlug, parseRepoSlug, sameRepoSlug, sourceRefKey, sourceRefLabel, sourceRefRepoSlug } from "./repo-slug"
+import { formatRepoSlug, parseRepoSlug, sameRepoSlug, sourceRefKey, sourceRefLabel, sourceRefRepoSlug } from "#shared/boards/repo-slug.ts"
 
 describe("parseRepoSlug", () => {
   test("reads the forms a person actually has to hand", () => {

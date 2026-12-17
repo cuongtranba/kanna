@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useEffect } from "react"
 import { ExternalLink, Loader2, RefreshCw } from "lucide-react"
 import { Button } from "#client/components/ui/button.tsx"
-import { AvailabilityPill, UpdateActionButton, updateActionLabel } from "./PackageUpdateBadge"
+import { AvailabilityPill, UpdateActionButton, updateActionLabel } from "#client/components/settings/PackageUpdateBadge.tsx"
 import { errorMessage } from "#shared/errors.ts"
 import type { InstalledPackage, PackageKind, PackageUpdateEntry } from "#shared/packages/types.ts"
 import { runDetached } from "#client/lib/runDetached.ts"

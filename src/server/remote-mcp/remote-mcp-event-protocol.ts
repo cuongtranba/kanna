@@ -5,7 +5,7 @@ import { canonicalArgsHash } from "#server/canonical-args.ts"
 import { renderJsonSchema } from "#shared/commands/index.ts"
 import type { JsonObject } from "#shared/json.ts"
 import { namedBusSubject, type BusSubjectName } from "#shared/service-bus/subjects.ts"
-import { OPERATION_REASONS, OPERATION_STATUSES } from "./remote-mcp-operations"
+import { OPERATION_REASONS, OPERATION_STATUSES } from "#server/remote-mcp/remote-mcp-operations.ts"
 
 export const OPERATION_EVENT = "kanna.operation.updated"
 export const CHAT_EVENT = "kanna.chat.updated"

@@ -1,14 +1,14 @@
 import path from "node:path"
 import { stat } from "node:fs/promises"
-import { spawnCapture } from "./process-utils.adapter"
-import { readTextFileOrThrow } from "./diff-store-io.adapter"
+import { spawnCapture } from "#server/process-utils.adapter.ts"
+import { readTextFileOrThrow } from "#server/diff-store-io.adapter.ts"
 import type { InstalledPackage, PackageInventorySnapshot, PackageKind } from "#shared/packages/types.ts"
 import { parseSkillLock } from "#shared/packages/parse-skill-lock.ts"
 import { parseClaudePluginList, parseClaudePluginsFile } from "#shared/packages/parse-claude-plugins.ts"
 import { parseCodexPluginList } from "#shared/packages/parse-codex-plugins.ts"
-import { getGlobalSkillLockPath } from "./skills-cli"
+import { getGlobalSkillLockPath } from "#server/skills-cli.ts"
 import { errorMessage } from "#shared/errors.ts"
-import { currentHomeDir } from "./home-dir.adapter"
+import { currentHomeDir } from "#server/home-dir.adapter.ts"
 import { isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
 
 interface SourceResult {

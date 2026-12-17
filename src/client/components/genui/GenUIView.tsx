@@ -9,13 +9,13 @@ import { pendingActionKey, runPendingAction, usePendingAction } from "#client/st
 import { FilePreviewSheet } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
 import { toPreviewSourceFromAttachment } from "#client/components/messages/file-preview/types.ts"
 import { Button } from "#client/components/ui/button.tsx"
-import { createGenUIActionHandlers, type GenUIActionHandlers } from "./actions"
-import { useGenUIHost } from "./host"
-import { GENUI_REGISTRY, UnknownElement } from "./registry"
-import { GenUIViewContextProvider } from "./view-context"
-import { viewStateStore } from "./view-state-registry"
-import { ELEMENT_KEY_PROP } from "./useElementUiState"
-import { GenUIViewStore } from "./view-store"
+import { createGenUIActionHandlers, type GenUIActionHandlers } from "#client/components/genui/actions.ts"
+import { useGenUIHost } from "#client/components/genui/host.tsx"
+import { GENUI_REGISTRY, UnknownElement } from "#client/components/genui/registry.tsx"
+import { GenUIViewContextProvider } from "#client/components/genui/view-context.tsx"
+import { viewStateStore } from "#client/components/genui/view-state-registry.ts"
+import { ELEMENT_KEY_PROP } from "#client/components/genui/useElementUiState.ts"
+import { GenUIViewStore } from "#client/components/genui/view-store.ts"
 
 function toRenderSpec(spec: GenUISpec): Spec {
   return {

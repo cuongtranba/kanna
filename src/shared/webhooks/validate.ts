@@ -7,7 +7,7 @@ import {
   inboundTemplateErrors,
   validateInboundTarget,
 } from "#shared/inbound/handler.ts"
-import { WEBHOOK_FILTER_MAX_CHARS, WEBHOOK_MODEL_MAX_CHARS, type WebhookInput } from "./types"
+import { WEBHOOK_FILTER_MAX_CHARS, WEBHOOK_MODEL_MAX_CHARS, type WebhookInput } from "#shared/webhooks/types.ts"
 
 export interface WebhookModelFields {
   provider?: AgentProvider | null

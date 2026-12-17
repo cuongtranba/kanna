@@ -8,7 +8,7 @@ import {
   type WantedConsumerConfig,
   type WantedStreamConfig,
 } from "#shared/service-bus/jetstream-config.ts"
-import { reconcileJetStream, type JetStreamAdmin, type LiveConsumer } from "./jetstream-reconcile"
+import { reconcileJetStream, type JetStreamAdmin, type LiveConsumer } from "#server/service-bus/jetstream-reconcile.ts"
 
 const settings = { stream: SERVICE_BUS_DEFAULTS.stream, consumers: [] as JetStreamConsumerSettings[] }
 

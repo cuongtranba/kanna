@@ -1,5 +1,5 @@
-import type { JsonObject } from "./json"
-import type { BeaconToolOp } from "./tool-call-types"
+import type { JsonObject } from "#shared/json.ts"
+import type { BeaconToolOp } from "#shared/tool-call-types.ts"
 
 export const BEACON_LIST_TOOL_NAME = "mcp__kanna__beacon_list"
 export const BEACON_READ_TOOL_NAME = "mcp__kanna__beacon_read"

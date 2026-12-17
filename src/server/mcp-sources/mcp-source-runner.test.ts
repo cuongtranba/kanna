@@ -12,7 +12,7 @@ import {
   type McpSourceCursors,
   type McpSourceCloseReason,
   type McpSourceListening,
-} from "./mcp-source-runner"
+} from "#server/mcp-sources/mcp-source-runner.ts"
 
 const SERVER: McpServerConfig = {
   id: "srv",

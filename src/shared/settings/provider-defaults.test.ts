@@ -6,7 +6,7 @@ import {
   normalizeCodexPreference,
   normalizeDefaultProvider,
   normalizeProviderDefaults,
-} from "./provider-defaults"
+} from "#shared/settings/provider-defaults.ts"
 
 describe("normalizeDefaultProvider", () => {
   test("accepts every agent provider and last_used is the fallback", () => {

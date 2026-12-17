@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { CRON_MODES, type CronField, type CronJobPatch, type CronSchedule } from "./types"
+import { CRON_MODES, type CronField, type CronJobPatch, type CronSchedule } from "#shared/cron/types.ts"
 import { agentProviderSchema } from "#shared/core-types.schema.ts"
 import { strictModelOptionsSchema } from "#shared/provider-model-types.schema.ts"
 import { assertParity } from "#shared/type-parity.ts"

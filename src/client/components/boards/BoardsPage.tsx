@@ -6,7 +6,7 @@ import { Input } from "#client/components/ui/input.tsx"
 import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { ownerKey, selectBoards, useBoardsStore } from "#client/stores/boardsStore.ts"
-import { selectTemplates, useBoardsPageStore, type TemplatesStatus } from "./BoardsPage.store"
+import { selectTemplates, useBoardsPageStore, type TemplatesStatus } from "#client/components/boards/BoardsPage.store.ts"
 import { COLUMN_DOT_CLASS } from "#client/lib/boards/columnStyle.ts"
 import {
   pendingActionKey,

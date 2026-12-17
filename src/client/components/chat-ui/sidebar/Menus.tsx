@@ -9,7 +9,7 @@ import {
   stackActions,
   type MenuAction,
   type StackActionHandlers,
-} from "./menuActions"
+} from "#client/components/chat-ui/sidebar/menuActions.tsx"
 
 function ActionContextMenu({ actions, children }: { actions: MenuAction[]; children: ReactNode }) {
   return (

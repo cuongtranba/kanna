@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { defineCommand, defineCommands, REMOTE_ALLOWED } from "./define"
+import { defineCommand, defineCommands, REMOTE_ALLOWED } from "#shared/commands/define.ts"
 import { SHARE_CMD_LIST, SHARE_CMD_MINT, SHARE_CMD_REVOKE } from "#shared/session-share/protocol.ts"
 import {
   mintRequestSchema,

@@ -20,8 +20,8 @@ import type {
   TextSnippet,
   TextSnippetInput,
   TextSnippetPatch,
-} from "./provider-model-types"
-import { assertParity } from "./type-parity"
+} from "#shared/provider-model-types.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const claudeReasoningEffortSchema = z.enum(["low", "medium", "high", "xhigh", "max"])
 export const codexReasoningEffortSchema = z.enum(["minimal", "low", "medium", "high", "xhigh"])

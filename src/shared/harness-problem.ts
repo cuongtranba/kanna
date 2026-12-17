@@ -1,10 +1,10 @@
-import { oneOf } from "./vocab"
-import { kannaToolName } from "./tools"
-import type { AgentProvider } from "./core-types"
-import type { CronRunTag } from "./cron/types"
-import { isJsonObject, type JsonValue } from "./json"
-import { providerUsesSdkSession } from "./provider-model-types"
-import { cronTimeBudgetNotice } from "./run-time"
+import { oneOf } from "#shared/vocab.ts"
+import { kannaToolName } from "#shared/tools.ts"
+import type { AgentProvider } from "#shared/core-types.ts"
+import type { CronRunTag } from "#shared/cron/types.ts"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import { providerUsesSdkSession } from "#shared/provider-model-types.ts"
+import { cronTimeBudgetNotice } from "#shared/run-time.ts"
 
 export const HARNESS_PROBLEM_KINDS = ["missing_file", "credential", "tool_failure", "environment", "task_unclear", "other"] as const
 export type HarnessProblemKind = (typeof HARNESS_PROBLEM_KINDS)[number]

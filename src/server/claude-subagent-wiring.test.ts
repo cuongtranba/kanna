@@ -5,15 +5,15 @@ import {
   buildSubagentProviderRunForChat,
   type SubagentWiringDeps,
   type BuildSubagentProviderRunForChatArgs,
-} from "./claude-subagent-wiring"
-import type { ProviderRunStart } from "./subagent-orchestrator"
+} from "#server/claude-subagent-wiring.ts"
+import type { ProviderRunStart } from "#server/subagent-orchestrator.ts"
 import { WORKSPACE_HARNESS, type HarnessProfile } from "#shared/harness-profile.ts"
-import { AntigravityAcpManager } from "./antigravity-acp"
+import { AntigravityAcpManager } from "#server/antigravity-acp.ts"
 import type { Subagent } from "#shared/subagent-types.ts"
-import type { ToolCallbackService } from "./tool-callback"
-import { buildKannaMcpTools, type KannaMcpDelegationContext } from "./kanna-mcp"
+import type { ToolCallbackService } from "#server/tool-callback.ts"
+import { buildKannaMcpTools, type KannaMcpDelegationContext } from "#server/kanna-mcp.ts"
 import type { PeerChatOrigin } from "#shared/command-origin.ts"
-import { PeerMessenger, type PeerChatInfo } from "./peer-messaging/peer-messenger"
+import { PeerMessenger, type PeerChatInfo } from "#server/peer-messaging/peer-messenger.ts"
 
 
 const NOOP_PROMISE = () => Promise.resolve(null as unknown as never)

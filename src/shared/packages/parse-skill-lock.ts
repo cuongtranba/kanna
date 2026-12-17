@@ -1,6 +1,6 @@
 import { isJsonObject, nonEmptyStringField, objectField, stringField, type JsonValue } from "#shared/json.ts"
-import { installedPackage } from "./installed-package"
-import type { InstalledPackage } from "./types"
+import { installedPackage } from "#shared/packages/installed-package.ts"
+import type { InstalledPackage } from "#shared/packages/types.ts"
 
 export function parseSkillLock(
   raw: JsonValue,

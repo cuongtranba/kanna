@@ -1,5 +1,5 @@
-import { formatCronArmSummary } from "./arm-summary"
-import { CRON_UPDATE_FIELDS, type CronArmSummary, type CronUpdateField } from "./types"
+import { formatCronArmSummary } from "#shared/cron/arm-summary.ts"
+import { CRON_UPDATE_FIELDS, type CronArmSummary, type CronUpdateField } from "#shared/cron/types.ts"
 
 const CONFIRM_CHANGE_FIELDS = ["schedule", "instruction"] as const satisfies readonly CronUpdateField[]
 

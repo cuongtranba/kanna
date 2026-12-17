@@ -16,7 +16,7 @@ import {
   type PendingRequestView,
   type InteractiveToolSource,
   type SnapshotReader,
-} from "./remote-mcp-views"
+} from "#server/remote-mcp/remote-mcp-views.ts"
 
 const DEFAULT_POLL_INTERVAL_MS = 500
 const STATUS_RECENT_LIMIT = 20

@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vite-plus/test"
-import type { HarnessEvent } from "./harness-types"
+import type { HarnessEvent } from "#server/harness-types.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
 
 function exhaustiveSwitch(ev: HarnessEvent): string {

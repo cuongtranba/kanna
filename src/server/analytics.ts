@@ -4,7 +4,7 @@ import { PROD_SERVER_PORT } from "#shared/ports.ts"
 import type { ShareMode } from "#shared/share.ts"
 import { isTokenShareMode } from "#shared/share.ts"
 import { log } from "#shared/log.ts"
-import { createSerialQueue } from "./serial-lane"
+import { createSerialQueue } from "#server/serial-lane.ts"
 interface AnalyticsRequestBody {
   userId: string
   environment: AnalyticsEnvironment

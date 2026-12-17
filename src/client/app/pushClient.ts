@@ -5,7 +5,7 @@ import { notificationAdapter } from "#client/adapters/notification.adapter.ts"
 import type { PushPermissionState } from "#client/stores/pushSettingsStore.ts"
 import type { StoragePort } from "#client/ports/storagePort.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
-import type { KannaSocket } from "./socket"
+import type { KannaSocket } from "#client/app/socket.ts"
 import type { PushPort } from "#client/ports/pushPort.ts"
 import type { NotificationPort } from "#client/ports/notificationPort.ts"
 

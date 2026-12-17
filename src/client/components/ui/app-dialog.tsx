@@ -10,9 +10,9 @@ import {
 } from "react"
 import { timerAdapter } from "#client/adapters/timer.adapter.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
-import { Button } from "./button"
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "./dialog"
-import { Input } from "./input"
+import { Button } from "#client/components/ui/button.tsx"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "#client/components/ui/dialog.tsx"
+import { Input } from "#client/components/ui/input.tsx"
 
 interface ConfirmDialogOptions {
   title: string

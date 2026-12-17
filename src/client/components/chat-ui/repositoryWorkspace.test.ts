@@ -14,7 +14,7 @@ import {
   getDiffPreviewAttachment,
   getMergeBranchGroups,
   shouldLoadDiffPatchNow,
-} from "./repositoryWorkspace"
+} from "#client/components/chat-ui/repositoryWorkspace.ts"
 
 function makeEntry(
   overrides: Partial<ChatBranchListEntry> & { name: string },

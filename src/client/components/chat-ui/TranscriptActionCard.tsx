@@ -3,7 +3,7 @@ import { Button } from "#client/components/ui/button.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { log } from "#shared/log.ts"
 import { errorMessage as describeError, onRejected } from "#shared/errors.ts"
-import { TranscriptActionCardStore } from "./TranscriptActionCard.store"
+import { TranscriptActionCardStore } from "#client/components/chat-ui/TranscriptActionCard.store.ts"
 
 export type CardActionVariant = "primary" | "secondary" | "ghost" | "destructive"
 

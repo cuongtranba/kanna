@@ -4,7 +4,7 @@ import type { ChatGptLoginOutcome, ChatGptOverview } from "#shared/chatgpt/types
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { waitFor } from "#client/lib/testing/waitFor.ts"
 import { useChatGptStore } from "#client/stores/chatGptStore.ts"
-import { ChatGptSection, type ChatGptCommands } from "./ChatGptSection"
+import { ChatGptSection, type ChatGptCommands } from "#client/app/ChatGptSection.tsx"
 
 const STORE_INITIAL = useChatGptStore.getInitialState()
 

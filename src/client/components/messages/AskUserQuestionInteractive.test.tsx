@@ -3,7 +3,7 @@ import { act } from "react"
 import { createRoot } from "react-dom/client"
 import "#client/lib/testing/setupHappyDom.ts"
 import type { AskUserQuestionAnswerMap, AskUserQuestionItem } from "#shared/types.ts"
-import { AskUserQuestionInteractive } from "./AskUserQuestionInteractive"
+import { AskUserQuestionInteractive } from "#client/components/messages/AskUserQuestionInteractive.tsx"
 
 function singleQuestion(): AskUserQuestionItem[] {
   return [{

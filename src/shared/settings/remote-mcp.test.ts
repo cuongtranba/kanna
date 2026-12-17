@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { normalizeRemoteMcpPublicUrl } from "./remote-mcp"
+import { normalizeRemoteMcpPublicUrl } from "#shared/settings/remote-mcp.ts"
 
 describe("normalizeRemoteMcpPublicUrl", () => {
   test("keeps the origin of an https url and strips path, query, hash and trailing slash", () => {

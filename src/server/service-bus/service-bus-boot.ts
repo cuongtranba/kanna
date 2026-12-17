@@ -5,13 +5,13 @@ import { DISABLED_SERVICE_BUS_STATUS, type ServiceBusSettingsStored, type Servic
 import type { AppSettingsManager } from "#server/app-settings.ts"
 import type { EventStore } from "#server/event-store.ts"
 import { createSerialQueue } from "#server/serial-lane.ts"
-import { createBusTap } from "./event-store-tap"
-import { createInMemoryServiceBus } from "./in-memory-service-bus"
-import { installNatsServer } from "./nats-server-install.adapter"
-import { createNatsServerProcess, resetNatsStore, type NatsProcessEvent, type NatsServerProcess } from "./nats-server-process.adapter"
-import { createNatsMirror, type NatsEndpoint, type NatsMirror, type NatsMirrorOptions } from "./nats-mirror"
-import { openNatsLink } from "./nats-service-bus.adapter"
-import type { ServiceBus } from "./service-bus"
+import { createBusTap } from "#server/service-bus/event-store-tap.ts"
+import { createInMemoryServiceBus } from "#server/service-bus/in-memory-service-bus.ts"
+import { installNatsServer } from "#server/service-bus/nats-server-install.adapter.ts"
+import { createNatsServerProcess, resetNatsStore, type NatsProcessEvent, type NatsServerProcess } from "#server/service-bus/nats-server-process.adapter.ts"
+import { createNatsMirror, type NatsEndpoint, type NatsMirror, type NatsMirrorOptions } from "#server/service-bus/nats-mirror.ts"
+import { openNatsLink } from "#server/service-bus/nats-service-bus.adapter.ts"
+import type { ServiceBus } from "#server/service-bus/service-bus.ts"
 
 export type ServiceBusSettingsSource = Pick<AppSettingsManager, "getState" | "onChange" | "writePatch" | "getServiceBusCredential">
 

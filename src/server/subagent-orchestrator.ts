@@ -17,15 +17,15 @@ import {
   SUBAGENT_RUN_DURATION_MS,
   SUBAGENT_RUN_FINISHED,
   SUBAGENT_TOKENS,
-} from "./observability"
+} from "#server/observability.ts"
 import { splitBilledTokens } from "#shared/token-pricing.ts"
 import { deriveChunkLabel } from "#shared/loop-progress.ts"
-import type { EventStore } from "./event-store"
-import { buildHistoryPrimer, extractPreviousAssistantReply } from "./history-primer"
-import { parseMentions, type ParsedMention } from "./mention-parser"
+import type { EventStore } from "#server/event-store.ts"
+import { buildHistoryPrimer, extractPreviousAssistantReply } from "#server/history-primer.ts"
+import { parseMentions, type ParsedMention } from "#server/mention-parser.ts"
 import { SUBAGENT_RUN_TIMEOUT_MS_DEFAULT } from "#shared/settings/bounds.ts"
-import { PausableTimeout } from "./subagent-pausable-timeout"
-import { RunInjection, type UndeliveredPeerMessage } from "./subagent-run-injection"
+import { PausableTimeout } from "#server/subagent-pausable-timeout.ts"
+import { RunInjection, type UndeliveredPeerMessage } from "#server/subagent-run-injection.ts"
 import type { PeerChatOrigin } from "#shared/command-origin.ts"
 
 type RunStopReason = "timeout" | "max_turns" | "user_cancelled" | "chat_cancelled"

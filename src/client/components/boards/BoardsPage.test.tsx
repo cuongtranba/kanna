@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 import "#client/lib/testing/setupHappyDom.ts"
-import { BoardsPage, type BoardsPageSocket } from "./BoardsPage"
+import { BoardsPage, type BoardsPageSocket } from "#client/components/boards/BoardsPage.tsx"
 import { useBoardsStore } from "#client/stores/boardsStore.ts"
-import { useBoardsPageStore } from "./BoardsPage.store"
+import { useBoardsPageStore } from "#client/components/boards/BoardsPage.store.ts"
 import type { BoardsSnapshot, ClientCommand, SubscriptionTopic } from "#shared/protocol.ts"
 
 

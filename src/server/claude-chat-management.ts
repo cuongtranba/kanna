@@ -3,10 +3,10 @@ import type { JsonObject } from "#shared/json.ts"
 import { errorMessage, queuedMessageNotFound } from "#shared/errors.ts"
 import type { AgentProvider, QueuedChatMessage } from "#shared/types.ts"
 import type { ClientCommand } from "#shared/protocol.ts"
-import type { ClaudeSessionState, CompactionTurnKind } from "./claude-session-state"
-import { isProactiveCompactTurn } from "./claude-session-state"
-import type { GenerateChatTitleResult } from "./generate-title"
-import { logClaudeSteer } from "./claude-steer-log"
+import type { ClaudeSessionState, CompactionTurnKind } from "#server/claude-session-state.ts"
+import { isProactiveCompactTurn } from "#server/claude-session-state.ts"
+import type { GenerateChatTitleResult } from "#server/generate-title.ts"
+import { logClaudeSteer } from "#server/claude-steer-log.ts"
 
 
 interface ActiveTurnsMap {

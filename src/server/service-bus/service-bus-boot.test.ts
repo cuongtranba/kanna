@@ -4,10 +4,10 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import type { ServiceBusStatus } from "#shared/service-bus/jetstream-config.ts"
 import { AppSettingsManager } from "#server/app-settings.ts"
-import { createInMemoryServiceBus } from "./in-memory-service-bus"
-import type { NatsMirror, NatsMirrorOptions } from "./nats-mirror"
-import type { NatsProcessEvent, NatsServerProcessOptions } from "./nats-server-process.adapter"
-import { createServiceBusMirror, type ServiceBusParts } from "./service-bus-boot"
+import { createInMemoryServiceBus } from "#server/service-bus/in-memory-service-bus.ts"
+import type { NatsMirror, NatsMirrorOptions } from "#server/service-bus/nats-mirror.ts"
+import type { NatsProcessEvent, NatsServerProcessOptions } from "#server/service-bus/nats-server-process.adapter.ts"
+import { createServiceBusMirror, type ServiceBusParts } from "#server/service-bus/service-bus-boot.ts"
 
 let dirs: string[] = []
 let managers: AppSettingsManager[] = []

@@ -1,5 +1,5 @@
 import { test, expect } from "vite-plus/test"
-import { canonicalArgsHash } from "./canonical-args"
+import { canonicalArgsHash } from "#server/canonical-args.ts"
 
 test("canonicalArgsHash: object key order doesn't matter", () => {
   expect(canonicalArgsHash({ a: 1, b: 2 })).toBe(canonicalArgsHash({ b: 2, a: 1 }))

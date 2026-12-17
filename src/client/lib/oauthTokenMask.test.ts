@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { maskToken } from "./oauthTokenMask"
+import { maskToken } from "#client/lib/oauthTokenMask.ts"
 
 describe("maskToken", () => {
   test("preserves sk-ant- prefix and last 4 characters", () => {

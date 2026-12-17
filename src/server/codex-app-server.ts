@@ -1,16 +1,16 @@
 import { randomUUID } from "node:crypto"
 import { resolveModelPrice } from "#shared/token-pricing.ts"
 import { DEFAULT_CODEX_CHAT_MODEL } from "#shared/provider-model-types.ts"
-import { defaultSpawnCodexAppServer } from "./codex-spawn.adapter"
+import { defaultSpawnCodexAppServer } from "#server/codex-spawn.adapter.ts"
 import { createInterface } from "node:readline"
-import type { StdioProcess } from "./stdio-process"
+import type { StdioProcess } from "#server/stdio-process.ts"
 import type {
   CodexReasoningEffort,
   ServiceTier,
   TranscriptEntry,
 } from "#shared/types.ts"
-import { relocateExternalFileIntoProject } from "./projectFileRelocation.adapter"
-import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "./harness-types"
+import { relocateExternalFileIntoProject } from "#server/projectFileRelocation.adapter.ts"
+import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "#server/harness-types.ts"
 import {
   type ContextCompactedNotification,
   type CodexRequestId,
@@ -40,15 +40,15 @@ import {
   isJsonRpcResponse,
   isServerNotification,
   isServerRequest,
-} from "./codex-app-server-protocol"
+} from "#server/codex-app-server-protocol.ts"
 import { safeJsonParse } from "#shared/json.ts"
-import { AsyncQueue } from "./async-queue"
-import type { PendingTurn } from "./codex-pending-turn"
+import { AsyncQueue } from "#server/async-queue.ts"
+import type { PendingTurn } from "#server/codex-pending-turn.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
 import { errorMessage as sharedErrorMessage, toError } from "#shared/errors.ts"
 import type { JsonObject, JsonValue } from "#shared/json.ts"
 import { log } from "#shared/log.ts"
-import type { CustomMcpServerGrant, ResolveCustomMcpServers } from "./claude-session-config-helpers"
+import type { CustomMcpServerGrant, ResolveCustomMcpServers } from "#server/claude-session-config-helpers.ts"
 import { type CodexErrorInfo } from "#shared/codex-error-classification.ts"
 import {
   type TranslationContext,
@@ -62,14 +62,14 @@ import {
   translateItemToToolResults,
   webSearchQuery,
   DEFERRED_DYNAMIC_TOOLS,
-} from "./codex-transcript-translator"
-import { toAskUserQuestionRawInput, toToolRequestUserInputResponse } from "./codex-tool-payloads"
-import { answersFor, codexApprovalDecision, codexApprovalQuestion, codexBoundaryKey, codexThreadPolicy, codexTurnPolicy } from "./codex-boundary"
-import type { HarnessBoundary } from "./harness-boundary"
-import { answerDynamicToolCall, type CodexKannaTools } from "./codex-dynamic-tool-call"
-import { decodeNestedId, type CodexRequestParams, type OutgoingCodexMessage } from "./codex-app-server-decode"
-import { CodexRateLimits } from "./codex-rate-limits"
-export { normalizeCodexTokenUsage } from "./codex-transcript-translator"
+} from "#server/codex-transcript-translator.ts"
+import { toAskUserQuestionRawInput, toToolRequestUserInputResponse } from "#server/codex-tool-payloads.ts"
+import { answersFor, codexApprovalDecision, codexApprovalQuestion, codexBoundaryKey, codexThreadPolicy, codexTurnPolicy } from "#server/codex-boundary.ts"
+import type { HarnessBoundary } from "#server/harness-boundary.ts"
+import { answerDynamicToolCall, type CodexKannaTools } from "#server/codex-dynamic-tool-call.ts"
+import { decodeNestedId, type CodexRequestParams, type OutgoingCodexMessage } from "#server/codex-app-server-decode.ts"
+import { CodexRateLimits } from "#server/codex-rate-limits.ts"
+export { normalizeCodexTokenUsage } from "#server/codex-transcript-translator.ts"
 
 export type SpawnCodexAppServer = (cwd: string) => StdioProcess
 

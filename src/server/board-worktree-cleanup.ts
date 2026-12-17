@@ -1,7 +1,7 @@
 import type { WorktreeCleanupOutcome } from "#shared/commands/results/board.ts"
 
-import { BoardStoreError } from "./board-store"
-import type { BoardRegistry } from "./board-registry"
+import { BoardStoreError } from "#server/board-store.ts"
+import type { BoardRegistry } from "#server/board-registry.ts"
 import { resolveStartWorkProjectId } from "#shared/boards/start-work.ts"
 import {
   CLEANUP_DECLINED,
@@ -12,7 +12,7 @@ import {
   type WorktreeCleanupView,
 } from "#shared/boards/worktree-cleanup.ts"
 import { DETACHED_BRANCH, type GitWorktree } from "#shared/types.ts"
-import { cardBranchName, type StartWorkProject } from "./board-start-work"
+import { cardBranchName, type StartWorkProject } from "#server/board-start-work.ts"
 
 export interface MergePreview {
   commitCount: number

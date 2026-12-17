@@ -5,7 +5,7 @@ import {
   getSidebarChatBuckets,
   getSidebarChatTimestamp,
   shouldDefaultCollapseSidebarProject,
-} from "./sidebarChats"
+} from "#client/lib/sidebarChats.ts"
 
 const nowMs = 1_000_000
 const hourMs = 60 * 60 * 1_000

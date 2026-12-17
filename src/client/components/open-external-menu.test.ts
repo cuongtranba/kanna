@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { formatOpenAppValue, getOpenAppItems, getOpenAppLabel, openAppTarget, parseOpenAppValue } from "./open-external-menu"
+import { formatOpenAppValue, getOpenAppItems, getOpenAppLabel, openAppTarget, parseOpenAppValue } from "#client/components/open-external-menu.tsx"
 
 describe("getOpenAppItems", () => {
   test("keeps the default editor first and custom hidden unless it is default", () => {

@@ -15,8 +15,8 @@ import {
   insertTabIntoPane,
   removePaneByPath,
   replaceNodeAtPath,
-} from "./tree"
-import { DEFAULT_PANE_ID, type PaneNode } from "./types"
+} from "#client/lib/paneTree/tree.ts"
+import { DEFAULT_PANE_ID, type PaneNode } from "#client/lib/paneTree/types.ts"
 
 const term = (id: string) => createTab({ kind: "terminal", terminalId: id }, 0)
 const chat = () => createTab({ kind: "chat", chatId: "c1" }, 0)

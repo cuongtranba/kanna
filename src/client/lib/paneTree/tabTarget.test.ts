@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { buildTabId, isSingletonTabKind, normalizeTabTarget, tabTargetsEqual } from "./tabTarget"
-import type { PaneTabTarget } from "./types"
+import { buildTabId, isSingletonTabKind, normalizeTabTarget, tabTargetsEqual } from "#client/lib/paneTree/tabTarget.ts"
+import type { PaneTabTarget } from "#client/lib/paneTree/types.ts"
 
 describe("buildTabId", () => {
   test("is deterministic for the same target", () => {

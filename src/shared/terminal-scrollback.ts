@@ -1,4 +1,4 @@
-import { clampRounded } from "./numeric"
+import { clampRounded } from "#shared/numeric.ts"
 
 export const DEFAULT_TERMINAL_SCROLLBACK = 1_000
 export const MIN_TERMINAL_SCROLLBACK = 500

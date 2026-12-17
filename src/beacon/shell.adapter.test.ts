@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createBeaconShell } from "./shell.adapter"
+import { createBeaconShell } from "#beacon/shell.adapter.ts"
 
 function collector() {
   const out: string[] = []

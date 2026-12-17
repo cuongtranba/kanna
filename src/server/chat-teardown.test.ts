@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { deleteChatCascade } from "./chat-teardown"
+import { deleteChatCascade } from "#server/chat-teardown.ts"
 
 function recordingDeps(calls: string[], options: { withShares: boolean }): Parameters<typeof deleteChatCascade>[0] {
   return {

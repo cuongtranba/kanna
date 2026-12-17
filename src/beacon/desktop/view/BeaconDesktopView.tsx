@@ -4,13 +4,13 @@ import { runPendingAction, usePendingAction } from "#client/stores/pendingAction
 import { BEACON_DOWNLOAD_PAGE } from "#shared/beacon-pair-link.ts"
 import type { DesktopNotice, DesktopScreen, DesktopView } from "#beacon/desktop/desktop-types.ts"
 import type { DesktopStrings } from "#beacon/desktop/strings.ts"
-import { NO_PARAMS } from "./bridge"
-import { presentStatus } from "./present"
-import { useDesktopViewStore } from "./view-store"
-import { ActionButton, hostOf, KEY, MarkLabel, unbreakable, useUnpairBusy, type Shared } from "./parts"
-import { ConfirmScreen, WelcomeScreen } from "./PairingScreens"
-import { GrantScreen } from "./GrantScreen"
-import { HomeScreen } from "./HomeScreen"
+import { NO_PARAMS } from "#beacon/desktop/view/bridge.ts"
+import { presentStatus } from "#beacon/desktop/view/present.ts"
+import { useDesktopViewStore } from "#beacon/desktop/view/view-store.ts"
+import { ActionButton, hostOf, KEY, MarkLabel, unbreakable, useUnpairBusy, type Shared } from "#beacon/desktop/view/parts.tsx"
+import { ConfirmScreen, WelcomeScreen } from "#beacon/desktop/view/PairingScreens.tsx"
+import { GrantScreen } from "#beacon/desktop/view/GrantScreen.tsx"
+import { HomeScreen } from "#beacon/desktop/view/HomeScreen.tsx"
 
 
 export function BeaconDesktopView({ bridge, strings, locale }: Shared) {

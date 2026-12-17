@@ -7,7 +7,7 @@ import { approveInboxProposal } from "#client/lib/inboxActions.ts"
 import { confidencePercent, formatCountdown } from "#client/lib/inboxAutonomy.ts"
 import { useInboxStore } from "#client/stores/inboxStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 interface CardProps {
   threadId: string

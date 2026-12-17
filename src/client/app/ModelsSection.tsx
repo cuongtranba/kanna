@@ -28,12 +28,12 @@ import {
   type CustomModelPatch,
   type ProviderContextWindowOption,
 } from "#shared/types.ts"
-import type { KannaState } from "./useKannaState"
+import type { KannaState } from "#client/app/useKannaState.ts"
 import {
   useAppSettingsCrudHandlers,
   type AppSettingsCrudHandlers,
-} from "./appSettingsCrud"
-import { editorSubmitLabel, submitEditorForm } from "./settingsEditorForm"
+} from "#client/app/appSettingsCrud.ts"
+import { editorSubmitLabel, submitEditorForm } from "#client/app/settingsEditorForm.ts"
 import {
   useModelsSectionStore,
   type ModelsEditingState,

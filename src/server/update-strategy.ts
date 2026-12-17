@@ -1,7 +1,7 @@
-import { compareVersions } from "./cli-runtime"
-import type { UpdateInstallAttemptResult } from "./cli-runtime"
+import { compareVersions } from "#server/cli-runtime.ts"
+import type { UpdateInstallAttemptResult } from "#server/cli-runtime.ts"
 import { PACKAGE_NAME } from "#shared/branding.ts"
-import { spawnCapture } from "./process-utils.adapter"
+import { spawnCapture } from "#server/process-utils.adapter.ts"
 import type { UpdateInstallErrorCode } from "#shared/types.ts"
 
 export interface UpdateChecker {

@@ -1,5 +1,5 @@
 import path from "node:path"
-import { QuickResponseAdapter } from "./quick-response"
+import { QuickResponseAdapter } from "#server/quick-response.ts"
 import type { z } from "zod"
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import type { generateCommitMessageResultSchema } from "#shared/git-diff-types.schema.ts"

@@ -11,10 +11,10 @@ import { Spinner } from "#client/components/ui/spinner.tsx"
 import { TruncatedText } from "#client/components/ui/truncated-text.tsx"
 import { timerAdapter, domAdapter } from "#client/adapters/index.ts"
 import type { DomPort, TimerPort } from "#client/ports/index.ts"
-import { closeOpenMarkup, splitParagraphs } from "./live-typewriter"
-import { ProcessingMessage } from "./ProcessingMessage"
-import { useLiveTypewriter, type LiveTypewriter } from "./useLiveTypewriter"
-import { LucideIconWrapper, MetaContent, MetaLabel, MetaRow } from "./shared"
+import { closeOpenMarkup, splitParagraphs } from "#client/components/messages/live-typewriter.ts"
+import { ProcessingMessage } from "#client/components/messages/ProcessingMessage.tsx"
+import { useLiveTypewriter, type LiveTypewriter } from "#client/components/messages/useLiveTypewriter.ts"
+import { LucideIconWrapper, MetaContent, MetaLabel, MetaRow } from "#client/components/messages/shared.tsx"
 
 type LiveTextBlock = Extract<LiveBlock, { kind: "text" }>
 type LiveThinkingBlock = Extract<LiveBlock, { kind: "thinking" }>

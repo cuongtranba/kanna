@@ -12,9 +12,9 @@ import type {
 } from "#shared/inbox/types.ts"
 import type { McpSource } from "#shared/mcp-sources/types.ts"
 import type { BusSource } from "#shared/service-bus/envelope.ts"
-import type { StatusTone } from "./statusLabel"
+import type { StatusTone } from "#client/lib/statusLabel.ts"
 import { namedBusSubject, subjectFamily } from "#shared/service-bus/subjects.ts"
-import { dayLabelFor } from "./inboxFilter"
+import { dayLabelFor } from "#client/lib/inboxFilter.ts"
 
 export interface InboxStateDisplay {
   tone: StatusTone

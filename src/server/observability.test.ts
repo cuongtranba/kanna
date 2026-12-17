@@ -7,8 +7,8 @@ import {
   DURATION_BUCKETS_MS,
   PACKAGE_APPLY_DURATION_MS,
   TURN_DURATION_MS,
-} from "./observability"
-import { startMetricRecorder, type MetricRecorder } from "./test-helpers/metric-recorder"
+} from "#server/observability.ts"
+import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
 
 
 describe("withSpan", () => {

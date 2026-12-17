@@ -4,20 +4,20 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { PeerChatOrigin } from "#shared/command-origin.ts"
 import type { ClaudeModelOptions, Subagent, TranscriptEntry } from "#shared/types.ts"
-import type { EventStore } from "./event-store"
-import { AntigravityAcpManager } from "./antigravity-acp"
-import { createTestEventStore } from "./storage/test-helpers"
+import type { EventStore } from "#server/event-store.ts"
+import { AntigravityAcpManager } from "#server/antigravity-acp.ts"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
 import {
   SubagentOrchestrator,
   type DelegationOutcome,
   type LiveTurnSource,
   type OrchestratorAppSettings,
   type ProviderRunStart,
-} from "./subagent-orchestrator"
-import { buildSubagentProviderRun } from "./subagent-provider-run"
-import { SUBAGENT_RUN_DURATION_MS } from "./observability"
-import { startMetricRecorder, type MetricRecorder } from "./test-helpers/metric-recorder"
-import { waitFor } from "./test-helpers/wait-for"
+} from "#server/subagent-orchestrator.ts"
+import { buildSubagentProviderRun } from "#server/subagent-provider-run.ts"
+import { SUBAGENT_RUN_DURATION_MS } from "#server/observability.ts"
+import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 
 const tempDirs: string[] = []
 

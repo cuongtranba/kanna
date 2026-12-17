@@ -15,7 +15,7 @@ import {
   type WaitForChatMessageInput,
 } from "#shared/peer-messaging/tool-specs.schema.ts"
 import { LIST_PEER_CHATS_TOOL, SEND_CHAT_MESSAGE_TOOL, WAIT_FOR_CHAT_MESSAGE_TOOL } from "#shared/peer-messaging/tool-names.ts"
-import type { PeerMessenger } from "./peer-messenger"
+import type { PeerMessenger } from "#server/peer-messaging/peer-messenger.ts"
 import type { McpSkillTools } from "#server/kanna-mcp-skills.ts"
 import { callMcpSkillTool, MCP_SKILL_TOOL_SPECS } from "#server/mcp-skills/mcp-skill-codex-tools.ts"
 import type { ChatGptCodexTools } from "#server/chatgpt/chatgpt-tools.ts"

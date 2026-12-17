@@ -1,5 +1,5 @@
 import type { JsonObject, JsonValue } from "#shared/json.ts"
-import type { FollowResult } from "./send-and-wait"
+import type { FollowResult } from "#server/remote-mcp/send-and-wait.ts"
 import { toJsonValue } from "#server/json-boundary.ts"
 
 export const MS_PER_SECOND = 1000

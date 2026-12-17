@@ -6,8 +6,8 @@ import {
   readResourceInputShape,
   readSkillInputShape,
 } from "#shared/mcp-skills/tool-specs.ts"
-import { fail, ok, type KannaToolFactory, type ToolResult } from "./kanna-mcp-tool"
-import type { McpSkillHost, McpSkillOutcome } from "./mcp-skills/mcp-skill-host"
+import { fail, ok, type KannaToolFactory, type ToolResult } from "#server/kanna-mcp-tool.ts"
+import type { McpSkillHost, McpSkillOutcome } from "#server/mcp-skills/mcp-skill-host.ts"
 
 export type McpSkillTools = Pick<McpSkillHost, "loadSkill" | "readResource">
 

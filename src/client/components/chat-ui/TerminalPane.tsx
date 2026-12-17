@@ -5,7 +5,7 @@ import { Terminal, type ITheme, type ITerminalOptions } from "@xterm/xterm"
 import type { TerminalEvent, TerminalSnapshot } from "#shared/protocol.ts"
 import type { KannaSocket, SocketStatus } from "#client/app/socket.ts"
 import { useTheme } from "#client/hooks/useTheme.tsx"
-import { TerminalPaneStore } from "./TerminalPane.store"
+import { TerminalPaneStore } from "#client/components/chat-ui/TerminalPane.store.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
@@ -16,7 +16,7 @@ import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { usePreferencesStore } from "#client/stores/preferences.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 import { errorMessage } from "#shared/errors.ts"
-import { TERMINAL_PANE_PADDING_STYLE } from "./TerminalWorkspaceLayout"
+import { TERMINAL_PANE_PADDING_STYLE } from "#client/components/chat-ui/TerminalWorkspaceLayout.ts"
 
 export interface TerminalPanePorts {
   dom?: DomPort

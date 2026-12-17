@@ -19,8 +19,8 @@ import {
   type QueryResult,
 } from "#shared/genui/index.ts"
 import type { JsonObject } from "#shared/json.ts"
-import type { GenUIHost } from "./host"
-import type { GenUIViewState } from "./view-store"
+import type { GenUIHost } from "#client/components/genui/host.tsx"
+import type { GenUIViewState } from "#client/components/genui/view-store.ts"
 
 export type GenUIActionHandlers = NonNullable<ComponentProps<typeof JSONUIProvider>["handlers"]>
 

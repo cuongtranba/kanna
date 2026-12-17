@@ -5,10 +5,10 @@ import type {
   ChatCommandDeps,
   ChatStoreDep,
   ChatToolCallbackServiceDep,
-} from "./ws-router-chat"
-import { handleChatCommand } from "./ws-router-chat"
+} from "#server/ws-router-chat.ts"
+import { handleChatCommand } from "#server/ws-router-chat.ts"
 import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
-import { createInboxHarness, publishHarnessProblem } from "./test-helpers/inbox-harness"
+import { createInboxHarness, publishHarnessProblem } from "#server/test-helpers/inbox-harness.ts"
 
 
 function makeStore(overrides: Partial<ChatStoreDep> = {}): ChatStoreDep {

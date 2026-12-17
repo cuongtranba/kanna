@@ -3,7 +3,7 @@ import { act } from "react"
 import { createRoot } from "react-dom/client"
 import "#client/lib/testing/setupHappyDom.ts"
 import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
-import { TextSnippetsSection, type TextSnippetsSectionHandlers } from "./TextSnippetsSection"
+import { TextSnippetsSection, type TextSnippetsSectionHandlers } from "#client/app/TextSnippetsSection.tsx"
 import { useTextSnippetsSectionStore } from "#client/stores/textSnippetsSectionStore.ts"
 import type { TextSnippet } from "#shared/types.ts"
 

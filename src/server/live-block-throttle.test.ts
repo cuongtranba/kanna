@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createLiveBlockHub, type LiveBlockClock } from "./live-block-throttle"
+import { createLiveBlockHub, type LiveBlockClock } from "#server/live-block-throttle.ts"
 import type { LiveBlock } from "#shared/live-block.ts"
 
 function fakeClock() {

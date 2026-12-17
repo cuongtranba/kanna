@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
-import type { ToolRequest } from "./permission-policy"
-import { POLICY_DEFAULT, POLICY_TERMINAL_STATUSES } from "./permission-policy"
+import type { ToolRequest } from "#shared/permission-policy.ts"
+import { POLICY_DEFAULT, POLICY_TERMINAL_STATUSES } from "#shared/permission-policy.ts"
 
 test("default policy uses 'ask' verdict and has built-in deny patterns", () => {
   expect(POLICY_DEFAULT.defaultAction).toBe("ask")

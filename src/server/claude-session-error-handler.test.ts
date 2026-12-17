@@ -1,6 +1,6 @@
 
 import { describe, test, expect } from "vite-plus/test"
-import { AUTO_CONTINUE_EVENT_VERSION } from "./auto-continue/events"
+import { AUTO_CONTINUE_EVENT_VERSION } from "#server/auto-continue/events.ts"
 import {
   acquireRotationSlot,
   handleLimitDetection,
@@ -11,12 +11,12 @@ import {
   TOKEN_ROTATION_SCHEDULE_DELAY_MS,
   type SessionErrorHandlerDeps,
   type TokenRotationDedupeEntry,
-} from "./claude-session-error-handler"
-import { ClaudeSessionState } from "./claude-session-state"
-import type { ActiveTurn } from "./claude-session-state"
-import type { ChatAutomationEvent } from "./auto-continue/events"
-import type { LimitDetection } from "./auto-continue/limit-detector"
-import type { AuthErrorDetection } from "./auto-continue/auth-error-detector"
+} from "#server/claude-session-error-handler.ts"
+import { ClaudeSessionState } from "#server/claude-session-state.ts"
+import type { ActiveTurn } from "#server/claude-session-state.ts"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import type { LimitDetection } from "#server/auto-continue/limit-detector.ts"
+import type { AuthErrorDetection } from "#server/auto-continue/auth-error-detector.ts"
 
 
 function makeHandle() {

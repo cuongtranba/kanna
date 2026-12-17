@@ -1,8 +1,8 @@
 import path from "node:path"
 
-import { DEFAULT_BINARY_MIME_TYPE } from "./uploads.adapter"
+import { DEFAULT_BINARY_MIME_TYPE } from "#server/uploads.adapter.ts"
 
-export { persistProjectUpload, deleteProjectUpload, finalizeUploadFromFile, isSafeStoredName } from "./uploads.adapter"
+export { persistProjectUpload, deleteProjectUpload, finalizeUploadFromFile, isSafeStoredName } from "#server/uploads.adapter.ts"
 
 const TEXT_PLAIN_CONTENT_TYPE = "text/plain; charset=utf-8"
 

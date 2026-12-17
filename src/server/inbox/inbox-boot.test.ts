@@ -10,9 +10,9 @@ import { deliverInbound } from "#server/inbound/deliver-inbound.ts"
 import { createInboxHarness } from "#server/test-helpers/inbox-harness.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
 import { createWebhookHarness } from "#server/test-helpers/webhook-harness.ts"
-import { createInboxReplyActions, inboxHandlerResolver, mcpOutboxSourceResolver, wireInboxAutopilot, wireInboxPush } from "./inbox-boot"
+import { createInboxReplyActions, inboxHandlerResolver, mcpOutboxSourceResolver, wireInboxAutopilot, wireInboxPush } from "#server/inbox/inbox-boot.ts"
 import { createFakeAutopilotClock } from "#server/test-helpers/autopilot-clock.ts"
-import { createInboxOutbox } from "./inbox-outbox"
+import { createInboxOutbox } from "#server/inbox/inbox-outbox.ts"
 
 function inbound(): BusEnvelope {
   return {

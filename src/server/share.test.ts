@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { ensureCloudflaredInstalled, logShareDetails, renderTerminalQr, startShareTunnel } from "./share"
+import { ensureCloudflaredInstalled, logShareDetails, renderTerminalQr, startShareTunnel } from "#server/share.ts"
 
 describe("ensureCloudflaredInstalled", () => {
   test("returns immediately when the binary already exists", async () => {

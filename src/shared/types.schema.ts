@@ -7,10 +7,10 @@ import type {
   PushSubscribeRequestPayload,
   UpdateInstallResult,
   UpdateSnapshot,
-} from "./types"
-import { attachmentKindSchema, llmProviderKindSchema } from "./core-types.schema"
-import { jsonValueSchema } from "./genui/json-schema"
-import { assertParity } from "./type-parity"
+} from "#shared/types.ts"
+import { attachmentKindSchema, llmProviderKindSchema } from "#shared/core-types.schema.ts"
+import { jsonValueSchema } from "#shared/genui/json-schema.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const chatAttachmentSchema = z.object({
   id: z.string(),

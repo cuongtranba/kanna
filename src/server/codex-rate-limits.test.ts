@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { JsonValue } from "#shared/json.ts"
-import { AsyncQueue } from "./async-queue"
-import type { HarnessEvent } from "./harness-types"
-import { CodexRateLimits, usageLimitResetAt, type CodexRequest } from "./codex-rate-limits"
+import { AsyncQueue } from "#server/async-queue.ts"
+import type { HarnessEvent } from "#server/harness-types.ts"
+import { CodexRateLimits, usageLimitResetAt, type CodexRequest } from "#server/codex-rate-limits.ts"
 
 const RESETS_AT = 1_797_200_000
 

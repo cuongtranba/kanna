@@ -11,7 +11,7 @@ import {
 import { type ReactNode, useCallback } from "react"
 import type { SplitPosition } from "#client/lib/paneTree/index.ts"
 import { usePaneDragStore } from "#client/stores/paneDragStore.ts"
-import { resolvePaneDropIntent } from "./paneDropGeometry"
+import { resolvePaneDropIntent } from "#client/components/panes/paneDropGeometry.ts"
 
 
 export interface PaneDndProviderProps {

@@ -4,7 +4,7 @@ import {
   DEFAULT_TERMINAL_SCROLLBACK,
   MAX_TERMINAL_SCROLLBACK,
   MIN_TERMINAL_SCROLLBACK,
-} from "./terminal-scrollback"
+} from "#shared/terminal-scrollback.ts"
 
 describe("clampScrollback", () => {
   test("non-finite → default", () => {

@@ -11,9 +11,9 @@ import { waitFor } from "#client/lib/testing/waitFor.ts"
 import type { WebSocketLike, WebSocketPort } from "#client/ports/webSocketPort.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useInboxStore } from "#client/stores/inboxStore.ts"
-import { InboxReplyComposer } from "./InboxReplyComposer"
-import { KannaSocketProvider } from "./KannaSocketProvider"
-import { KannaSocket } from "./socket"
+import { InboxReplyComposer } from "#client/app/InboxReplyComposer.tsx"
+import { KannaSocketProvider } from "#client/app/KannaSocketProvider.tsx"
+import { KannaSocket } from "#client/app/socket.ts"
 
 const REPLY_TARGET: McpSource["reply"] = { tool: "send", args: { text: "{{reply.text}}" }, resultIdPath: "" }
 

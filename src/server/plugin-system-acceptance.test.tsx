@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { PluginSurfaceComponent, PluginSurfaceProps } from "#client/plugins/contributionRegistry.ts"
 import { PLUGIN_LOG_DEFAULT_TAIL, tailLogEntries } from "#shared/plugins/log-ring.ts"
-import type { PluginService } from "./plugins/plugin-service"
+import type { PluginService } from "#server/plugins/plugin-service.ts"
 import { join } from "node:path"
 
 const FIXTURES = join(import.meta.dirname, "__fixtures__", "plugins")
@@ -19,7 +19,7 @@ const CLIENT_PKG_MARKER = "CLIENT_PKG_MARKER_REACHES_BROWSER"
 async function buildFailureFor(indexSource: string): Promise<string> {
   const { mkdtemp, rm } = await import("node:fs/promises")
   const { tmpdir } = await import("node:os")
-  const { buildPluginBundles } = await import("./plugins/plugin-build.adapter")
+  const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
   const dir = await mkdtemp(join(tmpdir(), "kanna-plugin-build-"))
   try {
     await Bun.write(join(dir, "kanna-plugin.json"), '{"id":"probe","name":"P","version":"1","kannaPluginApi":1}')
@@ -51,14 +51,14 @@ describe("P0 — manifest, paths, settings collection", () => {
   })
 
   test("plugins are globally OFF by default", async () => {
-    const { defaultAppSettingsSnapshot } = await import("./app-settings")
+    const { defaultAppSettingsSnapshot } = await import("#server/app-settings.ts")
     const snapshot = defaultAppSettingsSnapshot()
     expect(snapshot.plugins.enabled).toBe(false)
     expect(snapshot.installedPlugins).toEqual([])
   })
 
   test("an installed plugin round-trips through the settings collection", async () => {
-    const { applyInstalledPluginsPatch } = await import("./plugins/plugin-settings")
+    const { applyInstalledPluginsPatch } = await import("#server/plugins/plugin-settings.ts")
     const created = applyInstalledPluginsPatch([], {
       create: { sourceDir: HELLO, id: "hello" },
     })
@@ -74,7 +74,7 @@ describe("P0 — manifest, paths, settings collection", () => {
 
 describe("P1 — compile pipeline", () => {
   test("the fixture builds a browser bundle with NO bare imports left", async () => {
-    const { buildPluginBundles } = await import("./plugins/plugin-build.adapter")
+    const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
     const result = await buildPluginBundles({ sourceDir: HELLO, entry: "index.ts" })
     expect(result.ok).toBe(true)
     if (!result.ok) return
@@ -85,7 +85,7 @@ describe("P1 — compile pipeline", () => {
   }, 60_000)
 
   test("SECURITY: a *.server import is refused by the client build and never leaks", async () => {
-    const { buildPluginBundles } = await import("./plugins/plugin-build.adapter")
+    const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
     const result = await buildPluginBundles({ sourceDir: LEAKY, entry: "index.ts" })
     expect(result.ok).toBe(false)
     if (result.ok) return
@@ -93,7 +93,7 @@ describe("P1 — compile pipeline", () => {
   }, 60_000)
 
   test("SECURITY: no server-only marker appears in any client bundle", async () => {
-    const { buildPluginBundles } = await import("./plugins/plugin-build.adapter")
+    const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
     const result = await buildPluginBundles({ sourceDir: HELLO, entry: "index.ts" })
     expect(result.ok).toBe(true)
     if (!result.ok) return
@@ -116,7 +116,7 @@ describe("P1 — compile pipeline", () => {
   }, 60_000)
 
   test("a bundler plugin that throws is reported, not surfaced as an unhandled rejection", async () => {
-    const { buildPluginBundles } = await import("./plugins/plugin-build.adapter")
+    const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
     const result = await buildPluginBundles({ sourceDir: join(FIXTURES, "does-not-exist"), entry: "index.ts" })
     expect(result.ok).toBe(false)
   }, 60_000)
@@ -144,7 +144,7 @@ describe("P2 — server runtime, RPC, logs", () => {
   })
 
   test("a real subprocess answers a typed RPC and its stdout is captured", async () => {
-    const { createPluginService } = await import("./plugins/plugin-service")
+    const { createPluginService } = await import("#server/plugins/plugin-service.ts")
     const service = createPluginService()
     await service.install({ sourceDir: HELLO })
     await service.setEnabled("hello", true)
@@ -159,7 +159,7 @@ describe("P2 — server runtime, RPC, logs", () => {
   }, 120_000)
 
   test("a rejected output schema fails the call rather than returning bad data", async () => {
-    const { createPluginService } = await import("./plugins/plugin-service")
+    const { createPluginService } = await import("#server/plugins/plugin-service.ts")
     const service = createPluginService()
     await service.install({ sourceDir: HELLO })
     await service.setEnabled("hello", true)
@@ -203,7 +203,7 @@ describe("P3 — HTTP surface inherits the auth gate", () => {
   }
 
   async function call(method: string, path: string, opts: { enabled?: boolean; body?: unknown; service?: PluginService } = {}) {
-    const { handlePluginRequest } = await import("./plugin-http-routes")
+    const { handlePluginRequest } = await import("#server/plugin-http-routes.ts")
     const { req, url } = request(method, path, opts.body)
     return handlePluginRequest(req, url, {
       globallyEnabled: opts.enabled ?? true,
@@ -270,7 +270,7 @@ describe("P3 — HTTP surface inherits the auth gate", () => {
 
 describe("P5/P6 — client runtime renders a contributed surface", () => {
   test("a compiled plugin surface renders through the host module registry", async () => {
-    const { buildPluginBundles } = await import("./plugins/plugin-build.adapter")
+    const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
     const built = await buildPluginBundles({ sourceDir: HELLO, entry: "index.ts" })
     expect(built.ok).toBe(true)
     if (!built.ok) return
@@ -307,7 +307,7 @@ describe("P5/P6 — client runtime renders a contributed surface", () => {
 
 describe("P9a — sidebar item surfaces installed plugins", () => {
   test("a contributed sidebar item renders through the plugin sidebar surface", async () => {
-    const { buildPluginBundles } = await import("./plugins/plugin-build.adapter")
+    const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
     const built = await buildPluginBundles({ sourceDir: HELLO, entry: "index.ts" })
     expect(built.ok).toBe(true)
     if (!built.ok) return
@@ -336,7 +336,7 @@ describe("P9a — sidebar item surfaces installed plugins", () => {
 
 describe("P12 — a contributed command reaches the `/` picker as inserted prompt text", () => {
   test("the real build → evaluate → merge path produces a namespaced picker entry", async () => {
-    const { buildPluginBundles } = await import("./plugins/plugin-build.adapter")
+    const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
     const built = await buildPluginBundles({ sourceDir: HELLO, entry: "index.ts" })
     expect(built.ok).toBe(true)
     if (!built.ok) return
@@ -365,7 +365,7 @@ describe("P12 — a contributed command reaches the `/` picker as inserted promp
 
 describe("P9a — chat-footer panel mirrors the WorkflowsSection/SubagentsSection shape", () => {
   test("a contributed surface renders inside the chat-footer plugin panel", async () => {
-    const { buildPluginBundles } = await import("./plugins/plugin-build.adapter")
+    const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
     const built = await buildPluginBundles({ sourceDir: HELLO, entry: "index.ts" })
     expect(built.ok).toBe(true)
     if (!built.ok) return
@@ -398,7 +398,7 @@ describe("P9a — chat-footer panel mirrors the WorkflowsSection/SubagentsSectio
 
 describe("P9a — a throwing plugin panel is isolated by PluginBoundary", () => {
   test("PluginBoundary swallows a render-time throw and the host UI keeps rendering", async () => {
-    const { buildPluginBundles } = await import("./plugins/plugin-build.adapter")
+    const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
     const built = await buildPluginBundles({ sourceDir: THROWING, entry: "index.ts" })
     expect(built.ok).toBe(true)
     if (!built.ok) return
@@ -463,13 +463,13 @@ describe("P8 — MCP authoring tools", () => {
   const tool = (name: string) => ({ name })
 
   test("the family is absent without a service or a chatId", async () => {
-    const { buildPluginToolList } = await import("./kanna-mcp-plugins")
+    const { buildPluginToolList } = await import("#server/kanna-mcp-plugins.ts")
     expect(buildPluginToolList(null, "chat-1", 0, tool)).toEqual([])
     expect(buildPluginToolList({}, null, 0, tool)).toEqual([])
   })
 
   test("mutating tools are withheld from subagents (depth > 0)", async () => {
-    const { buildPluginToolList } = await import("./kanna-mcp-plugins")
+    const { buildPluginToolList } = await import("#server/kanna-mcp-plugins.ts")
     const names = (depth: number) => buildPluginToolList({}, "chat-1", depth, tool).map((t) => t.name)
 
     const main = names(0)
@@ -487,7 +487,7 @@ describe("P8 — MCP authoring tools", () => {
 
 describe("P7 — CLI", () => {
   test("parses each subcommand and rejects an unknown one", async () => {
-    const { parsePluginCommand } = await import("./plugin-cli")
+    const { parsePluginCommand } = await import("#server/plugin-cli.ts")
     expect(parsePluginCommand(["install", "/abs/dir"])).toMatchObject({
       kind: "install",
       sourceDir: "/abs/dir",
@@ -505,7 +505,7 @@ describe("P10 — the shared service reads every surface drives", () => {
   test("install makes the plugin listable and serves a real compiled client bundle", async () => {
     const { mkdtemp, rm } = await import("node:fs/promises")
     const { tmpdir } = await import("node:os")
-    const { createPluginService } = await import("./plugins/plugin-service")
+    const { createPluginService } = await import("#server/plugins/plugin-service.ts")
 
     const homeDir = await mkdtemp(join(tmpdir(), "kanna-plugin-acceptance-"))
     try {
@@ -539,8 +539,8 @@ describe("P11 — installs persist across a restart", () => {
   test("a second service restores what the first installed, without recompiling", async () => {
     const { mkdtemp, rm } = await import("node:fs/promises")
     const { tmpdir } = await import("node:os")
-    const { createPluginService } = await import("./plugins/plugin-service")
-    const { createInstalledPluginStore } = await import("./plugins/installed-plugin-store")
+    const { createPluginService } = await import("#server/plugins/plugin-service.ts")
+    const { createInstalledPluginStore } = await import("#server/plugins/installed-plugin-store.ts")
 
     const homeDir = await mkdtemp(join(tmpdir(), "kanna-plugin-p11-"))
     try {
@@ -590,7 +590,7 @@ describe("P13 — a plugin bundles its own npm dependencies", () => {
   test("install runs the plugin's bun install and its server handler uses a Node-only package", async () => {
     const { mkdtemp, rm } = await import("node:fs/promises")
     const { tmpdir } = await import("node:os")
-    const { createPluginService } = await import("./plugins/plugin-service")
+    const { createPluginService } = await import("#server/plugins/plugin-service.ts")
 
     const homeDir = await mkdtemp(join(tmpdir(), "kanna-plugin-deps-"))
     await rm(join(WITH_DEPS, "node_modules"), { recursive: true, force: true })
@@ -608,7 +608,7 @@ describe("P13 — a plugin bundles its own npm dependencies", () => {
   }, 120_000)
 
   test("a package reached only through *.server files stays out of the client bundle, which still evaluates", async () => {
-    const { buildPluginBundles } = await import("./plugins/plugin-build.adapter")
+    const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
     const built = await buildPluginBundles({ sourceDir: WITH_DEPS, entry: "index.ts" })
     expect(built.ok).toBe(true)
     if (!built.ok) return

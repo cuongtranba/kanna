@@ -9,7 +9,7 @@ import {
   shouldToggleQuickSwitcher,
   toQuickSwitcherProjects,
   toQuickSwitcherSessions,
-} from "./quickSwitcher"
+} from "#client/lib/quickSwitcher.ts"
 
 const keybindings: KeybindingsSnapshot = {
   bindings: { ...DEFAULT_KEYBINDINGS },

@@ -1,5 +1,5 @@
 import { test, expect } from "vite-plus/test"
-import { startMcpOAuth, ensureFreshMcpToken } from "./mcp-oauth.adapter"
+import { startMcpOAuth, ensureFreshMcpToken } from "#server/mcp-oauth.adapter.ts"
 import type { McpServerConfig, McpOAuthState } from "#shared/types.ts"
 import type { OAuthClientInformationFull, OAuthTokens, AuthorizationServerMetadata } from "@modelcontextprotocol/sdk/shared/auth.js"
 
@@ -281,7 +281,7 @@ test("startMcpOAuth derives PRM URL from serverUrl when www-authenticate header 
   expect(persisted.at(-1)?.issuer).toBe("https://as2.test/")
 })
 
-import { completeMcpOAuth } from "./mcp-oauth.adapter"
+import { completeMcpOAuth } from "#server/mcp-oauth.adapter.ts"
 
 function authedConfigWithFlow(): McpServerConfig {
   return {

@@ -6,8 +6,8 @@ import { composerWithHarnessDefaults } from "#client/lib/harnessDefaults.ts"
 import { harnessOf } from "#shared/harness-profile.ts"
 import { useChatPreferencesStore, type ComposerState } from "#client/stores/chatPreferencesStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
-import type { ChatNavigatorPort } from "./chatNavigator"
-import type { KannaSocket } from "./socket"
+import type { ChatNavigatorPort } from "#client/app/chatNavigator.ts"
+import type { KannaSocket } from "#client/app/socket.ts"
 
 export function getNewestRemainingChatId(
   projectGroups: SidebarData["projectGroups"],

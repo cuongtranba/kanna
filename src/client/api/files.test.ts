@@ -1,6 +1,6 @@
 
 import { describe, expect, test } from "vite-plus/test"
-import { probeFileUrl, deleteUploadedFile, fetchFileTextPreview } from "./files"
+import { probeFileUrl, deleteUploadedFile, fetchFileTextPreview } from "#client/api/files.ts"
 import { makeFakeCommandPort, makeFakeHttpPort } from "#client/adapters/testing/makeFakePorts.ts"
 
 describe("probeFileUrl", () => {

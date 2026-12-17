@@ -6,8 +6,8 @@ import { Button } from "#client/components/ui/button.tsx"
 import { formatStartedClock } from "#client/lib/formatters.ts"
 import { fencedJson, groupEntriesByDay, threadEntries } from "#client/lib/inboxPresentation.ts"
 import { selectSnapshotAt, useInboxStore } from "#client/stores/inboxStore.ts"
-import { InboxAvatar } from "./InboxAvatar"
-import { InboxOutboundEntry } from "./InboxOutboundEntry"
+import { InboxAvatar } from "#client/app/InboxAvatar.tsx"
+import { InboxOutboundEntry } from "#client/app/InboxOutboundEntry.tsx"
 
 function InboundBubble({ message, sender }: { message: InboundMessage; sender: string }) {
   const rawOpen = useInboxStore((state) => state.rawOpen[message.id] === true)

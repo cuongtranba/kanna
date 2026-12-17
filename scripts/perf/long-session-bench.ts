@@ -10,7 +10,7 @@ import {
   mulberry32,
   sampleEntryBytes,
   summarizeSizes,
-} from "./entry-fixture"
+} from "#scripts/perf/entry-fixture.ts"
 
 const args = process.argv.slice(2)
 const UNIFORM = args.includes("--uniform")

@@ -22,7 +22,7 @@ import type {
   DesktopPrefs,
   DesktopScreen,
   DesktopView,
-} from "./desktop-types"
+} from "#beacon/desktop/desktop-types.ts"
 
 export const ACTIVITY_VIEW_LIMIT = 200
 export const UNPAIR_TIMEOUT_MS = 5_000

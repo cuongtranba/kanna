@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { fail } from "#server/kanna-mcp-tool.ts"
-import { commandTool, topicTool, type RemoteTool } from "./remote-mcp-tool-spec"
-import { jsonResult, readTopic } from "./remote-mcp-views"
+import { commandTool, topicTool, type RemoteTool } from "#server/remote-mcp/remote-mcp-tool-spec.ts"
+import { jsonResult, readTopic } from "#server/remote-mcp/remote-mcp-views.ts"
 
 export const settingsTools: readonly RemoteTool[] = [
   commandTool({

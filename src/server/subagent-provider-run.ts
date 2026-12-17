@@ -1,7 +1,7 @@
 import type { JsonValue } from "#shared/json.ts"
-import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "./harness-types"
-import type { CodexAppServerManager } from "./codex-app-server"
-import type { AntigravityAcpManager } from "./antigravity-acp"
+import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "#server/harness-types.ts"
+import type { CodexAppServerManager } from "#server/codex-app-server.ts"
+import type { AntigravityAcpManager } from "#server/antigravity-acp.ts"
 import type {
   AgentProvider,
   CustomModelEntry,
@@ -16,22 +16,22 @@ import {
   normalizeClaudeContextWindow,
   resolveClaudeApiModelId,
 } from "#shared/types.ts"
-import { endpointEnvOf, type SdkEndpoint } from "./sdk-endpoint"
+import { endpointEnvOf, type SdkEndpoint } from "#server/sdk-endpoint.ts"
 import {
   buildCodexDeveloperInstructions,
   renderInstructionSections,
   renderStackProjectsBlock,
   type KannaSystemPromptOptions,
 } from "#shared/kanna-system-prompt.ts"
-import type { ClaudeSessionHandle } from "./harness-types"
-import type { LiveTurnSource, ProviderRunStart } from "./subagent-orchestrator"
-import type { RunInjection } from "./subagent-run-injection"
-import type { StartClaudeSessionArgs } from "./claude-session-start"
-import { boundaryRefusal, type HarnessBoundary } from "./harness-boundary"
+import type { ClaudeSessionHandle } from "#server/harness-types.ts"
+import type { LiveTurnSource, ProviderRunStart } from "#server/subagent-orchestrator.ts"
+import type { RunInjection } from "#server/subagent-run-injection.ts"
+import type { StartClaudeSessionArgs } from "#server/claude-session-start.ts"
+import { boundaryRefusal, type HarnessBoundary } from "#server/harness-boundary.ts"
 import { log } from "#shared/log.ts"
 import { unattendedFraming } from "#shared/harness-problem.ts"
 import { subagentTimeLimitNotice } from "#shared/run-time.ts"
-import { ToolCallMeter } from "./tool-call-meter"
+import { ToolCallMeter } from "#server/tool-call-meter.ts"
 
 export type SubagentSessionArgs = Pick<
   StartClaudeSessionArgs,

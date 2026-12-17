@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { z } from "zod"
 import { safeJsonParse } from "#shared/json.ts"
 import { createSecretDocumentStore, type SecretDocumentStore } from "#server/secret-json-store.adapter.ts"
-import { PLAN_USAGE_SCOPE } from "./chatgpt-endpoints"
+import { PLAN_USAGE_SCOPE } from "#server/chatgpt/chatgpt-endpoints.ts"
 
 const profileSchema = z.object({
   id: z.string(),

@@ -1,4 +1,4 @@
-import type { ProviderUsage } from "./types"
+import type { ProviderUsage } from "#shared/types.ts"
 
 export interface ModelPrice {
   inputPerMTok: number

@@ -1,6 +1,6 @@
 import "#client/lib/testing/setupHappyDom.ts"
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { domAdapter } from "./dom.adapter"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 
 function setTouchDevice(on: boolean) {
   if (on) {

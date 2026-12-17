@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
-import { KeybindingsManager, normalizeKeybindings, readKeybindingsSnapshot } from "./keybindings"
+import { KeybindingsManager, normalizeKeybindings, readKeybindingsSnapshot } from "#server/keybindings.ts"
 
 let tempDirs: string[] = []
 const TEST_FILE_PATH = "/tmp/kanna-test-keybindings.json"

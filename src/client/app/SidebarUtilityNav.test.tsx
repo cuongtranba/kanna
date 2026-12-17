@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { MemoryRouter } from "react-router-dom"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { useInboxStore } from "#client/stores/inboxStore.ts"
-import { SidebarUtilityNav, isUtilityRoute } from "./SidebarUtilityNav"
+import { SidebarUtilityNav, isUtilityRoute } from "#client/app/SidebarUtilityNav.tsx"
 import type { PluginSidebarItem } from "#client/plugins/contributionRegistry.ts"
 
 const NO_ITEMS: readonly PluginSidebarItem[] = []

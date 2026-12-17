@@ -8,7 +8,7 @@ import {
   SlashCommandRowContent,
   commandsForProvider,
   dedupeCommandsByName,
-} from "./SlashCommandTypeaheadPlugin"
+} from "#client/components/lexical/plugins/SlashCommandTypeaheadPlugin.tsx"
 import { filterCommands, normalizeCommandName } from "#client/lib/slash-commands.ts"
 import type { SlashCommand } from "#shared/types.ts"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"

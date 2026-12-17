@@ -4,7 +4,7 @@ import type { ChatPermissionPolicy, ChatPermissionPolicyOverride } from "#shared
 import { mergePolicyOverride } from "#shared/permission-policy.ts"
 import { log } from "#shared/log.ts"
 import { KANNA_MCP_SERVER_NAME } from "#shared/tools.ts"
-import { bearerUsableUntil } from "./mcp-oauth.adapter"
+import { bearerUsableUntil } from "#server/mcp-oauth.adapter.ts"
 
 
 interface AppSettingsLike {

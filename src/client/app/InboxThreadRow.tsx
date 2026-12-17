@@ -4,7 +4,7 @@ import { formatSidebarAgeLabel } from "#client/lib/formatters.ts"
 import { threadPreview, threadStateDisplay } from "#client/lib/inboxPresentation.ts"
 import { snoozedDisplay } from "#client/lib/inboxSnooze.ts"
 import { useInboxStore } from "#client/stores/inboxStore.ts"
-import { InboxRowShell, type InboxRowSelection } from "./InboxRowShell"
+import { InboxRowShell, type InboxRowSelection } from "#client/app/InboxRowShell.tsx"
 
 interface Props {
   thread: InboxThread

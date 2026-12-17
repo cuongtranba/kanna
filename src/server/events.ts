@@ -12,7 +12,7 @@ import type {
   SubagentRunSnapshot,
   TranscriptEntry,
 } from "#shared/types.ts"
-import type { ChatAutomationEvent } from "./auto-continue/events"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import type { ChatTaskEvent } from "#shared/chat-tasks/types.ts"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "#shared/permission-policy.ts"
 import type { JsonArray, JsonObject } from "#shared/json.ts"

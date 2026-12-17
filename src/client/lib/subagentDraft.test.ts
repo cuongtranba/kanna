@@ -6,7 +6,7 @@ import {
   sanitizeSubagentNameInput,
   toSubagentInput,
   toSubagentPatch,
-} from "./subagentDraft"
+} from "#client/lib/subagentDraft.ts"
 import {
   DEFAULT_CLAUDE_MODEL_OPTIONS,
   DEFAULT_CODEX_MODEL_OPTIONS,

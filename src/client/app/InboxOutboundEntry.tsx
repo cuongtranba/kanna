@@ -10,7 +10,7 @@ import { outboundAuthorLabel, outboundProvenanceHint } from "#client/lib/inboxAu
 import { outboundStatusDisplay } from "#client/lib/inboxPresentation.ts"
 import { useInboxStore } from "#client/stores/inboxStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 interface Props {
   thread: InboxThread

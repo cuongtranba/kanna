@@ -2,9 +2,9 @@ import { describe, expect, test } from "vite-plus/test"
 import { createPane, createTab } from "#client/lib/paneTree/index.ts"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
-import { PaneShell } from "./PaneShell"
-import type { PaneContentRegistry } from "./paneContentRegistry"
-import type { TabPresentationContext } from "./tabPresentation"
+import { PaneShell } from "#client/components/panes/PaneShell.tsx"
+import type { PaneContentRegistry } from "#client/components/panes/paneContentRegistry.ts"
+import type { TabPresentationContext } from "#client/components/panes/tabPresentation.ts"
 
 const registry: PaneContentRegistry = {
   chat: () => <div>chat</div>,

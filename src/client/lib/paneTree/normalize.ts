@@ -1,6 +1,6 @@
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
-import { normalizeTabTarget } from "./tabTarget"
-import { collectPanes, createDefaultLayout, createGroup, createPane, createTab } from "./tree"
+import { normalizeTabTarget } from "#client/lib/paneTree/tabTarget.ts"
+import { collectPanes, createDefaultLayout, createGroup, createPane, createTab } from "#client/lib/paneTree/tree.ts"
 import {
   DEFAULT_PANE_ID,
   MAX_TREE_DEPTH,
@@ -8,7 +8,7 @@ import {
   type PaneNode,
   type PaneTab,
   type SplitDirection,
-} from "./types"
+} from "#client/lib/paneTree/types.ts"
 
 
 function fallbackId(prefix: string, path: string): string {

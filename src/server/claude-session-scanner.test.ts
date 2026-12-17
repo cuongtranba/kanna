@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { locateClaudeSessionFile, scanClaudeSessions } from "./claude-session-scanner.adapter"
+import { locateClaudeSessionFile, scanClaudeSessions } from "#server/claude-session-scanner.adapter.ts"
 
 function makeTempClaudeHome(): { home: string; cleanup: () => void } {
   const home = mkdtempSync(path.join(tmpdir(), "kanna-claude-home-"))

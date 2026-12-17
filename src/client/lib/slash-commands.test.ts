@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { filterCommands } from "./slash-commands"
+import { filterCommands } from "#client/lib/slash-commands.ts"
 import type { SlashCommand } from "#shared/types.ts"
 
 describe("filterCommands", () => {

@@ -4,27 +4,27 @@ import type { Subagent, AgentProvider } from "#shared/types.ts"
 import { loopFailureBudget } from "#shared/loop-progress.ts"
 import { loopTimeBudgetNotice, loopTimeBudgetSpentNotice, timeBudgetSpent } from "#shared/run-time.ts"
 import type { LoopDisarmReason } from "#shared/transcript-types.ts"
-import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent } from "./auto-continue/events"
-import { deriveChatSchedules, deriveLastLoopSpec, deriveLoopState, type LoopSpec, type LoopState } from "./auto-continue/read-model"
-import { clearClaudeSessionContext } from "./claude-context-commands"
+import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { deriveChatSchedules, deriveLastLoopSpec, deriveLoopState, type LoopSpec, type LoopState } from "#server/auto-continue/read-model.ts"
+import { clearClaudeSessionContext } from "#server/claude-context-commands.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
-import { composeLoopWakePrompt, type LoopRunLiveness } from "./loop-wake-prompt"
+import { composeLoopWakePrompt, type LoopRunLiveness } from "#server/loop-wake-prompt.ts"
 import { currentNativeTasks, type ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
-import { buildTaskNotification, resolveSpawnPaths } from "./claude-session-config"
+import { buildTaskNotification, resolveSpawnPaths } from "#server/claude-session-config.ts"
 import {
   auditOracle,
   extractOracleScriptPath,
   validateLoopSetup,
   type LoopSetupInput,
-} from "./loop-template"
-import type { RunVerifyArgs, RunVerifyResult } from "./loop-verify-io.adapter"
-import type { BackgroundRunOutcome } from "./subagent-orchestrator"
-import type { ClaudeSessionState } from "./claude-session-state"
-import type { ArmedLoopInfo, SetupLoopHandlerResult } from "./kanna-mcp"
-import type { ChatRecord } from "./events"
+} from "#server/loop-template.ts"
+import type { RunVerifyArgs, RunVerifyResult } from "#server/loop-verify-io.adapter.ts"
+import type { BackgroundRunOutcome } from "#server/subagent-orchestrator.ts"
+import type { ClaudeSessionState } from "#server/claude-session-state.ts"
+import type { ArmedLoopInfo, SetupLoopHandlerResult } from "#server/kanna-mcp.ts"
+import type { ChatRecord } from "#server/events.ts"
 import { log } from "#shared/log.ts"
 import { CLAUDE_TASK_CREATE_TOOL_NAME, CLAUDE_TASK_LIST_TOOL_NAME } from "#shared/tools.ts"
-import { withSpan } from "./observability"
+import { withSpan } from "#server/observability.ts"
 import { harnessOf, type HarnessProfile } from "#shared/harness-profile.ts"
 
 
@@ -84,7 +84,7 @@ export interface LoopCommandDeps {
 
 
 
-export { clearClaudeSessionContext } from "./claude-context-commands"
+export { clearClaudeSessionContext } from "#server/claude-context-commands.ts"
 
 export { MAX_CONSECUTIVE_LOOP_FAILURES } from "#shared/loop-progress.ts"
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
-import { ImageViewMessage } from "./ImageViewMessage"
+import { ImageViewMessage } from "#client/components/messages/ImageViewMessage.tsx"
 
 describe("ImageViewMessage", () => {
   test("renders the image from its content URL and defers the bytes to the browser", async () => {

@@ -13,8 +13,8 @@ import {
   type SnoozeMenuId,
 } from "#client/stores/inboxStore.ts"
 import { usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { InboxShortcutHint } from "./InboxShortcutHint"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
+import { InboxShortcutHint } from "#client/app/InboxShortcutHint.tsx"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 interface Props {
   menu: SnoozeMenuId

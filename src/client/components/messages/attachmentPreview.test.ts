@@ -7,7 +7,7 @@ import {
   friendlyMimeLabel,
   parseDelimitedPreview,
   prettifyJson,
-} from "./attachmentPreview"
+} from "#client/components/messages/attachmentPreview.ts"
 
 function makeAttachment(overrides: Partial<ChatAttachment>): ChatAttachment {
   return {

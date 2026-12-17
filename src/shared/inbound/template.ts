@@ -1,7 +1,7 @@
 import { jsonText, resolveJsonPath, type JsonValue } from "#shared/json.ts"
 import { INBOX_SUMMARY_MAX_CHARS } from "#shared/inbox/types.ts"
 import { INBOX_REPORT_TOOL_NAME } from "#shared/tools.ts"
-import { INBOUND_PROMPT_BODY_MAX_CHARS, type InboundHandling } from "./handler"
+import { INBOUND_PROMPT_BODY_MAX_CHARS, type InboundHandling } from "#shared/inbound/handler.ts"
 
 const PLACEHOLDER = /\{\{\s*([A-Za-z0-9_.-]*)\s*\}\}/g
 const EXACT_PLACEHOLDER = /^\s*\{\{\s*([A-Za-z0-9_.-]*)\s*\}\}\s*$/

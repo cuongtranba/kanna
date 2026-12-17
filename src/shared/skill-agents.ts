@@ -1,4 +1,4 @@
-import { oneOf } from "./vocab"
+import { oneOf } from "#shared/vocab.ts"
 
 export const VALID_SKILL_AGENTS = [
   "amp",

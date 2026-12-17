@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 import { STAGGER_LIMIT } from "#client/lib/motion/index.ts"
-import { useArrivingRows, type ArrivingRows } from "./useArrivingRows"
+import { useArrivingRows, type ArrivingRows } from "#client/app/ChatPage/useArrivingRows.ts"
 
 
 interface Row {

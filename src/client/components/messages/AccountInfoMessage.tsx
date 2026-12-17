@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react"
 import type { TranscriptMessageOf } from "#shared/types.ts"
-import { MetaCodeBlock, MetaRow, VerticalLineContainer } from "./shared"
+import { MetaCodeBlock, MetaRow, VerticalLineContainer } from "#client/components/messages/shared.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { createToggleStore } from "#client/lib/createToggleStore.ts"
 

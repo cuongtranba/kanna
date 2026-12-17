@@ -1,8 +1,8 @@
 import type { HarnessProblemOrigin, HarnessProblemReport } from "#shared/harness-problem.ts"
 import { isInboxHandlerScheduleId } from "#shared/inbound/handler-turn.ts"
 import type { CronRunTag } from "#shared/cron/types.ts"
-import type { EventStore } from "./event-store"
-import { addCounter, HARNESS_PROBLEMS } from "./observability"
+import type { EventStore } from "#server/event-store.ts"
+import { addCounter, HARNESS_PROBLEMS } from "#server/observability.ts"
 
 export interface HarnessProblemPort {
   store: Pick<EventStore, "recordHarnessProblem">

@@ -3,10 +3,10 @@ import { createHash } from "node:crypto"
 import { mkdtemp, readdir, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { deleteProjectUpload, inferAttachmentContentType, persistProjectUpload } from "./uploads"
-import { getProjectUploadDir } from "./paths"
+import { deleteProjectUpload, inferAttachmentContentType, persistProjectUpload } from "#server/uploads.ts"
+import { getProjectUploadDir } from "#server/paths.ts"
 import type { UploadedAttachment } from "#shared/types.ts"
-import { startKannaServer } from "./server"
+import { startKannaServer } from "#server/server.ts"
 
 const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yF9sAAAAASUVORK5CYII="

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { formatMermaidCorrection, formatMermaidDefect } from "./mermaid-report"
-import type { MermaidDefect } from "./mermaid-validation"
+import { formatMermaidCorrection, formatMermaidDefect } from "#shared/mermaid-report.ts"
+import type { MermaidDefect } from "#shared/mermaid-validation.ts"
 
 const defect = (over: Partial<MermaidDefect> = {}): MermaidDefect => ({
   line: 6,

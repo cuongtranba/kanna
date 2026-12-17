@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { fetchProjectPaths } from "./projects"
+import { fetchProjectPaths } from "#client/api/projects.ts"
 import { makeFakeCommandPort } from "#client/adapters/testing/makeFakePorts.ts"
 
 describe("fetchProjectPaths", () => {

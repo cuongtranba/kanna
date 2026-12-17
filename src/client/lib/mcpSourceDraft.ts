@@ -14,7 +14,7 @@ import {
   type McpSourcePatch,
   type McpSourceReply,
 } from "#shared/mcp-sources/types.ts"
-import { autonomyDraftFrom, autonomyFromDraft, emptyAutonomyDraft, type McpSourceAutonomyDraft } from "./mcpSourceAutonomyDraft"
+import { autonomyDraftFrom, autonomyFromDraft, emptyAutonomyDraft, type McpSourceAutonomyDraft } from "#client/lib/mcpSourceAutonomyDraft.ts"
 import { parseMcpReplyArgs, parseMcpSourceArgs, validateMcpSource } from "#shared/mcp-sources/validate.ts"
 
 export interface McpSourceDraft extends McpSourceAutonomyDraft {

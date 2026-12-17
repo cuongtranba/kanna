@@ -1,6 +1,6 @@
 import type { BeaconPairingTarget } from "#shared/beacon-pair-link.ts"
 import type { BeaconOs } from "#shared/beacon-protocol.ts"
-import type { BeaconKeyStore, BeaconPairClient, BeaconPairingResult, BeaconState, BeaconStateStore } from "./ports"
+import type { BeaconKeyStore, BeaconPairClient, BeaconPairingResult, BeaconState, BeaconStateStore } from "#beacon/ports.ts"
 
 export interface PairBeaconDeps {
   pairClient: BeaconPairClient

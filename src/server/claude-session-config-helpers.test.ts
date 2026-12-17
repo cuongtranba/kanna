@@ -5,7 +5,7 @@ import {
   createCustomMcpServerResolver,
   resolveChatPolicy,
   type ClaudeSessionConfigHelpersDeps,
-} from "./claude-session-config-helpers"
+} from "#server/claude-session-config-helpers.ts"
 import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
 import type { McpServerConfig, McpOAuthState } from "#shared/types.ts"
 

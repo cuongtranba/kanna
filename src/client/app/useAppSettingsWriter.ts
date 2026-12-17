@@ -2,7 +2,7 @@ import { useCallback } from "react"
 import { onRejected } from "#shared/errors.ts"
 import type { AppSettingsPatch } from "#shared/types.ts"
 import { useGeneralSettingsStore } from "#client/stores/generalSettingsStore.ts"
-import type { KannaState } from "./useKannaState"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 export function useAppSettingsWriter(state: Pick<KannaState, "handleWriteAppSettings">) {
   const setAppSettingsError = useGeneralSettingsStore((s) => s.setAppSettingsError)

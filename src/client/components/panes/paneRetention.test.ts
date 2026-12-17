@@ -4,7 +4,7 @@ import {
   DEFAULT_RETENTION_CAP,
   noteTabActivated,
   selectRetainedTabIds,
-} from "./paneRetention"
+} from "#client/components/panes/paneRetention.ts"
 
 function targetFor(tabId: string, kind: "chat" | "changes" | "terminal"): PaneTab["target"] {
   if (kind === "terminal") return { kind, terminalId: tabId }

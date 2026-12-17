@@ -10,7 +10,7 @@ import type {
   ClaudeSessionAssistantRecord,
   ClaudeSessionRecord,
   ClaudeSessionUserRecord,
-} from "./claude-session-types"
+} from "#server/claude-session-types.ts"
 
 function toMillis(value: string | undefined): number {
   if (!value) return Date.now()

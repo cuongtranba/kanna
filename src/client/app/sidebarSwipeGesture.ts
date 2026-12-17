@@ -2,7 +2,7 @@ import { useEffect } from "react"
 import type { DomPort } from "#client/ports/domPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { BREAKPOINT_MD } from "#client/lib/viewport.ts"
-import type { DrawerVisual } from "./drawerVisual"
+import type { DrawerVisual } from "#client/app/drawerVisual.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 
 export const SIDEBAR_SWIPE_MOBILE_BREAKPOINT_PX = BREAKPOINT_MD

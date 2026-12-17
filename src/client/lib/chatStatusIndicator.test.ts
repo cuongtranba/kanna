@@ -5,7 +5,7 @@ import {
   chatDotTextClass,
   chatStatusIndicator,
   sessionStateBadge,
-} from "./chatStatusIndicator"
+} from "#client/lib/chatStatusIndicator.ts"
 
 describe("chatStatusIndicator", () => {
   test("maps every live status to its tone", () => {

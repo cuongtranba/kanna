@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createModelEscalation } from "./model-escalation"
+import { createModelEscalation } from "#server/model-escalation.ts"
 
 interface Harness {
   sent: { chatId: string; content: string; scheduleId: string | undefined }[]

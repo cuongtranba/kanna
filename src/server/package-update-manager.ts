@@ -9,7 +9,7 @@ import {
   PACKAGE_UPDATE_RATE_LIMITED,
   recordHistogram,
   withSpan,
-} from "./observability"
+} from "#server/observability.ts"
 
 export interface TimerPort {
   setInterval(fn: () => void, ms: number): ReturnType<typeof setInterval>

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { ensureProjectDirectory } from "./project-directory.adapter"
+import { ensureProjectDirectory } from "#server/project-directory.adapter.ts"
 
 describe("ensureProjectDirectory", () => {
   let root: string

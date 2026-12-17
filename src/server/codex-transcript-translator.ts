@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { computeCostUsd, type ModelPrice } from "#shared/token-pricing.ts"
 import { buildContentUrlForFilePath } from "#shared/projectFileUrl.ts"
-import { inferAttachmentContentType } from "./uploads"
+import { inferAttachmentContentType } from "#server/uploads.ts"
 import type {
   AskUserQuestionItem,
   ContextWindowUsageSnapshot,
@@ -12,7 +12,7 @@ import type {
 import { log } from "#shared/log.ts"
 import { asRecord } from "#shared/errors.ts"
 import { asFiniteNumber } from "#shared/numeric.ts"
-import { toJsonArray, toJsonObject } from "./json-boundary"
+import { toJsonArray, toJsonObject } from "#server/json-boundary.ts"
 import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { codexErrorInfoTag } from "#shared/codex-error-classification.ts"
 import type {
@@ -24,10 +24,10 @@ import type {
   ToolRequestUserInputParams,
   ToolRequestUserInputQuestion,
   TurnPlanStep,
-} from "./codex-app-server-protocol"
-import { dynamicToolPayload, genericDynamicToolCall } from "./codex-tool-payloads"
+} from "#server/codex-app-server-protocol.ts"
+import { dynamicToolPayload, genericDynamicToolCall } from "#server/codex-tool-payloads.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
-import { mirroredUsageSnapshot } from "./context-usage-snapshot"
+import { mirroredUsageSnapshot } from "#server/context-usage-snapshot.ts"
 
 export interface TranslationContext {
   projectId: string | null

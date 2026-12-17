@@ -4,13 +4,13 @@ import type { TranscriptEntry } from "#shared/types.ts"
 import { toJsonValue } from "#server/json-boundary.ts"
 import { storeEventKind, type StoreEvent } from "#server/events.ts"
 import { EVENT_ROUTES } from "#server/event-routes.ts"
-import type { BusSink } from "./service-bus"
+import type { BusSink } from "#server/service-bus/service-bus.ts"
 import {
   storeEventChatId,
   storeEventEntityId,
   storeEventSubject,
   TRANSCRIPT_BUS_KINDS,
-} from "./store-event-subjects"
+} from "#server/service-bus/store-event-subjects.ts"
 
 export interface EventStoreTap {
   onEventApplied(event: StoreEvent): void

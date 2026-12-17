@@ -1,7 +1,7 @@
 import { realpathSync, existsSync } from "node:fs"
 import { join } from "node:path"
 import { DETACHED_BRANCH, type GitWorktree } from "#shared/types.ts"
-import { runGit, formatGitFailure } from "./diff-store"
+import { runGit, formatGitFailure } from "#server/diff-store.ts"
 
 function normalizePath(p: string): string {
   return existsSync(p) ? realpathSync(p) : p

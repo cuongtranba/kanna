@@ -11,7 +11,7 @@ import { useLocation, useNavigate } from "react-router-dom"
 import { APP_NAME } from "#shared/branding.ts"
 import { Button } from "#client/components/ui/button.tsx"
 import { HoverHint } from "#client/components/ui/truncated-text.tsx"
-import { SidebarUtilityNav, isUtilityRoute } from "./SidebarUtilityNav"
+import { SidebarUtilityNav, isUtilityRoute } from "#client/app/SidebarUtilityNav.tsx"
 import { usePluginContributionsStore, selectPluginSidebarItems } from "#client/stores/pluginContributionsStore.ts"
 import { ImportSessionsDialog } from "#client/components/ImportSessionsDialog.tsx"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
@@ -29,15 +29,15 @@ import { createChatKey } from "#client/components/chat-ui/sidebar/sidebarPending
 import { runPendingAction } from "#client/stores/pendingActionsStore.ts"
 import { getResolvedKeybindings } from "#client/lib/keybindings.ts"
 import type { KeybindingsSnapshot, SidebarData, SidebarChatRow, SidebarProjectGroup, StackBinding, UpdateSnapshot } from "#shared/types.ts"
-import type { SocketStatus } from "./socket"
-import type { SidebarActions } from "./useSidebarActions"
+import type { SocketStatus } from "#client/app/socket.ts"
+import type { SidebarActions } from "#client/app/useSidebarActions.ts"
 import {
   getSidebarJumpTargetIndex,
   getSidebarNumberJumpHint,
   getVisibleSidebarChats,
   isSidebarModifierShortcut,
   shouldShowSidebarNumberJumpHints,
-} from "./sidebarNumberJump"
+} from "#client/app/sidebarNumberJump.ts"
 import { log } from "#shared/log.ts"
 import {
   useKannaSidebarStore,

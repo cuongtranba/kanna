@@ -1,4 +1,4 @@
-import { listScopedFiles, stripComments } from "./comment-scan"
+import { listScopedFiles, stripComments } from "#scripts/comment-scan.ts"
 
 const dryRun = process.argv.includes("--dry-run")
 const explicit = process.argv.slice(2).filter((arg) => !arg.startsWith("--"))

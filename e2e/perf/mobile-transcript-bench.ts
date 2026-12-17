@@ -4,8 +4,8 @@ import { setTimeout as sleep } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 import { chromium, type CDPSession, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
-import { startFakeAnthropic, type FakeAnthropic } from "./fake-anthropic"
-import { LONG_SESSION_ID, seedLongSession } from "./long-session-fixture"
+import { startFakeAnthropic, type FakeAnthropic } from "#e2e/perf/fake-anthropic.ts"
+import { LONG_SESSION_ID, seedLongSession } from "#e2e/perf/long-session-fixture.ts"
 
 const args = process.argv.slice(2)
 function arg(name: string, fallback: string): string {

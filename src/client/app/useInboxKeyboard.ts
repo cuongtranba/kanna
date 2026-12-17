@@ -9,7 +9,7 @@ import { getResolvedKeybindings, resolveBoundCommand } from "#client/lib/keybind
 import type { DomPort } from "#client/ports/domPort.ts"
 import { useInboxStore } from "#client/stores/inboxStore.ts"
 import { selectKeybindings, useKannaStateStore } from "#client/stores/kannaStateStore.ts"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 export function useInboxKeyboard(
   records: readonly InboxRecord[],

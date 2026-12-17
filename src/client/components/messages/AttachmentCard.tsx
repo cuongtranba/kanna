@@ -16,9 +16,9 @@ import {
 } from "lucide-react"
 import type { ChatAttachment } from "#shared/types.ts"
 import { cn } from "#client/lib/utils.ts"
-import { classifyAttachmentIcon, type AttachmentIconKind, type FileDescription } from "./attachmentPreview"
-import { AttachmentUploadOverlay } from "./AttachmentUploadOverlay"
-import { LucideIconWrapper } from "./shared"
+import { classifyAttachmentIcon, type AttachmentIconKind, type FileDescription } from "#client/components/messages/attachmentPreview.ts"
+import { AttachmentUploadOverlay } from "#client/components/messages/AttachmentUploadOverlay.tsx"
+import { LucideIconWrapper } from "#client/components/messages/shared.tsx"
 import { fileNameOfPath, parentDirOfPath } from "#client/lib/pathUtils.ts"
 import { formatByteSize } from "#client/lib/formatByteSize.ts"
 

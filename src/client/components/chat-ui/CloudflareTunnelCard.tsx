@@ -7,7 +7,7 @@ import type { ClipboardPort } from "#client/ports/clipboardPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import { copyWithFeedback, useCopied } from "#client/stores/copyFeedbackStore.ts"
 import { pendingActionKey } from "#client/stores/pendingActionsStore.ts"
-import { TranscriptActionCard, type CardAction } from "./TranscriptActionCard"
+import { TranscriptActionCard, type CardAction } from "#client/components/chat-ui/TranscriptActionCard.tsx"
 
 export type CloudflareTunnelCardPorts = {
   timer?: TimerPort

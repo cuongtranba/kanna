@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { PROTOCOL_VERSION } from "#shared/types.ts"
 import type { ServerEnvelope } from "#shared/protocol.ts"
-import { dispatchSend, followChat, latestTurnBaseline, type SendCommand } from "./send-and-wait"
-import { assistantText, pendingRequest, queuedMessage, scriptedHost, snapshotOf, toolCall, userPrompt } from "./test-helpers/chat-snapshots"
+import { dispatchSend, followChat, latestTurnBaseline, type SendCommand } from "#server/remote-mcp/send-and-wait.ts"
+import { assistantText, pendingRequest, queuedMessage, scriptedHost, snapshotOf, toolCall, userPrompt } from "#server/remote-mcp/test-helpers/chat-snapshots.ts"
 
 const COMMAND: SendCommand = { type: "chat.send", chatId: "chat-1", content: "hello" }
 

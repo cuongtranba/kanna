@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { WebhookSummary, WebhookInput, WebhookPatch } from "./types"
+import type { WebhookSummary, WebhookInput, WebhookPatch } from "#shared/webhooks/types.ts"
 import { agentProviderSchema } from "#shared/core-types.schema.ts"
 import { inboundHandlerModeSchema, inboundHandlingSchema } from "#shared/inbound/handler.schema.ts"
 import { assertParity } from "#shared/type-parity.ts"

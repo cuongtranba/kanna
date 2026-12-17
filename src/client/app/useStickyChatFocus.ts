@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from "react"
 import {
   hasActiveTextSelection,
   resolveChatFocusAction,
-} from "./chatFocusPolicy"
+} from "#client/app/chatFocusPolicy.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"

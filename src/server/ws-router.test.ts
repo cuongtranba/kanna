@@ -9,26 +9,26 @@ import { AUTH_DEFAULTS, CLAUDE_AUTH_DEFAULTS, CLAUDE_DRIVER_DEFAULTS, CLAUDE_LIF
 import { BUILTIN_SLASH_COMMANDS } from "#shared/builtin-commands.ts"
 import type { ClientCommand } from "#shared/protocol.ts"
 import type { AppSettingsSnapshot, ChatActivity, KeybindingsSnapshot, LlmProviderSnapshot, McpServerConfig, McpServerTestResult, OpenRouterModel, UpdateSnapshot } from "#shared/types.ts"
-import { createEmptyState } from "./events"
-import { assertSafeSkillId, assertSafeSkillSource } from "./skills-cli"
-import { createWsRouter } from "./ws-router"
+import { createEmptyState } from "#server/events.ts"
+import { assertSafeSkillId, assertSafeSkillSource } from "#server/skills-cli.ts"
+import { createWsRouter } from "#server/ws-router.ts"
 import {
   buildInstallSkillCommand,
   buildUninstallSkillCommand,
   listInstalledSkills,
   parseInstalledSkillsLock,
-} from "./ws-router-skills"
-import { resolveMcpTestBearer } from "./ws-router-settings"
-import { createToolCallbackService } from "./tool-callback"
-import { createTestEventStore } from "./storage/test-helpers"
-import { createBoardRegistry } from "./board-registry"
-import { createBoardStore } from "./board-store.adapter"
+} from "#server/ws-router-skills.ts"
+import { resolveMcpTestBearer } from "#server/ws-router-settings.ts"
+import { createToolCallbackService } from "#server/tool-callback.ts"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
+import { createBoardRegistry } from "#server/board-registry.ts"
+import { createBoardStore } from "#server/board-store.adapter.ts"
 import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
 import { DEFAULT_TAB_MIN_WIDTH } from "#shared/pane-tab-width.ts"
 import type { BeaconConfig } from "#shared/beacon-config.ts"
 import type { McpSourceStatus } from "#shared/mcp-sources/types.ts"
 import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
-import { createBeaconRegistry } from "./beacon-registry"
+import { createBeaconRegistry } from "#server/beacon-registry.ts"
 import { SERVICE_BUS_PUBLIC_DEFAULTS } from "#shared/service-bus/jetstream-config.ts"
 
 function routerStore<Fields extends object>(fields: Fields): Fields {

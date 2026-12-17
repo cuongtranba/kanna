@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { filterCards } from "./filterCards"
+import { filterCards } from "#client/lib/boards/filterCards.ts"
 import type { Card } from "#shared/boards/types.ts"
 
 function card(id: string, title: string, labels: readonly string[] = []): Card {

@@ -3,7 +3,7 @@ import { appendFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
 import { isJsonObject, safeJsonParse } from "#shared/json.ts"
 import { parseBeaconActivity, type BeaconActivity } from "#beacon/activity.ts"
-import type { DesktopPrefs } from "./desktop-types"
+import type { DesktopPrefs } from "#beacon/desktop/desktop-types.ts"
 
 export const ACTIVITY_KEEP = 500
 

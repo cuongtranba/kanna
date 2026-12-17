@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "./json"
+import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
 
 describe("safeJsonParse", () => {
   test("parses valid JSON", () => {

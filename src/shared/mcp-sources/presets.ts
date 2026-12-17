@@ -1,4 +1,4 @@
-import type { McpSourceInput } from "./types"
+import type { McpSourceInput } from "#shared/mcp-sources/types.ts"
 
 type PresetTemplate<Input> = Input extends McpSourceInput ? Omit<Input, "name" | "serverId" | "enabled"> : never
 

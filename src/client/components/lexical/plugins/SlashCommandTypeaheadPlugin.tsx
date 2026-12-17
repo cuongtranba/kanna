@@ -17,8 +17,8 @@ import { providerExpandsSlashCommands } from "#shared/provider-model-types.ts"
 import { $createSlashCommandNode } from "#client/components/lexical/nodes/SlashCommandNode.tsx"
 import { clampCommandDescription } from "#client/lib/formatters.ts"
 import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
-import { useTypeaheadHoverHighlight } from "./typeahead-hover-highlight"
-import { TypeaheadMenu, useRegexTypeaheadTrigger } from "./typeahead-menu"
+import { useTypeaheadHoverHighlight } from "#client/components/lexical/plugins/typeahead-hover-highlight.ts"
+import { TypeaheadMenu, useRegexTypeaheadTrigger } from "#client/components/lexical/plugins/typeahead-menu.tsx"
 
 
 const SLASH_TRIGGER_RE = /(?:^|\s)(\/(\S*))$/

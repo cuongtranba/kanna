@@ -3,8 +3,8 @@ import type { DatasetDecl } from "#shared/genui/index.ts"
 import { datasetFreezeKey, datasetDeclSchema } from "#shared/genui/index.ts"
 import { CHAT_SNAPSHOT_VERSION, type FrozenDataset } from "#shared/session-share/types.ts"
 import type { TranscriptEntry } from "#shared/transcript-types.ts"
-import { buildChatSnapshot, type SnapshotSources } from "./snapshot-builder"
-import { createSnapshotSources, type SnapshotChatStore, type SnapshotDatasetFreezer } from "./snapshot-sources"
+import { buildChatSnapshot, type SnapshotSources } from "#server/session-share/snapshot-builder.ts"
+import { createSnapshotSources, type SnapshotChatStore, type SnapshotDatasetFreezer } from "#server/session-share/snapshot-sources.ts"
 
 const SALES_DATASET = { source: "file", path: "reports/sales.csv", metrics: { revenue: { format: "number" } }, dimensions: { region: {} } }
 

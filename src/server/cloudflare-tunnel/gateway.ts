@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto"
 import type { AppSettingsManager } from "#server/app-settings.ts"
 import type { EventStore } from "#server/event-store.ts"
-import type { CloudflareTunnelEvent } from "./events"
-import { tunnelEnvelope } from "./events"
-import { TunnelLifecycle } from "./lifecycle"
-import { deriveChatTunnels, isLiveTunnel } from "./read-model"
-import { TunnelManager } from "./tunnel-manager.adapter"
+import type { CloudflareTunnelEvent } from "#server/cloudflare-tunnel/events.ts"
+import { tunnelEnvelope } from "#server/cloudflare-tunnel/events.ts"
+import { TunnelLifecycle } from "#server/cloudflare-tunnel/lifecycle.ts"
+import { deriveChatTunnels, isLiveTunnel } from "#server/cloudflare-tunnel/read-model.ts"
+import { TunnelManager } from "#server/cloudflare-tunnel/tunnel-manager.adapter.ts"
 
 export interface TunnelGatewayArgs {
   manager: TunnelManager

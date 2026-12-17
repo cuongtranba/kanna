@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import type { ToolRequest } from "#shared/permission-policy.ts"
 import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "#shared/app-settings-types.ts"
 import { WORKSPACE_HARNESS } from "#shared/harness-profile.ts"
-import type { ChatRecord, ProjectRecord, StackRecord } from "./events"
+import type { ChatRecord, ProjectRecord, StackRecord } from "#server/events.ts"
 import {
   buildAddProjectToStackEvent,
   buildArchiveChatEvent,
@@ -34,7 +34,7 @@ import {
   buildTurnStartedEvent,
   buildUnarchiveChatEvent,
   computeNewSidebarOrder,
-} from "./event-store-write-ops"
+} from "#server/event-store-write-ops.ts"
 
 
 const TS = 1_700_000_000_000

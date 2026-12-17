@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vite-plus/test"
-import type { EventStore } from "./event-store"
-import { createTestEventStore } from "./storage/test-helpers"
+import type { EventStore } from "#server/event-store.ts"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
 
 async function createTempDataDir(): Promise<string> {
   return `/virtual/stack-test-${crypto.randomUUID()}`

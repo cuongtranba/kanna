@@ -6,7 +6,7 @@ import { ClaudeSessionState, type ActiveTurn } from "#server/claude-session-stat
 import { isChatBusy } from "#server/claude-session-state-queries.ts"
 import type { ClaudeSessionHandle } from "#server/harness-types.ts"
 import type { TurnRunConfig } from "#server/events.ts"
-import { createMidTurnDelivery } from "./mid-turn-delivery"
+import { createMidTurnDelivery } from "#server/peer-messaging/mid-turn-delivery.ts"
 
 const CHAT = "chat-1"
 const ORIGIN: PeerChatOrigin = {

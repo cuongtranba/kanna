@@ -1,5 +1,5 @@
 import type { JsonObject } from "#shared/json.ts"
-import type { FlowDiagramProps, FlowEdge, FlowNode } from "./catalog"
+import type { FlowDiagramProps, FlowEdge, FlowNode } from "#shared/genui/catalog.ts"
 
 export interface FlowLink {
   node: FlowNode

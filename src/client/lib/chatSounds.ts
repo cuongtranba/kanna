@@ -3,7 +3,7 @@ import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { timerAdapter } from "#client/adapters/timer.adapter.ts"
-import { runDetached } from "./runDetached"
+import { runDetached } from "#client/lib/runDetached.ts"
 
 const CHAT_SOUND_SRC: Record<ChatSoundId, string> = {
   blow: "/chat-sounds/Blow.mp3",

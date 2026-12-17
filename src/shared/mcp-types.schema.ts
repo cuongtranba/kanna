@@ -5,8 +5,8 @@ import {
   OAuthTokensSchema,
   OpenIdProviderDiscoveryMetadataSchema,
 } from "@modelcontextprotocol/sdk/shared/auth.js"
-import type { McpOAuthState, McpServerConfig, McpServerInput, McpServerPatch, McpServerTestResult } from "./mcp-types"
-import { assertParity } from "./type-parity"
+import type { McpOAuthState, McpServerConfig, McpServerInput, McpServerPatch, McpServerTestResult } from "#shared/mcp-types.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 const stringRecordSchema = z.record(z.string(), z.string())
 

@@ -5,8 +5,8 @@ import { PassThrough } from "node:stream"
 import { mkdtempSync, rmSync, writeFileSync, existsSync, readFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { CodexAppServerManager, normalizeCodexTokenUsage, type CodexSessionScope } from "./codex-app-server"
-import type { CustomMcpServerGrant } from "./claude-session-config-helpers"
+import { CodexAppServerManager, normalizeCodexTokenUsage, type CodexSessionScope } from "#server/codex-app-server.ts"
+import type { CustomMcpServerGrant } from "#server/claude-session-config-helpers.ts"
 import type { McpServerConfig } from "#shared/types.ts"
 
 class FakeCodexProcess extends EventEmitter {

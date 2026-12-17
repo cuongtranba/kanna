@@ -2,7 +2,7 @@ import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test, afterEach } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { ImportSessionsDialog, type ImportSessionsDialogProps } from "./ImportSessionsDialog"
+import { ImportSessionsDialog, type ImportSessionsDialogProps } from "#client/components/ImportSessionsDialog.tsx"
 
 const ID = "4f9c2b1e-8a31-4c7d-9b2e-1a2b3c4d5e6f"
 

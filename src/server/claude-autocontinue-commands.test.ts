@@ -1,7 +1,7 @@
 
 import { describe, test, expect } from "vite-plus/test"
-import { AUTO_CONTINUE_EVENT_VERSION } from "./auto-continue/events"
-import type { ChatAutomationEvent } from "./auto-continue/events"
+import { AUTO_CONTINUE_EVENT_VERSION } from "#server/auto-continue/events.ts"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import {
   resolveAutoResumeFor,
   emitAutoContinueEvent,
@@ -12,9 +12,9 @@ import {
   rescheduleAutoContinue,
   cancelAutoContinue,
   type AutoContinueCommandDeps,
-} from "./claude-autocontinue-commands"
-import { ScheduleManager, type Clock } from "./auto-continue/schedule-manager"
-import { waitFor } from "./test-helpers/wait-for"
+} from "#server/claude-autocontinue-commands.ts"
+import { ScheduleManager, type Clock } from "#server/auto-continue/schedule-manager.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 import type { QueuedChatMessage, TranscriptEntry } from "#shared/types.ts"
 
 

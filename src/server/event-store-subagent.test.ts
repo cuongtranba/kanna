@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { SubagentRunSnapshot } from "#shared/types.ts"
 import { MAX_SUBAGENT_ENTRIES_PER_RUN, MAX_SUBAGENT_RUNS_PER_CHAT } from "#shared/subagent-types.ts"
-import type { SubagentRunEvent } from "./events"
+import type { SubagentRunEvent } from "#server/events.ts"
 import {
   applySubagentEvent,
   getSubagentRuns,
   runningSubagentRuns,
   type SubagentRunMap,
-} from "./event-store-subagent"
+} from "#server/event-store-subagent.ts"
 
 
 const TS = 1_700_000_000_000

@@ -1,7 +1,7 @@
 import { type ReactNode, isValidElement } from "react"
 import type { LucideIcon } from "lucide-react"
 import { cn } from "#client/lib/utils.ts"
-import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger } from "#client/components/ui/tooltip.tsx"
 
 type SegmentedSize = "sm" | "md"
 

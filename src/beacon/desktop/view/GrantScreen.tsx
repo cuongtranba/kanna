@@ -3,10 +3,10 @@ import { FolderPlus, X } from "lucide-react"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import type { DesktopGrantError, DesktopScreen, DesktopView } from "#beacon/desktop/desktop-types.ts"
 import type { DesktopStrings } from "#beacon/desktop/strings.ts"
-import { NO_PARAMS } from "./bridge"
-import { splitFolderPath } from "./present"
-import { draftNeedsConsent, selectGrantDraft, useDesktopViewStore } from "./view-store"
-import { ActionButton, FolderLabel, KEY, LaunchAtLoginToggle, type Shared } from "./parts"
+import { NO_PARAMS } from "#beacon/desktop/view/bridge.ts"
+import { splitFolderPath } from "#beacon/desktop/view/present.ts"
+import { draftNeedsConsent, selectGrantDraft, useDesktopViewStore } from "#beacon/desktop/view/view-store.ts"
+import { ActionButton, FolderLabel, KEY, LaunchAtLoginToggle, type Shared } from "#beacon/desktop/view/parts.tsx"
 
 function grantErrorText(error: DesktopGrantError, strings: DesktopStrings): string {
   switch (error) {

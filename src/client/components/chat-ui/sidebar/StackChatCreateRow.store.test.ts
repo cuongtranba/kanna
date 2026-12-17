@@ -3,7 +3,7 @@ import { createStore, type StoreApi } from "zustand"
 import {
   createStackChatCreateRowState,
   type StackChatCreateRowState,
-} from "./StackChatCreateRow.store"
+} from "#client/components/chat-ui/sidebar/StackChatCreateRow.store.ts"
 
 describe("StackChatCreateRow.store", () => {
   let store: StoreApi<StackChatCreateRowState>

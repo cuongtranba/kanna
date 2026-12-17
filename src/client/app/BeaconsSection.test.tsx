@@ -12,7 +12,7 @@ import { defaultAppSettingsSnapshot } from "#server/app-settings.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useBeaconsSectionStore } from "#client/stores/beaconsSectionStore.ts"
 import { useBeaconsStore } from "#client/stores/beaconsStore.ts"
-import { BeaconsSection, BeaconsSettingsBranch, type BeaconsSectionHandlers } from "./BeaconsSection"
+import { BeaconsSection, BeaconsSettingsBranch, type BeaconsSectionHandlers } from "#client/app/BeaconsSection.tsx"
 
 const ROW: BeaconStatusRow = {
   id: "b1",

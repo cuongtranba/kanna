@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 import "#client/lib/testing/setupHappyDom.ts"
-import { ColumnSettings, type ColumnSettingsValue } from "./ColumnSettings"
-import { useColumnSettingsStore } from "./ColumnSettings.store"
+import { ColumnSettings, type ColumnSettingsValue } from "#client/components/boards/ColumnSettings.tsx"
+import { useColumnSettingsStore } from "#client/components/boards/ColumnSettings.store.ts"
 
 const VALUE: ColumnSettingsValue = {
   title: "Doing",

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { useDiffCommitStore } from "./diffCommitStore"
+import { useDiffCommitStore } from "#client/stores/diffCommitStore.ts"
 
 const PROJECT = "project-1"
 const PATHS = ["a.ts", "b.ts", "c.ts"]

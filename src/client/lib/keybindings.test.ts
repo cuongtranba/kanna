@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
-import { bindingMatchesEvent, findMatchingActionBinding, parseKeybindingInput } from "./keybindings"
+import { bindingMatchesEvent, findMatchingActionBinding, parseKeybindingInput } from "#client/lib/keybindings.ts"
 import type { KeybindingsSnapshot } from "#shared/types.ts"
 
 describe("parseKeybindingInput", () => {

@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vite-plus/test"
 import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
-import { createWsRouter } from "./ws-router"
-import { createTestEventStore } from "./storage/test-helpers"
+import { createWsRouter } from "#server/ws-router.ts"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
 
 const PUSH_MANAGER_STUB = {
   initialize: async () => {},

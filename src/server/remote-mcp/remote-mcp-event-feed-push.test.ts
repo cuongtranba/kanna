@@ -8,7 +8,7 @@ import { namedBusSubject } from "#shared/service-bus/subjects.ts"
 import { startKannaServer } from "#server/server.ts"
 import { finishingClaudeSession } from "#server/test-helpers/finishing-claude-session.ts"
 import { parkingClaudeSession } from "#server/test-helpers/parking-claude-session.ts"
-import { chatResourceUri, EVENTS_RESOURCE_URI } from "./remote-mcp-resources"
+import { chatResourceUri, EVENTS_RESOURCE_URI } from "#server/remote-mcp/remote-mcp-resources.ts"
 
 const PASSWORD = "secret"
 const POLL_DEADLINE_MS = 8000

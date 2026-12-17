@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { MemoryRouter } from "react-router-dom"
 import "#client/lib/testing/setupHappyDom.ts"
 import type { TranscriptMessageOf } from "#shared/types.ts"
-import { ResultMessage } from "./ResultMessage"
+import { ResultMessage } from "#client/components/messages/ResultMessage.tsx"
 
 const NOOP_RETRY = (_resultMessageId: string): void => {}
 

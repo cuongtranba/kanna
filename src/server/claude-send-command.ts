@@ -1,7 +1,7 @@
 
-import type { ActiveTurn } from "./claude-session-state"
-import type { PendingToolSlots } from "./pending-tool-slot"
-import { recordToolAnswer } from "./claude-tool-respond"
+import type { ActiveTurn } from "#server/claude-session-state.ts"
+import type { PendingToolSlots } from "#server/pending-tool-slot.ts"
+import { recordToolAnswer } from "#server/claude-tool-respond.ts"
 import { randomUUID } from "node:crypto"
 import type { JsonObject } from "#shared/json.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
@@ -12,10 +12,10 @@ import type { ClientCommand } from "#shared/protocol.ts"
 import {
   logSendToStartingProfile,
   type SendToStartingProfile,
-} from "./claude-steer-log"
-import type { SendMessageOptions } from "./claude-turn-starter-types"
-import type { StartTurnForChatArgs } from "./claude-turn-starter"
-import { MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES, shouldProactivelyCompact } from "./proactive-compact"
+} from "#server/claude-steer-log.ts"
+import type { SendMessageOptions } from "#server/claude-turn-starter-types.ts"
+import type { StartTurnForChatArgs } from "#server/claude-turn-starter.ts"
+import { MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES, shouldProactivelyCompact } from "#server/proactive-compact.ts"
 import {
   codexServiceTierFromModelOptions,
   getServerProviderCatalog,
@@ -24,11 +24,11 @@ import {
   normalizeClaudeModelOptions,
   normalizeCodexModelOptions,
   normalizeServerModel,
-} from "./provider-catalog"
+} from "#server/provider-catalog.ts"
 import { wrapSteeredMessage } from "#shared/steered-message.ts"
 import { isPeerChatOrigin } from "#shared/command-origin.ts"
-import { isChatBusy } from "./claude-session-state-queries"
-import type { ClaudeSessionState, SessionBackgroundTask } from "./claude-session-state"
+import { isChatBusy } from "#server/claude-session-state-queries.ts"
+import type { ClaudeSessionState, SessionBackgroundTask } from "#server/claude-session-state.ts"
 import {
   buildCodexCompactPrompt,
   parseBuiltinCommand,
@@ -125,7 +125,7 @@ export interface SendCommandDeps {
 
   clearChatContext(chatId: string): Promise<void>
 
-  runCronCommand(chatId: string, result: import("#shared/cron/types.ts").CronParseResult, selection?: import("./cron/commands").CronModelSelection): Promise<string | null>
+  runCronCommand(chatId: string, result: import("#shared/cron/types.ts").CronParseResult, selection?: import("#server/cron/commands.ts").CronModelSelection): Promise<string | null>
 
   expandSlashCommand(chatId: string, content: string): SlashCommandExpansion | null
 

@@ -49,9 +49,9 @@ import {
 } from "#client/lib/subagentDraft.ts"
 import { subagentEffortControl } from "#client/lib/subagentEffort.ts"
 import { useSubagentsSectionStore } from "#client/stores/subagentsSectionStore.ts"
-import { useLiveProviderCatalog, useProviderCatalog } from "./useProviderCatalog"
-import { FormRow } from "./SubagentFormRow"
-import { SubagentScopeFields } from "./SubagentScopeFields"
+import { useLiveProviderCatalog, useProviderCatalog } from "#client/app/useProviderCatalog.ts"
+import { FormRow } from "#client/app/SubagentFormRow.tsx"
+import { SubagentScopeFields } from "#client/app/SubagentScopeFields.tsx"
 
 function isClaudeModelOptions(opts: Subagent["modelOptions"]): opts is ClaudeModelOptions {
   return "contextWindow" in opts
@@ -525,7 +525,7 @@ function SubagentForm(props: SubagentFormProps) {
   )
 }
 
-import type { KannaState } from "./useKannaState"
+import type { KannaState } from "#client/app/useKannaState.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 
 const EMPTY_SUBAGENTS: Subagent[] = []

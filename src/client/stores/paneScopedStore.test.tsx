@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { PaneScopedStore } from "./paneScopedStore"
+import { PaneScopedStore } from "#client/stores/paneScopedStore.ts"
 
 function readInitial<T>(selector: (state: Parameters<typeof PaneScopedStore.useScopedStore>[0] extends (state: infer S) => unknown ? S : never) => T): T {
   let captured!: T

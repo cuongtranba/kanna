@@ -1,7 +1,7 @@
 import { isValidPluginId } from "#shared/plugins/manifest.ts"
 import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
-import type { PluginService } from "./plugins/plugin-service"
-import { ackResult } from "./ws-router-ack"
+import type { PluginService } from "#server/plugins/plugin-service.ts"
+import { ackResult } from "#server/ws-router-ack.ts"
 
 export interface PluginsHostDep {
   enabled: () => boolean

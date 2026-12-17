@@ -17,9 +17,9 @@ import {
 } from "#shared/beacon-transfer.ts"
 import { errorMessage } from "#shared/errors.ts"
 import { isJsonObject, safeJsonParse } from "#shared/json.ts"
-import { containedRealpath, denied, isMissingPathError, nearestExistingAncestor, realRoots } from "./fs.adapter"
-import { beaconUserAgent, defaultSleep, failureReason } from "./http"
-import type { BeaconTransferPort } from "./ports"
+import { containedRealpath, denied, isMissingPathError, nearestExistingAncestor, realRoots } from "#beacon/fs.adapter.ts"
+import { beaconUserAgent, defaultSleep, failureReason } from "#beacon/http.ts"
+import type { BeaconTransferPort } from "#beacon/ports.ts"
 
 export interface BeaconTransferDeps {
   kannaUrl: string

@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vite-plus/test"
 import { AGENT_PROVIDERS, type AgentProvider } from "#shared/core-types.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
-import type { ClaudeSessionState } from "./claude-session-state"
-import { buildHistoryPrimer } from "./history-primer"
+import type { ClaudeSessionState } from "#server/claude-session-state.ts"
+import { buildHistoryPrimer } from "#server/history-primer.ts"
 import {
   clearChatContext,
   clearClaudeSessionContext,
   type ClearChatContextDeps,
-} from "./claude-context-commands"
+} from "#server/claude-context-commands.ts"
 
 interface Harness {
   deps: ClearChatContextDeps

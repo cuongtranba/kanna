@@ -5,14 +5,14 @@ import {
   COMPACTION_PRE_TOKENS,
   COMPACTION_STARTED,
   COMPACTION_TOKEN_BUCKETS,
-} from "./observability"
+} from "#server/observability.ts"
 import {
   buildCompactSummaryEntry,
   compactSummaryMessageId,
   recordCompactionFinished,
   recordCompactionStarted,
-} from "./compaction"
-import { startMetricRecorder, type MetricRecorder } from "./test-helpers/metric-recorder"
+} from "#server/compaction.ts"
+import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
 
 const buckets = {
   [COMPACTION_PRE_TOKENS]: COMPACTION_TOKEN_BUCKETS,

@@ -2,8 +2,8 @@ import { memo, useCallback } from "react"
 import type { InboxActivityItem } from "#shared/inbox/types.ts"
 import { formatSidebarAgeLabel } from "#client/lib/formatters.ts"
 import { itemSourceName, itemStateDisplay, subjectLabel } from "#client/lib/inboxPresentation.ts"
-import { InboxProblemRetry } from "./InboxProblemRetry"
-import { InboxRowShell } from "./InboxRowShell"
+import { InboxProblemRetry } from "#client/app/InboxProblemRetry.tsx"
+import { InboxRowShell } from "#client/app/InboxRowShell.tsx"
 
 interface Props {
   item: InboxActivityItem

@@ -1,11 +1,11 @@
 
 import type { CanUseTool, PermissionResult } from "@anthropic-ai/claude-agent-sdk"
-import type { HarnessToolRequest } from "./harness-types"
+import type { HarnessToolRequest } from "#server/harness-types.ts"
 import { CLAUDE_ASK_USER_QUESTION_TOOL_NAME, normalizeToolCall } from "#shared/tools.ts"
 import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
-import { toJsonObject } from "./json-boundary"
-import { projectProcessEnv } from "./project-process-env"
-import type { SdkEndpointEnv } from "./sdk-endpoint"
+import { toJsonObject } from "#server/json-boundary.ts"
+import { projectProcessEnv } from "#server/project-process-env.ts"
+import type { SdkEndpointEnv } from "#server/sdk-endpoint.ts"
 import { claudeCredentialKind } from "#shared/claude-credential.ts"
 import { claudeTaskListId } from "#shared/chat-tasks/types.ts"
 

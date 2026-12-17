@@ -9,7 +9,7 @@ import { EMPTY_CHAT_ACTIVITY, type SidebarChatRow, type SidebarData, type Sideba
 import { useKannaSidebarStore } from "#client/stores/kannaSidebarStore.ts"
 import { useSidebarSelectionStore } from "#client/stores/sidebarSelectionStore.ts"
 import { useQuickSwitcherStore } from "#client/stores/quickSwitcherStore.ts"
-import { KannaSidebar } from "./KannaSidebar"
+import { KannaSidebar } from "#client/app/KannaSidebar.tsx"
 import { SHELL_TOP_BAND_CLASS } from "#client/lib/shellChrome.ts"
 
 const STACKS_EMPTY_COPY = "Add your first stack"

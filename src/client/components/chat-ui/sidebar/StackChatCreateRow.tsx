@@ -11,10 +11,10 @@ import { TruncatedText } from "#client/components/ui/truncated-text.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { useIsMobile } from "#client/hooks/useIsMobile.ts"
 import type { GitWorktree, StackSummary } from "#shared/types.ts"
-import { stackChatCreateRowStore } from "./StackChatCreateRow.store"
+import { stackChatCreateRowStore } from "#client/components/chat-ui/sidebar/StackChatCreateRow.store.ts"
 import { runPendingAction } from "#client/stores/pendingActionsStore.ts"
-import { createStackChatKey } from "./sidebarPendingActions"
-import { stackMembers } from "./stackMembers"
+import { createStackChatKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
+import { stackMembers } from "#client/components/chat-ui/sidebar/stackMembers.ts"
 
 interface StackChatCreateRowProps {
   stack: StackSummary

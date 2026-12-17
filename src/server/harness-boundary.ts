@@ -1,7 +1,7 @@
 import path from "node:path"
 import type { AgentProvider } from "#shared/core-types.ts"
 import type { HarnessProfile } from "#shared/harness-profile.ts"
-import { cardWorktreeDir } from "./board-start-work"
+import { cardWorktreeDir } from "#server/board-start-work.ts"
 
 export interface HarnessBoundary {
   readonly kind: "workspace" | "paths"

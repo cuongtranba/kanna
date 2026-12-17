@@ -2,7 +2,7 @@ import type { SidebarChatRow, SidebarProjectGroup } from "#shared/types.ts"
 import { formatSidebarAgeLabel } from "#client/lib/formatters.ts"
 import { getSidebarChatTimestamp } from "#client/lib/sidebarChats.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { unarchiveChatKey } from "./sidebarPendingActions"
+import { unarchiveChatKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "#client/components/ui/dialog.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 

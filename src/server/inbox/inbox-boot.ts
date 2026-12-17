@@ -6,12 +6,12 @@ import type { PushManager } from "#server/push/push-manager.ts"
 import { webhookHandler } from "#server/webhooks/webhook-delivery.ts"
 import type { WebhookRegistry } from "#server/webhooks/webhook-registry.ts"
 import type { InboxActions } from "#server/ws-router-inbox.ts"
-import { createFileInboxLog } from "./inbox-log.adapter"
-import { createInboxAutopilot, type AutopilotClock, type AutopilotSourceResolver, type InboxAutopilot } from "./inbox-autopilot"
-import type { InboxOutbox, OutboxSourceResolver } from "./inbox-outbox"
-import { InboxRegistry } from "./inbox-registry"
-import type { ProblemRetry } from "./problem-retry"
-import { startInboxSnoozeWaker } from "./inbox-snooze-waker"
+import { createFileInboxLog } from "#server/inbox/inbox-log.adapter.ts"
+import { createInboxAutopilot, type AutopilotClock, type AutopilotSourceResolver, type InboxAutopilot } from "#server/inbox/inbox-autopilot.ts"
+import type { InboxOutbox, OutboxSourceResolver } from "#server/inbox/inbox-outbox.ts"
+import { InboxRegistry } from "#server/inbox/inbox-registry.ts"
+import type { ProblemRetry } from "#server/inbox/problem-retry.ts"
+import { startInboxSnoozeWaker } from "#server/inbox/inbox-snooze-waker.ts"
 
 export async function createInbox(dataDir: string, bus: ServiceBus): Promise<InboxRegistry> {
   const inbox = new InboxRegistry(createFileInboxLog(dataDir), bus)

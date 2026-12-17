@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { hydrateToolResult, normalizeToolCall } from "./tools"
+import { hydrateToolResult, normalizeToolCall } from "#shared/tools.ts"
 
 describe("normalizeToolCall", () => {
   test("maps AskUserQuestion input to typed questions", () => {

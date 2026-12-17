@@ -4,7 +4,7 @@ import * as reactJsxRuntimeModule from "react/jsx-runtime"
 import * as zodModule from "zod"
 import { type LoadedModule } from "#shared/dynamic-module.ts"
 import { CLIENT_HOST_MODULES, hostModuleUnavailableMessage } from "#shared/plugins/host-modules.ts"
-import { useKannaWorkspace } from "./pluginWorkspaceApi"
+import { useKannaWorkspace } from "#client/plugins/pluginWorkspaceApi.ts"
 
 const KANNA_PLUGIN_RUNTIME: Readonly<Record<string, LoadedModule>> = { useKannaWorkspace }
 

@@ -12,8 +12,8 @@ import {
   reapStaleNatsServer,
   type NatsChild,
   type NatsProcessEvent,
-} from "./nats-server-process.adapter"
-import { natsRuntimePaths } from "./nats-server-release"
+} from "#server/service-bus/nats-server-process.adapter.ts"
+import { natsRuntimePaths } from "#server/service-bus/nats-server-release.ts"
 
 let dirs: string[] = []
 

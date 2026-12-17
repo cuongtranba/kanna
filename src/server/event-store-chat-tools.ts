@@ -1,5 +1,5 @@
 import { STORE_VERSION } from "#shared/core-types.ts"
-import type { ChatToolEvent, PendingChatTool } from "./events"
+import type { ChatToolEvent, PendingChatTool } from "#server/events.ts"
 
 export type PendingChatToolMap = Map<string, Map<string, PendingChatTool>>
 

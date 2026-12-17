@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { backgroundTaskIdsFromToolResult } from "./claude-prompt-helpers"
+import { backgroundTaskIdsFromToolResult } from "#server/claude-prompt-helpers.ts"
 
 describe("backgroundTaskIdsFromToolResult (SDK parity)", () => {
   test("detects id from string content", () => {

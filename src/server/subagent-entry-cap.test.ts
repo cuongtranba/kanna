@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { capTranscriptEntry } from "./subagent-entry-cap.adapter"
+import { capTranscriptEntry } from "#server/subagent-entry-cap.adapter.ts"
 import { PERSISTED_OUTPUT_THRESHOLD_BYTES as SUBAGENT_RESULT_THRESHOLD, PERSISTED_PREVIEW_BYTES as PREVIEW_SIZE } from "#shared/persisted-output.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
 

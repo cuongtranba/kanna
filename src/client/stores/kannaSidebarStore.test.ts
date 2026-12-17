@@ -7,7 +7,7 @@ import {
   SIDEBAR_CONTENT_MIN_WIDTH_SETTINGS,
   resolveSidebarWidth,
   useKannaSidebarStore,
-} from "./kannaSidebarStore"
+} from "#client/stores/kannaSidebarStore.ts"
 import { EMPTY_CHAT_ACTIVITY, type SidebarProjectGroup } from "#shared/types.ts"
 
 function reset() {

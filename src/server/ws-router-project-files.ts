@@ -1,8 +1,8 @@
 import { projectNotFound } from "#shared/errors.ts"
 import type { ProjectPathEntry } from "#shared/commands/results/project.ts"
 import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
-import { isSafeStoredName } from "./uploads"
-import { ackResult } from "./ws-router-ack"
+import { isSafeStoredName } from "#server/uploads.ts"
+import { ackResult } from "#server/ws-router-ack.ts"
 
 export type { ProjectPathEntry }
 

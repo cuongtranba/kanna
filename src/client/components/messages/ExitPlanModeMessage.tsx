@@ -6,9 +6,9 @@ import { Button } from "#client/components/ui/button.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { useTranscriptRenderOptions } from "./render-context"
+import { useTranscriptRenderOptions } from "#client/components/messages/render-context.tsx"
 import { renderMarkdownBlocks } from "#client/components/lexical/markdown/renderMessage.tsx"
-import { ExitPlanModeMessageStore } from "./ExitPlanModeMessage.store"
+import { ExitPlanModeMessageStore } from "#client/components/messages/ExitPlanModeMessage.store.ts"
 import { useCopyFeedback, type CopyFeedbackPorts } from "#client/stores/copyFeedbackStore.ts"
 
 interface Props {

@@ -16,10 +16,10 @@ import {
   MIN_TERMINAL_SCROLLBACK,
   useTerminalPreferencesStore,
 } from "#client/stores/terminalPreferencesStore.ts"
-import { AutoResumeToggleSection } from "./AutoResumeToggleSection"
-import { SettingsNumberRow } from "./SettingsNumberRow"
-import type { KannaState } from "./useKannaState"
-import { useAppSettingsWriter } from "./useAppSettingsWriter"
+import { AutoResumeToggleSection } from "#client/app/AutoResumeToggleSection.tsx"
+import { SettingsNumberRow } from "#client/app/SettingsNumberRow.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { useAppSettingsWriter } from "#client/app/useAppSettingsWriter.ts"
 
 type NumericDraftKey = keyof Pick<GeneralSettingsDrafts, "scrollback" | "minColumnWidth" | "tabMinWidth">
 

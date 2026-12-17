@@ -5,8 +5,8 @@ import { EVENTS, Server, type Upload } from "@tus/server"
 import { errorMessage } from "#shared/errors.ts"
 import { buildRoutePath, HTTP_ROUTES } from "#shared/http-routes.ts"
 import { log } from "#shared/log.ts"
-import { getProjectUploadDir } from "./paths"
-import { discardPartialUpload, finalizeUploadFromFile } from "./uploads.adapter"
+import { getProjectUploadDir } from "#server/paths.ts"
+import { discardPartialUpload, finalizeUploadFromFile } from "#server/uploads.adapter.ts"
 
 const PARTIAL_DIR_NAME = ".partial"
 const PARTIAL_EXPIRATION_MS = 24 * 60 * 60 * 1000

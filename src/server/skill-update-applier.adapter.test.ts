@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vite-plus/test"
-import { buildRepinSkillCommand } from "./skill-update-applier.adapter"
+import { buildRepinSkillCommand } from "#server/skill-update-applier.adapter.ts"
 
 describe("buildRepinSkillCommand", () => {
   test("appends the skill folder and the ref with #", () => {

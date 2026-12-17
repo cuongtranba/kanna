@@ -14,7 +14,7 @@ import { handleTextInputKeyDown } from "#client/lib/settings-input.ts"
 import { surfaceErrorIn } from "#client/lib/commandFeedback.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useKeybindingsSectionStore } from "#client/stores/keybindingsSectionStore.ts"
-import type { KannaState } from "./useKannaState"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 function buildKeybindingPayload(source: Record<string, string>): Record<KeybindingAction, string[]> {
   const drafted: Partial<Record<KeybindingAction, string[]>> = {}

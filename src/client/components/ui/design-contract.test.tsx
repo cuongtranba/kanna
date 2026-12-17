@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
-import { Button } from "./button"
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./dialog"
-import { StateMarkLabel } from "./state-mark"
+import { Button } from "#client/components/ui/button.tsx"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "#client/components/ui/dialog.tsx"
+import { StateMarkLabel } from "#client/components/ui/state-mark.tsx"
 
 describe("shared interaction design contract", () => {
   test("buttons use explicit motion, editorial radii, and coarse-pointer hit areas", async () => {

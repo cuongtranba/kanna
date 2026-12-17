@@ -1,8 +1,8 @@
 import { rm, rmdir } from "node:fs/promises"
 import path from "node:path"
 import { isErrnoException } from "#shared/errors.ts"
-import { cardWorktreeDir } from "./board-start-work"
-import { projectKannaDir, projectKannaSubdirs, resolveLocalPath } from "./paths"
+import { cardWorktreeDir } from "#server/board-start-work.ts"
+import { projectKannaDir, projectKannaSubdirs, resolveLocalPath } from "#server/paths.ts"
 
 const STILL_IN_USE = new Set(["ENOENT", "ENOTEMPTY", "EEXIST"])
 

@@ -1,5 +1,5 @@
-import type { ShareMode } from "./share"
-import { assertNoHostOverride, getShareCliFlag, isShareEnabled } from "./share"
+import type { ShareMode } from "#shared/share.ts"
+import { assertNoHostOverride, getShareCliFlag, isShareEnabled } from "#shared/share.ts"
 
 export const DEFAULT_DEV_CLIENT_PORT = 5174
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createDedupeStore, DEDUPE_TTL_MS, type DedupeRecord, type DedupeTarget } from "./remote-mcp-dedupe"
-import { guardedDispatch, type GuardedDispatch } from "./remote-mcp-send-guard"
-import { assistantText, queuedMessage, scriptedHost, snapshotOf, userPrompt } from "./test-helpers/chat-snapshots"
+import { createDedupeStore, DEDUPE_TTL_MS, type DedupeRecord, type DedupeTarget } from "#server/remote-mcp/remote-mcp-dedupe.ts"
+import { guardedDispatch, type GuardedDispatch } from "#server/remote-mcp/remote-mcp-send-guard.ts"
+import { assistantText, queuedMessage, scriptedHost, snapshotOf, userPrompt } from "#server/remote-mcp/test-helpers/chat-snapshots.ts"
 
 const TARGET: DedupeTarget = { scope: "send", clientId: "client-1", projectId: "p-1", content: "build the feature" }
 const RECORD: DedupeRecord = { chatId: "chat-1", baseline: 0 }

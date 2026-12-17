@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { DEFAULT_AGENT_RUNTIME_CONFIG, resolveAgentRuntimeConfig } from "./agent-runtime-config"
+import { DEFAULT_AGENT_RUNTIME_CONFIG, resolveAgentRuntimeConfig } from "#server/agent-runtime-config.ts"
 
 describe("resolveAgentRuntimeConfig", () => {
   test("an empty environment yields the built-in defaults", () => {

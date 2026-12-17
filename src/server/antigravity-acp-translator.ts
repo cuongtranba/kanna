@@ -7,8 +7,8 @@ import type {
   ProviderUsage,
   TranscriptEntry,
 } from "#shared/types.ts"
-import { mirroredUsageSnapshot } from "./context-usage-snapshot"
-import type { AcpSessionUpdate, AcpToolCall, AcpTurnUsage } from "./antigravity-acp-protocol"
+import { mirroredUsageSnapshot } from "#server/context-usage-snapshot.ts"
+import type { AcpSessionUpdate, AcpToolCall, AcpTurnUsage } from "#server/antigravity-acp-protocol.ts"
 
 export function antigravitySystemInitEntry(model: string): TranscriptEntry {
   return timestamped({

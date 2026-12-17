@@ -1,6 +1,6 @@
 import type { JsonValue } from "#shared/json.ts"
 import { describe, test, expect } from "vite-plus/test"
-import { parseClaudePluginList, parseClaudePluginsFile } from "./parse-claude-plugins"
+import { parseClaudePluginList, parseClaudePluginsFile } from "#shared/packages/parse-claude-plugins.ts"
 
 const USER_ENTRY = {
   id: "my-plugin",

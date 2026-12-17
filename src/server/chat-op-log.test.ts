@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { ChatOpLog } from "./chat-op-log"
+import { ChatOpLog } from "#server/chat-op-log.ts"
 import type { ChatOp } from "#shared/chat-ops.ts"
 
 function op(id: string): ChatOp {

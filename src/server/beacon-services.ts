@@ -1,9 +1,9 @@
 import type { ServerWebSocket } from "bun"
-import type { AppSettingsManager } from "./app-settings"
-import { createBeaconConnection, type BeaconConnection, type BeaconConnectionSettings } from "./beacon-connection"
-import { createBeaconRegistry, PING_INTERVAL_MS, type BeaconRegistry } from "./beacon-registry"
-import { createBeaconTransferTickets } from "./beacon-transfer-tickets"
-import { isBeaconSocket, isBrowserSocket, type ClientState, type SocketState } from "./ws-router-utils"
+import type { AppSettingsManager } from "#server/app-settings.ts"
+import { createBeaconConnection, type BeaconConnection, type BeaconConnectionSettings } from "#server/beacon-connection.ts"
+import { createBeaconRegistry, PING_INTERVAL_MS, type BeaconRegistry } from "#server/beacon-registry.ts"
+import { createBeaconTransferTickets } from "#server/beacon-transfer-tickets.ts"
+import { isBeaconSocket, isBrowserSocket, type ClientState, type SocketState } from "#server/ws-router-utils.ts"
 
 const TRANSFER_SWEEP_INTERVAL_MS = 5_000
 const BYTES_PER_MB = 1024 * 1024

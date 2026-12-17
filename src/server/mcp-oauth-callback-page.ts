@@ -1,4 +1,4 @@
-import { escapeHtml, renderPage } from "./remote-mcp/oauth-pages"
+import { escapeHtml, renderPage } from "#server/remote-mcp/oauth-pages.ts"
 
 export type McpOAuthCallbackOutcome =
   | { kind: "connected"; serverName: string; toolCount: number | null; warning?: string }

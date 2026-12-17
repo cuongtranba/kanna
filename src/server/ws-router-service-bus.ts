@@ -1,6 +1,6 @@
 import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
-import { ackResult } from "./ws-router-ack"
-import type { ServiceBusController } from "./service-bus/service-bus-boot"
+import { ackResult } from "#server/ws-router-ack.ts"
+import type { ServiceBusController } from "#server/service-bus/service-bus-boot.ts"
 
 export async function handleServiceBusCommand(
   serviceBus: Pick<ServiceBusController, "resetStore"> | undefined,

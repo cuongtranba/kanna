@@ -13,7 +13,7 @@ import {
   isUiUpdateRestart,
   parseChildArgsEnv,
   shouldRestartCliProcess,
-} from "./restart"
+} from "#server/restart.ts"
 
 interface ChildExit {
   code: number | null

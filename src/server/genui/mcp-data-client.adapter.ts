@@ -6,7 +6,7 @@ import type { JsonObject } from "#shared/json.ts"
 import { log } from "#shared/log.ts"
 import type { McpServerConfig } from "#shared/mcp-types.ts"
 import { buildTransport } from "#server/mcp-validator.ts"
-import { mcpServerKey, type McpDataClient, type McpToolDescriptor, type McpToolResult } from "./dataset-ports"
+import { mcpServerKey, type McpDataClient, type McpToolDescriptor, type McpToolResult } from "#server/genui/dataset-ports.ts"
 
 const CALL_TIMEOUT_MS = 20_000
 const IDLE_CLOSE_MS = 60_000

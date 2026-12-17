@@ -1,5 +1,5 @@
 import { Loader2, X } from "lucide-react"
-import { MetaRow, MetaContent } from "./shared"
+import { MetaRow, MetaContent } from "#client/components/messages/shared.tsx"
 import { AnimatedShinyText } from "#client/components/ui/animated-shiny-text.tsx"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { Spinner } from "#client/components/ui/spinner.tsx"

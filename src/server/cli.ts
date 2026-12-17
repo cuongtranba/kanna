@@ -1,15 +1,15 @@
 import process from "node:process"
 import { LOG_PREFIX } from "#shared/branding.ts"
 import { log } from "#shared/log.ts"
-import { getBunVersion, loadPackageVersion } from "./cli-bootstrap.adapter"
+import { getBunVersion, loadPackageVersion } from "#server/cli-bootstrap.adapter.ts"
 import {
   fetchLatestPackageVersion,
   installPackageVersion,
   openUrl,
   runCli,
-} from "./cli-runtime"
-import { CLI_STARTUP_UPDATE_RESTART_EXIT_CODE, CLI_UI_UPDATE_RESTART_EXIT_CODE } from "./restart"
-import { startKannaServer } from "./server"
+} from "#server/cli-runtime.ts"
+import { CLI_STARTUP_UPDATE_RESTART_EXIT_CODE, CLI_UI_UPDATE_RESTART_EXIT_CODE } from "#server/restart.ts"
+import { startKannaServer } from "#server/server.ts"
 
 const VERSION: string = await loadPackageVersion()
 

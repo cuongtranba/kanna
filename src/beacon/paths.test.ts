@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { beaconFilePaths, beaconHome, launcherPathFor } from "./paths"
+import { beaconFilePaths, beaconHome, launcherPathFor } from "#beacon/paths.ts"
 
 describe("beacon paths", () => {
   test("the configured home wins over the default under the user's home directory", () => {

@@ -21,8 +21,8 @@ import { useAppSettingsStore, selectCustomModels } from "#client/stores/appSetti
 import { cn } from "#client/lib/utils.ts"
 import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
 import { HoverHint } from "#client/components/ui/truncated-text.tsx"
-import { InputPopoverStore } from "./InputPopover.store"
-import { SearchableModelPopoverStore } from "./SearchableModelPopover.store"
+import { InputPopoverStore } from "#client/components/chat-ui/InputPopover.store.ts"
+import { SearchableModelPopoverStore } from "#client/components/chat-ui/SearchableModelPopover.store.ts"
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>
 

@@ -3,7 +3,7 @@ import { jsonObjectSchema, type DatasetDecl, type DatasetQuery } from "#shared/g
 import type { JsonObject } from "#shared/json.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
-import type { GenUIHost } from "./host"
+import type { GenUIHost } from "#client/components/genui/host.tsx"
 
 function toJsonObject(value: DatasetDecl | DatasetQuery): JsonObject {
   const parsed = jsonObjectSchema.safeParse(value)

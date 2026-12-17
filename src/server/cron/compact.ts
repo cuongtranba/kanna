@@ -1,7 +1,7 @@
 
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import { MAX_RECENT_CRON_RUNS } from "#shared/cron/types.ts"
-import { cronJobKey } from "./job-key"
+import { cronJobKey } from "#server/cron/job-key.ts"
 
 const RETAINED_RUNS_PER_JOB = MAX_RECENT_CRON_RUNS
 

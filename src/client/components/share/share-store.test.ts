@@ -1,5 +1,5 @@
 import { describe, expect, test, beforeEach } from "vite-plus/test"
-import { useShareStore } from "./share-store"
+import { useShareStore } from "#client/components/share/share-store.ts"
 
 describe("share-store", () => {
   beforeEach(() => {

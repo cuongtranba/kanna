@@ -14,7 +14,7 @@ import { generateUUID } from "#client/lib/utils.ts"
 import { mergeTranscriptEntries } from "#client/lib/mergeTranscriptEntries.ts"
 import { clearCommandError, reportCommandFailure, surfaceCommandError, withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import { onRejected, toError } from "#shared/errors.ts"
-import { getLatestToolIds, isActiveChatStatus, isPrimaryChatInstance } from "./derived"
+import { getLatestToolIds, isActiveChatStatus, isPrimaryChatInstance } from "#client/app/derived.ts"
 import type { ToolRequestDecision } from "#shared/permission-policy.ts"
 import { useWorkflowsStore } from "#client/stores/workflowsStore.ts"
 import { useLiveBlockStore } from "#client/stores/liveBlockStore.ts"
@@ -27,21 +27,21 @@ import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { timerAdapter } from "#client/adapters/timer.adapter.ts"
-import { getProjectIdForChat, type AppGlobalState } from "./useAppGlobalState"
+import { getProjectIdForChat, type AppGlobalState } from "#client/app/useAppGlobalState.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
-import { closeUnlistedChat } from "./chatLifecycle"
+import { closeUnlistedChat } from "#client/app/chatLifecycle.ts"
 import { fromSendOptions } from "#client/lib/composerSendOptions.ts"
-import { sendToStartingProfiler } from "./sendToStartingProfiler"
-import { useLiveProviderCatalog, useProviderCatalog } from "./useProviderCatalog"
+import { sendToStartingProfiler } from "#client/app/sendToStartingProfiler.ts"
+import { useLiveProviderCatalog, useProviderCatalog } from "#client/app/useProviderCatalog.ts"
 import { sameChatSnapshotCore } from "#shared/equality.ts"
-import { useAppGlobalContext } from "./AppGlobalProvider"
+import { useAppGlobalContext } from "#client/app/AppGlobalProvider.tsx"
 
 export {
   applySidebarProjectOrder,
   getProjectIdForChat,
   resolveComposeIntent,
-} from "./useAppGlobalState"
-export type { StartChatIntent } from "./useAppGlobalState"
+} from "#client/app/useAppGlobalState.ts"
+export type { StartChatIntent } from "#client/app/useAppGlobalState.ts"
 
 export function applyProjectCommandsSnapshot(
   subscribedProjectId: string,

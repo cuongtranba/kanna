@@ -1,7 +1,7 @@
 import type { z } from "zod"
-import type { ClientCommand, CommandResult, NoResultClientCommand } from "./commands"
-import type { editorOpenSettingsSchema } from "./core-types.schema"
-import type { BeaconsSnapshot } from "./beacon-status"
+import type { ClientCommand, CommandResult, NoResultClientCommand } from "#shared/commands/index.ts"
+import type { editorOpenSettingsSchema } from "#shared/core-types.schema.ts"
+import type { BeaconsSnapshot } from "#shared/beacon-status.ts"
 import type {
   AppSettingsSnapshot,
   ChatDiffSnapshot,
@@ -16,16 +16,16 @@ import type {
   SubagentValidationError,
   UpdateSnapshot,
   EditorPreset,
-} from "./types"
-import type { ChatOpsEvent } from "./chat-ops"
-import type { LiveBlock } from "./live-block"
-import type { BoardOwnerKind, BoardSummary, BoardViewSnapshot } from "./boards/types"
-import type { WorkflowRunSummary } from "./workflow-types"
-import type { InboxSnapshot } from "./inbox/types"
-import type { McpSourcesSnapshot } from "./mcp-sources/types"
-import type { WebhooksSnapshot } from "./webhooks/types"
-import type { ServiceBusStatus } from "./service-bus/jetstream-config"
-import type { ChatGptOverview } from "./chatgpt/types.schema"
+} from "#shared/types.ts"
+import type { ChatOpsEvent } from "#shared/chat-ops.ts"
+import type { LiveBlock } from "#shared/live-block.ts"
+import type { BoardOwnerKind, BoardSummary, BoardViewSnapshot } from "#shared/boards/types.ts"
+import type { WorkflowRunSummary } from "#shared/workflow-types.ts"
+import type { InboxSnapshot } from "#shared/inbox/types.ts"
+import type { McpSourcesSnapshot } from "#shared/mcp-sources/types.ts"
+import type { WebhooksSnapshot } from "#shared/webhooks/types.ts"
+import type { ServiceBusStatus } from "#shared/service-bus/jetstream-config.ts"
+import type { ChatGptOverview } from "#shared/chatgpt/types.schema.ts"
 
 export type { EditorPreset }
 
@@ -147,10 +147,10 @@ export type ServerSnapshot =
   | { type: "boards"; data: BoardsSnapshot }
   | { type: "board"; data: BoardSnapshot }
   | { type: "followed-sessions"; data: FollowedSessionsSnapshot }
-  | { type: "cron-jobs"; data: import("./cron/types").CronJobsGlobalSnapshot }
+  | { type: "cron-jobs"; data: import("#shared/cron/types.ts").CronJobsGlobalSnapshot }
   | { type: "beacons"; data: BeaconsSnapshot }
   | { type: "background-task-output"; data: BackgroundTaskOutputSnapshot }
-  | { type: "package-updates"; data: import("./packages/types").PackageUpdateSnapshot }
+  | { type: "package-updates"; data: import("#shared/packages/types.ts").PackageUpdateSnapshot }
   | { type: "webhooks"; data: WebhooksSnapshot }
   | { type: "inbox"; data: InboxSnapshot }
   | { type: "mcp-sources"; data: McpSourcesSnapshot }

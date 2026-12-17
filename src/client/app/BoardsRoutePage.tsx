@@ -2,7 +2,7 @@ import { useCallback } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { BoardsPage } from "#client/components/boards/BoardsPage.tsx"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
-import type { KannaState } from "./useKannaState"
+import type { KannaState } from "#client/app/useKannaState.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 
 export function BoardsRoutePage({ projectId }: { projectId: string }) {

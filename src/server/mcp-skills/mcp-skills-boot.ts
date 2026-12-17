@@ -5,10 +5,10 @@ import { resolveChatCwd, type ChatCwdStore } from "#server/claude-session-config
 import type { ResolveCustomMcpServers } from "#server/claude-session-config-helpers.ts"
 import { mcpServerKey } from "#server/genui/dataset-ports.ts"
 import type { Lifetime } from "#server/lifetime.ts"
-import { createMcpSkillAccess, type McpSkillAccess } from "./mcp-skill-access"
-import { createMcpSkillClient } from "./mcp-skill-client.adapter"
-import { McpSkillHost, type McpSkillClock } from "./mcp-skill-host"
-import type { McpSkillPort } from "./mcp-skill-port"
+import { createMcpSkillAccess, type McpSkillAccess } from "#server/mcp-skills/mcp-skill-access.ts"
+import { createMcpSkillClient } from "#server/mcp-skills/mcp-skill-client.adapter.ts"
+import { McpSkillHost, type McpSkillClock } from "#server/mcp-skills/mcp-skill-host.ts"
+import type { McpSkillPort } from "#server/mcp-skills/mcp-skill-port.ts"
 
 const realClock: McpSkillClock = {
   now: () => Date.now(),

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { countNewCards, isNewCard } from "./isNewCard"
+import { countNewCards, isNewCard } from "#client/lib/boards/isNewCard.ts"
 import type { Card } from "#shared/boards/types.ts"
 
 function card(id: string, createdAt: number): Card {

@@ -5,7 +5,7 @@ import { useCronJobsStore } from "#client/stores/cronJobsStore.ts"
 import type { CronJobsGlobalRow } from "#shared/cron/types.ts"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 import { SHELL_PAGE_SCROLL_CLASS } from "#client/lib/shellChrome.ts"
-import { CronJobRow } from "./CronJobRow"
+import { CronJobRow } from "#client/app/CronJobRow.tsx"
 import { chatPath } from "#client/lib/paneTree/index.ts"
 
 export function CronJobsPage() {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { groupWorkflowAgentsByPhase } from "./workflowGrouping"
+import { groupWorkflowAgentsByPhase } from "#client/lib/workflowGrouping.ts"
 import type { WorkflowAgentProgress, WorkflowPhase } from "#shared/workflow-types.ts"
 
 function agent(partial: Partial<WorkflowAgentProgress> & { index: number }): WorkflowAgentProgress {

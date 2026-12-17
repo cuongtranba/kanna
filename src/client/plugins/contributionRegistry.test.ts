@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createPluginContext, createPluginContributionRegistry } from "./contributionRegistry"
+import { createPluginContext, createPluginContributionRegistry } from "#client/plugins/contributionRegistry.ts"
 
 describe("command-center contributions", () => {
   test("addCommandCenterItem records the item against the calling plugin", () => {

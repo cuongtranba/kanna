@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import type { HydratedImageGenerationToolCall } from "#shared/types.ts"
-import { ImageGenerationMessage } from "./ImageGenerationMessage"
+import { ImageGenerationMessage } from "#client/components/messages/ImageGenerationMessage.tsx"
 
 function buildMessage(overrides: Partial<HydratedImageGenerationToolCall> = {}): HydratedImageGenerationToolCall {
   return {

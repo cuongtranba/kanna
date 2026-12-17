@@ -13,10 +13,10 @@ import {
 import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { cn } from "#client/lib/utils.ts"
 import { useDatasetDecl, useDatasetQuery } from "#client/components/genui/useDatasetQuery.ts"
-import { useDrillState } from "./financial-chart"
-import { defineElement } from "./define-element"
-import { DataStateNotice, PropsIssue, TABLE_HEAD_CLASS, useExpandableRows } from "./primitives"
-import { compareOf, datasetQuery, withDrillFilter } from "./props"
+import { useDrillState } from "#client/components/genui/components/financial-chart.tsx"
+import { defineElement } from "#client/components/genui/components/define-element.tsx"
+import { DataStateNotice, PropsIssue, TABLE_HEAD_CLASS, useExpandableRows } from "#client/components/genui/components/primitives.tsx"
+import { compareOf, datasetQuery, withDrillFilter } from "#client/components/genui/components/props.ts"
 
 interface Column {
   key: string

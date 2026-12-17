@@ -3,7 +3,7 @@ import {
   formatCommitMessageFailure,
   looksLikeLineInitialNesting,
   validateCommitMessage,
-} from "./commit-message"
+} from "#ops/release/commit-message.ts"
 
 const LOST_COMMIT = [
   "feat(motion): a motion layer for Kanna — eight surfaces, one vocabulary (#1057)",

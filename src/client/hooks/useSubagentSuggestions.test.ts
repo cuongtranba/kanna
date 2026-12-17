@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { Subagent } from "#shared/types.ts"
-import { filterSubagentSuggestions } from "./useSubagentSuggestions"
+import { filterSubagentSuggestions } from "#client/hooks/useSubagentSuggestions.ts"
 
 function subagent(name: string): Subagent {
   return {

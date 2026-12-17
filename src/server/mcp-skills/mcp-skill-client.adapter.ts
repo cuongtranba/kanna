@@ -7,7 +7,7 @@ import type { McpServerConfig } from "#shared/mcp-types.ts"
 import { mcpServerKey } from "#server/genui/dataset-ports.ts"
 import { buildSourceTransport } from "#server/mcp-sources/mcp-source-client.adapter.ts"
 import { terminateQuietly, type SessionTerminator } from "#server/mcp-validator.ts"
-import type { McpSkillPort } from "./mcp-skill-port"
+import type { McpSkillPort } from "#server/mcp-skills/mcp-skill-port.ts"
 
 const CALL_TIMEOUT_MS = 20_000
 const IDLE_CLOSE_MS = 60_000

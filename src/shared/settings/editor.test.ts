@@ -6,7 +6,7 @@ import {
   getEditorPresetLabel,
   normalizeEditorCommandTemplate,
   normalizeEditorPreset,
-} from "./editor"
+} from "#shared/settings/editor.ts"
 
 describe("editor presets", () => {
   test("every preset has a label and a command template that opens a path", () => {

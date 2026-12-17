@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { CloudflareTunnelCard } from "./CloudflareTunnelCard"
+import { CloudflareTunnelCard } from "#client/components/chat-ui/CloudflareTunnelCard.tsx"
 import type { CloudflareTunnelRecord } from "#shared/types.ts"
 
 const baseRecord: CloudflareTunnelRecord = {

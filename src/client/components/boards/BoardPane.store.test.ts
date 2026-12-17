@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createStore } from "zustand"
-import { createBoardPaneUiState } from "./BoardPane.store"
+import { createBoardPaneUiState } from "#client/components/boards/BoardPane.store.ts"
 
 function newPane() {
   return createStore(createBoardPaneUiState)

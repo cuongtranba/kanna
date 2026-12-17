@@ -10,7 +10,7 @@ import {
 } from "lexical"
 import { KANNA_COMPOSER_NODES } from "#client/components/lexical/nodes/index.ts"
 import { serializeEditorToWire } from "#client/components/lexical/serialize/editorToWireString.ts"
-import { decideTab, findSnippetForCaret } from "./SnippetExpandPlugin"
+import { decideTab, findSnippetForCaret } from "#client/components/lexical/plugins/SnippetExpandPlugin.tsx"
 import type { TextSnippet } from "#shared/types.ts"
 
 function snippet(shortcut: string, expansion: string): TextSnippet {

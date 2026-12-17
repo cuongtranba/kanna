@@ -5,7 +5,7 @@ import type {
   ToolRequestUserInputParams,
   ToolRequestUserInputQuestion,
   ToolRequestUserInputResponse,
-} from "./codex-app-server-protocol"
+} from "#server/codex-app-server-protocol.ts"
 
 export function dynamicToolPayload(value: JsonValue | undefined): JsonObject {
   if (value !== undefined && value !== null && isJsonObject(value)) return value

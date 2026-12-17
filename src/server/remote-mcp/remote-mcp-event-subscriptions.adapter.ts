@@ -8,7 +8,7 @@ import {
   SUBSCRIPTION_FILE,
   type EventSubscriptionStorage,
   type SubscriptionRecord,
-} from "./remote-mcp-event-subscription-record"
+} from "#server/remote-mcp/remote-mcp-event-subscription-record.ts"
 
 const PRIVATE_FILE_MODE = 0o600
 

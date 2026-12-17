@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { AudioBody } from "./AudioBody"
-import { VideoBody } from "./VideoBody"
+import { AudioBody } from "#client/components/messages/file-preview/bodies/AudioBody.tsx"
+import { VideoBody } from "#client/components/messages/file-preview/bodies/VideoBody.tsx"
 import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 const mkSrc = (mime: string, name: string): PreviewSource => ({

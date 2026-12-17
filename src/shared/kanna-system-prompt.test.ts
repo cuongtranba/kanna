@@ -7,7 +7,7 @@ import {
   PREVIEW_FILE_TOOL_NAME,
   QUERY_TRACKING_FILE_TOOL_NAME,
   REPLACE_TRACKING_SECTION_TOOL_NAME,
-} from "./tools"
+} from "#shared/tools.ts"
 import {
   CODEX_PLAN_PROGRESS_SECTION,
   KANNA_SKILL_ROSTER_LIMIT,
@@ -17,9 +17,9 @@ import {
   buildKannaSystemPromptAppend,
   renderSkillRosterBlock,
   type SkillRosterEntry,
-} from "./kanna-system-prompt"
-import type { ResolvedStackBinding, Subagent } from "./types"
-import { FULL_ACCESS_HARNESS } from "./harness-profile"
+} from "#shared/kanna-system-prompt.ts"
+import type { ResolvedStackBinding, Subagent } from "#shared/types.ts"
+import { FULL_ACCESS_HARNESS } from "#shared/harness-profile.ts"
 
 function fakeBinding(overrides: Partial<ResolvedStackBinding> = {}): ResolvedStackBinding {
   return {

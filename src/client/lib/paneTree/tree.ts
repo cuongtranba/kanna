@@ -1,5 +1,5 @@
-import { normalizeSizes, redistributeToMinimum } from "./sizes"
-import { buildTabId } from "./tabTarget"
+import { normalizeSizes, redistributeToMinimum } from "#client/lib/paneTree/sizes.ts"
+import { buildTabId } from "#client/lib/paneTree/tabTarget.ts"
 import {
   DEFAULT_PANE_ID,
   type PaneGroup,
@@ -11,7 +11,7 @@ import {
   type SplitDirection,
   isGroup,
   isPane,
-} from "./types"
+} from "#client/lib/paneTree/types.ts"
 
 
 export function createTab(target: PaneTabTarget, createdAt: number): PaneTab {

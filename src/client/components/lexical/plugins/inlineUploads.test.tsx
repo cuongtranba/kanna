@@ -3,7 +3,7 @@ import { createHeadlessEditor } from "@lexical/headless"
 import { $createParagraphNode, $getRoot } from "lexical"
 import type { ChatAttachment } from "#shared/types.ts"
 import { AttachmentNode, $getAttachmentNodes } from "#client/components/lexical/nodes/index.ts"
-import { INLINE_UPLOAD_LIMITS, uploadFilesIntoEditor, type UploadFileFn } from "./inlineUploads"
+import { INLINE_UPLOAD_LIMITS, uploadFilesIntoEditor, type UploadFileFn } from "#client/components/lexical/plugins/inlineUploads.ts"
 
 
 const fakeAttachment: ChatAttachment = {

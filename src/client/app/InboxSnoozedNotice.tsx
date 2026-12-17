@@ -5,7 +5,7 @@ import { unsnoozeActionKey, unsnoozeInboxThread } from "#client/lib/inboxActions
 import { formatSnoozeUntil } from "#client/lib/inboxSnooze.ts"
 import { selectSnapshotAt, useInboxStore } from "#client/stores/inboxStore.ts"
 import { usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 interface Props {
   threadId: string

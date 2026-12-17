@@ -4,8 +4,8 @@ import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { gzipSync } from "node:zlib"
-import { installNatsServer, type ReleaseFetch } from "./nats-server-install.adapter"
-import { installedBinaryPath, natsServerTarget } from "./nats-server-release"
+import { installNatsServer, type ReleaseFetch } from "#server/service-bus/nats-server-install.adapter.ts"
+import { installedBinaryPath, natsServerTarget } from "#server/service-bus/nats-server-release.ts"
 
 const VERSION = "2.15.1"
 const BINARY_BYTES = new TextEncoder().encode("#!/bin/sh\necho fake nats-server\n")

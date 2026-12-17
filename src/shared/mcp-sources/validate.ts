@@ -7,7 +7,7 @@ import {
 } from "#shared/inbound/handler.ts"
 import { validateMcpSourceAutonomy } from "#shared/inbox/autonomy.ts"
 import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
-import { isMcpSourceMode, type McpReplyArg, type McpSource, type McpSourceInput, type McpSourceReply } from "./types"
+import { isMcpSourceMode, type McpReplyArg, type McpSource, type McpSourceInput, type McpSourceReply } from "#shared/mcp-sources/types.ts"
 
 type McpSourceShape = McpSourceInput | McpSource
 

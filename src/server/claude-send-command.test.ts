@@ -11,14 +11,14 @@ import {
   deliverPrompt,
   sendCommand,
   type SendCommandDeps,
-} from "./claude-send-command"
+} from "#server/claude-send-command.ts"
 import type { CommandOrigin } from "#shared/command-origin.ts"
 import type { QueuedChatMessage, ChatAttachment, CustomModelEntry, TranscriptEntry } from "#shared/types.ts"
 import type { ChatProviderPreferences, ModelOptions } from "#shared/provider-model-types.ts"
 import { FULL_ACCESS_HARNESS, type HarnessProfile } from "#shared/harness-profile.ts"
-import type { StartTurnForChatArgs } from "./claude-turn-starter"
-import { ClaudeSessionState, type ActiveTurn } from "./claude-session-state"
-import { PendingToolSlots } from "./pending-tool-slot"
+import type { StartTurnForChatArgs } from "#server/claude-turn-starter.ts"
+import { ClaudeSessionState, type ActiveTurn } from "#server/claude-session-state.ts"
+import { PendingToolSlots } from "#server/pending-tool-slot.ts"
 import type { JsonValue } from "#shared/json.ts"
 import { buildCodexCompactPrompt } from "#shared/builtin-commands.ts"
 

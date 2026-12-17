@@ -4,14 +4,14 @@ import { type LoadedModule } from "#shared/dynamic-module.ts"
 import { errorMessage, isRecord } from "#shared/errors.ts"
 import { type JsonValue } from "#shared/json.ts"
 import { hostModuleUnavailableMessage, PLUGIN_HOST_GLOBAL, type PluginClientContributionMethod } from "#shared/plugins/host-modules.ts"
-import { SERVER_HOST_MODULE_TABLE } from "./server-host-modules"
+import { SERVER_HOST_MODULE_TABLE } from "#server/plugins/server-host-modules.ts"
 import {
   encodePluginLine,
   parsePluginHostCallMessage,
   type PluginChildMessage,
   type PluginHostCallMessage,
   type PluginRpcContract,
-} from "./plugin-rpc-protocol"
+} from "#server/plugins/plugin-rpc-protocol.ts"
 
 type PluginRpcHandler = (input: JsonValue) => JsonValue | Promise<JsonValue>
 

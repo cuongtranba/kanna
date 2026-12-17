@@ -33,13 +33,13 @@ import { StatusMessage } from "#client/components/messages/StatusMessage.tsx"
 import { CollapsedToolGroup } from "#client/components/messages/CollapsedToolGroup.tsx"
 import { AutoContinueCard } from "#client/components/chat-ui/AutoContinueCard.tsx"
 import { PendingToolRequestMessage } from "#client/components/messages/PendingToolRequestMessage.tsx"
-import { CHAT_SELECTION_ZONE_ATTRIBUTE } from "./chatFocusPolicy"
+import { CHAT_SELECTION_ZONE_ATTRIBUTE } from "#client/app/chatFocusPolicy.ts"
 import type { CronJobSnapshot } from "#shared/cron/types.ts"
 import { sameFields } from "#shared/equality.ts"
-import { DELEGATE_SUBAGENT_TOOL_NAME } from "./subagent-run-placement"
+import { DELEGATE_SUBAGENT_TOOL_NAME } from "#client/app/subagent-run-placement.ts"
 import { PREVIEW_FILE_TOOL_NAME } from "#shared/tools.ts"
-import { useTranscriptActions, type TranscriptActionsContextValue } from "./transcriptActionsContext"
-import { SPECIAL_TRANSCRIPT_TOOL_NAMES, type LatestToolIds } from "./derived"
+import { useTranscriptActions, type TranscriptActionsContextValue } from "#client/app/transcriptActionsContext.tsx"
+import { SPECIAL_TRANSCRIPT_TOOL_NAMES, type LatestToolIds } from "#client/app/derived.ts"
 
 const RESULT_VISIBLE_AFTER_MS = 60_000
 

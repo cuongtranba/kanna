@@ -2,9 +2,9 @@ import type { InboxThread } from "#shared/inbox/types.ts"
 import type { CommandPort } from "#client/ports/commandPort.ts"
 import { useInboxStore } from "#client/stores/inboxStore.ts"
 import { pendingActionKey, runPendingAction } from "#client/stores/pendingActionsStore.ts"
-import { sendCommandWithFeedback } from "./commandFeedback"
-import { formatSnoozeUntil } from "./inboxSnooze"
-import { sonnerInboxToastPort, type InboxToastPort } from "./inboxToast"
+import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
+import { formatSnoozeUntil } from "#client/lib/inboxSnooze.ts"
+import { sonnerInboxToastPort, type InboxToastPort } from "#client/lib/inboxToast.ts"
 
 export function archiveActionKey(threadIds: readonly string[]): string {
   return pendingActionKey("inbox.archive", ...threadIds)

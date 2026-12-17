@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { humanizeSchedule } from "./humanize"
-import { parseSchedule } from "./parse-schedule"
+import { humanizeSchedule } from "#shared/cron/humanize.ts"
+import { parseSchedule } from "#shared/cron/parse-schedule.ts"
 
 function humanized(text: string): string {
   const parsed = parseSchedule(text)

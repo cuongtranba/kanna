@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeEach } from "vite-plus/test"
-import { useModelsSectionStore } from "./modelsSectionStore"
+import { useModelsSectionStore } from "#client/stores/modelsSectionStore.ts"
 
 beforeEach(() => {
   useModelsSectionStore.getState().setEditing({ kind: "list" })

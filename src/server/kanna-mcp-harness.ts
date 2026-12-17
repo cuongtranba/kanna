@@ -7,7 +7,7 @@ import {
   HARNESS_PROBLEM_SUMMARY_MAX_CHARS,
   type HarnessProblemInput,
 } from "#shared/harness-problem.ts"
-import { fail, ok, type KannaToolFactory } from "./kanna-mcp-tool"
+import { fail, ok, type KannaToolFactory } from "#server/kanna-mcp-tool.ts"
 
 const REPORT_PROBLEM_DESCRIPTION =
   "Report a problem in the task or the environment that stops your work or makes it worse than asked: "

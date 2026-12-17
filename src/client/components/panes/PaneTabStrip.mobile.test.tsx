@@ -3,7 +3,7 @@ import { createPane, createTab, type PaneLeaf } from "#client/lib/paneTree/index
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { useViewportStore } from "#client/stores/viewportStore.ts"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
-import { PaneTabStrip } from "./PaneTabStrip"
+import { PaneTabStrip } from "#client/components/panes/PaneTabStrip.tsx"
 
 const PHONE_WIDTH = 390
 

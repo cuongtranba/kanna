@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { ClaudeLimitDetector, parseResetFromText } from "./limit-detector"
+import { ClaudeLimitDetector, parseResetFromText } from "#server/auto-continue/limit-detector.ts"
 
 const detector = new ClaudeLimitDetector()
 

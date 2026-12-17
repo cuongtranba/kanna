@@ -30,6 +30,7 @@
     "#shared/*": "./src/shared/*",
     "#beacon-win7/*": "./apps/beacon-win7/*",
     "#e2e/*": "./e2e/*",
+    "#scripts/*": "./scripts/*",
     "#lint.config.ts": "./lint.config.ts",
     "#package.json": "./package.json"
   },

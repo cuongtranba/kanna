@@ -9,7 +9,7 @@ import type { InstalledPluginConfig } from "#shared/plugins/settings.ts"
 import { createPluginLogRing, PLUGIN_LOG_DEFAULT_TAIL, type PluginLogEntry } from "#shared/plugins/log-ring.ts"
 import { parseKannaPluginManifest, resolvePluginEntry } from "#shared/plugins/manifest.ts"
 import { getPluginBuildDir } from "#shared/plugins/paths.ts"
-import { buildPluginBundles } from "./plugin-build.adapter"
+import { buildPluginBundles } from "#server/plugins/plugin-build.adapter.ts"
 import {
   allocatePluginSocketPath,
   listenForPluginChild,
@@ -19,8 +19,8 @@ import {
   readPluginClientBundle,
   type PluginHostConnection,
   type SpawnedPluginChild,
-} from "./plugin-service-io.adapter"
-import type { PluginChildMessage } from "./plugin-rpc-protocol"
+} from "#server/plugins/plugin-service-io.adapter.ts"
+import type { PluginChildMessage } from "#server/plugins/plugin-rpc-protocol.ts"
 
 const SERVER_BUNDLE_FILENAME = "server.js"
 const CLIENT_BUNDLE_FILENAME = "client.js"

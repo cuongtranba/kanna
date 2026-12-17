@@ -7,9 +7,9 @@ import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 import { createFakeAutopilotClock } from "#server/test-helpers/autopilot-clock.ts"
 import { createInboxHarness, createMemoryInboxLog } from "#server/test-helpers/inbox-harness.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
-import { createInboxAutopilot } from "./inbox-autopilot"
-import { createInboxOutbox } from "./inbox-outbox"
-import { InboxRegistry } from "./inbox-registry"
+import { createInboxAutopilot } from "#server/inbox/inbox-autopilot.ts"
+import { createInboxOutbox } from "#server/inbox/inbox-outbox.ts"
+import { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 
 const REPLY: McpSourceReply = { tool: "zalo_send_message", args: { threadId: "{{message.threadId}}", text: "{{reply.text}}" }, resultIdPath: "msgId" }
 const AUTO: McpSourceAutonomy = { ...MCP_SOURCE_AUTONOMY_DEFAULTS, level: "auto", allowlist: ["t-9"], sendDelaySeconds: 30 }

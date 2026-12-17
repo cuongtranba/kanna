@@ -8,10 +8,10 @@ import type {
   FileChangeItem,
   ThreadItem,
   TurnPlanStep,
-} from "./codex-app-server-protocol"
-import { isUnifiedDiff } from "./codex-transcript-translator"
-import { parsePlanSteps } from "./codex-plan-steps"
-import type { CodexToolCallRecord, CodexToolOutputRecord } from "./codex-session-types"
+} from "#server/codex-app-server-protocol.ts"
+import { isUnifiedDiff } from "#server/codex-transcript-translator.ts"
+import { parsePlanSteps } from "#server/codex-plan-steps.ts"
+import type { CodexToolCallRecord, CodexToolOutputRecord } from "#server/codex-session-types.ts"
 
 const EXEC_TOOL_NAMES: ReadonlySet<string> = new Set(["exec", "exec_command"])
 const APPLY_PATCH_TOOL_NAME = "apply_patch"

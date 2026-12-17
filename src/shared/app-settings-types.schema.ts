@@ -9,17 +9,17 @@ import type {
   OAuthTokenEntry,
   PackageUpdateSettings,
   SubagentRuntimeSettings,
-} from "./app-settings-types"
-import { KEYBINDING_ACTIONS } from "./app-settings-types"
-import { CLAUDE_AUTO_COMPACT_WINDOW_AUTO } from "./settings/claude-auto-compact-window"
-import { PACKAGE_KINDS } from "./packages/types"
+} from "#shared/app-settings-types.ts"
+import { KEYBINDING_ACTIONS } from "#shared/app-settings-types.ts"
+import { CLAUDE_AUTO_COMPACT_WINDOW_AUTO } from "#shared/settings/claude-auto-compact-window.ts"
+import { PACKAGE_KINDS } from "#shared/packages/types.ts"
 import {
   appThemePreferenceSchema,
   chatSoundIdSchema,
   chatSoundPreferenceSchema,
   defaultProviderPreferenceSchema,
   editorPresetSchema,
-} from "./core-types.schema"
+} from "#shared/core-types.schema.ts"
 import {
   chatProviderPreferencesSchema,
   customModelEntrySchema,
@@ -32,7 +32,7 @@ import {
   textSnippetInputSchema,
   textSnippetPatchSchema,
   textSnippetSchema,
-} from "./provider-model-types.schema"
+} from "#shared/provider-model-types.schema.ts"
 import {
   authSettingsSchema,
   cloudflareTunnelSettingsSchema,
@@ -43,21 +43,21 @@ import {
   telemetrySettingsSchema,
   typographySettingsSchema,
   uploadSettingsSchema,
-} from "./settings/settings.schema"
-import { beaconConfigSchema, beaconPatchSchema, beaconScopeSchema } from "./beacon-config.schema"
-import { customProviderInputSchema, customProviderPatchSchema, customProviderPublicSchema } from "./custom-providers.schema"
+} from "#shared/settings/settings.schema.ts"
+import { beaconConfigSchema, beaconPatchSchema, beaconScopeSchema } from "#shared/beacon-config.schema.ts"
+import { customProviderInputSchema, customProviderPatchSchema, customProviderPublicSchema } from "#shared/custom-providers.schema.ts"
 import {
   mcpOAuthStateSchema,
   mcpServerConfigSchema,
   mcpServerInputSchema,
   mcpServerPatchSchema,
   mcpServerTestResultSchema,
-} from "./mcp-types.schema"
-import { mcpSourceInputSchema, mcpSourcePatchSchema, mcpSourceSchema } from "./mcp-sources/types.schema"
-import { serviceBusSettingsPatchSchema, serviceBusSettingsPublicSchema } from "./service-bus/jetstream-config.schema"
-import { subagentInputSchema, subagentPatchSchema, subagentSchema } from "./subagent-types.schema"
-import { peerInboundModeSchema } from "./peer-messaging/inbound.schema"
-import { assertParity } from "./type-parity"
+} from "#shared/mcp-types.schema.ts"
+import { mcpSourceInputSchema, mcpSourcePatchSchema, mcpSourceSchema } from "#shared/mcp-sources/types.schema.ts"
+import { serviceBusSettingsPatchSchema, serviceBusSettingsPublicSchema } from "#shared/service-bus/jetstream-config.schema.ts"
+import { subagentInputSchema, subagentPatchSchema, subagentSchema } from "#shared/subagent-types.schema.ts"
+import { peerInboundModeSchema } from "#shared/peer-messaging/inbound.schema.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 const oauthTokenEntrySchema = z.object({
   id: z.string(),

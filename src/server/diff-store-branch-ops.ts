@@ -1,5 +1,5 @@
-import { formatGitFailure } from "./diff-store-io.adapter"
-import { runGit } from "./git-runner.adapter"
+import { formatGitFailure } from "#server/diff-store-io.adapter.ts"
+import { runGit } from "#server/git-runner.adapter.ts"
 import {
   createBranchActionFailure,
   createMergeActionFailure,
@@ -19,10 +19,10 @@ import {
   resolveDefaultBranchName,
   requireRepo,
   resolveSelectedBranchRef,
-} from "./diff-store-git-branch"
-import type { SelectedBranch } from "./diff-store-git-branch"
-import { createSyncFailure } from "./diff-store-errors"
-import { listDirtyPaths } from "./diff-store-file-ops"
+} from "#server/diff-store-git-branch.ts"
+import type { SelectedBranch } from "#server/diff-store-git-branch.ts"
+import { createSyncFailure } from "#server/diff-store-errors.ts"
+import { listDirtyPaths } from "#server/diff-store-file-ops.ts"
 import type {
   ChatBranchListEntry,
   ChatBranchListResult,

@@ -6,7 +6,7 @@ import {
   reconcileItem,
   type LocalCardState,
   type SyncLinkState,
-} from "./board-sync-reconcile"
+} from "#server/board-sync-reconcile.ts"
 import type { RemoteItem } from "#shared/boards/sync-types.ts"
 import { GITHUB_MIRRORED_FIELDS } from "#shared/boards/well-known-fields.ts"
 

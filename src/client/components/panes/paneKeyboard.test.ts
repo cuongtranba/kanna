@@ -3,7 +3,7 @@ import {
   DEFAULT_KEYBINDINGS,
   type KeybindingsSnapshot,
 } from "#shared/app-settings-types.ts"
-import { isTypingTarget, resolvePaneCommand } from "./paneKeyboard"
+import { isTypingTarget, resolvePaneCommand } from "#client/components/panes/paneKeyboard.ts"
 
 const KEYBINDINGS: KeybindingsSnapshot = {
   bindings: { ...DEFAULT_KEYBINDINGS },

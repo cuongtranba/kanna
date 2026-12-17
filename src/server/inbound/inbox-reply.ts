@@ -3,7 +3,7 @@ import { renderInstructPrompt, renderReplyPrompt } from "#shared/inbound/reply-p
 import { inboxInstructScheduleId, inboxReplyScheduleId } from "#shared/inbound/handler-turn.ts"
 import type { InboxThread } from "#shared/inbox/types.ts"
 import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
-import { queueHandlerTurn, type InboundDeliveryAgent, type InboundDeliveryStore } from "./deliver-inbound"
+import { queueHandlerTurn, type InboundDeliveryAgent, type InboundDeliveryStore } from "#server/inbound/deliver-inbound.ts"
 
 export type InboxReplyStore = Pick<InboundDeliveryStore, "getChat">
 export type InboxReplyAgent = Pick<InboundDeliveryAgent, "enqueueMessage" | "maybeStartNextQueuedMessage">

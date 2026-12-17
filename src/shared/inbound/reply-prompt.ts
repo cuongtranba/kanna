@@ -7,7 +7,7 @@ import {
   renderInboundBlock,
   renderUntrustedText,
   substituteInboundTemplate,
-} from "./template"
+} from "#shared/inbound/template.ts"
 
 export interface ReplyPromptInput {
   sourceName: string

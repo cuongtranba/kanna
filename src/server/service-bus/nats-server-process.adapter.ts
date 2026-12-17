@@ -5,8 +5,8 @@ import { errorMessage } from "#shared/errors.ts"
 import { log } from "#shared/log.ts"
 import { embeddedStoreBytes, renderNatsConfig, type EmbeddedServerSettings } from "#shared/service-bus/jetstream-config.ts"
 import { addCounter, NATS_SERVER_RESTARTS_TOTAL } from "#server/observability.ts"
-import { natsRuntimePaths } from "./nats-server-release"
-import { defaultSchedule, type NatsScheduler } from "./scheduler"
+import { natsRuntimePaths } from "#server/service-bus/nats-server-release.ts"
+import { defaultSchedule, type NatsScheduler } from "#server/service-bus/scheduler.ts"
 
 export interface NatsChild {
   pid: number

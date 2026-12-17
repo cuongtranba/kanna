@@ -1,9 +1,9 @@
 import { existsSync, readdirSync } from "node:fs"
 import { homedir } from "node:os"
 import path from "node:path"
-import type { ParsedClaudeSession } from "./claude-session-types"
-import { claudeProjectsRoot } from "./claude-projects-path.adapter"
-import { parseClaudeSessionFile } from "./claude-session-parser.adapter"
+import type { ParsedClaudeSession } from "#server/claude-session-types.ts"
+import { claudeProjectsRoot } from "#server/claude-projects-path.adapter.ts"
+import { parseClaudeSessionFile } from "#server/claude-session-parser.adapter.ts"
 
 export function scanClaudeSessions(homeDir: string = homedir()): ParsedClaudeSession[] {
   const projectsDir = claudeProjectsRoot(homeDir)

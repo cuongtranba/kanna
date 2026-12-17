@@ -3,7 +3,7 @@ import type { SidebarData } from "#shared/types.ts"
 import { encodeInboundModelChoice } from "#shared/inbound/handler.ts"
 import type { WebhookConfig } from "#shared/webhooks/types.ts"
 import type { SearchableOption } from "#client/components/ui/searchable-select.tsx"
-import { fileNameOfPath } from "./pathUtils"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 
 export interface WebhookTargetOption {

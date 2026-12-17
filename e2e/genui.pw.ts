@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Locator, type Page } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
-import { SESSION_ID, seedGenUIReport } from "./genui-fixture"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { SESSION_ID, seedGenUIReport } from "#e2e/genui-fixture.ts"
 
 const REPORT = "FY2026 revenue report"
 const CODING = "Invoice rounding fix"

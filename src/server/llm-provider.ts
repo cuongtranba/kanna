@@ -3,8 +3,8 @@ import OpenAI from "openai"
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import { getLlmProviderFilePath } from "#shared/branding.ts"
 import { shortenHomePath } from "#shared/home-path.ts"
-import { toJsonValue } from "./json-boundary"
-import { readJsonSettingsFile, writeJsonSettingsFile } from "./json-settings-file.adapter"
+import { toJsonValue } from "#server/json-boundary.ts"
+import { readJsonSettingsFile, writeJsonSettingsFile } from "#server/json-settings-file.adapter.ts"
 import {
   DEFAULT_OPENAI_SDK_MODEL,
   DEFAULT_OPENROUTER_SDK_MODEL,

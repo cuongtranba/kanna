@@ -1,5 +1,5 @@
 import type { ServiceBusState, ServiceBusStatus } from "#shared/service-bus/jetstream-config.ts"
-import type { StatusTone } from "./statusLabel"
+import type { StatusTone } from "#client/lib/statusLabel.ts"
 
 const LABEL: Record<ServiceBusState, string> = {
   disabled: "Disabled",

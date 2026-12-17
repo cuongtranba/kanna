@@ -1,7 +1,7 @@
 import { StateMarkLabel } from "#client/components/ui/state-mark.tsx"
 import type { InboxStateDisplay } from "#client/lib/inboxPresentation.ts"
 import { cn } from "#client/lib/utils.ts"
-import { InboxAvatar } from "./InboxAvatar"
+import { InboxAvatar } from "#client/app/InboxAvatar.tsx"
 
 export interface InboxRowSelection {
   checked: boolean

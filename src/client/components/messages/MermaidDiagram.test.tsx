@@ -21,7 +21,7 @@ vi.mock("mermaid", () => ({
   },
 }))
 
-const { MermaidDiagram } = await import("./MermaidDiagram")
+const { MermaidDiagram } = await import("#client/components/messages/MermaidDiagram.tsx")
 
 let root: Root | null = null
 let container: HTMLDivElement | null = null

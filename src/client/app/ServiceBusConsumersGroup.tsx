@@ -16,8 +16,8 @@ import { pendingActionKey, runPendingAction, usePendingAction } from "#client/st
 import { useServiceBusStore } from "#client/stores/serviceBusStore.ts"
 import { useServiceBusSectionStore } from "#client/stores/serviceBusSectionStore.ts"
 import { surfaceErrorIn } from "#client/lib/commandFeedback.ts"
-import type { KannaState } from "./useKannaState"
-import { Field, Problems } from "./ServiceBusFields"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { Field, Problems } from "#client/app/ServiceBusFields.tsx"
 
 const SAVE_KEY = pendingActionKey("settings.serviceBus", "consumers")
 

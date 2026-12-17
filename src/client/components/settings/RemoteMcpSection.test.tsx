@@ -10,7 +10,7 @@ import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useRemoteMcpSectionStore } from "#client/stores/remoteMcpSectionStore.ts"
 import { useAuthStatusStore } from "#client/stores/authStatusStore.ts"
-import { RemoteMcpSection } from "./RemoteMcpSection"
+import { RemoteMcpSection } from "#client/components/settings/RemoteMcpSection.tsx"
 
 const APP_SETTINGS_INITIAL = useAppSettingsStore.getInitialState()
 const SECTION_INITIAL = useRemoteMcpSectionStore.getInitialState()

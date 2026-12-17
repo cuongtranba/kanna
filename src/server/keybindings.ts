@@ -4,8 +4,8 @@ import { log } from "#shared/log.ts"
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import { DEFAULT_KEYBINDINGS, KEYBINDING_ACTIONS, type KeybindingAction, type KeybindingsSnapshot } from "#shared/types.ts"
 import { shortenHomePath } from "#shared/home-path.ts"
-import { readJsonSettingsFile, writeJsonSettingsFile } from "./json-settings-file.adapter"
-import { ensureKeybindingsFile, watchKeybindingsDirectory, type KeybindingsWatcher } from "./keybindings-store.adapter"
+import { readJsonSettingsFile, writeJsonSettingsFile } from "#server/json-settings-file.adapter.ts"
+import { ensureKeybindingsFile, watchKeybindingsDirectory, type KeybindingsWatcher } from "#server/keybindings-store.adapter.ts"
 
 export class KeybindingsManager {
   readonly filePath: string

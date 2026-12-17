@@ -1,4 +1,4 @@
-import type { HarnessBoundary } from "./harness-boundary"
+import type { HarnessBoundary } from "#server/harness-boundary.ts"
 import type {
   CodexApprovalPolicy,
   CodexSandboxMode,
@@ -8,7 +8,7 @@ import type {
   FileChangeApprovalDecision,
   FileChangeRequestApprovalParams,
   ToolRequestUserInputQuestion,
-} from "./codex-app-server-protocol"
+} from "#server/codex-app-server-protocol.ts"
 
 export const CODEX_APPROVAL_ALLOW_ONCE = "Allow once"
 export const CODEX_APPROVAL_ALLOW_SESSION = "Allow for this session"

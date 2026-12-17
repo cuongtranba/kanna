@@ -2,7 +2,7 @@ import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test, afterEach } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { MermaidZoomModal } from "./MermaidZoomModal"
+import { MermaidZoomModal } from "#client/components/messages/MermaidZoomModal.tsx"
 
 let root: Root | null = null
 let container: HTMLDivElement | null = null

@@ -8,8 +8,8 @@ import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useTabSwitcherStore } from "#client/stores/tabSwitcherStore.ts"
 import { SHELL_TOP_BAND_CLASS } from "#client/lib/shellChrome.ts"
-import { PaneTabStrip } from "./PaneTabStrip"
-import type { TabPresentationContext } from "./tabPresentation"
+import { PaneTabStrip } from "#client/components/panes/PaneTabStrip.tsx"
+import type { TabPresentationContext } from "#client/components/panes/tabPresentation.ts"
 
 const chat = createTab({ kind: "chat", chatId: "c1" }, 0)
 const changes = createTab({ kind: "changes" }, 0)

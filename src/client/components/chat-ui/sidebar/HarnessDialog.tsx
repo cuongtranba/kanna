@@ -17,7 +17,7 @@ import {
 } from "#shared/harness-profile.ts"
 import { getProviderCatalog } from "#shared/provider-model-types.ts"
 import { harnessFromDraft, HARNESS_EFFORT_OPTIONS, loosensBoundary } from "#client/lib/harnessDraft.ts"
-import { harnessDraftStore } from "./HarnessDialog.store"
+import { harnessDraftStore } from "#client/components/chat-ui/sidebar/HarnessDialog.store.ts"
 
 interface HarnessDialogProps {
   open: boolean

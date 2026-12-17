@@ -9,11 +9,11 @@ import {
   TRANSFER_MAX_CHUNK_BYTES,
   TRANSFER_ROUTE,
 } from "#shared/beacon-transfer.ts"
-import { hashFileStreaming } from "./beacon-transfer-files.adapter"
-import { partPathOf } from "./beacon-transfer-files"
-import type { BeaconTransferTickets, TransferOutcome, TransferTicket } from "./beacon-transfer-tickets"
-import { buildFileResponse, parseByteRange } from "./http-file-response"
-import { createKeyedLanes } from "./serial-lane"
+import { hashFileStreaming } from "#server/beacon-transfer-files.adapter.ts"
+import { partPathOf } from "#server/beacon-transfer-files.ts"
+import type { BeaconTransferTickets, TransferOutcome, TransferTicket } from "#server/beacon-transfer-tickets.ts"
+import { buildFileResponse, parseByteRange } from "#server/http-file-response.ts"
+import { createKeyedLanes } from "#server/serial-lane.ts"
 
 const DIGITS = /^\d+$/
 const BEARER = /^Bearer\s+(\S+)$/i

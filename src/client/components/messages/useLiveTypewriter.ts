@@ -7,7 +7,7 @@ import {
   typewriterReducer,
   viewOf,
   type TypewriterView,
-} from "./live-typewriter"
+} from "#client/components/messages/live-typewriter.ts"
 
 export interface LiveTypewriter extends TypewriterView {
   reducedMotion: boolean

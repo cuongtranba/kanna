@@ -1,4 +1,4 @@
-import { QuickResponseAdapter } from "./quick-response"
+import { QuickResponseAdapter } from "#server/quick-response.ts"
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import { isUntitledChat } from "#shared/types.ts"
 

@@ -2,7 +2,7 @@ import { describe, expect, test, beforeEach, afterEach } from "vite-plus/test"
 import { mkdtemp, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { computeWorkspaceDigest, runVerifyCommand } from "./loop-verify-io.adapter"
+import { computeWorkspaceDigest, runVerifyCommand } from "#server/loop-verify-io.adapter.ts"
 
 const GIT_TEST_ENV: Record<string, string | undefined> = {
   ...process.env,

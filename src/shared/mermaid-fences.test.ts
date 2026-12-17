@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { extractMermaidFences } from "./mermaid-fences"
+import { extractMermaidFences } from "#shared/mermaid-fences.ts"
 
 describe("extractMermaidFences", () => {
   test("finds a single fence and reports the opener's 1-based line", () => {

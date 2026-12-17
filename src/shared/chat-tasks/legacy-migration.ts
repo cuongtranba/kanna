@@ -1,5 +1,5 @@
-import type { LegacyTaskNote, LegacyTaskRecord } from "./read-model"
-import { LEGACY_TASK_METADATA_KEY } from "./read-model"
+import type { LegacyTaskNote, LegacyTaskRecord } from "#shared/chat-tasks/read-model.ts"
+import { LEGACY_TASK_METADATA_KEY } from "#shared/chat-tasks/read-model.ts"
 import { CLAUDE_TASK_CREATE_TOOL_NAME, CLAUDE_TASK_LIST_TOOL_NAME, CLAUDE_TASK_UPDATE_TOOL_NAME } from "#shared/tools.ts"
 
 function taskBlock(task: LegacyTaskRecord, notes: readonly LegacyTaskNote[]): string {

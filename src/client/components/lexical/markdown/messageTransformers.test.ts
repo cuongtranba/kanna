@@ -16,7 +16,7 @@ import {
   $isLocalFileLinkNode,
   KANNA_MESSAGE_NODES,
 } from "#client/components/lexical/nodes/index.ts"
-import { KANNA_MESSAGE_TRANSFORMERS, LOCAL_FILE_LINK } from "./messageTransformers"
+import { KANNA_MESSAGE_TRANSFORMERS, LOCAL_FILE_LINK } from "#client/components/lexical/markdown/messageTransformers.ts"
 import type { LexicalEditor } from "lexical"
 
 

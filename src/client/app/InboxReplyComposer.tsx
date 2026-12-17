@@ -10,8 +10,8 @@ import { inboxAskBlockedReason, inboxReplyMode, NO_CHAT_REPLY_REASON, type Inbox
 import { selectMcpSources, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { displayedReplyDraft, useInboxStore } from "#client/stores/inboxStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { DraftChips, QuickPrompts } from "./InboxAskControls"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
+import { DraftChips, QuickPrompts } from "#client/app/InboxAskControls.tsx"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 interface Props {
   thread: InboxThread

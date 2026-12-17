@@ -11,13 +11,13 @@ import {
 import { useAppSettingsStore, selectTextSnippets } from "#client/stores/appSettingsStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import type { TextSnippet, TextSnippetInput, TextSnippetPatch } from "#shared/types.ts"
-import type { KannaState } from "./useKannaState"
+import type { KannaState } from "#client/app/useKannaState.ts"
 import type { SectionEditing } from "#client/lib/sectionEditing.ts"
 import {
   useAppSettingsCrudHandlers,
   type AppSettingsCrudHandlers,
-} from "./appSettingsCrud"
-import { editorSubmitLabel, submitEditorForm } from "./settingsEditorForm"
+} from "#client/app/appSettingsCrud.ts"
+import { editorSubmitLabel, submitEditorForm } from "#client/app/settingsEditorForm.ts"
 import {
   useTextSnippetsSectionStore,
 } from "#client/stores/textSnippetsSectionStore.ts"

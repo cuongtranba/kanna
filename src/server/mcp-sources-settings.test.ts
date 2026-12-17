@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { AppSettingsManager } from "./app-settings"
+import { AppSettingsManager } from "#server/app-settings.ts"
 import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "#shared/inbox/autonomy.ts"
 import type { McpSourceInput, McpSourceReply } from "#shared/mcp-sources/types.ts"
 

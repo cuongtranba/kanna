@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
-import { createCodexKannaTools } from "./peer-tools"
-import { PeerMessenger } from "./peer-messenger"
+import { createCodexKannaTools } from "#server/peer-messaging/peer-tools.ts"
+import { PeerMessenger } from "#server/peer-messaging/peer-messenger.ts"
 
 function idleMessenger(): PeerMessenger {
   return new PeerMessenger({

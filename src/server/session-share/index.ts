@@ -12,9 +12,9 @@ import {
   classifyShare,
   type ShareEvent,
   type ShareProjection,
-} from "./share-projection"
-import type { SnapshotStore } from "./snapshot-store.adapter"
-import { generateShareToken } from "./token"
+} from "#server/session-share/share-projection.ts"
+import type { SnapshotStore } from "#server/session-share/snapshot-store.adapter.ts"
+import { generateShareToken } from "#server/session-share/token.ts"
 
 export interface ShareEventSink {
   appendShareEvent(event: ShareEvent): Promise<void>

@@ -10,44 +10,44 @@ import {
   type ChatSoundId,
   type EditorPreset,
   type DefaultProviderPreference,
-} from "./core-types"
-import { oneOf } from "./vocab"
-import type { PeerInboundMode } from "./peer-messaging/inbound"
-import type { BeaconConfig, BeaconPatch } from "./beacon-config"
-import type { BeaconScope } from "./beacon-scope"
-import type { McpSource, McpSourceInput, McpSourcePatch } from "./mcp-sources/types"
-import type { PackageKind } from "./packages/types"
-import type { AuthSettings } from "./settings/auth"
-import type { ClaudeAutoCompactWindow } from "./settings/claude-auto-compact-window"
+} from "#shared/core-types.ts"
+import { oneOf } from "#shared/vocab.ts"
+import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
+import type { BeaconConfig, BeaconPatch } from "#shared/beacon-config.ts"
+import type { BeaconScope } from "#shared/beacon-scope.ts"
+import type { McpSource, McpSourceInput, McpSourcePatch } from "#shared/mcp-sources/types.ts"
+import type { PackageKind } from "#shared/packages/types.ts"
+import type { AuthSettings } from "#shared/settings/auth.ts"
+import type { ClaudeAutoCompactWindow } from "#shared/settings/claude-auto-compact-window.ts"
 import {
   AUTH_DEFAULTS,
   AUTH_SESSION_MAX_AGE_DAYS_MAX,
   AUTH_SESSION_MAX_AGE_DAYS_MIN,
-} from "./settings/auth"
+} from "#shared/settings/auth.ts"
 import type {
   CloudflareTunnelMode,
   CloudflareTunnelRecord,
   CloudflareTunnelSettings,
   CloudflareTunnelState,
-} from "./settings/cloudflare-tunnel"
-import { CLOUDFLARE_TUNNEL_DEFAULTS } from "./settings/cloudflare-tunnel"
-import type { PushSettings } from "./settings/push"
-import { PUSH_DEFAULTS } from "./settings/push"
-import type { RemoteMcpSettings } from "./settings/remote-mcp"
-import { REMOTE_MCP_SETTINGS_DEFAULTS } from "./settings/remote-mcp"
-import type { ServiceBusSettingsPatch, ServiceBusSettingsPublic } from "./service-bus/jetstream-config"
-import type { TelemetrySettings } from "./settings/telemetry"
-import { TELEMETRY_DEFAULTS } from "./settings/telemetry"
-import type { TypographySettings } from "./settings/typography"
-import { TYPOGRAPHY_DEFAULTS } from "./settings/typography"
-import type { UploadSettings } from "./settings/uploads"
+} from "#shared/settings/cloudflare-tunnel.ts"
+import { CLOUDFLARE_TUNNEL_DEFAULTS } from "#shared/settings/cloudflare-tunnel.ts"
+import type { PushSettings } from "#shared/settings/push.ts"
+import { PUSH_DEFAULTS } from "#shared/settings/push.ts"
+import type { RemoteMcpSettings } from "#shared/settings/remote-mcp.ts"
+import { REMOTE_MCP_SETTINGS_DEFAULTS } from "#shared/settings/remote-mcp.ts"
+import type { ServiceBusSettingsPatch, ServiceBusSettingsPublic } from "#shared/service-bus/jetstream-config.ts"
+import type { TelemetrySettings } from "#shared/settings/telemetry.ts"
+import { TELEMETRY_DEFAULTS } from "#shared/settings/telemetry.ts"
+import type { TypographySettings } from "#shared/settings/typography.ts"
+import { TYPOGRAPHY_DEFAULTS } from "#shared/settings/typography.ts"
+import type { UploadSettings } from "#shared/settings/uploads.ts"
 import {
   UPLOAD_DEFAULTS,
   UPLOAD_MAX_FILE_SIZE_MB_MAX,
   UPLOAD_MAX_FILE_SIZE_MB_MIN,
-} from "./settings/uploads"
-import type { InstalledPluginConfig, PluginSettings } from "./plugins/settings"
-import { PLUGIN_SETTINGS_DEFAULTS } from "./plugins/settings"
+} from "#shared/settings/uploads.ts"
+import type { InstalledPluginConfig, PluginSettings } from "#shared/plugins/settings.ts"
+import { PLUGIN_SETTINGS_DEFAULTS } from "#shared/plugins/settings.ts"
 export type {
   AuthSettings,
   CloudflareTunnelMode,
@@ -89,20 +89,20 @@ import type {
   TextSnippet,
   TextSnippetInput,
   TextSnippetPatch,
-} from "./provider-model-types"
+} from "#shared/provider-model-types.ts"
 import type {
   CustomProviderInput,
   CustomProviderPatch,
   CustomProviderPublic,
-} from "./custom-providers"
+} from "#shared/custom-providers.ts"
 import type {
   McpServerConfig,
   McpServerInput,
   McpServerPatch,
   McpServerTestResult,
   McpOAuthState,
-} from "./mcp-types"
-import type { Subagent, SubagentInput, SubagentPatch } from "./subagent-types"
+} from "#shared/mcp-types.ts"
+import type { Subagent, SubagentInput, SubagentPatch } from "#shared/subagent-types.ts"
 
 
 export type OAuthTokenStatus = "active" | "limited" | "error" | "disabled"

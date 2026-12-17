@@ -1,7 +1,7 @@
 import { spawn, type SpawnOptionsWithStdioTuple, type StdioPipe } from "node:child_process"
-import type { SpawnAntigravityAcp } from "./antigravity-acp"
-import type { StdioProcess } from "./stdio-process"
-import { projectProcessEnv } from "./project-process-env"
+import type { SpawnAntigravityAcp } from "#server/antigravity-acp.ts"
+import type { StdioProcess } from "#server/stdio-process.ts"
+import { projectProcessEnv } from "#server/project-process-env.ts"
 
 type AntigravitySpawnOptions = SpawnOptionsWithStdioTuple<StdioPipe, StdioPipe, StdioPipe>
 

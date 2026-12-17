@@ -21,9 +21,9 @@ import { FLOW_KIND, FlowKindIcon, FlowStatus } from "#client/components/genui/fl
 import { FLOW_HEIGHT, layoutFlowDiagram } from "#client/components/genui/flow/flow-layout.ts"
 import { useGenUIHost } from "#client/components/genui/host.tsx"
 import { isString, useElementUiState } from "#client/components/genui/useElementUiState.ts"
-import { defineElement } from "./define-element"
-import { EmptyNotice } from "./primitives"
-import { useRunAction } from "./records"
+import { defineElement } from "#client/components/genui/components/define-element.tsx"
+import { EmptyNotice } from "#client/components/genui/components/primitives.tsx"
+import { useRunAction } from "#client/components/genui/components/records.tsx"
 
 const LazyFlowSurface = lazy(() => import("#client/components/genui/flow/FlowSurface.tsx"))
 

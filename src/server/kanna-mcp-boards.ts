@@ -1,10 +1,10 @@
 
 import { z } from "zod"
-import type { BoardRegistry } from "./board-registry"
-import { BoardStoreError } from "./board-store"
+import type { BoardRegistry } from "#server/board-registry.ts"
+import { BoardStoreError } from "#server/board-store.ts"
 import { errorMessage } from "#shared/errors.ts"
 import type { CardActor } from "#shared/boards/types.ts"
-import { ok, fail, requireNonBlank, type KannaToolFactory, type ToolResult } from "./kanna-mcp-tool"
+import { ok, fail, requireNonBlank, type KannaToolFactory, type ToolResult } from "#server/kanna-mcp-tool.ts"
 
 const CARD_WINDOW = 20
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { maskOauthKey } from "./mask-oauth-key"
+import { maskOauthKey } from "#shared/mask-oauth-key.ts"
 
 describe("maskOauthKey", () => {
   test("masks a typical OAuth token to prefix-12 + suffix-4", () => {

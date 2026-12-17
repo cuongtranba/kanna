@@ -1,4 +1,4 @@
-import { readSettingsSection } from "./read-fields"
+import { readSettingsSection } from "#shared/settings/read-fields.ts"
 
 export interface RemoteMcpSettings {
   readonly enabled: boolean

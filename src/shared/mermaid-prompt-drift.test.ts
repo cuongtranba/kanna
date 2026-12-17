@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
-import { KANNA_SYSTEM_PROMPT_BASE } from "./kanna-system-prompt"
-import { LINK_RULES_FOR_PARITY } from "./mermaidRepair"
+import { KANNA_SYSTEM_PROMPT_BASE } from "#shared/kanna-system-prompt.ts"
+import { LINK_RULES_FOR_PARITY } from "#shared/mermaidRepair.ts"
 
 
 const LABEL_QUOTE_TRIGGERS = ["(", ")", "[", "]", "{", "}", "|", '"', "[/", "#quot;"] as const

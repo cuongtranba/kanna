@@ -3,7 +3,7 @@ import {
   BUILTIN_SLASH_COMMANDS,
   buildCodexCompactPrompt,
   parseBuiltinCommand,
-} from "./builtin-commands"
+} from "#shared/builtin-commands.ts"
 
 describe("parseBuiltinCommand", () => {
   test("parses /clear", () => {

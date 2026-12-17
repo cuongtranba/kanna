@@ -1,4 +1,4 @@
-import type { MetricDef, MetricFormat } from "./datasets"
+import type { MetricDef, MetricFormat } from "#shared/genui/datasets.ts"
 
 export interface ValueFormat {
   format: MetricFormat

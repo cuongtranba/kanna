@@ -9,12 +9,12 @@ import { archiveActionKey, archiveInboxThreads, readActionKey, toggleInboxThread
 import { threadStateDisplay } from "#client/lib/inboxPresentation.ts"
 import { chatPath } from "#client/lib/paneTree/index.ts"
 import { usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { InboxAutonomyControls } from "./InboxAutonomyControls"
-import { InboxAvatar } from "./InboxAvatar"
-import { InboxShortcutHint } from "./InboxShortcutHint"
-import { InboxSnoozedNotice } from "./InboxSnoozedNotice"
-import { InboxSnoozeMenu } from "./InboxSnoozeMenu"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
+import { InboxAutonomyControls } from "#client/app/InboxAutonomyControls.tsx"
+import { InboxAvatar } from "#client/app/InboxAvatar.tsx"
+import { InboxShortcutHint } from "#client/app/InboxShortcutHint.tsx"
+import { InboxSnoozedNotice } from "#client/app/InboxSnoozedNotice.tsx"
+import { InboxSnoozeMenu } from "#client/app/InboxSnoozeMenu.tsx"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 export interface InboxDetailHeaderProps {
   thread: InboxThread

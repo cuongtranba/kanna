@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { KannaBoard } from "./KannaBoard"
+import { KannaBoard } from "#client/components/boards/KannaBoard.tsx"
 import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
 import type { BoardChatFacts } from "#client/lib/boards/boardChatFacts.ts"
 import type { BoardViewSnapshot, Card } from "#shared/boards/types.ts"

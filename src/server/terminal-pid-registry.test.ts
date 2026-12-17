@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
-import { TerminalPidRegistry } from "./terminal-pid-registry.adapter"
+import { TerminalPidRegistry } from "#server/terminal-pid-registry.adapter.ts"
 
 let tempDir = ""
 let registryPath = ""

@@ -10,9 +10,9 @@ import { useNow } from "#client/hooks/useNow.ts"
 import { cn } from "#client/lib/utils.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
-import { CronJobEditDialog } from "./CronJobEditDialog"
-import { CronJobRowStore } from "./CronJobRow.store"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
+import { CronJobEditDialog } from "#client/app/CronJobEditDialog.tsx"
+import { CronJobRowStore } from "#client/app/CronJobRow.store.ts"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 interface Props {
   job: CronJobSnapshot

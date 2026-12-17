@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { toJsonObject } from "#server/json-boundary.ts"
-import { OPERATION_STATUSES } from "./remote-mcp-operations"
+import { OPERATION_STATUSES } from "#server/remote-mcp/remote-mcp-operations.ts"
 
 export const EVENT_SUBSCRIPTIONS_FILE = "remote-mcp-event-subscriptions.json"
 

@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { fail } from "#server/kanna-mcp-tool.ts"
-import { commandTool, topicTool, type RemoteTool } from "./remote-mcp-tool-spec"
-import { jsonResult, readChat, readTopic, runCommand } from "./remote-mcp-views"
+import { commandTool, topicTool, type RemoteTool } from "#server/remote-mcp/remote-mcp-tool-spec.ts"
+import { jsonResult, readChat, readTopic, runCommand } from "#server/remote-mcp/remote-mcp-views.ts"
 
 const BRANCH_CHOICE_MESSAGE = "Give exactly one of branch (a branch object from list_branches) or the legacy name (a local branch name)."
 

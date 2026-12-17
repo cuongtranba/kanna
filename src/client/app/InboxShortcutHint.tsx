@@ -2,7 +2,7 @@ import type { ReactElement } from "react"
 import type { KeybindingAction } from "#shared/app-settings-types.ts"
 import { Kbd, KbdGroup } from "#client/components/ui/kbd.tsx"
 import { HoverHint } from "#client/components/ui/truncated-text.tsx"
-import { useInboxShortcutKeys } from "./useInboxShortcutKeys"
+import { useInboxShortcutKeys } from "#client/app/useInboxShortcutKeys.ts"
 
 interface Props {
   label: string

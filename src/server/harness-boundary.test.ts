@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { join } from "node:path"
 import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS } from "#shared/harness-profile.ts"
-import { boundaryRefusal, confinedBoundary, workspaceBoundary } from "./harness-boundary"
+import { boundaryRefusal, confinedBoundary, workspaceBoundary } from "#server/harness-boundary.ts"
 
 describe("harness boundary", () => {
   test("a full-access project has no boundary at all", () => {

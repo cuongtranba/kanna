@@ -8,7 +8,7 @@ import {
   $isAttachmentNode,
   $getAttachmentNodes,
   type SerializedAttachmentNode,
-} from "./AttachmentNode"
+} from "#client/components/lexical/nodes/AttachmentNode.tsx"
 
 
 const fakeImageAttachment: ChatAttachment = {

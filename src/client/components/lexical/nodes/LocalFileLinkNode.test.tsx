@@ -6,7 +6,7 @@ import {
   $createLocalFileLinkNode,
   $isLocalFileLinkNode,
   type SerializedLocalFileLinkNode,
-} from "./LocalFileLinkNode"
+} from "#client/components/lexical/nodes/LocalFileLinkNode.tsx"
 
 function notALexicalNode(value: unknown): LexicalNode {
   return value as LexicalNode

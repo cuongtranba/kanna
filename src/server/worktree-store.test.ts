@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { join } from "node:path"
-import { git, makeTempRepo } from "./test-helpers/worktree-repo"
-import { parseWorktreeList, listWorktrees, addWorktree, isDirty, removeWorktree, slugifyBranchForPath, resolveDefaultWorktreePath, localBranchExists } from "./worktree-store.adapter"
+import { git, makeTempRepo } from "#server/test-helpers/worktree-repo.ts"
+import { parseWorktreeList, listWorktrees, addWorktree, isDirty, removeWorktree, slugifyBranchForPath, resolveDefaultWorktreePath, localBranchExists } from "#server/worktree-store.adapter.ts"
 import { writeFileSync } from "node:fs"
 
 describe("parseWorktreeList", () => {

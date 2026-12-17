@@ -1,5 +1,5 @@
 import type { JsonValue } from "#shared/json.ts"
-import type { TimeGrain } from "./datasets"
+import type { TimeGrain } from "#shared/genui/datasets.ts"
 import { oneOf } from "#shared/vocab.ts"
 
 export interface TimePoint {

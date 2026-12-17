@@ -2,7 +2,7 @@ import type { AgentProvider } from "#shared/core-types.ts"
 import { clampRounded } from "#shared/numeric.ts"
 import { providerUsesSdkSession } from "#shared/provider-model-types.ts"
 import { oneOf } from "#shared/vocab.ts"
-import { INBOX_REPLY_MAX_CHARS } from "./types"
+import { INBOX_REPLY_MAX_CHARS } from "#shared/inbox/types.ts"
 
 export const INBOX_AUTONOMY_LEVELS = ["off", "suggest", "approve", "auto"] as const
 export type InboxAutonomyLevel = (typeof INBOX_AUTONOMY_LEVELS)[number]

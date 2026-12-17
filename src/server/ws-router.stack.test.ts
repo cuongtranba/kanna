@@ -2,8 +2,8 @@ import { describe, expect, test } from "vite-plus/test"
 import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
 import type { KeybindingsSnapshot } from "#shared/types.ts"
 import type { ClientCommand } from "#shared/protocol.ts"
-import { createWsRouter } from "./ws-router"
-import { createTestEventStore } from "./storage/test-helpers"
+import { createWsRouter } from "#server/ws-router.ts"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
 
 async function createTempDataDir(): Promise<string> {
   return `/virtual/stack-ws-test-${crypto.randomUUID()}`

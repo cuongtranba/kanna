@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createPluginLogRing, tailLogEntries } from "./log-ring"
+import { createPluginLogRing, tailLogEntries } from "#shared/plugins/log-ring.ts"
 
 function fill(count: number) {
   const ring = createPluginLogRing()

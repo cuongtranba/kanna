@@ -13,8 +13,8 @@ import {
   auditSubjects,
   type RemoteMcpAuditRecord,
   type RemoteMcpAuditSink,
-} from "./remote-mcp-audit"
-import { runInRemoteMcpCall } from "./remote-mcp-call-scope"
+} from "#server/remote-mcp/remote-mcp-audit.ts"
+import { runInRemoteMcpCall } from "#server/remote-mcp/remote-mcp-call-scope.ts"
 
 const MAX_RESULT_CHARS_PARSED = 200_000
 const UNKNOWN_CLIENT_ID = "unknown"

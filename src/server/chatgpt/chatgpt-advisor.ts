@@ -12,16 +12,16 @@ import {
   type ChatGptAuthState,
   type ChatGptCredentialStore,
   type ChatGptProfile,
-} from "./chatgpt-credentials"
+} from "#server/chatgpt/chatgpt-credentials.ts"
 import {
   CHATGPT_DEFAULT_PORT,
   CHATGPT_ENDPOINTS,
   CHATGPT_SIGN_IN_STEPS,
   type ChatGptEndpoints,
-} from "./chatgpt-endpoints"
-import { finishLogin, isAccessTokenFresh, refreshProfile, revokeRefreshToken, startLogin, type LoginAttempt } from "./chatgpt-oauth"
-import { askChatGpt, listChatGptModels, type ChatGptApiCall } from "./chatgpt-responses"
-import { failure, isFailure, type ChatGptAskResult, type ChatGptFailure, type ChatGptModelsResult } from "./chatgpt-result"
+} from "#server/chatgpt/chatgpt-endpoints.ts"
+import { finishLogin, isAccessTokenFresh, refreshProfile, revokeRefreshToken, startLogin, type LoginAttempt } from "#server/chatgpt/chatgpt-oauth.ts"
+import { askChatGpt, listChatGptModels, type ChatGptApiCall } from "#server/chatgpt/chatgpt-responses.ts"
+import { failure, isFailure, type ChatGptAskResult, type ChatGptFailure, type ChatGptModelsResult } from "#server/chatgpt/chatgpt-result.ts"
 
 const ASK_TIMEOUT_MS = 300_000
 const MODELS_TIMEOUT_MS = 30_000

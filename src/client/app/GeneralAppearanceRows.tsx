@@ -31,8 +31,8 @@ import { useGeneralSettingsStore } from "#client/stores/generalSettingsStore.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { usePreferencesStore } from "#client/stores/preferences.ts"
 import { getDefaultEditorCommandTemplate, useTerminalPreferencesStore } from "#client/stores/terminalPreferencesStore.ts"
-import type { KannaState } from "./useKannaState"
-import { useAppSettingsWriter } from "./useAppSettingsWriter"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { useAppSettingsWriter } from "#client/app/useAppSettingsWriter.ts"
 
 const themeOptions: Array<{ value: ThemePreference; label: string; icon: typeof Sun }> = [
   { value: "light", label: "Light", icon: Sun },

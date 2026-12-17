@@ -32,12 +32,12 @@ import {
   PROCESS_EXTERNAL_BYTES,
   PROCESS_HEAP_TOTAL_BYTES,
   PROCESS_HEAP_USED_BYTES,
-} from "./observability"
-import { resolveMemoryCeiling, resolveRssRatio } from "./memory-ceiling"
-import { startProcessVitalsSampler, type ProcessVitalsSampler } from "./process-vitals-sampler.adapter"
-import type { ProcessVitals } from "./process-vitals"
-import { readIntEnv } from "./env-int"
-import { resolveOtelConfig, type ResolvedOtelConfig, type TelemetrySettingsInput } from "./otel-config"
+} from "#server/observability.ts"
+import { resolveMemoryCeiling, resolveRssRatio } from "#server/memory-ceiling.ts"
+import { startProcessVitalsSampler, type ProcessVitalsSampler } from "#server/process-vitals-sampler.adapter.ts"
+import type { ProcessVitals } from "#server/process-vitals.ts"
+import { readIntEnv } from "#server/env-int.ts"
+import { resolveOtelConfig, type ResolvedOtelConfig, type TelemetrySettingsInput } from "#server/otel-config.ts"
 
 const HISTOGRAM_BUCKETS: readonly {
   instrumentNames: readonly string[]

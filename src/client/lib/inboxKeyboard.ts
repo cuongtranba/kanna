@@ -1,7 +1,7 @@
 import type { KeybindingAction } from "#shared/app-settings-types.ts"
-import type { InboxRecord } from "./inboxFilter"
+import type { InboxRecord } from "#client/lib/inboxFilter.ts"
 import { isTypingTarget } from "#client/components/panes/paneKeyboard.ts"
-import { KEYBINDING_ACTION_LABELS } from "./keybindings"
+import { KEYBINDING_ACTION_LABELS } from "#client/lib/keybindings.ts"
 
 export type InboxKeyCommand =
   | "nextThread"

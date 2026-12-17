@@ -8,7 +8,7 @@ import {
   buildUninstallSkillCommand,
   listInstalledSkills,
   parseInstalledSkillsLock,
-} from "./ws-router-skills"
+} from "#server/ws-router-skills.ts"
 
 describe("ws-router-skills", () => {
   describe("parseInstalledSkillsLock", () => {

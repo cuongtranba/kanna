@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import type { ChatAttachment } from "#shared/types.ts"
 import { middleTruncate } from "#client/lib/middleTruncate.ts"
 import { fileNameOfPath, toLocalFileUrl } from "#client/lib/pathUtils.ts"
-import { ProbedFileCard } from "./ProbedFileCard"
+import { ProbedFileCard } from "#client/components/messages/ProbedFileCard.tsx"
 
 interface Props {
   path: string

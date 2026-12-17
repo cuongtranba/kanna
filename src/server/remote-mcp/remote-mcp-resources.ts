@@ -1,7 +1,7 @@
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server"
 import type { ServerEnvelope } from "#shared/protocol.ts"
-import { snapshotDataOf } from "./remote-mcp-views"
-import type { RemoteMcpHost } from "./remote-mcp-server"
+import { snapshotDataOf } from "#server/remote-mcp/remote-mcp-views.ts"
+import type { RemoteMcpHost } from "#server/remote-mcp/remote-mcp-server.ts"
 
 const JSON_MIME_TYPE = "application/json"
 const CHAT_RECENT_LIMIT = 50

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { nextFireAt } from "./next-fire"
+import { nextFireAt } from "#server/cron/next-fire.ts"
 import { parseSchedule } from "#shared/cron/parse-schedule.ts"
 import type { CronSchedule } from "#shared/cron/types.ts"
 

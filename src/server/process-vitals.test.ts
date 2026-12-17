@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { summarizeChildProcesses, type ChildProcessUsage } from "./process-vitals"
+import { summarizeChildProcesses, type ChildProcessUsage } from "#server/process-vitals.ts"
 
 const ROOT_PID = 100
 

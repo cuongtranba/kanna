@@ -2,8 +2,8 @@ import { useMemo, type ComponentType } from "react"
 import type { ComponentRenderProps } from "@json-render/react"
 import type { z } from "zod"
 import type { JsonObject } from "#shared/json.ts"
-import { PropsIssue } from "./primitives"
-import { resolvedProps } from "./props"
+import { PropsIssue } from "#client/components/genui/components/primitives.tsx"
+import { resolvedProps } from "#client/components/genui/components/props.ts"
 
 export type ElementProps<S extends z.ZodType<JsonObject>> = ComponentRenderProps & {
   props: z.output<S>

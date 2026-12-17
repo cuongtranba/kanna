@@ -1,8 +1,8 @@
 import { z } from "zod"
 import { boardOwnerKindSchema } from "#shared/boards/types.schema.ts"
 import { fail } from "#server/kanna-mcp-tool.ts"
-import { envelopeToToolResult } from "./remote-mcp-views"
-import { commandTool, topicTool, type RemoteTool } from "./remote-mcp-tool-spec"
+import { envelopeToToolResult } from "#server/remote-mcp/remote-mcp-views.ts"
+import { commandTool, topicTool, type RemoteTool } from "#server/remote-mcp/remote-mcp-tool-spec.ts"
 
 const OWNER_CHOICE_MESSAGE = "Give ownerId (with an optional ownerKind), or the legacy projectId on its own. Not both, and not neither."
 

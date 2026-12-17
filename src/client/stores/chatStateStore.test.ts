@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { useChatStateStore, selectChatSlice, EMPTY_CHAT_SLICE } from "./chatStateStore"
+import { useChatStateStore, selectChatSlice, EMPTY_CHAT_SLICE } from "#client/stores/chatStateStore.ts"
 import type { ChatOpsEvent } from "#shared/chat-ops.ts"
 import type { ChatRuntime, ChatSnapshot, TranscriptEntry } from "#shared/types.ts"
 

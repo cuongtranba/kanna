@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vite-plus/test"
-import type { AgentCtrlCommandDeps, AgentCtrlAgentDep, TunnelGatewayDep } from "./ws-router-agent-ctrl"
-import { handleAgentCtrlCommand } from "./ws-router-agent-ctrl"
+import type { AgentCtrlCommandDeps, AgentCtrlAgentDep, TunnelGatewayDep } from "#server/ws-router-agent-ctrl.ts"
+import { handleAgentCtrlCommand } from "#server/ws-router-agent-ctrl.ts"
 import type { ClientCommand } from "#shared/protocol.ts"
 
 

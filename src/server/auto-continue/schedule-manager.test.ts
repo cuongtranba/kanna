@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { ScheduleManager, type Clock } from "./schedule-manager"
-import type { AutoContinueScheduleEvent } from "./events"
+import { ScheduleManager, type Clock } from "#server/auto-continue/schedule-manager.ts"
+import type { AutoContinueScheduleEvent } from "#server/auto-continue/events.ts"
 
 class FakeClock implements Clock {
   private current = 0

@@ -5,9 +5,9 @@ import type { JsonValue } from "#shared/json.ts"
 import { log } from "#shared/log.ts"
 import type { AgentProvider, TranscriptEntry } from "#shared/types.ts"
 import { STORE_VERSION } from "#shared/types.ts"
-import type { StorageBackend } from "./storage/backend"
+import type { StorageBackend } from "#server/storage/backend.ts"
 import { compactChatTaskEvents } from "#shared/chat-tasks/compact.ts"
-import { compactAutoContinueEvents } from "./auto-continue/compact"
+import { compactAutoContinueEvents } from "#server/auto-continue/compact.ts"
 import {
   type ChatRecord,
   type ProjectRecord,
@@ -15,11 +15,11 @@ import {
   type StoreEvent,
   type StoreState,
   cloneTranscriptEntries,
-} from "./events"
-import { getReplayEventPriority } from "./event-routes"
-import { REPLAYED_LOGS, replaySourceOf, type StoreLayout } from "./event-logs"
-import { normalizeSidebarProjectOrder } from "./event-store-chat-lifecycle"
-import { readJsonl, type JsonlCorruption } from "./jsonl-log"
+} from "#server/events.ts"
+import { getReplayEventPriority } from "#server/event-routes.ts"
+import { REPLAYED_LOGS, replaySourceOf, type StoreLayout } from "#server/event-logs.ts"
+import { normalizeSidebarProjectOrder } from "#server/event-store-chat-lifecycle.ts"
+import { readJsonl, type JsonlCorruption } from "#server/jsonl-log.ts"
 
 
 export interface LegacyTranscriptStats {

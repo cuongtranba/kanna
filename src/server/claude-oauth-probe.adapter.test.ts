@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "vite-plus/test"
-import { testOAuthToken } from "./claude-oauth-probe.adapter"
+import { testOAuthToken } from "#server/claude-oauth-probe.adapter.ts"
 
 const API_KEY_STUB = "sk-ant-usr-abcdefghijklmnopqrstuvwxyz1234"
 

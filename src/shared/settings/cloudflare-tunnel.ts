@@ -1,4 +1,4 @@
-import { readSettingsSection } from "./read-fields"
+import { readSettingsSection } from "#shared/settings/read-fields.ts"
 
 export const CLOUDFLARE_TUNNEL_MODES = ["always-ask", "auto-expose"] as const
 export type CloudflareTunnelMode = (typeof CLOUDFLARE_TUNNEL_MODES)[number]

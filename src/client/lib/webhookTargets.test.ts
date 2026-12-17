@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
 import type { SidebarData } from "#shared/types.ts"
-import { describeWebhookTarget, listInboundTargets } from "./webhookTargets"
+import { describeWebhookTarget, listInboundTargets } from "#client/lib/webhookTargets.ts"
 
 const SIDEBAR: SidebarData = {
   starredProjectGroups: [],

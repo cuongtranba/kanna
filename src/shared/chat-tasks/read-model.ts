@@ -12,7 +12,7 @@ import {
   type NativeTaskRow,
   type NativeTaskStatus,
   type ChatTaskEvent,
-} from "./types"
+} from "#shared/chat-tasks/types.ts"
 
 export type NativeTaskAvailability = "live" | "cleared" | "missing"
 

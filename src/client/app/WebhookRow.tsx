@@ -10,9 +10,9 @@ import { describeWebhookModel, describeWebhookTarget, type InboundTargets } from
 import { cn } from "#client/lib/utils.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useWebhooksStore } from "#client/stores/webhooksStore.ts"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
-import { WebhookCopyButton } from "./WebhookCopyButton"
+import { WebhookCopyButton } from "#client/app/WebhookCopyButton.tsx"
 
 interface Props {
   hook: WebhookSummary

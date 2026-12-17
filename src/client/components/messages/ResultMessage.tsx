@@ -2,8 +2,8 @@ import { useCallback } from "react"
 import { describeCodexFailure, isRetryableCodexFailure } from "#shared/codex-error-classification.ts"
 import { TranscriptActionCard, type CardAction } from "#client/components/chat-ui/TranscriptActionCard.tsx"
 import type { TranscriptMessageOf } from "#shared/types.ts"
-import { TurnDurationFooter } from "./TurnDurationFooter"
-import { renderChatLinks } from "./renderChatLinks"
+import { TurnDurationFooter } from "#client/components/messages/TurnDurationFooter.tsx"
+import { renderChatLinks } from "#client/components/messages/renderChatLinks.tsx"
 
 interface Props {
   message: TranscriptMessageOf<"result">

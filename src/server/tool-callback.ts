@@ -6,9 +6,9 @@ import type {
   ToolRequestStatus,
 } from "#shared/permission-policy.ts"
 import { POLICY_TERMINAL_STATUSES } from "#shared/permission-policy.ts"
-import { policy } from "./permission-gate"
-import { canonicalArgsHash } from "./canonical-args"
-import type { EventStore } from "./event-store"
+import { policy } from "#server/permission-gate.ts"
+import { canonicalArgsHash } from "#server/canonical-args.ts"
+import type { EventStore } from "#server/event-store.ts"
 import { log } from "#shared/log.ts"
 import type { JsonObject } from "#shared/json.ts"
 import type { BeaconConfig } from "#shared/beacon-config.ts"

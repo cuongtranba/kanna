@@ -1,6 +1,6 @@
 
 import { describe, expect, test } from "vite-plus/test"
-import { fetchAuthStatus, postAuthLogin, postAuthLogout } from "./auth"
+import { fetchAuthStatus, postAuthLogin, postAuthLogout } from "#client/api/auth.ts"
 import { makeFakeHttpPort } from "#client/adapters/testing/makeFakePorts.ts"
 
 describe("fetchAuthStatus", () => {

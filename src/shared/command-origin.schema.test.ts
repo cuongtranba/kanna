@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
-import type { CommandOrigin } from "./command-origin"
-import { commandOriginSchema } from "./command-origin.schema"
+import type { CommandOrigin } from "#shared/command-origin.ts"
+import { commandOriginSchema } from "#shared/command-origin.schema.ts"
 
 const ORIGINS: CommandOrigin[] = [
   { kind: "remote_mcp", clientId: "client-1", clientName: "ChatGPT", via: "oauth", tool: "send_message", callId: "call-1" },

@@ -12,7 +12,7 @@ import {
   type JetStreamConsumerSettings,
   type LiveStreamConfig,
   type ServiceBusSettingsStored,
-} from "./jetstream-config"
+} from "#shared/service-bus/jetstream-config.ts"
 
 type Plain = Omit<ServiceBusSettingsStored, "token">
 

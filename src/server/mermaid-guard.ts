@@ -4,7 +4,7 @@ import { toError } from "#shared/errors.ts"
 import { formatMermaidCorrection } from "#shared/mermaid-report.ts"
 import { validateMermaidFences } from "#shared/mermaid-validate.ts"
 import type { MermaidParsePort } from "#shared/mermaid-validation.ts"
-import type { ModelEscalation } from "./model-escalation"
+import type { ModelEscalation } from "#server/model-escalation.ts"
 
 export interface MermaidRepairOutcome {
   source: string

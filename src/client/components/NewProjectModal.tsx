@@ -2,16 +2,16 @@ import { useEffect, useRef } from "react"
 import { DEFAULT_NEW_PROJECT_ROOT } from "#shared/branding.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import { timerAdapter } from "#client/adapters/timer.adapter.ts"
-import { Button } from "./ui/button"
+import { Button } from "#client/components/ui/button.tsx"
 import {
   Dialog,
   DialogContent,
   DialogBody,
   DialogTitle,
   DialogFooter,
-} from "./ui/dialog"
-import { Input } from "./ui/input"
-import { SegmentedControl } from "./ui/segmented-control"
+} from "#client/components/ui/dialog.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { SegmentedControl } from "#client/components/ui/segmented-control.tsx"
 import {
   useNewProjectModalStore,
   useNewProjectTab,

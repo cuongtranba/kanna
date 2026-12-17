@@ -1,5 +1,5 @@
-import { type JsonObject, type JsonArray, type JsonValue } from "./json"
-import { oneOf } from "./vocab"
+import { type JsonObject, type JsonArray, type JsonValue } from "#shared/json.ts"
+import { oneOf } from "#shared/vocab.ts"
 
 
 export interface AskUserQuestionOption {

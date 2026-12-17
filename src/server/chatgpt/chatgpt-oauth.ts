@@ -3,7 +3,7 @@ import { createLocalJWKSet, jwtVerify } from "jose"
 import { z } from "zod"
 import { toError } from "#shared/errors.ts"
 import { isJsonObject, objectField, safeJsonParse, stringField, type JsonValue } from "#shared/json.ts"
-import { profileIdOf, type ChatGptProfile } from "./chatgpt-credentials"
+import { profileIdOf, type ChatGptProfile } from "#server/chatgpt/chatgpt-credentials.ts"
 import {
   CHATGPT_AGENT_NAME,
   CHATGPT_CALLBACK_PATH,
@@ -11,8 +11,8 @@ import {
   CHATGPT_ISSUED_CLIENT_PREFIX,
   CHATGPT_SCOPES,
   type ChatGptEndpoints,
-} from "./chatgpt-endpoints"
-import { sanitizeProviderText } from "./chatgpt-result"
+} from "#server/chatgpt/chatgpt-endpoints.ts"
+import { sanitizeProviderText } from "#server/chatgpt/chatgpt-result.ts"
 
 const AUTH_REQUEST_TIMEOUT_MS = 30_000
 const REFRESH_SKEW_MS = 60_000

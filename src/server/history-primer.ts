@@ -1,5 +1,5 @@
 import type { AgentProvider, TranscriptEntry } from "#shared/types.ts"
-import type { ChatRecord } from "./events"
+import type { ChatRecord } from "#server/events.ts"
 import { withoutRetractedEntries } from "#shared/transcript-retraction.ts"
 
 export const PRIMER_MAX_CHARS = 60_000

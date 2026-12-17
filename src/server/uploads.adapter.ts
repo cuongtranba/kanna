@@ -7,7 +7,7 @@ import { fileTypeFromBuffer } from "file-type"
 import { isErrnoException } from "#shared/errors.ts"
 import { buildRoutePath, HTTP_ROUTES } from "#shared/http-routes.ts"
 import type { UploadedAttachment } from "#shared/types.ts"
-import { getProjectUploadDir, projectUploadRelativePath } from "./paths"
+import { getProjectUploadDir, projectUploadRelativePath } from "#server/paths.ts"
 
 export const DEFAULT_BINARY_MIME_TYPE = "application/octet-stream"
 const IMAGE_MIME_PREFIX = "image/"

@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test"
 import { isJsonArray, isJsonObject, objectField, stringField, type JsonObject, type JsonValue } from "#shared/json.ts"
-import { AGENT_TOOLS_MCP_PATH, AgentToolsBridge } from "./agent-tools-bridge"
-import type { CodexKannaTools } from "./codex-dynamic-tool-call"
+import { AGENT_TOOLS_MCP_PATH, AgentToolsBridge } from "#server/agent-tools-bridge.ts"
+import type { CodexKannaTools } from "#server/codex-dynamic-tool-call.ts"
 
 const PEER_TOOL_NAMES = ["list_peer_chats", "send_chat_message", "wait_for_chat_message"]
 const URL_OF_BRIDGE = new URL(`http://127.0.0.1:4242${AGENT_TOOLS_MCP_PATH}`)

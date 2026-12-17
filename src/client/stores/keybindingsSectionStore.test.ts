@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { useKeybindingsSectionStore } from "./keybindingsSectionStore"
+import { useKeybindingsSectionStore } from "#client/stores/keybindingsSectionStore.ts"
 
 describe("keybindingsSectionStore — keybinding drafts", () => {
   beforeEach(() => {

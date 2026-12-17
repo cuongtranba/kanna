@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { deriveImportedSubagentsDir } from "./imported-subagents-dir"
-import { encodeCwd } from "./claude-projects-path.adapter"
+import { deriveImportedSubagentsDir } from "#server/imported-subagents-dir.ts"
+import { encodeCwd } from "#server/claude-projects-path.adapter.ts"
 
 const REAL_CWD = process.cwd()
 const encodedCwd = encodeCwd(REAL_CWD)

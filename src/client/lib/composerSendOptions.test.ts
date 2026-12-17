@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { ComposerState } from "#client/stores/chatPreferencesStore.ts"
-import { fromSendOptions, toSendOptions } from "./composerSendOptions"
+import { fromSendOptions, toSendOptions } from "#client/lib/composerSendOptions.ts"
 
 const CLAUDE_STATE: ComposerState = {
   provider: "claude",

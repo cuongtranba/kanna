@@ -1,17 +1,17 @@
 import { classifyCodexFailure, type CodexErrorInfoTag, type CodexFailureClass } from "#shared/codex-error-classification.ts"
 import { splitBilledTokens } from "#shared/token-pricing.ts"
-import { isAuthErrorText } from "./auto-continue/auth-error-detector"
+import { isAuthErrorText } from "#server/auto-continue/auth-error-detector.ts"
 import {
   AUTH_FAILURE_LABEL,
   RATE_LIMIT_FAILURE_LABEL,
   STREAM_ENDED_WITHOUT_RESULT_REASON,
   TURN_FAILED_FALLBACK_REASON,
-} from "./claude-turn-failure"
-import { isPromptTooLongMessage, isUnresumableSessionMessage } from "./claude-prompt-helpers"
-import type { ActiveTurn } from "./claude-session-state"
-import type { TurnOutcome } from "./event-store"
-import { OAUTH_POOL_UNAVAILABLE_PREFIX } from "./oauth-errors"
-import { addCounter, recordHistogram, TURN_COST_USD, TURN_DURATION_MS, TURN_TOKENS } from "./observability"
+} from "#server/claude-turn-failure.ts"
+import { isPromptTooLongMessage, isUnresumableSessionMessage } from "#server/claude-prompt-helpers.ts"
+import type { ActiveTurn } from "#server/claude-session-state.ts"
+import type { TurnOutcome } from "#server/event-store.ts"
+import { OAUTH_POOL_UNAVAILABLE_PREFIX } from "#server/oauth-errors.ts"
+import { addCounter, recordHistogram, TURN_COST_USD, TURN_DURATION_MS, TURN_TOKENS } from "#server/observability.ts"
 
 export type TurnFailureKind =
   | "rate_limit"

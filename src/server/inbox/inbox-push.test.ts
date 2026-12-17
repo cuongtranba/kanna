@@ -9,9 +9,9 @@ import { createFakeAutopilotClock } from "#server/test-helpers/autopilot-clock.t
 import { createInboxHarness } from "#server/test-helpers/inbox-harness.ts"
 import type { PushEvent, PushEventStore } from "#server/push/events.ts"
 import { PushManager, type WebPushSender } from "#server/push/push-manager.ts"
-import { createInboxAutopilot } from "./inbox-autopilot"
-import { wireInboxPush } from "./inbox-boot"
-import { createInboxOutbox } from "./inbox-outbox"
+import { createInboxAutopilot } from "#server/inbox/inbox-autopilot.ts"
+import { wireInboxPush } from "#server/inbox/inbox-boot.ts"
+import { createInboxOutbox } from "#server/inbox/inbox-outbox.ts"
 
 const REPLY: McpSourceReply = { tool: "send", args: { text: "{{reply.text}}" }, resultIdPath: "msgId" }
 const START = 1_000_000

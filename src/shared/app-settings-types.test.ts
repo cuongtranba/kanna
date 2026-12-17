@@ -4,7 +4,7 @@ import {
   OAUTH_TOKEN_MAX_CONCURRENT_MIN,
   clampTokenConcurrency,
   isTokenConcurrency,
-} from "./app-settings-types"
+} from "#shared/app-settings-types.ts"
 
 describe("clampTokenConcurrency", () => {
   test("keeps any value at or above the minimum", () => {

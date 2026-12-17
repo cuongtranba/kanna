@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { processTranscriptMessages } from "./parseTranscript"
+import { processTranscriptMessages } from "#client/lib/parseTranscript.ts"
 import { getLatestToolIds } from "#client/app/derived.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
 

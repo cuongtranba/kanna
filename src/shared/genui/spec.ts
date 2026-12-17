@@ -9,9 +9,9 @@ import {
   isGenUIComponentName,
   type GenUIActionName,
   type GenUIComponentName,
-} from "./catalog"
-import { datasetDeclSchema, type DatasetDecl } from "./datasets"
-import { jsonByteLength, jsonObjectSchema, jsonValueSchema } from "./json-schema"
+} from "#shared/genui/catalog.ts"
+import { datasetDeclSchema, type DatasetDecl } from "#shared/genui/datasets.ts"
+import { jsonByteLength, jsonObjectSchema, jsonValueSchema } from "#shared/genui/json-schema.ts"
 
 export const GENUI_PROTOCOL_VERSION = 1
 export const GENUI_MAX_ELEMENTS = 200

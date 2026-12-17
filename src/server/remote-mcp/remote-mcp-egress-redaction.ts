@@ -5,7 +5,7 @@ import type { McpOAuthState, McpServerConfig } from "#shared/mcp-types.ts"
 import type { ClientCommand, CommandResult, ServerEnvelope, ServerSnapshot, SubscriptionTopic } from "#shared/protocol.ts"
 import type { LlmProviderSnapshot } from "#shared/types.ts"
 import { llmProviderSnapshotSchema } from "#shared/types.schema.ts"
-import { REDACTED } from "./redact-secrets"
+import { REDACTED } from "#server/remote-mcp/redact-secrets.ts"
 
 export interface EgressHost {
   dispatchCommand: (command: ClientCommand) => Promise<ServerEnvelope>

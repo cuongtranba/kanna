@@ -1,6 +1,6 @@
 
-import type { SlashCommandKind } from "./types"
-import { READ_SKILL_TOOL } from "./mcp-skills/tool-specs"
+import type { SlashCommandKind } from "#shared/types.ts"
+import { READ_SKILL_TOOL } from "#shared/mcp-skills/tool-specs.ts"
 
 export interface SlashInvocation {
   name: string

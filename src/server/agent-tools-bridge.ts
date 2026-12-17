@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto"
 import { errorMessage } from "#shared/errors.ts"
 import { isJsonObject, objectField, safeJsonParse, stringField, type JsonObject, type JsonValue } from "#shared/json.ts"
-import type { CodexKannaTools, KannaToolOutcome } from "./codex-dynamic-tool-call"
+import type { CodexKannaTools, KannaToolOutcome } from "#server/codex-dynamic-tool-call.ts"
 
 export const AGENT_TOOLS_MCP_PATH = "/agent-tools/mcp"
 export const AGENT_TOOLS_SERVER_NAME = "kanna"

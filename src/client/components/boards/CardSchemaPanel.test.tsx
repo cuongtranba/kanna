@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 import "#client/lib/testing/setupHappyDom.ts"
-import { CardSchemaPanel, type CardSchemaPanelSocket } from "./CardSchemaPanel"
+import { CardSchemaPanel, type CardSchemaPanelSocket } from "#client/components/boards/CardSchemaPanel.tsx"
 import type { FieldDef } from "#shared/boards/types.ts"
 import type { ClientCommand } from "#shared/protocol.ts"
 

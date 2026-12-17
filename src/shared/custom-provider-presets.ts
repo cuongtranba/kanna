@@ -1,4 +1,4 @@
-import type { CustomProviderModel } from "./custom-providers"
+import type { CustomProviderModel } from "#shared/custom-providers.ts"
 
 export interface CustomProviderPreset {
   id: string

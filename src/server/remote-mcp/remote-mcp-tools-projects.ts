@@ -2,8 +2,8 @@ import { z } from "zod"
 import type { JsonObject } from "#shared/json.ts"
 import { toJsonValue } from "#server/json-boundary.ts"
 import { fail } from "#server/kanna-mcp-tool.ts"
-import type { RemoteMcpHost } from "./remote-mcp-server"
-import { commandTool, mcpOnlyTool, topicTool, type RemoteTool } from "./remote-mcp-tool-spec"
+import type { RemoteMcpHost } from "#server/remote-mcp/remote-mcp-server.ts"
+import { commandTool, mcpOnlyTool, topicTool, type RemoteTool } from "#server/remote-mcp/remote-mcp-tool-spec.ts"
 import {
   chatRows,
   jsonResult,
@@ -13,7 +13,7 @@ import {
   readSidebar,
   type ChatRow,
   type ProjectRow,
-} from "./remote-mcp-views"
+} from "#server/remote-mcp/remote-mcp-views.ts"
 
 const CHAT_PREFIX = "chat:"
 const PROJECT_PREFIX = "project:"

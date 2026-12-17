@@ -2,7 +2,7 @@ import { describe, test, expect } from "vite-plus/test"
 import { mkdtemp, rm, writeFile, mkdir, symlink } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { readPackageInventory } from "./package-inventory-io.adapter"
+import { readPackageInventory } from "#server/package-inventory-io.adapter.ts"
 
 const V3_LOCK = {
   version: 3,

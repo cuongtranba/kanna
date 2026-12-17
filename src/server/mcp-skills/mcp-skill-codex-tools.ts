@@ -12,7 +12,7 @@ import {
 import type { DynamicToolSpec } from "#server/codex-app-server-protocol.ts"
 import type { KannaToolOutcome } from "#server/codex-dynamic-tool-call.ts"
 import type { McpSkillTools } from "#server/kanna-mcp-skills.ts"
-import type { McpSkillOutcome } from "./mcp-skill-host"
+import type { McpSkillOutcome } from "#server/mcp-skills/mcp-skill-host.ts"
 
 export const MCP_SKILL_TOOL_SPECS: readonly DynamicToolSpec[] = [
   { type: "function", name: READ_SKILL_TOOL, description: READ_SKILL_DESCRIPTION, inputSchema: renderJsonSchema(readSkillInputSchema, "input") },

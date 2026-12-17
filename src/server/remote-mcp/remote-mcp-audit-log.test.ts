@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { isJsonArray, isJsonObject } from "#shared/json.ts"
 import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
-import { auditArgs, type RemoteMcpAuditRecord } from "./remote-mcp-audit"
-import { AUDIT_FILE_NAME, createRemoteMcpAuditLog } from "./remote-mcp-audit-log"
+import { auditArgs, type RemoteMcpAuditRecord } from "#server/remote-mcp/remote-mcp-audit.ts"
+import { AUDIT_FILE_NAME, createRemoteMcpAuditLog } from "#server/remote-mcp/remote-mcp-audit-log.ts"
 
 const DATA_DIR = "/data"
 const FILE = `${DATA_DIR}/${AUDIT_FILE_NAME}`

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 import { EventStore } from "#server/event-store.ts"
-import { createBusTap } from "./event-store-tap"
+import { createBusTap } from "#server/service-bus/event-store-tap.ts"
 
 let dataDir = ""
 

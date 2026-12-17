@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { resolveProjectInstructions, resolveSpawnPaths, resolveStackProjects } from "./claude-session-config"
+import { resolveProjectInstructions, resolveSpawnPaths, resolveStackProjects } from "#server/claude-session-config.ts"
 
 describe("resolveSpawnPaths", () => {
   test("solo chat returns fallback cwd, no additionalDirectories", () => {

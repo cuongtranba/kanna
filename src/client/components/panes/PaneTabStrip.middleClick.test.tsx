@@ -3,7 +3,7 @@ import { act } from "react"
 import { createPane, createTab, type PaneLeaf } from "#client/lib/paneTree/index.ts"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
-import { PaneTabStrip } from "./PaneTabStrip"
+import { PaneTabStrip } from "#client/components/panes/PaneTabStrip.tsx"
 
 
 const chat = createTab({ kind: "chat", chatId: "c1" }, 0)

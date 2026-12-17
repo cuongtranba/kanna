@@ -8,8 +8,8 @@ import {
   installedBinaryPath,
   natsServerTarget,
   unsupportedTargetMessage,
-} from "./nats-server-release"
-import { extractTarGzFile } from "./tar-gz"
+} from "#server/service-bus/nats-server-release.ts"
+import { extractTarGzFile } from "#server/service-bus/tar-gz.ts"
 import { NATS_SERVER_VERSION } from "#shared/service-bus/jetstream-config.ts"
 
 export type ReleaseFetch = (url: string, init: { signal: AbortSignal; headers: Record<string, string> }) => Promise<Response>

@@ -14,11 +14,11 @@ import { mcpSourceIntervalHint, mcpSourceModeConsequence, mcpSourceModeLabel } f
 import { listInboundModelOptions, listInboundTargets } from "#client/lib/webhookTargets.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useMcpSourcesSectionStore } from "#client/stores/mcpSourcesSectionStore.ts"
-import { InboundHandlerFields } from "./InboundHandlerFields"
-import { McpSourceAutonomyFields } from "./McpSourceAutonomyFields"
-import { Field } from "./McpSourceFormField"
-import { useProviderCatalog } from "./useProviderCatalog"
-import type { McpSourcesSectionHandlers } from "./McpSourcesSection"
+import { InboundHandlerFields } from "#client/app/InboundHandlerFields.tsx"
+import { McpSourceAutonomyFields } from "#client/app/McpSourceAutonomyFields.tsx"
+import { Field } from "#client/app/McpSourceFormField.tsx"
+import { useProviderCatalog } from "#client/app/useProviderCatalog.ts"
+import type { McpSourcesSectionHandlers } from "#client/app/McpSourcesSection.tsx"
 
 const MODE_OPTIONS: SegmentedOption<McpSourceMode>[] = (["subscribe", "poll"] as const).map((mode) => ({
   value: mode,

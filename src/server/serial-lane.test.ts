@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 
-import { createKeyedLanes, createSerialQueue } from "./serial-lane"
+import { createKeyedLanes, createSerialQueue } from "#server/serial-lane.ts"
 
 const lanes = createKeyedLanes()
 const withKeyedLane = lanes.run

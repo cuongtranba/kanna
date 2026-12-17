@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { ChangelogSection } from "./ChangelogSection"
+import { ChangelogSection } from "#client/app/ChangelogSection.tsx"
 import { formatPublishedDate } from "#client/lib/changelog.ts"
 import type { UpdateSnapshot } from "#shared/types.ts"
 

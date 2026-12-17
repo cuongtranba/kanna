@@ -12,7 +12,7 @@ import {
   MCP_SKILL_TTL_MIN_MS,
 } from "#shared/mcp-skills/limits.ts"
 import { mcpServerKey } from "#server/genui/dataset-ports.ts"
-import type { McpSkillPort } from "./mcp-skill-port"
+import type { McpSkillPort } from "#server/mcp-skills/mcp-skill-port.ts"
 
 export type McpSkillOutcome = { ok: true; text: string } | { ok: false; error: string }
 

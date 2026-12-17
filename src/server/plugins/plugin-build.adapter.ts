@@ -9,8 +9,8 @@ import { errorMessage } from "#shared/errors.ts"
 import { isJsonArray, isJsonObject, safeJsonParse } from "#shared/json.ts"
 import { CLIENT_HOST_MODULES, PLUGIN_HOST_GLOBAL, type PluginHostTarget } from "#shared/plugins/host-modules.ts"
 import { spawnCapture } from "#server/process-utils.adapter.ts"
-import { SERVER_HOST_MODULES } from "./server-host-modules"
-import * as pluginRpcProtocolModule from "./plugin-rpc-protocol"
+import { SERVER_HOST_MODULES } from "#server/plugins/server-host-modules.ts"
+import * as pluginRpcProtocolModule from "#server/plugins/plugin-rpc-protocol.ts"
 
 export interface BuildPluginBundlesArgs {
   readonly sourceDir: string

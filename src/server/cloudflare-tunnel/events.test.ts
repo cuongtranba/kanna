@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { CLOUDFLARE_TUNNEL_EVENT_VERSION, type CloudflareTunnelEvent } from "./events"
+import { CLOUDFLARE_TUNNEL_EVENT_VERSION, type CloudflareTunnelEvent } from "#server/cloudflare-tunnel/events.ts"
 
 describe("cloudflare tunnel events", () => {
   test("event version is 1", () => {

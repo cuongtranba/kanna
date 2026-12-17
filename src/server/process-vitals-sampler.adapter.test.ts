@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { startProcessVitalsSampler } from "./process-vitals-sampler.adapter"
+import { startProcessVitalsSampler } from "#server/process-vitals-sampler.adapter.ts"
 
 const WARM_UP_TICKS = 3
 const BLOCK_MS = 150

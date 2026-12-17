@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { useKannaStateStore } from "./kannaStateStore"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 
 
 describe("kannaStateStore", () => {

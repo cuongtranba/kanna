@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent } from "#server/auto-continue/events.ts"
-import { deriveCronJobs, findRunningCronRuns } from "./read-model"
+import { deriveCronJobs, findRunningCronRuns } from "#server/cron/read-model.ts"
 import { parseSchedule } from "#shared/cron/parse-schedule.ts"
 import { hasActiveRun, MAX_RECENT_CRON_RUNS, type CronSchedule } from "#shared/cron/types.ts"
 

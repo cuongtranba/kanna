@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { PendingToolSlots, discardedToolResult, type ParkedTool } from "./pending-tool-slot"
+import { PendingToolSlots, discardedToolResult, type ParkedTool } from "#server/pending-tool-slot.ts"
 import type { NormalizedToolCall } from "#shared/types.ts"
 import type { JsonValue } from "#shared/json.ts"
 

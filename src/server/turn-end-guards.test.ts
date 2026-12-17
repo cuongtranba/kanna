@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { FULL_ACCESS_HARNESS, type HarnessProfile } from "#shared/harness-profile.ts"
-import type { ChatRecord, ProjectRecord } from "./events"
-import type { ModelEscalation } from "./model-escalation"
-import { createCoordinatorTurnEndGuards } from "./turn-end-guards"
+import type { ChatRecord, ProjectRecord } from "#server/events.ts"
+import type { ModelEscalation } from "#server/model-escalation.ts"
+import { createCoordinatorTurnEndGuards } from "#server/turn-end-guards.ts"
 
 const BROKEN_MERMAID = "```mermaid\nflowchart TD\n  A --> B[/opt/app/current symlink]\n```"
 const BROKEN_GENUI = "```kanna-ui\n{ not json\n```"

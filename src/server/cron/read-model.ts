@@ -4,7 +4,7 @@ import {
   type CronJobSnapshot,
   type CronRunSnapshot,
 } from "#shared/cron/types.ts"
-import { nextFireAt } from "./next-fire"
+import { nextFireAt } from "#server/cron/next-fire.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 
 interface JobAccum {

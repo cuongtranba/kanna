@@ -13,7 +13,7 @@ import {
   resolveComposeIntent,
   shouldMarkActiveChatRead,
   shouldAutoFollowTranscript,
-} from "./useKannaState"
+} from "#client/app/useKannaState.ts"
 import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
 import type { ChatAttachment, ChatSnapshot, SidebarData, UserPromptEntry } from "#shared/types.ts"
 import { useSlashCommandsStore } from "#client/stores/slashCommandsStore.ts"

@@ -4,11 +4,11 @@ import { isJsonObject } from "#shared/json.ts"
 import type { ChatHistoryPage } from "#shared/types.ts"
 import { toJsonValue } from "#server/json-boundary.ts"
 import { fail } from "#server/kanna-mcp-tool.ts"
-import { acceptedReport, followReply, guardedChatSend, guardedEnqueue } from "./remote-mcp-follow"
-import { IDEMPOTENCY_KEY_FIELD, TIMEOUT_SECONDS_FIELD, WAIT_FIELD } from "./remote-mcp-tool-fields"
-import { DEFAULT_WAIT_SECONDS } from "./remote-mcp-follow-view"
-import { latestTurnBaseline, type SendCommand } from "./send-and-wait"
-import { commandTool, mcpOnlyTool, topicTool, type RemoteTool } from "./remote-mcp-tool-spec"
+import { acceptedReport, followReply, guardedChatSend, guardedEnqueue } from "#server/remote-mcp/remote-mcp-follow.ts"
+import { IDEMPOTENCY_KEY_FIELD, TIMEOUT_SECONDS_FIELD, WAIT_FIELD } from "#server/remote-mcp/remote-mcp-tool-fields.ts"
+import { DEFAULT_WAIT_SECONDS } from "#server/remote-mcp/remote-mcp-follow-view.ts"
+import { latestTurnBaseline, type SendCommand } from "#server/remote-mcp/send-and-wait.ts"
+import { commandTool, mcpOnlyTool, topicTool, type RemoteTool } from "#server/remote-mcp/remote-mcp-tool-spec.ts"
 import {
   clipText,
   flattenEntries,
@@ -18,7 +18,7 @@ import {
   pendingToolRequests,
   readChat,
   runCommand,
-} from "./remote-mcp-views"
+} from "#server/remote-mcp/remote-mcp-views.ts"
 
 const DEFAULT_ENTRY_LIMIT = 50
 const MAX_ENTRY_LIMIT = 500

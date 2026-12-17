@@ -11,8 +11,8 @@ import type { TranscriptEntry } from "#shared/transcript-types.ts"
 import { COMMAND_REGISTRY } from "#shared/commands/index.ts"
 import type { DiscoveredProject } from "#server/discovery.adapter.ts"
 import { startKannaServer } from "#server/server.ts"
-import { REMOTE_TOOLS } from "./remote-mcp-tool-table"
-import { assistantText } from "./test-helpers/chat-snapshots"
+import { REMOTE_TOOLS } from "#server/remote-mcp/remote-mcp-tool-table.ts"
+import { assistantText } from "#server/remote-mcp/test-helpers/chat-snapshots.ts"
 
 const PASSWORD = "secret"
 

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import {
   selectPluginCommandCenterItems,
   usePluginContributionsStore,
-} from "./pluginContributionsStore"
+} from "#client/stores/pluginContributionsStore.ts"
 
 afterEach(() => {
   usePluginContributionsStore.getState().clearContributions()

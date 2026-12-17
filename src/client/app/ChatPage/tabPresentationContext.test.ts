@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { buildTabPresentationContext } from "./tabPresentationContext"
+import { buildTabPresentationContext } from "#client/app/ChatPage/tabPresentationContext.ts"
 import { describeTab } from "#client/components/panes/tabPresentation.ts"
 import type { ProjectTerminalLayout } from "#client/stores/terminalLayoutStore.ts"
 import type { BoardSummary, BoardViewSnapshot } from "#shared/boards/types.ts"

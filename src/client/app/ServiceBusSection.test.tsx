@@ -8,7 +8,7 @@ import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { selectServiceBusSettings, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useServiceBusSectionStore } from "#client/stores/serviceBusSectionStore.ts"
 import { selectServiceBusStatus, useServiceBusStore } from "#client/stores/serviceBusStore.ts"
-import { ServiceBusSection } from "./ServiceBusSection"
+import { ServiceBusSection } from "#client/app/ServiceBusSection.tsx"
 
 const APP_SETTINGS_INITIAL = useAppSettingsStore.getInitialState()
 const SECTION_INITIAL = useServiceBusSectionStore.getInitialState()

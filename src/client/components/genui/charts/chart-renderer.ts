@@ -1,4 +1,4 @@
-import type { ChartModel } from "./chart-model"
+import type { ChartModel } from "#client/components/genui/charts/chart-model.ts"
 
 export interface ChartPointRef {
   x: string

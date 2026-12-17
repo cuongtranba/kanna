@@ -1,4 +1,4 @@
-import { findSqueezedFlexText, listClientFiles, type FlexOverflowReason } from "./flex-overflow-scan"
+import { findSqueezedFlexText, listClientFiles, type FlexOverflowReason } from "#scripts/flex-overflow-scan.ts"
 
 const FIX_BY_REASON: Record<FlexOverflowReason, string> = {
   "undeclared-text":

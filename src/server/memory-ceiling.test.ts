@@ -4,7 +4,7 @@ import {
   SAFE_HOST_MEMORY_FRACTION,
   resolveMemoryCeiling,
   resolveRssRatio,
-} from "./memory-ceiling"
+} from "#server/memory-ceiling.ts"
 
 const GIB = 1024 * 1024 * 1024
 

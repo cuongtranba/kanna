@@ -4,7 +4,7 @@ import { renderMarkdownToReact } from "#client/components/lexical/markdown/lexic
 import { ArrowUp, X } from "lucide-react"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { cn } from "#client/lib/utils.ts"
-import { OriginChip } from "./OriginChip"
+import { OriginChip } from "#client/components/messages/OriginChip.tsx"
 
 interface QueuedUserMessageProps {
   message: QueuedChatMessage

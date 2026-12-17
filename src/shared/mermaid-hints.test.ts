@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { hintForMermaidError } from "./mermaid-hints"
-import { parseMermaidError } from "./mermaidError"
+import { hintForMermaidError } from "#shared/mermaid-hints.ts"
+import { parseMermaidError } from "#shared/mermaidError.ts"
 
 const hint = (source: string, raw: string) => hintForMermaidError(source, parseMermaidError(raw))
 

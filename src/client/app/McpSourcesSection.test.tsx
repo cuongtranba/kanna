@@ -7,7 +7,7 @@ import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import type { McpPollSource, McpSourceStatus } from "#shared/mcp-sources/types.ts"
 import type { McpServerConfig } from "#shared/types.ts"
 import { useMcpSourcesSectionStore } from "#client/stores/mcpSourcesSectionStore.ts"
-import { McpSourcesSection, type McpSourcesSectionHandlers } from "./McpSourcesSection"
+import { McpSourcesSection, type McpSourcesSectionHandlers } from "#client/app/McpSourcesSection.tsx"
 
 const SERVER: McpServerConfig = {
   id: "srv",

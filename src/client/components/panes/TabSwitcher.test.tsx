@@ -5,7 +5,7 @@ import { buildTabId, collectPanes, createDefaultLayout, type PaneTabTarget } fro
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
 import { useTabSwitcherStore } from "#client/stores/tabSwitcherStore.ts"
-import { TabSwitcher } from "./TabSwitcher"
+import { TabSwitcher } from "#client/components/panes/TabSwitcher.tsx"
 
 const CHATS = ["alpha", "beta", "gamma"] as const
 const TITLES = { alpha: "Alpha", beta: "Beta", gamma: "Gamma" }

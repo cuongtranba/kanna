@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { buildCodexSpawnOptions } from "./codex-spawn.adapter"
+import { buildCodexSpawnOptions } from "#server/codex-spawn.adapter.ts"
 
 describe("buildCodexSpawnOptions", () => {
   test("sets shell:true on Windows so .cmd executables are resolved", () => {

@@ -23,20 +23,20 @@ import type { McpServerConfig, McpServerInput, McpServerPatch, McpServerTranspor
 import type { McpOAuthCompleteResult, McpOAuthStartResult } from "#shared/mcp-types.schema.ts"
 import { mcpOAuthFromDraft, mcpOAuthRedirectUriFromDraft, mcpServerInputFromDraft } from "#client/lib/mcpServerDraft.ts"
 import { mcpServerNameIssue } from "#shared/settings/validation.ts"
-import type { KannaState } from "./useKannaState"
+import type { KannaState } from "#client/app/useKannaState.ts"
 import type { SectionEditing } from "#client/lib/sectionEditing.ts"
 import {
   useAppSettingsCrudHandlers,
   useAppSettingsSetEnabled,
   useAppSettingsSetMcpSkills,
   type AppSettingsCrudHandlers,
-} from "./appSettingsCrud"
-import { editorSubmitLabel, submitEditorForm } from "./settingsEditorForm"
+} from "#client/app/appSettingsCrud.ts"
+import { editorSubmitLabel, submitEditorForm } from "#client/app/settingsEditorForm.ts"
 import type { ClipboardPort } from "#client/ports/clipboardPort.ts"
 import { clipboardAdapter } from "#client/adapters/clipboard.adapter.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
-import { McpRow, OAuthPill } from "./McpServerRow"
-import { McpOAuthSignInPanel, McpOAuthSignInResult, mcpOAuthSignInStage, mcpOAuthStartLabel } from "./McpOAuthSignInPanel"
+import { McpRow, OAuthPill } from "#client/app/McpServerRow.tsx"
+import { McpOAuthSignInPanel, McpOAuthSignInResult, mcpOAuthSignInStage, mcpOAuthStartLabel } from "#client/app/McpOAuthSignInPanel.tsx"
 
 const MCP_TRANSPORT_SET = new Set<string>(["stdio", "http", "sse", "ws"])
 function isMcpServerTransport(v: string): v is McpServerTransport {

@@ -4,9 +4,9 @@ import {
   SUBAGENT_ENTRIES_PAGE_DEFAULT_LIMIT,
 } from "#shared/subagent-types.ts"
 import type { ChatHistoryPage, SubagentRunSnapshot, TranscriptEntry } from "#shared/types.ts"
-import type { ChatRecord, SubagentRunEvent } from "./events"
-import { decodeHistoryCursor, fitLimitToByteBudget, getMessagesPageFromEntries } from "./history-paging"
-import { capTranscriptEntry } from "./subagent-entry-cap.adapter"
+import type { ChatRecord, SubagentRunEvent } from "#server/events.ts"
+import { decodeHistoryCursor, fitLimitToByteBudget, getMessagesPageFromEntries } from "#server/history-paging.ts"
+import { capTranscriptEntry } from "#server/subagent-entry-cap.adapter.ts"
 
 
 export interface AppendSubagentDeps {

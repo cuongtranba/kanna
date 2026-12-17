@@ -1,16 +1,16 @@
 import { statSync } from "node:fs"
 import { homedir } from "node:os"
-import type { EventStore } from "./event-store"
-import type { ChatRecord } from "./events"
-import { mapClaudeRecordsToEntries, sourceUuidsOfEntries } from "./claude-session-mapper"
-import { foldTitleSources, importedChatTitle, importedTitleBackfill } from "./claude-session-title"
+import type { EventStore } from "#server/event-store.ts"
+import type { ChatRecord } from "#server/events.ts"
+import { mapClaudeRecordsToEntries, sourceUuidsOfEntries } from "#server/claude-session-mapper.ts"
+import { foldTitleSources, importedChatTitle, importedTitleBackfill } from "#server/claude-session-title.ts"
 import { log } from "#shared/log.ts"
-import { scanClaudeSessions, locateClaudeSessionFile } from "./claude-session-scanner.adapter"
-import { parseClaudeSessionFile } from "./claude-session-parser.adapter"
+import { scanClaudeSessions, locateClaudeSessionFile } from "#server/claude-session-scanner.adapter.ts"
+import { parseClaudeSessionFile } from "#server/claude-session-parser.adapter.ts"
 import { extractSessionId } from "#shared/claude-session-id.ts"
 import type { ImportSessionsByIdsResult, SingleImportResultRow } from "#shared/protocol.ts"
 import type { ImportClaudeSessionsResult } from "#shared/commands/results/project.ts"
-import type { ParsedClaudeSession } from "./claude-session-types"
+import type { ParsedClaudeSession } from "#server/claude-session-types.ts"
 
 export type { ImportClaudeSessionsResult }
 

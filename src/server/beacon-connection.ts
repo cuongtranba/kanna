@@ -14,10 +14,10 @@ import { APP_VERSION } from "#shared/branding.ts"
 import type { BeaconConfig } from "#shared/beacon-config.ts"
 import { onRejected } from "#shared/errors.ts"
 import { log } from "#shared/log.ts"
-import type { BeaconRegistry } from "./beacon-registry"
-import { generateChallengeNonce, verifyBeaconSignature } from "./beacon-crypto"
-import type { AppSettingsManager } from "./app-settings"
-import type { BeaconSocketState } from "./ws-router-utils"
+import type { BeaconRegistry } from "#server/beacon-registry.ts"
+import { generateChallengeNonce, verifyBeaconSignature } from "#server/beacon-crypto.ts"
+import type { AppSettingsManager } from "#server/app-settings.ts"
+import type { BeaconSocketState } from "#server/ws-router-utils.ts"
 
 export type BeaconConnectionSocket = Pick<ServerWebSocket<BeaconSocketState>, "data" | "send" | "close">
 

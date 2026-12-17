@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { EVENT_ROUTES } from "#server/event-routes.ts"
-import { STORE_EVENT_SUBJECT } from "./store-event-subjects"
+import { STORE_EVENT_SUBJECT } from "#server/service-bus/store-event-subjects.ts"
 
 describe("store event subjects", () => {
   test("every persisted event kind has an explicit subject decision", () => {

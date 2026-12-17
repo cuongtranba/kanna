@@ -1,7 +1,7 @@
 import { z } from "zod"
-import { boundViolation } from "./numeric"
-import { assertParity } from "./type-parity"
-import { TIME_BUDGET_MINUTES_BOUND } from "./run-time"
+import { boundViolation } from "#shared/numeric.ts"
+import { assertParity } from "#shared/type-parity.ts"
+import { TIME_BUDGET_MINUTES_BOUND } from "#shared/run-time.ts"
 import {
   HARNESS_ALLOWED_DOMAINS_MAX,
   HARNESS_BOUNDARIES,
@@ -12,7 +12,7 @@ import {
   isHarnessEffortFor,
   type HarnessDefaultProvider,
   type HarnessProfile,
-} from "./harness-profile"
+} from "#shared/harness-profile.ts"
 
 function providerDefaultsSchema(provider: HarnessDefaultProvider) {
   return z.object({

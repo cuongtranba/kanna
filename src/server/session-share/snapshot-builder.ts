@@ -7,7 +7,7 @@ import {
   type FrozenDataset,
 } from "#shared/session-share/types.ts"
 import type { TranscriptEntry } from "#shared/transcript-types.ts"
-import { shareableEntries } from "./shareable-entries"
+import { shareableEntries } from "#server/session-share/shareable-entries.ts"
 
 export type SnapshotChat = Omit<ChatMeta, "model">
 

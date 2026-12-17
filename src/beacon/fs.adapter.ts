@@ -3,7 +3,7 @@ import { open, readdir, realpath, stat } from "node:fs/promises"
 import { basename, dirname, join, resolve } from "node:path"
 import { isPathInsideRoots } from "#shared/beacon-scope.ts"
 import type { JsonValue } from "#shared/json.ts"
-import { BeaconScopeError, type BeaconFsPort } from "./ports"
+import { BeaconScopeError, type BeaconFsPort } from "#beacon/ports.ts"
 
 const BINARY_SNIFF_BYTES = 8192
 const MAX_READ_BYTES = 4 * 1024 * 1024

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { UpdateManager } from "./update-manager"
-import { UpdateInstallError, type UpdateChecker, type UpdateReloader } from "./update-strategy"
+import { UpdateManager } from "#server/update-manager.ts"
+import { UpdateInstallError, type UpdateChecker, type UpdateReloader } from "#server/update-strategy.ts"
 
 class FakeChecker implements UpdateChecker {
   calls = 0

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createCronConfirm } from "./confirm"
+import { createCronConfirm } from "#server/cron/confirm.ts"
 import { createModelEscalation, type ModelEscalationConfig } from "#server/model-escalation.ts"
 import type { CronArmSummary } from "#shared/cron/types.ts"
 

@@ -5,8 +5,8 @@ import type { DynamicToolSpec } from "#server/codex-app-server-protocol.ts"
 import type { KannaToolOutcome } from "#server/codex-dynamic-tool-call.ts"
 import { abortSignalOf, fail, ok, type KannaToolFactory, type ToolResult } from "#server/kanna-mcp-tool.ts"
 import { CHATGPT_ASK_TOOL, CHATGPT_LIST_MODELS_TOOL } from "#shared/chatgpt/tool-names.ts"
-import type { ChatGptAdvisor } from "./chatgpt-advisor"
-import { isFailure } from "./chatgpt-result"
+import type { ChatGptAdvisor } from "#server/chatgpt/chatgpt-advisor.ts"
+import { isFailure } from "#server/chatgpt/chatgpt-result.ts"
 
 const MAX_PROMPT_CHARS = 100_000
 const MAX_MODEL_CHARS = 200

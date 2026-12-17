@@ -12,9 +12,9 @@ import {
   DEFERRED_DYNAMIC_TOOLS,
   buildResultEntry,
   type TranslationContext,
-} from "./codex-transcript-translator"
-import { toToolRequestUserInputResponse } from "./codex-tool-payloads"
-import type { ThreadItem, TurnPlanStep } from "./codex-app-server-protocol"
+} from "#server/codex-transcript-translator.ts"
+import { toToolRequestUserInputResponse } from "#server/codex-tool-payloads.ts"
+import type { ThreadItem, TurnPlanStep } from "#server/codex-app-server-protocol.ts"
 
 const CTX: TranslationContext = {
   projectId: "proj-1",

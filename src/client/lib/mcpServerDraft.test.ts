@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { mcpOAuthFromDraft, mcpServerInputFromDraft, mcpServerToDraft } from "./mcpServerDraft"
+import { mcpOAuthFromDraft, mcpServerInputFromDraft, mcpServerToDraft } from "#client/lib/mcpServerDraft.ts"
 import type { McpServerConfig } from "#shared/types.ts"
 
 const BASE = {

@@ -16,7 +16,7 @@ import type {
 import { useAppDialog } from "#client/components/ui/app-dialog.tsx"
 import type { KannaState } from "#client/app/useKannaState.ts"
 import { RightSidebar, type DiffFileActions } from "#client/components/chat-ui/RightSidebar.tsx"
-import { getIgnoreFolderEntryFromDiffPath, resolveDiffFilePath, serializeBranchSelection } from "./gitSidebarPaths"
+import { getIgnoreFolderEntryFromDiffPath, resolveDiffFilePath, serializeBranchSelection } from "#client/app/ChatPage/gitSidebarPaths.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"

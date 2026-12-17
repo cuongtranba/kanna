@@ -1,7 +1,7 @@
 import path from "node:path"
 import { errorMessage } from "#shared/errors.ts"
-import { currentHomeDir } from "./home-dir.adapter"
-import { spawnCapture } from "./process-utils.adapter"
+import { currentHomeDir } from "#server/home-dir.adapter.ts"
+import { spawnCapture } from "#server/process-utils.adapter.ts"
 import { safeJsonParse } from "#shared/json.ts"
 import type { InstalledPackage, PackageUpdateChecker, PackageUpdateStatus } from "#shared/packages/types.ts"
 import {

@@ -18,8 +18,8 @@ import { Kbd } from "#client/components/ui/kbd.tsx"
 import { tabJumpHint } from "#client/lib/tabSwitcher.ts"
 import { useTabSwitcherStore } from "#client/stores/tabSwitcherStore.ts"
 import { SHELL_TOP_BAND_CLASS } from "#client/lib/shellChrome.ts"
-import { computeTabStripLayout, PHONE_MIN_TAB_WIDTH } from "./tabStripLayout"
-import { describeTab, type TabPresentationContext } from "./tabPresentation"
+import { computeTabStripLayout, PHONE_MIN_TAB_WIDTH } from "#client/components/panes/tabStripLayout.ts"
+import { describeTab, type TabPresentationContext } from "#client/components/panes/tabPresentation.ts"
 
 
 export interface PaneTabStripProps {

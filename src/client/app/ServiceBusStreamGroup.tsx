@@ -16,8 +16,8 @@ import {
   type StreamRetention,
   type StreamStorage,
 } from "#shared/service-bus/jetstream-config.ts"
-import type { KannaState } from "./useKannaState"
-import { Field, Problems } from "./ServiceBusFields"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { Field, Problems } from "#client/app/ServiceBusFields.tsx"
 
 const SAVE_KEY = pendingActionKey("settings.serviceBus", "stream")
 const RECREATE_NOTE = "Changing this requires recreating the stream"

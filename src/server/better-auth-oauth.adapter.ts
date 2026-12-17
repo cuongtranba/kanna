@@ -6,9 +6,9 @@ import type {
   OAuthClientDescription,
   OAuthConsentOutcome,
   RemoteMcpPrincipal,
-} from "./auth-backend"
-import type { KannaAuthInstance } from "./better-auth.adapter"
-import { AUTH_BASE_PATH, isRemoteMcpOAuthPath, remoteMcpResourceUrl, rewriteBareDiscoveryPath } from "./remote-mcp/oauth-paths"
+} from "#server/auth-backend.ts"
+import type { KannaAuthInstance } from "#server/better-auth.adapter.ts"
+import { AUTH_BASE_PATH, isRemoteMcpOAuthPath, remoteMcpResourceUrl, rewriteBareDiscoveryPath } from "#server/remote-mcp/oauth-paths.ts"
 
 const DEFAULT_ORIGIN = "http://localhost"
 

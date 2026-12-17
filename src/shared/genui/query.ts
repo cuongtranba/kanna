@@ -10,7 +10,7 @@ import {
   type DimensionDef,
   type MetricDef,
   type TimeGrain,
-} from "./datasets"
+} from "#shared/genui/datasets.ts"
 import {
   bucketKey,
   comparisonShift,
@@ -27,7 +27,7 @@ import {
   type ComparisonShift,
   type PeriodWindow,
   type TimePoint,
-} from "./period"
+} from "#shared/genui/period.ts"
 
 export const QUERY_DEFAULT_LIMIT = 200
 export const QUERY_MAX_LIMIT = 1000

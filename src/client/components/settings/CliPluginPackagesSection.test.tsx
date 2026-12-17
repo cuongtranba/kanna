@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { PluginKindSection } from "./CliPluginPackagesSection"
+import { PluginKindSection } from "#client/components/settings/CliPluginPackagesSection.tsx"
 import type { InstalledPackage, PackageUpdateEntry } from "#shared/packages/types.ts"
 
 const noop = () => undefined

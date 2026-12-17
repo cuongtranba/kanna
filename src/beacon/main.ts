@@ -1,7 +1,7 @@
 import { BEACON_DOWNLOAD_PAGE, parsePairTarget, type BeaconPairingTarget } from "#shared/beacon-pair-link.ts"
 import { BEACON_PROTOCOL_VERSION, type BeaconOs } from "#shared/beacon-protocol.ts"
-import { pairBeacon } from "./pairing"
-import { createBeaconRunner, type BeaconRunnerStatus, type BeaconTransferContext } from "./runner"
+import { pairBeacon } from "#beacon/pairing.ts"
+import { createBeaconRunner, type BeaconRunnerStatus, type BeaconTransferContext } from "#beacon/runner.ts"
 import type {
   BeaconFsPort,
   BeaconKeyStore,
@@ -12,8 +12,8 @@ import type {
   BeaconTransferPort,
   BeaconTransport,
   BeaconUpdater,
-} from "./ports"
-import { RESTART_EXIT_CODE } from "./supervisor"
+} from "#beacon/ports.ts"
+import { RESTART_EXIT_CODE } from "#beacon/supervisor.ts"
 
 export const BEACON_USAGE = "usage: kanna-beacon pair <kanna-url> <code> | kanna-beacon run | kanna-beacon version"
 export const INCOMPATIBLE_EXIT_CODE = 2

@@ -1,4 +1,4 @@
-import { OutputRing, OUTPUT_RING_DEFAULT_BYTES } from "./output-ring"
+import { OutputRing, OUTPUT_RING_DEFAULT_BYTES } from "#server/output-ring.ts"
 
 export interface BackgroundTaskOutputDeps {
   readAppend(path: string, fromByte: number): { data: string; endByte: number }

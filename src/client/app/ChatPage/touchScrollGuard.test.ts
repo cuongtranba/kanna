@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
 import { makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
-import { installTouchScrollGuard } from "./touchScrollGuard"
+import { installTouchScrollGuard } from "#client/app/ChatPage/touchScrollGuard.ts"
 
 const HOLD_LIMIT_PX = 600
 

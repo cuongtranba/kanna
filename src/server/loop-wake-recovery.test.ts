@@ -1,10 +1,10 @@
 
 import { describe, test, expect } from "vite-plus/test"
-import type { ChatAutomationEvent } from "./auto-continue/events"
-import { AUTO_CONTINUE_EVENT_VERSION } from "./auto-continue/events"
-import { MAX_CONSECUTIVE_LOOP_FAILURES, type LoopCommandDeps } from "./claude-loop-commands"
-import { handleFailedLoopTurn, recoverArmedLoopWakes, resumeLoop } from "./loop-wake-recovery"
-import { armedLoop, makeDeps, makeStore } from "./test-helpers/loop-command-fakes"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { AUTO_CONTINUE_EVENT_VERSION } from "#server/auto-continue/events.ts"
+import { MAX_CONSECUTIVE_LOOP_FAILURES, type LoopCommandDeps } from "#server/claude-loop-commands.ts"
+import { handleFailedLoopTurn, recoverArmedLoopWakes, resumeLoop } from "#server/loop-wake-recovery.ts"
+import { armedLoop, makeDeps, makeStore } from "#server/test-helpers/loop-command-fakes.ts"
 
 describe("recoverArmedLoopWakes", () => {
   test("re-emits the wake for an armed chat left with nothing to wake it", async () => {

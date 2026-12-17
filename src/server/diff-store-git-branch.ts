@@ -1,7 +1,7 @@
 import path from "node:path"
-import { statOrNull, summarizeGitFailure } from "./diff-store-io.adapter"
-import { runGit } from "./git-runner.adapter"
-import { spawnCapture } from "./process-utils.adapter"
+import { statOrNull, summarizeGitFailure } from "#server/diff-store-io.adapter.ts"
+import { runGit } from "#server/git-runner.adapter.ts"
+import { spawnCapture } from "#server/process-utils.adapter.ts"
 import type {
   ChatBranchHistoryEntry,
   ChatBranchHistorySnapshot,

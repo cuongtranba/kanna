@@ -8,7 +8,7 @@ import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import {
   getProjectGroupReorderPreviewTargetId,
   LocalProjectsSection,
-} from "./LocalProjectsSection"
+} from "#client/components/chat-ui/sidebar/LocalProjectsSection.tsx"
 
 const nowMs = 1_000_000
 const hourMs = 60 * 60 * 1_000

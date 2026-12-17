@@ -7,9 +7,9 @@ import {
   resolveSpawnPaths,
   resolveStackProjects,
   claudeToolOptions,
-} from "./claude-session-config"
+} from "#server/claude-session-config.ts"
 import type { McpServerConfig } from "#shared/types.ts"
-import type { BackgroundRunOutcome } from "./subagent-orchestrator"
+import type { BackgroundRunOutcome } from "#server/subagent-orchestrator.ts"
 
 
 function makeStdioServer(overrides: Partial<McpServerConfig & { enabled: boolean }> = {}): McpServerConfig {

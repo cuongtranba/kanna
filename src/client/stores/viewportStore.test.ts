@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { useViewportStore } from "./viewportStore"
+import { useViewportStore } from "#client/stores/viewportStore.ts"
 
 function resetStore() {
   useViewportStore.setState({ width: 0, height: 0 })

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import type { TranscriptEntry } from "#shared/types.ts"
 import type { SubagentOrchestrator } from "#server/subagent-orchestrator.ts"
 import type { DelegationOutcome } from "#server/subagent-orchestrator.ts"
-import { createDelegateSubagentTool } from "./delegate-subagent"
+import { createDelegateSubagentTool } from "#server/kanna-mcp-tools/delegate-subagent.ts"
 
 interface DelegateCall {
   chatId: string

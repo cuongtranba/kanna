@@ -4,12 +4,12 @@ import path from "node:path"
 import os from "node:os"
 import type { TranscriptEntry } from "#shared/types.ts"
 import type { CronJobPatch } from "#shared/cron/types.ts"
-import { buildDelegateProgressEmitter, buildKannaMcpTools, resolveOfferDownload, resolveWorkspaceFile } from "./kanna-mcp"
+import { buildDelegateProgressEmitter, buildKannaMcpTools, resolveOfferDownload, resolveWorkspaceFile } from "#server/kanna-mcp.ts"
 import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
-import type { SubagentOrchestrator } from "./subagent-orchestrator"
-import type { ArmedLoopInfo, KannaMcpDelegationContext, SetupLoopHandlerResult } from "./kanna-mcp"
+import type { SubagentOrchestrator } from "#server/subagent-orchestrator.ts"
+import type { ArmedLoopInfo, KannaMcpDelegationContext, SetupLoopHandlerResult } from "#server/kanna-mcp.ts"
 import type { MermaidParsePort } from "#shared/mermaid-validation.ts"
-import type { TunnelGateway } from "./cloudflare-tunnel/gateway"
+import type { TunnelGateway } from "#server/cloudflare-tunnel/gateway.ts"
 
 let tempRoot: string
 

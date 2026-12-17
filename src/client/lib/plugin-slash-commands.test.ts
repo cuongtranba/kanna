@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { mergePluginCommands, pluginCommandName } from "./plugin-slash-commands"
+import { mergePluginCommands, pluginCommandName } from "#client/lib/plugin-slash-commands.ts"
 import type { PluginCommandCenterItem } from "#client/plugins/contributionRegistry.ts"
 import type { SlashCommand } from "#shared/types.ts"
 

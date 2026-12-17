@@ -6,7 +6,7 @@ import {
 import {
   createLlmProviderDraftForSelection,
   getDefaultLlmProviderModel,
-} from "./llmProviderDraft"
+} from "#client/lib/llmProviderDraft.ts"
 
 describe("quick response provider draft", () => {
   test("resets provider model ids to the selected provider default", () => {

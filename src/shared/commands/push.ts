@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { defineCommand, defineCommands, noParams, noResult, remoteExcluded } from "./define"
+import { defineCommand, defineCommands, noParams, noResult, remoteExcluded } from "#shared/commands/define.ts"
 import { pushSubscribeRequestPayloadSchema } from "#shared/types.schema.ts"
 
 const BROWSER_SOCKET_REASON =

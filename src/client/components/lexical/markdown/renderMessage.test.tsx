@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 
-import { renderMessageMarkdown, useRenderedMessage } from "./renderMessage"
+import { renderMessageMarkdown, useRenderedMessage } from "#client/components/lexical/markdown/renderMessage.tsx"
 import { TestThemeProvider } from "#client/lib/testing/TestThemeProvider.tsx"
 
 

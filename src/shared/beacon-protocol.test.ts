@@ -8,10 +8,10 @@ import {
   isSupportedProtocol,
   parseBeaconFrame,
   type BeaconFrame,
-} from "./beacon-protocol"
-import { DEFAULT_BEACON_SCOPE } from "./beacon-scope"
-import { TRANSFER_PROTOCOL } from "./beacon-transfer"
-import type { JsonValue } from "./json"
+} from "#shared/beacon-protocol.ts"
+import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
+import { TRANSFER_PROTOCOL } from "#shared/beacon-transfer.ts"
+import type { JsonValue } from "#shared/json.ts"
 
 const FRAMES: readonly BeaconFrame[] = [
   { kind: "hello", beaconId: "b1", protocolVersion: BEACON_PROTOCOL_VERSION, beaconVersion: "0.1.0", os: "linux" },

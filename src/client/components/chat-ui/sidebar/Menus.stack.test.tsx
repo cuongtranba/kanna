@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { StackActionsPopover, StackSectionMenu } from "./Menus"
+import { StackActionsPopover, StackSectionMenu } from "#client/components/chat-ui/sidebar/Menus.tsx"
 
 describe("StackSectionMenu", () => {
   test("StackSectionMenu renders children inside trigger", () => {

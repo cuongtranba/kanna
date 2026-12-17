@@ -5,8 +5,8 @@ import type { BackgroundTaskOutputSnapshot } from "#shared/protocol.ts"
 import { formatLiveDuration } from "#client/lib/formatDuration.ts"
 import { useNow } from "#client/hooks/useNow.ts"
 import { cn } from "#client/lib/utils.ts"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
-import { BackgroundTasksSectionStore } from "./BackgroundTasksSection.store"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
+import { BackgroundTasksSectionStore } from "#client/app/BackgroundTasksSection.store.ts"
 
 function taskIcon(taskType: string | null): typeof Bot {
   if (!taskType) return CircleDashed

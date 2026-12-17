@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { migratePreferencesState, usePreferencesStore } from "./preferences"
+import { migratePreferencesState, usePreferencesStore } from "#client/stores/preferences.ts"
 
 describe("usePreferencesStore", () => {
   beforeEach(() => {

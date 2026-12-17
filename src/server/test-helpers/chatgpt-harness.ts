@@ -7,7 +7,7 @@ import { createChatGptAdvisor, type ChatGptAdvisor } from "#server/chatgpt/chatg
 import { runChatGptCli } from "#server/chatgpt/chatgpt-cli.ts"
 import { createChatGptCredentialStore, type ChatGptAuthState, type ChatGptCredentialStore } from "#server/chatgpt/chatgpt-credentials.ts"
 import { createChatGptCodexTools, type ChatGptCodexTools } from "#server/chatgpt/chatgpt-tools.ts"
-import { startFakeOpenAi, type FakeOpenAi, type FakeOpenAiBehavior } from "./fake-openai"
+import { startFakeOpenAi, type FakeOpenAi, type FakeOpenAiBehavior } from "#server/test-helpers/fake-openai.ts"
 
 export interface SignInReport {
   code: number

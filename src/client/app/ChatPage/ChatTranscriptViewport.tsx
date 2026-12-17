@@ -40,7 +40,7 @@ import {
   isTranscriptPinnedToEnd,
   scrollTranscriptListToEnd,
   TRANSCRIPT_TOUCH_HOLD_LIMIT_PX,
-} from "./transcriptViewport"
+} from "#client/app/ChatPage/transcriptViewport.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 import { MAX_FILES_PER_DROP } from "#client/lib/composerLimits.ts"
 import { pendingActionKey, runPendingAction } from "#client/stores/pendingActionsStore.ts"
@@ -52,9 +52,9 @@ import type { TimerPort } from "#client/ports/timerPort.ts"
 import { hasLoopProgressContent, LoopProgressSection } from "#client/app/LoopProgressSection.tsx"
 import { BackgroundTasksSection } from "#client/app/BackgroundTasksSection.tsx"
 import { PluginsFooterSlot } from "#client/app/PluginsFooterSlot.tsx"
-import { useArrivingRows } from "./useArrivingRows"
-import { TranscriptRowFrame, delegateRunIdOf } from "./TranscriptRowFrame"
-import { installTouchScrollGuard } from "./touchScrollGuard"
+import { useArrivingRows } from "#client/app/ChatPage/useArrivingRows.ts"
+import { TranscriptRowFrame, delegateRunIdOf } from "#client/app/ChatPage/TranscriptRowFrame.tsx"
+import { installTouchScrollGuard } from "#client/app/ChatPage/touchScrollGuard.ts"
 import {
   extractDelegateCalls,
   matchRunsToDelegateCalls,

@@ -8,8 +8,8 @@ import { deliverInbound } from "#server/inbound/deliver-inbound.ts"
 import { createInboxHarness } from "#server/test-helpers/inbox-harness.ts"
 import { createWebhookHarness } from "#server/test-helpers/webhook-harness.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
-import { createInboxOutbox } from "./inbox-outbox"
-import { InboxRegistry } from "./inbox-registry"
+import { createInboxOutbox } from "#server/inbox/inbox-outbox.ts"
+import { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 
 const REPLY: McpSourceReply = {
   tool: "zalo_send_message",

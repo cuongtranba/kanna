@@ -7,9 +7,9 @@ import { selectServiceBusSettings, useAppSettingsStore } from "#client/stores/ap
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useServiceBusSectionStore } from "#client/stores/serviceBusSectionStore.ts"
 import { EMBEDDED_LOG_LEVELS, type EmbeddedLogLevel } from "#shared/service-bus/jetstream-config.ts"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
-import type { KannaState } from "./useKannaState"
-import { Field, Problems } from "./ServiceBusFields"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { Field, Problems } from "#client/app/ServiceBusFields.tsx"
 import { sendCommandWithFeedback, surfaceErrorIn } from "#client/lib/commandFeedback.ts"
 
 const SAVE_KEY = pendingActionKey("settings.serviceBus", "embedded")

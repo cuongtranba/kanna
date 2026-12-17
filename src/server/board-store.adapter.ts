@@ -60,8 +60,8 @@ import {
   type UpdateBoardPatch,
   type UpdateCardPatch,
   type UpdateColumnPatch,
-} from "./board-store"
-import { BUILTIN_BOARD_TEMPLATES } from "./board-templates"
+} from "#server/board-store.ts"
+import { BUILTIN_BOARD_TEMPLATES } from "#server/board-templates.ts"
 
 export interface CreateBoardStoreOptions {
   filePath: string

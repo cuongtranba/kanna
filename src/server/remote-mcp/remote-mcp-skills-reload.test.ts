@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
 import { memorySkillFiles, type SkillFiles } from "@modelcontextprotocol/server/ext/skills"
-import { REMOTE_MCP_SKILLS_RELOAD_MS, createRemoteMcpSkills } from "./remote-mcp-skills"
+import { REMOTE_MCP_SKILLS_RELOAD_MS, createRemoteMcpSkills } from "#server/remote-mcp/remote-mcp-skills.ts"
 
 function skillMd(name: string): string {
   return `---\nname: ${name}\ndescription: The ${name} skill.\n---\n# ${name}`

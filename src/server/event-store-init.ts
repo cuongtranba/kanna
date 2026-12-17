@@ -1,10 +1,10 @@
 import type { AgentProvider, TranscriptEntry } from "#shared/types.ts"
-import { resetStoreState, type StoreState } from "./events"
-import type { StorageBackend } from "./storage/backend"
-import type { TranscriptCache } from "./event-store-messages.adapter"
-import type { CloudflareTunnelEvent } from "./cloudflare-tunnel/events"
-import { loadShareEvents, loadTunnelEvents, type PeripheralEventsDeps } from "./event-store-peripheral-events.adapter"
-import { ALL_LOGS, LOGS_CLEARED_ON_STORAGE_RESET, type StoreLayout } from "./event-logs"
+import { resetStoreState, type StoreState } from "#server/events.ts"
+import type { StorageBackend } from "#server/storage/backend.ts"
+import type { TranscriptCache } from "#server/event-store-messages.adapter.ts"
+import type { CloudflareTunnelEvent } from "#server/cloudflare-tunnel/events.ts"
+import { loadShareEvents, loadTunnelEvents, type PeripheralEventsDeps } from "#server/event-store-peripheral-events.adapter.ts"
+import { ALL_LOGS, LOGS_CLEARED_ON_STORAGE_RESET, type StoreLayout } from "#server/event-logs.ts"
 import {
   buildSnapshotFile,
   calcShouldTruncateLogs,
@@ -15,7 +15,7 @@ import {
   migrateLegacyTranscripts as migrateLegacyTranscriptsImpl,
   truncateLogsAfterSnapshot,
   type LegacyTranscriptStats,
-} from "./event-store-snapshot"
+} from "#server/event-store-snapshot.ts"
 
 export type { LegacyTranscriptStats }
 
@@ -41,7 +41,7 @@ export interface EventStoreInitDeps {
   readonly boot: BootState
   readonly peripheral: PeripheralEventsDeps
   replayChatProvider: Map<string, AgentProvider | null>
-  applyEvent: (event: Parameters<typeof import("./event-store-apply").applyStoreEvent>[0]) => void
+  applyEvent: (event: Parameters<typeof import("#server/event-store-apply.ts").applyStoreEvent>[0]) => void
 }
 
 

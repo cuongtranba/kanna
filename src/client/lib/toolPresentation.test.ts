@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { Map, Terminal, ToyBrick, UserRound, ListTodo } from "lucide-react"
 import { normalizeToolCall } from "#shared/tools.ts"
-import { toolActivity, toolCategory, toolIcon, toolIconByName, toolTitle } from "./toolPresentation"
+import { toolActivity, toolCategory, toolIcon, toolIconByName, toolTitle } from "#client/lib/toolPresentation.ts"
 
 describe("toolIcon", () => {
   test("is chosen by tool kind, so any provider spelling of a kind shares one icon", () => {

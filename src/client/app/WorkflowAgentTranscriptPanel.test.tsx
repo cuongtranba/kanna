@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 import "#client/lib/testing/setupHappyDom.ts"
-import { WorkflowAgentTranscriptPanel } from "./WorkflowAgentTranscriptPanel"
+import { WorkflowAgentTranscriptPanel } from "#client/app/WorkflowAgentTranscriptPanel.tsx"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import type { TranscriptEntry } from "#shared/types.ts"
 

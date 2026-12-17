@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { loadPluginContributionsFromServer } from "./loadPluginContributions"
+import { loadPluginContributionsFromServer } from "#client/plugins/loadPluginContributions.ts"
 import { usePluginContributionsStore } from "#client/stores/pluginContributionsStore.ts"
 import { selectPluginsEnabled, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { log } from "#shared/log.ts"

@@ -3,9 +3,9 @@ import { SHARE_DEFAULT_TTL_HOURS_BOUND } from "#shared/settings/bounds.ts"
 import { resolveNumberCommit } from "#client/lib/numberDraft.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useGeneralSettingsStore } from "#client/stores/generalSettingsStore.ts"
-import { SettingsNumberRow } from "./SettingsNumberRow"
-import type { KannaState } from "./useKannaState"
-import { useAppSettingsWriter } from "./useAppSettingsWriter"
+import { SettingsNumberRow } from "#client/app/SettingsNumberRow.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { useAppSettingsWriter } from "#client/app/useAppSettingsWriter.ts"
 
 export function GeneralShareRow({ state }: { state: Pick<KannaState, "handleWriteAppSettings"> }) {
   const { write } = useAppSettingsWriter(state)

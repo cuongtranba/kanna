@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createCronRepair } from "./repair"
+import { createCronRepair } from "#server/cron/repair.ts"
 import { createModelEscalation, type ModelEscalationConfig } from "#server/model-escalation.ts"
 import { parseCronCommand } from "#shared/cron/parse-command.ts"
 import type { CronParseError } from "#shared/cron/types.ts"

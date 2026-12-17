@@ -7,7 +7,7 @@ import {
   isBunRuntimePath,
   releaseAssetFor,
   type UpdateDecisionInput,
-} from "./self-update"
+} from "#beacon/self-update.ts"
 
 const NOW = 10_000_000
 

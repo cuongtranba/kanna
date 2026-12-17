@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { BEACON_UPDATE_STATES } from "#shared/beacon-protocol.ts"
-import { beaconUpdateLabel, beaconUpdateTone, isBeaconUpdateInFlight } from "./beaconUpdateStatus"
+import { beaconUpdateLabel, beaconUpdateTone, isBeaconUpdateInFlight } from "#client/lib/beaconUpdateStatus.ts"
 
 describe("beacon update status", () => {
   test("each progress state names the target version and reads as live work", () => {

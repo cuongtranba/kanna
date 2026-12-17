@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom"
 import type { ShareError } from "#shared/session-share/types.ts"
 import { shareQueryOptions } from "#client/api/share.ts"
 import type { HttpPort } from "#client/ports/httpPort.ts"
-import { ShareViewPage } from "./ShareViewPage"
+import { ShareViewPage } from "#client/app/share-view/ShareViewPage.tsx"
 import { errorMessage } from "#shared/errors.ts"
 
 function errorTitle(error: ShareError): string {

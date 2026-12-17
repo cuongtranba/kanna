@@ -5,8 +5,8 @@ import type { StatusTone } from "#client/lib/statusLabel.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import type { DesktopRequestName, DesktopView } from "#beacon/desktop/desktop-types.ts"
 import type { DesktopLocale, DesktopStrings } from "#beacon/desktop/strings.ts"
-import { type DesktopBridge } from "./bridge"
-import { splitFolderPath } from "./present"
+import { type DesktopBridge } from "#beacon/desktop/view/bridge.ts"
+import { splitFolderPath } from "#beacon/desktop/view/present.ts"
 
 export interface Shared {
   bridge: DesktopBridge

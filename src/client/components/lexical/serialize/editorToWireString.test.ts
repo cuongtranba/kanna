@@ -11,7 +11,7 @@ import {
   $createSlashCommandNode,
   $createAttachmentNode,
 } from "#client/components/lexical/nodes/index.ts"
-import { serializeEditorToWire } from "./editorToWireString"
+import { serializeEditorToWire } from "#client/components/lexical/serialize/editorToWireString.ts"
 
 
 function buildEditor() {

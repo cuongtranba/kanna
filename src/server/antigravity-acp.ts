@@ -6,8 +6,8 @@ import { log } from "#shared/log.ts"
 import type { AntigravityReasoningEffort } from "#shared/provider-model-types.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
-import { AsyncQueue } from "./async-queue"
-import { defaultSpawnAntigravityAcp } from "./antigravity-spawn.adapter"
+import { AsyncQueue } from "#server/async-queue.ts"
+import { defaultSpawnAntigravityAcp } from "#server/antigravity-spawn.adapter.ts"
 import {
   ACP_METHOD_NOT_FOUND,
   allowOptionIdOf,
@@ -23,18 +23,18 @@ import {
   type AcpPromptResult,
   type AcpRequestId,
   type AcpSessionSetup,
-} from "./antigravity-acp-protocol"
+} from "#server/antigravity-acp-protocol.ts"
 import {
   AcpTurnTranslator,
   antigravityCompactBoundaryEntry,
   antigravityResultEntry,
   antigravitySystemInitEntry,
   type AcpPlanProposal,
-} from "./antigravity-acp-translator"
-import type { CustomMcpServerGrant, ResolveCustomMcpServers } from "./claude-session-config-helpers"
-import type { KannaToolOutcome } from "./codex-dynamic-tool-call"
-import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "./harness-types"
-import type { StdioProcess } from "./stdio-process"
+} from "#server/antigravity-acp-translator.ts"
+import type { CustomMcpServerGrant, ResolveCustomMcpServers } from "#server/claude-session-config-helpers.ts"
+import type { KannaToolOutcome } from "#server/codex-dynamic-tool-call.ts"
+import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "#server/harness-types.ts"
+import type { StdioProcess } from "#server/stdio-process.ts"
 
 export type SpawnAntigravityAcp = (cwd: string) => StdioProcess
 

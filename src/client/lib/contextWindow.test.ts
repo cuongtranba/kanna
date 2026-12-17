@@ -6,7 +6,7 @@ import {
   formatContextWindowTokens,
   formatCostUsd,
   overrideContextWindowMaxTokens,
-} from "./contextWindow"
+} from "#client/lib/contextWindow.ts"
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 

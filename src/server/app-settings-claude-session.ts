@@ -4,7 +4,7 @@ import {
   isClaudeAutoCompactWindow,
   type ClaudeAutoCompactWindow,
 } from "#shared/settings/claude-auto-compact-window.ts"
-import { normalizeBooleanSetting } from "./app-settings-boolean"
+import { normalizeBooleanSetting } from "#server/app-settings-boolean.ts"
 
 export interface ClaudeSessionSettingsFile {
   claudeCodeMode?: boolean

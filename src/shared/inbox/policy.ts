@@ -8,7 +8,7 @@ import {
   type InboxFilter,
   type InboxThread,
   type InboxThreadState,
-} from "./types"
+} from "#shared/inbox/types.ts"
 
 const TOOL_REQUEST_PUT = namedBusSubject("toolRequestPut")
 const TOOL_REQUEST_RESOLVED = namedBusSubject("toolRequestResolved")

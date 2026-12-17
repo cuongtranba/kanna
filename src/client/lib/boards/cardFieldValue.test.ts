@@ -8,7 +8,7 @@ import {
   selectedOptionId,
   selectedOptionIds,
   toggledOptionIds,
-} from "./cardFieldValue"
+} from "#client/lib/boards/cardFieldValue.ts"
 import type { CardContent, FieldDef } from "#shared/boards/types.ts"
 
 const TEXT: FieldDef = { id: "assignee", label: "Assignee", kind: "text", options: null, required: false }

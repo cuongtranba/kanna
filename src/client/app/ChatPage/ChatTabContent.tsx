@@ -12,14 +12,14 @@ import { useProjectPanelVisibility } from "#client/stores/projectPanelVisibility
 import { selectEditorCommandTemplate, selectEditorPreset, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useStickyChatFocus } from "#client/app/useStickyChatFocus.ts"
 import { usePushFocus } from "#client/app/usePushFocus.ts"
-import { useComposerFocusRequest } from "./useComposerFocusRequest"
+import { useComposerFocusRequest } from "#client/app/ChatPage/useComposerFocusRequest.ts"
 import { getNextMeasuredInputHeight, getTranscriptPaddingBottom } from "#client/app/useKannaState.ts"
-import { useChatTabState } from "./ChatTabRoot"
+import { useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
 import { EMPTY_CRON_JOBS, EMPTY_SCHEDULES } from "#client/app/KannaTranscript.tsx"
 import { findRetryPromptForResult } from "#client/lib/retryPrompt.ts"
 import { useShareStore } from "#client/components/share/share-store.ts"
 import { COMPOSE_CHAT_KEY } from "#client/app/useAppGlobalState.ts"
-import { ChatTranscriptViewport } from "./ChatTranscriptViewport"
+import { ChatTranscriptViewport } from "#client/app/ChatPage/ChatTranscriptViewport.tsx"
 import { TranscriptActionsProvider, type TranscriptActionsContextValue } from "#client/app/transcriptActionsContext.tsx"
 import {
   hasFileDragTypes,
@@ -27,8 +27,8 @@ import {
   EMPTY_STATE_TYPING_INTERVAL_MS,
   PANEL_TOGGLE_SETTLE_MS,
   isTranscriptPinnedToEnd,
-} from "./transcriptViewport"
-import { gitInitializeKey, projectOpenExternalKey } from "./projectActionKeys"
+} from "#client/app/ChatPage/transcriptViewport.ts"
+import { gitInitializeKey, projectOpenExternalKey } from "#client/app/ChatPage/projectActionKeys.ts"
 import { useWorkflowsStore, selectRuns } from "#client/stores/workflowsStore.ts"
 import { useShallow } from "zustand/react/shallow"
 import type { WorkflowRun } from "#shared/workflow-types.ts"

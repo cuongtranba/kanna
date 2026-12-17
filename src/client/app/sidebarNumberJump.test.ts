@@ -6,7 +6,7 @@ import {
   getSidebarNumberJumpHint,
   getVisibleSidebarChats,
   shouldShowSidebarNumberJumpHints,
-} from "./sidebarNumberJump"
+} from "#client/app/sidebarNumberJump.ts"
 
 const KEYBINDINGS: KeybindingsSnapshot = {
   bindings: {

@@ -4,7 +4,7 @@ import { onRejected } from "#shared/errors.ts"
 import { log } from "#shared/log.ts"
 import type { WorkflowRun, WorkflowRunSummary } from "#shared/workflow-types.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
-import { selectedRunIdOf, WorkflowRunSelectionStore, type WorkflowRunSelection } from "./WorkflowRunSelection.store"
+import { selectedRunIdOf, WorkflowRunSelectionStore, type WorkflowRunSelection } from "#client/app/WorkflowRunSelection.store.ts"
 
 export interface WorkflowRunSelectionView {
   selection: WorkflowRunSelection

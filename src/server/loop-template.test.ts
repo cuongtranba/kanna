@@ -11,7 +11,7 @@ import {
   validateLoopSetup,
   __testing,
   type LoopSetupContext,
-} from "./loop-template"
+} from "#server/loop-template.ts"
 
 const CTX: LoopSetupContext = {
   roster: [

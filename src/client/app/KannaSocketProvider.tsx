@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react"
-import { KannaSocket, type KannaSocketPorts } from "./socket"
+import { KannaSocket, type KannaSocketPorts } from "#client/app/socket.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import { HTTP_ROUTES } from "#shared/http-routes.ts"
-import { sendToStartingProfiler } from "./sendToStartingProfiler"
+import { sendToStartingProfiler } from "#client/app/sendToStartingProfiler.ts"
 
 
 const KannaSocketContext = createContext<KannaSocket | null>(null)

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { CodexAppServerManager } from "./codex-app-server"
-import { fallbackTitleFromMessage, generateTitleForChatDetailed } from "./generate-title"
-import { QuickResponseAdapter, runClaudeStructured, runCodexStructured } from "./quick-response"
+import { CodexAppServerManager } from "#server/codex-app-server.ts"
+import { fallbackTitleFromMessage, generateTitleForChatDetailed } from "#server/generate-title.ts"
+import { QuickResponseAdapter, runClaudeStructured, runCodexStructured } from "#server/quick-response.ts"
 
 const shouldRunLiveTests = process.env.KANNA_RUN_LIVE_TITLE_TESTS === "1"
 const LIVE_MESSAGE = "Please help me debug a websocket reconnection issue in a Bun server app"

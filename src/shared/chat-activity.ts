@@ -1,4 +1,4 @@
-import type { ChatActivity } from "./types"
+import type { ChatActivity } from "#shared/types.ts"
 
 export function chatHasPendingWork(activity: ChatActivity): boolean {
   return activity.backgroundTasks > 0

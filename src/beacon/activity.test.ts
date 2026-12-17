@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { describeBeaconRequest, parseBeaconActivity, type BeaconActivity } from "./activity"
+import { describeBeaconRequest, parseBeaconActivity, type BeaconActivity } from "#beacon/activity.ts"
 
 test("every request shape gets a verb and a readable target", () => {
   expect(describeBeaconRequest({ op: "grep", root: "/srv", pattern: "TODO" })).toEqual({ verb: "search", target: "TODO in /srv" })

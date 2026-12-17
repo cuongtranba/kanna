@@ -5,7 +5,7 @@ import {
   decodeHistoryCursor,
   encodeHistoryCursor,
   getHistorySnapshot,
-} from "./history-paging"
+} from "#server/history-paging.ts"
 
 describe("encodeHistoryCursor", () => {
   test("encodes an index cursor with the idx: prefix", () => {

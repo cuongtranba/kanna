@@ -4,7 +4,7 @@ import type { LocalProjectSummary, SidebarChatRow, SidebarData } from "#shared/t
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { useQuickSwitcherStore } from "#client/stores/quickSwitcherStore.ts"
-import { QuickSwitcher } from "./QuickSwitcher"
+import { QuickSwitcher } from "#client/components/quick-switcher/QuickSwitcher.tsx"
 
 function chat(chatId: string, title: string, lastMessageAt: number, stackId?: string): SidebarChatRow {
   return {

@@ -5,8 +5,8 @@ import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "#shared/beacon-scope.ts"
 import type { BeaconActivity } from "#beacon/activity.ts"
 import type { BeaconPairingRequest, BeaconPairingResult, BeaconState, BeaconUpdateResult } from "#beacon/ports.ts"
 import type { BeaconRunner, BeaconRunnerExit, BeaconRunnerSnapshot } from "#beacon/runner.ts"
-import { createBeaconDesktopApp, type DesktopAppDeps } from "./desktop-app"
-import type { DesktopPrefs } from "./desktop-types"
+import { createBeaconDesktopApp, type DesktopAppDeps } from "#beacon/desktop/desktop-app.ts"
+import type { DesktopPrefs } from "#beacon/desktop/desktop-types.ts"
 
 const KANNA = "https://kanna.example.com"
 const LINK = buildBeaconPairLink({ kannaUrl: KANNA, code: "ABCD2345" })

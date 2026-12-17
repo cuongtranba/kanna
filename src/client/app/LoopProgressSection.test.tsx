@@ -2,7 +2,7 @@ import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
-import { LoopProgressSection } from "./LoopProgressSection"
+import { LoopProgressSection } from "#client/app/LoopProgressSection.tsx"
 import type { LoopProgressSnapshot } from "#shared/types.ts"
 
 function snapshot(overrides: Partial<LoopProgressSnapshot> = {}): LoopProgressSnapshot {

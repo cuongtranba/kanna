@@ -15,10 +15,10 @@ import {
   isCodexReasoningEffort,
   isEndpointProvider,
 } from "#shared/types.ts"
-import { useAppSettingsStore } from "./appSettingsStore"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { createDefaultProviderDefaults, normalizeAntigravityPreference, normalizeClaudePreference, normalizeCodexPreference } from "#shared/settings/provider-defaults.ts"
-import { antigravityOptionsPatch, claudeOptionsPatch, codexOptionsPatch } from "./providerOptionsPatch"
-import { providerDefaultsEqual } from "./providerDefaultsEqual"
+import { antigravityOptionsPatch, claudeOptionsPatch, codexOptionsPatch } from "#client/stores/providerOptionsPatch.ts"
+import { providerDefaultsEqual } from "#client/stores/providerDefaultsEqual.ts"
 import { log } from "#shared/log.ts"
 
 function currentCustomModels(): readonly CustomModelEntry[] {

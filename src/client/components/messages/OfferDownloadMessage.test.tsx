@@ -4,7 +4,7 @@ import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
 import type { HydratedOfferDownloadToolCall } from "#shared/types.ts"
-import { OfferDownloadMessage } from "./OfferDownloadMessage"
+import { OfferDownloadMessage } from "#client/components/messages/OfferDownloadMessage.tsx"
 import { makeFakeHttpPort } from "#client/adapters/testing/makeFakePorts.ts"
 import type { HttpPort } from "#client/ports/httpPort.ts"
 

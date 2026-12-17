@@ -1,8 +1,8 @@
 import { expect, test } from "vite-plus/test"
 import type { InboundHandler } from "#shared/inbound/handler.ts"
 import { createWebhookHarness } from "#server/test-helpers/webhook-harness.ts"
-import { deliverInbound } from "./deliver-inbound"
-import { instructInboxThread, replyToInboxThread } from "./inbox-reply"
+import { deliverInbound } from "#server/inbound/deliver-inbound.ts"
+import { instructInboxThread, replyToInboxThread } from "#server/inbound/inbox-reply.ts"
 
 const HANDLER: InboundHandler = {
   mode: "inline",

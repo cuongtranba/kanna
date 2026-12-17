@@ -36,7 +36,7 @@ import {
   type InboxVerdict,
 } from "#shared/inbox/types.ts"
 import { log } from "#shared/log.ts"
-import { agentSendsSince } from "./inbox-autonomy"
+import { agentSendsSince } from "#server/inbox/inbox-autonomy.ts"
 import { createSerialQueue } from "#server/serial-lane.ts"
 import { createBusEnvelope, inboundSourceId, type BusEnvelope } from "#shared/service-bus/envelope.ts"
 import { ALL_BUS_SUBJECTS, inboxBusSubject, isInboxSubject, namedBusSubject } from "#shared/service-bus/subjects.ts"
@@ -49,7 +49,7 @@ import {
   liveRecordCount,
   trimInboxState,
   type InboxState,
-} from "./inbox-projection"
+} from "#server/inbox/inbox-projection.ts"
 
 export interface InboxLogPort {
   append(event: InboxEvent): Promise<void>

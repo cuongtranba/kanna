@@ -1,4 +1,4 @@
-import { PluginsFooterSection } from "./PluginsFooterSection"
+import { PluginsFooterSection } from "#client/app/PluginsFooterSection.tsx"
 import { selectPluginFooterPanels, usePluginContributionsStore } from "#client/stores/pluginContributionsStore.ts"
 import type { PluginTheme } from "#client/plugins/contributionRegistry.ts"
 

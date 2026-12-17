@@ -4,7 +4,7 @@ import type { AskUserQuestionAnswerMap, AskUserQuestionItem, AskUserQuestionOpti
 import { cn } from "#client/lib/utils.ts"
 import { askUserQuestionKey, effectiveAskUserQuestionAnswers } from "#client/lib/askUserQuestionJson.ts"
 import { Button } from "#client/components/ui/button.tsx"
-import { AskUserQuestionInteractiveStore } from "./AskUserQuestionInteractive.store"
+import { AskUserQuestionInteractiveStore } from "#client/components/messages/AskUserQuestionInteractive.store.ts"
 import type { TimerPort } from "#client/ports/index.ts"
 import { timerAdapter } from "#client/adapters/index.ts"
 

@@ -2,7 +2,7 @@ import { Button } from "#client/components/ui/button.tsx"
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from "#client/components/ui/dialog.tsx"
 import { SegmentedControl } from "#client/components/ui/segmented-control.tsx"
 import type { ChatPermissionPolicy, ChatPermissionPolicyOverride } from "#shared/permission-policy.ts"
-import { ChatPolicyDialogStore } from "./ChatPolicyDialog.store"
+import { ChatPolicyDialogStore } from "#client/components/chat-ui/ChatPolicyDialog.store.ts"
 
 interface Props {
   open: boolean

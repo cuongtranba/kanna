@@ -20,12 +20,12 @@ import {
 import { listInboundModelOptions, listInboundTargets } from "#client/lib/webhookTargets.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useWebhooksStore } from "#client/stores/webhooksStore.ts"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
-import { useProviderCatalog } from "./useProviderCatalog"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
+import { useProviderCatalog } from "#client/app/useProviderCatalog.ts"
 import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
-import { WebhookCreateStore } from "./WebhookCreateDialog.store"
-import { InboundHandlerFields } from "./InboundHandlerFields"
-import { WebhookGenericFields } from "./WebhookGenericFields"
+import { WebhookCreateStore } from "#client/app/WebhookCreateDialog.store.ts"
+import { InboundHandlerFields } from "#client/app/InboundHandlerFields.tsx"
+import { WebhookGenericFields } from "#client/app/WebhookGenericFields.tsx"
 
 interface Props {
   sidebarData: SidebarData

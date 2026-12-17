@@ -23,7 +23,7 @@ import {
   type McpSourceConnection,
   type McpSourceConnector,
   type McpSourceListening,
-} from "./mcp-source-runner"
+} from "#server/mcp-sources/mcp-source-runner.ts"
 
 const CONNECT_TIMEOUT_MS = 20_000
 const JSON_LOOKING = /^\s*[{[]/

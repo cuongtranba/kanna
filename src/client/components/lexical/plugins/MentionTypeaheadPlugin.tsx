@@ -19,8 +19,8 @@ import { StateMarkLabel } from "#client/components/ui/state-mark.tsx"
 import { selectBeaconRows, useBeaconsStore } from "#client/stores/beaconsStore.ts"
 import { $createMentionNode, type CreateMentionNodeArgs } from "#client/components/lexical/nodes/MentionNode.tsx"
 import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
-import { useTypeaheadHoverHighlight } from "./typeahead-hover-highlight"
-import { TypeaheadMenu, useRegexTypeaheadTrigger } from "./typeahead-menu"
+import { useTypeaheadHoverHighlight } from "#client/components/lexical/plugins/typeahead-hover-highlight.ts"
+import { TypeaheadMenu, useRegexTypeaheadTrigger } from "#client/components/lexical/plugins/typeahead-menu.tsx"
 
 
 const MENTION_TRIGGER_RE = /(?:^|\s)(@((?:[^@\s]){0,200}))$/

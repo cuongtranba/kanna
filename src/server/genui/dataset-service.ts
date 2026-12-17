@@ -17,7 +17,7 @@ import {
   withSpan,
 } from "#server/observability.ts"
 import { policy } from "#server/permission-gate.ts"
-import { mcpServerKey, type DatasetFileReader, type GenUIDataScope, type McpDataClient, type McpToolDescriptor, type ResolvedDatasetFile } from "./dataset-ports"
+import { mcpServerKey, type DatasetFileReader, type GenUIDataScope, type McpDataClient, type McpToolDescriptor, type ResolvedDatasetFile } from "#server/genui/dataset-ports.ts"
 
 export const DATASET_FILE_MAX_BYTES = 20 * 1024 * 1024
 export const FROZEN_DATASET_MAX_BYTES = 8 * 1024 * 1024

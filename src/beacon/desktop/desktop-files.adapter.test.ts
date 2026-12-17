@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { BeaconActivity } from "#beacon/activity.ts"
-import { createActivityLog, createLineLog, createPrefsStore } from "./desktop-files.adapter"
+import { createActivityLog, createLineLog, createPrefsStore } from "#beacon/desktop/desktop-files.adapter.ts"
 
 let dir = ""
 

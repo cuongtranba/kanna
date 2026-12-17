@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { createBoardRegistry, type BoardRegistry } from "./board-registry"
-import { createBoardStore } from "./board-store.adapter"
-import type { BoardStore } from "./board-store"
+import { createBoardRegistry, type BoardRegistry } from "#server/board-registry.ts"
+import { createBoardStore } from "#server/board-store.adapter.ts"
+import type { BoardStore } from "#server/board-store.ts"
 import {
   resolveWorktreeCleanup,
   worktreeCleanupView,
   type WorktreeCleanupDeps,
-} from "./board-worktree-cleanup"
+} from "#server/board-worktree-cleanup.ts"
 import { CLEANUP_DECLINED } from "#shared/boards/worktree-cleanup.ts"
 import type { BoardTemplateDefinition, Card } from "#shared/boards/types.ts"
 import type { GitWorktree } from "#shared/types.ts"

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { PushNotificationsSection } from "./PushNotificationsSection"
+import { PushNotificationsSection } from "#client/components/settings/PushNotificationsSection.tsx"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { usePushSettingsStore } from "#client/stores/pushSettingsStore.ts"
 import type { PushConfigSnapshot, LocalProjectsSnapshot } from "#shared/types.ts"

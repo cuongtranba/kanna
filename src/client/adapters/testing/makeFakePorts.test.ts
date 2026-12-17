@@ -9,7 +9,7 @@ import {
   makeFakeSoundPort,
   makeFakeClipboardPort,
   makeAllFakePorts,
-} from "./makeFakePorts"
+} from "#client/adapters/testing/makeFakePorts.ts"
 
 
 describe("makeFakeHttpPort", () => {

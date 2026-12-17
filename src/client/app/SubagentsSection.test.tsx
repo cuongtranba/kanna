@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import "#client/lib/testing/setupHappyDom.ts"
-import { SubagentsSection, type SubagentsSectionHandlers } from "./SubagentsSection"
+import { SubagentsSection, type SubagentsSectionHandlers } from "#client/app/SubagentsSection.tsx"
 import {
   DEFAULT_OPENROUTER_SDK_MODEL,
   mergeCustomModels,

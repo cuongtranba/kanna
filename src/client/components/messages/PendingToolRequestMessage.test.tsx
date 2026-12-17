@@ -6,7 +6,7 @@ import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import type { BeaconStatusRow } from "#shared/beacon-status.ts"
 import { useBeaconsStore } from "#client/stores/beaconsStore.ts"
 import type { ToolRequestDecision } from "#shared/permission-policy.ts"
-import { PendingToolRequestMessage, type PendingToolRequestHydrated } from "./PendingToolRequestMessage"
+import { PendingToolRequestMessage, type PendingToolRequestHydrated } from "#client/components/messages/PendingToolRequestMessage.tsx"
 
 function makeEntry(overrides: Partial<PendingToolRequestHydrated> = {}): PendingToolRequestHydrated {
   return {

@@ -1,7 +1,7 @@
 import { readFile, realpath, stat } from "node:fs/promises"
 import path from "node:path"
 import { isPathInside } from "#server/path-containment.ts"
-import type { DatasetFileReader, ResolvedDatasetFile } from "./dataset-ports"
+import type { DatasetFileReader, ResolvedDatasetFile } from "#server/genui/dataset-ports.ts"
 
 async function realpathOrNull(target: string): Promise<string | null> {
   return await realpath(target).catch(() => null)

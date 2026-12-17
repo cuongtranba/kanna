@@ -27,9 +27,9 @@ import type { TimerPort } from "#client/ports/timerPort.ts"
 import { clipboardAdapter } from "#client/adapters/clipboard.adapter.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { timerAdapter } from "#client/adapters/timer.adapter.ts"
-import { BeaconAliasEditButton, BeaconAliasForm } from "./BeaconAliasEditor"
-import { BeaconScopeEditor } from "./BeaconScopeEditor"
-import type { KannaState } from "./useKannaState"
+import { BeaconAliasEditButton, BeaconAliasForm } from "#client/app/BeaconAliasEditor.tsx"
+import { BeaconScopeEditor } from "#client/app/BeaconScopeEditor.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 
 const MINT_KEY = pendingActionKey("beacons.mintPairingCode")

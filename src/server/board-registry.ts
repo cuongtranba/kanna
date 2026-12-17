@@ -43,7 +43,7 @@ import {
   type UpdateCardPatch,
   type UpdateColumnPatch,
   type UpsertBindingInput,
-} from "./board-store"
+} from "#server/board-store.ts"
 
 export const DEFAULT_BOARD_PAGE_SIZE = 30
 

@@ -10,8 +10,8 @@ import {
   type InboxActivityItem,
   type InboxFilter,
   type InboxThread,
-} from "./types"
-import { INBOX_AUTONOMY_LEVELS } from "./autonomy"
+} from "#shared/inbox/types.ts"
+import { INBOX_AUTONOMY_LEVELS } from "#shared/inbox/autonomy.ts"
 import { HARNESS_PROBLEM_RETRY_ROUTES } from "#shared/harness-problem.ts"
 import { BUS_SOURCE_KINDS, type BusSource } from "#shared/service-bus/envelope.ts"
 import { jsonValueSchema } from "#shared/genui/json-schema.ts"

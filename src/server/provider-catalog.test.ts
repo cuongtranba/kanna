@@ -11,7 +11,7 @@ import {
   getServerProviderCatalog,
   SERVER_PROVIDERS,
   type ClaudeAuthPoolProbe,
-} from "./provider-catalog"
+} from "#server/provider-catalog.ts"
 import { resolveClaudeApiModelId, PROVIDERS } from "#shared/types.ts"
 import { log } from "#shared/log.ts"
 import type { LlmProviderSnapshot, CustomModelEntry } from "#shared/types.ts"

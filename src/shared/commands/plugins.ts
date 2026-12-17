@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { defineCommand, defineCommands, noParams, noResult, REMOTE_ALLOWED } from "./define"
-import { pluginsListResultSchema } from "./results/plugins"
+import { defineCommand, defineCommands, noParams, noResult, REMOTE_ALLOWED } from "#shared/commands/define.ts"
+import { pluginsListResultSchema } from "#shared/commands/results/plugins.ts"
 
 export const pluginsCommands = defineCommands(
   defineCommand("plugins.list", {

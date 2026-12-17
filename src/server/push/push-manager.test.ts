@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 import type { InboxThread } from "#shared/inbox/types.ts"
 import type { PushPayload } from "#shared/types.ts"
-import type { PushEvent, PushEventStore } from "./events"
+import type { PushEvent, PushEventStore } from "#server/push/events.ts"
 import {
   PushManager,
   type WebPushSender,
   type ObservedChat,
   type WebPushSubscriptionShape,
   type WebPushSendOptions,
-} from "./push-manager"
+} from "#server/push/push-manager.ts"
 
 class FakeStore implements PushEventStore {
   events: PushEvent[] = []

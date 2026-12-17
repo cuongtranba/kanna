@@ -12,7 +12,7 @@ import {
   type JetStreamStreamSettings,
   type ServiceBusSettingsPatch,
   type ServiceBusSettingsPublic,
-} from "./jetstream-config"
+} from "#shared/service-bus/jetstream-config.ts"
 import { assertParity } from "#shared/type-parity.ts"
 
 export const jetStreamStreamSettingsSchema = z.object({

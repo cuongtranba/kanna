@@ -8,11 +8,11 @@ import {
   unsubscribePush,
   urlBase64ToUint8Array,
   type PushSubscribeServerCall,
-} from "./pushClient"
+} from "#client/app/pushClient.ts"
 import { makeFakePushPort } from "#client/adapters/testing/makeFakePushPort.ts"
 import { makeFakeNotificationPort, makeFakeStoragePort } from "#client/adapters/testing/makeFakePorts.ts"
 import type { ClientCommand } from "#shared/protocol.ts"
-import type { SocketStatus } from "./socket"
+import type { SocketStatus } from "#client/app/socket.ts"
 import type { ServiceWorkerRegistrationLike } from "#client/ports/pushPort.ts"
 
 const VAPID_KEY = "BPg4MhSNQjK4FjoUf4f9Ye_K2gM4ahK_5BWj9rYjZ8sHbqJj9oKkrFHBwZJh1XJF8AaXh"

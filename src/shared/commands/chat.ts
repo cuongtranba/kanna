@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { defineCommand, defineCommands, noResult, REMOTE_ALLOWED, remoteExcluded } from "./define"
-import { chatIdParams, chatIdShape, projectIdShape } from "./fragments"
+import { defineCommand, defineCommands, noResult, REMOTE_ALLOWED, remoteExcluded } from "#shared/commands/define.ts"
+import { chatIdParams, chatIdShape, projectIdShape } from "#shared/commands/fragments.ts"
 import { commandOriginSchema } from "#shared/command-origin.schema.ts"
 import { agentProviderSchema } from "#shared/core-types.schema.ts"
 import { peerInboundModeSchema } from "#shared/peer-messaging/inbound.schema.ts"
@@ -13,8 +13,8 @@ import { datasetQueryOutcomeSchema } from "#shared/genui/protocol.ts"
 import { transcriptEntriesSchema, chatHistoryPageSchema } from "#shared/transcript-types.schema.ts"
 import { SUBAGENT_ENTRIES_PAGE_DEFAULT_LIMIT, SUBAGENT_ENTRIES_PAGE_MAX_LIMIT } from "#shared/subagent-types.ts"
 import { workflowRunSchema } from "#shared/workflow-types.schema.ts"
-import { backgroundTaskOutputReplySchema, chatIdResultSchema, chatSendResultSchema, queuedMessageResultSchema } from "./results/chat"
-import { okResultSchema } from "./results/common"
+import { backgroundTaskOutputReplySchema, chatIdResultSchema, chatSendResultSchema, queuedMessageResultSchema } from "#shared/commands/results/chat.ts"
+import { okResultSchema } from "#shared/commands/results/common.ts"
 
 const stackBindingSchema = z.object({
   projectId: z.string(),

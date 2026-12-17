@@ -11,7 +11,7 @@ import {
   SIDEBAR_SWIPE_PREVENT_MIN_DX,
   type SwipeGestureContext,
   type SwipePoint,
-} from "./sidebarSwipeGesture"
+} from "#client/app/sidebarSwipeGesture.ts"
 
 const MOBILE_CTX_CLOSED: SwipeGestureContext = {
   sidebarOpen: false,

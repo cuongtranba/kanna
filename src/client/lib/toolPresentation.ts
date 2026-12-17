@@ -21,8 +21,8 @@ import {
 } from "lucide-react"
 import type { NormalizedToolCall } from "#shared/types.ts"
 import { normalizeToolCall } from "#shared/tools.ts"
-import { formatBashCommandTitle, toTitleCase, truncateEndEllipsis } from "./formatters"
-import { stripWorkspacePath } from "./pathUtils"
+import { formatBashCommandTitle, toTitleCase, truncateEndEllipsis } from "#client/lib/formatters.ts"
+import { stripWorkspacePath } from "#client/lib/pathUtils.ts"
 
 type ToolKind = NormalizedToolCall["toolKind"]
 

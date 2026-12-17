@@ -15,7 +15,7 @@ import {
   type AppSettingsSnapshot,
   type McpServerConfig,
 } from "#shared/types.ts"
-import { buildAgentAppSettingsView } from "./server"
+import { buildAgentAppSettingsView } from "#server/server.ts"
 import { DEFAULT_TAB_MIN_WIDTH } from "#shared/pane-tab-width.ts"
 import { SERVICE_BUS_PUBLIC_DEFAULTS } from "#shared/service-bus/jetstream-config.ts"
 

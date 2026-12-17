@@ -1,5 +1,5 @@
 import type { PluginContext } from "@kanna/plugin"
-import { ThrowingPanel } from "./panel.client"
+import { ThrowingPanel } from "#server/__fixtures__/plugins/throwing/panel.client.tsx"
 
 export default function contribute(plugin: PluginContext) {
   plugin.addSurface("main", ThrowingPanel)

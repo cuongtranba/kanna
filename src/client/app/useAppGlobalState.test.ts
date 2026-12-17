@@ -4,7 +4,7 @@ import {
   getMostRecentProjectProvider,
   getProjectIdForChat,
   resolveComposeIntent,
-} from "./useAppGlobalState"
+} from "#client/app/useAppGlobalState.ts"
 import type { SidebarData } from "#shared/types.ts"
 
 type SidebarGroup = SidebarData["projectGroups"][number]

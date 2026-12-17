@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { downloadFile, shareViaWebShare } from "./actions"
-import type { PreviewSource } from "./types"
+import { downloadFile, shareViaWebShare } from "#client/components/messages/file-preview/actions.ts"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 import { makeFakeDomPort, makeFakeClipboardPort } from "#client/adapters/testing/makeFakePorts.ts"
 
 const SAMPLE: PreviewSource = {

@@ -3,7 +3,7 @@ import type { PeerChatOrigin } from "#shared/command-origin.ts"
 import type { KannaStatus } from "#shared/core-types.ts"
 import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
 import type { QueuedChatMessage } from "#shared/types.ts"
-import { PeerMessenger, type PeerChatInfo } from "./peer-messenger"
+import { PeerMessenger, type PeerChatInfo } from "#server/peer-messaging/peer-messenger.ts"
 
 interface StartedTurn {
   chatId: string

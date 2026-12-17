@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "#client/components/ui/t
 import type { ShareSummary } from "#shared/session-share/types.ts"
 import type { ClipboardPort } from "#client/ports/clipboardPort.ts"
 import { clipboardAdapter } from "#client/adapters/clipboard.adapter.ts"
-import { SharePopoverBodyStore } from "./SharePopoverBody.store"
+import { SharePopoverBodyStore } from "#client/components/share/SharePopoverBody.store.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { errorMessage } from "#shared/errors.ts"
 

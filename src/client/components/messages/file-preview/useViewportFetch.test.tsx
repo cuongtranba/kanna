@@ -3,7 +3,7 @@ import { describe, expect, test, beforeEach, afterEach, vi } from "vite-plus/tes
 import { useRef, act } from "react"
 import { createRoot } from "react-dom/client"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
-import { useViewportFetch, __clearViewportFetchCacheForTests, type ViewportFetchResult } from "./useViewportFetch"
+import { useViewportFetch, __clearViewportFetchCacheForTests, type ViewportFetchResult } from "#client/components/messages/file-preview/useViewportFetch.ts"
 
 type IOEntry = Partial<IntersectionObserverEntry> & { isIntersecting: boolean; target: Element }
 let observerCallbacks: Array<(entries: IOEntry[]) => void> = []

@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { MCP_SOURCE_MODES, type McpSource, type McpSourceInput, type McpSourcePatch } from "./types"
+import { MCP_SOURCE_MODES, type McpSource, type McpSourceInput, type McpSourcePatch } from "#shared/mcp-sources/types.ts"
 import { jsonObjectSchema, jsonValueSchema } from "#shared/genui/json-schema.ts"
 import { inboundHandlerSchema } from "#shared/inbound/handler.schema.ts"
 import { INBOX_AUTONOMY_LEVELS } from "#shared/inbox/autonomy.ts"

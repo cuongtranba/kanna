@@ -13,8 +13,8 @@ import { handleTextInputKeyDown } from "#client/lib/settings-input.ts"
 import { cn } from "#client/lib/utils.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useProvidersSectionStore } from "#client/stores/providersSectionStore.ts"
-import type { KannaState } from "./useKannaState"
-import { LLM_PROVIDER_READ_KEY } from "./useAppGlobalState"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { LLM_PROVIDER_READ_KEY } from "#client/app/useAppGlobalState.ts"
 
 const LLM_PROVIDER_WRITE_KEY = "settings.writeLlmProvider"
 

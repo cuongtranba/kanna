@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { createBoardRegistry, type BoardRegistry } from "./board-registry"
-import { createBoardStore } from "./board-store.adapter"
-import type { BoardStore } from "./board-store"
-import { cardBranchName, cardWorktreeDir, startWork, startWorkView, type StartWorkDeps } from "./board-start-work"
+import { createBoardRegistry, type BoardRegistry } from "#server/board-registry.ts"
+import { createBoardStore } from "#server/board-store.adapter.ts"
+import type { BoardStore } from "#server/board-store.ts"
+import { cardBranchName, cardWorktreeDir, startWork, startWorkView, type StartWorkDeps } from "#server/board-start-work.ts"
 import type { BoardTemplateDefinition } from "#shared/boards/types.ts"
 import type { GitWorktree, StackBinding } from "#shared/types.ts"
-import type { AddWorktreeOpts } from "./worktree-store.adapter"
+import type { AddWorktreeOpts } from "#server/worktree-store.adapter.ts"
 
 const DEFINITION: BoardTemplateDefinition = {
   columns: [

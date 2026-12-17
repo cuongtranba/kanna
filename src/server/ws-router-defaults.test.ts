@@ -4,8 +4,8 @@ import {
   buildFallbackLlmProvider,
   buildResolvedAppSettings,
   applyFallbackSettingsPatch,
-} from "./ws-router-defaults"
-import { defaultAppSettingsSnapshot } from "./app-settings"
+} from "#server/ws-router-defaults.ts"
+import { defaultAppSettingsSnapshot } from "#server/app-settings.ts"
 import type { AppSettingsSnapshot, SubagentInput } from "#shared/types.ts"
 
 

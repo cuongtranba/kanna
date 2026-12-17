@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import { AgentCoordinator } from "./agent-coordinator"
-import type { HarnessEvent } from "./harness-types"
+import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import type { HarnessEvent } from "#server/harness-types.ts"
 import type { LlmProviderSnapshot, SlashCommand, TranscriptEntry } from "#shared/types.ts"
-import type { ChatAutomationEvent } from "./auto-continue/events"
-import { AsyncEventQueue } from "./test-helpers/async-event-queue"
-import { waitFor } from "./test-helpers/wait-for"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 
 function createFakeStore() {
   const chat = {

@@ -1,6 +1,6 @@
-import { claudeAutoCompactWindowOf, claudeCodeModeOf, type AgentAppSettingsView } from "./agent-app-settings-view"
+import { claudeAutoCompactWindowOf, claudeCodeModeOf, type AgentAppSettingsView } from "#server/agent-app-settings-view.ts"
 import type { SlashCommand } from "@anthropic-ai/claude-agent-sdk"
-import type { LoopTaskPort } from "./kanna-mcp"
+import type { LoopTaskPort } from "#server/kanna-mcp.ts"
 
 import type { JsonValue } from "#shared/json.ts"
 import type {
@@ -16,33 +16,33 @@ import { resolveModelPrice, stripModelVariantSuffix } from "#shared/token-pricin
 import type { ModelPrice } from "#shared/token-pricing.ts"
 import { maskOauthKey } from "#shared/mask-oauth-key.ts"
 import { log } from "#shared/log.ts"
-import { pickOAuthTokenOrRefuse } from "./oauth-errors"
-import type { ClaudeSessionHandle, HarnessTurn, HarnessToolRequest } from "./harness-types"
-import { inboxToolPolicyOf } from "./claude-inbox-guard"
-import type { PeerMessenger } from "./peer-messaging/peer-messenger"
-import { ClaudeSessionState } from "./claude-session-state"
-import type { ActiveTurn, SessionBackgroundTask } from "./claude-session-state"
-import type { KannaMcpArgs, KannaMcpDelegationContext, SetupLoopHandlerResult } from "./kanna-mcp"
-import type { LoopSetupInput } from "./loop-template"
-import type { BoardRegistry } from "./board-registry"
-import type { InboxRegistry } from "./inbox/inbox-registry"
-import type { BeaconRegistry } from "./beacon-registry"
+import { pickOAuthTokenOrRefuse } from "#server/oauth-errors.ts"
+import type { ClaudeSessionHandle, HarnessTurn, HarnessToolRequest } from "#server/harness-types.ts"
+import { inboxToolPolicyOf } from "#server/claude-inbox-guard.ts"
+import type { PeerMessenger } from "#server/peer-messaging/peer-messenger.ts"
+import { ClaudeSessionState } from "#server/claude-session-state.ts"
+import type { ActiveTurn, SessionBackgroundTask } from "#server/claude-session-state.ts"
+import type { KannaMcpArgs, KannaMcpDelegationContext, SetupLoopHandlerResult } from "#server/kanna-mcp.ts"
+import type { LoopSetupInput } from "#server/loop-template.ts"
+import type { BoardRegistry } from "#server/board-registry.ts"
+import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
+import type { BeaconRegistry } from "#server/beacon-registry.ts"
 import type { BeaconConfig } from "#shared/beacon-config.ts"
-import type { LoopState } from "./auto-continue/read-model"
-import { toArmedLoopInfo } from "./claude-loop-commands"
+import type { LoopState } from "#server/auto-continue/read-model.ts"
+import { toArmedLoopInfo } from "#server/claude-loop-commands.ts"
 import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
-import type { SubagentOrchestrator } from "./subagent-orchestrator"
-import type { TunnelGateway } from "./cloudflare-tunnel/gateway"
-import type { ToolCallbackService } from "./tool-callback"
-import type { startClaudeSession as StartClaudeSessionFn, CompactionEvent } from "./claude-session-start"
+import type { SubagentOrchestrator } from "#server/subagent-orchestrator.ts"
+import type { TunnelGateway } from "#server/cloudflare-tunnel/gateway.ts"
+import type { ToolCallbackService } from "#server/tool-callback.ts"
+import type { startClaudeSession as StartClaudeSessionFn, CompactionEvent } from "#server/claude-session-start.ts"
 import { FULL_ACCESS_HARNESS } from "#shared/harness-profile.ts"
-import { harnessSpawnKey, type HarnessBoundary } from "./harness-boundary"
-import type { OAuthBearers } from "./claude-session-config-helpers"
-import { isGenUIEnabled } from "./genui/genui-config"
-import { chatProblemContext, reportHarnessProblem, type HarnessProblemPort } from "./harness-problem-reporter"
-import { endpointEnvOf, endpointKeyOf, endpointSpawnFingerprint, resolveSdkEndpoint } from "./sdk-endpoint"
+import { harnessSpawnKey, type HarnessBoundary } from "#server/harness-boundary.ts"
+import type { OAuthBearers } from "#server/claude-session-config-helpers.ts"
+import { isGenUIEnabled } from "#server/genui/genui-config.ts"
+import { chatProblemContext, reportHarnessProblem, type HarnessProblemPort } from "#server/harness-problem-reporter.ts"
+import { endpointEnvOf, endpointKeyOf, endpointSpawnFingerprint, resolveSdkEndpoint } from "#server/sdk-endpoint.ts"
 import type { CustomProviderCredential } from "#shared/custom-providers.ts"
-import type { McpSkillAccess } from "./mcp-skills/mcp-skill-access"
+import type { McpSkillAccess } from "#server/mcp-skills/mcp-skill-access.ts"
 
 const SELF_WAKE_PROVENANCE_PREFIX = "self-wake:"
 
@@ -109,7 +109,7 @@ export interface SpawnClaudeTurnDeps {
   armCron: (chatId: string, command: string) => Promise<{ jobId: string }>
   updateCron?: (chatId: string, jobId: string, patch: import("#shared/cron/types.ts").CronJobPatch) => Promise<void>
   stopLoop: (chatId: string, reason: "goal_met" | "user_send" | "chat_deleted") => Promise<void>
-  resumeLoop: (chatId: string) => Promise<import("./loop-wake-recovery").ResumeLoopResult>
+  resumeLoop: (chatId: string) => Promise<import("#server/loop-wake-recovery.ts").ResumeLoopResult>
   resolveChatPolicy: (chatId: string) => ChatPermissionPolicy
   getCostBaselineUsd: (chatId: string) => number | undefined
   runClaudeSession: (session: ClaudeSessionState) => void

@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom"
 import type { InboxActivityItem, InboxThread } from "#shared/inbox/types.ts"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { useInboxStore } from "#client/stores/inboxStore.ts"
-import { InboxPage } from "./InboxPage"
+import { InboxPage } from "#client/app/InboxPage.tsx"
 
 function thread(id: string, overrides: Partial<InboxThread> = {}): InboxThread {
   return {

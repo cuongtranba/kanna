@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { CronSkipCoalescer, SKIP_FLUSH_WINDOW_MS } from "./skip-coalescer"
+import { CronSkipCoalescer, SKIP_FLUSH_WINDOW_MS } from "#server/cron/skip-coalescer.ts"
 
 const CHAT = "chat-1"
 const JOB = "cron-abc"

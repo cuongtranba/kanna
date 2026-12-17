@@ -14,8 +14,8 @@ import { isMobileViewport } from "#client/lib/viewport.ts"
 import { usePaneDragStore } from "#client/stores/paneDragStore.ts"
 import { useViewportStore } from "#client/stores/viewportStore.ts"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "#client/components/ui/resizable.tsx"
-import { flattenLayoutForMobile } from "./mobileLayout"
-import type { PaneDropIntent } from "./paneDropGeometry"
+import { flattenLayoutForMobile } from "#client/components/panes/mobileLayout.ts"
+import type { PaneDropIntent } from "#client/components/panes/paneDropGeometry.ts"
 
 
 export interface SplitContainerProps {

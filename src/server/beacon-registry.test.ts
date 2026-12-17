@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import type { JsonValue } from "#shared/json.ts"
 import { UPDATE_PROTOCOL, type BeaconFrame } from "#shared/beacon-protocol.ts"
 import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
-import { createBeaconRegistry, STALE_MS, type BeaconRequestSink, type BeaconSocket } from "./beacon-registry"
+import { createBeaconRegistry, STALE_MS, type BeaconRequestSink, type BeaconSocket } from "#server/beacon-registry.ts"
 
 type SendPayload = Parameters<BeaconSocket["send"]>[0]
 

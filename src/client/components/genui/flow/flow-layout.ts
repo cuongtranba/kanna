@@ -1,7 +1,7 @@
 import type { ElkExtendedEdge, ElkNode } from "elkjs/lib/elk-api"
 import type { FlowDiagramProps, FlowEdge, FlowNode } from "#shared/genui/index.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
-import { flowFileLabel, flowNodeChrome, FLOW_NODE_METRICS } from "./flow-kinds"
+import { flowFileLabel, flowNodeChrome, FLOW_NODE_METRICS } from "#client/components/genui/flow/flow-kinds.tsx"
 
 export type FlowDirection = "LR" | "TB"
 

@@ -1,5 +1,5 @@
 
-import type { MermaidErrorDetail } from "./mermaidError"
+import type { MermaidErrorDetail } from "#shared/mermaidError.ts"
 
 const TOKEN_CHARACTERS: Readonly<Record<string, string>> = {
   PS: "(",

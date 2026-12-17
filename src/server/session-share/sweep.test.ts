@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { startSnapshotSweep } from "./sweep"
-import type { SessionShareService } from "./index"
+import { startSnapshotSweep } from "#server/session-share/sweep.ts"
+import type { SessionShareService } from "#server/session-share/index.ts"
 
 describe("startSnapshotSweep", () => {
   test("runs once immediately on start", async () => {
