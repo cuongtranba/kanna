@@ -147,9 +147,9 @@ test("rows from same-name repositories carry owner labels that tell them apart",
   expect(beta).toContain("beta")
 })
 
-test("New session stays disabled until a project is chosen and then starts in that project only", async () => {
+test("Create empty session stays disabled until a project is chosen and then creates an empty session in that project only", async () => {
   const harness = await mount()
-  const start = button(harness.container, "New session")
+  const start = button(harness.container, "Create empty session")
   expect(start.disabled).toBe(true)
   const picker = harness.container.querySelector('select[aria-label="Project for the new session"]')
   if (!(picker instanceof HTMLSelectElement)) throw new Error("no project picker")
@@ -157,8 +157,8 @@ test("New session stays disabled until a project is chosen and then starts in th
     picker.value = "p-beta"
     picker.dispatchEvent(new Event("change", { bubbles: true }))
   })
-  expect(button(harness.container, "New session").disabled).toBe(false)
-  await click(button(harness.container, "New session"))
+  expect(button(harness.container, "Create empty session").disabled).toBe(false)
+  await click(button(harness.container, "Create empty session"))
   expect(harness.created).toEqual(["p-beta"])
 })
 
@@ -170,7 +170,7 @@ test("with no projects Home offers Open project, Create project and Import Claud
   expect(harness.navigations).toEqual(["projects", "create-project", "import"])
 })
 
-test("while reconnecting Home keeps the last sessions, says they may be stale and holds New session without losing the draft", async () => {
+test("while reconnecting Home keeps the last sessions, says they may be stale and holds the start without losing the draft", async () => {
   const harness = await mount({ offline: true })
   expect(sessionRowIds(harness.container)).toHaveLength(6)
   expect(harness.container.querySelector('[role="status"]')?.textContent).toContain("Reconnecting")
@@ -185,7 +185,7 @@ test("while reconnecting Home keeps the last sessions, says they may be stale an
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, "Fix the import")
     field.dispatchEvent(new Event("input", { bubbles: true }))
   })
-  expect(button(harness.container, "New session").disabled).toBe(true)
+  expect(button(harness.container, "Start and send").disabled).toBe(true)
   await act(async () => {
     field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", metaKey: true, bubbles: true, cancelable: true }))
   })

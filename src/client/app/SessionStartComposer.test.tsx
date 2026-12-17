@@ -75,7 +75,7 @@ async function pressSubmitKeys(field: HTMLTextAreaElement, isComposing = false):
   })
 }
 
-test("pressing New session twice while the first start is in flight starts one session", async () => {
+test("pressing Start and send twice while the first start is in flight starts one session", async () => {
   const starts: string[] = []
   const pending = deferred()
   view = await mountView(createElement(SessionStartComposer, props({
@@ -85,8 +85,8 @@ test("pressing New session twice while the first start is in flight starts one s
     },
   })))
   await typeInto(draftField(view.container), "Fix the flaky test")
-  await clickOn(buttonNamed(view.container, "New session"))
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   await act(async () => pending.resolve("chat-1"))
   expect(starts).toEqual(["p-alpha:Fix the flaky test"])
 })
@@ -111,15 +111,15 @@ test("Cmd+Enter pressed twice while the first start is in flight starts one sess
 test("a start that fails keeps the typed draft and says why", async () => {
   view = await mountView(createElement(SessionStartComposer, props({ onStart: async () => { throw new Error("socket closed") } })))
   await typeInto(draftField(view.container), "Keep this text")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   expect(draftField(view.container).value).toBe("Keep this text")
   expect(alertText(view.container)).toContain("socket closed")
-  expect(buttonNamed(view.container, "New session").disabled).toBe(false)
+  expect(buttonNamed(view.container, "Start and send").disabled).toBe(false)
 })
 
 test("a blank session that fails to open says why instead of failing silently", async () => {
   view = await mountView(createElement(SessionStartComposer, props({ onStart: async () => { throw new Error("project is gone") } })))
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Create empty session"))
   expect(alertText(view.container)).toContain("project is gone")
 })
 
@@ -128,7 +128,7 @@ test("a successful start clears that project's draft and leaves another project'
   await typeInto(draftField(view.container), "Beta plan")
   await view.render(createElement(SessionStartComposer, props()))
   await typeInto(draftField(view.container), "Alpha plan")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   expect(draftField(view.container).value).toBe("")
   await view.render(createElement(SessionStartComposer, props({ scope: "project:p-beta", fixedProjectId: "p-beta" })))
   expect(draftField(view.container).value).toBe("Beta plan")
@@ -142,9 +142,9 @@ test("an empty draft starts a blank session in the chosen project", async () => 
       return "chat-blank"
     },
   })))
-  expect(buttonNamed(view.container, "New session").disabled).toBe(true)
+  expect(buttonNamed(view.container, "Create empty session").disabled).toBe(true)
   await chooseProject(view.container, "p-beta")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Create empty session"))
   expect(starts).toEqual(["p-beta:"])
 })
 
@@ -191,7 +191,7 @@ test("a start that is still on screen when it is acknowledged opens the new sess
   const opened: string[] = []
   view = await mountView(createElement(SessionStartComposer, props({ onStart: async () => "chat-7", onOpen: (projectId, chatId) => { opened.push(`${projectId}:${chatId}`) } })))
   await typeInto(draftField(view.container), "Go")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   expect(opened).toEqual(["p-alpha:chat-7"])
 })
 
@@ -204,7 +204,7 @@ test("a start acknowledged after Home moved to another project neither navigates
   })))
   await chooseProject(view.container, "p-alpha")
   await typeInto(draftField(view.container), "Alpha task")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   await chooseProject(view.container, "p-beta")
   await typeInto(draftField(view.container), "Beta words")
   await act(async () => pending.resolve("chat-alpha"))
@@ -222,7 +222,7 @@ test("a start that fails after Home moved to another project shows its error onl
   view = await mountView(createElement(SessionStartComposer, homeProps({ onStart: () => pending.promise })))
   await chooseProject(view.container, "p-alpha")
   await typeInto(draftField(view.container), "Alpha task")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   await chooseProject(view.container, "p-beta")
   await act(async () => pending.reject(new Error("rate limited")))
   expect(alertText(view.container)).toBeNull()
@@ -236,7 +236,7 @@ test("editing the draft while its start is in flight keeps the page, keeps the t
   const pending = deferred()
   view = await mountView(createElement(SessionStartComposer, props({ onStart: () => pending.promise, onOpen: (projectId, chatId) => { opened.push(`${projectId}:${chatId}`) } })))
   await typeInto(draftField(view.container), "First thought")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   await typeInto(draftField(view.container), "First thought, then a follow-up")
   await act(async () => pending.resolve("chat-1"))
   expect(opened).toEqual([])
@@ -250,7 +250,7 @@ test("a start whose draft was edited and then failed keeps the newer text and sa
   const pending = deferred()
   view = await mountView(createElement(SessionStartComposer, props({ onStart: () => pending.promise, onOpen: (_projectId, chatId) => { opened.push(chatId) } })))
   await typeInto(draftField(view.container), "Draft one")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   await typeInto(draftField(view.container), "Draft two")
   await act(async () => pending.reject(new Error("rate limited")))
   expect(opened).toEqual([])
@@ -264,7 +264,7 @@ test("switching Home from A to B and back to A while A's start is in flight does
   view = await mountView(createElement(SessionStartComposer, homeProps({ onStart: () => pending.promise, onOpen: (projectId, chatId) => { opened.push(`${projectId}:${chatId}`) } })))
   await chooseProject(view.container, "p-alpha")
   await typeInto(draftField(view.container), "Alpha task")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   await chooseProject(view.container, "p-beta")
   await chooseProject(view.container, "p-alpha")
   await act(async () => pending.resolve("chat-alpha"))
@@ -281,7 +281,7 @@ test("moving focus to another pane while the start is in flight does not navigat
   otherPane.textContent = "Other pane"
   document.body.appendChild(otherPane)
   await typeInto(draftField(view.container), "Alpha task")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   const field = draftField(view.container)
   await act(async () => {
     field.focus()
@@ -298,7 +298,7 @@ test("an edit to another project's draft does not stop a start that is still wan
   const pending = deferred()
   view = await mountView(createElement(SessionStartComposer, props({ onStart: () => pending.promise, onOpen: (_projectId, chatId) => { opened.push(chatId) } })))
   await typeInto(draftField(view.container), "Alpha task")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   await act(async () => useSessionScopeStore.getState().editDraft("p-beta", "Beta elsewhere"))
   await act(async () => pending.resolve("chat-alpha"))
   expect(opened).toEqual(["chat-alpha"])
@@ -309,7 +309,7 @@ test("leaving the page before the start is acknowledged does not navigate", asyn
   const pending = deferred()
   view = await mountView(createElement(SessionStartComposer, props({ onStart: () => pending.promise, onOpen: (_projectId, chatId) => { opened.push(chatId) } })))
   await typeInto(draftField(view.container), "Background work")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   view.unmount()
   view = null
   await act(async () => pending.resolve("chat-bg"))
@@ -323,9 +323,9 @@ test("the project page for another project does not inherit a start still in fli
   const pending = deferred()
   view = await mountView(createElement(SessionStartComposer, props({ onStart: () => pending.promise, onOpen: (_projectId, chatId) => { opened.push(chatId) } })))
   await typeInto(draftField(view.container), "Alpha work")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   await view.render(createElement(SessionStartComposer, props({ scope: "project:p-beta", fixedProjectId: "p-beta", onStart: () => pending.promise, onOpen: (_projectId, chatId) => { opened.push(chatId) } })))
-  expect(buttonNamed(view.container, "New session").disabled).toBe(false)
+  expect(buttonNamed(view.container, "Create empty session").disabled).toBe(false)
   await act(async () => pending.resolve("chat-alpha"))
   expect(opened).toEqual([])
   expect(view.container.textContent).not.toContain("Open session")
@@ -346,7 +346,7 @@ test("a chosen project whose folder disappears keeps the draft and the target, s
   await chooseProject(view.container, "p-alpha")
   await typeInto(draftField(view.container), "Plan the release")
   await view.render(createElement(SessionStartComposer, homeProps({ onStart, projects: withAlphaFolder(true) })))
-  expect(view.container.querySelector('[role="status"]')?.textContent).toBe("/work/alpha/kanna-app is missing or is not a folder. Your text is kept. Restore the folder and press New session, or choose another project.")
+  expect(view.container.querySelector('[role="status"]')?.textContent).toBe("/work/alpha/kanna-app is missing or is not a folder. Your text is kept. Restore the folder and try again, or choose another project.")
   expect(draftField(view.container).value).toBe("Plan the release")
   const picker = view.container.querySelector('select[aria-label="Project for the new session"]')
   if (!(picker instanceof HTMLSelectElement)) throw new Error("no project picker")
@@ -354,7 +354,7 @@ test("a chosen project whose folder disappears keeps the draft and the target, s
   expect(picker.selectedOptions[0]?.textContent).toBe("kanna-app · alpha (folder missing)")
   await view.render(createElement(SessionStartComposer, homeProps({ onStart, projects: withAlphaFolder(false) })))
   expect(view.container.querySelector('[role="status"]')).toBeNull()
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   expect(starts).toEqual(["p-alpha:Plan the release"])
 })
 
@@ -363,9 +363,9 @@ test("a start the server refuses because the folder is gone shows one recovery n
   view = await mountView(createElement(SessionStartComposer, homeProps({ projects: withAlphaFolder(true), onStart })))
   await chooseProject(view.container, "p-alpha")
   await typeInto(draftField(view.container), "Keep me")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   expect(alertText(view.container)).toBeNull()
-  expect([...view.container.querySelectorAll('[role="status"]')].map((node) => node.textContent)).toEqual(["/work/alpha/kanna-app is missing or is not a folder. Your text is kept. Restore the folder and press New session, or choose another project."])
+  expect([...view.container.querySelectorAll('[role="status"]')].map((node) => node.textContent)).toEqual(["/work/alpha/kanna-app is missing or is not a folder. Your text is kept. Restore the folder and try again, or choose another project."])
   expect(draftField(view.container).value).toBe("Keep me")
   await view.render(createElement(SessionStartComposer, homeProps({ projects: withAlphaFolder(false), onStart })))
   expect(view.container.querySelector('[role="status"]')).toBeNull()
@@ -376,7 +376,7 @@ test("a start that fails for another reason still shows that error", async () =>
   view = await mountView(createElement(SessionStartComposer, homeProps({ onStart: async () => { throw new Error("Kanna lost the connection before the session started.") } })))
   await chooseProject(view.container, "p-alpha")
   await typeInto(draftField(view.container), "Keep me")
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   expect(alertText(view.container)).toBe("Kanna lost the connection before the session started. Your text is still here.")
 })
 
@@ -384,7 +384,7 @@ test("a missing folder in one project leaves a same-named project in another fol
   view = await mountView(createElement(SessionStartComposer, homeProps({ projects: withAlphaFolder(true) })))
   await chooseProject(view.container, "p-beta")
   expect(view.container.querySelector('[role="status"]')).toBeNull()
-  expect(buttonNamed(view.container, "New session").disabled).toBe(false)
+  expect(buttonNamed(view.container, "Create empty session").disabled).toBe(false)
 })
 
 test("a chosen project that gets hidden keeps the draft and the target, cannot start, and is back once reopened", async () => {
@@ -399,10 +399,10 @@ test("a chosen project that gets hidden keeps the draft and the target, cannot s
   await view.render(createElement(SessionStartComposer, homeProps({ onStart, projects: PROJECTS.filter((project) => project.projectId !== "p-alpha") })))
   expect(view.container.querySelector('[role="status"]')?.textContent).toBe("This project is hidden or no longer saved. Your text is kept. Reopen its folder from Projects, or choose another project.")
   expect(draftField(view.container).value).toBe("Hidden then back")
-  expect(buttonNamed(view.container, "New session").disabled).toBe(true)
-  await clickOn(buttonNamed(view.container, "New session"))
+  expect(buttonNamed(view.container, "Start and send").disabled).toBe(true)
+  await clickOn(buttonNamed(view.container, "Start and send"))
   expect(starts).toEqual([])
   await view.render(createElement(SessionStartComposer, homeProps({ onStart })))
-  await clickOn(buttonNamed(view.container, "New session"))
+  await clickOn(buttonNamed(view.container, "Start and send"))
   expect(starts).toEqual(["p-alpha:Hidden then back"])
 })

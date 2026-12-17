@@ -64,7 +64,7 @@ test("a share link opens a read-only transcript with no app controls, and the lo
   await expect(visitor.locator("[data-sidebar]")).toHaveCount(0)
   await expect(visitor.locator("[contenteditable='true'], textarea, input")).toHaveCount(0)
   await expect(visitor.getByRole("link")).toHaveCount(0)
-  await expect(visitor.getByRole("button", { name: /New session|Settings|Search/ })).toHaveCount(0)
+  await expect(visitor.getByRole("button", { name: /New session|Create empty session|Settings|Search/ })).toHaveCount(0)
   expect(sockets).toEqual([])
 
   await visitor.goto(`${boot.baseUrl}/chat/${chatId}`)

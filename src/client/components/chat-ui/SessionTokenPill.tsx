@@ -27,12 +27,12 @@ export function SessionTokenPill({ totals, className }: SessionTokenPillProps) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={buildAriaLabel(totals, cacheLabel, costLabel)}
           className={cn(
             "inline-flex min-h-[36px] cursor-pointer touch-manipulation items-center gap-1.5 rounded-md bg-muted/30 px-2.5 py-1.5 text-xs tabular-nums text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             className,
           )}
         >
+          <span className="sr-only">Session tokens: </span>
           <Stat label="in" value={formatContextWindowTokens(totals.inputTokens)} />
           <Separator />
           <Stat label="out" value={formatContextWindowTokens(totals.outputTokens)} />
@@ -74,14 +74,14 @@ export function SessionTokenPill({ totals, className }: SessionTokenPillProps) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <span className="inline-flex items-baseline gap-1 tabular-nums">
-      <span className="font-medium text-foreground">{value}</span>
+      <span className="font-medium text-foreground">{value}</span>{" "}
       <span>{label}</span>
     </span>
   )
 }
 
 function Separator() {
-  return <span aria-hidden="true" className="text-muted-foreground/50">·</span>
+  return <>{" "}<span aria-hidden="true" className="size-0.5 shrink-0 rounded-full bg-muted-foreground/50" /></>
 }
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -91,19 +91,4 @@ function Row({ label, value }: { label: string; value: string }) {
       <span className="font-medium tabular-nums text-foreground">{value}</span>
     </div>
   )
-}
-
-function buildAriaLabel(
-  totals: SessionTotals,
-  cacheLabel: string | null,
-  costLabel: string | null,
-): string {
-  const parts = [
-    `Input ${formatContextWindowTokens(totals.inputTokens)}`,
-    `Output ${formatContextWindowTokens(totals.outputTokens)}`,
-    `Cache ${formatContextWindowTokens(totals.cachedTokens)}`,
-  ]
-  if (cacheLabel !== null) parts.push(`hit ${cacheLabel}`)
-  if (costLabel !== null) parts.push(`cost ${costLabel}`)
-  return `Session tokens: ${parts.join(", ")}`
 }

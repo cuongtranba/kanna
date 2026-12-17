@@ -1081,11 +1081,11 @@
 
   @keyframes shiny-pulse {
     0%, 100% {
-      opacity: 0.55;
+      color: var(--muted-foreground);
     }
 
     50% {
-      opacity: 1;
+      color: var(--foreground);
     }
   }
 

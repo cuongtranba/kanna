@@ -108,7 +108,7 @@ export function RailPrimaryNav({ keybindings, pluginItems, currentProject, onCre
     <nav aria-label="Workspace" className="flex shrink-0 flex-col gap-0.5 px-[7px] pb-1 pt-2">
       <RailNavButton
         icon={SquarePen}
-        label="New session"
+        label={currentProject ? "Create empty session" : "New session"}
         detail={currentProject ? ` in ${currentProject.label}` : ", choose a project"}
         emphasis
         onClick={newSession}

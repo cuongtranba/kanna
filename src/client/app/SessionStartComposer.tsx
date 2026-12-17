@@ -32,7 +32,7 @@ function unavailableNotice(chosen: ProjectOption | null, unlisted: boolean, canC
   const alternative = canChooseAnother ? ", or choose another project" : ""
   if (unlisted) return `This project is hidden or no longer saved. Your text is kept. Reopen its folder from Projects${alternative}.`
   if (!chosen?.folderMissing) return null
-  return `${chosen.displayPath} is missing or is not a folder. Your text is kept. Restore the folder and press New session${alternative}.`
+  return `${chosen.displayPath} is missing or is not a folder. Your text is kept. Restore the folder and try again${alternative}.`
 }
 
 
@@ -151,7 +151,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
           </label>
         ) : <p id={hintId} className="min-w-0 flex-1 break-words text-xs text-muted-foreground">{hint}</p>}
         <Button className="gap-1.5 shrink-0" disabled={!chosen || offline} pending={pending} aria-describedby={hint ? hintId : undefined} onClick={submit}>
-          <Plus aria-hidden className="size-4" />New session
+          <Plus aria-hidden className="size-4" />{hasDraft ? "Start and send" : "Create empty session"}
         </Button>
       </div>
       {fixedProjectId === undefined && hint ? <p id={hintId} className="mt-2 break-words text-xs text-muted-foreground">{hint}</p> : null}

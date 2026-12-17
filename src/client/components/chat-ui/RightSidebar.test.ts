@@ -182,20 +182,20 @@ describe("RightSidebar", () => {
 
     expect(markup).toContain("Commit message (override)")
     expect(markup).not.toContain("No file changes.")
-    expect(markup).toContain("Open branch switcher")
+    expect(markup).toContain("open branch switcher")
     expect(markup).toContain("Pull")
     expect(markup).toContain("3")
     expect(markup).not.toContain("Publish Branch")
   })
 
-  test("renders the branch switcher affordance", () => {
-    const markup = renderToStaticMarkup(createElement(
+  function sidebarHeader(diffs: Parameters<typeof RightSidebar>[0]["diffs"]): string {
+    return renderToStaticMarkup(createElement(
       TooltipProvider,
       null,
       createElement(RightSidebar, {
         projectId: "project-1",
         checkout: { ownerKey: "project-1", repoLabel: "project", worktreeName: null, path: "/tmp/project" },
-        diffs: { status: "unknown", files: [], branchHistory: { entries: [] } },
+        diffs,
         editorLabel: "Cursor",
         diffRenderMode: "unified",
         wrapLines: false,
@@ -225,8 +225,34 @@ describe("RightSidebar", () => {
         onWrapLinesChange: () => {},
       })
     ))
+  }
 
-    expect(markup).toContain("Open branch switcher")
+  test("a folder that is not a git repository says so and offers Init Git, never a detached HEAD or a branch switcher", () => {
+    const markup = sidebarHeader({ status: "no_repo", files: [], branchHistory: { entries: [] } })
+    expect(markup).toContain("Not a git repository")
+    expect(markup).toContain("Init Git")
+    expect(markup).not.toContain("Detached HEAD")
+    expect(markup).not.toContain("open branch switcher")
+  })
+
+  test("a repository with no branch checked out reads Detached HEAD, and the switcher's name starts with that text", () => {
+    const markup = sidebarHeader({ status: "ready", files: [], branchHistory: { entries: [] } })
+    expect(markup).toContain('aria-label="Detached HEAD, open branch switcher"')
+    expect(markup).not.toContain("Not a git repository")
+    expect(markup).not.toContain("Init Git")
+  })
+
+  test("a repository on a branch names that branch in the switcher", () => {
+    const markup = sidebarHeader({ status: "ready", branchName: "feature/rail", files: [], branchHistory: { entries: [] } })
+    expect(markup).toContain('aria-label="feature/rail, open branch switcher"')
+    expect(markup).not.toContain("Detached HEAD")
+  })
+
+  test("before git status arrives the header claims neither a branch nor a detached HEAD", () => {
+    const markup = sidebarHeader({ status: "unknown", files: [], branchHistory: { entries: [] } })
+    expect(markup).toContain("Checking repository…")
+    expect(markup).not.toContain("Detached HEAD")
+    expect(markup).not.toContain("Init Git")
   })
 
   test("shows push to github for an unpublished local branch without a remote", () => {

@@ -98,14 +98,14 @@ test("Overview links to the project's boards and to the stacks it belongs to", a
   expect(recorded.navigations).toEqual(["/boards/p-alpha", "/stacks/s1"])
 })
 
-test("while reconnecting the project page keeps its sessions and holds New session", async () => {
+test("while reconnecting the project page keeps its sessions and holds the start", async () => {
   const recorded = recorder()
   view = await mountView(createElement(ProjectView, { ...projectProps("p-alpha", "overview", recorded), offline: true }))
   expect(sessionRowIds(view.container).sort()).toEqual(["i1", "st1", "w1", "wt1"])
   expect(view.container.querySelector('[role="status"]')?.textContent).toContain("Reconnecting")
   const composer = view.container.querySelector('[aria-label="Start a session"]')
   if (!(composer instanceof HTMLElement)) throw new Error("no composer")
-  expect(buttonNamed(composer, "New session").disabled).toBe(true)
+  expect(buttonNamed(composer, "Create empty session").disabled).toBe(true)
 })
 
 const ALPHA_PATH = "/work/alpha/kanna-app"
@@ -278,9 +278,49 @@ test("the start hint says an empty start opens an empty session and a draft is s
   view = await mountView(createElement(ProjectView, projectProps("p-alpha", "overview", recorder())))
   const composer = view.container.querySelector('[aria-label="Start a session"]')
   if (!(composer instanceof HTMLElement)) throw new Error("no composer")
-  const start = buttonNamed(composer, "New session")
+  const start = buttonNamed(composer, "Create empty session")
   const hint = () => document.getElementById(start.getAttribute("aria-describedby") ?? "")?.textContent
   expect(hint()).toBe("Opens an empty session in kanna-app · alpha (main checkout). Nothing runs until you send a message.")
   await typeInto(composerField(view.container), "Plan the alpha release")
+  expect(start.textContent).toBe("Start and send")
   expect(hint()).toBe("Starts a session in kanna-app · alpha (main checkout) and sends this as its first message.")
+})
+
+test("the header's New session only focuses, while the composer's Start and send starts its own same-named project exactly once and keeps the draft when the start fails", async () => {
+  const recorded = recorder()
+  const started: Array<[string, string]> = []
+  let failNext = true
+  const props = (projectId: "p-alpha" | "p-beta"): ProjectViewProps => ({
+    ...projectProps(projectId, "overview", recorded),
+    onStart: async (target, content) => {
+      started.push([target, content])
+      if (failNext) {
+        failNext = false
+        throw new Error("The server could not start the session.")
+      }
+      return "chat-new"
+    },
+  })
+  act(() => {
+    useSessionScopeStore.getState().editDraft("p-alpha", "Alpha release plan")
+    useSessionScopeStore.getState().editDraft("p-beta", "Beta spacing fix")
+  })
+  view = await mountView(createElement(ProjectView, props("p-alpha")))
+  const composer = () => {
+    const node = view?.container.querySelector('[aria-label="Start a session"]')
+    if (!(node instanceof HTMLElement)) throw new Error("no composer")
+    return node
+  }
+  expect(headerNewSession(view.container).textContent).toBe("New session")
+  await clickOn(headerNewSession(view.container))
+  expect(started).toEqual([])
+
+  await clickOn(buttonNamed(composer(), "Start and send"))
+  expect(started).toEqual([["p-alpha", "Alpha release plan"]])
+  expect(view.container.querySelector('[role="alert"]')?.textContent).toBe("The server could not start the session. Your text is still here.")
+  expect(composerField(view.container).value).toBe("Alpha release plan")
+
+  await clickOn(buttonNamed(composer(), "Start and send"))
+  expect(started).toEqual([["p-alpha", "Alpha release plan"], ["p-alpha", "Alpha release plan"]])
+  expect(useSessionScopeStore.getState().drafts["p-beta"]?.text).toBe("Beta spacing fix")
 })

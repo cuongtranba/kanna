@@ -74,24 +74,22 @@ describe("SessionTokenPill", () => {
     expect(html).not.toContain("cache")
   })
 
-  test("aria-label includes cost when present", () => {
+  test("the accessible name includes cost when present", () => {
     const html = renderPill(
       <SessionTokenPill
         totals={totals({ inputTokens: 1_000, outputTokens: 500, costUsd: 0.42 })}
       />,
     )
-    expect(html).toContain("aria-label=")
     expect(html).toContain("Session tokens")
     expect(html).toContain("$0.42")
   })
 
-  test("aria-label omits cost when costUsd is 0", () => {
+  test("the accessible name omits cost when costUsd is 0", () => {
     const html = renderPill(
       <SessionTokenPill
         totals={totals({ inputTokens: 1_000, outputTokens: 500, costUsd: 0 })}
       />,
     )
-    expect(html).toContain("aria-label=")
     expect(html).not.toContain("$")
   })
 
@@ -104,5 +102,11 @@ describe("SessionTokenPill", () => {
     expect(html).not.toContain("cursor-default")
     expect(html).toMatch(/aria-expanded=/)
     expect(html).toMatch(/data-state="closed"/)
+  })
+
+  test("its accessible name is the text it shows, after a Session tokens prefix, so the name never contradicts what is visible", () => {
+    const html = renderPill(<SessionTokenPill totals={totals({ inputTokens: 1_200, outputTokens: 40, cachedTokens: 0, cacheHitPercentage: 0 })} />)
+    expect(html).not.toContain("aria-label=")
+    expect(html.replace(/<[^>]+>/g, "")).toBe("Session tokens: 1.2k in 40 out 0% cache")
   })
 })

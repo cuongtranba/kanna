@@ -54,6 +54,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Textarea } from "../ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "../ui/dialog"
+import { RepositoryStatusLabel } from "./RepositoryStatusLabel"
 import {
   canIgnoreDiffFile,
   canIgnoreDiffFolder,
@@ -946,7 +947,7 @@ function BranchSwitcher({
         <button
           type="button"
           className="flex min-w-0 max-w-full items-center gap-1 rounded-md px-1.5 py-1 text-sm transition-colors hover:bg-accent hover:text-foreground"
-          aria-label="Open branch switcher"
+          aria-label={`${currentBranchName ?? "Detached HEAD"}, open branch switcher`}
         >
           <GitBranch className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{currentBranchName ?? "Detached HEAD"}</span>
@@ -1816,15 +1817,16 @@ function CheckoutPanel({
       <div className="flex h-full min-h-0 flex-col">
         <div className="flex shrink-0 items-center gap-2 border-b border-border pl-2.5 pr-2 py-2">
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <BranchSwitcher
-              ownerKey={ownerKey}
-              currentBranchName={diffs.branchName}
-              onListBranches={onListBranches}
-              onPreviewMergeBranch={onPreviewMergeBranch}
-              onMergeBranch={onMergeBranch}
-              onCheckoutBranch={onCheckoutBranch}
-              onCreateBranch={onCreateBranch}
-            />
+            {diffs.status === "ready" ? (
+              <BranchSwitcher
+                ownerKey={ownerKey}
+                currentBranchName={diffs.branchName}
+                onListBranches={onListBranches}
+                onPreviewMergeBranch={onPreviewMergeBranch} onMergeBranch={onMergeBranch}
+                onCheckoutBranch={onCheckoutBranch}
+                onCreateBranch={onCreateBranch}
+              />
+            ) : <RepositoryStatusLabel status={diffs.status} />}
           </div>
           {syncButtonArea}
         </div>

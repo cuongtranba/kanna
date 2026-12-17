@@ -6,6 +6,11 @@ export function ContextWindowMeter({ usage }: { usage: ContextWindowSnapshot }) 
   const usedPercentage = usage.usedPercentage !== null && Number.isFinite(usage.usedPercentage)
     ? formatPercentage(usage.usedPercentage)
     : null
+  const shownPercent = usage.usedPercentage !== null && Number.isFinite(usage.usedPercentage) ? Math.round(usage.usedPercentage) : null
+  const reading = shownPercent !== null ? String(shownPercent) : formatContextWindowTokens(usage.usedTokens)
+  const accessibleName = shownPercent !== null
+    ? `${usage.compactsAtLimit ? "Auto-compact window" : "Context window"} ${reading}% used`
+    : `Context window ${reading} tokens used`
   const normalizedPercentage = Math.max(0, Math.min(100, usage.usedPercentage ?? 0))
   const radius = 9.75
   const circumference = 2 * Math.PI * radius
@@ -17,11 +22,7 @@ export function ContextWindowMeter({ usage }: { usage: ContextWindowSnapshot }) 
         <button
           type="button"
           className="group inline-flex h-9 w-9 cursor-pointer touch-manipulation items-center justify-center rounded-full transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={
-            usage.limitTokens !== null && usedPercentage
-              ? `${usage.compactsAtLimit ? "Auto-compact window" : "Context window"} ${usedPercentage} used`
-              : `Context window ${formatContextWindowTokens(usage.usedTokens)} tokens used`
-          }
+          aria-label={accessibleName}
         >
           <span className="relative flex h-6 w-6 items-center justify-center">
             <svg
@@ -57,9 +58,7 @@ export function ContextWindowMeter({ usage }: { usage: ContextWindowSnapshot }) 
                 "text-muted-foreground",
               )}
             >
-              {usage.usedPercentage !== null
-                ? Math.round(usage.usedPercentage)
-                : formatContextWindowTokens(usage.usedTokens)}
+              {reading}
             </span>
           </span>
         </button>

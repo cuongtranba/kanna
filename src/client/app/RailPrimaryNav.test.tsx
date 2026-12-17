@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
+import { act } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { MemoryRouter } from "react-router-dom"
 import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
@@ -59,5 +60,32 @@ describe("RailPrimaryNav", () => {
     expect(idle).not.toMatch(/plugin-sidebar-item:hello:main"[^>]*bg-muted font-medium/)
     const open = render(items, "/plugins/hello/main")
     expect(open).toMatch(/plugin-sidebar-item:hello:main"[^>]*bg-muted font-medium/)
+  })
+
+  test("inside a project the create-now action is named Create empty session in that project and creates exactly one chat there; elsewhere it is New session, choose a project", async () => {
+    const created: string[] = []
+    const inProject = (
+      <MemoryRouter>
+        <RailPrimaryNav
+          keybindings={null}
+          pluginItems={NO_ITEMS}
+          currentProject={{ id: "p-alpha", label: "kanna-app · alpha" }}
+          onCreateChat={async (projectId) => { created.push(projectId) }}
+          onClose={() => {}}
+          dom={domAdapter}
+        />
+      </MemoryRouter>
+    )
+    const { container, cleanup } = await renderClientMarkup(inProject)
+    try {
+      const first = container.querySelector('nav[aria-label="Workspace"] button')
+      if (!(first instanceof HTMLButtonElement)) throw new Error("no create button")
+      expect(first.textContent).toBe("Create empty session in kanna-app · alpha")
+      await act(async () => first.click())
+      expect(created).toEqual(["p-alpha"])
+    } finally {
+      await cleanup()
+    }
+    expect(render()).toContain("New session<span class=\"sr-only\">, choose a project</span>")
   })
 })
