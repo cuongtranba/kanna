@@ -11,7 +11,7 @@ export interface AttentionBellProps {
 }
 
 const QUEUE_DIALOG_CLASS =
-  "bottom-auto top-1/2 w-[min(520px,94vw)] max-w-none -translate-y-1/2 gap-0 rounded-[18px] border border-border p-[18px] text-sm leading-[1.45] text-foreground shadow-dialog max-md:pb-[18px] md:rounded-[18px]"
+  "bottom-auto top-1/2 w-[94vw] max-w-[min(520px,calc(100%-34px))] -translate-y-1/2 gap-0 rounded-[18px] border border-border p-[18px] text-sm leading-[1.45] text-foreground shadow-dialog max-md:pb-[18px] md:rounded-[18px]"
 
 function AttentionRow({ entry, onOpenChat }: { entry: SessionEntry; onOpenChat: (chatId: string) => void }) {
   return (

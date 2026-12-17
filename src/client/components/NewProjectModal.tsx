@@ -8,8 +8,8 @@ import {
   DialogContent,
   DialogBody,
   DialogTitle,
-  DialogFooter,
 } from "./ui/dialog"
+import { WorkspaceIcon } from "./workspace/WorkspaceIcon"
 import { Input } from "./ui/input"
 import { SegmentedControl } from "./ui/segmented-control"
 import {
@@ -89,9 +89,9 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="sm">
+      <DialogContent size="md">
         <DialogBody className="space-y-4">
-          <DialogTitle>Add Project</DialogTitle>
+          <DialogTitle>New project</DialogTitle>
 
           <SegmentedControl
             value={tab}
@@ -105,7 +105,8 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
           />
 
           {tab === "new" ? (
-            <div className="space-y-2">
+            <label className="flex flex-col gap-1.5 text-sm text-foreground">
+              Project name
               <Input
                 ref={inputRef}
                 type="text"
@@ -115,16 +116,17 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
                   if (e.key === "Enter") handleSubmit()
                   if (e.key === "Escape") onOpenChange(false)
                 }}
-                placeholder="Project name"
+                placeholder="my-project"
               />
               {newPath && (
-                <p className="text-xs text-muted-foreground font-mono">
+                <span className="text-xs text-muted-foreground font-mono">
                   {newPath}
-                </p>
+                </span>
               )}
-            </div>
+            </label>
           ) : (
-            <div className="space-y-2">
+            <label className="flex flex-col gap-1.5 text-sm text-foreground">
+              Folder path
               <Input
                 ref={existingInputRef}
                 type="text"
@@ -136,25 +138,16 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
                 }}
                 placeholder="~/Projects/my-app"
               />
-              <p className="text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 The folder will be created if it doesn't exist.
-              </p>
-            </div>
+              </span>
+            </label>
           )}
         </DialogBody>
-        <DialogFooter>
-          <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={handleSubmit}
-            disabled={!canSubmit}
-          >
-            Create
-          </Button>
-        </DialogFooter>
+        <Button className="w-full justify-start" onClick={handleSubmit} disabled={!canSubmit}>
+          <WorkspaceIcon name="plus" />
+          Create project
+        </Button>
       </DialogContent>
     </Dialog>
   )

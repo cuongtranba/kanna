@@ -127,8 +127,8 @@ async function createProjectAndOpenChat(page: Page, baseUrl: string): Promise<st
 
   await page.getByRole("button", { name: "New project", exact: true }).click()
   const dialog = page.getByRole("dialog")
-  await dialog.getByPlaceholder("Project name").fill(`typo-e2e-${Date.now()}`)
-  await dialog.getByRole("button", { name: "Create", exact: true }).click()
+  await dialog.getByLabel("Project name").fill(`typo-e2e-${Date.now()}`)
+  await dialog.getByRole("button", { name: "Create project", exact: true }).click()
 
   await page.waitForURL(/\/chat\//)
   const chatId = new URL(page.url()).pathname.split("/chat/")[1]
