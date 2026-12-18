@@ -1,7 +1,7 @@
 import { useDroppable } from "@dnd-kit/core"
 import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable"
 import { SessionMark } from "../ui/session-mark"
-import { ChevronsUpDown, Columns2, Rows2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, ChevronsUpDown, Columns2, Rows2 } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef } from "react"
 import { activeTabIdOf, type PaneLeaf, type SplitPosition } from "../../lib/paneTree"
 import {
@@ -40,6 +40,8 @@ export interface PaneTabStripProps {
 
 const SHIFT_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowLeft: -1, ArrowRight: 1 }
 
+const ROW_SHIFT_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }
+
 const ACTIONS_WIDTH = 52
 
 const SPLIT_NEEDS_TWO_TABS = "Open another tab to split — a pane cannot be left empty"
@@ -54,6 +56,7 @@ export function PaneTabStrip(props: PaneTabStripProps) {
 
 export type HeaderTabSwitcherProps = Pick<PaneTabStripProps, "pane" | "presentation" | "onSelectTab" | "onCloseTab"> & {
   onSplit?: (position: SplitPosition) => void
+  onShiftTab?: (tabId: string, delta: 1 | -1) => void
 }
 
 function PhoneTabHeader({ pane, presentation, onSelectTab, onCloseTab }: PaneTabStripProps) {
@@ -78,8 +81,9 @@ function PhoneTabHeader({ pane, presentation, onSelectTab, onCloseTab }: PaneTab
   )
 }
 
-export function HeaderTabSwitcher({ pane, presentation, onSelectTab, onCloseTab, onSplit }: HeaderTabSwitcherProps) {
+export function HeaderTabSwitcher({ pane, presentation, onSelectTab, onCloseTab, onSplit, onShiftTab }: HeaderTabSwitcherProps) {
   const activeTabId = activeTabIdOf(pane)
+  const activeIndex = pane.tabs.findIndex((tab) => tab.tabId === activeTabId)
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -103,10 +107,17 @@ export function HeaderTabSwitcher({ pane, presentation, onSelectTab, onCloseTab,
                 view={describeTab(tab.target, presentation)}
                 onSelect={onSelectTab}
                 onClose={onCloseTab}
+                onShift={onShiftTab}
               />
             ))}
           </ul>
         </nav>
+        {onShiftTab && activeTabId && activeIndex !== -1 ? (
+          <div role="group" aria-label="Arrange tabs" className="mt-[6px] flex flex-col gap-0.5 border-t border-border pt-[6px]">
+            <ArrangeChoice label="Move tab left" icon={ArrowLeft} disabled={activeIndex === 0} onClick={() => onShiftTab(activeTabId, -1)} />
+            <ArrangeChoice label="Move tab right" icon={ArrowRight} disabled={activeIndex === pane.tabs.length - 1} onClick={() => onShiftTab(activeTabId, 1)} />
+          </div>
+        ) : null}
         {onSplit ? (
           <div role="group" aria-label="Split this pane" className="mt-[6px] flex flex-col gap-0.5 border-t border-border pt-[6px]">
             <SplitChoice label="Split right" icon={Columns2} onSplit={() => onSplit("right")} />
@@ -133,14 +144,39 @@ function SplitChoice({ label, icon: Icon, onSplit }: { label: string; icon: Reac
   )
 }
 
-function TabSwitcherRow({ tabId, isActive, view, onSelect, onClose }: {
+function ArrangeChoice({ label, icon: Icon, disabled, onClick }: { label: string; icon: React.ComponentType<{ className?: string }>; disabled: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="flex min-h-9 min-w-0 items-center gap-[9px] rounded-[9px] px-[10px] text-left text-sm text-rail-text transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent"
+    >
+      <Icon aria-hidden className="size-4 shrink-0" />
+      <span className="min-w-0 truncate">{label}</span>
+    </button>
+  )
+}
+
+function TabSwitcherRow({ tabId, isActive, view, onSelect, onClose, onShift }: {
   tabId: string
   isActive: boolean
   view: ReturnType<typeof describeTab>
   onSelect: (tabId: string) => void
   onClose: (tabId: string) => void
+  onShift?: (tabId: string, delta: 1 | -1) => void
 }) {
   const Icon = view.icon
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent) => {
+      const delta = event.altKey && event.shiftKey ? ROW_SHIFT_KEYS[event.key] : undefined
+      if (delta === undefined || !onShift) return
+      event.preventDefault()
+      event.stopPropagation()
+      onShift(tabId, delta)
+    },
+    [onShift, tabId],
+  )
   return (
     <li className="flex min-w-0 items-center">
       <PopoverClose asChild>
@@ -148,7 +184,9 @@ function TabSwitcherRow({ tabId, isActive, view, onSelect, onClose }: {
           type="button"
           data-tab-id={tabId}
           aria-current={isActive ? "page" : undefined}
+          aria-keyshortcuts={onShift ? "Alt+Shift+ArrowUp Alt+Shift+ArrowDown" : undefined}
           onClick={() => onSelect(tabId)}
+          onKeyDown={handleKeyDown}
           className={cn(
             "flex min-h-11 min-w-0 flex-1 items-center gap-[9px] rounded-[9px] px-[10px] text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-brand",
             isActive ? "bg-selected font-[550] text-tab-text-active" : "text-rail-text hover:bg-hover",

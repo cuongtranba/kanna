@@ -116,10 +116,9 @@ function PaneShellInner({
   const phone = useViewportStore((state) => isDrawerViewport(state.width))
   const workspaceIsSplit = usePaneLayoutStore((state) => state.layout.root.kind === "group")
   const activeHasOwnHeader = rendersOwnHeader(pane.tabs.find((tab) => tab.tabId === activeTabId)?.target)
-  const workTabCount = pane.tabs.filter((tab) => tab.target.kind !== "page").length
-  const showTabStrip = phone
-    ? !activeHasOwnHeader
-    : workspaceIsSplit || workTabCount > 1 || !activeHasOwnHeader
+  const pageTabCount = pane.tabs.filter((tab) => tab.target.kind === "page").length
+  const foldsIntoHeader = activeHasOwnHeader && !workspaceIsSplit && pageTabCount <= 1 && pane.tabs.length - pageTabCount <= 1
+  const showTabStrip = phone ? !activeHasOwnHeader : !foldsIntoHeader
 
   const headerAccessory = useMemo(
     () => !showTabStrip && pane.tabs.length > 1 ? (
@@ -129,9 +128,10 @@ function PaneShellInner({
         onSelectTab={onSelectTab}
         onCloseTab={onCloseTab}
         onSplit={phone ? undefined : handleSplit}
+        onShiftTab={onShiftTab}
       />
     ) : null,
-    [showTabStrip, phone, pane, presentation, onSelectTab, onCloseTab, handleSplit],
+    [showTabStrip, phone, pane, presentation, onSelectTab, onCloseTab, onShiftTab, handleSplit],
   )
 
   const retainedTabIds = useMemo(
