@@ -8,6 +8,21 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.130.0](https://github.com/cuongtranba/kanna/compare/v1.129.1...v1.130.0) (2026-12-18)
+
+
+### Features
+
+* **files:** offer deliverables before the final reply and download from any preview ([#1700](https://github.com/cuongtranba/kanna/issues/1700)) ([73d9570](https://github.com/cuongtranba/kanna/commit/73d9570185f5e906d7d85e7e48775cd29b49d52f)), refs [#1692](https://github.com/cuongtranba/kanna/issues/1692)
+
+
+### Bug Fixes
+
+* **claude:** refresh MCP bearers in place when an unrelated server cannot start ([#1704](https://github.com/cuongtranba/kanna/issues/1704)) ([fef3bcb](https://github.com/cuongtranba/kanna/commit/fef3bcbd0dc75d5a24e892cd777b28cc6e2c82ce)), refs [#1701](https://github.com/cuongtranba/kanna/issues/1701)
+* **codex:** answer every app-server request so a boundary chat never hangs on an MCP tool approval ([68dfbd3](https://github.com/cuongtranba/kanna/commit/68dfbd3a670a1b05ef363497fdda36f1a7f55826)), refs [#1707](https://github.com/cuongtranba/kanna/issues/1707)
+* **codex:** send developer instructions on thread/resume and thread/fork ([#1696](https://github.com/cuongtranba/kanna/issues/1696)) ([70f3143](https://github.com/cuongtranba/kanna/commit/70f314331da11082a306e29e81ce3432c2066cf9)), refs [#1695](https://github.com/cuongtranba/kanna/issues/1695)
+* **files:** offer and preview files from every project root bound to the chat ([#1709](https://github.com/cuongtranba/kanna/issues/1709)) ([5ae4a35](https://github.com/cuongtranba/kanna/commit/5ae4a35b7b4a7a590c276d5677f2603ec3801bc8)), refs [#1692](https://github.com/cuongtranba/kanna/issues/1692)
+
 ## [1.129.1](https://github.com/cuongtranba/kanna/compare/v1.129.0...v1.129.1) (2026-12-16)
 
 
