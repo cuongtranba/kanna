@@ -281,3 +281,56 @@ for (const when of ["before the newest tab sends A", "after the send settled, be
     })
   }
 }
+
+
+for (const handOn of ["sent", "typed over"] as const) {
+  test(`regression: eight short-lived tabs that each inherit the chat draft, have it ${handOn}, and close the tab before them keep the stored drafts the same size, while a tab open since the start gets back only a draft that was never sent`, async ({ context }) => {
+    test.setTimeout(300_000)
+    const textAt = (index: number) => `A-${index}: handed on ${handOn}`
+    const stale = await context.newPage()
+    await holdStorageSync(stale)
+    await openChat(stale, 1)
+    await typeInto(stale, textAt(0))
+    await savedInBrowser(stale, textAt(0))
+    await setStale(stale, true)
+    let previous: Page | null = null
+    const sizes: number[] = []
+    for (let index = 1; index <= 8; index += 1) {
+      const page = await context.newPage()
+      await holdStorageSync(page)
+      await openChat(page, 1)
+      await expect(composerOf(page)).toHaveText(textAt(index - 1))
+      if (previous !== null) await setStale(previous, true)
+      if (handOn === "sent") {
+        await composerOf(page).press("Enter")
+        await expect(page.getByText(`Fixture agent reply: ${textAt(index - 1)}`).first()).toBeVisible()
+        await expect(composerOf(page)).toHaveText("")
+      } else await composerOf(page).fill("")
+      await typeInto(page, textAt(index))
+      await savedInBrowser(page, textAt(index))
+      await expect.poll(async () => (await rawStorage(page)).includes(textAt(index - 1))).toBe(false)
+      sizes.push((await rawStorage(page)).length)
+      if (previous !== null) await previous.close()
+      previous = page
+    }
+    expect(sizes.slice(2)).toEqual(sizes.slice(2).map(() => sizes[2]))
+    const raw = previous === null ? "" : await rawStorage(previous)
+    expect(raw).not.toContain("consumedDrafts")
+    await setStale(stale, false)
+    if (handOn === "sent") {
+      await expect(composerOf(stale)).toHaveText("")
+      await expect.poll(async () => (await rawStorage(stale)).includes(textAt(0))).toBe(false)
+      await reloaded(stale)
+      await expect(composerOf(stale)).not.toHaveText(textAt(0))
+      expect((await promptsSent()).filter((prompt) => prompt.includes(textAt(0))).length).toBe(1)
+    } else {
+      await expect(composerOf(stale)).toHaveText(textAt(0))
+      await expect.poll(() => storedCopies(stale, 1, textAt(0))).toBe(1)
+    }
+    for (const page of [previous, stale]) {
+      if (page === null) continue
+      await composerOf(page).fill("")
+      await page.close()
+    }
+  })
+}

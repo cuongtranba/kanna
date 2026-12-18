@@ -1,0 +1,9 @@
+export interface TabPresencePort {
+  join(tab: string): void
+  live(): Promise<ReadonlySet<string> | null>
+}
+
+export const inertTabPresence: TabPresencePort = {
+  join: () => {},
+  live: () => Promise.resolve(null),
+}

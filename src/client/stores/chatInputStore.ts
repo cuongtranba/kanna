@@ -7,6 +7,8 @@ import { generateUUID } from "../lib/utils"
 import { localStorageAdapter } from "../adapters/storage.adapter"
 import type { DomPort } from "../ports/domPort"
 import type { StoragePort } from "../ports/storagePort"
+import { inertTabPresence, type TabPresencePort } from "../ports/tabPresencePort"
+import { browserTabPresence } from "../adapters/tabPresence.adapter"
 import { runDetached } from "../lib/runDetached"
 import { mergingOwnerStorage } from "./chatInputStorage"
 
@@ -193,13 +195,17 @@ export function belongsToProject(send: HeldSend, projectId: string | null): bool
   return sentFrom === null || sentFrom === projectId
 }
 
-export function createChatInputStore(storage: StoragePort = localStorageAdapter, tab: string = generateUUID()) {
+export function createChatInputStore(storage: StoragePort = localStorageAdapter, tab: string = generateUUID(), presence: TabPresencePort = inertTabPresence) {
   let reportSaved: (saved: boolean) => void = () => {}
   let goneOwners: readonly string[] = []
   let clearGoneComposers: () => void = () => {}
   const persisted = mergingOwnerStorage(storage, CHAT_INPUT_STORAGE_KEY, tab, (saved) => reportSaved(saved), (owners) => {
     goneOwners = [...goneOwners, ...owners]
   })
+  presence.join(tab)
+  runDetached("chat input closed tab prune", presence.live().then((liveTabs) => {
+    if (liveTabs !== null) persisted.prune(liveTabs)
+  }))
   return create<ChatInputState>()(
   persist(
     (set, get, api) => {
@@ -339,7 +345,7 @@ export function createChatInputStore(storage: StoragePort = localStorageAdapter,
   )
 }
 
-export const useChatInputStore = createChatInputStore()
+export const useChatInputStore = createChatInputStore(localStorageAdapter, generateUUID(), browserTabPresence)
 
 export function followChatInputStorage(dom: DomPort, store: Pick<typeof useChatInputStore, "persist"> = useChatInputStore): () => void {
   return dom.addWindowListener("storage", (event) => {

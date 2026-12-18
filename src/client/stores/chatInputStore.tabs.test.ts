@@ -608,3 +608,134 @@ describe("a version sent along a chain of tabs that inherited it stays gone in e
     expect(textsIn(reopen("tab-4"), "chat-x")).toEqual([TEXT_A])
   })
 })
+
+describe("tabs that inherited a draft and then closed leave nothing behind in storage", () => {
+  type Tab = ReturnType<typeof createChatInputStore>
+  const pad = (index: number) => String(index).padStart(3, "0")
+  const fileFor = (index: number): UploadedAttachment => ({ ...FILE, id: `attachment-chain-${pad(index)}`, displayName: `chain-${pad(index)}.txt`, absolutePath: `/tmp/project/.kanna/uploads/chain-${pad(index)}.txt`, relativePath: `./.kanna/uploads/chain-${pad(index)}.txt`, contentUrl: `/api/projects/project-1/uploads/chain-${pad(index)}.txt/content` })
+  const textFor = (index: number) => `A-${pad(index)}: handed on`
+  const B_TEXT = "B: an independent draft of another chat in the same project"
+
+  function presence(reportOpen: (open: ReadonlySet<string>) => ReadonlySet<string> = (open) => open) {
+    const open = new Set<string>()
+    let last: Promise<ReadonlySet<string> | null> = Promise.resolve(null)
+    return {
+      join: (tab: string) => { open.add(tab) },
+      live: () => { last = Promise.resolve(reportOpen(new Set(open))); return last },
+      close: (tab: string) => { open.delete(tab) },
+      settled: async () => { await last; await Promise.resolve(); await Promise.resolve() },
+    }
+  }
+
+  const outcomes = ["acknowledged", "rejected late and dismissed", "left unconfirmed and discarded", "typed over instead of sent"] as const
+  type Outcome = (typeof outcomes)[number]
+
+  function handOn(tab: Tab, index: number, outcome: Outcome) {
+    const state = () => tab.getState()
+    expect(state().getDraft("chat-x")?.text).toBe(textFor(index - 1))
+    expect(state().getAttachmentDrafts("chat-x")).toEqual([fileFor(index - 1)])
+    if (outcome !== "typed over instead of sent") {
+      const sendId = state().beginSend("chat-x", { text: textFor(index - 1), attachments: [fileFor(index - 1)], projectId: "project-1" })
+      state().clearAttachmentDrafts("chat-x")
+      if (outcome === "acknowledged") state().settleSend("chat-x", sendId, { kind: "sent" })
+      if (outcome === "left unconfirmed and discarded") {
+        state().settleSend("chat-x", sendId, { kind: "unknown" })
+        state().dismissSend("chat-x", sendId)
+      }
+      if (outcome === "rejected late and dismissed") {
+        state().setDraft("chat-x", textFor(index))
+        state().setAttachmentDrafts("chat-x", [fileFor(index)])
+        state().settleSend("chat-x", sendId, { kind: "failed", message: "rejected" })
+        state().dismissSend("chat-x", sendId)
+        return
+      }
+    }
+    state().setDraft("chat-x", textFor(index))
+    state().setAttachmentDrafts("chat-x", [fileFor(index)])
+  }
+
+  function tabIdsIn(raw: string): ReadonlySet<string> {
+    return new Set(raw.match(/tab-[a-z0-9]+/g) ?? [])
+  }
+
+  for (const outcome of outcomes) {
+    test(`regression: forty short-lived tabs that inherit, hand on a draft ${outcome}, and close keep storage the same size, while a stale tab left open since the start and an independent draft are unaffected`, async () => {
+      const shared = makeFakeStoragePort()
+      const tabs = presence()
+      const open = (tab: string): Tab => createChatInputStore(shared, tab, tabs)
+      const stale = open("tab-stale")
+      stale.getState().setDraft("chat-x", textFor(0))
+      stale.getState().setAttachmentDrafts("chat-x", [fileFor(0)])
+      const keeper = open("tab-keeper")
+      keeper.getState().setDraft("chat-y", B_TEXT)
+      keeper.getState().setAttachmentDrafts("chat-y", [FILE])
+      let previous = "tab-stale"
+      const sizes = new Map<number, number>()
+      for (let index = 1; index <= 40; index += 1) {
+        const current = `tab-t${pad(index)}`
+        const tab = open(current)
+        await tabs.settled()
+        handOn(tab, index, outcome)
+        if (previous !== "tab-stale") tabs.close(previous)
+        previous = current
+        if (index === 10 || index === 40) {
+          open(`tab-probe${pad(index)}`)
+          tabs.close(`tab-probe${pad(index)}`)
+          await tabs.settled()
+          sizes.set(index, (shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? "").length)
+        }
+      }
+      const raw = shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? ""
+      expect(sizes.get(40)).toBe(sizes.get(10))
+      expect([...tabIdsIn(raw)].filter((id) => !["tab-stale", "tab-keeper", previous, "tab-probe040"].includes(id))).toEqual([])
+      for (let index = 0; index < 40; index += 1) {
+        expect(raw).not.toContain(textFor(index))
+        expect(raw).not.toContain(fileFor(index).id)
+      }
+      void keeper.persist.rehydrate()
+      expect(keeper.getState().getDraft("chat-y")?.text).toBe(B_TEXT)
+      expect(keeper.getState().getAttachmentDrafts("chat-y")).toEqual([FILE])
+      const later = open("tab-later")
+      expect(later.getState().getDraft("chat-x")?.text).toBe(textFor(40))
+      expect(later.getState().getAttachmentDrafts("chat-x")).toEqual([fileFor(40)])
+      expect(later.getState().getDraft("chat-y")?.text).toBe(B_TEXT)
+      expect(later.getState().otherDrafts["chat-x"] ?? []).toEqual([])
+      void stale.persist.rehydrate()
+      void stale.persist.rehydrate()
+      const final = shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? ""
+      if (outcome === "typed over instead of sent") {
+        expect(stale.getState().getDraft("chat-x")?.text).toBe(textFor(0))
+        expect(final.split(textFor(0)).length - 1).toBe(1)
+      } else {
+        expect(stale.getState().getDraft("chat-x")).toBeNull()
+        expect(stale.getState().getAttachmentDrafts("chat-x")).toEqual([])
+        expect(final).not.toContain(textFor(0))
+        expect(final).not.toContain(fileFor(0).id)
+      }
+      for (let index = 1; index < 40; index += 1) expect(final).not.toContain(textFor(index))
+    })
+  }
+
+  test("a stale tab the browser wrongly reports as closed still does not bring back the draft a newer tab inherited and sent, and keeps its own draft of another chat", async () => {
+    const shared = makeFakeStoragePort()
+    const tabs = presence((open) => new Set([...open].filter((tab) => tab === "tab-2")))
+    const first = createChatInputStore(shared, "tab-1", tabs)
+    first.getState().setDraft("chat-x", textFor(0))
+    first.getState().setAttachmentDrafts("chat-x", [fileFor(0)])
+    first.getState().setDraft("chat-y", B_TEXT)
+    const second = createChatInputStore(shared, "tab-2", tabs)
+    await tabs.settled()
+    const sendId = second.getState().beginSend("chat-x", { text: textFor(0), attachments: [fileFor(0)], projectId: "project-1" })
+    second.getState().clearAttachmentDrafts("chat-x")
+    second.getState().settleSend("chat-x", sendId, { kind: "sent" })
+    createChatInputStore(shared, "tab-3", tabs)
+    await tabs.settled()
+    void first.persist.rehydrate()
+    expect(first.getState().getDraft("chat-x")).toBeNull()
+    expect(first.getState().getAttachmentDrafts("chat-x")).toEqual([])
+    const raw = shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? ""
+    expect(raw).not.toContain(textFor(0))
+    expect(raw).not.toContain(fileFor(0).id)
+    expect(createChatInputStore(shared, "tab-4", tabs).getState().getDraft("chat-y")?.text).toBe(B_TEXT)
+  })
+})
