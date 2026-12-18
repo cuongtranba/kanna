@@ -20,7 +20,7 @@ function AttentionRow({ entry, onOpenChat }: { entry: SessionEntry; onOpenChat: 
         type="button"
         data-attention-chat={entry.chatId}
         onClick={() => onOpenChat(entry.chatId)}
-        className="flex w-full min-w-0 items-center gap-[9px] rounded-[9px] px-[10px] py-2 text-left leading-[1.45] transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand"
+        className="flex w-full min-w-0 items-center gap-[9px] rounded-[9px] px-[10px] py-2 text-left leading-[1.45] transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate">{entry.title}</span>
@@ -40,7 +40,7 @@ function AttentionList({ onOpenChat }: { onOpenChat: (chatId: string) => void })
   const waiting = useMemo(() => sessionsInFilter(sessions, "needs_you"), [sessions])
   if (waiting.length === 0) return <p className="my-4 text-16 leading-[1.65]">You’re all caught up.</p>
   return (
-    <ul aria-label="Sessions that need you" className="-mx-[2px] min-h-0 overflow-y-auto px-[2px] py-[2px]">
+    <ul aria-label="Sessions that need you" className="min-h-0 overflow-y-auto">
       {waiting.map((entry) => (
         <li key={entry.chatId}>
           <AttentionRow entry={entry} onOpenChat={onOpenChat} />

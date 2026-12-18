@@ -746,7 +746,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
                   ref={chatSettingsTriggerRef}
                   variant="none"
                   size="none"
-                  className={cn(TOUCH_HIT_AREA, "min-h-9 min-w-0 gap-1.5 rounded-[9px] bg-secondary px-[9px] py-[7px] text-sm font-normal text-footer-text hover:bg-hover @xl/composer:hidden max-roomy:px-1.5 max-roomy:text-13")}
+                  className={cn(TOUCH_HIT_AREA, "min-w-0 gap-1.5 rounded-[9px] bg-secondary px-[9px] py-[7px] text-sm leading-[1.45] font-normal text-footer-text hover:bg-hover @xl/composer:hidden max-roomy:px-1.5 max-roomy:py-1.5 max-roomy:text-13")}
                   onClick={() => setChatSettingsOpen(true)}
                   aria-haspopup="dialog"
                 >
