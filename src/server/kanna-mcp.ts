@@ -22,7 +22,7 @@ import { z } from "zod"
 import path from "node:path"
 import type { JsonObject } from "#shared/json.ts"
 import { isRecord } from "#shared/errors.ts"
-import { resolveExistingProjectFile } from "#server/project-file-path.ts"
+import { resolveExistingBoundFile } from "#server/project-file-path.ts"
 import { KANNA_MCP_SERVER_NAME } from "#shared/tools.ts"
 import { buildProjectFileContentUrl, buildLocalFileContentUrl } from "#shared/projectFileUrl.ts"
 import { inferAttachmentContentType } from "#server/uploads.ts"
@@ -57,6 +57,11 @@ import { POLICY_DEFAULT, type ChatPermissionPolicy } from "#shared/permission-po
 export interface OfferDownloadArgs {
   projectId: string
   localPath: string
+  additionalRoots?: readonly string[]
+}
+
+function boundRoots(args: Pick<OfferDownloadArgs, "localPath" | "additionalRoots">): string[] {
+  return [args.localPath, ...(args.additionalRoots ?? [])]
 }
 
 export interface KannaMcpDelegationContext {
@@ -130,10 +135,12 @@ export async function resolveOfferDownload(
   args: OfferDownloadArgs,
   input: { path: string; label?: string },
 ): Promise<WorkspaceFileResolution> {
-  const file = await resolveExistingProjectFile(args.localPath, input.path ?? "")
+  const file = await resolveExistingBoundFile(boundRoots(args), input.path ?? "")
   if (!file.ok) return file
   const fileName = path.posix.basename(file.relativePath)
-  const contentUrl = buildProjectFileContentUrl(args.projectId, file.relativePath)
+  const contentUrl = file.root === path.resolve(args.localPath)
+    ? buildProjectFileContentUrl(args.projectId, file.relativePath)
+    : buildLocalFileContentUrl(file.absolutePath)
   if (!contentUrl) return { ok: false, error: "Failed to build project file URL" }
   return {
     ok: true,
@@ -160,10 +167,10 @@ function isPreviewableMime(mimeType: string): boolean {
 }
 
 export async function resolveWorkspaceFile(
-  args: { localPath: string },
+  args: Pick<OfferDownloadArgs, "localPath" | "additionalRoots">,
   input: { path: string; label?: string },
 ): Promise<WorkspaceFileResolution> {
-  const file = await resolveExistingProjectFile(args.localPath, input.path ?? "")
+  const file = await resolveExistingBoundFile(boundRoots(args), input.path ?? "")
   if (!file.ok) return file
   const fileName = path.posix.basename(file.relativePath)
   const mimeType = inferAttachmentContentType(fileName)
@@ -191,7 +198,7 @@ const OFFER_DOWNLOAD_DESCRIPTION = `Offer a file from the user's project workspa
 Use this when you have created or generated a file the user is likely to want to download (build artifact, exported report, generated document, etc.).
 
 Args:
-- path: workspace-relative path to the file (must stay inside the project root)
+- path: path to the file, relative to the project root or absolute; it must be inside a project root bound to this chat (the primary project or a stack project)
 - label: optional human-readable label shown next to the download link
 `
 
@@ -219,7 +226,7 @@ Call this proactively whenever the user should read a file:
 The card shows the content, so don't paste the file into your reply as well; give a 1–2 sentence summary instead. Only text, image, audio, video, JSON and PDF files can be previewed — anything else is refused; use offer_download for those and whenever the user needs the bytes (archives, binaries, exports).
 
 Args:
-- path: workspace-relative path to the file (must stay inside the project root)
+- path: path to the file, relative to the project root or absolute; it must be inside a project root bound to this chat (the primary project or a stack project)
 - label: optional human-readable title shown on the card
 `
 
@@ -835,7 +842,7 @@ export function buildKannaMcpTools(args: KannaMcpArgs): KannaSdkToolList {
       "offer_download",
       OFFER_DOWNLOAD_DESCRIPTION,
       {
-        path: z.string().describe("Workspace-relative path to the file to offer for download"),
+        path: z.string().describe("Path to the file to offer for download, relative to a bound project root or absolute inside one"),
         label: z.string().optional().describe("Optional human-readable label for the download link"),
       },
       async (input) => {
@@ -848,7 +855,7 @@ export function buildKannaMcpTools(args: KannaMcpArgs): KannaSdkToolList {
       "preview_file",
       PREVIEW_FILE_DESCRIPTION,
       {
-        path: z.string().describe("Workspace-relative path to the file to preview"),
+        path: z.string().describe("Path to the file to preview, relative to a bound project root or absolute inside one"),
         label: z.string().optional().describe("Optional human-readable title shown on the card"),
       },
       async (input) => {
