@@ -185,7 +185,7 @@ is not wired into CI.
 
 ```bash
 bunx playwright install chromium     # once per machine
-bun run test:visual                  # build, then compare against the reviewed baselines
+bun run test:visual                  # build, run the layout probe tests, then compare against the reviewed baselines
 bun run test:visual:update           # build, then rewrite every baseline; review each PNG before committing
 KANNA_REFERENCE_HTML=/path/to/reference.html bun run test:visual:parity
 ```
@@ -201,11 +201,23 @@ KANNA_REFERENCE_HTML=/path/to/reference.html bun run test:visual:parity
   every run. Before each capture the suite waits for `document.fonts.ready`, for every finite
   animation to finish and for the drawer spring to settle.
 - **What it checks.** The matrix in `matrix.ts` covers 390×844, both sides of the 580, 650,
-  800 and 1000 px breakpoints, 1024×768, 1440×900 and 1920×1080, for Home, session detail, the
+  768, 800 and 1000 px breakpoints, 1024×768, 1440×900 and 1920×1080, for Home, session detail, the
   drawer (≤ 800 px) and the Inspector (> 800 px). Each case asserts the viewport size and DPR,
-  that there is no horizontal overflow, and that no control is off-screen, clipped or covered.
+  that there is no horizontal overflow, that no control is off-screen, clipped or covered, and
+  that no text or icon overlaps another.
   It then compares pixels with `threshold: 0`, `includeAA: true` and zero allowed mismatched
   pixels, with no masks.
+- **The layout probe is tested on its own DOM.** `layout-probe.ts` decides "covered" by hit
+  testing five points of each control; a label only excuses the control it labels, so two
+  unlabelled controls never excuse each other. "Clipped" walks every ancestor per axis and
+  accepts content that is only scrolled out of a scroll container's range. The `layout`
+  project (`e2e/visual/layout/`) mounts real DOM for each of these rules, so a probe that
+  stops seeing a defect fails there before it lets a screenshot through.
+- **Overlay scrollbars are a precondition.** On macOS with "show scroll bars automatically",
+  headless Chromium picks classic or overlay scrollbars from the connected input devices, and
+  `scrollbar-gutter: stable` then shifts the Inspector by the scrollbar width. Each capture
+  measures the scrollbar first and stops with an error on classic scrollbars instead of
+  reporting a pixel diff; the baselines are rendered with overlay scrollbars.
 - **Baselines are reviewed, never implied.** `test:visual` passes `--update=none`, so a
   missing baseline fails and nothing is written. Only `test:visual:update` writes baselines.
   Baselines are named per platform (`*-chromium-darwin.png`); another OS needs its own,

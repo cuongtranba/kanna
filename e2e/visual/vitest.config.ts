@@ -37,6 +37,15 @@ export default defineConfig({
     projects: [
       {
         test: {
+          name: "layout",
+          root,
+          include: ["e2e/visual/layout/**/*.vrt.test.ts"],
+          fileParallelism: false,
+          browser: browser(),
+        },
+      },
+      {
+        test: {
           name: "regression",
           root,
           include: ["e2e/visual/regression/**/*.vrt.test.ts"],

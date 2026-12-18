@@ -2,6 +2,7 @@ import { open } from "node:fs/promises"
 import { join } from "node:path"
 import type { BrowserCommand } from "vite-plus/test/node"
 import type { Frame, Page } from "playwright"
+import { inspectLayout } from "./layout-probe"
 import { DETAIL_CHAT, FIXTURE_CLOCK, FRAME_NAME, type LayoutReport, type VisualCase, type VisualFixture, type Viewport } from "./matrix"
 
 interface PlaywrightCommandContext {
@@ -126,53 +127,20 @@ async function showState(context: PlaywrightCommandContext, frame: Frame, fixtur
   await settled(frame)
 }
 
-async function layoutOf(frame: Frame): Promise<LayoutReport> {
-  return await frame.evaluate(() => {
-    const CONTROLS = "a[href],button,input,select,textarea,[role=button],[role=tab],[role=combobox],[role=link],[role=menuitem]"
-    const describe = (el: Element) => {
-      const r = el.getBoundingClientRect()
-      const label = el.getAttribute("aria-label") ?? (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40)
-      return el.tagName.toLowerCase() + "[" + label + "] " + [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(",")
-    }
-    const shown = (el: Element) => {
-      if (el.closest("[inert],[aria-hidden='true']")) return false
-      const r = el.getBoundingClientRect()
-      if (r.width <= 1 || r.height <= 1) return false
-      const style = getComputedStyle(el)
-      return style.visibility !== "hidden" && Number(style.opacity) > 0
-    }
-    const modal = document.querySelector("[role=dialog][aria-modal='true'], aside[data-sidebar='open'][role=dialog], [aria-modal='true']")
-    const controls = [...document.querySelectorAll(CONTROLS)].filter(shown)
-    const scroller = document.scrollingElement ?? document.documentElement
-    const offscreen = controls.filter((el) => { const r = el.getBoundingClientRect(); return r.left < -0.5 || r.right > innerWidth + 0.5 })
-    const clipped = controls.filter((el) => {
-      const r = el.getBoundingClientRect()
-      for (let parent = el.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
-        const style = getComputedStyle(parent)
-        if (style.overflowX === "visible" && style.overflowY === "visible") continue
-        if (["auto", "scroll"].includes(style.overflowX) || ["auto", "scroll"].includes(style.overflowY)) return false
-        const p = parent.getBoundingClientRect()
-        return r.left < p.left - 0.5 || r.right > p.right + 0.5 || r.top < p.top - 0.5 || r.bottom > p.bottom + 0.5
-      }
-      return false
-    })
-    const covered = controls.filter((el) => {
-      if (modal && !modal.contains(el)) return false
-      const r = el.getBoundingClientRect()
-      const x = r.left + r.width / 2
-      const y = r.top + r.height / 2
-      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false
-      const top = document.elementFromPoint(x, y)
-      return top !== null && !el.contains(top) && !top.contains(el) && top.closest("label") !== el.closest("label")
-    })
-    return {
-      viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
-      horizontalOverflow: scroller.scrollWidth > scroller.clientWidth ? { scrollWidth: scroller.scrollWidth, clientWidth: scroller.clientWidth } : null,
-      offscreenControls: offscreen.map(describe),
-      clippedControls: clipped.map(describe),
-      coveredControls: covered.map(describe),
-    }
+async function requireOverlayScrollbars(frame: Frame): Promise<void> {
+  const thickness = await frame.evaluate(() => {
+    const probe = document.createElement("div")
+    probe.style.cssText = "position:absolute;left:-200px;top:0;width:100px;height:100px;overflow:scroll"
+    document.body.append(probe)
+    const width = probe.offsetWidth - probe.clientWidth
+    probe.remove()
+    return width
   })
+  if (thickness !== 0) throw new Error("the host shows classic scrollbars " + String(thickness) + "px wide; the baselines are rendered with overlay scrollbars, so run where System Settings shows scroll bars automatically with a trackpad or only when scrolling")
+}
+
+async function layoutOf(frame: Frame): Promise<LayoutReport> {
+  return await frame.evaluate(inspectLayout)
 }
 
 const kannaShow: BrowserCommand<[VisualFixture, VisualCase], LayoutReport> = async (raw, fixture, visualCase) => {
@@ -180,6 +148,7 @@ const kannaShow: BrowserCommand<[VisualFixture, VisualCase], LayoutReport> = asy
   await context.page.clock.setFixedTime(FIXTURE_CLOCK)
   const frame = await visualFrame(context)
   await showState(context, frame, fixture, visualCase)
+  await requireOverlayScrollbars(frame)
   return await layoutOf(frame)
 }
 
@@ -192,6 +161,7 @@ const referenceShow: BrowserCommand<[string, VisualCase], Viewport> = async (raw
   if (visualCase.state === "drawer") await frame.evaluate("toggle()")
   await context.page.mouse.move(0, 0)
   await settled(frame)
+  await requireOverlayScrollbars(frame)
   return await frame.evaluate(() => ({ width: innerWidth, height: innerHeight }))
 }
 
