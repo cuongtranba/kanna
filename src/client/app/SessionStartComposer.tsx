@@ -314,7 +314,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
         <div className="mt-[5.3px] flex items-center gap-[5px] max-md:gap-y-2.5 max-roomy:flex-wrap max-roomy:gap-x-0.5">
           {onAddProject ? (
             <HoverHint label="Add project">
-              <button type="button" aria-label="Add project" onClick={onAddProject} className={cn(TOUCH_HIT_AREA, "grid h-8 w-9 shrink-0 place-items-center rounded-[9px] bg-secondary text-footer-text focus-visible:outline-2 focus-visible:outline-brand max-md:after:left-auto max-md:after:right-0 max-md:after:translate-x-0")}>
+              <button type="button" aria-label="Add project" onClick={onAddProject} className={cn(TOUCH_HIT_AREA, "flex h-8 w-9 shrink-0 items-center justify-center gap-1.5 px-[9px] py-[7px] text-sm leading-[1.45] rounded-[9px] bg-secondary text-footer-text focus-visible:outline-2 focus-visible:outline-brand max-md:after:left-auto max-md:after:right-0 max-md:after:translate-x-0")}>
                 <WorkspaceIcon name="plus" />
               </button>
             </HoverHint>
@@ -349,7 +349,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
             aria-busy={pending || undefined}
             aria-describedby={startDescription}
             onClick={submit}
-            className={cn(TOUCH_HIT_AREA, "grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:bg-primary/50 motion-reduce:transition-none max-md:after:left-0 max-md:after:translate-x-0")}
+            className={cn(TOUCH_HIT_AREA, "flex size-9 shrink-0 items-center justify-center gap-1.5 px-[9px] py-[7px] text-sm leading-[1.45] rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:bg-primary/50 motion-reduce:transition-none max-md:after:left-0 max-md:after:translate-x-0")}
           >
             {pending ? <Spinner className="size-[18px]" /> : <WorkspaceIcon name="send" />}
             <span className="sr-only">{startLabel}</span>

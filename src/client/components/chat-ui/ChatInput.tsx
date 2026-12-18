@@ -736,7 +736,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
               disabled={disabled}
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => fileInputRef.current?.click()}
-              className="h-8 w-9 shrink-0 rounded-[9px] bg-secondary text-footer-text hover:bg-hover disabled:opacity-50"
+              className="h-8 w-9 shrink-0 gap-1.5 rounded-[9px] bg-secondary px-[9px] py-[7px] leading-[1.45] text-footer-text hover:bg-hover disabled:opacity-50"
             >
               <WorkspaceIcon name="plus" />
             </Button>
@@ -794,7 +794,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
               disabled={disabled || (!canCancel && !canSubmit) || hasPendingUploads}
               pending={submitPending || cancelPending}
               aria-label={isStopAffordance(Boolean(canCancel), hasTextToSend) ? "Stop" : "Send message"}
-              className="ml-auto size-9 shrink-0 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
+              className="ml-auto size-9 shrink-0 gap-1.5 px-[9px] py-[7px] leading-[1.45] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
             >
               {isStopAffordance(Boolean(canCancel), hasTextToSend) ? (
                 <span aria-hidden className="size-3 rounded-[2px] bg-current" />
