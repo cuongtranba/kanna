@@ -1,0 +1,6 @@
+---
+target: c3-226
+scope: block
+base: c3-226#n14546@v1:sha256:4394bf7c2c8c123a4a7b456940bc19a7619c3e67a27217e255b00991d6f021c7
+---
+| preview_file tool | OUT | Takes a path argument (and a label to title the card), relative to a bound root or absolute inside one; resolveWorkspaceFile resolves it with resolveExistingBoundFile against every root bound to the chat (localPath first, then KannaMcpArgs.additionalRoots, the stack's additional worktrees; a folder-restricted subagent gets none) and refuses a path outside all of them, infers MIME via inferAttachmentContentType, and gates on isPreviewableMime (accepts text/, image/, audio/, video/, application/json, application/pdf after stripping mime params; rejects others with a "use offer_download" hint). Builds the content URL via buildLocalFileContentUrl (/api/local-file?path=<abs>) so files written in a worktree chat resolve — NOT the project-scoped URL. Returns a {kind:"file_preview", contentUrl, relativePath, fileName, displayName, size, mimeType} result that hydrates through c3-303 into a tap-to-open preview card (FilePreviewSheet, origin=preview\_file, Share and Download per adr-20261217-offer-deliverables-and-download-any-preview). Read-only: does not touch the durable approval protocol | c3-303 | src/server/kanna-mcp.ts, src/server/project-file-path.ts, src/server/uploads.ts |

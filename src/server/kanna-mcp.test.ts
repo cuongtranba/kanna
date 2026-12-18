@@ -10,6 +10,7 @@ import type { SubagentOrchestrator } from "#server/subagent-orchestrator.ts"
 import type { ArmedLoopInfo, KannaMcpDelegationContext, SetupLoopHandlerResult } from "#server/kanna-mcp.ts"
 import type { MermaidParsePort } from "#shared/mermaid-validation.ts"
 import type { TunnelGateway } from "#server/cloudflare-tunnel/gateway.ts"
+import { handleLocalFileContent } from "#server/http-api-routes.ts"
 
 let tempRoot: string
 
@@ -769,6 +770,70 @@ describe("resolveWorkspaceFile", () => {
     if (!result.ok) throw new Error("expected ok")
     expect(result.payload.contentUrl).toContain("/api/projects/p1/files/")
   })
+})
+
+describe("offer_download and preview_file in a stack chat", () => {
+  let stackDir: string
+  let primary: string
+  let additional: string
+
+  beforeAll(async () => {
+    stackDir = await mkdtemp(path.join(os.tmpdir(), "kanna-mcp-stack-"))
+    primary = path.join(stackDir, "kanna")
+    additional = path.join(stackDir, "vk")
+    await mkdir(path.join(additional, ".kanna", "exports"), { recursive: true })
+    await mkdir(primary, { recursive: true })
+    await mkdir(path.join(stackDir, "outside"), { recursive: true })
+    await mkdir(path.join(stackDir, "unbound"), { recursive: true })
+    await writeFile(path.join(additional, ".kanna", "exports", "chart.png"), "PNG-BYTES")
+    await writeFile(path.join(stackDir, "outside", "secret.txt"), "secret")
+    await writeFile(path.join(stackDir, "unbound", "notes.md"), "# unbound")
+  })
+
+  afterAll(async () => {
+    if (stackDir) await rm(stackDir, { recursive: true, force: true })
+  })
+
+  function stackTools() {
+    return buildKannaMcpForTest({
+      withDelegation: false,
+      extraArgs: { projectId: "kanna", localPath: primary, additionalRoots: [additional] },
+    }).tools
+  }
+
+  async function call(name: "offer_download" | "preview_file", filePath: string) {
+    const result = await stackTools().get(name)!.handler({ path: filePath })
+    return { isError: result.isError === true, text: result.content[0]?.text ?? "" }
+  }
+
+  test.each([".kanna/exports/chart.png", "ABS", "../vk/.kanna/exports/chart.png"])(
+    "serves a file in an additional project given %s",
+    async (given) => {
+      const absolute = path.join(additional, ".kanna", "exports", "chart.png")
+      const filePath = given === "ABS" ? absolute : given
+      for (const name of ["offer_download", "preview_file"] as const) {
+        const result = await call(name, filePath)
+        expect(result.isError).toBe(false)
+        const payload = JSON.parse(result.text) as { contentUrl: string; relativePath: string }
+        expect(payload.relativePath).toBe(".kanna/exports/chart.png")
+        const url = new URL(payload.contentUrl, "http://kanna.test")
+        const response = await handleLocalFileContent(new Request(url), url)
+        expect(await response?.text()).toBe("PNG-BYTES")
+      }
+    },
+  )
+
+  test.each(["OUTSIDE_ABS", "../outside/secret.txt", "../unbound/notes.md"])(
+    "refuses %s, which is outside every bound root",
+    async (given) => {
+      const filePath = given === "OUTSIDE_ABS" ? path.join(stackDir, "outside", "secret.txt") : given
+      for (const name of ["offer_download", "preview_file"] as const) {
+        const result = await call(name, filePath)
+        expect(result.isError).toBe(true)
+        expect(result.text).toContain("Invalid project file path")
+      }
+    },
+  )
 })
 
 describe("validate_mermaid", () => {

@@ -180,7 +180,7 @@ export function buildStartClaudeSessionDeps(): StartClaudeSessionDeps {
 
 export type KannaMcpCapabilities = Omit<
   KannaMcpArgs,
-  "projectId" | "localPath" | "chatId" | "sessionId" | "toolCallback" | "chatPolicy" | "restrictedAllowedPaths" | "parseMermaid"
+  "projectId" | "localPath" | "additionalRoots" | "chatId" | "sessionId" | "toolCallback" | "chatPolicy" | "restrictedAllowedPaths" | "parseMermaid"
 >
 
 export interface StartClaudeSessionArgs {
@@ -244,6 +244,7 @@ export async function startClaudeSession(
     ...args.kannaMcp,
     projectId: args.projectId,
     localPath: args.localPath,
+    additionalRoots: args.additionalDirectories ?? [],
     chatId: args.chatId,
     sessionId: args.sessionToken ?? undefined,
     toolCallback: args.toolCallback,
