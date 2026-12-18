@@ -334,3 +334,37 @@ for (const handOn of ["sent", "typed over"] as const) {
     }
   })
 }
+
+for (const profile of ["with Web Locks", "on a secure page with BroadcastChannel and no Web Locks"] as const) {
+  test(`regression: eight tabs that open a chat, show its draft untouched and close keep the stored drafts the same size ${profile}, while the tab that wrote the draft keeps it`, async ({ context }) => {
+    test.setTimeout(300_000)
+    if (profile !== "with Web Locks") {
+      await context.addInitScript(() => {
+        Object.defineProperty(Navigator.prototype, "locks", { get: () => undefined, configurable: true })
+      })
+    }
+    const textA = `A: left open ${profile}`
+    const writer = await context.newPage()
+    await openChat(writer, 1)
+    expect(await writer.evaluate(() => ({ secure: isSecureContext, locks: navigator.locks !== undefined, channel: typeof BroadcastChannel }))).toEqual({ secure: true, locks: profile === "with Web Locks", channel: "function" })
+    await typeInto(writer, textA)
+    await savedInBrowser(writer, textA)
+    let firstSize = 0
+    for (let index = 1; index <= 8; index += 1) {
+      const page = await context.newPage()
+      await openChat(page, 1)
+      await expect(composerOf(page)).toHaveText(textA)
+      if (index === 1) {
+        await expect.poll(async () => (await rawStorage(page)).length).toBeGreaterThan((await rawStorage(writer)).length - 1)
+        firstSize = (await rawStorage(page)).length
+      } else await expect.poll(async () => (await rawStorage(page)).length).toBe(firstSize)
+      await page.close()
+    }
+    await expect(composerOf(writer)).toHaveText(textA)
+    await reloaded(writer)
+    await expect(composerOf(writer)).toHaveText(textA)
+    expect(await storedCopies(writer, 1, textA)).toBe(1)
+    await composerOf(writer).fill("")
+    await writer.close()
+  })
+}
