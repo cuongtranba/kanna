@@ -354,6 +354,7 @@ describe("getLatestToolIds", () => {
       exitPlanMode: null,
       todoWrite: messages[1]?.kind === "tool" ? messages[1].id : null,
       completedTurn: null,
+      openTurnChangedFiles: false,
     })
   })
 
@@ -400,6 +401,7 @@ describe("getLatestToolIds", () => {
       exitPlanMode: null,
       todoWrite: null,
       completedTurn: null,
+      openTurnChangedFiles: false,
     })
   })
 })
