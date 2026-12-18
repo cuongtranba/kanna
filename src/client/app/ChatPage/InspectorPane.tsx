@@ -15,6 +15,7 @@ import type { KannaState } from "../useKannaState"
 const EMPTY_RUNS = {}
 
 interface InspectorPaneProps {
+  shown: boolean
   state: KannaState
   rightSidebarProps: ComponentProps<typeof RightSidebar> | null
   terminals: ReadonlyArray<{ id: string; title: string }>
@@ -27,7 +28,7 @@ function NoSessionPanel() {
   return <p className={cn("pt-[14px]", INSPECTOR_EMPTY, "px-[23px]")}>Open a session to inspect it.</p>
 }
 
-export function InspectorPane({ state, rightSidebarProps, terminals, onShowTerminal, onNewTerminal, onClose }: InspectorPaneProps) {
+export function InspectorPane({ shown, state, rightSidebarProps, terminals, onShowTerminal, onNewTerminal, onClose }: InspectorPaneProps) {
   const section = useInspectorStore((store) => store.section)
   const setSection = useInspectorStore((store) => store.setSection)
   const focusRequest = useInspectorStore((store) => store.focusRequest)
@@ -75,5 +76,5 @@ export function InspectorPane({ state, rightSidebarProps, terminals, onShowTermi
     }
   }, [chatId, loadRunEntries, onNewTerminal, onShowTerminal, rightSidebarProps, runtime, snapshot, state.messages, state.queuedMessages, terminals, viewer])
 
-  return <Inspector owner={owner} section={section} onSectionChange={setSection} onClose={onClose} panels={panels} focusRequest={focusRequest} onFocusRequestHandled={consumeFocus} />
+  return <Inspector shown={shown} owner={owner} section={section} onSectionChange={setSection} onClose={onClose} panels={panels} focusRequest={focusRequest} onFocusRequestHandled={consumeFocus} />
 }

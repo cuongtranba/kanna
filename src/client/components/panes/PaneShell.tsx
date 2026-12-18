@@ -28,6 +28,7 @@ export interface PaneShellProps {
   onCloseTab: (tabId: string) => void
   onShiftTab: (tabId: string, delta: 1 | -1) => void
   onSplit: (args: SplitArgs) => void
+  revealTabId?: string | null
 }
 
 function rendersOwnHeader(target: PaneTabTarget | undefined): boolean {
@@ -42,6 +43,7 @@ function samePaneShellProps(prev: PaneShellProps, next: PaneShellProps): boolean
     && prev.onCloseTab === next.onCloseTab
     && prev.onShiftTab === next.onShiftTab
     && prev.onSplit === next.onSplit
+    && prev.revealTabId === next.revealTabId
     && sameRenderers(prev.registry, next.registry, targets)
     && sameTabPresentation(prev.presentation, next.presentation, targets)
 }
@@ -65,6 +67,7 @@ function PaneShellInner({
   onCloseTab,
   onShiftTab,
   onSplit,
+  revealTabId = null,
 }: PaneShellProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const storeApi = PaneScopedStore.useScopedStoreApi()
@@ -90,6 +93,11 @@ function PaneShellInner({
   }, [storeApi, setLayoutWidth])
 
   const activeTabId = activeTabIdOf(pane)
+
+  useEffect(() => {
+    if (revealTabId === null || revealTabId === activeTabId) return
+    if (pane.tabs.some((tab) => tab.tabId === revealTabId)) onSelectTab(revealTabId)
+  }, [activeTabId, onSelectTab, pane.tabs, revealTabId])
 
   const handleSplit = useCallback(
     (position: SplitPosition) => {

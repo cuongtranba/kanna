@@ -37,6 +37,7 @@ interface InspectorProps {
   panels: Record<InspectorSection, ReactNode>
   focusRequest: number | null
   onFocusRequestHandled: (nonce: number) => void
+  shown?: boolean
 }
 
 function sectionAfter(section: InspectorSection, key: string): InspectorSection | null {
@@ -49,18 +50,18 @@ function sectionAfter(section: InspectorSection, key: string): InspectorSection 
   return null
 }
 
-export function Inspector({ owner, section, onSectionChange, onClose, panels, focusRequest, onFocusRequestHandled }: InspectorProps) {
+export function Inspector({ owner, section, onSectionChange, onClose, panels, focusRequest, onFocusRequestHandled, shown = true }: InspectorProps) {
   const tablistRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    if (focusRequest === null) return
+    if (focusRequest === null || !shown) return
     onFocusRequestHandled(focusRequest)
     const tablist = tablistRef.current
     const focused = tablist?.ownerDocument.activeElement
     const focusStillUsable = focused && focused !== tablist?.ownerDocument.body && focused.closest("[inert]") === null && focused.getClientRects().length > 0
     if (focusStillUsable) return
     tablist?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus()
-  }, [focusRequest, onFocusRequestHandled])
+  }, [focusRequest, onFocusRequestHandled, shown])
 
   const handleTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
     const next = sectionAfter(section, event.key)

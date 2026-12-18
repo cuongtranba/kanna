@@ -332,11 +332,16 @@ function PaneTab({
         onShift(tabId, shift)
         return
       }
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault()
+        onSelect(tabId)
+        return
+      }
       if (event.key !== "Delete" || !closable) return
       event.preventDefault()
       onClose(tabId)
     },
-    [closable, onClose, onShift, tabId],
+    [closable, onClose, onSelect, onShift, tabId],
   )
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: tabDragId(tabId) })

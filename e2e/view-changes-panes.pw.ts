@@ -449,7 +449,7 @@ test("switching session views by keyboard keeps focus on the shown tab, never in
   await expect(composer).toHaveText(DRAFT)
 })
 
-for (const [width, height] of [[390, 844], [801, 900], [1024, 768], [1440, 900]] as const) {
+for (const [width, height] of [[390, 844], [800, 900], [801, 900], [1024, 768], [1440, 900]] as const) {
   test(`at ${width}px Activity stays inside the session with its header, tabs and composer, and Open in Inspector opens the Inspector's Activity`, async ({ browser }) => {
     if (!boot) throw new Error("boot failed")
     const context = await browser.newContext(width === 390 ? { viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width, height } })
@@ -464,10 +464,51 @@ for (const [width, height] of [[390, 844], [801, 900], [1024, 768], [1440, 900]]
     await expect(page.getByRole("textbox", { name: "Chat input" })).toBeInViewport()
     await expect(inspector(page)).toHaveCount(0)
     await activity.getByRole("button", { name: "Open in Inspector" }).click()
-    if (width === 801) {
-      await page.getByRole("tab", { name: "Inspector" }).click()
-    }
     await expect(inspector(page).getByRole("tab", { name: "Activity" })).toHaveAttribute("aria-selected", "true")
+    await expect(inspector(page).getByRole("tab", { name: "Activity" })).toBeInViewport()
+    await context.close()
+  })
+}
+
+for (const via of ["keyboard", "pointer"] as const) {
+  test(`at 801 px, where the Inspector folds into the session's pane, Open in Inspector pressed by ${via} shows that session's Changes or Activity with focus on it, going back keeps the session's view, focus and draft, and another checkout of the project shows its own`, async ({ browser }) => {
+    if (!boot) throw new Error("boot failed")
+    const context = await browser.newContext({ viewport: { width: 801, height: 760 } })
+    const page = await context.newPage()
+    await page.goto(`${boot.baseUrl}/chat/${chatOf(WORKTREE_TITLE)}`)
+    const composer = page.getByRole("textbox", { name: "Chat input" })
+    const views = page.getByRole("navigation", { name: "Session views" }).filter({ visible: true })
+    await composer.fill(DRAFT)
+    await press(views.getByRole("button", { name: "Changes" }), via)
+    await expect(sessionChanges(page)).toBeVisible()
+    await press(sessionChanges(page).getByRole("button", { name: "Open in Inspector" }), via)
+    const changesSection = inspector(page).getByRole("tab", { name: "Changes" })
+    await expect(changesSection).toHaveAttribute("aria-selected", "true")
+    await expect(changesSection).toBeFocused()
+    await expect(changesSection).toBeInViewport()
+    await expect(inspector(page).locator("header")).toContainText(WORKTREE_TITLE)
+    await expect(inspector(page).locator("header")).toContainText(BRANCH)
+    await press(page.getByRole("tab", { name: new RegExp(WORKTREE_TITLE) }), via)
+    await expect(views.getByRole("button", { name: "Changes" })).toHaveAttribute("aria-current", "page")
+    await expect(sessionChanges(page)).toBeInViewport()
+    await expect(composer).toHaveText(DRAFT)
+    await expect(composer).toBeFocused()
+    await press(views.getByRole("button", { name: "Activity" }), via)
+    await press(page.getByRole("region", { name: "Session activity" }).getByRole("button", { name: "Open in Inspector" }), via)
+    const activitySection = inspector(page).getByRole("tab", { name: "Activity" })
+    await expect(activitySection).toHaveAttribute("aria-selected", "true")
+    await expect(activitySection).toBeFocused()
+    await expect(activitySection).toBeInViewport()
+    await press(page.getByRole("tab", { name: new RegExp(WORKTREE_TITLE) }), via)
+    await expect(views.getByRole("button", { name: "Activity" })).toHaveAttribute("aria-current", "page")
+    await expect(composer).toHaveText(DRAFT)
+    await composer.fill("")
+    await page.goto(`${boot.baseUrl}/chat/${chatOf(MAIN_TITLE)}`)
+    await press(views.getByRole("button", { name: "Changes" }), via)
+    await press(sessionChanges(page).getByRole("button", { name: "Open in Inspector" }), via)
+    await expect(changesSection).toBeFocused()
+    await expect(inspector(page).locator("header")).toContainText(MAIN_TITLE)
+    await expect(inspector(page).locator("header")).not.toContainText(BRANCH)
     await context.close()
   })
 }

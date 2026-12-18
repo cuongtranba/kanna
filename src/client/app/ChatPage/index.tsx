@@ -282,6 +282,11 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   }, [addTerminal, focusedPanelOwner, toggleVisibility])
 
   const requestInspectorFocus = useInspectorStore((store) => store.requestFocus)
+  const inspectorFocusPending = useInspectorStore((store) => store.focusRequest !== null)
+  const inspectorRevealTabId = useMemo(
+    () => (inspectorFocusPending ? collectPanes(paneLayout.root).flatMap((pane) => pane.tabs).find((tab) => tab.target.kind === "changes")?.tabId ?? null : null),
+    [inspectorFocusPending, paneLayout],
+  )
   const handleToggleRightSidebar = useCallback(() => {
     const owner = focusedPanelOwner()
     if (!owner.projectId) return
@@ -465,8 +470,9 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
     </ChatTabRoot>
   ), [dom, handleFocusPane, handleToggleEmbeddedTerminal, handleToggleRightSidebar, layoutRoot, timer])
 
-  const renderChanges = useCallback<PaneContentRegistry["changes"]>(() => (
+  const renderChanges = useCallback<PaneContentRegistry["changes"]>((_target, _pane, _isFocused, isActiveTab) => (
     <InspectorPane
+      shown={isActiveTab}
       state={state}
       rightSidebarProps={rightSidebarProps}
       terminals={inspectorTerminals}
@@ -545,6 +551,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
                 onCloseTab={handleCloseTab}
                 onShiftTab={handleShiftTab}
                 onSplit={handleSplitPane}
+                revealTabId={inspectorRevealTabId}
               />
             )}
             onFocusPane={handleFocusPane}
