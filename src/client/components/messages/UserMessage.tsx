@@ -3,7 +3,7 @@ import { withScopedStore } from "../../lib/createScopedStore"
 import { messageAuthorLabel, type CommandOrigin } from "../../../shared/command-origin"
 import { unwrapSteeredMessage } from "../../../shared/steered-message"
 import type { ChatAttachment, SlashCommandKind } from "../../../shared/types"
-import { renderMarkdownToReact } from "../lexical/markdown/lexicalToReact"
+import { renderMarkdownParagraphContent, renderMarkdownToReact } from "../lexical/markdown/lexicalToReact"
 import { classifyAttachmentPreview } from "./attachmentPreview"
 import { AttachmentFileCard, AttachmentImageCard } from "./AttachmentCard"
 import { FilePreviewSheet } from "./file-preview/FilePreviewSheet"
@@ -14,6 +14,8 @@ import { useTranscriptRenderOptions } from "./render-context"
 import { UserMessageStore } from "./UserMessage.store"
 import type { DomPort } from "../../ports/domPort"
 import { domAdapter } from "../../adapters/dom.adapter"
+
+const BUBBLE_CLASS = "ml-auto w-fit max-w-[92%] min-w-0 rounded-[17px] bg-bubble px-[18px] py-3 text-16 leading-[1.65] text-foreground whitespace-pre-wrap [overflow-wrap:anywhere]"
 
 export interface UserMessagePorts {
   dom?: DomPort
@@ -27,6 +29,27 @@ interface Props {
   expandedCommand?: { name: string; kind: SlashCommandKind }
   origin?: CommandOrigin
   ports?: UserMessagePorts
+}
+
+function UserBubble({ body, origin }: { body: string; origin?: CommandOrigin }) {
+  const paragraphContent = useMemo(() => renderMarkdownParagraphContent(body), [body])
+  const author = <span className="sr-only">{messageAuthorLabel(origin)}</span>
+  if (paragraphContent !== null) {
+    return (
+      <>
+        {author}
+        <p className={`${BUBBLE_CLASS} prose my-0 dark:prose-invert`}>{paragraphContent}</p>
+      </>
+    )
+  }
+  return (
+    <div className={BUBBLE_CLASS}>
+      {author}
+      <div className="prose max-w-none text-16 leading-[1.65] text-foreground dark:prose-invert [&>:first-child]:mt-0 [&>:last-child]:mb-0 [&_p]:my-3 [&_p]:whitespace-pre-wrap">
+        {renderMarkdownToReact(body)}
+      </div>
+    </div>
+  )
 }
 
 function UserMessageInner({ content, attachments = [], steered = false, autoContinue, expandedCommand, origin, ports }: Props) {
@@ -89,12 +112,7 @@ function UserMessageInner({ content, attachments = [], steered = false, autoCont
           </div>
         ) : null}
         {(parsedContent.body || (!parsedContent.body && attachments.length === 0 && content && !parsedContent.systemMessage)) ? (
-          <div className="ml-auto w-fit max-w-[92%] min-w-0 rounded-[17px] bg-bubble px-[18px] py-3 text-16 leading-[1.65] text-foreground whitespace-pre-wrap [overflow-wrap:anywhere]">
-            <span className="sr-only">{messageAuthorLabel(origin)}</span>
-            <div className="prose max-w-none text-16 leading-[1.65] text-foreground dark:prose-invert [&>:first-child]:mt-0 [&>:last-child]:mb-0 [&_p]:my-3 [&_p]:whitespace-pre-wrap">
-              {renderMarkdownToReact(parsedContent.body)}
-            </div>
-          </div>
+          <UserBubble body={parsedContent.body} origin={origin} />
         ) : null}
         {steered ? <Zap aria-label="Sent mid-turn" className="size-3.5 shrink-0 text-muted-foreground" /> : null}
         {expandedCommand ? (

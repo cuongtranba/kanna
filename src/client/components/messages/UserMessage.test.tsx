@@ -47,6 +47,17 @@ describe("UserMessage plate", () => {
     expect(html).toContain("[overflow-wrap:anywhere]")
   })
 
+  test("a one-paragraph prompt is itself the bubble paragraph, while a prompt of several blocks keeps each block outside any paragraph", () => {
+    const single = render("hi there")
+    expect(single).toMatch(/<span class="sr-only">You<\/span><p class="[^"]*bg-bubble[^"]*">hi there<\/p>/)
+
+    const several = render("first\n\nsecond")
+    expect(several).not.toMatch(/<p[^>]*bg-bubble/)
+    expect(several).not.toMatch(/<p[^>]*>(?:(?!<\/p>).)*<p/)
+    expect(several).toContain("first")
+    expect(several).toContain("second")
+  })
+
   test("exposes a data-user-prompt marker for navigation", () => {
     const html = render("hi")
     expect(html).toContain('data-user-prompt="true"')
