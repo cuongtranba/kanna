@@ -288,3 +288,25 @@ test.describe("on a touch screen", () => {
     await expect(composer).toHaveText(draft)
   })
 })
+
+
+test("keyboard focus on the chat input and on the open destination menu draws the brand focus outline", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${boot.baseUrl}/chat/${chatOf(fixtureSessions(0)[0]?.id)}`)
+  const outlineAround = (target: Locator) => target.evaluate((element) => {
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      const style = getComputedStyle(node)
+      if (style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) >= 2) return style.outlineColor
+    }
+    return null
+  })
+  const composer = page.getByRole("textbox", { name: "Chat input" })
+  await page.keyboard.press("Shift")
+  await composer.focus()
+  await expect.poll(() => outlineAround(composer)).toBe("rgb(186, 64, 100)")
+  const destination = page.getByRole("combobox", { name: "Choose open destination" })
+  await destination.focus()
+  await expect(destination).toBeFocused()
+  await expect.poll(() => outlineAround(destination)).toBe("rgb(186, 64, 100)")
+})

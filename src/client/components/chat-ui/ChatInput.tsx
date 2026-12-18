@@ -629,7 +629,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     <div className={cn("px-[7%] pb-9 max-wide:px-[4.5%] max-roomy:pb-4", isStandalone && "pb-5")}>
       <div className="mx-auto max-w-[750px]">
         <div
-          className={cn("@container/composer relative rounded-[20px] border border-compose-border bg-background p-[14px] shadow-compose transition-colors focus-within:border-compose-focus max-roomy:p-2.5 dark:bg-card", composerArrival.className)}
+          className={cn("@container/composer relative rounded-[20px] border border-compose-border bg-background p-[14px] shadow-compose transition-colors focus-within:border-compose-focus has-[[role=textbox]:focus-visible]:outline-2 has-[[role=textbox]:focus-visible]:outline-brand max-roomy:p-2.5 dark:bg-card", composerArrival.className)}
           onKeyDown={handleKeyDown}
         >
           {composerArrival.sweep}

@@ -255,7 +255,7 @@ function OpenExternalSelectInner({
       <Select disabled={pending} value={undefined} onValueChange={(value) => handleOpenTarget(parseOpenAppValue(value) ?? lastTarget)}>
         <SelectTrigger
           aria-label="Choose open destination"
-          className="!pl-1 !pr-2.5 border-0 bg-transparent hover:bg-transparent focus:ring-0 focus:ring-offset-0 [&>svg]:hidden"
+          className="!pl-1 !pr-2.5 border-0 bg-transparent hover:bg-transparent focus:ring-0 focus:ring-offset-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand [&>svg]:hidden"
         >
           <span className="flex items-center justify-center">
             <ChevronDown className="h-4 w-4 opacity-60" />
