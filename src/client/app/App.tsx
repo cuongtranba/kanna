@@ -491,7 +491,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   }
 
   return (
-    <div className="flex h-[100dvh] min-h-[100dvh] flex-col overflow-hidden bg-shell">
+    <div className="kanna-behind-modal flex h-[100dvh] min-h-[100dvh] flex-col overflow-hidden bg-shell">
       <div
         className="flex flex-1 min-h-0 overflow-hidden"
         data-kanna-spawning={isSpawningChat ? "true" : undefined}

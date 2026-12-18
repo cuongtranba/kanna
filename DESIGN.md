@@ -236,7 +236,7 @@ Shadows appear only as a response to *state*: focus rings, dialog overlays, and 
 ### Shadow Vocabulary
 
 - **Focus ring** (`outline: 2px solid var(--ring)` with 2px offset): keyboard focus only. Visible always; `outline: none` without a replacement is prohibited.
-- **Dialog backdrop** (default shadcn dialog overlay, no blur): a single dimming layer at ~50% black-tinted-warm. **No backdrop-filter blur.**
+- **Dialog backdrop**: the reference dimming layer (`--backdrop`) over the app shell, which is blurred 4px with `filter` while a dialog is open (`.kanna-behind-modal` in `src/index.css`). The dialog and the dimming layer stay solid: **no backdrop-filter**.
 - **Toaster** (default sonner shadow): the only floating element with a soft shadow. Bottom-right desktop, top-center mobile.
 
 ### Named Rules
@@ -275,7 +275,7 @@ Shadows appear only as a response to *state*: focus rings, dialog overlays, and 
 
 - **Surface:** Warm Card with `rounded-lg`, 24px padding for dialogs, 12–16px for popovers.
 - **Title:** Headline scale, sentence case, no icon prefix.
-- **Backdrop:** dim layer, no blur.
+- **Backdrop:** dim layer over the 4px-blurred app shell; no backdrop-filter.
 - **Open animation:** scale 0.98 → 1, opacity 0 → 1, 160ms ease-out-quart. Disabled under `prefers-reduced-motion`.
 - **Mobile:** dialogs become bottom sheets, full width, swipe-down to dismiss.
 
@@ -388,7 +388,7 @@ Easings: `--motion-ease-arriving` for anything entering the screen (~90% of all 
 - **Do** carry the One-Voice Rule: Kanna Coral on ≤10% of any screen, used for brand mark and destructive intent only.
 - **Do** pair color with shape, label, or weight on every state indicator. Color alone never communicates.
 - **Do** use Roboto Mono with `tabular-nums` for every duration, age, count, pid, or live ticker. Reflow under a ticker is a regression.
-- **Do** keep dialogs flat: scale-and-fade entry, no backdrop blur, no nested modals; inline confirm flows for destructive actions.
+- **Do** keep dialogs flat: scale-and-fade entry, a solid panel with no backdrop-filter, no nested modals; inline confirm flows for destructive actions.
 - **Do** write keyboard shortcuts on every action. Every keyboard action also has a clear mouse target. No dead-ends in either direction.
 - **Do** respect `prefers-reduced-motion`: disable all entry animations and translateY/translateX transitions.
 - **Do** use the project `Tooltip` component. Native `title` attributes are prohibited as a hover-explanation surface.

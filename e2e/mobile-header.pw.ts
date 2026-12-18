@@ -122,7 +122,7 @@ test("the phone tab switcher works from the keyboard alone", async ({ page }) =>
   await expect(page.locator("[data-phone-tab-list]")).toHaveCount(0)
 })
 
-test("on a phone the New project dialog keeps a 44px tap target on Create, which stays disabled until a name is typed", async ({ page }) => {
+test("on a phone the New project dialog keeps a 44px tap target on Create, and pressing it before a name is typed creates nothing, says why and keeps the name field focused", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.goto(boot.baseUrl)
   await openFromRail(page, "Projects")
@@ -131,9 +131,15 @@ test("on a phone the New project dialog keeps a 44px tap target on Create, which
   await expect(dialog).toBeVisible()
   await dialog.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)))
   const create = dialog.getByRole("button", { name: "Create project" })
-  await expect(create).toBeDisabled()
-  await dialog.getByRole("textbox", { name: "Project name" }).fill("tap target")
-  await expect(create).toBeEnabled()
+  const name = dialog.getByRole("textbox", { name: "Project name" })
+  await create.tap()
+  await expect(dialog.getByRole("alert")).toHaveText("Name the project with at least one letter or number.")
+  await expect(dialog).toBeVisible()
+  await expect(name).toBeFocused()
+  await expect(name).toHaveAttribute("aria-invalid", "true")
+  await name.fill("tap target")
+  await expect(dialog.getByText("Name the project with at least one letter or number.")).toBeHidden()
+  await expect(name).not.toHaveAttribute("aria-invalid", "true")
   const tapsWithin44px = await create.evaluate((element) => {
     const rect = element.getBoundingClientRect()
     const x = rect.left + rect.width / 2
@@ -144,6 +150,26 @@ test("on a phone the New project dialog keeps a 44px tap target on Create, which
     })
   })
   expect(tapsWithin44px).toBe(true)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+})
+
+
+test("the New project dialog switches between a new folder and an existing folder from the line under its title, moving focus to the field that mode needs", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.goto(boot.baseUrl)
+  await openFromRail(page, "Projects")
+  await page.getByRole("button", { name: "New project" }).first().click()
+  const dialog = page.getByRole("dialog", { name: "New project" })
+  await expect(dialog.getByRole("textbox", { name: "Project name" })).toBeFocused()
+  await dialog.getByRole("button", { name: "Use an existing folder" }).tap()
+  await expect(dialog.getByRole("textbox", { name: "Folder path" })).toBeFocused()
+  await expect(dialog.getByRole("textbox", { name: "Project name" })).toHaveCount(0)
+  await dialog.getByRole("button", { name: "Create project" }).tap()
+  await expect(dialog.getByRole("alert")).toHaveText("Enter the path of the folder to add.")
+  await dialog.getByRole("button", { name: "Create a new folder instead" }).tap()
+  await expect(dialog.getByRole("textbox", { name: "Project name" })).toBeFocused()
+  await expect(dialog.getByText("Enter the path of the folder to add.")).toBeHidden()
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
 })

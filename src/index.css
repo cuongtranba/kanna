@@ -1248,6 +1248,10 @@
     animation: kanna-overlay-in var(--motion-quick) var(--motion-ease-arriving);
   }
 
+  body:has(.kanna-dialog-overlay[data-state="open"]) .kanna-behind-modal {
+    filter: blur(4px);
+  }
+
   .kanna-dialog-overlay[data-state="closed"] {
     animation: kanna-overlay-out var(--motion-quick) var(--motion-ease-arriving) forwards;
   }
