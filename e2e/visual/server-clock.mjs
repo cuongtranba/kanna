@@ -11,7 +11,8 @@ function movesForward(at) {
 
 function refresh() {
   try {
-    const text = readFileSync(clockFile, "utf8")
+    const text = readFileSync(clockFile, "utf8").trim()
+    if (!/^(freeze:)?-?\d+$/.test(text)) return
     if (text.startsWith("freeze:")) {
       const at = Number(text.slice("freeze:".length))
       if (Number.isFinite(at) && movesForward(at)) frozenAt = at

@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process"
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { basename, dirname, join } from "node:path"
 import { chromium, type Page } from "playwright"
@@ -179,14 +179,13 @@ async function seedThroughApp(baseUrl: string, home: string, freezeServerClock: 
 export async function startVisualFixture(): Promise<RunningFixture> {
   const kannaHome = await mkdtemp(join(tmpdir(), HOME_PREFIX))
   const clockFile = join(kannaHome, "server-clock-shift")
-  const setServerClock = async (at: number) => {
-    await writeFile(clockFile, String(at - Date.now()))
+  const writeClock = async (text: string) => {
+    await writeFile(clockFile + ".next", text)
+    await rename(clockFile + ".next", clockFile)
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
-  const freezeServerClock = async (at: number) => {
-    await writeFile(clockFile, "freeze:" + String(at))
-    await new Promise((resolve) => setTimeout(resolve, 200))
-  }
+  const setServerClock = async (at: number) => { await writeClock(String(at - Date.now())) }
+  const freezeServerClock = async (at: number) => { await writeClock("freeze:" + String(at)) }
   const removeHome = async () => {
     if (dirname(kannaHome) !== tmpdir() || !basename(kannaHome).startsWith(HOME_PREFIX)) throw new Error("refusing to remove " + kannaHome)
     await rm(kannaHome, { recursive: true, force: true })
