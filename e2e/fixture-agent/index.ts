@@ -15,6 +15,7 @@ export interface FixtureScenario {
   say?: string
   hold?: string
   edit?: { file: string; before: string; after: string }
+  pendingEdit?: { file: string }
   plan?: string
 }
 

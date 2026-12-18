@@ -5,7 +5,6 @@ import { cn } from "../../lib/utils"
 import { KannaMark } from "../../components/workspace/WorkspaceIcon"
 import { toolActionsLabel } from "../../components/messages/CollapsedToolGroup"
 import { TRANSCRIPT_DISCLOSURE_CLASS } from "../../components/messages/shared"
-import { AnimatedShinyText } from "../../components/ui/animated-shiny-text"
 import { useTranscriptActions } from "../transcriptActionsContext"
 import { DELEGATE_SUBAGENT_TOOL_NAME } from "../subagent-run-placement"
 import { TOUCH_HIT_AREA } from "./detail/cardActions"
@@ -41,7 +40,7 @@ function ProvenanceDisclosure({ row, expanded, controls }: { row: ResolvedTransc
       className={cn(TOUCH_HIT_AREA, TRANSCRIPT_DISCLOSURE_CLASS, "shrink-0", expanded && "text-foreground")}
     >
       <ChevronRight aria-hidden strokeWidth={1.7} className={cn("size-4 text-chevron transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-90")} />
-      <AnimatedShinyText animate={tool.result === undefined && row.kind === "single" && row.isLoading}>{toolActionsLabel([tool])}</AnimatedShinyText>
+      <span>{toolActionsLabel([tool])}</span>
     </button>
   )
 }
@@ -70,7 +69,7 @@ function TranscriptRowFrameImpl({
       data-transcript-row-id={row.id}
     >
       {authorLabel ? (
-        <div className={cn("flex items-center gap-[9px]", showsRow ? "mb-4" : "mb-3")}>
+        <div className={cn("flex items-center gap-[9px]", showsRow ? "mb-4" : "mb-3", foldsProvenance && "max-md:min-h-11", foldsProvenance && (showsRow ? "max-md:mb-[9.5px]" : "max-md:mb-[5.5px]"))}>
           <KannaMark />
           <strong className="min-w-0 truncate text-sm leading-[1.45] font-semibold text-foreground">{authorLabel}</strong>
           {foldsProvenance ? <ProvenanceDisclosure row={row} expanded={toolGroupExpanded ?? false} controls={provenanceId} /> : null}

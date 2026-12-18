@@ -90,12 +90,14 @@ function isProcessedToolCall(message: HydratedTranscriptMessage): message is Hyd
 
 function isCollapsibleToolCall(message: HydratedTranscriptMessage) {
   if (!isProcessedToolCall(message)) return false
+  if (message.isError) return false
   if (SPECIAL_TOOL_KINDS.has(message.toolKind)) return false
   return !SPECIAL_TOOL_NAMES.has(message.toolName)
 }
 
 export function provenanceToolOf(row: ResolvedTranscriptRow): HydratedToolCall | null {
   if (row.kind !== "single" || !isProcessedToolCall(row.message) || !isCollapsibleToolCall(row.message)) return null
+  if (row.message.result === undefined) return null
   return row.message
 }
 

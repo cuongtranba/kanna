@@ -509,6 +509,31 @@ Please check the latest error first.`,
     expect(rows[0].messages.map((message) => message.id)).toEqual(["tool-1", "tool-2"])
   })
 
+  test("regression: a failed tool call between successful ones stays on its own row instead of being counted into the folded group", () => {
+    const failed: HydratedTranscriptMessage = {
+      id: "tool-2",
+      kind: "tool",
+      toolKind: "bash",
+      toolName: "Bash",
+      toolId: "tool-2",
+      input: { command: "echo tool-2", description: "Run tool-2" },
+      result: "exit 1",
+      isError: true,
+      timestamp: new Date().toISOString(),
+    }
+    const rows = buildResolvedTranscriptRows([
+      createToolMessage("tool-1"),
+      failed,
+      createToolMessage("tool-3"),
+    ], {
+      isLoading: false,
+      latestToolIds: NO_LATEST_TOOL_IDS,
+    })
+
+    expect(rows.map((row) => row.kind)).toEqual(["single", "single", "single"])
+    expect(rows[1]?.id).toBe("tool-2")
+  })
+
   test("keeps offer_download out of an adjacent collapsible tool group", () => {
     const rows = buildResolvedTranscriptRows([
       createToolMessage("tool-1"),

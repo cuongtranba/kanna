@@ -21,6 +21,7 @@ interface Scenario {
   say?: string
   hold?: string
   edit?: { file: string; before: string; after: string }
+  pendingEdit?: { file: string }
   plan?: string
 }
 const ASK_INPUT = {
@@ -157,6 +158,12 @@ function runScenario(prompt: string, scenario: Scenario) {
   }
   if (scenario.edit) {
     replaceInFile(join(cwd, scenario.edit.file), scenario.edit.before, scenario.edit.after, reply)
+    return
+  }
+  if (scenario.pendingEdit) {
+    held = { prompt, ticker: null }
+    const input = { file_path: join(cwd, scenario.pendingEdit.file), old_string: "groupByActivity", new_string: "groupByRecent" }
+    emit({ type: "assistant", message: { id: `fixture-pending-edit-${replies}`, type: "message", role: "assistant", model, content: [{ type: "tool_use", id: `toolu_fixture_${randomUUID()}`, name: "Edit", input }], stop_reason: "tool_use", stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
     return
   }
   if (scenario.plan !== undefined) {

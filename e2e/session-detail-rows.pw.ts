@@ -11,9 +11,13 @@ const EDIT_PROMPT = "Sort the rail by activity"
 const PLAN_PROMPT = "Plan the rail follow-up"
 const PLAN = "1. Pin the active session\n2. Re-run the rail checks"
 const DRAFT = "Keep this draft while I look around"
+const FAILED_EDIT_PROMPT = "Rename the rail helper"
+const PENDING_EDIT_PROMPT = "Rename the rail helper again"
+const FOLD_TITLE = "Rename the rail helper"
 
 let boot: KannaBoot | undefined
 let chatId = ""
+let projectId = ""
 
 function git(cwd: string, args: string[]) {
   execFileSync("git", args, {
@@ -68,13 +72,15 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
       await writeFixtureScenarios(home, {
         [EDIT_PROMPT]: { edit: { file: "Sidebar.tsx", before: "groupByProject(sessions)", after: "groupByActivity(sessions)" }, reply: "I sorted the rail by recent activity." },
         [PLAN_PROMPT]: { plan: PLAN, reply: "I will follow the plan." },
+        [FAILED_EDIT_PROMPT]: { edit: { file: "Sidebar.tsx", before: "groupByMissing(sessions)", after: "groupByRecent(sessions)" }, reply: "The rename did not apply." },
+        [PENDING_EDIT_PROMPT]: { pendingEdit: { file: "Sidebar.tsx" } },
       })
     },
   })
   const page = await browser.newPage()
   await page.goto(boot.baseUrl)
   await page.waitForSelector("[data-sidebar]", { state: "attached" })
-  const projectId = String((await command(page, "open", { type: "project.open", localPath: repoOf(boot.kannaHome) })).projectId ?? "")
+  projectId = String((await command(page, "open", { type: "project.open", localPath: repoOf(boot.kannaHome) })).projectId ?? "")
   chatId = String((await command(page, "create", { type: "chat.create", projectId })).chatId ?? "")
   await command(page, "rename", { type: "chat.rename", chatId, title: TITLE })
   await command(page, "send-edit", { type: "chat.send", chatId, content: EDIT_PROMPT, provider: "claude" })
@@ -156,5 +162,96 @@ test("a turn that starts with a tool call shows it as a count on the assistant r
   await edits.click()
   await expect(edits).toHaveAttribute("aria-expanded", "true")
   await expect(firstTurn.locator("[data-message-id]")).toContainText("Sidebar.tsx")
+  await page.context().close()
+})
+
+
+function foldCount(page: Page): Locator {
+  return page.getByRole("button", { name: /^\d+ (edit|edits|action|actions)\b/ })
+}
+
+test("a reply that starts with a failed tool call shows the failure on its own row instead of folding it into a count, and a call still running stays in view with its progress", async ({ browser }) => {
+  if (!boot) throw new Error("boot failed")
+  const setup = await browser.newPage()
+  await setup.goto(boot.baseUrl)
+  await setup.waitForSelector("[data-sidebar]", { state: "attached" })
+  const foldChatId = String((await command(setup, "create-fold", { type: "chat.create", projectId })).chatId ?? "")
+  await command(setup, "rename-fold", { type: "chat.rename", chatId: foldChatId, title: FOLD_TITLE })
+  await command(setup, "send-failed-edit", { type: "chat.send", chatId: foldChatId, content: FAILED_EDIT_PROMPT, provider: "claude" })
+  await setup.close()
+
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  await page.goto(`${boot.baseUrl}/chat/${foldChatId}`)
+  await expect(page.getByText("The rename did not apply.")).toBeVisible({ timeout: 30_000 })
+  const failed = page.locator("[data-message-id]").filter({ hasText: "Sidebar.tsx" })
+  await expect(failed).toHaveCount(1)
+  await expect(failed).toBeVisible()
+  await expect(foldCount(page)).toHaveCount(0)
+
+  await command(page, "send-pending-edit", { type: "chat.send", chatId: foldChatId, content: PENDING_EDIT_PROMPT, provider: "claude" })
+  const running = page.locator("[data-message-id]").filter({ hasText: "Sidebar.tsx" })
+  await expect(running).toHaveCount(2, { timeout: 30_000 })
+  await expect(running.last()).toBeVisible()
+  await expect(foldCount(page)).toHaveCount(0)
+  await command(page, "cancel-pending-edit", { type: "chat.cancel", chatId: foldChatId })
+  await context.close()
+})
+
+async function hitAreaOf(target: Locator): Promise<{ left: number; right: number; top: number; bottom: number }> {
+  return await target.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const after = getComputedStyle(element, "::after")
+    const width = after.position === "absolute" ? Math.max(box.width, parseFloat(after.minWidth) || 0) : box.width
+    const height = after.position === "absolute" ? Math.max(parseFloat(after.height) || 0, box.height) : box.height
+    const centerX = box.left + box.width / 2
+    const centerY = box.top + box.height / 2
+    return { left: centerX - width / 2, right: centerX + width / 2, top: centerY - height / 2, bottom: centerY + height / 2 }
+  })
+}
+
+async function takesTapsAtEdges(target: Locator) {
+  const area = await hitAreaOf(target)
+  expect(area.right - area.left).toBeGreaterThanOrEqual(44)
+  expect(area.bottom - area.top).toBeGreaterThanOrEqual(44)
+  const midX = (area.left + area.right) / 2
+  const midY = (area.top + area.bottom) / 2
+  const edges = [[area.left + 1, midY], [area.right - 1, midY], [midX, area.top + 1], [midX, area.bottom - 1]]
+  for (const [x, y] of edges) {
+    const missed = await target.evaluate((element, point) => {
+      const found = document.elementFromPoint(point.x, point.y)
+      if (found !== null && (found === element || element.contains(found))) return null
+      return found === null ? "nothing" : `${found.tagName.toLowerCase()} ${found.getAttribute("aria-label") ?? found.textContent?.slice(0, 40) ?? ""}`
+    }, { x, y })
+    expect(missed, `tap at ${Math.round(x)},${Math.round(y)}`).toBeNull()
+  }
+}
+
+function overlaps(a: { left: number; right: number; top: number; bottom: number }, b: { left: number; right: number; top: number; bottom: number }): boolean {
+  return a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
+}
+
+test("at 390px the tool count beside the author and the actions on the Activity status row take taps across their whole 44px area, edges included, and no two areas overlap", async ({ browser }) => {
+  const page = await openAt(browser, 390)
+  const count = page.getByRole("button", { name: "1 edit" })
+  await count.evaluate((element) => element.scrollIntoView({ block: "center" }))
+  await takesTapsAtEdges(count)
+
+  await views(page).getByRole("button", { name: "Activity" }).click()
+  const activity = page.getByRole("region", { name: "Session activity" })
+  const actions = activity.getByRole("button", { name: "2 actions" })
+  const open = waitingRow(page).getByRole("button", { name: "Open request" })
+  const header = page.getByRole("banner", { name: TITLE }).filter({ visible: true })
+  const inspector = header.getByRole("button", { name: "Open in Inspector" })
+  for (const target of [actions, open, inspector]) {
+    await target.evaluate((element) => element.scrollIntoView({ block: "center" }))
+    await takesTapsAtEdges(target)
+  }
+  const areas = await Promise.all([actions, open, inspector].map(hitAreaOf))
+  for (let first = 0; first < areas.length; first += 1) {
+    for (let second = first + 1; second < areas.length; second += 1) {
+      expect(overlaps(areas[first]!, areas[second]!), `areas ${first} and ${second}`).toBe(false)
+    }
+  }
   await page.context().close()
 })
