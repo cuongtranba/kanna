@@ -17,9 +17,9 @@ import { CARD_GHOST_ACTION, TOUCH_HIT_AREA } from "./cardActions"
 import { SessionStatus } from "../../project/SessionStatus"
 import { ChatTabScopedStore, type SessionDetailView } from "../../../stores/chatTabScopedStore"
 
-const TAB_CLASS = cn("flex shrink-0 items-center gap-[7px] whitespace-nowrap rounded-[8px] px-3 py-1.5 text-sm leading-[1.45] max-roomy:p-1.5 max-roomy:text-13", TOUCH_HIT_AREA)
+const TAB_CLASS = cn("flex shrink-0 items-center gap-[7px] rounded-[8px] max-roomy:whitespace-nowrap px-3 py-1.5 text-sm leading-[1.45] max-roomy:p-1.5 max-roomy:text-13", TOUCH_HIT_AREA)
 
-const TAB_IDLE = "cursor-pointer text-muted-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand"
+const TAB_IDLE = "cursor-pointer text-row-meta transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand"
 const TAB_CURRENT = "cursor-pointer bg-chip font-[550] text-tab-text-active focus-visible:outline-2 focus-visible:outline-brand"
 
 const DETAIL_VIEWS: ReadonlyArray<{ readonly view: SessionDetailView; readonly label: string }> = [
