@@ -168,7 +168,7 @@ test("terminal pane cell metrics change at xxl, and tab-strip text does not clip
   await selectTypographyScale(page, "md")
   await page.goBack()
   await page.waitForURL(/\/chat\//)
-  await page.waitForSelector("[data-pane-tab-strip]")
+  await page.getByRole("textbox", { name: "Chat input" }).waitFor()
 
   const rowAtDefault = await ensureTerminalVisible(page)
   const boxAtDefault = await rowAtDefault.boundingBox()
@@ -237,7 +237,7 @@ test("captures the P9 screenshot set — chat + settings (sidebar always visible
       expect(existsSync(settingsPath), `${settingsPath} was written`).toBe(true)
 
       await page.goto(`${kannaBoot.baseUrl}/chat/${chatId}`)
-      await page.waitForSelector("[data-pane-tab-strip]")
+      await page.getByRole("textbox", { name: "Chat input" }).waitFor()
 
       const chatPath = join(SCREENSHOT_DIR, `chat-${scaleStep}-${themeMode}.png`)
       await page.screenshot({ path: chatPath })

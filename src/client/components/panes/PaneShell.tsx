@@ -8,7 +8,7 @@ import { useViewportStore } from "../../stores/viewportStore"
 import { WorkspaceHeaderAccessory } from "../workspace/WorkspaceHeader"
 import type { PaneContentRegistry } from "./paneContentRegistry"
 import { renderPaneContent, sameRenderers } from "./paneContentRegistry"
-import { PaneTabStrip, PhoneTabSwitcher } from "./PaneTabStrip"
+import { HeaderTabSwitcher, PaneTabStrip } from "./PaneTabStrip"
 import { selectRetainedTabIds } from "./paneRetention"
 import { sameTabPresentation, type TabPresentationContext } from "./tabPresentation"
 
@@ -116,15 +116,22 @@ function PaneShellInner({
   const phone = useViewportStore((state) => isDrawerViewport(state.width))
   const workspaceIsSplit = usePaneLayoutStore((state) => state.layout.root.kind === "group")
   const activeHasOwnHeader = rendersOwnHeader(pane.tabs.find((tab) => tab.tabId === activeTabId)?.target)
+  const workTabCount = pane.tabs.filter((tab) => tab.target.kind !== "page").length
   const showTabStrip = phone
     ? !activeHasOwnHeader
-    : workspaceIsSplit || pane.tabs.length > 1 || !activeHasOwnHeader
+    : workspaceIsSplit || workTabCount > 1 || !activeHasOwnHeader
 
   const headerAccessory = useMemo(
-    () => phone && activeHasOwnHeader && pane.tabs.length > 1 ? (
-      <PhoneTabSwitcher pane={pane} presentation={presentation} onSelectTab={onSelectTab} onCloseTab={onCloseTab} />
+    () => !showTabStrip && pane.tabs.length > 1 ? (
+      <HeaderTabSwitcher
+        pane={pane}
+        presentation={presentation}
+        onSelectTab={onSelectTab}
+        onCloseTab={onCloseTab}
+        onSplit={phone ? undefined : handleSplit}
+      />
     ) : null,
-    [phone, activeHasOwnHeader, pane, presentation, onSelectTab, onCloseTab],
+    [showTabStrip, phone, pane, presentation, onSelectTab, onCloseTab, handleSplit],
   )
 
   const retainedTabIds = useMemo(

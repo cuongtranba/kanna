@@ -52,7 +52,9 @@ export function PaneTabStrip(props: PaneTabStripProps) {
   return <DesktopTabStrip {...props} />
 }
 
-export type PhoneTabSwitcherProps = Pick<PaneTabStripProps, "pane" | "presentation" | "onSelectTab" | "onCloseTab">
+export type HeaderTabSwitcherProps = Pick<PaneTabStripProps, "pane" | "presentation" | "onSelectTab" | "onCloseTab"> & {
+  onSplit?: (position: SplitPosition) => void
+}
 
 function PhoneTabHeader({ pane, presentation, onSelectTab, onCloseTab }: PaneTabStripProps) {
   const activeTabId = activeTabIdOf(pane)
@@ -67,7 +69,7 @@ function PhoneTabHeader({ pane, presentation, onSelectTab, onCloseTab }: PaneTab
           <>
             {active?.indicator ? <span className="sr-only">{active.indicator.label}</span> : null}
             {pane.tabs.length > 1 ? (
-              <PhoneTabSwitcher pane={pane} presentation={presentation} onSelectTab={onSelectTab} onCloseTab={onCloseTab} />
+              <HeaderTabSwitcher pane={pane} presentation={presentation} onSelectTab={onSelectTab} onCloseTab={onCloseTab} />
             ) : null}
           </>
         }
@@ -76,7 +78,7 @@ function PhoneTabHeader({ pane, presentation, onSelectTab, onCloseTab }: PaneTab
   )
 }
 
-export function PhoneTabSwitcher({ pane, presentation, onSelectTab, onCloseTab }: PhoneTabSwitcherProps) {
+export function HeaderTabSwitcher({ pane, presentation, onSelectTab, onCloseTab, onSplit }: HeaderTabSwitcherProps) {
   const activeTabId = activeTabIdOf(pane)
   return (
     <Popover>
@@ -94,7 +96,7 @@ export function PhoneTabSwitcher({ pane, presentation, onSelectTab, onCloseTab }
         <nav aria-label="Open tabs">
           <ul data-phone-tab-list className="flex max-h-[60vh] flex-col gap-0.5 overflow-y-auto">
             {pane.tabs.map((tab) => (
-              <PhoneTabRow
+              <TabSwitcherRow
                 key={tab.tabId}
                 tabId={tab.tabId}
                 isActive={tab.tabId === activeTabId}
@@ -105,12 +107,33 @@ export function PhoneTabSwitcher({ pane, presentation, onSelectTab, onCloseTab }
             ))}
           </ul>
         </nav>
+        {onSplit ? (
+          <div role="group" aria-label="Split this pane" className="mt-[6px] flex flex-col gap-0.5 border-t border-border pt-[6px]">
+            <SplitChoice label="Split right" icon={Columns2} onSplit={() => onSplit("right")} />
+            <SplitChoice label="Split down" icon={Rows2} onSplit={() => onSplit("bottom")} />
+          </div>
+        ) : null}
       </PopoverContent>
     </Popover>
   )
 }
 
-function PhoneTabRow({ tabId, isActive, view, onSelect, onClose }: {
+function SplitChoice({ label, icon: Icon, onSplit }: { label: string; icon: React.ComponentType<{ className?: string }>; onSplit: () => void }) {
+  return (
+    <PopoverClose asChild>
+      <button
+        type="button"
+        onClick={onSplit}
+        className="flex min-h-9 min-w-0 items-center gap-[9px] rounded-[9px] px-[10px] text-left text-sm text-rail-text transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand"
+      >
+        <Icon aria-hidden className="size-4 shrink-0" />
+        <span className="min-w-0 truncate">{label}</span>
+      </button>
+    </PopoverClose>
+  )
+}
+
+function TabSwitcherRow({ tabId, isActive, view, onSelect, onClose }: {
   tabId: string
   isActive: boolean
   view: ReturnType<typeof describeTab>
