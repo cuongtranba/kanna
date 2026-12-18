@@ -175,3 +175,45 @@ list), recording each in `boot.egressLog`. Proxy variables point child processes
 the Playwright browser, at a closed local port. Use `boot.restart({ seed })` to boot again on the same home. Unknown options,
 server flags other than `--password`, and missing fixture executables stop the boot before
 anything starts.
+
+## Visual regression tests
+
+`e2e/visual/` holds a pixel-exact suite on Vitest Browser Mode with the Playwright provider
+and headless Chromium. Its files end in `.vrt.test.ts`, which the unit run in
+`vite.config.ts` excludes, so `bun run test` never starts a browser. Like `test:e2e`, it
+is not wired into CI.
+
+```bash
+bunx playwright install chromium     # once per machine
+bun run test:visual                  # build, then compare against the reviewed baselines
+bun run test:visual:update           # build, then rewrite every baseline; review each PNG before committing
+KANNA_REFERENCE_HTML=/path/to/reference.html bun run test:visual:parity
+```
+
+- **What it renders.** `global-setup.ts` boots the production build (`dist/client`) on a real
+  server on port 3297, with the same isolation as `bootKanna`: an owned temp home, the env
+  allowlist, the egress guard and the fixture agent. It then seeds four projects, a worktree,
+  cron jobs and live fixture turns through the app's own commands and UI. Each test mounts the
+  app in an iframe sized exactly to the case's viewport.
+- **What is pinned.** Device pixel ratio 1, light theme, `en-US`, UTC, and a fixed browser
+  clock. The server clock is frozen at fixed instants while the fixture is seeded
+  (`server-clock.mjs`, preloaded), so relative times and the header timer are the same on
+  every run. Before each capture the suite waits for `document.fonts.ready`, for every finite
+  animation to finish and for the drawer spring to settle.
+- **What it checks.** The matrix in `matrix.ts` covers 390×844, both sides of the 580, 650,
+  800 and 1000 px breakpoints, 1024×768, 1440×900 and 1920×1080, for Home, session detail, the
+  drawer (≤ 800 px) and the Inspector (> 800 px). Each case asserts the viewport size and DPR,
+  that there is no horizontal overflow, and that no control is off-screen, clipped or covered.
+  It then compares pixels with `threshold: 0`, `includeAA: true` and zero allowed mismatched
+  pixels, with no masks.
+- **Baselines are reviewed, never implied.** `test:visual` passes `--update=none`, so a
+  missing baseline fails and nothing is written. Only `test:visual:update` writes baselines.
+  Baselines are named per platform (`*-chromium-darwin.png`); another OS needs its own,
+  reviewed set.
+- **Parity is separate from regression.** The `parity` project captures the reference
+  prototype (its SHA-256 is checked against `REFERENCE_SHA256`) in the same iframe, then
+  compares the app against that capture. It measures how far the app is from the design. A
+  passing regression run only says nothing changed since the baselines were reviewed.
+- **Debugging.** Actual and diff PNGs go to `e2e/.output/visual/<test file>/`; the failure
+  message names both. To run one case, add `-t "detail at 800x800"` to the `vp test run`
+  command that the script runs.

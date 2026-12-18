@@ -1,4 +1,4 @@
-import { defineConfig } from "vite-plus"
+import { defaultExclude, defineConfig } from "vite-plus"
 import react from "@vitejs/plugin-react"
 import { getDefaultDevServerPort } from "./src/shared/dev-ports"
 import { DEV_CLIENT_PORT } from "./src/shared/ports"
@@ -68,6 +68,7 @@ export default defineConfig(({ mode }) => ({
     : {}),
   test: {
     include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "wiki/scripts/**/*.test.ts"],
+    exclude: [...defaultExclude, "**/*.vrt.test.{ts,tsx}"],
     setupFiles: ["./scripts/test-setup.ts"],
     testTimeout: 30000,
     hookTimeout: 30000,

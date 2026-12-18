@@ -1,0 +1,72 @@
+export const VISUAL_PORT = 3297
+export const REFERENCE_PORT = 3296
+export const FIXTURE_CLOCK = Date.parse("2026-12-17T14:00:00.000Z")
+export const VISUAL_LOCALE = { locale: "en-US", timezoneId: "UTC" } as const
+export const REFERENCE_SHA256 = "0d3757d139e4a91ece42429e5670c0a81488b110e66ea44243f287f835d0b760"
+export const FRAME_NAME = "kanna-visual"
+export const DETAIL_CHAT = "Unify the session sidebar"
+export const DRAWER_MAX_WIDTH = 800
+
+export interface VisualFixture {
+  baseUrl: string
+  chats: Record<string, string>
+  projects: Record<string, string>
+}
+
+export type VisualState = "home" | "detail" | "drawer" | "inspector"
+
+export interface Viewport {
+  width: number
+  height: number
+}
+
+export interface VisualCase extends Viewport {
+  state: VisualState
+  name: string
+}
+
+export const VIEWPORTS: readonly Viewport[] = [
+  { width: 390, height: 844 },
+  { width: 580, height: 800 },
+  { width: 581, height: 800 },
+  { width: 650, height: 800 },
+  { width: 651, height: 800 },
+  { width: 800, height: 800 },
+  { width: 801, height: 800 },
+  { width: 1000, height: 800 },
+  { width: 1001, height: 800 },
+  { width: 1024, height: 768 },
+  { width: 1440, height: 900 },
+  { width: 1920, height: 1080 },
+]
+
+function statesAt(width: number): VisualState[] {
+  return width <= DRAWER_MAX_WIDTH ? ["home", "detail", "drawer"] : ["home", "detail", "inspector"]
+}
+
+export const VISUAL_CASES: readonly VisualCase[] = VIEWPORTS.flatMap((viewport) => statesAt(viewport.width).map((state) => ({ ...viewport, state, name: state + "-" + String(viewport.width) + "x" + String(viewport.height) })))
+
+export const PARITY_CASES: readonly VisualCase[] = VISUAL_CASES.filter((c) => c.state !== "inspector")
+
+export interface LayoutReport {
+  viewport: { width: number; height: number; dpr: number }
+  horizontalOverflow: { scrollWidth: number; clientWidth: number } | null
+  offscreenControls: string[]
+  clippedControls: string[]
+  coveredControls: string[]
+}
+
+declare module "vitest/browser" {
+  interface BrowserCommands {
+    kannaShow: (fixture: VisualFixture, visualCase: VisualCase) => Promise<LayoutReport>
+    referenceShow: (referenceUrl: string, visualCase: VisualCase) => Promise<Viewport>
+    baselineSize: (name: string) => Promise<Viewport | null>
+  }
+}
+
+declare module "vitest" {
+  interface ProvidedContext {
+    kannaVisual: VisualFixture
+    kannaReferenceUrl: string
+  }
+}
