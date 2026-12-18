@@ -94,8 +94,6 @@ export function SessionDetailHeader() {
             </p>
           ) : null}
         </div>
-        <span aria-hidden className="ml-auto" />
-        <SessionStatus status={status} />
         {inspectorSection !== null ? (
           <Button
             variant="none"
@@ -108,6 +106,8 @@ export function SessionDetailHeader() {
             <span className="max-roomy:sr-only">Open in Inspector</span>
           </Button>
         ) : null}
+        <span aria-hidden className="ml-auto" />
+        <SessionStatus status={status} />
         <Button
           variant="none"
           size="none"
