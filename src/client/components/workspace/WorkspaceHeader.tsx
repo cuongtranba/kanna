@@ -68,7 +68,7 @@ function CrumbItem({ crumb, current }: { crumb: WorkspaceCrumb; current: boolean
   const content = (
     <>
       {crumb.icon ? <WorkspaceIcon name={crumb.icon} /> : null}
-      <span data-active-destination={current ? "" : undefined} className="min-w-0 line-clamp-1 break-all text-left">{crumb.label}</span>
+      <span data-active-destination={current ? "" : undefined} className={cn("min-w-0 line-clamp-1 break-all text-left", !current && "max-rail:sr-only")}>{crumb.label}</span>
     </>
   )
   if (!crumb.onSelect) {
@@ -90,7 +90,7 @@ export function WorkspaceHeader({ crumbs, trailing, className }: WorkspaceHeader
   return (
     <header
       className={cn(
-        "relative z-[1] flex h-[58px] shrink-0 items-center gap-[9px] px-[22px] text-sm leading-[1.45] text-header-text max-rail:gap-1 max-roomy:px-3",
+        "relative z-[1] flex h-[58px] shrink-0 items-center gap-[9px] px-[22px] text-sm leading-[1.45] text-header-text max-gallery:gap-1 max-roomy:px-3",
         className,
       )}
     >
@@ -103,7 +103,7 @@ export function WorkspaceHeader({ crumbs, trailing, className }: WorkspaceHeader
           </span>
         ))}
       </nav>
-      <div className="ml-auto flex basis-0 grow items-center justify-end gap-[9px] max-rail:gap-1">
+      <div className="ml-auto flex basis-0 grow items-center justify-end gap-[9px] max-gallery:gap-1">
         {trailing}
         {accessory}
       </div>

@@ -85,3 +85,37 @@ for (const width of [390, 767, 768, 1440]) {
     })
   }
 }
+
+async function expectReachable(page: Page, name: string) {
+  const navbar = page.locator("[data-chat-navbar]").filter({ visible: true })
+  if ((await navbar.getByRole("button", { name, exact: true }).filter({ visible: true }).count()) === 1) return
+  await navbar.getByRole("button", { name: "More actions" }).filter({ visible: true }).click()
+  await expect(page.getByRole("menuitem", { name })).toBeVisible()
+  await page.keyboard.press("Escape")
+}
+
+for (const width of [651, 680, 720, 768, 800]) {
+  test(`at ${width} px the chat header keeps the project name readable with 9px between its items and every control reachable`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await openChat(page, SHORT_TITLE)
+    await expectReadable(page, "Idle", width)
+    const header = page.locator("[data-chat-navbar] header").filter({ visible: true })
+    const layout = await header.evaluate((element) => {
+      const project = element.querySelector("nav [aria-current=page] [data-active-destination]")
+      return {
+        gap: getComputedStyle(element).columnGap,
+        overflow: element.scrollWidth - element.clientWidth,
+        projectWidth: project ? project.getBoundingClientRect().width : 0,
+      }
+    })
+    expect(layout.gap).toBe("9px")
+    expect(layout.overflow).toBeLessThanOrEqual(0)
+    expect(layout.projectWidth).toBeGreaterThanOrEqual(64)
+    await expect(header.getByRole("button", { name: "Home" })).toBeVisible()
+    for (const button of await header.getByRole("button").filter({ visible: true }).all()) {
+      const box = await button.boundingBox()
+      expect(box && box.x + box.width).toBeLessThanOrEqual(width)
+    }
+    for (const name of ["Silence notifications", "Toggle terminal", "New chat"]) await expectReachable(page, name)
+  })
+}

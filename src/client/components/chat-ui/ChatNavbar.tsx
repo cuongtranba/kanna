@@ -100,7 +100,7 @@ function NavbarOverflowMenu({
           size="none"
           onClick={(e) => openContextMenuFromButton(e, dom)}
           aria-label="More actions"
-          className={cn(NAV_ICON_BUTTON_CLASS, showOnDesktop ? "flex" : "flex @2xl:hidden")}
+          className={cn(NAV_ICON_BUTTON_CLASS, showOnDesktop ? "flex" : "flex @3xl:hidden")}
         >
           <MoreHorizontal strokeWidth={1.7} className="size-[18px]" />
         </Button>
@@ -140,7 +140,7 @@ function FollowingPill({ chatId }: { chatId?: string }) {
       <TooltipTrigger asChild>
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[7px] border border-input px-2 py-[3px] text-xs text-muted-foreground @max-xl:border-transparent @max-xl:px-0">
           <span aria-hidden className="inline-block size-1.5 rounded-full bg-warning" />
-          <span className="sr-only text-warning-text @2xl:not-sr-only">following</span>
+          <span className="sr-only text-warning-text rail:@2xl:not-sr-only">following</span>
         </span>
       </TooltipTrigger>
       <TooltipContent side="bottom">
@@ -321,7 +321,7 @@ export function ChatNavbar({
                 aria-label={silent ? "Unsilence notifications" : "Silence notifications"}
                 className={cn(
                   NAV_ICON_BUTTON_CLASS,
-                  silenceInOverflow ? "hidden @2xl:flex" : "flex",
+                  silenceInOverflow ? "hidden @3xl:flex" : "flex",
                   silent && "text-muted-foreground"
                 )}
               >
@@ -365,7 +365,7 @@ export function ChatNavbar({
                     aria-pressed={embeddedTerminalVisible}
                     className={cn(
                       NAV_ICON_BUTTON_CLASS,
-                      rightSidebarVisible ? "hidden" : "hidden @2xl:flex",
+                      rightSidebarVisible ? "hidden" : "hidden @3xl:flex",
                       embeddedTerminalVisible && NAV_PRESSED_CLASS
                     )}
                   >
@@ -420,7 +420,7 @@ export function ChatNavbar({
               onClick={onNewChat}
               pending={newChatPending}
               aria-label="New chat"
-              className={cn(NAV_ICON_BUTTON_CLASS, silenceInOverflow ? "hidden @2xl:flex" : "flex")}
+              className={cn(NAV_ICON_BUTTON_CLASS, silenceInOverflow ? "hidden @3xl:flex" : "flex")}
             >
               {newChatPending ? null : <WorkspaceIcon name="plus" />}
             </Button>
