@@ -42,12 +42,13 @@ interface HeldSend {
 
 interface SendLog {
   contents: string[]
+  files: string[][]
   held: HeldSend[]
   policy: SendPolicy
 }
 
 async function routeSends(page: Page): Promise<SendLog> {
-  const log: SendLog = { contents: [], held: [], policy: "pass" }
+  const log: SendLog = { contents: [], files: [], held: [], policy: "pass" }
   const swallowed = new Set<string>()
   await page.routeWebSocket(/\/ws$/, (socket) => {
     const server = socket.connectToServer()
@@ -61,6 +62,8 @@ async function routeSends(page: Page): Promise<SendLog> {
       if (envelope.type === "command" && envelope.command?.type === "chat.send") {
         const content = String(envelope.command.content)
         log.contents.push(content)
+        const attachments: Array<{ displayName?: string }> = envelope.command.attachments ?? []
+        log.files.push(attachments.map((attachment) => String(attachment.displayName)))
         if (log.policy === "hold") {
           log.held.push({
             content,
@@ -83,6 +86,10 @@ function composerOf(page: Page): Locator {
 
 function notSent(page: Page): Locator {
   return page.getByRole("group", { name: "Message not sent" })
+}
+
+function otherDraft(page: Page): Locator {
+  return page.getByRole("group", { name: "Draft from another tab" })
 }
 
 function chip(page: Page, name: string): Locator {
@@ -521,6 +528,73 @@ for (const outcome of ["rejected", "recorded", "discarded"] as const) {
     await other.close()
   })
 }
+
+test("two tabs open on the same chat: a message and file the second tab saves before the first tab sends stay with the second tab, are not sent with the first tab's message, and come back after a reload of both", async ({ page, context }) => {
+  const other = await context.newPage()
+  await openChat(other, 0)
+  const sends = await routeSends(page)
+  await openChat(page, 0)
+  const before = (await promptsSent()).length
+  await typeInto(page, "U: sent from the first tab")
+  await savedInBrowser(page, "U: sent from the first tab")
+  await attach(other, "v-other.txt", "other notes")
+  await typeInto(other, "V: saved in the second tab first")
+  await savedInBrowser(other, "V: saved in the second tab first")
+  await expect(otherDraft(page)).toContainText("V: saved in the second tab first")
+  await expect(otherDraft(page)).toContainText("v-other.txt")
+  await expect(composerOf(page)).toHaveText("U: sent from the first tab")
+  await composerOf(page).press("Enter")
+  await expect(page.getByText("Fixture agent reply: U: sent from the first tab")).toBeVisible()
+  expect(sends.contents).toEqual(["U: sent from the first tab"])
+  expect(sends.files).toEqual([[]])
+  await reloadedComposer(other, 0)
+  await reloadedComposer(page, 0)
+  for (const tab of [other, page]) {
+    await expect(composerOf(tab)).toHaveText("V: saved in the second tab first")
+    await expect(chip(tab, "v-other.txt")).toHaveCount(1)
+    await expect(otherDraft(tab)).toHaveCount(0)
+    await expect(notSent(tab)).toHaveCount(0)
+  }
+  expect(sends.contents).toEqual(["U: sent from the first tab"])
+  expect((await promptsSent()).length).toBe(before + 1)
+  await other.close()
+})
+
+test("two tabs editing the same chat keep both versions: each offers the other, opening one waits until the composer is empty, and only the message shown is sent", async ({ page, context }) => {
+  const other = await context.newPage()
+  await openChat(other, 1)
+  const sends = await routeSends(page)
+  await openChat(page, 1)
+  const before = (await promptsSent()).length
+  await typeInto(page, "W: first tab version")
+  await savedInBrowser(page, "W: first tab version")
+  await attach(other, "x-other.txt", "other notes")
+  await typeInto(other, "X: second tab version")
+  await savedInBrowser(other, "X: second tab version")
+  await expect(otherDraft(page)).toContainText("X: second tab version")
+  await expect(otherDraft(other)).toContainText("W: first tab version")
+  const open = otherDraft(page).getByRole("button", { name: /^Open/ })
+  await expect(open).toBeDisabled()
+  await expect(otherDraft(other).getByRole("button", { name: /^Open/ })).toBeDisabled()
+  await expect(chip(page, "x-other.txt")).toHaveCount(0)
+  await composerOf(page).press("Enter")
+  await expect(page.getByText("Fixture agent reply: W: first tab version")).toBeVisible()
+  expect(sends.files).toEqual([[]])
+  await expect(otherDraft(other)).toHaveCount(0)
+  await expect(composerOf(other)).toHaveText("X: second tab version")
+  await expect(open).toBeEnabled()
+  await open.click()
+  await expect(otherDraft(page)).toHaveCount(0)
+  await expect(composerOf(page)).toHaveText("X: second tab version")
+  await expect(chip(page, "x-other.txt")).toHaveCount(1)
+  await reloadedComposer(page, 1)
+  await expect(composerOf(page)).toHaveText("X: second tab version")
+  await expect(chip(page, "x-other.txt")).toHaveCount(1)
+  await expect(otherDraft(page)).toHaveCount(0)
+  expect(sends.contents).toEqual(["W: first tab version"])
+  expect((await promptsSent()).length).toBe(before + 1)
+  await other.close()
+})
 
 test("when the browser refuses to save, the composer keeps the message, says a reload would lose it, and saves it once space is back", async ({ page }) => {
   await openChat(page, 1)

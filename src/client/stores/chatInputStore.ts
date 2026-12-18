@@ -41,6 +41,13 @@ export interface SendSnapshot {
   readonly projectId: string | null
 }
 
+export interface OtherDraft {
+  readonly slot: string
+  readonly text: string
+  readonly lexicalState?: SerializedEditorState
+  readonly attachments: readonly UploadedAttachment[]
+}
+
 export type SendOutcome =
   | { readonly kind: "sent" }
   | { readonly kind: "failed"; readonly message: string }
@@ -65,6 +72,7 @@ interface ChatInputState {
   composerTexts: Readonly<Record<string, string>>
   restorations: Readonly<Record<string, number>>
   composerFiles: Readonly<Record<string, number>>
+  otherDrafts: Readonly<Record<string, readonly OtherDraft[]>>
   draftsUnsaved: boolean
 
   setDraft: (chatId: string, valueOrState: SerializedEditorState | string, text?: string) => void
@@ -86,9 +94,11 @@ interface ChatInputState {
   restoreSend: (owner: string, sendId: string) => void
   dismissSend: (owner: string, sendId: string) => void
   confirmDelivered: (owner: string, sendId: string) => void
+  openOtherDraft: (owner: string, slot: string) => void
+  discardOtherDraft: (owner: string, slot: string) => void
 }
 
-type Patch = Partial<Pick<ChatInputState, "drafts" | "attachmentDrafts" | "sends" | "revisions" | "composerTexts" | "restorations">>
+type Patch = Partial<Pick<ChatInputState, "drafts" | "attachmentDrafts" | "sends" | "revisions" | "composerTexts" | "restorations" | "otherDrafts">>
 
 type ComposerView = Pick<ChatInputState, "drafts" | "attachmentDrafts" | "composerTexts" | "composerFiles">
 
@@ -104,15 +114,35 @@ function withoutSend(state: ChatInputState, owner: string, sendId: string): Read
   return rest.length === 0 ? omitKey(state.sends, owner) : { ...state.sends, [owner]: rest }
 }
 
-function restored(state: ChatInputState, owner: string, send: HeldSend): Patch {
-  const draft: DraftEntry = send.lexicalState ? { text: send.text, lexicalState: send.lexicalState } : { text: send.text }
+type Restorable = Pick<HeldSend, "text" | "lexicalState" | "attachments">
+
+function intoComposer(state: ChatInputState, owner: string, message: Restorable): Patch {
+  const draft: DraftEntry = message.lexicalState ? { text: message.text, lexicalState: message.lexicalState } : { text: message.text }
   return {
-    drafts: { ...state.drafts, [owner]: draft },
-    attachmentDrafts: send.attachments.length === 0 ? omitKey(state.attachmentDrafts, owner) : { ...state.attachmentDrafts, [owner]: [...send.attachments] },
-    sends: withoutSend(state, owner, send.sendId),
+    drafts: message.text ? { ...state.drafts, [owner]: draft } : omitKey(state.drafts, owner),
+    attachmentDrafts: message.attachments.length === 0 ? omitKey(state.attachmentDrafts, owner) : { ...state.attachmentDrafts, [owner]: [...message.attachments] },
     revisions: { ...state.revisions, [owner]: (state.revisions[owner] ?? 0) + 1 },
-    composerTexts: { ...state.composerTexts, [owner]: send.text },
+    composerTexts: { ...state.composerTexts, [owner]: message.text },
     restorations: { ...state.restorations, [owner]: (state.restorations[owner] ?? 0) + 1 },
+  }
+}
+
+function restored(state: ChatInputState, owner: string, send: HeldSend): Patch {
+  return { ...intoComposer(state, owner, send), sends: withoutSend(state, owner, send.sendId) }
+}
+
+function withoutOther(state: ChatInputState, owner: string, slot: string): Patch {
+  const rest = (state.otherDrafts[owner] ?? []).filter((draft) => draft.slot !== slot)
+  return { otherDrafts: rest.length === 0 ? omitKey(state.otherDrafts, owner) : { ...state.otherDrafts, [owner]: rest } }
+}
+
+function versionLeftAfterSend(state: ChatInputState, owner: string, snapshot: SendSnapshot): Patch {
+  const draft = normalizeDraft(state.drafts[owner])
+  const sentFiles = new Set(snapshot.attachments.map((attachment) => attachment.id))
+  const files = (state.attachmentDrafts[owner] ?? []).filter((attachment) => !sentFiles.has(attachment.id))
+  return {
+    drafts: draft === null || draft.text === snapshot.text ? omitKey(state.drafts, owner) : state.drafts,
+    attachmentDrafts: files.length === 0 ? omitKey(state.attachmentDrafts, owner) : { ...state.attachmentDrafts, [owner]: files },
   }
 }
 
@@ -125,7 +155,8 @@ function settled(state: ChatInputState, owner: string, sendId: string, outcome: 
   if (send === undefined || send.status !== "pending") return {}
   if (outcome.kind === "sent") return { sends: withoutSend(state, owner, sendId) }
   if (outcome.kind === "unknown") return replaced(state, owner, { ...send, status: "unconfirmed", error: null })
-  if ((state.revisions[owner] ?? 0) === send.revision && !composerHoldsMessage(state, owner)) return restored(state, owner, send)
+  const untouched = (state.revisions[owner] ?? 0) === send.revision && !composerHoldsMessage(state, owner) && (state.otherDrafts[owner]?.length ?? 0) === 0
+  if (untouched) return restored(state, owner, send)
   return replaced(state, owner, { ...send, status: "failed", error: outcome.message })
 }
 
@@ -140,6 +171,7 @@ export function belongsToProject(send: HeldSend, projectId: string | null): bool
 
 export function createChatInputStore(storage: StoragePort = localStorageAdapter, tab: string = generateUUID()) {
   let reportSaved: (saved: boolean) => void = () => {}
+  const persisted = mergingOwnerStorage(storage, CHAT_INPUT_STORAGE_KEY, tab, (saved) => reportSaved(saved))
   return create<ChatInputState>()(
   persist(
     (set, get, api) => {
@@ -156,6 +188,7 @@ export function createChatInputStore(storage: StoragePort = localStorageAdapter,
       composerTexts: {},
       restorations: {},
       composerFiles: {},
+      otherDrafts: {},
       draftsUnsaved: false,
 
       setDraft: (chatId, valueOrState, text) =>
@@ -208,7 +241,8 @@ export function createChatInputStore(storage: StoragePort = localStorageAdapter,
       forgetChats: (chatIds) =>
         set((state) => {
           const kept = <T,>(record: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(record).filter(([chatId]) => !chatIds.includes(chatId)))
-          return { drafts: kept(state.drafts), attachmentDrafts: kept(state.attachmentDrafts), sends: kept(state.sends) }
+          persisted.forget(chatIds)
+          return { drafts: kept(state.drafts), attachmentDrafts: kept(state.attachmentDrafts), sends: kept(state.sends), otherDrafts: kept(state.otherDrafts) }
         }),
 
       noteComposerText: (owner, text) =>
@@ -235,8 +269,7 @@ export function createChatInputStore(storage: StoragePort = localStorageAdapter,
           const revision = (state.revisions[owner] ?? 0) + 1
           const send: HeldSend = { ...snapshot, sendId, revision, status: "pending", error: null }
           return {
-            drafts: omitKey(state.drafts, owner),
-            attachmentDrafts: omitKey(state.attachmentDrafts, owner),
+            ...versionLeftAfterSend(state, owner, snapshot),
             sends: { ...state.sends, [owner]: [...(state.sends[owner] ?? NO_SENDS), send] },
             revisions: { ...state.revisions, [owner]: revision },
             composerTexts: { ...state.composerTexts, [owner]: "" },
@@ -267,11 +300,23 @@ export function createChatInputStore(storage: StoragePort = localStorageAdapter,
           if (send === undefined || send.status !== "unconfirmed") return state
           return { sends: withoutSend(state, owner, sendId) }
         }),
+
+      openOtherDraft: (owner, slot) => {
+        const state = get()
+        const other = (state.otherDrafts[owner] ?? []).find((draft) => draft.slot === slot)
+        if (other === undefined || composerHoldsMessage(state, owner) || !persisted.claim(owner, slot)) return
+        set((current) => ({ ...intoComposer(current, owner, other), ...withoutOther(current, owner, slot) }))
+      },
+
+      discardOtherDraft: (owner, slot) => {
+        if (persisted.discard(owner, slot)) set((state) => withoutOther(state, owner, slot))
+        readStorage()
+      },
     }
     },
     {
       name: CHAT_INPUT_STORAGE_KEY,
-      storage: createJSONStorage(() => mergingOwnerStorage(storage, tab, (saved) => reportSaved(saved))),
+      storage: createJSONStorage(() => persisted),
       partialize: (state) => ({ drafts: state.drafts, attachmentDrafts: state.attachmentDrafts, sends: state.sends }),
     },
   ),

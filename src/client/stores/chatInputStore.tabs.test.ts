@@ -116,3 +116,125 @@ describe("chat input drafts shared by tabs opened before any change", () => {
     expect(loaded.sends["chat-x"]?.map((send) => send.sendId)).toEqual(["s-1"])
   })
 })
+
+
+const FILE_B: UploadedAttachment = { ...FILE, id: "attachment-b-png", kind: "image", displayName: "B.png", absolutePath: "/tmp/project/.kanna/uploads/B.png", relativePath: "./.kanna/uploads/B.png", contentUrl: "/api/projects/project-1/uploads/B.png/content", mimeType: "image/png" }
+
+function sharedTabs() {
+  const shared = makeFakeStoragePort()
+  const port = () => {
+    let failReads = false
+    const view: FakeStoragePort = { ...shared, getItem: (key) => { if (failReads) throw new Error("SecurityError: storage read failed"); return shared.getItem(key) }, setItem: (key, value) => shared.setItem(key, value), removeItem: (key) => shared.removeItem(key) }
+    return Object.assign(view, { failReads: (next: boolean) => { failReads = next } })
+  }
+  const firstPort = port()
+  return { shared, firstPort, first: createChatInputStore(firstPort, "tab-1"), second: createChatInputStore(port(), "tab-2"), reopen: (tab: string) => createChatInputStore(port(), tab) }
+}
+
+describe("a send from one tab only removes what that tab sent", () => {
+  for (const seen of ["before the send", "after the send"] as const) {
+    for (const outcome of ["sent", "failed", "discarded after a reload"] as const) {
+      test(`a draft and image saved by another tab of the same chat before the send, seen ${seen}, outlive the send being ${outcome}`, () => {
+        const { first, second, reopen } = sharedTabs()
+        first.getState().setDraft("chat-x", "A")
+        second.getState().setDraft("chat-x", "B")
+        second.getState().setAttachmentDrafts("chat-x", [FILE_B])
+        if (seen === "before the send") void first.persist.rehydrate()
+        const sendId = first.getState().beginSend("chat-x", { text: "A", attachments: [], projectId: "project-1" })
+        first.getState().setDraft("chat-x", "")
+        if (seen === "after the send") void first.persist.rehydrate()
+        if (outcome === "sent") first.getState().settleSend("chat-x", sendId, { kind: "sent" })
+        if (outcome === "failed") first.getState().settleSend("chat-x", sendId, { kind: "failed", message: "send failed" })
+        if (outcome === "discarded after a reload") reopen("tab-1b").getState().dismissSend("chat-x", sendId)
+        const reloaded = reopen("tab-3").getState()
+        expect(reloaded.getDraft("chat-x")?.text).toBe("B")
+        expect(reloaded.getAttachmentDrafts("chat-x")).toEqual([FILE_B])
+        expect(reloaded.sends["chat-x"]?.map((send) => [send.text, send.status]) ?? []).toEqual(outcome === "failed" ? [["A", "failed"]] : [])
+        expect(first.getState().composerTexts["chat-x"] ?? "").toBe("")
+      })
+    }
+  }
+
+  test("a tab never takes up the files another tab attached to the same chat, so its send cannot carry them", () => {
+    const { first, second } = sharedTabs()
+    first.getState().setDraft("chat-x", "A")
+    second.getState().setAttachmentDrafts("chat-x", [FILE_B])
+    void first.persist.rehydrate()
+    expect(first.getState().getAttachmentDrafts("chat-x")).toEqual([])
+    expect(first.getState().getDraft("chat-x")?.text).toBe("A")
+  })
+
+  test("two tabs editing the same chat keep both versions: a reload shows the newest and offers the other, and opening it waits until the composer is sent", () => {
+    const { first, second, reopen } = sharedTabs()
+    first.getState().setDraft("chat-x", "A")
+    second.getState().setDraft("chat-x", "B")
+    second.getState().setAttachmentDrafts("chat-x", [FILE_B])
+    void first.persist.rehydrate()
+    first.getState().setDraft("chat-x", "A, edited after B was saved")
+    const reloaded = reopen("tab-3")
+    expect(reloaded.getState().getDraft("chat-x")?.text).toBe("A, edited after B was saved")
+    const offered = reloaded.getState().otherDrafts["chat-x"] ?? []
+    expect(offered.map((draft) => [draft.text, draft.attachments.map((file) => file.displayName)])).toEqual([["B", ["B.png"]]])
+    reloaded.getState().openOtherDraft("chat-x", offered[0]?.slot ?? "")
+    expect(reloaded.getState().getDraft("chat-x")?.text).toBe("A, edited after B was saved")
+    const meanwhile = reopen("tab-4").getState()
+    expect([meanwhile.getDraft("chat-x")?.text, ...(meanwhile.otherDrafts["chat-x"] ?? []).map((draft) => draft.text)].sort()).toEqual(["A, edited after B was saved", "B"])
+    const sendId = reloaded.getState().beginSend("chat-x", { text: "A, edited after B was saved", attachments: [], projectId: "project-1" })
+    reloaded.getState().settleSend("chat-x", sendId, { kind: "sent" })
+    reloaded.getState().openOtherDraft("chat-x", offered[0]?.slot ?? "")
+    expect(reloaded.getState().getDraft("chat-x")?.text).toBe("B")
+    expect(reloaded.getState().getAttachmentDrafts("chat-x")).toEqual([FILE_B])
+    const later = reopen("tab-5").getState()
+    expect(later.getDraft("chat-x")?.text).toBe("B")
+    expect(later.getAttachmentDrafts("chat-x")).toEqual([FILE_B])
+    expect(later.otherDrafts["chat-x"] ?? []).toEqual([])
+  })
+
+  test("a live tab whose draft a reloaded tab took over keeps it saved and is not offered it back, even when the reload saves its files a step later", () => {
+    const { first, reopen } = sharedTabs()
+    first.getState().setDraft("chat-x", "V")
+    first.getState().setAttachmentDrafts("chat-x", [FILE_B])
+    const live = reopen("tab-3")
+    live.getState().setDraft("chat-x", "V, kept live")
+    const reloaded = reopen("tab-4")
+    reloaded.getState().setAttachmentDrafts("chat-x", [])
+    void live.persist.rehydrate()
+    reloaded.getState().setAttachmentDrafts("chat-x", [FILE_B])
+    void live.persist.rehydrate()
+    void reloaded.persist.rehydrate()
+    expect(live.getState().getDraft("chat-x")?.text).toBe("V, kept live")
+    expect(live.getState().getAttachmentDrafts("chat-x")).toEqual([FILE_B])
+    expect(live.getState().otherDrafts["chat-x"] ?? []).toEqual([])
+    expect(reloaded.getState().otherDrafts["chat-x"] ?? []).toEqual([])
+    const later = reopen("tab-5").getState()
+    expect(later.getDraft("chat-x")?.text).toBe("V, kept live")
+    expect(later.getAttachmentDrafts("chat-x")).toEqual([FILE_B])
+  })
+})
+
+describe("a storage read that fails is not an empty store", () => {
+  test("a write while reads fail keeps what is stored and what other tabs save, flags the change, and merges it with files and held sends once reads work", () => {
+    const { firstPort, first, second, reopen } = sharedTabs()
+    first.getState().setDraft("chat-x", "X kept")
+    firstPort.failReads(true)
+    first.getState().setDraft("chat-y", "Y while reads fail")
+    first.getState().setAttachmentDrafts("chat-y", [FILE])
+    first.getState().beginSend("chat-w", { text: "W held", attachments: [], projectId: "project-1" })
+    void first.persist.rehydrate()
+    second.getState().setDraft("chat-z", "Z from the other tab")
+    expect(first.getState().draftsUnsaved).toBe(true)
+    expect(first.getState().getDraft("chat-y")?.text).toBe("Y while reads fail")
+    const during = reopen("tab-3").getState()
+    expect(during.getDraft("chat-x")?.text).toBe("X kept")
+    expect(during.getDraft("chat-z")?.text).toBe("Z from the other tab")
+    firstPort.failReads(false)
+    void first.persist.rehydrate()
+    expect(first.getState().draftsUnsaved).toBe(false)
+    const after = reopen("tab-4").getState()
+    expect(after.getDraft("chat-x")?.text).toBe("X kept")
+    expect(after.getDraft("chat-y")?.text).toBe("Y while reads fail")
+    expect(after.getAttachmentDrafts("chat-y")).toEqual([FILE])
+    expect(after.getDraft("chat-z")?.text).toBe("Z from the other tab")
+    expect(after.sends["chat-w"]?.map((send) => [send.text, send.status])).toEqual([["W held", "unconfirmed"]])
+  })
+})
