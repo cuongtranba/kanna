@@ -15,7 +15,7 @@ export const REMOTE_MCP_INSTRUCTIONS = [
   "",
   "Following events:",
   "- To learn what happened across chats without polling, listen on kanna://events (subscriptions/listen) and read it after each update, or call wait_for_events with the cursor it returned. Events cover turns, new chats, pending approvals and cron runs. reset true or dropped above 0 means events were missed, so re-read state with get_chat or list_chats.",
-  "- A client that can listen also gets kanna://chats/{chatId} updates, and a client that supports MCP Events (ChatGPT Work chats and dots) can call events/subscribe for kanna.operation.updated with the operationId instead of polling; clients without Events use wait_for_operation.",
+  "- A client that can listen also gets kanna://chats/{chatId} updates, and a client that supports MCP Events (protocol 2026-07-28: Claude Code, ChatGPT Work chats and dots) can subscribe to kanna.operation.updated with the operationId, or to kanna.chat.updated, by poll (events/poll), push (events/stream) or webhook (events/subscribe) instead of polling; clients without Events use wait_for_operation.",
   "",
   "When the chat needs you:",
   "- Status waiting_for_user means a tool permission or a question is pending. Use list_pending_tool_requests, then answer_tool_request (kind tool_request) or respond_tool (kind interactive_tool).",

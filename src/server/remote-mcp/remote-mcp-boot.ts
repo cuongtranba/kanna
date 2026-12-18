@@ -4,6 +4,7 @@ import type { PasswordAuth } from "#server/better-auth.adapter.ts"
 import type { DiscoveredProject } from "#server/discovery.adapter.ts"
 import type { EventStore } from "#server/event-store.ts"
 import { getMachineDisplayName } from "#server/machine-name.adapter.ts"
+import { toError } from "#shared/errors.ts"
 import { log } from "#shared/log.ts"
 import { remoteMcpOriginOf } from "#server/remote-mcp/oauth-paths.ts"
 import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
@@ -17,9 +18,9 @@ import { createDedupeStore } from "#server/remote-mcp/remote-mcp-dedupe.ts"
 import { createRemoteMcpSkillFiles } from "#server/remote-mcp/remote-mcp-skill-files.adapter.ts"
 import { createRemoteMcpSkills } from "#server/remote-mcp/remote-mcp-skills.ts"
 import type { LocalCatalogService } from "#server/local-catalog.ts"
-import { createEventDelivery } from "#server/remote-mcp/remote-mcp-event-delivery.ts"
 import { createEventFeed, EVENT_FEED_SUBJECTS } from "#server/remote-mcp/remote-mcp-event-feed.ts"
-import { createEventSubscriptionFile } from "#server/remote-mcp/remote-mcp-event-subscriptions.adapter.ts"
+import { createWebhookSubscriptionFile } from "#server/remote-mcp/remote-mcp-event-subscriptions.adapter.ts"
+import { createRemoteMcpEvents } from "#server/remote-mcp/remote-mcp-events.ts"
 import { readOperation } from "#server/remote-mcp/remote-mcp-operations.ts"
 import { createWebhookEgress, type WebhookEgress } from "#server/remote-mcp/webhook-egress.adapter.ts"
 import type { RemoteMcpBearerVerifier } from "#server/remote-mcp/remote-mcp-bearer.ts"
@@ -38,6 +39,7 @@ export interface RemoteMcpRuntime {
 export interface RemoteMcpOverrides {
   webhookEgress?: WebhookEgress
   webhookRetryDelaysMs?: readonly number[]
+  eventCheckIntervalMs?: number
 }
 
 export interface RemoteMcpRuntimeSources {
@@ -72,12 +74,14 @@ export function createRemoteMcpRuntime({ auth, appSettings, store, commands, ref
   const audit = createRemoteMcpAuditLog({ storage: storage ?? new FsStorageBackend(), dataDir: store.dataDir })
   const dedupe = createDedupeStore({ now: Date.now })
   const eventFeed = createEventFeed()
-  const eventDelivery = createEventDelivery({
+  const events = createRemoteMcpEvents({
     egress: overrides?.webhookEgress ?? createWebhookEgress(),
-    storage: createEventSubscriptionFile(store.dataDir),
+    webhookStore: createWebhookSubscriptionFile(store.dataDir),
     enabled: () => appSettings.getSnapshot().remoteMcp.enabled,
     readOperation: (operationId) => readOperation({ readSnapshot: commands.readSnapshot, store }, operationId),
+    knowsChat: (chatId) => store.getChat(chatId) !== null,
     retryDelaysMs: overrides?.webhookRetryDelaysMs,
+    checkIntervalMs: overrides?.eventCheckIntervalMs,
   })
   const dispatchCommand = (command: ClientCommand) => commands.dispatchCommand(command, currentRemoteMcpOrigin())
   const publicOrigin = () => {
@@ -107,7 +111,7 @@ export function createRemoteMcpRuntime({ auth, appSettings, store, commands, ref
       audit,
       dedupe,
       eventFeed,
-      eventDelivery,
+      events: events.extension,
       skills: await skills?.current(),
     }),
     { onerror: (error) => log.warn("[remote-mcp] handler error", error.message) },
@@ -159,11 +163,11 @@ export function createRemoteMcpRuntime({ auth, appSettings, store, commands, ref
       })
     },
     start(boundPort) {
-      void eventDelivery.start()
+      void events.resumeOperationSubscriptions(mcp).catch((error) => log.warn("[remote-mcp] stored operation subscriptions not resumed", toError(error).message))
       unsubscribeFeed = joinSubscriptions(
         EVENT_FEED_SUBJECTS.map((subject) => bus.subscribe(subject, (envelope) => {
           admit(envelope)
-          eventDelivery.handleEnvelope(envelope)
+          events.handleEnvelope(envelope)
         })),
       )
       applyOrigin(boundPort)
@@ -175,7 +179,7 @@ export function createRemoteMcpRuntime({ auth, appSettings, store, commands, ref
       unsubscribeFeed?.()
       unsubscribeFeed = null
       admitted = []
-      await eventDelivery.stop()
+      events.stop()
       await mcp.close()
       await audit.flush()
     },
