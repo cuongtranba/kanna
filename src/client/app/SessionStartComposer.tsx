@@ -62,7 +62,7 @@ const FOOTER_CHIP = `${FOOTER_LABEL} rounded-[9px] bg-secondary`
 
 const AGENT_LABEL = `${FOOTER_LABEL} ml-auto has-disabled:opacity-60`
 
-const PROJECT_SELECT = "max-w-[135px] cursor-pointer text-sm leading-[1.45] max-md:text-16 appearance-none truncate border-0 bg-transparent pr-[17px] text-footer-text outline-none max-md:-my-[11.85px] max-md:h-11 max-md:leading-[20.3px] max-roomy:-my-[12.575px] max-roomy:leading-[18.85px] [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_5px_center,right_0_center] [background-repeat:no-repeat] [background-size:5px_5px] disabled:cursor-not-allowed max-roomy:max-w-[97px]"
+const PROJECT_SELECT = "max-w-[135px] cursor-pointer text-sm leading-[1.45] max-md:text-16 appearance-none border-0 bg-transparent pr-[17px] text-footer-text outline-none max-md:-my-[11.85px] max-md:h-11 max-md:leading-[20.3px] max-roomy:-my-[12.575px] max-roomy:leading-[18.85px] [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_5px_center,right_0_center] [background-repeat:no-repeat] [background-size:5px_5px] disabled:cursor-not-allowed max-roomy:max-w-[97px]"
 
 function AgentPicker({ projectId }: { projectId: string | null }) {
   const catalog = useProviderCatalog()
@@ -300,7 +300,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
 
   return (
     <section aria-label="Start a session" onBlur={handleBlur} className="relative">
-      <div className="relative rounded-[20px] border border-compose-border bg-card p-3.5 shadow-compose transition-colors focus-within:border-compose-focus motion-reduce:transition-none max-roomy:p-2.5">
+      <div className="relative rounded-[20px] border border-compose-border bg-card p-3.5 text-sm leading-[1.45] shadow-compose transition-colors focus-within:border-compose-focus motion-reduce:transition-none max-roomy:p-2.5">
         <textarea
           ref={fieldRef}
           aria-label="What should the session do?"
@@ -309,9 +309,9 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
           value={draft.text}
           onChange={(event) => editDraft(owner, event.target.value)}
           onKeyDown={handleKeyDown}
-          className="block h-[69px] w-full resize-none border-0 bg-transparent px-1.5 py-[5px] text-16 leading-[1.45] text-foreground outline-none placeholder:text-placeholder"
+          className="inline-block h-[69px] w-full resize-none border-0 bg-transparent px-1.5 py-[5px] text-16 leading-[1.45] text-foreground outline-none placeholder:text-placeholder"
         />
-        <div className="mt-[5.3px] flex items-center gap-[5px] max-md:gap-y-2.5 max-roomy:flex-wrap max-roomy:gap-x-0.5">
+        <div className="flex items-center gap-[5px] max-md:gap-y-2.5 max-roomy:flex-wrap max-roomy:gap-x-0.5">
           {onAddProject ? (
             <HoverHint label="Add project">
               <button type="button" aria-label="Add project" onClick={onAddProject} className={cn(TOUCH_HIT_AREA, "flex h-8 w-9 shrink-0 items-center justify-center gap-1.5 px-[9px] py-[7px] text-sm leading-[1.45] rounded-[9px] bg-secondary text-footer-text focus-visible:outline-2 focus-visible:outline-brand max-md:after:left-auto max-md:after:right-0 max-md:after:translate-x-0")}>
