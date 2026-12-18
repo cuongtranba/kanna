@@ -54,6 +54,7 @@ import {
 } from "../../stores/chatPreferencesStore"
 import { useComposerArrival } from "./ComposerArrival"
 import { useComposerUploads } from "./useComposerUploads"
+import { HeldSends } from "./HeldSends"
 import { CHAT_INPUT_ATTRIBUTE } from "../../app/chatFocusPolicy"
 import { TOUCH_HIT_AREA } from "../../app/ChatPage/detail/cardActions"
 import { toSendOptions } from "../../lib/composerSendOptions"
@@ -89,6 +90,7 @@ import {
 import { useInlineUploadsPending } from "../lexical/plugins/inlineUploadPending"
 import { serializeEditorToWire } from "../lexical/serialize/editorToWireString"
 import { log } from "../../../shared/log"
+import { isCommandOutcomeUnknown, toError } from "../../../shared/errors"
 import { beaconMentionChips } from "../../lib/beaconMentionChips"
 import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
 import type { DomPort } from "../../ports/domPort"
@@ -148,6 +150,7 @@ interface Props {
   ports?: ChatInputPorts
   hasUnpausedCronJob?: boolean
   onScrollToLatest?: (() => void) | null
+  transcriptTailId?: string | null
 }
 
 export interface ChatInputHandle {
@@ -174,6 +177,7 @@ function withNormalizedContextWindow(
 
 interface LexicalEditorBridgeHandle {
   clearEditor: () => void
+  readEditorState: () => SerializedEditorState
   hydrateFromDraft: (lexicalState: SerializedEditorState | null, text: string | null) => void
   readCurrentPayload: () => SubmitPayload
   focusEditor: () => void
@@ -224,6 +228,8 @@ function LexicalEditorBridgePlugin({
       },
 
       readCurrentPayload: () => serializeEditorToWire(editor),
+
+      readEditorState: () => editor.getEditorState().toJSON(),
 
       focusEditor: () => {
         editor.focus()
@@ -290,17 +296,17 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     ports,
     hasUnpausedCronJob = false,
     onScrollToLatest = null,
+    transcriptTailId = null,
   },
   forwardedRef,
 ) => {
   const dom = ports?.dom ?? domAdapter
   const socket = useOptionalKannaSocket()
   const commands = ports?.commands ?? socket
-  const {
-    getDraft,
-    setDraft,
-    clearDraft,
-  } = useChatInputStore()
+  const getDraft = useChatInputStore((state) => state.getDraft)
+  const setDraft = useChatInputStore((state) => state.setDraft)
+  const clearDraft = useChatInputStore((state) => state.clearDraft)
+  const noteComposerText = useChatInputStore((state) => state.noteComposerText)
   const {
     initializeComposerForChat,
     setChatComposerPlanMode,
@@ -404,28 +410,23 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
 
   const doSubmit = useCallback(
     async (text: string, pluginAttachments: ChatAttachment[]) => {
+      const lexicalState = bridgeRef.current?.readEditorState()
       const submission = beginSubmit()
-      const submitOptions = {
-        ...buildSubmitOptions(),
-        attachments: [...submission.attachments, ...pluginAttachments],
-      }
-
+      const sends = useChatInputStore.getState()
+      const sendId = sends.beginSend(composerChatId, { text, lexicalState, attachments: submission.drafts, afterEntryId: transcriptTailId })
       bridgeRef.current?.clearEditor()
       setCurrentText("")
-      if (chatId) clearDraft(chatId)
 
       try {
-        await onSubmit(text, submitOptions)
-        submission.commit()
-      } catch (error) {
-        log.error("[ChatInput] Submit failed:", String(error))
-        if (chatId) setDraft(chatId, text)
-        bridgeRef.current?.hydrateFromDraft(null, text)
-        setCurrentText(text)
-        submission.rollback()
+        await onSubmit(text, { ...buildSubmitOptions(), attachments: [...submission.attachments, ...pluginAttachments] })
+        sends.settleSend(composerChatId, sendId, { kind: "sent" })
+      } catch (failure) {
+        const error = toError(failure)
+        log.error("[ChatInput] Submit failed:", error.message)
+        sends.settleSend(composerChatId, sendId, isCommandOutcomeUnknown(error) ? { kind: "unknown" } : { kind: "failed", message: error.message })
       }
     },
-    [beginSubmit, buildSubmitOptions, chatId, clearDraft, onSubmit, setDraft, setCurrentText],
+    [beginSubmit, buildSubmitOptions, composerChatId, onSubmit, setCurrentText, transcriptTailId],
   )
 
   const handlePluginSubmit = useCallback(
@@ -444,12 +445,24 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
 
   const handleDraftChange = useCallback(
     (state: SerializedEditorState, text: string) => {
+      noteComposerText(composerChatId, text)
       if (chatId) {
         setDraft(chatId, state, text)
       }
     },
-    [chatId, setDraft],
+    [chatId, composerChatId, noteComposerText, setDraft],
   )
+
+  const restoration = useChatInputStore((state) => state.restorations[composerChatId] ?? 0)
+  const shownRestorationRef = useRef(restoration)
+  useEffect(() => {
+    if (shownRestorationRef.current === restoration) return
+    shownRestorationRef.current = restoration
+    const draft = getDraft(composerChatId)
+    bridgeRef.current?.hydrateFromDraft(draft?.lexicalState ?? null, draft?.text ?? null)
+    if (!chatId) clearDraft(composerChatId)
+    bridgeRef.current?.focusEditor()
+  }, [chatId, clearDraft, composerChatId, getDraft, restoration])
 
 
   useEffect(() => {
@@ -791,6 +804,8 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
             Uploading attachment…
           </div>
         ) : null}
+
+        <HeldSends owner={composerChatId} composerHolds={canSubmit || hasPendingUploads || attachments.length > 0} />
 
         {uploadError ? (
           <div className="mt-2 px-1 text-sm text-destructive">

@@ -4,6 +4,7 @@ import type { DomPort } from "../../ports/domPort"
 import type { TimerPort } from "../../ports/timerPort"
 import { type LegendListRef } from "@legendapp/list/react"
 import { ChatInput, type ChatInputHandle } from "../../components/chat-ui/ChatInput"
+import { useHeldSendReconciliation } from "../../components/chat-ui/useHeldSendReconciliation"
 import { ChatNavbar } from "../../components/chat-ui/ChatNavbar"
 import { Card, CardContent } from "../../components/ui/card"
 import { computeSessionTotals, deriveLatestContextWindowSnapshot } from "../../lib/contextWindow"
@@ -274,6 +275,7 @@ export function ChatTabContent({
 
 
   const activeChatId = state.activeChatId
+  const transcriptTailId = useHeldSendReconciliation(activeChatId, state.messages)
   const socket = state.socket
 
   const handleAutoContinueAccept = useCallback(async (scheduleId: string, scheduledAt: number) => {
@@ -648,6 +650,7 @@ export function ChatTabContent({
             contextWindowSnapshot={contextWindowSnapshot}
             sessionTotals={sessionTotals}
             previousPrompt={state.previousPrompt}
+            transcriptTailId={transcriptTailId}
             hasUnpausedCronJob={(state.chatSnapshot?.cronJobs ?? EMPTY_CRON_JOBS).some((j) => !j.paused)}
             onScrollToLatest={showScrollToBottom && !showingDetail && state.messages.length > 0 ? handleScrollToBottom : null}
           />
