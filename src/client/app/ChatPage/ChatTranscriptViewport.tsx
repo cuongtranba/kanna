@@ -25,7 +25,7 @@ import {
 import { useTranscriptActions } from "../transcriptActionsContext"
 import type { LatestToolIds } from "../derived"
 import { CronJobsSection } from "../CronJobsSection"
-import { buildTranscriptGapClassMap, transcriptRowTone } from "../transcriptSpacing"
+import { buildTranscriptGapClassMap, transcriptRowTone, type TranscriptRowTone } from "../transcriptSpacing"
 import type { KannaState } from "../useKannaState"
 import type { SubagentRunSummary, HydratedToolCall } from "../../../shared/types"
 import { SubagentMessage } from "../../components/messages/SubagentMessage"
@@ -132,20 +132,23 @@ interface ChatTranscriptViewportProps {
   ports?: ChatTranscriptViewportPorts
 }
 
-export function collectTurnStartRowIds(rows: readonly ResolvedTranscriptRow[]): ReadonlySet<string> {
-  const ids = new Set<string>()
+export function collectTurnStartRowIds(rows: readonly ResolvedTranscriptRow[]): ReadonlyMap<string, boolean> {
+  const underChromeById = new Map<string, boolean>()
   let afterPrompt = false
+  let previousTone: TranscriptRowTone | null = null
   for (const row of rows) {
     const tone = transcriptRowTone(row)
+    const above = previousTone
+    previousTone = tone
     if (tone === "user") {
       afterPrompt = true
       continue
     }
     if (!afterPrompt || tone === "chrome") continue
-    ids.add(row.id)
+    underChromeById.set(row.id, above === "chrome")
     afterPrompt = false
   }
-  return ids
+  return underChromeById
 }
 
 export const ChatTranscriptViewport = memo(({
@@ -382,6 +385,7 @@ export const ChatTranscriptViewport = memo(({
         toolGroupExpanded={toolGroupExpanded[item.id] ?? false}
         runTree={run ? renderRunTree(run, 0) : null}
         authorLabel={assistantLabel !== null && turnStartRowIds.has(item.id) ? assistantLabel : null}
+        authorUnderChrome={turnStartRowIds.get(item.id) ?? false}
       />
     )
   }, [toolGroupExpanded, runsByDelegateToolId, renderRunTree, gapClassByRowId, arrivingRows, assistantLabel, turnStartRowIds])

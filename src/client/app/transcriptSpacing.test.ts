@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { HydratedTranscriptMessage } from "../../shared/transcript-types"
 import { buildResolvedTranscriptRows } from "./KannaTranscript"
-import { NO_LATEST_TOOL_IDS } from "./derived"
+import { NO_LATEST_TOOL_IDS, getLatestToolIds, type LatestToolIds } from "./derived"
 import {
   TRANSCRIPT_GAP_CLASS,
   TRANSCRIPT_ROW_TONE_BY_MESSAGE_KIND,
@@ -129,10 +129,14 @@ describe("buildTranscriptGapClassMap over real resolved rows", () => {
     }
   }
 
-  function gapsFor(messages: HydratedTranscriptMessage[]) {
+  function finished(id: string, durationMs: number): HydratedTranscriptMessage {
+    return { id, kind: "result", success: true, result: "", durationMs, timestamp: at(3) }
+  }
+
+  function gapsFor(messages: HydratedTranscriptMessage[], latestToolIds: LatestToolIds = NO_LATEST_TOOL_IDS) {
     const rows = buildResolvedTranscriptRows(messages, {
       isLoading: false,
-      latestToolIds: NO_LATEST_TOOL_IDS,
+      latestToolIds,
     })
     const gapById = buildTranscriptGapClassMap(rows)
     return rows.map((row) => gapById.get(row.id))
@@ -148,6 +152,12 @@ describe("buildTranscriptGapClassMap over real resolved rows", () => {
     const window = gapsFor([userPrompt("u2"), assistantText("a2")])
     const withOlder = gapsFor([userPrompt("u1"), assistantText("a1"), userPrompt("u2"), assistantText("a2")])
     expect(withOlder.slice(2)).toEqual(window)
+  })
+
+  test("a completed turn's status box sits a card gap below the reply, while a plain duration line keeps hugging it", () => {
+    const completed = [userPrompt("u1"), assistantText("a1"), finished("r1", 5)]
+    expect(gapsFor(completed, getLatestToolIds(completed))[1]).toBe("pb-4.5")
+    expect(gapsFor([userPrompt("u1"), assistantText("a1"), finished("r1", 600_000)])[1]).toBe("pb-1")
   })
 
   test("the last row never carries a gap", () => {

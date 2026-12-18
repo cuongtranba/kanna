@@ -48,6 +48,7 @@ export const TRANSCRIPT_ROW_TONE_BY_MESSAGE_KIND: Record<
 
 export function transcriptRowTone(row: ResolvedTranscriptRow): TranscriptRowTone {
   if (row.kind === "tool-group") return "tool"
+  if (row.completedTurn !== null) return "card"
   return TRANSCRIPT_ROW_TONE_BY_MESSAGE_KIND[row.message.kind] ?? "card"
 }
 

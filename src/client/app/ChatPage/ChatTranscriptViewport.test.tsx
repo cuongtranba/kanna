@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { SubagentPendingTool, SubagentRunSummary } from "../../../shared/types"
-import { collectPendingQuestionRuns, selectPendingMainQuestion } from "./ChatTranscriptViewport"
+import type { HydratedTranscriptMessage, SubagentPendingTool, SubagentRunSummary } from "../../../shared/types"
+import { buildResolvedTranscriptRows } from "../KannaTranscript"
+import { NO_LATEST_TOOL_IDS } from "../derived"
+import { collectPendingQuestionRuns, collectTurnStartRowIds, selectPendingMainQuestion } from "./ChatTranscriptViewport"
 
 function makeRun(over: Partial<SubagentRunSummary> = {}): SubagentRunSummary {
   return {
@@ -121,5 +123,21 @@ describe("selectPendingMainQuestion", () => {
     const messages = [askMessage("q1"), askMessage("q2")]
     const found = selectPendingMainQuestion(messages, { askUserQuestion: "q2" })
     expect(found?.id).toBe("q2")
+  })
+})
+
+describe("collectTurnStartRowIds", () => {
+  const timestamp = new Date(1700000000000).toISOString()
+  const prompt: HydratedTranscriptMessage = { id: "u1", kind: "user_prompt", content: "Sort the rail", timestamp }
+  const status: HydratedTranscriptMessage = { id: "s1", kind: "system_init", provider: "claude", model: "claude-opus-5-5", tools: [], agents: [], slashCommands: [], mcpServers: [], timestamp }
+  const edit: HydratedTranscriptMessage = { id: "e1", kind: "tool", toolKind: "edit_file", toolName: "Edit", toolId: "e1", input: { filePath: "src/Sidebar.tsx", oldString: "a", newString: "b" }, result: "updated", timestamp }
+
+  function turnStarts(messages: HydratedTranscriptMessage[]) {
+    return collectTurnStartRowIds(buildResolvedTranscriptRows(messages, { isLoading: false, latestToolIds: NO_LATEST_TOOL_IDS }))
+  }
+
+  test("a reply right under its prompt starts the turn with the prompt's gap as tap room, and one under a chrome line needs room of its own", () => {
+    expect([...turnStarts([prompt, edit])]).toEqual([["e1", false]])
+    expect([...turnStarts([prompt, status, edit])]).toEqual([["e1", true]])
   })
 })
