@@ -37,8 +37,16 @@ const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     size?: "sm" | "md" | "lg"
     returnFocusRef?: React.RefObject<HTMLElement | null>
+    focusCloseOnOpen?: boolean
   }
->(({ className, children, size = "md", returnFocusRef, onCloseAutoFocus, ...props }, ref) => {
+>(({ className, children, size = "md", returnFocusRef, focusCloseOnOpen = false, onCloseAutoFocus, onOpenAutoFocus, ...props }, ref) => {
+  const closeRef = React.useRef<HTMLButtonElement>(null)
+  const handleOpenAutoFocus = (event: Event) => {
+    onOpenAutoFocus?.(event)
+    if (!focusCloseOnOpen || event.defaultPrevented) return
+    event.preventDefault()
+    closeRef.current?.focus()
+  }
   const handleCloseAutoFocus = (event: Event) => {
     const target = returnFocusRef?.current
     if (!target?.isConnected) {
@@ -61,10 +69,11 @@ const DialogContent = React.forwardRef<
         className,
       )}
       onCloseAutoFocus={handleCloseAutoFocus}
+      onOpenAutoFocus={handleOpenAutoFocus}
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className={cn(TOUCH_HIT_AREA, "absolute right-[18px] top-[18px] flex h-[34px] w-[38px] cursor-pointer items-center justify-center rounded-[9px] text-foreground transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:pointer-events-none")}>
+      <DialogPrimitive.Close ref={closeRef} className={cn(TOUCH_HIT_AREA, "absolute right-[18px] top-[18px] flex h-[34px] w-[38px] cursor-pointer items-center justify-center rounded-[9px] text-foreground transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:pointer-events-none")}>
         <WorkspaceIcon name="close" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>

@@ -32,6 +32,13 @@ function breadcrumb(page: Page) {
   return page.getByRole("navigation", { name: "Breadcrumb" })
 }
 
+async function displayOptionsFitsChips(page: Page) {
+  const chip = page.getByRole("group", { name: "Filter sessions" }).getByRole("button").first()
+  const [chipBox, buttonBox] = [await chip.boundingBox(), await page.getByRole("button", { name: "Display options" }).boundingBox()]
+  if (!chipBox || !buttonBox) throw new Error("filter row is not laid out")
+  expect(buttonBox.height).toBeLessThanOrEqual(chipBox.height + 0.5)
+}
+
 function sessionRows(page: Page) {
   return page.locator("[data-session-row]").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-session-row") ?? ""))
 }
@@ -69,12 +76,11 @@ test("with the keyboard, header New session returns to this project's Overview w
   await showSection(page, "Sessions", "click")
   const newest = await sessionRows(page)
   expect(newest.length).toBeGreaterThan(1)
+  await displayOptionsFitsChips(page)
   const displayOptions = page.getByRole("button", { name: "Display options" })
   const options = page.getByRole("dialog", { name: "Display options" })
   await displayOptions.focus()
   await page.keyboard.press("Enter")
-  await expect(options.getByRole("button", { name: "Show oldest first" })).toBeFocused()
-  await page.keyboard.press("Shift+Tab")
   await expect(options.getByRole("button", { name: "Close" })).toBeFocused()
   await page.keyboard.press("Tab")
   await expect(options.getByRole("button", { name: "Show oldest first" })).toBeFocused()
@@ -83,6 +89,7 @@ test("with the keyboard, header New session returns to this project's Overview w
   await expect(displayOptions).toBeFocused()
   await expect.poll(() => sessionRows(page)).toEqual([...newest].reverse())
   await page.keyboard.press("Enter")
+  await expect(options.getByRole("button", { name: "Close" })).toBeFocused()
   await expect(options.getByRole("button", { name: "Show newest first" })).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(options).toBeHidden()
@@ -103,9 +110,11 @@ test("on a phone the Display options Close sits in the title row and still takes
     await page.goto(`${boot.baseUrl}/projects`)
     await openProject(page, "~/work/beta/kanna-app", "tap")
     await showSection(page, "Sessions", "tap")
+    await displayOptionsFitsChips(page)
     await page.getByRole("button", { name: "Display options" }).tap()
     const options = page.getByRole("dialog", { name: "Display options" })
     const close = options.getByRole("button", { name: "Close" })
+    await expect(close).toBeFocused()
     const [titleBox, closeBox] = [await options.getByRole("heading", { name: "Display options" }).boundingBox(), await close.boundingBox()]
     if (!titleBox || !closeBox) throw new Error("dialog title row has no box")
     expect(Math.abs(closeBox.y - titleBox.y)).toBeLessThan(1)

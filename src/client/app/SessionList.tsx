@@ -15,6 +15,7 @@ import {
   type SessionFilter,
 } from "../lib/sessionIndex"
 import { cn } from "../lib/utils"
+import { TOUCH_HIT_AREA } from "./ChatPage/detail/cardActions"
 import { getProviderCatalog } from "../../shared/provider-model-types"
 import { DEFAULT_SCOPE_VIEW, useSessionScopeStore, type ScopeView, type SessionDensity } from "../stores/sessionScopeStore"
 import { SessionStatus } from "./project/SessionStatus"
@@ -28,7 +29,7 @@ const ROW_PADDING: Readonly<Record<SessionDensity, string>> = {
 
 const PLAIN_BUTTON = "flex items-center gap-[9px] rounded-[9px] px-2.5 py-2 text-left text-sm leading-[1.45] text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"
 
-function SessionDisplayOptions({ scope, view }: { scope: string; view: ScopeView }) {
+function SessionDisplayOptions({ scope, view, inFilterRow }: { scope: string; view: ScopeView; inFilterRow: boolean }) {
   const setOrder = useSessionScopeStore((state) => state.setOrder)
   const setDensity = useSessionScopeStore((state) => state.setDensity)
   const nextOrder = view.order === "newest" ? "oldest" : "newest"
@@ -37,13 +38,13 @@ function SessionDisplayOptions({ scope, view }: { scope: string; view: ScopeView
     <Dialog>
       <HoverHint label="Display options">
         <DialogTrigger asChild>
-          <button type="button" className={cn(PLAIN_BUTTON, "ml-auto shrink-0 data-[state=open]:bg-hover")}>
+          <button type="button" className={cn(TOUCH_HIT_AREA, PLAIN_BUTTON, "ml-auto shrink-0 data-[state=open]:bg-hover", inFilterRow && "py-1.5")}>
             <WorkspaceIcon name="sort" />
             <span className="sr-only">Display options</span>
           </button>
         </DialogTrigger>
       </HoverHint>
-      <DialogContent aria-describedby={undefined} className="gap-0">
+      <DialogContent aria-describedby={undefined} focusCloseOnOpen className="gap-0">
         <DialogTitle>Display options</DialogTitle>
         <div className="flex flex-col">
           <DialogClose asChild>
@@ -91,7 +92,7 @@ export function SessionList({ scope, sessions, nowMs, title, mutedChatIds = NO_M
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
   const filtered = useMemo(() => sessionsInOrder(sessionsInFilter(sessions, view.filter), view.order), [sessions, view.filter, view.order])
   const visible = filtered.slice(0, view.visibleLimit)
-  const options = <SessionDisplayOptions scope={scope} view={view} />
+  const options = <SessionDisplayOptions scope={scope} view={view} inFilterRow={!title} />
 
   return (
     <section aria-labelledby={title ? headingId : undefined} className="flex min-w-0 flex-col leading-[1.45]">
