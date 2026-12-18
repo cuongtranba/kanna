@@ -102,7 +102,7 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
               { value: "new" satisfies NewProjectModalTab, label: "New Folder" },
               { value: "existing" satisfies NewProjectModalTab, label: "Existing Path" },
             ]}
-            className="w-full mb-4"
+            className="w-full mb-2 max-md:mb-4"
             optionClassName="flex-1 justify-center"
           />
 
