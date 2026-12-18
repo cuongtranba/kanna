@@ -150,7 +150,7 @@ test("before the first turn, the provider picker names the controls each provide
   await expect(page.getByText("What are we building?").filter({ visible: true })).toHaveCount(1)
   const control = (label: string) => page.getByRole("button", { name: label, exact: true }).filter({ visible: true })
   await expect(control("200k")).toHaveCount(1)
-  await control("Claude").click()
+  await control("Claude Code").click()
   const codex = page.getByRole("button", { name: /^Codex/ })
   await expect(codex).toContainText("No context window choice")
   await expect(page.getByRole("button", { name: /^Antigravity/ })).toContainText("No context window choice")

@@ -329,7 +329,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
                 onChange={(event) => chooseProject(scope, event.target.value === "" ? null : event.target.value)}
                 className={PROJECT_SELECT}
               >
-                <option value="">Choose a project</option>
+                {projectId === null ? <option value="">Choose a project</option> : null}
                 {unlisted ? <option value={projectId}>Hidden project</option> : null}
                 {projects.map((project) => (
                   <option key={project.projectId} value={project.projectId}>{project.folderMissing ? `${project.label} (folder missing)` : project.label}</option>

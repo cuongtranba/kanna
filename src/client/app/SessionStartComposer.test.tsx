@@ -441,7 +441,7 @@ test("the Agent picker offers the provider catalogue and choosing one sets this 
     },
   })))
   const picker = agentPicker(view.container)
-  expect([...picker.options].map((option) => option.textContent)).toEqual(["Claude", "Codex", "Antigravity", "OpenRouter"])
+  expect([...picker.options].map((option) => option.textContent)).toEqual(["Claude Code", "Codex", "Antigravity", "OpenRouter"])
   expect(picker.value).toBe("claude")
   await chooseAgent(view.container, "codex")
   expect(agentPicker(view.container).value).toBe("codex")

@@ -477,7 +477,7 @@ export function ChatPreferenceControls({
           trigger={(
             <>
               <ContextWindowIcon strokeWidth={1.7} className={TRIGGER_ICON_CLASS} />
-              <span>{contextWindowOptions.find((option) => option.id === selectedContextWindow)?.label ?? selectedContextWindow}</span>
+              <span className="@max-[46rem]/composer:sr-only">{contextWindowOptions.find((option) => option.id === selectedContextWindow)?.label ?? selectedContextWindow}</span>
             </>
           )}
         >

@@ -665,6 +665,7 @@ export function ChatTabContent({
             onScrollToLatest={showScrollToBottom && !showingDetail && state.messages.length > 0 ? handleScrollToBottom : null}
           />
       </div>
+      <div aria-hidden className="h-8 shrink-[100000]" />
     </Card>
   )
 }

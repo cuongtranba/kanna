@@ -164,7 +164,7 @@ const CLAUDE_EFFORTS_STRONGEST_FIRST = [...ALL_CLAUDE_EFFORTS].reverse()
 const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderCatalogEntry>> = {
   claude: {
     id: "claude",
-    label: "Claude",
+    label: "Claude Code",
     defaultModel: "claude-sonnet-5-5",
     defaultEffort: "high",
     supportsPlanMode: true,
