@@ -269,6 +269,23 @@ test("a running turn sits in a status box above the composer that offers View ch
   for (const width of [390, 1440] as const) {
     const context = await browser.newContext(width === 390 ? { viewport: { width, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width, height: 900 } })
     const page = await context.newPage()
+    await page.addInitScript((say) => {
+      const offsets: number[] = []
+      Object.assign(window, { replyOffsets: offsets })
+      const follow = (row: Element) => {
+        const sample = () => {
+          offsets.push(new DOMMatrixReadOnly(getComputedStyle(row).transform).m42)
+          if (row.isConnected && row.getAnimations().length > 0 || offsets.length < 2) requestAnimationFrame(sample)
+        }
+        sample()
+      }
+      new MutationObserver((_, observer) => {
+        const reply = [...document.querySelectorAll("[data-transcript-row-id]")].find((row) => row.textContent?.includes(say))
+        if (!reply) return
+        observer.disconnect()
+        follow(reply)
+      }).observe(document, { subtree: true, childList: true })
+    }, RUNNING_SAY)
     await page.goto(`${boot.baseUrl}/chat/${runningChatId}`)
     await page.waitForSelector("[data-sidebar]", { state: "attached" })
     const prompt = width === 390 ? RUNNING_PROMPT : RUNNING_EDIT_PROMPT
@@ -290,6 +307,11 @@ test("a running turn sits in a status box above the composer that offers View ch
     if (!boxRect || !composerRect) throw new Error("running box or composer is not laid out")
     expect(composerRect.y).toBeGreaterThan(boxRect.y + boxRect.height)
     if (width === 390) {
+      const replyRow = page.locator("[data-transcript-row-id]").filter({ hasText: RUNNING_SAY })
+      await expect.poll(() => replyRow.evaluate((row) => row.getAnimations().length)).toBe(0)
+      const offsets = await page.evaluate(() => Reflect.get(window, "replyOffsets"))
+      expect(offsets.length, "the reply was followed from the frame it was drawn").toBeGreaterThan(1)
+      expect(offsets.filter((offset: number, index: number) => index > 0 && offset > offsets[index - 1]), "the reply never drops after it is drawn").toEqual([])
       const replyRect = await page.getByText(RUNNING_SAY).first().boundingBox()
       if (!replyRect) throw new Error("the running reply is not laid out")
       expect(boxRect.y - (replyRect.y + replyRect.height), "gap from the reply to the running box").toBeCloseTo(CARD_GAP_PX, 0)

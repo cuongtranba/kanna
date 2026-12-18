@@ -878,8 +878,10 @@
     model streams, so the user did not ask for this animation and cannot retry
     it; a frozen or throttled opacity tween would leave a row of real work
     permanently invisible with no gesture that recovers it.
-    6px of travel and no fill-mode: if the animation never runs, the row is
-    simply already in place.
+    6px of travel with a backwards fill: rows in a burst carry a stagger delay,
+    and without the fill a delayed row is drawn in place, then drops 6px when
+    its delay ends and slides back. Because only transform is filled, an
+    animation that never runs leaves the row at most 6px low, never hidden.
 
     6px and no scale is also what keeps a 400-row transcript cheap — both
     properties are compositor-only, and no measured height changes, so
@@ -896,7 +898,7 @@
   }
 
   .kanna-transcript-row-in {
-    animation: kanna-transcript-row-in var(--motion-row) var(--motion-ease-arriving);
+    animation: kanna-transcript-row-in var(--motion-row) var(--motion-ease-arriving) backwards;
   }
 
   /*
