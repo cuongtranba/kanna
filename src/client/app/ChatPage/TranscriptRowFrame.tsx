@@ -28,7 +28,7 @@ interface TranscriptRowFrameProps {
   authorUnderChrome?: boolean
 }
 
-function ProvenanceDisclosure({ row, expanded, controls }: { row: ResolvedTranscriptRow; expanded: boolean; controls: string }) {
+function ProvenanceDisclosure({ row, expanded, controls, tapRoomBelow }: { row: ResolvedTranscriptRow; expanded: boolean; controls: string; tapRoomBelow: boolean }) {
   const onExpandedChange = useTranscriptActions().onToolGroupExpandedChange
   const tool = provenanceToolOf(row)
   if (tool === null) return null
@@ -38,7 +38,7 @@ function ProvenanceDisclosure({ row, expanded, controls }: { row: ResolvedTransc
       aria-expanded={expanded}
       aria-controls={controls}
       onClick={() => onExpandedChange(row.id, !expanded)}
-      className={cn(TOUCH_HIT_AREA, TRANSCRIPT_DISCLOSURE_CLASS, "shrink-0", expanded && "text-foreground")}
+      className={cn(TOUCH_HIT_AREA, TRANSCRIPT_DISCLOSURE_CLASS, "shrink-0", tapRoomBelow && "max-md:self-stretch max-md:after:top-0 max-md:after:translate-y-0", expanded && "text-foreground")}
     >
       <ChevronRight aria-hidden strokeWidth={1.7} className={cn("size-4 text-chevron transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-90")} />
       <span>{toolActionsLabel([tool])}</span>
@@ -56,7 +56,6 @@ function TranscriptRowFrameImpl({
   authorUnderChrome = false,
 }: TranscriptRowFrameProps) {
   const foldsProvenance = authorLabel !== null && provenanceToolOf(row) !== null
-  const needsTapRoom = foldsProvenance && authorUnderChrome
   const showsRow = !foldsProvenance || (toolGroupExpanded ?? false)
   const provenanceId = useId()
   return (
@@ -72,10 +71,10 @@ function TranscriptRowFrameImpl({
       data-transcript-row-id={row.id}
     >
       {authorLabel ? (
-        <div className={cn("flex items-center gap-[9px]", showsRow ? "mb-4" : "mb-3", needsTapRoom && "max-md:min-h-11", needsTapRoom && (showsRow ? "max-md:mb-[9.5px]" : "max-md:mb-[5.5px]"))}>
+        <div className={cn("flex items-center gap-[9px]", showsRow ? "mb-4" : "mb-3")}>
           <KannaMark />
           <strong className="min-w-0 truncate text-sm leading-[1.45] font-semibold text-foreground">{authorLabel}</strong>
-          {foldsProvenance ? <ProvenanceDisclosure row={row} expanded={toolGroupExpanded ?? false} controls={provenanceId} /> : null}
+          {foldsProvenance ? <ProvenanceDisclosure row={row} expanded={toolGroupExpanded ?? false} controls={provenanceId} tapRoomBelow={authorUnderChrome} /> : null}
         </div>
       ) : null}
       {foldsProvenance && showsRow ? <div id={provenanceId}><KannaTranscriptRow row={row} toolGroupExpanded={toolGroupExpanded} /></div> : null}

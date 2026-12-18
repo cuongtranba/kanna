@@ -220,11 +220,14 @@ async function hitAreaOf(target: Locator): Promise<{ left: number; right: number
   return await target.evaluate((element) => {
     const box = element.getBoundingClientRect()
     const after = getComputedStyle(element, "::after")
-    const width = after.position === "absolute" ? Math.max(box.width, parseFloat(after.minWidth) || 0) : box.width
-    const height = after.position === "absolute" ? Math.max(parseFloat(after.height) || 0, box.height) : box.height
-    const centerX = box.left + box.width / 2
-    const centerY = box.top + box.height / 2
-    return { left: centerX - width / 2, right: centerX + width / 2, top: centerY - height / 2, bottom: centerY + height / 2 }
+    if (after.position !== "absolute") return { left: box.left, right: box.right, top: box.top, bottom: box.bottom }
+    const width = Math.max(parseFloat(after.width) || 0, parseFloat(after.minWidth) || 0)
+    const height = parseFloat(after.height) || 0
+    const [shiftX = "0px", shiftY = "0px"] = after.translate === "none" ? [] : after.translate.split(" ")
+    const along = (value: string, size: number) => value.endsWith("%") ? (parseFloat(value) / 100) * size : parseFloat(value) || 0
+    const left = box.left + element.clientLeft + (parseFloat(after.left) || 0) + along(shiftX, width)
+    const top = box.top + element.clientTop + (parseFloat(after.top) || 0) + along(shiftY, height)
+    return { left: Math.min(left, box.left), right: Math.max(left + width, box.right), top: Math.min(top, box.top), bottom: Math.max(top + height, box.bottom) }
   })
 }
 
@@ -254,6 +257,16 @@ test("at 390px the tool count beside the author and the actions on the Activity 
   const count = page.getByRole("button", { name: "1 edit" })
   await count.evaluate((element) => element.scrollIntoView({ block: "center" }))
   await takesTapsAtEdges(count)
+  const sessionStarted = page.getByRole("button", { name: /Session started/ }).first()
+  const [countArea, startedArea] = await Promise.all([hitAreaOf(count), hitAreaOf(sessionStarted)])
+  expect(overlaps(countArea, startedArea), "count and Session started tap areas").toBe(false)
+  const authorGap = await count.evaluate((element) => {
+    const mark = element.parentElement?.querySelector("svg")
+    const line = [...document.querySelectorAll("[data-transcript-row-id]")].find((row) => row.textContent?.startsWith("Session started"))
+    if (!mark || !line) throw new Error("author mark or Session started row missing")
+    return mark.getBoundingClientRect().top - line.getBoundingClientRect().bottom
+  })
+  expect(authorGap, "the count's tap room grows into the gap under the author instead of pushing the author below the Session started line").toBeLessThan(0.5)
 
   await views(page).getByRole("button", { name: "Activity" }).click()
   const activity = page.getByRole("region", { name: "Session activity" })
