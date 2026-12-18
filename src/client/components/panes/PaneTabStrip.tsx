@@ -256,6 +256,21 @@ function DesktopTabStrip({
     })
   }, [activeTabId])
 
+  const focusActiveAfterCloseRef = useRef(false)
+  const handleCloseByKey = useCallback(
+    (tabId: string) => {
+      focusActiveAfterCloseRef.current = true
+      onCloseTab(tabId)
+    },
+    [onCloseTab],
+  )
+
+  useEffect(() => {
+    if (!focusActiveAfterCloseRef.current) return
+    focusActiveAfterCloseRef.current = false
+    scrollerRef.current?.querySelector<HTMLElement>('[role="tab"][data-tab-active="true"]')?.focus()
+  }, [activeTabId, pane.tabs])
+
   return (
     <div
       ref={setStripRef}
@@ -301,6 +316,7 @@ function DesktopTabStrip({
               width={layout.tabWidth}
               onSelect={onSelectTab}
               onClose={onCloseTab}
+              onCloseByKey={handleCloseByKey}
               onShift={onShiftTab}
             />
           )
@@ -342,6 +358,7 @@ interface PaneTabProps {
   width: number
   onSelect: (tabId: string) => void
   onClose: (tabId: string) => void
+  onCloseByKey: (tabId: string) => void
   onShift: (tabId: string, delta: 1 | -1) => void
 }
 
@@ -359,6 +376,7 @@ function PaneTab({
   width,
   onSelect,
   onClose,
+  onCloseByKey,
   onShift,
 }: PaneTabProps) {
   const handleSelect = useCallback(() => onSelect(tabId), [onSelect, tabId])
@@ -400,9 +418,9 @@ function PaneTab({
       }
       if (event.key !== "Delete" || !closable) return
       event.preventDefault()
-      onClose(tabId)
+      onCloseByKey(tabId)
     },
-    [closable, onClose, onSelect, onShift, tabId],
+    [closable, onCloseByKey, onSelect, onShift, tabId],
   )
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: tabDragId(tabId) })

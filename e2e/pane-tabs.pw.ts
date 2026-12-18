@@ -133,15 +133,23 @@ async function tabOrder(locator: ReturnType<Page["locator"]>): Promise<string[]>
   return await locator.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-tab-id") ?? ""))
 }
 
-test("with two page tabs and one session open in an unsplit desktop pane, the tab row stays, moves tabs by drag and by keyboard and splits, keeping the URL, focus and draft", async ({ page }) => {
+async function openProjectsHomeAndSession(page: Page) {
   if (!boot || !first) throw new Error("boot failed")
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto(boot.baseUrl)
-  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible()
   await page.goto(`${boot.baseUrl}/projects`)
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible()
+  await page.goto(boot.baseUrl)
+  await expect(page).toHaveURL(`${boot.baseUrl}/`)
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible()
   await page.goto(`${boot.baseUrl}/chat/${chatIds[0]}`)
   await expect(panes(page).getByRole("heading", { level: 2, name: first.title })).toBeVisible()
+  await expect(page.getByRole("tab", { name: "Projects" })).toHaveCount(1)
+  await expect(page.getByRole("tab", { name: "Home" })).toHaveCount(1)
+}
+
+test("with Home and Projects open beside one session in an unsplit desktop pane, the tab row stays, moves tabs by drag and by keyboard and splits, keeping the URL, focus and draft", async ({ page }) => {
+  if (!boot || !first) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openProjectsHomeAndSession(page)
   await expect(page.locator("[data-pane-tab-strip]")).toHaveCount(1)
   await expect(page.getByRole("button", { name: /^Switch tab/ })).toHaveCount(0)
   const tabs = page.getByRole("tab")
@@ -216,6 +224,39 @@ test("with one page tab and one session folded into the session header, the tab 
   await page.keyboard.press("Escape")
   await expect(panes(page).getByRole("heading", { level: 2, name: first.title })).toBeVisible()
   await expect(page).toHaveURL(new RegExp(`/chat/${chatIds[0]}$`))
+  await expect(composer).toHaveText(draft)
+  await composer.fill("")
+})
+
+
+test("closing the open session by keyboard after moving it first in a tab row with Projects and Home falls back to its right-hand neighbour, keeps the row, moves the URL and focus there, and the session's draft comes back when it reopens", async ({ page }) => {
+  if (!boot || !first) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openProjectsHomeAndSession(page)
+  await expect(page.locator("[data-pane-tab-strip]")).toHaveCount(1)
+  const tabs = page.getByRole("tab")
+  await expect(tabs).toHaveCount(3)
+  const draft = "draft kept after its tab closes"
+  const composer = page.getByRole("textbox", { name: "Chat input" })
+  await composer.click()
+  await page.keyboard.insertText(draft)
+  const [projects, home, sessionId] = await tabOrder(tabs)
+  const session = tabNamed(page, first.title)
+  await session.focus()
+  await page.keyboard.press("Alt+Shift+ArrowLeft")
+  await page.keyboard.press("Alt+Shift+ArrowLeft")
+  await expect.poll(() => tabOrder(tabs)).toEqual([sessionId, projects, home])
+  await expect(session).toBeFocused()
+  await page.keyboard.press("Delete")
+  await expect.poll(() => tabOrder(tabs)).toEqual([projects, home])
+  await expect(page.locator("[data-pane-tab-strip]")).toHaveCount(1)
+  const fallback = page.getByRole("tab", { name: "Projects" })
+  await expect(fallback).toHaveAttribute("aria-selected", "true")
+  await expect(fallback).toBeFocused()
+  await expect(page).toHaveURL(`${boot.baseUrl}/projects`)
+  await expect(panes(page).getByRole("heading", { level: 2, name: first.title })).toHaveCount(0)
+  await page.goto(`${boot.baseUrl}/chat/${chatIds[0]}`)
+  await expect(panes(page).getByRole("heading", { level: 2, name: first.title })).toBeVisible()
   await expect(composer).toHaveText(draft)
   await composer.fill("")
 })
