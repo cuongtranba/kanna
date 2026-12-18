@@ -4,6 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { bootKanna, type KannaBoot } from "./boot"
 import { writeFixtureScenarios } from "./fixture-agent"
+import { takesTapsAtEdges, hitAreaOf } from "./touch-target"
 import { wsCommand } from "./ws-command"
 
 const TITLE = "Sort the rail by activity"
@@ -216,37 +217,6 @@ test("a reply that starts with a failed tool call shows the failure on its own r
   await context.close()
 })
 
-async function hitAreaOf(target: Locator): Promise<{ left: number; right: number; top: number; bottom: number }> {
-  return await target.evaluate((element) => {
-    const box = element.getBoundingClientRect()
-    const after = getComputedStyle(element, "::after")
-    if (after.position !== "absolute") return { left: box.left, right: box.right, top: box.top, bottom: box.bottom }
-    const width = Math.max(parseFloat(after.width) || 0, parseFloat(after.minWidth) || 0)
-    const height = parseFloat(after.height) || 0
-    const [shiftX = "0px", shiftY = "0px"] = after.translate === "none" ? [] : after.translate.split(" ")
-    const along = (value: string, size: number) => value.endsWith("%") ? (parseFloat(value) / 100) * size : parseFloat(value) || 0
-    const left = box.left + element.clientLeft + (parseFloat(after.left) || 0) + along(shiftX, width)
-    const top = box.top + element.clientTop + (parseFloat(after.top) || 0) + along(shiftY, height)
-    return { left: Math.min(left, box.left), right: Math.max(left + width, box.right), top: Math.min(top, box.top), bottom: Math.max(top + height, box.bottom) }
-  })
-}
-
-async function takesTapsAtEdges(target: Locator) {
-  const area = await hitAreaOf(target)
-  expect(area.right - area.left).toBeGreaterThanOrEqual(44)
-  expect(area.bottom - area.top).toBeGreaterThanOrEqual(44)
-  const midX = (area.left + area.right) / 2
-  const midY = (area.top + area.bottom) / 2
-  const edges = [[area.left + 1, midY], [area.right - 1, midY], [midX, area.top + 1], [midX, area.bottom - 1]]
-  for (const [x, y] of edges) {
-    const missed = await target.evaluate((element, point) => {
-      const found = document.elementFromPoint(point.x, point.y)
-      if (found !== null && (found === element || element.contains(found))) return null
-      return found === null ? "nothing" : `${found.tagName.toLowerCase()} ${found.getAttribute("aria-label") ?? found.textContent?.slice(0, 40) ?? ""}`
-    }, { x, y })
-    expect(missed, `tap at ${Math.round(x)},${Math.round(y)}`).toBeNull()
-  }
-}
 
 function overlaps(a: { left: number; right: number; top: number; bottom: number }, b: { left: number; right: number; top: number; bottom: number }): boolean {
   return a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5

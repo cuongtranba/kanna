@@ -4,6 +4,7 @@ import { join } from "node:path"
 import { bootKanna } from "./boot"
 import { fixtureAgentPrompts } from "./fixture-agent"
 import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
+import { takesTapsAtEdges, type HitArea } from "./touch-target"
 import { wsCommand } from "./ws-command"
 
 function composer(page: Page) {
@@ -93,5 +94,53 @@ test("Start and send, by keyboard and by touch, starts the session in its own sa
     await context.close()
   } finally {
     await sender.stop()
+  }
+})
+
+test("on a phone at 390 and 320 px the Start composer's Add project, project, agent and send controls each take taps across at least 44 px inside the card without covering each other", async ({ browser }) => {
+  test.setTimeout(120_000)
+  const kanna = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) }, agent: "fixture" })
+  try {
+    for (const width of [390, 320]) {
+      const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: true, isMobile: true })
+      const page = await context.newPage()
+      await page.goto(kanna.baseUrl)
+      await page.waitForSelector("[data-sidebar]", { state: "attached" })
+      if (width === 390) {
+        const sessions = fixtureSessions(0)
+        const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: sessions.map((session) => session.id) }))
+        expect(imported.result?.results ?? []).toHaveLength(sessions.length)
+      }
+      await page.goto(kanna.baseUrl)
+      const region = page.getByRole("region", { name: "Start a session" })
+      const project = region.getByRole("combobox", { name: "Project for the new session" })
+      await project.selectOption({ index: 1 })
+      const controls = [
+        region.getByRole("button", { name: "Add project" }),
+        project,
+        region.getByRole("combobox", { name: "Agent" }),
+        region.getByRole("button", { name: "Create empty session", exact: true }),
+      ]
+      const card = await region.locator(":scope > div").first().boundingBox()
+      if (card === null) throw new Error("the Start composer card has no box")
+      const areas: HitArea[] = []
+      for (const control of controls) {
+        await expect(control).toBeVisible()
+        const area = await takesTapsAtEdges(control)
+        expect(area.left, `${width} px left edge`).toBeGreaterThanOrEqual(card.x)
+        expect(area.right, `${width} px right edge`).toBeLessThanOrEqual(card.x + card.width)
+        areas.push(area)
+      }
+      for (const [index, area] of areas.entries()) {
+        for (const other of areas.slice(index + 1)) {
+          const overlapX = Math.min(area.right, other.right) - Math.max(area.left, other.left)
+          const overlapY = Math.min(area.bottom, other.bottom) - Math.max(area.top, other.top)
+          expect(Math.min(overlapX, overlapY), `${width} px controls ${index} and ${areas.indexOf(other)} overlap`).toBeLessThanOrEqual(0)
+        }
+      }
+      await context.close()
+    }
+  } finally {
+    await kanna.stop()
   }
 })

@@ -11,11 +11,12 @@ import { newSessionComposerId, useChatPreferencesStore } from "../stores/chatPre
 import { useKannaStateStore } from "../stores/kannaStateStore"
 import { DEFAULT_SCOPE_VIEW, EMPTY_START_DRAFT, UNASSIGNED_OWNER, useSessionScopeStore, type SentStart, type StartOutcome, type UnconfirmedChoice } from "../stores/sessionScopeStore"
 import { UNSAVED_DRAFT_NOTICE } from "../stores/chatInputStore"
+import { TOUCH_HIT_AREA } from "./ChatPage/detail/cardActions"
 import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
 import { copyWithFeedback, useCopied } from "../stores/copyFeedbackStore"
 import { clipboardAdapter } from "../adapters/clipboard.adapter"
 import { withCommandFeedback } from "../lib/commandFeedback"
-import { generateUUID } from "../lib/utils"
+import { cn, generateUUID } from "../lib/utils"
 import { catalogWithProvider, useProviderCatalog } from "./useProviderCatalog"
 
 export interface SessionStartComposerProps {
@@ -55,13 +56,13 @@ function unavailableNotice(chosen: ProjectOption | null, unlisted: boolean, canC
 }
 
 
-const FOOTER_LABEL = "flex min-w-0 items-center gap-1.5 px-[9px] py-[7px] text-sm leading-[1.45] text-footer-text max-md:min-h-11 max-md:py-0 max-roomy:px-1.5 max-roomy:text-13"
+const FOOTER_LABEL = "flex min-w-0 items-center gap-1.5 px-[9px] py-[7px] text-sm leading-[1.45] text-footer-text has-focus-visible:outline-2 has-focus-visible:outline-brand max-roomy:p-1.5 max-roomy:text-13"
 
 const FOOTER_CHIP = `${FOOTER_LABEL} rounded-[9px] bg-secondary`
 
 const AGENT_LABEL = `${FOOTER_LABEL} ml-auto has-disabled:opacity-60`
 
-const PROJECT_SELECT = "max-w-[135px] cursor-pointer text-sm leading-[1.45] max-md:text-16 appearance-none truncate border-0 bg-transparent pr-[17px] text-footer-text outline-none [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_5px_center,right_0_center] [background-repeat:no-repeat] [background-size:5px_5px] focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-not-allowed max-md:self-stretch max-roomy:max-w-[97px]"
+const PROJECT_SELECT = "max-w-[135px] cursor-pointer text-sm leading-[1.45] max-md:text-16 appearance-none truncate border-0 bg-transparent pr-[17px] text-footer-text outline-none max-md:-my-[11.85px] max-md:h-11 max-md:leading-[20.3px] max-roomy:-my-[12.575px] max-roomy:leading-[18.85px] [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_5px_center,right_0_center] [background-repeat:no-repeat] [background-size:5px_5px] disabled:cursor-not-allowed max-roomy:max-w-[97px]"
 
 function AgentPicker({ projectId }: { projectId: string | null }) {
   const catalog = useProviderCatalog()
@@ -308,12 +309,12 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
           value={draft.text}
           onChange={(event) => editDraft(owner, event.target.value)}
           onKeyDown={handleKeyDown}
-          className="block h-[69px] w-full resize-none max-md:h-[61px] border-0 bg-transparent px-1.5 py-[5px] text-16 leading-[1.45] text-foreground outline-none placeholder:text-placeholder"
+          className="block h-[69px] w-full resize-none border-0 bg-transparent px-1.5 py-[5px] text-16 leading-[1.45] text-foreground outline-none placeholder:text-placeholder"
         />
-        <div className="mt-[5.3px] flex items-center gap-[5px] max-roomy:flex-wrap max-roomy:gap-0.5">
+        <div className="mt-[5.3px] flex items-center gap-[5px] max-md:gap-y-2.5 max-roomy:flex-wrap max-roomy:gap-x-0.5">
           {onAddProject ? (
             <HoverHint label="Add project">
-              <button type="button" aria-label="Add project" onClick={onAddProject} className="grid h-8 w-9 shrink-0 max-md:size-11 place-items-center rounded-[9px] bg-secondary text-footer-text focus-visible:outline-2 focus-visible:outline-brand">
+              <button type="button" aria-label="Add project" onClick={onAddProject} className={cn(TOUCH_HIT_AREA, "grid h-8 w-9 shrink-0 place-items-center rounded-[9px] bg-secondary text-footer-text focus-visible:outline-2 focus-visible:outline-brand max-md:after:left-auto max-md:after:right-0 max-md:after:translate-x-0")}>
                 <WorkspaceIcon name="plus" />
               </button>
             </HoverHint>
@@ -348,7 +349,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
             aria-busy={pending || undefined}
             aria-describedby={startDescription}
             onClick={submit}
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:bg-primary/50 motion-reduce:transition-none max-md:size-11"
+            className={cn(TOUCH_HIT_AREA, "grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:bg-primary/50 motion-reduce:transition-none max-md:after:left-0 max-md:after:translate-x-0")}
           >
             {pending ? <Spinner className="size-[18px]" /> : <WorkspaceIcon name="send" />}
             <span className="sr-only">{startLabel}</span>
