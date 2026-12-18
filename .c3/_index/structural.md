@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:e25ac319d29282b8907f8ebd5fc980c1117e2ff5e54ec51a1b2476261bd28d09 -->
+<!-- hash: sha256:a5c1f2c01e0518db04175e762c21be010bee355e661ad26b8ff093d63cb1d162 -->
 
 ## c3-0 — Kanna (system)
 
@@ -168,7 +168,7 @@ files: src/server/agent-app-settings-view.ts, src/server/agent-coordinator-types
 ## c3-211 — codex-app-server (component)
 container: c3-2 | context: c3-0
 refs: ref-provider-adapter, ref-strong-typing, rule-strong-typing
-files: src/server/async-queue.ts, src/server/codex-app-server-decode.ts, src/server/codex-app-server-protocol.ts, src/server/codex-app-server.test.ts, src/server/codex-app-server.ts, src/server/codex-boundary.ts, src/server/codex-dynamic-tool-call.ts, src/server/codex-models.test.ts, src/server/codex-models.ts, src/server/codex-pending-turn.ts, src/server/codex-plan-steps.test.ts, src/server/codex-plan-steps.ts, src/server/codex-rate-limits.test.ts, src/server/codex-rate-limits.ts, src/server/codex-rollout-to-thread-item.ts, src/server/codex-session-types.ts, src/server/codex-spawn.adapter.ts, src/server/codex-tool-payloads.ts, src/server/codex-transcript-translator.ts
+files: src/server/async-queue.ts, src/server/codex-app-server-decode.ts, src/server/codex-app-server-protocol.ts, src/server/codex-app-server.test.ts, src/server/codex-app-server.ts, src/server/codex-approval-request.ts, src/server/codex-boundary.ts, src/server/codex-dynamic-tool-call.ts, src/server/codex-models.test.ts, src/server/codex-models.ts, src/server/codex-pending-turn.ts, src/server/codex-plan-steps.test.ts, src/server/codex-plan-steps.ts, src/server/codex-rate-limits.test.ts, src/server/codex-rate-limits.ts, src/server/codex-rollout-to-thread-item.ts, src/server/codex-session-types.ts, src/server/codex-spawn.adapter.ts, src/server/codex-tool-payloads.ts, src/server/codex-transcript-translator.ts
 
 ## c3-212 — provider-catalog (component)
 container: c3-2 | context: c3-0
@@ -982,6 +982,7 @@ src/server/codex-app-server-decode.ts → c3-211
 src/server/codex-app-server-protocol.ts → c3-211
 src/server/codex-app-server.test.ts → c3-211
 src/server/codex-app-server.ts → c3-211
+src/server/codex-approval-request.ts → c3-211
 src/server/codex-boundary.ts → c3-211
 src/server/codex-dynamic-tool-call.ts → c3-211
 src/server/codex-models.test.ts → c3-211
