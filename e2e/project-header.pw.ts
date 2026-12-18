@@ -96,6 +96,33 @@ test("with the keyboard, header New session returns to this project's Overview w
   await expect(composer(page)).toHaveValue("Alpha keyboard draft")
 })
 
+test("on a phone the Display options Close sits in the title row and still takes a 44 px touch, and tapping it closes the dialog", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const page = await context.newPage()
+  try {
+    await page.goto(`${boot.baseUrl}/projects`)
+    await openProject(page, "~/work/beta/kanna-app", "tap")
+    await showSection(page, "Sessions", "tap")
+    await page.getByRole("button", { name: "Display options" }).tap()
+    const options = page.getByRole("dialog", { name: "Display options" })
+    const close = options.getByRole("button", { name: "Close" })
+    const [titleBox, closeBox] = [await options.getByRole("heading", { name: "Display options" }).boundingBox(), await close.boundingBox()]
+    if (!titleBox || !closeBox) throw new Error("dialog title row has no box")
+    expect(Math.abs(closeBox.y - titleBox.y)).toBeLessThan(1)
+    expect(closeBox.height).toBeLessThanOrEqual(titleBox.height + 0.5)
+    const centre = { x: closeBox.x + closeBox.width / 2, y: closeBox.y + closeBox.height / 2 }
+    const reached = await close.evaluate((element, points) => points.every((point) => {
+      const hit = document.elementFromPoint(point.x, point.y)
+      return hit !== null && element.contains(hit)
+    }), [{ x: centre.x, y: centre.y - 21 }, { x: centre.x, y: centre.y + 21 }, { x: centre.x - 21, y: centre.y }])
+    expect(reached).toBe(true)
+    await page.touchscreen.tap(centre.x, centre.y + 20)
+    await expect(options).toBeHidden()
+  } finally {
+    await context.close()
+  }
+})
+
 test("by touch on a phone, header New session keeps each same-named project's own draft, and Display options reorders and tightens rows that stay 44 px tall", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   const page = await context.newPage()

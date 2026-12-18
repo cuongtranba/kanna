@@ -81,6 +81,15 @@ export function getLatestToolIds(messages: HydratedTranscriptMessage[]): LatestT
   }
 }
 
+export function pendingDecisionMessageId(messages: readonly HydratedTranscriptMessage[], latestToolIds: Pick<LatestToolIds, "askUserQuestion" | "exitPlanMode">): string | null {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index]
+    if (message.kind === "pending_tool_request") return message.id
+    if (message.id === latestToolIds.exitPlanMode || message.id === latestToolIds.askUserQuestion) return message.id
+  }
+  return null
+}
+
 export function isPrimaryChatInstance(chatId: string | null, activeChatId: string | null): boolean {
   return chatId !== null && chatId === activeChatId
 }

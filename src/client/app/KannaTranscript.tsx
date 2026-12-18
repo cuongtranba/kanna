@@ -94,6 +94,11 @@ function isCollapsibleToolCall(message: HydratedTranscriptMessage) {
   return !SPECIAL_TOOL_NAMES.has(message.toolName)
 }
 
+export function provenanceToolOf(row: ResolvedTranscriptRow): HydratedToolCall | null {
+  if (row.kind !== "single" || !isProcessedToolCall(row.message) || !isCollapsibleToolCall(row.message)) return null
+  return row.message
+}
+
 function isMessageVisible(
   messages: HydratedTranscriptMessage[],
   index: number,

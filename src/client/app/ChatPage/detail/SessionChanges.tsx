@@ -1,22 +1,14 @@
 import { useMemo } from "react"
 import type { ChatDiffFile, ChatDiffSnapshot } from "../../../../shared/git-diff-types"
-import { shortenHomePath } from "../../../lib/pathUtils"
 import { cn } from "../../../lib/utils"
 import { DiffExcerptLines } from "../../project/ProjectChanges"
 import { EXCERPT_LOADING, FILE_CARDS_PER_SESSION, fileChangeKey } from "../../project/projectFileChanges"
 import { useDiffExcerptReads, useDiffExcerptStore } from "../../project/useProjectFileChanges"
 import { useChatTabState } from "../ChatTabRoot"
 import { CARD_BOX } from "./cardActions"
-import { useOpenInspectorSection } from "./useOpenInspectorSection"
-import { DetailActions } from "./DetailActions"
 import { WaitingForDecision } from "./WaitingForDecision"
 
 const NO_FILES: readonly ChatDiffFile[] = []
-
-function placeOf(checkoutPath: string | null, homeDir: string | undefined): string | null {
-  if (!checkoutPath) return null
-  return homeDir ? shortenHomePath(checkoutPath, homeDir) : checkoutPath
-}
 
 function filesOf(snapshot: ChatDiffSnapshot | null): readonly ChatDiffFile[] {
   return snapshot?.status === "ready" ? snapshot.files : NO_FILES
@@ -56,13 +48,12 @@ function ChangesBody({ snapshot, projectId, chatId }: { readonly snapshot: ChatD
   )
 }
 
-export function SessionChanges({ onAnswer }: { readonly onAnswer: () => void }) {
+export function SessionChanges({ onOpenRequest }: { readonly onOpenRequest: () => void }) {
   const state = useChatTabState()
   const projectId = state.activeProjectId
   const chatId = state.activeChatId
   const snapshot = state.chatDiffSnapshot
   const files = filesOf(snapshot)
-  const openInspectorSection = useOpenInspectorSection()
   const targets = useMemo(
     () => (projectId && chatId ? files.slice(0, FILE_CARDS_PER_SESSION).map((file) => ({ key: fileChangeKey(projectId, chatId, file), chatId, path: file.path })) : []),
     [chatId, files, projectId],
@@ -70,17 +61,12 @@ export function SessionChanges({ onAnswer }: { readonly onAnswer: () => void }) 
   useDiffExcerptReads(state.socket, projectId ?? "", targets, projectId !== null && chatId !== null)
   if (!projectId || !chatId) return null
 
-  const checkoutPath = state.runtime?.localPath ?? null
-  const homeDir = state.localProjects?.machine.homeDir
-  const place = placeOf(checkoutPath, homeDir)
-  const branch = snapshot?.status === "ready" ? snapshot.branchName ?? null : null
   const waiting = state.runtime?.status === "waiting_for_user"
 
   return (
-    <section aria-label="Session changes" className="pb-6">
+    <section aria-label="Session changes" className="pb-[14px]">
       <ChangesBody snapshot={snapshot} projectId={projectId} chatId={chatId} />
-      {waiting ? <WaitingForDecision onAnswer={onAnswer} /> : null}
-      <DetailActions owner={<>{branch ? <span className="font-medium text-foreground">{branch}</span> : null}{branch && place ? " · " : null}{place}</>} onOpenInspector={() => openInspectorSection("changes")} />
+      {waiting ? <WaitingForDecision onOpenRequest={onOpenRequest} /> : null}
     </section>
   )
 }

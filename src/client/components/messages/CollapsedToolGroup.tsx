@@ -11,7 +11,7 @@ function isProcessedToolCall(msg: HydratedTranscriptMessage): msg is HydratedToo
   return msg.kind === "tool"
 }
 
-function getToolGroupLabel(messages: HydratedTranscriptMessage[]): string {
+export function toolActionsLabel(messages: readonly HydratedTranscriptMessage[]): string {
   const counts = new Map<string, { category: ToolCategory; count: number }>()
 
   for (const msg of messages) {
@@ -41,7 +41,7 @@ interface Props {
 }
 
 export function CollapsedToolGroup({ messages, isLoading, localPath, expanded, onExpandedChange, chatId }: Props) {
-  const label = useMemo(() => getToolGroupLabel(messages), [messages])
+  const label = useMemo(() => toolActionsLabel(messages), [messages])
 
   const anyInProgress = messages.some(msg => isProcessedToolCall(msg) && msg.result === undefined)
 

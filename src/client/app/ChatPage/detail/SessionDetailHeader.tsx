@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react"
+import { useCallback, useEffect, useId, useMemo, useRef } from "react"
 import type { KannaStatus, SidebarChatRow, SidebarProjectGroup } from "../../../../shared/types"
 import { allProjectGroups } from "../../../../shared/sidebar-data"
 import { chatRowActionKey } from "../../../components/chat-ui/sidebar/sidebarPendingActions"
@@ -8,6 +8,8 @@ import { WorkspaceIcon } from "../../../components/workspace/WorkspaceIcon"
 import { WorkspaceNavigation } from "../../../components/workspace/WorkspaceHeader"
 import { projectPath } from "../../../lib/paneTree"
 import { projectOwnerLabels } from "../../../lib/sessionIndex"
+import { shortenHomePath } from "../../../lib/pathUtils"
+import { useOpenInspectorSection } from "./useOpenInspectorSection"
 import { runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
 import { useChatTabState } from "../ChatTabRoot"
 import { cn } from "../../../lib/utils"
@@ -50,6 +52,9 @@ export function SessionDetailHeader() {
   const pinPending = usePendingAction(pinKey)
   const pinned = row?.pinnedAt !== undefined
   const toggleChatPin = state.handleToggleChatPin
+  const titleId = useId()
+  const ownerId = useId()
+  const openInspectorSection = useOpenInspectorSection()
 
   const handleTogglePin = useCallback(() => {
     if (!chatId) return
@@ -67,14 +72,42 @@ export function SessionDetailHeader() {
 
   const title = state.runtime?.title ?? row?.title ?? ""
   const status: KannaStatus = state.runtime?.status ?? row?.status ?? "idle"
+  const checkoutPath = state.runtime?.localPath ?? null
+  const homeDir = state.localProjects?.machine.homeDir
+  const place = checkoutPath && homeDir ? shortenHomePath(checkoutPath, homeDir) : checkoutPath
+  const snapshot = state.chatDiffSnapshot
+  const branch = snapshot?.status === "ready" ? snapshot.branchName ?? null : null
+  const inspectorSection = detailView === "conversation" ? null : detailView
+  const showsOwner = inspectorSection !== null && (place !== null || branch !== null)
 
   return (
-    <div className={detailView === "conversation" ? "pb-7 pt-[26px]" : "pt-[26px]"}>
+    <header aria-labelledby={titleId} className={detailView === "conversation" ? "pb-7 pt-[26px]" : "pt-[26px]"}>
       <div className="flex items-center gap-[9px]">
         <ProjectBadge projectId={projectId} className="max-roomy:size-[31px]" />
-        <span className="min-w-0 truncate text-sm text-foreground">{projectName}</span>
+        <div className="flex min-w-0 flex-col">
+          <span className={cn("min-w-0 truncate text-sm text-foreground", showsOwner && "leading-[1.3]")}>{projectName}</span>
+          {showsOwner ? (
+            <p id={ownerId} className="min-w-0 truncate text-xs leading-[1.4] text-muted-foreground">
+              {branch ? <span className="font-medium text-foreground">{branch}</span> : null}
+              {branch && place ? " · " : null}
+              {place}
+            </p>
+          ) : null}
+        </div>
         <span aria-hidden className="ml-auto" />
         <SessionStatus status={status} />
+        {inspectorSection !== null ? (
+          <Button
+            variant="none"
+            size="none"
+            aria-describedby={showsOwner ? ownerId : undefined}
+            onClick={() => openInspectorSection(inspectorSection)}
+            className={cn(CARD_GHOST_ACTION, "shrink-0")}
+          >
+            <WorkspaceIcon name="code" />
+            <span className="max-roomy:sr-only">Open in Inspector</span>
+          </Button>
+        ) : null}
         <Button
           variant="none"
           size="none"
@@ -86,7 +119,7 @@ export function SessionDetailHeader() {
           {pinned ? "Unpin" : "Pin"}
         </Button>
       </div>
-      <h2 className="my-[17px] text-27 font-semibold leading-[1.45] tracking-[-0.65px] text-foreground [overflow-wrap:anywhere] max-roomy:text-22">
+      <h2 id={titleId} className="my-[17px] text-27 font-semibold leading-[1.45] tracking-[-0.65px] text-foreground [overflow-wrap:anywhere] max-roomy:text-22">
         {title}
       </h2>
       <div className="overflow-x-auto max-md:-mt-[6.6px] max-md:pt-[6.6px]">
@@ -115,6 +148,6 @@ export function SessionDetailHeader() {
         </WorkspaceNavigation>
       </nav>
       </div>
-    </div>
+    </header>
   )
 }

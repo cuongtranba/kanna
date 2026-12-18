@@ -377,7 +377,7 @@ export const ChatTranscriptViewport = memo(({
         row={item}
         gapClass={gapClassByRowId.get(item.id) ?? "pb-4"}
         arriveIndex={arrivingRows.indexOf(item.id)}
-        toolGroupExpanded={item.kind === "tool-group" ? (toolGroupExpanded[item.id] ?? false) : undefined}
+        toolGroupExpanded={toolGroupExpanded[item.id] ?? false}
         runTree={run ? renderRunTree(run, 0) : null}
         authorLabel={assistantLabel !== null && turnStartRowIds.has(item.id) ? assistantLabel : null}
       />

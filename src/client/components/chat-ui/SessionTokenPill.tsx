@@ -5,6 +5,7 @@ import {
   formatPercentage,
 } from "../../lib/contextWindow"
 import { cn } from "../../lib/utils"
+import { TOUCH_HIT_AREA } from "../../app/ChatPage/detail/cardActions"
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 
 interface SessionTokenPillProps {
@@ -35,7 +36,8 @@ export function SessionTokenPill({ totals, className }: SessionTokenPillProps) {
         <button
           type="button"
           className={cn(
-            "inline-flex min-h-9 shrink-0 cursor-pointer touch-manipulation items-center gap-1 whitespace-nowrap rounded-[9px] px-2 text-13 tabular-nums text-footer-text transition-colors pointer-coarse:min-h-11 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            TOUCH_HIT_AREA,
+            "inline-flex min-h-9 shrink-0 cursor-pointer touch-manipulation items-center gap-1 whitespace-nowrap rounded-[9px] px-2 text-13 tabular-nums text-footer-text transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             className,
           )}
         >

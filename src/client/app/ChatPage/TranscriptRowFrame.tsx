@@ -1,8 +1,14 @@
-import { type ReactNode, memo } from "react"
-import { KannaTranscriptRow, type ResolvedTranscriptRow } from "../KannaTranscript"
+import { type ReactNode, memo, useId } from "react"
+import { ChevronRight } from "lucide-react"
+import { KannaTranscriptRow, provenanceToolOf, type ResolvedTranscriptRow } from "../KannaTranscript"
 import { cn } from "../../lib/utils"
 import { KannaMark } from "../../components/workspace/WorkspaceIcon"
+import { toolActionsLabel } from "../../components/messages/CollapsedToolGroup"
+import { TRANSCRIPT_DISCLOSURE_CLASS } from "../../components/messages/shared"
+import { AnimatedShinyText } from "../../components/ui/animated-shiny-text"
+import { useTranscriptActions } from "../transcriptActionsContext"
 import { DELEGATE_SUBAGENT_TOOL_NAME } from "../subagent-run-placement"
+import { TOUCH_HIT_AREA } from "./detail/cardActions"
 
 
 export function delegateRunIdOf(row: ResolvedTranscriptRow): string | null {
@@ -22,6 +28,24 @@ interface TranscriptRowFrameProps {
   authorLabel?: string | null
 }
 
+function ProvenanceDisclosure({ row, expanded, controls }: { row: ResolvedTranscriptRow; expanded: boolean; controls: string }) {
+  const onExpandedChange = useTranscriptActions().onToolGroupExpandedChange
+  const tool = provenanceToolOf(row)
+  if (tool === null) return null
+  return (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      aria-controls={controls}
+      onClick={() => onExpandedChange(row.id, !expanded)}
+      className={cn(TOUCH_HIT_AREA, TRANSCRIPT_DISCLOSURE_CLASS, "shrink-0", expanded && "text-foreground")}
+    >
+      <ChevronRight aria-hidden strokeWidth={1.7} className={cn("size-4 text-chevron transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-90")} />
+      <AnimatedShinyText animate={tool.result === undefined && row.kind === "single" && row.isLoading}>{toolActionsLabel([tool])}</AnimatedShinyText>
+    </button>
+  )
+}
+
 function TranscriptRowFrameImpl({
   row,
   gapClass,
@@ -30,6 +54,9 @@ function TranscriptRowFrameImpl({
   runTree,
   authorLabel = null,
 }: TranscriptRowFrameProps) {
+  const foldsProvenance = authorLabel !== null && provenanceToolOf(row) !== null
+  const showsRow = !foldsProvenance || (toolGroupExpanded ?? false)
+  const provenanceId = useId()
   return (
     <div
       className={cn(
@@ -43,12 +70,14 @@ function TranscriptRowFrameImpl({
       data-transcript-row-id={row.id}
     >
       {authorLabel ? (
-        <div className="mb-4 flex items-center gap-[9px]">
+        <div className={cn("flex items-center gap-[9px]", showsRow ? "mb-4" : "mb-3")}>
           <KannaMark />
           <strong className="min-w-0 truncate text-sm leading-[1.45] font-semibold text-foreground">{authorLabel}</strong>
+          {foldsProvenance ? <ProvenanceDisclosure row={row} expanded={toolGroupExpanded ?? false} controls={provenanceId} /> : null}
         </div>
       ) : null}
-      <KannaTranscriptRow row={row} toolGroupExpanded={toolGroupExpanded} />
+      {foldsProvenance && showsRow ? <div id={provenanceId}><KannaTranscriptRow row={row} toolGroupExpanded={toolGroupExpanded} /></div> : null}
+      {foldsProvenance ? null : <KannaTranscriptRow row={row} toolGroupExpanded={toolGroupExpanded} />}
       {runTree}
     </div>
   )

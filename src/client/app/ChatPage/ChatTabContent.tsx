@@ -14,7 +14,9 @@ import { selectEditorCommandTemplate, selectEditorPreset, useAppSettingsStore } 
 import { useStickyChatFocus } from "../useStickyChatFocus"
 import { usePushFocus } from "../usePushFocus"
 import { useComposerFocusRequest } from "./useComposerFocusRequest"
-import { useChatTabState } from "./ChatTabRoot"
+import { useChatTabPaneId, useChatTabState } from "./ChatTabRoot"
+import { pendingDecisionMessageId } from "../derived"
+import { useTranscriptJumpStore } from "../../stores/transcriptJumpStore"
 import { EMPTY_CRON_JOBS, EMPTY_SCHEDULES } from "../KannaTranscript"
 import { findRetryPromptForResult } from "../../lib/retryPrompt"
 import { useShareStore } from "../../components/share/share-store"
@@ -472,10 +474,19 @@ export function ChatTabContent({
     runDetached("transcript.scrollToEnd", scrollToTranscriptEnd(true))
   }, [scrollToTranscriptEnd])
 
-  const handleAnswerInConversation = useCallback(() => {
-    showDetailView("conversation")
-    runDetached("transcript.scrollToEnd", scrollToTranscriptEnd(false))
-  }, [scrollToTranscriptEnd, showDetailView])
+  const requestJump = useTranscriptJumpStore((store) => store.requestJump)
+  const paneId = useChatTabPaneId()
+  const handleOpenRequest = useCallback(() => {
+    const chatId = state.activeChatId
+    const requestId = pendingDecisionMessageId(state.messages, state.latestToolIds)
+    if (chatId === null || requestId === null) {
+      showDetailView("conversation")
+      runDetached("transcript.scrollToEnd", scrollToTranscriptEnd(false))
+      return
+    }
+    setDetailView("conversation")
+    requestJump({ chatId, paneId }, requestId, `${chatId}\nwaiting-request`)
+  }, [paneId, requestJump, scrollToTranscriptEnd, setDetailView, showDetailView, state.activeChatId, state.latestToolIds, state.messages])
 
 
   const shareShares = useShareStore((s) => s.listForChat(state.activeChatId ?? ""))
@@ -626,7 +637,7 @@ export function ChatTabContent({
             <div className="min-h-0 flex-initial overflow-y-auto overscroll-y-contain px-[7%] max-wide:px-[4.5%]">
               <div className="mx-auto w-full max-w-[750px]" style={{ paddingTop: `${CHAT_NAVBAR_OFFSET_PX}px` }}>
                 {detailHeader}
-                {detailView === "changes" ? <SessionChanges onAnswer={handleAnswerInConversation} /> : <SessionActivity onAnswer={handleAnswerInConversation} />}
+                {detailView === "changes" ? <SessionChanges onOpenRequest={handleOpenRequest} /> : <SessionActivity onOpenRequest={handleOpenRequest} />}
               </div>
             </div>
           ) : null}

@@ -54,6 +54,7 @@ export interface ChatTabScopedState {
     updater: (current: Record<string, boolean>) => Record<string, boolean>,
   ) => void
   resetToolGroupExpanded: () => void
+  toggleExpanded: (id: string) => void
 
   showScrollToBottom: boolean
   setShowScrollToBottom: (show: boolean) => void
@@ -100,6 +101,7 @@ export const ChatTabScopedStore = createScopedStore<void, ChatTabScopedState>(
     setToolGroupExpanded: (updater) =>
       set((state) => ({ toolGroupExpanded: updater(state.toolGroupExpanded) })),
     resetToolGroupExpanded: () => set({ toolGroupExpanded: EMPTY_TOOL_GROUP_EXPANDED }),
+    toggleExpanded: (id) => set((state) => ({ toolGroupExpanded: { ...state.toolGroupExpanded, [id]: !(state.toolGroupExpanded[id] ?? false) } })),
 
     showScrollToBottom: false,
     setShowScrollToBottom: (show) => set({ showScrollToBottom: show }),

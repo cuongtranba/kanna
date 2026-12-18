@@ -4,6 +4,7 @@ import { cn } from "../../lib/utils"
 import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "../../lib/focusOverlay"
 import { Button, type ButtonProps } from "./button"
 import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
+import { TOUCH_HIT_AREA } from "../../app/ChatPage/detail/cardActions"
 
 const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger
@@ -63,7 +64,7 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-[15px] top-[13px] flex h-11 w-11 cursor-pointer items-center justify-center rounded-[9px] text-foreground transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:pointer-events-none md:right-[18px] md:top-[18px] md:h-[34px] md:w-[38px]">
+      <DialogPrimitive.Close className={cn(TOUCH_HIT_AREA, "absolute right-[18px] top-[18px] flex h-[34px] w-[38px] cursor-pointer items-center justify-center rounded-[9px] text-foreground transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:pointer-events-none")}>
         <WorkspaceIcon name="close" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>

@@ -75,7 +75,7 @@ export function useTranscriptJump(
         else timeoutId = timer.setTimeout(() => poll(attempt + 1), POLL_MS)
         return
       }
-      if (row.kind === "tool-group") expandToolGroup(row.id)
+      expandToolGroup(row.id)
       const target = messageElement(listRef, request.messageId)
       if (target !== null) {
         reveal(target, timer)
