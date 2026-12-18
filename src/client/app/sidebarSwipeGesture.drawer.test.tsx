@@ -120,15 +120,17 @@ describe("the drawer under a finger", () => {
     await harness.cleanup()
   })
 
-  test("a committed close settles BEFORE React hides the drawer", async () => {
+  test("a committed close hands the closed state to React before the drawer slides out, so it takes no tap or focus on the way", async () => {
     const harness = mountGesture(true)
     harness.touch([{ x: 300, t: 0 }, { x: 200, t: 60 }, { x: 100, t: 120 }])
 
-    expect(harness.calls).toContain("settle:0")
-    expect(harness.calls).not.toContain("onClose")
+    const closeIndex = harness.calls.indexOf("onClose")
+    const settleIndex = harness.calls.indexOf("settle:0")
+    expect(closeIndex).toBeGreaterThanOrEqual(0)
+    expect(settleIndex).toBeGreaterThan(closeIndex)
 
     await harness.finishSettle()
-    expect(harness.calls.at(-1)).toBe("onClose")
+    expect(harness.calls.filter((call) => call === "onClose")).toHaveLength(1)
     await harness.cleanup()
   })
 

@@ -637,6 +637,7 @@ function KannaSidebarImpl({
         role={mobileModalOpen ? "dialog" : undefined}
         aria-modal={mobileModalOpen ? "true" : undefined}
         aria-label={mobileModalOpen ? "Workspace navigation" : undefined}
+        inert={drawerViewport && !open ? true : undefined}
         className={cn(
           "kanna-sidebar-shell flex-col gap-[3px] overflow-y-auto overflow-x-hidden bg-shell px-[13px] py-3 select-none",
           "max-rail:fixed max-rail:inset-y-0 max-rail:left-0 max-rail:z-50 max-rail:h-[100dvh] max-rail:w-[var(--rail-drawer-width)]",
@@ -778,7 +779,7 @@ function KannaSidebarImpl({
 
       <div
         aria-hidden
-        className={cn("kanna-drawer-scrim fixed inset-0 z-40 bg-scrim rail:hidden", open ? "block" : "hidden")}
+        className={cn("kanna-drawer-scrim fixed inset-0 z-40 bg-scrim rail:hidden", open ? "block" : "hidden pointer-events-none")}
         onClick={onClose}
       />
     </>

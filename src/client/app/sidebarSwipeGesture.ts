@@ -187,7 +187,8 @@ export function useSidebarSwipeGesture({ sidebarOpen, onOpen, onClose, visual, p
         return
       }
       if (outcome === "close") {
-        runDetached("sidebar drawer settle", visual.settle(0).then(onClose))
+        onClose()
+        runDetached("sidebar drawer settle", visual.settle(0))
         return
       }
       runDetached("sidebar drawer settle", visual.settle(sidebarOpen ? 1 : 0))
