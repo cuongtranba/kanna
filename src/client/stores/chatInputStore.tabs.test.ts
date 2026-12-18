@@ -518,3 +518,93 @@ describe("each draft version is consumed only by its own send or discard", () =>
     }
   })
 })
+
+
+describe("a version sent along a chain of tabs that inherited it stays gone in every tab of the chain", () => {
+  const FILE_A: UploadedAttachment = { ...FILE, id: "attachment-a-chain", displayName: "a-chain.txt", absolutePath: "/tmp/project/.kanna/uploads/a-chain.txt", relativePath: "./.kanna/uploads/a-chain.txt", contentUrl: "/api/projects/project-1/uploads/a-chain.txt/content" }
+  const TEXT_A = "A: inherited twice"
+  const TEXT_B = "B: typed in the middle tab"
+  type Tab = ReturnType<typeof createChatInputStore>
+  const textsIn = (tab: Tab, owner: string) => {
+    const state = tab.getState()
+    return [state.getDraft(owner)?.text, ...(state.otherDrafts[owner] ?? []).map((draft) => draft.text)].filter((text) => text !== undefined).sort()
+  }
+  const sendTextsIn = (tab: Tab, owner: string) => (tab.getState().sends[owner] ?? []).map((send) => send.text)
+
+  function chain() {
+    const { shared, first, reopen } = sharedTabs()
+    first.getState().setDraft("chat-x", TEXT_A)
+    first.getState().setAttachmentDrafts("chat-x", [FILE_A])
+    first.getState().setDraft("chat-y", TEXT_A)
+    const second = reopen("tab-2")
+    const third = reopen("tab-3")
+    expect(second.getState().getDraft("chat-x")?.text).toBe(TEXT_A)
+    expect(third.getState().getDraft("chat-x")?.text).toBe(TEXT_A)
+    expect(third.getState().getAttachmentDrafts("chat-x")).toEqual([FILE_A])
+    return { shared, first, second, third, reopen }
+  }
+
+  function typeB(tab: Tab) {
+    tab.getState().setDraft("chat-x", TEXT_B)
+    tab.getState().setAttachmentDrafts("chat-x", [FILE])
+  }
+
+  const outcomes = {
+    "acknowledged": { kind: "sent" },
+    "left unconfirmed and then discarded": { kind: "unknown" },
+    "rejected late": { kind: "failed", message: "rejected" },
+  } as const
+
+  for (const when of ["before the third tab sent A", "after the ACK, before it read the send"] as const) {
+    for (const [outcome, settle] of Object.entries(outcomes)) {
+      test(`regression: the middle tab typing B+b ${when} does not let the first tab write A+a back once the send was ${outcome}`, () => {
+        const { shared, first, second, third, reopen } = chain()
+        if (when === "before the third tab sent A") typeB(second)
+        const sendId = third.getState().beginSend("chat-x", { text: TEXT_A, attachments: [FILE_A], projectId: "project-1" })
+        third.getState().clearAttachmentDrafts("chat-x")
+        third.getState().settleSend("chat-x", sendId, settle)
+        if (settle.kind === "unknown") third.getState().dismissSend("chat-x", sendId)
+        if (when === "after the ACK, before it read the send") typeB(second)
+        void first.persist.rehydrate()
+        void second.persist.rehydrate()
+        expect(first.getState().getDraft("chat-x")).toBeNull()
+        expect(first.getState().getAttachmentDrafts("chat-x")).toEqual([])
+        expect(second.getState().getDraft("chat-x")?.text).toBe(TEXT_B)
+        expect(second.getState().getAttachmentDrafts("chat-x")).toEqual([FILE])
+        void first.persist.rehydrate()
+        expect(first.getState().getDraft("chat-x")).toBeNull()
+        const heldByThird = [...textsIn(third, "chat-x"), ...sendTextsIn(third, "chat-x")].filter((text) => text === TEXT_A)
+        expect(heldByThird).toHaveLength(settle.kind === "failed" ? 1 : 0)
+        for (const tab of [first, second]) {
+          expect(sendTextsIn(tab, "chat-x")).toEqual(sendTextsIn(third, "chat-x"))
+          expect((tab.getState().sends["chat-x"] ?? []).filter((send) => send.status === "pending")).toEqual([])
+        }
+        const raw = shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? ""
+        if (settle.kind !== "failed") expect(raw).not.toContain(FILE_A.id)
+        const firstReloaded = reopen("tab-1")
+        expect(firstReloaded.getState().getDraft("chat-x")?.text).not.toBe(TEXT_A)
+        const later = reopen("tab-4")
+        expect(textsIn(later, "chat-x").filter((text) => text === TEXT_B)).toHaveLength(1)
+        expect(textsIn(later, "chat-x").filter((text) => text === TEXT_A)).toHaveLength(settle.kind === "failed" && heldByThird.length === 1 && third.getState().getDraft("chat-x")?.text === TEXT_A ? 1 : 0)
+        expect(textsIn(later, "chat-y")).toEqual([TEXT_A])
+      })
+    }
+  }
+
+  test("two independent identical drafts in the chain stay apart: sending the inherited one keeps the one typed again", () => {
+    const { first, second, third, reopen } = chain()
+    second.getState().setDraft("chat-x", "")
+    second.getState().clearAttachmentDrafts("chat-x")
+    second.getState().setDraft("chat-x", TEXT_A)
+    second.getState().setAttachmentDrafts("chat-x", [FILE_A])
+    const sendId = third.getState().beginSend("chat-x", { text: TEXT_A, attachments: [FILE_A], projectId: "project-1" })
+    third.getState().clearAttachmentDrafts("chat-x")
+    third.getState().settleSend("chat-x", sendId, { kind: "sent" })
+    void first.persist.rehydrate()
+    void second.persist.rehydrate()
+    expect(first.getState().getDraft("chat-x")).toBeNull()
+    expect(second.getState().getDraft("chat-x")?.text).toBe(TEXT_A)
+    expect(second.getState().getAttachmentDrafts("chat-x")).toEqual([FILE_A])
+    expect(textsIn(reopen("tab-4"), "chat-x")).toEqual([TEXT_A])
+  })
+})

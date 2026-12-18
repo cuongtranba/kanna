@@ -164,3 +164,120 @@ test("regression: a draft and file a newer tab inherited and sent stay gone in a
   await composerOf(page).fill("")
   await other.close()
 })
+
+
+interface HeldSends {
+  contents: string[]
+  hold: boolean
+  held: Array<{ reject: (message: string) => void }>
+}
+
+async function routeSends(page: Page): Promise<HeldSends> {
+  const log: HeldSends = { contents: [], hold: false, held: [] }
+  await page.routeWebSocket(/\/ws$/, (socket) => {
+    const server = socket.connectToServer()
+    server.onMessage((message) => socket.send(message))
+    socket.onMessage((message) => {
+      const envelope = JSON.parse(typeof message === "string" ? message : message.toString())
+      if (envelope.type === "command" && envelope.command?.type === "chat.send") {
+        log.contents.push(String(envelope.command.content))
+        if (log.hold) {
+          log.held.push({ reject: (reason) => socket.send(JSON.stringify({ v: 1, type: "error", id: envelope.id, message: reason })) })
+          return
+        }
+      }
+      server.send(message)
+    })
+  })
+  return log
+}
+
+function notSent(page: Page): Locator {
+  return page.getByRole("group", { name: "Message not sent" })
+}
+
+for (const when of ["before the newest tab sends A", "after the send settled, before it reads it"] as const) {
+  for (const outcome of ["acknowledged", "rejected late", "left unconfirmed and discarded"] as const) {
+    test(`regression: with three tabs inheriting A+a in turn, the middle tab typing B+b ${when} keeps the oldest tab from writing A+a back once A was ${outcome}`, async ({ page, context }) => {
+      test.setTimeout(120_000)
+      const tag = `${when === "before the newest tab sends A" ? "early" : "late"} ${outcome}`
+      const textA = `A chain ${tag}`
+      const textB = `B chain ${tag}`
+      await holdStorageSync(page)
+      await openChat(page, 0)
+      await typeInto(page, textA)
+      await savedInBrowser(page, textA)
+      await openChat(page, 1)
+      await attach(page, "a-chain.txt", "chain notes")
+      await typeInto(page, textA)
+      await expect.poll(() => storedCopies(page, 1, textA)).toBe(1)
+      await setStale(page, true)
+      const middle = await context.newPage()
+      await holdStorageSync(middle)
+      await openChat(middle, 1)
+      await expect(composerOf(middle)).toHaveText(textA)
+      await expect(chip(middle, "a-chain.txt")).toHaveCount(1)
+      await setStale(middle, true)
+      const newest = await context.newPage()
+      const sends = await routeSends(newest)
+      await openChat(newest, 1)
+      await expect(composerOf(newest)).toHaveText(textA)
+      await expect(chip(newest, "a-chain.txt")).toHaveCount(1)
+      const typeB = async () => {
+        await chip(middle, "a-chain.txt").click()
+        await expect(chip(middle, "a-chain.txt")).toHaveCount(0)
+        await composerOf(middle).fill(textB)
+        await attach(middle, "b-chain.txt", "middle notes")
+        await expect.poll(() => storedCopies(middle, 1, textB)).toBe(1)
+      }
+      if (when === "before the newest tab sends A") await typeB()
+      const before = (await promptsSent()).filter((prompt) => prompt.includes(textA)).length
+      sends.hold = outcome !== "acknowledged"
+      await composerOf(newest).press("Enter")
+      if (outcome === "acknowledged") {
+        await expect(newest.getByText(`Fixture agent reply: ${textA}`)).toBeVisible()
+      } else {
+        await expect.poll(() => sends.held.length).toBe(1)
+        if (outcome === "rejected late") {
+          sends.held[0]?.reject("send failed")
+          await expect.poll(async () => (await composerOf(newest).textContent()) === textA || (await notSent(newest).count()) === 1).toBe(true)
+        } else {
+          sends.hold = false
+          await reloaded(newest)
+          await expect(notSent(newest)).toContainText("Not confirmed as sent")
+          await notSent(newest).getByRole("button", { name: /^Discard/ }).click()
+          await expect(notSent(newest)).toHaveCount(0)
+        }
+      }
+      if (when === "after the send settled, before it reads it") await typeB()
+      await expect(composerOf(page)).toHaveText(textA)
+      await setStale(middle, false)
+      await setStale(page, false)
+      await expect(composerOf(page)).not.toHaveText(textA)
+      await expect(chip(page, "a-chain.txt")).toHaveCount(0)
+      await expect(composerOf(middle)).toHaveText(textB)
+      await expect(chip(middle, "b-chain.txt")).toHaveCount(1)
+      await expect(chip(middle, "a-chain.txt")).toHaveCount(0)
+      const keptByNewest = outcome === "rejected late" ? 1 : 0
+      await expect.poll(() => storedCopies(page, 1, textA)).toBeLessThanOrEqual(keptByNewest)
+      if (outcome !== "rejected late") expect(await rawStorage(page)).not.toContain("a-chain.txt")
+      for (const tab of [page, middle]) {
+        await reloaded(tab)
+        await expect(composerOf(tab)).not.toHaveText(textA)
+        if (outcome === "rejected late") expect(await otherDraft(tab).filter({ hasText: textA }).count()).toBeLessThanOrEqual(keptByNewest)
+        else await expect(otherDraft(tab).filter({ hasText: textA })).toHaveCount(0)
+      }
+      await expect(composerOf(middle)).toHaveText(textB)
+      await expect(chip(middle, "b-chain.txt")).toHaveCount(1)
+      expect(await storedCopies(page, 1, textB)).toBe(1)
+      await page.waitForLoadState("networkidle")
+      expect(sends.contents.filter((content) => content === textA)).toHaveLength(1)
+      expect((await promptsSent()).filter((prompt) => prompt.includes(textA)).length - before).toBe(outcome === "acknowledged" ? 1 : 0)
+      await openChat(page, 0)
+      await expect(composerOf(page)).toHaveText(textA)
+      expect(await storedCopies(page, 0, textA)).toBe(1)
+      await newest.close()
+      await middle.close()
+    })
+  }
+}
