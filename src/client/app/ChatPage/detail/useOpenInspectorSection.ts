@@ -21,6 +21,6 @@ export function useOpenInspectorSection(): (section: InspectorSection) => void {
     setSection(section)
     if (section === "changes" && ownerKey) setViewMode(ownerKey, "changes")
     show(projectId)
-    requestInspectorFocus()
+    requestInspectorFocus("move")
   }, [activatePane, ownerKey, projectId, requestInspectorFocus, setSection, setViewMode, show])
 }

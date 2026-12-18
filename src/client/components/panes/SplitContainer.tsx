@@ -31,6 +31,12 @@ export interface SplitContainerProps {
   onResizeGroup: (groupId: string, sizes: number[]) => void
 }
 
+const LONE_PANE_GROUP_ID = "lone-pane"
+
+function asGroup(root: PaneNode): PaneGroup {
+  return isGroup(root) ? root : { kind: "group", id: LONE_PANE_GROUP_ID, direction: "horizontal", children: [root], sizes: [1] }
+}
+
 function toPercent(fraction: number): string {
   return `${fraction * 100}%`
 }
@@ -54,6 +60,7 @@ function GroupView({ node, ...rest }: NodeViewProps & { node: PaneGroup }) {
 
   const handleLayoutChanged = useCallback(
     (next: Layout) => {
+      if (node.id === LONE_PANE_GROUP_ID) return
       const display = keys.map((key) => (next[key] ?? 0) / 100)
       if (!display.some((size) => size > 0)) return
       onResizeGroup(node.id, fitted ? toSourceSizes(fitted, node.id, display) : display)
@@ -200,7 +207,7 @@ function FittedSplit({ layout, ...rest }: SplitContainerProps) {
   const root = fitted?.root ?? layout.root
   return (
     <div ref={containerRef} data-pane-folded={fitted && fitted.anchors.size > 0 ? "true" : undefined} className="flex h-full w-full min-h-0 min-w-0 flex-col">
-      <NodeView {...rest} node={root} focusedPaneId={layout.focusedPaneId} fitted={fitted} />
+      <GroupView {...rest} node={asGroup(root)} focusedPaneId={layout.focusedPaneId} fitted={fitted} />
     </div>
   )
 }

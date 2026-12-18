@@ -1,12 +1,12 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import { INSPECTOR_SECTIONS, type InspectorSection } from "../components/inspector/Inspector"
+import { INSPECTOR_SECTIONS, type InspectorFocusMode, type InspectorFocusRequest, type InspectorSection } from "../components/inspector/Inspector"
 
 interface InspectorState {
   section: InspectorSection
   setSection: (section: InspectorSection) => void
-  focusRequest: number | null
-  requestFocus: () => void
+  focusRequest: InspectorFocusRequest | null
+  requestFocus: (mode: InspectorFocusMode) => void
   consumeFocus: (nonce: number) => void
 }
 
@@ -20,9 +20,9 @@ export const useInspectorStore = create<InspectorState>()(
       section: "changes",
       setSection: (section) => set({ section }),
       focusRequest: null,
-      requestFocus: () => set({ focusRequest: (get().focusRequest ?? 0) + 1 }),
+      requestFocus: (mode) => set({ focusRequest: { nonce: (get().focusRequest?.nonce ?? 0) + 1, mode } }),
       consumeFocus: (nonce) => {
-        if (get().focusRequest === nonce) set({ focusRequest: null })
+        if (get().focusRequest?.nonce === nonce) set({ focusRequest: null })
       },
     }),
     {

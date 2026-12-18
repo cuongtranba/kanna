@@ -29,13 +29,20 @@ export interface InspectorOwner {
   readonly checkoutLabel: string | null
 }
 
+export type InspectorFocusMode = "move" | "if-lost"
+
+export interface InspectorFocusRequest {
+  readonly nonce: number
+  readonly mode: InspectorFocusMode
+}
+
 interface InspectorProps {
   owner: InspectorOwner | null
   section: InspectorSection
   onSectionChange: (section: InspectorSection) => void
   onClose: () => void
   panels: Record<InspectorSection, ReactNode>
-  focusRequest: number | null
+  focusRequest: InspectorFocusRequest | null
   onFocusRequestHandled: (nonce: number) => void
   shown?: boolean
 }
@@ -55,11 +62,11 @@ export function Inspector({ owner, section, onSectionChange, onClose, panels, fo
 
   useEffect(() => {
     if (focusRequest === null || !shown) return
-    onFocusRequestHandled(focusRequest)
+    onFocusRequestHandled(focusRequest.nonce)
     const tablist = tablistRef.current
     const focused = tablist?.ownerDocument.activeElement
     const focusStillUsable = focused && focused !== tablist?.ownerDocument.body && focused.closest("[inert]") === null && focused.getClientRects().length > 0
-    if (focusStillUsable) return
+    if (focusRequest.mode === "if-lost" && focusStillUsable) return
     tablist?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus()
   }, [focusRequest, onFocusRequestHandled, shown])
 

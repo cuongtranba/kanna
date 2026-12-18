@@ -225,7 +225,10 @@ for (const via of ["keyboard", "pointer"] as const) {
     await press(openInInspector(worktreePane), via)
     await expect(inspector(page).locator("header")).toContainText(WORKTREE_TITLE)
     await expect(inspector(page).locator("header")).toContainText(BRANCH)
+    await expect(inspector(page).getByRole("tab", { name: "Changes" })).toBeFocused()
+    await press(inspector(page).getByRole("button", { name: "Close inspector" }), via)
     await expect(worktreePane).toHaveAttribute("data-pane-focused", "true")
+    await expect(worktreePane.getByRole("textbox", { name: "Chat input" })).toBeFocused()
   })
 
   for (const focusedInspector of ["open", "closed"] as const) {
@@ -599,3 +602,45 @@ test("after a reload two panes on different projects each show only their own se
     await expect(sessionChanges(pane).getByText(foreign, { exact: true })).toHaveCount(0)
   }
 })
+
+for (const [width, height] of [[1024, 768], [1440, 900]] as const) {
+  test(`at ${width}px Open in Inspector pressed from the keyboard moves focus to the Inspector's selected view of the same session; a later update does not take focus back, and closing returns to the draft with the session where it was`, async ({ browser }) => {
+    if (!boot) throw new Error("boot failed")
+    for (const view of ["Changes", "Activity"] as const) {
+      const context = await browser.newContext({ viewport: { width, height } })
+      const page = await context.newPage()
+      await page.goto(`${boot.baseUrl}/chat/${chatOf(WORKTREE_TITLE)}`)
+      const composer = page.getByRole("textbox", { name: "Chat input" })
+      await composer.fill(DRAFT)
+      const views = page.getByRole("navigation", { name: "Session views" }).filter({ visible: true })
+      await press(views.getByRole("button", { name: view }), "keyboard")
+      await expect(views.getByRole("button", { name: view })).toHaveAttribute("aria-current", "page")
+      const open = openInInspector(page)
+      const anchor = await open.boundingBox()
+      await press(open, "keyboard")
+      const selected = inspector(page).getByRole("tab", { name: view })
+      await expect(selected).toHaveAttribute("aria-selected", "true")
+      await expect(inspector(page).locator("header")).toContainText(WORKTREE_TITLE)
+      await expect(selected).toBeFocused()
+
+      await composer.click()
+      await expect(composer).toBeFocused()
+      await command(page, `pin-${width}-${view}`, { type: "chat.setPin", chatId: chatOf(WORKTREE_TITLE), pinned: true })
+      await expect(page.getByRole("banner", { name: WORKTREE_TITLE }).filter({ visible: true }).getByRole("button", { name: "Unpin" })).toBeVisible()
+      await expect(composer).toBeFocused()
+      await command(page, `unpin-${width}-${view}`, { type: "chat.setPin", chatId: chatOf(WORKTREE_TITLE), pinned: false })
+      await expect(page.getByRole("banner", { name: WORKTREE_TITLE }).filter({ visible: true }).getByRole("button", { name: "Pin" })).toBeVisible()
+      await expect(composer).toBeFocused()
+
+      await press(open, "keyboard")
+      await expect(selected).toBeFocused()
+      await press(inspector(page).getByRole("button", { name: "Close inspector" }), "keyboard")
+      await expect(inspector(page)).toHaveCount(0)
+      await expect(composer).toBeFocused()
+      await expect(composer).toHaveText(DRAFT)
+      await expect(views.getByRole("button", { name: view })).toHaveAttribute("aria-current", "page")
+      expect((await open.boundingBox())?.y).toBe(anchor?.y)
+      await context.close()
+    }
+  })
+}

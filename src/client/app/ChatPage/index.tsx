@@ -292,7 +292,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
     if (!owner.projectId) return
     const wasVisible = (useRightSidebarStore.getState().projects[owner.projectId] ?? DEFAULT_RIGHT_SIDEBAR_VISIBILITY_STATE).isVisible
     toggleRightSidebar(owner.projectId)
-    if (!wasVisible) requestInspectorFocus()
+    if (!wasVisible) requestInspectorFocus("if-lost")
     else if (owner.chatId) requestComposerFocus(owner.chatId)
   }, [focusedPanelOwner, requestComposerFocus, requestInspectorFocus, toggleRightSidebar])
 
