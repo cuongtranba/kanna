@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "vite-plus/test"
-import { act, createElement } from "react"
+import { act, createElement, useMemo } from "react"
 import "../../lib/testing/setupHappyDom"
 import type { ChatDiffFile, ChatDiffSnapshot } from "../../../shared/git-diff-types"
 import type { ClientCommand, SubscriptionTopic } from "../../../shared/protocol"
@@ -9,9 +9,9 @@ import { WORKSPACE_DATA, buttonNamed, clickOn, mountView, typeInto, type Mounted
 import { useKannaStateStore } from "../../stores/kannaStateStore"
 import { useSessionScopeStore } from "../../stores/sessionScopeStore"
 import { ProjectView, type ProjectSection } from "../ProjectPage"
-import { ProjectChanges } from "./ProjectChanges"
-import { fileChangeKey, NO_FILE_CHANGES } from "./projectFileChanges"
-import { DIFF_EXCERPT_CACHE_LIMIT, useDiffExcerptStore, useProjectFileChanges, type ProjectChangesSocket } from "./useProjectFileChanges"
+import { DiffExcerptLines, ProjectChanges } from "./ProjectChanges"
+import { EXCERPT_LOADING, fileChangeKey, NO_FILE_CHANGES } from "./projectFileChanges"
+import { DIFF_EXCERPT_CACHE_LIMIT, useDiffExcerptReads, useDiffExcerptStore, useProjectFileChanges, type ProjectChangesSocket } from "./useProjectFileChanges"
 
 const MAIN_PATH = "/work/alpha/kanna-app"
 const ALPHA_SESSIONS = sessionsInProject(buildSessionIndex(WORKSPACE_DATA).sessions, "p-alpha")
@@ -348,4 +348,44 @@ test("switching the Changes view to another project mid-read drops the late resu
 
   await view.render(createElement(LiveProject, { socket, projectId: "p-alpha", section: "overview" }))
   expect(composerOf(view).value).toBe("Ship the alpha auth change")
+})
+
+
+function PinnedFileReads({ socket, label }: { readonly socket: ProjectChangesSocket; readonly label: string }) {
+  const key = fileChangeKey("p-alpha", "wt1", AUTH_FILE)
+  const targets = useMemo(() => [{ key, chatId: "wt1", path: AUTH_FILE.path }], [key])
+  useDiffExcerptReads(socket, "p-alpha", targets, true)
+  const excerpt = useDiffExcerptStore((store) => store.slots[key]?.read ?? EXCERPT_LOADING)
+  return createElement("div", { "data-pane": label }, createElement(DiffExcerptLines, { change: { key, file: AUTH_FILE, excerpt } }))
+}
+
+function paneOf(mounted: MountedView, label: string): HTMLElement {
+  const pane = mounted.container.querySelector(`[data-pane="${label}"]`)
+  if (!(pane instanceof HTMLElement)) throw new Error(`no pane ${label}`)
+  return pane
+}
+
+test("Retry in a view whose file list never changes after a failed read issues exactly one new read and shows the excerpt, even with a second view of the same file open", async () => {
+  const held = heldReads()
+  const socket = fakeSocket(held.read)
+  const panes = () => createElement("div", null, createElement(PinnedFileReads, { socket, label: "a" }), createElement(PinnedFileReads, { socket, label: "b" }))
+  view = await mountView(panes())
+  expect(patchReadCount(socket)).toBe(1)
+
+  await act(async () => held.reads[0]?.reject(new Error("socket closed")))
+  expect(paneOf(view, "a").textContent).toContain("Could not load this change.")
+  expect(paneOf(view, "b").textContent).toContain("Could not load this change.")
+  await view.render(panes())
+  await settleReads()
+  expect(patchReadCount(socket)).toBe(1)
+
+  await clickOn(buttonNamed(paneOf(view, "b"), "Retry loading the change to src/auth/session.ts"))
+  expect(patchReadCount(socket)).toBe(2)
+  await act(async () => held.reads[1]?.resolve(AUTH_PATCH))
+  for (const label of ["a", "b"]) {
+    expect(paneOf(view, label).querySelector("[data-excerpt-failed]")).toBeNull()
+    expect(paneOf(view, label).querySelector(".text-diff-add")?.textContent).toBe("+ Added: const TTL = 3600")
+  }
+  await settleReads()
+  expect(patchReadCount(socket)).toBe(2)
 })

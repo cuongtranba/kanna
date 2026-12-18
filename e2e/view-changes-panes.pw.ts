@@ -306,3 +306,210 @@ test("on a phone the session's token totals sit clear of Chat settings in the co
   expect(overlaps).toBe(false)
   await context.close()
 })
+
+
+interface PatchReadLog {
+  readonly paths: string[]
+  readonly acked: Set<string>
+  releaseHeld(): void
+}
+
+function routePatchReads(page: Page, decide: (command: { chatId?: string; path?: string }, index: number) => "pass" | "fail" | "hold"): Promise<PatchReadLog> {
+  const paths: string[] = []
+  const acked = new Set<string>()
+  const held: Array<() => void> = []
+  const log: PatchReadLog = {
+    paths,
+    acked,
+    releaseHeld: () => {
+      for (const send of held.splice(0)) send()
+    },
+  }
+  return page.routeWebSocket(/\/ws$/, (socket) => {
+    const server = socket.connectToServer()
+    server.onMessage((message) => {
+      const text = typeof message === "string" ? message : message.toString()
+      const envelope = JSON.parse(text)
+      if (envelope.type === "ack" && typeof envelope.id === "string") acked.add(envelope.id)
+      socket.send(message)
+    })
+    socket.onMessage((message) => {
+      const text = typeof message === "string" ? message : message.toString()
+      const envelope = JSON.parse(text)
+      if (envelope.type === "command" && envelope.command?.type === "project.readDiffPatch") {
+        const verdict = decide(envelope.command, paths.length)
+        paths.push(String(envelope.command.path))
+        if (verdict === "fail") {
+          socket.send(JSON.stringify({ v: 1, type: "error", id: envelope.id, message: "patch read failed" }))
+          return
+        }
+        if (verdict === "hold") {
+          held.push(() => server.send(message))
+          return
+        }
+      }
+      server.send(message)
+    })
+  }).then(() => log)
+}
+
+test("in a session's Changes, Retry after the first patch read failed reads the patch exactly once more and shows it, with no remount, tab change or git change", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  const reads = await routePatchReads(page, (_command, index) => (index === 0 ? "fail" : "pass"))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${boot.baseUrl}/chat/${chatOf(WORKTREE_TITLE)}`)
+  await completedIn(page.locator("body")).getByRole("button", { name: "View changes" }).click()
+  const changes = sessionChanges(page)
+  await expect(changes.getByText("Could not load this change.")).toBeVisible()
+  expect(reads.paths).toEqual(["Sidebar.tsx"])
+  await changes.getByRole("button", { name: "Retry loading the change to Sidebar.tsx" }).click()
+  await expect(changes.getByText("groupByActivity(sessions)", { exact: true })).toBeVisible()
+  await expect(changes.getByText("Could not load this change.")).toHaveCount(0)
+  expect(reads.paths).toEqual(["Sidebar.tsx", "Sidebar.tsx"])
+})
+
+test("a patch read held back until another session of the same project and file shows its own patch never lands in that session, and lands in its own session's Changes", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  const worktreeChat = chatOf(WORKTREE_TITLE)
+  const heldIds: string[] = []
+  const reads = await routePatchReads(page, (command) => (command.chatId === worktreeChat && heldIds.length === 0 ? (heldIds.push(worktreeChat), "hold") : "pass"))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${boot.baseUrl}/chat/${worktreeChat}`)
+  await completedIn(page.locator("body")).getByRole("button", { name: "View changes" }).click()
+  await expect(sessionChanges(page).locator("[aria-busy='true']")).toHaveCount(1)
+  await page.locator("[data-sidebar]").getByRole("button", { name: new RegExp(`^${MAIN_TITLE}`) }).first().click()
+  await completedIn(paneShowing(page, MAIN_TITLE)).getByRole("button", { name: "View changes" }).click()
+  const changes = sessionChanges(page)
+  await expect(changes.getByText("groupByProject(sessions, { gap: 12 })", { exact: true })).toBeVisible()
+  const ackedBefore = reads.acked.size
+  reads.releaseHeld()
+  await expect.poll(() => reads.acked.size).toBeGreaterThan(ackedBefore)
+  await expect(changes.getByText("groupByProject(sessions, { gap: 12 })", { exact: true })).toBeVisible()
+  await expect(changes.getByText("groupByActivity(sessions)", { exact: true })).toHaveCount(0)
+  await page.locator("[data-sidebar]").getByRole("button", { name: new RegExp(`^${WORKTREE_TITLE}`) }).first().click()
+  const back = sessionChanges(paneShowing(page, WORKTREE_TITLE))
+  await expect(back.getByText("groupByActivity(sessions)", { exact: true })).toBeVisible()
+  await expect(back.getByText("groupByProject(sessions, { gap: 12 })", { exact: true })).toHaveCount(0)
+  expect(reads.paths).toEqual(["Sidebar.tsx", "Sidebar.tsx"])
+})
+
+async function focusedOutsideInert(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    const active = document.activeElement
+    if (!(active instanceof HTMLElement) || active === document.body || active.closest("[inert]")) return null
+    return active.textContent
+  })
+}
+
+test("switching session views by keyboard keeps focus on the shown tab, never inside the hidden transcript, and Activity shows inline with real progress", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${boot.baseUrl}/chat/${chatOf(WORKTREE_TITLE)}`)
+  const composer = page.getByRole("textbox", { name: "Chat input" })
+  await composer.fill(DRAFT)
+  const views = page.getByRole("navigation", { name: "Session views" }).filter({ visible: true })
+  await press(views.getByRole("button", { name: "Changes" }), "keyboard")
+  await expect(views.getByRole("button", { name: "Changes" })).toHaveAttribute("aria-current", "page")
+  await expect.poll(() => focusedOutsideInert(page)).toBe("Changes")
+  await page.keyboard.press("Tab")
+  await expect.poll(() => focusedOutsideInert(page)).toBe("Activity")
+  await page.keyboard.press("Enter")
+  await expect(views.getByRole("button", { name: "Activity" })).toHaveAttribute("aria-current", "page")
+  await expect.poll(() => focusedOutsideInert(page)).toBe("Activity")
+  const activity = page.getByRole("region", { name: "Session activity" })
+  await expect(activity).toContainText("Session started in")
+  await expect(activity.getByRole("region", { name: "Recent actions" })).toContainText("Sidebar.tsx")
+  await expect(activity.getByRole("region", { name: "Subagent runs" })).toHaveCount(0)
+  await expect(activity).not.toContainText("Nothing queued.")
+  await expect(inspector(page)).toHaveCount(0)
+  await expect(composer).toHaveText(DRAFT)
+  await press(views.getByRole("button", { name: "Conversation" }), "keyboard")
+  await expect(activity).toHaveCount(0)
+  await expect.poll(() => focusedOutsideInert(page)).toBe("Conversation")
+  await expect(completedIn(page.locator("body"))).toBeVisible()
+  await expect(composer).toHaveText(DRAFT)
+})
+
+for (const [width, height] of [[390, 844], [801, 900], [1024, 768], [1440, 900]] as const) {
+  test(`at ${width}px Activity stays inside the session with its header, tabs and composer, and Open in Inspector opens the Inspector's Activity`, async ({ browser }) => {
+    if (!boot) throw new Error("boot failed")
+    const context = await browser.newContext(width === 390 ? { viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width, height } })
+    const page = await context.newPage()
+    await page.goto(`${boot.baseUrl}/chat/${chatOf(WORKTREE_TITLE)}`)
+    const views = page.getByRole("navigation", { name: "Session views" }).filter({ visible: true })
+    await views.getByRole("button", { name: "Activity" }).click()
+    await expect(views.getByRole("button", { name: "Activity" })).toHaveAttribute("aria-current", "page")
+    const activity = page.getByRole("region", { name: "Session activity" })
+    await expect(activity).toBeVisible()
+    await expect(page.getByRole("heading", { name: WORKTREE_TITLE }).filter({ visible: true })).toBeInViewport()
+    await expect(page.getByRole("textbox", { name: "Chat input" })).toBeInViewport()
+    await expect(inspector(page)).toHaveCount(0)
+    await activity.getByRole("button", { name: "Open in Inspector" }).click()
+    if (width === 801) {
+      await page.getByRole("tab", { name: "Inspector" }).click()
+    }
+    await expect(inspector(page).getByRole("tab", { name: "Activity" })).toHaveAttribute("aria-selected", "true")
+    await context.close()
+  })
+}
+
+test("a message sent from Changes shows in that session's conversation, and a send that fails keeps the draft without sending it again", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  let failSend = false
+  const sends: string[] = []
+  await page.routeWebSocket(/\/ws$/, (socket) => {
+    const server = socket.connectToServer()
+    socket.onMessage((message) => {
+      const text = typeof message === "string" ? message : message.toString()
+      const envelope = JSON.parse(text)
+      if (envelope.type === "command" && envelope.command?.type === "chat.send") {
+        sends.push(String(envelope.command.content))
+        if (failSend) {
+          socket.send(JSON.stringify({ v: 1, type: "error", id: envelope.id, message: "send failed" }))
+          return
+        }
+      }
+      server.send(message)
+    })
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${boot.baseUrl}/chat/${chatOf(LOOSE_TITLE)}`)
+  const views = page.getByRole("navigation", { name: "Session views" }).filter({ visible: true })
+  const composer = page.getByRole("textbox", { name: "Chat input" })
+  await views.getByRole("button", { name: "Changes" }).click()
+  await expect(sessionChanges(page)).toBeVisible()
+  failSend = true
+  await composer.fill("List only the action items")
+  await composer.press("Enter")
+  await expect.poll(() => sends).toEqual(["List only the action items"])
+  await expect(composer).toHaveText("List only the action items")
+  failSend = false
+  await views.getByRole("button", { name: "Changes" }).click()
+  await expect(sessionChanges(page)).toBeVisible()
+  await composer.press("Enter")
+  await expect(views.getByRole("button", { name: "Conversation" })).toHaveAttribute("aria-current", "page")
+  await expect(sessionChanges(page)).toHaveCount(0)
+  await expect(page.getByText("List only the action items", { exact: true }).filter({ visible: true })).toHaveCount(1)
+  await expect(completedIn(page.locator("body"))).toBeVisible()
+  expect(sends).toEqual(["List only the action items", "List only the action items"])
+  await expect(composer).toHaveText("")
+})
+
+test("after a reload two panes on different projects each show only their own session's changes", async ({ page }) => {
+  await twoProjects(page)
+  const mainPane = paneShowing(page, MAIN_TITLE)
+  const otherPane = paneShowing(page, OTHER_TITLE)
+  await mainPane.getByRole("navigation", { name: "Session views" }).filter({ visible: true }).getByRole("button", { name: "Changes" }).click()
+  await otherPane.getByRole("navigation", { name: "Session views" }).filter({ visible: true }).getByRole("button", { name: "Changes" }).click()
+  await expect(sessionChanges(mainPane).getByText("Sidebar.tsx", { exact: true })).toBeVisible()
+  await expect(sessionChanges(otherPane).getByText("Header.tsx", { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(paneShowing(page, MAIN_TITLE)).toHaveCount(1)
+  await expect(paneShowing(page, OTHER_TITLE)).toHaveCount(1)
+  for (const [title, own, foreign] of [[MAIN_TITLE, "Sidebar.tsx", "Header.tsx"], [OTHER_TITLE, "Header.tsx", "Sidebar.tsx"]] as const) {
+    const pane = paneShowing(page, title)
+    await pane.getByRole("navigation", { name: "Session views" }).filter({ visible: true }).getByRole("button", { name: "Changes" }).click()
+    await expect(sessionChanges(pane).getByText(own, { exact: true })).toBeVisible()
+    await expect(sessionChanges(pane).getByText(foreign, { exact: true })).toHaveCount(0)
+  }
+})

@@ -420,6 +420,8 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
       } catch (error) {
         log.error("[ChatInput] Submit failed:", String(error))
         if (chatId) setDraft(chatId, text)
+        bridgeRef.current?.hydrateFromDraft(null, text)
+        setCurrentText(text)
         submission.rollback()
       }
     },
@@ -751,7 +753,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
             </div>
             {(sessionTotals ?? activeContextWindow) ? (
               <div className="flex shrink-0 items-center gap-2 max-md:contents">
-                {sessionTotals ? <div className="flex shrink-0 max-md:order-last max-md:basis-full"><SessionTokenPill totals={sessionTotals} /></div> : null}
+                {sessionTotals ? <SessionTokenPill totals={sessionTotals} /> : null}
                 {activeContextWindow ? <ContextWindowMeter usage={activeContextWindow} /> : null}
               </div>
             ) : null}

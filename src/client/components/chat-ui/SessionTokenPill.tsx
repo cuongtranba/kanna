@@ -21,6 +21,13 @@ export function SessionTokenPill({ totals, className }: SessionTokenPillProps) {
 
   const hasCost = totals.costUsd > 0
   const costLabel = hasCost ? formatCostUsd(totals.costUsd) : null
+  const total = formatContextWindowTokens(totals.inputTokens + totals.outputTokens)
+  const details = [
+    `${formatContextWindowTokens(totals.inputTokens)} in`,
+    `${formatContextWindowTokens(totals.outputTokens)} out`,
+    ...(cacheLabel === null ? [] : [`${cacheLabel} cache`]),
+    ...(costLabel === null ? [] : [costLabel]),
+  ].join(", ")
 
   return (
     <Popover>
@@ -28,30 +35,14 @@ export function SessionTokenPill({ totals, className }: SessionTokenPillProps) {
         <button
           type="button"
           className={cn(
-            "inline-flex min-h-[36px] cursor-pointer touch-manipulation items-center gap-1.5 rounded-md bg-muted/30 px-2.5 py-1.5 text-xs tabular-nums text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "inline-flex min-h-9 shrink-0 cursor-pointer touch-manipulation items-center gap-1 whitespace-nowrap rounded-[9px] px-2 text-13 tabular-nums text-footer-text transition-colors pointer-coarse:min-h-11 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             className,
           )}
         >
           <span className="sr-only">Session tokens: </span>
-          <Stat label="in" value={formatContextWindowTokens(totals.inputTokens)} />
-          <Separator />
-          <Stat label="out" value={formatContextWindowTokens(totals.outputTokens)} />
-          {cacheLabel !== null
-            ? (
-              <>
-                <Separator />
-                <Stat label="cache" value={cacheLabel} />
-              </>
-            )
-            : null}
-          {costLabel !== null
-            ? (
-              <>
-                <Separator />
-                <span className="tabular-nums">{costLabel}</span>
-              </>
-            )
-            : null}
+          <span className="font-medium text-foreground">{total}</span>{" "}
+          <span>tokens</span>
+          <span className="sr-only"> ({details})</span>
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" align="center" className="w-max max-w-none px-3 py-2">
@@ -71,18 +62,7 @@ export function SessionTokenPill({ totals, className }: SessionTokenPillProps) {
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <span className="inline-flex items-baseline gap-1 tabular-nums">
-      <span className="font-medium text-foreground">{value}</span>{" "}
-      <span>{label}</span>
-    </span>
-  )
-}
 
-function Separator() {
-  return <>{" "}<span aria-hidden="true" className="size-0.5 shrink-0 rounded-full bg-muted-foreground/50" /></>
-}
 
 function Row({ label, value }: { label: string; value: string }) {
   return (

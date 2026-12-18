@@ -41,11 +41,13 @@ const EMPTY_MENTION_ITEMS: { path: string; kind: "file" | "dir" }[] = []
 const EMPTY_TOOL_GROUP_EXPANDED: Record<string, boolean> = {}
 
 
-export type SessionDetailView = "conversation" | "changes"
+export type SessionDetailView = "conversation" | "changes" | "activity"
 
 export interface ChatTabScopedState {
   detailView: SessionDetailView
+  detailFocusRequest: number
   setDetailView: (view: SessionDetailView) => void
+  showDetailView: (view: SessionDetailView) => void
 
   toolGroupExpanded: Record<string, boolean>
   setToolGroupExpanded: (
@@ -90,7 +92,9 @@ export const ChatTabScopedStore = createScopedStore<void, ChatTabScopedState>(
   "ChatTabScoped",
   () => (set) => ({
     detailView: "conversation",
+    detailFocusRequest: 0,
     setDetailView: (view) => set({ detailView: view }),
+    showDetailView: (view) => set((state) => ({ detailView: view, detailFocusRequest: state.detailFocusRequest + 1 })),
 
     toolGroupExpanded: EMPTY_TOOL_GROUP_EXPANDED,
     setToolGroupExpanded: (updater) =>

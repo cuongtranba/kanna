@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useId, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react"
 import { Bot, Code2, FileCode2, FileText, Image, LayoutDashboard, ListOrdered, Network, SquareTerminal } from "lucide-react"
 import { getProviderCatalog } from "../../../shared/provider-model-types"
 import type { ChatBackgroundTask, ChatHistoryPage, ChatRuntime, HydratedTranscriptMessage, QueuedChatMessage, ResolvedStackBinding, SubagentRunSummary, TranscriptEntry } from "../../../shared/types"
@@ -197,12 +197,13 @@ function RunSteps({ chatId, run, loadRunEntries }: { chatId: string; run: Subage
   )
 }
 
-export function ActivityPanel({ chatId, queuedMessages, backgroundTasks, subagentRuns, loadRunEntries }: ActivityPanelProps) {
+export function ActivitySections({ chatId, queuedMessages, backgroundTasks, subagentRuns, loadRunEntries, omitEmpty = false }: ActivityPanelProps & { readonly omitEmpty?: boolean }) {
   const runs = useMemo(() => Object.values(subagentRuns).sort((left, right) => right.startedAt - left.startedAt), [subagentRuns])
+  const headingId = useId()
   return (
-    <PanelScroll>
-      <section aria-labelledby="inspector-queue">
-        <PanelHeading id="inspector-queue">Queue</PanelHeading>
+    <>
+      {omitEmpty && queuedMessages.length === 0 ? null : <section aria-labelledby={`${headingId}-queue`}>
+        <PanelHeading id={`${headingId}-queue`}>Queue</PanelHeading>
         {queuedMessages.length === 0 ? <p className={INSPECTOR_EMPTY}>Nothing queued.</p> : (
           <>
             <p className={cn("mb-1 px-2.5", INSPECTOR_META)}>{queuedMessages.length} queued</p>
@@ -216,19 +217,27 @@ export function ActivityPanel({ chatId, queuedMessages, backgroundTasks, subagen
             </ol>
           </>
         )}
-      </section>
-      <section aria-labelledby="inspector-tasks">
-        <PanelHeading id="inspector-tasks">Background tasks</PanelHeading>
+      </section>}
+      {omitEmpty && backgroundTasks.length === 0 ? null : <section aria-labelledby={`${headingId}-tasks`}>
+        <PanelHeading id={`${headingId}-tasks`}>Background tasks</PanelHeading>
         {backgroundTasks.length === 0 ? <p className={INSPECTOR_EMPTY}>No background tasks running.</p> : <BackgroundTasksSection chatId={chatId} tasks={backgroundTasks} />}
-      </section>
-      <section aria-labelledby="inspector-runs">
-        <PanelHeading id="inspector-runs">Subagent runs</PanelHeading>
+      </section>}
+      {omitEmpty && runs.length === 0 ? null : <section aria-labelledby={`${headingId}-runs`}>
+        <PanelHeading id={`${headingId}-runs`}>Subagent runs</PanelHeading>
         {runs.length === 0 ? <p className={INSPECTOR_EMPTY}>No subagent runs in this session.</p> : (
           <ul className="space-y-0.5">
             {runs.map((run) => <RunSteps key={run.runId} chatId={chatId} run={run} loadRunEntries={loadRunEntries} />)}
           </ul>
         )}
-      </section>
+      </section>}
+    </>
+  )
+}
+
+export function ActivityPanel(props: ActivityPanelProps) {
+  return (
+    <PanelScroll>
+      <ActivitySections {...props} />
     </PanelScroll>
   )
 }

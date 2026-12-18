@@ -107,6 +107,6 @@ describe("SessionTokenPill", () => {
   test("its accessible name is the text it shows, after a Session tokens prefix, so the name never contradicts what is visible", () => {
     const html = renderPill(<SessionTokenPill totals={totals({ inputTokens: 1_200, outputTokens: 40, cachedTokens: 0, cacheHitPercentage: 0 })} />)
     expect(html).not.toContain("aria-label=")
-    expect(html.replace(/<[^>]+>/g, "")).toBe("Session tokens: 1.2k in 40 out 0% cache")
+    expect(html.replace(/<[^>]+>/g, "")).toBe("Session tokens: 1.2k tokens (1.2k in, 40 out, 0% cache)")
   })
 })

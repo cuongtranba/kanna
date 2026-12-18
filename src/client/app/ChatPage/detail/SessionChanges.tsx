@@ -1,15 +1,15 @@
 import { useMemo } from "react"
 import type { ChatDiffFile, ChatDiffSnapshot } from "../../../../shared/git-diff-types"
-import { Button } from "../../../components/ui/button"
-import { WorkspaceIcon } from "../../../components/workspace/WorkspaceIcon"
 import { shortenHomePath } from "../../../lib/pathUtils"
 import { cn } from "../../../lib/utils"
 import { DiffExcerptLines } from "../../project/ProjectChanges"
 import { EXCERPT_LOADING, FILE_CARDS_PER_SESSION, fileChangeKey } from "../../project/projectFileChanges"
 import { useDiffExcerptReads, useDiffExcerptStore } from "../../project/useProjectFileChanges"
 import { useChatTabState } from "../ChatTabRoot"
-import { CARD_BOX, CARD_GHOST_ACTION } from "./cardActions"
+import { CARD_BOX } from "./cardActions"
 import { useOpenInspectorSection } from "./useOpenInspectorSection"
+import { DetailActions } from "./DetailActions"
+import { WaitingForDecision } from "./WaitingForDecision"
 
 const NO_FILES: readonly ChatDiffFile[] = []
 
@@ -40,13 +40,13 @@ function ChangesBody({ snapshot, projectId, chatId }: { readonly snapshot: ChatD
           const key = fileChangeKey(projectId, chatId, file)
           return (
             <li key={key} data-session-file-change={file.path} className={cn(CARD_BOX, "[overflow-wrap:anywhere]")}>
-              <div className="mb-3 flex min-w-0 items-center gap-[9px]">
+              <div className="mb-[14px] flex min-w-0 items-center gap-[9px]">
                 <strong className="min-w-0 break-all text-sm leading-[1.45] font-semibold text-foreground">{file.path}</strong>
                 <span className="ml-auto shrink-0 font-mono text-13 tabular-nums">
                   <span className="text-diff-add">+{file.additions}</span> <span className="text-diff-del">−{file.deletions}</span>
                 </span>
               </div>
-              <DiffExcerptLines change={{ key, file, excerpt: slots[key]?.read ?? EXCERPT_LOADING }} />
+              <DiffExcerptLines look="patch" change={{ key, file, excerpt: slots[key]?.read ?? EXCERPT_LOADING }} />
             </li>
           )
         })}
@@ -78,26 +78,9 @@ export function SessionChanges({ onAnswer }: { readonly onAnswer: () => void }) 
 
   return (
     <section aria-label="Session changes" className="pb-6">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-[9px] gap-y-1">
-        <p className="min-w-0 flex-1 truncate text-13 text-muted-foreground">
-          {branch ? <span className="font-medium text-foreground">{branch}</span> : null}
-          {branch && place ? " · " : null}
-          {place}
-        </p>
-        <Button variant="none" size="none" onClick={() => openInspectorSection("changes")} className={cn(CARD_GHOST_ACTION, "shrink-0")}>
-          <WorkspaceIcon name="code" />
-          Open in Inspector
-        </Button>
-      </div>
       <ChangesBody snapshot={snapshot} projectId={projectId} chatId={chatId} />
-      {waiting ? (
-        <div className={cn(CARD_BOX, "flex flex-wrap items-center gap-x-3 gap-y-2")}>
-          <p className="min-w-0 flex-1 text-15 leading-[1.65] text-foreground">This session is waiting for your decision.</p>
-          <Button variant="none" size="none" onClick={onAnswer} className={cn(CARD_GHOST_ACTION, "shrink-0")}>
-            Answer in conversation
-          </Button>
-        </div>
-      ) : null}
+      {waiting ? <WaitingForDecision onAnswer={onAnswer} /> : null}
+      <DetailActions owner={<>{branch ? <span className="font-medium text-foreground">{branch}</span> : null}{branch && place ? " · " : null}{place}</>} onOpenInspector={() => openInspectorSection("changes")} />
     </section>
   )
 }

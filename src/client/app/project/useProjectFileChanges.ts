@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo } from "react"
+import { useCallback, useEffect, useId, useMemo } from "react"
 import { create } from "zustand"
 import type { ChatDiffSnapshot } from "../../../shared/git-diff-types"
 import type { SubscriptionTopic } from "../../../shared/protocol"
@@ -151,8 +151,14 @@ export interface DiffExcerptTarget {
   readonly path: string
 }
 
+function unreadKeysOf(slots: Slots, targets: readonly DiffExcerptTarget[]): string {
+  return targets.filter((target) => slots[target.key] === undefined).map((target) => target.key).join("\n")
+}
+
 export function useDiffExcerptReads(socket: CommandPort, projectId: string, targets: readonly DiffExcerptTarget[], active: boolean): void {
   const consumer = useId()
+  const selectUnread = useCallback((store: DiffExcerptState) => unreadKeysOf(store.slots, targets), [targets])
+  const unread = useDiffExcerptStore(selectUnread)
 
   useEffect(() => {
     if (!active) return
@@ -174,5 +180,5 @@ export function useDiffExcerptReads(socket: CommandPort, projectId: string, targ
         }),
       )
     }
-  }, [active, targets, consumer, projectId, socket])
+  }, [active, targets, unread, consumer, projectId, socket])
 }

@@ -18,7 +18,11 @@ export interface ProjectChangesProps {
 
 const DIFF_LINE_CLASS = "block truncate whitespace-pre p-1 font-mono text-sm leading-[1.45]"
 
-export function DiffExcerptLines({ change }: { readonly change: Pick<SessionFileChange, "key" | "file" | "excerpt"> }) {
+const PATCH_LINE_CLASS = "my-[14px] whitespace-pre-wrap break-words p-[14px] font-mono text-sm leading-[1.45]"
+
+export type DiffExcerptLook = "excerpt" | "patch"
+
+export function DiffExcerptLines({ change, look = "excerpt" }: { readonly change: Pick<SessionFileChange, "key" | "file" | "excerpt">; readonly look?: DiffExcerptLook }) {
   const { excerpt: read, file } = change
   const retry = useDiffExcerptStore((store) => store.retry)
   if (read.status === "failed") {
@@ -29,6 +33,15 @@ export function DiffExcerptLines({ change }: { readonly change: Pick<SessionFile
           Retry
         </button>
       </div>
+    )
+  }
+  if (read.status === "loaded" && read.excerpt && look === "patch") {
+    const { removed, added } = read.excerpt
+    return (
+      <>
+        {removed !== null ? <pre className={cn(PATCH_LINE_CLASS, "bg-diff-del-bg text-diff-del")}><span aria-hidden>− </span><span className="sr-only">Removed: </span><span>{removed}</span></pre> : null}
+        {added !== null ? <pre className={cn(PATCH_LINE_CLASS, "bg-diff-add-bg text-diff-add")}><span aria-hidden>+ </span><span className="sr-only">Added: </span><span>{added}</span></pre> : null}
+      </>
     )
   }
   if (read.status === "loaded" && read.excerpt) {
