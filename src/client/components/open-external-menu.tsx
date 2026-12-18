@@ -244,7 +244,7 @@ function OpenExternalSelectInner({
           >
             {pending
               ? <Spinner className="size-6 p-1" />
-              : <OpenAppIcon target={lastTarget} isMac={isMac} className="size-6" />}
+              : <OpenAppIcon target={lastTarget} isMac={isMac} className="size-6 max-w-none shrink-0" />}
           </Button>
         </HotkeyTooltipTrigger>
         <HotkeyTooltipContent

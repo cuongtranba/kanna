@@ -31,6 +31,8 @@ export const VIEWPORTS: readonly Viewport[] = [
   { width: 581, height: 800 },
   { width: 650, height: 800 },
   { width: 651, height: 800 },
+  { width: 767, height: 800 },
+  { width: 768, height: 800 },
   { width: 800, height: 800 },
   { width: 801, height: 800 },
   { width: 1000, height: 800 },
@@ -54,6 +56,7 @@ export interface LayoutReport {
   offscreenControls: string[]
   clippedControls: string[]
   coveredControls: string[]
+  overlappingContent: string[]
 }
 
 declare module "vitest/browser" {

@@ -68,7 +68,7 @@ function CrumbItem({ crumb, current }: { crumb: WorkspaceCrumb; current: boolean
   const content = (
     <>
       {crumb.icon ? <WorkspaceIcon name={crumb.icon} /> : null}
-      <span data-active-destination={current ? "" : undefined} className="min-w-0 truncate">{crumb.label}</span>
+      <span data-active-destination={current ? "" : undefined} className="min-w-0 line-clamp-1 break-all text-left">{crumb.label}</span>
     </>
   )
   if (!crumb.onSelect) {
@@ -95,15 +95,15 @@ export function WorkspaceHeader({ crumbs, trailing, className }: WorkspaceHeader
       )}
     >
       <OpenSidebarButton />
-      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-[9px] max-gallery:gap-1">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-[9px] max-gallery:gap-1">
         {crumbs.map((crumb, index) => (
-          <span key={`${String(index)}:${crumb.label}`} className="flex min-w-0 items-center gap-[9px] max-gallery:gap-1">
-            {index > 0 ? <span aria-hidden className="shrink-0">/</span> : null}
+          <span key={`${String(index)}:${crumb.label}`} className={cn("flex items-center gap-[9px] max-gallery:gap-1", index < crumbs.length - 1 ? "shrink-0 @max-lg:hidden" : "min-w-0")}>
+            {index > 0 ? <span aria-hidden className="shrink-0 @max-lg:hidden">/</span> : null}
             <CrumbItem crumb={crumb} current={index === crumbs.length - 1} />
           </span>
         ))}
       </nav>
-      <div className="ml-auto flex items-center justify-end gap-[9px] max-gallery:gap-1">
+      <div className="ml-auto flex basis-0 grow items-center justify-end gap-[9px] max-gallery:gap-1">
         {trailing}
         {accessory}
       </div>

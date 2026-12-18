@@ -81,7 +81,7 @@ export function SessionDetailHeader() {
   const showsOwner = inspectorSection !== null && (place !== null || branch !== null)
 
   return (
-    <header aria-labelledby={titleId} className={detailView === "conversation" ? "pb-7 pt-[26px]" : "pt-[26px]"}>
+    <header aria-labelledby={titleId} className={cn("@container", detailView === "conversation" ? "pb-7 pt-[26px]" : "pt-[26px]")}>
       <div className="flex items-center gap-[9px]">
         <ProjectBadge projectId={projectId} className="max-roomy:size-[31px]" />
         <div className="flex min-w-0 flex-col">
@@ -103,7 +103,7 @@ export function SessionDetailHeader() {
             className={cn(CARD_GHOST_ACTION, "shrink-0")}
           >
             <WorkspaceIcon name="code" />
-            <span className="max-roomy:sr-only">Open in Inspector</span>
+            <span className="@max-md:sr-only">Open in Inspector</span>
           </Button>
         ) : null}
         <span aria-hidden className="ml-auto" />

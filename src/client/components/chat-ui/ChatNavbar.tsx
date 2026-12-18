@@ -49,8 +49,8 @@ function SilentIcon({ pending, silent }: { pending: boolean; silent: boolean }) 
 
 function RightSidebarIcon({ pending, visible }: { pending: boolean; visible: boolean }) {
   if (pending) return <Spinner className="size-4" />
-  if (visible) return <PanelRight strokeWidth={1.7} className="size-[18px]" />
-  return <GitBranch strokeWidth={1.7} className="size-[18px]" />
+  if (visible) return <PanelRight strokeWidth={1.7} className="size-[18px] shrink-0" />
+  return <GitBranch strokeWidth={1.7} className="size-[18px] shrink-0" />
 }
 
 function SessionSigil({
@@ -335,7 +335,7 @@ export function ChatNavbar({
         ) : null}
 
         {localPath && onOpenExternal ? (
-          <div className="hidden @2xl:block">
+          <div className="hidden shrink-0 @2xl:block">
             <OpenExternalSelect
               onOpenExternal={onOpenExternal}
               pending={openExternalPending}
@@ -403,7 +403,7 @@ export function ChatNavbar({
                     )}
                   >
                     <RightSidebarIcon pending={rightSidebarPending} visible={rightSidebarVisible} />
-                    {branchLabel && !rightSidebarVisible ? <span className="hidden min-w-0 max-w-[280px] truncate font-mono text-13 @2xl:block">{branchLabel}</span> : null}
+                    {branchLabel && !rightSidebarVisible ? <span className="hidden min-w-0 max-w-[280px] break-all text-left font-mono text-13 whitespace-normal @2xl:line-clamp-1">{branchLabel}</span> : null}
                   </Button>
                 </HotkeyTooltipTrigger>
                 <HotkeyTooltipContent side="bottom" shortcut={rightSidebarShortcut} />
