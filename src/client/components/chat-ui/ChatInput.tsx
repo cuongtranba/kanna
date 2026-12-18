@@ -132,6 +132,7 @@ interface Props {
       modelOptions?: ModelOptions
       planMode?: boolean
       attachments?: ChatAttachment[]
+      clientSendId?: string
     },
   ) => Promise<void>
   onLayoutChange?: () => void
@@ -150,7 +151,6 @@ interface Props {
   ports?: ChatInputPorts
   hasUnpausedCronJob?: boolean
   onScrollToLatest?: (() => void) | null
-  transcriptTailId?: string | null
 }
 
 export interface ChatInputHandle {
@@ -296,7 +296,6 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     ports,
     hasUnpausedCronJob = false,
     onScrollToLatest = null,
-    transcriptTailId = null,
   },
   forwardedRef,
 ) => {
@@ -366,6 +365,12 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
 
   const inlineUploadsPending = useInlineUploadsPending(composerChatId)
   const hasPendingUploads = inlineUploadsPending || uploads.isUploading
+  const noteComposerAttachments = useChatInputStore((state) => state.noteComposerAttachments)
+  const composerFileCount = attachments.length + (hasPendingUploads ? 1 : 0)
+  useEffect(() => {
+    noteComposerAttachments(composerChatId, composerFileCount)
+    return () => noteComposerAttachments(composerChatId, 0)
+  }, [composerChatId, composerFileCount, noteComposerAttachments])
   const submitActionKey = pendingActionKey("chat.send", composerChatId)
   const submitPending = usePendingAction(submitActionKey)
   const cancelPending = usePendingAction(pendingActionKey("chat.cancel", chatId ?? ""))
@@ -413,12 +418,12 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
       const lexicalState = bridgeRef.current?.readEditorState()
       const submission = beginSubmit()
       const sends = useChatInputStore.getState()
-      const sendId = sends.beginSend(composerChatId, { text, lexicalState, attachments: submission.drafts, afterEntryId: transcriptTailId })
+      const sendId = sends.beginSend(composerChatId, { text, lexicalState, attachments: submission.drafts, projectId: projectId ?? null })
       bridgeRef.current?.clearEditor()
       setCurrentText("")
 
       try {
-        await onSubmit(text, { ...buildSubmitOptions(), attachments: [...submission.attachments, ...pluginAttachments] })
+        await onSubmit(text, { ...buildSubmitOptions(), attachments: [...submission.attachments, ...pluginAttachments], clientSendId: sendId })
         sends.settleSend(composerChatId, sendId, { kind: "sent" })
       } catch (failure) {
         const error = toError(failure)
@@ -426,7 +431,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
         sends.settleSend(composerChatId, sendId, isCommandOutcomeUnknown(error) ? { kind: "unknown" } : { kind: "failed", message: error.message })
       }
     },
-    [beginSubmit, buildSubmitOptions, composerChatId, onSubmit, setCurrentText, transcriptTailId],
+    [beginSubmit, buildSubmitOptions, composerChatId, onSubmit, projectId, setCurrentText],
   )
 
   const handlePluginSubmit = useCallback(
@@ -805,7 +810,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
           </div>
         ) : null}
 
-        <HeldSends owner={composerChatId} composerHolds={canSubmit || hasPendingUploads || attachments.length > 0} />
+        <HeldSends owner={composerChatId} projectId={projectId ?? null} />
 
         {uploadError ? (
           <div className="mt-2 px-1 text-sm text-destructive">

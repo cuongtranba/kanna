@@ -84,6 +84,7 @@ export const transcriptEntrySchema = z.discriminatedUnion("kind", [
     unknownSubagentMentions: z.array(z.object({ name: z.string(), raw: z.string() })).optional(),
     expandedCommand: z.object({ name: z.string(), kind: z.enum(["command", "skill"]) }).optional(),
     origin: commandOriginSchema.optional(),
+    clientSendId: z.string().optional(),
   }),
   entry("system_init", {
     provider: agentProviderSchema,

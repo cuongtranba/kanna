@@ -21,7 +21,7 @@ export interface HeldSend {
   readonly lexicalState?: SerializedEditorState
   readonly attachments: readonly UploadedAttachment[]
   readonly revision: number
-  readonly afterEntryId: string | null
+  readonly projectId?: string | null
   readonly status: HeldSendStatus
   readonly error: string | null
 }
@@ -30,7 +30,7 @@ export interface SendSnapshot {
   readonly text: string
   readonly lexicalState?: SerializedEditorState
   readonly attachments: readonly UploadedAttachment[]
-  readonly afterEntryId: string | null
+  readonly projectId: string | null
 }
 
 export type SendOutcome =
@@ -56,6 +56,7 @@ interface ChatInputState {
   revisions: Readonly<Record<string, number>>
   composerTexts: Readonly<Record<string, string>>
   restorations: Readonly<Record<string, number>>
+  composerFiles: Readonly<Record<string, number>>
 
   setDraft: (chatId: string, valueOrState: SerializedEditorState | string, text?: string) => void
 
@@ -70,6 +71,7 @@ interface ChatInputState {
 
   noteComposerText: (owner: string, text: string) => void
   noteAttachmentEdit: (owner: string) => void
+  noteComposerAttachments: (owner: string, count: number) => void
   beginSend: (owner: string, snapshot: SendSnapshot) => string
   settleSend: (owner: string, sendId: string, outcome: SendOutcome) => void
   restoreSend: (owner: string, sendId: string) => void
@@ -78,6 +80,15 @@ interface ChatInputState {
 }
 
 type Patch = Partial<Pick<ChatInputState, "drafts" | "attachmentDrafts" | "sends" | "revisions" | "composerTexts" | "restorations">>
+
+type ComposerView = Pick<ChatInputState, "drafts" | "attachmentDrafts" | "composerTexts" | "composerFiles">
+
+export function composerHoldsMessage(state: ComposerView, owner: string): boolean {
+  return normalizeDraft(state.drafts[owner]) !== null
+    || (state.composerTexts[owner] ?? "").trim().length > 0
+    || (state.attachmentDrafts[owner]?.length ?? 0) > 0
+    || (state.composerFiles[owner] ?? 0) > 0
+}
 
 function withoutSend(state: ChatInputState, owner: string, sendId: string): Readonly<Record<string, readonly HeldSend[]>> {
   const rest = (state.sends[owner] ?? NO_SENDS).filter((send) => send.sendId !== sendId)
@@ -105,7 +116,7 @@ function settled(state: ChatInputState, owner: string, sendId: string, outcome: 
   if (send === undefined || send.status !== "pending") return {}
   if (outcome.kind === "sent") return { sends: withoutSend(state, owner, sendId) }
   if (outcome.kind === "unknown") return replaced(state, owner, { ...send, status: "unconfirmed", error: null })
-  if ((state.revisions[owner] ?? 0) === send.revision) return restored(state, owner, send)
+  if ((state.revisions[owner] ?? 0) === send.revision && !composerHoldsMessage(state, owner)) return restored(state, owner, send)
   return replaced(state, owner, { ...send, status: "failed", error: outcome.message })
 }
 
@@ -119,6 +130,11 @@ export function heldSendsOf(state: Pick<ChatInputState, "sends">, owner: string)
   return state.sends[owner] ?? NO_SENDS
 }
 
+export function belongsToProject(send: HeldSend, projectId: string | null): boolean {
+  const sentFrom = send.projectId ?? null
+  return sentFrom === null || sentFrom === projectId
+}
+
 export const useChatInputStore = create<ChatInputState>()(
   persist(
     (set, get) => ({
@@ -128,6 +144,7 @@ export const useChatInputStore = create<ChatInputState>()(
       revisions: {},
       composerTexts: {},
       restorations: {},
+      composerFiles: {},
 
       setDraft: (chatId, valueOrState, text) =>
         set((state) => {
@@ -194,6 +211,12 @@ export const useChatInputStore = create<ChatInputState>()(
       noteAttachmentEdit: (owner) =>
         set((state) => ({ revisions: { ...state.revisions, [owner]: (state.revisions[owner] ?? 0) + 1 } })),
 
+      noteComposerAttachments: (owner, count) =>
+        set((state) => {
+          if ((state.composerFiles[owner] ?? 0) === count) return state
+          return { composerFiles: count === 0 ? omitKey(state.composerFiles, owner) : { ...state.composerFiles, [owner]: count } }
+        }),
+
       beginSend: (owner, snapshot) => {
         const sendId = generateUUID()
         set((state) => {
@@ -215,7 +238,7 @@ export const useChatInputStore = create<ChatInputState>()(
       restoreSend: (owner, sendId) =>
         set((state) => {
           const send = (state.sends[owner] ?? NO_SENDS).find((held) => held.sendId === sendId)
-          if (send === undefined || send.status === "pending") return state
+          if (send === undefined || send.status === "pending" || composerHoldsMessage(state, owner)) return state
           return restored(state, owner, send)
         }),
 

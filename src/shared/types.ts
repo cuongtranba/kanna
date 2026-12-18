@@ -113,6 +113,7 @@ export interface QueuedChatMessage {
   autoContinue?: { scheduleId: string }
   cronRun?: import("./cron/types").CronRunTag
   origin?: CommandOrigin
+  clientSendId?: string
 }
 
 export interface InternalUserAttachmentsData {

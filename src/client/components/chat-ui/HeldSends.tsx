@@ -1,6 +1,6 @@
-import { useId } from "react"
+import { useId, useMemo } from "react"
 import { CARD_GHOST_ACTION } from "../../app/ChatPage/detail/cardActions"
-import { heldSendsOf, useChatInputStore, type HeldSend } from "../../stores/chatInputStore"
+import { belongsToProject, composerHoldsMessage, heldSendsOf, useChatInputStore, type HeldSend } from "../../stores/chatInputStore"
 
 
 function statusLine(send: HeldSend): string {
@@ -35,9 +35,10 @@ function HeldSendNotice({ owner, send, composerHolds }: { owner: string; send: H
   )
 }
 
-export function HeldSends({ owner, composerHolds }: { owner: string; composerHolds: boolean }) {
+export function HeldSends({ owner, projectId }: { owner: string; projectId: string | null }) {
   const sends = useChatInputStore((state) => heldSendsOf(state, owner))
-  const settled = sends.filter((send) => send.status !== "pending")
+  const composerHolds = useChatInputStore((state) => composerHoldsMessage(state, owner))
+  const settled = useMemo(() => sends.filter((send) => send.status !== "pending" && belongsToProject(send, projectId)), [projectId, sends])
   if (settled.length === 0) return null
   return (
     <>

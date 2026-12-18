@@ -277,7 +277,7 @@ export function ChatTabContent({
 
 
   const activeChatId = state.activeChatId
-  const transcriptTailId = useHeldSendReconciliation(activeChatId, state.messages)
+  useHeldSendReconciliation(activeChatId, state.messages, state.queuedMessages)
   const socket = state.socket
 
   const handleAutoContinueAccept = useCallback(async (scheduleId: string, scheduledAt: number) => {
@@ -661,7 +661,6 @@ export function ChatTabContent({
             contextWindowSnapshot={contextWindowSnapshot}
             sessionTotals={sessionTotals}
             previousPrompt={state.previousPrompt}
-            transcriptTailId={transcriptTailId}
             hasUnpausedCronJob={(state.chatSnapshot?.cronJobs ?? EMPTY_CRON_JOBS).some((j) => !j.paused)}
             onScrollToLatest={showScrollToBottom && !showingDetail && state.messages.length > 0 ? handleScrollToBottom : null}
           />

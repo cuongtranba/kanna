@@ -101,7 +101,7 @@ export const chatTools: readonly RemoteTool[] = [
       + "A status of waiting_for_user means a tool request needs answer_tool_request or respond_tool. If the chat is busy the message is queued behind the running turn (queued: true).",
     command: "chat.send",
     input: (params) =>
-      params.omit({ origin: true, clientTraceId: true }).extend({
+      params.omit({ origin: true, clientTraceId: true, clientSendId: true }).extend({
         idempotencyKey: IDEMPOTENCY_KEY_FIELD,
         wait: WAIT_FIELD,
         timeoutSeconds: TIMEOUT_SECONDS_FIELD,
@@ -109,6 +109,7 @@ export const chatTools: readonly RemoteTool[] = [
     hidden: {
       origin: ORIGIN_REASON,
       clientTraceId: "Correlates a browser performance trace; an MCP client has no browser trace to correlate with.",
+      clientSendId: "Lets a browser recognise its own send after a lost reply; an MCP client follows its send by operationId instead.",
     },
     handle: async ({ idempotencyKey, wait, timeoutSeconds, ...fields }, { host, ctx }) => {
       if (!fields.chatId && !fields.projectId) return fail("Give either chatId or projectId.")

@@ -214,7 +214,7 @@ export interface KannaState extends AppGlobalState {
   editorLabel: string
   hasSelectedProject: boolean
   loadOlderHistory: () => Promise<void>
-  handleSend: (content: string, options?: { provider?: AgentProvider; model?: string; modelOptions?: ModelOptions; planMode?: boolean; attachments?: ChatAttachment[] }) => Promise<void>
+  handleSend: (content: string, options?: { provider?: AgentProvider; model?: string; modelOptions?: ModelOptions; planMode?: boolean; attachments?: ChatAttachment[]; clientSendId?: string }) => Promise<void>
   handleSteerQueuedMessage: (queuedMessageId: string) => Promise<void>
   handleRemoveQueuedMessage: (queuedMessageId: string) => Promise<void>
   handleCancel: () => Promise<void>
@@ -525,7 +525,7 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
 
   const handleSend = useCallback(async (
     content: string,
-    options?: { provider?: AgentProvider; model?: string; modelOptions?: ModelOptions; planMode?: boolean; attachments?: ChatAttachment[] }
+    options?: { provider?: AgentProvider; model?: string; modelOptions?: ModelOptions; planMode?: boolean; attachments?: ChatAttachment[]; clientSendId?: string }
   ) => {
     const attachments = options?.attachments ?? []
     const optimisticId = generateUUID()
@@ -582,6 +582,7 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
         chatId: activeChatId ?? undefined,
         projectId: activeChatId ? undefined : projectId ?? undefined,
         clientTraceId,
+        clientSendId: options?.clientSendId,
         provider: options?.provider,
         content,
         attachments,

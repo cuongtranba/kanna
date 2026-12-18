@@ -33,6 +33,7 @@ export interface SendMessageOptions {
   autoContinue?: { scheduleId: string }
   cronRun?: CronRunTag
   origin?: CommandOrigin
+  clientSendId?: string
 }
 
 export interface StartClaudeTurnArgs {
@@ -97,6 +98,7 @@ export interface StartTurnForChatArgs {
   autoContinue?: { scheduleId: string }
   cronRun?: CronRunTag
   origin?: CommandOrigin
+  clientSendId?: string
   userClearedContext?: boolean
   profile?: SendToStartingProfile | null
   promptOverride?: string

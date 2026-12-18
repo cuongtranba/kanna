@@ -281,6 +281,149 @@ test("after a reload before any reply, the unsent message is never put back into
   expect(sends.contents).toEqual(["I: audit the drawer"])
 })
 
+async function holdAndReload(page: Page, sends: SendLog) {
+  await expect.poll(() => sends.held.length).toBeGreaterThan(0)
+  sends.policy = "pass"
+  sends.held = []
+  await page.reload()
+  await expect(composerOf(page)).toBeVisible()
+}
+
+test("a message never delivered stays offered when another message with the same text but a different file is delivered", async ({ page }) => {
+  const sends = await routeSends(page)
+  await openChat(page, 0)
+  const before = (await promptsSent()).length
+  sends.policy = "hold"
+  await attach(page, "a-check.txt", "alpha")
+  await typeInto(page, "Check this")
+  await page.keyboard.press("Enter")
+  await holdAndReload(page, sends)
+  await expect(notSent(page)).toContainText("a-check.txt")
+  await attach(page, "b-check.txt", "beta")
+  await typeInto(page, "Check this")
+  await page.keyboard.press("Enter")
+  await expect.poll(async () => (await promptsSent()).length).toBe(before + 1)
+  await expect(page.getByText("Fixture agent reply: Check this").last()).toBeVisible()
+  await expect(notSent(page)).toHaveCount(1)
+  await expect(notSent(page)).toContainText("a-check.txt")
+  await expect(notSent(page)).not.toContainText("b-check.txt")
+  expect(sends.contents).toEqual(["Check this", "Check this"])
+  await notSent(page).getByRole("button", { name: /^Discard/ }).click()
+  await expect(notSent(page)).toHaveCount(0)
+})
+
+test("a file-only message never delivered stays offered when another file-only message is delivered", async ({ page }) => {
+  const sends = await routeSends(page)
+  await openChat(page, 1)
+  const before = (await promptsSent()).length
+  sends.policy = "hold"
+  await attach(page, "only-a.txt", "only alpha")
+  await page.getByRole("button", { name: /^Send/ }).click()
+  await holdAndReload(page, sends)
+  await expect(notSent(page)).toContainText("only-a.txt")
+  await attach(page, "only-b.txt", "only beta")
+  await page.getByRole("button", { name: /^Send/ }).click()
+  await expect.poll(async () => (await promptsSent()).length).toBe(before + 1)
+  await expect(chip(page, "only-b.txt")).toHaveCount(0)
+  await page.waitForLoadState("networkidle")
+  await expect(notSent(page)).toHaveCount(1)
+  await expect(notSent(page)).toContainText("only-a.txt")
+  await notSent(page).getByRole("button", { name: /^Discard/ }).click()
+})
+
+test("of two sends with the same text, the one the server recorded with a lost reply is dropped after a reload; the one never delivered stays offered and is never sent again", async ({ page }) => {
+  const sends = await routeSends(page)
+  await openChat(page, 0)
+  const before = (await promptsSent()).length
+  sends.policy = "hold"
+  await typeInto(page, "Same twice")
+  await page.keyboard.press("Enter")
+  await holdAndReload(page, sends)
+  await expect(notSent(page)).toContainText("Same twice")
+  sends.policy = "swallow-reply"
+  await typeInto(page, "Same twice")
+  await page.keyboard.press("Enter")
+  await expect.poll(async () => (await promptsSent()).length).toBe(before + 1)
+  await expect(page.getByText("Fixture agent reply: Same twice")).toBeVisible()
+  sends.policy = "pass"
+  await page.reload()
+  await expect(composerOf(page)).toBeVisible()
+  await page.waitForLoadState("networkidle")
+  await expect(notSent(page)).toHaveCount(1)
+  await expect(notSent(page)).toContainText("Same twice")
+  await expect(composerOf(page)).toHaveText("")
+  expect(sends.contents).toEqual(["Same twice", "Same twice"])
+  expect((await promptsSent()).length).toBe(before + 1)
+  await notSent(page).getByRole("button", { name: /^Discard/ }).click()
+  await expect(notSent(page)).toHaveCount(0)
+})
+
+test("a draft typed before or after a reload survives discarding the unconfirmed message, and nothing is sent again", async ({ page }) => {
+  const sends = await routeSends(page)
+  await openChat(page, 1)
+  const before = (await promptsSent()).length
+  sends.policy = "hold"
+  await typeInto(page, "K: first message")
+  await page.keyboard.press("Enter")
+  await expect.poll(() => sends.held.length).toBe(1)
+  await typeInto(page, "K2: typed before reload")
+  await holdAndReload(page, sends)
+  await expect(composerOf(page)).toHaveText("K2: typed before reload")
+  await notSent(page).getByRole("button", { name: /^Discard/ }).click()
+  await expect(notSent(page)).toHaveCount(0)
+  await expect(composerOf(page)).toHaveText("K2: typed before reload")
+  await composerOf(page).fill("")
+  sends.policy = "hold"
+  await typeInto(page, "L: second message")
+  await page.keyboard.press("Enter")
+  await holdAndReload(page, sends)
+  await typeInto(page, "L2: typed after reload")
+  await notSent(page).getByRole("button", { name: /^Discard/ }).click()
+  await expect(composerOf(page)).toHaveText("L2: typed after reload")
+  await page.waitForLoadState("networkidle")
+  expect(sends.contents).toEqual(["K: first message", "L: second message"])
+  expect((await promptsSent()).length).toBe(before)
+  await composerOf(page).fill("")
+})
+
+test("a message unconfirmed in one session stays offered there when the same text is delivered in another session of the same project", async ({ page }) => {
+  const sends = await routeSends(page)
+  await openChat(page, 0)
+  sends.policy = "hold"
+  await typeInto(page, "M: same words elsewhere")
+  await page.keyboard.press("Enter")
+  await holdAndReload(page, sends)
+  await expect(notSent(page)).toContainText("M: same words elsewhere")
+  await goInApp(page, `/chat/${chatIds[1]}`)
+  await expect(notSent(page)).toHaveCount(0)
+  await typeInto(page, "M: same words elsewhere")
+  await page.keyboard.press("Enter")
+  await expect(page.getByText("Fixture agent reply: M: same words elsewhere")).toBeVisible()
+  await goInApp(page, `/chat/${chatIds[0]}`)
+  await expect(notSent(page)).toContainText("M: same words elsewhere")
+  await notSent(page).getByRole("button", { name: /^Discard/ }).click()
+})
+
+test("with the session open in two tabs, a held send the server finally records is dropped in the other tab by its own id, and sent only once", async ({ page, context }) => {
+  const sends = await routeSends(page)
+  await openChat(page, 1)
+  const before = (await promptsSent()).length
+  sends.policy = "hold"
+  await typeInto(page, "N: two tabs")
+  await page.keyboard.press("Enter")
+  await expect.poll(() => sends.held.length).toBe(1)
+  const other = await context.newPage()
+  await openChat(other, 1)
+  await expect(notSent(other)).toContainText("N: two tabs")
+  sends.held[0]?.release()
+  await expect(other.getByText("Fixture agent reply: N: two tabs")).toBeVisible()
+  await expect(notSent(other)).toHaveCount(0)
+  await expect(notSent(page)).toHaveCount(0)
+  expect((await promptsSent()).length).toBe(before + 1)
+  await other.close()
+})
+
+
 test("a message the server took before a reload, whose reply was lost, is not offered again after the reload", async ({ page }) => {
   const sends = await routeSends(page)
   await openChat(page, 1)

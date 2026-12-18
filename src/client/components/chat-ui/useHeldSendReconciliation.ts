@@ -1,31 +1,34 @@
 import { useEffect, useMemo } from "react"
 import type { HydratedTranscriptMessage } from "../../../shared/transcript-types"
+import type { QueuedChatMessage } from "../../../shared/types"
 import { heldSendsOf, useChatInputStore, type HeldSend } from "../../stores/chatInputStore"
 
 const OPTIMISTIC_PREFIX = "optimistic:"
 const NO_SENDS: readonly HeldSend[] = []
 
-function lastServerEntryId(messages: readonly HydratedTranscriptMessage[]): string | null {
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const id = messages[index]?.id
-    if (id !== undefined && !id.startsWith(OPTIMISTIC_PREFIX)) return id
+function recordedSendIds(messages: readonly HydratedTranscriptMessage[], queued: readonly QueuedChatMessage[]): ReadonlySet<string> {
+  const ids = new Set<string>()
+  for (const message of messages) {
+    if (message.kind === "user_prompt" && message.clientSendId && !message.id.startsWith(OPTIMISTIC_PREFIX)) ids.add(message.clientSendId)
   }
-  return null
+  for (const message of queued) {
+    if (message.clientSendId) ids.add(message.clientSendId)
+  }
+  return ids
 }
 
-function wasDelivered(messages: readonly HydratedTranscriptMessage[], send: HeldSend): boolean {
-  const after = send.afterEntryId === null ? -1 : messages.findIndex((message) => message.id === send.afterEntryId)
-  return messages.slice(after + 1).some((message) => message.kind === "user_prompt" && !message.id.startsWith(OPTIMISTIC_PREFIX) && message.content === send.text)
-}
-
-export function useHeldSendReconciliation(chatId: string | null, messages: readonly HydratedTranscriptMessage[]): string | null {
+export function useHeldSendReconciliation(
+  chatId: string | null,
+  messages: readonly HydratedTranscriptMessage[],
+  queued: readonly QueuedChatMessage[],
+): void {
   const sends = useChatInputStore((state) => (chatId ? heldSendsOf(state, chatId) : NO_SENDS))
   const confirmDelivered = useChatInputStore((state) => state.confirmDelivered)
+  const recorded = useMemo(() => recordedSendIds(messages, queued), [messages, queued])
   useEffect(() => {
     if (!chatId) return
     for (const send of sends) {
-      if (send.status === "unconfirmed" && wasDelivered(messages, send)) confirmDelivered(chatId, send.sendId)
+      if (send.status === "unconfirmed" && recorded.has(send.sendId)) confirmDelivered(chatId, send.sendId)
     }
-  }, [chatId, confirmDelivered, messages, sends])
-  return useMemo(() => lastServerEntryId(messages), [messages])
+  }, [chatId, confirmDelivered, recorded, sends])
 }

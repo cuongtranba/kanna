@@ -99,7 +99,7 @@ type DepsOptions = {
   stopLoopCalled?: string[]
   emitStateCalled?: string[]
   startTurnCalled?: StartTurnForChatArgs[]
-  enqueuedMessages?: Array<{ chatId: string; content: string; origin?: CommandOrigin }>
+  enqueuedMessages?: Array<{ chatId: string; content: string; origin?: CommandOrigin; clientSendId?: string }>
   removedMessages?: Array<{ chatId: string; id: string }>
   createdChats?: string[]
   analyticsEvents?: string[]
@@ -164,8 +164,9 @@ function makeDeps(opts: DepsOptions = {}): SendCommandDeps & { startTurnCalled: 
           planMode: msg.planMode,
           autoContinue: msg.autoContinue,
           origin: msg.origin,
+          clientSendId: msg.clientSendId,
         }
-        enqueuedMessages.push({ chatId, content: msg.content, origin: msg.origin })
+        enqueuedMessages.push({ chatId, content: msg.content, origin: msg.origin, clientSendId: msg.clientSendId })
         return queued
       },
       removeQueuedMessage: async (chatId: string, id: string) => {
@@ -672,6 +673,20 @@ describe("sendCommand", () => {
       const idle = makeDeps({ chatProvider: "claude" })
       await dequeueAndStartQueuedMessage(idle, "chat-1", makeQueuedMessage({ content: "later", origin: ORIGIN }))
       expect(idle.startTurnCalled[0]?.origin).toEqual(ORIGIN)
+    })
+
+    test("the browser's send id reaches the prompt it starts, and a queued message keeps it through the dequeue, so a reload can tell that exact send was recorded", async () => {
+      await sendCommand(deps, { type: "chat.send", content: "same words", chatId: "chat-1", clientSendId: "send-a" })
+      expect(deps.startTurnCalled[0]?.clientSendId).toBe("send-a")
+
+      const enqueuedMessages: Array<{ chatId: string; content: string; origin?: CommandOrigin; clientSendId?: string }> = []
+      const busy = makeDeps({ activeChatIds: ["chat-1"], chatProvider: "claude", enqueuedMessages })
+      await sendCommand(busy, { type: "chat.send", content: "same words", chatId: "chat-1", clientSendId: "send-b" })
+      expect(enqueuedMessages[0]?.clientSendId).toBe("send-b")
+
+      const idle = makeDeps({ chatProvider: "claude" })
+      await dequeueAndStartQueuedMessage(idle, "chat-1", makeQueuedMessage({ content: "same words", clientSendId: "send-b" }))
+      expect(idle.startTurnCalled[0]?.clientSendId).toBe("send-b")
     })
 
     test("a message typed in the app carries no origin", async () => {

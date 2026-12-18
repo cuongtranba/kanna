@@ -140,3 +140,60 @@ describe("chatInputStore", () => {
     expect(useChatInputStore.getState().getDraft("legacy-chat")).toBeNull()
   })
 })
+
+
+describe("held sends", () => {
+  const owner = "chat-held"
+  const file = (name: string) => ({ id: name, kind: "file" as const, displayName: name, absolutePath: `/p/${name}`, relativePath: `./${name}`, contentUrl: `/c/${name}`, mimeType: "text/plain", size: 1 })
+
+  beforeEach(() => {
+    useChatInputStore.setState({ drafts: {}, attachmentDrafts: {}, sends: {}, revisions: {}, composerTexts: {}, restorations: {}, composerFiles: {} })
+  })
+
+  function unconfirmedA(): string {
+    const store = useChatInputStore.getState()
+    const sendId = store.beginSend(owner, { text: "A", attachments: [file("a.png")], projectId: null })
+    store.settleSend(owner, sendId, { kind: "unknown" })
+    return sendId
+  }
+
+  test("Restore never overwrites a message typed in the composer meanwhile, even when called without the disabled button", () => {
+    const sendId = unconfirmedA()
+    const store = useChatInputStore.getState()
+    store.noteComposerText(owner, "B")
+    store.setDraft(owner, makeLexicalState("B"), "B")
+    store.restoreSend(owner, sendId)
+    const after = useChatInputStore.getState()
+    expect(after.getDraft(owner)?.text).toBe("B")
+    expect(after.sends[owner]?.map((send) => send.sendId)).toEqual([sendId])
+  })
+
+  test("Restore never replaces files attached or still uploading in the composer", () => {
+    const sendId = unconfirmedA()
+    const store = useChatInputStore.getState()
+    store.noteComposerAttachments(owner, 1)
+    store.restoreSend(owner, sendId)
+    const after = useChatInputStore.getState()
+    expect(after.getAttachmentDrafts(owner)).toEqual([])
+    expect(after.sends[owner]?.map((send) => send.sendId)).toEqual([sendId])
+  })
+
+  test("Restore into an empty composer brings back the message with only its own files", () => {
+    const sendId = unconfirmedA()
+    useChatInputStore.getState().restoreSend(owner, sendId)
+    const after = useChatInputStore.getState()
+    expect(after.getDraft(owner)?.text).toBe("A")
+    expect(after.getAttachmentDrafts(owner).map((attachment) => attachment.displayName)).toEqual(["a.png"])
+    expect(after.sends[owner]).toBeUndefined()
+  })
+
+  test("a failure that lands after a message was typed keeps that message and holds the failed one apart", () => {
+    const store = useChatInputStore.getState()
+    const sendId = store.beginSend(owner, { text: "A", attachments: [], projectId: null })
+    store.setDraft(owner, "B")
+    store.settleSend(owner, sendId, { kind: "failed", message: "refused" })
+    const after = useChatInputStore.getState()
+    expect(after.getDraft(owner)?.text).toBe("B")
+    expect(after.sends[owner]?.[0]?.status).toBe("failed")
+  })
+})
