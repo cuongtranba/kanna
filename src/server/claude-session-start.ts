@@ -386,7 +386,13 @@ export async function startClaudeSession(
     },
     setMcpBearers: async (oauthBearers: ReadonlyMap<string, string>) => {
       const { errors } = await q.setMcpServers(mcpServersWith(oauthBearers))
-      const failed = Object.entries(errors).map(([name, message]) => `${name} (${message})`)
+      const bearerServerNames = new Set((args.customMcpServers ?? []).filter((s) => oauthBearers.has(s.id)).map((s) => s.name))
+      const failed: string[] = []
+      const unrelated: string[] = []
+      for (const [name, message] of Object.entries(errors)) {
+        (bearerServerNames.has(name) ? failed : unrelated).push(`${name} (${message})`)
+      }
+      if (unrelated.length > 0) log.warn("[kanna/claude] MCP servers without a refreshed bearer failed to connect", unrelated.join(", "))
       if (failed.length > 0) throw new Error(`Claude Code could not reconnect ${failed.join(", ")}`)
     },
     ...(args.keepAlive ? {
