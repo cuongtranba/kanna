@@ -100,7 +100,7 @@ function NavbarOverflowMenu({
           size="none"
           onClick={(e) => openContextMenuFromButton(e, dom)}
           aria-label="More actions"
-          className={cn(NAV_ICON_BUTTON_CLASS, showOnDesktop ? "flex" : "flex @3xl:hidden")}
+          className={cn(NAV_ICON_BUTTON_CLASS, showOnDesktop ? "flex" : "flex rail:@2xl:hidden @3xl:hidden")}
         >
           <MoreHorizontal strokeWidth={1.7} className="size-[18px]" />
         </Button>
@@ -321,7 +321,7 @@ export function ChatNavbar({
                 aria-label={silent ? "Unsilence notifications" : "Silence notifications"}
                 className={cn(
                   NAV_ICON_BUTTON_CLASS,
-                  silenceInOverflow ? "hidden @3xl:flex" : "flex",
+                  silenceInOverflow ? "hidden rail:@2xl:flex @3xl:flex" : "flex",
                   silent && "text-muted-foreground"
                 )}
               >
@@ -365,7 +365,7 @@ export function ChatNavbar({
                     aria-pressed={embeddedTerminalVisible}
                     className={cn(
                       NAV_ICON_BUTTON_CLASS,
-                      rightSidebarVisible ? "hidden" : "hidden @3xl:flex",
+                      rightSidebarVisible ? "hidden" : "hidden rail:@2xl:flex @3xl:flex",
                       embeddedTerminalVisible && NAV_PRESSED_CLASS
                     )}
                   >
@@ -420,7 +420,7 @@ export function ChatNavbar({
               onClick={onNewChat}
               pending={newChatPending}
               aria-label="New chat"
-              className={cn(NAV_ICON_BUTTON_CLASS, silenceInOverflow ? "hidden @3xl:flex" : "flex")}
+              className={cn(NAV_ICON_BUTTON_CLASS, silenceInOverflow ? "hidden rail:@2xl:flex @3xl:flex" : "flex")}
             >
               {newChatPending ? null : <WorkspaceIcon name="plus" />}
             </Button>
