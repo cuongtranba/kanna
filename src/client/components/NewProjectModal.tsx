@@ -9,6 +9,7 @@ import {
   DialogContent,
   DialogBody,
   DialogTitle,
+  DialogTitleRow,
 } from "./ui/dialog"
 import { WorkspaceIcon } from "./workspace/WorkspaceIcon"
 import { Input } from "./ui/input"
@@ -92,8 +93,10 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="md">
-        <DialogBody className="space-y-4">
-          <DialogTitle>New project</DialogTitle>
+        <DialogBody>
+          <DialogTitleRow>
+            <DialogTitle>New project</DialogTitle>
+          </DialogTitleRow>
 
           <SegmentedControl
             value={tab}
@@ -102,8 +105,9 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
               { value: "new" satisfies NewProjectModalTab, label: "New Folder" },
               { value: "existing" satisfies NewProjectModalTab, label: "Existing Path" },
             ]}
-            className="w-full mb-2 max-md:mb-4"
-            optionClassName="flex-1 justify-center"
+            size="sm"
+            className="my-[7px] w-full max-md:mb-[17px] max-md:mt-4"
+            optionClassName="flex-1 justify-center max-md:px-3 max-md:py-1.5"
           />
 
           {tab === "new" ? (

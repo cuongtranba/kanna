@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react"
 import { Link, matchPath, useLocation } from "react-router-dom"
 import { humanizeSchedule } from "../../../shared/cron/humanize"
 import type { CronJobsGlobalRow } from "../../../shared/cron/types"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "../../components/ui/dialog"
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTitleRow } from "../../components/ui/dialog"
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/popover"
 import { Spinner } from "../../components/ui/spinner"
 import { WorkspaceIcon } from "../../components/workspace/WorkspaceIcon"
@@ -199,10 +199,10 @@ export function AutomationsDialog({ dom }: { dom: DomPort }) {
         onOpenAutoFocus={handleOpenAutoFocus}
         onCloseAutoFocus={handleCloseAutoFocus}
       >
-        <div className="flex min-w-0 items-center gap-2 pr-[47px]">
-          <DialogTitle className="flex-1 pr-0">Automations</DialogTitle>
+        <DialogTitleRow className="pr-[47px]">
+          <DialogTitle className="mr-auto max-w-full">Automations</DialogTitle>
           <ManagePages pathname={pathname} />
-        </div>
+        </DialogTitleRow>
         <DialogDescription className="my-3.5 leading-[1.65]">
           {rows.length === 0
             ? "No cron jobs armed. Arm one from any session with /cron."

@@ -73,7 +73,7 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close ref={closeRef} className={cn(TOUCH_HIT_AREA, "absolute right-[18px] top-[18px] flex h-[34px] w-[38px] cursor-pointer items-center justify-center rounded-[9px] text-foreground transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:pointer-events-none")}>
+      <DialogPrimitive.Close ref={closeRef} className={cn(TOUCH_HIT_AREA, "absolute right-[18px] top-[18px] flex h-[34px] w-[38px] cursor-pointer items-center justify-center gap-[9px] rounded-[9px] px-[10px] py-2 text-sm leading-[1.45] text-foreground transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:pointer-events-none")}>
         <WorkspaceIcon name="close" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
@@ -92,13 +92,17 @@ function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   )
 }
 
+function DialogTitleRow({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("flex min-h-[34px] min-w-0 shrink-0 items-center gap-[9px]", className)} {...props} />
+}
+
 function DialogTitle({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
-      className={cn("min-w-0 py-[1.775px] pr-[47px] text-21 font-semibold leading-[1.45] tracking-[-0.65px] text-foreground", className)}
+      className={cn("my-[1.775px] w-fit min-w-0 max-w-[calc(100%-47px)] text-21 font-semibold leading-[1.45] tracking-[-0.65px] text-foreground", className)}
       {...props}
     />
   )
@@ -148,6 +152,7 @@ export {
   DialogClose,
   DialogContent,
   DialogHeader,
+  DialogTitleRow,
   DialogTitle,
   DialogDescription,
   DialogBody,

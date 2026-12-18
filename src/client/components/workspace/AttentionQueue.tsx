@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import { sessionIndexOf, sessionsInFilter, type SessionEntry } from "../../lib/sessionIndex"
 import { statusLabel } from "../../lib/statusLabel"
 import { useKannaStateStore } from "../../stores/kannaStateStore"
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "../ui/dialog"
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTitleRow, DialogTrigger } from "../ui/dialog"
 import { WorkspaceIcon } from "./WorkspaceIcon"
 
 export interface AttentionBellProps {
@@ -59,9 +59,9 @@ export function AttentionBell({ className, onOpenChat }: AttentionBellProps) {
         </button>
       </DialogTrigger>
       <DialogContent aria-describedby={undefined} className={QUEUE_DIALOG_CLASS}>
-        <div className="flex min-h-[34px] items-center gap-[9px] pr-10">
-          <DialogTitle className="text-21 font-semibold leading-[1.45] tracking-[-0.65px]">Needs you</DialogTitle>
-        </div>
+        <DialogTitleRow>
+          <DialogTitle>Needs you</DialogTitle>
+        </DialogTitleRow>
         <AttentionList onOpenChat={onOpenChat} />
       </DialogContent>
     </Dialog>

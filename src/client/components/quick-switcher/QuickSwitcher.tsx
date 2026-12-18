@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react"
 import { stackPath } from "../../lib/paneTree"
-import { Dialog, DialogContent, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogContent, DialogTitle, DialogTitleRow } from "../ui/dialog"
 import { Input } from "../ui/input"
 import { useKannaStateStore } from "../../stores/kannaStateStore"
 import { useQuickSwitcherStore, type QuickSwitcherStep } from "../../stores/quickSwitcherStore"
@@ -271,14 +271,14 @@ export function QuickSwitcher({
         onOpenAutoFocus={handleOpenAutoFocus}
         onCloseAutoFocus={handleCloseAutoFocus}
       >
-        <div className="flex min-w-0 items-center gap-[9px] pr-[47px]">
-          <DialogTitle className="flex-1 truncate pr-0">
+        <DialogTitleRow className="pr-[47px]">
+          <DialogTitle className="mr-auto max-w-full truncate">
             {step === "projects" ? "Search sessions" : `Sessions in ${projectName}`}
           </DialogTitle>
           {step === "projects" ? (
             <ArchivedScopeToggle pressed={scope === "archived"} onToggle={toggleArchivedScope} />
           ) : null}
-        </div>
+        </DialogTitleRow>
 
         <Input
           ref={inputRef}

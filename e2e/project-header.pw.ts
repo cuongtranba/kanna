@@ -115,10 +115,12 @@ test("on a phone the Display options Close sits in the title row and still takes
     const options = page.getByRole("dialog", { name: "Display options" })
     const close = options.getByRole("button", { name: "Close" })
     await expect(close).toBeFocused()
-    const [titleBox, closeBox] = [await options.getByRole("heading", { name: "Display options" }).boundingBox(), await close.boundingBox()]
-    if (!titleBox || !closeBox) throw new Error("dialog title row has no box")
-    expect(Math.abs(closeBox.y - titleBox.y)).toBeLessThan(1)
-    expect(closeBox.height).toBeLessThanOrEqual(titleBox.height + 0.5)
+    const heading = options.getByRole("heading", { name: "Display options" })
+    const [titleBox, rowBox, closeBox] = [await heading.boundingBox(), await heading.locator("xpath=..").boundingBox(), await close.boundingBox()]
+    if (!titleBox || !rowBox || !closeBox) throw new Error("dialog title row has no box")
+    expect(Math.abs(closeBox.y - rowBox.y)).toBeLessThan(1)
+    expect(closeBox.height).toBeLessThanOrEqual(rowBox.height + 0.5)
+    expect(Math.abs(titleBox.y + titleBox.height / 2 - (closeBox.y + closeBox.height / 2))).toBeLessThan(1)
     const centre = { x: closeBox.x + closeBox.width / 2, y: closeBox.y + closeBox.height / 2 }
     const reached = await close.evaluate((element, points) => points.every((point) => {
       const hit = document.elementFromPoint(point.x, point.y)

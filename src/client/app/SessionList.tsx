@@ -1,6 +1,6 @@
 import { useId, useMemo } from "react"
 import { BellOff, ShieldAlert, TriangleAlert } from "lucide-react"
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "../components/ui/dialog"
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTitleRow, DialogTrigger } from "../components/ui/dialog"
 import { HoverHint } from "../components/ui/truncated-text"
 import { ProjectBadge } from "../components/workspace/ProjectBadge"
 import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
@@ -45,7 +45,9 @@ function SessionDisplayOptions({ scope, view, inFilterRow }: { scope: string; vi
         </DialogTrigger>
       </HoverHint>
       <DialogContent aria-describedby={undefined} focusCloseOnOpen className="gap-0">
-        <DialogTitle>Display options</DialogTitle>
+        <DialogTitleRow>
+          <DialogTitle>Display options</DialogTitle>
+        </DialogTitleRow>
         <div className="flex flex-col">
           <DialogClose asChild>
             <button type="button" data-session-order-toggle={nextOrder} onClick={() => setOrder(scope, nextOrder)} className={cn(PLAIN_BUTTON, "w-full")}>
