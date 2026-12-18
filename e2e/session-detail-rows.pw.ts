@@ -14,6 +14,10 @@ const DRAFT = "Keep this draft while I look around"
 const FAILED_EDIT_PROMPT = "Rename the rail helper"
 const PENDING_EDIT_PROMPT = "Rename the rail helper again"
 const FOLD_TITLE = "Rename the rail helper"
+const RUNNING_TITLE = "Tidy the rail order"
+const RUNNING_PROMPT = "Check the rail order"
+const RUNNING_EDIT_PROMPT = "Tidy the rail order now"
+const RUNNING_SAY = "I am checking the rail order."
 
 let boot: KannaBoot | undefined
 let chatId = ""
@@ -66,6 +70,7 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
     seed: async (home) => {
       await mkdir(repoOf(home), { recursive: true })
       await writeFile(join(repoOf(home), "Sidebar.tsx"), "groupByProject(sessions)\n")
+      await writeFile(join(repoOf(home), "RailOrder.ts"), "orderRail(sessions)\n")
       git(repoOf(home), ["init", "-q", "-b", "main"])
       git(repoOf(home), ["add", "."])
       git(repoOf(home), ["commit", "-q", "-m", "fixture: initial"])
@@ -74,6 +79,8 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
         [PLAN_PROMPT]: { plan: PLAN, reply: "I will follow the plan." },
         [FAILED_EDIT_PROMPT]: { edit: { file: "Sidebar.tsx", before: "groupByMissing(sessions)", after: "groupByRecent(sessions)" }, reply: "The rename did not apply." },
         [PENDING_EDIT_PROMPT]: { pendingEdit: { file: "Sidebar.tsx" } },
+        [RUNNING_PROMPT]: { hold: RUNNING_SAY },
+        [RUNNING_EDIT_PROMPT]: { edit: { file: "RailOrder.ts", before: "orderRail(sessions)", after: "orderRailByActivity(sessions)" }, hold: "I changed the rail order and am checking it." },
       })
     },
   })
@@ -254,4 +261,47 @@ test("at 390px the tool count beside the author and the actions on the Activity 
     }
   }
   await page.context().close()
+})
+
+test("a running turn sits in a status box above the composer that offers View changes only once this turn has changed a file, keeps Stop in the composer and runs nothing on its own", async ({ browser }) => {
+  if (!boot) throw new Error("boot failed")
+  const setup = await browser.newPage()
+  await setup.goto(boot.baseUrl)
+  await setup.waitForSelector("[data-sidebar]", { state: "attached" })
+  const runningChatId = String((await command(setup, "create-running", { type: "chat.create", projectId })).chatId ?? "")
+  await command(setup, "rename-running", { type: "chat.rename", chatId: runningChatId, title: RUNNING_TITLE })
+  await setup.close()
+
+  for (const width of [390, 1440] as const) {
+    const context = await browser.newContext(width === 390 ? { viewport: { width, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width, height: 900 } })
+    const page = await context.newPage()
+    await page.goto(`${boot.baseUrl}/chat/${runningChatId}`)
+    await page.waitForSelector("[data-sidebar]", { state: "attached" })
+    const prompt = width === 390 ? RUNNING_PROMPT : RUNNING_EDIT_PROMPT
+    await command(page, `send-running-${width}`, { type: "chat.send", chatId: runningChatId, content: prompt, provider: "claude" })
+    const box = page.locator("[data-turn-outcome='running']")
+    await expect(box).toBeVisible({ timeout: 30_000 })
+    await expect(box).toContainText("Running")
+    await expect(page.getByRole("button", { name: "Stop" })).toBeVisible()
+    await expect(page.getByText(/Finish demo run/i)).toHaveCount(0)
+    const viewChanges = box.getByRole("button", { name: "View changes" })
+    if (width === 390) {
+      await expect(page.getByText(RUNNING_SAY).first()).toBeAttached()
+      await expect(viewChanges).toHaveCount(0)
+    } else {
+      await expect(viewChanges).toBeVisible({ timeout: 30_000 })
+    }
+    const composer = page.getByRole("textbox", { name: "Chat input" })
+    const [boxRect, composerRect] = await Promise.all([box.boundingBox(), composer.boundingBox()])
+    if (!boxRect || !composerRect) throw new Error("running box or composer is not laid out")
+    expect(composerRect.y).toBeGreaterThan(boxRect.y + boxRect.height)
+    if (width === 1440) {
+      await viewChanges.click()
+      await expect(page.locator("[data-session-file-change='RailOrder.ts']")).toBeVisible({ timeout: 30_000 })
+      await expect(views(page).getByRole("button", { name: "Changes" })).toHaveAttribute("aria-current", "page")
+    }
+    await command(page, `cancel-running-${width}`, { type: "chat.cancel", chatId: runningChatId })
+    await expect(box).toHaveCount(0, { timeout: 30_000 })
+    await context.close()
+  }
 })

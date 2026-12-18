@@ -12,7 +12,6 @@ import { TruncatedText } from "../ui/truncated-text"
 import { timerAdapter, domAdapter } from "../../adapters"
 import type { DomPort, TimerPort } from "../../ports"
 import { closeOpenMarkup, splitParagraphs } from "./live-typewriter"
-import { ProcessingMessage } from "./ProcessingMessage"
 import { TRANSCRIPT_PROSE_CLASS } from "./TextMessage"
 import { THINKING_BODY_CLASS } from "./ThinkingBlock"
 import { cn } from "../../lib/utils"
@@ -118,13 +117,12 @@ function LiveToolUse({ block }: { block: LiveToolUseBlock }) {
 
 interface LiveTurnIndicatorProps {
   chatId: string | null
-  status?: string
   ports?: LiveTurnPorts
 }
 
-export function LiveTurnIndicator({ chatId, status, ports = {} }: LiveTurnIndicatorProps) {
+export function LiveTurnIndicator({ chatId, ports = {} }: LiveTurnIndicatorProps) {
   const block = useLiveBlockStore(selectLiveBlock(chatId))
-  if (block === null) return <ProcessingMessage status={status} />
+  if (block === null) return null
   if (block.kind === "text") return <LiveText block={block} ports={ports} />
   if (block.kind === "thinking") return <LiveThinking block={block} />
   return <LiveToolUse block={block} />

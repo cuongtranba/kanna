@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { isActiveChatStatus, isPrimaryChatInstance } from "./derived"
+import type { HydratedTranscriptMessage } from "../../shared/types"
+import { getLatestToolIds, isActiveChatStatus, isPrimaryChatInstance } from "./derived"
 
 describe("isPrimaryChatInstance", () => {
   test("returns true when chatId equals activeChatId (non-null)", () => {
@@ -43,5 +44,39 @@ describe("isActiveChatStatus", () => {
     expect(isActiveChatStatus("idle")).toBe(false)
     expect(isActiveChatStatus("failed")).toBe(false)
     expect(isActiveChatStatus(null)).toBe(false)
+  })
+})
+
+function prompt(id: string): HydratedTranscriptMessage {
+  return { id, kind: "user_prompt", content: "Tidy the rail", timestamp: new Date().toISOString() }
+}
+
+function edit(id: string, outcome: { result?: string; isError?: boolean }): HydratedTranscriptMessage {
+  return {
+    id,
+    kind: "tool",
+    toolKind: "edit_file",
+    toolName: "Edit",
+    toolId: id,
+    input: { filePath: "src/RailOrder.ts", oldString: "a", newString: "b" },
+    ...outcome,
+    timestamp: new Date().toISOString(),
+  }
+}
+
+function finished(id: string): HydratedTranscriptMessage {
+  return { id, kind: "result", success: true, result: "", durationMs: 5, timestamp: new Date().toISOString() }
+}
+
+describe("openTurnChangedFiles", () => {
+  test("a running turn counts a file change only once its own edit has succeeded", () => {
+    expect(getLatestToolIds([prompt("p1"), edit("e1", {})]).openTurnChangedFiles).toBe(false)
+    expect(getLatestToolIds([prompt("p1"), edit("e1", { result: "not found", isError: true })]).openTurnChangedFiles).toBe(false)
+    expect(getLatestToolIds([prompt("p1"), edit("e1", { result: "updated" })]).openTurnChangedFiles).toBe(true)
+  })
+
+  test("an edit from an earlier turn never makes the next running turn look like it changed files", () => {
+    expect(getLatestToolIds([prompt("p1"), edit("e1", { result: "updated" }), finished("r1"), prompt("p2")]).openTurnChangedFiles).toBe(false)
+    expect(getLatestToolIds([prompt("p1"), edit("e1", { result: "updated" }), finished("r1")]).openTurnChangedFiles).toBe(false)
   })
 })

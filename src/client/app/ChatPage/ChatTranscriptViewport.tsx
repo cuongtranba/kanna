@@ -13,6 +13,7 @@ import { OpenLocalLinkProvider, type OpenLocalLinkTarget } from "../../component
 import { SubagentTranscriptFetchProvider } from "../../components/messages/subagent-fetch-context"
 import { SubagentRunEntriesProvider } from "../../components/messages/subagent-run-entries-context"
 import { LiveTurnIndicator } from "../../components/messages/LiveTurnIndicator"
+import { ProcessingMessage } from "../../components/messages/ProcessingMessage"
 import { ContextMenu, ContextMenuTrigger } from "../../components/ui/context-menu"
 import { OpenExternalContextMenuContent } from "../../components/open-external-menu"
 import { shouldOpenLocalFileLinkInEditor } from "../../lib/pathUtils"
@@ -198,6 +199,7 @@ export const ChatTranscriptViewport = memo(({
     getWorkflowRunDetail,
     getSubagentTranscript,
     getSubagentRunEntries,
+    onViewChanges,
     editorPreset,
     editorCommandTemplate,
     platform,
@@ -448,7 +450,12 @@ export const ChatTranscriptViewport = memo(({
           <BackgroundTasksSection chatId={activeChatId} tasks={backgroundTasks} />
         </div>
       ) : null}
-      {isProcessing && runtimeStatus !== "waiting_for_user" ? <LiveTurnIndicator chatId={activeChatId} status={runtimeStatus ?? undefined} /> : null}
+      {isProcessing && runtimeStatus !== "waiting_for_user" ? (
+        <>
+          <LiveTurnIndicator chatId={activeChatId} />
+          <ProcessingMessage status={runtimeStatus ?? undefined} changedFiles={latestToolIds.openTurnChangedFiles} onViewChanges={onViewChanges} />
+        </>
+      ) : null}
       {queuedMessages.map((message) => (
         <QueuedUserMessage
           key={message.id}

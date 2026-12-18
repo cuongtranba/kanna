@@ -151,13 +151,17 @@ function say(text: string) {
 function runScenario(prompt: string, scenario: Scenario) {
   const reply = scenario.reply ?? `Fixture agent reply: ${prompt}`
   if (scenario.say !== undefined) say(scenario.say)
-  if (scenario.hold !== undefined) {
+  const hold = scenario.hold
+  const settle = hold === undefined ? () => finish(reply, false) : () => {
     held = { prompt, ticker: null }
-    say(scenario.hold)
-    return
+    say(hold)
   }
   if (scenario.edit) {
-    replaceInFile(join(cwd, scenario.edit.file), scenario.edit.before, scenario.edit.after, reply)
+    replaceInFile(join(cwd, scenario.edit.file), scenario.edit.before, scenario.edit.after, settle)
+    return
+  }
+  if (hold !== undefined) {
+    settle()
     return
   }
   if (scenario.pendingEdit) {
@@ -174,20 +178,20 @@ function runScenario(prompt: string, scenario: Scenario) {
   finish(reply, false)
 }
 
-function replaceInFile(filePath: string, before: string, after: string, reply: string) {
+function replaceInFile(filePath: string, before: string, after: string, settle: () => void) {
   const toolUseId = `toolu_fixture_${randomUUID()}`
   const input = { file_path: filePath, old_string: before, new_string: after }
   emit({ type: "assistant", message: { id: `fixture-edit-${replies}`, type: "message", role: "assistant", model, content: [{ type: "tool_use", id: toolUseId, name: "Edit", input }], stop_reason: "tool_use", stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
   const current = readFileSync(filePath, "utf8")
   if (!current.includes(before)) {
     emit({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, is_error: true, content: `String to replace not found in ${filePath}` }] }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
-    finish(reply, false)
+    settle()
     return
   }
   writeFileSync(filePath, current.replace(before, after))
   record({ kind: "edit", filePath })
   emit({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolUseId, content: `The file ${filePath} has been updated successfully.` }] }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
-  finish(reply, false)
+  settle()
 }
 
 function requestDecision(toolName: string, input: object) {

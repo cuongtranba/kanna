@@ -25,6 +25,7 @@ export interface LatestToolIds {
   exitPlanMode: string | null
   todoWrite: string | null
   completedTurn: CompletedTurn | null
+  openTurnChangedFiles: boolean
 }
 
 export const NO_LATEST_TOOL_IDS: LatestToolIds = {
@@ -32,6 +33,7 @@ export const NO_LATEST_TOOL_IDS: LatestToolIds = {
   exitPlanMode: null,
   todoWrite: null,
   completedTurn: null,
+  openTurnChangedFiles: false,
 }
 
 const FILE_CHANGING_TOOL_KINDS = new Set<HydratedToolCall["toolKind"]>(["write_file", "edit_file", "delete_file"])
@@ -40,19 +42,22 @@ function changedAFile(message: HydratedTranscriptMessage): boolean {
   return isProcessedToolCall(message) && FILE_CHANGING_TOOL_KINDS.has(message.toolKind) && message.result !== undefined && message.isError !== true
 }
 
+function turnChangedFilesBefore(messages: readonly HydratedTranscriptMessage[], end: number): boolean {
+  for (let index = end - 1; index >= 0; index -= 1) {
+    const entry = messages[index]
+    if (entry.kind === "result" || entry.kind === "user_prompt") return false
+    if (changedAFile(entry)) return true
+  }
+  return false
+}
+
 function findCompletedTurn(messages: HydratedTranscriptMessage[]): CompletedTurn | null {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index]
     if (message.kind === "user_prompt") return null
     if (message.kind !== "result") continue
     if (!message.success || message.cancelled) return null
-    let changedFiles = false
-    for (let earlier = index - 1; earlier >= 0; earlier -= 1) {
-      const entry = messages[earlier]
-      if (entry.kind === "result" || entry.kind === "user_prompt") break
-      if (changedAFile(entry)) changedFiles = true
-    }
-    return { resultId: message.id, changedFiles }
+    return { resultId: message.id, changedFiles: turnChangedFilesBefore(messages, index) }
   }
   return null
 }
@@ -78,6 +83,7 @@ export function getLatestToolIds(messages: HydratedTranscriptMessage[]): LatestT
     exitPlanMode: findLatestToolId(messages, SPECIAL_TRANSCRIPT_TOOL_NAMES.exitPlanMode, false),
     todoWrite: findLatestToolId(messages, SPECIAL_TRANSCRIPT_TOOL_NAMES.todoWrite, true),
     completedTurn: findCompletedTurn(messages),
+    openTurnChangedFiles: turnChangedFilesBefore(messages, messages.length),
   }
 }
 
