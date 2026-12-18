@@ -26,7 +26,7 @@ export function ProcessingMessage({ status, changedFiles = false, onViewChanges 
   const isFailed = status === "failed"
 
   return (
-    <div data-turn-outcome="running" className={cn(CARD_BOX, "flex flex-wrap items-center gap-x-2 gap-y-1")}>
+    <div data-turn-outcome="running" className={cn(CARD_BOX, "mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1")}>
       <span role="status" className="flex min-w-0 items-center gap-[9px] px-2.5 py-2 text-sm leading-[1.45] text-foreground">
         {isFailed ? (
           <X aria-hidden strokeWidth={1.7} className="size-4 shrink-0 text-destructive-text" />

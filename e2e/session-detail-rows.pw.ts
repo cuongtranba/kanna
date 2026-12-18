@@ -14,6 +14,7 @@ const DRAFT = "Keep this draft while I look around"
 const FAILED_EDIT_PROMPT = "Rename the rail helper"
 const PENDING_EDIT_PROMPT = "Rename the rail helper again"
 const FOLD_TITLE = "Rename the rail helper"
+const CARD_GAP_PX = 18
 const RUNNING_TITLE = "Tidy the rail order"
 const RUNNING_PROMPT = "Check the rail order"
 const RUNNING_EDIT_PROMPT = "Tidy the rail order now"
@@ -305,6 +306,11 @@ test("a running turn sits in a status box above the composer that offers View ch
     const [boxRect, composerRect] = await Promise.all([box.boundingBox(), composer.boundingBox()])
     if (!boxRect || !composerRect) throw new Error("running box or composer is not laid out")
     expect(composerRect.y).toBeGreaterThan(boxRect.y + boxRect.height)
+    if (width === 390) {
+      const replyRect = await page.getByText(RUNNING_SAY).first().boundingBox()
+      if (!replyRect) throw new Error("the running reply is not laid out")
+      expect(boxRect.y - (replyRect.y + replyRect.height), "gap from the reply to the running box").toBeCloseTo(CARD_GAP_PX, 0)
+    }
     if (width === 1440) {
       await viewChanges.click()
       await expect(page.locator("[data-session-file-change='RailOrder.ts']")).toBeVisible({ timeout: 30_000 })
