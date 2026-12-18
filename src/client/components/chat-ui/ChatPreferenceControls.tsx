@@ -541,7 +541,7 @@ export function ChatPreferenceControls({
           trigger={(
             <>
               {planMode ? <ListTodo strokeWidth={1.7} className={TRIGGER_ICON_CLASS} /> : <LockOpen strokeWidth={1.7} className={TRIGGER_ICON_CLASS} />}
-              <span>{planMode ? "Plan Mode" : "Full Access"}</span>
+              <span className="@max-[46rem]/composer:sr-only">{planMode ? "Plan Mode" : "Full Access"}</span>
             </>
           )}
           triggerClassName={planMode ? "text-info-text" : undefined}

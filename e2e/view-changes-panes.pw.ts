@@ -308,6 +308,25 @@ test("on a phone the session's token totals sit clear of Chat settings in the co
 })
 
 
+test("at 1024 px a session with token totals keeps every composer footer control on one row, and the permission control keeps its name", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.goto(`${boot.baseUrl}/chat/${chatOf(MAIN_TITLE)}`)
+  const footerControls = [
+    page.getByRole("button", { name: "Add attachment" }),
+    page.getByRole("button", { name: "Full Access", exact: true }).filter({ visible: true }),
+    page.getByRole("button", { name: /^Session tokens/ }),
+    page.getByRole("button", { name: /^(Send message|Stop)$/ }),
+  ]
+  for (const control of footerControls) await expect(control).toBeVisible()
+  const middles = await Promise.all(footerControls.map(async (control) => {
+    const box = await control.boundingBox()
+    if (!box) throw new Error("footer control has no box")
+    return box.y + box.height / 2
+  }))
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(2)
+})
+
 interface PatchReadLog {
   readonly paths: string[]
   readonly acked: Set<string>
