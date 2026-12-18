@@ -1,9 +1,17 @@
 import { create } from "zustand"
-import { persist } from "zustand/middleware"
+import { createJSONStorage, persist } from "zustand/middleware"
 import type { SerializedEditorState } from "lexical"
 import type { UploadedAttachment } from "../../shared/types"
 import { omitKey } from "../lib/recordOps"
 import { generateUUID } from "../lib/utils"
+import { localStorageAdapter } from "../adapters/storage.adapter"
+import type { DomPort } from "../ports/domPort"
+import type { StoragePort } from "../ports/storagePort"
+import { runDetached } from "../lib/runDetached"
+import { mergingOwnerStorage } from "./chatInputStorage"
+
+export const CHAT_INPUT_STORAGE_KEY = "chat-input-drafts"
+export const UNSAVED_DRAFT_NOTICE = "This browser would not save the draft, so a reload here would lose it. Copy it somewhere safe."
 
 
 export interface DraftEntry {
@@ -57,6 +65,7 @@ interface ChatInputState {
   composerTexts: Readonly<Record<string, string>>
   restorations: Readonly<Record<string, number>>
   composerFiles: Readonly<Record<string, number>>
+  draftsUnsaved: boolean
 
   setDraft: (chatId: string, valueOrState: SerializedEditorState | string, text?: string) => void
 
@@ -120,12 +129,6 @@ function settled(state: ChatInputState, owner: string, sendId: string, outcome: 
   return replaced(state, owner, { ...send, status: "failed", error: outcome.message })
 }
 
-function storedSends(sends: Readonly<Record<string, readonly HeldSend[]>>): Record<string, HeldSend[]> {
-  return Object.fromEntries(
-    Object.entries(sends).map(([owner, held]) => [owner, held.map((send): HeldSend => (send.status === "pending" ? { ...send, status: "unconfirmed" } : send))]),
-  )
-}
-
 export function heldSendsOf(state: Pick<ChatInputState, "sends">, owner: string): readonly HeldSend[] {
   return state.sends[owner] ?? NO_SENDS
 }
@@ -135,9 +138,17 @@ export function belongsToProject(send: HeldSend, projectId: string | null): bool
   return sentFrom === null || sentFrom === projectId
 }
 
-export const useChatInputStore = create<ChatInputState>()(
+export function createChatInputStore(storage: StoragePort = localStorageAdapter, tab: string = generateUUID()) {
+  let reportSaved: (saved: boolean) => void = () => {}
+  return create<ChatInputState>()(
   persist(
-    (set, get) => ({
+    (set, get, api) => {
+    reportSaved = (saved) => {
+      if (get().draftsUnsaved === !saved) return
+      set({ draftsUnsaved: !saved })
+    }
+    const readStorage = () => runDetached("chat input storage read", Promise.resolve(api.persist.rehydrate()))
+    return {
       drafts: {},
       attachmentDrafts: {},
       sends: {},
@@ -145,6 +156,7 @@ export const useChatInputStore = create<ChatInputState>()(
       composerTexts: {},
       restorations: {},
       composerFiles: {},
+      draftsUnsaved: false,
 
       setDraft: (chatId, valueOrState, text) =>
         set((state) => {
@@ -233,14 +245,19 @@ export const useChatInputStore = create<ChatInputState>()(
         return sendId
       },
 
-      settleSend: (owner, sendId, outcome) => set((state) => settled(state, owner, sendId, outcome)),
+      settleSend: (owner, sendId, outcome) => {
+        readStorage()
+        set((state) => settled(state, owner, sendId, outcome))
+      },
 
-      restoreSend: (owner, sendId) =>
+      restoreSend: (owner, sendId) => {
+        readStorage()
         set((state) => {
           const send = (state.sends[owner] ?? NO_SENDS).find((held) => held.sendId === sendId)
           if (send === undefined || send.status === "pending" || composerHoldsMessage(state, owner)) return state
           return restored(state, owner, send)
-        }),
+        })
+      },
 
       dismissSend: (owner, sendId) => set((state) => ({ sends: withoutSend(state, owner, sendId) })),
 
@@ -250,10 +267,22 @@ export const useChatInputStore = create<ChatInputState>()(
           if (send === undefined || send.status !== "unconfirmed") return state
           return { sends: withoutSend(state, owner, sendId) }
         }),
-    }),
+    }
+    },
     {
-      name: "chat-input-drafts",
-      partialize: (state) => ({ drafts: state.drafts, attachmentDrafts: state.attachmentDrafts, sends: storedSends(state.sends) }),
+      name: CHAT_INPUT_STORAGE_KEY,
+      storage: createJSONStorage(() => mergingOwnerStorage(storage, tab, (saved) => reportSaved(saved))),
+      partialize: (state) => ({ drafts: state.drafts, attachmentDrafts: state.attachmentDrafts, sends: state.sends }),
     },
   ),
-)
+  )
+}
+
+export const useChatInputStore = createChatInputStore()
+
+export function followChatInputStorage(dom: DomPort, store: Pick<typeof useChatInputStore, "persist"> = useChatInputStore): () => void {
+  return dom.addWindowListener("storage", (event) => {
+    if (event.key !== null && event.key !== CHAT_INPUT_STORAGE_KEY) return
+    runDetached("chat input storage follow", Promise.resolve(store.persist.rehydrate()))
+  })
+}

@@ -439,3 +439,115 @@ test("a message the server took before a reload, whose reply was lost, is not of
   await expect(notSent(page)).toHaveCount(0)
   expect(sends.contents).toEqual(["J: tidy the footer"])
 })
+
+async function savedInBrowser(page: Page, text: string) {
+  await expect.poll(() => page.evaluate((needle) => Object.values(localStorage).some((value) => value.includes(needle)), text)).toBe(true)
+}
+
+async function reloadedComposer(page: Page, index: number) {
+  await page.reload()
+  await expect(composerOf(page)).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(chatIds[index] ?? "missing"))
+}
+
+for (const order of ["late reply first", "typing first"] as const) {
+  test(`two tabs open before a send, other chat of the same project (${order}): the message and file typed in the second tab survive a late failure of the first tab's send and a reload of both`, async ({ page, context }) => {
+    const other = await context.newPage()
+    await openChat(other, 1)
+    const sends = await routeSends(page)
+    await openChat(page, 0)
+    const before = (await promptsSent()).length
+    sends.policy = "hold"
+    await typeInto(page, "P: held in the first tab")
+    await page.keyboard.press("Enter")
+    await expect.poll(() => sends.held.length).toBe(1)
+    const typeInOther = async () => {
+      await attach(other, "p-other.txt", "other notes")
+      await typeInto(other, "Q: typed in the second tab")
+      await savedInBrowser(other, "Q: typed in the second tab")
+    }
+    if (order === "typing first") await typeInOther()
+    sends.held[0]?.reject("send failed")
+    await expect(composerOf(page)).toHaveText("P: held in the first tab")
+    await savedInBrowser(page, "P: held in the first tab")
+    if (order === "late reply first") await typeInOther()
+    await reloadedComposer(other, 1)
+    await reloadedComposer(page, 0)
+    await expect(composerOf(other)).toHaveText("Q: typed in the second tab")
+    await expect(chip(other, "p-other.txt")).toHaveCount(1)
+    await expect(composerOf(page)).toHaveText("P: held in the first tab")
+    await expect(chip(page, "p-other.txt")).toHaveCount(0)
+    expect(sends.contents).toEqual(["P: held in the first tab"])
+    expect((await promptsSent()).length).toBe(before)
+    await other.close()
+  })
+}
+
+for (const outcome of ["rejected", "recorded", "discarded"] as const) {
+  test(`two tabs open on the same chat before a send: a message and file typed in the second tab outlive the first tab's held send being ${outcome}, after a reload of both, and nothing is sent again`, async ({ page, context }) => {
+    const other = await context.newPage()
+    await openChat(other, 0)
+    const sends = await routeSends(page)
+    await openChat(page, 0)
+    const before = (await promptsSent()).length
+    sends.policy = "hold"
+    await typeInto(page, `R: held and ${outcome}`)
+    await page.keyboard.press("Enter")
+    await expect.poll(() => sends.held.length).toBe(1)
+    if (outcome === "discarded") {
+      sends.policy = "pass"
+      await reloadedComposer(page, 0)
+      await expect(notSent(page)).toContainText(`R: held and ${outcome}`)
+    }
+    await attach(other, "r-other.txt", "other notes")
+    await typeInto(other, "S: typed in the second tab")
+    await savedInBrowser(other, "S: typed in the second tab")
+    if (outcome === "rejected") sends.held[0]?.reject("send failed")
+    if (outcome === "recorded") sends.held[0]?.release()
+    if (outcome === "discarded") await notSent(page).getByRole("button", { name: /^Discard/ }).click()
+    if (outcome === "recorded") await expect(page.getByText(`Fixture agent reply: R: held and ${outcome}`)).toBeVisible()
+    else await expect(notSent(page)).toHaveCount(outcome === "rejected" ? 1 : 0)
+    await reloadedComposer(other, 0)
+    await reloadedComposer(page, 0)
+    for (const tab of [other, page]) {
+      await expect(composerOf(tab)).toHaveText("S: typed in the second tab")
+      await expect(chip(tab, "r-other.txt")).toHaveCount(1)
+      if (outcome === "rejected") await expect(notSent(tab)).toContainText(`R: held and ${outcome}`)
+      else await expect(notSent(tab)).toHaveCount(0)
+    }
+    const expectedPrompts = outcome === "recorded" ? before + 1 : before
+    expect((await promptsSent()).length).toBe(expectedPrompts)
+    expect(sends.contents).toEqual([`R: held and ${outcome}`])
+    await other.close()
+  })
+}
+
+test("when the browser refuses to save, the composer keeps the message, says a reload would lose it, and saves it once space is back", async ({ page }) => {
+  await openChat(page, 1)
+  const filled = await page.evaluate(() => {
+    let index = 0
+    for (const size of [256 * 1024, 16 * 1024, 1024, 64, 1]) {
+      const chunk = "x".repeat(size)
+      try {
+        for (;;) {
+          localStorage.setItem(`quota-filler-${index}`, chunk)
+          index += 1
+        }
+      } catch {
+        continue
+      }
+    }
+    return index
+  })
+  expect(filled).toBeGreaterThan(0)
+  await typeInto(page, "T: kept while storage is full")
+  await expect(page.getByRole("status").filter({ hasText: "This browser would not save the draft" })).toBeVisible()
+  await expect(composerOf(page)).toHaveText("T: kept while storage is full")
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith("quota-filler-")) localStorage.removeItem(key)
+  })
+  await typeInto(page, " and saved")
+  await expect(page.getByRole("status").filter({ hasText: "This browser would not save the draft" })).toHaveCount(0)
+  await reloadedComposer(page, 1)
+  await expect(composerOf(page)).toHaveText("T: kept while storage is full and saved")
+})

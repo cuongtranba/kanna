@@ -10,6 +10,7 @@ import { isAgentProvider, type SidebarChatRow, type SidebarData } from "../../sh
 import { newSessionComposerId, useChatPreferencesStore } from "../stores/chatPreferencesStore"
 import { useKannaStateStore } from "../stores/kannaStateStore"
 import { DEFAULT_SCOPE_VIEW, EMPTY_START_DRAFT, UNASSIGNED_OWNER, useSessionScopeStore, type SentStart, type StartOutcome, type UnconfirmedChoice } from "../stores/sessionScopeStore"
+import { UNSAVED_DRAFT_NOTICE } from "../stores/chatInputStore"
 import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
 import { copyWithFeedback, useCopied } from "../stores/copyFeedbackStore"
 import { clipboardAdapter } from "../adapters/clipboard.adapter"
@@ -367,7 +368,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
           onResolve={(sendId, choice) => resolveUnconfirmed(chosen.projectId, sendId, choice)}
         />
       ) : null}
-      {draftsUnsaved && (hasDraft || draft.unconfirmed !== null) ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">This browser would not save the draft, so a reload here would lose it. Copy it somewhere safe.</p> : null}
+      {draftsUnsaved && (hasDraft || draft.unconfirmed !== null) ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">{UNSAVED_DRAFT_NOTICE}</p> : null}
       {notice ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">{notice}</p> : null}
       {draft.error ? <p role="alert" className="mt-2 break-words px-1.5 text-xs text-destructive-text">{draft.error}{hasDraft ? " Your text is still here." : ""}</p> : null}
       {chosen && draft.startedChatId ? (

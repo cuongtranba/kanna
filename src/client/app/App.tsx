@@ -23,6 +23,7 @@ import { getChatSoundBurstCount, getNotificationTitle } from "./chatNotification
 import { cn } from "../lib/utils"
 import { SHELL_CONTENT_CARD_CLASS, SHELL_CONTENT_CARD_RAIL_HIDDEN_CLASS } from "../lib/shellChrome"
 import { selectIsAnySpawning, useNewSessionStore } from "../stores/newSessionStore"
+import { followChatInputStorage } from "../stores/chatInputStore"
 import { KannaSidebar } from "./KannaSidebar"
 import { useSidebarActions } from "./useSidebarActions"
 import { QuickSwitcher } from "../components/quick-switcher/QuickSwitcher"
@@ -465,6 +466,8 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   useEffect(() => {
     dom.setTitle(notificationTitle)
   }, [dom, location.key, notificationTitle])
+
+  useEffect(() => followChatInputStorage(dom), [dom])
 
   useWaitingChatTabs(state.sidebarData, state.sidebarReady)
   useInboxToasts()

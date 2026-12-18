@@ -41,7 +41,7 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, Dia
 import { Kbd } from "../ui/kbd"
 import { cn } from "../../lib/utils"
 import { useIsStandalone } from "../../hooks/useIsStandalone"
-import { useChatInputStore } from "../../stores/chatInputStore"
+import { UNSAVED_DRAFT_NOTICE, useChatInputStore } from "../../stores/chatInputStore"
 import {
   ChatTabScopedStore,
   type ComposerAttachment as StoreComposerAttachment,
@@ -306,6 +306,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
   const setDraft = useChatInputStore((state) => state.setDraft)
   const clearDraft = useChatInputStore((state) => state.clearDraft)
   const noteComposerText = useChatInputStore((state) => state.noteComposerText)
+  const draftsUnsaved = useChatInputStore((state) => state.draftsUnsaved)
   const {
     initializeComposerForChat,
     setChatComposerPlanMode,
@@ -811,6 +812,10 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
         ) : null}
 
         <HeldSends owner={composerChatId} projectId={projectId ?? null} />
+
+        {draftsUnsaved && (hasTextToSend || attachments.length > 0) ? (
+          <p role="status" className="mt-2 break-words px-1 text-xs text-warning-text">{UNSAVED_DRAFT_NOTICE}</p>
+        ) : null}
 
         {uploadError ? (
           <div className="mt-2 px-1 text-sm text-destructive">
