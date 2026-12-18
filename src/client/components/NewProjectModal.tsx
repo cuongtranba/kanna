@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react"
 import { DEFAULT_NEW_PROJECT_ROOT } from "../../shared/branding"
 import type { TimerPort } from "../ports/timerPort"
 import { timerAdapter } from "../adapters/timer.adapter"
+import { TOUCH_HIT_AREA } from "../app/ChatPage/detail/cardActions"
 import { Button } from "./ui/button"
 import {
   Dialog,
@@ -20,6 +21,7 @@ import {
   type NewProjectModalTab,
 } from "../stores/newProjectModalStore"
 import { fileNameOfPath } from "../lib/pathUtils"
+import { cn } from "../lib/utils"
 import type { ProjectRequest } from "../lib/projectRequest"
 
 export interface NewProjectModalPorts {
@@ -100,7 +102,7 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
               { value: "new" satisfies NewProjectModalTab, label: "New Folder" },
               { value: "existing" satisfies NewProjectModalTab, label: "Existing Path" },
             ]}
-            className="w-full mb-2"
+            className="w-full mb-4"
             optionClassName="flex-1 justify-center"
           />
 
@@ -144,7 +146,7 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
             </label>
           )}
         </DialogBody>
-        <Button className="w-full justify-start leading-[1.45]" onClick={handleSubmit} disabled={!canSubmit}>
+        <Button className={cn(TOUCH_HIT_AREA, "w-full justify-start leading-[1.45] max-md:min-h-0")} onClick={handleSubmit} disabled={!canSubmit}>
           <WorkspaceIcon name="plus" />
           Create project
         </Button>

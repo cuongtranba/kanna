@@ -121,3 +121,29 @@ test("the phone tab switcher works from the keyboard alone", async ({ page }) =>
   await expect(header.locator("[data-active-destination]")).not.toHaveText("Projects")
   await expect(page.locator("[data-phone-tab-list]")).toHaveCount(0)
 })
+
+test("on a phone the New project dialog keeps a 44px tap target on Create, which stays disabled until a name is typed", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.goto(boot.baseUrl)
+  await openFromRail(page, "Projects")
+  await page.getByRole("button", { name: "New project" }).first().click()
+  const dialog = page.getByRole("dialog", { name: "New project" })
+  await expect(dialog).toBeVisible()
+  await dialog.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)))
+  const create = dialog.getByRole("button", { name: "Create project" })
+  await expect(create).toBeDisabled()
+  await dialog.getByRole("textbox", { name: "Project name" }).fill("tap target")
+  await expect(create).toBeEnabled()
+  const tapsWithin44px = await create.evaluate((element) => {
+    const rect = element.getBoundingClientRect()
+    const x = rect.left + rect.width / 2
+    const y = rect.top + rect.height / 2
+    return [[x, y - 21.5], [x, y + 21.5]].every(([px, py]) => {
+      const hit = document.elementFromPoint(px ?? 0, py ?? 0)
+      return hit !== null && element.contains(hit)
+    })
+  })
+  expect(tapsWithin44px).toBe(true)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+})
