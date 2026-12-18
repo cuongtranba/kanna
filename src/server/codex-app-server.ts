@@ -14,10 +14,6 @@ import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "#server/harn
 import {
   type ContextCompactedNotification,
   type CodexRequestId,
-  type CommandExecutionApprovalDecision,
-  type CommandExecutionRequestApprovalResponse,
-  type FileChangeApprovalDecision,
-  type FileChangeRequestApprovalResponse,
   type InitializeParams,
   type ItemCompletedNotification,
   type ItemStartedNotification,
@@ -37,6 +33,7 @@ import {
   type TurnInterruptParams,
   type TurnStartParams,
   type TurnSteerParams,
+  isJsonRpcRequest,
   isJsonRpcResponse,
   isServerNotification,
   isServerRequest,
@@ -64,7 +61,8 @@ import {
   DEFERRED_DYNAMIC_TOOLS,
 } from "#server/codex-transcript-translator.ts"
 import { toAskUserQuestionRawInput, toToolRequestUserInputResponse } from "#server/codex-tool-payloads.ts"
-import { answersFor, codexApprovalDecision, codexApprovalQuestion, codexBoundaryKey, codexThreadPolicy, codexTurnPolicy } from "#server/codex-boundary.ts"
+import { answersFor, codexApprovalDecision, codexApprovalQuestion, codexBoundaryKey, codexThreadPolicy, codexTurnPolicy, type CodexApprovalAsk, type CodexApprovalDecision } from "#server/codex-boundary.ts"
+import { answerApprovalRequest, refuseUnknownServerRequest } from "#server/codex-approval-request.ts"
 import type { HarnessBoundary } from "#server/harness-boundary.ts"
 import { answerDynamicToolCall, type CodexKannaTools } from "#server/codex-dynamic-tool-call.ts"
 import { decodeNestedId, type CodexRequestParams, type OutgoingCodexMessage } from "#server/codex-app-server-decode.ts"
@@ -517,6 +515,11 @@ export class CodexAppServerManager {
           continue
         }
 
+        if (isJsonRpcRequest(parsed)) {
+          this.writeMessage(context, refuseUnknownServerRequest(parsed))
+          continue
+        }
+
         if (isServerNotification(parsed)) {
           void this.handleNotification(context, parsed)
         }
@@ -589,32 +592,8 @@ export class CodexAppServerManager {
       return
     }
 
-    if (request.method === "item/commandExecution/requestApproval") {
-      const decision = await this.decideApproval(context, pendingTurn, {
-        requestId: request.id,
-        kind: "command_execution",
-        params: request.params,
-      })
-      this.writeMessage(context, {
-        id: request.id,
-        result: {
-          decision,
-        } satisfies CommandExecutionRequestApprovalResponse,
-      })
-      return
-    }
-
-    const decision = await this.decideApproval(context, pendingTurn, {
-      requestId: request.id,
-      kind: "file_change",
-      params: request.params,
-    })
-    this.writeMessage(context, {
-      id: request.id,
-      result: {
-        decision,
-      } satisfies FileChangeRequestApprovalResponse,
-    })
+    const result = await answerApprovalRequest(request, (approval) => this.decideApproval(context, pendingTurn, approval))
+    this.writeMessage(context, { id: request.id, result })
   }
 
   private async askUser(
@@ -645,8 +624,8 @@ export class CodexAppServerManager {
   private async decideApproval(
     context: SessionContext,
     pendingTurn: PendingTurn,
-    request: Parameters<NonNullable<PendingTurn["onApprovalRequest"]>>[0],
-  ): Promise<CommandExecutionApprovalDecision & FileChangeApprovalDecision> {
+    request: Parameters<CodexApprovalAsk>[0],
+  ): Promise<CodexApprovalDecision> {
     if (pendingTurn.onApprovalRequest) return await pendingTurn.onApprovalRequest(request)
     if (context.boundary === undefined) return "decline"
     const question = codexApprovalQuestion(request)

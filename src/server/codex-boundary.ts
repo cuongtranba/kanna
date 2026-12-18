@@ -8,6 +8,7 @@ import type {
   FileChangeApprovalDecision,
   FileChangeRequestApprovalParams,
   ToolRequestUserInputQuestion,
+  CodexRequestId,
 } from "#server/codex-app-server-protocol.ts"
 
 export const CODEX_APPROVAL_ALLOW_ONCE = "Allow once"
@@ -45,11 +46,25 @@ export function codexBoundaryKey(boundary: HarnessBoundary | undefined): string 
   return JSON.stringify(boundary ?? null)
 }
 
+export interface McpToolApprovalParams {
+  itemId: string
+  serverName: string
+  message: string
+}
+
 export type CodexApprovalRequest =
   | { kind: "command_execution"; params: CommandExecutionRequestApprovalParams }
   | { kind: "file_change"; params: FileChangeRequestApprovalParams }
+  | { kind: "mcp_tool_call"; params: McpToolApprovalParams }
+
+export type CodexApprovalDecision = CommandExecutionApprovalDecision & FileChangeApprovalDecision
+
+export type CodexApprovalAsk = (request: CodexApprovalRequest & { requestId: CodexRequestId }) => Promise<CodexApprovalDecision>
 
 function describeApproval(request: CodexApprovalRequest): string {
+  if (request.kind === "mcp_tool_call") {
+    return `Codex wants to call a tool from the MCP server ${request.params.serverName}. ${request.params.message}`.trim()
+  }
   const reason = request.params.reason ? ` Reason: ${request.params.reason}` : ""
   if (request.kind === "command_execution") {
     const where = request.params.cwd ? ` in ${request.params.cwd}` : ""
@@ -74,9 +89,7 @@ export function codexApprovalQuestion(request: CodexApprovalRequest): ToolReques
   }
 }
 
-export function codexApprovalDecision(
-  answers: readonly string[],
-): CommandExecutionApprovalDecision & FileChangeApprovalDecision {
+export function codexApprovalDecision(answers: readonly string[]): CodexApprovalDecision {
   if (answers[0] === CODEX_APPROVAL_ALLOW_ONCE) return "accept"
   if (answers[0] === CODEX_APPROVAL_ALLOW_SESSION) return "acceptForSession"
   return "decline"
