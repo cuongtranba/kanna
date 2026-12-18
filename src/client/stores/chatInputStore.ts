@@ -25,6 +25,7 @@ export type HeldSendStatus = "pending" | "failed" | "unconfirmed"
 
 export interface HeldSend {
   readonly sendId: string
+  readonly draftVersion?: string
   readonly text: string
   readonly lexicalState?: SerializedEditorState
   readonly attachments: readonly UploadedAttachment[]
@@ -43,6 +44,7 @@ export interface SendSnapshot {
 
 export interface OtherDraft {
   readonly slot: string
+  readonly version: string
   readonly text: string
   readonly lexicalState?: SerializedEditorState
   readonly attachments: readonly UploadedAttachment[]
@@ -68,6 +70,7 @@ function normalizeDraft(value: PersistedDraft | undefined): DraftEntry | null {
 interface ChatInputState {
   drafts: Record<string, PersistedDraft>
   attachmentDrafts: Record<string, UploadedAttachment[]>
+  draftVersions: Readonly<Record<string, string>>
   sends: Readonly<Record<string, readonly HeldSend[]>>
   revisions: Readonly<Record<string, number>>
   composerTexts: Readonly<Record<string, string>>
@@ -99,7 +102,7 @@ interface ChatInputState {
   discardOtherDraft: (owner: string, slot: string) => void
 }
 
-type Patch = Partial<Pick<ChatInputState, "drafts" | "attachmentDrafts" | "sends" | "revisions" | "composerTexts" | "restorations" | "otherDrafts">>
+type Patch = Partial<Pick<ChatInputState, "drafts" | "attachmentDrafts" | "draftVersions" | "sends" | "revisions" | "composerTexts" | "restorations" | "otherDrafts">>
 
 type ComposerView = Pick<ChatInputState, "drafts" | "attachmentDrafts" | "composerTexts" | "composerFiles">
 
@@ -117,15 +120,33 @@ function withoutSend(state: ChatInputState, owner: string, sendId: string): Read
 
 type Restorable = Pick<HeldSend, "text" | "lexicalState" | "attachments">
 
-function intoComposer(state: ChatInputState, owner: string, message: Restorable): Patch {
+function versionsFor(state: Pick<ChatInputState, "draftVersions">, owner: string, holds: boolean, version: string | undefined): Readonly<Record<string, string>> {
+  if (!holds) return omitKey(state.draftVersions, owner)
+  return { ...state.draftVersions, [owner]: version ?? state.draftVersions[owner] ?? generateUUID() }
+}
+
+function intoComposer(state: ChatInputState, owner: string, message: Restorable, version: string = generateUUID()): Patch {
   const draft: DraftEntry = message.lexicalState ? { text: message.text, lexicalState: message.lexicalState } : { text: message.text }
   return {
     drafts: message.text ? { ...state.drafts, [owner]: draft } : omitKey(state.drafts, owner),
     attachmentDrafts: message.attachments.length === 0 ? omitKey(state.attachmentDrafts, owner) : { ...state.attachmentDrafts, [owner]: [...message.attachments] },
+    draftVersions: versionsFor(state, owner, message.text.length > 0 || message.attachments.length > 0, version),
     revisions: { ...state.revisions, [owner]: (state.revisions[owner] ?? 0) + 1 },
     composerTexts: { ...state.composerTexts, [owner]: message.text },
     restorations: { ...state.restorations, [owner]: (state.restorations[owner] ?? 0) + 1 },
   }
+}
+
+function withoutDraftText(state: ChatInputState, owner: string): Patch {
+  return { drafts: omitKey(state.drafts, owner), draftVersions: versionsFor(state, owner, (state.attachmentDrafts[owner]?.length ?? 0) > 0, undefined) }
+}
+
+function withoutDraftFiles(state: ChatInputState, owner: string): Patch {
+  return { attachmentDrafts: omitKey(state.attachmentDrafts, owner), draftVersions: versionsFor(state, owner, normalizeDraft(state.drafts[owner]) !== null, undefined) }
+}
+
+function sameFileIds(before: readonly UploadedAttachment[], after: readonly UploadedAttachment[]): boolean {
+  return before.length === after.length && before.every((attachment, index) => attachment.id === after[index]?.id)
 }
 
 function restored(state: ChatInputState, owner: string, send: HeldSend): Patch {
@@ -141,9 +162,11 @@ function versionLeftAfterSend(state: ChatInputState, owner: string, snapshot: Se
   const draft = normalizeDraft(state.drafts[owner])
   const sentFiles = new Set(snapshot.attachments.map((attachment) => attachment.id))
   const files = (state.attachmentDrafts[owner] ?? []).filter((attachment) => !sentFiles.has(attachment.id))
+  const textLeft = draft !== null && draft.text !== snapshot.text
   return {
-    drafts: draft === null || draft.text === snapshot.text ? omitKey(state.drafts, owner) : state.drafts,
+    drafts: textLeft ? state.drafts : omitKey(state.drafts, owner),
     attachmentDrafts: files.length === 0 ? omitKey(state.attachmentDrafts, owner) : { ...state.attachmentDrafts, [owner]: files },
+    draftVersions: versionsFor(state, owner, textLeft || files.length > 0, undefined),
   }
 }
 
@@ -193,6 +216,7 @@ export function createChatInputStore(storage: StoragePort = localStorageAdapter,
     return {
       drafts: {},
       attachmentDrafts: {},
+      draftVersions: {},
       sends: {},
       revisions: {},
       composerTexts: {},
@@ -203,48 +227,28 @@ export function createChatInputStore(storage: StoragePort = localStorageAdapter,
 
       setDraft: (chatId, valueOrState, text) =>
         set((state) => {
-          let entry: PersistedDraft
-
-          if (typeof valueOrState === "string") {
-            if (!valueOrState) {
-              return { drafts: omitKey(state.drafts, chatId) }
-            }
-            entry = { text: valueOrState }
-          } else {
-            const plainText = text ?? ""
-            if (!plainText) {
-              return { drafts: omitKey(state.drafts, chatId) }
-            }
-            entry = { text: plainText, lexicalState: valueOrState }
-          }
-
-          return { drafts: { ...state.drafts, [chatId]: entry } }
+          const plainText = typeof valueOrState === "string" ? valueOrState : text ?? ""
+          if (!plainText) return withoutDraftText(state, chatId)
+          const entry: PersistedDraft = typeof valueOrState === "string" ? { text: plainText } : { text: plainText, lexicalState: valueOrState }
+          const edited = normalizeDraft(state.drafts[chatId])?.text !== plainText
+          return { drafts: { ...state.drafts, [chatId]: entry }, draftVersions: versionsFor(state, chatId, true, edited ? generateUUID() : undefined) }
         }),
 
-      clearDraft: (chatId) =>
-        set((state) => {
-          return { drafts: omitKey(state.drafts, chatId) }
-        }),
+      clearDraft: (chatId) => set((state) => withoutDraftText(state, chatId)),
 
       getDraft: (chatId) => normalizeDraft(get().drafts[chatId]),
 
       setAttachmentDrafts: (chatId, attachments) =>
         set((state) => {
-          if (attachments.length === 0) {
-            return { attachmentDrafts: omitKey(state.attachmentDrafts, chatId) }
-          }
+          if (attachments.length === 0) return withoutDraftFiles(state, chatId)
+          const edited = !sameFileIds(state.attachmentDrafts[chatId] ?? [], attachments)
           return {
-            attachmentDrafts: {
-              ...state.attachmentDrafts,
-              [chatId]: attachments,
-            },
+            attachmentDrafts: { ...state.attachmentDrafts, [chatId]: attachments },
+            draftVersions: versionsFor(state, chatId, true, edited ? generateUUID() : undefined),
           }
         }),
 
-      clearAttachmentDrafts: (chatId) =>
-        set((state) => {
-          return { attachmentDrafts: omitKey(state.attachmentDrafts, chatId) }
-        }),
+      clearAttachmentDrafts: (chatId) => set((state) => withoutDraftFiles(state, chatId)),
 
       getAttachmentDrafts: (chatId) => get().attachmentDrafts[chatId] ?? [],
 
@@ -252,7 +256,7 @@ export function createChatInputStore(storage: StoragePort = localStorageAdapter,
         set((state) => {
           const kept = <T,>(record: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(record).filter(([chatId]) => !chatIds.includes(chatId)))
           persisted.forget(chatIds)
-          return { drafts: kept(state.drafts), attachmentDrafts: kept(state.attachmentDrafts), sends: kept(state.sends), otherDrafts: kept(state.otherDrafts) }
+          return { drafts: kept(state.drafts), attachmentDrafts: kept(state.attachmentDrafts), draftVersions: kept(state.draftVersions), sends: kept(state.sends), otherDrafts: kept(state.otherDrafts) }
         }),
 
       noteComposerText: (owner, text) =>
@@ -277,7 +281,8 @@ export function createChatInputStore(storage: StoragePort = localStorageAdapter,
         const sendId = generateUUID()
         set((state) => {
           const revision = (state.revisions[owner] ?? 0) + 1
-          const send: HeldSend = { ...snapshot, sendId, revision, status: "pending", error: null }
+          const draftVersion = state.draftVersions[owner]
+          const send: HeldSend = { ...snapshot, sendId, revision, status: "pending", error: null, ...(draftVersion === undefined ? {} : { draftVersion }) }
           return {
             ...versionLeftAfterSend(state, owner, snapshot),
             sends: { ...state.sends, [owner]: [...(state.sends[owner] ?? NO_SENDS), send] },
@@ -315,7 +320,7 @@ export function createChatInputStore(storage: StoragePort = localStorageAdapter,
         const state = get()
         const other = (state.otherDrafts[owner] ?? []).find((draft) => draft.slot === slot)
         if (other === undefined || composerHoldsMessage(state, owner) || !persisted.claim(owner, slot)) return
-        set((current) => ({ ...intoComposer(current, owner, other), ...withoutOther(current, owner, slot) }))
+        set((current) => ({ ...intoComposer(current, owner, other, other.version), ...withoutOther(current, owner, slot) }))
       },
 
       discardOtherDraft: (owner, slot) => {
@@ -327,7 +332,7 @@ export function createChatInputStore(storage: StoragePort = localStorageAdapter,
     {
       name: CHAT_INPUT_STORAGE_KEY,
       storage: createJSONStorage(() => persisted),
-      partialize: (state) => ({ drafts: state.drafts, attachmentDrafts: state.attachmentDrafts, sends: state.sends }),
+      partialize: (state) => ({ drafts: state.drafts, attachmentDrafts: state.attachmentDrafts, draftVersions: state.draftVersions, sends: state.sends }),
       onRehydrateStorage: () => () => clearGoneComposers(),
     },
   ),

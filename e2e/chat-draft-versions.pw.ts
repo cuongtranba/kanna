@@ -1,0 +1,166 @@
+import { test, expect, type Locator, type Page } from "@playwright/test"
+import { bootKanna, type KannaBoot } from "./boot"
+import { fixtureAgentPrompts } from "./fixture-agent"
+import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
+import { wsCommand } from "./ws-command"
+
+let boot: KannaBoot | undefined
+const chatIds: string[] = []
+
+test.beforeAll(async ({ browser }) => {
+  boot = await bootKanna({ agent: "fixture", seed: async (home) => { await seedWorkspace(home, 0) } })
+  const page = await browser.newPage()
+  await page.goto(boot.baseUrl)
+  await page.waitForSelector("[data-sidebar]", { state: "attached" })
+  const sessions = fixtureSessions(0).filter((session) => session.project === "work/alpha/kanna-app").slice(0, 2)
+  const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: sessions.map((session) => session.id) }))
+  for (const result of imported.result?.results ?? []) if (result.chatId) chatIds.push(result.chatId)
+  await page.close()
+  if (chatIds.length < 2) throw new Error(`import failed: ${JSON.stringify(imported)}`)
+})
+
+test.afterAll(async () => {
+  await boot?.stop()
+})
+
+function composerOf(page: Page): Locator {
+  return page.getByRole("textbox", { name: "Chat input" })
+}
+
+function otherDraft(page: Page): Locator {
+  return page.getByRole("group", { name: "Draft from another tab" })
+}
+
+function chip(page: Page, name: string): Locator {
+  return page.getByRole("button", { name: new RegExp(`^Remove ${name.replace(".", "\\.")}`) })
+}
+
+async function openChat(page: Page, index: number) {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto(`${boot.baseUrl}/chat/${chatIds[index]}`)
+  await composerOf(page).click()
+}
+
+async function attach(page: Page, name: string, body: string) {
+  const chooser = page.waitForEvent("filechooser")
+  await page.getByRole("button", { name: "Add attachment" }).click()
+  await (await chooser).setFiles({ name, mimeType: "text/plain", buffer: Buffer.from(body) })
+  await expect(chip(page, name)).toBeVisible()
+}
+
+async function typeInto(page: Page, text: string) {
+  await composerOf(page).click()
+  await page.keyboard.insertText(text)
+}
+
+async function savedInBrowser(page: Page, text: string) {
+  await expect.poll(() => page.evaluate((needle) => Object.values(localStorage).some((value) => value.includes(needle)), text)).toBe(true)
+}
+
+async function storedCopies(page: Page, index: number, needle: string): Promise<number> {
+  return await page.evaluate(({ chatId, text }) => {
+    const parsed = JSON.parse(localStorage.getItem("chat-input-drafts") ?? "{}")
+    const slots = parsed?.state?.drafts?.[chatId] ?? {}
+    return Object.values(slots).filter((slot) => JSON.stringify(slot).includes(text)).length
+  }, { chatId: chatIds[index] ?? "missing", text: needle })
+}
+
+async function rawStorage(page: Page): Promise<string> {
+  return await page.evaluate(() => localStorage.getItem("chat-input-drafts") ?? "")
+}
+
+async function promptsSent(): Promise<string[]> {
+  if (!boot) throw new Error("boot failed")
+  return await fixtureAgentPrompts(boot.kannaHome)
+}
+
+async function holdStorageSync(page: Page) {
+  await page.addInitScript(() => {
+    window.addEventListener("storage", (event) => {
+      if (Reflect.get(window, "__holdDraftSync") === true) event.stopImmediatePropagation()
+    }, true)
+  })
+}
+
+async function setStale(page: Page, stale: boolean) {
+  await page.evaluate((hold) => {
+    Reflect.set(window, "__holdDraftSync", hold)
+    if (!hold) window.dispatchEvent(new StorageEvent("storage", { key: "chat-input-drafts" }))
+  }, stale)
+}
+
+async function reloaded(page: Page) {
+  await page.reload()
+  await expect(composerOf(page)).toBeVisible()
+  await page.waitForLoadState("networkidle")
+}
+
+for (const shape of ["with a file in the sending tab only", "identical in both tabs"] as const) {
+  test(`regression: two tabs open before either typed keep the second tab's own "OK" when the first sends its "OK" ${shape}`, async ({ page, context }) => {
+    const other = await context.newPage()
+    await openChat(page, 1)
+    await openChat(other, 1)
+    if (shape === "with a file in the sending tab only") await attach(page, "ok-first.txt", "first notes")
+    await typeInto(page, "OK")
+    await typeInto(other, "OK")
+    await savedInBrowser(page, "OK")
+    await expect.poll(() => storedCopies(page, 1, "OK")).toBe(2)
+    const before = (await promptsSent()).length
+    await composerOf(page).press("Enter")
+    await expect(page.getByText("Fixture agent reply: OK").first()).toBeVisible()
+    await expect(composerOf(page)).toHaveText("")
+    await expect(composerOf(other)).toHaveText("OK")
+    await expect.poll(() => storedCopies(other, 1, "OK")).toBe(1)
+    await reloaded(other)
+    await expect(composerOf(other)).toHaveText("OK")
+    await expect(chip(other, "ok-first.txt")).toHaveCount(0)
+    expect(await storedCopies(other, 1, "OK")).toBe(1)
+    expect((await promptsSent()).length).toBe(before + 1)
+    await composerOf(other).fill("")
+    await expect.poll(() => storedCopies(other, 1, "OK")).toBe(0)
+    await other.close()
+  })
+}
+
+test("regression: a draft and file a newer tab inherited and sent stay gone in an older tab that missed 32 more sends elsewhere, its later draft B is kept, and nothing is sent twice", async ({ page, context }) => {
+  test.setTimeout(240_000)
+  const text = "A: inherited and sent from the newer tab"
+  await holdStorageSync(page)
+  await openChat(page, 1)
+  await attach(page, "a-inherited.txt", "inherited notes")
+  await typeInto(page, text)
+  await savedInBrowser(page, text)
+  await setStale(page, true)
+  const other = await context.newPage()
+  await openChat(other, 1)
+  await expect(composerOf(other)).toHaveText(text)
+  await expect(chip(other, "a-inherited.txt")).toHaveCount(1)
+  const before = (await promptsSent()).length
+  await composerOf(other).press("Enter")
+  await expect(other.getByText(`Fixture agent reply: ${text}`)).toBeVisible()
+  await openChat(other, 0)
+  for (let index = 0; index < 32; index += 1) {
+    await typeInto(other, `other chat send ${index}`)
+    await composerOf(other).press("Enter")
+    await expect(composerOf(other)).toHaveText("")
+  }
+  await expect.poll(async () => (await promptsSent()).length, { timeout: 120_000 }).toBe(before + 33)
+  await expect(composerOf(page)).toHaveText(text)
+  await setStale(page, false)
+  await expect(composerOf(page)).toHaveText("")
+  await expect(chip(page, "a-inherited.txt")).toHaveCount(0)
+  await expect.poll(() => storedCopies(page, 1, text)).toBe(0)
+  expect(await rawStorage(page)).not.toContain(text)
+  await reloaded(page)
+  await expect(composerOf(page)).toHaveText("")
+  await expect(otherDraft(page)).toHaveCount(0)
+  await typeInto(page, "B: typed in the older tab afterwards")
+  await savedInBrowser(page, "B: typed in the older tab afterwards")
+  await reloaded(page)
+  await expect(composerOf(page)).toHaveText("B: typed in the older tab afterwards")
+  expect(await storedCopies(page, 1, text)).toBe(0)
+  expect((await promptsSent()).filter((prompt) => prompt.includes(text)).length).toBe(1)
+  await composerOf(page).fill("")
+  await other.close()
+})

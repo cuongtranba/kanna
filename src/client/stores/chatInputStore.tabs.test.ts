@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { makeFakeStoragePort, type FakeStoragePort } from "../adapters/testing/makeFakePorts"
-import { createChatInputStore } from "./chatInputStore"
+import { CHAT_INPUT_STORAGE_KEY, createChatInputStore } from "./chatInputStore"
 import type { UploadedAttachment } from "../../shared/types"
 import { NEW_CHAT_COMPOSER_ID } from "./chatPreferencesStore"
 
@@ -366,5 +366,155 @@ describe("a draft another tab sent or discarded stays gone in the tab that saved
     expect(first.getState().getDraft("chat-x")).toBeNull()
     expect(first.getState().getDraft("chat-y")?.text).toBe("A")
     expect(reopen("tab-3").getState().getDraft("chat-y")?.text).toBe("A")
+  })
+})
+
+describe("each draft version is consumed only by its own send or discard", () => {
+  const FILE_G: UploadedAttachment = { ...FILE, id: "attachment-g", displayName: "g.txt", absolutePath: "/tmp/project/.kanna/uploads/g.txt", relativePath: "./.kanna/uploads/g.txt", contentUrl: "/api/projects/project-1/uploads/g.txt/content" }
+  const textsIn = (state: ReturnType<ReturnType<typeof createChatInputStore>["getState"]>, owner: string) => [state.getDraft(owner)?.text, ...(state.otherDrafts[owner] ?? []).map((draft) => draft.text)].filter((text) => text !== undefined)
+
+  const independent: ReadonlyArray<readonly [string, readonly UploadedAttachment[], readonly UploadedAttachment[]]> = [
+    ["the first with a file and the second without", [FILE_B], []],
+    ["both identical without files", [], []],
+    ["the second holding a subset of the first's files", [FILE_B, FILE_G], [FILE_B]],
+  ]
+  for (const [shape, sentFiles, keptFiles] of independent) {
+    test(`two tabs open before either typed keep the second tab's own "OK" when the first sends its "OK", ${shape}`, () => {
+      const { first, second, reopen } = sharedTabs()
+      first.getState().setDraft("chat-x", "OK")
+      if (sentFiles.length > 0) first.getState().setAttachmentDrafts("chat-x", [...sentFiles])
+      second.getState().setDraft("chat-x", "OK")
+      if (keptFiles.length > 0) second.getState().setAttachmentDrafts("chat-x", [...keptFiles])
+      const sendId = first.getState().beginSend("chat-x", { text: "OK", attachments: [...sentFiles], projectId: "project-1" })
+      first.getState().clearAttachmentDrafts("chat-x")
+      first.getState().settleSend("chat-x", sendId, { kind: "sent" })
+      void second.persist.rehydrate()
+      expect(second.getState().getDraft("chat-x")?.text).toBe("OK")
+      expect(second.getState().getAttachmentDrafts("chat-x")).toEqual(keptFiles)
+      const later = reopen("tab-3").getState()
+      expect(textsIn(later, "chat-x")).toEqual(["OK"])
+      expect(later.getAttachmentDrafts("chat-x")).toEqual(keptFiles)
+    })
+  }
+
+  test("a draft a newer tab inherited and sent stays gone in the stale tab even after 32 more sends in other chats", () => {
+    const { first, reopen } = sharedTabs()
+    first.getState().setDraft("chat-x", "A")
+    first.getState().setAttachmentDrafts("chat-x", [FILE_B])
+    const second = reopen("tab-2")
+    expect(second.getState().getDraft("chat-x")?.text).toBe("A")
+    const sendId = second.getState().beginSend("chat-x", { text: "A", attachments: [FILE_B], projectId: "project-1" })
+    second.getState().clearAttachmentDrafts("chat-x")
+    second.getState().settleSend("chat-x", sendId, { kind: "sent" })
+    for (let index = 0; index < 32; index += 1) {
+      const owner = `chat-o${index}`
+      second.getState().setDraft(owner, `other ${index}`)
+      const other = second.getState().beginSend(owner, { text: `other ${index}`, attachments: [], projectId: "project-1" })
+      second.getState().settleSend(owner, other, { kind: "sent" })
+    }
+    void first.persist.rehydrate()
+    expect(first.getState().getDraft("chat-x")).toBeNull()
+    expect(first.getState().getAttachmentDrafts("chat-x")).toEqual([])
+    expect(textsIn(reopen("tab-3").getState(), "chat-x")).toEqual([])
+  })
+
+  test("storage keeps neither the text nor the file ids of a draft once it was sent or discarded", () => {
+    const { shared, first, second, reopen } = sharedTabs()
+    first.getState().setDraft("chat-x", "secret sent words")
+    first.getState().setAttachmentDrafts("chat-x", [FILE_B])
+    second.getState().setDraft("chat-x", "B")
+    void second.persist.rehydrate()
+    const offered = second.getState().otherDrafts["chat-x"] ?? []
+    second.getState().discardOtherDraft("chat-x", offered[0]?.slot ?? "")
+    const third = reopen("tab-3")
+    third.getState().setDraft("chat-y", "secret discarded words")
+    const sendId = third.getState().beginSend("chat-y", { text: "secret discarded words", attachments: [], projectId: "project-1" })
+    third.getState().settleSend("chat-y", sendId, { kind: "sent" })
+    void first.persist.rehydrate()
+    const raw = shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? ""
+    expect(raw).not.toContain("secret")
+    expect(raw).not.toContain(FILE_B.id)
+    expect(first.getState().getDraft("chat-x")).toBeNull()
+  })
+
+  test("drafts saved before versions existed still load, keep their files, and drop the old plaintext record of gone drafts on the next write", () => {
+    const shared = makeFakeStoragePort()
+    shared.setItem(CHAT_INPUT_STORAGE_KEY, JSON.stringify({ version: 0, state: { drafts: { "chat-x": { "tab-old": { text: "kept from before" } } }, attachmentDrafts: { "chat-x": { "tab-old": [FILE] } }, goneDrafts: [{ owner: "chat-z", text: "old sent text", files: [] }] } }))
+    const tab = createChatInputStore(shared, "tab-new")
+    expect(tab.getState().getDraft("chat-x")?.text).toBe("kept from before")
+    expect(tab.getState().getAttachmentDrafts("chat-x")).toEqual([FILE])
+    tab.getState().setDraft("chat-y", "new")
+    expect(shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? "").not.toContain("old sent text")
+    const sendId = tab.getState().beginSend("chat-x", { text: "kept from before", attachments: [FILE], projectId: "project-1" })
+    tab.getState().settleSend("chat-x", sendId, { kind: "sent" })
+    expect(createChatInputStore(shared, "tab-later").getState().getDraft("chat-x")).toBeNull()
+  })
+
+  test("a draft B the stale tab typed over the inherited A, before or after a reload, survives the newer tab sending A", () => {
+    const { first, reopen } = sharedTabs()
+    first.getState().setDraft("chat-x", "A")
+    const second = reopen("tab-2")
+    first.getState().setDraft("chat-x", "B before the send")
+    const sendId = second.getState().beginSend("chat-x", { text: "A", attachments: [], projectId: "project-1" })
+    second.getState().settleSend("chat-x", sendId, { kind: "sent" })
+    void first.persist.rehydrate()
+    expect(first.getState().getDraft("chat-x")?.text).toBe("B before the send")
+    const reloaded = reopen("tab-1b")
+    expect(textsIn(reloaded.getState(), "chat-x")).toEqual(["B before the send"])
+    reloaded.getState().setDraft("chat-x", "B after the reload")
+    reloaded.getState().setAttachmentDrafts("chat-x", [FILE])
+    expect(textsIn(reopen("tab-4").getState(), "chat-x")).toEqual(["B after the reload"])
+  })
+
+  test("a file that finishes uploading into B after A was sent from another tab stays with B", () => {
+    const { first, reopen } = sharedTabs()
+    first.getState().setDraft("chat-x", "A")
+    const second = reopen("tab-2")
+    const sendId = second.getState().beginSend("chat-x", { text: "A", attachments: [], projectId: "project-1" })
+    first.getState().setDraft("chat-x", "B")
+    second.getState().settleSend("chat-x", sendId, { kind: "sent" })
+    first.getState().setAttachmentDrafts("chat-x", [FILE])
+    void first.persist.rehydrate()
+    expect(first.getState().getDraft("chat-x")?.text).toBe("B")
+    expect(first.getState().getAttachmentDrafts("chat-x")).toEqual([FILE])
+    const later = reopen("tab-3").getState()
+    expect(textsIn(later, "chat-x")).toEqual(["B"])
+    expect(later.getAttachmentDrafts("chat-x")).toEqual([FILE])
+  })
+
+  test("a late rejection of A sent from the newer tab offers A back only there and never re-sends it, while the stale tab stays empty", () => {
+    const { first, reopen } = sharedTabs()
+    first.getState().setDraft("chat-x", "A")
+    const second = reopen("tab-2")
+    const sendId = second.getState().beginSend("chat-x", { text: "A", attachments: [], projectId: "project-1" })
+    void first.persist.rehydrate()
+    second.getState().settleSend("chat-x", sendId, { kind: "failed", message: "rejected" })
+    void first.persist.rehydrate()
+    expect(first.getState().getDraft("chat-x")).toBeNull()
+    expect(second.getState().getDraft("chat-x")?.text).toBe("A")
+    expect(second.getState().sends["chat-x"] ?? []).toEqual([])
+    expect(textsIn(reopen("tab-3").getState(), "chat-x")).toEqual(["A"])
+  })
+
+  test("a message a later failure put back, inherited again after both tabs reload, is stored once and shown in both tabs", () => {
+    const { shared, first, reopen } = sharedTabs()
+    first.getState().setDraft("chat-x", "A: rejected later")
+    first.getState().setAttachmentDrafts("chat-x", [FILE_B])
+    const second = reopen("tab-2")
+    const sendId = second.getState().beginSend("chat-x", { text: "A: rejected later", attachments: [FILE_B], projectId: "project-1" })
+    second.getState().clearAttachmentDrafts("chat-x")
+    second.getState().settleSend("chat-x", sendId, { kind: "failed", message: "send failed" })
+    expect(second.getState().getDraft("chat-x")?.text).toBe("A: rejected later")
+    const firstAgain = reopen("tab-1b")
+    const secondAgain = reopen("tab-2b")
+    void firstAgain.persist.rehydrate()
+    const stored = JSON.parse(shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? "{}")
+    const copies = Object.values(stored.state?.drafts?.["chat-x"] ?? {}).filter((draft) => JSON.stringify(draft).includes("A: rejected later"))
+    expect(copies).toHaveLength(1)
+    for (const tab of [firstAgain, secondAgain]) {
+      expect(tab.getState().getDraft("chat-x")?.text).toBe("A: rejected later")
+      expect(tab.getState().getAttachmentDrafts("chat-x")).toEqual([FILE_B])
+      expect(tab.getState().otherDrafts["chat-x"] ?? []).toEqual([])
+    }
   })
 })

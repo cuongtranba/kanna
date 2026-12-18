@@ -4,11 +4,12 @@ import type { StoragePort } from "../ports/storagePort"
 
 const DRAFTS_FIELD = "drafts"
 const FILES_FIELD = "attachmentDrafts"
+const VERSIONS_FIELD = "draftVersions"
 const SENDS_FIELD = "sends"
 const OTHERS_FIELD = "otherDrafts"
 const SENDER_FIELD = "sentByTab"
-const GONE_FIELD = "goneDrafts"
-const GONE_KEPT = 32
+const CONSUMED_FIELD = "consumedDrafts"
+const RETIRED_FIELDS = ["goneDrafts"]
 const LEGACY_SLOT = "legacy"
 
 interface Snapshot {
@@ -21,6 +22,12 @@ type ReadResult = { readonly ok: true; readonly text: string | null } | { readon
 interface Unit {
   readonly draft: JsonValue | undefined
   readonly files: JsonValue | undefined
+  readonly version: string | undefined
+}
+
+interface Origin {
+  readonly slot: string
+  readonly version: string
 }
 
 interface Claim {
@@ -70,6 +77,11 @@ function withEntry(record: JsonObject, key: string, value: JsonValue | undefined
   return value === undefined ? rest : { ...rest, [key]: value }
 }
 
+function withNested(state: JsonObject, field: string, owner: string, slot: string, value: JsonValue | undefined): JsonObject {
+  const inner = withEntry(objectAt(objectAt(state, field), owner), slot, value)
+  return { ...state, [field]: withEntry(objectAt(state, field), owner, Object.keys(inner).length === 0 ? undefined : inner) }
+}
+
 function isLegacyDraft(value: JsonValue): boolean {
   return typeof value === "string" || (isJsonObject(value) && (typeof value.text === "string" || value.lexicalState !== undefined))
 }
@@ -88,30 +100,58 @@ function fileSlots(state: JsonObject, owner: string): JsonObject {
   return slotsIn(objectAt(state, FILES_FIELD)[owner], isJsonArray)
 }
 
+function markersOf(state: JsonObject, owner: string): JsonObject {
+  return objectAt(objectAt(state, CONSUMED_FIELD), owner)
+}
+
 function slotIdsOf(state: JsonObject, owner: string): readonly string[] {
   return [...new Set([...Object.keys(draftSlots(state, owner)), ...Object.keys(fileSlots(state, owner))])]
 }
 
 function unitAt(state: JsonObject, owner: string, slot: string): Unit {
-  return { draft: draftSlots(state, owner)[slot], files: fileSlots(state, owner)[slot] }
+  const draft = draftSlots(state, owner)[slot]
+  const files = fileSlots(state, owner)[slot]
+  if (draft === undefined && files === undefined) return { draft, files, version: undefined }
+  const stored = objectAt(objectAt(state, VERSIONS_FIELD), owner)[slot]
+  return { draft, files, version: typeof stored === "string" ? stored : `slot:${slot}` }
 }
 
 function isEmptyUnit(unit: Unit): boolean {
   return unit.draft === undefined && unit.files === undefined
 }
 
-function sameUnit(a: Unit, b: Unit): boolean {
+function sameContent(a: Unit, b: Unit): boolean {
   return sameValue(a.draft, b.draft) && sameValue(a.files, b.files)
 }
 
+function sameUnit(a: Unit, b: Unit): boolean {
+  return sameContent(a, b) && a.version === b.version
+}
+
 function withSlot(state: JsonObject, owner: string, slot: string, unit: Unit | undefined): JsonObject {
-  const drafts = withEntry(draftSlots(state, owner), slot, unit?.draft)
-  const files = withEntry(fileSlots(state, owner), slot, unit?.files)
-  return {
-    ...state,
-    [DRAFTS_FIELD]: withEntry(objectAt(state, DRAFTS_FIELD), owner, Object.keys(drafts).length === 0 ? undefined : drafts),
-    [FILES_FIELD]: withEntry(objectAt(state, FILES_FIELD), owner, Object.keys(files).length === 0 ? undefined : files),
+  const kept = unit === undefined || isEmptyUnit(unit) ? undefined : unit
+  const drafts = withNested(state, DRAFTS_FIELD, owner, slot, kept?.draft)
+  const files = withNested(drafts, FILES_FIELD, owner, slot, kept?.files)
+  return withNested(files, VERSIONS_FIELD, owner, slot, kept?.version)
+}
+
+function withMarker(state: JsonObject, owner: string, slot: string, version: string | undefined): JsonObject {
+  return withNested(state, CONSUMED_FIELD, owner, slot, version)
+}
+
+function consumed(state: JsonObject, owner: string, version: string, keep: string): JsonObject {
+  let next = state
+  for (const slot of slotIdsOf(state, owner)) {
+    if (slot === keep || unitAt(state, owner, slot).version !== version) continue
+    next = withMarker(withSlot(next, owner, slot, undefined), owner, slot, version)
   }
+  return next
+}
+
+function markedAt(state: JsonObject, owner: string, origin: Origin): JsonObject {
+  const held = unitAt(state, owner, origin.slot)
+  if (!isEmptyUnit(held) && held.version !== origin.version) return state
+  return withMarker(withSlot(state, owner, origin.slot, undefined), owner, origin.slot, origin.version)
 }
 
 function withRecordChanges(target: JsonObject, from: JsonObject, to: JsonObject): JsonObject {
@@ -142,6 +182,16 @@ function withSendChanges(target: JsonObject, from: JsonObject, to: JsonObject, m
   return next
 }
 
+function sentVersions(from: JsonObject, to: JsonObject): ReadonlyMap<string, readonly string[]> {
+  const sent = new Map<string, readonly string[]>()
+  for (const owner of ownersOf(from, to)) {
+    const before = new Set(sendsIn(from[owner]).map(sendIdOf))
+    const versions = sendsIn(to[owner]).flatMap((send) => (!before.has(sendIdOf(send)) && typeof send.draftVersion === "string" ? [send.draftVersion] : []))
+    if (versions.length > 0) sent.set(owner, versions)
+  }
+  return sent
+}
+
 function withoutSender(send: JsonObject): JsonObject {
   return Object.fromEntries(Object.entries(send).filter(([key]) => key !== SENDER_FIELD))
 }
@@ -163,57 +213,24 @@ function offeredDraft(slot: string, unit: Unit): JsonObject {
   const text = draftText(draft)
   const lexicalState = draft !== undefined && isJsonObject(draft) ? draft.lexicalState : undefined
   const attachments = unit.files !== undefined && isJsonArray(unit.files) ? unit.files : []
-  return lexicalState === undefined ? { slot, text, attachments } : { slot, text, lexicalState, attachments }
+  const offered = { slot, text, attachments, version: unit.version ?? `slot:${slot}` }
+  return lexicalState === undefined ? offered : { ...offered, lexicalState }
 }
 
-function fileIdsOf(files: JsonValue | undefined): readonly string[] {
-  if (files === undefined || !isJsonArray(files)) return []
-  return files.filter(isJsonObject).flatMap((file) => (typeof file.id === "string" ? [file.id] : []))
+function newestSlot(state: JsonObject, owner: string, tab: string): string | undefined {
+  const others = (slots: JsonObject) => Object.keys(slots).filter((slot) => slot !== tab)
+  return others(draftSlots(state, owner)).at(-1) ?? others(fileSlots(state, owner)).at(-1)
 }
 
-function goneIn(state: JsonObject): readonly JsonObject[] {
-  const value = state[GONE_FIELD]
-  return value !== undefined && isJsonArray(value) ? value.filter(isJsonObject) : []
+function withoutRetired(state: JsonObject): JsonObject {
+  return RETIRED_FIELDS.reduce((next, field) => withEntry(next, field, undefined), state)
 }
 
-function coveredBy(entry: JsonObject, owner: string, unit: Unit): boolean {
-  if (entry.owner !== owner || entry.text !== draftText(unit.draft)) return false
-  const taken = entry.files !== undefined && isJsonArray(entry.files) ? entry.files : []
-  return fileIdsOf(unit.files).every((id) => taken.includes(id))
-}
-
-function isGone(state: JsonObject, owner: string, unit: Unit): boolean {
-  if (isEmptyUnit(unit)) return false
-  return goneIn(state).some((entry) => coveredBy(entry, owner, unit))
-}
-
-function withGone(state: JsonObject, owner: string, text: string, files: readonly string[]): JsonObject {
-  const kept = goneIn(state).filter((entry) => entry.owner !== owner || entry.text !== text || !sameValue(entry.files, [...files]))
-  return { ...state, [GONE_FIELD]: [...kept, { owner, text, files: [...files] }].slice(-GONE_KEPT) }
-}
-
-function withoutGone(state: JsonObject, drop: (entry: JsonObject) => boolean): JsonObject {
-  const gone = goneIn(state)
-  const kept = gone.filter((entry) => !drop(entry))
-  if (kept.length === gone.length) return state
-  return kept.length === 0 ? withEntry(state, GONE_FIELD, undefined) : { ...state, [GONE_FIELD]: kept }
-}
-
-function withSentGone(state: JsonObject, from: JsonObject, to: JsonObject): JsonObject {
-  let next = state
-  for (const owner of ownersOf(from, to)) {
-    const before = new Set(sendsIn(from[owner]).map(sendIdOf))
-    for (const send of sendsIn(to[owner])) {
-      if (before.has(sendIdOf(send))) continue
-      next = withGone(next, owner, typeof send.text === "string" ? send.text : "", fileIdsOf(send.attachments))
-    }
-  }
-  return next
-}
-
-function newestSlot(state: JsonObject, owner: string): string | undefined {
-  const withText = Object.keys(draftSlots(state, owner))
-  return withText.at(-1) ?? Object.keys(fileSlots(state, owner)).at(-1)
+function withoutOwners(state: JsonObject, owners: readonly string[]): JsonObject {
+  return [DRAFTS_FIELD, FILES_FIELD, VERSIONS_FIELD, CONSUMED_FIELD].reduce((next, field) => ({
+    ...next,
+    [field]: Object.fromEntries(Object.entries(objectAt(next, field)).filter(([owner]) => !owners.includes(owner))),
+  }), state)
 }
 
 export function mergingOwnerStorage(storage: StoragePort, key: string, tab: string, reportSaved: (saved: boolean) => void, reportGone: (owners: readonly string[]) => void): OwnerStorage {
@@ -221,6 +238,7 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
   let pending: Snapshot | null = null
   let adopted = false
   const claims = new Map<string, Claim>()
+  const origins = new Map<string, Origin>()
   let offered = new Map<string, Map<string, Unit>>()
 
   const read = (name: string): ReadResult => {
@@ -233,70 +251,67 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
 
   const write = (name: string, state: JsonObject, version: JsonValue): boolean => {
     try {
-      storage.setItem(name, JSON.stringify({ state, version }))
+      storage.setItem(name, JSON.stringify({ state: withoutRetired(state), version }))
       return true
     } catch {
       return false
     }
   }
 
-  const adoptNewest = (stored: JsonObject) => {
-    if (adopted) return
+  const adoptNewest = (stored: JsonObject): JsonObject => {
+    if (adopted) return stored
     adopted = true
+    let next = stored
     for (const owner of ownersOf(objectAt(stored, DRAFTS_FIELD), objectAt(stored, FILES_FIELD))) {
       if (slotIdsOf(stored, owner).includes(tab)) continue
-      const slot = newestSlot(stored, owner)
-      if (slot !== undefined) claims.set(owner, { slot, unit: unitAt(stored, owner, slot) })
+      const slot = newestSlot(stored, owner, tab)
+      if (slot === undefined) continue
+      const unit = unitAt(stored, owner, slot)
+      if (unit.version !== undefined) origins.set(owner, { slot, version: unit.version })
+      next = withSlot(withSlot(next, owner, slot, undefined), owner, tab, unit)
     }
-  }
-
-  const reclaim = (stored: JsonObject, owner: string, slots: readonly string[], held: Unit): Claim | undefined => {
-    const slot = [...slots].reverse().find((candidate) => sameUnit(unitAt(stored, owner, candidate), held))
-    if (slot === undefined) return undefined
-    const claim = { slot, unit: held }
-    claims.set(owner, claim)
-    return claim
+    return next
   }
 
   const heldBefore = (owner: string): Unit | undefined => {
-    const unit: Unit = { draft: objectAt(known, DRAFTS_FIELD)[owner], files: objectAt(known, FILES_FIELD)[owner] }
+    const stored = objectAt(known, VERSIONS_FIELD)[owner]
+    const unit: Unit = { draft: objectAt(known, DRAFTS_FIELD)[owner], files: objectAt(known, FILES_FIELD)[owner], version: typeof stored === "string" ? stored : undefined }
     return isEmptyUnit(unit) ? undefined : unit
   }
 
-  const viewOf = (stored: JsonObject): { readonly view: JsonObject; readonly lost: ReadonlyMap<string, Unit>; readonly gone: readonly string[]; readonly spent: ReadonlyMap<string, Unit> } => {
+  const viewOf = (stored: JsonObject) => {
     const drafts: Record<string, JsonValue> = {}
     const files: Record<string, JsonValue> = {}
+    const versions: Record<string, JsonValue> = {}
     const others: Record<string, JsonValue> = {}
     const nextOffered = new Map<string, Map<string, Unit>>()
     const lost = new Map<string, Unit>()
-    const gone: string[] = []
-    const spent = new Map<string, Unit>()
-    const owners = new Set([...ownersOf(objectAt(stored, DRAFTS_FIELD), objectAt(stored, FILES_FIELD), objectAt(known, DRAFTS_FIELD), objectAt(known, FILES_FIELD)), ...claims.keys()])
+    const gone: Array<{ readonly owner: string; readonly version: string }> = []
+    const cleared: string[] = []
+    const owners = ownersOf(objectAt(stored, DRAFTS_FIELD), objectAt(stored, FILES_FIELD), objectAt(stored, CONSUMED_FIELD), objectAt(known, DRAFTS_FIELD), objectAt(known, FILES_FIELD))
     for (const owner of owners) {
       const slots = slotIdsOf(stored, owner)
-      let claim = claims.get(owner)
-      const own = slots.includes(tab) ? unitAt(stored, owner, tab) : undefined
-      let shown = own ?? claim?.unit ?? heldBefore(owner)
-      if (own !== undefined && isGone(stored, owner, own)) {
-        shown = undefined
-        gone.push(owner)
-        spent.set(owner, own)
-      } else if (own === undefined && shown !== undefined && (claim === undefined || !sameUnit(unitAt(stored, owner, claim.slot), claim.unit))) {
-        claims.delete(owner)
-        claim = reclaim(stored, owner, slots, shown)
-        if (claim === undefined && isGone(stored, owner, shown)) {
-          shown = undefined
-          gone.push(owner)
-        } else if (claim === undefined) lost.set(owner, shown)
+      const markers = markersOf(stored, owner)
+      if (markers[tab] !== undefined) cleared.push(owner)
+      let shown: Unit | undefined = slots.includes(tab) ? unitAt(stored, owner, tab) : undefined
+      const held = heldBefore(owner)
+      if (shown === undefined && held !== undefined) {
+        const spent = held.version !== undefined && Object.values(markers).includes(held.version)
+        if (spent && held.version !== undefined) gone.push({ owner, version: held.version })
+        else {
+          shown = held
+          if (!slots.some((slot) => unitAt(stored, owner, slot).version === held.version)) lost.set(owner, held)
+        }
       }
       if (shown?.draft !== undefined) drafts[owner] = shown.draft
       if (shown?.files !== undefined) files[owner] = shown.files
+      if (shown?.version !== undefined) versions[owner] = shown.version
       const theirs = new Map<string, Unit>()
       for (const slot of [...slots].reverse()) {
         if (slot === tab) continue
         const unit = unitAt(stored, owner, slot)
         if (isEmptyUnit(unit)) continue
-        if (shown !== undefined && sameUnit(unit, shown)) continue
+        if (shown !== undefined && (unit.version === shown.version || sameContent(unit, shown))) continue
         theirs.set(slot, unit)
       }
       if (theirs.size > 0) {
@@ -305,37 +320,46 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
       }
     }
     offered = nextOffered
-    return { view: { [DRAFTS_FIELD]: drafts, [FILES_FIELD]: files, [SENDS_FIELD]: viewOfSends(objectAt(stored, SENDS_FIELD), tab), [OTHERS_FIELD]: others }, lost, gone, spent }
+    const view = { [DRAFTS_FIELD]: drafts, [FILES_FIELD]: files, [VERSIONS_FIELD]: versions, [SENDS_FIELD]: viewOfSends(objectAt(stored, SENDS_FIELD), tab), [OTHERS_FIELD]: others }
+    return { view, lost, gone, cleared }
   }
 
   const markForStorage: MarkSend = (send) => (send.status === "pending" ? { ...withoutSender(send), [SENDER_FIELD]: tab } : withoutSender(send))
 
-  const applyChanges = (stored: JsonObject, from: JsonObject, to: JsonObject): { readonly state: JsonObject; readonly settled: readonly string[] } => {
+  const unitIn = (record: JsonObject, owner: string): Unit => {
+    const version = objectAt(record, VERSIONS_FIELD)[owner]
+    return { draft: objectAt(record, DRAFTS_FIELD)[owner], files: objectAt(record, FILES_FIELD)[owner], version: typeof version === "string" ? version : undefined }
+  }
+
+  const applyChanges = (stored: JsonObject, from: JsonObject, to: JsonObject): JsonObject => {
     let next = stored
-    const settled: string[] = []
-    const fromDrafts = objectAt(from, DRAFTS_FIELD)
-    const toDrafts = objectAt(to, DRAFTS_FIELD)
-    const fromFiles = objectAt(from, FILES_FIELD)
-    const toFiles = objectAt(to, FILES_FIELD)
-    for (const owner of ownersOf(fromDrafts, toDrafts, fromFiles, toFiles)) {
-      const before: Unit = { draft: fromDrafts[owner], files: fromFiles[owner] }
-      const after: Unit = { draft: toDrafts[owner], files: toFiles[owner] }
+    const sourceOf = new Map(origins)
+    for (const owner of ownersOf(objectAt(from, DRAFTS_FIELD), objectAt(to, DRAFTS_FIELD), objectAt(from, FILES_FIELD), objectAt(to, FILES_FIELD), objectAt(from, VERSIONS_FIELD), objectAt(to, VERSIONS_FIELD))) {
+      const before = unitIn(from, owner)
+      const after = unitIn(to, owner)
       if (sameUnit(before, after)) continue
-      if (!isEmptyUnit(after)) next = withoutGone(next, (entry) => coveredBy(entry, owner, after))
-      next = withSlot(next, owner, tab, isEmptyUnit(after) ? undefined : after)
+      next = withMarker(withSlot(next, owner, tab, after), owner, tab, undefined)
+      if (origins.get(owner)?.version !== after.version) origins.delete(owner)
       const claim = claims.get(owner)
       if (claim === undefined) continue
-      if (sameUnit(unitAt(next, owner, claim.slot), claim.unit)) next = withSlot(next, owner, claim.slot, undefined)
-      settled.push(owner)
+      claims.delete(owner)
+      if (after.version === claim.unit.version && sameUnit(unitAt(next, owner, claim.slot), claim.unit)) next = withSlot(next, owner, claim.slot, undefined)
     }
-    const sends = withSendChanges(objectAt(next, SENDS_FIELD), objectAt(from, SENDS_FIELD), objectAt(to, SENDS_FIELD), markForStorage)
-    return { state: { ...withSentGone(next, objectAt(from, SENDS_FIELD), objectAt(to, SENDS_FIELD)), [SENDS_FIELD]: sends }, settled }
+    for (const [owner, versions] of sentVersions(objectAt(from, SENDS_FIELD), objectAt(to, SENDS_FIELD))) {
+      for (const version of versions) {
+        next = consumed(next, owner, version, tab)
+        const origin = sourceOf.get(owner)
+        if (origin !== undefined && origin.version === version) next = markedAt(next, owner, origin)
+      }
+    }
+    return { ...next, [SENDS_FIELD]: withSendChanges(objectAt(next, SENDS_FIELD), objectAt(from, SENDS_FIELD), objectAt(to, SENDS_FIELD), markForStorage) }
   }
 
   const overlay = (view: JsonObject, from: JsonObject, to: JsonObject): JsonObject => ({
     ...view,
     [DRAFTS_FIELD]: withRecordChanges(objectAt(view, DRAFTS_FIELD), objectAt(from, DRAFTS_FIELD), objectAt(to, DRAFTS_FIELD)),
     [FILES_FIELD]: withRecordChanges(objectAt(view, FILES_FIELD), objectAt(from, FILES_FIELD), objectAt(to, FILES_FIELD)),
+    [VERSIONS_FIELD]: withRecordChanges(objectAt(view, VERSIONS_FIELD), objectAt(from, VERSIONS_FIELD), objectAt(to, VERSIONS_FIELD)),
     [SENDS_FIELD]: withSendChanges(objectAt(view, SENDS_FIELD), objectAt(from, SENDS_FIELD), objectAt(to, SENDS_FIELD), (send) => send),
   })
 
@@ -346,12 +370,10 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
       return false
     }
     const stored = snapshotOf(current.text).state
-    const changed = applyChanges(stored, known, pending.state)
-    if (!write(name, changed.state, pending.version)) {
+    if (!write(name, applyChanges(stored, known, pending.state), pending.version)) {
       reportSaved(false)
       return false
     }
-    for (const owner of changed.settled) claims.delete(owner)
     known = pending.state
     pending = null
     reportSaved(true)
@@ -374,6 +396,20 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
     return true
   }
 
+  const settleView = (stored: JsonObject, lost: ReadonlyMap<string, Unit>, gone: ReadonlyArray<{ readonly owner: string; readonly version: string }>, cleared: readonly string[]): JsonObject => {
+    let next = stored
+    for (const owner of cleared) next = withMarker(next, owner, tab, undefined)
+    for (const { owner, version } of gone) {
+      const origin = origins.get(owner)
+      origins.delete(owner)
+      if (origin !== undefined && origin.version === version) next = markedAt(next, owner, origin)
+    }
+    for (const [owner, unit] of lost) {
+      if (!slotIdsOf(next, owner).includes(tab)) next = withSlot(next, owner, tab, unit)
+    }
+    return next
+  }
+
   return {
     getItem: (name) => {
       const first = read(name)
@@ -384,15 +420,16 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
       const current = pending !== null && flush(name, first) ? read(name) : first
       if (!current.ok) return null
       const stored = snapshotOf(current.text)
-      adoptNewest(stored.state)
-      const { view, lost, gone, spent } = viewOf(stored.state)
+      const wasAdopted = adopted
+      const state = adoptNewest(stored.state)
+      if (!wasAdopted && state !== stored.state) write(name, state, stored.version)
+      const { view, lost, gone, cleared } = viewOf(state)
       if (pending !== null) {
         pending = { state: overlay(view, known, pending.state), version: pending.version }
       }
       known = view
-      if (gone.length > 0) reportGone(gone)
-      if (spent.size > 0) rewrite(name, (latest) => [...spent].reduce((next, [owner, unit]) => (sameUnit(unitAt(next, owner, tab), unit) ? withSlot(next, owner, tab, undefined) : next), latest))
-      if (lost.size > 0) rewrite(name, (latest) => [...lost].reduce((next, [owner, unit]) => (slotIdsOf(next, owner).includes(tab) ? next : withSlot(next, owner, tab, unit)), latest))
+      if (gone.length > 0) reportGone(gone.map((entry) => entry.owner))
+      if (lost.size > 0 || gone.length > 0 || cleared.length > 0) rewrite(name, (latest) => settleView(latest, lost, gone, cleared))
       return JSON.stringify({ state: pending === null ? view : { ...pending.state, [OTHERS_FIELD]: view[OTHERS_FIELD] ?? {} }, version: stored.version })
     },
     setItem: (name, value) => {
@@ -410,21 +447,22 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
       const unit = offered.get(owner)?.get(slot)
       if (unit === undefined) return false
       claims.set(owner, { slot, unit })
+      if (unit.version !== undefined) origins.set(owner, { slot, version: unit.version })
       return true
     },
     discard: (owner, slot) => {
       const unit = offered.get(owner)?.get(slot)
-      if (unit === undefined) return false
-      return rewrite(key, (stored) => (sameUnit(unitAt(stored, owner, slot), unit) ? withGone(withSlot(stored, owner, slot, undefined), owner, draftText(unit.draft), fileIdsOf(unit.files)) : null))
+      if (unit === undefined || unit.version === undefined) return false
+      const version = unit.version
+      return rewrite(key, (stored) => (sameUnit(unitAt(stored, owner, slot), unit) ? consumed(stored, owner, version, tab) : null))
     },
     forget: (owners) => {
-      for (const owner of owners) claims.delete(owner)
-      known = { ...known, [DRAFTS_FIELD]: Object.fromEntries(Object.entries(objectAt(known, DRAFTS_FIELD)).filter(([owner]) => !owners.includes(owner))), [FILES_FIELD]: Object.fromEntries(Object.entries(objectAt(known, FILES_FIELD)).filter(([owner]) => !owners.includes(owner))) }
-      rewrite(key, (stored) => ({
-        ...withoutGone(stored, (entry) => typeof entry.owner === "string" && owners.includes(entry.owner)),
-        [DRAFTS_FIELD]: Object.fromEntries(Object.entries(objectAt(stored, DRAFTS_FIELD)).filter(([owner]) => !owners.includes(owner))),
-        [FILES_FIELD]: Object.fromEntries(Object.entries(objectAt(stored, FILES_FIELD)).filter(([owner]) => !owners.includes(owner))),
-      }))
+      for (const owner of owners) {
+        claims.delete(owner)
+        origins.delete(owner)
+      }
+      known = withoutOwners(known, owners)
+      rewrite(key, (stored) => withoutOwners(stored, owners))
     },
   }
 }

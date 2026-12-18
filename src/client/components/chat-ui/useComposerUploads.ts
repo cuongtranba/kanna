@@ -325,7 +325,7 @@ export function useComposerUploads({
   }, [projectId, chatId, clear, clearAttachmentDrafts])
 
   useEffect(() => {
-    if (!chatId) return
+    if (!chatId || attachments !== storeApi.getState().attachments) return
 
     const persisted = attachments
       .filter((attachment) => attachment.status === "uploaded")
@@ -337,7 +337,7 @@ export function useComposerUploads({
     }
 
     setAttachmentDrafts(chatId, persisted)
-  }, [attachments, chatId, clearAttachmentDrafts, setAttachmentDrafts])
+  }, [attachments, chatId, clearAttachmentDrafts, setAttachmentDrafts, storeApi])
 
   useEffect(
     () => () => {
