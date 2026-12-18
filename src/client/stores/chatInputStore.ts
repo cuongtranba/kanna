@@ -54,6 +54,7 @@ export type SendOutcome =
   | { readonly kind: "unknown" }
 
 const NO_SENDS: readonly HeldSend[] = []
+const EMPTY_MESSAGE = { text: "", attachments: [] }
 
 function normalizeDraft(value: PersistedDraft | undefined): DraftEntry | null {
   if (value === undefined) return null
@@ -171,13 +172,22 @@ export function belongsToProject(send: HeldSend, projectId: string | null): bool
 
 export function createChatInputStore(storage: StoragePort = localStorageAdapter, tab: string = generateUUID()) {
   let reportSaved: (saved: boolean) => void = () => {}
-  const persisted = mergingOwnerStorage(storage, CHAT_INPUT_STORAGE_KEY, tab, (saved) => reportSaved(saved))
+  let goneOwners: readonly string[] = []
+  let clearGoneComposers: () => void = () => {}
+  const persisted = mergingOwnerStorage(storage, CHAT_INPUT_STORAGE_KEY, tab, (saved) => reportSaved(saved), (owners) => {
+    goneOwners = [...goneOwners, ...owners]
+  })
   return create<ChatInputState>()(
   persist(
     (set, get, api) => {
     reportSaved = (saved) => {
       if (get().draftsUnsaved === !saved) return
       set({ draftsUnsaved: !saved })
+    }
+    clearGoneComposers = () => {
+      const owners = goneOwners
+      goneOwners = []
+      if (owners.length > 0) set((state) => owners.reduce<ChatInputState>((next, owner) => ({ ...next, ...intoComposer(next, owner, EMPTY_MESSAGE) }), state))
     }
     const readStorage = () => runDetached("chat input storage read", Promise.resolve(api.persist.rehydrate()))
     return {
@@ -318,6 +328,7 @@ export function createChatInputStore(storage: StoragePort = localStorageAdapter,
       name: CHAT_INPUT_STORAGE_KEY,
       storage: createJSONStorage(() => persisted),
       partialize: (state) => ({ drafts: state.drafts, attachmentDrafts: state.attachmentDrafts, sends: state.sends }),
+      onRehydrateStorage: () => () => clearGoneComposers(),
     },
   ),
   )

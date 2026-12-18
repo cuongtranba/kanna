@@ -596,6 +596,85 @@ test("two tabs editing the same chat keep both versions: each offers the other, 
   await other.close()
 })
 
+async function storedDraftCopies(page: Page, index: number, needle: string): Promise<number> {
+  return await page.evaluate(({ chatId, text }) => {
+    const parsed = JSON.parse(localStorage.getItem("chat-input-drafts") ?? "{}")
+    const slots = parsed?.state?.drafts?.[chatId] ?? {}
+    return Object.values(slots).filter((slot) => JSON.stringify(slot).includes(text)).length
+  }, { chatId: chatIds[index] ?? "missing", text: needle })
+}
+
+for (const outcome of ["recorded", "rejected"] as const) {
+  test(`regression: a message and file saved in one tab, taken up by a tab opened later and ${outcome} from there, are not written back by the first tab, before or after a reload, and are sent once`, async ({ page, context }) => {
+    const text = `A: saved first, ${outcome} from the later tab`
+    await openChat(page, 1)
+    await attach(page, "a-first.txt", "first notes")
+    await typeInto(page, text)
+    await savedInBrowser(page, text)
+    const other = await context.newPage()
+    const sends = await routeSends(other)
+    await openChat(other, 1)
+    await expect(composerOf(other)).toHaveText(text)
+    await expect(chip(other, "a-first.txt")).toHaveCount(1)
+    const before = (await promptsSent()).length
+    if (outcome === "rejected") sends.policy = "hold"
+    await composerOf(other).press("Enter")
+    if (outcome === "rejected") {
+      await expect.poll(() => sends.held.length).toBe(1)
+      sends.held[0]?.reject("send failed")
+      await expect(composerOf(other)).toHaveText(text)
+    } else {
+      await expect(other.getByText(`Fixture agent reply: ${text}`)).toBeVisible()
+    }
+    await expect(composerOf(page)).toHaveText("")
+    await expect(chip(page, "a-first.txt")).toHaveCount(0)
+    await expect.poll(() => storedDraftCopies(page, 1, text)).toBe(outcome === "rejected" ? 1 : 0)
+    if (outcome === "recorded") {
+      await typeInto(page, "B: typed in the first tab afterwards")
+      await savedInBrowser(page, "B: typed in the first tab afterwards")
+    }
+    await reloadedComposer(page, 1)
+    await reloadedComposer(other, 1)
+    const kept = outcome === "rejected" ? text : "B: typed in the first tab afterwards"
+    for (const tab of [page, other]) {
+      await expect(composerOf(tab)).toHaveText(kept)
+      await expect(chip(tab, "a-first.txt")).toHaveCount(outcome === "rejected" ? 1 : 0)
+      await expect(otherDraft(tab)).toHaveCount(0)
+      await expect(notSent(tab)).toHaveCount(0)
+    }
+    expect(await storedDraftCopies(page, 1, text)).toBe(outcome === "rejected" ? 1 : 0)
+    expect(sends.contents).toEqual([text])
+    expect((await promptsSent()).length).toBe(outcome === "recorded" ? before + 1 : before)
+    await other.close()
+  })
+}
+
+test("regression: a draft and file another tab discarded from its offer are not written back by the tab that saved them, before or after a reload", async ({ page, context }) => {
+  const other = await context.newPage()
+  await openChat(other, 1)
+  await openChat(page, 1)
+  await typeInto(other, "C: kept in the second tab")
+  await savedInBrowser(other, "C: kept in the second tab")
+  await attach(page, "d-first.txt", "first notes")
+  await typeInto(page, "D: saved in the first tab, discarded in the second")
+  await savedInBrowser(page, "D: saved in the first tab, discarded in the second")
+  await expect(otherDraft(other)).toContainText("D: saved in the first tab, discarded in the second")
+  await otherDraft(other).getByRole("button", { name: /^Discard/ }).click()
+  await expect(otherDraft(other)).toHaveCount(0)
+  await expect(composerOf(page)).toHaveText("")
+  await expect(chip(page, "d-first.txt")).toHaveCount(0)
+  await expect.poll(() => storedDraftCopies(page, 1, "D: saved in the first tab")).toBe(0)
+  await reloadedComposer(page, 1)
+  await reloadedComposer(other, 1)
+  for (const tab of [page, other]) {
+    await expect(composerOf(tab)).toHaveText("C: kept in the second tab")
+    await expect(chip(tab, "d-first.txt")).toHaveCount(0)
+    await expect(otherDraft(tab)).toHaveCount(0)
+  }
+  expect(await storedDraftCopies(page, 1, "D: saved in the first tab")).toBe(0)
+  await other.close()
+})
+
 test("when the browser refuses to save, the composer keeps the message, says a reload would lose it, and saves it once space is back", async ({ page }) => {
   await openChat(page, 1)
   const filled = await page.evaluate(() => {
