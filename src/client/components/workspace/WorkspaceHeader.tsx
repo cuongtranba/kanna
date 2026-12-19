@@ -73,7 +73,7 @@ function CrumbItem({ crumb, current }: { crumb: WorkspaceCrumb; current: boolean
   )
   if (!crumb.onSelect) {
     return (
-      <span aria-current={current ? "page" : undefined} className="flex min-w-0 items-center gap-[9px]">
+      <span aria-current={current ? "page" : undefined} className="flex min-w-0 items-center gap-[9px] p-[7px]">
         {content}
       </span>
     )
