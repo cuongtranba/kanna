@@ -1,0 +1,74 @@
+import { test, expect, type Page } from "@playwright/test"
+import { bootKanna, type KannaBoot } from "./boot"
+import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
+import { wsCommand } from "./ws-command"
+
+const TYPING_TITLE = "Review sidebar layout for the session rail"
+const WAITING_TITLE = "Audit focus rings in dialogs"
+const DRAFT = "Draft kept while another session starts waiting"
+
+let boot: KannaBoot | undefined
+const chatIds = new Map<string, string>()
+
+test.beforeAll(async ({ browser }) => {
+  boot = await bootKanna({ agent: "fixture", seed: async (home) => { await seedWorkspace(home, 0) } })
+  const page = await browser.newPage()
+  await page.goto(boot.baseUrl + "/projects")
+  await page.waitForSelector("[data-sidebar]", { state: "attached" })
+  const sessions = fixtureSessions(0)
+  const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: sessions.map((session) => session.id) }))
+  const results: Array<{ chatId?: string }> = imported.result?.results ?? []
+  sessions.forEach((session, index) => chatIds.set(session.title, results[index]?.chatId ?? ""))
+  await page.close()
+})
+
+test.afterAll(async () => {
+  await boot?.stop()
+})
+
+function chatOf(title: string): string {
+  const id = chatIds.get(title)
+  if (!id) throw new Error("fixture session missing: " + title)
+  return id
+}
+
+async function composerValue(page: Page): Promise<{ focused: boolean; value: string }> {
+  return await page.getByRole("textbox", { name: "Chat input" }).first().evaluate((el) => ({ focused: el === document.activeElement, value: el instanceof HTMLElement ? el.innerText.trim() : "" }))
+}
+
+test("a session that starts waiting while another is being typed in opens one background tab, keeps the draft and focus where they were, and Needs you opens that session", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(boot.baseUrl + "/chat/" + chatOf(TYPING_TITLE))
+  const composer = page.getByRole("textbox", { name: "Chat input" }).first()
+  await composer.click()
+  await composer.pressSequentially(DRAFT)
+
+  await wsCommand(page, "wait", { type: "chat.send", chatId: chatOf(WAITING_TITLE), content: "[plan] waiting while the other session is typed in", provider: "claude" })
+
+  const waitingTab = page.getByRole("tab", { name: new RegExp(WAITING_TITLE) })
+  await expect(waitingTab).toHaveCount(1)
+  await expect(waitingTab).toHaveAttribute("aria-selected", "false")
+  await expect(page.getByRole("tab", { name: new RegExp(TYPING_TITLE) })).toHaveAttribute("aria-selected", "true")
+  await expect(page).toHaveURL(new RegExp("/chat/" + chatOf(TYPING_TITLE) + "$"))
+  expect(await composerValue(page)).toEqual({ focused: true, value: DRAFT })
+
+  const queue = page.getByRole("button", { name: "Attention queue" }).filter({ visible: true }).first()
+  await queue.focus()
+  await page.keyboard.press("Enter")
+  const dialog = page.getByRole("dialog", { name: "Needs you" })
+  await expect(dialog).toBeVisible()
+  const row = dialog.getByRole("button", { name: new RegExp(WAITING_TITLE) })
+  await expect(row).toHaveCount(1)
+  await row.focus()
+  await page.keyboard.press("Enter")
+
+  await expect(dialog).toBeHidden()
+  await expect(page).toHaveURL(new RegExp("/chat/" + chatOf(WAITING_TITLE) + "$"))
+  await expect(page.getByRole("tab", { name: new RegExp(WAITING_TITLE) })).toHaveCount(1)
+  await expect(page.getByRole("tab", { name: new RegExp(WAITING_TITLE) })).toHaveAttribute("aria-selected", "true")
+
+  await page.getByRole("tab", { name: new RegExp(TYPING_TITLE) }).click()
+  await expect(page).toHaveURL(new RegExp("/chat/" + chatOf(TYPING_TITLE) + "$"))
+  await expect(page.getByRole("textbox", { name: "Chat input" }).first()).toHaveText(DRAFT)
+})
