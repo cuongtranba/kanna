@@ -47,11 +47,11 @@ export const PROVIDER_ICON_NAME: Record<AgentProvider, WorkspaceIconName> = {
 
 const TRIGGER_ICON_CLASS = "size-[18px]"
 
-const PROVIDER_TRIGGER_CLASS = "bg-secondary pr-[26px] [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_14px_center,right_9px_center] [background-repeat:no-repeat] [background-size:5px_5px]"
+const PROVIDER_CHEVRON_CLASS = "bg-no-repeat pr-[17px] [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_5px_center,right_0_center] [background-size:5px_5px]"
 
-export function ProviderLabel({ current, labels }: { current: string; labels: readonly string[] }) {
+export function ProviderLabel({ current, labels, chevron }: { current: string; labels: readonly string[]; chevron: boolean }) {
   return (
-    <span className="grid min-w-0 text-left">
+    <span className={cn("grid min-w-0 text-left", chevron && PROVIDER_CHEVRON_CLASS)}>
       {[current, ...labels.filter((label) => label !== current)].map((label, index) => (
         <span key={label} aria-hidden={index === 0 ? undefined : true} className={cn("col-start-1 row-start-1 truncate", index > 0 && "invisible")}>{label}</span>
       ))}
@@ -558,11 +558,11 @@ export function ChatPreferenceControls({
       {showProviderPicker ? (
         <InputPopover
           disabled={!onProviderChange}
-          triggerClassName={onProviderChange ? PROVIDER_TRIGGER_CLASS : "bg-secondary"}
+          triggerClassName="bg-secondary"
           trigger={(
             <>
               <WorkspaceIcon name={PROVIDER_ICON_NAME[activeProvider]} className="text-claude" />
-              <ProviderLabel current={providerConfig?.label ?? activeProvider} labels={availableProviders.map((provider) => provider.label)} />
+              <ProviderLabel current={providerConfig?.label ?? activeProvider} labels={availableProviders.map((provider) => provider.label)} chevron={Boolean(onProviderChange)} />
             </>
           )}
         >

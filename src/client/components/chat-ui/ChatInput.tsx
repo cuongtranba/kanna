@@ -753,12 +753,12 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
                   ref={chatSettingsTriggerRef}
                   variant="none"
                   size="none"
-                  className={cn(TOUCH_HIT_AREA, "min-w-0 gap-1.5 rounded-[9px] bg-secondary bg-no-repeat px-[9px] py-[7px] pr-[26px] text-sm leading-[1.45] font-normal text-footer-text [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_14px_center,right_9px_center] [background-size:5px_5px] hover:bg-hover @xl/composer:hidden max-roomy:px-1.5 max-roomy:py-1.5 max-roomy:pr-[23px] max-roomy:text-13 max-roomy:[background-position:right_11px_center,right_6px_center]")}
+                  className={cn(TOUCH_HIT_AREA, "min-w-0 gap-1.5 rounded-[9px] bg-secondary px-[9px] py-[7px] text-sm leading-[1.45] font-normal text-footer-text hover:bg-hover @xl/composer:hidden max-roomy:px-1.5 max-roomy:py-1.5 max-roomy:text-13")}
                   onClick={() => setChatSettingsOpen(true)}
                   aria-haspopup="dialog"
                 >
                   <WorkspaceIcon name={PROVIDER_ICON_NAME[providerConfig?.id ?? selectedProvider]} className="shrink-0 text-claude max-roomy:hidden" />
-                  <ProviderLabel current={providerConfig?.label ?? selectedProvider} labels={availableProviders.map((provider) => provider.label)} />
+                  <ProviderLabel current={providerConfig?.label ?? selectedProvider} labels={availableProviders.map((provider) => provider.label)} chevron />
                   <span className="sr-only">, chat settings</span>
                 </Button>
                 <DialogContent
