@@ -8,6 +8,7 @@ import { TRANSCRIPT_DISCLOSURE_CLASS } from "../../components/messages/shared"
 import { useTranscriptActions } from "../transcriptActionsContext"
 import { DELEGATE_SUBAGENT_TOOL_NAME } from "../subagent-run-placement"
 import { TOUCH_HIT_AREA } from "./detail/cardActions"
+import { TRANSCRIPT_COLUMN_CLASS } from "./transcriptViewport"
 
 
 export function delegateRunIdOf(row: ResolvedTranscriptRow): string | null {
@@ -61,7 +62,7 @@ function TranscriptRowFrameImpl({
   return (
     <div
       className={cn(
-        "mx-auto w-full max-w-[750px]",
+        TRANSCRIPT_COLUMN_CLASS,
         gapClass,
         arriveIndex !== undefined && "kanna-transcript-row-in",
       )}

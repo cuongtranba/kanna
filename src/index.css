@@ -109,6 +109,7 @@
     --rail-text-active: #252229;
     --header-text: #57525d;
     --hello-link: #59505b;
+    --hello-wash: rgb(255 255 255 / 0.54);
     --footer-text: #57515b;
     --tab-text-active: #25242b;
     --scope-text-active: #27232c;
@@ -292,6 +293,7 @@
     --rail-text-active: oklch(98% 0.003 13);
     --header-text: oklch(82% 0.008 13);
     --hello-link: oklch(82% 0.01 13);
+    --hello-wash: oklch(20% 0.01 13 / 0.54);
     --footer-text: oklch(84% 0.008 13);
     --tab-text-active: oklch(98% 0.003 13);
     --scope-text-active: oklch(98% 0.003 13);
@@ -406,6 +408,7 @@
   --color-rail-text-active: var(--rail-text-active);
   --color-header-text: var(--header-text);
   --color-hello-link: var(--hello-link);
+  --color-hello-wash: var(--hello-wash);
   --color-footer-text: var(--footer-text);
   --color-tab-text-active: var(--tab-text-active);
   --color-scope-text-active: var(--scope-text-active);

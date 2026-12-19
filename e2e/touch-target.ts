@@ -25,10 +25,8 @@ export async function hitAreaOf(target: Locator): Promise<HitArea> {
   })
 }
 
-export async function takesTapsAtEdges(target: Locator): Promise<HitArea> {
+export async function tapsLandOnItsEdges(target: Locator): Promise<HitArea> {
   const area = await hitAreaOf(target)
-  expect(area.right - area.left).toBeGreaterThanOrEqual(44)
-  expect(area.bottom - area.top).toBeGreaterThanOrEqual(44)
   const midX = (area.left + area.right) / 2
   const midY = (area.top + area.bottom) / 2
   const edges = [[area.left + 1, midY], [area.right - 1, midY], [midX, area.top + 1], [midX, area.bottom - 1]]
@@ -41,5 +39,12 @@ export async function takesTapsAtEdges(target: Locator): Promise<HitArea> {
     }, { x, y })
     expect(missed, `tap at ${Math.round(x)},${Math.round(y)}`).toBeNull()
   }
+  return area
+}
+
+export async function takesTapsAtEdges(target: Locator): Promise<HitArea> {
+  const area = await tapsLandOnItsEdges(target)
+  expect(area.right - area.left).toBeGreaterThanOrEqual(44)
+  expect(area.bottom - area.top).toBeGreaterThanOrEqual(44)
   return area
 }

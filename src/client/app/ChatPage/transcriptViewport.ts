@@ -4,6 +4,7 @@ import { runDetached } from "../../lib/runDetached"
 export const EMPTY_STATE_TEXT = "What are we building?"
 export const EMPTY_STATE_TYPING_INTERVAL_MS = 19
 export const CHAT_NAVBAR_OFFSET_PX = 58
+export const TRANSCRIPT_COLUMN_CLASS = "mx-auto w-[86%] max-w-[750px] max-wide:w-[91%]"
 export const PANEL_TOGGLE_SETTLE_MS = 350
 export const TRANSCRIPT_TOUCH_HOLD_LIMIT_PX = 2000
 

@@ -63,7 +63,7 @@ const DialogContent = React.forwardRef<
       ref={ref}
       {...{ [FOCUS_FALLBACK_IGNORE_ATTRIBUTE]: "" }}
       className={cn(
-        "kanna-dialog-content fixed left-1/2 top-1/2 z-50 w-[94vw] -translate-x-1/2 -translate-y-1/2 rounded-[18px] border border-border bg-card p-[18px] text-foreground shadow-dialog outline-none",
+        "kanna-dialog-content fixed inset-0 z-50 m-auto h-fit w-[94vw] rounded-[18px] border border-border bg-card p-[18px] text-foreground shadow-dialog outline-none",
         "max-h-[min(85dvh,calc(100dvh-2rem))] flex flex-col gap-3",
         sizeClasses[size],
         className,

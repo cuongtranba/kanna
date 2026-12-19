@@ -631,7 +631,7 @@ function KannaSidebarImpl({
     : false
   return (
     <>
-      <FocusScope key={mobileModalOpen ? "mobile-modal" : "sidebar"} asChild loop trapped={mobileModalOpen}>
+      <FocusScope key={mobileModalOpen ? "mobile-modal" : "sidebar"} asChild loop={mobileModalOpen} trapped={mobileModalOpen}>
       <aside
         data-sidebar="open"
         role={mobileModalOpen ? "dialog" : undefined}

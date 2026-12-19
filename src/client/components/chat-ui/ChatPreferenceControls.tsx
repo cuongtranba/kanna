@@ -51,7 +51,7 @@ const PROVIDER_CHEVRON_CLASS = "bg-no-repeat pr-[17px] [background-image:linear-
 
 export function ProviderLabel({ current, labels, chevron }: { current: string; labels: readonly string[]; chevron: boolean }) {
   return (
-    <span className={cn("grid min-w-0 text-left", chevron && PROVIDER_CHEVRON_CLASS)}>
+    <span className={cn("grid min-w-0 w-[calc-size(max-content,round(up,size,1px))] text-left", chevron && PROVIDER_CHEVRON_CLASS)}>
       {[current, ...labels.filter((label) => label !== current)].map((label, index) => (
         <span key={label} aria-hidden={index === 0 ? undefined : true} className={cn("col-start-1 row-start-1 truncate", index > 0 && "invisible")}>{label}</span>
       ))}

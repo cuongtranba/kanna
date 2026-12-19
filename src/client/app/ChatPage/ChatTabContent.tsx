@@ -32,6 +32,7 @@ import {
   EMPTY_STATE_TYPING_INTERVAL_MS,
   PANEL_TOGGLE_SETTLE_MS,
   CHAT_NAVBAR_OFFSET_PX,
+  TRANSCRIPT_COLUMN_CLASS,
   isTranscriptPinnedToEnd,
 } from "./transcriptViewport"
 import { gitInitializeKey, projectOpenExternalKey } from "./projectActionKeys"
@@ -635,8 +636,8 @@ export function ChatTabContent({
           />
           </div>
           {showingDetail ? (
-            <div className="min-h-0 flex-initial overflow-y-auto px-[7%] max-wide:px-[4.5%]">
-              <div className="mx-auto w-full max-w-[750px]" style={{ paddingTop: `${CHAT_NAVBAR_OFFSET_PX}px` }}>
+            <div className="min-h-0 flex-initial overflow-y-auto">
+              <div className={TRANSCRIPT_COLUMN_CLASS} style={{ paddingTop: `${CHAT_NAVBAR_OFFSET_PX}px` }}>
                 {detailHeader}
                 {detailView === "changes" ? <SessionChanges onOpenRequest={handleOpenRequest} /> : <SessionActivity onOpenRequest={handleOpenRequest} />}
               </div>

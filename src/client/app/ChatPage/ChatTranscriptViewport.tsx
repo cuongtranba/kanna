@@ -37,11 +37,13 @@ import { useChatGenUIHost } from "../../components/genui/useChatGenUIHost"
 import { renderChatLinks } from "../../components/messages/renderChatLinks"
 import React from "react"
 import { CloudflareTunnelCard } from "../../components/chat-ui/CloudflareTunnelCard"
+import { cn } from "../../lib/utils"
 import {
   CHAT_NAVBAR_OFFSET_PX,
   EMPTY_STATE_TEXT,
   isTranscriptPinnedToEnd,
   scrollTranscriptListToEnd,
+  TRANSCRIPT_COLUMN_CLASS,
   TRANSCRIPT_TOUCH_HOLD_LIMIT_PX,
 } from "./transcriptViewport"
 import { runDetached } from "../../lib/runDetached"
@@ -398,7 +400,7 @@ export const ChatTranscriptViewport = memo(({
   )
 
   const listHeader = (
-    <div className="relative mx-auto w-full max-w-[750px]" style={{ paddingTop: `${headerOffsetPx}px` }}>
+    <div className={cn("relative", TRANSCRIPT_COLUMN_CLASS)} style={{ paddingTop: `${headerOffsetPx}px` }}>
       {detailHeader}
       {isHistoryLoading ? (
         <div role="status" className="pointer-events-none absolute inset-x-0 top-full z-10 flex justify-center pt-2">
@@ -413,7 +415,7 @@ export const ChatTranscriptViewport = memo(({
   const liveTunnelRecord = liveTunnelId && tunnels ? tunnels[liveTunnelId] : undefined
 
   const listFooter = (
-    <div className="mx-auto w-full max-w-[750px] pt-4 empty:hidden">
+    <div className={cn(TRANSCRIPT_COLUMN_CLASS, "pt-4 empty:hidden")}>
       <PluginsFooterSlot />
       {loopProgress && hasLoopProgressContent(loopProgress) ? (
         <div className="pb-4">
@@ -544,7 +546,7 @@ export const ChatTranscriptViewport = memo(({
           onScroll={handleScroll}
           onStartReached={handleStartReached}
           onStartReachedThreshold={0.1}
-          className="min-h-0 flex-initial overflow-x-hidden touch-pan-y px-[7%] max-wide:px-[4.5%] [scrollbar-gutter:auto]"
+          className="min-h-0 flex-initial overflow-x-hidden touch-pan-y [scrollbar-gutter:auto]"
           style={listScrollStyle}
           contentContainerStyle={TRANSCRIPT_END_SPACING}
           ListHeaderComponent={listHeader}

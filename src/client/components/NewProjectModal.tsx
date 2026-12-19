@@ -111,7 +111,7 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
             <DialogTitle>New project</DialogTitle>
           </DialogTitleRow>
 
-          <DialogDescription className="mt-[14px] mb-[13.8px] leading-[1.65]">
+          <DialogDescription className="my-[14px] leading-[1.65]">
             {tab === "new" ? `Creates a new folder in ${DEFAULT_NEW_PROJECT_ROOT}. ` : "Adds a folder that is already on this computer. "}
             <button
               type="button"

@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "./boot"
 import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
 import { wsCommand } from "./ws-command"
+import { takesTapsAtEdges, tapsLandOnItsEdges, type HitArea } from "./touch-target"
 
 const SESSIONS = fixtureSessions(0)
 const SHORT_TITLE = "Review sidebar layout for the session rail"
@@ -117,5 +118,50 @@ for (const width of [651, 680, 720, 768, 800]) {
       expect(box && box.x + box.width).toBeLessThanOrEqual(width)
     }
     for (const name of ["Silence notifications", "Toggle terminal", "New chat"]) await expectReachable(page, name)
+  })
+}
+
+function overlaps(a: HitArea, b: HitArea) {
+  return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5
+}
+
+for (const width of [390, 767, 768, 800, 801]) {
+  test(`at ${width} px with the longest title each chat header button takes taps up to its own edges, no two hit areas overlap, and Tab reaches every one with a visible focus ring`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await openChat(page, LONG_TITLE)
+    const header = page.locator("[data-chat-navbar] header").filter({ visible: true })
+    await expect(header).toBeVisible()
+    const buttons = await header.locator("button, [role=combobox]").filter({ visible: true }).all()
+    expect(buttons.length).toBeGreaterThan(1)
+    const names = await Promise.all(buttons.map((button) => button.evaluate((element) => element.getAttribute("aria-label") ?? element.getAttribute("title") ?? element.textContent ?? "")))
+    const areas: HitArea[] = []
+    for (const button of buttons) areas.push(await tapsLandOnItsEdges(button))
+    for (let i = 0; i < areas.length; i += 1) {
+      for (let j = i + 1; j < areas.length; j += 1) {
+        const a = areas[i], b = areas[j]
+        if (!a || !b) continue
+        expect(overlaps(a, b), `${names[i]} and ${names[j]} share taps`).toBe(false)
+      }
+    }
+    if (width <= 800) for (const name of ["Open sidebar", "Attention queue"]) await takesTapsAtEdges(header.getByRole("button", { name, exact: true }))
+
+    const reached = new Set<string>()
+    await page.locator("body").focus()
+    for (let step = 0; step < 400 && reached.size < buttons.length; step += 1) {
+      await page.keyboard.press("Tab")
+      const focused = await page.evaluate(() => {
+        const element = document.activeElement
+        const navbarHeader = element?.closest("[data-chat-navbar] header")
+        if (!(element instanceof HTMLElement) || !navbarHeader) return null
+        const paints = (style: CSSStyleDeclaration) => (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2) || style.boxShadow !== "none"
+        const ring = paints(getComputedStyle(element)) || paints(getComputedStyle(element, "::before")) || paints(getComputedStyle(element, "::after"))
+        return { name: element.getAttribute("aria-label") ?? element.getAttribute("title") ?? element.textContent ?? "", ring, visible: element.matches(":focus-visible") }
+      })
+      if (!focused) continue
+      expect(focused.visible, `${focused.name} is :focus-visible`).toBe(true)
+      expect(focused.ring, `${focused.name} paints a focus ring`).toBe(true)
+      reached.add(focused.name)
+    }
+    expect([...reached].sort()).toEqual([...names].sort())
   })
 }

@@ -72,7 +72,7 @@ export function HomeView({
 
   return (
     <WorkspacePageFrame offline={offline} crumbs={HOME_CRUMBS} art={<LandscapeCanvas seed={HOME_LANDSCAPE_SEED} scale={1} className="h-full w-full" />}>
-      <div className="pb-[33px] pt-[61px] max-wide:pt-12 max-roomy:bg-linear-to-b max-roomy:from-transparent max-roomy:to-background/54 max-roomy:pb-[23px] max-roomy:pt-[59px]">
+      <div className="pb-[33px] pt-[61px] max-wide:pt-12 max-roomy:bg-linear-to-b/srgb max-roomy:from-transparent max-roomy:to-hello-wash max-roomy:pb-[23px] max-roomy:pt-[59px]">
         <h1 className="mb-[9px] break-words font-display text-hello font-normal leading-[1.17] tracking-[-1.7px] text-foreground max-roomy:text-31">{greeting(nowMs)}</h1>
         <p className="text-sm">
           <button type="button" className={HELLO_LINK} onClick={() => setFilter(HOME_SCOPE, "needs_you")}>{attentionLine(counts.needs_you)}</button>

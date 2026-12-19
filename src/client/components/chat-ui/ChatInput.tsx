@@ -57,6 +57,7 @@ import { useComposerUploads } from "./useComposerUploads"
 import { HeldSends } from "./HeldSends"
 import { CHAT_INPUT_ATTRIBUTE } from "../../app/chatFocusPolicy"
 import { TOUCH_HIT_AREA } from "../../app/ChatPage/detail/cardActions"
+import { TRANSCRIPT_COLUMN_CLASS } from "../../app/ChatPage/transcriptViewport"
 import { toSendOptions } from "../../lib/composerSendOptions"
 import type { HarnessProfile } from "../../../shared/harness-profile"
 import { useComposerState } from "./useComposerState"
@@ -626,8 +627,8 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
   }
 
   return (
-    <div className={cn("px-[7%] pb-9 max-wide:px-[4.5%]", isStandalone && "pb-5 max-roomy:pb-4")}>
-      <div className="mx-auto max-w-[750px]">
+    <div className={cn("pb-9", isStandalone && "pb-5 max-roomy:pb-4")}>
+      <div className={TRANSCRIPT_COLUMN_CLASS}>
         <div
           className={cn("@container/composer relative rounded-[20px] border border-compose-border bg-background p-[14px] shadow-compose transition-colors focus-within:border-compose-focus has-[[role=textbox]:focus-visible]:outline-2 has-[[role=textbox]:focus-visible]:outline-brand max-roomy:p-2.5 dark:bg-card", composerArrival.className)}
           onKeyDown={handleKeyDown}
@@ -757,7 +758,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
                   onClick={() => setChatSettingsOpen(true)}
                   aria-haspopup="dialog"
                 >
-                  <WorkspaceIcon name={PROVIDER_ICON_NAME[providerConfig?.id ?? selectedProvider]} className="shrink-0 text-claude max-roomy:hidden" />
+                  <span className="flex shrink-0 text-claude"><WorkspaceIcon name={PROVIDER_ICON_NAME[providerConfig?.id ?? selectedProvider]} className="max-roomy:hidden" /></span>
                   <ProviderLabel current={providerConfig?.label ?? selectedProvider} labels={availableProviders.map((provider) => provider.label)} chevron />
                   <span className="sr-only">, chat settings</span>
                 </Button>
