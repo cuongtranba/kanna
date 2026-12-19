@@ -195,6 +195,7 @@ export function AutomationsDialog({ dom }: { dom: DomPort }) {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         className="gap-0"
+        focusCloseOnOpen
         onEscapeKeyDown={stopEscapeAtDialog}
         onOpenAutoFocus={handleOpenAutoFocus}
         onCloseAutoFocus={handleCloseAutoFocus}

@@ -564,7 +564,10 @@
   }
 
   body {
-    background-color: var(--color-shell);
+    background-color: var(--color-background);
+    @variant rail {
+      background-color: var(--color-shell);
+    }
     color: var(--color-foreground);
     font-family: var(--kanna-font-body);
     /* font-weight: ; */
@@ -1337,10 +1340,6 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
-  }
-
-  body {
-    @apply bg-background text-foreground;
   }
 }
 

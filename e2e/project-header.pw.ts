@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test"
+import { test, expect, type Locator, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "./boot"
 import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
 import { wsCommand } from "./ws-command"
@@ -37,6 +37,11 @@ async function displayOptionsFitsChips(page: Page) {
   const [chipBox, buttonBox] = [await chip.boundingBox(), await page.getByRole("button", { name: "Display options" }).boundingBox()]
   if (!chipBox || !buttonBox) throw new Error("filter row is not laid out")
   expect(buttonBox.height).toBeLessThanOrEqual(chipBox.height + 0.5)
+}
+
+async function expectFocusRing(target: Locator, shown: boolean, where = "") {
+  expect(await target.evaluate((element) => element.matches(":focus-visible")), `focus ring on ${where}`).toBe(shown)
+  await expect(target).toHaveCSS("outline-style", shown ? "solid" : "none")
 }
 
 function sessionRows(page: Page) {
@@ -82,6 +87,7 @@ test("with the keyboard, header New session returns to this project's Overview w
   await displayOptions.focus()
   await page.keyboard.press("Enter")
   await expect(options.getByRole("button", { name: "Close" })).toBeFocused()
+  await expectFocusRing(options.getByRole("button", { name: "Close" }), true)
   await page.keyboard.press("Tab")
   await expect(options.getByRole("button", { name: "Show oldest first" })).toBeFocused()
   await page.keyboard.press("Enter")
@@ -103,6 +109,29 @@ test("with the keyboard, header New session returns to this project's Overview w
   await expect(composer(page)).toHaveValue("Alpha keyboard draft")
 })
 
+test("a dialog opened from the keyboard starts on its Close with a visible ring, Tab keeps focus inside the dialog, and Escape hands focus back to the button that opened it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${boot.baseUrl}/projects`)
+  await openProject(page, "~/work/alpha/kanna-app", "click")
+  const openers = [
+    { opener: page.getByRole("button", { name: "Attention queue" }), dialog: page.getByRole("dialog", { name: "Needs you" }) },
+    { opener: page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: /^Automations/ }), dialog: page.getByRole("dialog", { name: "Automations" }) },
+  ]
+  for (const { opener, dialog } of openers) {
+    for (let i = 0; i < 80 && !(await opener.evaluate((element) => element === document.activeElement)); i += 1) await page.keyboard.press("Tab")
+    await expect(opener).toBeFocused()
+    await page.keyboard.press("Enter")
+    const close = dialog.getByRole("button", { name: "Close" })
+    await expect(close).toBeFocused()
+    await expectFocusRing(close, true, await dialog.getAttribute("aria-labelledby") ?? "")
+    await page.keyboard.press("Tab")
+    expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+    await page.keyboard.press("Escape")
+    await expect(dialog).toBeHidden()
+    await expect(opener).toBeFocused()
+  }
+})
+
 test("on a phone the Display options Close sits in the title row and still takes a 44 px touch, and tapping it closes the dialog", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   const page = await context.newPage()
@@ -115,6 +144,7 @@ test("on a phone the Display options Close sits in the title row and still takes
     const options = page.getByRole("dialog", { name: "Display options" })
     const close = options.getByRole("button", { name: "Close" })
     await expect(close).toBeFocused()
+    await expectFocusRing(close, false)
     const heading = options.getByRole("heading", { name: "Display options" })
     const [titleBox, rowBox, closeBox] = [await heading.boundingBox(), await heading.locator("xpath=..").boundingBox(), await close.boundingBox()]
     if (!titleBox || !rowBox || !closeBox) throw new Error("dialog title row has no box")
