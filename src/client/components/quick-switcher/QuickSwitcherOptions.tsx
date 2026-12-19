@@ -32,7 +32,7 @@ const OPTION_CLASS = "flex w-full cursor-pointer items-center gap-[9px] rounded-
 const KIND_ICON_CLASS = "size-4 text-muted-foreground"
 
 function optionTone(active: boolean): string {
-  return active ? "bg-hover" : "hover:bg-hover"
+  return active ? "group-data-[highlight=moved]/results:bg-hover hover:bg-hover" : "hover:bg-hover"
 }
 
 function OptionText({ title, detail, muted = false }: { title: React.ReactNode; detail?: React.ReactNode; muted?: boolean }) {

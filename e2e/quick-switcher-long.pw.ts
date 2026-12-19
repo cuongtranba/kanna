@@ -68,3 +68,27 @@ test("holding ArrowDown through a long result list keeps exactly one highlighted
   await expect(page).toHaveURL(/\/chat\//)
   await expect(page.getByRole("heading", { level: 2, name: targetTitle })).toBeVisible()
 })
+
+test("the automatic first result stays unpainted like the reference until the keyboard moves the highlight, and every moved highlight is painted", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(boot.baseUrl)
+  await page.waitForSelector("[data-sidebar]", { state: "attached" })
+  await page.keyboard.press("ControlOrMeta+k")
+  await expect(page.getByRole("combobox")).toBeFocused()
+  await page.keyboard.type("Bulk task")
+  const paint = async () => (await highlighted(page)).evaluate((row) => getComputedStyle(row).backgroundColor)
+  await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true")
+  expect(await paint()).toBe("rgba(0, 0, 0, 0)")
+
+  await page.keyboard.press("ArrowDown")
+  await expect(page.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true")
+  await expect.poll(paint).not.toBe("rgba(0, 0, 0, 0)")
+  await page.keyboard.press("ArrowUp")
+  await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true")
+  await expect.poll(paint).not.toBe("rgba(0, 0, 0, 0)")
+
+  await page.keyboard.type(" 0")
+  await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true")
+  await expect.poll(paint).toBe("rgba(0, 0, 0, 0)")
+})

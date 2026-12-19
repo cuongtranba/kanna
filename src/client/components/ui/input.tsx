@@ -21,7 +21,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         type={type}
         {...(notLoginCredential ? credentialAutofillOptOut(type) : {})}
         className={cn(
-          "flex w-full rounded-[9px] border border-input bg-background p-[11px] text-sm leading-[1.45] text-foreground pointer-coarse:py-[9.55px] placeholder:text-placeholder focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50",
+          "flex w-full rounded-[9px] border border-input bg-background p-[11px] text-sm leading-[1.45] text-foreground pointer-coarse:leading-[20.3px] placeholder:text-placeholder focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
         {...props}

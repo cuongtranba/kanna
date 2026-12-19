@@ -279,6 +279,7 @@ Shadows appear only as a response to *state*: focus rings, dialog overlays, and 
 - **Open animation:** none. A dialog and its dim layer appear at rest in one frame, as the reference prototype's `<dialog>` does. Closing keeps a short exit (scale to 0.98 with a fade, backdrop fade), disabled under `prefers-reduced-motion`.
 - **Mobile:** dialogs become bottom sheets, full width, swipe-down to dismiss.
 - **Focus return:** closing a dialog returns focus to the control that opened it (the one focused, or tapped where the browser does not focus on tap). When that control is gone, hidden, disabled or inert, for example after the window narrowed, focus goes to the visible control with the same role and name, then to the drawer opener if the control now sits in the closed navigation drawer; otherwise Radix's own fallback applies.
+- **Result lists in dialogs:** the option Enter opens is always announced (`aria-selected`, `aria-activedescendant`), but the automatic first option is painted only after the user moves the highlight with the keyboard or pointer, as the reference search draws its results unhighlighted; typing a new query returns to the unpainted default. Hover always paints.
 
 ### Navigation (Sidebar + ChatNavbar)
 

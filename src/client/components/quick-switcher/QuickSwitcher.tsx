@@ -77,6 +77,7 @@ export function QuickSwitcher({
   const setHighlight = useQuickSwitcherStore((state) => state.setHighlight)
   const moveHighlight = useQuickSwitcherStore((state) => state.moveHighlight)
   const pinHighlight = useQuickSwitcherStore((state) => state.pinHighlight)
+  const highlightMoved = useQuickSwitcherStore((state) => state.highlightMoved)
   const drillIntoProject = useQuickSwitcherStore((state) => state.drillIntoProject)
   const backToProjects = useQuickSwitcherStore((state) => state.backToProjects)
   const toggleArchivedScope = useQuickSwitcherStore((state) => state.toggleArchivedScope)
@@ -289,7 +290,7 @@ export function QuickSwitcher({
           onChange={handleQueryChange}
           onKeyDown={handleKeyDown}
           placeholder={step === "projects" ? placeholder : `Search sessions in ${projectName}`}
-          className="my-3 shrink-0 max-md:py-[9.55px] max-md:text-base"
+          className="my-3 shrink-0 max-md:text-base max-md:leading-[20.3px]"
         />
 
         {step === "sessions" ? (
@@ -305,7 +306,8 @@ export function QuickSwitcher({
           id={LIST_ID}
           role="listbox"
           aria-label={step === "projects" ? "Results" : `Sessions in ${projectName}`}
-          className="-mx-[18px] max-h-[min(358px,55vh)] max-md:max-h-[min(386px,55vh)] min-h-0 flex-1 overflow-y-auto overscroll-contain px-[18px]"
+          data-highlight={highlightMoved ? "moved" : "default"}
+          className="group/results -mx-[18px] max-h-[min(358px,55vh)] max-md:max-h-[min(386px,55vh)] min-h-0 flex-1 overflow-y-auto overscroll-contain px-[18px]"
         >
           {step === "projects" ? results.map((result, index) => (
             <ResultOption
