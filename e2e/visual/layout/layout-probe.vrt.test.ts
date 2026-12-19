@@ -96,3 +96,44 @@ test("still reports page text running into a dialog that leaves the page reachab
   mount(PAGE_AND_DIALOG)
   expect(inspectLayout().overlappingContent).toHaveLength(1)
 })
+
+
+test("scopes the checks to the dialog opened over a drawer it hid, not to the hidden drawer", () => {
+  mount('<aside data-sidebar="open" role="dialog" aria-modal="true" aria-label="Sidebar" aria-hidden="true" style="position:absolute;left:0;top:0;width:200px;height:300px"><button style="position:absolute;left:10px;top:10px;width:80px;height:30px">Projects</button></aside><div role="dialog" aria-label="Automations" style="position:absolute;left:220px;top:10px;width:200px;height:200px;pointer-events:auto"><button style="position:absolute;left:10px;top:10px;width:80px;height:30px">Run</button><div style="position:absolute;left:0;top:0;width:200px;height:30px;background:white"></div></div>')
+  document.body.style.pointerEvents = "none"
+  const report = inspectLayout()
+  expect(report.coveredControls).toEqual(["button[Run] 230,20,80,30"])
+  expect(report.modalScope).toBe("dialog[Automations]")
+})
+
+test("scopes the checks to the topmost of two open dialogs", () => {
+  mount('<div role="dialog" aria-modal="true" aria-label="Settings" style="position:absolute;left:0;top:0;width:200px;height:200px"><button style="width:80px;height:30px">Save</button></div><div role="dialog" aria-modal="true" aria-label="Confirm" style="position:absolute;left:220px;top:0;width:200px;height:200px"><button style="width:80px;height:30px">Delete</button></div>')
+  expect(inspectLayout().modalScope).toBe("dialog[Confirm]")
+})
+
+test("reports the last result of a dialog list that stays covered once scrolled into view, even when the close button after it is reachable", () => {
+  mount('<div role="dialog" aria-label="Search" style="position:absolute;left:0;top:0;width:300px;height:200px;pointer-events:auto"><div id="list" style="position:absolute;left:0;top:0;width:300px;height:200px;overflow:auto"><div style="height:400px;position:relative"><button style="position:absolute;left:10px;top:180px;width:100px;height:30px">Middle result</button><button style="position:absolute;left:10px;top:360px;width:100px;height:30px">Last result</button></div></div><div style="position:absolute;left:0;top:160px;width:300px;height:40px;background:white"></div><button aria-label="Close" style="position:absolute;right:4px;top:4px;width:24px;height:24px"></button></div>')
+  document.body.style.pointerEvents = "none"
+  expect(inspectLayout().unreachableControls).toEqual(["button[Last result] 10,160,100,30"])
+  expect(document.getElementById("list")?.scrollTop).toBe(0)
+})
+
+test("reports a dialog action that only an overflow-hidden box could scroll into view", () => {
+  mount('<div role="dialog" aria-modal="true" aria-label="Display" style="position:absolute;left:0;top:0;width:200px;height:60px;overflow:hidden"><div style="width:400px;height:60px;overflow:auto"><div style="width:400px;height:40px;position:relative"><button style="position:absolute;left:300px;top:0;width:60px;height:30px">Apply</button></div></div><button aria-label="Close" style="position:absolute;left:4px;top:4px;width:24px;height:24px"></button></div>')
+  expect(inspectLayout().unreachableControls).toEqual(["button[Apply] 300,0,60,30"])
+})
+
+test("reports a dialog checkbox under an unrelated label and accepts one under its own label", () => {
+  mount('<div role="dialog" aria-modal="true" aria-label="Queue" style="position:absolute;left:0;top:0;width:300px;height:100px"><label style="position:absolute;left:10px;top:10px;width:24px;height:24px"><input type="checkbox" aria-label="Own" style="appearance:none;margin:0;width:24px;height:24px;display:block"><span style="position:absolute;inset:0;background:black"></span></label><input id="a" type="checkbox" aria-label="Shared" style="appearance:none;position:absolute;margin:0;left:100px;top:10px;width:24px;height:24px"><label for="b" style="position:absolute;left:100px;top:10px;width:24px;height:24px;background:black"></label><input id="b" type="checkbox" aria-label="Other" style="position:absolute;left:200px;top:10px;margin:0"></div>')
+  expect(inspectLayout().unreachableControls).toEqual(["input[Shared] 100,10,24,24"])
+})
+
+test("reports a dialog action painted under its own list's background, not reachable through the ancestor that receives the pointer", () => {
+  mount('<div role="dialog" aria-modal="true" aria-label="Search" style="position:fixed;left:0;top:0;width:300px;height:200px;transform:translateX(0)"><div style="background:white;height:200px"><div role="option" style="position:relative;z-index:-1;height:40px">Buried result</div></div></div>')
+  expect(inspectLayout().unreachableControls).toEqual(["div[Buried result] 0,0,300,40"])
+})
+
+test("accepts a disabled control that lets the pointer through to its row", () => {
+  mount('<div style="position:absolute;left:0;top:0;width:200px;height:60px"><button disabled style="pointer-events:none;width:36px;height:36px">Send</button></div>')
+  expect(inspectLayout().coveredControls).toEqual([])
+})

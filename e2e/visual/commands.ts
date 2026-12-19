@@ -279,32 +279,90 @@ const baselineSize: BrowserCommand<[string], Viewport | null> = async (raw, name
 }
 
 const kannaDialog: BrowserCommand<[], DialogReport | null> = async (raw) => {
-  const frame = await visualFrame(playwrightOf(raw))
-  return await frame.evaluate(() => {
-    const dialog = [...document.querySelectorAll("[role=dialog]")].at(-1)
+  const context = playwrightOf(raw)
+  const frame = await visualFrame(context)
+  const layout = await layoutOf(frame)
+  const opened = await frame.evaluate(() => {
+    const dialog = [...document.querySelectorAll("[role=dialog]")].filter((el) => el.closest("[aria-hidden='true'],[inert]") === null).at(-1)
     if (!dialog) return null
     const active = document.activeElement
     const box = dialog.getBoundingClientRect()
     const scroller = [dialog, ...dialog.querySelectorAll("*")].find((el) => el.scrollHeight > el.clientHeight + 1 && ["auto", "scroll"].includes(getComputedStyle(el).overflowY))
-    const scrollTop = scroller ? scroller.scrollTop : 0
-    if (scroller) scroller.scrollTop = scroller.scrollHeight
-    const controls = [...dialog.querySelectorAll("a[href],button,input,textarea,select,[role=option]")].filter((el) => el.getBoundingClientRect().height > 1)
-    const last = controls.at(-1)
-    const lastBox = last?.getBoundingClientRect()
-    const hit = lastBox ? document.elementFromPoint(lastBox.left + lastBox.width / 2, lastBox.top + lastBox.height / 2) : null
-    if (scroller) scroller.scrollTop = scrollTop
-    const shell = document.querySelector(".kanna-behind-modal")
-    const exposed = shell ? [...shell.querySelectorAll("a[href],button,input,textarea,select")].filter((el) => el.closest("[aria-hidden=true]") === null).length : -1
+    const style = active ? getComputedStyle(active) : null
+    const opaque = (color: string) => !/rgba\([^)]*,\s*0\)$/.test(color) && color !== "transparent"
+    const outlined = style !== null && style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0 && opaque(style.outlineColor)
+    const ringed = style !== null && style.boxShadow !== "none" && style.boxShadow.split(/,(?![^(]*\))/).some((shadow) => {
+      const color = shadow.match(/rgba?\([^)]*\)/)?.[0] ?? ""
+      const lengths = shadow.replace(/rgba?\([^)]*\)/, "").trim().split(/\s+/).map(Number.parseFloat)
+      return opaque(color) && !shadow.includes("inset") && (lengths[2] ?? 0) + (lengths[3] ?? 0) > 0
+    })
     return {
       title: document.getElementById(dialog.getAttribute("aria-labelledby") ?? "")?.textContent ?? null,
       focusInside: active !== null && dialog.contains(active),
       focusVisible: active instanceof HTMLElement && active.matches(":focus-visible"),
-      scrollTop,
-      lastControlReachable: last !== undefined && hit !== null && (last === hit || last.contains(hit)),
+      focusRing: outlined || ringed,
+      scrollTop: scroller ? scroller.scrollTop : 0,
       insideViewport: box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight,
-      shellInert: exposed === 0 && getComputedStyle(document.body).pointerEvents === "none",
     }
   })
+  if (!opened) return null
+  const initial = await frame.evaluateHandle(() => document.activeElement)
+  const focusStep = () =>
+    frame.evaluate(() => {
+      const dialog = [...document.querySelectorAll("[role=dialog]")].filter((el) => el.closest("[aria-hidden='true'],[inert]") === null).at(-1)
+      const active = document.activeElement
+      const tabbable = dialog ? [...dialog.querySelectorAll("*")].filter((el) => el instanceof HTMLElement && el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden") : []
+      const label = (el: Element | null) => (el ? el.tagName.toLowerCase() + "[" + (el.getAttribute("aria-label") ?? (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40)) + "]" : "none")
+      return { inside: dialog !== undefined && active !== null && dialog.contains(active), index: active ? tabbable.indexOf(active) : -1, label: label(active), all: tabbable.map(label) }
+    })
+  const start = await focusStep()
+  const tabEscapes: string[] = []
+  const reached = new Set<number>()
+  for (const key of ["Tab", "Shift+Tab"]) {
+    for (let step = 0; step < start.all.length + 2; step++) {
+      await context.page.keyboard.press(key)
+      const now = await focusStep()
+      if (!now.inside) tabEscapes.push(key + " " + now.label)
+      if (now.index >= 0) reached.add(now.index)
+    }
+  }
+  const background = await frame.evaluate(() => {
+    const dialog = [...document.querySelectorAll("[role=dialog]")].filter((el) => el.closest("[aria-hidden='true'],[inert]") === null).at(-1)
+    const shell = document.querySelector(".kanna-behind-modal")
+    if (!dialog || !shell) return { hits: ["no shell"], focusable: ["no shell"], hidden: false }
+    const label = (el: Element) => el.tagName.toLowerCase() + "[" + (el.getAttribute("aria-label") ?? (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40)) + "]"
+    const box = dialog.getBoundingClientRect()
+    const controls = [...shell.querySelectorAll("a[href],button,input,textarea,select,[tabindex]")].filter((el) => el.getClientRects().length > 0)
+    const hits = controls.filter((el) => {
+      const r = el.getBoundingClientRect()
+      const x = r.left + r.width / 2
+      const y = r.top + r.height / 2
+      if (x < 0 || y < 0 || x > innerWidth || y > innerHeight || (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)) return false
+      const top = document.elementFromPoint(x, y)
+      return top !== null && shell.contains(top)
+    })
+    const focusable = controls.filter((el) => {
+      if (!(el instanceof HTMLElement)) return false
+      el.focus()
+      return document.activeElement === el
+    })
+    return { hits: hits.map(label), focusable: focusable.map(label), hidden: controls.every((el) => el.closest("[aria-hidden='true'],[inert]") !== null) }
+  })
+  await initial.evaluate((el) => {
+    if (el instanceof HTMLElement) el.focus()
+  })
+  await initial.dispose()
+  return {
+    ...opened,
+    scope: layout.modalScope,
+    tabStops: start.all.length,
+    unreachableControls: layout.unreachableControls,
+    tabEscapes,
+    tabMissed: start.all.filter((_, index) => !reached.has(index)),
+    backgroundHits: background.hits,
+    backgroundFocusable: background.focusable,
+    shellHidden: background.hidden,
+  }
 }
 
 export const visualCommands = { kannaShow, referenceShow, baselineSize, kannaDialog }

@@ -2,6 +2,7 @@ import type { LayoutReport } from "./matrix"
 
 export function inspectLayout(): LayoutReport {
   const CONTROLS = "a[href],button,input,select,textarea,[role=button],[role=tab],[role=combobox],[role=link],[role=menuitem]"
+  const ACTIONS = CONTROLS + ",summary,[role=option],[role=checkbox],[role=switch],[role=radio],[role=menuitemcheckbox],[role=menuitemradio]"
   interface Box {
     left: number
     top: number
@@ -56,6 +57,7 @@ export function inspectLayout(): LayoutReport {
     return { left, top, right: left + el.clientWidth, bottom: top + el.clientHeight }
   }
   const viewportBox: Box = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }
+  const inside = (inner: Box, outer: Box) => inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5 && inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5
   const intersect = (a: Box, b: Box): Box | null => {
     const out = { left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) }
     return out.right - out.left > 0 && out.bottom - out.top > 0 ? out : null
@@ -99,8 +101,9 @@ export function inspectLayout(): LayoutReport {
     return label !== null && label.control === el
   }
   const pageOutsideUnreachable = getComputedStyle(document.body).pointerEvents === "none"
-  const blockingDialog = pageOutsideUnreachable ? [...document.querySelectorAll("[role=dialog]")].filter((el) => el.closest("[aria-hidden='true']") === null).at(-1) : undefined
-  const modal = document.querySelector("[role=dialog][aria-modal='true'], aside[data-sidebar='open'][role=dialog], [aria-modal='true']") ?? blockingDialog ?? null
+  const MODALS = "[aria-modal='true'], aside[data-sidebar='open'][role=dialog]" + (pageOutsideUnreachable ? ", [role=dialog]" : "")
+  const modal = [...document.querySelectorAll(MODALS)].filter((el) => el.closest("[aria-hidden='true'],[inert]") === null && el.getClientRects().length > 0).at(-1) ?? null
+  const accessibleName = (el: Element) => el.getAttribute("aria-label") ?? (el.getAttribute("aria-labelledby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join(" ").replace(/\s+/g, " ").trim()
   const inScope = (el: Element) => !modal || modal.contains(el)
   const controls = [...document.querySelectorAll(CONTROLS)].filter(shown)
   const scroller = document.scrollingElement ?? document.documentElement
@@ -109,18 +112,43 @@ export function inspectLayout(): LayoutReport {
     return r.left < -0.5 || r.right > innerWidth + 0.5
   })
   const clipped = controls.filter(isClipped)
-  const covered = controls.filter((el) => {
-    if (!inScope(el)) return false
-    const v = visibleBox(el, boxOf(el.getBoundingClientRect()))
-    if (!v) return false
+  const hitElsewhere = (el: Element, v: Box) => {
     const w = v.right - v.left
     const h = v.bottom - v.top
     const points: Array<[number, number]> = [[v.left + w / 2, v.top + h / 2], [v.left + w / 4, v.top + h / 4], [v.left + (3 * w) / 4, v.top + h / 4], [v.left + w / 4, v.top + (3 * h) / 4], [v.left + (3 * w) / 4, v.top + (3 * h) / 4]]
     return points.some(([x, y]) => {
       const top = document.elementFromPoint(x, y)
-      return top !== null && !el.contains(top) && !top.contains(el) && !ownsLabel(top, el)
+      return top === null || (!el.contains(top) && !ownsLabel(top, el))
     })
+  }
+  const actionable = (el: Element) => !el.matches(":disabled,[aria-disabled='true']")
+  const covered = controls.filter((el) => {
+    if (!inScope(el) || !actionable(el)) return false
+    const v = visibleBox(el, boxOf(el.getBoundingClientRect()))
+    return v !== null && hitElsewhere(el, v)
   })
+  const viewportStyle = getComputedStyle(document.documentElement).overflowY === "visible" ? getComputedStyle(document.body) : getComputedStyle(document.documentElement)
+  const userScrolls = (el: Element, axis: "x" | "y") => {
+    const style = el === scroller ? viewportStyle : getComputedStyle(el)
+    const overflow = axis === "x" ? style.overflowX : style.overflowY
+    return el === scroller ? overflow !== "hidden" && overflow !== "clip" : scrolls(overflow)
+  }
+  const scrollState = [scroller, ...document.querySelectorAll("*")].filter((el) => el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth).map((el) => ({ el, top: el.scrollTop, left: el.scrollLeft }))
+  const unreachable: string[] = []
+  for (const el of modal ? [...modal.querySelectorAll(ACTIONS)].filter((c) => shown(c) && actionable(c)) : []) {
+    el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" })
+    for (const s of scrollState) {
+      if (!userScrolls(s.el, "y")) s.el.scrollTop = s.top
+      if (!userScrolls(s.el, "x")) s.el.scrollLeft = s.left
+    }
+    const r = boxOf(el.getBoundingClientRect())
+    const v = visibleBox(el, r)
+    if (isClipped(el) || v === null || !inside(r, v) || hitElsewhere(el, v)) unreachable.push(describe(el))
+  }
+  for (const s of scrollState) {
+    s.el.scrollTop = s.top
+    s.el.scrollLeft = s.left
+  }
   interface Ink {
     owner: Element
     node: Node
@@ -150,7 +178,6 @@ export function inspectLayout(): LayoutReport {
     const box = visibleBox(icon, boxOf(rect))
     if (box) inks.push({ owner: icon, node: icon, label: icon.tagName.toLowerCase() + "[" + (icon.getAttribute("aria-label") ?? "") + "]", box })
   }
-  const inside = (inner: Box, outer: Box) => inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5 && inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5
   const sameControl = (a: Ink, b: Ink) => {
     const control = a.owner.closest(CONTROLS)
     return control !== null && control === b.owner.closest(CONTROLS)
@@ -174,6 +201,8 @@ export function inspectLayout(): LayoutReport {
     offscreenControls: offscreen.map(describe),
     clippedControls: clipped.map(describe),
     coveredControls: covered.map(describe),
+    unreachableControls: unreachable,
+    modalScope: modal ? (modal.getAttribute("role") ?? modal.tagName.toLowerCase()) + "[" + accessibleName(modal) + "]" : null,
     overlappingContent: overlapping,
   }
 }

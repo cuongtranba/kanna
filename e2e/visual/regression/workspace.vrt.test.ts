@@ -15,15 +15,18 @@ for (const visualCase of VISUAL_CASES) {
     expect.soft(layout.clippedControls).toEqual([])
     expect.soft(layout.coveredControls).toEqual([])
     expect.soft(layout.overlappingContent).toEqual([])
+    expect.soft(layout.unreachableControls).toEqual([])
     await expect(page.elementLocator(frame)).toMatchScreenshot(visualCase.name)
     expect(await commands.baselineSize(visualCase.name)).toEqual({ width: visualCase.width, height: visualCase.height })
   })
 }
 
 for (const visualCase of VISUAL_CASES.filter((c) => isDialogState(c.state))) {
-  test(visualCase.state + " at " + String(visualCase.width) + "x" + String(visualCase.height) + " opens from the keyboard with visible focus inside a titled dialog, scrolled to its start, every control reachable, and the app behind it out of reach", async () => {
+  test(visualCase.state + " at " + String(visualCase.width) + "x" + String(visualCase.height) + " opens from the keyboard with a painted focus ring inside the topmost titled dialog, scrolled to its start, every action reachable by pointer and Tab, focus trapped both ways, and the app behind it out of reach", async () => {
     mountVisualFrame(visualCase)
     await commands.kannaShow(fixture, visualCase)
-    expect(await commands.kannaDialog()).toEqual({ title: expect.any(String), focusInside: true, focusVisible: true, scrollTop: 0, lastControlReachable: true, insideViewport: true, shellInert: true })
+    const report = await commands.kannaDialog()
+    expect(report).toEqual({ title: expect.any(String), scope: "dialog[" + String(report?.title) + "]", focusInside: true, focusVisible: true, focusRing: true, scrollTop: 0, insideViewport: true, tabStops: expect.any(Number), unreachableControls: [], tabEscapes: [], tabMissed: [], backgroundHits: [], backgroundFocusable: [], shellHidden: true })
+    expect(report?.tabStops).toBeGreaterThan(1)
   })
 }

@@ -64,12 +64,19 @@ export function isDialogState(state: VisualState): state is ReferenceDialog {
 
 export interface DialogReport {
   title: string | null
+  scope: string | null
   focusInside: boolean
   focusVisible: boolean
+  focusRing: boolean
   scrollTop: number
-  lastControlReachable: boolean
   insideViewport: boolean
-  shellInert: boolean
+  unreachableControls: string[]
+  tabStops: number
+  tabEscapes: string[]
+  tabMissed: string[]
+  backgroundHits: string[]
+  backgroundFocusable: string[]
+  shellHidden: boolean
 }
 
 export const PARITY_CASES: readonly VisualCase[] = VISUAL_CASES.filter((c) => c.state !== "inspector")
@@ -81,6 +88,8 @@ export interface LayoutReport {
   clippedControls: string[]
   coveredControls: string[]
   overlappingContent: string[]
+  unreachableControls: string[]
+  modalScope: string | null
 }
 
 declare module "vitest/browser" {
