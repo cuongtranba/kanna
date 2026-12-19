@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from "node:child_process"
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { basename, dirname, join } from "node:path"
+import { basename, delimiter, dirname, join } from "node:path"
 import { chromium, type Page } from "playwright"
 import { kannaCliInvocation } from "../boot"
 import { type FixtureScenario, writeFixtureScenarios } from "../fixture-agent"
@@ -10,6 +10,7 @@ import { FIXTURE_CLOCK, VISUAL_LOCALE, VISUAL_PORT, type VisualFixture } from ".
 const HOME_PREFIX = "kanna-visual-home-"
 const CLOCK_SHIM = join(import.meta.dirname, "server-clock.mjs")
 const FIXTURE_CLAUDE = join(import.meta.dirname, "..", "fixture-agent", "claude.ts")
+const FIXTURE_CODEX_BIN = join(import.meta.dirname, "..", "fixture-agent", "codex-bin")
 const PROJECTS = ["Kanna", "Eschaton", "mcp-anything", "Rallium"]
 const OPEN_ORDER = [3, 2, 1, 0]
 const CREATE_ORDER = [1, 0, 2, 3]
@@ -18,8 +19,9 @@ const MINUTE = 60_000
 const WORKTREE_BRANCH = "unify-session-sidebar"
 const COMPLETED: Array<[string, number, string, string, number]> = [
   ["Refine the command palette", 0, "Include shortcuts in search results.", "Keyboard hints now appear beside each command.", 3 * HOUR],
-  ["Validate assembly contacts", 1, "Check contacts before committing an assembly.", "The validation suite passed for all six assembly fixtures.", HOUR],
 ]
+const CODEX_COMPLETED: [string, number, string, FixtureScenario, number] = ["Validate assembly contacts", 1, "Check contacts before committing an assembly.", { reply: "The validation suite passed for all six assembly fixtures." }, 60]
+const CODEX_TITLES = new Set(["Build the origami renderer", "Add locale detection", CODEX_COMPLETED[0]])
 const LIVE: Array<[string, number, FixtureScenario, string]> = [
   ["Add locale detection", 3, { hold: "I added both locales and started checking the fallback language." }, "Support Vietnamese and English."],
   ["Browser accessibility snapshots", 2, { plan: "The compact snapshot keeps accessible names and roles. Should I use it as the default?" }, "Reduce the size of browser snapshots."],
@@ -130,6 +132,9 @@ async function seedThroughApp(baseUrl: string, home: string, freezeServerClock: 
       chats[title] = chatId
       await command(page, "rename-" + title, { type: "chat.rename", chatId, title })
     }
+    const validateChat = String((await command(page, "create-" + CODEX_COMPLETED[0], { type: "chat.create", projectId: projects[PROJECTS[CODEX_COMPLETED[1]] ?? ""] ?? "" })).chatId ?? "")
+    await command(page, "rename-" + CODEX_COMPLETED[0], { type: "chat.rename", chatId: validateChat, title: CODEX_COMPLETED[0] })
+    chats[CODEX_COMPLETED[0]] = validateChat
     for (const index of CREATE_ORDER) {
       const [title, p] = LIVE[index] ?? ["", 0]
       const projectId = projects[PROJECTS[p] ?? ""] ?? ""
@@ -138,7 +143,7 @@ async function seedThroughApp(baseUrl: string, home: string, freezeServerClock: 
       await command(page, "rename-" + title, { type: "chat.rename", chatId, title })
       chats[title] = chatId
     }
-    const cronChat = chats[LIVE[0]?.[0] ?? ""] ?? ""
+    const cronChat = chats[LIVE[1]?.[0] ?? ""] ?? ""
     await page.goto(baseUrl + "/chat/" + cronChat)
     await page.getByRole("textbox", { name: "Chat input" }).waitFor({ state: "visible" })
     for (const [instruction, schedule] of CRON_JOBS) await command(page, "arm-" + instruction, { type: "chat.send", chatId: cronChat, content: "/cron " + instruction + " inline " + schedule, provider: "claude" })
@@ -148,6 +153,13 @@ async function seedThroughApp(baseUrl: string, home: string, freezeServerClock: 
     await weekly.waitFor({ state: "visible", timeout: 15_000 })
     await weekly.click()
     await until(async () => (await page.getByRole("button", { name: /^Resume cron job / }).filter({ visible: true }).count()) === 1, 15_000, "paused cron job")
+    await freezeServerClock(serverClockFor(CODEX_COMPLETED[4]))
+    const [validateTitle, , validateQ, validateScenario] = CODEX_COMPLETED
+    const validateId = chats[validateTitle] ?? ""
+    await page.goto(baseUrl + "/chat/" + validateId)
+    await command(page, "send-" + validateTitle, { type: "chat.send", chatId: validateId, content: validateQ, provider: "codex" })
+    await page.getByText(validateScenario.reply ?? "", { exact: true }).first().waitFor({ state: "attached", timeout: 30_000 })
+    await page.locator("[data-turn-outcome='completed']").last().waitFor({ state: "visible", timeout: 30_000 })
     await freezeServerClock(serverClockFor(REVIEW_MINUTES_AGO))
     const reviewId = String((await command(page, "create-" + REVIEW[0], { type: "chat.create", projectId: projects.Kanna ?? "" })).chatId ?? "")
     await command(page, "rename-" + REVIEW[0], { type: "chat.rename", chatId: reviewId, title: REVIEW[0] })
@@ -162,9 +174,12 @@ async function seedThroughApp(baseUrl: string, home: string, freezeServerClock: 
     for (const [title, , scenario, q] of LIVE) {
       await freezeServerClock(serverClockFor(LIVE_MINUTES_AGO[title] ?? 0))
       await page.goto(baseUrl + "/chat/" + (chats[title] ?? ""))
-      await page.getByRole("textbox", { name: "Chat input" }).click()
-      await page.keyboard.type(q)
-      await page.keyboard.press("Enter")
+      if (CODEX_TITLES.has(title)) await command(page, "send-" + title, { type: "chat.send", chatId: chats[title], content: q, provider: "codex" })
+      else {
+        await page.getByRole("textbox", { name: "Chat input" }).click()
+        await page.keyboard.type(q)
+        await page.keyboard.press("Enter")
+      }
       if (scenario.plan !== undefined) await page.getByRole("button", { name: "Approve", exact: true }).first().waitFor({ state: "attached", timeout: 30_000 })
       else await page.getByText(scenario.hold ?? "", { exact: true }).first().waitFor({ state: "attached", timeout: 30_000 })
     }
@@ -192,11 +207,11 @@ export async function startVisualFixture(): Promise<RunningFixture> {
   }
   await seedFiles(kannaHome)
   await setServerClock(serverClockFor(45))
-  await writeFixtureScenarios(kannaHome, Object.fromEntries([...LIVE.map(([, , scenario, q]) => [q, scenario] as const), [REVIEW[1], REVIEW[2]] as const]))
+  await writeFixtureScenarios(kannaHome, Object.fromEntries([...LIVE.map(([, , scenario, q]) => [q, scenario] as const), [REVIEW[1], REVIEW[2]] as const, [CODEX_COMPLETED[2], CODEX_COMPLETED[3]] as const]))
   const invocation = kannaCliInvocation(kannaHome, ["--port", String(VISUAL_PORT), "--no-open", "--strict-port"])
   const child = spawn(invocation.command, ["--preload", CLOCK_SHIM, ...invocation.args], {
     cwd: invocation.cwd,
-    env: { ...invocation.env, CLAUDE_EXECUTABLE: FIXTURE_CLAUDE, KANNA_VISUAL_CLOCK_FILE: clockFile },
+    env: { ...invocation.env, PATH: [FIXTURE_CODEX_BIN, invocation.env.PATH].join(delimiter), CLAUDE_EXECUTABLE: FIXTURE_CLAUDE, KANNA_VISUAL_CLOCK_FILE: clockFile },
     stdio: ["ignore", "pipe", "pipe"],
     detached: true,
   })
