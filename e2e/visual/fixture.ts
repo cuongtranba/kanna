@@ -14,12 +14,13 @@ const FIXTURE_CODEX_BIN = join(import.meta.dirname, "..", "fixture-agent", "code
 const PROJECTS = ["Kanna", "Eschaton", "mcp-anything", "Rallium"]
 const OPEN_ORDER = [3, 2, 1, 0]
 const CREATE_ORDER = [1, 0, 2, 3]
-const HOUR = 3_600_000
 const MINUTE = 60_000
-const WORKTREE_BRANCH = "unify-session-sidebar"
-const COMPLETED: Array<[string, number, string, string, number]> = [
-  ["Refine the command palette", 0, "Include shortcuts in search results.", "Keyboard hints now appear beside each command.", 3 * HOUR],
+const CHANGE_OWNERS: Array<[string, string, string, string, string | null]> = [
+  ["Unify the session sidebar", "unify-session-sidebar", "Sidebar.tsx", "groupByProject(sessions)", "sortByActivity(sessions)"],
+  ["Review MCP event delivery", "review-mcp-event-delivery", "events.ts", "emit(event)", null],
+  ["Refine the command palette", "refine-command-palette", "Search.tsx", "label", "labelWithKey"],
 ]
+const REFINE: [string, string, FixtureScenario, number] = ["Refine the command palette", "Include shortcuts in search results.", { reply: "Keyboard hints now appear beside each command." }, 180]
 const CODEX_COMPLETED: [string, number, string, FixtureScenario, number] = ["Validate assembly contacts", 1, "Check contacts before committing an assembly.", { reply: "The validation suite passed for all six assembly fixtures." }, 60]
 const CODEX_TITLES = new Set(["Build the origami renderer", "Add locale detection", CODEX_COMPLETED[0]])
 const LIVE: Array<[string, number, FixtureScenario, string]> = [
@@ -33,6 +34,14 @@ const CRON_JOBS: Array<[string, string]> = [["Daily PR review", "0 9 * * *"], ["
 const LIVE_MINUTES_AGO: Record<string, number> = { "Add locale detection": 18, "Browser accessibility snapshots": 12, "Build the origami renderer": 5, "Unify the session sidebar": 2 }
 const REVIEW_MINUTES_AGO = 32
 const serverClockFor = (minutesAgo: number) => FIXTURE_CLOCK - minutesAgo * MINUTE - 10_000
+const worktreeOf = (home: string, title: string) => {
+  const branch = CHANGE_OWNERS.find(([owner]) => owner === title)?.[1]
+  return branch === undefined ? null : join(home, "worktrees", branch)
+}
+const bindingOf = (home: string, projectId: string, title: string) => {
+  const worktreePath = worktreeOf(home, title)
+  return worktreePath === null ? {} : { stackBindings: [{ projectId, worktreePath, role: "primary" }] }
+}
 
 export interface RunningFixture {
   fixture: VisualFixture
@@ -41,14 +50,6 @@ export interface RunningFixture {
 
 function git(cwd: string, args: string[]) {
   execFileSync("git", args, { cwd, stdio: "ignore", env: { PATH: process.env.PATH ?? "", HOME: cwd, GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid" } })
-}
-
-function uuid(n: number): string {
-  return "5e5510aa-0000-4000-8000-" + n.toString(16).padStart(12, "0")
-}
-
-function encodeProjectDir(cwd: string): string {
-  return cwd.replace(/[^a-zA-Z0-9]/g, "-")
 }
 
 function groupAlive(pid: number): boolean {
@@ -88,28 +89,15 @@ async function command(page: Page, id: string, body: object): Promise<Record<str
 async function seedFiles(home: string): Promise<void> {
   for (const name of PROJECTS) await mkdir(join(home, "projects", name), { recursive: true })
   const repo = join(home, "projects", "Kanna")
-  await writeFile(join(repo, "Sidebar.tsx"), "groupByProject(sessions)\n")
-  await writeFile(join(repo, "events.ts"), "emit(event)\n")
+  for (const [, , path, before] of CHANGE_OWNERS) await writeFile(join(repo, path), before + "\n")
   git(repo, ["init", "-q", "-b", "main"])
   git(repo, ["add", "."])
   git(repo, ["commit", "-q", "-m", "fixture: initial"])
-  const worktree = join(home, "worktrees", WORKTREE_BRANCH)
-  await mkdir(join(home, "worktrees"), { recursive: true })
-  git(repo, ["worktree", "add", "-q", "-b", WORKTREE_BRANCH, worktree])
-  await writeFile(join(worktree, "Sidebar.tsx"), "sortByActivity(sessions)\n")
-  for (const [index, [title, p, q, a, age]] of COMPLETED.entries()) {
-    const id = uuid(index + 1)
-    const cwd = join(home, "projects", PROJECTS[p] ?? "Kanna")
-    const dir = join(home, ".claude", "projects", encodeProjectDir(cwd))
-    await mkdir(dir, { recursive: true })
-    const at = (offset: number) => new Date(FIXTURE_CLOCK - age + offset).toISOString()
-    const base = { sessionId: id, cwd, version: "2.1.0" }
-    const records = [
-      { ...base, type: "summary", summary: title, leafUuid: id + "-a" },
-      { ...base, type: "user", uuid: id + "-u", timestamp: at(0), message: { role: "user", content: q } },
-      { ...base, type: "assistant", uuid: id + "-a", timestamp: at(1_000), message: { id: id + "-m", role: "assistant", model: "claude-opus-5-5", content: [{ type: "text", text: a }] } },
-    ]
-    await writeFile(join(dir, id + ".jsonl"), records.map((r) => JSON.stringify(r)).join("\n") + "\n")
+  for (const [title, branch, path, , after] of CHANGE_OWNERS) {
+    const worktree = worktreeOf(home, title) ?? ""
+    await mkdir(dirname(worktree), { recursive: true })
+    git(repo, ["worktree", "add", "-q", "-b", branch, worktree])
+    if (after !== null) await writeFile(join(worktree, path), after + "\n")
   }
 }
 
@@ -125,21 +113,26 @@ async function seedThroughApp(baseUrl: string, home: string, freezeServerClock: 
       const name = PROJECTS[p] ?? ""
       projects[name] = String((await command(page, "open-" + name, { type: "project.open", localPath: join(home, "projects", name) })).projectId ?? "")
     }
-    const imported = await command(page, "import", { type: "sessions.importClaudeSession", sessionIds: COMPLETED.map((_, i) => uuid(i + 1)) })
-    const results = Array.isArray(imported.results) ? imported.results : []
-    for (const [index, [title]] of COMPLETED.entries()) {
-      const chatId = String(results[index]?.chatId ?? "")
-      chats[title] = chatId
-      await command(page, "rename-" + title, { type: "chat.rename", chatId, title })
-    }
+    const [refineTitle, refineQ, refineScenario, refineMinutesAgo] = REFINE
+    await freezeServerClock(serverClockFor(refineMinutesAgo))
+    const refineId = String((await command(page, "create-" + refineTitle, { type: "chat.create", projectId: projects.Kanna ?? "", ...bindingOf(home, projects.Kanna ?? "", refineTitle) })).chatId ?? "")
+    await command(page, "rename-" + refineTitle, { type: "chat.rename", chatId: refineId, title: refineTitle })
+    chats[refineTitle] = refineId
+    await page.goto(baseUrl + "/chat/" + refineId)
+    await page.getByRole("textbox", { name: "Chat input" }).click()
+    await page.keyboard.type(refineQ)
+    await page.keyboard.press("Enter")
+    await page.getByText(refineScenario.reply ?? "", { exact: true }).first().waitFor({ state: "attached", timeout: 30_000 })
+    await page.locator("[data-turn-outcome='completed']").last().waitFor({ state: "visible", timeout: 30_000 })
+    await until(async () => (await page.locator("[aria-label='Claude session idle']").count()) === 0, 15_000, "the Refine session to close")
+    await freezeServerClock(serverClockFor(CODEX_COMPLETED[4] + 5))
     const validateChat = String((await command(page, "create-" + CODEX_COMPLETED[0], { type: "chat.create", projectId: projects[PROJECTS[CODEX_COMPLETED[1]] ?? ""] ?? "" })).chatId ?? "")
     await command(page, "rename-" + CODEX_COMPLETED[0], { type: "chat.rename", chatId: validateChat, title: CODEX_COMPLETED[0] })
     chats[CODEX_COMPLETED[0]] = validateChat
     for (const index of CREATE_ORDER) {
       const [title, p] = LIVE[index] ?? ["", 0]
       const projectId = projects[PROJECTS[p] ?? ""] ?? ""
-      const binding = p === 0 ? { stackBindings: [{ projectId, worktreePath: join(home, "worktrees", WORKTREE_BRANCH), role: "primary" }] } : {}
-      const chatId = String((await command(page, "create-" + title, { type: "chat.create", projectId, ...binding })).chatId ?? "")
+      const chatId = String((await command(page, "create-" + title, { type: "chat.create", projectId, ...bindingOf(home, projectId, title) })).chatId ?? "")
       await command(page, "rename-" + title, { type: "chat.rename", chatId, title })
       chats[title] = chatId
     }
@@ -161,7 +154,7 @@ async function seedThroughApp(baseUrl: string, home: string, freezeServerClock: 
     await page.getByText(validateScenario.reply ?? "", { exact: true }).first().waitFor({ state: "attached", timeout: 30_000 })
     await page.locator("[data-turn-outcome='completed']").last().waitFor({ state: "visible", timeout: 30_000 })
     await freezeServerClock(serverClockFor(REVIEW_MINUTES_AGO))
-    const reviewId = String((await command(page, "create-" + REVIEW[0], { type: "chat.create", projectId: projects.Kanna ?? "" })).chatId ?? "")
+    const reviewId = String((await command(page, "create-" + REVIEW[0], { type: "chat.create", projectId: projects.Kanna ?? "", ...bindingOf(home, projects.Kanna ?? "", REVIEW[0]) })).chatId ?? "")
     await command(page, "rename-" + REVIEW[0], { type: "chat.rename", chatId: reviewId, title: REVIEW[0] })
     chats[REVIEW[0]] = reviewId
     await page.goto(baseUrl + "/chat/" + reviewId)
@@ -207,8 +200,8 @@ export async function startVisualFixture(): Promise<RunningFixture> {
     await rm(kannaHome, { recursive: true, force: true })
   }
   await seedFiles(kannaHome)
-  await setServerClock(serverClockFor(CODEX_COMPLETED[4] + 5))
-  await writeFixtureScenarios(kannaHome, Object.fromEntries([...LIVE.map(([, , scenario, q]) => [q, scenario] as const), [REVIEW[1], REVIEW[2]] as const, [CODEX_COMPLETED[2], CODEX_COMPLETED[3]] as const]))
+  await setServerClock(serverClockFor(REFINE[3] + 5))
+  await writeFixtureScenarios(kannaHome, Object.fromEntries([...LIVE.map(([, , scenario, q]) => [q, scenario] as const), [REVIEW[1], REVIEW[2]] as const, [REFINE[1], REFINE[2]] as const, [CODEX_COMPLETED[2], CODEX_COMPLETED[3]] as const]))
   const invocation = kannaCliInvocation(kannaHome, ["--port", String(VISUAL_PORT), "--no-open", "--strict-port"])
   const child = spawn(invocation.command, ["--preload", CLOCK_SHIM, ...invocation.args], {
     cwd: invocation.cwd,

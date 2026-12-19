@@ -15,9 +15,11 @@ export interface VisualFixture {
 
 export const REFERENCE_VIEWS = ["projects", "project-overview", "project-sessions", "project-changes", "detail-changes", "detail-activity", "detail-running", "detail-completed"] as const
 export const REFERENCE_DIALOGS = ["dialog-search", "dialog-queue", "dialog-display", "dialog-automations", "dialog-new-project"] as const
+export const APP_EXTENSIONS = ["project-checkouts"] as const
 export type ReferenceView = (typeof REFERENCE_VIEWS)[number]
 export type ReferenceDialog = (typeof REFERENCE_DIALOGS)[number]
-export type VisualState = "home" | "detail" | "drawer" | "inspector" | ReferenceView | ReferenceDialog
+export type AppExtension = (typeof APP_EXTENSIONS)[number]
+export type VisualState = "home" | "detail" | "drawer" | "inspector" | AppExtension | ReferenceView | ReferenceDialog
 
 export interface Viewport {
   width: number
@@ -56,7 +58,9 @@ export const CORE_VIEWPORTS: readonly Viewport[] = [{ width: 390, height: 844 },
 
 const REFERENCE_SURFACE_CASES: readonly VisualCase[] = CORE_VIEWPORTS.flatMap((viewport) => [...REFERENCE_VIEWS, ...REFERENCE_DIALOGS].map((state) => caseOf(viewport, state)))
 
-export const VISUAL_CASES: readonly VisualCase[] = [...VIEWPORTS.flatMap((viewport) => statesAt(viewport.width).map((state) => caseOf(viewport, state))), ...REFERENCE_SURFACE_CASES]
+const EXTENSION_CASES: readonly VisualCase[] = CORE_VIEWPORTS.flatMap((viewport) => APP_EXTENSIONS.map((state) => caseOf(viewport, state)))
+
+export const VISUAL_CASES: readonly VisualCase[] = [...VIEWPORTS.flatMap((viewport) => statesAt(viewport.width).map((state) => caseOf(viewport, state))), ...REFERENCE_SURFACE_CASES, ...EXTENSION_CASES]
 
 export function isDialogState(state: VisualState): state is ReferenceDialog {
   return REFERENCE_DIALOGS.some((dialog) => dialog === state)
@@ -79,7 +83,7 @@ export interface DialogReport {
   shellHidden: boolean
 }
 
-export const PARITY_CASES: readonly VisualCase[] = VISUAL_CASES.filter((c) => c.state !== "inspector")
+export const PARITY_CASES: readonly VisualCase[] = VISUAL_CASES.filter((c) => c.state !== "inspector" && !APP_EXTENSIONS.some((extension) => extension === c.state))
 
 export interface LayoutReport {
   viewport: { width: number; height: number; dpr: number }

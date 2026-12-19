@@ -118,6 +118,7 @@ async function dialogShown(frame: Frame): Promise<void> {
 const KANNA_PROJECT = "Kanna"
 const RUNNING_CHAT = "Build the origami renderer"
 const COMPLETED_CHAT = "Review MCP event delivery"
+const CHANGED_FILES = ["Sidebar.tsx", "events.ts", "Search.tsx"]
 
 const KANNA_SURFACES: Record<ReferenceView | ReferenceDialog, (frame: Frame, fixture: VisualFixture) => Promise<void>> = {
   "projects": async (frame, fixture) => { await openPage(frame, fixture, "/projects") },
@@ -125,7 +126,7 @@ const KANNA_SURFACES: Record<ReferenceView | ReferenceDialog, (frame: Frame, fix
   "project-sessions": async (frame, fixture) => { await openPage(frame, fixture, "/projects/" + (fixture.projects[KANNA_PROJECT] ?? "") + "/sessions") },
   "project-changes": async (frame, fixture) => {
     await openPage(frame, fixture, "/projects/" + (fixture.projects[KANNA_PROJECT] ?? "") + "/changes")
-    await frame.locator("[data-file-change='Sidebar.tsx'] code").first().waitFor({ state: "visible", timeout: 20_000 })
+    for (const path of CHANGED_FILES) await frame.locator("[data-file-change='" + path + "'] code").first().waitFor({ state: "visible", timeout: 20_000 })
   },
   "detail-changes": async (frame, fixture) => { await openDetail(frame, fixture); await clickNamed(frame, "Changes") },
   "detail-activity": async (frame, fixture) => { await openDetail(frame, fixture); await clickNamed(frame, "Activity") },
@@ -201,6 +202,13 @@ async function showState(context: PlaywrightCommandContext, frame: Frame, fixtur
     await settle(context, frame)
     return
   }
+  if (visualCase.state === "project-checkouts") {
+    await KANNA_SURFACES["project-changes"](frame, fixture)
+    await settle(context, frame)
+    await frame.getByRole("heading", { name: "Other checkouts" }).evaluate((heading) => { heading.scrollIntoView({ block: "start" }) })
+    await settled(frame)
+    return
+  }
   if (visualCase.state !== "detail" && visualCase.state !== "inspector") {
     await KANNA_SURFACES[visualCase.state](frame, fixture)
     const dialog = isDialogState(visualCase.state)
@@ -256,6 +264,7 @@ const referenceShow: BrowserCommand<[string, VisualCase], Viewport> = async (raw
   await frame.evaluate(() => document.fonts.ready)
   if (visualCase.state === "detail") await frame.evaluate("go(0)")
   if (visualCase.state === "drawer") await frame.evaluate("toggle()")
+  if (visualCase.state === "project-checkouts") throw new Error("the reference prototype has no view for the app extension " + visualCase.state)
   if (visualCase.state !== "home" && visualCase.state !== "detail" && visualCase.state !== "drawer" && visualCase.state !== "inspector") await REFERENCE_SURFACES[visualCase.state](frame)
   await context.page.mouse.move(0, 0)
   await settled(frame)
