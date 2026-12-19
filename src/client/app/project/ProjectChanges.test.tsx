@@ -5,7 +5,7 @@ import type { ChatDiffFile, ChatDiffSnapshot } from "../../../shared/git-diff-ty
 import type { ClientCommand, SubscriptionTopic } from "../../../shared/protocol"
 import { makeFakeCommandPort } from "../../adapters/testing/makeFakePorts"
 import { buildSessionIndex, sessionsInProject } from "../../lib/sessionIndex"
-import { WORKSPACE_DATA, buttonNamed, clickOn, mountView, typeInto, type MountedView } from "../../lib/testing/workspaceFixture"
+import { WORKSPACE_DATA, buttonNamed, fixtureChat, clickOn, mountView, typeInto, type MountedView } from "../../lib/testing/workspaceFixture"
 import { useKannaStateStore } from "../../stores/kannaStateStore"
 import { useSessionScopeStore } from "../../stores/sessionScopeStore"
 import { ProjectView, type ProjectSection } from "../ProjectPage"
@@ -388,4 +388,19 @@ test("Retry in a view whose file list never changes after a failed read issues e
   }
   await settleReads()
   expect(patchReadCount(socket)).toBe(2)
+})
+
+test("change cards list the most recently active session first, as the Sessions list does, whatever order the checkout paths sort in", async () => {
+  const older = { ...fixtureChat("wt2", "Bugfix Y on a worktree", "idle", MAIN_PATH, 300), checkoutPath: "/work/alpha/kanna-app-wt/a-bugfix" }
+  const sessions = sessionsInProject(buildSessionIndex({ ...WORKSPACE_DATA, projectGroups: WORKSPACE_DATA.projectGroups.map((group) => (group.groupKey === "p-alpha" ? { ...group, chats: [...group.chats, older] } : group)) }).sessions, "p-alpha")
+  const socket = fakeSocket()
+  function Cards() {
+    const fileChanges = useProjectFileChanges(socket, "p-alpha", MAIN_PATH, sessions, true)
+    return createElement(ProjectChanges, { mainPath: MAIN_PATH, sessions, homeDir: "", fileChanges, onOpenSession: () => {}, onReviewChanges: () => {} })
+  }
+  view = await mountView(createElement(Cards))
+  socket.publish("wt2", readySnapshot([{ ...AUTH_FILE, path: "src/bugfix.ts", patchDigest: "digest-bugfix" }]))
+  socket.publish("wt1", readySnapshot([AUTH_FILE]))
+  await view.render(createElement(Cards))
+  expect([...view.container.querySelectorAll("[data-file-change]")].map((card) => card.getAttribute("data-session"))).toEqual(["wt1", "wt2"])
 })

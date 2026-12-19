@@ -61,7 +61,8 @@ export interface ProjectFileChanges {
 export const NO_FILE_CHANGES: ProjectFileChanges = { cards: [], overflow: [] }
 
 export function attributedSessions(mainPath: string, sessions: readonly SessionEntry[]): SessionEntry[] {
-  return checkoutsOf(mainPath, sessions).flatMap((checkout) => (!checkout.isMain && checkout.sessions.length === 1 ? checkout.sessions : []))
+  const owners = new Set(checkoutsOf(mainPath, sessions).flatMap((checkout) => (!checkout.isMain && checkout.sessions.length === 1 ? checkout.sessions : [])))
+  return sessions.filter((entry) => owners.has(entry))
 }
 
 export function fileChangeKey(projectId: string, chatId: string, file: ChatDiffFile): string {
