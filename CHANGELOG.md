@@ -8,6 +8,14 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.130.1](https://github.com/cuongtranba/kanna/compare/v1.130.0...v1.130.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** bump @anthropic-ai/claude-agent-sdk to 0.3.352 ([#1711](https://github.com/cuongtranba/kanna/issues/1711)) ([d017d01](https://github.com/cuongtranba/kanna/commit/d017d01a22c93f204074c1e1cd33d7cf0d52ea82)), refs [#1706](https://github.com/cuongtranba/kanna/issues/1706)
+* **mcp-oauth:** refresh each server's token once and never replay a rotated refresh token ([#1718](https://github.com/cuongtranba/kanna/issues/1718)) ([5f16e13](https://github.com/cuongtranba/kanna/commit/5f16e132cffc6bd5a45342b80b14251023fa9fe5))
+
 ## [1.130.0](https://github.com/cuongtranba/kanna/compare/v1.129.1...v1.130.0) (2026-12-18)
 
 
