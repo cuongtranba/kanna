@@ -578,12 +578,13 @@ export function ChatTabContent({
   return (
     <Card
       ref={chatCardRef}
-      className="bg-background h-full flex flex-col overflow-hidden border-0 rounded-none relative"
+      className="bg-background h-full flex flex-col overflow-y-auto overscroll-y-contain border-0 rounded-none relative"
       onDragEnter={handleTranscriptDragEnter}
       onDragOver={handleTranscriptDragOver}
       onDragLeave={handleTranscriptDragLeave}
       onDrop={handleTranscriptDrop}
     >
+      <div className={`flex max-h-full min-h-0 shrink-0 flex-col ${showEmptyState || isPageFileDragActive ? "flex-1" : ""}`}>
       <CardContent className={`flex min-h-0 flex-col overflow-hidden p-0 relative ${showEmptyState || isPageFileDragActive ? "flex-1" : "flex-initial"}`}>
         <ChatNavbar
           turnDurationsMs={turnDurationsMs}
@@ -634,7 +635,7 @@ export function ChatTabContent({
           />
           </div>
           {showingDetail ? (
-            <div className="min-h-0 flex-initial overflow-y-auto overscroll-y-contain px-[7%] max-wide:px-[4.5%]">
+            <div className="min-h-0 flex-initial overflow-y-auto px-[7%] max-wide:px-[4.5%]">
               <div className="mx-auto w-full max-w-[750px]" style={{ paddingTop: `${CHAT_NAVBAR_OFFSET_PX}px` }}>
                 {detailHeader}
                 {detailView === "changes" ? <SessionChanges onOpenRequest={handleOpenRequest} /> : <SessionActivity onOpenRequest={handleOpenRequest} />}
@@ -665,7 +666,8 @@ export function ChatTabContent({
             onScrollToLatest={showScrollToBottom && !showingDetail && state.messages.length > 0 ? handleScrollToBottom : null}
           />
       </div>
-      <div aria-hidden className="h-8 shrink-[100000]" />
+      </div>
+      <div aria-hidden className="h-8 shrink-0" />
     </Card>
   )
 }
