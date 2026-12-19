@@ -141,6 +141,7 @@ test("a sync result that arrives after the Inspector moved to another checkout l
 
   await page.locator("[data-sidebar]").getByText(BETA_TITLE).first().click()
   await expect(page).toHaveURL(new RegExp(`/chat/${chats.beta}`))
+  await expect(page.getByRole("heading", { name: BETA_TITLE }).filter({ visible: true })).toBeVisible()
   await page.getByRole("textbox", { name: "Chat input" }).click()
   await page.keyboard.press("ControlOrMeta+b")
   await inspector.getByRole("tab", { name: "Changes" }).click()
