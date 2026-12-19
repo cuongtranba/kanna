@@ -1227,8 +1227,13 @@
     animation ends, so the exit is plain CSS. A dialog is centred at every
     width and, like the prototype's <dialog>, opens at rest in one frame with
     no entry animation; only closing scales to 0.98 with a fade, and the
-    backdrop fades with it. The prototype also blurs the backdrop, which this
-    repo forbids, so only its tint is kept. Movement is `transform`, which
+    backdrop fades with it. The prototype's dialog::backdrop is a tint with
+    backdrop-filter: blur(4px); in light mode the dim layer reproduces it
+    exactly (a measured A/B against blurring the app shell with `filter`
+    left the viewport edges and corners unlike the reference). This is the
+    one place the no-glassmorphism rule yields: the dim layer is not a
+    panel, and the dialog itself stays solid. Dark mode has no reference, so
+    it keeps blurring the shell behind the modal. Movement is `transform`, which
     composes after Tailwind's centring `translate`, so the centring
     utilities and the keyframes never fight. The exit fills forwards because
     its end state is invisible: the node unmounts on animationend and must
@@ -1243,7 +1248,11 @@
     to { opacity: 0; transform: scale(0.98); }
   }
 
-  body:has(.kanna-dialog-overlay[data-state="open"]) .kanna-behind-modal {
+  .kanna-dialog-overlay:where(:not(.dark *)) {
+    backdrop-filter: blur(4px);
+  }
+
+  body:has(.kanna-dialog-overlay[data-state="open"]) .kanna-behind-modal:where(.dark *) {
     filter: blur(4px);
   }
 

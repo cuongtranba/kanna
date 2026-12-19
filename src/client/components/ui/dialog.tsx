@@ -41,20 +41,29 @@ const DialogContent = React.forwardRef<
   }
 >(({ className, children, size = "md", returnFocusRef, focusCloseOnOpen = false, onCloseAutoFocus, onOpenAutoFocus, ...props }, ref) => {
   const closeRef = React.useRef<HTMLButtonElement>(null)
+  const openerRef = React.useRef<HTMLElement | null>(null)
   const handleOpenAutoFocus = (event: Event) => {
+    const content = event.target
+    const active = content instanceof HTMLElement ? content.ownerDocument.activeElement : null
+    openerRef.current = active instanceof HTMLElement && content instanceof HTMLElement && !content.contains(active) ? active : null
     onOpenAutoFocus?.(event)
     if (!focusCloseOnOpen || event.defaultPrevented) return
     event.preventDefault()
     closeRef.current?.focus()
   }
   const handleCloseAutoFocus = (event: Event) => {
+    const opener = openerRef.current
+    openerRef.current = null
     const target = returnFocusRef?.current
-    if (!target?.isConnected) {
-      onCloseAutoFocus?.(event)
+    if (target?.isConnected) {
+      event.preventDefault()
+      target.focus()
       return
     }
+    onCloseAutoFocus?.(event)
+    if (event.defaultPrevented || !opener?.isConnected) return
     event.preventDefault()
-    target.focus()
+    opener.focus()
   }
   return (
   <DialogPortal>

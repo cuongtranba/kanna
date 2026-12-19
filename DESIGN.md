@@ -236,14 +236,14 @@ Shadows appear only as a response to *state*: focus rings, dialog overlays, and 
 ### Shadow Vocabulary
 
 - **Focus ring** (`outline: 2px solid var(--ring)` with 2px offset): keyboard focus only. Visible always; `outline: none` without a replacement is prohibited.
-- **Dialog backdrop**: the reference dimming layer (`--backdrop`) over the app shell, which is blurred 4px with `filter` while a dialog is open (`.kanna-behind-modal` in `src/index.css`). The dialog and the dimming layer stay solid: **no backdrop-filter**.
+- **Dialog backdrop**: the reference dimming layer (`--backdrop`). In light mode it carries `backdrop-filter: blur(4px)`, exactly the reference `dialog::backdrop`; in dark mode, which has no reference, the app shell behind the modal is blurred 4px with `filter` instead (`.kanna-dialog-overlay` and `.kanna-behind-modal` in `src/index.css`). The dialog panel itself stays solid. This is the only sanctioned `backdrop-filter`; it does not extend to panels, menus or any other layer.
 - **Toaster** (default sonner shadow): the only floating element with a soft shadow. Bottom-right desktop, top-center mobile.
 
 ### Named Rules
 
 **The Flat-By-Default Rule.** Surfaces are flat at rest. Depth is a state response (focus, overlay), not an idle aesthetic.
 
-**The No-Glassmorphism Rule.** `backdrop-filter: blur(...)` on a translucent panel is prohibited as a default. Use it only when the underlying content must stay partially visible for a functional reason (e.g. media overlay).
+**The No-Glassmorphism Rule.** `backdrop-filter: blur(...)` on a translucent panel is prohibited as a default. Use it only when the underlying content must stay partially visible for a functional reason (e.g. media overlay). The light dialog dim layer is the one sanctioned use, because the reference `dialog::backdrop` is exactly that blur.
 
 ## 5. Components
 
@@ -275,7 +275,7 @@ Shadows appear only as a response to *state*: focus rings, dialog overlays, and 
 
 - **Surface:** Warm Card with `rounded-lg`, 24px padding for dialogs, 12–16px for popovers.
 - **Title:** Headline scale, sentence case, no icon prefix.
-- **Backdrop:** dim layer over the 4px-blurred app shell; no backdrop-filter.
+- **Backdrop:** light: the dim layer blurs what is under it by 4px with `backdrop-filter`, as the reference `dialog::backdrop` does; dark: the dim layer is a plain tint over the app shell blurred 4px with `filter`. The panel never has a backdrop-filter.
 - **Open animation:** none. A dialog and its dim layer appear at rest in one frame, as the reference prototype's `<dialog>` does. Closing keeps a short exit (scale to 0.98 with a fade, backdrop fade), disabled under `prefers-reduced-motion`.
 - **Mobile:** dialogs become bottom sheets, full width, swipe-down to dismiss.
 
@@ -388,7 +388,7 @@ Easings: `--motion-ease-arriving` for anything entering the screen (~90% of all 
 - **Do** carry the One-Voice Rule: Kanna Coral on ≤10% of any screen, used for brand mark and destructive intent only.
 - **Do** pair color with shape, label, or weight on every state indicator. Color alone never communicates.
 - **Do** use Roboto Mono with `tabular-nums` for every duration, age, count, pid, or live ticker. Reflow under a ticker is a regression.
-- **Do** keep dialogs flat: no entry animation, a solid panel with no backdrop-filter, no nested modals; inline confirm flows for destructive actions.
+- **Do** keep dialogs flat: no entry animation, a solid panel with no backdrop-filter (only the light dim layer behind it blurs, per the reference), no nested modals; inline confirm flows for destructive actions.
 - **Do** write keyboard shortcuts on every action. Every keyboard action also has a clear mouse target. No dead-ends in either direction.
 - **Do** respect `prefers-reduced-motion`: disable all entry animations and translateY/translateX transitions.
 - **Do** use the project `Tooltip` component. Native `title` attributes are prohibited as a hover-explanation surface.
