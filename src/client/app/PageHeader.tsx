@@ -11,7 +11,7 @@ export const PAGE_ENTITY_TITLE_CLASS = "text-29 font-semibold leading-[1.35] tra
 
 export const PAGE_QUIET_CONTROL_CLASS = "gap-1.5 rounded-[9px] px-[10px] py-2 text-sm font-normal text-muted-foreground hover:bg-hover hover:text-foreground"
 
-export const PAGE_PRIMARY_ACTION_CLASS = "shrink-0 px-[15px] py-2.5 max-gallery:p-[9px]"
+export const PAGE_PRIMARY_ACTION_CLASS = "shrink-0 px-[15px] py-2.5 leading-[1.45] max-gallery:p-[9px]"
 
 export const PAGE_NOTE_CLASS = "text-sm leading-[1.65] text-muted-foreground"
 
