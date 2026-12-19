@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from "@playwright/test"
+import { chromium, test, expect, type Locator, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "./boot"
 import { fixtureAgentPrompts } from "./fixture-agent"
 import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
@@ -448,3 +448,42 @@ for (const profile of ["with Web Locks", "on a secure page without Web Locks"] a
     })
   }
 }
+
+test("regression: on a secure page without Web Locks, a tab that leaves a chat by a full navigation and comes back with Back, from the back/forward cache or by a fresh load, shows its unsent draft exactly once, keeps one stored copy, and the stored drafts keep their size over five round trips", async () => {
+  test.setTimeout(240_000)
+  if (!boot) throw new Error("boot failed")
+  const browser = await chromium.launch({ ignoreDefaultArgs: ["--disable-back-forward-cache"] })
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    await context.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, "locks", { get: () => undefined, configurable: true })
+      window.addEventListener("pageshow", (event) => { if (event.persisted) sessionStorage.setItem("restored-from-bfcache", String(Number(sessionStorage.getItem("restored-from-bfcache") ?? "0") + 1)) })
+    })
+    const page = await context.newPage()
+    const textA = "A: typed before leaving and coming back"
+    await openChat(page, 1)
+    expect(await page.evaluate(() => navigator.locks === undefined)).toBe(true)
+    await typeInto(page, textA)
+    await savedInBrowser(page, textA)
+    const sizes: number[] = []
+    for (let round = 0; round < 5; round += 1) {
+      await page.goto(`${boot.baseUrl}/chat/${chatIds[0]}`)
+      await expect(composerOf(page)).toBeVisible()
+      await page.goBack()
+      await expect(composerOf(page)).toHaveText(textA)
+      await expect(otherDraft(page)).toHaveCount(0)
+      await expect.poll(() => storedCopies(page, 1, textA)).toBe(1)
+      sizes.push((await rawStorage(page)).length)
+    }
+    expect(sizes).toEqual(sizes.map(() => sizes[0]))
+    const restored = Number(await page.evaluate(() => sessionStorage.getItem("restored-from-bfcache") ?? "0"))
+    test.info().annotations.push({ type: "back/forward cache restores", description: String(restored) })
+    await page.reload()
+    await expect(composerOf(page)).toHaveText(textA)
+    await expect.poll(() => storedCopies(page, 1, textA)).toBe(1)
+    await composerOf(page).fill("")
+    await context.close()
+  } finally {
+    await browser.close()
+  }
+})
