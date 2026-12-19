@@ -27,7 +27,7 @@ const SCHEDULE_ROW_CLASS =
 
 const SCHEDULE_ACTION_CLASS = cn(
   TOUCH_HIT_AREA,
-  "-my-1 -mr-2 flex min-h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[9px] px-2 text-sm font-semibold leading-[1.45] text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent motion-reduce:transition-none",
+  "-my-1 -mr-2 flex min-h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[9px] px-2 text-sm font-semibold text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent motion-reduce:transition-none",
 )
 
 const PAGE_LINK_CLASS =
