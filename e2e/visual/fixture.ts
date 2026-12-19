@@ -15,6 +15,7 @@ const PROJECTS = ["Kanna", "Eschaton", "mcp-anything", "Rallium"]
 const OPEN_ORDER = [3, 2, 1, 0]
 const CREATE_ORDER = [1, 0, 2, 3]
 const MINUTE = 60_000
+const SECOND = 1000
 const CHANGE_OWNERS: Array<[string, string, string, string, string | null]> = [
   ["Unify the session sidebar", "unify-session-sidebar", "Sidebar.tsx", "groupByProject(sessions)", "sortByActivity(sessions)"],
   ["Review MCP event delivery", "review-mcp-event-delivery", "events.ts", "emit(event)", null],
@@ -129,9 +130,10 @@ async function seedThroughApp(baseUrl: string, home: string, freezeServerClock: 
     const validateChat = String((await command(page, "create-" + CODEX_COMPLETED[0], { type: "chat.create", projectId: projects[PROJECTS[CODEX_COMPLETED[1]] ?? ""] ?? "" })).chatId ?? "")
     await command(page, "rename-" + CODEX_COMPLETED[0], { type: "chat.rename", chatId: validateChat, title: CODEX_COMPLETED[0] })
     chats[CODEX_COMPLETED[0]] = validateChat
-    for (const index of CREATE_ORDER) {
+    for (const [order, index] of CREATE_ORDER.entries()) {
       const [title, p] = LIVE[index] ?? ["", 0]
       const projectId = projects[PROJECTS[p] ?? ""] ?? ""
+      await freezeServerClock(serverClockFor(CODEX_COMPLETED[4] + 5) + (order + 1) * SECOND)
       const chatId = String((await command(page, "create-" + title, { type: "chat.create", projectId, ...bindingOf(home, projectId, title) })).chatId ?? "")
       await command(page, "rename-" + title, { type: "chat.rename", chatId, title })
       chats[title] = chatId
