@@ -254,7 +254,7 @@ export class AgentCoordinator {
   readonly readLlmProvider: () => Promise<LlmProviderSnapshot>
   readonly getCustomProviderCredential: (id: string) => import("#shared/custom-providers.ts").CustomProviderCredential | null
   readonly listOpenRouterModelsFn: (() => Promise<import("#shared/types.ts").OpenRouterModel[]>) | null
-  readonly persistOAuthStateFn: ((id: string, oauth: McpOAuthState) => void) | null
+  readonly persistOAuthStateFn: ((id: string, oauth: McpOAuthState) => Promise<void>) | null
   readonly subagentPendingResolvers = new Map<
     string,
     { resolve: (v: JsonValue) => void; reject: (e: Error) => void }

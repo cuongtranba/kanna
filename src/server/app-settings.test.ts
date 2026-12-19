@@ -2285,3 +2285,27 @@ describe("serviceBus", () => {
     expect(manager.getSnapshot().serviceBus.stream.replicas).toBe(1)
   })
 })
+
+test("concurrent OAuth state writes for two MCP servers both persist, so a rotated refresh token is never lost", async () => {
+  const filePath = await createTempFilePath()
+  const mgr = trackManager(new AppSettingsManager(filePath))
+  await mgr.initialize()
+  await mgr.writePatch({ customMcpServers: { create: { name: "alpha", transport: "http", url: "https://alpha.test/mcp", headers: {} } } })
+  await mgr.writePatch({ customMcpServers: { create: { name: "beta", transport: "http", url: "https://beta.test/mcp", headers: {} } } })
+  const [alpha, beta] = mgr.getSnapshot().customMcpServers
+  const authed = (refreshToken: string): McpOAuthState => ({
+    enabled: true,
+    status: "authenticated",
+    tokens: { access_token: `AT-${refreshToken}`, refresh_token: refreshToken, token_type: "Bearer" },
+  })
+
+  await Promise.all([
+    mgr.writePatch({ customMcpServers: { setOAuthState: { id: alpha!.id, oauth: authed("RT-alpha") } } }),
+    mgr.writePatch({ customMcpServers: { setOAuthState: { id: beta!.id, oauth: authed("RT-beta") } } }),
+  ])
+
+  const reloaded = trackManager(new AppSettingsManager(filePath))
+  await reloaded.initialize()
+  const refreshTokens = reloaded.getSnapshot().customMcpServers.map((s) => (s.transport === "stdio" ? undefined : s.oauth?.tokens?.refresh_token))
+  expect(refreshTokens).toEqual(["RT-alpha", "RT-beta"])
+})

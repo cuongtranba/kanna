@@ -4,7 +4,10 @@ import { validateMcpServer } from "#server/mcp-validator.ts"
 
 export async function testMcpServer<TWriteResult>(
   entry: McpServerConfig,
-  appSettings: { writePatch(p: AppSettingsPatch): Promise<TWriteResult> },
+  appSettings: {
+    getSnapshot(): { customMcpServers: readonly McpServerConfig[] }
+    writePatch(p: AppSettingsPatch): Promise<TWriteResult>
+  },
 ): Promise<McpServerTestResult> {
   const record = (result: McpServerTestResult) =>
     appSettings.writePatch({ customMcpServers: { setTestResult: { id: entry.id, result } } })
