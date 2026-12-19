@@ -98,7 +98,9 @@ export function inspectLayout(): LayoutReport {
     const label = top.closest("label")
     return label !== null && label.control === el
   }
-  const modal = document.querySelector("[role=dialog][aria-modal='true'], aside[data-sidebar='open'][role=dialog], [aria-modal='true']")
+  const pageOutsideUnreachable = getComputedStyle(document.body).pointerEvents === "none"
+  const blockingDialog = pageOutsideUnreachable ? [...document.querySelectorAll("[role=dialog]")].filter((el) => el.closest("[aria-hidden='true']") === null).at(-1) : undefined
+  const modal = document.querySelector("[role=dialog][aria-modal='true'], aside[data-sidebar='open'][role=dialog], [aria-modal='true']") ?? blockingDialog ?? null
   const inScope = (el: Element) => !modal || modal.contains(el)
   const controls = [...document.querySelectorAll(CONTROLS)].filter(shown)
   const scroller = document.scrollingElement ?? document.documentElement

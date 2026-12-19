@@ -13,7 +13,11 @@ export interface VisualFixture {
   projects: Record<string, string>
 }
 
-export type VisualState = "home" | "detail" | "drawer" | "inspector"
+export const REFERENCE_VIEWS = ["projects", "project-overview", "project-sessions", "project-changes", "detail-changes", "detail-activity", "detail-running", "detail-completed"] as const
+export const REFERENCE_DIALOGS = ["dialog-search", "dialog-queue", "dialog-display", "dialog-automations", "dialog-new-project"] as const
+export type ReferenceView = (typeof REFERENCE_VIEWS)[number]
+export type ReferenceDialog = (typeof REFERENCE_DIALOGS)[number]
+export type VisualState = "home" | "detail" | "drawer" | "inspector" | ReferenceView | ReferenceDialog
 
 export interface Viewport {
   width: number
@@ -46,7 +50,27 @@ function statesAt(width: number): VisualState[] {
   return width <= DRAWER_MAX_WIDTH ? ["home", "detail", "drawer"] : ["home", "detail", "inspector"]
 }
 
-export const VISUAL_CASES: readonly VisualCase[] = VIEWPORTS.flatMap((viewport) => statesAt(viewport.width).map((state) => ({ ...viewport, state, name: state + "-" + String(viewport.width) + "x" + String(viewport.height) })))
+const caseOf = (viewport: Viewport, state: VisualState): VisualCase => ({ ...viewport, state, name: state + "-" + String(viewport.width) + "x" + String(viewport.height) })
+
+export const CORE_VIEWPORTS: readonly Viewport[] = [{ width: 390, height: 844 }, { width: 1440, height: 900 }]
+
+const REFERENCE_SURFACE_CASES: readonly VisualCase[] = CORE_VIEWPORTS.flatMap((viewport) => [...REFERENCE_VIEWS, ...REFERENCE_DIALOGS].map((state) => caseOf(viewport, state)))
+
+export const VISUAL_CASES: readonly VisualCase[] = [...VIEWPORTS.flatMap((viewport) => statesAt(viewport.width).map((state) => caseOf(viewport, state))), ...REFERENCE_SURFACE_CASES]
+
+export function isDialogState(state: VisualState): state is ReferenceDialog {
+  return REFERENCE_DIALOGS.some((dialog) => dialog === state)
+}
+
+export interface DialogReport {
+  title: string | null
+  focusInside: boolean
+  focusVisible: boolean
+  scrollTop: number
+  lastControlReachable: boolean
+  insideViewport: boolean
+  shellInert: boolean
+}
 
 export const PARITY_CASES: readonly VisualCase[] = VISUAL_CASES.filter((c) => c.state !== "inspector")
 
@@ -64,6 +88,7 @@ declare module "vitest/browser" {
     kannaShow: (fixture: VisualFixture, visualCase: VisualCase) => Promise<LayoutReport>
     referenceShow: (referenceUrl: string, visualCase: VisualCase) => Promise<Viewport>
     baselineSize: (name: string) => Promise<Viewport | null>
+    kannaDialog: () => Promise<DialogReport | null>
   }
 }
 

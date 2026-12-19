@@ -9,6 +9,7 @@ function mount(html: string): void {
 
 afterEach(() => {
   document.body.replaceChildren()
+  document.body.style.pointerEvents = ""
 })
 
 const ICON = '<svg width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" fill="currentColor"/></svg>'
@@ -80,5 +81,18 @@ test("accepts a reading drawn inside the ring icon of its own control", () => {
 
 test("reports text that runs into the icon of its own control", () => {
   mount('<button style="position:absolute;left:0;top:0;display:flex;align-items:center;padding:0;border:0;font:14px/20px sans-serif">' + ICON + '<span style="margin-left:-8px">Needs you</span></button>')
+  expect(inspectLayout().overlappingContent).toHaveLength(1)
+})
+
+const PAGE_AND_DIALOG = '<div style="position:absolute;left:0;top:0;font:14px/20px sans-serif;white-space:nowrap">Sessions behind the dialog</div><div role="dialog" style="position:absolute;left:10px;top:4px;font:14px/20px sans-serif;white-space:nowrap;background:white">Needs you</div>'
+
+test("checks only the dialog when the page outside it cannot be reached, as a modal dialog without aria-modal leaves it", () => {
+  mount(PAGE_AND_DIALOG)
+  document.body.style.pointerEvents = "none"
+  expect(inspectLayout().overlappingContent).toEqual([])
+})
+
+test("still reports page text running into a dialog that leaves the page reachable", () => {
+  mount(PAGE_AND_DIALOG)
   expect(inspectLayout().overlappingContent).toHaveLength(1)
 })

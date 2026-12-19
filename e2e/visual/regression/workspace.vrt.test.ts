@@ -1,7 +1,7 @@
 import { expect, inject, test } from "vite-plus/test"
 import { commands, page } from "vite-plus/test/browser"
 import { mountVisualFrame } from "../frame"
-import { VISUAL_CASES } from "../matrix"
+import { isDialogState, VISUAL_CASES } from "../matrix"
 
 const fixture = inject("kannaVisual")
 
@@ -17,5 +17,13 @@ for (const visualCase of VISUAL_CASES) {
     expect.soft(layout.overlappingContent).toEqual([])
     await expect(page.elementLocator(frame)).toMatchScreenshot(visualCase.name)
     expect(await commands.baselineSize(visualCase.name)).toEqual({ width: visualCase.width, height: visualCase.height })
+  })
+}
+
+for (const visualCase of VISUAL_CASES.filter((c) => isDialogState(c.state))) {
+  test(visualCase.state + " at " + String(visualCase.width) + "x" + String(visualCase.height) + " opens from the keyboard with visible focus inside a titled dialog, scrolled to its start, every control reachable, and the app behind it out of reach", async () => {
+    mountVisualFrame(visualCase)
+    await commands.kannaShow(fixture, visualCase)
+    expect(await commands.kannaDialog()).toEqual({ title: expect.any(String), focusInside: true, focusVisible: true, scrollTop: 0, lastControlReachable: true, insideViewport: true, shellInert: true })
   })
 }

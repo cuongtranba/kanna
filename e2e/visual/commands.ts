@@ -1,9 +1,9 @@
 import { open } from "node:fs/promises"
 import { join } from "node:path"
 import type { BrowserCommand } from "vite-plus/test/node"
-import type { Frame, Page } from "playwright"
+import type { Frame, Locator, Page } from "playwright"
 import { inspectLayout } from "./layout-probe"
-import { DETAIL_CHAT, FIXTURE_CLOCK, FRAME_NAME, type LayoutReport, type VisualCase, type VisualFixture, type Viewport } from "./matrix"
+import { DETAIL_CHAT, FIXTURE_CLOCK, FRAME_NAME, isDialogState, type DialogReport, type LayoutReport, type ReferenceDialog, type ReferenceView, type VisualCase, type VisualFixture, type Viewport } from "./matrix"
 
 interface PlaywrightCommandContext {
   page: Page
@@ -45,8 +45,8 @@ async function settled(frame: Frame): Promise<void> {
   if (!quiet) throw new Error("animations or the drawer spring were still running after 150 frame pairs")
 }
 
-async function settle(context: PlaywrightCommandContext, frame: Frame): Promise<void> {
-  await frame.evaluate(() => { const active = document.activeElement; if (active instanceof HTMLElement) active.blur() })
+async function settle(context: PlaywrightCommandContext, frame: Frame, keepFocus = false): Promise<void> {
+  if (!keepFocus) await frame.evaluate(() => { const active = document.activeElement; if (active instanceof HTMLElement) active.blur() })
   await frame.evaluate(() => document.fonts.ready)
   await context.page.mouse.move(0, 0)
   await settled(frame)
@@ -71,20 +71,108 @@ async function untilTrue(check: () => Promise<boolean>, what: string): Promise<v
   }
 }
 
-async function goHome(frame: Frame, baseUrl: string): Promise<void> {
+async function freshStorage(frame: Frame, baseUrl: string): Promise<void> {
   await frame.goto(baseUrl + "/projects")
   await frame.getByRole("heading", { level: 1 }).first().waitFor({ state: "visible" })
   await frame.evaluate(() => { const seen = localStorage.getItem("kanna:last-seen-version"); localStorage.clear(); sessionStorage.clear(); if (seen) localStorage.setItem("kanna:last-seen-version", seen) })
+}
+
+async function goHome(frame: Frame, baseUrl: string): Promise<void> {
+  await freshStorage(frame, baseUrl)
   await frame.goto(baseUrl + "/")
   await frame.getByRole("heading", { level: 1 }).first().waitFor({ state: "visible" })
   await frame.getByRole("combobox", { name: "Project for the new session" }).first().selectOption({ label: "Kanna" })
 }
 
-async function openDetail(frame: Frame, fixture: VisualFixture): Promise<void> {
+async function openChat(frame: Frame, fixture: VisualFixture, title: string): Promise<void> {
   await goHome(frame, fixture.baseUrl)
-  await frame.goto(fixture.baseUrl + "/chat/" + (fixture.chats[DETAIL_CHAT] ?? ""))
+  await frame.goto(fixture.baseUrl + "/chat/" + (fixture.chats[title] ?? ""))
   await frame.getByRole("textbox", { name: "Chat input" }).waitFor({ state: "visible" })
+}
+
+async function openDetail(frame: Frame, fixture: VisualFixture): Promise<void> {
+  await openChat(frame, fixture, DETAIL_CHAT)
   await frame.getByRole("button", { name: "Approve", exact: true }).first().waitFor({ state: "attached" })
+}
+
+async function openPage(frame: Frame, fixture: VisualFixture, path: string): Promise<void> {
+  await freshStorage(frame, fixture.baseUrl)
+  await frame.goto(fixture.baseUrl + path)
+  await frame.getByRole("heading", { level: 1 }).first().waitFor({ state: "visible" })
+}
+
+async function keyPress(target: Locator, key: string): Promise<void> {
+  const control = target.filter({ visible: true }).first()
+  await control.focus()
+  await control.press(key)
+}
+
+async function keyboardOpen(target: Locator): Promise<void> {
+  await keyPress(target, "Enter")
+}
+
+async function dialogShown(frame: Frame): Promise<void> {
+  await frame.getByRole("dialog").last().waitFor({ state: "visible" })
+}
+
+const KANNA_PROJECT = "Kanna"
+const RUNNING_CHAT = "Build the origami renderer"
+const COMPLETED_CHAT = "Review MCP event delivery"
+
+const KANNA_SURFACES: Record<ReferenceView | ReferenceDialog, (frame: Frame, fixture: VisualFixture) => Promise<void>> = {
+  "projects": async (frame, fixture) => { await openPage(frame, fixture, "/projects") },
+  "project-overview": async (frame, fixture) => { await openPage(frame, fixture, "/projects/" + (fixture.projects[KANNA_PROJECT] ?? "")) },
+  "project-sessions": async (frame, fixture) => { await openPage(frame, fixture, "/projects/" + (fixture.projects[KANNA_PROJECT] ?? "") + "/sessions") },
+  "project-changes": async (frame, fixture) => {
+    await openPage(frame, fixture, "/projects/" + (fixture.projects[KANNA_PROJECT] ?? "") + "/changes")
+    await frame.locator("[data-file-change='Sidebar.tsx'] code").first().waitFor({ state: "visible", timeout: 20_000 })
+  },
+  "detail-changes": async (frame, fixture) => { await openDetail(frame, fixture); await clickNamed(frame, "Changes") },
+  "detail-activity": async (frame, fixture) => { await openDetail(frame, fixture); await clickNamed(frame, "Activity") },
+  "detail-running": async (frame, fixture) => { await openChat(frame, fixture, RUNNING_CHAT) },
+  "detail-completed": async (frame, fixture) => {
+    await openChat(frame, fixture, COMPLETED_CHAT)
+    await frame.locator("[data-turn-outcome='completed']").last().getByRole("button", { name: "View changes" }).waitFor({ state: "visible" })
+  },
+  "dialog-search": async (frame, fixture) => { await goHome(frame, fixture.baseUrl); await keyPress(frame.getByRole("combobox", { name: "Project for the new session" }), "ControlOrMeta+k"); await dialogShown(frame) },
+  "dialog-queue": async (frame, fixture) => { await goHome(frame, fixture.baseUrl); await keyboardOpen(frame.getByRole("button", { name: "Attention queue" })); await dialogShown(frame) },
+  "dialog-display": async (frame, fixture) => { await goHome(frame, fixture.baseUrl); await keyboardOpen(frame.getByRole("button", { name: "Display options" })); await dialogShown(frame) },
+  "dialog-automations": async (frame, fixture) => {
+    await goHome(frame, fixture.baseUrl)
+    const menu = frame.getByRole("button", { name: "Open sidebar" }).filter({ visible: true })
+    if (await menu.count()) await keyboardOpen(menu)
+    await keyboardOpen(frame.getByRole("button", { name: /^Automations/ }))
+    await frame.getByRole("dialog", { name: "Automations" }).waitFor({ state: "visible" })
+  },
+  "dialog-new-project": async (frame, fixture) => { await openPage(frame, fixture, "/projects"); await keyboardOpen(frame.getByRole("button", { name: "New project" })); await dialogShown(frame) },
+}
+
+async function setHash(frame: Frame, hash: string): Promise<void> {
+  await frame.evaluate((value) => { location.hash = value }, hash)
+}
+
+const REFERENCE_SURFACES: Record<ReferenceView | ReferenceDialog, (frame: Frame) => Promise<void>> = {
+  "projects": async (frame) => { await setHash(frame, "#projects") },
+  "project-overview": async (frame) => { await setHash(frame, "#projects/0/0") },
+  "project-sessions": async (frame) => { await setHash(frame, "#projects/0/1") },
+  "project-changes": async (frame) => { await setHash(frame, "#projects/0/2") },
+  "detail-changes": async (frame) => { await frame.evaluate("go(0,-1,1)") },
+  "detail-activity": async (frame) => { await frame.evaluate("go(0,-1,2)") },
+  "detail-running": async (frame) => { await frame.evaluate("go(1)") },
+  "detail-completed": async (frame) => { await frame.evaluate("go(4)") },
+  "dialog-search": async (frame) => { await keyPress(frame.locator("textarea"), "ControlOrMeta+k") },
+  "dialog-queue": async (frame) => { await keyboardOpen(frame.locator("[aria-label='Attention queue']")) },
+  "dialog-display": async (frame) => { await keyboardOpen(frame.locator("[aria-label='Display options']")) },
+  "dialog-automations": async (frame) => {
+    const rail = frame.locator("aside button:has-text('Automations')").filter({ visible: true })
+    if (await rail.count()) {
+      await keyboardOpen(rail)
+      return
+    }
+    await frame.locator("body").press("Shift")
+    await frame.evaluate("autoMenu()")
+  },
+  "dialog-new-project": async (frame) => { await setHash(frame, "#projects"); await keyboardOpen(frame.locator("button:has-text('New project')")) },
 }
 
 async function clickNamed(frame: Frame, name: string): Promise<void> {
@@ -111,6 +199,15 @@ async function showState(context: PlaywrightCommandContext, frame: Frame, fixtur
     await drawer.waitFor({ state: "visible" })
     await untilTrue(async () => (await drawer.evaluate((e) => e.getBoundingClientRect().x)) === 0, "the drawer to reach x 0")
     await settle(context, frame)
+    return
+  }
+  if (visualCase.state !== "detail" && visualCase.state !== "inspector") {
+    await KANNA_SURFACES[visualCase.state](frame, fixture)
+    const dialog = isDialogState(visualCase.state)
+    await settle(context, frame, dialog)
+    if (dialog) return
+    await scrollToTop(frame)
+    await settled(frame)
     return
   }
   await openDetail(frame, fixture)
@@ -159,6 +256,7 @@ const referenceShow: BrowserCommand<[string, VisualCase], Viewport> = async (raw
   await frame.evaluate(() => document.fonts.ready)
   if (visualCase.state === "detail") await frame.evaluate("go(0)")
   if (visualCase.state === "drawer") await frame.evaluate("toggle()")
+  if (visualCase.state !== "home" && visualCase.state !== "detail" && visualCase.state !== "drawer" && visualCase.state !== "inspector") await REFERENCE_SURFACES[visualCase.state](frame)
   await context.page.mouse.move(0, 0)
   await settled(frame)
   await requireOverlayScrollbars(frame)
@@ -180,4 +278,33 @@ const baselineSize: BrowserCommand<[string], Viewport | null> = async (raw, name
   }
 }
 
-export const visualCommands = { kannaShow, referenceShow, baselineSize }
+const kannaDialog: BrowserCommand<[], DialogReport | null> = async (raw) => {
+  const frame = await visualFrame(playwrightOf(raw))
+  return await frame.evaluate(() => {
+    const dialog = [...document.querySelectorAll("[role=dialog]")].at(-1)
+    if (!dialog) return null
+    const active = document.activeElement
+    const box = dialog.getBoundingClientRect()
+    const scroller = [dialog, ...dialog.querySelectorAll("*")].find((el) => el.scrollHeight > el.clientHeight + 1 && ["auto", "scroll"].includes(getComputedStyle(el).overflowY))
+    const scrollTop = scroller ? scroller.scrollTop : 0
+    if (scroller) scroller.scrollTop = scroller.scrollHeight
+    const controls = [...dialog.querySelectorAll("a[href],button,input,textarea,select,[role=option]")].filter((el) => el.getBoundingClientRect().height > 1)
+    const last = controls.at(-1)
+    const lastBox = last?.getBoundingClientRect()
+    const hit = lastBox ? document.elementFromPoint(lastBox.left + lastBox.width / 2, lastBox.top + lastBox.height / 2) : null
+    if (scroller) scroller.scrollTop = scrollTop
+    const shell = document.querySelector(".kanna-behind-modal")
+    const exposed = shell ? [...shell.querySelectorAll("a[href],button,input,textarea,select")].filter((el) => el.closest("[aria-hidden=true]") === null).length : -1
+    return {
+      title: document.getElementById(dialog.getAttribute("aria-labelledby") ?? "")?.textContent ?? null,
+      focusInside: active !== null && dialog.contains(active),
+      focusVisible: active instanceof HTMLElement && active.matches(":focus-visible"),
+      scrollTop,
+      lastControlReachable: last !== undefined && hit !== null && (last === hit || last.contains(hit)),
+      insideViewport: box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight,
+      shellInert: exposed === 0 && getComputedStyle(document.body).pointerEvents === "none",
+    }
+  })
+}
+
+export const visualCommands = { kannaShow, referenceShow, baselineSize, kannaDialog }
