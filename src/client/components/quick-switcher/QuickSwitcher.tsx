@@ -267,6 +267,7 @@ export function QuickSwitcher({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         aria-describedby={undefined}
+        backdropBlur="dim-layer"
         className="gap-0"
         onOpenAutoFocus={handleOpenAutoFocus}
         onCloseAutoFocus={handleCloseAutoFocus}

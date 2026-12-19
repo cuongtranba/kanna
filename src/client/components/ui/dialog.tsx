@@ -38,8 +38,9 @@ const DialogContent = React.forwardRef<
     size?: "sm" | "md" | "lg"
     returnFocusRef?: React.RefObject<HTMLElement | null>
     focusCloseOnOpen?: boolean
+    backdropBlur?: "app-shell" | "dim-layer"
   }
->(({ className, children, size = "md", returnFocusRef, focusCloseOnOpen = false, onCloseAutoFocus, onOpenAutoFocus, ...props }, ref) => {
+>(({ className, children, size = "md", returnFocusRef, focusCloseOnOpen = false, backdropBlur = "app-shell", onCloseAutoFocus, onOpenAutoFocus, ...props }, ref) => {
   const closeRef = React.useRef<HTMLButtonElement>(null)
   const openerRef = React.useRef<HTMLElement | null>(null)
   const handleOpenAutoFocus = (event: Event) => {
@@ -67,7 +68,7 @@ const DialogContent = React.forwardRef<
   }
   return (
   <DialogPortal>
-    <DialogOverlay />
+    <DialogOverlay data-backdrop-blur={backdropBlur} />
     <DialogPrimitive.Content
       ref={ref}
       {...{ [FOCUS_FALLBACK_IGNORE_ATTRIBUTE]: "" }}

@@ -105,7 +105,7 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="md">
+      <DialogContent backdropBlur="dim-layer" size="md">
         <DialogBody>
           <DialogTitleRow>
             <DialogTitle>New project</DialogTitle>

@@ -194,6 +194,7 @@ export function AutomationsDialog({ dom }: { dom: DomPort }) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
+        backdropBlur="dim-layer"
         className="gap-0"
         focusCloseOnOpen
         onEscapeKeyDown={stopEscapeAtDialog}

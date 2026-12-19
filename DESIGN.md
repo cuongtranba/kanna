@@ -236,7 +236,7 @@ Shadows appear only as a response to *state*: focus rings, dialog overlays, and 
 ### Shadow Vocabulary
 
 - **Focus ring** (`outline: 2px solid var(--ring)` with 2px offset): keyboard focus only. Visible always; `outline: none` without a replacement is prohibited.
-- **Dialog backdrop**: the reference dimming layer (`--backdrop`). In light mode it carries `backdrop-filter: blur(4px)`, exactly the reference `dialog::backdrop`; in dark mode, which has no reference, the app shell behind the modal is blurred 4px with `filter` instead (`.kanna-dialog-overlay` and `.kanna-behind-modal` in `src/index.css`). The dialog panel itself stays solid. This is the only sanctioned `backdrop-filter`; it does not extend to panels, menus or any other layer.
+- **Dialog backdrop**: the reference dimming layer (`--backdrop`). The five dialogs the reference draws (Search, Needs you, Display options, Automations, New project) pass `backdropBlur="dim-layer"` to `DialogContent`; in light mode their dim layer carries `backdrop-filter: blur(4px)`, exactly the reference `dialog::backdrop`. Every other dialog, and every dialog in dark mode, which has no reference, blurs the app shell behind the modal 4px with `filter` instead (`.kanna-dialog-overlay` and `.kanna-behind-modal` in `src/index.css`). Stacked dialogs blur the page once: the bottom dim layer or the shell filter, never both. The dialog panel itself stays solid. This is the only sanctioned `backdrop-filter`; it does not extend to panels, menus or any other layer.
 - **Toaster** (default sonner shadow): the only floating element with a soft shadow. Bottom-right desktop, top-center mobile.
 
 ### Named Rules
@@ -275,7 +275,7 @@ Shadows appear only as a response to *state*: focus rings, dialog overlays, and 
 
 - **Surface:** Warm Card with `rounded-lg`, 24px padding for dialogs, 12–16px for popovers.
 - **Title:** Headline scale, sentence case, no icon prefix.
-- **Backdrop:** light: the dim layer blurs what is under it by 4px with `backdrop-filter`, as the reference `dialog::backdrop` does; dark: the dim layer is a plain tint over the app shell blurred 4px with `filter`. The panel never has a backdrop-filter.
+- **Backdrop:** a reference dialog in light mode: the dim layer blurs what is under it by 4px with `backdrop-filter`, as the reference `dialog::backdrop` does; any other dialog, and any dialog in dark mode: the dim layer is a plain tint over the app shell blurred 4px with `filter`. The panel never has a backdrop-filter.
 - **Open animation:** none. A dialog and its dim layer appear at rest in one frame, as the reference prototype's `<dialog>` does. Closing keeps a short exit (scale to 0.98 with a fade, backdrop fade), disabled under `prefers-reduced-motion`.
 - **Mobile:** dialogs become bottom sheets, full width, swipe-down to dismiss.
 
@@ -388,7 +388,7 @@ Easings: `--motion-ease-arriving` for anything entering the screen (~90% of all 
 - **Do** carry the One-Voice Rule: Kanna Coral on ≤10% of any screen, used for brand mark and destructive intent only.
 - **Do** pair color with shape, label, or weight on every state indicator. Color alone never communicates.
 - **Do** use Roboto Mono with `tabular-nums` for every duration, age, count, pid, or live ticker. Reflow under a ticker is a regression.
-- **Do** keep dialogs flat: no entry animation, a solid panel with no backdrop-filter (only the light dim layer behind it blurs, per the reference), no nested modals; inline confirm flows for destructive actions.
+- **Do** keep dialogs flat: no entry animation, a solid panel with no backdrop-filter (only the light dim layer of a reference dialog blurs, per the reference), no nested modals; inline confirm flows for destructive actions.
 - **Do** write keyboard shortcuts on every action. Every keyboard action also has a clear mouse target. No dead-ends in either direction.
 - **Do** respect `prefers-reduced-motion`: disable all entry animations and translateY/translateX transitions.
 - **Do** use the project `Tooltip` component. Native `title` attributes are prohibited as a hover-explanation surface.

@@ -44,7 +44,7 @@ function SessionDisplayOptions({ scope, view, inFilterRow }: { scope: string; vi
           </button>
         </DialogTrigger>
       </HoverHint>
-      <DialogContent aria-describedby={undefined} focusCloseOnOpen className="gap-0">
+      <DialogContent backdropBlur="dim-layer" aria-describedby={undefined} focusCloseOnOpen className="gap-0">
         <DialogTitleRow>
           <DialogTitle>Display options</DialogTitle>
         </DialogTitleRow>

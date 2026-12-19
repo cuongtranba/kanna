@@ -58,7 +58,7 @@ export function AttentionBell({ className, onOpenChat }: AttentionBellProps) {
           <WorkspaceIcon name="bell" />
         </button>
       </DialogTrigger>
-      <DialogContent aria-describedby={undefined} focusCloseOnOpen className={QUEUE_DIALOG_CLASS}>
+      <DialogContent backdropBlur="dim-layer" aria-describedby={undefined} focusCloseOnOpen className={QUEUE_DIALOG_CLASS}>
         <DialogTitleRow>
           <DialogTitle>Needs you</DialogTitle>
         </DialogTitleRow>

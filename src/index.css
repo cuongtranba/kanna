@@ -1228,12 +1228,15 @@
     width and, like the prototype's <dialog>, opens at rest in one frame with
     no entry animation; only closing scales to 0.98 with a fade, and the
     backdrop fades with it. The prototype's dialog::backdrop is a tint with
-    backdrop-filter: blur(4px); in light mode the dim layer reproduces it
-    exactly (a measured A/B against blurring the app shell with `filter`
-    left the viewport edges and corners unlike the reference). This is the
-    one place the no-glassmorphism rule yields: the dim layer is not a
-    panel, and the dialog itself stays solid. Dark mode has no reference, so
-    it keeps blurring the shell behind the modal. Movement is `transform`, which
+    backdrop-filter: blur(4px). Only the dialogs the reference draws opt in
+    (DialogContent backdropBlur="dim-layer"); in light mode their dim layer
+    reproduces it exactly (a measured A/B against blurring the app shell with
+    `filter` left the viewport edges and corners unlike the reference). This
+    is the one place the no-glassmorphism rule yields: the dim layer is not a
+    panel, and the dialog itself stays solid. Every other dialog, and every
+    dialog in dark mode, which has no reference, keeps blurring the app shell
+    with `filter`. Stacked dialogs blur the page once: the bottom dim layer
+    or the shell filter, never both. Movement is `transform`, which
     composes after Tailwind's centring `translate`, so the centring
     utilities and the keyframes never fight. The exit fills forwards because
     its end state is invisible: the node unmounts on animationend and must
@@ -1248,10 +1251,16 @@
     to { opacity: 0; transform: scale(0.98); }
   }
 
-  .kanna-dialog-overlay:where(:not(.dark *)) {
+  .kanna-dialog-overlay[data-backdrop-blur="dim-layer"]:where(:not(.dark *)) {
     backdrop-filter: blur(4px);
   }
 
+  body > :has(.kanna-dialog-overlay[data-backdrop-blur="dim-layer"][data-state="open"]) ~ * .kanna-dialog-overlay[data-backdrop-blur="dim-layer"],
+  body:has(.kanna-dialog-overlay[data-state="open"]:not([data-backdrop-blur="dim-layer"])) .kanna-dialog-overlay[data-backdrop-blur="dim-layer"] {
+    backdrop-filter: none;
+  }
+
+  body:has(.kanna-dialog-overlay[data-state="open"]:not([data-backdrop-blur="dim-layer"])) .kanna-behind-modal,
   body:has(.kanna-dialog-overlay[data-state="open"]) .kanna-behind-modal:where(.dark *) {
     filter: blur(4px);
   }
