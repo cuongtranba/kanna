@@ -86,7 +86,6 @@ export const operationTools: readonly RemoteTool[] = [
         ? await runCommand(host, { type: "chat.cancel", chatId: view.chatId })
         : await runCommand(host, { type: "message.dequeue", chatId: view.chatId, queuedMessageId: view.queuedMessageId })
       if (!outcome.ok) return fail(outcome.message)
-      host.eventDelivery.recheckChat(view.chatId)
       const after = readOperation(host, operationId)
       const result: OperationView = after ?? { ...view, status: "cancelled", updatedAt: Date.now() }
       return jsonResult({ ...result, next: nextStep(result) })

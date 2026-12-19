@@ -270,36 +270,45 @@ last cursor and `timeoutSeconds` (default 45, at most 100). It returns the same
 `events` list when the time runs out. Without `after` it waits for the next
 event from now. Call it again with the returned `cursor` to keep following.
 
-## Notifications in ChatGPT Work and dots (MCP Events)
+## Notifications by MCP Events (poll, push and webhook)
 
-ChatGPT Work chats and ChatGPT dots can ask Kanna to tell them when work finishes, using MCP Events with webhook delivery. When you ask ChatGPT to monitor Kanna work, it calls `events/subscribe` on `/mcp` with a callback URL and a signing secret, and Kanna posts a signed event to that URL. Claude clients do not support MCP Events, so nothing changes for them.
+A client that speaks MCP Events on protocol 2026-07-28 can ask Kanna to tell it when work finishes instead of polling a chat. Kanna serves Events through the extension in the MCP SDK (`io.modelcontextprotocol/events`), advertised by `server/discover`; a 2025-era `initialize` does not advertise it. Claude Code 2.1.349 and later (with `CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1`) subscribes by poll or push, and ChatGPT Work chats and dots subscribe by webhook.
 
-**What is supported.** Webhook delivery only; a subscription that asks for any other delivery mode is refused. It works in ChatGPT Work chats on the web, in Work and Cloud on desktop, and in dots. Ordinary ChatGPT chat does not use Events. Claude Desktop, claude.ai and Claude Code use `wait_for_operation`, or listen on `kanna://chats` as described above.
+**Delivery modes.** Every event offers all three:
+
+| Mode | Method | How events arrive |
+| --- | --- | --- |
+| poll | `events/poll` | The client asks again after `nextPollMs`, passing the cursor it was given |
+| push | `events/stream` | Kanna streams events on the open `/mcp` response, with heartbeats |
+| webhook | `events/subscribe` and `events/unsubscribe` | Kanna posts a signed event to the client's https callback |
+
+Subscriptions belong to the client that made them (its OAuth client id, or the launch password), so two clients polling the same arguments each receive every event.
 
 | Event | Fires when | Arguments | Payload |
 | --- | --- | --- | --- |
 | `kanna.operation.updated` | One operation needs input, completes, fails or is cancelled. A queued message removed before it ran reports `cancelled` with reason `dequeued` | `operationId` (required) | `operationId`, `chatId`, `status`, `reason` when there is one, `updatedAt` |
 | `kanna.chat.updated` | A chat's turn starts (`working`), finishes (`completed`), fails (`failed`), is cancelled (`cancelled`) or waits for an answer (`input_required`) | `chatId` and `projectId`, both optional; omit both for every chat | `chatId`, `projectId` when known, `status` |
 
-`events/list` returns both events with their JSON Schemas. A payload carries ids and a status only, never transcript text, tool input or error text, so a prompt injected into a chat cannot ride out through a webhook. Read `get_operation` or `get_chat` for details. Subscribing to an operation that has already finished or is waiting for input delivers that state once.
+`events/list` returns both events with their JSON Schemas and delivery modes. A payload carries ids and a status only, never transcript text, tool input or error text, so a prompt injected into a chat cannot ride out through an event. Read `get_operation` or `get_chat` for details. Subscribing to an operation that has already finished or is waiting for input delivers that state once. `kanna.operation.updated` is checked every 5 seconds and resumes from a client's cursor; `kanna.chat.updated` is delivered as it happens and is not replayed after a disconnect or a restart.
 
-**Security.**
+**Webhook security.**
 
-- The callback must be an absolute `https` URL without credentials or a fragment. Before a subscription is active, Kanna posts a signed verification challenge and requires the endpoint to answer `2xx` with the same challenge; an endpoint that does not is refused with error `-32015` and a `reason` such as `challenge_failed`, `timeout`, `tls_error` or `destination_not_allowed`.
+- The callback must be an absolute `https` URL. Before a subscription is active, Kanna posts a signed verification challenge and requires the endpoint to answer `2xx` with the same challenge; an endpoint that does not is refused with error `-32027` and a `reason` such as `challenge_failed`, `timeout`, `tls_error` or `connection_refused` (also given for an address Kanna will not send to).
 - Kanna sends only to public addresses. It resolves the host name on every attempt, refuses it unless every address is publicly routable (no loopback, private, link-local, carrier-grade NAT, documentation or multicast ranges, in IPv4 or IPv6), connects to the address it checked and still verifies the certificate for the host name.
 - Redirects are never followed and responses are read up to 64 KiB.
-- Every delivery is signed with Standard Webhooks: `webhook-id` is the event id, `webhook-timestamp` is the time of that attempt in unix seconds, and `webhook-signature` is `v1,` plus the base64 HMAC-SHA256 of `id.timestamp.body` with the key from the `whsec_` secret. `X-MCP-Subscription-Id` names the subscription. When a client changes its secret, Kanna signs with both the new and the old one for an hour.
-- A failed delivery is retried at once, then after 5 seconds, 30 seconds, 2 minutes and 10 minutes, each attempt with a fresh timestamp and signature and the same event id. A `410` or `413` answer, a redirect and a refused address end the attempts.
-- Subscriptions last up to 24 hours and the client refreshes them by subscribing again. They are stored with their secrets in `remote-mcp-event-subscriptions.json` in the data directory with mode 0600, survive a restart, and deliver only while the remote MCP server is enabled in Settings. After a restart Kanna checks every stored operation subscription and delivers what changed while it was down.
-- `events/unsubscribe` always answers `{}`, whether or not the subscription existed.
+- Every delivery is signed with Standard Webhooks: `webhook-id` names the delivery and stays the same across its retries, `webhook-timestamp` is the time of that attempt in unix seconds, and `webhook-signature` is `v1,` plus the base64 HMAC-SHA256 of `id.timestamp.body` with the key from the `whsec_` secret. The body carries the event's `eventId`, and `X-MCP-Subscription-Id` names the subscription. When a client changes its secret, Kanna signs with both the new and the old one during a grace period.
+- A failed delivery is retried after 5 seconds, 30 seconds, 2 minutes and 10 minutes, each attempt with a fresh timestamp and signature. A `410` or `413` answer ends the attempts.
+- Subscriptions last up to 24 hours and the client refreshes them by subscribing again. They are stored with their secrets in `remote-mcp-event-subscriptions.json` in the data directory with mode 0600, survive a restart, and deliver only while the remote MCP server is enabled in Settings. After a restart Kanna resumes every stored operation subscription and delivers what changed while it was down. A subscription file written before this version is ignored, and its clients subscribe again on their next refresh.
+- `events/unsubscribe` answers `{}`, or `notFound` (`-32023`) when the subscription does not exist.
 
 **How each client learns that work finished.**
 
 | Client | How |
 | --- | --- |
 | ChatGPT Work chats and dots | Subscribes to `kanna.operation.updated` or `kanna.chat.updated` and receives a webhook |
+| Claude Code with MCP events on | Subscribes to `kanna.operation.updated` or `kanna.chat.updated` by poll or push |
 | Claude Desktop and claude.ai | Calls `wait_for_operation` with the `operationId`, or listens on `kanna://chats/<chatId>` and reads it after each update |
-| Claude Code | Calls `wait_for_operation`, or listens on `kanna://events` |
+| Claude Code without MCP events | Calls `wait_for_operation`, or listens on `kanna://events` |
 | Any client without a push channel | Calls `wait_for_operation` again after each timeout, or `get_operation` |
 
 ## Skills
