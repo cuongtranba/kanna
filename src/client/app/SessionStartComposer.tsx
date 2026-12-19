@@ -64,6 +64,8 @@ const AGENT_LABEL = `${FOOTER_LABEL} ml-auto has-disabled:opacity-60`
 
 const PROJECT_SELECT = "max-w-[135px] cursor-pointer text-sm leading-[1.45] max-md:text-16 appearance-none border-0 bg-transparent pr-[17px] text-footer-text outline-none max-md:-my-[11.85px] max-md:h-11 max-md:leading-[20.3px] max-roomy:-my-[12.575px] max-roomy:leading-[18.85px] [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_5px_center,right_0_center] [background-repeat:no-repeat] [background-size:5px_5px] disabled:cursor-not-allowed max-roomy:max-w-[97px]"
 
+const AGENT_SELECT = cn(PROJECT_SELECT, "max-roomy:max-w-[116px]")
+
 function AgentPicker({ projectId }: { projectId: string | null }) {
   const catalog = useProviderCatalog()
   const provider = useChatPreferencesStore((state) => projectId === null ? null : state.getComposerState(newSessionComposerId(projectId)).provider)
@@ -83,7 +85,7 @@ function AgentPicker({ projectId }: { projectId: string | null }) {
         disabled={provider === null}
         value={provider ?? ""}
         onChange={(event) => chooseAgent(event.target.value)}
-        className={PROJECT_SELECT}
+        className={AGENT_SELECT}
       >
         {provider === null
           ? <option value="">Agent</option>

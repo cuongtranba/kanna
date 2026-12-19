@@ -28,7 +28,7 @@ import { WorkspaceIcon, type WorkspaceIconName } from "../workspace/WorkspaceIco
 const NO_MODELS: ProviderCatalogEntry["models"] = []
 
 const PICKER_TRIGGER_BASE_CLASS =
-  "flex min-w-0 items-center gap-1.5 rounded-[9px] px-[9px] py-[7px] text-sm text-footer-text first:bg-secondary [&>svg]:shrink-0 [&>span]:whitespace-nowrap"
+  "flex min-w-0 items-center gap-1.5 rounded-[9px] px-[9px] py-[7px] text-sm leading-[1.45] text-footer-text [&>svg]:shrink-0 [&>span]:whitespace-nowrap"
 const PICKER_TRIGGER_DISABLED_CLASS = `${PICKER_TRIGGER_BASE_CLASS} opacity-70 cursor-default`
 const PICKER_TRIGGER_CLASS = `${PICKER_TRIGGER_BASE_CLASS} cursor-pointer touch-manipulation transition-colors duration-150 hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none`
 
@@ -46,6 +46,18 @@ export const PROVIDER_ICON_NAME: Record<AgentProvider, WorkspaceIconName> = {
 }
 
 const TRIGGER_ICON_CLASS = "size-[18px]"
+
+const PROVIDER_TRIGGER_CLASS = "bg-secondary pr-[26px] [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_14px_center,right_9px_center] [background-repeat:no-repeat] [background-size:5px_5px]"
+
+export function ProviderLabel({ current, labels }: { current: string; labels: readonly string[] }) {
+  return (
+    <span className="grid min-w-0 text-left">
+      {[current, ...labels.filter((label) => label !== current)].map((label, index) => (
+        <span key={label} aria-hidden={index === 0 ? undefined : true} className={cn("col-start-1 row-start-1 truncate", index > 0 && "invisible")}>{label}</span>
+      ))}
+    </span>
+  )
+}
 
 function ModelIcon({ className }: { className?: string }) {
   return <WorkspaceIcon name="cube" className={className} />
@@ -408,37 +420,7 @@ export function ChatPreferenceControls({
   )
 
   return (
-    <div className={cn("flex items-center gap-[5px] md:justify-center", className)}>
-      {showProviderPicker ? (
-        <InputPopover
-          disabled={!onProviderChange}
-          trigger={(
-            <>
-              <WorkspaceIcon name={PROVIDER_ICON_NAME[activeProvider]} className="text-claude" />
-              <span>{providerConfig?.label ?? activeProvider}</span>
-            </>
-          )}
-        >
-          {(close) => availableProviders.map((provider) => {
-            return (
-              <PopoverMenuItem
-                key={provider.id}
-                onClick={() => {
-                  onProviderChange?.(provider.id)
-                  close()
-                }}
-                selected={activeProvider === provider.id}
-                icon={<WorkspaceIcon name={PROVIDER_ICON_NAME[provider.id]} className="size-4 text-claude" />}
-                label={provider.label}
-                description={activeProvider === provider.id
-                  ? undefined
-                  : missingControlsHint(currentControls, composerControlsOf(provider, provider.defaultModel, customModels, planModeOffered))}
-              />
-            )
-          })}
-        </InputPopover>
-      ) : null}
-
+    <div className={cn("flex items-center gap-[5px] md:justify-center", !showProviderPicker && "[&>:first-child]:bg-secondary", className)}>
       {modelLock ? (
         <HoverHint label={modelLock.reason} side="top">
           <span aria-disabled="true" className={PICKER_TRIGGER_DISABLED_CLASS}>
@@ -570,6 +552,37 @@ export function ChatPreferenceControls({
               />
             </>
           )}
+        </InputPopover>
+      ) : null}
+
+      {showProviderPicker ? (
+        <InputPopover
+          disabled={!onProviderChange}
+          triggerClassName={onProviderChange ? PROVIDER_TRIGGER_CLASS : "bg-secondary"}
+          trigger={(
+            <>
+              <WorkspaceIcon name={PROVIDER_ICON_NAME[activeProvider]} className="text-claude" />
+              <ProviderLabel current={providerConfig?.label ?? activeProvider} labels={availableProviders.map((provider) => provider.label)} />
+            </>
+          )}
+        >
+          {(close) => availableProviders.map((provider) => {
+            return (
+              <PopoverMenuItem
+                key={provider.id}
+                onClick={() => {
+                  onProviderChange?.(provider.id)
+                  close()
+                }}
+                selected={activeProvider === provider.id}
+                icon={<WorkspaceIcon name={PROVIDER_ICON_NAME[provider.id]} className="size-4 text-claude" />}
+                label={provider.label}
+                description={activeProvider === provider.id
+                  ? undefined
+                  : missingControlsHint(currentControls, composerControlsOf(provider, provider.defaultModel, customModels, planModeOffered))}
+              />
+            )
+          })}
         </InputPopover>
       ) : null}
     </div>

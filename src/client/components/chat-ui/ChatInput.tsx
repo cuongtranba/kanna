@@ -21,7 +21,7 @@ import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin"
 import { ContentEditable } from "@lexical/react/LexicalContentEditable"
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin"
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext"
-import { ArrowDown, Bot, Radio, SlidersHorizontal } from "lucide-react"
+import { ArrowDown, Bot, Radio } from "lucide-react"
 import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
 
 import {
@@ -60,7 +60,7 @@ import { TOUCH_HIT_AREA } from "../../app/ChatPage/detail/cardActions"
 import { toSendOptions } from "../../lib/composerSendOptions"
 import type { HarnessProfile } from "../../../shared/harness-profile"
 import { useComposerState } from "./useComposerState"
-import { ChatPreferenceControls, PROVIDER_ICON_NAME, type ModelLock } from "./ChatPreferenceControls"
+import { ChatPreferenceControls, PROVIDER_ICON_NAME, ProviderLabel, type ModelLock } from "./ChatPreferenceControls"
 import { ContextWindowMeter } from "./ContextWindowMeter"
 import { SessionTokenPill } from "./SessionTokenPill"
 import { ComposerAttachmentStrip } from "./ComposerAttachmentStrip"
@@ -740,6 +740,12 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
             >
               <WorkspaceIcon name="plus" />
             </Button>
+            {(sessionTotals ?? activeContextWindow) ? (
+              <div className="flex shrink-0 items-center gap-2 max-md:contents">
+                {sessionTotals ? <SessionTokenPill totals={sessionTotals} /> : null}
+                {activeContextWindow ? <ContextWindowMeter usage={activeContextWindow} /> : null}
+              </div>
+            ) : null}
             <div className="min-w-0 flex-1 @max-xl/composer:flex @max-xl/composer:justify-end">
               <div className="hidden @xl/composer:block">{renderPreferenceControls(FOOTER_CONTROLS_CLASS)}</div>
               <Dialog open={chatSettingsOpen} onOpenChange={setChatSettingsOpen}>
@@ -747,14 +753,13 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
                   ref={chatSettingsTriggerRef}
                   variant="none"
                   size="none"
-                  className={cn(TOUCH_HIT_AREA, "min-w-0 gap-1.5 rounded-[9px] bg-secondary px-[9px] py-[7px] text-sm leading-[1.45] font-normal text-footer-text hover:bg-hover @xl/composer:hidden max-roomy:px-1.5 max-roomy:py-1.5 max-roomy:text-13")}
+                  className={cn(TOUCH_HIT_AREA, "min-w-0 gap-1.5 rounded-[9px] bg-secondary bg-no-repeat px-[9px] py-[7px] pr-[26px] text-sm leading-[1.45] font-normal text-footer-text [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_14px_center,right_9px_center] [background-size:5px_5px] hover:bg-hover @xl/composer:hidden max-roomy:px-1.5 max-roomy:py-1.5 max-roomy:pr-[23px] max-roomy:text-13 max-roomy:[background-position:right_11px_center,right_6px_center]")}
                   onClick={() => setChatSettingsOpen(true)}
                   aria-haspopup="dialog"
                 >
-                  <WorkspaceIcon name={PROVIDER_ICON_NAME[providerConfig?.id ?? selectedProvider]} className="shrink-0 text-claude" />
-                  <span className="truncate">{providerConfig?.label ?? selectedProvider}</span>
+                  <WorkspaceIcon name={PROVIDER_ICON_NAME[providerConfig?.id ?? selectedProvider]} className="shrink-0 text-claude max-roomy:hidden" />
+                  <ProviderLabel current={providerConfig?.label ?? selectedProvider} labels={availableProviders.map((provider) => provider.label)} />
                   <span className="sr-only">, chat settings</span>
-                  <SlidersHorizontal aria-hidden className="size-4 shrink-0" />
                 </Button>
                 <DialogContent
                   size="sm"
@@ -771,12 +776,6 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
                 </DialogContent>
               </Dialog>
             </div>
-            {(sessionTotals ?? activeContextWindow) ? (
-              <div className="flex shrink-0 items-center gap-2 max-md:contents">
-                {sessionTotals ? <SessionTokenPill totals={sessionTotals} /> : null}
-                {activeContextWindow ? <ContextWindowMeter usage={activeContextWindow} /> : null}
-              </div>
-            ) : null}
             <Button
               type="button"
               variant="none"
