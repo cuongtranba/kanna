@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.131.0](https://github.com/cuongtranba/kanna/compare/v1.130.1...v1.131.0) (2026-12-19)
+
+
+### Features
+
+* **remote-mcp:** serve MCP Events by poll, push and webhook through the SDK EventsExtension ([#1716](https://github.com/cuongtranba/kanna/issues/1716)) ([b38b489](https://github.com/cuongtranba/kanna/commit/b38b489d2027f97ac0ccd71026b3c5eabcd2c3a4)), refs [#1710](https://github.com/cuongtranba/kanna/issues/1710)
+
 ## [1.130.1](https://github.com/cuongtranba/kanna/compare/v1.130.0...v1.130.1) (2026-12-19)
 
 
