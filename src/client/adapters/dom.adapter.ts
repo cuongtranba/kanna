@@ -1,7 +1,63 @@
 
 import type { DomPort, ComputedStyleLike } from "../ports/domPort"
 import { TYPEAHEAD_MENU_ATTRIBUTE } from "../lib/typeaheadMenuAttribute"
-import { DRAWER_OPENER_ATTRIBUTE } from "../lib/viewport"
+import { DRAWER_ATTRIBUTE, DRAWER_OPENER_ATTRIBUTE } from "../lib/viewport"
+import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "../lib/focusOverlay"
+
+const POINTER_INVOKER_SELECTOR = "button,a[href],input,select,textarea,summary,[role=button],[tabindex]"
+let pointerInvoker: HTMLElement | null = null
+
+if (typeof document !== "undefined") {
+  document.addEventListener("pointerdown", (event) => {
+    const target = event.target instanceof Element ? event.target.closest(POINTER_INVOKER_SELECTOR) : null
+    pointerInvoker = target instanceof HTMLElement ? target : null
+  }, true)
+  document.addEventListener("keydown", () => {
+    pointerInvoker = null
+  }, true)
+}
+
+function canTakeFocus(element: Element): element is HTMLElement {
+  return element instanceof HTMLElement
+    && element.isConnected
+    && element.getClientRects().length > 0
+    && element.closest("[inert]") === null
+    && !element.matches(":disabled,[aria-disabled='true']")
+    && getComputedStyle(element).visibility !== "hidden"
+}
+
+function focusIfAble(element: Element): boolean {
+  if (!canTakeFocus(element)) return false
+  element.focus()
+  return document.activeElement === element
+}
+
+function accessibleName(element: HTMLElement): string {
+  return (element.getAttribute("aria-label") ?? element.textContent ?? "").replace(/\s+/g, " ").trim()
+}
+
+function focusStandIn(original: HTMLElement): boolean {
+  const name = accessibleName(original)
+  if (name === "") return false
+  return [...document.querySelectorAll(original.tagName)].some((element) =>
+    element !== original
+    && element instanceof HTMLElement
+    && element.closest(`[${FOCUS_FALLBACK_IGNORE_ATTRIBUTE}]`) === null
+    && accessibleName(element) === name
+    && focusIfAble(element))
+}
+
+function livesInDrawer(original: HTMLElement): boolean {
+  if (original.isConnected) return original.closest(`[${DRAWER_ATTRIBUTE}]`) !== null
+  const name = accessibleName(original)
+  return name !== "" && [...document.querySelectorAll(`[${DRAWER_ATTRIBUTE}] ${original.tagName}`)]
+    .some((element) => element instanceof HTMLElement && accessibleName(element) === name)
+}
+
+function focusDrawerOpenerFor(original: HTMLElement): boolean {
+  if (!livesInDrawer(original)) return false
+  return [...document.querySelectorAll(`[${DRAWER_OPENER_ATTRIBUTE}]`)].some(focusIfAble)
+}
 
 declare global {
   interface Navigator {
@@ -97,10 +153,23 @@ export const domAdapter: DomPort = {
     return document.activeElement
   },
 
+  getInvokingElement(): HTMLElement | null {
+    const active = document.activeElement
+    if (active instanceof HTMLElement && active !== document.body) return active
+    return pointerInvoker?.isConnected ? pointerInvoker : null
+  },
+
   focusVisibleDrawerOpener(): void {
     const opener = [...document.querySelectorAll(`[${DRAWER_OPENER_ATTRIBUTE}]`)]
       .find((element) => element instanceof HTMLElement && element.getClientRects().length > 0)
     if (opener instanceof HTMLElement) opener.focus()
+  },
+
+  returnFocus(preferred: ReadonlyArray<HTMLElement | null | undefined>): boolean {
+    const candidates = preferred.filter((element): element is HTMLElement => element instanceof HTMLElement)
+    return candidates.some(focusIfAble)
+      || candidates.some(focusStandIn)
+      || candidates.some(focusDrawerOpenerFor)
   },
 
   getSelection(): Selection | null {

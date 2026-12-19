@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef } from "react"
+import { useId, useMemo } from "react"
 import { ChevronDown } from "lucide-react"
 import { Link, matchPath, useLocation } from "react-router-dom"
 import { humanizeSchedule } from "../../../shared/cron/humanize"
@@ -173,23 +173,16 @@ export function AutomationsDialog({ dom }: { dom: DomPort }) {
   const confirmed = useCronJobsStore((state) => state.confirmed)
   const offline = useKannaStateStore((state) => state.connectionStatus !== "connected")
   const { pathname } = useLocation()
-  const returnFocusRef = useRef<HTMLElement | null>(null)
   const noteId = useId()
   const ownerLabels = useMemo(() => jobOwnerLabels(rows, sessionIndex), [rows, sessionIndex])
   const note = blockedNote(offline, confirmed)
   const handleOpenChange = (next: boolean) => {
     if (!next) closeDialog()
   }
-  const handleOpenAutoFocus = () => {
-    const active = dom.getActiveElement()
-    returnFocusRef.current = active instanceof HTMLElement ? active : null
-  }
   const handleCloseAutoFocus = (event: Event) => {
+    if (useAutomationsDialogStore.getState().focusReturn !== "drawer-opener") return
     event.preventDefault()
-    const opener = returnFocusRef.current
-    returnFocusRef.current = null
-    if (useAutomationsDialogStore.getState().focusReturn === "drawer-opener") dom.focusVisibleDrawerOpener()
-    else if (opener?.isConnected) opener.focus()
+    dom.focusVisibleDrawerOpener()
   }
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -198,7 +191,6 @@ export function AutomationsDialog({ dom }: { dom: DomPort }) {
         className="gap-0"
         focusCloseOnOpen
         onEscapeKeyDown={stopEscapeAtDialog}
-        onOpenAutoFocus={handleOpenAutoFocus}
         onCloseAutoFocus={handleCloseAutoFocus}
       >
         <DialogTitleRow className="pr-[47px]">

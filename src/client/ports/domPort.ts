@@ -36,7 +36,11 @@ export interface DomPort {
 
   getActiveElement(): Element | null
 
+  getInvokingElement(): HTMLElement | null
+
   focusVisibleDrawerOpener(): void
+
+  returnFocus(preferred: ReadonlyArray<HTMLElement | null | undefined>): boolean
 
   getSelection(): Selection | null
 

@@ -59,7 +59,7 @@ import type { DomPort } from "../ports/domPort"
 import type { TimerPort } from "../ports/timerPort"
 import { domAdapter } from "../adapters/dom.adapter"
 import { timerAdapter } from "../adapters/timer.adapter"
-import { isDrawerViewport } from "../lib/viewport"
+import { DRAWER_ATTRIBUTE, isDrawerViewport } from "../lib/viewport"
 import { chatPath, PROJECTS_PATH } from "../lib/paneTree"
 import { allProjectGroups } from "../../shared/sidebar-data"
 
@@ -634,6 +634,7 @@ function KannaSidebarImpl({
       <FocusScope key={mobileModalOpen ? "mobile-modal" : "sidebar"} asChild loop={mobileModalOpen} trapped={mobileModalOpen}>
       <aside
         data-sidebar="open"
+        {...{ [DRAWER_ATTRIBUTE]: "" }}
         role={mobileModalOpen ? "dialog" : undefined}
         aria-modal={mobileModalOpen ? "true" : undefined}
         aria-label={mobileModalOpen ? "Workspace navigation" : undefined}

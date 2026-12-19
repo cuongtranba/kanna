@@ -278,6 +278,7 @@ Shadows appear only as a response to *state*: focus rings, dialog overlays, and 
 - **Backdrop:** a reference dialog in light mode: the dim layer blurs what is under it by 4px with `backdrop-filter`, as the reference `dialog::backdrop` does; any other dialog, and any dialog in dark mode: the dim layer is a plain tint over the app shell blurred 4px with `filter`. The panel never has a backdrop-filter.
 - **Open animation:** none. A dialog and its dim layer appear at rest in one frame, as the reference prototype's `<dialog>` does. Closing keeps a short exit (scale to 0.98 with a fade, backdrop fade), disabled under `prefers-reduced-motion`.
 - **Mobile:** dialogs become bottom sheets, full width, swipe-down to dismiss.
+- **Focus return:** closing a dialog returns focus to the control that opened it (the one focused, or tapped where the browser does not focus on tap). When that control is gone, hidden, disabled or inert, for example after the window narrowed, focus goes to the visible control with the same role and name, then to the drawer opener if the control now sits in the closed navigation drawer; otherwise Radix's own fallback applies.
 
 ### Navigation (Sidebar + ChatNavbar)
 

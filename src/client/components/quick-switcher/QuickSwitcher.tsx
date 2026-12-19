@@ -86,7 +86,6 @@ export function QuickSwitcher({
   const nowMs = useNow(30_000)
   const listRef = useRef<HTMLUListElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
-  const returnFocusRef = useRef<HTMLElement | null>(null)
   const dismissedRef = useRef(false)
   const isMac = isMacUserAgent(dom.getUserAgent())
 
@@ -125,18 +124,13 @@ export function QuickSwitcher({
   }, [closeSwitcher])
 
   const handleOpenAutoFocus = useCallback((event: Event) => {
-    const active = dom.getActiveElement()
-    returnFocusRef.current = active instanceof HTMLElement ? active : null
     dismissedRef.current = false
     event.preventDefault()
     inputRef.current?.focus()
-  }, [dom])
+  }, [])
 
   const handleCloseAutoFocus = useCallback((event: Event) => {
-    event.preventDefault()
-    const target = returnFocusRef.current
-    returnFocusRef.current = null
-    if (dismissedRef.current && target?.isConnected) target.focus()
+    if (!dismissedRef.current) event.preventDefault()
     dismissedRef.current = false
   }, [])
 

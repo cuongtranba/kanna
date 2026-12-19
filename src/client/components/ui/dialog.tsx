@@ -5,6 +5,7 @@ import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "../../lib/focusOverlay"
 import { Button, type ButtonProps } from "./button"
 import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
 import { TOUCH_HIT_AREA } from "../../app/ChatPage/detail/cardActions"
+import { domAdapter } from "../../adapters/dom.adapter"
 
 const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger
@@ -32,6 +33,8 @@ const sizeClasses = {
   lg: "max-w-[min(600px,calc(100%-34px))]",
 }
 
+let remountedOpener: { opener: HTMLElement; taken: boolean } | null = null
+
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
@@ -43,10 +46,21 @@ const DialogContent = React.forwardRef<
 >(({ className, children, size = "md", returnFocusRef, focusCloseOnOpen = false, backdropBlur = "app-shell", onCloseAutoFocus, onOpenAutoFocus, ...props }, ref) => {
   const closeRef = React.useRef<HTMLButtonElement>(null)
   const openerRef = React.useRef<HTMLElement | null>(null)
+  const handoffRef = React.useRef<{ opener: HTMLElement; taken: boolean } | null>(null)
+  React.useEffect(() => () => {
+    const opener = openerRef.current
+    if (opener === null) return
+    handoffRef.current = { opener, taken: false }
+    remountedOpener = handoffRef.current
+  }, [])
   const handleOpenAutoFocus = (event: Event) => {
     const content = event.target
-    const active = content instanceof HTMLElement ? content.ownerDocument.activeElement : null
-    openerRef.current = active instanceof HTMLElement && content instanceof HTMLElement && !content.contains(active) ? active : null
+    const active = domAdapter.getInvokingElement()
+    const outside = active !== null && content instanceof HTMLElement && !content.contains(active)
+    const inherited = !outside && remountedOpener !== null && !remountedOpener.taken ? remountedOpener : null
+    if (inherited) inherited.taken = true
+    remountedOpener = null
+    openerRef.current = outside ? active : inherited?.opener ?? null
     onOpenAutoFocus?.(event)
     if (!focusCloseOnOpen || event.defaultPrevented) return
     event.preventDefault()
@@ -55,16 +69,18 @@ const DialogContent = React.forwardRef<
   const handleCloseAutoFocus = (event: Event) => {
     const opener = openerRef.current
     openerRef.current = null
-    const target = returnFocusRef?.current
-    if (target?.isConnected) {
+    if (handoffRef.current?.taken) {
       event.preventDefault()
-      target.focus()
+      return
+    }
+    if (remountedOpener === handoffRef.current) remountedOpener = null
+    if (returnFocusRef?.current && domAdapter.returnFocus([returnFocusRef.current, opener])) {
+      event.preventDefault()
       return
     }
     onCloseAutoFocus?.(event)
-    if (event.defaultPrevented || !opener?.isConnected) return
-    event.preventDefault()
-    opener.focus()
+    if (event.defaultPrevented) return
+    if (domAdapter.returnFocus([opener])) event.preventDefault()
   }
   return (
   <DialogPortal>
