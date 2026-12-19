@@ -63,7 +63,7 @@ test("tapping the menu slides the drawer in rather than popping it open", async 
   await expect.poll(() => page.locator(".kanna-sidebar-shell").evaluate((shell) => Math.round(shell.getBoundingClientRect().right))).toBe(DRAWER_WIDTH)
 })
 
-test("a phone dialog scales in centred on the screen, as on desktop, instead of rising as a bottom sheet", async ({ page }) => {
+test("a phone dialog opens at rest, centred on the screen as on desktop, with no entry animation and no rising bottom sheet", async ({ page }) => {
   await openHome(page)
   await page.keyboard.press("Control+k")
   const dialog = page.getByRole("dialog").last()
@@ -79,7 +79,7 @@ test("a phone dialog scales in centred on the screen, as on desktop, instead of 
     }
   })
 
-  expect(placed).toEqual({ animation: "kanna-dialog-in", centreX: PHONE.width / 2, centreY: PHONE.height / 2, inside: true })
+  expect(placed).toEqual({ animation: "none", centreX: PHONE.width / 2, centreY: PHONE.height / 2, inside: true })
 })
 
 test("with reduced motion the drawer opens without travelling", async ({ page }) => {
@@ -95,12 +95,12 @@ test("with reduced motion the drawer opens without travelling", async ({ page })
   expect(rights.every((right) => right === DRAWER_WIDTH)).toBe(true)
 })
 
-test("a desktop dialog scales in instead of rising as a sheet", async ({ page }) => {
+test("a desktop dialog opens at rest in one frame instead of scaling in or rising as a sheet", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await openHome(page)
   await page.keyboard.press("Control+k")
   const dialog = page.getByRole("dialog").last()
   await expect(dialog).toBeVisible()
 
-  expect(await dialog.evaluate((el) => getComputedStyle(el).animationName)).toBe("kanna-dialog-in")
+  expect(await dialog.evaluate((el) => ({ animation: getComputedStyle(el).animationName, transform: getComputedStyle(el).transform }))).toEqual({ animation: "none", transform: "none" })
 })

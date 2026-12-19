@@ -276,7 +276,7 @@ Shadows appear only as a response to *state*: focus rings, dialog overlays, and 
 - **Surface:** Warm Card with `rounded-lg`, 24px padding for dialogs, 12–16px for popovers.
 - **Title:** Headline scale, sentence case, no icon prefix.
 - **Backdrop:** dim layer over the 4px-blurred app shell; no backdrop-filter.
-- **Open animation:** scale 0.98 → 1, opacity 0 → 1, 160ms ease-out-quart. Disabled under `prefers-reduced-motion`.
+- **Open animation:** none. A dialog and its dim layer appear at rest in one frame, as the reference prototype's `<dialog>` does. Closing keeps a short exit (scale to 0.98 with a fade, backdrop fade), disabled under `prefers-reduced-motion`.
 - **Mobile:** dialogs become bottom sheets, full width, swipe-down to dismiss.
 
 ### Navigation (Sidebar + ChatNavbar)
@@ -388,7 +388,7 @@ Easings: `--motion-ease-arriving` for anything entering the screen (~90% of all 
 - **Do** carry the One-Voice Rule: Kanna Coral on ≤10% of any screen, used for brand mark and destructive intent only.
 - **Do** pair color with shape, label, or weight on every state indicator. Color alone never communicates.
 - **Do** use Roboto Mono with `tabular-nums` for every duration, age, count, pid, or live ticker. Reflow under a ticker is a regression.
-- **Do** keep dialogs flat: scale-and-fade entry, a solid panel with no backdrop-filter, no nested modals; inline confirm flows for destructive actions.
+- **Do** keep dialogs flat: no entry animation, a solid panel with no backdrop-filter, no nested modals; inline confirm flows for destructive actions.
 - **Do** write keyboard shortcuts on every action. Every keyboard action also has a clear mouse target. No dead-ends in either direction.
 - **Do** respect `prefers-reduced-motion`: disable all entry animations and translateY/translateX transitions.
 - **Do** use the project `Tooltip` component. Native `title` attributes are prohibited as a hover-explanation surface.
