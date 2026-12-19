@@ -2,25 +2,32 @@ import { runDetached } from "../lib/runDetached"
 import { inertTabPresence, type TabPresencePort } from "../ports/tabPresencePort"
 
 const LOCK_PREFIX = "kanna.chat-input.tab:"
-const CHANNEL_NAME = "kanna.chat-input.tabs"
-const ASK = "who"
-const ANSWER_PREFIX = "here:"
-const ANSWER_WINDOW_MS = 300
 
 export interface TabLocks {
   request(name: string, callback: () => Promise<void>): Promise<void>
   query(): Promise<{ held?: { name?: string }[]; pending?: { name?: string }[] }>
 }
 
-export interface TabPresenceCapabilities {
-  locks: TabLocks | null | undefined
-  channel: typeof BroadcastChannel | undefined
+export interface PageLifecycle {
+  addEventListener(type: "pagehide", listener: (event: { readonly persisted: boolean }) => void): void
 }
 
-function lockPresence(locks: TabLocks): TabPresencePort {
+export interface TabPresenceCapabilities {
+  locks: TabLocks | null | undefined
+  page: PageLifecycle | undefined
+}
+
+function leaveWhenUnloaded(page: PageLifecycle | undefined, leave: () => void) {
+  page?.addEventListener("pagehide", (event) => {
+    if (!event.persisted) leave()
+  })
+}
+
+function lockPresence(locks: TabLocks, page: PageLifecycle | undefined): TabPresencePort {
   return {
-    join: (tab) => {
+    join: (tab, leave) => {
       runDetached("chat input tab presence", locks.request(LOCK_PREFIX + tab, () => new Promise<void>(() => {})))
+      leaveWhenUnloaded(page, leave)
     },
     live: async () => {
       const snapshot = await locks.query()
@@ -30,42 +37,20 @@ function lockPresence(locks: TabLocks): TabPresencePort {
   }
 }
 
-function channelPresence(Channel: typeof BroadcastChannel): TabPresencePort {
-  const joined = new Set<string>()
-  let listener: BroadcastChannel | null = null
+function unloadPresence(page: PageLifecycle): TabPresencePort {
   return {
-    join: (tab) => {
-      joined.add(tab)
-      if (listener !== null) return
-      const channel = new Channel(CHANNEL_NAME)
-      channel.addEventListener("message", (event: MessageEvent<string>) => {
-        if (event.data === ASK) for (const own of joined) channel.postMessage(ANSWER_PREFIX + own)
-      })
-      listener = channel
-    },
-    live: () =>
-      new Promise((resolve) => {
-        const seen = new Set(joined)
-        const asker = new Channel(CHANNEL_NAME)
-        asker.addEventListener("message", (event: MessageEvent<string>) => {
-          if (typeof event.data === "string" && event.data.startsWith(ANSWER_PREFIX)) seen.add(event.data.slice(ANSWER_PREFIX.length))
-        })
-        asker.postMessage(ASK)
-        setTimeout(() => {
-          asker.close()
-          resolve(seen)
-        }, ANSWER_WINDOW_MS)
-      }),
+    join: (_tab, leave) => leaveWhenUnloaded(page, leave),
+    live: () => Promise.resolve(null),
   }
 }
 
-export function tabPresenceFor({ locks, channel }: TabPresenceCapabilities): TabPresencePort {
-  if (locks) return lockPresence(locks)
-  if (channel) return channelPresence(channel)
+export function tabPresenceFor({ locks, page }: TabPresenceCapabilities): TabPresencePort {
+  if (locks) return lockPresence(locks, page)
+  if (page) return unloadPresence(page)
   return inertTabPresence
 }
 
 export const browserTabPresence: TabPresencePort = tabPresenceFor({
   locks: typeof navigator === "undefined" ? undefined : navigator.locks,
-  channel: typeof BroadcastChannel === "undefined" ? undefined : BroadcastChannel,
+  page: typeof window === "undefined" ? undefined : window,
 })

@@ -335,7 +335,7 @@ for (const handOn of ["sent", "typed over"] as const) {
   })
 }
 
-for (const profile of ["with Web Locks", "on a secure page with BroadcastChannel and no Web Locks"] as const) {
+for (const profile of ["with Web Locks", "on a secure page without Web Locks"] as const) {
   test(`regression: eight tabs that open a chat, show its draft untouched and close keep the stored drafts the same size ${profile}, while the tab that wrote the draft keeps it`, async ({ context }) => {
     test.setTimeout(300_000)
     if (profile !== "with Web Locks") {
@@ -346,7 +346,7 @@ for (const profile of ["with Web Locks", "on a secure page with BroadcastChannel
     const textA = `A: left open ${profile}`
     const writer = await context.newPage()
     await openChat(writer, 1)
-    expect(await writer.evaluate(() => ({ secure: isSecureContext, locks: navigator.locks !== undefined, channel: typeof BroadcastChannel }))).toEqual({ secure: true, locks: profile === "with Web Locks", channel: "function" })
+    expect(await writer.evaluate(() => ({ secure: isSecureContext, locks: navigator.locks !== undefined }))).toEqual({ secure: true, locks: profile === "with Web Locks" })
     await typeInto(writer, textA)
     await savedInBrowser(writer, textA)
     let firstSize = 0
@@ -383,13 +383,12 @@ async function holderCount(page: Page, index: number): Promise<number> {
   }, chatIds[index] ?? "missing")
 }
 
-for (const profile of ["with Web Locks", "on a secure page with BroadcastChannel and no Web Locks"] as const) {
+for (const profile of ["with Web Locks", "on a secure page without Web Locks"] as const) {
   for (const handOn of ["sent", "typed over"] as const) {
-    const answersPresence = profile === "with Web Locks"
-    const keepsA = handOn === "typed over" && answersPresence
-    test(`regression: a tab that stops responding while a newer tab inherits its draft A and checks which tabs are open ${profile} keeps its other chat's draft B, never gets back A once the newer tab ${handOn} it${keepsA ? " but gets back the A it never sent" : handOn === "typed over" ? ", and loses the A it never sent because BroadcastChannel cannot tell it from a closed tab" : ""}, and never erases the newer tab's draft C`, async ({ context }) => {
+    const keepsA = handOn === "typed over"
+    test(`regression: a tab blocked for 20 seconds while a newer tab inherits its draft A and checks which tabs are open ${profile} is never taken for closed: it keeps its other chat's draft B, ${keepsA ? "gets back the A it never sent exactly once and sends it once" : "never gets back the A the newer tab sent"}, and never erases the newer tab's draft C`, async ({ context }) => {
       test.setTimeout(180_000)
-      if (!answersPresence) {
+      if (profile !== "with Web Locks") {
         await context.addInitScript(() => {
           Object.defineProperty(Navigator.prototype, "locks", { get: () => undefined, configurable: true })
         })
@@ -404,12 +403,13 @@ for (const profile of ["with Web Locks", "on a secure page with BroadcastChannel
       await openChat(stuck, 1)
       await typeInto(stuck, textA)
       await savedInBrowser(stuck, textA)
+      expect(await stuck.evaluate(() => navigator.locks !== undefined)).toBe(profile === "with Web Locks")
       const unresponsive = blockMainThread(stuck, 20_000)
       const newer = await context.newPage()
       await openChat(newer, 1)
       await expect(composerOf(newer)).toHaveText(textA)
-      await expect.poll(() => holderCount(newer, 1)).toBe(answersPresence ? 1 : 0)
-      await expect.poll(() => holderCount(newer, 0)).toBe(answersPresence ? 1 : 0)
+      await expect.poll(() => holderCount(newer, 1)).toBe(1)
+      await expect.poll(() => holderCount(newer, 0)).toBe(1)
       const before = (await promptsSent()).length
       if (handOn === "sent") {
         await composerOf(newer).press("Enter")
@@ -422,11 +422,20 @@ for (const profile of ["with Web Locks", "on a secure page with BroadcastChannel
       await expect(composerOf(stuck)).toHaveText(keepsA ? textA : "")
       await expect(otherDraft(stuck)).toContainText(textC)
       await expect.poll(() => storedCopies(newer, 1, textC)).toBe(1)
-      await expect.poll(async () => (await rawStorage(newer)).includes(textA)).toBe(keepsA)
+      await expect.poll(() => storedCopies(newer, 1, textA)).toBe(keepsA ? 1 : 0)
       await expect(composerOf(newer)).toHaveText(textC)
       expect(await storedCopies(newer, 0, textB)).toBe(1)
-      expect((await promptsSent()).filter((prompt) => prompt.includes(textA)).length).toBe(handOn === "sent" ? 1 : 0)
       expect((await promptsSent()).length).toBe(before + (handOn === "sent" ? 1 : 0))
+      if (keepsA) {
+        await composerOf(stuck).press("Enter")
+        await expect(stuck.getByText(`Fixture agent reply: ${textA}`).first()).toBeVisible()
+        await expect(composerOf(stuck)).toHaveText("")
+        await expect.poll(async () => (await rawStorage(newer)).includes(textA)).toBe(false)
+        await expect(otherDraft(newer).filter({ hasText: textA })).toHaveCount(0)
+        await expect(composerOf(newer)).toHaveText(textC)
+      }
+      expect((await promptsSent()).filter((prompt) => prompt.includes(textA)).length).toBe(1)
+      expect((await promptsSent()).length).toBe(before + 1)
       const later = await context.newPage()
       await openChat(later, 0)
       await expect(composerOf(later)).toHaveText(textB)

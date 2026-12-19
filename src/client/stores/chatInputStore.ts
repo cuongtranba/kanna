@@ -202,7 +202,7 @@ export function createChatInputStore(storage: StoragePort = localStorageAdapter,
   const persisted = mergingOwnerStorage(storage, CHAT_INPUT_STORAGE_KEY, tab, (saved) => reportSaved(saved), (owners) => {
     goneOwners = [...goneOwners, ...owners]
   })
-  presence.join(tab)
+  presence.join(tab, () => persisted.leave())
   runDetached("chat input closed tab prune", presence.live().then((liveTabs) => {
     if (liveTabs !== null) persisted.prune(liveTabs)
   }))

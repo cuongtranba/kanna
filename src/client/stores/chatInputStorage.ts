@@ -11,6 +11,7 @@ const SENDER_FIELD = "sentByTab"
 const HOLDERS_FIELD = "inheritedDrafts"
 const RETIRED_FIELDS = ["goneDrafts", "consumedDrafts"]
 const LEGACY_SLOT = "legacy"
+const CLOSED_SLOT_PREFIX = "closed:"
 
 interface Snapshot {
   readonly state: JsonObject
@@ -37,6 +38,7 @@ export interface OwnerStorage extends StateStorage {
   discard: (owner: string, slot: string) => boolean
   forget: (owners: readonly string[]) => void
   prune: (liveTabs: ReadonlySet<string>) => void
+  leave: () => void
 }
 
 function snapshotOf(text: string | null): Snapshot {
@@ -136,7 +138,18 @@ function withHolder(state: JsonObject, owner: string, slot: string, version: str
 }
 
 function movedOut(state: JsonObject, owner: string, slot: string, version: string | undefined): JsonObject {
-  return withHolder(withSlot(state, owner, slot, undefined), owner, slot, version)
+  return withHolder(withSlot(state, owner, slot, undefined), owner, slot, slot.startsWith(CLOSED_SLOT_PREFIX) ? undefined : version)
+}
+
+function withRenamedKey(record: JsonObject, from: string, to: string): JsonObject {
+  return Object.fromEntries(Object.entries(record).map(([key, value]) => [key === from ? to : key, value]))
+}
+
+function withClosedSlots(state: JsonObject, tab: string): JsonObject {
+  return [DRAFTS_FIELD, FILES_FIELD, VERSIONS_FIELD].reduce((next, field) => ({
+    ...next,
+    [field]: Object.fromEntries(Object.entries(objectAt(next, field)).map(([owner, slots]) => [owner, isJsonObject(slots) ? withRenamedKey(slots, tab, CLOSED_SLOT_PREFIX + tab) : slots])),
+  }), state)
 }
 
 function consumed(state: JsonObject, owner: string, version: string, keep: string): JsonObject {
@@ -247,6 +260,7 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
   let known: JsonObject = {}
   let pending: Snapshot | null = null
   let adopted = false
+  let left = false
   const claims = new Map<string, Claim>()
   let offered = new Map<string, Map<string, Unit>>()
 
@@ -259,6 +273,7 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
   }
 
   const write = (name: string, state: JsonObject, version: JsonValue): boolean => {
+    if (left) return false
     try {
       storage.setItem(name, JSON.stringify({ state: withoutRetired(state), version }))
       return true
@@ -347,7 +362,8 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
       const claim = claims.get(owner)
       if (claim === undefined) continue
       claims.delete(owner)
-      if (after.version === claim.unit.version && sameUnit(unitAt(next, owner, claim.slot), claim.unit)) next = movedOut(next, owner, claim.slot, claim.unit.version)
+      const claimed = [claim.slot, CLOSED_SLOT_PREFIX + claim.slot].find((slot) => sameUnit(unitAt(next, owner, slot), claim.unit))
+      if (after.version === claim.unit.version && claimed !== undefined) next = movedOut(next, owner, claimed, claim.unit.version)
     }
     for (const [owner, versions] of sentVersions(objectAt(from, SENDS_FIELD), objectAt(to, SENDS_FIELD))) {
       for (const version of versions) next = consumed(next, owner, version, tab)
@@ -456,6 +472,11 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
     },
     prune: (liveTabs) => {
       rewrite(key, (stored) => withoutClosedTabs(stored, new Set([...liveTabs, tab])))
+    },
+    leave: () => {
+      flush(key, read(key))
+      rewrite(key, (stored) => withClosedSlots(withoutTabHolders(stored, tab), tab))
+      left = true
     },
   }
 }

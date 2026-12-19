@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { makeFakeStoragePort } from "./testing/makeFakePorts"
-import { tabPresenceFor, type TabLocks } from "./tabPresence.adapter"
+import { tabPresenceFor, type PageLifecycle, type TabLocks } from "./tabPresence.adapter"
 import { CHAT_INPUT_STORAGE_KEY, createChatInputStore } from "../stores/chatInputStore"
 import type { UploadedAttachment } from "../../shared/types"
 
@@ -16,36 +16,20 @@ const FILE: UploadedAttachment = {
   size: 12,
 }
 
-function browserWithoutLocks() {
-  const origin = crypto.randomUUID()
-  const posted: string[] = []
-  const constructed: string[] = []
+function fakePage() {
+  const listeners: ((event: { readonly persisted: boolean }) => void)[] = []
+  const page: PageLifecycle = {
+    addEventListener: (_type, listener) => {
+      listeners.push(listener)
+    },
+  }
   return {
-    posted,
-    constructed,
-    tab() {
-      const opened: BroadcastChannel[] = []
-      class TabChannel extends BroadcastChannel {
-        constructor(name: string) {
-          super(`${origin}:${name}`)
-          constructed.push(name)
-          opened.push(this)
-        }
-        override postMessage(message: string) {
-          posted.push(message)
-          super.postMessage(message)
-        }
-      }
-      const port = tabPresenceFor({ locks: undefined, channel: TabChannel })
-      let asked: Promise<ReadonlySet<string> | null> = Promise.resolve(null)
-      return {
-        Channel: TabChannel,
-        presence: { join: (tab: string) => port.join(tab), live: () => (asked = port.live()) },
-        answered: () => asked,
-        close: () => {
-          for (const channel of opened) channel.close()
-        },
-      }
+    presence: tabPresenceFor({ locks: undefined, page }),
+    unload: () => {
+      for (const listener of listeners) listener({ persisted: false })
+    },
+    keepInBackForwardCache: () => {
+      for (const listener of listeners) listener({ persisted: true })
     },
   }
 }
@@ -59,44 +43,64 @@ function fakeLocks() {
     },
     query: () => Promise.resolve({ held: [...held.keys()].map((name) => ({ name })), pending: [] }),
   }
-  return { locks, release: (tab: string) => { for (const [name, release] of held) if (name.endsWith(tab)) release() } }
+  return { locks, crash: (tab: string) => { for (const [name, release] of held) if (name.endsWith(tab)) release() } }
 }
 
 function tabIdsIn(raw: string): string[] {
   return [...new Set(raw.match(/tab-[a-z0-9]+/g) ?? [])].sort()
 }
 
-describe("tab presence without Web Locks", () => {
-  test("a secure page with BroadcastChannel and no Web Locks finds the other open tabs and stops seeing a tab once it closes", async () => {
-    const browser = browserWithoutLocks()
-    const first = browser.tab()
-    const second = browser.tab()
-    first.presence.join("tab-first")
-    second.presence.join("tab-second")
-    expect([...((await first.presence.live()) ?? [])].sort()).toEqual(["tab-first", "tab-second"])
-    second.close()
-    expect([...((await first.presence.live()) ?? [])]).toEqual(["tab-first"])
-    first.close()
-  })
+function copiesIn(raw: string, needle: string): number {
+  return raw.split(needle).length - 1
+}
 
-  test("regression: tabs that open a chat, show its draft untouched and close no longer leave their holders behind when the page has BroadcastChannel but no Web Locks, and nothing they announce or keep names the draft or its file", async () => {
+describe("tab presence without Web Locks", () => {
+  for (const pause of ["stops responding", "is kept in the back/forward cache"] as const) {
+    test(`regression: a tab that ${pause} is never taken for closed, so after a newer tab inherits its unsent draft A and types C over it, A comes back exactly once, sends once, and the other chat's B and the newer C are kept`, async () => {
+      const shared = makeFakeStoragePort()
+      const stuckPage = fakePage()
+      const stuck = createChatInputStore(shared, "tab-stuck", stuckPage.presence)
+      stuck.getState().setDraft("chat-b", "B: the other chat")
+      stuck.getState().setDraft("chat-a", TEXT)
+      if (pause === "is kept in the back/forward cache") stuckPage.keepInBackForwardCache()
+      const newerPage = fakePage()
+      const newer = createChatInputStore(shared, "tab-newer", newerPage.presence)
+      expect(newer.getState().getDraft("chat-a")?.text).toBe(TEXT)
+      expect(await newerPage.presence.live()).toBeNull()
+      newer.getState().setDraft("chat-a", "C: typed over A")
+      await stuck.persist.rehydrate()
+      expect(stuck.getState().getDraft("chat-a")?.text).toBe(TEXT)
+      expect(stuck.getState().otherDrafts["chat-a"]?.map((draft) => draft.text)).toEqual(["C: typed over A"])
+      expect(stuck.getState().getDraft("chat-b")?.text).toBe("B: the other chat")
+      expect(copiesIn(shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? "", TEXT)).toBe(1)
+      const sendId = stuck.getState().beginSend("chat-a", { text: TEXT, attachments: [], projectId: "project-1" })
+      stuck.getState().settleSend("chat-a", sendId, { kind: "sent" })
+      await newer.persist.rehydrate()
+      expect(copiesIn(shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? "", TEXT)).toBe(0)
+      expect(newer.getState().otherDrafts["chat-a"] ?? []).toEqual([])
+      expect(newer.getState().getDraft("chat-a")?.text).toBe("C: typed over A")
+      expect(newer.getState().getDraft("chat-b")?.text).toBe("B: the other chat")
+    })
+  }
+
+  test("regression: tabs that open a chat, show its draft untouched and unload leave nothing of theirs behind, so the stored drafts stay the same size, and nothing kept names the draft or its file once it is sent", async () => {
     const shared = makeFakeStoragePort()
-    const browser = browserWithoutLocks()
-    const writer = browser.tab()
-    const store = createChatInputStore(shared, "tab-writer", writer.presence)
+    const store = createChatInputStore(shared, "tab-writer", fakePage().presence)
     store.getState().setDraft("chat-x", TEXT)
     store.getState().setAttachmentDrafts("chat-x", [FILE])
+    let size = 0
     for (let index = 1; index <= 8; index += 1) {
-      const visitor = browser.tab()
+      const visitor = fakePage()
       const seen = createChatInputStore(shared, `tab-v${index}`, visitor.presence)
       expect(seen.getState().getDraft("chat-x")?.text).toBe(TEXT)
-      await visitor.answered()
-      await expect.poll(() => tabIdsIn(shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? "")).toEqual([`tab-v${index}`, "tab-writer"])
-      visitor.close()
+      const raw = shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? ""
+      expect(tabIdsIn(raw)).toEqual([`tab-v${index}`, "tab-writer"])
+      if (index === 1) size = raw.length
+      expect(raw.length).toBe(size)
+      visitor.unload()
     }
-    const probe = browser.tab()
-    createChatInputStore(shared, "tab-probe", probe.presence)
-    await expect.poll(() => tabIdsIn(shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? "")).toEqual(["tab-probe", "tab-writer"])
+    createChatInputStore(shared, "tab-probe", fakePage().presence)
+    expect(tabIdsIn(shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? "")).toEqual(["tab-probe", "tab-writer"])
     expect(store.getState().getDraft("chat-x")?.text).toBe(TEXT)
     const sendId = store.getState().beginSend("chat-x", { text: TEXT, attachments: [FILE], projectId: "project-1" })
     store.getState().clearAttachmentDrafts("chat-x")
@@ -104,34 +108,26 @@ describe("tab presence without Web Locks", () => {
     const raw = shared.getItem(CHAT_INPUT_STORAGE_KEY) ?? ""
     expect(raw).not.toContain(TEXT)
     expect(raw).not.toContain(FILE.id)
-    expect(browser.posted.length).toBeGreaterThan(0)
-    expect(browser.posted.filter((message) => !/^(who|here:tab-[a-z0-9]+)$/.test(message))).toEqual([])
-    writer.close()
-    probe.close()
   })
 })
 
 describe("tab presence with Web Locks", () => {
-  test("Web Locks are used when the browser has them, and no BroadcastChannel is opened or written", async () => {
-    const browser = browserWithoutLocks()
-    const { locks, release } = fakeLocks()
-    const first = tabPresenceFor({ locks, channel: browser.tab().Channel })
-    const second = tabPresenceFor({ locks, channel: browser.tab().Channel })
-    first.join("tab-first")
-    second.join("tab-second")
+  test("a tab whose lock is gone without an unload, as after a crash, is no longer open, while a tab still holding its lock is", async () => {
+    const { locks, crash } = fakeLocks()
+    const first = tabPresenceFor({ locks, page: undefined })
+    const second = tabPresenceFor({ locks, page: undefined })
+    first.join("tab-first", () => {})
+    second.join("tab-second", () => {})
     expect([...((await first.live()) ?? [])].sort()).toEqual(["tab-first", "tab-second"])
-    release("tab-second")
+    crash("tab-second")
     expect([...((await first.live()) ?? [])]).toEqual(["tab-first"])
-    expect(browser.constructed).toEqual([])
-    expect(browser.posted).toEqual([])
   })
 })
 
-describe("tab presence with neither Web Locks nor BroadcastChannel", () => {
+describe("tab presence with neither Web Locks nor a page lifecycle", () => {
   test("open tabs cannot be known, so no holder is pruned and a draft another tab may still show is kept", async () => {
     const shared = makeFakeStoragePort()
-    const presence = tabPresenceFor({ locks: undefined, channel: undefined })
-    presence.join("tab-first")
+    const presence = tabPresenceFor({ locks: undefined, page: undefined })
     expect(await presence.live()).toBeNull()
     const store = createChatInputStore(shared, "tab-writer", presence)
     store.getState().setDraft("chat-x", TEXT)
