@@ -111,7 +111,7 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
             <DialogTitle>New project</DialogTitle>
           </DialogTitleRow>
 
-          <DialogDescription className="mt-[14px] mb-[14.9px] leading-[1.65]">
+          <DialogDescription className="mt-[14px] mb-[13.8px] leading-[1.65]">
             {tab === "new" ? `Creates a new folder in ${DEFAULT_NEW_PROJECT_ROOT}. ` : "Adds a folder that is already on this computer. "}
             <button
               type="button"
@@ -123,7 +123,7 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
           </DialogDescription>
 
           {tab === "new" ? (
-            <label className="flex flex-col gap-[11px] text-sm leading-[1.45] text-foreground">
+            <label className="flex flex-col gap-3 text-sm leading-[1.45] text-foreground">
               Project name
               <Input
                 ref={inputRef}
@@ -145,7 +145,7 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
               )}
             </label>
           ) : (
-            <label className="flex flex-col gap-[11px] text-sm leading-[1.45] text-foreground">
+            <label className="flex flex-col gap-3 text-sm leading-[1.45] text-foreground">
               Folder path
               <Input
                 ref={existingInputRef}
@@ -169,7 +169,7 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
             {submitRefused ? SUBMIT_REFUSAL[tab] : ""}
           </small>
         </DialogBody>
-        <Button className={cn(TOUCH_HIT_AREA, "w-full justify-start leading-[1.45] max-md:min-h-0")} onClick={handleSubmit}>
+        <Button className={cn(TOUCH_HIT_AREA, "h-auto w-full justify-start leading-[1.45] max-md:min-h-0")} onClick={handleSubmit}>
           <WorkspaceIcon name="plus" />
           Create project
         </Button>
