@@ -207,7 +207,7 @@ export async function startVisualFixture(): Promise<RunningFixture> {
     await rm(kannaHome, { recursive: true, force: true })
   }
   await seedFiles(kannaHome)
-  await setServerClock(serverClockFor(45))
+  await setServerClock(serverClockFor(CODEX_COMPLETED[4] + 5))
   await writeFixtureScenarios(kannaHome, Object.fromEntries([...LIVE.map(([, , scenario, q]) => [q, scenario] as const), [REVIEW[1], REVIEW[2]] as const, [CODEX_COMPLETED[2], CODEX_COMPLETED[3]] as const]))
   const invocation = kannaCliInvocation(kannaHome, ["--port", String(VISUAL_PORT), "--no-open", "--strict-port"])
   const child = spawn(invocation.command, ["--preload", CLOCK_SHIM, ...invocation.args], {
