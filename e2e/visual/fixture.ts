@@ -185,6 +185,7 @@ async function seedThroughApp(baseUrl: string, home: string, freezeServerClock: 
     }
     for (const title of ["Build the origami renderer", "Unify the session sidebar"]) await command(page, "pin-" + title, { type: "chat.setPin", chatId: chats[title], pinned: true })
     await freezeServerClock(FIXTURE_CLOCK)
+    await until(async () => (await page.locator("[aria-label='Claude session idle']").count()) === 0, 15_000, "idle fixture sessions to close")
   } finally {
     await browser.close()
   }
@@ -211,7 +212,7 @@ export async function startVisualFixture(): Promise<RunningFixture> {
   const invocation = kannaCliInvocation(kannaHome, ["--port", String(VISUAL_PORT), "--no-open", "--strict-port"])
   const child = spawn(invocation.command, ["--preload", CLOCK_SHIM, ...invocation.args], {
     cwd: invocation.cwd,
-    env: { ...invocation.env, PATH: [FIXTURE_CODEX_BIN, invocation.env.PATH].join(delimiter), CLAUDE_EXECUTABLE: FIXTURE_CLAUDE, KANNA_VISUAL_CLOCK_FILE: clockFile },
+    env: { ...invocation.env, PATH: [FIXTURE_CODEX_BIN, invocation.env.PATH].join(delimiter), CLAUDE_EXECUTABLE: FIXTURE_CLAUDE, KANNA_VISUAL_CLOCK_FILE: clockFile, KANNA_CLAUDE_SESSION_SWEEP_INTERVAL_MS: "200" },
     stdio: ["ignore", "pipe", "pipe"],
     detached: true,
   })
