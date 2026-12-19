@@ -62,7 +62,7 @@ export interface AgentCoordinatorArgs {
   listOpenRouterModels?: () => Promise<import("#shared/types.ts").OpenRouterModel[]>
   localCatalog?: import("#server/local-catalog.ts").LocalCatalogService
   cliCommands?: import("#server/claude-cli-commands.ts").ClaudeCliCommands
-  persistOAuthState?: (id: string, oauth: McpOAuthState) => void
+  persistOAuthState?: (id: string, oauth: McpOAuthState) => Promise<void>
   backgroundTaskOutputRegistry?: import("#server/background-task-output-registry.ts").BackgroundTaskOutputRegistry
   liveBlocks?: import("#server/live-block-throttle.ts").LiveBlockHub
   genuiDatasets?: import("#server/genui/dataset-service.ts").GenUIDatasetService

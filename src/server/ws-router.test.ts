@@ -3649,7 +3649,7 @@ describe("settings.testMcpServer", () => {
 })
 
 describe("resolveMcpTestBearer", () => {
-  const noopAppSettings = { writePatch: async () => ({}) }
+  const noopAppSettings = { getSnapshot: () => ({ customMcpServers: [authedHttp()] }), writePatch: async () => ({}) }
 
   function authedHttp(): McpServerConfig {
     return {

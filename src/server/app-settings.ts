@@ -80,6 +80,7 @@ import {
   type UploadSettings,
 } from "#shared/types.ts"
 import { assertSafeSkillAgents } from "#shared/skill-agents.ts"
+import { createSerialQueue } from "#server/serial-lane.ts"
 import type { CustomProviderCredential, CustomProviderEntry, CustomProviderInput, CustomProviderPatch } from "#shared/custom-providers.ts"
 import { applyServiceBusPatch, normalizeServiceBusSettings, toPublicServiceBus, type ServiceBusSettingsStored } from "#server/service-bus-settings.ts"
 import { createCustomProvider, credentialOfCustomProvider, customProviderNotFound, normalizeCustomProviders, toPublicCustomProvider, updateCustomProvider } from "#server/custom-providers-settings.ts"
@@ -1364,6 +1365,7 @@ export class AppSettingsManager {
   readonly filePath: string
   private state: AppSettingsState
   private readonly listeners = new Set<(snapshot: AppSettingsSnapshot) => void>()
+  private readonly commits = createSerialQueue()
 
   constructor(filePath = getSettingsFilePath(homedir())) {
     this.filePath = filePath
@@ -1502,16 +1504,14 @@ export class AppSettingsManager {
     return this.commitPatch(patch)
   }
 
-  private async commitPatch(patch: BeaconPairingPatch) {
-    const nextState = {
-      ...applyPatch(this.state, patch),
-      warning: null,
-      filePathDisplay: shortenHomePath(this.filePath, homedir()),
-    }
-    await mkdirRecursive(path.dirname(this.filePath))
-    await persistSettings(this.filePath, nextState)
-    this.setState(nextState)
-    return toSnapshot(nextState)
+  private commitPatch(patch: BeaconPairingPatch) {
+    return this.commits.run(async () => {
+      const nextState = { ...applyPatch(this.state, patch), warning: null, filePathDisplay: shortenHomePath(this.filePath, homedir()) }
+      await mkdirRecursive(path.dirname(this.filePath))
+      await persistSettings(this.filePath, nextState)
+      this.setState(nextState)
+      return toSnapshot(nextState)
+    })
   }
 
   private async readState(options?: { persistNormalized?: boolean; allowDefaultsFallback?: boolean }) {
@@ -1531,5 +1531,4 @@ export class AppSettingsManager {
       listener(snapshot)
     }
   }
-
 }

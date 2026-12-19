@@ -4,7 +4,7 @@ import type { ChatPermissionPolicy, ChatPermissionPolicyOverride } from "#shared
 import { mergePolicyOverride } from "#shared/permission-policy.ts"
 import { log } from "#shared/log.ts"
 import { KANNA_MCP_SERVER_NAME } from "#shared/tools.ts"
-import { bearerUsableUntil } from "#server/mcp-oauth.adapter.ts"
+import { bearerUsableUntil, storedMcpOAuth } from "#server/mcp-oauth.adapter.ts"
 
 
 interface AppSettingsLike {
@@ -25,9 +25,9 @@ export interface ClaudeSessionConfigHelpersDeps {
   store: StoreLike
   ensureFreshToken: (
     server: McpServerConfig,
-    opts: { persist: (oauth: McpOAuthState) => void },
+    opts: { persist: (oauth: McpOAuthState) => Promise<void>; readCurrent: () => McpOAuthState | undefined },
   ) => Promise<string>
-  persistOAuthState: ((id: string, oauth: McpOAuthState) => void) | null
+  persistOAuthState: ((id: string, oauth: McpOAuthState) => Promise<void>) | null
 }
 
 
@@ -50,7 +50,7 @@ function earlierDeadline(a: number | null, b: number | null): number | null {
 }
 
 export async function buildOAuthBearers(
-  deps: Pick<ClaudeSessionConfigHelpersDeps, "ensureFreshToken" | "persistOAuthState">,
+  deps: Pick<ClaudeSessionConfigHelpersDeps, "getAppSettingsSnapshot" | "ensureFreshToken" | "persistOAuthState">,
   servers: readonly McpServerConfig[],
 ): Promise<OAuthBearers> {
   const byServerId = new Map<string, string>()
@@ -60,9 +60,10 @@ export async function buildOAuthBearers(
     let current: McpOAuthState = s.oauth
     try {
       const token = await deps.ensureFreshToken(s, {
-        persist: (oauth) => {
+        readCurrent: () => storedMcpOAuth(deps.getAppSettingsSnapshot().customMcpServers ?? [], s.id),
+        persist: async (oauth) => {
           current = oauth
-          if (deps.persistOAuthState) deps.persistOAuthState(s.id, oauth)
+          if (deps.persistOAuthState) await deps.persistOAuthState(s.id, oauth)
         },
       })
       byServerId.set(s.id, token)

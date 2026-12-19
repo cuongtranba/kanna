@@ -373,8 +373,9 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   let cronDrain: Promise<void> = Promise.resolve()
   lifetime.defer("quiesce", () => { cronDrain = cronScheduler.shutdown() })
   const getAppSettingsSnapshot = () => buildAgentAppSettingsView(appSettings.getSnapshot(), codexModelCache.current())
-  const persistOAuthState = (id: string, oauth: McpOAuthState) =>
-    void appSettings.writePatch({ customMcpServers: { setOAuthState: { id, oauth } } })
+  const persistOAuthState = async (id: string, oauth: McpOAuthState) => {
+    await appSettings.writePatch({ customMcpServers: { setOAuthState: { id, oauth } } })
+  }
   const resolveCustomMcpServers = createCustomMcpServerResolver({
     getAppSettingsSnapshot,
     ensureFreshToken: (server, opts) => ensureFreshMcpToken(server, opts),

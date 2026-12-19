@@ -114,7 +114,7 @@ describe("buildOAuthBearers", () => {
         opts.persist(authOauth)
         return "new-token"
       },
-      persistOAuthState: (id, oauth) => { persisted.push({ id, oauth }) },
+      persistOAuthState: async (id, oauth) => { persisted.push({ id, oauth }) },
     })
     await buildOAuthBearers(deps, [server])
     expect(persisted).toHaveLength(1)
