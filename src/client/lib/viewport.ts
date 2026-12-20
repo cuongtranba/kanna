@@ -18,6 +18,8 @@ export const DRAWER_OPENER_ATTRIBUTE = "data-drawer-opener"
 
 export const DRAWER_ATTRIBUTE = "data-drawer"
 
+export const PANE_ATTRIBUTE = "data-pane-id"
+
 export function isDrawerViewport(width: number): boolean {
   return isMeasured(width) && width <= RAIL_DRAWER_MAX_WIDTH
 }

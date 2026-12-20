@@ -98,6 +98,55 @@ for (const dismiss of ["Escape", "backdrop"] as const) {
   })
 }
 
+async function twoPanesAtDrawerWidth(page: Page): Promise<{ left: Locator; right: Locator }> {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize(DESKTOP)
+  await page.goto(boot.baseUrl + "/projects")
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible()
+  await page.goto(boot.baseUrl)
+  await expect(page.getByRole("tab", { name: "Projects" })).toBeVisible()
+  await page.getByRole("tab", { name: "Projects" }).click()
+  await page.keyboard.press("Meta+Control+d")
+  await expect(page.locator("[data-pane-id]")).toHaveCount(2)
+  await page.setViewportSize({ width: 800, height: 900 })
+  await expect(page.getByRole("button", { name: "Open sidebar" }).filter({ visible: true })).toHaveCount(2)
+  await expect(page.locator("[data-drawer]")).toHaveAttribute("inert", "")
+  const right = page.locator("[data-pane-id]").filter({ has: page.getByRole("button", { name: "New stack", exact: true }) })
+  const left = page.locator("[data-pane-id]").filter({ hasNot: page.getByRole("button", { name: "New stack", exact: true }) })
+  return { left, right }
+}
+
+async function activate(target: Locator, how: "mouse" | "keyboard"): Promise<void> {
+  if (how === "mouse") {
+    await target.click()
+    return
+  }
+  await expect(async () => {
+    await target.focus()
+    await expect(target).toBeFocused({ timeout: 250 })
+  }).toPass()
+  await target.page().keyboard.press("Enter")
+}
+
+for (const how of ["mouse", "keyboard"] as const) {
+  test("with two panes at 800 px, Automations opened from a drawer that the right pane's New stack opened returns focus by " + how + " to the right pane's drawer opener, not the left one used earlier", async ({ page }) => {
+    const { left, right } = await twoPanesAtDrawerWidth(page)
+    const drawer = page.getByRole("dialog", { name: "Workspace navigation" })
+    await activate(left.getByRole("button", { name: "Open sidebar" }), how)
+    await expect(drawer).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(drawer).toHaveCount(0)
+    await expect(left.getByRole("button", { name: "Open sidebar" })).toBeFocused()
+    await activate(right.getByRole("button", { name: "New stack", exact: true }), how)
+    await expect(drawer).toBeVisible()
+    await activate(drawer.getByRole("button", { name: /^Automations/ }), how)
+    await expect(page.getByRole("dialog", { name: "Automations" })).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+    await expect.poll(() => right.getByRole("button", { name: "Open sidebar" }).evaluate((element) => element === document.activeElement)).toBe(true)
+  })
+}
+
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true })
 

@@ -16,7 +16,7 @@ import {
   type SplitPosition,
 } from "../../lib/paneTree"
 import { cn } from "../../lib/utils"
-import { isMobileViewport } from "../../lib/viewport"
+import { PANE_ATTRIBUTE, isMobileViewport } from "../../lib/viewport"
 import { usePaneDragStore } from "../../stores/paneDragStore"
 import { useViewportStore } from "../../stores/viewportStore"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "../ui/resizable"
@@ -115,7 +115,7 @@ function PaneView({ node, focusedPaneId, renderPane, onFocusPane }: NodeViewProp
   return (
     <div
       ref={setNodeRef}
-      data-pane-id={node.id}
+      {...{ [PANE_ATTRIBUTE]: node.id }}
       data-pane-focused={isFocused ? "true" : "false"}
       className={cn("relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden")}
       onPointerDownCapture={handleFocus}

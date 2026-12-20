@@ -394,6 +394,8 @@ export function makeFakeDomPort(overrides: Partial<{
       return fake.activeElement
     },
 
+    noteDrawerOpened(): void {},
+
     focusVisibleDrawerOpener(): void {},
 
     returnFocus(): boolean {

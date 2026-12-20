@@ -1,12 +1,13 @@
 
 import type { DomPort, ComputedStyleLike, FocusReturnTarget } from "../ports/domPort"
 import { TYPEAHEAD_MENU_ATTRIBUTE } from "../lib/typeaheadMenuAttribute"
-import { DRAWER_ATTRIBUTE, DRAWER_OPENER_ATTRIBUTE } from "../lib/viewport"
+import { DRAWER_ATTRIBUTE, DRAWER_OPENER_ATTRIBUTE, PANE_ATTRIBUTE } from "../lib/viewport"
 import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE, FOCUS_IDENTITY_ATTRIBUTE } from "../lib/focusOverlay"
 
 const POINTER_INVOKER_SELECTOR = "button,a[href],input,select,textarea,summary,[role=button],[tabindex]"
 let pointerPress: { element: HTMLElement | null; focusedBefore: Element | null; clicked: boolean } | null = null
-let usedDrawerOpener: HTMLElement | null = null
+let drawerInvoker: HTMLElement | null = null
+let activatedThisTurn: HTMLElement | null = null
 
 if (typeof document !== "undefined") {
   document.addEventListener("pointerdown", (event) => {
@@ -22,8 +23,15 @@ if (typeof document !== "undefined") {
     }, 0)
   }, true)
   document.addEventListener("click", (event) => {
-    const opener = event.target instanceof Element ? event.target.closest(`[${DRAWER_OPENER_ATTRIBUTE}]`) : null
-    if (opener instanceof HTMLElement) usedDrawerOpener = opener
+    const target = event.target instanceof Element ? event.target : null
+    const opener = target?.closest(`[${DRAWER_OPENER_ATTRIBUTE}]`)
+    if (opener instanceof HTMLElement) drawerInvoker = opener
+    const activated = target?.closest(POINTER_INVOKER_SELECTOR)
+    if (!(activated instanceof HTMLElement)) return
+    activatedThisTurn = activated
+    setTimeout(() => {
+      if (activatedThisTurn === activated) activatedThisTurn = null
+    }, 0)
   }, true)
   for (const type of ["keydown", "pointercancel"]) {
     document.addEventListener(type, () => {
@@ -72,10 +80,16 @@ function livesInDrawer(target: FocusReturnTarget): boolean {
   return target.inDrawer || sameIdentity(target, `[${DRAWER_ATTRIBUTE}] `).length > 0
 }
 
-function drawerOpener(): HTMLElement | null {
-  if (usedDrawerOpener !== null && canTakeFocus(usedDrawerOpener)) return usedDrawerOpener
-  const [only, ...others] = [...document.querySelectorAll(`[${DRAWER_OPENER_ATTRIBUTE}]`)].filter(canTakeFocus)
+function onlyVisibleOpener(scope: ParentNode): HTMLElement | null {
+  const [only, ...others] = [...scope.querySelectorAll(`[${DRAWER_OPENER_ATTRIBUTE}]`)].filter(canTakeFocus)
   return only !== undefined && others.length === 0 ? only : null
+}
+
+function drawerOpener(): HTMLElement | null {
+  const invoker = drawerInvoker
+  if (invoker !== null && invoker.matches(`[${DRAWER_OPENER_ATTRIBUTE}]`) && canTakeFocus(invoker)) return invoker
+  const pane = invoker?.isConnected ? invoker.closest(`[${PANE_ATTRIBUTE}]`) : null
+  return (pane === null ? null : onlyVisibleOpener(pane)) ?? onlyVisibleOpener(document)
 }
 
 function focusDrawerOpenerFor(target: FocusReturnTarget): boolean {
@@ -187,6 +201,11 @@ export const domAdapter: DomPort = {
     const focusStayedPut = press !== null && active === press.focusedBefore
     const invoker = pressed !== null && (focusStayedPut || focused === null) ? pressed : focused
     return invoker === null ? null : describeFocusTarget(invoker)
+  },
+
+  noteDrawerOpened(focusedBefore: Element | null): void {
+    const invoker = activatedThisTurn ?? focusedBefore
+    drawerInvoker = invoker instanceof HTMLElement && invoker.closest(`[${DRAWER_ATTRIBUTE}]`) === null ? invoker : null
   },
 
   focusVisibleDrawerOpener(): void {

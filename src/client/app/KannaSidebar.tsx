@@ -188,8 +188,11 @@ function KannaSidebarImpl({
     if (wasMobileModalOpenRef.current && !mobileModalOpen) {
       sidebarRestoreFocusRef.current?.focus()
     }
+    if (!wasMobileModalOpenRef.current && mobileModalOpen) {
+      dom.noteDrawerOpened(sidebarRestoreFocusRef.current)
+    }
     wasMobileModalOpenRef.current = mobileModalOpen
-  }, [mobileModalOpen])
+  }, [dom, mobileModalOpen])
   const stackCreatePanelOpen = useKannaSidebarStore((s) => s.stackCreatePanelOpen)
   const stackEditId = useKannaSidebarStore((s) => s.stackEditId)
   const stackDeleteConfirmId = useKannaSidebarStore((s) => s.stackDeleteConfirmId)

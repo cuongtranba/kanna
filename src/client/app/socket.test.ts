@@ -148,6 +148,7 @@ class FakeDomPort implements DomPort {
   }
 
   getActiveElement(): Element | null { return null }
+  noteDrawerOpened(): void {}
   focusVisibleDrawerOpener(): void {}
   returnFocus(): boolean {
     return false

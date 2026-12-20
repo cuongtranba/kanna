@@ -44,6 +44,8 @@ export interface DomPort {
 
   takeInvoker(): FocusReturnTarget | null
 
+  noteDrawerOpened(focusedBefore: Element | null): void
+
   focusVisibleDrawerOpener(): void
 
   returnFocus(preferred: ReadonlyArray<FocusReturnTarget | HTMLElement | null | undefined>): boolean

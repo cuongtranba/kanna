@@ -42,6 +42,7 @@ export function makeFakeDomPort(options: FakeDomPortOptions = {}): DomPort {
     setHref: (next) => { currentHref = next },
     addServiceWorkerMessageListener: () => noopUnsubscribe,
     getActiveElement: () => null,
+    noteDrawerOpened: () => { },
     focusVisibleDrawerOpener: () => { },
     returnFocus: () => false,
     takeInvoker: () => null,
