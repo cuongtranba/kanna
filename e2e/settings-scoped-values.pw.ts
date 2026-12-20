@@ -13,6 +13,7 @@ const MULTILINE_ENV = {
   FIXTURE_PEM: "-----BEGIN FIXTURE KEY-----\nfixture-fragment-not-real=fixture-tail-0003\n-----END FIXTURE KEY-----",
   FIXTURE_SPACED: "  fixture spaced value 0003  ",
 }
+const EDIT_ENV = { FIXTURE_PEM: MULTILINE_ENV.FIXTURE_PEM, FIXTURE_KEEP: "fixture keep 0003" }
 const SPACED_HEADERS = { "X-Fixture": "Bearer fixture:token  0003", "X-Fixture-Two": "fixture-two 0003" }
 const SECRET_FRAGMENTS = ["BEGIN FIXTURE KEY", "fixture-fragment-not-real", "fixture-tail-0003", "END FIXTURE KEY", "fixture spaced value", "fixture:token", "fixture-two 0003"]
 const SEEDED_AT = "2026-01-01T00:00:00.000Z"
@@ -26,6 +27,7 @@ async function seedMcpServers(home: string) {
   const servers = [
     { id: "fixture-multiline-id", name: "fixture-multiline", transport: "stdio", command: "/usr/bin/false", args: [], env: MULTILINE_ENV, enabled: true, skills: true, createdAt: SEEDED_AT, updatedAt: SEEDED_AT },
     { id: "fixture-spaced-headers-id", name: "fixture-spaced-headers", transport: "http", url: "http://127.0.0.1:9/mcp", headers: SPACED_HEADERS, enabled: true, skills: true, createdAt: SEEDED_AT, updatedAt: SEEDED_AT },
+    { id: "fixture-pem-edit-id", name: "fixture-pem-edit", transport: "stdio", command: "/usr/bin/false", args: [], env: EDIT_ENV, enabled: true, skills: true, createdAt: SEEDED_AT, updatedAt: SEEDED_AT },
   ]
   await mkdir(join(home, ".kanna", "data"), { recursive: true })
   await writeFile(settingsPath(home), JSON.stringify({ ...existing, customMcpServers: servers }, null, 2))
@@ -207,12 +209,12 @@ async function expectNoSecretFragment(page: Page) {
 
 test("a hidden env value that spans several lines, or holds the separator or inner spaces, shows no fragment, and saving an unrelated change keeps env and headers exactly as stored", async ({ page }) => {
   await openSection(page, "mcp-servers")
-  await page.getByRole("button", { name: "Edit fixture-multiline" }).click()
+  await page.getByRole("button", { name: "Edit fixture-multiline", exact: true }).click()
   await expect(page.getByRole("list", { name: `${ENV_LABEL}, values hidden` }).getByRole("listitem")).toHaveText(["FIXTURE_PEM=••••••••", "FIXTURE_SPACED=••••••••"])
   await expectNoSecretFragment(page)
   await page.getByPlaceholder("/usr/local/bin/mcp-filesystem").fill("/usr/bin/true")
   await page.getByRole("button", { name: "Save changes" }).click()
-  await expect(page.getByRole("button", { name: "Edit fixture-multiline" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Edit fixture-multiline", exact: true })).toBeVisible()
   await expect.poll(async () => (await storedServer("fixture-multiline")).command).toBe("/usr/bin/true")
   expect((await storedServer("fixture-multiline")).env).toEqual(MULTILINE_ENV)
 
@@ -226,7 +228,7 @@ test("a hidden env value that spans several lines, or holds the separator or inn
   expect(await filesHolding("••••")).toEqual([])
 
   await page.reload()
-  await page.getByRole("button", { name: "Edit fixture-multiline" }).click()
+  await page.getByRole("button", { name: "Edit fixture-multiline", exact: true }).click()
   await page.getByRole("button", { name: "Show values" }).click()
   const env = page.getByRole("textbox", { name: ENV_LABEL })
   await env.fill(`${await env.inputValue()}\nFIXTURE_ADDED=fixture-added-0003`)
@@ -234,15 +236,46 @@ test("a hidden env value that spans several lines, or holds the separator or inn
   await expect.poll(async () => (await storedServer("fixture-multiline")).env).toEqual({ ...MULTILINE_ENV, FIXTURE_ADDED: "fixture-added-0003" })
 
   await page.reload()
-  await expect(page.getByRole("button", { name: "Edit fixture-multiline" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Edit fixture-multiline", exact: true })).toBeVisible()
   const before = await storedFiles()
-  await page.getByRole("button", { name: "Edit fixture-multiline" }).click()
+  await page.getByRole("button", { name: "Edit fixture-multiline", exact: true }).click()
   await page.getByRole("button", { name: "Show values" }).click()
   await page.getByRole("textbox", { name: ENV_LABEL }).fill("FIXTURE_ONLY=fixture-cancelled-0003")
   await page.getByRole("button", { name: "Cancel" }).click()
   await page.reload()
-  await expect(page.getByRole("button", { name: "Edit fixture-multiline" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Edit fixture-multiline", exact: true })).toBeVisible()
   expect(await storedFiles()).toEqual(before)
+})
+
+test("editing one line of a stored multi-line env value or leaving part of it behind is refused with a message naming the key and writes nothing, while editing or deleting whole entries changes only those keys", async ({ page }) => {
+  await openSection(page, "mcp-servers")
+  const before = await storedFiles()
+  await page.getByRole("button", { name: "Edit fixture-pem-edit" }).click()
+  await page.getByRole("button", { name: "Show values" }).click()
+  const env = page.getByRole("textbox", { name: ENV_LABEL })
+  const original = await env.inputValue()
+  const refusals = [
+    [original.replace("-----END FIXTURE KEY-----", "-----END FIXTURE KEY----- edited"), "FIXTURE_PEM"],
+    [original.replace(/^FIXTURE_PEM=[^\n]*\n/, ""), "FIXTURE_PEM"],
+  ]
+  for (const [text, named] of refusals) {
+    await env.fill(text)
+    await page.getByRole("button", { name: "Save changes" }).click()
+    await expect(page.getByRole("alert")).toContainText(named)
+    await expect(env).toHaveValue(text)
+    expect(await storedFiles()).toEqual(before)
+  }
+
+  await env.fill(original.replace("FIXTURE_KEEP=fixture keep 0003", "FIXTURE_KEEP=fixture keep edited 0003"))
+  await page.getByRole("button", { name: "Save changes" }).click()
+  await expect.poll(async () => (await storedServer("fixture-pem-edit")).env).toEqual({ ...EDIT_ENV, FIXTURE_KEEP: "fixture keep edited 0003" })
+
+  await page.getByRole("button", { name: "Edit fixture-pem-edit" }).click()
+  await page.getByRole("button", { name: "Show values" }).click()
+  await env.fill("FIXTURE_KEEP=fixture keep edited 0003")
+  await page.getByRole("button", { name: "Save changes" }).click()
+  await expect.poll(async () => (await storedServer("fixture-pem-edit")).env).toEqual({ FIXTURE_KEEP: "fixture keep edited 0003" })
+  expect((await storedServer("fixture-multiline")).env?.FIXTURE_PEM).toBe(MULTILINE_ENV.FIXTURE_PEM)
 })
 
 test("after one server's env was shown, opening another server or a new one never renders the shown values, not even in its first frame, and Save writes to the server that is open", async ({ page }) => {
@@ -265,7 +298,7 @@ test("after one server's env was shown, opening another server or a new one neve
   }, SECRET_FRAGMENTS.filter((fragment) => !fragment.includes("fixture-two") && !fragment.includes("fixture:token")))
 
   const showMultiline = async () => {
-    await page.getByRole("button", { name: "Edit fixture-multiline" }).click()
+    await page.getByRole("button", { name: "Edit fixture-multiline", exact: true }).click()
     await page.getByRole("button", { name: "Show values" }).click()
     await expect(page.getByRole("textbox", { name: ENV_LABEL })).toHaveValue(/fixture-tail-0003/)
     await page.getByRole("button", { name: "Cancel" }).click()

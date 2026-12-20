@@ -44,16 +44,28 @@ function unclaimedBlockStart(lines: readonly string[], block: readonly string[],
   return -1
 }
 
-export function secretLinesEntries(text: string, field: SecretLinesField, saved: Record<string, string>): Record<string, string> {
+type SecretLinesParse = { readonly entries: Record<string, string> } | { readonly problem: string }
+
+function parseSecretLines(text: string, field: SecretLinesField, saved: Record<string, string>): SecretLinesParse {
   const lines = text.split("\n")
   const claimed = new Set<number>()
   const keptAt = new Map<number, [string, string]>()
+  const brokenBlocks: Array<[string, ReadonlySet<string>]> = []
   for (const [key, value] of Object.entries(saved)) {
     const block = secretLine(field, key, value).split("\n")
     const start = unclaimedBlockStart(lines, block, claimed)
-    if (start < 0) continue
+    if (start < 0) {
+      if (block.length > 1) brokenBlocks.push([key, new Set(block.filter((line) => line.trim().length > 0))])
+      continue
+    }
     for (let offset = 0; offset < block.length; offset++) claimed.add(start + offset)
     keptAt.set(start, [key, value])
+  }
+  const open = lines.map((line, index) => ({ line, index })).filter(({ line, index }) => !claimed.has(index) && line.trim().length > 0)
+  for (const [key, blockLines] of brokenBlocks) {
+    if (open.some(({ line }) => blockLines.has(line))) {
+      return { problem: `${key} holds a value on several lines. Keep all of its lines as they are, or delete all of them to remove it.` }
+    }
   }
   const separator = SECRET_SEPARATOR[field]
   const entries: Record<string, string> = {}
@@ -68,11 +80,19 @@ export function secretLinesEntries(text: string, field: SecretLinesField, saved:
     const value = line.slice(at + 1)
     entries[line.slice(0, at).trim()] = field === "headersText" ? value.trim() : value
   })
-  return entries
+  return { entries }
+}
+
+export function secretLinesEntries(text: string, field: SecretLinesField, saved: Record<string, string>): Record<string, string> {
+  const parsed = parseSecretLines(text, field, saved)
+  if ("problem" in parsed) throw new Error(parsed.problem)
+  return parsed.entries
 }
 
 export function maskedSecretLines(text: string, field: SecretLinesField, saved: Record<string, string>): string[] {
-  const keys = Object.keys(secretLinesEntries(text, field, saved))
+  const parsed = parseSecretLines(text, field, saved)
+  if ("problem" in parsed) return text.split("\n").filter((line) => line.trim().length > 0).map(() => SECRET_MASK)
+  const keys = Object.keys(parsed.entries)
   if (text !== secretLinesText(field, saved)) return keys.map(() => SECRET_MASK)
   return keys.map((key) => secretLine(field, key, SECRET_MASK))
 }
