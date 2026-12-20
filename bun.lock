@@ -122,6 +122,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "@legendapp/list@3.9.4": "patches/@legendapp%2Flist@3.9.4.patch",
+  },
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
   },
