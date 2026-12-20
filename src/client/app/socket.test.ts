@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { KannaSocket } from "./socket"
-import type { ComputedStyleLike, DomPort } from "../ports/domPort"
+import type { ComputedStyleLike, DomPort, FocusReturnTarget } from "../ports/domPort"
 import type { TimerPort } from "../ports/timerPort"
 import type { WebSocketPort, WebSocketLike, WsEventPayload } from "../ports/webSocketPort"
 
@@ -152,7 +152,7 @@ class FakeDomPort implements DomPort {
   returnFocus(): boolean {
     return false
   }
-  getInvokingElement(): HTMLElement | null {
+  takeInvoker(): FocusReturnTarget | null {
     return null
   }
   getSelection(): Selection | null { return null }

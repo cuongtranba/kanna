@@ -5,7 +5,7 @@ import type { ClientCommand, CommandResult } from "../../../shared/protocol"
 import type { CommandPort, CommandReply } from "../../ports/commandPort"
 import type { StoragePort } from "../../ports/storagePort"
 import type { TimerPort } from "../../ports/timerPort"
-import type { ComputedStyleLike, DomPort } from "../../ports/domPort"
+import type { ComputedStyleLike, DomPort, FocusReturnTarget } from "../../ports/domPort"
 import type { NotificationPort, NotificationPermission } from "../../ports/notificationPort"
 import type { SoundPort } from "../../ports/soundPort"
 import type { ClipboardPort } from "../../ports/clipboardPort"
@@ -400,7 +400,7 @@ export function makeFakeDomPort(overrides: Partial<{
       return false
     },
 
-    getInvokingElement(): HTMLElement | null {
+    takeInvoker(): FocusReturnTarget | null {
       return null
     },
 

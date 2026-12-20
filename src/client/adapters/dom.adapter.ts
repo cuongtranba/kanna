@@ -1,19 +1,19 @@
 
-import type { DomPort, ComputedStyleLike } from "../ports/domPort"
+import type { DomPort, ComputedStyleLike, FocusReturnTarget } from "../ports/domPort"
 import { TYPEAHEAD_MENU_ATTRIBUTE } from "../lib/typeaheadMenuAttribute"
 import { DRAWER_ATTRIBUTE, DRAWER_OPENER_ATTRIBUTE } from "../lib/viewport"
 import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "../lib/focusOverlay"
 
 const POINTER_INVOKER_SELECTOR = "button,a[href],input,select,textarea,summary,[role=button],[tabindex]"
-let pointerInvoker: HTMLElement | null = null
+let pointerPress: { element: HTMLElement | null; focusedBefore: Element | null } | null = null
 
 if (typeof document !== "undefined") {
   document.addEventListener("pointerdown", (event) => {
     const target = event.target instanceof Element ? event.target.closest(POINTER_INVOKER_SELECTOR) : null
-    pointerInvoker = target instanceof HTMLElement ? target : null
+    pointerPress = { element: target instanceof HTMLElement ? target : null, focusedBefore: document.activeElement }
   }, true)
   document.addEventListener("keydown", () => {
-    pointerInvoker = null
+    pointerPress = null
   }, true)
 }
 
@@ -36,26 +36,42 @@ function accessibleName(element: HTMLElement): string {
   return (element.getAttribute("aria-label") ?? element.textContent ?? "").replace(/\s+/g, " ").trim()
 }
 
-function focusStandIn(original: HTMLElement): boolean {
-  const name = accessibleName(original)
-  if (name === "") return false
-  return [...document.querySelectorAll(original.tagName)].some((element) =>
-    element !== original
+function focusScopeOf(element: HTMLElement): string {
+  const marks: string[] = []
+  for (let ancestor = element.parentElement; ancestor !== null; ancestor = ancestor.parentElement) {
+    const label = ancestor.getAttribute("aria-label")
+    const pane = ancestor.getAttribute("data-pane-id")
+    if (label !== null) marks.push(`label:${label}`)
+    if (pane !== null) marks.push(`pane:${pane}`)
+  }
+  return marks.join("|")
+}
+
+function describeFocusTarget(element: HTMLElement): FocusReturnTarget {
+  return { element, name: accessibleName(element), scope: focusScopeOf(element) }
+}
+
+function focusStandIn(target: FocusReturnTarget): boolean {
+  if (target.name === "") return false
+  const standIns = [...document.querySelectorAll(target.element.tagName)].filter((element): element is HTMLElement =>
+    element !== target.element
     && element instanceof HTMLElement
     && element.closest(`[${FOCUS_FALLBACK_IGNORE_ATTRIBUTE}]`) === null
-    && accessibleName(element) === name
-    && focusIfAble(element))
+    && accessibleName(element) === target.name
+    && focusScopeOf(element) === target.scope
+    && canTakeFocus(element))
+  const [only] = standIns
+  return standIns.length === 1 && only !== undefined && focusIfAble(only)
 }
 
-function livesInDrawer(original: HTMLElement): boolean {
-  if (original.isConnected) return original.closest(`[${DRAWER_ATTRIBUTE}]`) !== null
-  const name = accessibleName(original)
-  return name !== "" && [...document.querySelectorAll(`[${DRAWER_ATTRIBUTE}] ${original.tagName}`)]
-    .some((element) => element instanceof HTMLElement && accessibleName(element) === name)
+function livesInDrawer(target: FocusReturnTarget): boolean {
+  if (target.element.isConnected) return target.element.closest(`[${DRAWER_ATTRIBUTE}]`) !== null
+  return target.name !== "" && [...document.querySelectorAll(`[${DRAWER_ATTRIBUTE}] ${target.element.tagName}`)]
+    .some((element) => element instanceof HTMLElement && accessibleName(element) === target.name && focusScopeOf(element) === target.scope)
 }
 
-function focusDrawerOpenerFor(original: HTMLElement): boolean {
-  if (!livesInDrawer(original)) return false
+function focusDrawerOpenerFor(target: FocusReturnTarget): boolean {
+  if (!livesInDrawer(target)) return false
   return [...document.querySelectorAll(`[${DRAWER_OPENER_ATTRIBUTE}]`)].some(focusIfAble)
 }
 
@@ -153,10 +169,15 @@ export const domAdapter: DomPort = {
     return document.activeElement
   },
 
-  getInvokingElement(): HTMLElement | null {
+  takeInvoker(): FocusReturnTarget | null {
+    const press = pointerPress
+    pointerPress = null
     const active = document.activeElement
-    if (active instanceof HTMLElement && active !== document.body) return active
-    return pointerInvoker?.isConnected ? pointerInvoker : null
+    const focused = active instanceof HTMLElement && active !== document.body ? active : null
+    const pressed = press?.element?.isConnected ? press.element : null
+    const focusStayedPut = press !== null && active === press.focusedBefore
+    const invoker = pressed !== null && (focusStayedPut || focused === null) ? pressed : focused
+    return invoker === null ? null : describeFocusTarget(invoker)
   },
 
   focusVisibleDrawerOpener(): void {
@@ -165,11 +186,14 @@ export const domAdapter: DomPort = {
     if (opener instanceof HTMLElement) opener.focus()
   },
 
-  returnFocus(preferred: ReadonlyArray<HTMLElement | null | undefined>): boolean {
-    const candidates = preferred.filter((element): element is HTMLElement => element instanceof HTMLElement)
-    return candidates.some(focusIfAble)
-      || candidates.some(focusStandIn)
-      || candidates.some(focusDrawerOpenerFor)
+  returnFocus(preferred: ReadonlyArray<FocusReturnTarget | HTMLElement | null | undefined>): boolean {
+    const targets = preferred.flatMap((target) => {
+      if (target instanceof HTMLElement) return [describeFocusTarget(target)]
+      return target ? [target] : []
+    })
+    return targets.some((target) => focusIfAble(target.element))
+      || targets.some(focusStandIn)
+      || targets.some(focusDrawerOpenerFor)
   },
 
   getSelection(): Selection | null {
