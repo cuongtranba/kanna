@@ -1,4 +1,5 @@
-import { BellOff, BellRing, GitBranch, MoreHorizontal, PanelRight, Terminal } from "lucide-react"
+import { useRef, type RefObject } from "react"
+import { BellOff, BellRing, GitBranch, Link2, MoreHorizontal, PanelRight, Terminal } from "lucide-react"
 import { ShareButton } from "../share/ShareButton"
 import { SharePopover } from "../share/SharePopover"
 import type { ShareSummary } from "../../../shared/session-share/types"
@@ -17,8 +18,7 @@ import { HOME_PATH, projectPath, stackPath } from "../../lib/paneTree"
 import { fileNameOfPath } from "../../lib/pathUtils"
 import { sessionIndexOf, type SessionOwner } from "../../lib/sessionIndex"
 import { useKannaStateStore } from "../../stores/kannaStateStore"
-import { useViewportStore } from "../../stores/viewportStore"
-import { isRoomyViewport } from "../../lib/viewport"
+import { selectRoomyViewport, useViewportStore } from "../../stores/viewportStore"
 import { WorkspaceHeader, WorkspaceNavigation, type WorkspaceCrumb, type WorkspaceNavigate } from "../workspace/WorkspaceHeader"
 import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
 
@@ -32,10 +32,6 @@ import type { DomPort } from "../../ports/domPort"
 import { domAdapter } from "../../adapters/dom.adapter"
 
 const EMPTY_DURATIONS: readonly number[] = []
-
-function selectRoomyViewport(state: { width: number }): boolean {
-  return isRoomyViewport(state.width)
-}
 
 const NAV_ICON_BUTTON_CLASS = "size-8 shrink-0 text-header-text"
 
@@ -73,6 +69,13 @@ function SessionSigil({
   )
 }
 
+interface FoldedInspector {
+  readonly label: string
+  readonly visible: boolean
+  readonly pending: boolean
+  readonly onToggle: () => void
+}
+
 function NavbarOverflowMenu({
   showOnDesktop,
   onToggleEmbeddedTerminal,
@@ -81,6 +84,9 @@ function NavbarOverflowMenu({
   onNewChat,
   newChatPending,
   dom,
+  buttonRef,
+  onShare,
+  inspector,
 }: {
   showOnDesktop: boolean
   onToggleEmbeddedTerminal?: () => void
@@ -89,13 +95,18 @@ function NavbarOverflowMenu({
   onNewChat: () => void
   newChatPending: boolean
   dom: DomPort
+  buttonRef: RefObject<HTMLButtonElement | null>
+  onShare?: () => void
+  inspector?: FoldedInspector
 }) {
   const silenceLabel = silent ? "Unsilence notifications" : "Silence notifications"
+  const shareChosen = useRef(false)
 
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
         <Button
+          ref={buttonRef}
           variant="ghost"
           size="none"
           onClick={(e) => openContextMenuFromButton(e, dom)}
@@ -105,11 +116,34 @@ function NavbarOverflowMenu({
           <MoreHorizontal strokeWidth={1.7} className="size-[18px]" />
         </Button>
       </ContextMenuTrigger>
-      <ContextMenuContent>
+      <ContextMenuContent
+        onCloseAutoFocus={(event) => {
+          if (!shareChosen.current || !onShare) return
+          shareChosen.current = false
+          event.preventDefault()
+          onShare()
+        }}
+      >
         <ContextMenuItem disabled={newChatPending} aria-busy={newChatPending || undefined} onSelect={onNewChat}>
           {newChatPending ? <Spinner className="size-3.5" /> : <WorkspaceIcon name="plus" className="size-3.5" />}
           <span className="text-xs font-medium">New chat</span>
         </ContextMenuItem>
+        {onShare ? (
+          <ContextMenuItem onSelect={() => { shareChosen.current = true }}>
+            <Link2 strokeWidth={2} className="size-3.5" />
+            <span className="text-xs font-medium">Public link</span>
+          </ContextMenuItem>
+        ) : null}
+        {inspector ? (
+          <ContextMenuItem
+            disabled={inspector.pending}
+            aria-busy={inspector.pending || undefined}
+            onSelect={inspector.onToggle}
+          >
+            {inspector.pending ? <Spinner className="size-3.5" /> : <RightSidebarIcon pending={false} visible={inspector.visible} />}
+            <span className="min-w-0 truncate text-xs font-medium">{inspector.label}</span>
+          </ContextMenuItem>
+        ) : null}
         {onToggleEmbeddedTerminal ? (
           <ContextMenuItem
             onSelect={(event) => {
@@ -157,11 +191,10 @@ function chatPlaceCrumb(owner: SessionOwner | null, localPath: string | undefine
   return null
 }
 
-function chatCrumbs(owner: SessionOwner | null, localPath: string | undefined, navigate: WorkspaceNavigate, roomy: boolean): WorkspaceCrumb[] {
+function chatCrumbs(owner: SessionOwner | null, localPath: string | undefined, navigate: WorkspaceNavigate): WorkspaceCrumb[] {
   const home: WorkspaceCrumb = { label: "Home", icon: "home", onSelect: () => navigate(HOME_PATH) }
   const place = chatPlaceCrumb(owner, localPath, navigate)
-  if (!place) return [home]
-  return roomy ? [place] : [home, place]
+  return place ? [home, place] : [home]
 }
 
 function selectChatOwner(chatId: string | undefined) {
@@ -300,6 +333,9 @@ export function ChatNavbar({
   const owner = useKannaStateStore(selectChatOwner(currentChatId))
   const roomy = useViewportStore(selectRoomyViewport)
   const silenceInOverflow = Boolean(localPath && (onToggleEmbeddedTerminal || onToggleRightSidebar))
+  const overflowButtonRef = useRef<HTMLButtonElement>(null)
+  const inspectorLabel = branchLabel ? `Inspector, ${branchLabel}` : "Inspector"
+  const sharing = currentChatId && onShareMint && onShareRevoke ? { chatId: currentChatId, onMint: onShareMint, onRevoke: onShareRevoke } : null
 
   const controls = (
     <>
@@ -353,6 +389,9 @@ export function ChatNavbar({
               onNewChat={onNewChat}
               newChatPending={newChatPending}
               dom={dom}
+              buttonRef={overflowButtonRef}
+              onShare={roomy && sharing ? () => setSharePopoverOpen(true) : undefined}
+              inspector={roomy && onToggleRightSidebar ? { label: inspectorLabel, visible: rightSidebarVisible, pending: rightSidebarPending, onToggle: onToggleRightSidebar } : undefined}
             />
             {onToggleEmbeddedTerminal ? (
               <HotkeyTooltip>
@@ -375,18 +414,29 @@ export function ChatNavbar({
                 <HotkeyTooltipContent side="bottom" shortcut={terminalShortcut} />
               </HotkeyTooltip>
             ) : null}
-            {currentChatId && onShareMint && onShareRevoke ? (
+            {sharing && roomy ? (
               <SharePopover
-                chatId={currentChatId}
+                chatId={sharing.chatId}
+                shares={shareShares ?? []}
+                open={sharePopoverOpen}
+                onOpenChange={setSharePopoverOpen}
+                anchor={overflowButtonRef}
+                onMint={sharing.onMint}
+                onRevoke={sharing.onRevoke}
+              />
+            ) : null}
+            {sharing && !roomy ? (
+              <SharePopover
+                chatId={sharing.chatId}
                 shares={shareShares ?? []}
                 open={sharePopoverOpen}
                 onOpenChange={setSharePopoverOpen}
                 trigger={<ShareButton className={NAV_ICON_BUTTON_CLASS} />}
-                onMint={onShareMint}
-                onRevoke={onShareRevoke}
+                onMint={sharing.onMint}
+                onRevoke={sharing.onRevoke}
               />
             ) : null}
-            {onToggleRightSidebar ? (
+            {onToggleRightSidebar && !roomy ? (
               <HotkeyTooltip>
                 <HotkeyTooltipTrigger asChild>
                   <Button
@@ -394,7 +444,7 @@ export function ChatNavbar({
                     size="none"
                     onClick={onToggleRightSidebar}
                     disabled={rightSidebarPending}
-                    aria-label={branchLabel ? `Inspector, ${branchLabel}` : "Inspector"}
+                    aria-label={inspectorLabel}
                     aria-pressed={rightSidebarVisible}
                     aria-busy={rightSidebarPending || undefined}
                     className={cn(
@@ -434,7 +484,7 @@ export function ChatNavbar({
   return (
     <div data-chat-navbar className="@container absolute inset-x-0 top-0 z-10 bg-background">
       <WorkspaceNavigation>
-        {(navigate) => <WorkspaceHeader crumbs={chatCrumbs(owner, localPath, navigate, roomy)} trailing={controls} />}
+        {(navigate) => <WorkspaceHeader crumbs={chatCrumbs(owner, localPath, navigate)} trailing={controls} />}
       </WorkspaceNavigation>
       {resolvedBindings && resolvedBindings.length > 1 && (
         <PeerWorktreeStrip

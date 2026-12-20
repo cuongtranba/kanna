@@ -4,7 +4,7 @@ import { chatPath } from "../../lib/paneTree"
 import { cn } from "../../lib/utils"
 import { DRAWER_OPENER_ATTRIBUTE, isDrawerViewport } from "../../lib/viewport"
 import { useKannaStateStore } from "../../stores/kannaStateStore"
-import { useViewportStore } from "../../stores/viewportStore"
+import { selectRoomyViewport, useViewportStore } from "../../stores/viewportStore"
 import { AttentionBell } from "./AttentionQueue"
 import { WorkspaceIcon, type WorkspaceIconName } from "./WorkspaceIcon"
 
@@ -99,6 +99,8 @@ function CrumbItem({ crumb, current }: { crumb: WorkspaceCrumb; current: boolean
 
 export function WorkspaceHeader({ crumbs, trailing, className }: WorkspaceHeaderProps) {
   const accessory = useContext(WorkspaceHeaderAccessory)
+  const roomy = useViewportStore(selectRoomyViewport)
+  const foldParents = roomy ? "" : "@max-lg:hidden"
   return (
     <header
       className={cn(
@@ -109,8 +111,8 @@ export function WorkspaceHeader({ crumbs, trailing, className }: WorkspaceHeader
       <OpenSidebarButton />
       <nav aria-label="Breadcrumb" className="flex items-center gap-[9px] max-gallery:gap-1">
         {crumbs.map((crumb, index) => (
-          <span key={`${String(index)}:${crumb.label}`} className={cn("flex items-center gap-[9px] max-gallery:gap-1", index < crumbs.length - 1 ? "shrink-0 @max-lg:hidden" : "min-w-0")}>
-            {index > 0 ? <span aria-hidden className="shrink-0 @max-lg:hidden">/</span> : null}
+          <span key={`${String(index)}:${crumb.label}`} className={cn("flex items-center gap-[9px] max-gallery:gap-1", index < crumbs.length - 1 ? cn("shrink-0", foldParents) : "min-w-0")}>
+            {index > 0 ? <span aria-hidden className={cn("shrink-0", foldParents)}>/</span> : null}
             <CrumbItem crumb={crumb} current={index === crumbs.length - 1} />
           </span>
         ))}

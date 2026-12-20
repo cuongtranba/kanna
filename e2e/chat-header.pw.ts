@@ -126,6 +126,39 @@ for (const width of [651, 680, 720, 768, 800]) {
   })
 }
 
+test("at 390 px the chat header names Home in full beside a readable project crumb, and Public link and Inspector move into More actions: Public link opens the share popover under the menu button with focus inside, and Escape hands focus back to it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openChat(page, SHORT_TITLE)
+  const header = page.locator("[data-chat-navbar] header").filter({ visible: true })
+  const crumbs = header.getByRole("navigation", { name: "Breadcrumb" })
+  await expect(crumbs.getByRole("button", { name: "Home" })).toBeVisible()
+  const labels = await crumbs.locator("span.line-clamp-1").evaluateAll((spans) => spans.map((span) => ({ text: span.textContent, clipped: span.scrollWidth > span.clientWidth + 1, width: span.getBoundingClientRect().width })))
+  expect(labels[0]).toMatchObject({ text: "Home", clipped: false })
+  expect(labels[1]?.width ?? 0).toBeGreaterThanOrEqual(64)
+  await expect(header.getByRole("button", { name: "Public link" })).toHaveCount(0)
+  await expect(header.getByRole("button", { name: /^Inspector/ })).toHaveCount(0)
+
+  const more = header.getByRole("button", { name: "More actions" })
+  await more.click()
+  await page.getByRole("menuitem", { name: "Public link" }).click()
+  const popover = page.getByRole("dialog").filter({ has: page.getByRole("button", { name: "Create share link" }) })
+  await expect(popover).toBeVisible()
+  await expect(page.getByRole("menu")).toHaveCount(0)
+  const moreBox = await more.boundingBox()
+  const popoverBox = await popover.boundingBox()
+  if (!moreBox || !popoverBox) throw new Error("missing layout boxes")
+  expect(popoverBox.y).toBeGreaterThanOrEqual(moreBox.y + moreBox.height)
+  expect(popoverBox.x + popoverBox.width).toBeLessThanOrEqual(390)
+  await expect.poll(() => popover.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+  await page.keyboard.press("Escape")
+  await expect(popover).toHaveCount(0)
+  await expect(more).toBeFocused()
+
+  await more.click()
+  await page.getByRole("menuitem", { name: /^Inspector/ }).click()
+  await expect(page.getByRole("region", { name: "Inspector" })).toBeVisible()
+})
+
 function overlaps(a: HitArea, b: HitArea) {
   return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5
 }
