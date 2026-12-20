@@ -69,14 +69,39 @@ test("holding ArrowDown through a long result list keeps exactly one highlighted
   await expect(page.getByRole("heading", { level: 2, name: targetTitle })).toBeVisible()
 })
 
-async function paintedOptions(page: Page) {
-  return await page.getByRole("option").evaluateAll((rows) => rows.flatMap((row) => getComputedStyle(row).backgroundColor === "rgba(0, 0, 0, 0)" ? [] : [row.id]))
+async function optionMarks(page: Page) {
+  return await page.getByRole("option").evaluateAll((rows) => {
+    const channels = (color: string) => (color.match(/^rgba?\(([^)]+)\)$/)?.[1] ?? "").split(",").map((part) => Number.parseFloat(part))
+    const luminance = (color: string) => {
+      const [r = 0, g = 0, b = 0] = channels(color).map((value) => value / 255).map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const surfaceOf = (element: Element) => {
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        const color = getComputedStyle(node).backgroundColor
+        if (channels(color)[3] !== 0 && color !== "transparent") return color
+      }
+      return "rgb(255, 255, 255)"
+    }
+    return {
+      filled: rows.flatMap((row) => channels(getComputedStyle(row).backgroundColor)[3] === 0 ? [] : [row.id]),
+      barred: rows.flatMap((row) => {
+        const bar = getComputedStyle(row, "::before")
+        if (bar.content === "none" || Number.parseFloat(bar.width) < 2 || Number.parseFloat(bar.height) < 12 || channels(bar.backgroundColor)[3] === 0) return []
+        const [light, dark] = [luminance(bar.backgroundColor), luminance(surfaceOf(row.parentElement ?? row))].sort((a, b) => b - a)
+        return [{ id: row.id, contrast: Math.round(((light + 0.05) / (dark + 0.05)) * 100) / 100 }]
+      }),
+    }
+  })
 }
 
-async function expectPaintedIsAnnounced(page: Page) {
+async function expectMarkedIsAnnounced(page: Page) {
   const activeId = (await (await highlighted(page)).getAttribute("id")) ?? ""
   expect(activeId).not.toBe("")
-  await expect.poll(() => paintedOptions(page)).toEqual([activeId])
+  await expect.poll(async () => (await optionMarks(page)).barred.map((bar) => bar.id)).toEqual([activeId])
+  const marks = await optionMarks(page)
+  expect(marks.filled).toEqual([])
+  expect(marks.barred[0]?.contrast ?? 0).toBeGreaterThanOrEqual(3)
   return activeId
 }
 
@@ -94,11 +119,11 @@ async function titleOfOption(page: Page, id: string) {
   return ((await page.locator(`[id="${id}"] .grid > span`).first().textContent()) ?? "").trim()
 }
 
-test("Enter pressed as soon as the switcher opens opens the first row, which is painted and announced before any key moves it", async ({ page }) => {
+test("Enter pressed as soon as the switcher opens opens the first row, which is announced and marked by a bar of at least 3:1 contrast, with no row filled, before any key moves it", async ({ page }) => {
   await openSwitcher(page)
   const first = page.getByRole("option").first()
   await expect(first).toHaveAttribute("data-result-kind", "session")
-  const activeId = await expectPaintedIsAnnounced(page)
+  const activeId = await expectMarkedIsAnnounced(page)
   expect(await first.getAttribute("id")).toBe(activeId)
   const title = await titleOfOption(page, activeId)
   expect(title).not.toBe("")
@@ -106,23 +131,23 @@ test("Enter pressed as soon as the switcher opens opens the first row, which is 
   await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible()
 })
 
-test("ArrowUp from the first row, ArrowDown back, a new query and the Archived scope always leave exactly the announced row painted, and Enter opens that row", async ({ page }) => {
+test("ArrowUp from the first row, ArrowDown back, a new query and the Archived scope always leave exactly the announced row marked by its bar and no row filled, and Enter opens that row", async ({ page }) => {
   await openSwitcher(page)
   await page.keyboard.type("Bulk task")
   const options = page.getByRole("option")
   await expect(options.first()).toContainText("Bulk task")
-  expect(await expectPaintedIsAnnounced(page)).toBe(await options.first().getAttribute("id"))
+  expect(await expectMarkedIsAnnounced(page)).toBe(await options.first().getAttribute("id"))
 
   await page.keyboard.press("ArrowUp")
-  expect(await expectPaintedIsAnnounced(page)).toBe(await options.last().getAttribute("id"))
+  expect(await expectMarkedIsAnnounced(page)).toBe(await options.last().getAttribute("id"))
   await page.keyboard.press("ArrowDown")
-  expect(await expectPaintedIsAnnounced(page)).toBe(await options.first().getAttribute("id"))
+  expect(await expectMarkedIsAnnounced(page)).toBe(await options.first().getAttribute("id"))
   await page.keyboard.press("ArrowDown")
-  expect(await expectPaintedIsAnnounced(page)).toBe(await options.nth(1).getAttribute("id"))
+  expect(await expectMarkedIsAnnounced(page)).toBe(await options.nth(1).getAttribute("id"))
 
   await page.keyboard.type(" 01")
   await expect(options.first()).toContainText("Bulk task 01")
-  expect(await expectPaintedIsAnnounced(page)).toBe(await options.first().getAttribute("id"))
+  expect(await expectMarkedIsAnnounced(page)).toBe(await options.first().getAttribute("id"))
 
   const archivedToggle = page.getByRole("dialog").getByRole("button", { name: "Archived" })
   await archivedToggle.focus()
@@ -134,7 +159,7 @@ test("ArrowUp from the first row, ArrowDown back, a new query and the Archived s
   await expect(archivedToggle).toHaveAttribute("aria-pressed", "false")
   await page.getByRole("combobox").focus()
   await expect(options.first()).toContainText("Bulk task 01")
-  const activeId = await expectPaintedIsAnnounced(page)
+  const activeId = await expectMarkedIsAnnounced(page)
   expect(activeId).toBe(await options.first().getAttribute("id"))
 
   const title = await titleOfOption(page, activeId)

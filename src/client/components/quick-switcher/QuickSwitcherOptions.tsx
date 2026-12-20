@@ -28,11 +28,13 @@ export function sessionOptionId(chatId: string): string {
   return `quick-switcher-session-${chatId}`
 }
 
-const OPTION_CLASS = "flex w-full cursor-pointer items-center gap-[9px] rounded-[9px] px-[10px] py-2 text-left text-sm leading-[1.45] transition-colors duration-150"
+const OPTION_CLASS = "relative flex w-full cursor-pointer items-center gap-[9px] rounded-[9px] px-[10px] py-2 text-left text-sm leading-[1.45] transition-colors duration-150"
 const KIND_ICON_CLASS = "size-4 text-muted-foreground"
 
 function optionTone(active: boolean): string {
-  return active ? "bg-hover" : "hover:bg-hover"
+  return active
+    ? "hover:bg-hover before:absolute before:left-[3px] before:top-1/2 before:h-4 before:w-[2px] before:-translate-y-1/2 before:rounded-full before:bg-brand"
+    : "hover:bg-hover"
 }
 
 function OptionText({ title, detail, muted = false }: { title: React.ReactNode; detail?: React.ReactNode; muted?: boolean }) {
