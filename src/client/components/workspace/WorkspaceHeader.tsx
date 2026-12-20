@@ -32,7 +32,7 @@ const HEADER_CRUMB_BUTTON_CLASS = cn(
 
 const HEADER_ICON_BUTTON_CLASS = cn(
   WORKSPACE_HEADER_BUTTON_CLASS,
-  "shrink-0 max-rail:relative max-rail:isolate max-rail:hover:bg-transparent max-rail:focus-visible:outline-none max-rail:before:absolute max-rail:before:inset-1.5 max-rail:before:-z-[1] max-rail:before:rounded-[9px] max-rail:before:transition-colors max-rail:hover:before:bg-hover max-rail:focus-visible:before:outline-2 max-rail:focus-visible:before:outline-brand max-rail:-mx-1.5",
+  "shrink-0 max-rail:relative max-rail:isolate max-rail:hover:bg-transparent max-rail:focus-visible:outline-none max-rail:before:absolute max-rail:before:inset-1.5 max-rail:before:-z-[1] max-rail:before:rounded-[9px] max-rail:before:transition-colors max-rail:hover:before:bg-hover max-rail:focus-visible:before:outline-2 max-rail:focus-visible:before:outline-brand max-rail:-mx-1.5 max-gallery:overflow-hidden",
 )
 
 export const WorkspaceHeaderAccessory = createContext<ReactNode>(null)
@@ -86,7 +86,7 @@ function CrumbItem({ crumb, current, iconOnlyWhenNarrow, besideMenu }: { crumb: 
   )
   if (!crumb.onSelect) {
     return (
-      <span aria-current={current ? "page" : undefined} className={cn("flex min-w-0 items-center gap-[9px] p-[7px]", inset)}>
+      <span aria-current={current ? "page" : undefined} className={cn("flex min-w-0 items-center gap-[9px] rounded-[9px] p-[7px] max-gallery:overflow-hidden", inset)}>
         {content}
       </span>
     )
