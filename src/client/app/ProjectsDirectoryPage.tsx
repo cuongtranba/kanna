@@ -114,7 +114,7 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
   }
 
   return (
-    <WorkspacePageFrame offline={offline} crumbs={PROJECTS_CRUMBS}>
+    <WorkspacePageFrame offline={offline} crumbs={PROJECTS_CRUMBS} endPadding={false}>
       <div className="mt-9 mb-[21px] flex flex-wrap items-center gap-[9px] max-gallery:mt-5">
         <h1 className={PAGE_TITLE_CLASS}>Projects</h1>
         <Button variant="ghost" size="none" aria-pressed={layout === "list"} onClick={toggleLayout} className={`ml-auto ${QUIET_BUTTON}`}>List</Button>
