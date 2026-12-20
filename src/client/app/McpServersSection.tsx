@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type ChangeEvent } from "react"
+import { useCallback, useEffect, useId, useMemo, useRef, type ChangeEvent } from "react"
 import { Plug, Plus, KeyRound } from "lucide-react"
 import { Button } from "../components/ui/button"
 import { Input } from "../components/ui/input"
@@ -121,10 +121,11 @@ export function McpServersSection(props: McpServersSectionProps) {
   )
 }
 
-function SecretLinesInput({ field, label, value, disabled, onChange }: {
+function SecretLinesInput({ field, label, value, saved, disabled, onChange }: {
   field: SecretLinesField
   label: string
   value: string
+  saved: Record<string, string>
   disabled?: boolean
   onChange: (event: ChangeEvent<HTMLTextAreaElement>) => void
 }) {
@@ -132,10 +133,11 @@ function SecretLinesInput({ field, label, value, disabled, onChange }: {
   const revealSecretLines = useMcpServersSectionStore((s) => s.revealSecretLines)
   const toggleRevealed = useCallback(() => revealSecretLines(field, !revealed), [field, revealSecretLines, revealed])
   const masked = !revealed && value.length > 0
+  const fieldId = useId()
   return (
     <div className="grid gap-1.5">
       <div className="flex min-w-0 items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">{label}</span>
+        <label htmlFor={masked ? undefined : fieldId} className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">{label}</label>
         {value.length > 0 ? (
           <Button type="button" variant="ghost" size="sm" className="shrink-0" aria-pressed={revealed} onClick={toggleRevealed}>
             {revealed ? "Hide values" : "Show values"}
@@ -144,12 +146,12 @@ function SecretLinesInput({ field, label, value, disabled, onChange }: {
       </div>
       {masked ? (
         <ul aria-label={`${label}, values hidden`} className="grid min-h-[78px] content-start gap-1 rounded-[9px] border border-input bg-background p-[11px] font-mono text-sm text-foreground">
-          {maskedSecretLines(value, field).map((line, index) => (
+          {maskedSecretLines(value, field, saved).map((line, index) => (
             <li key={`${index}:${line}`} className="min-w-0 break-all">{line}</li>
           ))}
         </ul>
       ) : (
-        <Textarea value={value} onChange={onChange} rows={3} className="font-mono text-sm" disabled={disabled} />
+        <Textarea id={fieldId} value={value} onChange={onChange} rows={3} className="font-mono text-sm" disabled={disabled} />
       )}
     </div>
   )
@@ -396,6 +398,7 @@ function McpServerEditor({
             field="envText"
             label="Env (KEY=value, one per line)"
             value={envText}
+            saved={editorForm.savedEnv}
             onChange={(e) => patchEditorForm({ envText: e.target.value })}
           />
           <div className="grid gap-1.5">
@@ -433,6 +436,7 @@ function McpServerEditor({
                 field="headersText"
                 label="Headers (Key: value, one per line)"
                 value={headersText}
+                saved={editorForm.savedHeaders}
                 onChange={(e) => patchEditorForm({ headersText: e.target.value })}
                 disabled={oauthEnabled}
               />

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import { readdir, readFile } from "node:fs/promises"
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { test, expect, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "./boot"
@@ -9,11 +9,32 @@ const ENV_VALUE = "fixture-env-value-not-real-0000"
 const HEADER_VALUE = "fixture-header-value-not-real-0000"
 const SAVED_INSTRUCTIONS = "Fixture instructions that were saved."
 const UNSAVED_INSTRUCTIONS = "Fixture instructions that were never saved."
+const MULTILINE_ENV = {
+  FIXTURE_PEM: "-----BEGIN FIXTURE KEY-----\nfixture-fragment-not-real=fixture-tail-0003\n-----END FIXTURE KEY-----",
+  FIXTURE_SPACED: "  fixture spaced value 0003  ",
+}
+const SPACED_HEADERS = { "X-Fixture": "Bearer fixture:token  0003", "X-Fixture-Two": "fixture-two 0003" }
+const SECRET_FRAGMENTS = ["BEGIN FIXTURE KEY", "fixture-fragment-not-real", "fixture-tail-0003", "END FIXTURE KEY", "fixture spaced value", "fixture:token", "fixture-two 0003"]
+const SEEDED_AT = "2026-01-01T00:00:00.000Z"
+
+function settingsPath(home: string): string {
+  return join(home, ".kanna", "data", "settings.json")
+}
+
+async function seedMcpServers(home: string) {
+  const existing = await readFile(settingsPath(home), "utf8").then((text) => JSON.parse(text)).catch(() => ({}))
+  const servers = [
+    { id: "fixture-multiline-id", name: "fixture-multiline", transport: "stdio", command: "/usr/bin/false", args: [], env: MULTILINE_ENV, enabled: true, skills: true, createdAt: SEEDED_AT, updatedAt: SEEDED_AT },
+    { id: "fixture-spaced-headers-id", name: "fixture-spaced-headers", transport: "http", url: "http://127.0.0.1:9/mcp", headers: SPACED_HEADERS, enabled: true, skills: true, createdAt: SEEDED_AT, updatedAt: SEEDED_AT },
+  ]
+  await mkdir(join(home, ".kanna", "data"), { recursive: true })
+  await writeFile(settingsPath(home), JSON.stringify({ ...existing, customMcpServers: servers }, null, 2))
+}
 
 let boot: KannaBoot | undefined
 
 test.beforeAll(async () => {
-  boot = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) } })
+  boot = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0); await seedMcpServers(home) } })
 })
 
 test.afterAll(async () => {
@@ -169,6 +190,125 @@ test("a revealed, edited and cancelled MCP env writes nothing to Kanna's stored 
   await page.reload()
   await expect(page.getByRole("button", { name: "Edit fixture-cancel-env" })).toBeVisible()
   expect(await storedFiles()).toEqual(before)
+})
+
+async function storedServer(name: string) {
+  const settings = JSON.parse(await readFile(settingsPath(started().kannaHome), "utf8"))
+  const servers: Array<{ name: string; command?: string; url?: string; env?: Record<string, string>; headers?: Record<string, string> }> = settings.customMcpServers
+  const server = servers.find((entry) => entry.name === name)
+  if (!server) throw new Error(`no stored server ${name}`)
+  return server
+}
+
+async function expectNoSecretFragment(page: Page) {
+  const shown = [await page.locator("body").innerText(), await page.content(), await page.locator("body").ariaSnapshot()].join("\n")
+  for (const fragment of SECRET_FRAGMENTS) expect(shown).not.toContain(fragment)
+}
+
+test("a hidden env value that spans several lines, or holds the separator or inner spaces, shows no fragment, and saving an unrelated change keeps env and headers exactly as stored", async ({ page }) => {
+  await openSection(page, "mcp-servers")
+  await page.getByRole("button", { name: "Edit fixture-multiline" }).click()
+  await expect(page.getByRole("list", { name: `${ENV_LABEL}, values hidden` }).getByRole("listitem")).toHaveText(["FIXTURE_PEM=••••••••", "FIXTURE_SPACED=••••••••"])
+  await expectNoSecretFragment(page)
+  await page.getByPlaceholder("/usr/local/bin/mcp-filesystem").fill("/usr/bin/true")
+  await page.getByRole("button", { name: "Save changes" }).click()
+  await expect(page.getByRole("button", { name: "Edit fixture-multiline" })).toBeVisible()
+  await expect.poll(async () => (await storedServer("fixture-multiline")).command).toBe("/usr/bin/true")
+  expect((await storedServer("fixture-multiline")).env).toEqual(MULTILINE_ENV)
+
+  await page.getByRole("button", { name: "Edit fixture-spaced-headers" }).click()
+  await expect(page.getByRole("list", { name: `${HEADERS_LABEL}, values hidden` }).getByRole("listitem")).toHaveText(["X-Fixture: ••••••••", "X-Fixture-Two: ••••••••"])
+  await expectNoSecretFragment(page)
+  await page.getByPlaceholder("https://example.com/mcp").fill("http://127.0.0.1:9/mcp-changed")
+  await page.getByRole("button", { name: "Save changes" }).click()
+  await expect.poll(async () => (await storedServer("fixture-spaced-headers")).url).toBe("http://127.0.0.1:9/mcp-changed")
+  expect((await storedServer("fixture-spaced-headers")).headers).toEqual(SPACED_HEADERS)
+  expect(await filesHolding("••••")).toEqual([])
+
+  await page.reload()
+  await page.getByRole("button", { name: "Edit fixture-multiline" }).click()
+  await page.getByRole("button", { name: "Show values" }).click()
+  const env = page.getByRole("textbox", { name: ENV_LABEL })
+  await env.fill(`${await env.inputValue()}\nFIXTURE_ADDED=fixture-added-0003`)
+  await page.getByRole("button", { name: "Save changes" }).click()
+  await expect.poll(async () => (await storedServer("fixture-multiline")).env).toEqual({ ...MULTILINE_ENV, FIXTURE_ADDED: "fixture-added-0003" })
+
+  await page.reload()
+  await expect(page.getByRole("button", { name: "Edit fixture-multiline" })).toBeVisible()
+  const before = await storedFiles()
+  await page.getByRole("button", { name: "Edit fixture-multiline" }).click()
+  await page.getByRole("button", { name: "Show values" }).click()
+  await page.getByRole("textbox", { name: ENV_LABEL }).fill("FIXTURE_ONLY=fixture-cancelled-0003")
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await page.reload()
+  await expect(page.getByRole("button", { name: "Edit fixture-multiline" })).toBeVisible()
+  expect(await storedFiles()).toEqual(before)
+})
+
+test("after one server's env was shown, opening another server or a new one never renders the shown values, not even in its first frame, and Save writes to the server that is open", async ({ page }) => {
+  const leaks: string[] = []
+  await page.exposeFunction("reportSecretLeak", (text: string) => { leaks.push(text) })
+  await openSection(page, "mcp-servers")
+  await page.evaluate((fragments) => {
+    const report = Reflect.get(window, "reportSecretLeak")
+    const check = (text: string) => { for (const fragment of fragments) if (text.includes(fragment)) report(fragment) }
+    new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type === "characterData") check(record.target.textContent ?? "")
+        for (const node of record.addedNodes) {
+          check(node.textContent ?? "")
+          if (node instanceof Element) for (const field of node.querySelectorAll("textarea, input")) if (field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) check(field.value)
+          if (node instanceof HTMLTextAreaElement || node instanceof HTMLInputElement) check(node.value)
+        }
+      }
+    }).observe(document.body, { subtree: true, childList: true, characterData: true })
+  }, SECRET_FRAGMENTS.filter((fragment) => !fragment.includes("fixture-two") && !fragment.includes("fixture:token")))
+
+  const showMultiline = async () => {
+    await page.getByRole("button", { name: "Edit fixture-multiline" }).click()
+    await page.getByRole("button", { name: "Show values" }).click()
+    await expect(page.getByRole("textbox", { name: ENV_LABEL })).toHaveValue(/fixture-tail-0003/)
+    await page.getByRole("button", { name: "Cancel" }).click()
+    await expect(page.getByRole("heading", { name: "Custom MCP servers" })).toBeVisible()
+    leaks.length = 0
+  }
+
+  await showMultiline()
+  await page.getByRole("button", { name: "Edit fixture-spaced-headers" }).click()
+  await expect(page.getByRole("heading", { name: "Edit MCP server" })).toBeVisible()
+  await expect(page.getByRole("list", { name: `${HEADERS_LABEL}, values hidden` })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Hide values" })).toHaveCount(0)
+  expect(leaks).toEqual([])
+  await page.getByPlaceholder("https://example.com/mcp").fill("http://127.0.0.1:9/mcp-owner")
+  await page.getByRole("button", { name: "Save changes" }).click()
+  await expect.poll(async () => (await storedServer("fixture-spaced-headers")).url).toBe("http://127.0.0.1:9/mcp-owner")
+  expect((await storedServer("fixture-spaced-headers")).headers).toEqual(SPACED_HEADERS)
+  expect((await storedServer("fixture-multiline")).command).not.toBe("http://127.0.0.1:9/mcp-owner")
+
+  await showMultiline()
+  await page.getByRole("button", { name: "Add server" }).first().click()
+  await expect(page.getByRole("heading", { name: "Add MCP server" })).toBeVisible()
+  await expect(page.getByPlaceholder("fs")).toHaveValue("")
+  await expect(page.getByRole("textbox", { name: ENV_LABEL })).toHaveValue("")
+  expect(leaks).toEqual([])
+  await page.getByRole("button", { name: "Cancel" }).click()
+})
+
+test("the Show values toggle is reached and pressed with the keyboard, keeps focus, and names the field it reveals", async ({ page }) => {
+  await openSection(page, "mcp-servers")
+  await page.getByRole("button", { name: "Edit fixture-spaced-headers" }).click()
+  const toggle = page.getByRole("button", { name: "Show values" })
+  await toggle.focus()
+  await expect(toggle).toHaveAttribute("aria-pressed", "false")
+  await page.keyboard.press("Enter")
+  const hide = page.getByRole("button", { name: "Hide values" })
+  await expect(hide).toBeFocused()
+  await expect(hide).toHaveAttribute("aria-pressed", "true")
+  await expect(page.getByRole("textbox", { name: HEADERS_LABEL })).toHaveValue(/X-Fixture-Two: fixture-two 0003/)
+  await page.keyboard.press("Space")
+  await expect(page.getByRole("button", { name: "Show values" })).toBeFocused()
+  await expect(page.getByRole("textbox", { name: HEADERS_LABEL })).toHaveCount(0)
+  await page.getByRole("button", { name: "Cancel" }).click()
 })
 
 const EXPLICIT_SAVE_SECTIONS = ["subagents", "instructions", "remote-mcp", "service-bus"]
