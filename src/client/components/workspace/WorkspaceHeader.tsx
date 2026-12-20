@@ -79,8 +79,8 @@ function OpenSidebarButton() {
 function CrumbItem({ crumb, current, iconOnlyWhenNarrow }: { crumb: WorkspaceCrumb; current: boolean; iconOnlyWhenNarrow: boolean }) {
   const content = (
     <>
-      {crumb.icon ? <WorkspaceIcon name={crumb.icon} /> : null}
-      <span data-active-destination={current ? "" : undefined} className={cn("min-w-0 line-clamp-1 break-all text-left", iconOnlyWhenNarrow && "@max-lg:sr-only")}>{crumb.label}</span>
+      {crumb.icon ? <WorkspaceIcon name={crumb.icon} className={current ? "@max-[25rem]:hidden" : undefined} /> : null}
+      <span data-active-destination={current ? "" : undefined} className={cn("min-w-0 line-clamp-1 break-all text-left", iconOnlyWhenNarrow && "@max-[22rem]:sr-only")}>{crumb.label}</span>
     </>
   )
   if (!crumb.onSelect) {

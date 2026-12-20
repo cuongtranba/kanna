@@ -126,13 +126,14 @@ for (const width of [651, 680, 720, 768, 800]) {
   })
 }
 
-test("at 390 px the chat header keeps a Home crumb beside a readable project name and the whole session status, and Public link and Inspector move into More actions: Public link opens the share popover under the menu button with focus inside, and Escape hands focus back to it", async ({ page }) => {
+test("at 390 px the chat header shows the Home crumb's label beside a readable project name and the whole session status, and Public link and Inspector move into More actions: Public link opens the share popover under the menu button with focus inside, and Escape hands focus back to it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await openChat(page, SHORT_TITLE)
   const header = page.locator("[data-chat-navbar] header").filter({ visible: true })
   const crumbs = header.getByRole("navigation", { name: "Breadcrumb" })
   const home = crumbs.getByRole("button", { name: "Home" })
   await expect(home).toBeVisible()
+  expect(await home.getByText("Home", { exact: true }).evaluate((label) => label.getBoundingClientRect().width)).toBeGreaterThanOrEqual(30)
   await takesTapsAtEdges(home)
   const project = crumbs.locator("[data-active-destination]")
   expect(await project.evaluate((label) => label.getBoundingClientRect().width)).toBeGreaterThanOrEqual(64)
