@@ -4,7 +4,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTitleRow, Dialog
 import { HoverHint } from "../components/ui/truncated-text"
 import { ProjectBadge } from "../components/workspace/ProjectBadge"
 import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
-import { formatSidebarAgeLabel } from "../lib/formatters"
+import { formatAgoLabel } from "../lib/formatters"
 import {
   countSessionsByFilter,
   sessionFilterLabel,
@@ -148,7 +148,7 @@ function providerLabel(entry: SessionEntry): string | null {
 }
 
 export function SessionListRow({ entry, nowMs, muted, density = "comfortable", onOpen }: { entry: SessionEntry; nowMs: number; muted: boolean; density?: SessionDensity; onOpen: (chatId: string) => void }) {
-  const age = formatSidebarAgeLabel(entry.activityAt, nowMs)
+  const age = formatAgoLabel(entry.activityAt, nowMs)
   const provider = providerLabel(entry)
   return (
     <button

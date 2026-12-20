@@ -1,4 +1,4 @@
-import { formatSidebarAgeLabel } from "../../lib/formatters"
+import { formatAgoLabel } from "../../lib/formatters"
 import type { ProjectActivity } from "../../lib/sessionIndex"
 
 export interface DirectoryProject {
@@ -16,7 +16,5 @@ export function sessionCountLabel(count: number): string {
 
 export function lastActivityLabel(activity: ProjectActivity, nowMs: number): string {
   if (activity.lastActivityAt === null) return "New"
-  const age = formatSidebarAgeLabel(activity.lastActivityAt, nowMs)
-  if (age === null) return "New"
-  return age === "now" ? "Just now" : `${age} ago`
+  return formatAgoLabel(activity.lastActivityAt, nowMs) ?? "New"
 }

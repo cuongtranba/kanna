@@ -306,7 +306,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
         <textarea
           ref={fieldRef}
           aria-label="What should the session do?"
-          placeholder={chosen ? `What should the session in ${chosen.label} do?` : "What would you like to work on?"}
+          placeholder="What would you like to work on?"
           autoFocus={autoFocus && chosen !== null}
           value={draft.text}
           onChange={(event) => editDraft(owner, event.target.value)}

@@ -83,7 +83,7 @@ test("a project whose folder was deleted is marked Folder missing in the directo
     await expect(page.getByRole("heading", { level: 1, name: "rallium" })).toBeVisible()
     const composer = page.getByRole("region", { name: "Start a session" })
     await expect(composer.getByRole("status")).toHaveText("~/work/rallium is missing or is not a folder. Your text is kept. Restore the folder and try again.")
-    const draft = page.getByPlaceholder(/What should the session in rallium do/)
+    const draft = composer.getByRole("textbox", { name: "What should the session do?" })
     await draft.fill("Untangle the flaky contact test")
     await composer.getByRole("button", { name: "Start and send", exact: true }).click()
     await expect(composer.getByRole("button", { name: "Start and send", exact: true })).toBeEnabled()

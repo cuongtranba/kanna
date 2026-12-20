@@ -259,7 +259,7 @@ Shadows appear only as a response to *state*: focus rings, dialog overlays, and 
 ### Inputs / Fields
 
 - **Style:** Paper background, Soft Edge 1px border, `rounded-md`, 8×12 padding.
-- **Focus:** border shifts to Ring color; subtle 1px focus ring outside the border, no glow.
+- **Focus:** a text field (`Input`) shows the platform focus ring, `outline: -webkit-focus-ring-color auto 1px`, as the reference prototype does for its inputs; the ring follows the 9px radius. Buttons and selects keep the 2px brand ring.
 - **Error:** border shifts to Kanna Coral, helper text in Coral with icon prefix.
 - **Mobile:** font-size 16px enforced globally to prevent iOS zoom.
 
