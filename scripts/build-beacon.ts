@@ -17,12 +17,13 @@ function selectTargets(argv: readonly string[]): readonly BeaconReleaseTarget[] 
   return [host]
 }
 
+export function compileArgv(target: BeaconReleaseTarget, outfile: string): readonly string[] {
+  return ["bun", "build", "--compile", "--trim", `--target=${target.bunTarget}`, `--outfile=${outfile}`, ENTRY]
+}
+
 async function compile(target: BeaconReleaseTarget): Promise<boolean> {
   const outfile = join(OUT_DIR, target.asset)
-  const child = Bun.spawn(
-    ["bun", "build", "--compile", `--target=${target.bunTarget}`, `--outfile=${outfile}`, ENTRY],
-    { stdin: "ignore", stdout: "inherit", stderr: "inherit" },
-  )
+  const child = Bun.spawn([...compileArgv(target, outfile)], { stdin: "ignore", stdout: "inherit", stderr: "inherit" })
   const code = await child.exited
   if (code !== 0) {
     process.stderr.write(`build-beacon: ${target.bunTarget} failed with exit code ${code}\n`)
@@ -53,4 +54,4 @@ async function main(): Promise<number> {
   return failed ? 1 : 0
 }
 
-process.exitCode = await main()
+if (import.meta.main) process.exitCode = await main()

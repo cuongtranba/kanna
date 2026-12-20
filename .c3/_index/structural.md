@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:a5c1f2c01e0518db04175e762c21be010bee355e661ad26b8ff093d63cb1d162 -->
+<!-- hash: sha256:42029f3af6ff5496e35e5cec7fd4ffce4c9b60bcc6e815b2b64e2613e0503f9e -->
 
 ## c3-0 — Kanna (system)
 
@@ -314,7 +314,7 @@ files: src/server/genui/*.ts, src/server/turn-end-guard.ts, src/server/ws-router
 ## c3-241 — beacon-daemon (component)
 container: c3-2 | context: c3-0
 refs: ref-side-effect-adapter
-files: apps/beacon-desktop/**/*, apps/beacon-win7/**/*, scripts/beacon-desktop-icons.ts, scripts/build-beacon-desktop.ts, scripts/build-beacon.ts, src/beacon/activity.test.ts, src/beacon/activity.ts, src/beacon/desktop/**/*.ts, src/beacon/desktop/**/*.tsx, src/beacon/desktop/view/beacon-desktop.css, src/beacon/entry.adapter.ts, src/beacon/fs.adapter.test.ts, src/beacon/fs.adapter.ts, src/beacon/host-os.ts, src/beacon/http.ts, src/beacon/key-store.adapter.test.ts, src/beacon/key-store.adapter.ts, src/beacon/main.test.ts, src/beacon/main.ts, src/beacon/pair-client.adapter.ts, src/beacon/pairing.ts, src/beacon/paths.test.ts, src/beacon/paths.ts, src/beacon/ports.ts, src/beacon/runner.test.ts, src/beacon/runner.ts, src/beacon/self-update.adapter.test.ts, src/beacon/self-update.adapter.ts, src/beacon/self-update.test.ts, src/beacon/self-update.ts, src/beacon/session.test.ts, src/beacon/session.ts, src/beacon/shell.adapter.test.ts, src/beacon/shell.adapter.ts, src/beacon/state-store.adapter.ts, src/beacon/supervisor.test.ts, src/beacon/supervisor.ts, src/beacon/transfer.adapter.ts, src/beacon/transport.adapter.ts, src/beacon/version.test.ts, src/beacon/version.ts
+files: apps/beacon-desktop/**/*, apps/beacon-win7/**/*, scripts/beacon-desktop-icons.ts, scripts/build-beacon-desktop.ts, scripts/build-beacon.test.ts, scripts/build-beacon.ts, src/beacon/activity.test.ts, src/beacon/activity.ts, src/beacon/desktop/**/*.ts, src/beacon/desktop/**/*.tsx, src/beacon/desktop/view/beacon-desktop.css, src/beacon/entry.adapter.ts, src/beacon/fs.adapter.test.ts, src/beacon/fs.adapter.ts, src/beacon/host-os.ts, src/beacon/http.ts, src/beacon/key-store.adapter.test.ts, src/beacon/key-store.adapter.ts, src/beacon/main.test.ts, src/beacon/main.ts, src/beacon/pair-client.adapter.ts, src/beacon/pairing.ts, src/beacon/paths.test.ts, src/beacon/paths.ts, src/beacon/ports.ts, src/beacon/runner.test.ts, src/beacon/runner.ts, src/beacon/self-update.adapter.test.ts, src/beacon/self-update.adapter.ts, src/beacon/self-update.test.ts, src/beacon/self-update.ts, src/beacon/session.test.ts, src/beacon/session.ts, src/beacon/shell.adapter.test.ts, src/beacon/shell.adapter.ts, src/beacon/state-store.adapter.ts, src/beacon/supervisor.test.ts, src/beacon/supervisor.ts, src/beacon/transfer.adapter.ts, src/beacon/transport.adapter.ts, src/beacon/version.test.ts, src/beacon/version.ts
 
 ## c3-242 — remote-mcp (component)
 container: c3-2 | context: c3-0
@@ -1217,6 +1217,7 @@ apps/beacon-desktop/**/* → c3-241
 apps/beacon-win7/**/* → c3-241
 scripts/beacon-desktop-icons.ts → c3-241
 scripts/build-beacon-desktop.ts → c3-241
+scripts/build-beacon.test.ts → c3-241
 scripts/build-beacon.ts → c3-241
 src/beacon/activity.test.ts → c3-241
 src/beacon/activity.ts → c3-241

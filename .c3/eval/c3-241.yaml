@@ -31,6 +31,7 @@ code:
   - src/beacon/supervisor.ts
   - src/beacon/supervisor.test.ts
   - scripts/build-beacon.ts
+  - scripts/build-beacon.test.ts
   - src/beacon/desktop/**/*.ts
   - src/beacon/desktop/**/*.tsx
   - src/beacon/desktop/view/beacon-desktop.css
