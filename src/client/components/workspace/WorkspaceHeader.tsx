@@ -93,7 +93,7 @@ function CrumbItem({ crumb, current, iconOnlyWhenNarrow, besideMenu }: { crumb: 
   }
   return (
     <button type="button" onClick={crumb.onSelect} aria-current={current ? "page" : undefined} className={cn(HEADER_CRUMB_BUTTON_CLASS, inset, iconOnlyWhenNarrow && "@max-lg:min-w-11 @max-lg:justify-center")}>
-      <span className="flex min-w-0 items-center gap-[9px] max-gallery:-m-[7px] max-gallery:overflow-hidden max-gallery:rounded-[9px] max-gallery:p-[7px]">{content}</span>
+      <span className="pointer-events-none flex min-w-0 items-center gap-[9px] max-gallery:-m-[7px] max-gallery:overflow-hidden max-gallery:rounded-[9px] max-gallery:p-[7px]">{content}</span>
     </button>
   )
 }
