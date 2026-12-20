@@ -50,6 +50,8 @@ function parseSecretLines(text: string, field: SecretLinesField, saved: Record<s
   const lines = text.split("\n")
   const claimed = new Set<number>()
   const keptAt = new Map<number, [string, string]>()
+  const separator = SECRET_SEPARATOR[field]
+  const keyOf = (line: string) => line.slice(0, Math.max(0, line.indexOf(separator))).trim()
   const brokenBlocks: Array<[string, ReadonlySet<string>]> = []
   for (const [key, value] of Object.entries(saved)) {
     const block = secretLine(field, key, value).split("\n")
@@ -63,11 +65,10 @@ function parseSecretLines(text: string, field: SecretLinesField, saved: Record<s
   }
   const open = lines.map((line, index) => ({ line, index })).filter(({ line, index }) => !claimed.has(index) && line.trim().length > 0)
   for (const [key, blockLines] of brokenBlocks) {
-    if (open.some(({ line }) => blockLines.has(line))) {
+    if (open.some(({ line }) => blockLines.has(line) || keyOf(line) === key)) {
       return { problem: `${key} holds a value on several lines. Keep all of its lines as they are, or delete all of them to remove it.` }
     }
   }
-  const separator = SECRET_SEPARATOR[field]
   const entries: Record<string, string> = {}
   lines.forEach((line, index) => {
     const kept = keptAt.get(index)

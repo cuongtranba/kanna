@@ -28,6 +28,7 @@ async function seedMcpServers(home: string) {
     { id: "fixture-multiline-id", name: "fixture-multiline", transport: "stdio", command: "/usr/bin/false", args: [], env: MULTILINE_ENV, enabled: true, skills: true, createdAt: SEEDED_AT, updatedAt: SEEDED_AT },
     { id: "fixture-spaced-headers-id", name: "fixture-spaced-headers", transport: "http", url: "http://127.0.0.1:9/mcp", headers: SPACED_HEADERS, enabled: true, skills: true, createdAt: SEEDED_AT, updatedAt: SEEDED_AT },
     { id: "fixture-pem-edit-id", name: "fixture-pem-edit", transport: "stdio", command: "/usr/bin/false", args: [], env: EDIT_ENV, enabled: true, skills: true, createdAt: SEEDED_AT, updatedAt: SEEDED_AT },
+    { id: "fixture-pem-rewrite-id", name: "fixture-pem-rewrite", transport: "stdio", command: "/usr/bin/false", args: [], env: EDIT_ENV, enabled: true, skills: true, createdAt: SEEDED_AT, updatedAt: SEEDED_AT },
   ]
   await mkdir(join(home, ".kanna", "data"), { recursive: true })
   await writeFile(settingsPath(home), JSON.stringify({ ...existing, customMcpServers: servers }, null, 2))
@@ -275,6 +276,34 @@ test("editing one line of a stored multi-line env value or leaving part of it be
   await env.fill("FIXTURE_KEEP=fixture keep edited 0003")
   await page.getByRole("button", { name: "Save changes" }).click()
   await expect.poll(async () => (await storedServer("fixture-pem-edit")).env).toEqual({ FIXTURE_KEEP: "fixture keep edited 0003" })
+  expect((await storedServer("fixture-multiline")).env?.FIXTURE_PEM).toBe(MULTILINE_ENV.FIXTURE_PEM)
+})
+
+test("rewriting every line of a stored multi-line env value, or its key line together with the continuation that holds =, never turns a continuation into a new key: Save refuses with a message naming the key and writes nothing, and deleting the whole entry changes only that key", async ({ page }) => {
+  await openSection(page, "mcp-servers")
+  const before = await storedFiles()
+  await page.getByRole("button", { name: "Edit fixture-pem-rewrite" }).click()
+  await page.getByRole("button", { name: "Show values" }).click()
+  const env = page.getByRole("textbox", { name: ENV_LABEL })
+  const original = await env.inputValue()
+  const everyLine = original
+    .replace("-----BEGIN FIXTURE KEY-----", "-----BEGIN FIXTURE KEY 2-----")
+    .replace("fixture-fragment-not-real=fixture-tail-0003", "fixture-fragment-not-real=fixture-tail-0004")
+    .replace("-----END FIXTURE KEY-----", "-----END FIXTURE KEY 2-----")
+  const keyAndContinuation = original
+    .replace("-----BEGIN FIXTURE KEY-----", "-----BEGIN FIXTURE KEY 2-----")
+    .replace("fixture-fragment-not-real=fixture-tail-0003", "fixture-fragment-not-real=fixture-tail-0004")
+  for (const text of [everyLine, keyAndContinuation]) {
+    await env.fill(text)
+    await page.getByRole("button", { name: "Save changes" }).click()
+    await expect(page.getByRole("alert")).toContainText("FIXTURE_PEM")
+    await expect(env).toHaveValue(text)
+    expect(await storedFiles()).toEqual(before)
+  }
+
+  await env.fill(original.split("\n").filter((line) => line.startsWith("FIXTURE_KEEP=")).join("\n"))
+  await page.getByRole("button", { name: "Save changes" }).click()
+  await expect.poll(async () => (await storedServer("fixture-pem-rewrite")).env).toEqual({ FIXTURE_KEEP: EDIT_ENV.FIXTURE_KEEP })
   expect((await storedServer("fixture-multiline")).env?.FIXTURE_PEM).toBe(MULTILINE_ENV.FIXTURE_PEM)
 })
 
