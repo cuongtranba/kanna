@@ -7,6 +7,7 @@ import {
   normalizeDefaultProvider,
   normalizeProviderDefaults,
 } from "#shared/settings/provider-defaults.ts"
+import type { CustomModelEntry } from "#shared/provider-model-types.ts"
 
 describe("normalizeDefaultProvider", () => {
   test("accepts every agent provider and last_used is the fallback", () => {
@@ -32,6 +33,20 @@ describe("normalizeProviderDefaults", () => {
     expect(normalizeClaudePreference({ planMode: true }).planMode).toBe(true)
     expect(normalizeCodexPreference({ planMode: false }).planMode).toBe(false)
     expect(normalizeProviderDefaults({ openrouter: { planMode: true } }).openrouter.planMode).toBe(true)
+  })
+
+  test("a Codex preference with no model follows Codex's default, and an explicit model is kept", () => {
+    expect(createDefaultProviderDefaults().codex.model).toBe("")
+    expect(normalizeProviderDefaults(undefined).codex.model).toBe("")
+    expect(normalizeProviderDefaults({ codex: {} }).codex.model).toBe("")
+    expect(normalizeCodexPreference({ model: "" }).model).toBe("")
+    expect(normalizeCodexPreference({ model: "gpt-5.5" }).model).toBe("gpt-5.5")
+    expect(normalizeCodexPreference({ model: "gpt-5.3-codex" }).model).toBe("gpt-5.3-codex")
+  })
+
+  test("a Codex preference with no model takes the first custom Codex model when the user lists their own", () => {
+    const customModels: CustomModelEntry[] = [{ provider: "codex", id: "my-codex", label: "Mine", createdAt: 1, updatedAt: 1 }]
+    expect(normalizeCodexPreference({}, customModels).model).toBe("my-codex")
   })
 
   test("provider defaults saved before Antigravity existed load with its defaults", () => {

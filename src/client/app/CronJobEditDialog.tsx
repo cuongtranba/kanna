@@ -189,8 +189,9 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
 export function CronJobEditDialog(props: Props) {
   const defaults = useChatPreferencesStore((state) => state.providerDefaults)
   const customModels = useAppSettingsStore(selectCustomModels)
+  const providers = useProviderCatalog()
   return (
-    <CronJobEditStore.Provider init={{ job: props.job, defaults, customModels }}>
+    <CronJobEditStore.Provider init={{ job: props.job, defaults, customModels, providers }}>
       <CronJobEditForm {...props} />
     </CronJobEditStore.Provider>
   )

@@ -5,7 +5,6 @@ import {
   DEFAULT_ANTIGRAVITY_MODEL_OPTIONS,
   DEFAULT_CLAUDE_CHAT_MODEL,
   DEFAULT_CLAUDE_MODEL_OPTIONS,
-  DEFAULT_CODEX_CHAT_MODEL,
   DEFAULT_CODEX_MODEL_OPTIONS,
   DEFAULT_OPENROUTER_SDK_MODEL,
   isAntigravityReasoningEffort,
@@ -48,7 +47,7 @@ export function createDefaultProviderDefaults(): ChatProviderPreferences {
       planMode: false,
     },
     codex: {
-      model: DEFAULT_CODEX_CHAT_MODEL,
+      model: "",
       modelOptions: { ...DEFAULT_CODEX_MODEL_OPTIONS },
       planMode: false,
     },
@@ -105,7 +104,7 @@ export function normalizeCodexPreference(
     .find(isCodexReasoningEffort)
   const fastMode = value?.modelOptions?.fastMode
   return {
-    model: normalizeCodexModelId(stringOrUndefined(value?.model), undefined, customModels),
+    model: normalizeCodexModelId(stringOrUndefined(value?.model), "", customModels),
     modelOptions: {
       reasoningEffort: effort ?? DEFAULT_CODEX_MODEL_OPTIONS.reasoningEffort,
       fastMode: typeof fastMode === "boolean" ? fastMode : DEFAULT_CODEX_MODEL_OPTIONS.fastMode,
