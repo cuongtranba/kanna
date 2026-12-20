@@ -77,7 +77,7 @@ export function HomeView({
         <p className="text-sm">
           <button type="button" className={HELLO_LINK} onClick={() => setFilter(HOME_SCOPE, "needs_you")}>{attentionLine(counts.needs_you)}</button>
           {" \u00a0·\u00a0 "}
-          <button type="button" className={HELLO_LINK} onClick={() => setFilter(HOME_SCOPE, "running")}>{counts.running} running</button>
+          <button type="button" className={HELLO_LINK} onClick={() => setFilter(HOME_SCOPE, "running")}>{`${counts.running} running`}</button>
         </p>
       </div>
 
