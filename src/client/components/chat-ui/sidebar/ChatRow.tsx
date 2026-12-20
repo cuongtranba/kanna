@@ -204,7 +204,7 @@ function ChatRowImpl({
       type="button"
       className={cn(
         RAIL_BUTTON_CLASS,
-        "min-w-0 flex-1 focus-visible:-outline-offset-2 max-rail:min-h-11",
+        "min-w-0 flex-1 focus-visible:-outline-offset-2 pointer-coarse:min-h-11",
         isActive ? "font-[550] text-rail-text-active" : "text-rail-text",
         chat.unread && !isActive && "text-rail-text-active",
       )}
@@ -269,9 +269,9 @@ function ChatRowImpl({
         <div
           className={cn(
             "flex shrink-0 items-center rounded-r-[9px] pr-1",
-            "rail:absolute rail:inset-y-0 rail:right-0 rail:bg-inherit rail:pl-1",
+            "pointer-fine:absolute pointer-fine:inset-y-0 pointer-fine:right-0 pointer-fine:bg-inherit pointer-fine:pl-1",
             "transition-opacity duration-[var(--motion-quick)] motion-reduce:transition-none",
-            "rail:pointer-events-none rail:opacity-0 rail:group-hover:pointer-events-auto rail:group-hover:opacity-100 rail:focus-within:pointer-events-auto rail:focus-within:opacity-100",
+            "pointer-fine:pointer-events-none pointer-fine:opacity-0 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:opacity-100 pointer-fine:focus-within:pointer-events-auto pointer-fine:focus-within:opacity-100",
           )}
         >
           {chat.canFork ? (
