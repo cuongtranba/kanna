@@ -45,12 +45,26 @@ export function formatKeybindingInput(bindings: string[] | undefined) {
   return (bindings ?? []).join(", ")
 }
 
+const PRESSABLE_KEY = /^(?:[^\s+]|[a-z][a-z0-9]*)$/
+
+function isPressableBinding(binding: string): boolean {
+  const { modifiers, keys } = readBinding(binding)
+  const [key] = keys
+  if (key === undefined) return modifiers.ctrl || modifiers.meta || modifiers.alt || modifiers.shift
+  return keys.length === 1 && key.split(/\s+/).every((step) => PRESSABLE_KEY.test(step))
+}
+
 export function parseKeybindingInput(value: string) {
-  return value
+  const bindings = value
     .split(",")
     .map((binding) => binding.trim())
     .map((binding) => binding.toLowerCase())
     .filter(Boolean)
+  const unpressable = bindings.find((binding) => !isPressableBinding(binding))
+  if (unpressable !== undefined) {
+    throw new Error(`"${unpressable}" is not a shortcut that can be pressed. Join one key to its modifiers with +, like cmd+shift+j.`)
+  }
+  return bindings
 }
 
 type Modifier = "ctrl" | "meta" | "alt" | "shift"

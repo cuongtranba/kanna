@@ -178,3 +178,26 @@ test("Keybindings has no Cancel: an edited shortcut is written to keybindings.js
   await page.getByRole("textbox").first().blur()
   await expect.poll(async () => JSON.parse(await readFile(keybindings, "utf8")).toggleEmbeddedTerminal).toEqual(["cmd+j", "ctrl+`"])
 })
+
+test("a shortcut that cannot be pressed is refused with a message naming it and writes nothing, so the saved shortcuts stay as they were after a reload", async ({ page }) => {
+  const keybindings = join(started().kannaHome, ".kanna", "keybindings.json")
+  await openSection(page, "keybindings")
+  const field = page.getByRole("textbox").first()
+  await field.fill("cmd+shift+j")
+  await field.blur()
+  await expect.poll(async () => JSON.parse(await readFile(keybindings, "utf8")).toggleEmbeddedTerminal).toEqual(["cmd+shift+j"])
+  const saved = await readFile(keybindings, "utf8")
+  for (const typed of ["cmd+shift+j, not a shortcut!!", "cmd+@@", "ctrl+a+b"]) {
+    await field.fill(typed)
+    await field.blur()
+    await expect(page.getByRole("alert")).toContainText(typed.split(", ").at(-1) ?? typed)
+    expect(await readFile(keybindings, "utf8")).toBe(saved)
+  }
+  await page.reload()
+  await expect(page.getByRole("textbox").first()).toHaveValue("cmd+shift+j")
+  await expect(page.getByRole("alert")).toHaveCount(0)
+  await page.getByRole("textbox").first().fill("cmd+j, ctrl+`")
+  await page.getByRole("textbox").first().blur()
+  await expect.poll(async () => JSON.parse(await readFile(keybindings, "utf8")).toggleEmbeddedTerminal).toEqual(["cmd+j", "ctrl+`"])
+  await expect(page.getByRole("alert")).toHaveCount(0)
+})

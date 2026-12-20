@@ -130,7 +130,7 @@ export function KeybindingsSection({ state }: { state: KannaState }) {
   return (
     <div className="border-b border-border">
       {keybindingsError ? (
-        <div className="mb-4 rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+        <div role="alert" className="mb-4 rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {keybindingsError}
         </div>
       ) : null}
