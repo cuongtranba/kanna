@@ -44,6 +44,41 @@ test("every settings section opens at its own URL and from its group, and stays 
   await expect(page.getByRole("group", { name: "Connections" }).getByRole("button", { name: "Beacons", exact: true })).toHaveAttribute("aria-current", "page")
 })
 
+test("every settings section opens from the keyboard alone: Tab reaches its group button with a visible ring, Enter opens and selects it, and Tab then reaches the section's own controls", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  for (const [group, id, label] of SECTIONS) {
+    await page.goto(`${boot.baseUrl}/settings/general`)
+    await expect(page.getByRole("heading", { level: 1, name: "General" })).toBeVisible()
+    const target = page.getByRole("group", { name: group }).getByRole("button", { name: label, exact: true })
+    await page.locator("body").evaluate((body) => { body.tabIndex = -1; body.focus(); body.removeAttribute("tabindex") })
+    for (let step = 0; step < 200 && !(await target.evaluate((element) => element === document.activeElement)); step += 1) await page.keyboard.press("Tab")
+    await expect(target).toBeFocused()
+    expect(await target.evaluate((element) => element.matches(":focus-visible") && getComputedStyle(element).outlineStyle !== "none")).toBe(true)
+    await page.keyboard.press("Enter")
+    await expect(page).toHaveURL(`${boot.baseUrl}/settings/${id}`)
+    await expect(target).toHaveAttribute("aria-current", "page")
+    const heading = page.getByRole("heading", { level: 1, name: label, exact: true })
+    await expect(heading).toBeVisible()
+    const controls = await heading.evaluate((title) => {
+      let scroller = title.parentElement
+      while (scroller && getComputedStyle(scroller).overflowY !== "auto") scroller = scroller.parentElement
+      if (!scroller) return 0
+      return [...scroller.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, [tabindex]")].filter((element) => element.tabIndex >= 0 && !element.matches(":disabled") && element.getClientRects().length > 0).length
+    })
+    let reached = controls === 0
+    for (let step = 0; step < 40 && !reached; step += 1) {
+      await page.keyboard.press("Tab")
+      reached = await heading.evaluate((title) => {
+        let scroller = title.parentElement
+        while (scroller && getComputedStyle(scroller).overflowY !== "auto") scroller = scroller.parentElement
+        const active = document.activeElement
+        return active instanceof HTMLElement && Boolean(scroller?.contains(active)) && active.getClientRects().length > 0 && active.matches(":focus-visible")
+      })
+    }
+    expect(reached, `${label}: Tab reaches one of its ${controls} controls`).toBe(true)
+  }
+})
+
 test("on a phone, Home's one header holds the menu button that opens the workspace rail", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 390, height: 844 })
