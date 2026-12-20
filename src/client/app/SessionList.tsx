@@ -167,8 +167,7 @@ export function SessionListRow({ entry, nowMs, muted, density = "comfortable", o
           {entry.unread ? <span className="sr-only">Unread</span> : null}
         </span>
         <small className="mt-[3px] block truncate text-13 text-row-meta">
-          {entry.owner.label}
-          {provider ? ` \u00a0·\u00a0 ${provider}` : null}
+          {provider ? `${entry.owner.label} \u00a0·\u00a0 ${provider}` : entry.owner.label}
         </small>
       </span>
       {muted ? <BellOff aria-label="Silenced" className="size-3.5 shrink-0 text-muted-foreground" /> : null}
