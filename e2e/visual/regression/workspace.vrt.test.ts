@@ -26,7 +26,7 @@ for (const visualCase of VISUAL_CASES.filter((c) => isDialogState(c.state))) {
     mountVisualFrame(visualCase)
     await commands.kannaShow(fixture, visualCase)
     const report = await commands.kannaDialog()
-    expect(report).toEqual({ title: expect.any(String), scope: "dialog[" + String(report?.title) + "]", focusInside: true, focusVisible: true, focusRing: true, scrollTop: 0, insideViewport: true, tabStops: expect.any(Number), unreachableControls: [], tabEscapes: [], tabMissed: [], backgroundHits: [], backgroundFocusable: [], shellHidden: true })
+    expect(report).toEqual({ title: expect.any(String), scope: "dialog[" + String(report?.title) + "]", focusInside: true, focusVisible: true, focusRing: true, ringGaps: [], tabStrangers: [], restored: true, scrollTop: 0, insideViewport: true, tabStops: expect.any(Number), unreachableControls: [], tabEscapes: [], tabMissed: [], backgroundHits: [], backgroundFocusable: [], shellHidden: true })
     expect(report?.tabStops).toBeGreaterThan(1)
   })
 }

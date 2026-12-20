@@ -287,6 +287,95 @@ const baselineSize: BrowserCommand<[string], Viewport | null> = async (raw, name
   }
 }
 
+
+const RING_OUT = 6
+const RING_IN = 3
+
+async function focusRingGaps(context: PlaywrightCommandContext, frame: Frame): Promise<string[]> {
+  const focused = await frame.evaluateHandle(() => document.activeElement)
+  const box = await frame.evaluate(() => {
+    const active = document.activeElement
+    if (!(active instanceof HTMLElement) || active === document.body) return null
+    const rect = active.getBoundingClientRect()
+    const style = getComputedStyle(active)
+    const radius = Math.max(...["border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"].map((name) => Number.parseFloat(style.getPropertyValue(name)) || 0))
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, radius }
+  })
+  const host = await (await frame.frameElement()).boundingBox()
+  const viewport = context.page.viewportSize()
+  if (!box || !host || !viewport) {
+    await focused.dispose()
+    return ["no focused control"]
+  }
+  const left = Math.max(0, Math.floor(host.x + box.x - RING_OUT))
+  const top = Math.max(0, Math.floor(host.y + box.y - RING_OUT))
+  const clip = { x: left, y: top, width: Math.min(viewport.width, Math.ceil(host.x + box.x + box.width + RING_OUT)) - left, height: Math.min(viewport.height, Math.ceil(host.y + box.y + box.height + RING_OUT)) - top }
+  const shot = async () => (await context.page.screenshot({ clip, caret: "hide", animations: "disabled" })).toString("base64")
+  const withRing = await shot()
+  await frame.evaluate(async () => {
+    const active = document.activeElement
+    if (active instanceof HTMLElement) active.blur()
+    await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
+  })
+  const withoutRing = await shot()
+  await focused.evaluate((el) => {
+    if (el instanceof HTMLElement) el.focus()
+  })
+  await focused.dispose()
+  const edges = { left: host.x + box.x - left, top: host.y + box.y - top, right: host.x + box.x + box.width - left, bottom: host.y + box.y + box.height - top, radius: box.radius, out: RING_OUT, inset: RING_IN }
+  return await frame.evaluate(async ({ a, b, edges }) => {
+    const pixels = async (data: string) => {
+      const bitmap = await createImageBitmap(await (await fetch("data:image/png;base64," + data)).blob())
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+      const context2d = canvas.getContext("2d")
+      if (!context2d) throw new Error("no 2d context")
+      context2d.drawImage(bitmap, 0, 0)
+      return context2d.getImageData(0, 0, bitmap.width, bitmap.height)
+    }
+    const [one, two] = await Promise.all([pixels(a), pixels(b)])
+    const luminance = (data: Uint8ClampedArray, i: number) => {
+      const channel = (value: number) => {
+        const c = value / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      }
+      return 0.2126 * channel(data[i] ?? 0) + 0.7152 * channel(data[i + 1] ?? 0) + 0.0722 * channel(data[i + 2] ?? 0)
+    }
+    const differs = (x: number, y: number) => {
+      if (x < 0 || y < 0 || x >= one.width || y >= one.height) return false
+      const i = (y * one.width + x) * 4
+      const a = luminance(one.data, i)
+      const b = luminance(two.data, i)
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 3
+    }
+    const along = (from: number, to: number) => {
+      const start = Math.ceil(from + edges.radius)
+      const end = Math.floor(to - edges.radius)
+      if (end <= start) return [Math.round((from + to) / 2)]
+      return Array.from({ length: end - start }, (_, k) => start + k)
+    }
+    const band = (edge: number, inward: number) => {
+      const lo = Math.floor(inward > 0 ? edge - edges.out : edge - edges.inset)
+      const hi = Math.ceil(inward > 0 ? edge + edges.inset : edge + edges.out)
+      return Array.from({ length: hi - lo }, (_, k) => lo + k)
+    }
+    const sides = [
+      { name: "top", positions: along(edges.left, edges.right), cross: band(edges.top, 1), horizontal: true },
+      { name: "bottom", positions: along(edges.left, edges.right), cross: band(edges.bottom, -1), horizontal: true },
+      { name: "left", positions: along(edges.top, edges.bottom), cross: band(edges.left, 1), horizontal: false },
+      { name: "right", positions: along(edges.top, edges.bottom), cross: band(edges.right, -1), horizontal: false },
+    ]
+    return sides.flatMap((side) => {
+      const painted = side.positions.filter((p) => side.cross.some((q) => (side.horizontal ? differs(p, q) : differs(q, p)))).length
+      return painted === side.positions.length ? [] : [side.name + " " + String(painted) + "/" + String(side.positions.length)]
+    })
+  }, { a: withRing, b: withoutRing, edges })
+}
+
+const focusRingPaint: BrowserCommand<[], string[]> = async (raw) => {
+  const context = playwrightOf(raw)
+  return await focusRingGaps(context, await context.frame())
+}
+
 const kannaDialog: BrowserCommand<[], DialogReport | null> = async (raw) => {
   const context = playwrightOf(raw)
   const frame = await visualFrame(context)
@@ -316,25 +405,33 @@ const kannaDialog: BrowserCommand<[], DialogReport | null> = async (raw) => {
   })
   if (!opened) return null
   const initial = await frame.evaluateHandle(() => document.activeElement)
+  const scrolls = await frame.evaluateHandle(() => [document.documentElement, ...document.querySelectorAll("*")].filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).map((el) => ({ el, top: el.scrollTop, left: el.scrollLeft })))
+  const ringGaps = await focusRingGaps(context, frame)
+  const tabbable = await frame.evaluateHandle(() => {
+    const dialog = [...document.querySelectorAll("[role=dialog]")].filter((el) => el.closest("[aria-hidden='true'],[inert]") === null).at(-1)
+    return dialog ? [...dialog.querySelectorAll("*")].filter((el) => el instanceof HTMLElement && el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden") : []
+  })
   const focusStep = () =>
-    frame.evaluate(() => {
+    tabbable.evaluate((list) => {
       const dialog = [...document.querySelectorAll("[role=dialog]")].filter((el) => el.closest("[aria-hidden='true'],[inert]") === null).at(-1)
       const active = document.activeElement
-      const tabbable = dialog ? [...dialog.querySelectorAll("*")].filter((el) => el instanceof HTMLElement && el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden") : []
       const label = (el: Element | null) => (el ? el.tagName.toLowerCase() + "[" + (el.getAttribute("aria-label") ?? (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40)) + "]" : "none")
-      return { inside: dialog !== undefined && active !== null && dialog.contains(active), index: active ? tabbable.indexOf(active) : -1, label: label(active), all: tabbable.map(label) }
+      return { inside: dialog !== undefined && active !== null && dialog.contains(active), index: active ? list.indexOf(active) : -1, label: label(active), all: list.map(label) }
     })
   const start = await focusStep()
   const tabEscapes: string[] = []
+  const tabStrangers: string[] = []
   const reached = new Set<number>()
   for (const key of ["Tab", "Shift+Tab"]) {
     for (let step = 0; step < start.all.length + 2; step++) {
       await context.page.keyboard.press(key)
       const now = await focusStep()
       if (!now.inside) tabEscapes.push(key + " " + now.label)
+      else if (now.index < 0) tabStrangers.push(key + " " + now.label)
       if (now.index >= 0) reached.add(now.index)
     }
   }
+  await tabbable.dispose()
   const background = await frame.evaluate(() => {
     const dialog = [...document.querySelectorAll("[role=dialog]")].filter((el) => el.closest("[aria-hidden='true'],[inert]") === null).at(-1)
     const shell = document.querySelector(".kanna-behind-modal")
@@ -360,9 +457,20 @@ const kannaDialog: BrowserCommand<[], DialogReport | null> = async (raw) => {
   await initial.evaluate((el) => {
     if (el instanceof HTMLElement) el.focus()
   })
+  await scrolls.evaluate((list) => {
+    for (const entry of list) {
+      entry.el.scrollTop = entry.top
+      entry.el.scrollLeft = entry.left
+    }
+  })
+  const restored = await initial.evaluate((el, list) => document.activeElement === el && list.every((entry) => entry.el.scrollTop === entry.top && entry.el.scrollLeft === entry.left), scrolls)
   await initial.dispose()
+  await scrolls.dispose()
   return {
     ...opened,
+    ringGaps,
+    tabStrangers,
+    restored,
     scope: layout.modalScope,
     tabStops: start.all.length,
     unreachableControls: layout.unreachableControls,
@@ -374,4 +482,4 @@ const kannaDialog: BrowserCommand<[], DialogReport | null> = async (raw) => {
   }
 }
 
-export const visualCommands = { kannaShow, referenceShow, baselineSize, kannaDialog }
+export const visualCommands = { kannaShow, referenceShow, baselineSize, kannaDialog, focusRingPaint }

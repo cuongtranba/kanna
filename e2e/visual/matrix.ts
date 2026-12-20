@@ -72,6 +72,9 @@ export interface DialogReport {
   focusInside: boolean
   focusVisible: boolean
   focusRing: boolean
+  ringGaps: string[]
+  tabStrangers: string[]
+  restored: boolean
   scrollTop: number
   insideViewport: boolean
   unreachableControls: string[]
@@ -102,6 +105,7 @@ declare module "vitest/browser" {
     referenceShow: (referenceUrl: string, visualCase: VisualCase) => Promise<Viewport>
     baselineSize: (name: string) => Promise<Viewport | null>
     kannaDialog: () => Promise<DialogReport | null>
+    focusRingPaint: () => Promise<string[]>
   }
 }
 
