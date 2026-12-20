@@ -115,7 +115,7 @@ export function SessionList({ scope, sessions, nowMs, title, mutedChatIds = NO_M
               className="group flex items-center gap-[7px] rounded-[8px] px-3 py-1.5 text-sm leading-[1.45] text-row-meta transition-colors hover:bg-hover hover:text-muted-foreground aria-pressed:bg-chip aria-pressed:font-[550] aria-pressed:text-tab-text-active aria-pressed:hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none max-roomy:whitespace-nowrap max-roomy:p-1.5 max-roomy:text-13 max-roomy:leading-[1.45]"
             >
               {sessionFilterLabel(option)}
-              <small className="text-xs leading-[1.45] tabular-nums text-row-meta group-hover:text-muted-foreground group-aria-pressed:text-muted-foreground max-roomy:hidden">{counts[option]}</small>
+              <small className="text-xs leading-[1.45] text-row-meta group-hover:text-muted-foreground group-aria-pressed:text-muted-foreground max-roomy:hidden">{counts[option]}</small>
             </button>
           ))}
         </div>
@@ -174,7 +174,7 @@ export function SessionListRow({ entry, nowMs, muted, density = "comfortable", o
       {muted ? <BellOff aria-label="Silenced" className="size-3.5 shrink-0 text-muted-foreground" /> : null}
       {entry.row.hasProblem ? <TriangleAlert aria-label="Has a problem" className="size-3.5 shrink-0 text-warning-text" /> : null}
       <SessionStatus status={entry.status} />
-      <span className="w-[65px] shrink-0 text-right text-13 tabular-nums text-row-meta max-roomy:hidden">{age}</span>
+      <span className="w-[65px] shrink-0 text-right text-13 text-row-meta max-roomy:hidden">{age}</span>
     </button>
   )
 }
