@@ -76,7 +76,8 @@ function OpenSidebarButton() {
   )
 }
 
-function CrumbItem({ crumb, current, iconOnlyWhenNarrow }: { crumb: WorkspaceCrumb; current: boolean; iconOnlyWhenNarrow: boolean }) {
+function CrumbItem({ crumb, current, iconOnlyWhenNarrow, besideMenu }: { crumb: WorkspaceCrumb; current: boolean; iconOnlyWhenNarrow: boolean; besideMenu: boolean }) {
+  const inset = besideMenu ? "max-gallery:pl-[5px]" : undefined
   const content = (
     <>
       {crumb.icon ? <WorkspaceIcon name={crumb.icon} className={current ? "@max-[25rem]:hidden" : undefined} /> : null}
@@ -85,13 +86,13 @@ function CrumbItem({ crumb, current, iconOnlyWhenNarrow }: { crumb: WorkspaceCru
   )
   if (!crumb.onSelect) {
     return (
-      <span aria-current={current ? "page" : undefined} className="flex min-w-0 items-center gap-[9px] p-[7px]">
+      <span aria-current={current ? "page" : undefined} className={cn("flex min-w-0 items-center gap-[9px] p-[7px]", inset)}>
         {content}
       </span>
     )
   }
   return (
-    <button type="button" onClick={crumb.onSelect} aria-current={current ? "page" : undefined} className={cn(HEADER_CRUMB_BUTTON_CLASS, iconOnlyWhenNarrow && "@max-lg:min-w-11 @max-lg:justify-center")}>
+    <button type="button" onClick={crumb.onSelect} aria-current={current ? "page" : undefined} className={cn(HEADER_CRUMB_BUTTON_CLASS, inset, iconOnlyWhenNarrow && "@max-lg:min-w-11 @max-lg:justify-center")}>
       {content}
     </button>
   )
@@ -113,7 +114,7 @@ export function WorkspaceHeader({ crumbs, trailing, className }: WorkspaceHeader
         {crumbs.map((crumb, index) => (
           <span key={`${String(index)}:${crumb.label}`} className={cn("flex items-center gap-[9px] max-gallery:gap-1", index < crumbs.length - 1 ? cn("shrink-0", foldParents) : "min-w-0")}>
             {index > 0 ? <span aria-hidden className={cn("shrink-0", foldParents)}>/</span> : null}
-            <CrumbItem crumb={crumb} current={index === crumbs.length - 1} iconOnlyWhenNarrow={roomy && crumb.icon !== undefined && index < crumbs.length - 1} />
+            <CrumbItem crumb={crumb} current={index === crumbs.length - 1} iconOnlyWhenNarrow={roomy && crumb.icon !== undefined && index < crumbs.length - 1} besideMenu={index === 0} />
           </span>
         ))}
       </nav>
