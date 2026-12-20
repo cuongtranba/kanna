@@ -5,7 +5,7 @@ import type { KeybindingsSnapshot } from "../../shared/types"
 
 describe("parseKeybindingInput", () => {
   test("splits comma-separated values, trims whitespace, and lowercases", () => {
-    expect(parseKeybindingInput(" Cmd+J, Ctrl+` ,  ")).toEqual(["cmd+j", "ctrl+`"])
+    expect(parseKeybindingInput(" Cmd+J, Ctrl+` ,  ", "toggleEmbeddedTerminal")).toEqual(["cmd+j", "ctrl+`"])
   })
 })
 

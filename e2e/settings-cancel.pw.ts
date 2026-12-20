@@ -187,7 +187,7 @@ test("a shortcut that cannot be pressed is refused with a message naming it and 
   await field.blur()
   await expect.poll(async () => JSON.parse(await readFile(keybindings, "utf8")).toggleEmbeddedTerminal).toEqual(["cmd+shift+j"])
   const saved = await readFile(keybindings, "utf8")
-  for (const typed of ["cmd+shift+j, not a shortcut!!", "cmd+@@", "ctrl+a+b"]) {
+  for (const typed of ["cmd+shift+j, not a shortcut!!", "cmd+@@", "ctrl+a+b", "cmd+alt"]) {
     await field.fill(typed)
     await field.blur()
     await expect(page.getByRole("alert")).toContainText(typed.split(", ").at(-1) ?? typed)

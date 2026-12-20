@@ -19,7 +19,7 @@ import type { KannaState } from "./useKannaState"
 function buildKeybindingPayload(source: Record<string, string>): Record<KeybindingAction, string[]> {
   const drafted: Partial<Record<KeybindingAction, string[]>> = {}
   for (const action of KEYBINDING_ACTIONS) {
-    drafted[action] = parseKeybindingInput(source[action] ?? "")
+    drafted[action] = parseKeybindingInput(source[action] ?? "", action)
   }
   return { ...DEFAULT_KEYBINDINGS, ...drafted }
 }

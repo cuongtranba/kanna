@@ -47,20 +47,22 @@ export function formatKeybindingInput(bindings: string[] | undefined) {
 
 const PRESSABLE_KEY = /^(?:[^\s+]|[a-z][a-z0-9]*)$/
 
-function isPressableBinding(binding: string): boolean {
+const DIGIT_PREFIX_ACTIONS: ReadonlySet<KeybindingAction> = new Set<KeybindingAction>(["jumpToSidebarChat", "jumpToPaneTab"])
+
+function isPressableBinding(binding: string, action: KeybindingAction): boolean {
   const { modifiers, keys } = readBinding(binding)
   const [key] = keys
-  if (key === undefined) return modifiers.ctrl || modifiers.meta || modifiers.alt || modifiers.shift
+  if (key === undefined) return DIGIT_PREFIX_ACTIONS.has(action) && (modifiers.ctrl || modifiers.meta || modifiers.alt || modifiers.shift)
   return keys.length === 1 && key.split(/\s+/).every((step) => PRESSABLE_KEY.test(step))
 }
 
-export function parseKeybindingInput(value: string) {
+export function parseKeybindingInput(value: string, action: KeybindingAction) {
   const bindings = value
     .split(",")
     .map((binding) => binding.trim())
     .map((binding) => binding.toLowerCase())
     .filter(Boolean)
-  const unpressable = bindings.find((binding) => !isPressableBinding(binding))
+  const unpressable = bindings.find((binding) => !isPressableBinding(binding, action))
   if (unpressable !== undefined) {
     throw new Error(`"${unpressable}" is not a shortcut that can be pressed. Join one key to its modifiers with +, like cmd+shift+j.`)
   }
