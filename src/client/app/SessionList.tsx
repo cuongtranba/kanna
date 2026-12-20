@@ -158,7 +158,7 @@ export function SessionListRow({ entry, nowMs, muted, density = "comfortable", o
       className={cn("flex w-full min-w-0 items-center gap-3.5 rounded-none border-b border-border px-[5px] text-left text-sm leading-[1.45] text-foreground transition-colors hover:bg-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none max-roomy:gap-[9px]", ROW_PADDING[density])}
     >
       <ProjectBadge projectId={entry.owner.projectId} className="max-roomy:size-[31px]" />
-      <span className="mr-auto block min-w-0">
+      <span className="block min-w-0">
         <span className="flex min-w-0 items-center gap-1.5">
           <strong className={cn("truncate text-15 leading-[1.45] max-roomy:text-sm", entry.unread ? "font-semibold" : "font-medium")}>{entry.title}</strong>
           {entry.pinnedAt !== null ? <><WorkspaceIcon name="pin" className="size-3.5 shrink-0 text-muted-foreground" /><span className="sr-only">Pinned</span></> : null}
@@ -170,6 +170,7 @@ export function SessionListRow({ entry, nowMs, muted, density = "comfortable", o
           {provider ? `${entry.owner.label} \u00a0·\u00a0 ${provider}` : entry.owner.label}
         </small>
       </span>
+      <span aria-hidden className="ml-auto" />
       {muted ? <BellOff aria-label="Silenced" className="size-3.5 shrink-0 text-muted-foreground" /> : null}
       {entry.row.hasProblem ? <TriangleAlert aria-label="Has a problem" className="size-3.5 shrink-0 text-warning-text" /> : null}
       <SessionStatus status={entry.status} />
