@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { DEFAULT_KEYBINDINGS } from "../shared/types"
@@ -145,6 +145,38 @@ describe("KeybindingsManager", () => {
     expect(JSON.parse(await Bun.file(filePath).text())).toEqual(snapshot.bindings)
 
     manager.dispose()
+  })
+
+  test("concurrent writes leave exactly the last payload on disk as complete JSON, matching the snapshot", async () => {
+    const filePath = await createTempFilePath()
+    const manager = new KeybindingsManager(filePath)
+    await manager.initialize()
+    const letter = (index: number) => String.fromCharCode(97 + (index % 26))
+    const payloads = Array.from({ length: 40 }, (_, index) => ({
+      toggleEmbeddedTerminal: index % 2 === 0
+        ? Array.from({ length: 30 }, (_, step) => `cmd+shift+${letter(step)}`)
+        : [`cmd+${letter(index)}`],
+    }))
+
+    await Promise.all(payloads.map((bindings) => manager.write(bindings)))
+
+    const last = normalizeKeybindings(payloads[payloads.length - 1], filePath).bindings
+    expect(JSON.parse(await readFile(filePath, "utf8"))).toEqual(last)
+    expect(manager.getSnapshot().bindings).toEqual(last)
+    manager.dispose()
+  })
+
+  test("a write that cannot replace the file rejects, leaves no temporary file behind, and does not block the next write", async () => {
+    const filePath = await createTempFilePath()
+    await mkdir(path.join(filePath, "occupied"), { recursive: true })
+    const manager = new KeybindingsManager(filePath)
+
+    await expect(manager.write({ toggleEmbeddedTerminal: ["cmd+k"] })).rejects.toThrow()
+    expect(await readdir(path.dirname(filePath))).toEqual(["keybindings.json"])
+
+    await rm(filePath, { recursive: true })
+    await manager.write({ toggleEmbeddedTerminal: ["cmd+k"] })
+    expect(JSON.parse(await readFile(filePath, "utf8")).toggleEmbeddedTerminal).toEqual(["cmd+k"])
   })
 
   test("uses the runtime profile for the default keybindings path", () => {
