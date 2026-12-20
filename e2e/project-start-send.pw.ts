@@ -97,6 +97,38 @@ test("Start and send, by keyboard and by touch, starts the session in its own sa
   }
 })
 
+test("by keyboard the rail's New session inside a project explains that nothing runs until you send and creates one empty chat in that project without sending anything", async ({ browser }) => {
+  test.setTimeout(120_000)
+  const kanna = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) }, agent: "fixture" })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    await page.goto(kanna.baseUrl)
+    await page.waitForSelector("[data-sidebar]", { state: "attached" })
+    const sessions = fixtureSessions(0)
+    const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: sessions.map((session) => session.id) }))
+    expect(imported.result?.results ?? []).toHaveLength(sessions.length)
+    await page.goto(`${kanna.baseUrl}/projects`)
+    const alphaId = await projectIdOf(page, "~/work/alpha/kanna-app")
+    expect(alphaId).not.toBe("")
+    const before = await createdChatProjects(kanna.kannaHome)
+    const promptsBefore = (await fixtureAgentPrompts(kanna.kannaHome)).length
+    await openProject(page, "~/work/alpha/kanna-app", "click")
+    const rail = page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: /^New session in / })
+    await expect(rail).toHaveCount(1)
+    await expect(rail).toContainText("New session")
+    await rail.focus()
+    await expect(page.getByRole("tooltip")).toContainText("Nothing runs until you send.")
+    await expect(rail).toHaveAccessibleDescription(/Nothing runs until you send\./)
+    await page.keyboard.press("Enter")
+    await expect(page).toHaveURL(/\/chat\//)
+    await expect.poll(() => createdChatProjects(kanna.kannaHome)).toEqual([...before, alphaId])
+    expect((await fixtureAgentPrompts(kanna.kannaHome)).length).toBe(promptsBefore)
+    await page.close()
+  } finally {
+    await kanna.stop()
+  }
+})
+
 test("on a phone at 390 and 320 px the Start composer's Add project, project, agent and send controls each take taps across at least 44 px inside the card without covering each other", async ({ browser }) => {
   test.setTimeout(120_000)
   const kanna = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) }, agent: "fixture" })

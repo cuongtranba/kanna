@@ -77,7 +77,7 @@ describe("RailPrimaryNav", () => {
     expect(open).toMatch(/plugin-sidebar-item:hello:main"[^>]*bg-selected font-\[550\]/)
   })
 
-  test("inside a project the create-now action is named Create empty session in that project and creates exactly one chat there; elsewhere it is New session, choose a project", async () => {
+  test("inside a project New session names that project and creates exactly one chat there; elsewhere it is New session, choose a project", async () => {
     const created: string[] = []
     const inProject = (
       <MemoryRouter>
@@ -95,7 +95,7 @@ describe("RailPrimaryNav", () => {
     try {
       const first = container.querySelector('nav[aria-label="Workspace"] button')
       if (!(first instanceof HTMLButtonElement)) throw new Error("no create button")
-      expect(first.textContent).toBe("Create empty session in kanna-app · alpha")
+      expect(first.textContent).toBe("New session in kanna-app · alpha")
       await act(async () => first.click())
       expect(created).toEqual(["p-alpha"])
     } finally {

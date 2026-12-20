@@ -32,11 +32,12 @@ interface RailNavButtonProps {
   primary?: boolean
   trailing?: ReactNode
   className?: string
+  hint?: string
   onClick: () => void
 }
 
-function RailNavButton({ icon, label, active = false, detail, primary = false, trailing, className, onClick }: RailNavButtonProps) {
-  return (
+function RailNavButton({ icon, label, active = false, detail, primary = false, trailing, className, hint, onClick }: RailNavButtonProps) {
+  const button = (
     <button
       type="button"
       aria-current={active ? "page" : undefined}
@@ -48,6 +49,7 @@ function RailNavButton({ icon, label, active = false, detail, primary = false, t
       {trailing}
     </button>
   )
+  return hint ? <HoverHint label={hint} side="right">{button}</HoverHint> : button
 }
 
 function BindingHint({ keybindings, action, isMac, onPrimary = false }: { keybindings: KeybindingsSnapshot | null; action: KeybindingAction; isMac: boolean; onPrimary?: boolean }) {
@@ -106,8 +108,9 @@ export function RailPrimaryNav({ keybindings, pluginItems, currentProject, onCre
     <nav aria-label="Workspace" className="flex shrink-0 flex-col gap-[3px]">
       <RailNavButton
         icon={<WorkspaceIcon name="plus" />}
-        label={currentProject ? "Create empty session" : "New session"}
+        label="New session"
         detail={currentProject ? ` in ${currentProject.label}` : ", choose a project"}
+        hint={currentProject ? `Creates an empty session in ${currentProject.label}. Nothing runs until you send.` : undefined}
         primary
         onClick={newSession}
         trailing={<BindingHint keybindings={keybindings} action="createChatInCurrentProject" isMac={isMac} onPrimary />}
