@@ -1255,7 +1255,7 @@
     backdrop-filter: blur(4px);
   }
 
-  body > :has(.kanna-dialog-overlay[data-backdrop-blur="dim-layer"][data-state="open"]) ~ * .kanna-dialog-overlay[data-backdrop-blur="dim-layer"],
+  .kanna-dialog-overlay[data-backdrop-blur="dim-layer"][data-state="open"] ~ .kanna-dialog-overlay[data-backdrop-blur="dim-layer"],
   body:has(.kanna-dialog-overlay[data-state="open"]:not([data-backdrop-blur="dim-layer"])) .kanna-dialog-overlay[data-backdrop-blur="dim-layer"] {
     backdrop-filter: none;
   }
