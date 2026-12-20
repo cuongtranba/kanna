@@ -94,7 +94,7 @@ const DialogContent = React.forwardRef<
     openerRef.current = null
     onCloseAutoFocus?.(event)
     if (event.defaultPrevented) return
-    if (domAdapter.returnFocus([returnFocusRef?.current, opener])) event.preventDefault()
+    if (domAdapter.returnFocus([returnFocusRef?.current, opener]) || opener !== null) event.preventDefault()
   }
   return (
   <DialogPortal>

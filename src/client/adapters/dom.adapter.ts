@@ -6,6 +6,7 @@ import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE, FOCUS_IDENTITY_ATTRIBUTE } from "../li
 
 const POINTER_INVOKER_SELECTOR = "button,a[href],input,select,textarea,summary,[role=button],[tabindex]"
 let pointerPress: { element: HTMLElement | null; focusedBefore: Element | null; clicked: boolean } | null = null
+let usedDrawerOpener: HTMLElement | null = null
 
 if (typeof document !== "undefined") {
   document.addEventListener("pointerdown", (event) => {
@@ -19,6 +20,10 @@ if (typeof document !== "undefined") {
     setTimeout(() => {
       if (pointerPress === press) pointerPress = null
     }, 0)
+  }, true)
+  document.addEventListener("click", (event) => {
+    const opener = event.target instanceof Element ? event.target.closest(`[${DRAWER_OPENER_ATTRIBUTE}]`) : null
+    if (opener instanceof HTMLElement) usedDrawerOpener = opener
   }, true)
   for (const type of ["keydown", "pointercancel"]) {
     document.addEventListener(type, () => {
@@ -42,6 +47,10 @@ function focusIfAble(element: Element): boolean {
   return document.activeElement === element
 }
 
+function stillOwnedBy(target: FocusReturnTarget): boolean {
+  return target.element.getAttribute(FOCUS_IDENTITY_ATTRIBUTE) === target.identity
+}
+
 function describeFocusTarget(element: HTMLElement): FocusReturnTarget {
   return { element, identity: element.getAttribute(FOCUS_IDENTITY_ATTRIBUTE), inDrawer: element.closest(`[${DRAWER_ATTRIBUTE}]`) !== null }
 }
@@ -63,9 +72,16 @@ function livesInDrawer(target: FocusReturnTarget): boolean {
   return target.inDrawer || sameIdentity(target, `[${DRAWER_ATTRIBUTE}] `).length > 0
 }
 
+function drawerOpener(): HTMLElement | null {
+  if (usedDrawerOpener !== null && canTakeFocus(usedDrawerOpener)) return usedDrawerOpener
+  const [only, ...others] = [...document.querySelectorAll(`[${DRAWER_OPENER_ATTRIBUTE}]`)].filter(canTakeFocus)
+  return only !== undefined && others.length === 0 ? only : null
+}
+
 function focusDrawerOpenerFor(target: FocusReturnTarget): boolean {
   if (!livesInDrawer(target)) return false
-  return [...document.querySelectorAll(`[${DRAWER_OPENER_ATTRIBUTE}]`)].some(focusIfAble)
+  const opener = drawerOpener()
+  return opener !== null && focusIfAble(opener)
 }
 
 declare global {
@@ -174,9 +190,7 @@ export const domAdapter: DomPort = {
   },
 
   focusVisibleDrawerOpener(): void {
-    const opener = [...document.querySelectorAll(`[${DRAWER_OPENER_ATTRIBUTE}]`)]
-      .find((element) => element instanceof HTMLElement && element.getClientRects().length > 0)
-    if (opener instanceof HTMLElement) opener.focus()
+    drawerOpener()?.focus()
   },
 
   returnFocus(preferred: ReadonlyArray<FocusReturnTarget | HTMLElement | null | undefined>): boolean {
@@ -184,7 +198,7 @@ export const domAdapter: DomPort = {
       if (target instanceof HTMLElement) return [describeFocusTarget(target)]
       return target ? [target] : []
     })
-    return targets.some((target) => focusIfAble(target.element))
+    return targets.some((target) => stillOwnedBy(target) && focusIfAble(target.element))
       || targets.some(focusStandIn)
       || targets.some(focusDrawerOpenerFor)
   },

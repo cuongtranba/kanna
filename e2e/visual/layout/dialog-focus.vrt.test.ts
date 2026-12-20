@@ -266,3 +266,57 @@ test("closing, reopening and dismissing with Escape in quick succession returns 
   await expect.poll(() => document.querySelector("[role=dialog]")).toBeNull()
   await expect.poll(focusedOwner).toBe("session-1")
 })
+
+
+test("a still-connected opener node that now carries another owner's focus identity does not take focus back", async () => {
+  const page = (open: boolean, owner: string) => [h("section", { key: "s", "aria-label": "Project Alpha" }, h("button", { key: "row", type: "button", "data-owner": owner, [FOCUS_IDENTITY_ATTRIBUTE]: "rename:" + owner }, "Edit")), dialog("Rename session", open)]
+  render(page(false, "session-1"))
+  const opener = document.querySelector<HTMLButtonElement>("[data-owner='session-1']")
+  opener?.focus()
+  render(page(true, "session-1"))
+  render(page(true, "session-2"))
+  expect(document.querySelector("[data-owner='session-2']")).toBe(opener)
+  render(page(false, "session-2"))
+  await settled()
+  expect(focusedOwner()).not.toBe("session-2")
+})
+
+test("a reused opener node with another owner's identity yields to the one control that still carries the opener's identity", async () => {
+  const page = (open: boolean, reused: boolean) => [h("section", { key: "s", "aria-label": "Project Alpha" }, [owned("row", reused ? "rename:session-2" : "rename:session-1"), reused ? h("button", { key: "moved", type: "button", "data-owner": "session-1-moved", [FOCUS_IDENTITY_ATTRIBUTE]: "rename:session-1" }, "Edit") : null]), dialog("Rename session", open)]
+  render(page(false, false))
+  document.querySelector<HTMLButtonElement>("[data-owner='row']")?.focus()
+  render(page(true, false))
+  render(page(true, true))
+  render(page(false, true))
+  await expect.poll(focusedOwner).toBe("session-1-moved")
+})
+
+function drawerPage(open: boolean, rowPresent: boolean): ReactNode {
+  return [
+    h("header", { key: "pane-a" }, h("button", { type: "button", "data-owner": "opener-a", "data-drawer-opener": "" }, "Open sidebar")),
+    h("header", { key: "pane-b" }, h("button", { type: "button", "data-owner": "opener-b", "data-drawer-opener": "" }, "Open sidebar")),
+    h("aside", { key: "drawer", "data-drawer": "" }, rowPresent ? owned("row", "row:alpha") : null),
+    dialog("Rename session", open),
+  ]
+}
+
+test("a dialog opened from the drawer whose row is gone returns focus to the drawer opener that was used, not the first one on the page", async () => {
+  render(drawerPage(false, true))
+  await userEvent.click(document.querySelector("[data-owner='opener-b']") ?? document.body)
+  document.querySelector<HTMLButtonElement>("[data-owner='row']")?.focus()
+  render(drawerPage(true, true))
+  render(drawerPage(true, false))
+  render(drawerPage(false, false))
+  await expect.poll(focusedOwner).toBe("opener-b")
+})
+
+test("with several drawer openers and none of them used, a dialog whose drawer row is gone focuses none of them", async () => {
+  render(drawerPage(false, true))
+  document.querySelector<HTMLButtonElement>("[data-owner='row']")?.focus()
+  render(drawerPage(true, true))
+  render(drawerPage(true, false))
+  render(drawerPage(false, false))
+  await settled()
+  expect(focusedOwner()).not.toBe("opener-a")
+  expect(focusedOwner()).not.toBe("opener-b")
+})
