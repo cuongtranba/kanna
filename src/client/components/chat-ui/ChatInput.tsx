@@ -682,7 +682,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
                 contentEditable={
                   <ContentEditable
                     placeholder={
-                      <div className={cn("pointer-events-none absolute top-[5px] left-1.5 flex items-center gap-2 text-16 leading-[1.45] text-placeholder select-none", onScrollToLatest ? "right-11" : "right-1.5")}>
+                      <div className={cn("pointer-events-none absolute top-[5px] left-1.5 flex items-center gap-2 text-16 text-placeholder select-none", onScrollToLatest ? "right-11" : "right-1.5")}>
                         <span className="min-w-0 truncate">{placeholder}</span>
                         {previousPrompt ? (
                           <span className="hidden shrink-0 items-center gap-1 text-xs md:@md/composer:inline-flex">
