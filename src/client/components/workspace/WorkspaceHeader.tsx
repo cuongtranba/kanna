@@ -76,11 +76,11 @@ function OpenSidebarButton() {
   )
 }
 
-function CrumbItem({ crumb, current }: { crumb: WorkspaceCrumb; current: boolean }) {
+function CrumbItem({ crumb, current, iconOnlyWhenNarrow }: { crumb: WorkspaceCrumb; current: boolean; iconOnlyWhenNarrow: boolean }) {
   const content = (
     <>
       {crumb.icon ? <WorkspaceIcon name={crumb.icon} /> : null}
-      <span data-active-destination={current ? "" : undefined} className="min-w-0 line-clamp-1 break-all text-left">{crumb.label}</span>
+      <span data-active-destination={current ? "" : undefined} className={cn("min-w-0 line-clamp-1 break-all text-left", iconOnlyWhenNarrow && "@max-lg:sr-only")}>{crumb.label}</span>
     </>
   )
   if (!crumb.onSelect) {
@@ -91,7 +91,7 @@ function CrumbItem({ crumb, current }: { crumb: WorkspaceCrumb; current: boolean
     )
   }
   return (
-    <button type="button" onClick={crumb.onSelect} aria-current={current ? "page" : undefined} className={HEADER_CRUMB_BUTTON_CLASS}>
+    <button type="button" onClick={crumb.onSelect} aria-current={current ? "page" : undefined} className={cn(HEADER_CRUMB_BUTTON_CLASS, iconOnlyWhenNarrow && "@max-lg:min-w-11 @max-lg:justify-center")}>
       {content}
     </button>
   )
@@ -113,7 +113,7 @@ export function WorkspaceHeader({ crumbs, trailing, className }: WorkspaceHeader
         {crumbs.map((crumb, index) => (
           <span key={`${String(index)}:${crumb.label}`} className={cn("flex items-center gap-[9px] max-gallery:gap-1", index < crumbs.length - 1 ? cn("shrink-0", foldParents) : "min-w-0")}>
             {index > 0 ? <span aria-hidden className={cn("shrink-0", foldParents)}>/</span> : null}
-            <CrumbItem crumb={crumb} current={index === crumbs.length - 1} />
+            <CrumbItem crumb={crumb} current={index === crumbs.length - 1} iconOnlyWhenNarrow={roomy && crumb.icon !== undefined && index < crumbs.length - 1} />
           </span>
         ))}
       </nav>
