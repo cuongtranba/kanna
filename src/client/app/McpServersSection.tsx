@@ -21,7 +21,7 @@ import {
 import { MCP_OAUTH_DEFAULT_CALLBACK_PORT } from "../../shared/types"
 import type { McpServerConfig, McpServerInput, McpServerPatch, McpServerTransport } from "../../shared/types"
 import type { McpOAuthCompleteResult, McpOAuthStartResult } from "../../shared/mcp-types.schema"
-import { mcpOAuthFromDraft, mcpOAuthRedirectUriFromDraft, mcpServerInputFromDraft } from "../lib/mcpServerDraft"
+import { maskedSecretLines, mcpOAuthFromDraft, mcpOAuthRedirectUriFromDraft, mcpServerInputFromDraft, type SecretLinesField } from "../lib/mcpServerDraft"
 import { mcpServerNameIssue } from "../../shared/settings/validation"
 import type { KannaState } from "./useKannaState"
 import type { SectionEditing } from "../lib/sectionEditing"
@@ -117,6 +117,40 @@ export function McpServersSection(props: McpServersSectionProps) {
           />
         ))}
       </SettingsList>
+    </div>
+  )
+}
+
+function SecretLinesInput({ field, label, value, disabled, onChange }: {
+  field: SecretLinesField
+  label: string
+  value: string
+  disabled?: boolean
+  onChange: (event: ChangeEvent<HTMLTextAreaElement>) => void
+}) {
+  const revealed = useMcpServersSectionStore((s) => s.editorForm.revealed[field])
+  const revealSecretLines = useMcpServersSectionStore((s) => s.revealSecretLines)
+  const toggleRevealed = useCallback(() => revealSecretLines(field, !revealed), [field, revealSecretLines, revealed])
+  const masked = !revealed && value.length > 0
+  return (
+    <div className="grid gap-1.5">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">{label}</span>
+        {value.length > 0 ? (
+          <Button type="button" variant="ghost" size="sm" className="shrink-0" aria-pressed={revealed} onClick={toggleRevealed}>
+            {revealed ? "Hide values" : "Show values"}
+          </Button>
+        ) : null}
+      </div>
+      {masked ? (
+        <ul aria-label={`${label}, values hidden`} className="grid min-h-[78px] content-start gap-1 rounded-[9px] border border-input bg-background p-[11px] font-mono text-sm text-foreground">
+          {maskedSecretLines(value, field).map((line, index) => (
+            <li key={`${index}:${line}`} className="min-w-0 break-all">{line}</li>
+          ))}
+        </ul>
+      ) : (
+        <Textarea value={value} onChange={onChange} rows={3} className="font-mono text-sm" disabled={disabled} />
+      )}
     </div>
   )
 }
@@ -358,17 +392,12 @@ function McpServerEditor({
               className="font-mono text-sm"
             />
           </div>
-          <div className="grid gap-1.5">
-            <span className="text-xs font-medium text-foreground">
-              Env (KEY=value, one per line)
-            </span>
-            <Textarea
-              value={envText}
-              onChange={(e) => patchEditorForm({ envText: e.target.value })}
-              rows={3}
-              className="font-mono text-sm"
-            />
-          </div>
+          <SecretLinesInput
+            field="envText"
+            label="Env (KEY=value, one per line)"
+            value={envText}
+            onChange={(e) => patchEditorForm({ envText: e.target.value })}
+          />
           <div className="grid gap-1.5">
             <span className="text-xs font-medium text-foreground">
               cwd (optional)
@@ -400,14 +429,11 @@ function McpServerEditor({
             </p>
           ) : (
             <div className="grid gap-1.5">
-              <span className="text-xs font-medium text-foreground">
-                Headers (Key: value, one per line)
-              </span>
-              <Textarea
+              <SecretLinesInput
+                field="headersText"
+                label="Headers (Key: value, one per line)"
                 value={headersText}
                 onChange={(e) => patchEditorForm({ headersText: e.target.value })}
-                rows={3}
-                className="font-mono text-sm"
                 disabled={oauthEnabled}
               />
               {oauthEnabled && (

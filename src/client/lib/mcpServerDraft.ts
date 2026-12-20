@@ -21,6 +21,20 @@ export interface McpServerDraft {
   oauthCallbackPort: string
 }
 
+export type SecretLinesField = "envText" | "headersText"
+
+const SECRET_SEPARATOR: Record<SecretLinesField, "=" | ":"> = { envText: "=", headersText: ":" }
+
+const SECRET_MASK = "••••••••"
+
+export function maskedSecretLines(text: string, field: SecretLinesField): string[] {
+  const separator = SECRET_SEPARATOR[field]
+  return text.split("\n").filter((line) => line.trim().length > 0).map((line) => {
+    const index = line.indexOf(separator)
+    return index <= 0 ? SECRET_MASK : `${line.slice(0, index).trim()}${separator === ":" ? ": " : "="}${SECRET_MASK}`
+  })
+}
+
 export function mcpServerToDraft(config: McpServerConfig | null): McpServerDraft {
   if (config === null) {
     return { name: "", transport: "stdio", command: "", argsText: "", envText: "", cwd: "", url: "", headersText: "", oauthClientId: "", oauthClientSecret: "", oauthCallbackPort: "" }
@@ -120,7 +134,7 @@ export function mcpServerInputFromDraft(draft: McpServerDraft, oauth?: McpOAuthS
         .split("\n")
         .map((arg) => arg.trim())
         .filter((arg) => arg.length > 0),
-      env: parseKeyValueLines(draft.envText, "=", false),
+      env: parseKeyValueLines(draft.envText, SECRET_SEPARATOR.envText, false),
       cwd: draft.cwd || undefined,
     }
   }
@@ -128,7 +142,7 @@ export function mcpServerInputFromDraft(draft: McpServerDraft, oauth?: McpOAuthS
     name: draft.name,
     transport: draft.transport,
     url: draft.url,
-    headers: parseKeyValueLines(draft.headersText, ":", true),
+    headers: parseKeyValueLines(draft.headersText, SECRET_SEPARATOR.headersText, true),
     ...(oauth ? { oauth } : {}),
   }
 }
