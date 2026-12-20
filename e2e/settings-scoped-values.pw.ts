@@ -171,6 +171,53 @@ test("a revealed, edited and cancelled MCP env writes nothing to Kanna's stored 
   expect(await storedFiles()).toEqual(before)
 })
 
+const EXPLICIT_SAVE_SECTIONS = ["subagents", "instructions", "remote-mcp", "service-bus"]
+
+async function markEditableFields(page: Page): Promise<number> {
+  return await page.evaluate(() => {
+    const fields = [...document.querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=search]):not([type=password]):not(:disabled):not([role=searchbox]), textarea:not(:disabled)")]
+      .filter((field) => field.closest("nav,[data-sidebar],[role=dialog]") === null && field.getClientRects().length > 0)
+    for (const field of fields) field.setAttribute("data-e2e-editable", "")
+    return fields.length
+  })
+}
+
+for (const id of EXPLICIT_SAVE_SECTIONS) {
+  test(`unsaved edits in every ${id} field write nothing to Kanna's stored files and are gone after a reload`, async ({ page }) => {
+    await openSection(page, id)
+    const fields = page.locator("[data-e2e-editable]")
+    await expect.poll(() => markEditableFields(page)).toBeGreaterThan(0)
+    const shown = await fields.evaluateAll((elements) => elements.map((element) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement ? element.value : ""))
+    const before = await storedFiles()
+    for (const field of await fields.all()) {
+      if (!(await field.isVisible())) continue
+      await field.click()
+      await page.keyboard.press("End")
+      await page.keyboard.type((await field.getAttribute("type")) === "number" ? "7" : "z")
+    }
+    await page.reload()
+    await expect(page.locator("[aria-current=page]").first()).toBeVisible()
+    await expect.poll(() => markEditableFields(page)).toBe(shown.length)
+    await expect.poll(() => fields.evaluateAll((elements) => elements.map((element) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement ? element.value : ""))).toEqual(shown)
+    expect(await storedFiles()).toEqual(before)
+  })
+}
+
+test("a synthetic provider token is stored but never shown, before or after a reload: its row names it only by label and last four characters", async ({ page }) => {
+  const token = "fixture-provider-token-not-real-0000"
+  await openSection(page, "providers")
+  await page.getByRole("textbox", { name: "Token label" }).fill("Fixture token")
+  await page.getByLabel("Token or API key").fill(token)
+  await page.getByRole("button", { name: "Add token" }).click()
+  await expect(page.getByLabel("Token or API key")).toHaveValue("")
+  await expect.poll(() => filesHolding(token)).toHaveLength(1)
+  expect(await page.content()).not.toContain(token)
+  await page.reload()
+  await expect(page.getByText("Fixture token", { exact: true })).toBeVisible()
+  await expect(page.getByText("…0000", { exact: true })).toBeVisible()
+  expect(await page.content()).not.toContain(token)
+})
+
 test("an unsaved Global instructions edit is dropped by a reload while the saved text stays", async ({ page }) => {
   await openSection(page, "instructions")
   const field = page.getByRole("textbox", { name: "Global instructions" })
