@@ -69,7 +69,7 @@ export function ResultMessage({ message, onRetry, completedTurn = null, duration
   return (
     <>
       <div data-turn-outcome="completed" className={cn(CARD_BOX, "mt-0 flex flex-wrap items-center gap-x-[9px] gap-y-1")}>
-        <span className="flex min-w-0 items-center gap-[9px] px-2.5 py-2 text-sm leading-[1.45] text-foreground">
+        <span className="flex min-w-0 items-center gap-[9px] text-sm leading-[1.45] text-foreground">
           <WorkspaceIcon name="done" />
           Completed
         </span>
