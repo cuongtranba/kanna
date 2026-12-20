@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.131.1](https://github.com/cuongtranba/kanna/compare/v1.131.0...v1.131.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **beacon:** compile release beacons with --trim ([#1722](https://github.com/cuongtranba/kanna/issues/1722)) ([46f849c](https://github.com/cuongtranba/kanna/commit/46f849cfabfd26bc4fe5e8dd9584eb22afe21d83)), refs [#1717](https://github.com/cuongtranba/kanna/issues/1717)
+
 ## [1.131.0](https://github.com/cuongtranba/kanna/compare/v1.130.1...v1.131.0) (2026-12-19)
 
 
