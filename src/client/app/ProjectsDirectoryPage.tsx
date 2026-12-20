@@ -144,7 +144,7 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
           aria-describedby="directory-search-hint"
           placeholder="Find a project…"
           ref={searchRef}
-          className="m-0 min-w-0 flex-1 border-0 bg-transparent py-3 text-base leading-[20.3px] text-foreground outline-none placeholder:text-placeholder rail:text-sm [&::-webkit-search-cancel-button]:appearance-none"
+          className="m-0 min-w-0 flex-1 border-0 bg-transparent py-3 text-sm leading-[20.3px] text-foreground outline-none placeholder:text-placeholder [&::-webkit-search-cancel-button]:appearance-none"
         />
         {rawQuery === "" ? null : (
           <button
