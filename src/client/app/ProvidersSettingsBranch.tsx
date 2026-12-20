@@ -6,6 +6,7 @@ import {
   type ClaudeAutoCompactWindow,
 } from "#shared/settings/claude-auto-compact-window.ts"
 import {
+  resolvePreferredModel,
   CLAUDE_LIFECYCLE_DEFAULTS,
   isAgentProvider,
   type AgentProvider,
@@ -305,7 +306,7 @@ function ProviderDefaultRows({ state }: { state: Pick<KannaState, "handleWriteAp
             availableProviders={mergedProviders}
             selectedProvider="codex"
             showProviderPicker={false}
-            model={providerDefaults.codex.model}
+            model={resolvePreferredModel("codex", providerDefaults.codex.model, mergedProviders)}
             modelOptions={providerDefaults.codex.modelOptions}
             onModelChange={(_, model) => {
               handleModelChange("codex", model)

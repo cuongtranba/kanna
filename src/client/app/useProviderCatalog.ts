@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { withCustomProviders } from "#shared/custom-providers.ts"
-import { mergeCustomModels, PROVIDERS, withCodexModels, type OpenRouterModel, type ProviderCatalogEntry } from "#shared/types.ts"
+import { mergedProviderCatalog, withCodexModels, type OpenRouterModel, type ProviderCatalogEntry } from "#shared/types.ts"
 import { selectCustomModels, selectCustomProviders, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { selectCodexModels, useCodexModelsStore } from "#client/stores/codexModelsStore.ts"
 import { selectOpenRouterModels, useOpenRouterModelsStore } from "#client/stores/openrouterModelsStore.ts"
@@ -10,10 +10,7 @@ export function useProviderCatalog(): ProviderCatalogEntry[] {
   const customProviders = useAppSettingsStore(selectCustomProviders)
   const codexModels = useCodexModelsStore(selectCodexModels)
   return useMemo(
-    () => withCustomProviders(
-      mergeCustomModels(withCodexModels([...PROVIDERS], codexModels, customModels), customModels),
-      customProviders,
-    ),
+    () => withCustomProviders(mergedProviderCatalog(codexModels, customModels), customProviders),
     [customModels, customProviders, codexModels],
   )
 }

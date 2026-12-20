@@ -18,8 +18,8 @@ export function providerDefaultSelection(
   }
   if (provider === "codex") {
     const preference = preferences.codex
-    if (!preference?.model) return {}
-    return { model: preference.model, modelOptions: { codex: preference.modelOptions } }
+    const modelOptions = { codex: preference.modelOptions }
+    return preference.model ? { model: preference.model, modelOptions } : { modelOptions }
   }
   if (provider === "antigravity") {
     const preference = preferences.antigravity

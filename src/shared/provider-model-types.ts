@@ -394,6 +394,23 @@ export function withCodexModels(
   return providers.map((entry) => (entry.id === "codex" ? { ...entry, models: live.models, defaultModel: live.defaultModel } : entry))
 }
 
+export function resolvePreferredModel(
+  provider: AgentProvider,
+  preferredModel: string,
+  providers: readonly ProviderCatalogEntry[] = PROVIDERS,
+): string {
+  return preferredModel
+    || providers.find((entry) => entry.id === provider)?.defaultModel
+    || getProviderCatalog(provider).defaultModel
+}
+
+export function mergedProviderCatalog(
+  live: CodexModelCatalog | null,
+  customModels: readonly CustomModelEntry[],
+): ProviderCatalogEntry[] {
+  return mergeCustomModels(withCodexModels([...PROVIDERS], live, customModels), customModels)
+}
+
 export function isEndpointProvider(provider: AgentProvider): provider is "openrouter" | "custom" {
   return provider === "openrouter" || provider === "custom"
 }
