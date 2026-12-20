@@ -96,6 +96,78 @@ async function rowTop(page: Page, id: string): Promise<number | null> {
   }, id)
 }
 
+async function sampleRowFrames(page: Page, id: string, count: number) {
+  await page.evaluate(({ rowId, frames }) => {
+    const samples: Array<{ top: number | null, animations: number }> = []
+    Object.assign(window, { __rowFrames: samples })
+    const step = () => {
+      const row = document.querySelector(`[data-transcript-row-id="${CSS.escape(rowId)}"]`)
+      samples.push({ top: row ? row.getBoundingClientRect().top : null, animations: row ? row.getAnimations().length : 0 })
+      if (samples.length < frames) requestAnimationFrame(step)
+    }
+    step()
+  }, { rowId: id, frames: count })
+}
+
+async function sampledRowFrames(page: Page) {
+  return await page.evaluate(() => (Reflect.get(window, "__rowFrames") as Array<{ top: number | null, animations: number }> | undefined) ?? [])
+}
+
+async function exactRowTop(page: Page, id: string) {
+  return await page.evaluate((rowId) => document.querySelector(`[data-transcript-row-id="${CSS.escape(rowId)}"]`)?.getBoundingClientRect().top ?? null, id)
+}
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test(`regression: at ${viewport.width}px a page of older history landing above the row being read never replays that row's arrival slide, never moves it after the page lands, and leaves the composer where it was`, async ({ page }) => {
+    if (!boot) throw new Error("boot failed")
+    const heldHistory: string[] = []
+    let releaseHistory: () => void = () => {}
+    await page.routeWebSocket(/\/ws$/, (socket) => {
+      const server = socket.connectToServer()
+      let holding = true
+      socket.onMessage((message) => {
+        const text = typeof message === "string" ? message : message.toString()
+        if (holding && text.includes('"chat.loadHistory"')) {
+          heldHistory.push(text)
+          return
+        }
+        server.send(message)
+      })
+      releaseHistory = () => {
+        holding = false
+        for (const text of heldHistory.splice(0)) server.send(text)
+      }
+    })
+    await page.setViewportSize(viewport)
+    await page.goto(`${boot.baseUrl}/chat/${chatIds.get(LONG_TITLE)}`)
+    await expect(page.getByText(`Answer ${TURNS}: the rail keeps its spacing.`)).toBeVisible()
+    await expect.poll(async () => {
+      await scrollTranscriptToTop(page)
+      return heldHistory.length
+    }).toBeGreaterThan(0)
+    const oldestBefore = await oldestRenderedQuestion(page)
+    const anchor = await selectTopRow(page)
+    const topBefore = await exactRowTop(page, anchor.id)
+    const composer = page.getByRole("textbox", { name: "Chat input" })
+    const composerBefore = await composer.boundingBox()
+
+    await sampleRowFrames(page, anchor.id, 90)
+    releaseHistory()
+    await expect.poll(() => oldestRenderedQuestion(page)).toBeLessThan(oldestBefore)
+    await expect.poll(async () => (await sampledRowFrames(page)).length).toBe(90)
+
+    const frames = await sampledRowFrames(page)
+    expect(frames.filter((frame) => frame.animations > 0)).toEqual([])
+    const tops = frames.map((frame) => frame.top)
+    const positions = tops.filter((top, index) => index === 0 || top !== tops[index - 1])
+    expect(positions[0]).toBe(topBefore)
+    expect(positions.length).toBeLessThanOrEqual(2)
+    expect(await exactRowTop(page, anchor.id)).toBe(positions.at(-1))
+    expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe(anchor.text)
+    expect(await composer.boundingBox()).toEqual(composerBefore)
+  })
+}
+
 test("reading old turns while the agent streams, a prepend of older history keeps the row being read and its selection in place, and two session switches never jump to the tail", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   const kannaHome = boot.kannaHome
