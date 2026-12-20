@@ -17,7 +17,7 @@ const ROW_DETAIL = "block truncate text-13 text-muted-foreground"
 
 export const QUIET_BUTTON = "shrink-0 px-2.5 py-2 text-muted-foreground hover:text-foreground"
 
-export const EMPTY_NOTE = "my-[15px] text-15 leading-[1.65] text-muted-foreground"
+export const EMPTY_NOTE = "my-[15px] text-15 leading-[1.65] text-row-meta"
 
 type RowKeyHandler = (event: KeyboardEvent<HTMLElement>) => void
 
