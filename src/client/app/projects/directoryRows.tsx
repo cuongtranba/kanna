@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from "react"
+import type { KeyboardEvent, ReactNode, Ref } from "react"
 import { Star } from "lucide-react"
 import { StateMarkLabel } from "../../components/ui/state-mark"
 import { ProjectBadge } from "../../components/workspace/ProjectBadge"
@@ -29,10 +29,10 @@ function RowTile({ icon }: { icon: WorkspaceIconName }) {
   )
 }
 
-export function DirectorySectionHeading({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
+export function DirectorySectionHeading({ id, title, children, headingRef }: { id: string; title: string; children?: ReactNode; headingRef?: Ref<HTMLHeadingElement> }) {
   return (
     <div className="mt-[43px] mb-3.5 flex items-center gap-[9px] max-roomy:mt-[30px]">
-      <h2 id={id} className={cn(PAGE_SECTION_TITLE_CLASS, "truncate")}>{title}</h2>
+      <h2 id={id} ref={headingRef} tabIndex={-1} className={cn(PAGE_SECTION_TITLE_CLASS, "truncate focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand")}>{title}</h2>
       {children ? <span className="ml-auto flex shrink-0 items-center gap-1">{children}</span> : null}
     </div>
   )

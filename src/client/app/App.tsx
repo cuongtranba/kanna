@@ -30,6 +30,8 @@ import { QuickSwitcher } from "../components/quick-switcher/QuickSwitcher"
 import { AutomationsDialog } from "./rail/RailAutomationsDialog"
 import { displayedProject, workspaceCommands } from "./workspaceCommands"
 import { useQuickSwitcherHotkey } from "../hooks/useQuickSwitcherHotkey"
+import { useJumpToStacksHotkey } from "../hooks/useJumpToStacksHotkey"
+import { useProjectsDirectoryStore } from "../stores/projectsDirectoryStore"
 import { AppBootstrap } from "./AppBootstrap"
 import { SharePage } from "./share-view/SharePage"
 import { useKannaState } from "./useKannaState"
@@ -54,7 +56,7 @@ import { fetchAuthStatus, postAuthLogin, type AuthLoginOutcome, type AuthStatusR
 import { runDetached } from "../lib/runDetached"
 import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
 import { createChatKey, openProjectKey } from "../components/chat-ui/sidebar/sidebarPendingActions"
-import { chatPath, CHAT_ROUTE_PATTERN, PLUGIN_PAGE_ROUTE_PATTERN } from "../lib/paneTree"
+import { chatPath, CHAT_ROUTE_PATTERN, PLUGIN_PAGE_ROUTE_PATTERN, PROJECTS_PATH } from "../lib/paneTree"
 
 const drawerVisual = createDrawerVisual()
 
@@ -367,6 +369,11 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   const permissionsCurrentOverride = state.chatSnapshot?.runtime.policyOverride ?? null
 
   useQuickSwitcherHotkey(state.keybindings, dom)
+  const handleJumpToStacks = useCallback(() => {
+    useProjectsDirectoryStore.getState().revealStacks()
+    navigate(PROJECTS_PATH)
+  }, [navigate])
+  useJumpToStacksHotkey(state.keybindings, handleJumpToStacks, dom)
   const handleQuickSwitcherOpenChat = useCallback((chatId: string) => {
     navigate(chatPath(chatId))
   }, [navigate])

@@ -98,6 +98,8 @@ Settings → **Keybindings** → click any row to remap. Each action accepts one
 
 Binding syntax: `cmd+k`, `ctrl+shift+p`, `g s`. Supported modifiers: `cmd`/`meta`, `ctrl`/`control`, `alt`/`option`, `shift`.
 
+A space makes a sequence: for `g s`, press `g`, then `s` within one second. A sequence of bare keys never fires while you type in the composer, a terminal or any other input, and its first key still reaches the page. **Jump To Stacks** opens the Projects directory in the focused pane, clears its search and moves focus to the **Stacks** heading.
+
 Conflicts are flagged inline if two actions share a binding.
 
 ## Reset

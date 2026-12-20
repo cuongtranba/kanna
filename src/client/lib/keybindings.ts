@@ -168,6 +168,46 @@ export function resolveBoundCommand<Command>(
   return null
 }
 
+export const KEY_SEQUENCE_WINDOW_MS = 1000
+
+const MODIFIER_KEY_NAMES: ReadonlySet<string> = new Set(["shift", "control", "alt", "meta"])
+
+export interface KeySequenceProgress {
+  candidates: readonly string[]
+  matchedSteps: number
+  atMs: number
+}
+
+export interface KeySequenceStep {
+  progress: KeySequenceProgress | null
+  completed: boolean
+}
+
+const NO_SEQUENCE: KeySequenceStep = { progress: null, completed: false }
+
+function bindingSteps(binding: string): string[] {
+  return binding.trim().split(/\s+/).filter(Boolean)
+}
+
+function advanceCandidates(candidates: readonly string[], matchedSteps: number, event: KeyboardEvent): KeySequenceStep | null {
+  const advanced = candidates.filter((binding) => {
+    const step = bindingSteps(binding)[matchedSteps]
+    return step !== undefined && bindingMatchesEvent(step, event)
+  })
+  if (advanced.length === 0) return null
+  const stepsDone = matchedSteps + 1
+  if (advanced.some((binding) => bindingSteps(binding).length === stepsDone)) return { progress: null, completed: true }
+  return { progress: { candidates: advanced, matchedSteps: stepsDone, atMs: event.timeStamp }, completed: false }
+}
+
+export function advanceKeySequence(bindings: readonly string[], progress: KeySequenceProgress | null, event: KeyboardEvent): KeySequenceStep {
+  if (MODIFIER_KEY_NAMES.has(event.key.toLowerCase())) return { progress, completed: false }
+  const continued = progress !== null && event.timeStamp - progress.atMs <= KEY_SEQUENCE_WINDOW_MS
+    ? advanceCandidates(progress.candidates, progress.matchedSteps, event)
+    : null
+  return continued ?? advanceCandidates(bindings, 0, event) ?? NO_SEQUENCE
+}
+
 export function getBindingsForAction(
   snapshot: KeybindingsSnapshot | null,
   action: KeybindingAction

@@ -1,4 +1,4 @@
-import { useMemo, useRef, type KeyboardEvent } from "react"
+import { useEffect, useMemo, useRef, type KeyboardEvent } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { Button } from "../components/ui/button"
 import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
@@ -56,8 +56,11 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
   const setQuery = useProjectsDirectoryStore((store) => store.setQuery)
   const layout = useProjectsLayoutStore((store) => store.layout)
   const toggleLayout = useProjectsLayoutStore((store) => store.toggleLayout)
+  const stacksFocusPending = useProjectsDirectoryStore((store) => store.stacksFocusPending)
+  const stacksFocused = useProjectsDirectoryStore((store) => store.stacksFocused)
   const resultsRef = useRef<HTMLDivElement | null>(null)
   const searchRef = useRef<HTMLInputElement | null>(null)
+  const stacksHeadingRef = useRef<HTMLHeadingElement | null>(null)
   const query = rawQuery.trim().toLowerCase()
   const filtering = query !== ""
 
@@ -93,6 +96,12 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
     const next = event.key === "ArrowDown" ? Math.min(current + 1, rows.length - 1) : current - 1
     if (next >= 0) rows[next]?.focus()
   }
+
+  useEffect(() => {
+    if (!stacksFocusPending || !stacksHeadingRef.current) return
+    stacksHeadingRef.current.focus()
+    stacksFocused()
+  }, [stacksFocusPending, stacksFocused])
 
   const clearSearch = () => {
     setQuery("")
@@ -172,7 +181,7 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
 
         {filtering && shownStacks.length === 0 ? null : (
           <section aria-labelledby="directory-stacks-heading">
-            <DirectorySectionHeading id="directory-stacks-heading" title="Stacks">
+            <DirectorySectionHeading id="directory-stacks-heading" title="Stacks" headingRef={stacksHeadingRef}>
               <Button variant="ghost" size="none" disabled={offline} onClick={onCreateStack} className={QUIET_BUTTON}>New stack</Button>
             </DirectorySectionHeading>
             {shownStacks.length === 0 ? <p className={EMPTY_NOTE}>No stacks yet. A stack runs one session across several projects.</p> : null}
