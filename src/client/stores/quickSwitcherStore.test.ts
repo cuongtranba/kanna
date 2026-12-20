@@ -14,19 +14,6 @@ describe("quickSwitcherStore", () => {
     expect(state.query).toBe("")
   })
 
-  test("the automatic first-row highlight counts as moved only after the user moves it, and typing resets it", () => {
-    const state = useQuickSwitcherStore.getState
-    state().openSwitcher()
-    state().pinHighlight("a")
-    expect(state().highlightMoved).toBe(false)
-    state().moveHighlight(1, ["a", "b"])
-    expect(state().highlightMoved).toBe(true)
-    state().setQuery("k")
-    expect(state().highlightMoved).toBe(false)
-    state().setHighlight("b", 1)
-    expect(state().highlightMoved).toBe(true)
-  })
-
   test("toggling closes an open switcher", () => {
     useQuickSwitcherStore.getState().openSwitcher()
     useQuickSwitcherStore.getState().toggleSwitcher()

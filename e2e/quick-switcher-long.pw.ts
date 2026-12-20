@@ -69,26 +69,86 @@ test("holding ArrowDown through a long result list keeps exactly one highlighted
   await expect(page.getByRole("heading", { level: 2, name: targetTitle })).toBeVisible()
 })
 
-test("the automatic first result stays unpainted like the reference until the keyboard moves the highlight, and every moved highlight is painted", async ({ page }) => {
+async function paintedOptions(page: Page) {
+  return await page.getByRole("option").evaluateAll((rows) => rows.flatMap((row) => getComputedStyle(row).backgroundColor === "rgba(0, 0, 0, 0)" ? [] : [row.id]))
+}
+
+async function expectPaintedIsAnnounced(page: Page) {
+  const activeId = (await (await highlighted(page)).getAttribute("id")) ?? ""
+  expect(activeId).not.toBe("")
+  await expect.poll(() => paintedOptions(page)).toEqual([activeId])
+  return activeId
+}
+
+async function openSwitcher(page: Page) {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(boot.baseUrl)
   await page.waitForSelector("[data-sidebar]", { state: "attached" })
+  await page.mouse.move(0, 0)
   await page.keyboard.press("ControlOrMeta+k")
   await expect(page.getByRole("combobox")).toBeFocused()
+}
+
+async function titleOfOption(page: Page, id: string) {
+  return ((await page.locator(`[id="${id}"] .grid > span`).first().textContent()) ?? "").trim()
+}
+
+test("Enter pressed as soon as the switcher opens opens the first row, which is painted and announced before any key moves it", async ({ page }) => {
+  await openSwitcher(page)
+  const first = page.getByRole("option").first()
+  await expect(first).toHaveAttribute("data-result-kind", "session")
+  const activeId = await expectPaintedIsAnnounced(page)
+  expect(await first.getAttribute("id")).toBe(activeId)
+  const title = await titleOfOption(page, activeId)
+  expect(title).not.toBe("")
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible()
+})
+
+test("ArrowUp from the first row, ArrowDown back, a new query and the Archived scope always leave exactly the announced row painted, and Enter opens that row", async ({ page }) => {
+  await openSwitcher(page)
   await page.keyboard.type("Bulk task")
-  const paint = async () => (await highlighted(page)).evaluate((row) => getComputedStyle(row).backgroundColor)
-  await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true")
-  expect(await paint()).toBe("rgba(0, 0, 0, 0)")
+  const options = page.getByRole("option")
+  await expect(options.first()).toContainText("Bulk task")
+  expect(await expectPaintedIsAnnounced(page)).toBe(await options.first().getAttribute("id"))
 
-  await page.keyboard.press("ArrowDown")
-  await expect(page.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true")
-  await expect.poll(paint).not.toBe("rgba(0, 0, 0, 0)")
   await page.keyboard.press("ArrowUp")
-  await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true")
-  await expect.poll(paint).not.toBe("rgba(0, 0, 0, 0)")
+  expect(await expectPaintedIsAnnounced(page)).toBe(await options.last().getAttribute("id"))
+  await page.keyboard.press("ArrowDown")
+  expect(await expectPaintedIsAnnounced(page)).toBe(await options.first().getAttribute("id"))
+  await page.keyboard.press("ArrowDown")
+  expect(await expectPaintedIsAnnounced(page)).toBe(await options.nth(1).getAttribute("id"))
 
-  await page.keyboard.type(" 0")
-  await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true")
-  await expect.poll(paint).toBe("rgba(0, 0, 0, 0)")
+  await page.keyboard.type(" 01")
+  await expect(options.first()).toContainText("Bulk task 01")
+  expect(await expectPaintedIsAnnounced(page)).toBe(await options.first().getAttribute("id"))
+
+  const archivedToggle = page.getByRole("dialog").getByRole("button", { name: "Archived" })
+  await archivedToggle.focus()
+  await page.keyboard.press("Space")
+  await expect(archivedToggle).toHaveAttribute("aria-pressed", "true")
+  await expect(options).toHaveCount(0)
+  await expect(page.getByRole("combobox")).not.toHaveAttribute("aria-activedescendant", /./)
+  await page.keyboard.press("Space")
+  await expect(archivedToggle).toHaveAttribute("aria-pressed", "false")
+  await page.getByRole("combobox").focus()
+  await expect(options.first()).toContainText("Bulk task 01")
+  const activeId = await expectPaintedIsAnnounced(page)
+  expect(activeId).toBe(await options.first().getAttribute("id"))
+
+  const title = await titleOfOption(page, activeId)
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible()
+})
+
+test("clicking a row below the highlighted one opens the clicked row, not the highlighted one", async ({ page }) => {
+  await openSwitcher(page)
+  await page.keyboard.type("Bulk task")
+  const target = page.getByRole("option").nth(2)
+  const id = (await target.getAttribute("id")) ?? ""
+  const title = await titleOfOption(page, id)
+  expect(title).not.toBe(await titleOfOption(page, (await page.getByRole("option").first().getAttribute("id")) ?? ""))
+  await target.click()
+  await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible()
 })
