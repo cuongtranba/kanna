@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { test, expect, type Page } from "@playwright/test"
@@ -100,4 +101,80 @@ test("an MCP server whose command exits at once shows Failed with its reason, re
   await expect(failed).toBeFocused()
   await expect(page.getByRole("tooltip")).toContainText(/\S/)
   await expect(test).toBeEnabled()
+})
+
+async function storedDigests(): Promise<Map<string, string>> {
+  const home = started().kannaHome
+  const digests = new Map<string, string>()
+  for (const entry of await readdir(home, { withFileTypes: true, recursive: true })) {
+    if (!entry.isFile() || entry.name.endsWith(".log")) continue
+    const path = join(entry.parentPath, entry.name)
+    if (path.includes(join("Library", "Caches"))) continue
+    digests.set(path, createHash("sha256").update(await readFile(path)).digest("hex"))
+  }
+  return digests
+}
+
+async function storedScrollback(): Promise<number | null> {
+  const text = await readFile(join(started().kannaHome, ".kanna", "data", "settings.json"), "utf8").catch(() => "{}")
+  const match = /"scrollbackLines"\s*:\s*(\d+)/.exec(text)
+  return match ? Number(match[1]) : null
+}
+
+test("Pair a machine on a server started without a password says why it cannot pair, as an alert, and pairs and stores nothing", async ({ page }) => {
+  await openSection(page, "beacons")
+  await expect(page.getByRole("button", { name: "Pair a machine" })).toBeVisible()
+  const before = await storedDigests()
+  await page.getByRole("button", { name: "Pair a machine" }).click()
+  await expect(page.getByRole("alert")).toHaveText("Pairing a beacon requires a server password. Start Kanna with --password.")
+  await expect(page.getByText("No machines paired yet.", { exact: false })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText("No machines paired yet.", { exact: false })).toBeVisible()
+  expect(await storedDigests()).toEqual(before)
+})
+
+test("a cancelled MCP source draft adds no source and writes nothing, and Add source stays disabled until an MCP server is chosen", async ({ page }) => {
+  await openSection(page, "mcp-sources")
+  await expect(page.getByRole("button", { name: "Add source" })).toBeVisible()
+  const before = await storedDigests()
+  await page.getByRole("button", { name: "Add source" }).click()
+  await expect(page.getByRole("heading", { name: "Add MCP source" })).toBeVisible()
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("fixture-source")
+  await page.getByRole("textbox", { name: "Resource URIs" }).fill("fixture://inbox")
+  await expect(page.getByRole("button", { name: "Add source" })).toBeDisabled()
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await expect(page.getByText("No MCP sources yet.", { exact: false })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText("No MCP sources yet.", { exact: false })).toBeVisible()
+  expect(await storedDigests()).toEqual(before)
+})
+
+test("General has no Cancel: a number field is saved when it loses focus, an out-of-range value is clamped to its bound, and a reload keeps it", async ({ page }) => {
+  await openSection(page, "general")
+  const scrollback = page.getByRole("spinbutton").first()
+  await expect(scrollback).toHaveValue("1000")
+  await scrollback.fill("99999")
+  await scrollback.blur()
+  await expect(scrollback).toHaveValue("5000")
+  await expect.poll(storedScrollback).toBe(5000)
+  await page.reload()
+  await expect(page.getByRole("spinbutton").first()).toHaveValue("5000")
+  await page.getByRole("spinbutton").first().fill("1000")
+  await page.getByRole("spinbutton").first().blur()
+  await expect.poll(storedScrollback).toBe(1000)
+})
+
+test("Keybindings has no Cancel: an edited shortcut is written to keybindings.json when the field loses focus and a reload keeps it", async ({ page }) => {
+  const keybindings = join(started().kannaHome, ".kanna", "keybindings.json")
+  await openSection(page, "keybindings")
+  const field = page.getByRole("textbox").first()
+  await expect(field).toHaveValue("cmd+j, ctrl+`")
+  await field.fill("cmd+shift+j")
+  await field.blur()
+  await expect.poll(async () => JSON.parse(await readFile(keybindings, "utf8")).toggleEmbeddedTerminal).toEqual(["cmd+shift+j"])
+  await page.reload()
+  await expect(page.getByRole("textbox").first()).toHaveValue("cmd+shift+j")
+  await page.getByRole("textbox").first().fill("cmd+j, ctrl+`")
+  await page.getByRole("textbox").first().blur()
+  await expect.poll(async () => JSON.parse(await readFile(keybindings, "utf8")).toggleEmbeddedTerminal).toEqual(["cmd+j", "ctrl+`"])
 })
