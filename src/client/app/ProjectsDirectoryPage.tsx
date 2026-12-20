@@ -4,7 +4,8 @@ import { Button } from "../components/ui/button"
 import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
 import type { WorkspaceCrumb } from "../components/workspace/WorkspaceHeader"
 import { useProjectsDirectoryStore } from "../stores/projectsDirectoryStore"
-import { NewProjectModal } from "../components/NewProjectModal"
+import { NEW_PROJECT_FOCUS_IDENTITY, NewProjectModal } from "../components/NewProjectModal"
+import { FOCUS_IDENTITY_ATTRIBUTE } from "../lib/focusOverlay"
 import { CREATE_PROJECT_KEY, openProjectKey } from "../components/chat-ui/sidebar/sidebarPendingActions"
 import { projectPath, stackPath } from "../lib/paneTree"
 import { surfaceCommandError } from "../lib/commandFeedback"
@@ -117,7 +118,7 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
       <div className="mt-9 mb-[21px] flex flex-wrap items-center gap-[9px] max-gallery:mt-5">
         <h1 className={PAGE_TITLE_CLASS}>Projects</h1>
         <Button variant="ghost" size="none" aria-pressed={layout === "list"} onClick={toggleLayout} className={`ml-auto ${QUIET_BUTTON}`}>List</Button>
-        <Button size="none" disabled={offline} onClick={onAddProject} className={PAGE_PRIMARY_ACTION_CLASS}>
+        <Button size="none" disabled={offline} onClick={onAddProject} className={PAGE_PRIMARY_ACTION_CLASS} {...{ [FOCUS_IDENTITY_ATTRIBUTE]: NEW_PROJECT_FOCUS_IDENTITY }}>
           <WorkspaceIcon name="plus" />
           New project
         </Button>

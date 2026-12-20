@@ -1,8 +1,8 @@
 
 export interface FocusReturnTarget {
   readonly element: HTMLElement
-  readonly name: string
-  readonly scope: string
+  readonly identity: string | null
+  readonly inDrawer: boolean
 }
 
 export interface DomPort {

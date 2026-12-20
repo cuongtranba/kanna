@@ -1,8 +1,10 @@
 import { afterEach, expect, test } from "vite-plus/test"
-import { createElement as h, type ReactNode } from "react"
+import { createElement as h, createRef, type ReactNode } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { flushSync } from "react-dom"
+import { userEvent } from "vite-plus/test/browser"
 import { Dialog, DialogContent, DialogTitle } from "../../../src/client/components/ui/dialog"
+import { FOCUS_IDENTITY_ATTRIBUTE } from "../../../src/client/lib/focusOverlay"
 
 let root: Root | null = null
 let host: HTMLElement | null = null
@@ -38,15 +40,29 @@ async function settled(): Promise<void> {
   await new Promise<void>((resolve) => setTimeout(resolve, 0))
 }
 
-function dialog(title: string, open: boolean, onCloseAutoFocus?: (event: Event) => void): ReactNode {
-  return h(Dialog, { key: "dialog-" + title, open }, h(DialogContent, { "aria-describedby": undefined, onCloseAutoFocus }, h(DialogTitle, null, title)))
+function dialog(title: string, open: boolean, onCloseAutoFocus?: (event: Event) => void, key = "dialog-" + title): ReactNode {
+  return h(Dialog, { key, open }, h(DialogContent, { "aria-describedby": undefined, onCloseAutoFocus }, h(DialogTitle, null, title)))
+}
+
+function focusedOwner(): string {
+  const el = document.activeElement
+  if (!el || el === document.body) return "body"
+  return el.getAttribute("data-owner") ?? el.tagName.toLowerCase()
+}
+
+function owned(owner: string, identity?: string): ReactNode {
+  return h("button", { key: owner, type: "button", "data-owner": owner, ...(identity === undefined ? {} : { [FOCUS_IDENTITY_ATTRIBUTE]: identity }) }, "Edit")
+}
+
+function press(element: Element | null, pointerType: "mouse" | "touch"): void {
+  element?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType }))
 }
 
 function section(label: string, buttonKey: string | null): ReactNode {
-  return h("section", { key: label, "aria-label": label }, buttonKey === null ? null : h("button", { key: buttonKey, type: "button" }, "Edit"))
+  return h("section", { key: label, "aria-label": label }, buttonKey === null ? null : h("button", { key: buttonKey, type: "button", [FOCUS_IDENTITY_ATTRIBUTE]: "edit:" + label }, "Edit"))
 }
 
-test("closing a dialog whose opener was replaced focuses the replacement in the opener's own section, not an earlier same-name control of another project", async () => {
+test("closing a dialog whose opener was replaced focuses the replacement that carries the opener's focus identity, not an earlier same-name control of another project", async () => {
   render([section("Project Beta", "beta"), section("Project Alpha", "alpha-1"), dialog("Edit snippet", false)])
   document.querySelector<HTMLButtonElement>("[aria-label='Project Alpha'] button")?.focus()
   render([section("Project Beta", "beta"), section("Project Alpha", "alpha-1"), dialog("Edit snippet", true)])
@@ -65,8 +81,9 @@ test("closing a dialog whose opener is gone never focuses a same-name control of
   expect(focusedLabel()).not.toBe("Project Beta > Edit")
 })
 
-test("two same-name controls left in the opener's section are ambiguous, so neither takes focus", async () => {
-  const twins = (open: boolean, original: boolean) => [h("section", { key: "a", "aria-label": "Project Alpha" }, original ? h("button", { key: "o", type: "button" }, "Edit") : [h("button", { key: "x", type: "button" }, "Edit"), h("button", { key: "y", type: "button" }, "Edit")]), dialog("Edit snippet", open)]
+test("two controls left carrying the opener's focus identity are ambiguous, so neither takes focus", async () => {
+  const twin = (key: string) => h("button", { key, type: "button", [FOCUS_IDENTITY_ATTRIBUTE]: "edit:alpha" }, "Edit")
+  const twins = (open: boolean, original: boolean) => [h("section", { key: "a", "aria-label": "Project Alpha" }, original ? twin("o") : [twin("x"), twin("y")]), dialog("Edit snippet", open)]
   render(twins(false, true))
   document.querySelector<HTMLButtonElement>("[aria-label='Project Alpha'] button")?.focus()
   render(twins(true, true))
@@ -89,7 +106,7 @@ test("an unrelated dialog mounting as another unmounts neither inherits its open
 
 test("a dialog remounted while open keeps its opener and does not report a close", async () => {
   const closes: string[] = []
-  const page = (generation: number, open: boolean) => [section("Project Alpha", "alpha"), h(Dialog, { key: "gen-" + generation, open }, h(DialogContent, { "aria-describedby": undefined, onCloseAutoFocus: () => closes.push("gen-" + generation) }, h(DialogTitle, null, "Edit snippet")))]
+  const page = (generation: number, open: boolean) => [section("Project Alpha", "alpha"), h(Dialog, { key: "gen-" + generation, open }, h(DialogContent, { "aria-describedby": undefined, focusIdentity: "snippet-editor", onCloseAutoFocus: () => closes.push("gen-" + generation) }, h(DialogTitle, null, "Edit snippet")))]
   render(page(1, false))
   document.querySelector<HTMLButtonElement>("[aria-label='Project Alpha'] button")?.focus()
   render(page(1, true))
@@ -101,3 +118,151 @@ test("a dialog remounted while open keeps its opener and does not report a close
   expect(closes).toEqual(["gen-2"])
 })
 
+
+for (const title of ["Rename", ""]) {
+  test("a different dialog with the same " + (title === "" ? "empty title" : "title") + " mounting as another unmounts neither inherits its opener nor swallows its close callback", async () => {
+    const closes: string[] = []
+    const page = (a: boolean, b: boolean) => [section("Project Alpha", "alpha"), a ? dialog(title, true, () => closes.push("a"), "a") : null, b ? dialog(title, true, () => closes.push("b"), "b") : null]
+    render(page(false, false))
+    document.querySelector<HTMLButtonElement>("[aria-label='Project Alpha'] button")?.focus()
+    render(page(true, false))
+    render(page(false, true))
+    await settled()
+    expect(closes).toEqual(["a"])
+    render(page(false, false))
+    await expect.poll(() => closes).toEqual(["a", "b"])
+    expect(focusedLabel()).not.toBe("Project Alpha > Edit")
+  })
+}
+
+test("a dialog remounted with a different focus identity does not inherit the opener of the one that unmounted", async () => {
+  const closes: string[] = []
+  const page = (identity: string, open: boolean) => [section("Project Alpha", "alpha"), h(Dialog, { key: identity, open }, h(DialogContent, { "aria-describedby": undefined, focusIdentity: identity, onCloseAutoFocus: () => closes.push(identity) }, h(DialogTitle, null, "Edit snippet")))]
+  render(page("snippet-a", false))
+  document.querySelector<HTMLButtonElement>("[aria-label='Project Alpha'] button")?.focus()
+  render(page("snippet-a", true))
+  render(page("snippet-b", true))
+  await settled()
+  expect(closes).toEqual(["snippet-a"])
+})
+
+test("when the opener is gone, a same-name control of another session in the same section does not take focus", async () => {
+  const page = (open: boolean, original: boolean) => [h("section", { key: "s", "aria-label": "Project Alpha" }, original ? owned("session-1") : owned("session-2")), dialog("Rename session", open)]
+  render(page(false, true))
+  document.querySelector<HTMLButtonElement>("[data-owner='session-1']")?.focus()
+  render(page(true, true))
+  render(page(true, false))
+  render(page(false, false))
+  await settled()
+  expect(focusedOwner()).not.toBe("session-2")
+})
+
+test("when the opener is gone, a same-name control in another unlabelled section does not take focus", async () => {
+  const page = (open: boolean, original: boolean) => [h("section", { key: "one" }, original ? owned("session-1") : null), h("section", { key: "two" }, owned("session-2")), dialog("Rename session", open)]
+  render(page(false, true))
+  document.querySelector<HTMLButtonElement>("[data-owner='session-1']")?.focus()
+  render(page(true, true))
+  render(page(true, false))
+  render(page(false, false))
+  await settled()
+  expect(focusedOwner()).not.toBe("session-2")
+})
+
+test("a replacement that carries the opener's focus identity takes focus even when a same-name control of another owner sits before it", async () => {
+  const page = (open: boolean, original: boolean) => [h("section", { key: "s", "aria-label": "Project Alpha" }, [owned("session-2", "rename:session-2"), original ? owned("session-1", "rename:session-1") : owned("session-1-next", "rename:session-1")]), dialog("Rename session", open)]
+  render(page(false, true))
+  document.querySelector<HTMLButtonElement>("[data-owner='session-1']")?.focus()
+  render(page(true, true))
+  render(page(true, false))
+  render(page(false, false))
+  await expect.poll(focusedOwner).toBe("session-1-next")
+})
+
+test("a pointer press that never became a click does not become the opener of a dialog opened later", async () => {
+  const page = (open: boolean) => [h("input", { key: "field", "aria-label": "Draft", "data-owner": "draft" }), owned("session-1"), dialog("Remote request", open)]
+  render(page(false))
+  document.querySelector<HTMLInputElement>("[data-owner='draft']")?.focus()
+  for (const end of ["pointercancel", "pointerup"]) {
+    const button = document.querySelector("[data-owner='session-1']")
+    press(button, "touch")
+    button?.dispatchEvent(new PointerEvent(end, { bubbles: true, pointerType: "touch" }))
+    await settled()
+    render(page(true))
+    render(page(false))
+    await expect.poll(focusedOwner).toBe("draft")
+  }
+})
+
+test("a tapped button opens a dialog while a text input keeps focus, and closing returns focus to the tapped button", async () => {
+  const page = (open: boolean) => [h("input", { key: "field", "aria-label": "Draft", "data-owner": "draft" }), owned("session-1"), dialog("Rename session", open)]
+  render(page(false))
+  document.querySelector<HTMLInputElement>("[data-owner='draft']")?.focus()
+  const button = document.querySelector("[data-owner='session-1']")
+  button?.addEventListener("click", () => render(page(true)), { once: true })
+  press(button, "touch")
+  button?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerType: "touch" }))
+  button?.dispatchEvent(new MouseEvent("click", { bubbles: true }))
+  expect(document.querySelector("[role=dialog]")).not.toBeNull()
+  render(page(false))
+  await expect.poll(focusedOwner).toBe("session-1")
+})
+
+test("a caller's close callback still runs when the dialog returns focus to its explicit return target", async () => {
+  const closes: string[] = []
+  const target = createRef<HTMLButtonElement>()
+  const page = (open: boolean) => [h("button", { key: "publish", type: "button", "data-owner": "publish", ref: target }, "Publish"), owned("session-1"), h(Dialog, { key: "d", open }, h(DialogContent, { "aria-describedby": undefined, returnFocusRef: target, onCloseAutoFocus: () => closes.push("closed") }, h(DialogTitle, null, "Push to GitHub")))]
+  render(page(false))
+  document.querySelector<HTMLButtonElement>("[data-owner='session-1']")?.focus()
+  render(page(true))
+  render(page(false))
+  await expect.poll(focusedOwner).toBe("publish")
+  expect(closes).toEqual(["closed"])
+})
+
+test("a caller that prevents the close focus keeps control, so the dialog does not move focus afterwards", async () => {
+  const page = (open: boolean) => [owned("session-1"), owned("caller"), h(Dialog, { key: "d", open }, h(DialogContent, { "aria-describedby": undefined, onCloseAutoFocus: (event: Event) => { event.preventDefault(); document.querySelector<HTMLButtonElement>("[data-owner='caller']")?.focus() } }, h(DialogTitle, null, "Chat settings")))]
+  render(page(false))
+  document.querySelector<HTMLButtonElement>("[data-owner='session-1']")?.focus()
+  render(page(true))
+  render(page(false))
+  await settled()
+  expect(focusedOwner()).toBe("caller")
+})
+
+test("closing one dialog as another opens never focuses the first dialog's opener behind the open modal", async () => {
+  const touched: string[] = []
+  const page = (a: boolean, b: boolean) => [owned("session-1"), dialog("Rename session", a, undefined, "a"), dialog("Permission request", b, undefined, "b")]
+  render(page(false, false))
+  const opener = document.querySelector<HTMLButtonElement>("[data-owner='session-1']")
+  opener?.focus()
+  render(page(true, false))
+  opener?.addEventListener("focus", () => touched.push("session-1"))
+  render(page(false, true))
+  await settled()
+  await settled()
+  expect(touched).toEqual([])
+  expect(document.querySelector("[role=dialog]")?.contains(document.activeElement)).toBe(true)
+})
+
+test("a nested dialog closing returns focus to its opener inside the dialog that stays open", async () => {
+  const page = (outer: boolean, inner: boolean) => [owned("session-1"), h(Dialog, { key: "outer", open: outer }, h(DialogContent, { "aria-describedby": undefined }, h(DialogTitle, null, "Settings"), h("button", { type: "button", "data-owner": "inside" }, "Edit"))), dialog("Edit snippet", inner, undefined, "inner")]
+  render(page(false, false))
+  document.querySelector<HTMLButtonElement>("[data-owner='session-1']")?.focus()
+  render(page(true, false))
+  document.querySelector<HTMLButtonElement>("[data-owner='inside']")?.focus()
+  render(page(true, true))
+  render(page(true, false))
+  await expect.poll(focusedOwner).toBe("inside")
+})
+
+test("closing, reopening and dismissing with Escape in quick succession returns focus to the opener", async () => {
+  const page = (open: boolean) => [owned("session-1"), h(Dialog, { key: "d", open, onOpenChange: (next: boolean) => render(page(next)) }, h(DialogContent, { "aria-describedby": undefined }, h(DialogTitle, null, "Rename session")))]
+  render(page(false))
+  document.querySelector<HTMLButtonElement>("[data-owner='session-1']")?.focus()
+  render(page(true))
+  render(page(false))
+  render(page(true))
+  await userEvent.keyboard("{Escape}")
+  await expect.poll(() => document.querySelector("[role=dialog]")).toBeNull()
+  await expect.poll(focusedOwner).toBe("session-1")
+})

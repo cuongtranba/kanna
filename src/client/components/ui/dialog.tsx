@@ -35,18 +35,12 @@ const sizeClasses = {
 }
 
 interface OpenerHandoff {
-  readonly dialog: string
+  readonly identity: string
   readonly opener: FocusReturnTarget
   taken: boolean
 }
 
 let remountedOpener: OpenerHandoff | null = null
-
-function dialogIdentity(content: HTMLElement): string {
-  const titleId = content.getAttribute("aria-labelledby")
-  const title = [...content.querySelectorAll("[id]")].find((element) => element.id === titleId)
-  return (title?.textContent ?? "").replace(/\s+/g, " ").trim()
-}
 
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
@@ -55,51 +49,52 @@ const DialogContent = React.forwardRef<
     returnFocusRef?: React.RefObject<HTMLElement | null>
     focusCloseOnOpen?: boolean
     backdropBlur?: "app-shell" | "dim-layer"
+    focusIdentity?: string
   }
->(({ className, children, size = "md", returnFocusRef, focusCloseOnOpen = false, backdropBlur = "app-shell", onCloseAutoFocus, onOpenAutoFocus, ...props }, ref) => {
+>(({ className, children, size = "md", returnFocusRef, focusCloseOnOpen = false, backdropBlur = "app-shell", focusIdentity, onCloseAutoFocus, onOpenAutoFocus, ...props }, ref) => {
   const closeRef = React.useRef<HTMLButtonElement>(null)
   const openerRef = React.useRef<FocusReturnTarget | null>(null)
-  const identityRef = React.useRef<string | null>(null)
+  const openScopesRef = React.useRef(0)
+  const identityRef = React.useRef(focusIdentity)
+  React.useEffect(() => {
+    identityRef.current = focusIdentity
+  }, [focusIdentity])
   const handoffRef = React.useRef<OpenerHandoff | null>(null)
   React.useEffect(() => () => {
     const opener = openerRef.current
-    const dialog = identityRef.current
-    if (opener === null || dialog === null) return
-    handoffRef.current = { dialog, opener, taken: false }
+    const identity = identityRef.current
+    if (opener === null || identity === undefined || openScopesRef.current === 0) return
+    handoffRef.current = { identity, opener, taken: false }
     remountedOpener = handoffRef.current
   }, [])
   const handleOpenAutoFocus = (event: Event) => {
+    openScopesRef.current += 1
     const content = event.target instanceof HTMLElement ? event.target : null
-    const dialog = content === null ? null : dialogIdentity(content)
-    identityRef.current = dialog
     const invoker = domAdapter.takeInvoker()
     const outside = invoker !== null && content !== null && !content.contains(invoker.element)
-    const inherited = !outside && remountedOpener !== null && !remountedOpener.taken && remountedOpener.dialog === dialog ? remountedOpener : null
+    const inherited = !outside && focusIdentity !== undefined && remountedOpener !== null && !remountedOpener.taken && remountedOpener.identity === focusIdentity ? remountedOpener : null
     if (inherited) {
       inherited.taken = true
       remountedOpener = null
     }
-    openerRef.current = outside ? invoker : inherited?.opener ?? null
+    openerRef.current = outside ? invoker : inherited?.opener ?? openerRef.current
     onOpenAutoFocus?.(event)
     if (!focusCloseOnOpen || event.defaultPrevented) return
     event.preventDefault()
     closeRef.current?.focus()
   }
   const handleCloseAutoFocus = (event: Event) => {
-    const opener = openerRef.current
-    openerRef.current = null
-    if (handoffRef.current?.taken) {
+    openScopesRef.current = Math.max(0, openScopesRef.current - 1)
+    if (handoffRef.current?.taken || openScopesRef.current > 0) {
       event.preventDefault()
       return
     }
     if (remountedOpener === handoffRef.current) remountedOpener = null
-    if (returnFocusRef?.current && domAdapter.returnFocus([returnFocusRef.current, opener])) {
-      event.preventDefault()
-      return
-    }
+    const opener = openerRef.current
+    openerRef.current = null
     onCloseAutoFocus?.(event)
     if (event.defaultPrevented) return
-    if (domAdapter.returnFocus([opener])) event.preventDefault()
+    if (domAdapter.returnFocus([returnFocusRef?.current, opener])) event.preventDefault()
   }
   return (
   <DialogPortal>

@@ -31,6 +31,8 @@ const SUBMIT_REFUSAL: Record<NewProjectModalTab, string> = {
   existing: "Enter the path of the folder to add.",
 }
 
+export const NEW_PROJECT_FOCUS_IDENTITY = "new-project"
+
 export interface NewProjectModalPorts {
   timer?: TimerPort
 }
@@ -105,7 +107,7 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent backdropBlur="dim-layer" size="md">
+      <DialogContent backdropBlur="dim-layer" size="md" focusIdentity={NEW_PROJECT_FOCUS_IDENTITY}>
         <DialogBody>
           <DialogTitleRow>
             <DialogTitle>New project</DialogTitle>

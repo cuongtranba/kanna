@@ -180,3 +180,27 @@ test("on a phone, the drawer rows of same-titled sessions in two kanna projects 
     await context.close()
   }
 })
+
+test("Search opened from one of two same-titled session rows returns focus to that row on Escape, and to the drawer opener once the rail folds, never to the other project's row", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(boot.baseUrl)
+  await expectDistinctVisibleOwners(page)
+  const workRow = sessionRow(page, WORK_LABEL)
+  const personalRow = sessionRow(page, PERSONAL_LABEL)
+  const search = page.getByRole("dialog", { name: "Search sessions" })
+  await focusByKeyboard(page, rowButton(workRow), rowButton(personalRow))
+  await page.keyboard.press("Control+k")
+  await expect(search).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  await expect(rowButton(personalRow)).toBeFocused()
+
+  await page.keyboard.press("Control+k")
+  await expect(search).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByRole("button", { name: "Open sidebar" })).toBeVisible()
+  await expect.poll(() => search.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true)
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Open sidebar" })).toBeFocused()
+})
