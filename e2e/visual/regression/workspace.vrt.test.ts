@@ -30,3 +30,12 @@ for (const visualCase of VISUAL_CASES.filter((c) => isDialogState(c.state))) {
     expect(report?.tabStops).toBeGreaterThan(1)
   })
 }
+
+for (const visualCase of VISUAL_CASES.filter((c) => c.state === "dialog-search" || c.state === "dialog-new-project")) {
+  test(visualCase.state + " at " + String(visualCase.width) + "x" + String(visualCase.height) + " opens with focus in its text input, whose ring the probe reports on every side once a later layer covers it, and not when the cover sits over another control", async () => {
+    mountVisualFrame(visualCase)
+    await commands.kannaShow(fixture, visualCase)
+    const report = await commands.kannaCoveredFocusRing()
+    expect({ ...report, covered: report.covered.map((side) => side.replace(/ 0\/\d+$/, " none")) }).toEqual({ focused: "input", clean: [], covered: ["top none", "bottom none", "left none", "right none"], coveredElsewhere: [] })
+  })
+}

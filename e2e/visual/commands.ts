@@ -376,6 +376,30 @@ const focusRingPaint: BrowserCommand<[], string[]> = async (raw) => {
   return await focusRingGaps(context, await context.frame())
 }
 
+const kannaCoveredFocusRing: BrowserCommand<[], { focused: string; clean: string[]; covered: string[]; coveredElsewhere: string[] }> = async (raw) => {
+  const context = playwrightOf(raw)
+  const frame = await visualFrame(context)
+  const cover = (over: "focused" | "close") => frame.evaluate(({ over, out }) => {
+    const dialog = [...document.querySelectorAll("[role=dialog]")].filter((el) => el.closest("[aria-hidden='true'],[inert]") === null).at(-1)
+    const target = over === "focused" ? document.activeElement : [...(dialog?.querySelectorAll("button") ?? [])].find((button) => button.textContent?.trim() === "Close")
+    if (!dialog || !(target instanceof HTMLElement)) return false
+    const box = target.getBoundingClientRect()
+    const sheet = document.createElement("div")
+    sheet.id = "kanna-visual-cover"
+    sheet.style.cssText = "position:fixed;z-index:2147483647;pointer-events:none;background:" + getComputedStyle(dialog).backgroundColor + ";left:" + String(box.left - out) + "px;top:" + String(box.top - out) + "px;width:" + String(box.width + 2 * out) + "px;height:" + String(box.height + 2 * out) + "px"
+    dialog.append(sheet)
+    return true
+  }, { over, out: RING_OUT })
+  const uncover = () => frame.evaluate(() => document.getElementById("kanna-visual-cover")?.remove())
+  const focused = await frame.evaluate(() => document.activeElement?.tagName.toLowerCase() ?? "none")
+  const clean = await focusRingGaps(context, frame)
+  const covered = (await cover("focused")) ? await focusRingGaps(context, frame) : ["no cover"]
+  await uncover()
+  const coveredElsewhere = (await cover("close")) ? await focusRingGaps(context, frame) : ["no cover"]
+  await uncover()
+  return { focused, clean, covered, coveredElsewhere }
+}
+
 const kannaDialog: BrowserCommand<[], DialogReport | null> = async (raw) => {
   const context = playwrightOf(raw)
   const frame = await visualFrame(context)
@@ -482,4 +506,4 @@ const kannaDialog: BrowserCommand<[], DialogReport | null> = async (raw) => {
   }
 }
 
-export const visualCommands = { kannaShow, referenceShow, baselineSize, kannaDialog, focusRingPaint }
+export const visualCommands = { kannaShow, referenceShow, baselineSize, kannaDialog, focusRingPaint, kannaCoveredFocusRing }

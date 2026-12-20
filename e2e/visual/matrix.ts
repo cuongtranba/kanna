@@ -106,6 +106,7 @@ declare module "vitest/browser" {
     baselineSize: (name: string) => Promise<Viewport | null>
     kannaDialog: () => Promise<DialogReport | null>
     focusRingPaint: () => Promise<string[]>
+    kannaCoveredFocusRing: () => Promise<{ focused: string; clean: string[]; covered: string[]; coveredElsewhere: string[] }>
   }
 }
 
