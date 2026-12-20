@@ -76,6 +76,7 @@ function KeybindingRow({ action, currentValue, bordered, onDraftChange, onCommit
         <Input
           type="text"
           value={currentValue}
+          aria-label={KEYBINDING_ACTION_LABELS[action]}
           aria-busy={pending || undefined}
           onChange={(event) => onDraftChange(action, event.target.value)}
           onBlur={commit}
@@ -91,19 +92,20 @@ function KeybindingRow({ action, currentValue, bordered, onDraftChange, onCommit
 export function KeybindingsSection({ state }: { state: KannaState }) {
   const keybindingDrafts = useKeybindingsSectionStore((s) => s.drafts)
   const setKeybindingDrafts = useKeybindingsSectionStore((s) => s.setDrafts)
+  const syncSavedKeybindings = useKeybindingsSectionStore((s) => s.syncSaved)
   const setKeybindingDraft = useKeybindingsSectionStore((s) => s.setDraft)
   const keybindingsError = useKeybindingsSectionStore((s) => s.error)
   const setKeybindingsError = useKeybindingsSectionStore((s) => s.setError)
   const resolvedKeybindings = useMemo(() => getResolvedKeybindings(state.keybindings), [state.keybindings])
 
   useEffect(() => {
-    setKeybindingDrafts(Object.fromEntries(
+    syncSavedKeybindings(Object.fromEntries(
       KEYBINDING_ACTIONS.map((action) => [
         action,
         formatKeybindingInput(resolvedKeybindings.bindings[action]),
       ])
     ))
-  }, [resolvedKeybindings, setKeybindingDrafts])
+  }, [resolvedKeybindings, syncSavedKeybindings])
 
   async function writeKeybindings(drafts: Record<string, string>) {
     await surfaceErrorIn(setKeybindingsError, async () => {

@@ -4,6 +4,7 @@ import { join } from "node:path"
 import { test, expect, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "./boot"
 import { seedWorkspace } from "./workspace-fixture"
+import { KEYBINDING_ACTION_LABELS } from "../src/client/lib/keybindings"
 
 const SYNTHETIC_KEY = "fixture-endpoint-key-not-real-0000"
 
@@ -200,4 +201,54 @@ test("a shortcut that cannot be pressed is refused with a message naming it and 
   await page.getByRole("textbox").first().blur()
   await expect.poll(async () => JSON.parse(await readFile(keybindings, "utf8")).toggleEmbeddedTerminal).toEqual(["cmd+j", "ctrl+`"])
   await expect(page.getByRole("alert")).toHaveCount(0)
+})
+
+test("every shortcut field is named by its row title, keeps a 44px target on a phone, and saves and restores from the keyboard", async ({ page }) => {
+  const keybindings = join(started().kannaHome, ".kanna", "keybindings.json")
+  await openSection(page, "keybindings")
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const label of Object.values(KEYBINDING_ACTION_LABELS)) {
+    const field = page.getByRole("textbox", { name: label, exact: true })
+    await expect(field).toHaveCount(1)
+    expect((await field.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+  }
+  const field = page.getByRole("textbox", { name: "Jump To Stacks", exact: true })
+  await field.focus()
+  await page.keyboard.press("ControlOrMeta+a")
+  await page.keyboard.type("g t")
+  await page.keyboard.press("Enter")
+  await expect.poll(async () => JSON.parse(await readFile(keybindings, "utf8")).jumpToStacks).toEqual(["g t"])
+  await expect(field).not.toHaveAttribute("aria-busy", "true")
+  await page.keyboard.press("Shift+Tab")
+  const restore = page.getByRole("button", { name: "Restore: g s" })
+  await expect(restore).toBeFocused()
+  await expect(restore).toBeEnabled()
+  await page.keyboard.press("Enter")
+  await expect.poll(async () => JSON.parse(await readFile(keybindings, "utf8")).jumpToStacks).toEqual(["g s"])
+  await expect(field).toHaveValue("g s")
+})
+
+test("editing one shortcut and moving straight to another saves both, without the first save wiping the second draft", async ({ page }) => {
+  const keybindings = join(started().kannaHome, ".kanna", "keybindings.json")
+  await openSection(page, "keybindings")
+  const sidebar = page.getByRole("textbox", { name: "Toggle Right Sidebar", exact: true })
+  const finder = page.getByRole("textbox", { name: "Open In Finder", exact: true })
+  const sidebarBefore = await sidebar.inputValue()
+  const finderBefore = await finder.inputValue()
+  await sidebar.fill("ctrl+shift+y")
+  await finder.fill("cmd+shift+u")
+  await finder.blur()
+  await expect.poll(async () => {
+    const saved = JSON.parse(await readFile(keybindings, "utf8"))
+    return [saved.toggleRightSidebar, saved.openInFinder]
+  }).toEqual([["ctrl+shift+y"], ["cmd+shift+u"]])
+  await expect(sidebar).toHaveValue("ctrl+shift+y")
+  await expect(finder).toHaveValue("cmd+shift+u")
+  await page.reload()
+  await expect(page.getByRole("textbox", { name: "Toggle Right Sidebar", exact: true })).toHaveValue("ctrl+shift+y")
+  await expect(page.getByRole("textbox", { name: "Open In Finder", exact: true })).toHaveValue("cmd+shift+u")
+  await page.getByRole("textbox", { name: "Toggle Right Sidebar", exact: true }).fill(sidebarBefore)
+  await page.getByRole("textbox", { name: "Open In Finder", exact: true }).fill(finderBefore)
+  await page.getByRole("textbox", { name: "Open In Finder", exact: true }).blur()
+  await expect.poll(async () => JSON.parse(await readFile(keybindings, "utf8")).openInFinder.join(", ")).toBe(finderBefore)
 })

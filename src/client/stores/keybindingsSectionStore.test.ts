@@ -3,7 +3,7 @@ import { useKeybindingsSectionStore } from "./keybindingsSectionStore"
 
 describe("keybindingsSectionStore — keybinding drafts", () => {
   beforeEach(() => {
-    useKeybindingsSectionStore.setState({ drafts: {} })
+    useKeybindingsSectionStore.setState({ drafts: {}, saved: {} })
   })
 
   test("setDraft sets one action without the caller spreading the map", () => {
@@ -27,6 +27,20 @@ describe("keybindingsSectionStore — keybinding drafts", () => {
     const before = useKeybindingsSectionStore.getState().drafts
     useKeybindingsSectionStore.getState().setDraft("newChat", "mod+n")
     expect(useKeybindingsSectionStore.getState().drafts).not.toBe(before)
+  })
+
+  test("a newly saved snapshot replaces untouched drafts but keeps a row still being edited", () => {
+    const store = useKeybindingsSectionStore.getState()
+    store.syncSaved({ toggleRightSidebar: "cmd+b, ctrl+b", openInFinder: "cmd+alt+f, ctrl+alt+f" })
+    store.setDraft("toggleRightSidebar", "ctrl+shift+y")
+    store.setDraft("openInFinder", "cmd+shift+u")
+
+    store.syncSaved({ toggleRightSidebar: "ctrl+shift+y", openInFinder: "cmd+alt+f, ctrl+alt+f" })
+
+    expect(useKeybindingsSectionStore.getState().drafts).toEqual({
+      toggleRightSidebar: "ctrl+shift+y",
+      openInFinder: "cmd+shift+u",
+    })
   })
 
   test("re-setting the same value is a no-op", () => {
