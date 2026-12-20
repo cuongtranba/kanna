@@ -20,8 +20,15 @@ export interface WorkspaceHeaderProps {
   readonly className?: string
 }
 
-export const WORKSPACE_HEADER_BUTTON_CLASS =
-  "flex min-w-0 items-center gap-[9px] rounded-[9px] p-[7px] transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand max-rail:min-h-11 max-rail:min-w-11 max-rail:justify-center"
+const HEADER_BUTTON_SURFACE_CLASS =
+  "flex min-w-0 items-center gap-[9px] rounded-[9px] p-[7px] transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand"
+
+export const WORKSPACE_HEADER_BUTTON_CLASS = cn(HEADER_BUTTON_SURFACE_CLASS, "max-rail:min-h-11 max-rail:min-w-11 max-rail:justify-center")
+
+const HEADER_CRUMB_BUTTON_CLASS = cn(
+  HEADER_BUTTON_SURFACE_CLASS,
+  "relative max-rail:after:absolute max-rail:after:left-1/2 max-rail:after:top-1/2 max-rail:after:h-11 max-rail:after:w-full max-rail:after:min-w-11 max-rail:after:-translate-x-1/2 max-rail:after:-translate-y-1/2",
+)
 
 const HEADER_ICON_BUTTON_CLASS = cn(
   WORKSPACE_HEADER_BUTTON_CLASS,
@@ -73,7 +80,7 @@ function CrumbItem({ crumb, current }: { crumb: WorkspaceCrumb; current: boolean
   const content = (
     <>
       {crumb.icon ? <WorkspaceIcon name={crumb.icon} /> : null}
-      <span data-active-destination={current ? "" : undefined} className={cn("min-w-0 line-clamp-1 break-all text-left", !current && "max-rail:sr-only")}>{crumb.label}</span>
+      <span data-active-destination={current ? "" : undefined} className="min-w-0 line-clamp-1 break-all text-left">{crumb.label}</span>
     </>
   )
   if (!crumb.onSelect) {
@@ -84,7 +91,7 @@ function CrumbItem({ crumb, current }: { crumb: WorkspaceCrumb; current: boolean
     )
   }
   return (
-    <button type="button" onClick={crumb.onSelect} aria-current={current ? "page" : undefined} className={WORKSPACE_HEADER_BUTTON_CLASS}>
+    <button type="button" onClick={crumb.onSelect} aria-current={current ? "page" : undefined} className={HEADER_CRUMB_BUTTON_CLASS}>
       {content}
     </button>
   )

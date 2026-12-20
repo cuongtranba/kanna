@@ -96,7 +96,7 @@ async function expectReachable(page: Page, name: string) {
 }
 
 for (const width of [651, 680, 720, 768, 800]) {
-  test(`at ${width} px the chat header keeps the project name readable with 9px between its items and every control reachable`, async ({ page }) => {
+  test(`at ${width} px the chat header keeps the project name readable with 9px between its items, shows the Home crumb's label at the prototype's 34px height while it still takes a 44 px tap, and every control is reachable`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
     await openChat(page, SHORT_TITLE)
     await expectReadable(page, "Idle", width)
@@ -112,7 +112,12 @@ for (const width of [651, 680, 720, 768, 800]) {
     expect(layout.gap).toBe("9px")
     expect(layout.overflow).toBeLessThanOrEqual(0)
     expect(layout.projectWidth).toBeGreaterThanOrEqual(64)
-    await expect(header.getByRole("button", { name: "Home" })).toBeVisible()
+    const home = header.getByRole("button", { name: "Home" })
+    await expect(home).toBeVisible()
+    await expect(home.getByText("Home", { exact: true })).toBeVisible()
+    const homeBox = await home.boundingBox()
+    expect(homeBox && Math.round(homeBox.height)).toBe(34)
+    await takesTapsAtEdges(home)
     for (const button of await header.getByRole("button").filter({ visible: true }).all()) {
       const box = await button.boundingBox()
       expect(box && box.x + box.width).toBeLessThanOrEqual(width)
