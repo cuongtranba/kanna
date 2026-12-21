@@ -6,6 +6,7 @@ import type { TranscriptListHandle } from "./transcriptListHandle"
 const END_THRESHOLD = 0.1
 const START_THRESHOLD = 0.1
 const END_EDGE_PX = 4
+const SCROLL_QUANTUM_PX = 0.5
 
 export interface TranscriptListProps<T> {
   listRef: RefObject<TranscriptListHandle | null>
@@ -166,6 +167,52 @@ function useShiftOnPrepend<T>(data: readonly T[], keyExtractor: (item: T) => str
   return shift
 }
 
+interface ReadingAnchor {
+  row: HTMLElement
+  top: number
+  scrollTop: number
+}
+
+function useKeepReadingRowInPlace(scrollRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>, followingRef: RefObject<boolean>) {
+  const rowsRef = useRef(new Set<HTMLElement>())
+  useLayoutEffect(() => {
+    const node = scrollRef.current
+    const content = contentRef.current
+    if (!node || !content) return
+    let anchor: ReadingAnchor | null = null
+    const snapshot = () => {
+      const view = node.getBoundingClientRect().top
+      anchor = null
+      for (const row of rowsRef.current) {
+        const top = row.getBoundingClientRect().top
+        if (top >= view && (anchor === null || top < anchor.top)) anchor = { row, top, scrollTop: node.scrollTop }
+      }
+    }
+    const restore = () => {
+      const held = anchor
+      if (held !== null && !followingRef.current && held.row.isConnected && node.scrollTop === held.scrollTop) {
+        const moved = held.row.getBoundingClientRect().top - held.top
+        if (Math.abs(moved) >= SCROLL_QUANTUM_PX) node.scrollTop += moved
+      }
+      snapshot()
+    }
+    const observer = new MutationObserver(restore)
+    observer.observe(content, { subtree: true, attributes: true, attributeFilter: ["style"] })
+    node.addEventListener("scroll", snapshot, { passive: true })
+    snapshot()
+    return () => {
+      observer.disconnect()
+      node.removeEventListener("scroll", snapshot)
+    }
+  }, [scrollRef, contentRef, followingRef])
+  return useCallback((row: HTMLDivElement) => {
+    rowsRef.current.add(row)
+    return () => {
+      rowsRef.current.delete(row)
+    }
+  }, [])
+}
+
 function InteractiveContainer({ style, children, ref }: CustomContainerComponentProps) {
   const { pointerEvents: _ignored, ...rest } = style
   return <div ref={ref} style={rest}>{children}</div>
@@ -192,8 +239,9 @@ function VirtuaTranscriptList<T>({ listRef, data, keyExtractor, renderItem, isKe
     scrollToIndex: ({ index }) => virtuaRef.current?.scrollToIndex(index, { align: "center" }),
     getScrollableNode: () => scrollRef.current,
   }), [followingRef])
+  const observeRow = useKeepReadingRowInPlace(scrollRef, contentRef, followingRef)
   const kept = useMemo(() => data.flatMap((item, index) => (isKeptMounted(item) ? [index] : [])), [data, isKeptMounted])
-  const renderRow = useCallback((item: T) => <div key={keyExtractor(item)}>{renderItem({ item })}</div>, [keyExtractor, renderItem])
+  const renderRow = useCallback((item: T) => <div key={keyExtractor(item)} ref={observeRow}>{renderItem({ item })}</div>, [keyExtractor, renderItem, observeRow])
   return (
     <div ref={scrollRef} data-transcript-scroller className={className} style={{ ...style, overflowY: "auto", overflowAnchor: "none" }}>
       <div ref={contentRef} style={contentContainerStyle}>
