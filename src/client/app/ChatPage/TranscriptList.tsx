@@ -197,7 +197,7 @@ function useKeepReadingRowInPlace(scrollRef: RefObject<HTMLElement | null>, cont
       snapshot()
     }
     const observer = new MutationObserver(restore)
-    observer.observe(content, { subtree: true, attributes: true, attributeFilter: ["style"] })
+    observer.observe(content, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] })
     node.addEventListener("scroll", snapshot, { passive: true })
     snapshot()
     return () => {
