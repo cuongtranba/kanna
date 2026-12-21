@@ -537,6 +537,7 @@ export const ChatTranscriptViewport = memo(({
           extraData={extraData}
           keyExtractor={keyExtractor}
           getItemType={itemTypeOf}
+          isKeptMounted={holdsOpenDecision}
           renderItem={renderItem}
           onScroll={handleScroll}
           onStartReached={handleStartReached}
@@ -638,6 +639,10 @@ export const ChatTranscriptViewport = memo(({
 
 function keyExtractor(item: ResolvedTranscriptRow) {
   return item.id
+}
+
+function holdsOpenDecision(item: ResolvedTranscriptRow): boolean {
+  return item.kind === "single" && (item.isLatestExitPlanMode || item.isLatestAskUserQuestion || item.message.kind === "pending_tool_request")
 }
 
 function itemTypeOf(item: ResolvedTranscriptRow): string {

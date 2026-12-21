@@ -13,6 +13,7 @@ export interface TranscriptListProps<T> {
   extraData: object
   keyExtractor: (item: T) => string
   getItemType: (item: T) => string
+  isKeptMounted: (item: T) => boolean
   renderItem: (info: { item: T }) => ReactNode
   onScroll: () => void
   onStartReached: () => void
@@ -170,7 +171,7 @@ function InteractiveContainer({ style, children, ref }: CustomContainerComponent
   return <div ref={ref} style={rest}>{children}</div>
 }
 
-function VirtuaTranscriptList<T>({ listRef, data, keyExtractor, renderItem, className, style, contentContainerStyle, header, footer, onStartReached }: TranscriptListProps<T>) {
+function VirtuaTranscriptList<T>({ listRef, data, keyExtractor, renderItem, isKeptMounted, className, style, contentContainerStyle, header, footer, onStartReached }: TranscriptListProps<T>) {
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const contentRef = useRef<HTMLDivElement | null>(null)
   const headerRef = useRef<HTMLDivElement | null>(null)
@@ -191,13 +192,13 @@ function VirtuaTranscriptList<T>({ listRef, data, keyExtractor, renderItem, clas
     scrollToIndex: ({ index }) => virtuaRef.current?.scrollToIndex(index, { align: "center" }),
     getScrollableNode: () => scrollRef.current,
   }), [followingRef])
-  const tail = useMemo(() => (data.length > 0 ? [data.length - 1] : []), [data.length])
+  const kept = useMemo(() => data.flatMap((item, index) => (isKeptMounted(item) ? [index] : [])), [data, isKeptMounted])
   const renderRow = useCallback((item: T) => <div key={keyExtractor(item)}>{renderItem({ item })}</div>, [keyExtractor, renderItem])
   return (
     <div ref={scrollRef} data-transcript-scroller className={className} style={{ ...style, overflowY: "auto", overflowAnchor: "none" }}>
       <div ref={contentRef} style={contentContainerStyle}>
         <div ref={headerRef}>{header}</div>
-        <Virtualizer ref={virtuaRef} scrollRef={scrollRef} startMargin={headerHeight} shift={shift} data={data} as={InteractiveContainer} keepMounted={tail}>
+        <Virtualizer ref={virtuaRef} scrollRef={scrollRef} startMargin={headerHeight} shift={shift} data={data} as={InteractiveContainer} keepMounted={kept}>
           {renderRow}
         </Virtualizer>
         {footer}
