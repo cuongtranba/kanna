@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react"
-import type { LegendListRef } from "@legendapp/list/react"
+import type { TranscriptListHandle } from "./transcriptListHandle"
 import type { ResolvedTranscriptRow } from "../KannaTranscript"
 import type { DomPort } from "../../ports/domPort"
 import type { TimerPort } from "../../ports/timerPort"
@@ -9,7 +9,7 @@ const ROW_ATTRIBUTE = "data-transcript-row-id"
 const RESTORE_POLL_MS = 50
 const RESTORE_GIVE_UP_POLLS = 40
 
-function scrollNodeOf(listRef: RefObject<LegendListRef | null>): HTMLElement | null {
+function scrollNodeOf(listRef: RefObject<TranscriptListHandle | null>): HTMLElement | null {
   const node = listRef.current?.getScrollableNode?.()
   return node instanceof HTMLElement ? node : null
 }
@@ -85,7 +85,7 @@ function isEditable(element: Element | null): boolean {
 export function useTranscriptSelectionMemory(
   activeChatId: string | null,
   rows: readonly ResolvedTranscriptRow[],
-  listRef: RefObject<LegendListRef | null>,
+  listRef: RefObject<TranscriptListHandle | null>,
   dom: DomPort,
   timer: TimerPort,
 ) {

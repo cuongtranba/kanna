@@ -1,4 +1,5 @@
-import { LegendList, type LegendListRef } from "@legendapp/list/react"
+import { TranscriptList } from "./TranscriptList"
+import type { TranscriptListHandle } from "./transcriptListHandle"
 import { useTranscriptJump } from "./useTranscriptJump"
 import { useChatTabPaneId } from "./ChatTabRoot"
 import { useTranscriptSelectionMemory } from "./useTranscriptSelectionMemory"
@@ -117,7 +118,7 @@ const TRANSCRIPT_END_SPACING = { paddingBottom: 14 }
 interface ChatTranscriptViewportProps {
   activeChatId: string | null
   isShown: boolean
-  listRef: React.RefObject<LegendListRef | null>
+  listRef: React.RefObject<TranscriptListHandle | null>
   messages: KannaState["messages"]
   isHistoryLoading: boolean
   hasOlderHistory: boolean
@@ -530,27 +531,20 @@ export const ChatTranscriptViewport = memo(({
         value={pendingMainQuestion ? FOOTER_SURFACE_OPTIONS : INLINE_SURFACE_OPTIONS}
       >
       <GenUIHostProvider value={genuiHost}>
-        <LegendList<ResolvedTranscriptRow>
-          ref={listRef}
-          data-transcript-scroller
+        <TranscriptList<ResolvedTranscriptRow>
+          listRef={listRef}
           data={resolvedRows}
           extraData={extraData}
           keyExtractor={keyExtractor}
           getItemType={itemTypeOf}
           renderItem={renderItem}
-          estimatedItemSize={48}
-          initialScrollAtEnd
-          maintainScrollAtEnd
-          maintainScrollAtEndThreshold={0.1}
-          maintainVisibleContentPosition
           onScroll={handleScroll}
           onStartReached={handleStartReached}
-          onStartReachedThreshold={0.1}
           className="min-h-0 flex-initial overflow-x-hidden touch-pan-y [scrollbar-gutter:auto]"
           style={listScrollStyle}
           contentContainerStyle={TRANSCRIPT_END_SPACING}
-          ListHeaderComponent={listHeader}
-          ListFooterComponent={listFooter}
+          header={listHeader}
+          footer={listFooter}
         />
       </GenUIHostProvider>
       </TranscriptRenderOptionsProvider>

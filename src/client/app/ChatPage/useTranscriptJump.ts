@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, type RefObject } from "react"
-import type { LegendListRef } from "@legendapp/list/react"
+import type { TranscriptListHandle } from "./transcriptListHandle"
 import type { ResolvedTranscriptRow } from "../KannaTranscript"
 import type { TimerPort } from "../../ports/timerPort"
 import { isSameViewer, useTranscriptJumpStore, type TranscriptJumpRequest } from "../../stores/transcriptJumpStore"
@@ -14,7 +14,7 @@ function rowHoldsMessage(row: ResolvedTranscriptRow, messageId: string): boolean
   return row.kind === "single" ? row.message.id === messageId : row.messages.some((message) => message.id === messageId)
 }
 
-function messageElement(listRef: RefObject<LegendListRef | null>, messageId: string): HTMLElement | null {
+function messageElement(listRef: RefObject<TranscriptListHandle | null>, messageId: string): HTMLElement | null {
   const scrollNode = listRef.current?.getScrollableNode?.()
   if (!(scrollNode instanceof HTMLElement)) return null
   const match = [...scrollNode.querySelectorAll("[data-message-id]")].find((node) => node.getAttribute("data-message-id") === messageId)
@@ -33,7 +33,7 @@ export function useTranscriptJump(
   activeChatId: string | null,
   paneId: string | null,
   rows: readonly ResolvedTranscriptRow[],
-  listRef: RefObject<LegendListRef | null>,
+  listRef: RefObject<TranscriptListHandle | null>,
   timer: TimerPort,
   expandToolGroup: (groupId: string) => void,
 ) {

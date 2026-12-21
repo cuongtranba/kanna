@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, type DragEvent } from "react"
 import { turnDurationsFromMessages } from "../../lib/reduction"
 import type { DomPort } from "../../ports/domPort"
 import type { TimerPort } from "../../ports/timerPort"
-import { type LegendListRef } from "@legendapp/list/react"
+import type { TranscriptListHandle } from "./transcriptListHandle"
 import { ChatInput, type ChatInputHandle } from "../../components/chat-ui/ChatInput"
 import { useHeldSendReconciliation } from "../../components/chat-ui/useHeldSendReconciliation"
 import { ChatNavbar } from "../../components/chat-ui/ChatNavbar"
@@ -159,7 +159,7 @@ export function ChatTabContent({
 }: ChatTabContentProps) {
   const state = useChatTabState()
 
-  const transcriptListRef = useRef<LegendListRef | null>(null)
+  const transcriptListRef = useRef<TranscriptListHandle | null>(null)
   const isAtEndRef = useRef(true)
   const showScrollTimeoutRef = useRef<number | null>(null)
   const chatCardRef = useRef<HTMLDivElement>(null)

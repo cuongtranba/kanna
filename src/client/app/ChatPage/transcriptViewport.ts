@@ -1,4 +1,4 @@
-import type { LegendListRef } from "@legendapp/list/react"
+import type { TranscriptListHandle } from "./transcriptListHandle"
 import { runDetached } from "../../lib/runDetached"
 
 export const EMPTY_STATE_TEXT = "What are we building?"
@@ -10,7 +10,7 @@ export const TRANSCRIPT_TOUCH_HOLD_LIMIT_PX = 2000
 
 const TRANSCRIPT_END_EDGE_PX = 4
 
-export function isTranscriptPinnedToEnd(list: LegendListRef | null, scrollNode: HTMLElement | null): boolean | null {
+export function isTranscriptPinnedToEnd(list: TranscriptListHandle | null, scrollNode: HTMLElement | null): boolean | null {
   const state = list?.getState?.()
   if (state?.isFollowingEnd) return true
   if (scrollNode) {
@@ -23,7 +23,7 @@ export function hasFileDragTypes(types: Iterable<string>) {
   return Array.from(types).includes("Files")
 }
 
-export function scrollTranscriptListToEnd(list: LegendListRef | null, animated: boolean): void {
+export function scrollTranscriptListToEnd(list: TranscriptListHandle | null, animated: boolean): void {
   const task = list?.scrollToEnd?.({ animated })
   if (task) runDetached("transcript.scrollToEnd", task)
 }
