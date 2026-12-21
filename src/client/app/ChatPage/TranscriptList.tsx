@@ -6,7 +6,6 @@ import type { TranscriptListHandle } from "./transcriptListHandle"
 const END_THRESHOLD = 0.1
 const START_THRESHOLD = 0.1
 const END_EDGE_PX = 4
-const SCROLL_QUANTUM_PX = 0.5
 
 export interface TranscriptListProps<T> {
   listRef: RefObject<TranscriptListHandle | null>
@@ -167,10 +166,19 @@ function useShiftOnPrepend<T>(data: readonly T[], keyExtractor: (item: T) => str
   return shift
 }
 
-interface ReadingAnchor {
-  row: HTMLElement
-  top: number
+interface VisibleRows {
+  tops: Map<HTMLElement, number>
   scrollTop: number
+}
+
+function smallestMove(held: VisibleRows): number | null {
+  let best: number | null = null
+  for (const [row, top] of held.tops) {
+    if (!row.isConnected) continue
+    const moved = row.getBoundingClientRect().top - top
+    if (best === null || Math.abs(moved) < Math.abs(best)) best = moved
+  }
+  return best
 }
 
 function useKeepReadingRowInPlace(scrollRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>, followingRef: RefObject<boolean>) {
@@ -179,30 +187,45 @@ function useKeepReadingRowInPlace(scrollRef: RefObject<HTMLElement | null>, cont
     const node = scrollRef.current
     const content = contentRef.current
     if (!node || !content) return
-    let anchor: ReadingAnchor | null = null
+    let visible: VisibleRows = { tops: new Map(), scrollTop: node.scrollTop }
+    let residual = 0
+    const showResidual = (next: number) => {
+      residual = next
+      content.style.transform = residual === 0 ? "" : `translateY(${-residual}px)`
+    }
+    const scrollBy = (delta: number) => {
+      const intended = node.scrollTop + residual + delta
+      node.scrollTop = intended
+      showResidual(intended - node.scrollTop)
+    }
     const snapshot = () => {
-      const view = node.getBoundingClientRect().top
-      anchor = null
+      if (followingRef.current && residual !== 0) showResidual(0)
+      const view = node.getBoundingClientRect()
+      const tops = new Map<HTMLElement, number>()
       for (const row of rowsRef.current) {
         const top = row.getBoundingClientRect().top
-        if (top >= view && (anchor === null || top < anchor.top)) anchor = { row, top, scrollTop: node.scrollTop }
+        if (top >= view.top && top < view.bottom) tops.set(row, top)
       }
+      visible = { tops, scrollTop: node.scrollTop }
     }
-    const restore = () => {
-      const held = anchor
-      if (held !== null && !followingRef.current && held.row.isConnected && node.scrollTop === held.scrollTop) {
-        const moved = held.row.getBoundingClientRect().top - held.top
-        if (Math.abs(moved) >= SCROLL_QUANTUM_PX) node.scrollTop += moved
+    const correct = (fromScroll: boolean) => {
+      const moved = followingRef.current ? null : smallestMove(visible)
+      if (moved !== null && moved !== 0) {
+        const scrolled = node.scrollTop !== visible.scrollTop
+        if (scrolled ? Math.abs(moved) < 1 : !fromScroll) scrollBy(moved)
       }
       snapshot()
     }
-    const observer = new MutationObserver(restore)
+    const afterListChange = () => correct(false)
+    const afterScroll = () => correct(true)
+    const observer = new MutationObserver(afterListChange)
     observer.observe(content, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] })
-    node.addEventListener("scroll", snapshot, { passive: true })
+    node.addEventListener("scroll", afterScroll, { passive: true })
     snapshot()
     return () => {
       observer.disconnect()
-      node.removeEventListener("scroll", snapshot)
+      node.removeEventListener("scroll", afterScroll)
+      content.style.transform = ""
     }
   }, [scrollRef, contentRef, followingRef])
   return useCallback((row: HTMLDivElement) => {

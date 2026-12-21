@@ -186,12 +186,42 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
         }
         step()
       }, anchor.id)
+      if (process.env.R14ZL_TRACE === "1") {
+        await page.evaluate((rowId) => {
+          const trace: Array<[number, number, string, number | null]> = []
+          Object.assign(window, { __trace: trace })
+          const el = document.querySelector<HTMLElement>("[data-transcript-scroller]")
+          const content = el?.firstElementChild
+          let n = 0
+          const step = () => {
+            const row = document.querySelector(`[data-transcript-row-id="${CSS.escape(rowId)}"]`)
+            trace.push([n, el?.scrollTop ?? -1, content instanceof HTMLElement ? content.style.transform : "", row ? row.getBoundingClientRect().top : null])
+            n += 1
+            if (n < 90) requestAnimationFrame(step)
+          }
+          step()
+          const events: object[] = []
+          Object.assign(window, { __events: events })
+          const describe = (kind: string) => {
+            if (!el || events.length > 60) return
+            const view = el.getBoundingClientRect().top
+            const rows = [...el.querySelectorAll<HTMLElement>("[data-transcript-row-id]")]
+            const first = rows.map((r) => [r.dataset.transcriptRowId?.slice(-12), r.getBoundingClientRect().top] as const).filter(([, t]) => t >= view).sort((a, b) => a[1] - b[1])[0]
+            const header = content?.firstElementChild?.getBoundingClientRect().height
+            const row = document.querySelector(`[data-transcript-row-id="${CSS.escape(rowId)}"]`)
+            events.push({ kind, n, scrollTop: el.scrollTop, transform: content instanceof HTMLElement ? content.style.transform : "", read: row ? row.getBoundingClientRect().top : null, first, header })
+          }
+          el?.addEventListener("scroll", () => describe("scroll"), { passive: true })
+          if (content) new MutationObserver(() => describe("mutation")).observe(content, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] })
+        }, anchor.id)
+      }
       control.release()
       await expect.poll(async () => (await scroller(page)).height).toBeGreaterThan(heightBefore)
       const exactAfter = await settledTop(page, anchor.id)
       const oldestAfter = await oldestQuestion(page)
       const animations = await page.evaluate(() => (Reflect.get(window, "__animations") as number[] | undefined) ?? [])
-      rounds.push({ round, oldest, oldestAfter, heightBefore, exactBefore, exactAfter, drift: exactBefore === null || exactAfter === null ? null : exactAfter - exactBefore, animatedFrames: animations.filter((count) => count > 0).length })
+      const trace = process.env.R14ZL_TRACE === "1" ? await page.evaluate(() => ({ frames: Reflect.get(window, "__trace"), events: Reflect.get(window, "__events") })) : undefined
+      rounds.push({ trace, round, oldest, oldestAfter, heightBefore, exactBefore, exactAfter, drift: exactBefore === null || exactAfter === null ? null : exactAfter - exactBefore, animatedFrames: animations.filter((count) => count > 0).length })
       expect.soft(exactAfter).toBe(exactBefore)
       expect.soft(animations.filter((count) => count > 0)).toEqual([])
     }

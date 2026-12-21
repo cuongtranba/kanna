@@ -12,6 +12,7 @@ const READ_SESSION = "5e5510aa-0000-4000-8000-00000000c001"
 const TURNS = 700
 const GROWTH = 37.25
 const SCROLL_QUANTUM = 0.5
+const EXACT = process.env.R14ZL_EXACT === "1"
 
 let boot: KannaBoot | undefined
 let chatId = ""
@@ -125,6 +126,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
     expect(grownBy).toBeGreaterThan(SCROLL_QUANTUM)
     expect(after).not.toBeNull()
     expect(Math.abs(drift ?? Infinity)).toBeLessThanOrEqual(SCROLL_QUANTUM)
+    if (EXACT) expect(drift).toBe(0)
   })
 
   test(`late ${viewport.width}: a row wholly above the viewport growing late leaves the first fully visible row where it was`, async ({ page }) => {
@@ -138,6 +140,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
     const drift = after === null ? null : after - before.tops[reference]
     await record(`above-${viewport.width}`, { grownBy, referenceBefore: before.tops[reference], referenceAfter: after, drift })
     expect(Math.abs(drift ?? Infinity)).toBeLessThanOrEqual(SCROLL_QUANTUM)
+    if (EXACT) expect(drift).toBe(0)
   })
 
   test(`late ${viewport.width}: the first fully visible row growing late keeps its own top and pushes only what is below it`, async ({ page }) => {
@@ -150,5 +153,6 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
     const drift = after === null ? null : after - before.tops[reference]
     await record(`reference-${viewport.width}`, { grownBy, referenceBefore: before.tops[reference], referenceAfter: after, drift })
     expect(Math.abs(drift ?? Infinity)).toBeLessThanOrEqual(SCROLL_QUANTUM)
+    if (EXACT) expect(drift).toBe(0)
   })
 }
