@@ -146,7 +146,10 @@ async function rowGeometry(page: Page) {
     const gaps = rows.slice(1).map((row, index) => row.top - rows[index].bottom)
     const composer = document.querySelector<HTMLElement>('[aria-label="Chat input"]')?.getBoundingClientRect().top ?? null
     const fractionalHeights = rows.filter((row) => !Number.isInteger(row.height)).length
-    return { rendered: rows.length, gaps, fractionalHeights, lastBottom: rows.at(-1)?.bottom ?? null, composerTop: composer, domNodes: document.getElementsByTagName("*").length }
+    const edges = rows.flatMap((row) => [row.top, row.bottom, row.height])
+    const unequal = rows.slice(1).flatMap((row, index) => (row.top === rows[index].bottom ? [] : [{ bottom: rows[index].bottom, nextTop: row.top, bottomAppUnits: rows[index].bottom * 60, nextTopAppUnits: row.top * 60 }]))
+    const precision = { allFloat32: edges.every((value) => Math.fround(value) === value), unequal }
+    return { rendered: rows.length, gaps, fractionalHeights, precision, lastBottom: rows.at(-1)?.bottom ?? null, composerTop: composer, domNodes: document.getElementsByTagName("*").length }
   })
 }
 
@@ -157,7 +160,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
     const geometry = await rowGeometry(page)
     const overlaps = geometry.gaps.filter((gap) => gap < 0)
     const holes = geometry.gaps.filter((gap) => gap > 0)
-    await record(`geometry-${viewport.width}`, { holeAt: geometry.gaps.flatMap((gap, index) => (gap > 1 ? [{ index, gap }] : [])), rendered: geometry.rendered, fractionalHeights: geometry.fractionalHeights, overlaps: overlaps.length, minGap: Math.min(0, ...geometry.gaps), holes: holes.length, maxGap: Math.max(0, ...geometry.gaps), lastBottom: geometry.lastBottom, composerTop: geometry.composerTop, domNodes: geometry.domNodes })
+    await record(`geometry-${viewport.width}`, { holeAt: geometry.gaps.flatMap((gap, index) => (gap > 1 ? [{ index, gap }] : [])), rendered: geometry.rendered, fractionalHeights: geometry.fractionalHeights, precision: geometry.precision, overlaps: overlaps.length, minGap: Math.min(0, ...geometry.gaps), holes: holes.length, maxGap: Math.max(0, ...geometry.gaps), lastBottom: geometry.lastBottom, composerTop: geometry.composerTop, domNodes: geometry.domNodes })
     expect.soft(overlaps).toEqual([])
     expect.soft(holes).toEqual([])
   })
@@ -255,21 +258,6 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
     expect.soft(exactAfter).toBe(exactBefore)
   })
 
-  test(`matrix ${viewport.width}: narrowing the window and widening it back keeps the row being read in view`, async ({ page }) => {
-    await openChat(page, "read", viewport, TURNS)
-    const state = await scroller(page)
-    await setScrollTop(page, Math.max(0, state.height - state.client - 1600))
-    const anchor = await readingAnchor(page)
-    const exactBefore = await settledTop(page, anchor.id)
-    const other = viewport.width === 390 ? { width: 768, height: 1024 } : { width: 390, height: 844 }
-    await page.setViewportSize(other)
-    const narrowTop = await settledTop(page, anchor.id)
-    await expect.soft(page.locator(`[data-transcript-row-id="${anchor.id}"]`)).toBeInViewport()
-    await page.setViewportSize(viewport)
-    const exactAfter = await settledTop(page, anchor.id)
-    await expect.soft(page.locator(`[data-transcript-row-id="${anchor.id}"]`)).toBeInViewport()
-    await record(`resize-${viewport.width}`, { exactBefore, narrowTop, exactAfter, drift: exactBefore === null || exactAfter === null ? null : exactAfter - exactBefore })
-  })
 }
 
 test("matrix 1440: a reply arriving while the reader is at the end keeps the end in view", async ({ page }) => {

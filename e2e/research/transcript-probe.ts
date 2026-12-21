@@ -23,6 +23,21 @@ export async function geometry(scroller: Locator): Promise<Geometry> {
   })
 }
 
+export async function chromeAbove(scroller: Locator): Promise<string[]> {
+  return await scroller.evaluate((el) => {
+    const view = el.getBoundingClientRect()
+    const out: string[] = []
+    for (let node = el.parentElement, child: Element = el; node; child = node, node = node.parentElement) {
+      for (const sibling of node.children) {
+        if (sibling === child) continue
+        const box = sibling.getBoundingClientRect()
+        if (box.height > 0 && box.bottom <= view.top + 1 && box.left < view.right && box.right > view.left) out.push(`${sibling.tagName.toLowerCase()}[${[...sibling.attributes].filter((a) => a.name.startsWith("data-")).map((a) => a.name).join(",")}] top=${box.top} h=${box.height}`)
+      }
+    }
+    return out
+  })
+}
+
 export async function settle(scroller: Locator): Promise<number> {
   return await scroller.evaluate(async (el) => {
     const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
