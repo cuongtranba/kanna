@@ -126,7 +126,7 @@
     "animejs": "^5.0.0",
     "better-auth": "1.7.30",
     "cloudflared": "^0.9.0",
-    "cron": "^4.4.0",
+    "cron": "^5.0.0",
     "default-shell": "^2.2.0",
     "elkjs": "0.12.2",
     "file-type": "^22.0.0",
