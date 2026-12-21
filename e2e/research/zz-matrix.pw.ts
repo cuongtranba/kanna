@@ -104,13 +104,30 @@ async function settledTop(page: Page, id: string): Promise<number | null> {
   }, id)
 }
 
+async function settleLayout(page: Page) {
+  await page.evaluate(async () => {
+    const el = document.querySelector("[data-transcript-scroller]")
+    if (!(el instanceof HTMLElement)) throw new Error("no transcript scroller")
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    let last = `${el.scrollTop}:${el.scrollHeight}`
+    let same = 0
+    for (let index = 0; index < 600 && same < 10; index += 1) {
+      await frame()
+      const now = `${el.scrollTop}:${el.scrollHeight}`
+      same = now === last ? same + 1 : 0
+      last = now
+    }
+  })
+}
+
 async function readingAnchor(page: Page) {
+  await settleLayout(page)
   return await page.evaluate(() => {
     const el = document.querySelector("[data-transcript-scroller]")
     if (!(el instanceof HTMLElement)) throw new Error("no transcript scroller")
     const box = el.getBoundingClientRect()
     const rows = [...el.querySelectorAll<HTMLElement>("[data-transcript-row-id]")]
-    const row = rows.find((candidate) => candidate.getBoundingClientRect().top >= box.top + 80 && /Answer \d+:/.test(candidate.textContent ?? ""))
+    const row = rows.find((candidate) => candidate.getBoundingClientRect().top >= box.top + 80 && candidate.getBoundingClientRect().top < box.bottom - 40 && /Answer \d+:/.test(candidate.textContent ?? ""))
     if (!row) throw new Error("no answer row in view")
     return { id: row.dataset.transcriptRowId ?? "", top: row.getBoundingClientRect().top }
   })
@@ -125,6 +142,7 @@ async function rowGeometry(page: Page) {
     const rows = [...document.querySelectorAll<HTMLElement>("[data-transcript-row-id]")]
       .map((row) => ({ id: row.dataset.transcriptRowId ?? "", top: row.getBoundingClientRect().top, bottom: row.getBoundingClientRect().bottom, height: row.getBoundingClientRect().height }))
       .sort((a, b) => a.top - b.top)
+    Reflect.set(window, "__rows", rows.map((row) => [row.id.slice(-14), row.top, row.bottom]))
     const gaps = rows.slice(1).map((row, index) => row.top - rows[index].bottom)
     const composer = document.querySelector<HTMLElement>('[aria-label="Chat input"]')?.getBoundingClientRect().top ?? null
     const fractionalHeights = rows.filter((row) => !Number.isInteger(row.height)).length
@@ -139,7 +157,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
     const geometry = await rowGeometry(page)
     const overlaps = geometry.gaps.filter((gap) => gap < 0)
     const holes = geometry.gaps.filter((gap) => gap > 0)
-    await record(`geometry-${viewport.width}`, { rendered: geometry.rendered, fractionalHeights: geometry.fractionalHeights, overlaps: overlaps.length, minGap: Math.min(0, ...geometry.gaps), holes: holes.length, maxGap: Math.max(0, ...geometry.gaps), lastBottom: geometry.lastBottom, composerTop: geometry.composerTop, domNodes: geometry.domNodes })
+    await record(`geometry-${viewport.width}`, { holeAt: geometry.gaps.flatMap((gap, index) => (gap > 1 ? [{ index, gap }] : [])), rendered: geometry.rendered, fractionalHeights: geometry.fractionalHeights, overlaps: overlaps.length, minGap: Math.min(0, ...geometry.gaps), holes: holes.length, maxGap: Math.max(0, ...geometry.gaps), lastBottom: geometry.lastBottom, composerTop: geometry.composerTop, domNodes: geometry.domNodes })
     expect.soft(overlaps).toEqual([])
     expect.soft(holes).toEqual([])
   })
@@ -154,8 +172,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
         await setScrollTop(page, "top")
         return held.length
       }).toBeGreaterThan(before)
-      const oldest = await oldestQuestion(page)
       const anchor = await readingAnchor(page)
+      const oldest = await oldestQuestion(page)
+      const heightBefore = (await scroller(page)).height
       const exactBefore = await settledTop(page, anchor.id)
       await page.evaluate((rowId) => {
         const samples: number[] = []
@@ -168,10 +187,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
         step()
       }, anchor.id)
       control.release()
-      await expect.poll(() => oldestQuestion(page)).toBeLessThan(oldest)
+      await expect.poll(async () => (await scroller(page)).height).toBeGreaterThan(heightBefore)
       const exactAfter = await settledTop(page, anchor.id)
+      const oldestAfter = await oldestQuestion(page)
       const animations = await page.evaluate(() => (Reflect.get(window, "__animations") as number[] | undefined) ?? [])
-      rounds.push({ round, exactBefore, exactAfter, drift: exactBefore === null || exactAfter === null ? null : exactAfter - exactBefore, animatedFrames: animations.filter((count) => count > 0).length })
+      rounds.push({ round, oldest, oldestAfter, heightBefore, exactBefore, exactAfter, drift: exactBefore === null || exactAfter === null ? null : exactAfter - exactBefore, animatedFrames: animations.filter((count) => count > 0).length })
       expect.soft(exactAfter).toBe(exactBefore)
       expect.soft(animations.filter((count) => count > 0)).toEqual([])
     }
@@ -185,6 +205,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
     await setScrollTop(page, Math.max(0, state.height - state.client - 1600))
     const anchor = await readingAnchor(page)
     const exactBefore = await settledTop(page, anchor.id)
+    const topBefore = (await scroller(page)).top
     const grown = await page.evaluate((rowId) => {
       const rows = [...document.querySelectorAll<HTMLElement>("[data-transcript-row-id]")].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
       const index = rows.findIndex((row) => row.dataset.transcriptRowId === rowId)
@@ -193,10 +214,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
       const block = document.createElement("div")
       block.style.height = "37.25px"
       target.firstElementChild?.appendChild(block) ?? target.appendChild(block)
-      return target.dataset.transcriptRowId ?? ""
+      const view = document.querySelector("[data-transcript-scroller]")?.getBoundingClientRect().top ?? 0
+      const box = target.getBoundingClientRect()
+      return { id: target.dataset.transcriptRowId ?? "", top: box.top - view, bottom: box.bottom - view, straddlesTop: box.top < view }
     }, anchor.id)
     const exactAfter = await settledTop(page, anchor.id)
-    await record(`late-expansion-${viewport.width}`, { grown, exactBefore, exactAfter, drift: exactBefore === null || exactAfter === null ? null : exactAfter - exactBefore })
+    const topAfter = (await scroller(page)).top
+    await record(`late-expansion-${viewport.width}`, { grown, anchorTop: exactBefore, topBefore, topAfter, scrollDelta: topAfter - topBefore, exactBefore, exactAfter, drift: exactBefore === null || exactAfter === null ? null : exactAfter - exactBefore })
     expect(grown).not.toBeNull()
     expect.soft(exactAfter).toBe(exactBefore)
   })
@@ -265,14 +289,14 @@ test("matrix 1440: the composer keeps keyboard focus while older history lands a
     await setScrollTop(page, "top")
     return held.length
   }).toBeGreaterThan(0)
-  const oldest = await oldestQuestion(page)
   const composer = page.getByRole("textbox", { name: "Chat input" })
   await composer.focus()
   const anchor = await readingAnchor(page)
+  const heightBefore = (await scroller(page)).height
   const exactBefore = await settledTop(page, anchor.id)
   control.holding = false
   control.release()
-  await expect.poll(() => oldestQuestion(page)).toBeLessThan(oldest)
+  await expect.poll(async () => (await scroller(page)).height).toBeGreaterThan(heightBefore)
   const exactAfter = await settledTop(page, anchor.id)
   await record("focus-prepend-1440", { exactBefore, exactAfter, drift: exactBefore === null || exactAfter === null ? null : exactAfter - exactBefore })
   await expect(composer).toBeFocused()
