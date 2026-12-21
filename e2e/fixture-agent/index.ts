@@ -13,6 +13,7 @@ export const LEAK_PROBE = "kanna-e2e-leak-probe"
 export interface FixtureScenario {
   reply?: string
   say?: string
+  retract?: string[]
   hold?: string
   edit?: { file: string; before: string; after: string }
   pendingEdit?: { file: string }

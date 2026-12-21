@@ -166,68 +166,143 @@ function useShiftOnPrepend<T>(data: readonly T[], keyExtractor: (item: T) => str
   return shift
 }
 
-interface VisibleRows {
-  tops: Map<HTMLElement, number>
+const SCROLL_QUANTUM_PX = 1
+const USER_SCROLL_QUIET_MS = 200
+const USER_SCROLL_INPUTS = ["wheel", "touchstart", "touchmove", "keydown", "pointerdown"] as const
+
+interface HeldRow {
+  key: string
+  top: number
+}
+
+interface ReadingPoint {
+  rows: readonly HeldRow[]
+  cut: HeldRow | null
+  selectionTop: number | null
   scrollTop: number
 }
 
-function smallestMove(held: VisibleRows): number | null {
-  let best: number | null = null
-  for (const [row, top] of held.tops) {
-    if (!row.isConnected) continue
-    const moved = row.getBoundingClientRect().top - top
-    if (best === null || Math.abs(moved) < Math.abs(best)) best = moved
+function mountedTops(rows: ReadonlySet<HTMLElement>): Map<string, number> {
+  const tops = new Map<string, number>()
+  for (const row of rows) {
+    const key = row.dataset.listKey
+    if (key !== undefined && row.isConnected) tops.set(key, row.getBoundingClientRect().top)
   }
-  return best
+  return tops
 }
 
-function useKeepReadingRowInPlace(scrollRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>, followingRef: RefObject<boolean>) {
+function selectionTopWithin(node: HTMLElement, view: DOMRect): number | null {
+  const selection = node.ownerDocument.getSelection()
+  if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null
+  const range = selection.getRangeAt(0)
+  if (!node.contains(range.commonAncestorContainer)) return null
+  const box = range.getBoundingClientRect()
+  return box.bottom > view.top && box.top < view.bottom ? box.top : null
+}
+
+function readingRows(tops: ReadonlyMap<string, number>, view: DOMRect, shift: number, previous: readonly HeldRow[]): Pick<ReadingPoint, "rows" | "cut"> {
+  const rows = [...tops].map(([key, top]) => ({ key, top: top - shift })).sort((a, b) => a.top - b.top)
+  const inView = rows.filter((row) => row.top >= view.top && row.top < view.bottom)
+  const byKey = new Map(inView.map((row) => [row.key, row]))
+  const carried = previous.flatMap((row) => byKey.get(row.key) ?? [])
+  const carriedKeys = new Set(carried.map((row) => row.key))
+  return {
+    rows: [...carried, ...inView.filter((row) => !carriedKeys.has(row.key))],
+    cut: rows.filter((row) => row.top < view.top).at(-1) ?? null,
+  }
+}
+
+function movedSince(held: ReadingPoint, tops: ReadonlyMap<string, number>, selectionTop: number | null): number | null {
+  if (held.selectionTop !== null && selectionTop !== null) return selectionTop - held.selectionTop
+  for (const row of held.cut ? [...held.rows, held.cut] : held.rows) {
+    const now = tops.get(row.key)
+    if (now !== undefined) return now - row.top
+  }
+  return null
+}
+
+function atScrollBoundary(node: HTMLElement): boolean {
+  return node.scrollTop <= 0 || node.scrollTop >= node.scrollHeight - node.clientHeight
+}
+
+function useKeepReadingPointInPlace(scrollRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>, followingRef: RefObject<boolean>, navigatedAtRef: RefObject<number>) {
   const rowsRef = useRef(new Set<HTMLElement>())
   useLayoutEffect(() => {
     const node = scrollRef.current
     const content = contentRef.current
     if (!node || !content) return
-    let visible: VisibleRows = { tops: new Map(), scrollTop: node.scrollTop }
+    const tracksScrollEnd = "onscrollend" in node
+    let held: ReadingPoint = { rows: [], cut: null, selectionTop: null, scrollTop: node.scrollTop }
     let residual = 0
+    let userInputAt = Number.NEGATIVE_INFINITY
+    let userScrolling = false
     const showResidual = (next: number) => {
+      if (next === residual) return
       residual = next
-      content.style.transform = residual === 0 ? "" : `translateY(${-residual}px)`
+      content.style.transform = next === 0 ? "" : `translateY(${-next}px)`
     }
-    const scrollBy = (delta: number) => {
-      const intended = node.scrollTop + residual + delta
+    const scrollExactlyBy = (delta: number) => {
+      const before = node.scrollTop
+      const kept = residual
+      const intended = before + kept + delta
       node.scrollTop = intended
-      showResidual(intended - node.scrollTop)
+      const remainder = intended - node.scrollTop
+      showResidual(Math.abs(remainder) < SCROLL_QUANTUM_PX && !atScrollBoundary(node) ? remainder : 0)
+      return node.scrollTop - before + residual - kept
     }
-    const snapshot = () => {
-      if (followingRef.current && residual !== 0) showResidual(0)
+    const dropResidual = () => {
+      const kept = residual
+      showResidual(0)
+      return -kept
+    }
+    const isIntentionalScroll = () => {
+      const now = performance.now()
+      return now - navigatedAtRef.current < USER_SCROLL_QUIET_MS || (userScrolling && (tracksScrollEnd || now - userInputAt < USER_SCROLL_QUIET_MS))
+    }
+    const hold = (layoutChanged: boolean) => {
       const view = node.getBoundingClientRect()
-      const tops = new Map<HTMLElement, number>()
-      for (const row of rowsRef.current) {
-        const top = row.getBoundingClientRect().top
-        if (top >= view.top && top < view.bottom) tops.set(row, top)
-      }
-      visible = { tops, scrollTop: node.scrollTop }
-    }
-    const correct = (fromScroll: boolean) => {
-      const moved = followingRef.current ? null : smallestMove(visible)
+      const tops = mountedTops(rowsRef.current)
+      const selectionTop = selectionTopWithin(node, view)
+      const scrolled = node.scrollTop !== held.scrollTop
+      const moved = followingRef.current ? null : movedSince(held, tops, selectionTop)
+      let shift = 0
       if (moved !== null && moved !== 0) {
-        const scrolled = node.scrollTop !== visible.scrollTop
-        if (scrolled ? Math.abs(moved) < 1 : !fromScroll) scrollBy(moved)
+        if (layoutChanged && (!scrolled || !isIntentionalScroll())) shift = scrollExactlyBy(moved)
+        else if (scrolled && Math.abs(moved) < SCROLL_QUANTUM_PX && !isIntentionalScroll()) shift = scrollExactlyBy(moved)
+        else if (scrolled) shift = dropResidual()
       }
-      snapshot()
+      if (followingRef.current || atScrollBoundary(node)) shift += dropResidual()
+      held = { ...readingRows(tops, view, shift, layoutChanged || !isIntentionalScroll() ? held.rows : []), selectionTop: selectionTop === null ? null : selectionTop - shift, scrollTop: node.scrollTop }
     }
-    const afterListChange = () => correct(false)
-    const afterScroll = () => correct(true)
-    const observer = new MutationObserver(afterListChange)
+    const afterLayout = (records: MutationRecord[]) => {
+      if (records.some((record) => record.type !== "attributes" || record.target !== content)) hold(true)
+    }
+    const reread = () => hold(false)
+    const afterUserInput = () => {
+      userScrolling = true
+      userInputAt = performance.now()
+    }
+    const afterScrollEnd = () => {
+      userScrolling = false
+    }
+    const observer = new MutationObserver(afterLayout)
     observer.observe(content, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] })
-    node.addEventListener("scroll", afterScroll, { passive: true })
-    snapshot()
+    node.addEventListener("scroll", reread, { passive: true })
+    node.ownerDocument.addEventListener("selectionchange", reread)
+    node.addEventListener("focusin", reread)
+    node.addEventListener("scrollend", afterScrollEnd, { passive: true })
+    for (const type of USER_SCROLL_INPUTS) node.addEventListener(type, afterUserInput, { passive: true })
+    hold(true)
     return () => {
       observer.disconnect()
-      node.removeEventListener("scroll", afterScroll)
+      node.removeEventListener("scroll", reread)
+      node.ownerDocument.removeEventListener("selectionchange", reread)
+      node.removeEventListener("focusin", reread)
+      node.removeEventListener("scrollend", afterScrollEnd)
+      for (const type of USER_SCROLL_INPUTS) node.removeEventListener(type, afterUserInput)
       content.style.transform = ""
     }
-  }, [scrollRef, contentRef, followingRef])
+  }, [scrollRef, contentRef, followingRef, navigatedAtRef])
   return useCallback((row: HTMLDivElement) => {
     rowsRef.current.add(row)
     return () => {
@@ -259,12 +334,19 @@ function VirtuaTranscriptList<T>({ listRef, data, keyExtractor, renderItem, isKe
       const node = scrollRef.current
       if (node) pinToEnd(node)
     },
-    scrollToIndex: ({ index }) => virtuaRef.current?.scrollToIndex(index, { align: "center" }),
+    scrollToIndex: ({ index }) => {
+      navigatedAtRef.current = performance.now()
+      virtuaRef.current?.scrollToIndex(index, { align: "center" })
+    },
     getScrollableNode: () => scrollRef.current,
   }), [followingRef])
-  const observeRow = useKeepReadingRowInPlace(scrollRef, contentRef, followingRef)
+  const navigatedAtRef = useRef(Number.NEGATIVE_INFINITY)
+  const observeRow = useKeepReadingPointInPlace(scrollRef, contentRef, followingRef, navigatedAtRef)
   const kept = useMemo(() => data.flatMap((item, index) => (isKeptMounted(item) ? [index] : [])), [data, isKeptMounted])
-  const renderRow = useCallback((item: T) => <div key={keyExtractor(item)} ref={observeRow}>{renderItem({ item })}</div>, [keyExtractor, renderItem, observeRow])
+  const renderRow = useCallback((item: T) => {
+    const key = keyExtractor(item)
+    return <div key={key} data-list-key={key} ref={observeRow}>{renderItem({ item })}</div>
+  }, [keyExtractor, renderItem, observeRow])
   return (
     <div ref={scrollRef} data-transcript-scroller className={className} style={{ ...style, overflowY: "auto", overflowAnchor: "none" }}>
       <div ref={contentRef} style={contentContainerStyle}>

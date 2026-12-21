@@ -19,6 +19,7 @@ const SCENARIO_FILE = "fixture-agent-scenarios.json"
 interface Scenario {
   reply?: string
   say?: string
+  retract?: string[]
   hold?: string
   edit?: { file: string; before: string; after: string }
   pendingEdit?: { file: string }
@@ -151,6 +152,7 @@ function say(text: string) {
 function runScenario(prompt: string, scenario: Scenario) {
   const reply = scenario.reply ?? `Fixture agent reply: ${prompt}`
   if (scenario.say !== undefined) say(scenario.say)
+  if (scenario.retract !== undefined) emit({ type: "system", subtype: "model_refusal_fallback", retracted_message_uuids: scenario.retract, uuid: randomUUID(), session_id: sessionId })
   const hold = scenario.hold
   const settle = hold === undefined ? () => finish(reply, false) : () => {
     held = { prompt, ticker: null }
