@@ -1,12 +1,15 @@
 import { spawn, type ChildProcess } from "node:child_process"
+import { randomInt } from "node:crypto"
 import { constants, existsSync } from "node:fs"
 import { access, mkdtemp, realpath, rm } from "node:fs/promises"
-import { createConnection, createServer } from "node:net"
+import { createConnection } from "node:net"
 import { tmpdir } from "node:os"
 import { basename, delimiter, dirname, join, sep } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 
+const LOWEST_TEST_PORT = 20_000
+const LOWEST_OUTGOING_PORT = 32_768
 const READY_TIMEOUT_MS = 60_000
 const READY_POLL_INTERVAL_MS = 250
 const KILL_GRACE_MS = 5_000
@@ -110,16 +113,9 @@ function isPortOccupied(port: number): Promise<boolean> {
   })
 }
 
-async function claimFreePort(): Promise<number> {
-  const probe = createServer()
-  await new Promise<void>((resolve, reject) => {
-    probe.once("error", reject)
-    probe.listen(0, resolve)
-  })
-  const address = probe.address()
-  await new Promise((resolve) => probe.close(resolve))
-  if (address === null || typeof address === "string") throw new Error("[e2e/boot] the OS gave no TCP port")
-  return address.port
+async function pickFreePort(): Promise<number> {
+  const port = randomInt(LOWEST_TEST_PORT, LOWEST_OUTGOING_PORT)
+  return (await isPortOccupied(port)) ? pickFreePort() : port
 }
 
 async function assertPortFree(port: number): Promise<void> {
@@ -273,7 +269,7 @@ export async function bootKanna(options: BootKannaOptions = {}, parentEnv: NodeJ
     )
   }
   await assertAgentFixtures()
-  return await startServer({ path: await createOwnedHome(), port: await claimFreePort(), holder: null }, options, parentEnv)
+  return await startServer({ path: await createOwnedHome(), port: await pickFreePort(), holder: null }, options, parentEnv)
 }
 
 async function startServer(lease: HomeLease, options: BootKannaOptions, parentEnv: NodeJS.ProcessEnv): Promise<KannaBoot> {
