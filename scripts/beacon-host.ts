@@ -5,6 +5,7 @@ import { BEACON_SOCKET_ROUTE } from "#shared/beacon-protocol.ts"
 import type { BeaconOs, BeaconRequest } from "#shared/beacon-protocol.ts"
 import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "#shared/beacon-scope.ts"
 import type { BeaconLiveState } from "#shared/beacon-status.ts"
+import { toError } from "#shared/errors.ts"
 import { SHA256SUMS_ASSET } from "#shared/release-sums.ts"
 import { AppSettingsManager } from "#server/app-settings.ts"
 import { createBeaconPairingStore } from "#server/beacon-pairing.ts"
@@ -106,7 +107,13 @@ export async function startBeaconHost(dir: string) {
     online: (id: string, version?: string) =>
       until("online", (live) => live !== undefined && (version === undefined || live.beaconVersion === version), id),
     offline: (id: string) => until("offline", (live) => live === undefined, id),
-    request: (id: string, request: BeaconRequest) => dispatchBeaconRequest(registry, id, request),
+    async request(id: string, request: BeaconRequest) {
+      try {
+        return await dispatchBeaconRequest(registry, id, request, { timeoutMs: STATE_TIMEOUT_MS })
+      } catch (error) {
+        throw new Error(`beacon ${request.op}: ${toError(error).message}`, { cause: error })
+      }
+    },
     mintTicket: (spec: Omit<TransferTicketSpec, "chatId" | "workspacePath" | "overwrite">) =>
       registry.transfer.tickets.mint({ ...spec, chatId: "verify", workspacePath: spec.kannaPath, overwrite: false }).token,
     publish(asset: string, path: string) {
