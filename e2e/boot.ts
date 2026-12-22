@@ -1,13 +1,12 @@
 import { spawn, type ChildProcess } from "node:child_process"
 import { constants, existsSync } from "node:fs"
 import { access, mkdtemp, realpath, rm } from "node:fs/promises"
-import { createConnection } from "node:net"
+import { createConnection, createServer } from "node:net"
 import { tmpdir } from "node:os"
 import { basename, delimiter, dirname, join, sep } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 
-const TEST_PORT = 3299
 const READY_TIMEOUT_MS = 60_000
 const READY_POLL_INTERVAL_MS = 250
 const KILL_GRACE_MS = 5_000
@@ -53,6 +52,7 @@ export interface KannaBoot {
 
 interface HomeLease {
   path: string
+  port: number
   holder: object | null
 }
 
@@ -108,6 +108,18 @@ function isPortOccupied(port: number): Promise<boolean> {
     socket.once("connect", () => finish(true))
     socket.once("error", () => finish(false))
   })
+}
+
+async function claimFreePort(): Promise<number> {
+  const probe = createServer()
+  await new Promise<void>((resolve, reject) => {
+    probe.once("error", reject)
+    probe.listen(0, resolve)
+  })
+  const address = probe.address()
+  await new Promise((resolve) => probe.close(resolve))
+  if (address === null || typeof address === "string") throw new Error("[e2e/boot] the OS gave no TCP port")
+  return address.port
 }
 
 async function assertPortFree(port: number): Promise<void> {
@@ -261,8 +273,7 @@ export async function bootKanna(options: BootKannaOptions = {}, parentEnv: NodeJ
     )
   }
   await assertAgentFixtures()
-  await assertPortFree(TEST_PORT)
-  return await startServer({ path: await createOwnedHome(), holder: null }, options, parentEnv)
+  return await startServer({ path: await createOwnedHome(), port: await claimFreePort(), holder: null }, options, parentEnv)
 }
 
 async function startServer(lease: HomeLease, options: BootKannaOptions, parentEnv: NodeJS.ProcessEnv): Promise<KannaBoot> {
@@ -289,7 +300,7 @@ async function startServer(lease: HomeLease, options: BootKannaOptions, parentEn
 
   const child = spawn(
     "bun",
-    cliArgs(["--port", String(TEST_PORT), "--no-open", "--strict-port", ...(options.args ?? [])]),
+    cliArgs(["--port", String(lease.port), "--no-open", "--strict-port", ...(options.args ?? [])]),
     {
       cwd: repoRoot,
       env: childEnv(kannaHome, options.agent ?? "disabled", parentEnv),
@@ -303,7 +314,7 @@ async function startServer(lease: HomeLease, options: BootKannaOptions, parentEn
   child.stdout?.on("data", (chunk: Buffer) => outputTail.append(chunk))
   child.stderr?.on("data", (chunk: Buffer) => outputTail.append(chunk))
 
-  const baseUrl = `http://localhost:${String(TEST_PORT)}`
+  const baseUrl = `http://localhost:${String(lease.port)}`
   const healthUrl = `${baseUrl}/health`
 
   const stop = async () => {
@@ -317,7 +328,7 @@ async function startServer(lease: HomeLease, options: BootKannaOptions, parentEn
     await killChildTree(child)
     try {
       await assertAgentFixtures()
-      await assertPortFree(TEST_PORT)
+      await assertPortFree(lease.port)
     } catch (error) {
       await release()
       throw error
