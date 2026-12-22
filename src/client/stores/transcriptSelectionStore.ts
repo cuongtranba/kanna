@@ -7,6 +7,7 @@ export interface SavedTranscriptSelection {
   readonly endRowId: string
   readonly endOffset: number
   readonly text: string
+  readonly wasLiveAtUnmount?: boolean
 }
 
 interface TranscriptSelectionState {

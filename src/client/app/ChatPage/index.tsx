@@ -40,6 +40,7 @@ import { buildBoardChatFacts } from "../../lib/boards/boardChatFacts"
 import { useBoardsStore } from "../../stores/boardsStore"
 import { selectPluginSidebarItems, usePluginContributionsStore } from "../../stores/pluginContributionsStore"
 import { ChatTabRoot } from "./ChatTabRoot"
+import { ReadingPositionScope } from "./ReadingPositionScope"
 import { useRouteTabSync } from "./useRouteTabSync"
 import { PageTabContent } from "../../components/panes/PageTabContent"
 import { BoardPane } from "../../components/boards/BoardPane"
@@ -536,38 +537,40 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   )
 
   return (
-    <div ref={layoutRootRef} className={CHAT_PAGE_LAYOUT_ROOT_CLASS}>
-      {workspaceHasTabs ? (
-        <PaneDndProvider onMoveTab={handleMoveTab} onSplitWithTab={handleSplitWithTab} onPlaceTab={handlePlaceTab}>
-          <SplitContainer
-            layout={paneLayout}
-            renderPane={(pane, isFocused) => (
-              <PaneShell
-                pane={pane}
-                isFocused={isFocused}
-                registry={registry}
-                presentation={presentation}
-                onSelectTab={handleSelectTab}
-                onCloseTab={handleCloseTab}
-                onShiftTab={handleShiftTab}
-                onSplit={handleSplitPane}
-                revealTabId={inspectorRevealTabId}
-              />
-            )}
-            onFocusPane={handleFocusPane}
-            onResizeGroup={handleResizeGroup}
-          />
-          <TabSwitcher
-            layout={paneLayout}
-            presentation={presentation}
-            keybindings={resolvedKeybindings}
-            onCommit={handleSelectTab}
-            ports={{ dom }}
-          />
-        </PaneDndProvider>
-      ) : (
-        emptyWorkspace
-      )}
-    </div>
+    <ReadingPositionScope layout={paneLayout}>
+      <div ref={layoutRootRef} className={CHAT_PAGE_LAYOUT_ROOT_CLASS}>
+        {workspaceHasTabs ? (
+          <PaneDndProvider onMoveTab={handleMoveTab} onSplitWithTab={handleSplitWithTab} onPlaceTab={handlePlaceTab}>
+            <SplitContainer
+              layout={paneLayout}
+              renderPane={(pane, isFocused) => (
+                <PaneShell
+                  pane={pane}
+                  isFocused={isFocused}
+                  registry={registry}
+                  presentation={presentation}
+                  onSelectTab={handleSelectTab}
+                  onCloseTab={handleCloseTab}
+                  onShiftTab={handleShiftTab}
+                  onSplit={handleSplitPane}
+                  revealTabId={inspectorRevealTabId}
+                />
+              )}
+              onFocusPane={handleFocusPane}
+              onResizeGroup={handleResizeGroup}
+            />
+            <TabSwitcher
+              layout={paneLayout}
+              presentation={presentation}
+              keybindings={resolvedKeybindings}
+              onCommit={handleSelectTab}
+              ports={{ dom }}
+            />
+          </PaneDndProvider>
+        ) : (
+          emptyWorkspace
+        )}
+      </div>
+    </ReadingPositionScope>
   )
 }

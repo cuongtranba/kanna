@@ -14,7 +14,9 @@ function rowHoldsMessage(row: ResolvedTranscriptRow, messageId: string): boolean
   return row.kind === "single" ? row.message.id === messageId : row.messages.some((message) => message.id === messageId)
 }
 
-function messageElement(listRef: RefObject<TranscriptListHandle | null>, messageId: string): HTMLElement | null {
+type TranscriptJumpList = Pick<TranscriptListHandle, "getScrollableNode" | "scrollToIndex">
+
+function messageElement(listRef: RefObject<TranscriptJumpList | null>, messageId: string): HTMLElement | null {
   const scrollNode = listRef.current?.getScrollableNode?.()
   if (!(scrollNode instanceof HTMLElement)) return null
   const match = [...scrollNode.querySelectorAll("[data-message-id]")].find((node) => node.getAttribute("data-message-id") === messageId)
@@ -33,7 +35,7 @@ export function useTranscriptJump(
   activeChatId: string | null,
   paneId: string | null,
   rows: readonly ResolvedTranscriptRow[],
-  listRef: RefObject<TranscriptListHandle | null>,
+  listRef: RefObject<TranscriptJumpList | null>,
   timer: TimerPort,
   expandToolGroup: (groupId: string) => void,
 ) {

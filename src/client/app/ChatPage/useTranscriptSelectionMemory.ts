@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
 import type { TranscriptListHandle } from "./transcriptListHandle"
 import type { ResolvedTranscriptRow } from "../KannaTranscript"
 import type { DomPort } from "../../ports/domPort"
@@ -109,16 +109,27 @@ export function useTranscriptSelectionMemory(
     else if (described !== null) remember(chatId, described)
   }), [dom, forget, listRef, remember])
 
+  useLayoutEffect(() => () => {
+    const selection = dom.getSelection()
+    if (chatIdRef.current === null || selection === null || !scrollNodeOf(listRef)?.contains(selection.anchorNode)) return
+    const described = describeSelection(selection, (rowId) => rowIdsRef.current.has(rowId))
+    if (described !== null && described !== "collapsed") remember(chatIdRef.current, { ...described, wasLiveAtUnmount: true })
+  }, [dom, listRef, remember])
+
   useEffect(() => {
     if (activeChatId === null) return
     const saved = useTranscriptSelectionStore.getState().byChatId[activeChatId]
     if (saved === undefined) return
+    const wasLive = saved.wasLiveAtUnmount === true
+    if (wasLive) remember(activeChatId, { ...saved, wasLiveAtUnmount: false })
     let timeoutId: number | null = null
     const attempt = (count: number) => {
       timeoutId = null
       const scrollNode = scrollNodeOf(listRef)
       const selection = dom.getSelection()
-      if (scrollNode === null || selection === null || isEditable(dom.getActiveElement())) return
+      const active = dom.getActiveElement()
+      if (scrollNode === null || selection === null || (isEditable(active) && !wasLive)) return
+      if (wasLive && active instanceof HTMLElement) active.blur()
       if (restore(scrollNode, selection, saved) || count >= RESTORE_GIVE_UP_POLLS) return
       timeoutId = timer.setTimeout(() => attempt(count + 1), RESTORE_POLL_MS)
     }
@@ -126,5 +137,5 @@ export function useTranscriptSelectionMemory(
     return () => {
       if (timeoutId !== null) timer.clearTimeout(timeoutId)
     }
-  }, [activeChatId, dom, listRef, timer])
+  }, [activeChatId, dom, listRef, remember, timer])
 }

@@ -1,14 +1,17 @@
 import { LegendList, type LegendListRef } from "@legendapp/list/react"
 import { Virtualizer, type CustomContainerComponentProps, type VirtualizerHandle } from "virtua"
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from "react"
-import type { TranscriptListHandle } from "./transcriptListHandle"
+import { runDetached } from "../../lib/runDetached"
+import type { TimerPort } from "../../ports/timerPort"
+import { restingBoxOf, SCROLL_QUANTUM_PX, USER_SCROLL_INPUTS, type TranscriptListHandle, type TranscriptRowPlacement } from "./transcriptListHandle"
+import { whenSteady } from "./whenSteady"
 
 const END_THRESHOLD = 0.1
 const START_THRESHOLD = 0.1
 const END_EDGE_PX = 4
-const SCROLL_QUANTUM_PX = 1
 
 export interface TranscriptListProps<T> {
+  timer: TimerPort
   listRef: RefObject<TranscriptListHandle | null>
   data: readonly T[]
   extraData: object
@@ -30,22 +33,114 @@ export function TranscriptList<T>(props: TranscriptListProps<T>) {
   return <LegendTranscriptList {...props} />
 }
 
-function LegendTranscriptList<T>({ listRef, data, extraData, keyExtractor, getItemType, renderItem, onScroll, onStartReached, className, style, contentContainerStyle, header, footer }: TranscriptListProps<T>) {
+function useLatestIndexOf<T>(data: readonly T[], keyExtractor: (item: T) => string): (rowId: string) => number {
+  const latestRef = useRef({ data, keyExtractor })
+  useLayoutEffect(() => {
+    latestRef.current = { data, keyExtractor }
+  }, [data, keyExtractor])
+  return useCallback((rowId) => latestRef.current.data.findIndex((item) => latestRef.current.keyExtractor(item) === rowId), [])
+}
+
+function usePlaceLegendRow(timer: TimerPort, legendRef: RefObject<LegendListRef | null>, indexOf: (rowId: string) => number) {
+  const [placement, setPlacement] = useState<TranscriptRowPlacement & { index: number } | null>(null)
+  const isPlacingRef = useRef(false)
+  const letGoRef = useRef(() => {})
+  useLayoutEffect(() => {
+    const node = legendRef.current?.getScrollableNode()
+    if (!placement || !(node instanceof HTMLElement)) return
+    const content = node.firstElementChild
+    let residual = 0
+    let settledHeight = 0
+    let stop = () => {}
+    const scrollToRow = () => {
+      const scrolling = legendRef.current?.scrollToIndex({ index: indexOf(placement.rowId), animated: false, viewPosition: 0, viewOffset: placement.offset })
+      if (scrolling) runDetached("transcript.placeRow", scrolling)
+    }
+    const missedBy = () => {
+      const row = node.querySelector(`[data-transcript-row-id="${CSS.escape(placement.rowId)}"]`)
+      return row ? restingBoxOf(row).top + residual - node.getBoundingClientRect().top - placement.offset : null
+    }
+    const showResidual = (next: number) => {
+      residual = next
+      if (content instanceof HTMLElement) content.style.transform = next === 0 ? "" : `translateY(${-next}px)`
+    }
+    const letGo = () => {
+      stop()
+      observer.disconnect()
+      isPlacingRef.current = false
+    }
+    const holdSubPixel = () => {
+      if (isPlacingRef.current) return
+      const missed = missedBy()
+      if (missed !== null && Math.abs(missed) < SCROLL_QUANTUM_PX) {
+        showResidual(missed)
+        settledHeight = node.scrollHeight
+        return
+      }
+      showResidual(0)
+      if (node.scrollHeight !== settledHeight) {
+        settle()
+        return
+      }
+      letGo()
+      node.removeEventListener("scroll", holdSubPixel)
+    }
+    const settle = () => {
+      stop()
+      isPlacingRef.current = true
+      stop = whenSteady(timer, () => {
+        const missed = missedBy()
+        if (missed !== null && Math.abs(missed) >= SCROLL_QUANTUM_PX) scrollToRow()
+        return missed === null ? null : `${node.scrollTop} ${missed}`
+      }, () => {
+        scrollToRow()
+        isPlacingRef.current = false
+        holdSubPixel()
+      })
+    }
+    const observer = new ResizeObserver(settle)
+    observer.observe(node)
+    node.addEventListener("scroll", holdSubPixel, { passive: true })
+    for (const type of USER_SCROLL_INPUTS) node.addEventListener(type, letGo, { passive: true })
+    letGoRef.current = letGo
+    return () => {
+      letGo()
+      node.removeEventListener("scroll", holdSubPixel)
+      for (const type of USER_SCROLL_INPUTS) node.removeEventListener(type, letGo)
+    }
+  }, [indexOf, legendRef, placement, timer])
+  const placeRow = useCallback((row: TranscriptRowPlacement) => {
+    isPlacingRef.current = true
+    setPlacement({ ...row, index: indexOf(row.rowId) })
+  }, [indexOf])
+  return { placement, isPlacingRef, letGoRef, placeRow }
+}
+
+function LegendTranscriptList<T>({ timer, listRef, data, extraData, keyExtractor, getItemType, renderItem, onScroll, onStartReached, className, style, contentContainerStyle, header, footer }: TranscriptListProps<T>) {
   const legendRef = useRef<LegendListRef | null>(null)
+  const { placement, isPlacingRef, letGoRef, placeRow } = usePlaceLegendRow(timer, legendRef, useLatestIndexOf(data, keyExtractor))
   useImperativeHandle(listRef, () => ({
     getState: () => {
       const state = legendRef.current?.getState()
-      return { isFollowingEnd: state?.isFollowingEnd ?? false, isAtEnd: state?.isAtEnd ?? false }
+      return { isFollowingEnd: state?.isFollowingEnd ?? false, isAtEnd: state?.isAtEnd ?? false, isPlacing: isPlacingRef.current }
     },
-    scrollToEnd: (options) => legendRef.current?.scrollToEnd(options),
-    scrollToIndex: (options) => legendRef.current?.scrollToIndex(options),
+    scrollToEnd: (options) => {
+      letGoRef.current()
+      return legendRef.current?.scrollToEnd(options)
+    },
+    scrollToIndex: (options) => {
+      letGoRef.current()
+      return legendRef.current?.scrollToIndex(options)
+    },
+    placeRow,
     getScrollableNode: () => {
       const node = legendRef.current?.getScrollableNode()
       return node instanceof HTMLElement ? node : null
     },
-  }), [])
+  }), [isPlacingRef, letGoRef, placeRow])
   return (
     <LegendList<T>
+      key={placement?.rowId}
       ref={legendRef}
       data-transcript-scroller
       data={data}
@@ -54,7 +149,8 @@ function LegendTranscriptList<T>({ listRef, data, extraData, keyExtractor, getIt
       getItemType={getItemType}
       renderItem={renderItem}
       estimatedItemSize={48}
-      initialScrollAtEnd
+      initialScrollAtEnd={placement === null}
+      initialScrollIndex={placement ? { index: placement.index, viewPosition: 0, viewOffset: placement.offset } : undefined}
       maintainScrollAtEnd
       maintainScrollAtEndThreshold={END_THRESHOLD}
       maintainVisibleContentPosition
@@ -83,6 +179,7 @@ function useFollowEnd(
   contentRef: RefObject<HTMLElement | null>,
   rowCount: number,
   onStartReached: () => void,
+  placingRef: RefObject<TranscriptRowPlacement | null>,
 ) {
   const followingRef = useRef(true)
   const startFiredRef = useRef(false)
@@ -103,7 +200,8 @@ function useFollowEnd(
       const top = node.scrollTop
       const own = ownTopRef.current !== null && Math.abs(top - ownTopRef.current) < 1
       ownTopRef.current = null
-      if (distanceFromEnd(node) <= node.clientHeight * END_THRESHOLD) followingRef.current = true
+      if (placingRef.current) followingRef.current = false
+      else if (distanceFromEnd(node) <= node.clientHeight * END_THRESHOLD) followingRef.current = true
       else if (!own && top < lastTopRef.current - 1) followingRef.current = false
       lastTopRef.current = top
       if (!startFiredRef.current && top <= node.clientHeight * START_THRESHOLD && node.scrollHeight > node.clientHeight) {
@@ -113,7 +211,7 @@ function useFollowEnd(
     }
     node.addEventListener("scroll", handle, { passive: true })
     return () => node.removeEventListener("scroll", handle)
-  }, [scrollRef])
+  }, [placingRef, scrollRef])
   useEffect(() => {
     const node = scrollRef.current
     const content = contentRef.current
@@ -175,7 +273,6 @@ function useShiftOnPrepend<T>(data: readonly T[], keyExtractor: (item: T) => str
 }
 
 const USER_SCROLL_QUIET_MS = 200
-const USER_SCROLL_INPUTS = ["wheel", "touchstart", "touchmove", "keydown", "pointerdown"] as const
 
 interface HeldRow {
   key: string
@@ -232,7 +329,7 @@ function atScrollBoundary(node: HTMLElement): boolean {
   return node.scrollTop <= 0 || node.scrollTop >= node.scrollHeight - node.clientHeight
 }
 
-function useKeepReadingPointInPlace(scrollRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>, followingRef: RefObject<boolean>, navigatedAtRef: RefObject<number>) {
+function useKeepReadingPointInPlace(scrollRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>, followingRef: RefObject<boolean>, navigatedAtRef: RefObject<number>, placingRef: RefObject<TranscriptRowPlacement | null>, estimateTop: (rowId: string) => number) {
   const rowsRef = useRef(new Set<HTMLElement>())
   useLayoutEffect(() => {
     const node = scrollRef.current
@@ -269,12 +366,21 @@ function useKeepReadingPointInPlace(scrollRef: RefObject<HTMLElement | null>, co
     const hold = (layoutChanged: boolean) => {
       const view = node.getBoundingClientRect()
       const tops = mountedTops(rowsRef.current)
+      const placing = placingRef.current
+      if (placing) {
+        followingRef.current = false
+        if (!tops.has(placing.rowId)) {
+          node.scrollTop = estimateTop(placing.rowId) - placing.offset
+          return
+        }
+        held = { rows: [{ key: placing.rowId, top: view.top + placing.offset }], cut: null, selectionTop: null, scrollTop: node.scrollTop }
+      }
       const selectionTop = selectionTopWithin(node, view)
       const scrolled = node.scrollTop !== held.scrollTop
       const moved = followingRef.current ? null : movedSince(held, tops, selectionTop)
       let shift = 0
       if (moved !== null && moved !== 0) {
-        if (layoutChanged && (!scrolled || !isIntentionalScroll())) shift = scrollExactlyBy(moved)
+        if (placing || (layoutChanged && (!scrolled || !isIntentionalScroll()))) shift = scrollExactlyBy(moved)
         else if (scrolled && Math.abs(moved) < SCROLL_QUANTUM_PX && !isIntentionalScroll()) shift = scrollExactlyBy(moved)
         else if (scrolled) shift = dropResidual()
       }
@@ -286,6 +392,7 @@ function useKeepReadingPointInPlace(scrollRef: RefObject<HTMLElement | null>, co
     }
     const reread = () => hold(false)
     const afterUserInput = () => {
+      placingRef.current = null
       userScrolling = true
       userInputAt = performance.now()
     }
@@ -309,7 +416,7 @@ function useKeepReadingPointInPlace(scrollRef: RefObject<HTMLElement | null>, co
       for (const type of USER_SCROLL_INPUTS) node.removeEventListener(type, afterUserInput)
       content.style.transform = ""
     }
-  }, [scrollRef, contentRef, followingRef, navigatedAtRef])
+  }, [scrollRef, contentRef, followingRef, navigatedAtRef, placingRef, estimateTop])
   return useCallback((row: HTMLDivElement) => {
     rowsRef.current.add(row)
     return () => {
@@ -323,32 +430,48 @@ function InteractiveContainer({ style, children, ref }: CustomContainerComponent
   return <div ref={ref} style={rest}>{children}</div>
 }
 
-function VirtuaTranscriptList<T>({ listRef, data, keyExtractor, renderItem, isKeptMounted, className, style, contentContainerStyle, header, footer, onStartReached }: TranscriptListProps<T>) {
+function VirtuaTranscriptList<T>({ timer, listRef, data, keyExtractor, renderItem, isKeptMounted, className, style, contentContainerStyle, header, footer, onStartReached }: TranscriptListProps<T>) {
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const contentRef = useRef<HTMLDivElement | null>(null)
   const headerRef = useRef<HTMLDivElement | null>(null)
   const virtuaRef = useRef<VirtualizerHandle | null>(null)
   const headerHeight = useMeasuredHeight(headerRef)
   const shift = useShiftOnPrepend(data, keyExtractor)
-  const followingRef = useFollowEnd(scrollRef, contentRef, data.length, onStartReached)
+  const placingRef = useRef<TranscriptRowPlacement | null>(null)
+  const indexOf = useLatestIndexOf(data, keyExtractor)
+  const estimateTop = useCallback((rowId: string) => virtuaRef.current?.getItemOffset(indexOf(rowId)) ?? 0, [indexOf])
+  const followingRef = useFollowEnd(scrollRef, contentRef, data.length, onStartReached, placingRef)
   useImperativeHandle(listRef, () => ({
     getState: () => {
       const node = scrollRef.current
-      return { isFollowingEnd: followingRef.current, isAtEnd: node ? distanceFromEnd(node) <= END_EDGE_PX : false }
+      return { isFollowingEnd: followingRef.current, isAtEnd: node ? distanceFromEnd(node) <= END_EDGE_PX : false, isPlacing: placingRef.current !== null }
     },
     scrollToEnd: () => {
+      placingRef.current = null
       followingRef.current = true
       const node = scrollRef.current
       if (node) pinToEnd(node)
     },
     scrollToIndex: ({ index }) => {
+      placingRef.current = null
       navigatedAtRef.current = performance.now()
       virtuaRef.current?.scrollToIndex(index, { align: "center" })
     },
+    placeRow: (row) => {
+      placingRef.current = row
+      followingRef.current = false
+      const node = scrollRef.current
+      const content = contentRef.current
+      if (!node || !content) return
+      node.scrollTop = estimateTop(row.rowId) - row.offset
+      whenSteady(timer, () => (placingRef.current === row ? `${node.scrollTop} ${content.scrollHeight} ${content.style.transform}` : ""), () => {
+        if (placingRef.current === row) placingRef.current = null
+      })
+    },
     getScrollableNode: () => scrollRef.current,
-  }), [followingRef])
+  }), [estimateTop, followingRef, timer])
   const navigatedAtRef = useRef(Number.NEGATIVE_INFINITY)
-  const observeRow = useKeepReadingPointInPlace(scrollRef, contentRef, followingRef, navigatedAtRef)
+  const observeRow = useKeepReadingPointInPlace(scrollRef, contentRef, followingRef, navigatedAtRef, placingRef, estimateTop)
   const kept = useMemo(() => data.flatMap((item, index) => (isKeptMounted(item) ? [index] : [])), [data, isKeptMounted])
   const renderRow = useCallback((item: T) => {
     const key = keyExtractor(item)

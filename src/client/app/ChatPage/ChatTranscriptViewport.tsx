@@ -3,6 +3,7 @@ import type { TranscriptListHandle } from "./transcriptListHandle"
 import { useTranscriptJump } from "./useTranscriptJump"
 import { useChatTabPaneId } from "./ChatTabRoot"
 import { useTranscriptSelectionMemory } from "./useTranscriptSelectionMemory"
+import { useTranscriptReadingPosition } from "./useTranscriptReadingPosition"
 import { memo, useCallback, useEffect, useMemo, useRef } from "react"
 import { useChatPageStore } from "../../stores/chatPageStore"
 import { ChatTabScopedStore } from "../../stores/chatTabScopedStore"
@@ -235,6 +236,7 @@ export const ChatTranscriptViewport = memo(({
   const expandToolGroup = useCallback((groupId: string) => onToolGroupExpandedChange(groupId, true), [onToolGroupExpandedChange])
   const paneId = useChatTabPaneId()
   useTranscriptJump(activeChatId, paneId, resolvedRows, listRef, timer, expandToolGroup)
+  const { observeReading, isRemembered: isPositionRemembered } = useTranscriptReadingPosition(activeChatId, paneId, resolvedRows, listRef, timer)
   useTranscriptSelectionMemory(isShown ? activeChatId : null, resolvedRows, listRef, dom, timer)
 
   useEffect(() => {
@@ -245,7 +247,7 @@ export const ChatTranscriptViewport = memo(({
     const previousRowCount = previousRowCountRef.current
     previousRowCountRef.current = resolvedRows.length
 
-    if (previousRowCount > 0 || resolvedRows.length === 0) {
+    if (previousRowCount > 0 || resolvedRows.length === 0 || isPositionRemembered()) {
       return
     }
 
@@ -254,7 +256,7 @@ export const ChatTranscriptViewport = memo(({
       scrollTranscriptListToEnd(listRef.current, false)
     })
     return () => timer.cancelAnimationFrame(frameId)
-  }, [listRef, onIsAtEndChange, resolvedRows.length, timer])
+  }, [isPositionRemembered, listRef, onIsAtEndChange, resolvedRows.length, timer])
 
   const { runsByDelegateToolId, childrenByParentRunId } = useMemo(() => {
     const delegateCalls = extractDelegateCalls(messages)
@@ -325,7 +327,9 @@ export const ChatTranscriptViewport = memo(({
 
       scrollNode.addEventListener("scroll", handleNativeScroll, { passive: true })
       handleNativeScroll()
+      const stopObservingReading = observeReading(scrollNode)
       cleanup = () => {
+        stopObservingReading()
         scrollNode.removeEventListener("scroll", handleNativeScroll)
       }
     })
@@ -334,7 +338,7 @@ export const ChatTranscriptViewport = memo(({
       timer.cancelAnimationFrame(frameId)
       cleanup?.()
     }
-  }, [activeChatId, handleScroll, listRef, resolvedRows.length, timer])
+  }, [activeChatId, handleScroll, listRef, observeReading, resolvedRows.length, timer])
 
   useEffect(() => {
     let cleanup: (() => void) | undefined
@@ -532,6 +536,7 @@ export const ChatTranscriptViewport = memo(({
       >
       <GenUIHostProvider value={genuiHost}>
         <TranscriptList<ResolvedTranscriptRow>
+          timer={timer}
           listRef={listRef}
           data={resolvedRows}
           extraData={extraData}
