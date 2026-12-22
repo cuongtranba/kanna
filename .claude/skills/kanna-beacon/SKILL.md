@@ -60,6 +60,25 @@ break:
   parse, so sending it unconditionally would drop the beacon mid-update. A new
   beacon-to-server frame needs the same gate.
 
+## Building the command-line beacon (ahead of time, with a JIT fallback)
+
+ADR `adr-20261222-beacon-aot`; the workflow is `.github/workflows/beacon-build.yml`.
+
+- **Old Bun accepts `--aot` and ignores it.** 1.3.11 and 1.4.2 exit 0 and emit a
+  JIT binary. `scripts/build-beacon.ts` therefore checks the executable for an
+  embedded JavaScript bundle and deletes it when the kind is wrong. Keep that
+  check, and never let a failed ahead-of-time build fall back to JIT silently.
+- **No cross-compiling.** Each platform builds on its own runner; only `--jit`
+  builds all five targets from one machine.
+- **Prove a change on the executables, not only on source.** `bun run
+  verify:beacon` drives both real binaries with no Bun on `PATH`.
+- **The canonical asset name is the ahead-of-time build** and self-update always
+  installs it. The `-jit` asset is reached only through `install-beacon.sh` or by hand.
+- **Uploads depend on Bun's `Content-Length` for a sliced file.** Bun 1.3.11
+  declares the whole file's length for `fetch(url, { body: Bun.file(p).slice(a, b) })`,
+  so beacons it built cannot send a file above 8 MiB. The 9 MB transfer in
+  `verify:beacon` guards this; keep it larger than one chunk.
+
 ## Windows 7 beacon (apps/beacon-win7, Go 1.20)
 
 `apps/beacon-win7` is a second beacon, in Go, for Windows 7 and 8.1, where Bun

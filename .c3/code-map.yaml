@@ -873,6 +873,11 @@ c3-241:
   - src/beacon/supervisor.test.ts
   - scripts/build-beacon.ts
   - scripts/build-beacon.test.ts
+  - scripts/beacon-host.ts
+  - scripts/verify-beacon-executable.ts
+  - scripts/perf/beacon-bench.ts
+  - scripts/perf/samples.ts
+  - .github/workflows/beacon-build.yml
   - src/beacon/desktop/**/*.ts
   - src/beacon/desktop/**/*.tsx
   - src/beacon/desktop/view/beacon-desktop.css
