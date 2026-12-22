@@ -34,7 +34,7 @@
     "#lint.config.ts": "./lint.config.ts",
     "#package.json": "./package.json"
   },
-  "packageManager": "bun@1.3.11",
+  "packageManager": "bun@1.5.0",
   "files": [
     "bin/",
     "src/server/",
@@ -48,6 +48,7 @@
     "build": "bun run build:client",
     "build:client": "vp build",
     "build:beacon-desktop": "bun run ./scripts/build-beacon-desktop.ts",
+    "verify:beacon": "bun run ./scripts/verify-beacon-executable.ts",
     "verify:native-tasks": "bun run ./scripts/verify-native-task-list.ts",
     "icons:beacon-desktop": "bun run ./scripts/beacon-desktop-icons.ts",
     "typecheck": "vp check --no-lint",
