@@ -10,6 +10,7 @@ export const DEFAULT_CLAUDE_CHAT_MODEL = "claude-opus-5-5"
 export const DEFAULT_CODEX_CHAT_MODEL = "gpt-5.5"
 export const DEFAULT_ANTIGRAVITY_CHAT_MODEL = "gemini-4-carbon"
 export const QUICK_RESPONSE_CLAUDE_MODEL = "claude-haiku-5-5"
+export const QUICK_RESPONSE_CODEX_MODEL = "gpt-6-luna"
 
 export const OPENROUTER_BASE_URL = "https://openrouter.ai/api"
 export const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"

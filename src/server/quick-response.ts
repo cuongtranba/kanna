@@ -3,8 +3,7 @@ import { log } from "#shared/log.ts"
 import { homedir } from "node:os"
 import OpenAI from "openai"
 import { getDataRootDir } from "#shared/branding.ts"
-import { DEFAULT_OPENAI_SDK_MODEL } from "#shared/core-types.ts"
-import { QUICK_RESPONSE_CLAUDE_MODEL } from "#shared/provider-model-types.ts"
+import { QUICK_RESPONSE_CLAUDE_MODEL, QUICK_RESPONSE_CODEX_MODEL } from "#shared/provider-model-types.ts"
 import type { LlmProviderSnapshot } from "#shared/types.ts"
 import { ClaudeAuthErrorDetector } from "#server/auto-continue/auth-error-detector.ts"
 import { ClaudeLimitDetector } from "#server/auto-continue/limit-detector.ts"
@@ -254,8 +253,9 @@ export async function runCodexStructured(
 ): Promise<JsonValue | null> {
   const response = await codexManager.generateStructured({
     cwd: args.cwd,
-    model: DEFAULT_OPENAI_SDK_MODEL,
-    prompt: `${args.prompt}\n\nReturn JSON only that matches this schema:\n${JSON.stringify(args.schema, null, 2)}`,
+    model: QUICK_RESPONSE_CODEX_MODEL,
+    prompt: args.prompt,
+    outputSchema: args.schema,
   })
   if (typeof response !== "string") return null
   return parseJsonText(response)
