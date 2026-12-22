@@ -2,14 +2,12 @@ import { describe, expect, test } from "vite-plus/test"
 import type { PluginSurfaceComponent, PluginSurfaceProps } from "#client/plugins/contributionRegistry.ts"
 import { PLUGIN_LOG_DEFAULT_TAIL, tailLogEntries } from "#shared/plugins/log-ring.ts"
 import type { PluginService } from "#server/plugins/plugin-service.ts"
-import { join } from "node:path"
+import { basename, join } from "node:path"
 
 const FIXTURES = join(import.meta.dirname, "__fixtures__", "plugins")
 const HELLO = join(FIXTURES, "hello")
 const LEAKY = join(FIXTURES, "leaky")
 const THROWING = join(FIXTURES, "throwing")
-
-const WITH_DEPS = join(FIXTURES, "with-deps")
 
 const LEAKED_MARKER = "LEAKY_SERVER_SECRET_MUST_NOT_REACH_BROWSER"
 const HELLO_SERVER_MARKER = "HELLO_SERVER_ONLY_MARKER"
@@ -32,6 +30,20 @@ async function buildFailureFor(indexSource: string): Promise<string> {
   }
 }
 
+
+async function withDepsOutsideThePackage(run: (sourceDir: string) => Promise<void>): Promise<void> {
+  const { cp, mkdtemp, rm } = await import("node:fs/promises")
+  const { tmpdir } = await import("node:os")
+  const dir = await mkdtemp(join(tmpdir(), "kanna-plugin-with-deps-"))
+  try {
+    for (const name of ["packages", "with-deps"]) {
+      await cp(join(FIXTURES, name), join(dir, name), { recursive: true, filter: (path) => basename(path) !== "node_modules" })
+    }
+    await run(join(dir, "with-deps"))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}
 
 describe("P0 — manifest, paths, settings collection", () => {
   test("a valid fixture manifest parses and a reserved id is refused", async () => {
@@ -587,16 +599,15 @@ describe("P11 — installs persist across a restart", () => {
 
 
 describe("P13 — a plugin bundles its own npm dependencies", () => {
-  test("install runs the plugin's bun install and its server handler uses a Node-only package", async () => {
+  test("install runs the plugin's bun install and its server handler uses a Node-only package", () => withDepsOutsideThePackage(async (sourceDir) => {
     const { mkdtemp, rm } = await import("node:fs/promises")
     const { tmpdir } = await import("node:os")
     const { createPluginService } = await import("#server/plugins/plugin-service.ts")
 
     const homeDir = await mkdtemp(join(tmpdir(), "kanna-plugin-deps-"))
-    await rm(join(WITH_DEPS, "node_modules"), { recursive: true, force: true })
     const service = createPluginService({ homeDir })
     try {
-      await service.install({ sourceDir: WITH_DEPS })
+      await service.install({ sourceDir })
       await service.setEnabled("with-deps", true)
       await service.start("with-deps")
       const reply = await service.call("with-deps", "compress.roundTrip", { text: "zlib round trip" })
@@ -605,11 +616,11 @@ describe("P13 — a plugin bundles its own npm dependencies", () => {
       await service.stop("with-deps")
       await rm(homeDir, { recursive: true, force: true })
     }
-  }, 120_000)
+  }), 120_000)
 
-  test("a package reached only through *.server files stays out of the client bundle, which still evaluates", async () => {
+  test("a package reached only through *.server files stays out of the client bundle, which still evaluates", () => withDepsOutsideThePackage(async (sourceDir) => {
     const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
-    const built = await buildPluginBundles({ sourceDir: WITH_DEPS, entry: "index.ts" })
+    const built = await buildPluginBundles({ sourceDir, entry: "index.ts" })
     expect(built.ok).toBe(true)
     if (!built.ok) return
     expect(built.client).not.toContain(SERVER_PKG_MARKER)
@@ -626,5 +637,5 @@ describe("P13 — a plugin bundles its own npm dependencies", () => {
     expect(contributions.getCommandCenterItems()).toMatchObject([
       { name: "shout", description: "SHOUT", prompt: CLIENT_PKG_MARKER },
     ])
-  }, 60_000)
+  }), 60_000)
 })
