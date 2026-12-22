@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { installDomShim, parseMermaid } from "#server/mermaid-parse.adapter.ts"
+import { parseMermaid } from "#server/mermaid-parse.adapter.ts"
+import { validateMermaid } from "#shared/mermaid-validate.ts"
 
 const KIOSK_DIAGRAM = [
   "flowchart TD",
@@ -18,48 +19,24 @@ const KIOSK_DIAGRAM_FIXED = KIOSK_DIAGRAM.replace(
   'Current["/opt/cubedoc-kiosk-app/current symlink"]',
 )
 
-describe("installDomShim", () => {
-  test("populates the surface mermaid's DOMPurify import needs, and restores it", () => {
-    const bag: Record<string, unknown> = {}
-    const restore = installDomShim(bag)
-
-    expect(typeof bag.document).toBe("object")
-    expect(typeof bag.window).toBe("object")
-    expect(typeof bag.NodeFilter).toBe("object")
-
-    restore()
-    expect(Object.keys(bag)).toEqual([])
-  })
-
-  test("restores a pre-existing value rather than deleting it", () => {
-    const sentinel = { mine: true }
-    const bag: Record<string, unknown> = { window: sentinel }
-
-    installDomShim(bag)()
-
-    expect(bag.window).toBe(sentinel)
-  })
-
-  test("stands down when a real document is already present", () => {
-    const realDocument = { nodeType: 9 }
-    const bag: Record<string, unknown> = { document: realDocument }
-
-    const restore = installDomShim(bag)
-    expect(bag.document).toBe(realDocument)
-    expect(bag.window).toBeUndefined()
-
-    restore()
-    expect(bag.document).toBe(realDocument)
-  })
-})
-
 describe("parseMermaid", () => {
-  test("rejects the kiosk diagram, blaming the line mermaid blames", async () => {
-    const result = await parseMermaid(KIOSK_DIAGRAM)
-    expect(result.ok).toBe(false)
-    if (result.ok) throw new Error("unreachable")
-    expect(result.raw).toContain("line 6")
-    expect(result.raw).toContain("Unrecognized text")
+  test("turns mermaid's own rejection of the kiosk diagram into a line, an excerpt and the quoted fix", async () => {
+    const result = await validateMermaid(parseMermaid, KIOSK_DIAGRAM)
+    if (result.ok) throw new Error("mermaid accepted a path label that never closes")
+    expect(result.defect.line).toBe(6)
+    expect(result.defect.excerpt).toContain("Current[/opt/cubedoc-kiosk-app/current symlink]")
+    expect(result.defect.excerpt).toContain("^")
+    expect(result.defect.hint).toContain('Current["/opt/cubedoc-kiosk-app/current symlink"]')
+  }, 30_000)
+
+  test.each([
+    ["a bracket", "A --> B[fetch (no header)]", 'A["a (b)"]'],
+    ["a pipe", "A --> B[left | right]", 'A["a (b)"]'],
+    ["a double quote", 'A --> B[say "hi"]', "#quot;"],
+  ])("tells the model to quote a label that holds %s", async (_name, line, advice) => {
+    const result = await validateMermaid(parseMermaid, `flowchart TD\n  ${line}`)
+    if (result.ok) throw new Error("mermaid accepted an unquoted label it used to reject")
+    expect(result.defect.summary).toContain(advice)
   }, 30_000)
 
   test("accepts the kiosk diagram once the path label is quoted", async () => {
@@ -97,8 +74,7 @@ describe("parseMermaid", () => {
         brokenOk: broken.ok,
         blamesLine6: !broken.ok && broken.raw.includes("line 6"),
         fixedOk: fixed.ok,
-        windowLeaked: typeof globalThis.window !== "undefined",
-        documentLeaked: typeof globalThis.document !== "undefined",
+        hasDocument: typeof globalThis.document !== "undefined",
       }))
     `
     const proc = Bun.spawn(["bun", "-e", script], {
@@ -117,8 +93,7 @@ describe("parseMermaid", () => {
       brokenOk: false,
       blamesLine6: true,
       fixedOk: true,
-      windowLeaked: false,
-      documentLeaked: false,
+      hasDocument: false,
     })
   }, 60_000)
 })

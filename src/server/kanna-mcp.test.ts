@@ -840,7 +840,7 @@ describe("validate_mermaid", () => {
   const fakeParse: MermaidParsePort = (source) =>
     Promise.resolve(
       source.includes("[/opt")
-        ? { ok: false, raw: "Lexical error on line 2. Unrecognized text.\n...B[/opt/x sym\n-------^" }
+        ? { ok: false, raw: "Error at line 2, column 20: Unexpected character `]`.\n2 |   A --> B[/opt/x sym]\n  |                    ^" }
         : { ok: true },
     )
 
@@ -869,7 +869,7 @@ describe("validate_mermaid", () => {
     expect(result.isError).toBe(true)
     const text = result.content[0]?.text ?? ""
     expect(text).toContain("line 2")
-    expect(text).toContain("Unrecognized text")
+    expect(text).toContain("Unexpected character `]`")
     expect(text).toContain("parallelogram")
   })
 })

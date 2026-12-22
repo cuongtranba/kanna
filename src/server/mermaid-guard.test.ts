@@ -11,10 +11,10 @@ const fence = (source: string) => `Here you go:\n\n\`\`\`mermaid\n${source}\n\`\
 
 const fakeParse: MermaidParsePort = (source) => {
   if (/\[\/[^\]]*[^/\\]\]/.test(source)) {
-    return Promise.resolve({ ok: false, raw: "Lexical error on line 2. Unrecognized text.\n...\n---^" })
+    return Promise.resolve({ ok: false, raw: "Error at line 2, column 35: Unexpected character `]`." })
   }
   if (source.includes("-.x")) {
-    return Promise.resolve({ ok: false, raw: "Parse error on line 2:\n...\n---^\nExpecting 'PIPE'" })
+    return Promise.resolve({ ok: false, raw: "Error at line 2, column 7: Unclosed edge label." })
   }
   return Promise.resolve({ ok: true })
 }
