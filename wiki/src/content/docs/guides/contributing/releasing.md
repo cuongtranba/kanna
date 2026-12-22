@@ -44,40 +44,32 @@ provenance signature. A local `npm publish` would not.
 
 ## The command-line beacon binaries
 
-`beacon-build.yml` builds the command-line beacon on five runners, one per
-platform, because Bun's ahead-of-time compiler cannot target another platform.
-Each runner builds two executables from the same commit, the default one and a
-`-jit` fallback, and runs `bun run verify:beacon` against both: pairing, every
-request type, file transfer, crash recovery and self-update from either build.
-A pull request runs the same workflow, so a release ships only what a pull
-request proved. If any platform fails, the release gets no beacon binaries at
-all, and paired beacons stay on their current version.
+`beacon-build.yml` compiles the command-line beacon ahead of time on five
+runners, one per platform, because Bun's ahead-of-time compiler cannot target
+another platform. Each runner then runs `bun run verify:beacon` against the
+executable it built: pairing, every request type, file transfer, crash recovery
+and self-update from an older beacon. A pull request runs the same workflow, so
+a release ships only what a pull request proved. If any platform fails, the
+release gets no beacon binaries at all, and paired beacons stay on their current
+version.
 
 The compiler is the `packageManager` version in `package.json`. A Bun older than
 1.5.0 accepts `--aot`, ignores it and exits 0, so `scripts/build-beacon.ts`
-inspects each executable and fails when it is not the build that was asked for.
+inspects the executable and fails when it was not compiled ahead of time.
 
-To reproduce locally, on the platform you are on:
+To reproduce locally, for the platform you are on:
 
 ```bash
-bun run scripts/build-beacon.ts                # ahead of time
-bun run scripts/build-beacon.ts --jit --host   # fallback
+bun run scripts/build-beacon.ts
 bun run verify:beacon
-bun run scripts/perf/beacon-bench.ts \
-  jit=dist-beacon/kanna-beacon-darwin-arm64-jit \
-  aot=dist-beacon/kanna-beacon-darwin-arm64
 ```
 
-**Rolling every beacon back to JIT.** Beacons only move to a newer version, so
-deleting or replacing the files of a published release does not bring them back.
-Revert the change that made the default build ahead-of-time, but keep
-`packageManager` at Bun 1.5.0 or newer, and release: each beacon installs that
-version the next time it connects to an updated Kanna. Going back to Bun 1.3.11
-would bring back beacons that lose operations and cannot send a file above 8 MiB.
-To stop beacons picking up a bad release in the meantime, delete its
-`kanna-beacon-*` files from the GitHub release. A single machine can switch on
-its own; see
-[The fallback build](/guides/user/beacons/#the-fallback-build).
+**When a release ships a bad beacon.** Delete its `kanna-beacon-*` files from the
+GitHub release so no more beacons pick it up, then fix the problem and release
+again. Beacons only move to a newer version, so replacing the files of a
+published release does not repair a machine that already updated. If you revert a
+change instead, keep `packageManager` at Bun 1.5.0 or newer: beacons built with
+Bun 1.3.11 lose operations and cannot send a file above 8 MiB.
 
 ## How the publish authenticates
 

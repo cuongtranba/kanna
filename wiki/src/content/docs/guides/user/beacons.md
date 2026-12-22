@@ -55,8 +55,7 @@ For servers and scripts, the same beacon ships as a single binary:
   against the release `SHA256SUMS`, and installs `kanna-beacon` into
   `~/.local/bin`. Set `KANNA_BEACON_VERSION`, `KANNA_BEACON_REPO` or
   `KANNA_BEACON_BIN_DIR` to override the release, source repo or install
-  directory, and `KANNA_BEACON_BUILD=jit` to install the
-  [fallback build](#the-fallback-build). If `~/.local/bin` is not on your `PATH`, add it or run the binary
+  directory. If `~/.local/bin` is not on your `PATH`, add it or run the binary
   by its full path.
 
 - **Download by hand** from the release page: `kanna-beacon-darwin-arm64`,
@@ -75,35 +74,6 @@ the app, then waits for Enter instead of closing at once.
 
 The app and the CLI share one identity on a machine (`~/.kanna-beacon`), so pair
 with one of them, not both.
-
-### The fallback build
-
-The command-line beacon is compiled ahead of time to machine code, which makes
-it start faster and use less memory. The Bun compiler that does this is still
-experimental, so every release also carries the same version built the older way,
-with a `-jit` suffix: `kanna-beacon-darwin-arm64-jit`,
-`kanna-beacon-darwin-x64-jit`, `kanna-beacon-linux-x64-jit`,
-`kanna-beacon-linux-arm64-jit` and `kanna-beacon-windows-x64-jit.exe`. Both
-builds do the same things and share the same pairing.
-
-If the normal build misbehaves on a machine, switch that machine over:
-
-1. Stop the running beacon.
-2. Install the fallback over it:
-
-   ```sh
-   curl -fsSL https://raw.githubusercontent.com/cuongtranba/kanna/main/scripts/install-beacon.sh | KANNA_BEACON_BUILD=jit sh
-   ```
-
-   On Windows, download `kanna-beacon-windows-x64-jit.exe`, check it against
-   `SHA256SUMS` and put it in place of the old file.
-3. Start it with `KANNA_BEACON_AUTO_UPDATE=disabled` in its environment. The
-   pairing and scope are kept.
-
-Step 3 matters: an update always installs the normal build. For the same reason,
-do not press **Update now** for this machine; run step 2 again after you update
-Kanna. To return to the normal build, unset the variable and press **Update
-now** once Kanna is newer, or run the installer without `KANNA_BEACON_BUILD`.
 
 ### Windows 7
 
