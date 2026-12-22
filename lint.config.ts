@@ -51,7 +51,6 @@ const SHARED_CLIENT_DYNAMIC_MODULE_FILES = [
   "src/client/plugins/hostModuleRegistry.ts",
 ]
 const SERVER_OPS_DYNAMIC_MODULE_FILES = [
-  "src/server/mermaid-parse.adapter.ts",
   "src/server/plugins/plugin-child-entry.adapter.ts",
   "src/ops/architecture/cjs-interop-scan.adapter.ts",
 ]

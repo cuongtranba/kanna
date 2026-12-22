@@ -1,13 +1,12 @@
-
 export interface MermaidErrorDetail {
   line: number | null
   summary: string
   excerpt: string | null
 }
 
-const HEADER_RE = /error on line (\d+)\s*[.:]?\s*(.*)$/i
+const HEADER_RE = /^Error at line (\d+), column \d+: (.+)$/
 
-const CARET_RE = /^[\s-]*\^\s*$/
+const EXPECTED_PREFIX = "Expected: "
 
 function collapse(lines: readonly string[]): string {
   return lines
@@ -22,24 +21,17 @@ export function parseMermaidError(raw: string): MermaidErrorDetail {
     return { line: null, summary: "Unknown error", excerpt: null }
   }
 
-  const lines = text.split("\n")
-  const headerIndex = lines.findIndex((line) => HEADER_RE.test(line))
-  const header = headerIndex === -1 ? null : HEADER_RE.exec(lines[headerIndex] ?? "")
+  const [first = "", sourceLine, caretLine, afterFrame = ""] = text.split("\n")
+  const header = HEADER_RE.exec(first)
   if (header === null) {
-    return { line: null, summary: collapse(lines), excerpt: null }
+    return { line: null, summary: collapse(text.split("\n")), excerpt: null }
   }
 
-  const reported = Number(header[1])
-  const rest = lines.slice(headerIndex + 1)
-  const caretIndex = rest.findIndex((line) => CARET_RE.test(line))
-  const excerpt = caretIndex === -1 ? null : rest.slice(0, caretIndex + 1).join("\n")
-  const tail = caretIndex === -1 ? rest : rest.slice(caretIndex + 1)
-
-  const summary = collapse([header[2] ?? "", ...tail])
-
+  const expected = afterFrame.startsWith(EXPECTED_PREFIX) ? afterFrame : ""
   return {
-    line: Number.isInteger(reported) ? reported : null,
-    summary: summary.length > 0 ? summary : `Parse error on line ${String(reported)}`,
-    excerpt,
+    line: Number(header[1]),
+    summary: collapse([header[2] ?? "", expected]),
+    excerpt:
+      sourceLine === undefined || caretLine === undefined ? null : `${sourceLine}\n${caretLine}`,
   }
 }
