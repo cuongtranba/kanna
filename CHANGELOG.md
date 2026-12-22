@@ -8,6 +8,14 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.131.2](https://github.com/cuongtranba/kanna/compare/v1.131.1...v1.131.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **codex:** start a new Codex chat on the default Codex reports in model/list ([5504b40](https://github.com/cuongtranba/kanna/commit/5504b40688237204089b3a56d75d13fc76fb8811)), refs [#1721](https://github.com/cuongtranba/kanna/issues/1721)
+* **providers:** add Opus 5.6 and Sonnet 5.6 with the Agent SDK 0.3.354 bump ([#1731](https://github.com/cuongtranba/kanna/issues/1731)) ([1b8799c](https://github.com/cuongtranba/kanna/commit/1b8799c5720e894b3f7894132edd4145a6350f23))
+
 ## [1.131.1](https://github.com/cuongtranba/kanna/compare/v1.131.0...v1.131.1) (2026-12-20)
 
 
