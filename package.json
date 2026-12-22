@@ -56,6 +56,8 @@
     "test": "bun --bun vp test run",
     "test:e2e": "bun run build && playwright test -c e2e/playwright.config.ts",
     "test:smoke": "playwright test -c e2e/playwright.config.ts e2e/smoke.pw.ts",
+    "test:list": "vp test run -c e2e/list/vitest.config.ts --project 'virtua-*'",
+    "test:list:compare": "vp test run -c e2e/list/vitest.config.ts",
     "test:visual": "bun run build && vp test run -c e2e/visual/vitest.config.ts --project layout --project regression --update=none",
     "test:visual:update": "bun run build && vp test run -c e2e/visual/vitest.config.ts --project regression --update=all",
     "test:visual:parity": "bun run build && vp test run -c e2e/visual/vitest.config.ts --project parity --update=none",
