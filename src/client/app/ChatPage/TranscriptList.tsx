@@ -329,7 +329,7 @@ function atScrollBoundary(node: HTMLElement): boolean {
   return node.scrollTop <= 0 || node.scrollTop >= node.scrollHeight - node.clientHeight
 }
 
-function useKeepReadingPointInPlace(scrollRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>, followingRef: RefObject<boolean>, navigatedAtRef: RefObject<number>, placingRef: RefObject<TranscriptRowPlacement | null>, estimateTop: (rowId: string) => number) {
+function useKeepReadingPointInPlace(scrollRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>, followingRef: RefObject<boolean>, navigatedAtRef: RefObject<number>, placingRef: RefObject<TranscriptRowPlacement | null>, estimateTop: (rowId: string) => number, timer: TimerPort) {
   const rowsRef = useRef(new Set<HTMLElement>())
   useLayoutEffect(() => {
     const node = scrollRef.current
@@ -391,6 +391,17 @@ function useKeepReadingPointInPlace(scrollRef: RefObject<HTMLElement | null>, co
       if (records.some((record) => record.type !== "attributes" || record.target !== content)) hold(true)
     }
     const reread = () => hold(false)
+    let stopWaiting = () => {}
+    const readFromTopOnceSteady = () => {
+      stopWaiting()
+      stopWaiting = whenSteady(timer, () => `${node.scrollTop} ${node.scrollHeight}`, () => {
+        held = { ...held, rows: [...held.rows].sort((a, b) => a.top - b.top) }
+      })
+    }
+    const afterScroll = () => {
+      if (node.scrollTop !== held.scrollTop) readFromTopOnceSteady()
+      reread()
+    }
     const afterUserInput = () => {
       placingRef.current = null
       userScrolling = true
@@ -401,22 +412,23 @@ function useKeepReadingPointInPlace(scrollRef: RefObject<HTMLElement | null>, co
     }
     const observer = new MutationObserver(afterLayout)
     observer.observe(content, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] })
-    node.addEventListener("scroll", reread, { passive: true })
+    node.addEventListener("scroll", afterScroll, { passive: true })
     node.ownerDocument.addEventListener("selectionchange", reread)
     node.addEventListener("focusin", reread)
     node.addEventListener("scrollend", afterScrollEnd, { passive: true })
     for (const type of USER_SCROLL_INPUTS) node.addEventListener(type, afterUserInput, { passive: true })
     hold(true)
     return () => {
+      stopWaiting()
       observer.disconnect()
-      node.removeEventListener("scroll", reread)
+      node.removeEventListener("scroll", afterScroll)
       node.ownerDocument.removeEventListener("selectionchange", reread)
       node.removeEventListener("focusin", reread)
       node.removeEventListener("scrollend", afterScrollEnd)
       for (const type of USER_SCROLL_INPUTS) node.removeEventListener(type, afterUserInput)
       content.style.transform = ""
     }
-  }, [scrollRef, contentRef, followingRef, navigatedAtRef, placingRef, estimateTop])
+  }, [scrollRef, contentRef, followingRef, navigatedAtRef, placingRef, estimateTop, timer])
   return useCallback((row: HTMLDivElement) => {
     rowsRef.current.add(row)
     return () => {
@@ -471,7 +483,7 @@ function VirtuaTranscriptList<T>({ timer, listRef, data, keyExtractor, renderIte
     getScrollableNode: () => scrollRef.current,
   }), [estimateTop, followingRef, timer])
   const navigatedAtRef = useRef(Number.NEGATIVE_INFINITY)
-  const observeRow = useKeepReadingPointInPlace(scrollRef, contentRef, followingRef, navigatedAtRef, placingRef, estimateTop)
+  const observeRow = useKeepReadingPointInPlace(scrollRef, contentRef, followingRef, navigatedAtRef, placingRef, estimateTop, timer)
   const kept = useMemo(() => data.flatMap((item, index) => (isKeptMounted(item) ? [index] : [])), [data, isKeptMounted])
   const renderRow = useCallback((item: T) => {
     const key = keyExtractor(item)
