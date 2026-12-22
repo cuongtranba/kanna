@@ -23,6 +23,12 @@ export function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex")
 }
 
+const running = new Set<Bun.Subprocess>()
+
+export function stopBeacons(): void {
+  for (const child of running) child.kill("SIGKILL")
+}
+
 export function startBeacon(binary: string, args: readonly string[], home: string, env: Record<string, string> = {}) {
   mkdirSync(home, { recursive: true })
   const inherited = Object.entries(process.env).filter(([name]) => !/^(PATH|KANNA_.*|BUN_.*)$/i.test(name))
@@ -33,6 +39,8 @@ export function startBeacon(binary: string, args: readonly string[], home: strin
     stdout: "pipe",
     stderr: "pipe",
   })
+  running.add(child)
+  void child.exited.then(() => running.delete(child))
   const output = Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
   return { child, finished: output.then(([stdout, stderr, code]) => ({ stdout: stdout.trim(), stderr: stderr.trim(), code })) }
 }
