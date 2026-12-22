@@ -184,6 +184,13 @@ const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderCatalogEntry>> = 
         contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
       },
       {
+        id: "claude-opus-5-6",
+        label: "Opus 5.6",
+        supportedEfforts: ALL_CLAUDE_EFFORTS,
+        aliases: ["opus-5-6"],
+        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+      },
+      {
         id: "claude-opus-5-5",
         label: "Opus 5.5",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
@@ -195,6 +202,13 @@ const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderCatalogEntry>> = 
         label: "Opus 5",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
         aliases: ["opus-5"],
+        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+      },
+      {
+        id: "claude-sonnet-5-6",
+        label: "Sonnet 5.6",
+        supportedEfforts: ALL_CLAUDE_EFFORTS,
+        aliases: ["sonnet-5-6"],
         contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
       },
       {
