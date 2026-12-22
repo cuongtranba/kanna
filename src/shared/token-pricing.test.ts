@@ -135,6 +135,11 @@ describe("resolveModelPrice", () => {
     })
   })
 
+  test("prices Claude 5.6 models at their own rates, not the generic Opus or Sonnet 5 rates", () => {
+    expect(resolveModelPrice("claude-opus-5-6")).toEqual({ inputPerMTok: 4, outputPerMTok: 20, cachedInputPerMTok: 0.2 })
+    expect(resolveModelPrice("claude-sonnet-5-6")).toEqual({ inputPerMTok: 2, outputPerMTok: 10, cachedInputPerMTok: 0.1 })
+  })
+
   test("unknown model id returns null (never fabricate)", () => {
     expect(resolveModelPrice("totally-unknown-model")).toBeNull()
   })
