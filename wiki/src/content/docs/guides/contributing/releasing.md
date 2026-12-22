@@ -42,6 +42,41 @@ gh workflow run release-please.yml -f tag=v1.32.0
 That rebuilds and publishes from the tag through CI, so the package keeps its
 provenance signature. A local `npm publish` would not.
 
+## The command-line beacon binaries
+
+`beacon-build.yml` builds the command-line beacon on five runners, one per
+platform, because Bun's ahead-of-time compiler cannot target another platform.
+Each runner builds two executables from the same commit, the default one and a
+`-jit` fallback, and runs `bun run verify:beacon` against both: pairing, every
+request type, file transfer, crash recovery and self-update from either build.
+A pull request runs the same workflow, so a release ships only what a pull
+request proved. If any platform fails, the release gets no beacon binaries at
+all, and paired beacons stay on their current version.
+
+The compiler is the `packageManager` version in `package.json`. A Bun older than
+1.5.0 accepts `--aot`, ignores it and exits 0, so `scripts/build-beacon.ts`
+inspects each executable and fails when it is not the build that was asked for.
+
+To reproduce locally, on the platform you are on:
+
+```bash
+bun run scripts/build-beacon.ts                # ahead of time
+bun run scripts/build-beacon.ts --jit --host   # fallback
+bun run verify:beacon
+bun run scripts/perf/beacon-bench.ts \
+  jit=dist-beacon/kanna-beacon-darwin-arm64-jit \
+  aot=dist-beacon/kanna-beacon-darwin-arm64
+```
+
+**Rolling every beacon back to JIT.** Beacons only move to a newer version, so
+deleting or replacing the files of a published release does not bring them back.
+Revert the change that made the default build ahead-of-time and release: each
+beacon installs that version the next time it connects to an updated Kanna.
+To stop beacons picking up a bad release in the meantime, delete its
+`kanna-beacon-*` files from the GitHub release. A single machine can switch on
+its own; see
+[The fallback build](/guides/user/beacons/#the-fallback-build).
+
 ## How the publish authenticates
 
 The `publish` job uses npm **Trusted Publishing** (OIDC), not a stored token.

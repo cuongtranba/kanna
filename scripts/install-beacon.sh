@@ -7,6 +7,7 @@
 #   KANNA_BEACON_VERSION   release tag to install, e.g. v1.60.0 (default: latest)
 #   KANNA_BEACON_REPO      owner/name to download from (default: cuongtranba/kanna)
 #   KANNA_BEACON_BIN_DIR   install directory (default: $HOME/.local/bin)
+#   KANNA_BEACON_BUILD     aot (default) or jit, the fallback build of the same version
 #
 # Windows: download kanna-beacon-windows-x64.exe and SHA256SUMS from the release page.
 set -eu
@@ -15,6 +16,7 @@ set -o pipefail 2>/dev/null || true
 REPO="${KANNA_BEACON_REPO:-cuongtranba/kanna}"
 VERSION="${KANNA_BEACON_VERSION:-latest}"
 BIN_DIR="${KANNA_BEACON_BIN_DIR:-$HOME/.local/bin}"
+BUILD="${KANNA_BEACON_BUILD:-aot}"
 
 fail() {
   echo "install-beacon: $*" >&2
@@ -33,7 +35,11 @@ case "$(uname -m)" in
   *) fail "unsupported architecture $(uname -m)" ;;
 esac
 
-asset="kanna-beacon-${os}-${arch}"
+case "$BUILD" in
+  aot) asset="kanna-beacon-${os}-${arch}" ;;
+  jit) asset="kanna-beacon-${os}-${arch}-jit" ;;
+  *) fail "KANNA_BEACON_BUILD must be aot or jit, not ${BUILD}" ;;
+esac
 
 if [ "$VERSION" = "latest" ]; then
   base="https://github.com/${REPO}/releases/latest/download"
