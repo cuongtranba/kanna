@@ -6,6 +6,7 @@ import type { TranscriptListHandle } from "./transcriptListHandle"
 const END_THRESHOLD = 0.1
 const START_THRESHOLD = 0.1
 const END_EDGE_PX = 4
+const SCROLL_QUANTUM_PX = 1
 
 export interface TranscriptListProps<T> {
   listRef: RefObject<TranscriptListHandle | null>
@@ -125,7 +126,14 @@ function useFollowEnd(
     })
     observer.observe(content)
     observer.observe(node)
-    return () => observer.disconnect()
+    const clampObserver = new MutationObserver(() => {
+      if (followingRef.current && distanceFromEnd(node) < SCROLL_QUANTUM_PX) lastTopRef.current = node.scrollTop
+    })
+    clampObserver.observe(content, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] })
+    return () => {
+      observer.disconnect()
+      clampObserver.disconnect()
+    }
   }, [contentRef, scrollRef])
   useLayoutEffect(() => {
     const node = scrollRef.current
@@ -166,7 +174,6 @@ function useShiftOnPrepend<T>(data: readonly T[], keyExtractor: (item: T) => str
   return shift
 }
 
-const SCROLL_QUANTUM_PX = 1
 const USER_SCROLL_QUIET_MS = 200
 const USER_SCROLL_INPUTS = ["wheel", "touchstart", "touchmove", "keydown", "pointerdown"] as const
 
