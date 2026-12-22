@@ -216,9 +216,11 @@ function useFollowEnd(
     const node = scrollRef.current
     const content = contentRef.current
     if (!node || !content) return
+    const rowsAreMeasured = () => node.scrollHeight - content.getBoundingClientRect().height < SCROLL_QUANTUM_PX
     const observer = new ResizeObserver(() => {
       if (!followingRef.current) return
       pinToEnd(node)
+      if (rowsAreMeasured()) node.dispatchEvent(new Event("scroll"))
       ownTopRef.current = node.scrollTop
       lastTopRef.current = node.scrollTop
     })

@@ -1,6 +1,6 @@
 import { userEvent } from "vite-plus/test/browser"
 import { expect, test } from "vite-plus/test"
-import { firstFullyVisible, geometry, growLate, jumpToEnd, readFromEnd, cutByTop, rowsBetween, scroller, settle, show, tail, topOf } from "./harness"
+import { firstFullyVisible, geometry, growLate, jumpToEnd, readFromEnd, cutByTop, rowsBetween, rowsInViewPerPaintedFrame, scroller, settle, show, tail, topOf } from "./harness"
 
 const ROWS = rowsBetween(0, 300)
 
@@ -17,6 +17,16 @@ test("a list opens at its end", async () => {
   await settle()
   expect(geometry().distance).toBeLessThanOrEqual(1)
   expect(topOf("row-299")).not.toBeNull()
+})
+
+test("opening a chat of very long replies never paints a frame without a row in view", async () => {
+  show([])
+  await settle()
+  show(ROWS.map((row, index) => (index % 11 === 0 ? { ...row, words: 1500 } : row)))
+  const inView = await rowsInViewPerPaintedFrame(10)
+  expect(inView.filter((count) => count === 0)).toEqual([])
+  await settle()
+  expect(geometry().distance).toBeLessThanOrEqual(1)
 })
 
 test("content that shrinks at the end and grows before the next frame keeps the end in view", async () => {

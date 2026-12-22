@@ -124,6 +124,17 @@ export function topOf(id: string): number | null {
 const frame = () => new Promise<void>((done) => { requestAnimationFrame(() => done()) })
 const leaveFrame = () => new Promise<void>((done) => { setTimeout(done, 0) })
 
+export async function rowsInViewPerPaintedFrame(frames: number): Promise<number[]> {
+  const counts: number[] = []
+  while (counts.length < frames) {
+    await frame()
+    await leaveFrame()
+    const g = geometry()
+    counts.push(g.rows.filter((row) => row.bottom > 0 && row.top < g.height).length)
+  }
+  return counts
+}
+
 export async function settle(): Promise<number> {
   const state = () => {
     const g = geometry()
