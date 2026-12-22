@@ -65,7 +65,7 @@ describe("ChatPreferenceControls", () => {
       <ChatPreferenceControls
         availableProviders={PROVIDERS}
         selectedProvider="claude"
-        model="claude-opus-4-7"
+        model="claude-sonnet-4-6"
         modelOptions={{ reasoningEffort: "max", contextWindow: "1m" }}
         onProviderChange={() => {}}
         onModelChange={() => {}}
@@ -77,10 +77,28 @@ describe("ChatPreferenceControls", () => {
     )
 
     expect(html).toContain("Claude")
-    expect(html).toContain("Opus 4.7")
+    expect(html).toContain("Sonnet 4.6")
     expect(html).toContain("Max")
     expect(html).toContain("1M")
     expect(html).toContain("Plan Mode")
+  })
+
+  test("a Claude model that runs 1M natively offers no context window toggle", () => {
+    const html = renderToStaticMarkup(
+      <ChatPreferenceControls
+        availableProviders={PROVIDERS}
+        selectedProvider="claude"
+        model="claude-opus-4-7"
+        modelOptions={{ reasoningEffort: "max", contextWindow: "200k" }}
+        onProviderChange={() => {}}
+        onModelChange={() => {}}
+        onModelOptionChange={() => {}}
+      />
+    )
+
+    expect(html).toContain("Opus 4.7")
+    expect(html).not.toContain("200k")
+    expect(html).not.toContain("1M")
   })
 
   test("preference popover triggers carry mobile-friendly tap affordances", () => {

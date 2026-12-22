@@ -5,6 +5,7 @@ import {
   mergeCustomModels,
   PROVIDERS,
   providerExpandsSlashCommands,
+  resolveClaudeContextWindowTokens,
   providerUsesSdkSession,
   resolvePreferredModel,
   withCodexModels,
@@ -78,5 +79,62 @@ describe("resolvePreferredModel", () => {
 
   test("an explicit model is kept even when Codex defaults to another", () => {
     expect(resolvePreferredModel("codex", "gpt-5.5", withCodexModels([...PROVIDERS], live, []))).toBe("gpt-5.5")
+  })
+})
+
+const CLAUDE_MODELS_WITH_A_NATIVE_1M_WINDOW = [
+  "claude-fable-5-2",
+  "claude-fable-5",
+  "claude-opus-5-6",
+  "claude-opus-5-5",
+  "claude-opus-5",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-5",
+  "claude-sonnet-5",
+  "claude-opus-4-8",
+  "claude-opus-4-7",
+  "claude-haiku-5-5",
+]
+
+function claudeCatalogModel(id: string) {
+  const model = PROVIDERS.find((provider) => provider.id === "claude")?.models.find((candidate) => candidate.id === id)
+  if (!model) throw new Error(`no Claude catalog entry for ${id}`)
+  return model
+}
+
+describe("Claude context windows", () => {
+  test.each(CLAUDE_MODELS_WITH_A_NATIVE_1M_WINDOW)("%s offers no 200k window, since it runs 1M natively", (id) => {
+    const optionIds = (claudeCatalogModel(id).contextWindowOptions ?? []).map((option) => option.id)
+    expect(optionIds).not.toContain("200k")
+  })
+
+  test.each(CLAUDE_MODELS_WITH_A_NATIVE_1M_WINDOW)("%s resolves to a 1M window whatever window is picked", (id) => {
+    expect(resolveClaudeContextWindowTokens(id, undefined)).toBe(1_000_000)
+    expect(resolveClaudeContextWindowTokens(id, "200k")).toBe(1_000_000)
+    expect(resolveClaudeContextWindowTokens(id, "1m")).toBe(1_000_000)
+  })
+
+  test("Sonnet 4.6 keeps a real toggle between its native 200k window and 1M", () => {
+    expect((claudeCatalogModel("claude-sonnet-4-6").contextWindowOptions ?? []).map((option) => option.id))
+      .toEqual(["200k", "1m"])
+    expect(resolveClaudeContextWindowTokens("claude-sonnet-4-6", undefined)).toBe(200_000)
+    expect(resolveClaudeContextWindowTokens("claude-sonnet-4-6", "200k")).toBe(200_000)
+    expect(resolveClaudeContextWindowTokens("claude-sonnet-4-6", "1m")).toBe(1_000_000)
+  })
+
+  test("Haiku 4.5 and a brand-new custom model stay at 200k", () => {
+    expect(claudeCatalogModel("claude-haiku-4-5-20251001").contextWindowOptions).toBeUndefined()
+    expect(resolveClaudeContextWindowTokens("claude-haiku-4-5-20251001", "1m")).toBe(200_000)
+    const customModels: CustomModelEntry[] = [
+      { id: "claude-unheard-of", label: "Unheard Of", provider: "claude", createdAt: 0, updatedAt: 0 },
+    ]
+    expect(resolveClaudeContextWindowTokens("claude-unheard-of", undefined, customModels)).toBe(200_000)
+  })
+
+  test("an override of a built-in model keeps the built-in's native window", () => {
+    const customModels: CustomModelEntry[] = [
+      { id: "claude-opus-5-5", label: "Renamed Opus", provider: "claude", createdAt: 0, updatedAt: 0 },
+    ]
+    expect(resolveClaudeContextWindowTokens("claude-opus-5-5", "200k", customModels)).toBe(1_000_000)
   })
 })
