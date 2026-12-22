@@ -1,6 +1,6 @@
 ---
 id: adr-20261222-beacon-aot
-c3-seal: 39b824c2b41457303d4b956217a9843497c426a51fe20779edc11eaf353e325e
+c3-seal: 78bb6f794aa6a019e6a59aa973515f675cf6eeebd956aa4878b08ad130dc05fe
 title: beacon-aot
 type: adr
 goal: Ship the command-line beacon as a real ahead-of-time native executable built by Bun 1.5, prove each shipped executable before it is uploaded, and keep a separately named JIT build of the same version as an explicit rollback. The Kanna server stays source run by Bun.
@@ -14,7 +14,7 @@ Ship the command-line beacon as a real ahead-of-time native executable built by 
 
 ## Context
 
-The beacon is the only executable Kanna compiles with Bun: five binaries were cross-compiled on one Linux runner by `bun build --compile`, with the bundle interpreted and JIT-compiled at run time. Bun 1.5 adds `--aot`, which is experimental and cannot target another platform. Two properties of older Bun versions matter. Bun 1.3.11 and 1.4.2 accept `--aot`, ignore it and exit 0, so a build can claim to be ahead of time and be JIT. And Bun 1.3.11, which built every release so far, declares the whole file's length for a sliced file body, so a released beacon cannot send a file above 8 MiB, and on Linux arm64 it lost an answer in 14 of 372 test lifecycles, where the 1.5.0 builds lost none. A beacon updates itself to the canonical asset of the server's version (adr-20261010-beacon-self-update), so whatever that asset is reaches every paired machine that has automatic updates on.
+The beacon is the only executable Kanna compiles with Bun: five binaries were cross-compiled on one Linux runner by `bun build --compile`, with the bundle interpreted and JIT-compiled at run time. Bun 1.5 adds `--aot`, which is experimental and cannot target another platform. Two properties of older Bun versions matter. Bun 1.3.11 and 1.4.2 accept `--aot`, ignore it and exit 0, so a build can claim to be ahead of time and be JIT. And Bun 1.3.11, which built every release so far, declares the whole file's length for a sliced file body, so a released beacon cannot send a file above 8 MiB, and the same beacon source built with it lost an operation in 16 of 389 test lifecycles on Linux arm64 and failed an upload in 6 of 200 on macOS arm64, where both 1.5.0 builds failed none. A beacon updates itself to the canonical asset of the server's version (adr-20261010-beacon-self-update), so whatever that asset is reaches every paired machine that has automatic updates on.
 
 ## Decision
 
@@ -79,7 +79,7 @@ flowchart LR
 | --- | --- | --- |
 | The experimental compiler miscompiles a path the gate does not drive | A JIT build of the same version ships beside it, and the gate drives every request type on every platform | verify:beacon on five runners |
 | Automatic updates carry the new build to every paired machine at the next release | The pull request stays a draft until the owner accepts the rollout; one machine rolls back with the installer, and all of them with a reverting release | The fallback build section of the beacon guide |
-| A warm search over many files is slower than a JIT build on the same Bun on Linux arm64 | It is no slower than the build it replaces. The time is in asynchronous file reads, not in the regular expression | The measurements in the pull request |
+| On a busy Linux arm64 machine a warm search over many files is slower than a JIT build on the same Bun | It stays faster than the build it replaces. The time is in asynchronous file reads, not in the regular expression | The measurements in the pull request |
 | One failing runner withholds beacon binaries from the release | The npm publish does not wait for it, a beacon reports the missing asset and retries, and the failed job can be run again | release-please-workflow.test.ts |
 
 ## Verification

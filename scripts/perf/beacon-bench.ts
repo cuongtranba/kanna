@@ -10,6 +10,7 @@ const READS = 1000
 const CONCURRENCY = 8
 const GREPS = 20
 const PAIRED_REQUESTS = 2000
+const UPDATES_OFF = { KANNA_BEACON_AUTO_UPDATE: "disabled" }
 const MIB = 1024 * 1024
 const DOWNLOAD = Buffer.alloc(64 * MIB, 7)
 const DOWNLOAD_CLAIM = { size: DOWNLOAD.byteLength, sha256: sha256(DOWNLOAD) }
@@ -65,7 +66,7 @@ async function measureService(host: BeaconHost, label: string, binary: string, h
   const read = () => host.request(id, readRequest)
 
   const launched = performance.now()
-  const { child, finished } = startBeacon(binary, ["run"], home)
+  const { child, finished } = startBeacon(binary, ["run"], home, UPDATES_OFF)
   await host.online(id)
   samples.add("launch to online (ms)", label, performance.now() - launched)
   await read()
@@ -111,7 +112,7 @@ async function measurePairedLatency(): Promise<void> {
     const host = await startBeaconHost(dir)
     const home = join(dir, "home")
     const id = await pairWith(host, path, home)
-    const { child, finished } = startBeacon(path, ["run"], home)
+    const { child, finished } = startBeacon(path, ["run"], home, UPDATES_OFF)
     await host.online(id)
     contenders.push({ label, host, id, child, finished })
   }
@@ -148,7 +149,7 @@ try {
       rmSync(dir, { recursive: true, force: true })
     }
   }
-  await measurePairedLatency()
+  if (variants.length > 1) await measurePairedLatency()
 } finally {
   rmSync(root, { recursive: true, force: true })
 }
