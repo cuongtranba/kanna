@@ -1,57 +1,62 @@
-import { createHash } from "node:crypto"
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, readFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { BEACON_RELEASE_TARGETS, type BeaconReleaseTarget } from "#beacon/self-update.ts"
 
+export type BeaconBuild = "aot" | "jit"
+
+export const OUT_DIR = "dist-beacon"
 const ENTRY = "src/beacon/entry.adapter.ts"
-const OUT_DIR = "dist-beacon"
 
-const TARGETS = BEACON_RELEASE_TARGETS
+type Host = Pick<BeaconReleaseTarget, "platform" | "arch">
 
-function selectTargets(argv: readonly string[]): readonly BeaconReleaseTarget[] {
-  if (!argv.includes("--host")) return TARGETS
-  const host = TARGETS.find((target) => target.platform === process.platform && target.arch === process.arch)
-  if (!host) {
-    throw new Error(`no beacon target for host ${process.platform}-${process.arch}`)
-  }
-  return [host]
+export function selectTargets(build: BeaconBuild, hostOnly: boolean, host: Host): readonly BeaconReleaseTarget[] {
+  if (build === "jit" && !hostOnly) return BEACON_RELEASE_TARGETS
+  const targets = BEACON_RELEASE_TARGETS.filter(({ platform, arch }) => platform === host.platform && arch === host.arch)
+  if (targets.length === 0) throw new Error(`no beacon target for host ${host.platform}-${host.arch}`)
+  return targets
 }
 
-export function compileArgv(target: BeaconReleaseTarget, outfile: string): readonly string[] {
-  return ["bun", "build", "--compile", "--trim", `--target=${target.bunTarget}`, `--outfile=${outfile}`, ENTRY]
+export function assetFor(target: BeaconReleaseTarget, build: BeaconBuild): string {
+  return build === "aot" ? target.asset : target.asset.replace(/(\.exe)?$/, "-jit$1")
 }
 
-async function compile(target: BeaconReleaseTarget): Promise<boolean> {
-  const outfile = join(OUT_DIR, target.asset)
-  const child = Bun.spawn([...compileArgv(target, outfile)], { stdin: "ignore", stdout: "inherit", stderr: "inherit" })
+export function compileArgv(target: BeaconReleaseTarget, build: BeaconBuild, outfile: string): readonly string[] {
+  const mode = build === "aot" ? "--aot" : "--trim"
+  return ["build", "--compile", mode, `--target=${target.bunTarget}`, `--outfile=${outfile}`, ENTRY]
+}
+
+export function embedsJavaScriptBundle(executable: Buffer): boolean {
+  return executable.includes(`// ${ENTRY}`)
+}
+
+async function compile(target: BeaconReleaseTarget, build: BeaconBuild): Promise<boolean> {
+  const asset = assetFor(target, build)
+  const outfile = join(OUT_DIR, asset)
+  rmSync(outfile, { force: true })
+  const child = Bun.spawn([process.execPath, ...compileArgv(target, build, outfile)], { stdin: "ignore", stdout: "inherit", stderr: "inherit" })
   const code = await child.exited
   if (code !== 0) {
-    process.stderr.write(`build-beacon: ${target.bunTarget} failed with exit code ${code}\n`)
+    process.stderr.write(`build-beacon: ${asset} failed with exit code ${code}\n`)
+    return false
+  }
+  if (embedsJavaScriptBundle(readFileSync(outfile)) !== (build === "jit")) {
+    rmSync(outfile)
+    process.stderr.write(`build-beacon: Bun ${Bun.version} did not produce the ${build} build of ${asset}; Bun before 1.5 ignores --aot\n`)
     return false
   }
   return true
 }
 
-function sha256Of(path: string): string {
-  return createHash("sha256").update(readFileSync(path)).digest("hex")
-}
-
-async function main(): Promise<number> {
-  const targets = selectTargets(process.argv.slice(2))
-  rmSync(OUT_DIR, { recursive: true, force: true })
+async function main(argv: readonly string[]): Promise<number> {
+  const build = argv.includes("--jit") ? "jit" : "aot"
+  const targets = selectTargets(build, argv.includes("--host"), process)
   mkdirSync(OUT_DIR, { recursive: true })
-
-  const built: BeaconReleaseTarget[] = []
-  let failed = false
+  let built = 0
   for (const target of targets) {
-    if (await compile(target)) built.push(target)
-    else failed = true
+    if (await compile(target, build)) built += 1
   }
-
-  const sums = built.map((target) => `${sha256Of(join(OUT_DIR, target.asset))}  ${target.asset}\n`).join("")
-  writeFileSync(join(OUT_DIR, "SHA256SUMS"), sums)
-  process.stdout.write(`build-beacon: ${built.length}/${targets.length} binaries in ${OUT_DIR}/\n`)
-  return failed ? 1 : 0
+  process.stdout.write(`build-beacon: ${built}/${targets.length} ${build} binaries in ${OUT_DIR}/\n`)
+  return built === targets.length ? 0 : 1
 }
 
-if (import.meta.main) process.exitCode = await main()
+if (import.meta.main) process.exitCode = await main(process.argv.slice(2))

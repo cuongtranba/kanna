@@ -1,0 +1,51 @@
+name: Beacon Build
+
+# Builds, verifies and uploads the command-line beacon for every platform it
+# ships on. test.yml calls it on a pull request and release-please.yml calls it
+# for a release, so a release ships exactly what a pull request proved.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Commit or tag to build (default: the caller's commit)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Ahead-of-time compilation only targets the machine it runs on, so each
+    # shipped platform needs its own runner.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: oven-sh/setup-bun@v2
+
+      - run: bun install --frozen-lockfile
+
+      - name: Compile ahead of time
+        run: bun run scripts/build-beacon.ts
+
+      - name: Compile the JIT rollback
+        run: bun run scripts/build-beacon.ts --jit --host
+
+      - name: Verify both executables
+        run: bun run verify:beacon
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: beacon-${{ matrix.os }}
+          path: dist-beacon/
+          if-no-files-found: error
