@@ -125,28 +125,39 @@ jobs:
 
       - run: npm publish --provenance --access public
 
-  # Separate from `publish` on purpose: a failed cross-compile must never
+  # Separate from `publish` on purpose: a failed beacon build must never
   # strand a tagged release unpublished on npm.
-  beacon-binaries:
+  beacon-build:
     needs: release-please
     if: ${{ !cancelled() && (needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch') }}
+    uses: ./.github/workflows/beacon-build.yml
+    with:
+      ref: ${{ inputs.tag || github.sha }}
+
+  # SHA256SUMS is written once, over every platform's binary, because beacons
+  # refuse an asset the release's SHA256SUMS does not list. The result check is
+  # required: `!cancelled()` alone would upload a partial set after a failure.
+  beacon-binaries:
+    needs: [release-please, beacon-build]
+    if: ${{ !cancelled() && needs.beacon-build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
-          ref: ${{ inputs.tag || github.sha }}
+          pattern: beacon-*
+          path: dist-beacon
+          merge-multiple: true
 
-      - uses: oven-sh/setup-bun@v2
-
-      - run: bun install --frozen-lockfile
-
-      - run: bun run scripts/build-beacon.ts
+      - name: Write SHA256SUMS
+        working-directory: dist-beacon
+        run: sha256sum kanna-beacon-* > SHA256SUMS
 
       - name: Upload binaries to the release
         run: gh release upload "${TAG}" dist-beacon/* --clobber
         env:
+          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
 

@@ -286,8 +286,8 @@ entire point of that command.
 stdout; `buildPluginBundlesInProcess` stays exported ONLY for the child.
 In-process `Bun.build` with JS plugin callbacks can wedge the whole process:
 builds serialize behind a single bundle thread that parks inside the in-flight
-build's MiniEventLoop (upstream oven-sh/bun#35060 / #42680; not fixed in the
-pinned bun 1.3.11 CI runs). That wedge is what killed the v1.58.1 publish —
+build's MiniEventLoop (upstream oven-sh/bun#35060 / #42680; seen on
+Bun 1.3.11 and not retested since). That wedge is what killed the v1.58.1 publish —
 `plugin_validate > accepts the hello fixture` sat at its 60 s test timeout
 with zero child processes and bun idle in `ep_poll`, every later compile
 queued behind the parked thread, and the CI hang watchdog SIGKILLed the run
