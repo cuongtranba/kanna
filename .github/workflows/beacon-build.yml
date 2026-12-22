@@ -38,10 +38,7 @@ jobs:
       - name: Compile ahead of time
         run: bun run scripts/build-beacon.ts
 
-      - name: Compile the JIT rollback
-        run: bun run scripts/build-beacon.ts --jit --host
-
-      - name: Verify both executables
+      - name: Verify the executable
         run: bun run verify:beacon
 
       - uses: actions/upload-artifact@v7

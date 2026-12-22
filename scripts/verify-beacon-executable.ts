@@ -4,14 +4,16 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { toError } from "#shared/errors.ts"
 import pkg from "#package.json"
-import { assetFor, OUT_DIR, selectTargets, type BeaconBuild } from "#scripts/build-beacon.ts"
+import { hostTarget, OUT_DIR } from "#scripts/build-beacon.ts"
 import { sha256, startBeacon, startBeaconHost, stopBeacons, type BeaconHost } from "#scripts/beacon-host.ts"
 
-const BUILDS: readonly BeaconBuild[] = ["aot", "jit"]
+type InstalledBuild = "aot" | "jit"
+
+const INSTALLED_BUILDS: readonly InstalledBuild[] = ["aot", "jit"]
 const PREVIOUS_VERSION = "0.0.1"
 const EXE = process.platform === "win32" ? ".exe" : ""
-const [target] = selectTargets("jit", true, process)
-if (target === undefined) throw new Error("this host ships no beacon")
+const { asset } = hostTarget(process)
+const binary = resolve(OUT_DIR, asset)
 
 const root = mkdtempSync(join(tmpdir(), "kanna-beacon-verify-"))
 let checks = 0
@@ -39,7 +41,7 @@ async function pairWith(host: BeaconHost, binary: string, home: string): Promise
   return host.newestBeaconId()
 }
 
-async function buildPrevious(build: BeaconBuild): Promise<string> {
+async function buildPrevious(build: InstalledBuild): Promise<string> {
   const outfile = join(root, `previous-${build}${EXE}`)
   const result = await Bun.build({
     entrypoints: ["src/beacon/entry.adapter.ts"],
@@ -50,7 +52,7 @@ async function buildPrevious(build: BeaconBuild): Promise<string> {
   return outfile
 }
 
-async function verifyCommandLine(host: BeaconHost, binary: string, home: string): Promise<void> {
+async function verifyCommandLine(host: BeaconHost, home: string): Promise<void> {
   const version = await startBeacon(binary, ["version"], home).finished
   deepEqual([version.stdout, version.code], [pkg.version, 0])
   equal((await startBeacon(binary, ["dance"], home).finished).code, 64)
@@ -60,7 +62,7 @@ async function verifyCommandLine(host: BeaconHost, binary: string, home: string)
   match(refused.stderr, /pairing failed: unknown/)
 }
 
-async function verifyRequests(host: BeaconHost, binary: string, id: string, files: string): Promise<void> {
+async function verifyRequests(host: BeaconHost, id: string, files: string): Promise<void> {
   const bytes = Uint8Array.from({ length: 9_000_000 }, (_, index) => (index * 31) % 251)
   writeFileSync(join(files, "notes.txt"), "alpha\nneedle 42\nxin chào\n")
   writeFileSync(join(files, "blob.bin"), bytes)
@@ -91,14 +93,14 @@ async function verifyRequests(host: BeaconHost, binary: string, id: string, file
   equal(sha256(readFileSync(pushed)), expected.sha256)
 }
 
-async function verifyLifecycle(host: BeaconHost, binary: string, home: string): Promise<void> {
+async function verifyLifecycle(host: BeaconHost, home: string): Promise<void> {
   const files = join(home, "files")
   mkdirSync(files, { recursive: true })
   const id = await pairWith(host, binary, home)
   await host.grant(id, { exec: true, readRoots: [files], writeRoots: [files] })
   const first = startBeacon(binary, ["run"], home)
   await host.online(id, pkg.version)
-  await verifyRequests(host, binary, id, files)
+  await verifyRequests(host, id, files)
 
   first.child.kill("SIGKILL")
   await host.offline(id)
@@ -114,11 +116,11 @@ async function verifyLifecycle(host: BeaconHost, binary: string, home: string): 
   equal((await third.finished).code, 1)
 }
 
-async function verifyUpdate(host: BeaconHost, previous: string, binary: string, released: string, home: string): Promise<void> {
+async function verifyUpdate(host: BeaconHost, previous: string, home: string): Promise<void> {
   mkdirSync(home, { recursive: true })
   const installed = join(home, `kanna-beacon${EXE}`)
   await Bun.write(installed, Bun.file(previous), { mode: 0o755 })
-  host.publish(released, binary)
+  host.publish(asset, binary)
   const id = await pairWith(host, installed, home)
   const running = startBeacon(installed, ["run"], home, { KANNA_BEACON_RELEASE_BASE: `${host.url}/releases` })
   await host.online(id, pkg.version)
@@ -129,15 +131,11 @@ async function verifyUpdate(host: BeaconHost, previous: string, binary: string, 
 }
 
 try {
-  const previous = await Promise.all(BUILDS.map(async (build) => ({ build, path: await buildPrevious(build) })))
-  for (const build of BUILDS) {
-    const binary = resolve(OUT_DIR, assetFor(target, build))
-    await check(`${build}: version, usage, unpaired run and refused pairing`, (host, home) => verifyCommandLine(host, binary, home))
-    await check(`${build}: pair, serve every request, survive a crash, stop and be forgotten`, (host, home) => verifyLifecycle(host, binary, home))
-    for (const old of previous) {
-      await check(`${build}: an installed ${old.build} beacon updates itself to this build and restarts`, (host, home) =>
-        verifyUpdate(host, old.path, binary, target.asset, home))
-    }
+  await check("version, usage, unpaired run and refused pairing", verifyCommandLine)
+  await check("pair, serve every request, survive a crash, stop and be forgotten", verifyLifecycle)
+  for (const build of INSTALLED_BUILDS) {
+    const previous = await buildPrevious(build)
+    await check(`an installed ${build} beacon updates itself to this build and restarts`, (host, home) => verifyUpdate(host, previous, home))
   }
 } finally {
   stopBeacons()

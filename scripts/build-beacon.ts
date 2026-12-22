@@ -2,61 +2,41 @@ import { mkdirSync, readFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { BEACON_RELEASE_TARGETS, type BeaconReleaseTarget } from "#beacon/self-update.ts"
 
-export type BeaconBuild = "aot" | "jit"
-
 export const OUT_DIR = "dist-beacon"
 const ENTRY = "src/beacon/entry.adapter.ts"
 
-type Host = Pick<BeaconReleaseTarget, "platform" | "arch">
-
-export function selectTargets(build: BeaconBuild, hostOnly: boolean, host: Host): readonly BeaconReleaseTarget[] {
-  if (build === "jit" && !hostOnly) return BEACON_RELEASE_TARGETS
-  const targets = BEACON_RELEASE_TARGETS.filter(({ platform, arch }) => platform === host.platform && arch === host.arch)
-  if (targets.length === 0) throw new Error(`no beacon target for host ${host.platform}-${host.arch}`)
-  return targets
+export function hostTarget(host: Pick<BeaconReleaseTarget, "platform" | "arch">): BeaconReleaseTarget {
+  const target = BEACON_RELEASE_TARGETS.find(({ platform, arch }) => platform === host.platform && arch === host.arch)
+  if (target === undefined) throw new Error(`no beacon target for host ${host.platform}-${host.arch}`)
+  return target
 }
 
-export function assetFor(target: BeaconReleaseTarget, build: BeaconBuild): string {
-  return build === "aot" ? target.asset : target.asset.replace(/(\.exe)?$/, "-jit$1")
-}
-
-export function compileArgv(target: BeaconReleaseTarget, build: BeaconBuild, outfile: string): readonly string[] {
-  const mode = build === "aot" ? "--aot" : "--trim"
-  return ["build", "--compile", mode, `--target=${target.bunTarget}`, `--outfile=${outfile}`, ENTRY]
+export function compileArgv(target: BeaconReleaseTarget, outfile: string): readonly string[] {
+  return ["build", "--compile", "--aot", `--target=${target.bunTarget}`, `--outfile=${outfile}`, ENTRY]
 }
 
 export function embedsJavaScriptBundle(executable: Buffer): boolean {
   return executable.includes(`// ${ENTRY}`)
 }
 
-async function compile(target: BeaconReleaseTarget, build: BeaconBuild): Promise<boolean> {
-  const asset = assetFor(target, build)
-  const outfile = join(OUT_DIR, asset)
+async function main(): Promise<number> {
+  const target = hostTarget(process)
+  const outfile = join(OUT_DIR, target.asset)
+  mkdirSync(OUT_DIR, { recursive: true })
   rmSync(outfile, { force: true })
-  const child = Bun.spawn([process.execPath, ...compileArgv(target, build, outfile)], { stdin: "ignore", stdout: "inherit", stderr: "inherit" })
+  const child = Bun.spawn([process.execPath, ...compileArgv(target, outfile)], { stdin: "ignore", stdout: "inherit", stderr: "inherit" })
   const code = await child.exited
   if (code !== 0) {
-    process.stderr.write(`build-beacon: ${asset} failed with exit code ${code}\n`)
-    return false
+    process.stderr.write(`build-beacon: ${target.asset} failed with exit code ${code}\n`)
+    return 1
   }
-  if (embedsJavaScriptBundle(readFileSync(outfile)) !== (build === "jit")) {
+  if (embedsJavaScriptBundle(readFileSync(outfile))) {
     rmSync(outfile)
-    process.stderr.write(`build-beacon: Bun ${Bun.version} did not produce the ${build} build of ${asset}; Bun before 1.5 ignores --aot\n`)
-    return false
+    process.stderr.write(`build-beacon: Bun ${Bun.version} did not compile ${target.asset} ahead of time; Bun before 1.5 ignores --aot\n`)
+    return 1
   }
-  return true
+  process.stdout.write(`build-beacon: built ${outfile}\n`)
+  return 0
 }
 
-async function main(argv: readonly string[]): Promise<number> {
-  const build = argv.includes("--jit") ? "jit" : "aot"
-  const targets = selectTargets(build, argv.includes("--host"), process)
-  mkdirSync(OUT_DIR, { recursive: true })
-  let built = 0
-  for (const target of targets) {
-    if (await compile(target, build)) built += 1
-  }
-  process.stdout.write(`build-beacon: ${built}/${targets.length} ${build} binaries in ${OUT_DIR}/\n`)
-  return built === targets.length ? 0 : 1
-}
-
-if (import.meta.main) process.exitCode = await main(process.argv.slice(2))
+if (import.meta.main) process.exitCode = await main()
