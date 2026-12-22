@@ -70,8 +70,10 @@ bun run scripts/perf/beacon-bench.ts \
 
 **Rolling every beacon back to JIT.** Beacons only move to a newer version, so
 deleting or replacing the files of a published release does not bring them back.
-Revert the change that made the default build ahead-of-time and release: each
-beacon installs that version the next time it connects to an updated Kanna.
+Revert the change that made the default build ahead-of-time, but keep
+`packageManager` at Bun 1.5.0 or newer, and release: each beacon installs that
+version the next time it connects to an updated Kanna. Going back to Bun 1.3.11
+would bring back beacons that lose operations and cannot send a file above 8 MiB.
 To stop beacons picking up a bad release in the meantime, delete its
 `kanna-beacon-*` files from the GitHub release. A single machine can switch on
 its own; see
