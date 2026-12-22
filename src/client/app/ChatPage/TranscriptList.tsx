@@ -286,11 +286,11 @@ interface ReadingPoint {
   scrollTop: number
 }
 
-function mountedTops(rows: ReadonlySet<HTMLElement>): Map<string, number> {
+function mountedTops(rows: ReadonlySet<HTMLElement>, view: DOMRect): Map<string, number> {
   const tops = new Map<string, number>()
   for (const row of rows) {
     const key = row.dataset.listKey
-    if (key !== undefined && row.isConnected) tops.set(key, row.getBoundingClientRect().top)
+    if (key !== undefined && row.isConnected) tops.set(key, row.getBoundingClientRect().top - view.top)
   }
   return tops
 }
@@ -301,18 +301,18 @@ function selectionTopWithin(node: HTMLElement, view: DOMRect): number | null {
   const range = selection.getRangeAt(0)
   if (!node.contains(range.commonAncestorContainer)) return null
   const box = range.getBoundingClientRect()
-  return box.bottom > view.top && box.top < view.bottom ? box.top : null
+  return box.bottom > view.top && box.top < view.bottom ? box.top - view.top : null
 }
 
 function readingRows(tops: ReadonlyMap<string, number>, view: DOMRect, shift: number, previous: readonly HeldRow[]): Pick<ReadingPoint, "rows" | "cut"> {
   const rows = [...tops].map(([key, top]) => ({ key, top: top - shift })).sort((a, b) => a.top - b.top)
-  const inView = rows.filter((row) => row.top >= view.top && row.top < view.bottom)
+  const inView = rows.filter((row) => row.top >= 0 && row.top < view.height)
   const byKey = new Map(inView.map((row) => [row.key, row]))
   const carried = previous.flatMap((row) => byKey.get(row.key) ?? [])
   const carriedKeys = new Set(carried.map((row) => row.key))
   return {
     rows: [...carried, ...inView.filter((row) => !carriedKeys.has(row.key))],
-    cut: rows.filter((row) => row.top < view.top).at(-1) ?? null,
+    cut: rows.filter((row) => row.top < 0).at(-1) ?? null,
   }
 }
 
@@ -365,7 +365,7 @@ function useKeepReadingPointInPlace(scrollRef: RefObject<HTMLElement | null>, co
     }
     const hold = (layoutChanged: boolean) => {
       const view = node.getBoundingClientRect()
-      const tops = mountedTops(rowsRef.current)
+      const tops = mountedTops(rowsRef.current, view)
       const placing = placingRef.current
       if (placing) {
         followingRef.current = false
@@ -373,7 +373,7 @@ function useKeepReadingPointInPlace(scrollRef: RefObject<HTMLElement | null>, co
           node.scrollTop = estimateTop(placing.rowId) - placing.offset
           return
         }
-        held = { rows: [{ key: placing.rowId, top: view.top + placing.offset }], cut: null, selectionTop: null, scrollTop: node.scrollTop }
+        held = { rows: [{ key: placing.rowId, top: placing.offset }], cut: null, selectionTop: null, scrollTop: node.scrollTop }
       }
       const selectionTop = selectionTopWithin(node, view)
       const scrolled = node.scrollTop !== held.scrollTop
