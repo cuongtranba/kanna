@@ -138,6 +138,12 @@ describe("provider catalog normalization", () => {
     expect(normalizeServerModel("codex", "gpt-5-codex")).toBe("gpt-5.3-codex")
   })
 
+  test("runs a requested Claude 5.6 model instead of silently falling back to Sonnet 5.5", () => {
+    expect(normalizeServerModel("claude", "claude-opus-5-6")).toBe("claude-opus-5-6")
+    expect(normalizeServerModel("claude", "claude-sonnet-5-6")).toBe("claude-sonnet-5-6")
+    expect(normalizeServerModel("claude", "sonnet-5-6")).toBe("claude-sonnet-5-6")
+  })
+
   test("keeps a Codex id from the cached live list that the static catalog lacks", () => {
     const live = {
       models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }, { id: "gpt-5.6-sol", label: "GPT-5.6 Sol" }],
