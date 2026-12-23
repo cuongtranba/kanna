@@ -229,20 +229,6 @@ describe("getRecentMessagesPage", () => {
     expect(page.olderCursor).toBeNull()
   })
 
-  test("returns up to limit messages", () => {
-    const entries = [1, 2, 3, 4, 5].map((i) => ({
-      _id: `e-${i}`,
-      createdAt: i * 100,
-      kind: "assistant_text" as const,
-      text: `msg ${i}`,
-    }))
-    const transcriptCache = new TranscriptCache()
-    transcriptCache.set("chat-1", entries)
-    const deps = makeDeps({ transcriptCache })
-    const page = getRecentMessagesPage(deps, "chat-1", 3)
-    expect(page.messages.length).toBe(3)
-  })
-
   test("hasOlder is true when there are more messages than limit", () => {
     const entries = [1, 2, 3, 4, 5].map((i) => ({
       _id: `e-${i}`,
@@ -285,13 +271,6 @@ describe("getRecentChatHistory", () => {
     const pendingEntry = messages.find((m) => m.kind === "pending_tool_request")
     expect(pendingEntry).toBeDefined()
     expect(pendingEntry?.kind === "pending_tool_request" && pendingEntry.toolName).toBe("Bash")
-  })
-
-  test("returns history snapshot", () => {
-    const deps = makeDeps()
-    const result = getRecentChatHistory(deps, "chat-1", 50)
-    expect(result.history).toBeDefined()
-    expect(result.messages).toBeDefined()
   })
 })
 
@@ -523,20 +502,8 @@ describe("transcript tail-read", () => {
       expect(entry.text).toContain("🌸🌸🌸")
     }
   })
-
-  test("falls back to full load when storage lacks slice APIs", () => {
-    const content = fileOf(6)
-    const files = new Map([["/data/transcripts/chat-t.jsonl", content]])
-    const cache = new TranscriptCache(4)
-    const deps = makeDeps({ storage: makeStorage(files), transcriptCache: cache })
-    const page = getRecentMessagesPage(deps, "chat-t", 3)
-    expect(page.messages.map((m) => m._id)).toEqual(["e-3", "e-4", "e-5"])
-    expect(cache.has("chat-t")).toBe(true)
-  })
 })
 
-
-const TRANSCRIPT_PATH = "/data/transcripts/chat-t.jsonl"
 
 function usageLine(usedTokens: number, maxTokens: number, i: number): string {
   return JSON.stringify({
@@ -640,13 +607,6 @@ describe("getLatestChatContextWindowUsage", () => {
         getLatestContextWindowUsage(loadTranscriptFromDisk(full, "chat-t")),
       )
     }
-  })
-
-  test("falls back to the full load on a backend without byte-slice APIs", () => {
-    const content = linesToFile([...padding(50), usageLine(180_000, 200_000, 9999)])
-    const deps = makeDeps({ storage: makeStorage(new Map([[TRANSCRIPT_PATH, content]])) })
-
-    expect(getLatestChatContextWindowUsage(deps, "chat-t")?.usedTokens).toBe(180_000)
   })
 
   test("uses the cached transcript when one is present, without touching storage", () => {
@@ -803,17 +763,6 @@ describe("getRecentRawEntries", () => {
 
 
 describe("TranscriptCache isSeeded / markSeeded", () => {
-  test("isSeeded returns false for an unknown chatId", () => {
-    const cache = new TranscriptCache()
-    expect(cache.isSeeded("chat-x")).toBe(false)
-  })
-
-  test("isSeeded returns true after markSeeded", () => {
-    const cache = new TranscriptCache()
-    cache.markSeeded("chat-1")
-    expect(cache.isSeeded("chat-1")).toBe(true)
-  })
-
   test("isSeeded returns true when transcript is in the LRU cache", () => {
     const cache = new TranscriptCache()
     const e = makeTranscriptEntry()

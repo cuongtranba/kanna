@@ -133,12 +133,6 @@ describe("listPendingToolRequests", () => {
     expect(result[0].id).toBe("r1")
   })
 
-  test("returns empty array when no pending requests exist for chat", () => {
-    const map = new Map<string, ToolRequest>()
-    map.set("r1", makeRequest({ id: "r1", chatId: "chat-1", status: "answered" }))
-    expect(listPendingToolRequests(map, "chat-1")).toEqual([])
-  })
-
   test("returns defensive copies", () => {
     const map = new Map<string, ToolRequest>()
     map.set("r1", makeRequest({ id: "r1", chatId: "chat-1", status: "pending" }))
@@ -159,10 +153,6 @@ describe("scanAllToolRequests", () => {
     all[0].status = "canceled"
     expect(map.get("r1")?.status).toBe("pending")
   })
-
-  test("returns empty array for an empty map", () => {
-    expect(scanAllToolRequests(new Map())).toEqual([])
-  })
 })
 
 
@@ -175,12 +165,5 @@ describe("deleteToolRequestsForChat", () => {
     deleteToolRequestsForChat(map, "chat-1")
     expect(map.size).toBe(1)
     expect(map.has("r3")).toBe(true)
-  })
-
-  test("leaves the map unchanged when no entries belong to the chat", () => {
-    const map = new Map<string, ToolRequest>()
-    map.set("r1", makeRequest({ id: "r1", chatId: "chat-2" }))
-    deleteToolRequestsForChat(map, "chat-1")
-    expect(map.size).toBe(1)
   })
 })

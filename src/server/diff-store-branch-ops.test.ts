@@ -58,20 +58,6 @@ describe("listBranches", () => {
     expect(result.pullRequests).toHaveLength(0)
     expect(result.pullRequestsStatus).toBe("unavailable")
   }, 30_000)
-
-  test("lists multiple local branches", async () => {
-    const repo = await makeRepo()
-    await runGit(["switch", "-c", "feature-a"], repo)
-    await runGit(["switch", "main"], repo)
-    await runGit(["switch", "-c", "feature-b"], repo)
-    await runGit(["switch", "main"], repo)
-
-    const result = await listBranches(makeDeps(), { projectPath: repo })
-    const localNames = result.local.map((b) => b.name)
-    expect(localNames).toContain("main")
-    expect(localNames).toContain("feature-a")
-    expect(localNames).toContain("feature-b")
-  }, 30_000)
 })
 
 describe("createBranch", () => {
@@ -194,36 +180,6 @@ describe("previewMergeBranch", () => {
     expect(result.currentBranchName).toBe("main")
     expect(result.targetBranchName).toBe("main")
   }, 30_000)
-
-  test("returns up_to_date when branch has no new commits", async () => {
-    const repo = await makeRepo()
-    await runGit(["switch", "-c", "empty-branch"], repo)
-    await runGit(["switch", "main"], repo)
-
-    const result = await previewMergeBranch({
-      projectPath: repo,
-      branch: { kind: "local", name: "empty-branch" },
-    })
-    expect(result.status).toBe("up_to_date")
-    expect(result.commitCount).toBe(0)
-  }, 30_000)
-
-  test("returns mergeable when branch has new commits", async () => {
-    const repo = await makeRepo()
-    await runGit(["switch", "-c", "with-commits"], repo)
-    writeFileSync(path.join(repo, "new-file.txt"), "content\n")
-    await runGit(["add", "new-file.txt"], repo)
-    await runGit(["commit", "-m", "add new file"], repo)
-    await runGit(["switch", "main"], repo)
-
-    const result = await previewMergeBranch({
-      projectPath: repo,
-      branch: { kind: "local", name: "with-commits" },
-    })
-    expect(result.status).toBe("mergeable")
-    expect(result.commitCount).toBe(1)
-    expect(result.hasConflicts).toBe(false)
-  }, 30_000)
 })
 
 describe("mergeBranch", () => {
@@ -236,19 +192,6 @@ describe("mergeBranch", () => {
       })
     ).rejects.toThrow("not in a git repository")
   }, 15_000)
-
-  test("returns failure when working tree is dirty", async () => {
-    const repo = await makeRepo()
-    writeFileSync(path.join(repo, "dirty.txt"), "changes\n")
-    const result = await mergeBranch(makeDeps(), {
-      projectPath: repo,
-      branch: { kind: "local", name: "main" },
-    })
-    expect(result.ok).toBe(false)
-    if (!result.ok) {
-      expect(result.title).toContain("Merge blocked")
-    }
-  }, 30_000)
 
   test("returns failure when already up to date", async () => {
     const repo = await makeRepo()

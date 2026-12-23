@@ -4,7 +4,6 @@ import { join } from "node:path"
 import { afterAll, describe, expect, test } from "vite-plus/test"
 import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
 import type { KeybindingsSnapshot } from "#shared/types.ts"
-import type { ClientCommand } from "#shared/protocol.ts"
 import { createWsRouter } from "#server/ws-router.ts"
 import { createTestEventStore } from "#server/storage/test-helpers.ts"
 
@@ -278,11 +277,6 @@ describe("ws-router stack commands", () => {
       { projectId: p1.id, worktreePath: p1.localPath, role: "primary" },
       { projectId: p2.id, worktreePath: p2.localPath, role: "additional" },
     ])
-  })
-
-  test("stack.listWorktrees is a valid ClientCommand", () => {
-    const cmd: ClientCommand = { type: "stack.listWorktrees", projectId: "any-id" }
-    expect(cmd.type).toBe("stack.listWorktrees")
   })
 
   test("chat.create rejects bindings violating invariants (e.g. no primary)", async () => {

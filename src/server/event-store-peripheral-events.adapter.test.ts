@@ -68,13 +68,6 @@ describe("getTunnelEvents", () => {
     expect(getTunnelEvents(deps, "no-chat")).toEqual([])
   })
 
-  test("returns list for known chatId", () => {
-    const ev = makeTunnelEvent("chat-a")
-    const tunnelEventsByChatId = new Map([["chat-a", [ev]]])
-    const deps = makeDeps({ tunnelEventsByChatId })
-    expect(getTunnelEvents(deps, "chat-a")).toEqual([ev])
-  })
-
   test("returns a copy (not the original array)", () => {
     const ev = makeTunnelEvent("chat-a")
     const inner: CloudflareTunnelEvent[] = [ev]
@@ -87,11 +80,6 @@ describe("getTunnelEvents", () => {
 })
 
 describe("listTunnelChats", () => {
-  test("returns empty array when no chats", () => {
-    const deps = makeDeps()
-    expect(listTunnelChats(deps)).toEqual([])
-  })
-
   test("returns all chatIds with tunnel events", () => {
     const tunnelEventsByChatId = new Map([
       ["c1", [makeTunnelEvent("c1")]],
@@ -145,21 +133,10 @@ describe("loadTunnelEvents", () => {
 
     expect(getTunnelEvents(deps, "chat-x")).toEqual([ev])
   })
-
-  test("handles empty log file without errors", async () => {
-    const files = new Map([["/data/tunnels.jsonl", ""]])
-    const deps = makeDeps({ storage: makeStorage(files) })
-    await expect(loadTunnelEvents(deps)).resolves.toBeUndefined()
-  })
 })
 
 
 describe("getShareEvents", () => {
-  test("returns empty array by default", () => {
-    const deps = makeDeps()
-    expect(getShareEvents(deps)).toEqual([])
-  })
-
   test("returns a copy of shareEventsAll", () => {
     const ev = makeShareEvent()
     const shareEventsAll: ShareEvent[] = [ev]

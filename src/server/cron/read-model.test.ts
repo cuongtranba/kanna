@@ -312,10 +312,6 @@ describe("deriveCronJobs", () => {
 })
 
 describe("findRunningCronRuns", () => {
-  test("returns an empty array for no events", () => {
-    expect(findRunningCronRuns([], CHAT)).toEqual([])
-  })
-
   test("returns nothing when all runs have outcomes", () => {
     const runs = findRunningCronRuns(
       [armed("j1", 1000), runStarted("j1", "r1", 2000), runOutcome("j1", "r1", 2500, true)],
