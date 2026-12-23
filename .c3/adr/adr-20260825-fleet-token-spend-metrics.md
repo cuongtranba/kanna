@@ -1,6 +1,6 @@
 ---
 id: adr-20260825-fleet-token-spend-metrics
-c3-seal: a75a1c40f9d252875ef9bd4ccdef461ff04e7a313997aa8bce427aaa6301a177
+c3-seal: 0817ef80f10901153f454ee786049a5ab12f52592f36c67d971567c15f29dafd
 title: fleet-token-spend-metrics
 type: adr
 goal: 'Make per-turn token spend visible in fleet telemetry. Kanna exports traces and metrics from every install, but nothing in that stream counts tokens: the only volume signals are turn and run COUNTS, and a 200k-token turn and a 2k-token turn are one turn each. Add three counters — `kanna.turn.tokens`, `kanna.turn.cost_usd` and `kanna.subagent.tokens` — recorded at the choke points that already exist, so "which install is burning tokens, and on what" becomes a PromQL query instead of an unanswerable question.'
@@ -89,7 +89,7 @@ The providers are also uneven, and a metric that hides that would mislead. Codex
 | Check | Result |
 | --- | --- |
 | bun test --conditions production src/shared/token-pricing.test.ts | 23 pass — partition, clamping, non-finite handling, and the entry-vs-usage cost precedence |
-| bun test --conditions production src/server/agent.turn-tokens-metric.test.ts | 6 pass — kind split, billable sum, cost present/absent, no-usage and no-ActiveTurn null cases |
+| bun test --conditions production src/server/agent.turn-tokens-metric.test.ts | 6 pass — kind split, billable sum, cost present/absent, no-usage null case; the no-ActiveTurn case is asserted by agent.turn-duration-metric.test.ts since 2026-12-23 |
 | bun test --conditions production src/ops/alerting/rules.test.ts | Passes with the three new names in EXPORTED_PROM_METRICS |
 | bun run typecheck | Clean (TypeScript 7) |
 | bun run lint | Clean at --max-warnings=0 |
