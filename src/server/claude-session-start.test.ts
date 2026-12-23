@@ -138,9 +138,13 @@ describe("startClaudeSession", () => {
     expect(typeof handle.pushChannelPrompt).toBe("function")
   })
 
-  test("close() can be called without throwing", async () => {
+  test("close() ends the Claude process and settles closed", async () => {
+    let processEnded = false
+    mockQueryFn = () => ({ ...defaultFakeQ(), close: () => { processEnded = true } })
     const handle = await startClaudeSession(BASE_ARGS, makeFakeDeps())
-    expect(() => handle.close()).not.toThrow()
+    handle.close()
+    await handle.closed
+    expect(processEnded).toBe(true)
   })
 
   test("getAccountInfo returns null when underlying accountInfo() throws", async () => {
@@ -698,8 +702,8 @@ describe("startClaudeSession boundary", () => {
     expect(sessionOptions().sandbox?.network).toEqual({ allowedDomains: ["github.com"], strictAllowlist: true })
   })
 
-  test("the write guard allows file edits inside the project, including a new file in a new folder", async () => {
-    const { project } = await startInWorkspace()
+  test("the path guard allows every file tool inside the allowed paths, including a new file in a new folder", async () => {
+    const { project } = await startConfinedToProject()
 
     for (const [tool, input] of [
       ["Edit", { file_path: join(project, "a.ts") }],
@@ -736,6 +740,21 @@ describe("startClaudeSession boundary", () => {
     expect(decision?.permissionDecision).toBe("deny")
     expect(decision?.permissionDecisionReason).toContain("allowed paths")
     expect(decision?.permissionDecisionReason).toContain(project)
+  })
+
+  test("the path guard denies every file tool a target outside the allowed paths", async () => {
+    const { project, outside } = await startConfinedToProject()
+
+    for (const [tool, input] of [
+      ["Edit", { file_path: join(outside, "target") }],
+      ["Write", { file_path: join(outside, "target") }],
+      ["MultiEdit", { file_path: join("..", "outside", "target") }],
+      ["NotebookEdit", { notebook_path: join(outside, "target") }],
+    ] as const) {
+      const decision = await decide(tool, input, project)
+      expect({ tool, permission: decision?.permissionDecision }).toEqual({ tool, permission: "deny" })
+      expect(decision?.permissionDecisionReason).toContain(join(await realpath(outside), "target"))
+    }
   })
 
   test("the path guard denies a path that climbs out of the allowed paths with ..", async () => {

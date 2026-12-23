@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:851c7d6148ea17a3cbdc4853c41aa741fe739820326fb9dddd5d568282b7d441 -->
+<!-- hash: sha256:3b81ce95695baf9e008f46a72524ecf33536bc66a5f1f6882e370ce6bece5d44 -->
 
 ## c3-0 — Kanna (system)
 
@@ -338,7 +338,7 @@ files: .github/workflows/wiki-deploy.yml, wiki/astro.config.mjs, wiki/package.js
 ## c3-246 — service-bus (component)
 container: c3-2 | context: c3-0
 refs: ref-event-sourcing, ref-side-effect-adapter, ref-strong-typing
-files: src/client/app/ServiceBusConsumersGroup.tsx, src/client/app/ServiceBusEmbeddedGroup.tsx, src/client/app/ServiceBusFields.tsx, src/client/app/ServiceBusSection.test.tsx, src/client/app/ServiceBusSection.tsx, src/client/app/ServiceBusStreamGroup.tsx, src/server/service-bus-settings.ts, src/server/service-bus/event-store-tap.test.ts, src/server/service-bus/event-store-tap.ts, src/server/service-bus/in-memory-service-bus.test.ts, src/server/service-bus/in-memory-service-bus.ts, src/server/service-bus/jetstream-reconcile.test.ts, src/server/service-bus/jetstream-reconcile.ts, src/server/service-bus/nats-mirror-queue.test.ts, src/server/service-bus/nats-mirror-queue.ts, src/server/service-bus/nats-mirror.test.ts, src/server/service-bus/nats-mirror.ts, src/server/service-bus/nats-server-install.adapter.test.ts, src/server/service-bus/nats-server-install.adapter.ts, src/server/service-bus/nats-server-process.adapter.test.ts, src/server/service-bus/nats-server-process.adapter.ts, src/server/service-bus/nats-server-release.ts, src/server/service-bus/nats-service-bus.adapter.integration.test.ts, src/server/service-bus/nats-service-bus.adapter.ts, src/server/service-bus/scheduler.ts, src/server/service-bus/service-bus-boot.test.ts, src/server/service-bus/service-bus-boot.ts, src/server/service-bus/service-bus.ts, src/server/service-bus/store-event-subjects.test.ts, src/server/service-bus/store-event-subjects.ts, src/server/ws-router-service-bus.ts, src/shared/release-sums.ts, src/shared/service-bus/envelope.test.ts, src/shared/service-bus/envelope.ts, src/shared/service-bus/jetstream-config.test.ts, src/shared/service-bus/jetstream-config.ts, src/shared/service-bus/subjects.ts
+files: src/client/app/ServiceBusConsumersGroup.tsx, src/client/app/ServiceBusEmbeddedGroup.tsx, src/client/app/ServiceBusFields.tsx, src/client/app/ServiceBusSection.test.tsx, src/client/app/ServiceBusSection.tsx, src/client/app/ServiceBusStreamGroup.tsx, src/server/service-bus-settings.ts, src/server/service-bus/event-store-tap.test.ts, src/server/service-bus/event-store-tap.ts, src/server/service-bus/in-memory-service-bus.test.ts, src/server/service-bus/in-memory-service-bus.ts, src/server/service-bus/jetstream-reconcile.test.ts, src/server/service-bus/jetstream-reconcile.ts, src/server/service-bus/nats-mirror-queue.test.ts, src/server/service-bus/nats-mirror-queue.ts, src/server/service-bus/nats-mirror.test.ts, src/server/service-bus/nats-mirror.ts, src/server/service-bus/nats-server-install.adapter.test.ts, src/server/service-bus/nats-server-install.adapter.ts, src/server/service-bus/nats-server-process.adapter.test.ts, src/server/service-bus/nats-server-process.adapter.ts, src/server/service-bus/nats-server-release.ts, src/server/service-bus/nats-service-bus.adapter.ts, src/server/service-bus/scheduler.ts, src/server/service-bus/service-bus-boot.test.ts, src/server/service-bus/service-bus-boot.ts, src/server/service-bus/service-bus.ts, src/server/service-bus/store-event-subjects.test.ts, src/server/service-bus/store-event-subjects.ts, src/server/ws-router-service-bus.ts, src/shared/release-sums.ts, src/shared/service-bus/envelope.test.ts, src/shared/service-bus/envelope.ts, src/shared/service-bus/jetstream-config.test.ts, src/shared/service-bus/jetstream-config.ts, src/shared/service-bus/subjects.ts
 
 ## c3-247 — inbox (component)
 container: c3-2 | context: c3-0
@@ -1351,7 +1351,6 @@ src/server/service-bus/nats-server-install.adapter.ts → c3-246
 src/server/service-bus/nats-server-process.adapter.test.ts → c3-246
 src/server/service-bus/nats-server-process.adapter.ts → c3-246
 src/server/service-bus/nats-server-release.ts → c3-246
-src/server/service-bus/nats-service-bus.adapter.integration.test.ts → c3-246
 src/server/service-bus/nats-service-bus.adapter.ts → c3-246
 src/server/service-bus/scheduler.ts → c3-246
 src/server/service-bus/service-bus-boot.test.ts → c3-246

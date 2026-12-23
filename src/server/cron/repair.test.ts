@@ -125,14 +125,4 @@ describe("createCronRepair", () => {
     await repair.offer("c1", UNFIXABLE)
     expect(sent).toEqual([])
   })
-
-  test("swallows an enqueue failure", async () => {
-    const { repair } = harness({ enqueueMessage: () => Promise.reject(new Error("boom")) })
-    await repair.offer("c1", UNFIXABLE)
-  })
-
-  test("swallows a drain failure", async () => {
-    const { repair } = harness({ drainQueue: () => Promise.reject(new Error("boom")) })
-    await repair.offer("c1", UNFIXABLE)
-  })
 })

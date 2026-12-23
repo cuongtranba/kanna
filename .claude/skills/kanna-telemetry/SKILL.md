@@ -310,8 +310,10 @@ the privacy rule on the `tool` label) are in
 **`DURATION_BUCKETS_MS` is load-bearing.** OTel's default explicit boundaries
 stop at 10s and a turn runs seconds to tens of minutes, so without the adapter's
 view every observation lands in the `+Inf` bucket and `histogram_quantile`
-returns garbage. `observability.test.ts` pins it by asserting turn-length
-durations land in distinct finite buckets.
+returns garbage. `HISTOGRAM_BUCKETS` in the adapter says which instruments get
+which boundaries; a new long-running duration histogram needs a row there.
+`startMetricRecorder` installs those same production views, so
+`observability.test.ts` pins them by asserting where real durations land.
 
 **Metric names are constants, because an alert query reads them back.**
 `PROCESS_RSS_BYTES`, `SUBAGENT_RUN_FINISHED`, `TURN_DURATION_MS`,

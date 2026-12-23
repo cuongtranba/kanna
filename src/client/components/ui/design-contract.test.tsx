@@ -1,24 +1,19 @@
 import { describe, expect, test } from "vite-plus/test"
+import { renderToStaticMarkup } from "react-dom/server"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { Button } from "#client/components/ui/button.tsx"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "#client/components/ui/dialog.tsx"
 import { StateMarkLabel } from "#client/components/ui/state-mark.tsx"
 
 describe("shared interaction design contract", () => {
-  test("buttons use explicit motion, editorial radii, and coarse-pointer hit areas", async () => {
-    const rendered = await renderForLoopCheck(<Button>Continue</Button>)
-    try {
-      const button = document.querySelector("button")
-      expect(button?.className).toContain("transition-[colors,transform]")
-      expect(button?.className).not.toContain("transition-all")
-      expect(button?.className).toContain("active:scale-[0.955]")
-      expect(button?.className).toContain("motion-reduce:active:scale-100")
-      expect(button?.className).toContain("disabled:active:scale-100")
-      expect(button?.className).toContain("rounded-[9px]")
-      expect(button?.className).toContain("max-md:min-h-11")
-    } finally {
-      await rendered.cleanup()
-    }
+  test.each(["default", "sm", "icon", "icon-sm"] as const)("a %s button is at least 44px tall on a phone", (size) => {
+    expect(renderToStaticMarkup(<Button size={size}>Continue</Button>)).toContain("max-md:min-h-11")
+  })
+
+  test("a pressed button does not move for a reader who asked for reduced motion", () => {
+    const html = renderToStaticMarkup(<Button>Continue</Button>)
+    expect(html).toContain("motion-reduce:transition-none")
+    expect(html).toContain("motion-reduce:active:scale-100")
   })
 
   test("a pending button is disabled and announces it is busy", async () => {
@@ -44,16 +39,10 @@ describe("shared interaction design contract", () => {
     }
   })
 
-  test("status labels use sentence case label typography without pulsing", async () => {
-    const rendered = await renderForLoopCheck(<StateMarkLabel tone="attention" label="Running" />)
-    try {
-      const pill = document.querySelector("span")
-      expect(pill?.className).toContain("text-xs")
-      expect(pill?.className).not.toContain("uppercase")
-      expect(document.querySelector(".animate-pulse")).toBeNull()
-    } finally {
-      await rendered.cleanup()
-    }
+  test("a status label is static and never set in all caps", () => {
+    const html = renderToStaticMarkup(<StateMarkLabel tone="active" label="Running" />)
+    expect(html).toContain("Running")
+    expect(html).not.toMatch(/\b(?:uppercase|animate)\b/)
   })
 
   test("dialog close controls meet the mobile touch-target contract", async () => {

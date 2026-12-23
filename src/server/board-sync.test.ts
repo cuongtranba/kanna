@@ -343,7 +343,14 @@ describe("drain", () => {
     expect(store.dueOutbox(binding.id, clock + 60 * MINUTE, 10)).toHaveLength(0)
   })
 
-  test("a pull-only binding never pushes", async () => {
+  test("a pull-only binding never pushes a queued local edit", async () => {
+    fake.serve([issue()])
+    await sync.pull(boardId)
+    const card = cardsIn("Open")[0]!
+    clock = T0 + 2 * MINUTE
+    registry.updateCard(card.id, { title: "Ours" }, { kind: "user" })
+    expect((await sync.pull(boardId)).queued).toBe(1)
+
     store.upsertBinding({
       boardId,
       projectId: null,

@@ -1,6 +1,6 @@
 ---
 id: adr-20260816-cron-llm-repair
-c3-seal: e181e79e040aee896dc043e237f52259c2f398e29fedfd17cb833b1a21dca819
+c3-seal: 297dc51ea375f833a822034a407b02839aa8abbe3f0696e2aca2f9bd28cac5fd
 title: cron-llm-repair
 type: adr
 goal: 'When a `/cron` line fails validation and Kanna has no deterministic fix for it, hand the line to the model instead of dead-ending: it repairs and arms the job through a new `arm_cron` tool, or asks the user with `AskUserQuestion` when their intent is genuinely ambiguous. Record the offending line on the error entry so both the reader and the model can see what was typed. Escalation happens only where the parser produced no suggestion, so the existing zero-cost error card stays the fast path.'
@@ -98,7 +98,7 @@ Fix: `CronParsePart` gained a distinct `"multiline"` variant (`src/shared/cron/t
 | The escalation spends turns on lines Kanna could fix | The repair stands down whenever error.suggestion is present; subcommand stays out of REPAIRABLE_PARTS as a defensive backstop for that shape, but every subcommand-part error the parser actually produces already carries a suggestion and is caught by the first check | src/server/cron/repair.test.ts "spends no turn when the parser produced a suggestion", "ignores management-subcommand failures" |
 | A wrapped or multi-line message never reaches the model (2026-08-17) | multiline was moved out of the subcommand tag into its own CronParsePart and added to REPAIRABLE_PARTS, so it escalates like any other arm-shaped failure with no suggestion | src/server/cron/repair.test.ts "offers a multiline /cron message for repair" |
 | Padding invents a schedule the user did not mean | Padding is offered only when the padded form parses, and every suggestion still passes the existing re-parse drift guard | src/shared/cron/parse-command.test.ts padding + drift-guard tests |
-| A repair failure breaks the send path | createCronRepair swallows enqueue and drain failures and logs | src/server/cron/repair.test.ts "swallows an enqueue failure" / "swallows a drain failure" |
+| A repair failure breaks the send path | createCronRepair delegates to createModelEscalation, which swallows enqueue and drain failures and logs | src/server/model-escalation.test.ts "swallows an enqueue failure" / "swallows a drain failure" |
 
 ## Verification
 

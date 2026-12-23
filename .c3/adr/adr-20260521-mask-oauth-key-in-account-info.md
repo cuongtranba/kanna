@@ -1,6 +1,6 @@
 ---
 id: adr-20260521-mask-oauth-key-in-account-info
-c3-seal: 9884d3869b5f942aa2623fe3e503a1bead2a7368947a9158f4efdfb729232097
+c3-seal: 7dce1641ce2c0077cca4f56f73862a78d2ae0ead9d6a6a55d3a4f86c7ecbcc36
 title: mask-oauth-key-in-account-info
 type: adr
 goal: Replace the OAuth-pool token label with a masked OAuth key (e.g. `sk-ant-oat01-...XXXX`) as the primary identifier shown in the chat `AccountInfoMessage`. The label remains available in the expanded panel as "Organization". The masked key surfaces in both the collapsed row and the expanded "OAuth key" code block in place of the label echo that ships today (#254). Full token value is never serialized to the JSONL event store or rendered in any UI surface.
@@ -72,7 +72,7 @@ Add `oauthKeyMasked?: string` to `AccountInfo`. Compute it in `AgentCoordinator`
 
 | Surface | Behavior | Evidence |
 | --- | --- | --- |
-| src/shared/mask-oauth-key.test.ts | Asserts mask format and that no input substring of length > 4 leaks past the suffix. | bun test src/shared/mask-oauth-key.test.ts |
+| src/shared/mask-oauth-key.test.ts | Asserts the exact masked string for a typical token, so any longer prefix or suffix fails, and the output length for a very long one. | bun test src/shared/mask-oauth-key.test.ts |
 | src/server/agent.test.ts | Asserts account_info event appended after pool pick carries oauthKeyMasked and never carries picked.token. | bun test src/server/agent.test.ts |
 | src/server/claude-pty/driver.test.ts | Asserts getAccountInfo() returns oauthKeyMasked when seeded from oauthKeyMasked arg. | bun test src/server/claude-pty/driver.test.ts |
 | TypeScript build | Optional field on AccountInfo flows through hydrated transcript type into the renderer prop. | bun run lint + bun run build |

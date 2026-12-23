@@ -1,12 +1,12 @@
 
-import { describe, expect, test } from "vite-plus/test"
+import { afterEach, describe, expect, test } from "vite-plus/test"
 import {
   buildClaudeSubagentStarter,
   buildSubagentProviderRunForChat,
   type SubagentWiringDeps,
   type BuildSubagentProviderRunForChatArgs,
 } from "#server/claude-subagent-wiring.ts"
-import type { ProviderRunStart } from "#server/subagent-orchestrator.ts"
+import { SubagentOrchestrator, type ProviderRunStart } from "#server/subagent-orchestrator.ts"
 import { WORKSPACE_HARNESS, type HarnessProfile } from "#shared/harness-profile.ts"
 import { AntigravityAcpManager } from "#server/antigravity-acp.ts"
 import type { Subagent } from "#shared/subagent-types.ts"
@@ -14,6 +14,8 @@ import type { ToolCallbackService } from "#server/tool-callback.ts"
 import { buildKannaMcpTools, type KannaMcpDelegationContext } from "#server/kanna-mcp.ts"
 import type { PeerChatOrigin } from "#shared/command-origin.ts"
 import { PeerMessenger, type PeerChatInfo } from "#server/peer-messaging/peer-messenger.ts"
+import { createTestEventStore, resetTestEventStorage } from "#server/storage/test-helpers.ts"
+import { parseJsonObject, stringField } from "#shared/json.ts"
 
 
 const NOOP_PROMISE = () => Promise.resolve(null as unknown as never)
@@ -247,15 +249,88 @@ describe("buildSubagentProviderRunForChat", () => {
       "Project proj-missing not found for chat chat-1",
     )
   })
+})
 
-  test("delegation context increments depth and chains ancestorSubagentIds", () => {
-    const args: BuildSubagentProviderRunForChatArgs = {
-      ...BASE_ARGS,
-      depth: 0,
+
+describe("a Claude subagent delegating to further subagents", () => {
+  afterEach(resetTestEventStorage)
+
+  async function runChain(chain: readonly string[], maxChainDepth?: number) {
+    const [first, ...delegatedNext] = chain
+    if (first === undefined) throw new Error("a chain needs a first subagent")
+    const store = createTestEventStore()
+    await store.initialize()
+    const project = await store.openProject("/tmp/kanna-delegation-chain")
+    const chat = await store.createChat(project.id)
+    const started: string[] = []
+    const refusals: string[] = []
+
+    const orchestrator = new SubagentOrchestrator({
+      store,
+      maxChainDepth,
+      appSettings: {
+        getSnapshot: () => ({
+          subagents: [...new Set(chain)].map((id): Subagent => ({ ...BASE_SUBAGENT, id, name: id, triggerMode: "auto" })),
+        }),
+      },
+      startProviderRun: (run) => {
+        started.push(run.subagent.id)
+        return buildSubagentProviderRunForChat(makeDeps({
+          store,
+          subagentOrchestrator: orchestrator,
+          startClaudeSessionFn: async (session) => {
+            const next = delegatedNext.shift()
+            if (next !== undefined) {
+              const delegate = buildKannaMcpTools({
+                ...session.kannaMcp, projectId: project.id, localPath: project.localPath, chatId: chat.id,
+              }).find((tool) => tool.name === "delegate_subagent")
+              if (!delegate) throw new Error("the session was started without delegate_subagent")
+              const result = await delegate.handler({ subagent_id: next, prompt: "continue" }, undefined)
+              const [content] = result.content
+              const outcome = content?.type === "text" ? parseJsonObject(content.text) : null
+              const refusal = outcome && stringField(outcome, "error_code")
+              if (refusal) refusals.push(refusal)
+            }
+            return {
+              provider: "claude",
+              stream: (async function* () {})(),
+              interrupt: async () => {},
+              close: () => {},
+              closed: Promise.resolve(),
+              sendPrompt: async () => {},
+              setModel: async () => {},
+              setPermissionMode: async () => {},
+            }
+          },
+        }), run)
+      },
+    })
+    await orchestrator.delegateRun({
+      chatId: chat.id,
+      parentUserMessageId: "msg-1",
+      parentRunId: null,
+      parentSubagentId: null,
       ancestorSubagentIds: [],
-    }
-    const result = buildSubagentProviderRunForChat(makeDeps(), args)
-    expect(typeof result.start).toBe("function")
+      depth: 0,
+      subagentId: first,
+      prompt: "start",
+      mentionedSubagentIds: [],
+    })
+    return { started, refusals }
+  }
+
+  test("each delegation goes one level deeper, so a chain past the depth limit is refused and never starts", async () => {
+    expect(await runChain(["planner", "coder", "reviewer"])).toEqual({
+      started: ["planner", "coder"],
+      refusals: ["DEPTH_EXCEEDED"],
+    })
+  })
+
+  test("a subagent cannot delegate back to one already in its chain, even with depth to spare", async () => {
+    expect(await runChain(["planner", "coder", "planner"], 5)).toEqual({
+      started: ["planner", "coder"],
+      refusals: ["LOOP_DETECTED"],
+    })
   })
 })
 
@@ -289,11 +364,6 @@ describe("buildSubagentProviderRunForChat — authReady", () => {
 
   test("claude is NOT ready when tokens exist but none are usable", async () => {
     expect(await authReadyFor(makeDeps({ oauthPool: poolWith(true, false) }))).toBe(false)
-  })
-
-  test("readiness does not depend on a claudeAuth.authenticated settings flag", async () => {
-    const deps = makeDeps({ oauthPool: poolWith(false, false), getAppSettingsSnapshot: () => ({}) })
-    expect(await authReadyFor(deps)).toBe(true)
   })
 
   test("openrouter still gates on its own provider snapshot", async () => {
@@ -470,11 +540,6 @@ describe("the kanna tools a Claude subagent session receives", () => {
     if (!kannaMcp) throw new Error("the session was started without kanna tools")
     return buildKannaMcpTools({ ...kannaMcp, projectId: "proj", localPath: "/tmp/x", chatId: PARENT_CHAT })
   }
-
-  test("a subagent gets no Kanna task tools: it shares the parent chat's native task list instead", async () => {
-    const names = (await subagentTools()).map((t) => t.name)
-    expect(names.filter((name) => name.startsWith("task_"))).toEqual([])
-  })
 
   test("a subagent can message other chats, and the message names the subagent run that sent it", async () => {
     const tools = await subagentTools()

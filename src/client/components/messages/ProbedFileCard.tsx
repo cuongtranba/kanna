@@ -100,7 +100,7 @@ function ProbedFileCardInner({
       </Wrapper>
       {opensSheet ? (
         <FilePreviewSheet
-          source={previewOpen ? toPreviewSourceFromAttachment(effective, origin) : null}
+          source={previewOpen ? toPreviewSourceFromAttachment(effective, origin, downloadName) : null}
           open={previewOpen}
           onOpenChange={setPreviewOpen}
         />

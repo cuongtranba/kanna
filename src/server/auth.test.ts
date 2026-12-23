@@ -407,8 +407,18 @@ describe("password auth", () => {
     }
   })
 
-  test("clears the session cookie on logout", async () => {
+  test("logging out clears the cookie and revokes the session behind it", async () => {
     const { server } = await startPasswordServer()
+    const createUpload = (cookie: string) => fetch(`http://localhost:${server.port}/api/projects/project-1/uploads/tus`, {
+      method: "POST",
+      headers: {
+        "Tus-Resumable": "1.0.0",
+        "Upload-Length": "10",
+        Cookie: cookie,
+        Origin: `http://localhost:${server.port}`,
+      },
+      redirect: "manual",
+    })
 
     try {
       const loginResponse = await fetch(`http://localhost:${server.port}/auth/login`, {
@@ -420,6 +430,7 @@ describe("password auth", () => {
         },
       })
       const cookie = extractCookie(loginResponse)
+      expect((await createUpload(cookie)).status).toBe(404)
 
       const logoutResponse = await fetch(`http://localhost:${server.port}/auth/logout`, {
         method: "POST",
@@ -431,13 +442,7 @@ describe("password auth", () => {
 
       expect(logoutResponse.status).toBe(200)
       expect(logoutResponse.headers.get("set-cookie")).toContain("Max-Age=0")
-
-      const healthResponse = await fetch(`http://localhost:${server.port}/health`, {
-        headers: {
-          Cookie: cookie,
-        },
-      })
-      expect(healthResponse.status).toBe(200)
+      expect((await createUpload(cookie)).status).toBe(401)
     } finally {
       await server.stop()
     }

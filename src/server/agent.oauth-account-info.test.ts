@@ -192,7 +192,7 @@ describe("AgentCoordinator SDK OAuth-pool account info parity", () => {
       const info = accountInfoEntry(store.messages)!
       expect(info.organization).toBe("Primary Pool Key")
       expect(info.tokenSource).toBe("kanna-oauth-pool")
-      expect(info.oauthKeyMasked).toBeTruthy()
+      expect(info.oauthKeyMasked).toBe(maskOauthKey(tokens[0].token))
       expect(info.email).toBe("user@example.com")
       expect(info.subscriptionType).toBe("Max")
     },

@@ -31,6 +31,7 @@ function fakeChild(): FakeChild {
     onExit: (l: (code: number) => void) => {
       exitListeners.push(l)
     },
+    onSpawnError: () => {},
     isKilled: () => false,
     emitStdout: (chunk: string) => {
       for (const l of stdoutListeners) l(chunk)

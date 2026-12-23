@@ -1,6 +1,6 @@
 ---
 id: adr-20261020-embedded-nats-jetstream-mirror
-c3-seal: 374f657bb40935cdef8aad64fed7a7d517e58aadc6ab5b46a4266c306c9187f6
+c3-seal: dc51f8a25ff612d808172beb8eb0c1723c4120ccf83f9f0f9a3259861d2d101a
 title: embedded-nats-jetstream-mirror
 type: adr
 goal: Record the decision to mirror the in-process service bus into a NATS JetStream stream that Kanna can run itself as a managed nats-server child or reach at a user-run URL, configured from Settings and reconciled with create-or-update, while the JSONL EventStore stays the store of record and Kanna boots and works with NATS absent.
@@ -58,4 +58,4 @@ Add to c3-246: a JetStream settings model with defaults and validation; settings
 | --- | --- |
 | bun run typecheck, lint, lint:comments, lint:usestate, ast-grep test, check:arch | clean, no pin changed |
 | bun run test | passes |
-| KANNA_TEST_NATS_URL integration test against a real nats-server started by the installer | passes |
+| Integration test against a real nats-server started by the installer | passed by hand when this ADR landed. Retired on 2026-12-23: no workflow or script ever set its server URL, so it always skipped. nats-mirror.test.ts and jetstream-reconcile.test.ts cover publishing, dedupe ids and reconciling through an injected link; openNatsLink in nats-service-bus.adapter.ts has no automated test |
