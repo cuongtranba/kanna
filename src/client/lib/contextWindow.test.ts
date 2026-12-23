@@ -23,10 +23,10 @@ function entry(
 }
 
 describe("deriveLatestContextWindowSnapshot", () => {
-  test("derives the latest valid snapshot", () => {
+  test("derives the latest valid snapshot, looking past a newer update that reports no usage", () => {
     const snapshot = deriveLatestContextWindowSnapshot([
-      entry({ kind: "context_window_updated", usage: { usedTokens: 0, compactsAutomatically: false } }, 1),
-      entry({ kind: "context_window_updated", usage: { usedTokens: 125, maxTokens: 500, compactsAutomatically: false } }, 2),
+      entry({ kind: "context_window_updated", usage: { usedTokens: 125, maxTokens: 500, compactsAutomatically: false } }, 1),
+      entry({ kind: "context_window_updated", usage: { usedTokens: 0, compactsAutomatically: false } }, 2),
     ])
 
     expect(snapshot).not.toBeNull()

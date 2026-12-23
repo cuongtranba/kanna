@@ -270,9 +270,16 @@ describe("focusTab / focusPane", () => {
   })
 
   test("focusPane does not change which tab is active in that pane", () => {
-    const next = focusPane(twoPaneLayout(), "pb")
+    const layout: PaneLayout = {
+      root: createGroup("g1", "horizontal", [
+        createPane("pa", [term("a")]),
+        createPane("pb", [term("b"), term("c")], TC),
+      ]),
+      focusedPaneId: "pa",
+    }
+    const next = focusPane(layout, "pb")
     const pane = collectPanes(next!.root).find((candidate) => candidate.id === "pb")
-    expect(pane?.focusedTabId).toBe(TB)
+    expect(pane?.focusedTabId).toBe(TC)
   })
 
   test("returns null for unknown targets", () => {

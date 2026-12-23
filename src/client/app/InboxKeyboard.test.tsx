@@ -154,6 +154,7 @@ describe("inbox keyboard", () => {
       await press("e")
       await waitFor(() => commands().length === 1, 2000, "the archive command")
       expect(commands()).toEqual([{ type: "inbox.archive", threadIds: ["t1"] }])
+      await waitFor(() => selected() === null, 2000, "the thread closed")
     } finally {
       await cleanup()
     }

@@ -75,7 +75,6 @@ describe("kannaSidebarStore — stacks", () => {
 
   test("openStackCreatePanel opens in create mode, clearing a stale edit target", () => {
     s().openStackEditPanel("stack-7")
-    s().closeStackPanel()
     s().openStackCreatePanel()
 
     expect(s().stackCreatePanelOpen).toBe(true)

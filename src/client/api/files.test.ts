@@ -105,8 +105,7 @@ describe("fetchFileTextPreview", () => {
       response: { ok: true, status: 200, body: { hello: "world" } },
     })
     const result = await fetchFileTextPreview("/api/uploads/readme.md", 1024 * 1024, { http })
-    expect(typeof result.content).toBe("string")
-    expect(result.truncated).toBe(false)
+    expect(result).toEqual({ content: '{"hello":"world"}', truncated: false })
   })
 
   test("throws on non-ok response", async () => {
@@ -130,7 +129,6 @@ describe("fetchFileTextPreview", () => {
       response: { ok: true, status: 200, body: bigBody },
     })
     const result = await fetchFileTextPreview("/api/uploads/large", 10, { http })
-    expect(result.content.length).toBeLessThanOrEqual(10)
-    expect(result.truncated).toBe(true)
+    expect(result).toEqual({ content: '{"data":"x', truncated: true })
   })
 })

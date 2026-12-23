@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
+import { act } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import type { CronJobSnapshot, CronRunSnapshot } from "#shared/cron/types.ts"
 import { CronJobsSection } from "#client/app/CronJobsSection.tsx"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 
 function job(overrides: Partial<CronJobSnapshot> = {}): CronJobSnapshot {
   return {
@@ -91,10 +93,18 @@ describe("CronJobsSection — edit affordance", () => {
     expect(render([job()])).toContain('aria-label="Edit cron job cron-abc"')
   })
 
-  test("edit stays available while a run is in flight", () => {
-    const html = render([withRun({ runId: "r1", firedAt: 2_000, status: "running" })])
-    expect(html).toContain('aria-label="Edit cron job cron-abc"')
-    expect(html).not.toContain("aria-disabled")
+  test("the edit dialog opens while a run is in flight", async () => {
+    const running = withRun({ runId: "r1", firedAt: 2_000, status: "running" })
+    const { container, cleanup } = await renderClientMarkup(<CronJobsSection jobs={[running]} chatId="chat-1" />)
+    try {
+      expect(document.querySelector("[role='dialog']")).toBeNull()
+      await act(async () => {
+        container.querySelector<HTMLButtonElement>("[aria-label='Edit cron job cron-abc']")?.click()
+      })
+      expect(document.querySelector("[role='dialog']")).not.toBeNull()
+    } finally {
+      await cleanup()
+    }
   })
 
   test("a skipped run is looked past — the job is not actually running", () => {
