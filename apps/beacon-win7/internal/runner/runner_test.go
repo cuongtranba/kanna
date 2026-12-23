@@ -39,6 +39,7 @@ type fakeConnection struct {
 	closeListeners []func()
 	closed         bool
 	closedByBeacon bool
+	readyHandled   bool
 }
 
 func (c *fakeConnection) Send(frame protocol.Frame) {
@@ -63,6 +64,9 @@ func (c *fakeConnection) Send(frame protocol.Frame) {
 				scope = *c.greeting.scope
 			}
 			c.push(protocol.Ready{Scope: scope, ProtocolVersion: c.greeting.protocolVersion, ServerVersion: c.greeting.serverVersion})
+			c.mu.Lock()
+			c.readyHandled = true
+			c.mu.Unlock()
 		}
 	}
 }

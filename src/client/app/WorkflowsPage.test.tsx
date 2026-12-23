@@ -56,12 +56,19 @@ async function mount(props: {
   const container = document.createElement("div")
   document.body.appendChild(container)
   const getAgentTranscript = props.getAgentTranscript ?? (async () => [])
+  const root = createRoot(container)
   await act(async () => {
-    createRoot(container).render(
+    root.render(
       <WorkflowsPageView runs={props.runs} getRunDetail={props.getRunDetail} getAgentTranscript={getAgentTranscript} />,
     )
   })
-  return { container, cleanup: () => container.remove() }
+  return {
+    container,
+    cleanup: () => {
+      act(() => root.unmount())
+      container.remove()
+    },
+  }
 }
 
 describe("WorkflowsPageView", () => {
@@ -137,8 +144,9 @@ describe("WorkflowsPageView", () => {
     const getRunDetail = vi.fn((id: string) => (id === "run-a" ? dA.promise : dB.promise))
     const container = document.createElement("div")
     document.body.appendChild(container)
+    const root = createRoot(container)
     await act(async () => {
-      createRoot(container).render(
+      root.render(
         <WorkflowsPageView
           runs={[summary({ runId: "run-a" }), summary({ runId: "run-b" })]}
           getRunDetail={getRunDetail}
@@ -152,6 +160,7 @@ describe("WorkflowsPageView", () => {
     await act(async () => { dA.resolve(fullRun({ runId: "run-a", agents: [{ index: 1, label: "agent-from-A", state: "completed" }] })) })
     expect(container.textContent).toContain("agent-from-B")
     expect(container.textContent).not.toContain("agent-from-A")
+    act(() => root.unmount())
     container.remove()
   })
 
@@ -181,6 +190,7 @@ describe("WorkflowsPageView", () => {
     })
     await act(async () => {})
     expect(container.textContent).toContain("pkg-bravo")
+    act(() => root.unmount())
     container.remove()
   })
 
@@ -193,8 +203,9 @@ describe("WorkflowsPageView", () => {
     const onBackToChat = vi.fn(() => undefined)
     const container = document.createElement("div")
     document.body.appendChild(container)
+    const root = createRoot(container)
     await act(async () => {
-      createRoot(container).render(
+      root.render(
         <WorkflowsPageView
           runs={[summary()]}
           getRunDetail={getRunDetail}
@@ -207,6 +218,7 @@ describe("WorkflowsPageView", () => {
     expect(btn).not.toBeNull()
     await act(async () => { btn!.click() })
     expect(onBackToChat).toHaveBeenCalled()
+    act(() => root.unmount())
     container.remove()
   })
 

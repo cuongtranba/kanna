@@ -73,14 +73,11 @@ describe("findAdjacentPane", () => {
     expect(findAdjacentPane(row, "pc", "left")).toBe("pb")
   })
 
-  test("breaks a perfect tie deterministically", () => {
+  test("breaks a perfect tie by pane id, not by position in the tree", () => {
     const root = createGroup("root", "horizontal", [
       createPane("pz"),
       createGroup("right", "vertical", [createPane("pb"), createPane("pa")]),
     ])
-    const first = findAdjacentPane(root, "pz", "right")
-    expect(first).not.toBeNull()
-    expect(first).toBe(findAdjacentPane(root, "pz", "right"))
-    expect(["pa", "pb"]).toContain(first ?? "")
+    expect(findAdjacentPane(root, "pz", "right")).toBe("pa")
   })
 })

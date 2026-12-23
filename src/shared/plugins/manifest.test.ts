@@ -61,16 +61,16 @@ describe("parseKannaPluginManifest", () => {
   })
 
   test.each([
-    [{ name: "X", version: "1.0.0", kannaPluginApi: 1 }, "invalid_id"],
-    [{ id: "Bad Id", name: "X", version: "1.0.0", kannaPluginApi: 1 }, "invalid_id"],
-    [{ id: "hello", version: "1.0.0", kannaPluginApi: 1 }, "invalid_name"],
-    [{ id: "hello", name: "   ", version: "1.0.0", kannaPluginApi: 1 }, "invalid_name"],
-    [{ id: "hello", name: "X", kannaPluginApi: 1 }, "invalid_version"],
-    [{ id: "hello", name: "X", version: "1.0.0" }, "unsupported_api"],
-    [{ id: "hello", name: "X", version: "1.0.0", kannaPluginApi: 2 }, "unsupported_api"],
-    [{ id: "hello", name: "X", version: "1.0.0", kannaPluginApi: "1" }, "unsupported_api"],
-  ])("rejects %o as %o", (json, code) => {
-    expect(ok(json)).toMatchObject({ ok: false, code })
+    [{ name: "X", version: "1.0.0", kannaPluginApi: 1 }, "invalid_id", "id"],
+    [{ id: "Bad Id", name: "X", version: "1.0.0", kannaPluginApi: 1 }, "invalid_id", "id"],
+    [{ id: "hello", version: "1.0.0", kannaPluginApi: 1 }, "invalid_name", "name"],
+    [{ id: "hello", name: "   ", version: "1.0.0", kannaPluginApi: 1 }, "invalid_name", "name"],
+    [{ id: "hello", name: "X", kannaPluginApi: 1 }, "invalid_version", "version"],
+    [{ id: "hello", name: "X", version: "1.0.0" }, "unsupported_api", "kannaPluginApi"],
+    [{ id: "hello", name: "X", version: "1.0.0", kannaPluginApi: 2 }, "unsupported_api", "kannaPluginApi"],
+    [{ id: "hello", name: "X", version: "1.0.0", kannaPluginApi: "1" }, "unsupported_api", "kannaPluginApi"],
+  ])("rejects %o as %o and names the field %o", (json, code, field) => {
+    expect(ok(json)).toMatchObject({ ok: false, code, message: expect.stringContaining(`"${field}"`) })
   })
 
   test.each([
@@ -83,14 +83,6 @@ describe("parseKannaPluginManifest", () => {
       ok: false,
       code: "invalid_entry",
     })
-  })
-
-  test("every failure carries a human-readable message naming the field", () => {
-    const result = ok({ id: "Bad Id", name: "X", version: "1.0.0", kannaPluginApi: 1 })
-    expect(result.ok).toBe(false)
-    if (result.ok) throw new Error("unreachable")
-    expect(result.message).toContain("id")
-    expect(result.message.length).toBeGreaterThan(10)
   })
 
   test("the manifest filename does not collide with Claude Code's plugin catalog", () => {

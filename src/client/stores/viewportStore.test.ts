@@ -9,9 +9,7 @@ describe("viewportStore", () => {
   beforeEach(resetStore)
 
   test("starts unmeasured so hydration does not flash the mobile layout", () => {
-    const { width, height } = useViewportStore.getState()
-    expect(width).toBe(0)
-    expect(height).toBe(0)
+    expect(useViewportStore.getInitialState()).toMatchObject({ width: 0, height: 0 })
   })
 
   test("syncViewport records the measured size", () => {

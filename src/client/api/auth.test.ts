@@ -2,6 +2,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { fetchAuthStatus, postAuthLogin, postAuthLogout } from "#client/api/auth.ts"
 import { makeFakeHttpPort } from "#client/adapters/testing/makeFakePorts.ts"
+import type { HttpPort } from "#client/ports/httpPort.ts"
 
 describe("fetchAuthStatus", () => {
   test("returns payload when response is ok", async () => {
@@ -33,10 +34,19 @@ describe("fetchAuthStatus", () => {
   })
 
   test("calls GET /auth/status with no-store cache", async () => {
-    const http = makeFakeHttpPort()
-    http.routes.push({ method: "GET", url: "/auth/status", response: { ok: true, status: 200, body: {} } })
+    const fake = makeFakeHttpPort()
+    fake.routes.push({ method: "GET", url: "/auth/status", response: { ok: true, status: 200, body: {} } })
+    const cacheModes: Array<RequestCache | undefined> = []
+    const http: HttpPort = {
+      ...fake,
+      getJson: (url, options) => {
+        cacheModes.push(options?.cache)
+        return fake.getJson(url, options)
+      },
+    }
     await fetchAuthStatus(undefined, http)
-    expect(http.calls[0]).toEqual({ method: "GET", url: "/auth/status" })
+    expect(fake.calls).toEqual([{ method: "GET", url: "/auth/status" }])
+    expect(cacheModes).toEqual(["no-store"])
   })
 })
 

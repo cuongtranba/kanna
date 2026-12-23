@@ -7,43 +7,32 @@ import {
   selectEditorPreset,
   selectMinColumnWidth,
   selectScrollbackLines,
+  useAppSettingsStore,
 } from "#client/stores/appSettingsStore.ts"
+import { DEFAULT_CHAT_SOUND_ID, DEFAULT_CHAT_SOUND_PREFERENCE } from "#shared/settings/chat-sound.ts"
+import { DEFAULT_EDITOR_PRESET, getDefaultEditorCommandTemplate } from "#shared/settings/editor.ts"
+import { DEFAULT_TERMINAL_MIN_COLUMN_WIDTH } from "#shared/terminal-column-width.ts"
+import { DEFAULT_TERMINAL_SCROLLBACK } from "#shared/terminal-scrollback.ts"
+
+test("every preference selector gives the shipped default until settings arrive", () => {
+  const unloaded = useAppSettingsStore.getInitialState()
+  expect(unloaded.settings).toBeNull()
+  expect(selectScrollbackLines(unloaded)).toBe(DEFAULT_TERMINAL_SCROLLBACK)
+  expect(selectMinColumnWidth(unloaded)).toBe(DEFAULT_TERMINAL_MIN_COLUMN_WIDTH)
+  expect(selectEditorPreset(unloaded)).toBe(DEFAULT_EDITOR_PRESET)
+  expect(selectEditorCommandTemplate(unloaded)).toBe(getDefaultEditorCommandTemplate(DEFAULT_EDITOR_PRESET))
+  expect(selectChatSoundPreference(unloaded)).toBe(DEFAULT_CHAT_SOUND_PREFERENCE)
+  expect(selectChatSoundId(unloaded)).toBe(DEFAULT_CHAT_SOUND_ID)
+})
 
 describe("terminal preference selectors", () => {
-  test("selectScrollbackLines returns default when settings null", () => {
-    const a = selectScrollbackLines({ settings: null } as never)
-    const b = selectScrollbackLines({ settings: null } as never)
-    expect(typeof a).toBe("number")
-    expect(a).toBe(b)
-  })
-
   test("selectScrollbackLines returns settings value when present", () => {
     const result = selectScrollbackLines({ settings: { terminal: { scrollbackLines: 9999 } } } as never)
     expect(result).toBe(9999)
   })
-
-  test("selectMinColumnWidth returns default when settings null", () => {
-    expect(typeof selectMinColumnWidth({ settings: null } as never)).toBe("number")
-  })
-
-  test("selectEditorPreset returns default when settings null", () => {
-    expect(typeof selectEditorPreset({ settings: null } as never)).toBe("string")
-  })
-
-  test("selectEditorCommandTemplate returns non-empty string when settings null", () => {
-    expect(typeof selectEditorCommandTemplate({ settings: null } as never)).toBe("string")
-  })
 })
 
 describe("chatSound selectors", () => {
-  test("selectChatSoundPreference returns default when settings null", () => {
-    expect(typeof selectChatSoundPreference({ settings: null } as never)).toBe("string")
-  })
-
-  test("selectChatSoundId returns default when settings null", () => {
-    expect(typeof selectChatSoundId({ settings: null } as never)).toBe("string")
-  })
-
   test("selectChatSoundPreference returns settings value when present", () => {
     const result = selectChatSoundPreference({ settings: { chatSoundPreference: "never" } } as never)
     expect(result).toBe("never")

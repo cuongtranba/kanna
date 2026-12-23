@@ -3,7 +3,6 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { MemoryRouter } from "react-router-dom"
 import type { CronJobsGlobalRow } from "#shared/cron/types.ts"
-import { SHELL_PAGE_SCROLL_CLASS } from "#client/lib/shellChrome.ts"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { useCronJobsStore } from "#client/stores/cronJobsStore.ts"
 import { CronJobsPage } from "#client/app/CronJobsPage.tsx"
@@ -68,6 +67,7 @@ describe("CronJobsPage scroll container (#772)", () => {
       expect(cls).toContain("overflow-y-auto")
       expect(cls).toContain("min-h-0")
       expect(cls).toContain("flex-1")
+      expect(cls).toContain("flex-col")
     } finally {
       await cleanup()
     }
@@ -81,18 +81,6 @@ describe("CronJobsPage scroll container (#772)", () => {
         expect(container.textContent ?? "").toContain(entry.job.instruction)
       }
       expect(container.firstElementChild?.className ?? "").toContain("overflow-y-auto")
-    } finally {
-      await cleanup()
-    }
-  })
-
-  test("uses the shared shell page-scroll class rather than a re-typed literal", async () => {
-    const { container, cleanup } = await mountPage([row(1)])
-    try {
-      const cls = container.firstElementChild?.className ?? ""
-      for (const token of SHELL_PAGE_SCROLL_CLASS.split(" ")) {
-        expect(cls).toContain(token)
-      }
     } finally {
       await cleanup()
     }

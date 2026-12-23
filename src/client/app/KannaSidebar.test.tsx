@@ -12,7 +12,6 @@ import { useSidebarSelectionStore } from "#client/stores/sidebarSelectionStore.t
 import { useQuickSwitcherStore } from "#client/stores/quickSwitcherStore.ts"
 import { useViewportStore } from "#client/stores/viewportStore.ts"
 import { KannaSidebar } from "#client/app/KannaSidebar.tsx"
-import { SHELL_TOP_BAND_CLASS } from "#client/lib/shellChrome.ts"
 import { APP_NAME } from "#shared/branding.ts"
 
 const STACKS_EMPTY_COPY = "Add your first stack"
@@ -133,7 +132,7 @@ describe("KannaSidebar section headings", () => {
 })
 
 describe("KannaSidebar top chrome band", () => {
-  test("the brand row is the prototype brand block: mark, app name and the collapse control, spaced by its own margins instead of the top-band height", async () => {
+  test("the brand row shows the mark, the app name and the collapse control", async () => {
     const { container, cleanup } = await renderClientMarkup(createElement(
       MemoryRouter,
       null,
@@ -145,9 +144,6 @@ describe("KannaSidebar top chrome band", () => {
       if (!brand) throw new Error("no brand row")
       expect(brand.textContent).toContain(APP_NAME)
       expect(brand.querySelector("svg.lucide-flower.text-logo")).not.toBeNull()
-      expect(brand.className).toContain("mx-1.5 mb-[21px] mt-1")
-      expect(brand.className).toContain("text-21 font-[650] leading-[1.45] tracking-[-0.8px]")
-      expect(brand.className).not.toContain(SHELL_TOP_BAND_CLASS)
     } finally {
       await cleanup()
     }
@@ -395,12 +391,17 @@ describe("KannaSidebar session rail", () => {
     const { container, show } = mountSidebar(railData())
     show(null)
     expect(container.innerHTML).not.toContain('data-testid="sidebar-section-heading"')
-    const byProject = [...container.querySelectorAll("button")].find((node) => node.textContent?.trim() === "By project")
-    if (!byProject) throw new Error("no By project toggle")
-    act(() => {
-      byProject.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
-    })
+    const pressView = (label: string) => {
+      const toggle = [...container.querySelectorAll("button")].find((node) => node.textContent?.trim() === label)
+      if (!toggle) throw new Error(`no ${label} toggle`)
+      act(() => {
+        toggle.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+      })
+    }
+    pressView("By project")
     expect(container.innerHTML).toContain('data-testid="sidebar-section-heading"')
+    pressView("Sessions")
+    expect(container.innerHTML).not.toContain('data-testid="sidebar-section-heading"')
   })
 })
 

@@ -102,15 +102,6 @@ afterEach(() => {
 })
 
 describe("SettingsPage typography row (real router)", () => {
-  test("renders the account default typography scale through the real /settings/general route", async () => {
-    const harness = await mount(fakeState())
-
-    expect(harness.container.textContent).toContain("Typography Scale")
-    findTrigger(harness.container, "Default")
-
-    harness.unmount()
-  })
-
   test("selecting a new scale writes it through handleWriteAppSettings as the typography group", async () => {
     const writes: unknown[] = []
     const harness = await mount(
@@ -121,6 +112,7 @@ describe("SettingsPage typography row (real router)", () => {
       }),
     )
 
+    expect(harness.container.textContent).toContain("Typography Scale")
     const trigger = findTrigger(harness.container, "Default")
     await act(async () => {
       trigger.click()
