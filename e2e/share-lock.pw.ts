@@ -76,6 +76,32 @@ test("a share link opens a read-only transcript with no app controls, and the lo
   await visitor.context().close()
 })
 
+test("after a page reload the owner still sees the chat's live share link in Public link and can revoke it there", async ({ browser }) => {
+  if (!boot) throw new Error("boot failed")
+  const owner = await ownerPage(browser)
+  await owner.goto(`${boot.baseUrl}/chat/${chatId}`)
+  const publicLink = owner.getByRole("button", { name: "Public link" })
+  await publicLink.click()
+  const links = owner.locator("code").filter({ hasText: "/share/" })
+  const before = await links.count()
+  await owner.getByRole("button", { name: "Create share link" }).click()
+  await expect(links).toHaveCount(before + 1)
+  const url = await links.last().innerText()
+
+  await owner.reload()
+  await publicLink.click()
+  const row = owner.getByRole("listitem").filter({ hasText: url })
+  await expect(row).toBeVisible()
+  await row.getByRole("button", { name: "Revoke" }).click()
+  await expect(row).toHaveCount(0)
+
+  const visitor = await (await browser.newContext()).newPage()
+  await visitor.goto(url)
+  await expect(visitor.getByRole("heading", { level: 1 })).toHaveText("Share revoked")
+  await owner.context().close()
+  await visitor.context().close()
+})
+
 test("revoking a share replaces an open share page's transcript as soon as the visitor returns to it, and the link stays revoked", async ({ browser }) => {
   if (!boot) throw new Error("boot failed")
   const owner = await ownerPage(browser)

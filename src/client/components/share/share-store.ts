@@ -1,11 +1,9 @@
 import { create } from "zustand"
 import type { ShareSummary } from "#shared/session-share/types.ts"
 
-const EMPTY: readonly ShareSummary[] = Object.freeze([])
-
 export interface ShareStoreState {
   sharesByChat: Record<string, ShareSummary[]>
-  listForChat: (chatId: string) => readonly ShareSummary[]
+  listForChat: (chatId: string) => readonly ShareSummary[] | null
   setShares: (chatId: string, shares: ShareSummary[]) => void
   addShare: (chatId: string, share: ShareSummary) => void
   removeShare: (chatId: string, tokenId: string) => void
@@ -14,7 +12,7 @@ export interface ShareStoreState {
 export const useShareStore = create<ShareStoreState>((set, get) => ({
   sharesByChat: {},
   listForChat(chatId) {
-    return get().sharesByChat[chatId] ?? EMPTY
+    return get().sharesByChat[chatId] ?? null
   },
   setShares(chatId, shares) {
     set((s) => ({ sharesByChat: { ...s.sharesByChat, [chatId]: shares } }))
