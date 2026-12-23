@@ -632,6 +632,8 @@ describe("DiffStore", () => {
     await run(["git", "add", "."], repoRoot)
     await run(["git", "commit", "-m", "init"], repoRoot)
     await run(["git", "switch", "-c", "feature/base"], repoRoot)
+    await run(["git", "commit", "--allow-empty", "-m", "base work"], repoRoot)
+    await run(["git", "switch", "main"], repoRoot)
 
     const store = new DiffStore()
     const result = await store.createBranch({
@@ -642,6 +644,7 @@ describe("DiffStore", () => {
 
     expect(result.ok).toBe(true)
     expect((await run(["git", "branch", "--show-current"], repoRoot)).trim()).toBe("feature/new")
+    expect((await run(["git", "log", "-1", "--pretty=%s", "feature/new"], repoRoot)).trim()).toBe("base work")
   }, 30_000)
 
   test("previewMergeBranch reports up-to-date and mergeable states", async () => {

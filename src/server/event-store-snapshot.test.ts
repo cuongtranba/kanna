@@ -314,22 +314,16 @@ describe("buildSnapshotFile", () => {
 describe("truncateLogsAfterSnapshot", () => {
   test("writes snapshot JSON and clears all compactable log files", async () => {
     const storage = makeStorage({
-      "/data/snapshot.json": "old",
-      "/data/projects.jsonl": "data",
-      "/data/chats.jsonl": "data",
-      "/data/messages.jsonl": "data",
-      "/data/queued-messages.jsonl": "data",
-      "/data/turns.jsonl": "data",
-      "/data/schedules.jsonl": "data",
-      "/data/stacks.jsonl": "data",
-      "/data/tool-requests.jsonl": "data",
+      [LAYOUT.snapshotPath]: "old",
+      ...Object.fromEntries(REPLAYED_LOGS.map((name) => [LAYOUT.logPath(name), "data"])),
     })
     await truncateLogsAfterSnapshot(storage, LAYOUT, '{"v":3}')
-    expect(storage.written.get("/data/snapshot.json")).toBe('{"v":3}')
-    expect(storage.written.get("/data/projects.jsonl")).toBe("")
-    expect(storage.written.get("/data/chats.jsonl")).toBe("")
-    expect(storage.written.get("/data/messages.jsonl")).toBe("")
-    expect(storage.written.get("/data/tool-requests.jsonl")).toBe("")
+    expect(await storage.readText(LAYOUT.snapshotPath)).toBe('{"v":3}')
+    const uncleared: string[] = []
+    for (const name of REPLAYED_LOGS) {
+      if (await storage.size(LAYOUT.logPath(name)) > 0) uncleared.push(name)
+    }
+    expect(uncleared).toEqual([])
   })
 })
 
@@ -537,17 +531,23 @@ describe("migrateLegacyTranscripts", () => {
 })
 
 describe("loadAndReplayLogs", () => {
-  test("exits early when storageReset is true before loading", async () => {
-    const storage = makeStorage()
+  test("a store that was already reset neither replays its logs nor resets again", async () => {
+    const live = JSON.stringify({ v: STORE_VERSION, type: "project_opened", timestamp: 1, projectId: "p1", localPath: "/", title: "T" })
+    const incompatible = JSON.stringify({ v: 999, type: "chat_created", timestamp: 2 })
+    const storage = makeStorage({
+      [LAYOUT.logPath("projects")]: `${live}\n`,
+      [LAYOUT.logPath("chats")]: `${incompatible}\n`,
+    })
     let applied = 0
+    let resets = 0
     await loadAndReplayLogs(
       storage, LAYOUT,
       () => true,
       () => { applied++ },
-      async () => {},
+      async () => { resets++ },
       () => {},
     )
-    expect(applied).toBe(0)
+    expect({ applied, resets }).toEqual({ applied: 0, resets: 0 })
   })
 
   test("applies events from multiple log files in timestamp order", async () => {
@@ -573,19 +573,23 @@ describe("loadAndReplayLogs", () => {
     expect((first as { projectId?: string }).projectId).toBe("p2")
   })
 
-  test("calls clearStorage and exits on version mismatch in a log file", async () => {
-    const badEvent = JSON.stringify({ v: 999, type: "project_opened", timestamp: 1 })
-    const storage = makeStorage({ "/data/projects.jsonl": `${badEvent}\n` })
-    let clearCalled = false
+  test("an incompatible log resets storage and drops the events already read from earlier logs", async () => {
+    const live = JSON.stringify({ v: STORE_VERSION, type: "project_opened", timestamp: 1, projectId: "p1", localPath: "/", title: "T" })
+    const incompatible = JSON.stringify({ v: 999, type: "chat_created", timestamp: 2 })
+    const storage = makeStorage({
+      [LAYOUT.logPath("projects")]: `${live}\n`,
+      [LAYOUT.logPath("chats")]: `${incompatible}\n`,
+    })
+    let applied = 0
     let storageReset = false
     await loadAndReplayLogs(
       storage, LAYOUT,
       () => storageReset,
-      () => {},
-      async () => { clearCalled = true; storageReset = true },
+      () => { applied++ },
+      async () => { storageReset = true },
       () => {},
     )
-    expect(clearCalled).toBe(true)
+    expect({ applied, storageReset }).toEqual({ applied: 0, storageReset: true })
   })
 
   test("calls onReplayChatProviderClear after successful replay", async () => {
