@@ -9,7 +9,6 @@ import { cn } from "#client/lib/utils.ts"
 export type SerializedSlashCommandNode = Spread<
   {
     commandName: string
-    hasArgument: boolean
   },
   SerializedLexicalNode
 >
@@ -17,18 +16,15 @@ export type SerializedSlashCommandNode = Spread<
 
 export class SlashCommandNode extends DecoratorNode<ReactNode> {
   readonly __commandName: string
-  readonly __hasArgument: boolean
   readonly __dom: DomPort
 
   constructor(
     commandName: string,
-    hasArgument: boolean,
     key?: string,
     dom: DomPort = domAdapter,
   ) {
     super(key)
     this.__commandName = commandName
-    this.__hasArgument = hasArgument
     this.__dom = dom
   }
 
@@ -38,14 +34,11 @@ export class SlashCommandNode extends DecoratorNode<ReactNode> {
   }
 
   static clone(node: SlashCommandNode): SlashCommandNode {
-    return new SlashCommandNode(node.__commandName, node.__hasArgument, node.__key, node.__dom)
+    return new SlashCommandNode(node.__commandName, node.__key, node.__dom)
   }
 
   static importJSON(serializedNode: SerializedSlashCommandNode): SlashCommandNode {
-    return $createSlashCommandNode({
-      commandName: serializedNode.commandName,
-      hasArgument: serializedNode.hasArgument,
-    })
+    return $createSlashCommandNode({ commandName: serializedNode.commandName })
   }
 
 
@@ -54,7 +47,6 @@ export class SlashCommandNode extends DecoratorNode<ReactNode> {
       type: SlashCommandNode.getType(),
       version: 1,
       commandName: this.__commandName,
-      hasArgument: this.__hasArgument,
     }
   }
 
@@ -79,7 +71,7 @@ export class SlashCommandNode extends DecoratorNode<ReactNode> {
   }
 
   getTextContent(): string {
-    return this.__hasArgument ? `/${this.__commandName} ` : `/${this.__commandName}`
+    return `/${this.__commandName}`
   }
 
 
@@ -100,11 +92,10 @@ export class SlashCommandNode extends DecoratorNode<ReactNode> {
 
 export interface CreateSlashCommandNodeArgs {
   commandName: string
-  hasArgument: boolean
 }
 
 export function $createSlashCommandNode(args: CreateSlashCommandNodeArgs): SlashCommandNode {
-  return $applyNodeReplacement(new SlashCommandNode(args.commandName, args.hasArgument))
+  return $applyNodeReplacement(new SlashCommandNode(args.commandName))
 }
 
 export function $isSlashCommandNode(node: LexicalNode | null | undefined): node is SlashCommandNode {

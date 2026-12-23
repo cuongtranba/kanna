@@ -139,20 +139,50 @@ describe("OAuthTokenPoolCard", () => {
     expect(betaIdx).toBeLessThan(gammaIdx)
   })
 
-  test("Add button calls onWrite with appended token", async () => {
-    const calls: Array<Partial<{ tokens: OAuthTokenEntry[] }>> = []
-    const onWrite = async (patch: Partial<{ tokens: OAuthTokenEntry[] }>) => {
-      calls.push(patch)
-    }
-    const html = renderToStaticMarkup(
+  test("adding a token keeps the tokens already in the pool", async () => {
+    const existing = makeToken()
+    const writes: Array<Partial<ClaudeAuthSettings>> = []
+    const { container, cleanup } = await renderClientMarkup(
       <OAuthTokenPoolCard
         concurrencyDefault={1}
-        tokens={[]}
-        onWrite={onWrite}
+        tokens={[existing]}
+        onWrite={async (patch) => { writes.push(patch) }}
         onTest={async () => ({ ok: true, error: null })}
       />,
     )
-    expect(html).toContain("Add token")
+    const label = container.querySelector<HTMLInputElement>('input[aria-label="Token label"]')
+    const token = container.querySelector<HTMLInputElement>('input[aria-label="Token or API key"]')
+    const add = [...container.querySelectorAll("button")].find((button) => button.textContent === "Add token")
+    await act(async () => { type(label!, "work") })
+    await act(async () => { type(token!, "sk-ant-oat01-abcdefghijklmnop1234") })
+    await act(async () => { add!.click() })
+
+    expect(writes).toEqual([{
+      tokens: [
+        existing,
+        expect.objectContaining({ label: "work", token: "sk-ant-oat01-abcdefghijklmnop1234", status: "active" }),
+      ],
+    }])
+    await cleanup()
+  })
+
+  test("removing a token keeps the other tokens", async () => {
+    const first = makeToken({ id: "a", label: "alpha" })
+    const last = makeToken({ id: "c", label: "gamma" })
+    const writes: Array<Partial<ClaudeAuthSettings>> = []
+    const { container, cleanup } = await renderClientMarkup(
+      <OAuthTokenPoolCard
+        concurrencyDefault={1}
+        tokens={[first, makeToken({ id: "b", label: "beta" }), last]}
+        onWrite={async (patch) => { writes.push(patch) }}
+        onTest={async () => ({ ok: true, error: null })}
+      />,
+    )
+    const removeButtons = container.querySelectorAll<HTMLButtonElement>('button[aria-label="Remove"]')
+    await act(async () => { removeButtons[1]!.click() })
+
+    expect(writes).toEqual([{ tokens: [first, last] }])
+    await cleanup()
   })
 
   test("Remove button renders for each token", () => {

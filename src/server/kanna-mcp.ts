@@ -39,7 +39,7 @@ import { formatCronConfirmChoices } from "#shared/cron/confirm-report.ts"
 import { CRON_UPDATE_FIELDS } from "#shared/cron/types.ts"
 import { previewCronCommand } from "#server/cron/preview.ts"
 import type { SubagentOrchestrator } from "#server/subagent-orchestrator.ts"
-import type { LoopSetupInput } from "#server/loop-template.ts"
+import { MAX_PARALLELISM, type LoopSetupInput } from "#server/loop-template.ts"
 import { confinePathToDir } from "#server/input-validation.ts"
 import { resolveStructuredDoc } from "#shared/structured-doc/registry.ts"
 import { readDoc, writeDoc } from "#server/structured-doc-io.adapter.ts"
@@ -405,7 +405,7 @@ function buildSetupLoopToolList(args: {
           .int()
           .optional()
           .describe(
-            "Chunks the orchestrator may delegate per turn (1-4, default 1). Above 1 only chunks the plan marks [parallel] fan out, each in its own worktree.",
+            `Workers the loop may run at once (1-${MAX_PARALLELISM}, default 1). Above 1, tasks with no unfinished blockedBy task run side by side, and each task's description must name its own git worktree and branch.`,
           ),
         time_budget_minutes: z
           .number()

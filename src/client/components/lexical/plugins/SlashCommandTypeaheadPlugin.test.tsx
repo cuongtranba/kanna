@@ -110,7 +110,7 @@ describe("SlashCommandMenuOption", () => {
 })
 
 
-describe("SlashCommandNode wire-form text — no argument (insertion target)", () => {
+describe("SlashCommandNode wire-form text (insertion target)", () => {
   it("inserts /clear without trailing space", () => {
     const editor = buildEditor()
     let text = ""
@@ -122,7 +122,6 @@ describe("SlashCommandNode wire-form text — no argument (insertion target)", (
         const para = $createParagraphNode()
         const node = $createSlashCommandNode({
           commandName: "clear",
-          hasArgument: false,
         })
         para.append(node)
         root.append(para)
@@ -140,40 +139,6 @@ describe("SlashCommandNode wire-form text — no argument (insertion target)", (
     expect(normalizeCommandName("//clear")).toBe("clear")
   })
 })
-
-describe("SlashCommandNode wire-form text — with argument (insertion target)", () => {
-  it("inserts /model with trailing space (argument placeholder)", () => {
-    const editor = buildEditor()
-    let text = ""
-
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        const node = $createSlashCommandNode({
-          commandName: "model",
-          hasArgument: true,
-        })
-        para.append(node)
-        root.append(para)
-        text = node.getTextContent()
-      },
-      { discrete: true },
-    )
-
-    expect(text).toBe("/model ")
-  })
-
-  it("hasArgument is derived from argumentHint presence — Boolean(cmd.argumentHint)", () => {
-    const withHint = makeCmd("model", { argumentHint: "<model-name>" })
-    const withoutHint = makeCmd("clear")
-
-    expect(Boolean(withHint.argumentHint)).toBe(true)
-    expect(Boolean(withoutHint.argumentHint)).toBe(false)
-  })
-})
-
 
 function menuCommands(): (string | null)[] {
   return [...document.querySelectorAll('[role="listbox"][aria-label="Slash commands"] [role="option"]')].map((option) => option.textContent)
@@ -235,17 +200,6 @@ describe("filterCommands (used by the plugin to derive options)", () => {
   it("returns empty array when nothing matches", () => {
     const result = filterCommands(commands, "zzz")
     expect(result).toHaveLength(0)
-  })
-
-  it("SlashCommandMenuOption has `hasArgument` correctly derived from argumentHint", () => {
-    const cmdWithArg = makeCmd("model", { argumentHint: "<name>" })
-    const cmdNoArg = makeCmd("clear")
-
-    const optWithArg = new SlashCommandMenuOption(cmdWithArg)
-    const optNoArg = new SlashCommandMenuOption(cmdNoArg)
-
-    expect(Boolean(optWithArg.command.argumentHint)).toBe(true)
-    expect(Boolean(optNoArg.command.argumentHint)).toBe(false)
   })
 })
 
@@ -314,6 +268,10 @@ describe("$applySlashCommandSelection", () => {
 
   it("inserts /name for a catalog command", () => {
     expect(applySelectionOverQuery(makeCmd("clear"), NO_PROMPTS)).toBe("/clear ")
+  })
+
+  it("puts exactly one space after a command that takes an argument", () => {
+    expect(applySelectionOverQuery(makeCmd("model", { argumentHint: "<model-name>" }), NO_PROMPTS)).toBe("/model ")
   })
 
   it("inserts the plugin item's prompt TEXT, never /name", () => {

@@ -2,6 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import type { StorageBackend } from "#server/storage/backend.ts"
 import type { SnapshotFile } from "#server/events.ts"
 import { createEmptyState } from "#server/events.ts"
+import { EventStore } from "#server/event-store.ts"
 import { REPLAYED_LOGS, storeLayoutFor } from "#server/event-logs.ts"
 import { STORE_VERSION } from "#shared/types.ts"
 import {
@@ -97,13 +98,13 @@ describe("loadSnapshotIntoState", () => {
     expect(state.projectsById.size).toBe(0)
   })
 
-  test("returns empty result when snapshot file is empty", async () => {
-    const storage = makeStorage({ "/data/snapshot.json": "  " })
-    const state = createEmptyState()
-    const result = await loadSnapshotIntoState(
-      storage, "/data/snapshot.json", state, new Map(), async () => {},
-    )
-    expect(result).toEqual({ snapshotHasLegacyMessages: false, legacySidebarProjectOrder: [] })
+  test("a blank snapshot left by a storage reset does not wipe the event logs on the next boot", async () => {
+    const projectsLog = `${JSON.stringify({ v: STORE_VERSION, type: "project_opened", timestamp: 100, projectId: "p1", localPath: "/work", title: "Work" })}\n`
+    const storage = makeStorage({ "/data/snapshot.json": "", "/data/projects.jsonl": projectsLog })
+    const store = new EventStore("/data", storage)
+    await store.initialize()
+    expect(store.getProject("p1")?.title).toBe("Work")
+    expect(await storage.readText("/data/projects.jsonl")).toBe(projectsLog)
   })
 
   test("calls clearStorage and returns empty when version mismatches", async () => {

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { spawn as nodeSpawn } from "node:child_process"
 import { tunnelEnvelope, type CloudflareTunnelEvent, type TunnelStopReason } from "#server/cloudflare-tunnel/events.ts"
 import { createReachabilityProbe, type WaitUntilReachable } from "#server/cloudflare-tunnel/tunnel-reachability.adapter.ts"
+import { toError } from "#shared/errors.ts"
 
 export interface ChildHandle {
   pid: number
@@ -9,6 +10,7 @@ export interface ChildHandle {
   onStdout: (listener: (chunk: string) => void) => void
   onStderr: (listener: (chunk: string) => void) => void
   onExit: (listener: (code: number) => void) => void
+  onSpawnError: (listener: (error: Error) => void) => void
   isKilled: () => boolean
 }
 
@@ -60,12 +62,7 @@ export class TunnelManager {
     try {
       child = this.spawn(this.cloudflaredPath, ["tunnel", "--url", `http://localhost:${input.port}`])
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      this.onEvent({
-        ...tunnelEnvelope(input.chatId, tunnelId, this.now()),
-        kind: "tunnel_failed",
-        error: `cloudflared failed to start: ${message}`,
-      })
+      this.reportSpawnFailure(input.chatId, tunnelId, toError(error))
       return tunnelId
     }
 
@@ -84,6 +81,7 @@ export class TunnelManager {
     child.onStdout((chunk: string) => this.handleStdout(record, chunk))
     child.onStderr((chunk: string) => this.handleStdout(record, chunk))
     child.onExit((code: number) => this.handleExit(record, code))
+    child.onSpawnError((error: Error) => this.handleSpawnError(record, error))
 
     return tunnelId
   }
@@ -128,6 +126,21 @@ export class TunnelManager {
     })
   }
 
+  private handleSpawnError(record: TunnelRecord, error: Error): void {
+    if (record.state !== "starting") return
+    record.state = "failed"
+    this.byPort.delete(record.port)
+    this.reportSpawnFailure(record.chatId, record.tunnelId, error)
+  }
+
+  private reportSpawnFailure(chatId: string, tunnelId: string, error: Error): void {
+    this.onEvent({
+      ...tunnelEnvelope(chatId, tunnelId, this.now()),
+      kind: "tunnel_failed",
+      error: `cloudflared failed to start: ${error.message}`,
+    })
+  }
+
   private handleExit(record: TunnelRecord, code: number): void {
     this.byPort.delete(record.port)
     record.abort.abort()
@@ -160,6 +173,7 @@ function defaultSpawn(cmd: string, args: string[]): ChildHandle {
     onStdout: (l: (chunk: string) => void) => { proc.stdout?.on("data", (b: Buffer) => l(b.toString("utf8"))) },
     onStderr: (l: (chunk: string) => void) => { proc.stderr?.on("data", (b: Buffer) => l(b.toString("utf8"))) },
     onExit: (l: (code: number) => void) => { proc.on("exit", (code: number | null) => l(code ?? 0)) },
+    onSpawnError: (l: (error: Error) => void) => { proc.on("error", l) },
     isKilled: () => proc.killed,
   }
 }

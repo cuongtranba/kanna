@@ -47,30 +47,32 @@ function parseLines(text: string): BeaconActivity[] {
 }
 
 export function createActivityLog(path: string, keep = ACTIVITY_KEEP) {
-  let appendedSinceTrim = 0
+  let storedEntries = 0
 
   async function trim(): Promise<void> {
     const text = await readText(path)
     if (text === null) return
     const kept = parseLines(text).slice(-keep)
     await writePrivate(path, kept.map((entry) => `${JSON.stringify(entry)}\n`).join(""))
-    appendedSinceTrim = 0
+    storedEntries = kept.length
   }
 
   return {
     async load(): Promise<readonly BeaconActivity[]> {
       const text = await readText(path)
-      return text === null ? [] : parseLines(text).slice(-keep)
+      const entries = text === null ? [] : parseLines(text)
+      storedEntries = entries.length
+      return entries.slice(-keep)
     },
     async append(activity: BeaconActivity): Promise<void> {
       await mkdir(dirname(path), { recursive: true })
       await appendFile(path, `${JSON.stringify(activity)}\n`, { mode: 0o600 })
-      appendedSinceTrim += 1
-      if (appendedSinceTrim >= keep) await trim()
+      storedEntries += 1
+      if (storedEntries >= keep * 2) await trim()
     },
     async clear(): Promise<void> {
       await rm(path, { force: true })
-      appendedSinceTrim = 0
+      storedEntries = 0
     },
   }
 }

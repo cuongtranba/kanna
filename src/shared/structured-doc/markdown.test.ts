@@ -88,9 +88,10 @@ describe("markdownDoc.query", () => {
     expect(res.content).not.toContain("omitted")
   })
 
-  test("no sections filter returns the whole document body", () => {
+  test("no sections filter returns the full text of every section", () => {
     const res = markdownDoc.query(DOC, {})
     expect(res.matched.length).toBe(4)
+    expect(res.content).toBe(DOC.slice(DOC.indexOf("## Goal")))
   })
 
   test("reports missing requested sections", () => {
@@ -117,7 +118,7 @@ describe("markdownDoc.append", () => {
     expect(res.content).toContain("bun run lint")
   })
 
-  test("bottom insert appends to the end of the section body", () => {
+  test("inserting into a missing section creates it", () => {
     const res = markdownDoc.append(DOC, {
       section: "failed approaches",
       entry: "- generic noop broke variance",
@@ -128,15 +129,19 @@ describe("markdownDoc.append", () => {
     expect(res.content).toContain("generic noop broke variance")
   })
 
-  test("bottom insert into an existing section keeps prior rows", () => {
+  test("bottom insert adds the new row after the existing rows", () => {
     const res = markdownDoc.append(DOC, {
       section: "progress",
       entry: "- 2026-07-22 chunk 4 DONE",
       position: "bottom",
     })
     expect(res.created).toBe(false)
-    expect(res.content).toContain("chunk 1 DONE")
-    expect(res.content).toContain("chunk 4 DONE")
+    expect(markdownDoc.listItems(res.content, "progress")).toEqual([
+      "- 2026-07-21 chunk 3 DONE",
+      "- 2026-07-20 chunk 2 DONE",
+      "- 2026-07-19 chunk 1 DONE",
+      "- 2026-07-22 chunk 4 DONE",
+    ])
     expect(res.content).toContain("## Next chunk")
   })
 

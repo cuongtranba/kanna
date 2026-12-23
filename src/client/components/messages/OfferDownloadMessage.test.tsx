@@ -142,7 +142,7 @@ describe("OfferDownloadMessage mounted", () => {
     __seedTextBodyCacheForTests(
       {
         id: "offer-download-tool-1", contentUrl: "/api/projects/p1/files/notes.md/content",
-        displayName: "Notes", fileName: "Notes", mimeType: "text/markdown", size: 200, origin: "offer_download",
+        displayName: "Notes", fileName: "notes.md", mimeType: "text/markdown", size: 200, origin: "offer_download",
       },
       { status: "ready", content: "remember the milk", truncated: false },
     )
