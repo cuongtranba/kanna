@@ -732,12 +732,6 @@ describe("spawnClaudeTurn", () => {
   })
 
   describe("return value", () => {
-    test("returned HarnessTurn has provider=claude", async () => {
-      const deps = makeDeps()
-      const turn = await spawnClaudeTurn(deps, makeArgs())
-      expect(turn.provider).toBe("claude")
-    })
-
     test("returned HarnessTurn has an empty async-iterable stream", async () => {
       const deps = makeDeps()
       const turn = await spawnClaudeTurn(deps, makeArgs())

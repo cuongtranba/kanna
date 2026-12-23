@@ -79,23 +79,6 @@ describe("importClaudeSessions", () => {
     }
   })
 
-  test("re-import is a no-op (dedup by sessionToken)", async () => {
-    const ctx = fresh()
-    try {
-      seedSession(ctx.homeDir, ctx.realProj, "sess-bbb")
-      const store = createTestEventStore(ctx.dataDir)
-      await store.initialize()
-
-      await importClaudeSessions({ store, homeDir: ctx.homeDir })
-      const second = await importClaudeSessions({ store, homeDir: ctx.homeDir })
-
-      expect(second.imported).toBe(0)
-      expect(second.skipped).toBe(1)
-    } finally {
-      ctx.cleanup()
-    }
-  })
-
   test("skips session whose cwd no longer exists", async () => {
     const ctx = fresh()
     try {

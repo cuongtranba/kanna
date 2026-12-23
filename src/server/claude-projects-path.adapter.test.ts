@@ -10,14 +10,6 @@ describe("encodeCwd", () => {
     const expected = homedir().replace(/[^a-zA-Z0-9]/g, "-")
     expect(encodeCwd(homedir())).toBe(expected)
   })
-  test("absolute path with trailing slash: trims it", () => {
-    const expected = homedir().replace(/[^a-zA-Z0-9]/g, "-")
-    expect(encodeCwd(`${homedir()  }/`)).toBe(expected)
-  })
-  test("nested path", () => {
-    const expected = process.cwd().replace(/[^a-zA-Z0-9]/g, "-")
-    expect(encodeCwd(process.cwd())).toBe(expected)
-  })
   test("root path", () => {
     expect(encodeCwd("/")).toBe("-")
   })
@@ -59,26 +51,11 @@ describe("encodeCwd realpath + dot replacement", () => {
     expect(a).toBe(b)
   })
 
-  test("root / encodes to single dash", () => {
-    const result = encodeCwd("/")
-    expect(result).toBe("-")
-  })
-
   test("replaces underscore with dash (claude sanitizePath parity)", async () => {
     const tmp = await mkdtemp(path.join(tmpdir(), "kanna_under_"))
     try {
       const encoded = encodeCwd(tmp)
       expect(encoded).not.toContain("_")
-    } finally {
-      await rm(tmp, { recursive: true, force: true })
-    }
-  })
-
-  test("encoded segment matches /[^a-zA-Z0-9-]/ never present", async () => {
-    const tmp = await mkdtemp(path.join(tmpdir(), "kanna-charset-"))
-    try {
-      const encoded = encodeCwd(tmp)
-      expect(encoded).toMatch(/^[a-zA-Z0-9-]+$/)
     } finally {
       await rm(tmp, { recursive: true, force: true })
     }

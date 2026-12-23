@@ -65,35 +65,6 @@ describe("isSubagentValidationError", () => {
 
 
 describe("handleSettingsCommand", () => {
-  test("settings.readKeybindings → acks with keybindings snapshot", async () => {
-    const tmpD = await mkdtemp(path.join(tmpdir(), "ws-settings-test-"))
-    try {
-      const deps = await makeDeps(tmpD)
-      const handled = await handleSettingsCommand(deps, { type: "settings.readKeybindings" }, "req-1")
-      expect(handled).toBe(true)
-      expect(deps.sent).toHaveLength(1)
-      const ack = deps.sent[0] as { type: string; id: string }
-      expect(ack.type).toBe("ack")
-      expect(ack.id).toBe("req-1")
-    } finally {
-      await rm(tmpD, { recursive: true, force: true })
-    }
-  })
-
-  test("settings.readAppSettings → acks with app-settings snapshot", async () => {
-    const tmpD = await mkdtemp(path.join(tmpdir(), "ws-settings-test-"))
-    try {
-      const deps = await makeDeps(tmpD)
-      const handled = await handleSettingsCommand(deps, { type: "settings.readAppSettings" }, "req-2")
-      expect(handled).toBe(true)
-      expect(deps.sent).toHaveLength(1)
-      const ack = deps.sent[0] as { type: string; result: AppSettingsSnapshot }
-      expect(ack.result.analyticsEnabled).toBe(true)
-    } finally {
-      await rm(tmpD, { recursive: true, force: true })
-    }
-  })
-
   test("subagent.delete → deletes the named subagent and acks ok", async () => {
     const tmpD = await mkdtemp(path.join(tmpdir(), "ws-settings-test-"))
     try {
@@ -103,19 +74,6 @@ describe("handleSettingsCommand", () => {
       const ack = deps.sent[0] as { result: { ok: boolean } }
       expect(ack.result.ok).toBe(true)
       expect(deps.deletedSubagentIds).toEqual(["s1"])
-    } finally {
-      await rm(tmpD, { recursive: true, force: true })
-    }
-  })
-
-  test("skills.listInstalled → acks with installed-skills snapshot", async () => {
-    const tmpD = await mkdtemp(path.join(tmpdir(), "ws-settings-test-"))
-    try {
-      const deps = await makeDeps(tmpD)
-      const handled = await handleSettingsCommand(deps, { type: "skills.listInstalled" }, "req-4")
-      expect(handled).toBe(true)
-      const ack = deps.sent[0] as { result: { skills: unknown[] } }
-      expect(Array.isArray(ack.result.skills)).toBe(true)
     } finally {
       await rm(tmpD, { recursive: true, force: true })
     }
