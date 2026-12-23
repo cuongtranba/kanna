@@ -125,7 +125,8 @@ describe("BoardCard chat signal", () => {
   test("a link to a chat that no longer exists renders no status row", () => {
     const html = render(view({ "card-1": ["gone"] }, [card("card-1")]), facts({}))
 
-    expect(html).not.toContain("chats")
+    expect(html).toContain("card-1")
+    expect(html).not.toContain("1 chat")
   })
 
   test("renders without any chat facts at all", () => {

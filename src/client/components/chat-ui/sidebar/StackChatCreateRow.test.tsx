@@ -105,14 +105,17 @@ describe("StackChatCreateRow", () => {
     expect(html).not.toContain(">Primary<")
   })
 
-  test("project with a single worktree disables its select", () => {
-    const html = renderRow()
-    const betaIndex = html.indexOf("Project Beta")
-    const tail = html.slice(betaIndex)
-    const selectStart = tail.indexOf("<select")
-    const selectEnd = tail.indexOf(">", selectStart)
-    const selectTag = tail.slice(selectStart, selectEnd)
-    expect(selectTag).toContain("disabled")
+  test("only a project with a single worktree has its select disabled", async () => {
+    const { container, cleanup } = await renderClientMarkup(ROW)
+    try {
+      const selects = [...container.querySelectorAll("select")].map((select) => [select.getAttribute("aria-label"), select.disabled])
+      expect(selects).toEqual([
+        ["Worktree for Project Alpha", false],
+        ["Worktree for Project Beta", true],
+      ])
+    } finally {
+      await cleanup()
+    }
   })
 
   test("default Create Chat button label is not the submitting variant", () => {

@@ -41,7 +41,7 @@ describe("renderMessageMarkdown – mermaid fences", () => {
   test("renders mermaid fence as mermaid markup (loading state fallback)", () => {
     const source = "graph LR\nA-->B"
     const html = render(`\`\`\`mermaid\n${  source  }\n\`\`\``)
-    expect(html).toContain("language-mermaid")
+    expect(html).toContain("group/mermaid")
     expect(html).toContain("graph LR")
     expect(html).toContain("A--&gt;B")
   })
@@ -93,7 +93,7 @@ describe("renderMessageMarkdown – combined content", () => {
     expect(html).toContain("Thinking")
     expect(html).not.toContain("my internal plan")
 
-    expect(html).toContain("language-mermaid")
+    expect(html).toContain("group/mermaid")
     expect(html).toContain("graph TD")
     expect(html).toContain("A --&gt; B")
 

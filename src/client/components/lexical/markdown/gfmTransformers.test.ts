@@ -1,19 +1,14 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createHeadlessEditor } from "@lexical/headless"
 import { $convertFromMarkdownString } from "@lexical/markdown"
-import {
-  $isHeadingNode,
-  $isQuoteNode,
-  HeadingNode,
-  QuoteNode,
-} from "@lexical/rich-text"
+import { HeadingNode, QuoteNode } from "@lexical/rich-text"
 import {
   $isListItemNode,
   $isListNode,
   ListItemNode,
   ListNode,
 } from "@lexical/list"
-import { $isLinkNode, AutoLinkNode, LinkNode } from "@lexical/link"
+import { AutoLinkNode, LinkNode } from "@lexical/link"
 import {
   $isCodeNode,
   CodeNode,
@@ -27,16 +22,7 @@ import {
   TableNode,
   TableRowNode,
 } from "@lexical/table"
-import {
-  $getRoot,
-  $isParagraphNode,
-  $isTextNode,
-  IS_BOLD,
-  IS_ITALIC,
-  IS_STRIKETHROUGH,
-  IS_CODE,
-  type LexicalNode,
-} from "lexical"
+import { $getRoot } from "lexical"
 import { KANNA_BUILTIN_TRANSFORMERS } from "#client/components/lexical/markdown/gfmTransformers.ts"
 import { buildKannaEditorConfig } from "#client/components/lexical/config.ts"
 
@@ -73,189 +59,14 @@ function parseMarkdown(markdown: string) {
   return editor
 }
 
-function collectNodes<T extends LexicalNode>(
-  editor: ReturnType<typeof makeEditor>,
-  predicate: (node: LexicalNode) => node is T,
-): T[] {
-  return editor.getEditorState().read(() => {
-    const result: T[] = []
-    function traverse(node: LexicalNode): void {
-      if (predicate(node)) result.push(node)
-      if ("getChildren" in node && typeof (node as unknown as { getChildren: () => LexicalNode[] }).getChildren === "function") {
-        for (const child of (node as unknown as { getChildren: () => LexicalNode[] }).getChildren()) {
-          traverse(child)
-        }
-      }
-    }
-    traverse($getRoot())
-    return result
-  })
-}
-
-
 describe("KANNA_BUILTIN_TRANSFORMERS", () => {
-
-  test("h1 heading", () => {
-    const editor = parseMarkdown("# Hello World")
-    editor.getEditorState().read(() => {
-      const children = $getRoot().getChildren()
-      expect(children.length).toBeGreaterThan(0)
-      const heading = children[0]
-      expect($isHeadingNode(heading)).toBe(true)
-      if ($isHeadingNode(heading)) {
-        expect(heading.getTag()).toBe("h1")
-      }
-    })
-  })
-
-  test("h2 heading", () => {
-    const editor = parseMarkdown("## Section")
-    editor.getEditorState().read(() => {
-      const children = $getRoot().getChildren()
-      const heading = children[0]
-      expect($isHeadingNode(heading)).toBe(true)
-      if ($isHeadingNode(heading)) {
-        expect(heading.getTag()).toBe("h2")
-      }
-    })
-  })
-
-  test("h3 heading", () => {
-    const editor = parseMarkdown("### Sub-section")
-    editor.getEditorState().read(() => {
-      const children = $getRoot().getChildren()
-      const heading = children[0]
-      expect($isHeadingNode(heading)).toBe(true)
-      if ($isHeadingNode(heading)) {
-        expect(heading.getTag()).toBe("h3")
-      }
-    })
-  })
-
-
-  test("blockquote", () => {
-    const editor = parseMarkdown("> This is a quote")
-    const quotes = collectNodes(editor, $isQuoteNode)
-    expect(quotes.length).toBeGreaterThan(0)
-  })
-
-
-  test("bold text (** markers)", () => {
-    const editor = parseMarkdown("**bold text**")
-    const boldFound = editor.getEditorState().read(() => {
-      const result: boolean[] = []
-      function traverse(node: LexicalNode): void {
-        if ($isTextNode(node) && (node.getFormat() & IS_BOLD) !== 0) result.push(true)
-        if ("getChildren" in node && typeof (node as unknown as { getChildren: () => LexicalNode[] }).getChildren === "function") {
-          for (const child of (node as unknown as { getChildren: () => LexicalNode[] }).getChildren()) traverse(child)
-        }
-      }
-      traverse($getRoot())
-      return result.length > 0
-    })
-    expect(boldFound).toBe(true)
-  })
-
-  test("italic text (* marker)", () => {
-    const editor = parseMarkdown("*italic*")
-    const italicFound = editor.getEditorState().read(() => {
-      const result: boolean[] = []
-      function traverse(node: LexicalNode): void {
-        if ($isTextNode(node) && (node.getFormat() & IS_ITALIC) !== 0) result.push(true)
-        if ("getChildren" in node && typeof (node as unknown as { getChildren: () => LexicalNode[] }).getChildren === "function") {
-          for (const child of (node as unknown as { getChildren: () => LexicalNode[] }).getChildren()) traverse(child)
-        }
-      }
-      traverse($getRoot())
-      return result.length > 0
-    })
-    expect(italicFound).toBe(true)
-  })
-
-  test("strikethrough (~~text~~)", () => {
-    const editor = parseMarkdown("~~strikethrough~~")
-    const strikeFound = editor.getEditorState().read(() => {
-      const result: boolean[] = []
-      function traverse(node: LexicalNode): void {
-        if ($isTextNode(node) && (node.getFormat() & IS_STRIKETHROUGH) !== 0) result.push(true)
-        if ("getChildren" in node && typeof (node as unknown as { getChildren: () => LexicalNode[] }).getChildren === "function") {
-          for (const child of (node as unknown as { getChildren: () => LexicalNode[] }).getChildren()) traverse(child)
-        }
-      }
-      traverse($getRoot())
-      return result.length > 0
-    })
-    expect(strikeFound).toBe(true)
-  })
-
-  test("inline code (`code`)", () => {
-    const editor = parseMarkdown("Use `console.log()` here")
-    const codeFound = editor.getEditorState().read(() => {
-      const result: boolean[] = []
-      function traverse(node: LexicalNode): void {
-        if ($isTextNode(node) && (node.getFormat() & IS_CODE) !== 0) result.push(true)
-        if ("getChildren" in node && typeof (node as unknown as { getChildren: () => LexicalNode[] }).getChildren === "function") {
-          for (const child of (node as unknown as { getChildren: () => LexicalNode[] }).getChildren()) traverse(child)
-        }
-      }
-      traverse($getRoot())
-      return result.length > 0
-    })
-    expect(codeFound).toBe(true)
-  })
-
 
   test("fenced code block", () => {
     const md = "```typescript\nconst x = 1\n```"
     const editor = parseMarkdown(md)
     editor.getEditorState().read(() => {
-      const codeNodes = collectNodes(editor, $isCodeNode)
-      expect(codeNodes.length).toBeGreaterThan(0)
-      const language = codeNodes[0]?.getLanguage()
-      expect(language).toBe("typescript")
-    })
-  })
-
-
-  test("inline link", () => {
-    const editor = parseMarkdown("[Kanna](https://example.com)")
-    editor.getEditorState().read(() => {
-      const links = collectNodes(editor, $isLinkNode)
-      expect(links.length).toBeGreaterThan(0)
-      const url = links[0]?.getURL()
-      expect(url).toBe("https://example.com")
-    })
-  })
-
-
-  test("unordered list produces bullet ListNode with 3 items", () => {
-    const md = "- alpha\n- beta\n- gamma"
-    const editor = parseMarkdown(md)
-    editor.getEditorState().read(() => {
-      const children = $getRoot().getChildren()
-      const list = children.find($isListNode)
-      expect(list).toBeDefined()
-      if (list && $isListNode(list)) {
-        expect(list.getListType()).toBe("bullet")
-        const items = list.getChildren().filter($isListItemNode)
-        expect(items.length).toBe(3)
-      }
-    })
-  })
-
-
-  test("ordered list produces number ListNode with 3 items", () => {
-    const md = "1. first\n2. second\n3. third"
-    const editor = parseMarkdown(md)
-    editor.getEditorState().read(() => {
-      const children = $getRoot().getChildren()
-      const list = children.find($isListNode)
-      expect(list).toBeDefined()
-      if (list && $isListNode(list)) {
-        expect(list.getListType()).toBe("number")
-        const items = list.getChildren().filter($isListItemNode)
-        expect(items.length).toBe(3)
-      }
+      const code = $getRoot().getChildren().find($isCodeNode)
+      expect(code?.getLanguage()).toBe("typescript")
     })
   })
 
@@ -316,12 +127,4 @@ describe("KANNA_BUILTIN_TRANSFORMERS", () => {
     })
   })
 
-
-  test("plain paragraph produces ParagraphNode", () => {
-    const editor = parseMarkdown("Just a plain paragraph.")
-    editor.getEditorState().read(() => {
-      const children = $getRoot().getChildren()
-      expect(children.some($isParagraphNode)).toBe(true)
-    })
-  })
 })

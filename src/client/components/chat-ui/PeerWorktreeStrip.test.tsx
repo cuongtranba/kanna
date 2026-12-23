@@ -40,8 +40,8 @@ describe("PeerWorktreeStrip", () => {
     const html = renderToStaticMarkup(
       createElement(PeerWorktreeStrip, { bindings, provider: null, onOpenPath: () => undefined })
     )
-    expect(html).toContain("backend")
-    expect(html).toContain("frontend")
+    expect(html).toContain(">backend<")
+    expect(html).toContain(">frontend<")
   })
 
   test("primary binding shows filled dot (●), additional shows open circle (○)", () => {

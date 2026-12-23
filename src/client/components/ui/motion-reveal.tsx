@@ -16,6 +16,11 @@ export interface MotionRevealProps {
   children: ReactNode
 }
 
+export function revealDelays({ index, count, step }: Pick<MotionRevealProps, "index" | "count" | "step">) {
+  const enter = staggerDelay(index, step)
+  return { enter, exit: count === undefined ? enter : staggerDelay(count - 1 - index, step) }
+}
+
 function MotionRevealImpl({
   index,
   count,
@@ -26,8 +31,7 @@ function MotionRevealImpl({
   className,
   children,
 }: MotionRevealProps) {
-  const enterDelay = staggerDelay(index, step)
-  const exitDelay = count === undefined ? enterDelay : staggerDelay(count - 1 - index, step)
+  const delays = revealDelays({ index, count, step })
 
   return (
     <motion.div
@@ -37,13 +41,13 @@ function MotionRevealImpl({
         opacity: 1,
         y: 0,
         x: 0,
-        transition: { duration: durationMs / 1000, ease: ARRIVING, delay: enterDelay / 1000 },
+        transition: { duration: durationMs / 1000, ease: ARRIVING, delay: delays.enter / 1000 },
       }}
       exit={{
         opacity: 0,
         y,
         x,
-        transition: { duration: durationMs / 1000, ease: ARRIVING, delay: exitDelay / 1000 },
+        transition: { duration: durationMs / 1000, ease: ARRIVING, delay: delays.exit / 1000 },
       }}
     >
       {children}
