@@ -1,6 +1,6 @@
 ---
 id: c3-246
-c3-seal: 21037a115a38aa74ddd2209a2e01801f58a990c99981a886b81f80696614c724
+c3-seal: 52b343bafbadcb53ebbadbad5458de283629b2027ed7cae25acb716a286c24ca
 title: service-bus
 type: component
 category: feature
@@ -21,7 +21,7 @@ Publish every durable fact the server records on one in-process service bus, so 
 | Field | Value |
 | --- | --- |
 | Container | c3-2 Server |
-| Runtime | In-process. createInMemoryServiceBus is built once in createApplicationServices after store.initialize, and the EventStore tap is attached in the same step so boot replay publishes nothing. |
+| Runtime | In-process. createInMemoryServiceBus is built once in createApplicationServices, and the EventStore tap is attached in the same step. The store never sends a replayed event to the tap, so boot publishes nothing whatever the attach order. |
 | Consumers | c3-206 event-store calls the tap after applyStoreEvent and after a transcript append; later components subscribe by subject pattern or register a mirror sink. |
 | Boundary | Owns the envelope contract, subject taxonomy, pattern matching and in-memory fan-out. It does not persist anything and does not own any event it carries; the EventStore stays the store of record. |
 
@@ -34,7 +34,7 @@ Owns the BusEnvelope contract in src/shared/service-bus, the NATS-style subject 
 | Reference | Type | Governs | Precedence | Notes |
 | --- | --- | --- | --- | --- |
 | ref-strong-typing | ref | Envelope payloads are JsonValue produced through safeJsonParse, and the subject table is typed as a record over every StoreEventKind so a new event kind is a compile error until it is decided | Mandatory | isBusEnvelope narrows a parsed envelope field by field. |
-| ref-event-sourcing | ref | The tap publishes only after the event is on disk and folded, so a subscriber never sees a fact the log does not hold | Mandatory | The tap slot is set after initialize, so replay is silent. |
+| ref-event-sourcing | ref | The tap publishes only after the event is on disk and folded, so a subscriber never sees a fact the log does not hold | Mandatory | EventStore replays through foldEvent, which has no tap call, so replay is silent. |
 | ref-side-effect-adapter | ref | The bus itself performs no IO; any broker connection is a sibling adapter registered as a mirror | Mandatory | in-memory-service-bus.ts and event-store-tap.ts import no node or Bun IO. |
 
 ## Contract
@@ -62,7 +62,7 @@ Owns the BusEnvelope contract in src/shared/service-bus, the NATS-style subject 
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| Boot replay publishes the whole history to subscribers | Setting store.tap before store.initialize resolves | The tap test asserts a second initialize on the same data dir publishes nothing | bun test --conditions production src/server/service-bus/event-store-tap.test.ts |
+| Boot replay publishes the whole history to subscribers | Calling the tap from the replay path of EventStore instead of only from applyEvent | The tap test attaches the tap before a second initialize on the same data dir and asserts that only a chat created afterwards is published | bun run test src/server/service-bus/event-store-tap.test.ts |
 | A secret-bearing event reaches a mirror | Mapping session_token_set or pending_fork_session_token_set to a subject | The subject table test pins the null kinds | bun test --conditions production src/server/service-bus/store-event-subjects.test.ts |
 | A subscriber failure breaks an EventStore write | Removing the guarded call in the in-memory bus | The bus test throws from a handler and asserts later handlers and mirrors still run | bun test --conditions production src/server/service-bus/in-memory-service-bus.test.ts |
 | event-store.ts grows back past the 700 line module threshold | Adding bus logic or a second tap call site to event-store.ts | The architecture budget test fails module_unlisted | bun test --conditions production src/ops/architecture/budget.test.ts |

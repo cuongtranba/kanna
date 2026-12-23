@@ -209,14 +209,26 @@ describe("applyChatLifecycleEvent — chat events", () => {
     expect(state.chatTimingsByChatId.has("c1")).toBe(true)
   })
 
-  test("chat_deleted soft-deletes and cleans sub-maps", () => {
+  test("chat_deleted soft-deletes the chat and drops its queue, schedules, timings, runs and tasks", () => {
     const state = makeChatLifecycleState()
     const replay = makeReplayChatProvider()
     applyChatLifecycleEvent(state, replay, { v: 3, type: "chat_created", timestamp: TS, chatId: "c1", projectId: "p1", title: "C" })
-    applyChatLifecycleEvent(state, replay, { v: 3, type: "chat_deleted", timestamp: TS + 1, chatId: "c1" })
-    expect(state.chatsById.get("c1")!.deletedAt).toBe(TS + 1)
-    expect(state.queuedMessagesByChatId.has("c1")).toBe(false)
-    expect(state.chatTimingsByChatId.has("c1")).toBe(false)
+    applyChatLifecycleEvent(state, replay, {
+      v: 3, type: "queued_message_enqueued", timestamp: TS + 1, chatId: "c1",
+      message: { id: "qm1", createdAt: TS + 1, content: "hello", attachments: [] },
+    })
+    applyAutoContinueToState(state.autoContinueEventsByChatId, {
+      v: 3, kind: "loop_run_outcome", chatId: "c1", scheduleId: "loop-1", timestamp: TS + 1, ok: true,
+    })
+    state.chatTasksByChatId.set("c1", [])
+    const { chatsById, ...perChatMaps } = state
+    const mapsHoldingC1 = () => Object.entries(perChatMaps).filter(([, map]) => map.has("c1")).map(([name]) => name)
+    expect(mapsHoldingC1()).toEqual(Object.keys(perChatMaps))
+
+    applyChatLifecycleEvent(state, replay, { v: 3, type: "chat_deleted", timestamp: TS + 2, chatId: "c1" })
+
+    expect(chatsById.get("c1")?.deletedAt).toBe(TS + 2)
+    expect(mapsHoldingC1()).toEqual([])
   })
 
   test("chat_pin_set sets and clears pinnedAt", () => {

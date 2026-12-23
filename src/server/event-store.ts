@@ -178,7 +178,7 @@ export class EventStore implements PushEventStore {
       boot: this.boot,
       peripheral: this.peripheralDeps,
       replayChatProvider: this.replayChatProvider,
-      applyEvent: (event) => { this.applyEvent(event) },
+      applyEvent: (event) => { this.foldEvent(event) },
     }
 
     this.msgReadDeps = {
@@ -219,8 +219,12 @@ export class EventStore implements PushEventStore {
   }
 
   private applyEvent(event: StoreEvent) {
-    applyStoreEvent(event, this.state, this.legacyMessagesByChatId, this.replayChatProvider)
+    this.foldEvent(event)
     this.tap?.onEventApplied(event)
+  }
+
+  private foldEvent(event: StoreEvent) {
+    applyStoreEvent(event, this.state, this.legacyMessagesByChatId, this.replayChatProvider)
     if (isChatAutomationEvent(event)) return
     const typedEvent: Exclude<StoreEvent, ChatAutomationEvent> = event
     if (typedEvent.type === "chat_deleted") {

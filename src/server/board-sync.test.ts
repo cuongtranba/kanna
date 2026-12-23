@@ -38,16 +38,19 @@ function fakeProvider() {
   let page: RemoteItem[] = []
   let outcome: PushOutcome = { ok: true, externalId: "412", url: "u", remoteUpdatedAt: T0 + 10 * MINUTE }
   const pushes: PushInput["changes"][number][] = []
+  const pulledCursors: PullInput["cursor"][] = []
   const provider: BoardSyncProvider = {
     id: "github-issues",
     capabilities: { push: true },
     discoverSources: () => Promise.resolve([]),
-    pull: (input: PullInput) =>
-      Promise.resolve({
+    pull: (input: PullInput) => {
+      pulledCursors.push(input.cursor)
+      return Promise.resolve({
         items: page,
         cursor: page.length > 0 ? new Date(Math.max(...page.map((i) => i.updatedAt))).toISOString() : input.cursor,
         rateLimit: { remaining: 4999, resetAt: T0 },
-      }),
+      })
+    },
     push: (input: PushInput) => {
       pushes.push(...input.changes)
       return Promise.resolve(input.changes.map(() => outcome))
@@ -62,6 +65,7 @@ function fakeProvider() {
       outcome = next
     },
     pushes,
+    pulledCursors,
   }
 }
 
@@ -264,11 +268,12 @@ describe("pull", () => {
     expect(store.listConflicts(boardId, 10)[0]).toMatchObject({ field: "title", resolvedAs: "local" })
   })
 
-  test("the cursor is stored so the next pull resumes", async () => {
+  test("the next pull resumes from the cursor the previous pull stored", async () => {
     fake.serve([issue({ updatedAt: T0 + 5 * MINUTE })])
-    const summary = await sync.pull(boardId)
-    expect(summary.bindings).toHaveLength(1)
-    expect(store.listBindings(boardId)[0]?.cursor).toBe(summary.bindings[0]?.cursor ?? null)
+    await sync.pull(boardId)
+    await sync.pull(boardId)
+
+    expect(fake.pulledCursors).toEqual([null, new Date(T0 + 5 * MINUTE).toISOString()])
     expect(store.listBindings(boardId)[0]?.lastPulledAt).toBe(clock)
   })
 
