@@ -213,11 +213,12 @@ KANNA_REFERENCE_HTML=/path/to/reference.html bun run test:visual:parity
   accepts content that is only scrolled out of a scroll container's range. The `layout`
   project (`e2e/visual/layout/`) mounts real DOM for each of these rules, so a probe that
   stops seeing a defect fails there before it lets a screenshot through.
-- **Overlay scrollbars are a precondition.** On macOS with "show scroll bars automatically",
-  headless Chromium picks classic or overlay scrollbars from the connected input devices, and
-  `scrollbar-gutter: stable` then shifts the Inspector by the scrollbar width. Each capture
-  measures the scrollbar first and stops with an error on classic scrollbars instead of
-  reporting a pixel diff; the baselines are rendered with overlay scrollbars.
+- **Overlay scrollbars are a precondition.** With classic scrollbars, `scrollbar-gutter: stable`
+  reserves the scrollbar width and shifts the Inspector, even though headless Chromium hides
+  the bar. On macOS the suite starts the headless shell through `overlay-scrollbars.sh`, which
+  asks for overlay scrollbars for that process only and leaves the system setting alone. Each
+  capture still measures the scrollbar and the stable gutter first, and stops with an error
+  instead of reporting a pixel diff when either is wider than zero.
 - **Baselines are reviewed, never implied.** `test:visual` passes `--update=none`, so a
   missing baseline fails and nothing is written. Only `test:visual:update` writes baselines.
   Baselines are named per platform (`*-chromium-darwin.png`); another OS needs its own,

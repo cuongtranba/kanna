@@ -5,6 +5,7 @@ import { visualCommands } from "#e2e/visual/commands.ts"
 
 const root = resolve(import.meta.dirname, "..", "..")
 const output = join(root, "e2e", ".output", "visual")
+const overlayScrollbars = process.platform === "darwin" ? { executablePath: join(import.meta.dirname, "overlay-scrollbars.sh") } : {}
 
 const STRICT = {
   comparatorName: "pixelmatch",
@@ -16,7 +17,7 @@ function browser(resolveScreenshotPath?: (data: { arg: string; ext: string; test
   return {
     enabled: true,
     headless: true,
-    provider: playwright({ launchOptions: { args: ["--force-color-profile=srgb", "--disable-gpu", "--disable-partial-raster", "--disable-skia-runtime-opts"] }, contextOptions: { deviceScaleFactor: 1, colorScheme: "light", reducedMotion: "no-preference", locale: "en-US", timezoneId: "UTC" } }),
+    provider: playwright({ launchOptions: { ...overlayScrollbars, args: ["--force-color-profile=srgb", "--disable-gpu", "--disable-partial-raster", "--disable-skia-runtime-opts"] }, contextOptions: { deviceScaleFactor: 1, colorScheme: "light", reducedMotion: "no-preference", locale: "en-US", timezoneId: "UTC" } }),
     instances: [{ browser: "chromium" as const, viewport: { width: 1920, height: 1080 } }],
     commands: visualCommands,
     screenshotFailures: false,

@@ -233,15 +233,15 @@ async function showState(context: PlaywrightCommandContext, frame: Frame, fixtur
 }
 
 async function requireOverlayScrollbars(frame: Frame): Promise<void> {
-  const thickness = await frame.evaluate(() => {
+  const [scrollbar, gutter] = await frame.evaluate(() => ["overflow:scroll", "overflow:auto;scrollbar-gutter:stable"].map((style) => {
     const probe = document.createElement("div")
-    probe.style.cssText = "position:absolute;left:-200px;top:0;width:100px;height:100px;overflow:scroll"
+    probe.style.cssText = "position:absolute;left:-200px;top:0;width:100px;height:100px;" + style
     document.body.append(probe)
     const width = probe.offsetWidth - probe.clientWidth
     probe.remove()
     return width
-  })
-  if (thickness !== 0) throw new Error("the host shows classic scrollbars " + String(thickness) + "px wide; the baselines are rendered with overlay scrollbars, so run where System Settings shows scroll bars automatically with a trackpad or only when scrolling")
+  }))
+  if (scrollbar !== 0 || gutter !== 0) throw new Error("the browser lays out classic scrollbars, " + String(scrollbar) + "px wide with a " + String(gutter) + "px stable gutter; the baselines are rendered with overlay scrollbars, which overlay-scrollbars.sh asks of the macOS headless shell")
 }
 
 async function layoutOf(frame: Frame): Promise<LayoutReport> {
