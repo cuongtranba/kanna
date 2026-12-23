@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vite-plus/test"
+import { beforeEach, describe, expect, it } from "vite-plus/test"
+import { act } from "react"
 import { createHeadlessEditor } from "@lexical/headless"
 import { $createParagraphNode, $createTextNode, $getRoot } from "lexical"
 import { $createMentionNode, MentionNode } from "#client/components/lexical/nodes/MentionNode.tsx"
 import {
   MentionMenuOption,
+  MentionTypeaheadPlugin,
   NAMESPACE_PREVIEW_LIMIT,
   composeMentionOptions,
   createMentionArgs,
@@ -14,6 +16,9 @@ import type { SubagentSuggestion } from "#client/hooks/useSubagentSuggestions.ts
 import type { BeaconSuggestion } from "#client/hooks/useBeaconSuggestions.ts"
 import type { ProjectPath } from "#client/hooks/useMentionSuggestions.ts"
 import type { Subagent } from "#shared/types.ts"
+import { defaultAppSettingsSnapshot } from "#server/app-settings.ts"
+import { renderInComposer } from "#client/lib/testing/renderInComposer.tsx"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 
 function makeSubagent(id: string, name: string, description?: string): Subagent {
   return { id, name, description } as unknown as Subagent
@@ -188,89 +193,56 @@ describe("MentionNode wire-form text — path (insertion target)", () => {
 })
 
 
-describe("onSelectOption insertion (regression — must not clear composer)", () => {
-  it("replaces the @query text node with a mention node + trailing space, keeping prior text", () => {
-    const editor = buildEditor()
-    let rootText = ""
+function mentionMenu(): Element | null {
+  return document.querySelector('[role="listbox"][aria-label="Mentions"]')
+}
 
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        const lead = $createTextNode("hello ")
-        const queryNode = $createTextNode("@bui")
-        para.append(lead)
-        para.append(queryNode)
-        root.append(para)
+function menuOptions(): Element[] {
+  return [...(mentionMenu()?.querySelectorAll('[role="option"]') ?? [])]
+}
 
-        const mentionNode = $createMentionNode({
-          mentionKind: "agent",
-          value: "builder",
-          label: "builder",
-        })
-        queryNode.replace(mentionNode)
-        const trailingSpace = $createTextNode(" ")
-        mentionNode.insertAfter(trailingSpace)
-        trailingSpace.select()
-      },
-      { discrete: true },
-    )
+const BUILDER: Subagent = {
+  id: "sub-builder",
+  name: "builder",
+  provider: "claude",
+  model: "claude-opus-4-7",
+  modelOptions: { reasoningEffort: "high", contextWindow: "200k" },
+  systemPrompt: "",
+  contextScope: "previous-assistant-reply",
+  triggerMode: "auto",
+  createdAt: 0,
+  updatedAt: 0,
+}
 
-    editor.getEditorState().read(() => {
-      rootText = $getRoot().getTextContent()
+describe("MentionTypeaheadPlugin", () => {
+  beforeEach(() => {
+    useAppSettingsStore.getState().setFromServer({ ...defaultAppSettingsSnapshot(), subagents: [BUILDER] })
+  })
+
+  it.each(["@", "@agent/bui", "hello @", "hello @agent/bui"])("offers matching mentions after typing `%s`", async (typed) => {
+    const { type } = await renderInComposer(<MentionTypeaheadPlugin projectId="p1" />)
+    await type(typed)
+    expect(menuOptions().map((option) => option.textContent)).toEqual(["agent/builder"])
+  })
+
+  it.each([
+    ["the @ is inside a word", "me@agent/bui"],
+    ["a space ended the token", "@agent/bui now"],
+  ])("offers nothing when %s", async (_when, typed) => {
+    const { type } = await renderInComposer(<MentionTypeaheadPlugin projectId="p1" />)
+    await type(typed)
+    expect(mentionMenu()).toBeNull()
+  })
+
+  it("replaces the typed token with the picked mention and keeps the text before it", async () => {
+    const { editor, type } = await renderInComposer(<MentionTypeaheadPlugin projectId="p1" />)
+    await type("hello @agent/bui")
+    await act(async () => {
+      menuOptions()[0]?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }))
     })
 
-    expect(rootText).toBe("hello @agent/builder ")
-  })
-})
-
-
-describe("@ trigger pattern (custom MENTION_TRIGGER_RE semantics)", () => {
-  const MENTION_TRIGGER_RE = /(?:^|\s)(@((?:[^@\s]){0,200}))$/
-
-  function match(text: string) {
-    return MENTION_TRIGGER_RE.exec(text)
-  }
-
-  it("matches bare `@` at start of text", () => {
-    expect(match("@")).not.toBeNull()
-  })
-
-  it("matches `@foo` — query is `foo`", () => {
-    const m = match("@foo")
-    expect(m).not.toBeNull()
-    expect(m![2]).toBe("foo")
-  })
-
-  it("matches `@agent/builder` — slash is allowed in the query", () => {
-    const m = match("@agent/builder")
-    expect(m).not.toBeNull()
-    expect(m![2]).toBe("agent/builder")
-  })
-
-  it("matches `@src/client/index.ts` — full path query", () => {
-    const m = match("@src/client/index.ts")
-    expect(m).not.toBeNull()
-    expect(m![2]).toBe("src/client/index.ts")
-  })
-
-  it("matches `@` after whitespace", () => {
-    const m = match("hello @")
-    expect(m).not.toBeNull()
-  })
-
-  it("does NOT match mid-word @", () => {
-    expect(match("no@trigger")).toBeNull()
-  })
-
-  it("does NOT match when query contains whitespace (space terminates the token)", () => {
-    expect(match("@foo bar")).toBeNull()
-  })
-
-  it("replaceableString is the full `@query` text to replace", () => {
-    const m = match("@agent/builder")
-    expect(m![1]).toBe("@agent/builder")
+    expect(editor.read(() => $getRoot().getTextContent())).toBe("hello @agent/builder ")
+    expect(mentionMenu()).toBeNull()
   })
 })
 

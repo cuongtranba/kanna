@@ -78,6 +78,7 @@ describe("ResultMessage", () => {
         <ResultMessage message={makeMessage({ success: true, result: "", durationMs: 500 })} />
       </MemoryRouter>
     )
+    expect(html).toContain("Worked for")
     expect(html).not.toContain("bg-destructive")
   })
 })
