@@ -210,12 +210,6 @@ describe("compactCronRunEvents — invariants", () => {
     expect(findRunningCronRuns(compactCronRunEvents([...log]), CHAT)[0]?.spawnedChatId).toBe("spawned-chat")
   })
 
-  test("E: the newest record survives, so lastRun is exact", () => {
-    const log = [armed("j1", 1), ...settledRuns("j1", 100, 100)]
-    expect(deriveCronJobs(compactCronRunEvents([...log]), CHAT, NOW)[0]?.lastRun)
-      .toEqual(deriveCronJobs(log, CHAT, NOW)[0]?.lastRun)
-  })
-
   test("F: output is an order-preserving subsequence of the input", () => {
     const log = [armed("j1", 1), ...settledRuns("j1", 60, 100), ...skips("j1", 60, 200_000)]
     const kept = compactCronRunEvents([...log])

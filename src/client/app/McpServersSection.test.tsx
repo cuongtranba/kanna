@@ -263,6 +263,22 @@ describe("McpServersSection — OAuth sign-in redirect", () => {
     await cleanup()
   })
 
+  test("switching OAuth off drops the sign-in in progress, so switching it back on starts clean", async () => {
+    const { container, cleanup } = await mount(startingSignIn(true))
+    await clickText(container, "Authenticate")
+    expect(container.textContent).toContain("Waiting for the provider to send you back")
+
+    const toggle = () => act(async () => {
+      container.querySelector<HTMLInputElement>('input[aria-label="Enable OAuth"]')?.click()
+    })
+    await toggle()
+    await toggle()
+
+    expect(container.textContent).toContain("Authenticate")
+    expect(container.textContent).not.toContain("Waiting for the provider")
+    await cleanup()
+  })
+
   test("when Kanna cannot listen on the callback port, the paste box shows at once and says why", async () => {
     const { container, cleanup } = await mount(startingSignIn(false))
     await clickText(container, "Authenticate")

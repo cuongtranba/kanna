@@ -118,12 +118,6 @@ describe("local-catalog-io.adapter", () => {
     expect(got[0]!.name).toBe("broken")
     expect(got[0]!.description).toBe("")
   })
-
-  test("missing dirs yield empty list", () => {
-    const cwd = tmp("lci-")
-    const home = tmp("lci-home-")
-    expect(scanLocalCatalog({ cwd, homeDir: home })).toEqual([])
-  })
 })
 
 

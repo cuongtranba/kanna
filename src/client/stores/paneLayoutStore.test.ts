@@ -12,9 +12,9 @@ describe("paneLayoutStore", () => {
   beforeEach(reset)
 
   test("openTab adds a tab and focuses it", () => {
+    s().openTab({ kind: "chat", chatId: "c1" })
     s().openTab({ kind: "terminal", terminalId: "t1" })
-    const layout = s().getLayout()
-    expect(findPaneContainingTab(layout.root, "terminal_2_t1")).not.toBeNull()
+    expect(collectPanes(s().getLayout().root)[0]?.focusedTabId).toBe("terminal_2_t1")
   })
 
   test("opening chat twice does not create a second chat tab", () => {
@@ -273,13 +273,14 @@ describe("paneLayoutStore keyboard commands", () => {
   })
 
   test("the keyboard commands ignore a workspace with nothing focused", () => {
-    const layout = s().getLayout()
-    expect(layout.focusedPaneId).not.toBeNull()
+    twoPanes()
+    usePaneLayoutStore.setState({ layout: { ...s().getLayout(), focusedPaneId: null } })
+    const unfocused = s().getLayout()
 
-    s().focusAdjacentPane("down")
+    s().focusAdjacentPane("right")
     s().cycleFocusedPaneTab(1)
     s().splitFocusedPane("bottom")
-    expect(collectPanes(s().getLayout().root).length).toBeGreaterThanOrEqual(1)
+    expect(s().getLayout()).toBe(unfocused)
   })
 
   test("reopening the Settings page with another section retargets the single settings tab", () => {

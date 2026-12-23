@@ -8,10 +8,8 @@ import {
 const base = { availableWidth: 800, tabCount: 3, actionsWidth: 60 }
 
 describe("computeTabStripLayout", () => {
-  test("gives every tab the same width", () => {
-    const layout = computeTabStripLayout(base)
-    expect(layout.tabWidth).toBeGreaterThan(0)
-    expect(Number.isInteger(layout.tabWidth)).toBe(true)
+  test("rounds the width to a whole pixel", () => {
+    expect(computeTabStripLayout({ ...base, tabCount: 7 }).tabWidth).toBe(106)
   })
 
   test("caps a roomy strip so two tabs do not become enormous", () => {

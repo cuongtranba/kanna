@@ -356,14 +356,16 @@ describe("UpdateRestartRuntime", () => {
     expect(r.getSnapshot().phase).toBe("idle")
   })
 
-  test("close cancels polling", () => {
+  test("close cancels polling", async () => {
     storage.setItem("kanna:ui-update-restart", "awaiting_server_ready")
     const r = new UpdateRestartRuntime(
       { storage, dom, timer, onSnapshot: () => {} },
       { isServerReady: async () => true },
     )
     r.close()
+    for (let i = 0; i < 5; i++) await Promise.resolve()
     expect(dom.reloaded).toBe(0)
+    expect(r.getSnapshot().phase).toBe("awaiting_server_ready")
   })
 
   test("emits snapshot on update_status_changed", () => {

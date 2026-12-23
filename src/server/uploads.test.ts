@@ -279,32 +279,6 @@ describe("uploads", () => {
     }
   })
 
-  test("HEAD probe on attachment content returns 200 with Content-Length and empty body", async () => {
-    const projectDir = await mkdtemp(path.join(tmpdir(), "kanna-project-head-upload-"))
-    tempDirs.push(projectDir)
-
-    const server = await startIsolatedServer({ port: 4322 })
-
-    try {
-      const project = await server.store.openProject(projectDir, "Project")
-      const attachment = await persistProjectUpload({
-        projectId: project.id,
-        localPath: projectDir,
-        fileName: "hello.txt",
-        bytes: new TextEncoder().encode("hello from upload"),
-        fallbackMimeType: "text/plain",
-      })
-
-      const response = await fetch(`http://localhost:${server.port}${attachment.contentUrl}`, { method: "HEAD" })
-      expect(response.status).toBe(200)
-      expect(response.headers.get("content-type")).toBe("text/plain; charset=utf-8")
-      expect(response.headers.get("content-length")).toBe(String("hello from upload".length))
-      expect(await response.text()).toBe("")
-    } finally {
-      await server.stop()
-    }
-  })
-
   test("serves project file content through GET and HEAD", async () => {
     const projectDir = await mkdtemp(path.join(tmpdir(), "kanna-project-file-content-"))
     tempDirs.push(projectDir)

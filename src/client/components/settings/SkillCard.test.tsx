@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
+import { AvailabilityPill } from "#client/components/settings/PackageUpdateBadge.tsx"
 import { InstalledSkillCard } from "#client/components/settings/SkillCard.tsx"
 import type { InstalledSkillSummary } from "#shared/types.ts"
 import type { PackageUpdateEntry } from "#shared/packages/types.ts"
@@ -97,8 +98,8 @@ describe("InstalledSkillCard", () => {
     const html = renderToStaticMarkup(
       <InstalledSkillCard skill={SKILL} packageEntry={makeEntry()} uninstalling={false} applying={false} onUninstall={noop} onUpdate={noop} />
     )
-    expect(html).not.toContain("Up to date")
     expect(html).not.toContain(">Update<")
+    expect(renderToStaticMarkup(<AvailabilityPill availability="up_to_date" />)).toBe("")
   })
 
   test("names the pin so a pinned card explains its own version", () => {

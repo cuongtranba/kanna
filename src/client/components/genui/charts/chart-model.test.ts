@@ -81,6 +81,12 @@ test("a part-to-whole chart folds the tail into Other and refuses negative slice
   expect(negative.ok).toBe(false)
 })
 
+function lineDashOf(spec: ReturnType<typeof buildVChartSpec>, role: string): number[] {
+  const dash = "line" in spec ? spec.line?.style?.lineDash : undefined
+  if (typeof dash !== "function") throw new Error("the line has no per-row dash")
+  return dash({ role }, {}) ?? []
+}
+
 test("a comparison is drawn as a muted dashed series and a single series gets no legend", () => {
   const compared = model({ chart: "line", metrics: ["revenue"], dimension: "month" }, SALES, { metrics: ["revenue"], groupBy: ["month"], period: "2026-08", compare: "previous-period" })
   const spec = buildVChartSpec(compared, THEME)
@@ -92,6 +98,9 @@ test("a comparison is drawn as a muted dashed series and a single series gets no
       expect.objectContaining({ series: "revenue::compare", role: "compare" }),
     ]) }],
   })
+
+  expect(lineDashOf(spec, "compare").length).toBeGreaterThan(0)
+  expect(lineDashOf(spec, "series")).toEqual([])
 
   const single = buildVChartSpec(model({ chart: "line", metrics: ["revenue"], dimension: "month" }, SALES, { metrics: ["revenue"], groupBy: ["month"] }), THEME)
   expect(single.legends).toMatchObject({ visible: false })

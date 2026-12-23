@@ -1,6 +1,6 @@
 ---
 id: adr-20260805-loop-chunk-label
-c3-seal: ccce50389a66433205e349ba942b2cab33cbb554572ef4afe69dd3dc13d8cb6e
+c3-seal: 1281e8afd2b4113d67972343ea46740302997a4274789b2ba4c7f5f804523efe
 title: loop-chunk-label
 type: adr
 goal: 'Make each row of the Loop Progress panel read as the chunk it worked on, instead of the identical server-rendered boilerplate that opens every loop delegation prompt. Two channels: the orchestrator names the chunk in a `[chunk: …]` marker at the head of the worker prompt, and — when it does not — the host reads the chunk deterministically from the plan''s `## Next chunk`. The second channel requires `KannaMcpArgs.getArmedLoop`, which was declared and consumed but never passed by any caller, so wire it end-to-end; that repair also un-hides `run_verify` and stops a worktree loop resolving its tracking file against the chat cwd.'
@@ -55,7 +55,7 @@ The label override enters through `delegateRun({label})` → `spawnRun`, which f
 | Check | Result |
 | --- | --- |
 | bun test --conditions production src/shared/loop-progress.test.ts | 17 pass — marker parse, unsubstituted-placeholder rejection, chunkLabelFromSection over a real ## Next chunk, DONE → empty |
-| bun test --conditions production src/server/kanna-mcp.test.ts | 58 pass — incl. 4 new: plan fallback labels a loop delegation chunk 4; substituted marker wins; legacy loop with trackingFileRel: null yields no label and no error; no armed loop leaves ad-hoc delegations untouched |
+| bun test --conditions production src/server/kanna-mcp.test.ts | 58 pass — incl. 4 new: plan fallback labels a loop delegation chunk 4; substituted marker wins; legacy loop with trackingFileRel: null yields no label and no error; no armed loop leaves ad-hoc delegations untouched. Those tests are since removed; delegate-subagent.test.ts now covers the label rule |
 | bun test --conditions production src/server/kanna-mcp-tools/delegate-subagent.test.ts | 13 pass — incl. a throwing resolver that must not fail the delegation |
 | bun test --conditions production src/server/loop-template.test.ts src/server/auto-continue/read-model.test.ts | 74 pass — rendered prompt carries the marker; deriveLoopState replays a legacy loop_armed as trackingFileRel: null |
 | bun run test | 4897 pass, 2 skip, 0 fail |

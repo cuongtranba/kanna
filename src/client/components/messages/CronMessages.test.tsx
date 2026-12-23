@@ -88,6 +88,7 @@ describe("CronArmedMessage", () => {
         }}
       />,
     )
+    expect(html).toContain(new Date(fire1).toLocaleString())
     expect(html).toContain(new Date(fire2).toLocaleString())
     expect(html).toContain(new Date(fire3).toLocaleString())
   })

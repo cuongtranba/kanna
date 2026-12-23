@@ -87,7 +87,7 @@ describe("buildLayoutFromLegacy", () => {
     }
   })
 
-  test("survives nonsense sizes", () => {
+  test("falls back to the default proportions for nonsense sizes", () => {
     const layout = buildLayoutFromLegacy(
       legacy({
         terminals: [{ id: "t1" }, { id: "t2" }],
@@ -97,8 +97,11 @@ describe("buildLayoutFromLegacy", () => {
         changesSizePercent: 999,
       }),
     )
-    const total = layout.root.kind === "group" ? layout.root.sizes.reduce((a, b) => a + b, 0) : 1
-    expect(total).toBeCloseTo(1, 6)
+    if (layout.root.kind !== "group") throw new Error("expected the changes pane beside the workspace")
+    const [workspace] = layout.root.children
+    if (workspace?.kind !== "group") throw new Error("expected the terminals under the chat")
+    expect(layout.root.sizes[1]).toBeCloseTo(0.33, 6)
+    expect(workspace.sizes[0]).toBeCloseTo(0.68, 6)
     expect(tabKinds(layout).filter((kind) => kind === "terminal")).toHaveLength(2)
   })
 

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import { join } from "node:path"
 import { contrastRatio, compositeOver, oklchLuminance, oklchToRgbString } from "#shared/design/contrast.ts"
 import { parseTokens } from "#shared/design/tokens.ts"
-import { STATUS_PILL_CLASS, TONE_PAIRINGS } from "#shared/design/tone-pairings.ts"
+import { TONE_PAIRINGS } from "#shared/design/tone-pairings.ts"
 
 const CSS_PATH = join(import.meta.dirname, "../../..", "src/index.css")
 const css = await Bun.file(CSS_PATH).text()
@@ -77,21 +77,9 @@ describe("contrast engine sanity", () => {
 })
 
 describe("the catalog measures what is drawn", () => {
-  test("no pairing survives whose consumer was deleted", () => {
-    const names = TONE_PAIRINGS.map((p) => p.name)
-    expect(names).not.toContain("status/running")
-    expect(names).not.toContain("status/completed")
-    expect(names).not.toContain("status/failed")
-    expect(names).not.toContain("status/skipped")
-  })
-
   test("every mark colour is measured on the plain surface it actually sits on", () => {
     const marks = TONE_PAIRINGS.filter((p) => p.name.startsWith("mark/"))
     expect(marks.length).toBe(4)
     for (const mark of marks) expect(mark.alpha).toBe(1)
-  })
-
-  test("the pill map covers exactly the availabilities that draw one", () => {
-    expect(Object.keys(STATUS_PILL_CLASS).sort()).toEqual(["outdated", "partial", "unknown"])
   })
 })

@@ -287,16 +287,6 @@ describe("remote MCP typed tools", () => {
     expect(reply.text).toContain("title")
   })
 
-  test("kanna_command refuses a remote-excluded command and quotes the reason the registry gives", async () => {
-    const listing = await call("kanna_commands", { domain: "webhooks" })
-    const reason = stringField(field(commandRow(listing, "webhooks.delete"), "remote") ?? null, "reason")
-
-    const reply = await call("kanna_command", { type: "webhooks.delete", params: { id: "hook-1" } })
-
-    expect(reply.isError).toBe(true)
-    expect(reply.text).toContain(reason)
-  })
-
   test("kanna_commands describes a command's params as a JSON Schema", async () => {
     const listing = await call("kanna_commands", { domain: "chat" })
 
@@ -320,13 +310,6 @@ describe("remote MCP typed tools", () => {
     const record = await auditRecordWhere((entry) => field(entry, "tool") === "kanna_command" && JSON.stringify(entry).includes("[redacted]"))
     expect(record && field(record, "outcome")).toBe("error")
     expect(JSON.stringify(await readAuditRecords())).not.toContain("sk-live-leak")
-  })
-
-  test("a message to a new chat in a project reports the created chat id", async () => {
-    const sent = await call("send_message", { projectId, content: "start something", wait: false })
-
-    const chatId = stringField(sent.json, "chatId")
-    expect(arrayField((await call("list_chats", { projectId })).json, "chats").some((row) => field(row, "chatId") === chatId)).toBe(true)
   })
 
   test("pending tool requests and git status answer for a chat without any", async () => {

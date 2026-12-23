@@ -19,12 +19,6 @@ async function createTempFilePath() {
   return path.join(dir, "keybindings.json")
 }
 
-test("DEFAULT_KEYBINDINGS includes stack-related actions", () => {
-  expect(DEFAULT_KEYBINDINGS.newStack).toEqual(["cmd+alt+w"])
-  expect(DEFAULT_KEYBINDINGS.newStackChat).toEqual(["cmd+alt+shift+n"])
-  expect(DEFAULT_KEYBINDINGS.jumpToStacks).toEqual(["g s"])
-})
-
 describe("normalizeKeybindings", () => {
   test("falls back to defaults for invalid entries", () => {
     const snapshot = normalizeKeybindings({

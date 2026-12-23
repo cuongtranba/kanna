@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { ChangelogSection } from "#client/app/ChangelogSection.tsx"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { formatPublishedDate } from "#client/lib/changelog.ts"
 import type { UpdateSnapshot } from "#shared/types.ts"
 
@@ -57,9 +58,7 @@ describe("ChangelogSection", () => {
       />
     )
 
-    expect(html).not.toContain("You are currently running this version of Kanna.")
     expect(html).toContain("Current")
-    expect(html).toContain("Update")
     expect(html).toContain("Update")
     expect(html).toContain("v0.8.1")
     expect(html).toContain("Better cursor color")
@@ -68,7 +67,6 @@ describe("ChangelogSection", () => {
     expect(html).toContain("Prerelease")
     expect(html).toContain("No release notes were provided.")
     expect(html).toContain(formatPublishedDate("2026-03-19T16:53:08Z"))
-    expect(html).not.toContain("View on GitHub")
   })
 
   test("renders an error state with retry action", () => {
@@ -114,8 +112,8 @@ describe("ChangelogSection", () => {
     expect(html).not.toContain(">Update<")
   })
 
-  test("disables the update action while updating", () => {
-    const html = renderToStaticMarkup(
+  test("disables the update and re-deploy actions while updating", async () => {
+    const { container, cleanup } = await renderClientMarkup(
       <ChangelogSection
         status="success"
         releases={SAMPLE_RELEASES}
@@ -131,8 +129,13 @@ describe("ChangelogSection", () => {
         onForceReload={() => {}}
       />
     )
-
-    expect(html).toContain("disabled")
-    expect(html).toContain("Updating")
+    try {
+      const buttons = [...container.querySelectorAll("button")]
+      const isDisabled = (text: string) => buttons.find((button) => button.textContent?.startsWith(text))?.disabled
+      expect(isDisabled("Updating")).toBe(true)
+      expect(isDisabled("Re-deploy")).toBe(true)
+    } finally {
+      await cleanup()
+    }
   })
 })

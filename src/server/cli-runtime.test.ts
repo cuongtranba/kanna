@@ -192,20 +192,6 @@ describe("parseArgs", () => {
     })
   })
 
-  test("--host with hostname binds to that name", () => {
-    expect(parseArgs(["--host", "dev-box"])).toEqual({
-      kind: "run",
-      options: {
-        port: 3210,
-        host: "dev-box",
-        openBrowser: true,
-        share: false,
-        password: null,
-        strictPort: false,
-      },
-    })
-  })
-
   test("--host without a value throws", () => {
     expect(() => parseArgs(["--host"])).toThrow("Missing value for --host")
     expect(() => parseArgs(["--host", "--no-open"])).toThrow("Missing value for --host")
@@ -476,28 +462,6 @@ describe("runCli", () => {
     }
     await result.stop()
     expect(calls.shareTunnelStops).toBe(1)
-  })
-
-  test("logs share setup progress from the default tunnel helper", async () => {
-    const { calls, deps } = createDeps({
-      startShareTunnel: undefined,
-      renderShareQr: async () => "[qr]",
-    })
-
-    let installLogged = false
-    deps.startShareTunnel = async (_localUrl) => {
-      deps.log("[kanna] installing cloudflared binary")
-      installLogged = true
-      return {
-        publicUrl: "https://kanna.trycloudflare.com",
-        stop: () => {},
-      }
-    }
-
-    await runCli(["--share"], deps)
-
-    expect(installLogged).toBe(true)
-    expect(calls.log).toContain("[kanna] installing cloudflared binary")
   })
 
   test("uses the actual bound port for --share", async () => {

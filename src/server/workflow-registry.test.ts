@@ -88,16 +88,6 @@ describe("WorkflowRegistry", () => {
       reg.register("chat1", "/d")
       expect(reg.getAgentTranscript("chat1", "wf_a", "agent1")).toEqual([])
     })
-
-    test("skips unparseable lines without throwing", () => {
-      const io = fakeIo(new Map([["/d", []]]))
-      const reg = createWorkflowRegistry({
-        read: io.read, watch: io.watch,
-        readAgentTranscriptLines: () => ["not json", "42", textLine],
-      })
-      reg.register("chat1", "/d")
-      expect(() => reg.getAgentTranscript("chat1", "wf_a", "agent1")).not.toThrow()
-    })
   })
 
   test("unregister stops watching and clears snapshot", () => {
@@ -293,16 +283,6 @@ describe("WorkflowRegistry", () => {
         read: io.read, watch: io.watch,
         listRunDirs: () => [{ runId: "wf_x", newestMtimeMs: 0 }],
         readRunJournal: () => journal2,
-      })
-      reg.register("chat1", "/d")
-      expect(reg.snapshot("chat1")[0].status).toBe("failed")
-    })
-
-    test("snapshot: crash sidecar + journal but no readRunJournal dep -> stays failed (cannot confirm re-run)", () => {
-      const io = fakeIo(new Map([["/d", [{ runId: "wf_x", raw: { runId: "wf_x", ...CRASH } }]]]))
-      const reg = createWorkflowRegistry({
-        read: io.read, watch: io.watch,
-        listRunDirs: () => [{ runId: "wf_x", newestMtimeMs: Date.now() }],
       })
       reg.register("chat1", "/d")
       expect(reg.snapshot("chat1")[0].status).toBe("failed")

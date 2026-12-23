@@ -18,8 +18,4 @@ export class OutputRing {
   tail(): string {
     return this.buf
   }
-
-  contains(needle: string): boolean {
-    return this.buf.includes(needle)
-  }
 }

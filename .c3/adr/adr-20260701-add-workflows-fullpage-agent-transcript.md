@@ -1,6 +1,6 @@
 ---
 id: adr-20260701-add-workflows-fullpage-agent-transcript
-c3-seal: b9057f2f8067d3ccfb586c5304789523b99d3a28b72685e2f5cd36d248ce8abf
+c3-seal: 839e1e1aac06ca0f6bfb3adf1f1fdb4e3db9352a2b086f86adfa24590d1c1e50
 title: add-workflows-fullpage-agent-transcript
 type: adr
 goal: 'Promote the read-only per-chat workflow status panel into a dedicated full-page `/workflows/:chatId` route with deep per-agent transcript drill-in. This adds a new read path to the `workflow-status` component (c3-229): a `WorkflowRegistry.getAgentTranscript(chatId, runId, agentId)` method backed by a new leaf IO adapter and a new `workflows.getAgentTranscript` WebSocket command, plus three new client/server files. It does NOT change the disk-watch read-model design, the snapshot/getRun contracts, or the c3-225 sole-event-source invariant.'
@@ -106,7 +106,7 @@ Extend c3-229 with a per-agent transcript read path and a full-page view rather 
 | --- | --- | --- |
 | Coupling to the HarnessEvent stream breaks the c3-225 invariant | getAgentTranscript parses disk lines directly and never imports the event pipeline | bun test src/server/workflow-registry.test.ts |
 | fs read leaks outside the adapter (seal breach) | The only fs call lives in workflow-agent-transcript-io.adapter.ts | bun run lint |
-| A corrupt/partial jsonl line aborts the whole read | try/catch per line; skip unparseable lines | src/server/workflow-registry.test.ts |
+| A corrupt/partial jsonl line aborts the whole read | try/catch per line; skip unparseable lines | src/server/agent-transcript-parse.test.ts |
 | Unstable store selector triggers a React render loop (#185) | selectRuns returns a stable EMPTY reference | src/client/app/WorkflowsPage.test.tsx |
 
 ## Verification

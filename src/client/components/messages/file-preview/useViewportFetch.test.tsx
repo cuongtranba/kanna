@@ -1,5 +1,5 @@
 import "#client/lib/testing/setupHappyDom.ts"
-import { describe, expect, test, beforeEach, afterEach, vi } from "vite-plus/test"
+import { describe, expect, test, beforeEach, afterEach } from "vite-plus/test"
 import { useRef, act } from "react"
 import { createRoot } from "react-dom/client"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
@@ -28,78 +28,77 @@ afterEach(() => {
   delete (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver
 })
 
-function Harness({ probe }: { probe: (state: ViewportFetchResult<string>) => void }) {
+type Fetcher = () => Promise<string>
+type Fetched = ViewportFetchResult<string>
+
+const fetchHello: Fetcher = async () => "hello"
+
+function Harness({ cacheKey = "k1", fetcher = fetchHello, probe }: { cacheKey?: string; fetcher?: Fetcher; probe: (state: Fetched) => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  const state = useViewportFetch({
-    ref,
-    enabled: true,
-    fetcher: async () => "hello",
-    cacheKey: "k1",
-  })
-  probe(state)
+  probe(useViewportFetch({ ref, enabled: true, fetcher, cacheKey }))
   return <div ref={ref} />
+}
+
+async function mountHarness(run: (harness: {
+  states: Fetched[]
+  render: (cacheKey: string, fetcher: Fetcher) => Promise<void>
+  scrollIntoView: () => Promise<void>
+}) => Promise<void>) {
+  const states: Fetched[] = []
+  const container = document.createElement("div")
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  try {
+    await run({
+      states,
+      render: (cacheKey, fetcher) => act(async () => {
+        root.render(<Harness cacheKey={cacheKey} fetcher={fetcher} probe={(state) => states.push(state)} />)
+      }),
+      scrollIntoView: () => act(async () => {
+        observerCallbacks.at(-1)?.([{ isIntersecting: true, target: container }])
+      }),
+    })
+  } finally {
+    await act(async () => { root.unmount() })
+    container.remove()
+  }
 }
 
 describe("useViewportFetch", () => {
   test("starts idle before intersection", async () => {
-    const states: Array<{ state: string }> = []
-    const probe = vi.fn((s: ViewportFetchResult<string>) => {
-      states.push({ state: s.state })
-    })
-    const result = await renderForLoopCheck(<Harness probe={probe} />)
+    const states: Fetched[] = []
+    const result = await renderForLoopCheck(<Harness probe={(state) => states.push(state)} />)
     expect(result.loopWarnings).toEqual([])
     expect(states[0]?.state).toBe("idle")
     await result.cleanup()
   })
 
-  test("returns memo-stable object across renders with same state", async () => {
-    const refs: ViewportFetchResult<string>[] = []
-    const probe = vi.fn((s: ViewportFetchResult<string>) => refs.push(s))
-    const result = await renderForLoopCheck(<Harness probe={probe} />)
-    expect(result.loopWarnings).toEqual([])
-    if (refs.length >= 2) {
-      expect(refs[0]).toBe(refs[1])
-    }
-    await result.cleanup()
+  test("returns the same object when a re-render changes nothing", async () => {
+    await mountHarness(async ({ states, render }) => {
+      await render("k1", fetchHello)
+      await render("k1", fetchHello)
+      expect(states).toHaveLength(2)
+      expect(states[1]).toBe(states[0])
+    })
   })
 
-  test("resets state to idle when cacheKey switches to an uncached key on the same mounted root", async () => {
-    function KeySwitchingHarness({ cacheKey, probe }: { cacheKey: string; probe: (s: ViewportFetchResult<string>) => void }) {
-      const ref = useRef<HTMLDivElement>(null)
-      const state = useViewportFetch({
-        ref,
-        enabled: true,
-        fetcher: async () => `payload-${cacheKey}`,
-        cacheKey,
-      })
-      probe(state)
-      return <div ref={ref} />
-    }
+  test("loads once in view, and drops the loaded data when cacheKey switches to an uncached key", async () => {
+    await mountHarness(async ({ states, render, scrollIntoView }) => {
+      await render("k1", async () => "payload-k1")
+      await scrollIntoView()
+      expect(states.at(-1)).toEqual({ state: "ready", data: "payload-k1", error: null })
 
-    const states: ViewportFetchResult<string>[] = []
-    const probe = vi.fn((s: ViewportFetchResult<string>) => states.push(s))
+      await render("k2", async () => "payload-k2")
+      expect(states.at(-1)).toEqual({ state: "idle", data: null, error: null })
+    })
+  })
 
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    try {
-      await act(async () => {
-        root.render(<KeySwitchingHarness cacheKey="k1" probe={probe} />)
-      })
-      const afterK1 = states[states.length - 1]
-      expect(afterK1?.state).toBe("idle")
-
-      await act(async () => {
-        root.render(<KeySwitchingHarness cacheKey="k2" probe={probe} />)
-      })
-      const afterK2 = states[states.length - 1]
-      expect(afterK2?.data).toBe(null)
-      expect(afterK2?.state).toBe("idle")
-    } finally {
-      await act(async () => {
-        root.unmount()
-      })
-      container.remove()
-    }
+  test("reports a failed fetch as an error", async () => {
+    await mountHarness(async ({ states, render, scrollIntoView }) => {
+      const failure = new Error("offline")
+      await render("k1", async () => { throw failure })
+      await scrollIntoView()
+      expect(states.at(-1)).toEqual({ state: "error", data: null, error: failure })
+    })
   })
 })

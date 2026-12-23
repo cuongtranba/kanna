@@ -177,7 +177,7 @@ describe("splitPane", () => {
 })
 
 describe("closeTab", () => {
-  test("focus moves to the tab on the right", () => {
+  test("closing a tab removes only that tab", () => {
     const next = closeTab(singlePane(), TB)
     expect(next).not.toBeNull()
     if (!next || next.root.kind !== "pane") return
