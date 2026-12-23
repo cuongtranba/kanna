@@ -1567,45 +1567,19 @@ describe("ws-router", () => {
     })
   })
 
-  test("loads older chat history pages", async () => {
-    const state = createEmptyState()
-    state.projectsById.set("project-1", {
-      id: "project-1",
-      localPath: "/tmp/project",
-      title: "Project",
-      createdAt: 1,
-      updatedAt: 1,
-    })
-    state.projectIdsByPath.set("/tmp/project", "project-1")
-    state.chatsById.set("chat-1", {
-      id: "chat-1",
-      projectId: "project-1",
-      title: "Chat",
-      createdAt: 1,
-      updatedAt: 1,
-      unread: false,
-      provider: null,
-      planMode: false,
-      sessionTokensByProvider: {},
-      sourceHash: null,
-      lastTurnOutcome: null,
-    })
+  test("loads the page of older chat history before the cursor, up to the limit", async () => {
+    const store = createTestEventStore(`/history-page-${randomUUID()}`)
+    await store.initialize()
+    const project = await store.openProject("/tmp/project")
+    const chat = await store.createChat(project.id)
+    for (let i = 0; i < 6; i++) {
+      await store.appendMessage(chat.id, { _id: `msg-${i}`, kind: "assistant_text", createdAt: i, text: `message ${i}` })
+    }
+    const newestPage = store.getRecentMessagesPage(chat.id, 2)
+    expect(newestPage.messages.map((entry) => entry._id)).toEqual(["msg-4", "msg-5"])
 
     const router = createWsRouter({
-      store: routerStore({
-        state,
-        getMessagesPageBefore: () => ({
-          messages: [{
-            _id: "msg-1",
-            kind: "assistant_text",
-            createdAt: 1,
-            text: "older message",
-          }],
-          hasOlder: false,
-          olderCursor: null,
-        }),
-        getChat: () => state.chatsById.get("chat-1") ?? null,
-      }) as never,
+      store: store as never,
       agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
       terminals: {
         getSnapshot: () => null,
@@ -1631,28 +1605,18 @@ describe("ws-router", () => {
         id: "history-1",
         command: {
           type: "chat.loadHistory",
-          chatId: "chat-1",
-          beforeCursor: "idx:100",
-          limit: 100,
+          chatId: chat.id,
+          beforeCursor: newestPage.olderCursor,
+          limit: 2,
         },
       })
     )
 
-    expect(ws.sent[0]).toEqual({
-      v: PROTOCOL_VERSION,
+    expect(ws.sent).toMatchObject([{
       type: "ack",
       id: "history-1",
-      result: {
-        messages: [{
-          _id: "msg-1",
-          kind: "assistant_text",
-          createdAt: 1,
-          text: "older message",
-        }],
-        hasOlder: false,
-        olderCursor: null,
-      },
-    })
+      result: { messages: [{ _id: "msg-2" }, { _id: "msg-3" }], hasOlder: true },
+    }])
   })
 
   test("marks chats read and rebroadcasts sidebar snapshots", async () => {
@@ -2467,107 +2431,6 @@ describe("ws-router", () => {
         userTitle: "Update not live yet",
         userMessage: "This update is still propagating. Try again in a few minutes.",
       },
-    })
-  })
-
-  test("routes discard diff file commands through the diff store and rebroadcasts chat snapshots", async () => {
-    const state = createEmptyState()
-    state.projectsById.set("project-1", {
-      id: "project-1",
-      localPath: "/tmp/project",
-      title: "Project",
-      createdAt: 1,
-      updatedAt: 1,
-    })
-    state.projectIdsByPath.set("/tmp/project", "project-1")
-    state.chatsById.set("chat-1", {
-      id: "chat-1",
-      projectId: "project-1",
-      title: "Chat",
-      createdAt: 1,
-      updatedAt: 1,
-      unread: false,
-      provider: null,
-      planMode: false,
-      sessionTokensByProvider: {},
-      sourceHash: null,
-      lastTurnOutcome: null,
-    })
-
-    const discardCalls: Array<{ projectPath: string; path: string }> = []
-    const diffStore = {
-      getSnapshot: () => ({ status: "ready" as const, files: [], defaultBranchName: "main", originRepoSlug: "acme/repo", aheadCount: 0, behindCount: 0, lastFetchedAt: undefined }),
-      refreshSnapshot: async () => false,
-      syncBranch: async () => ({ ok: true as const, action: "fetch" as const, snapshotChanged: false }),
-      generateCommitMessage: async () => ({ subject: "", body: "" }),
-      commitFiles: async () => ({ ok: true as const, mode: "commit_only" as const, pushed: false, snapshotChanged: false }),
-      discardFile: async (args: { projectPath: string; path: string }) => {
-        discardCalls.push(args)
-        return { snapshotChanged: true }
-      },
-      ignoreFile: async () => ({ snapshotChanged: false }),
-    }
-
-    const router = createWsRouter({
-      store: routerStore({
-        state,
-        getChat: (chatId: string) => state.chatsById.get(chatId) ?? null,
-        getProject: (projectId: string) => state.projectsById.get(projectId) ?? null,
-        getRecentChatHistory: () => ({ entries: [], hasOlder: false, olderCursor: null }),
-        getTunnelEvents: (_chatId: string) => [] as never[],
-      }) as never,
-      diffStore: diffStore as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
-    })
-    const ws = new FakeWebSocket()
-
-    router.handleOpen(ws as never)
-    router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "subscribe",
-        id: "chat-sub",
-        topic: { type: "chat", chatId: "chat-1" },
-      })
-    )
-
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "discard-1",
-        command: {
-          type: "chat.discardDiffFile",
-          chatId: "chat-1",
-          path: "app.txt",
-        },
-      })
-    )
-
-    expect(discardCalls).toEqual([{
-      projectPath: "/tmp/project",
-      path: "app.txt",
-    }])
-    expect(ws.sent).toContainEqual({
-      v: PROTOCOL_VERSION,
-      type: "ack",
-      id: "discard-1",
-      result: { snapshotChanged: true },
     })
   })
 
@@ -4025,12 +3888,11 @@ describe("settings.writeAppSettingsPatch auto-test", () => {
     const lastTest = await waitForLastTest(
       appSettings,
       entryId,
-      (lt) => lt.status !== "untested" && lt.status !== "pending",
+      (lt) => lt.status === "error" && lt.message.includes("/also/does/not/exist"),
       5_000,
     )
 
-    expect(lastTest.status).toBe("error")
-    expect((lastTest as { status: "error"; message: string }).message.toLowerCase()).toContain("command not found")
+    expect(lastTest).toMatchObject({ status: "error", message: "command not found: /also/does/not/exist" })
   }, 15_000)
 
   test("auto-test does NOT fire on setEnabled or setTestResult", async () => {

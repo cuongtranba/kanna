@@ -102,15 +102,17 @@ describe("handleDiffCommand", () => {
 
 
   test("chat.checkGitHubRepoAvailability — acks without project lookup", async () => {
-    const resolveSpy = vi.fn((chatId: string) => `/tmp/${chatId}`)
-    const deps = { ...makeDeps(), resolveChatRepoPath: resolveSpy }
+    const deps = {
+      ...makeDeps(),
+      resolveChatRepoPath: () => { throw new Error("the availability check must not look up a project") },
+    }
     const handled = await handleDiffCommand(
       deps,
       { type: "chat.checkGitHubRepoAvailability", chatId: "c1", owner: "my-org", name: "my-repo" },
       "r6",
     )
     expect(handled).toBe(true)
-    expect(resolveSpy).not.toHaveBeenCalled()
+    expect(deps.sent).toMatchObject([{ type: "ack", id: "r6", result: { available: true } }])
   })
 
 
@@ -132,6 +134,20 @@ describe("handleDiffCommand", () => {
     const handled = await handleDiffCommand(deps, { type: "chat.discardDiffFile", chatId: "c1", path: "src/foo.ts" }, "r8")
     expect(handled).toBe(true)
     expect(deps.broadcastCount).toBe(0)
+  })
+
+  test("chat.discardDiffFile — discards the file in the chat's repo, acks and broadcasts when snapshotChanged is true", async () => {
+    const discarded: Array<{ projectPath: string; path: string }> = []
+    const deps = makeDeps({
+      discardFile: async (args) => {
+        discarded.push(args)
+        return { snapshotChanged: true }
+      },
+    })
+    await handleDiffCommand(deps, { type: "chat.discardDiffFile", chatId: "c1", path: "src/foo.ts" }, "r8b")
+    expect(discarded).toEqual([{ projectPath: "/tmp/c1", path: "src/foo.ts" }])
+    expect(deps.sent).toMatchObject([{ type: "ack", id: "r8b", result: { snapshotChanged: true } }])
+    expect(deps.broadcastCount).toBe(1)
   })
 
   test("chat.ignoreDiffFile — broadcasts when snapshotChanged is true", async () => {

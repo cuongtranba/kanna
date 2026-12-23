@@ -55,13 +55,14 @@ describe("project.listPaths", () => {
     expect(names).toContain("src/")
   })
 
-  test("ranks by the query and honours the limit", async () => {
+  test("returns only paths matching the query, up to the limit", async () => {
     const { projectDir, run } = await openProject()
+    await writeFile(path.join(projectDir, "alpha.txt"), "")
     for (let i = 0; i < 5; i++) await writeFile(path.join(projectDir, `file-${i}.txt`), "")
 
     const names = pathsOf(await run({ type: "project.listPaths", projectId: "project-1", query: "file", limit: 2 }))
 
-    expect(names.length).toBe(2)
+    expect(names).toEqual(["file-0.txt", "file-1.txt"])
   })
 })
 

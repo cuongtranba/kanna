@@ -21,9 +21,11 @@ stays the store of record; the bus persists nothing.
   entries bypass `commit`. Do not wire the bus into `emitStateChange` (a UI
   broadcast signal with no payload, ~40 call sites) or the registries'
   `subscribe()` sets (no event, and several are single-slot).
-- **The slot is set AFTER `store.initialize()` resolves** (`createStoreBus`,
-  called from `server.ts`), so boot replay publishes nothing. Setting it earlier replays the whole history
-  into every subscriber on each restart; `event-store-tap.test.ts` pins it.
+- **Boot replay publishes nothing.** `EventStore` folds replayed events through
+  `foldEvent`, which never calls the tap; only a committed event reaches it, so
+  the tap may be attached before or after `store.initialize()`. Tapping the
+  replay would send the whole history to every subscriber on each restart;
+  `event-store-tap.test.ts` pins it.
 - **`publish` is synchronous and never throws.** The in-memory bus
   (`in-memory-service-bus.ts`) guards every subscriber and mirror call: a
   failure is logged, counted (`kanna_bus_handler_errors_total`) and never

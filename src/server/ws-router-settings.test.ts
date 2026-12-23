@@ -18,10 +18,11 @@ function makeSnapshot(): AppSettingsSnapshot {
   return defaultAppSettingsSnapshot()
 }
 
-async function makeDeps(tmpDir: string): Promise<SettingsCommandDeps & { sent: unknown[] }> {
+async function makeDeps(tmpDir: string): Promise<SettingsCommandDeps & { sent: unknown[]; deletedSubagentIds: string[] }> {
   const kb = new KeybindingsManager(path.join(tmpDir, "keybindings.json"))
   const snapshot = makeSnapshot()
   const sent: unknown[] = []
+  const deletedSubagentIds: string[] = []
 
   return {
     keybindings: kb,
@@ -33,7 +34,7 @@ async function makeDeps(tmpDir: string): Promise<SettingsCommandDeps & { sent: u
       setClaudeAuth: async () => snapshot,
       createSubagent: async () => ({ id: "s1", name: "Test" }) as unknown as Subagent,
       updateSubagent: async () => ({ id: "s1", name: "Test" }) as unknown as Subagent,
-      deleteSubagent: async () => {},
+      deleteSubagent: async (id) => { deletedSubagentIds.push(id) },
     },
     resolvedAnalytics: { track: vi.fn(() => {}) },
     resolvedLlmProvider: {
@@ -45,6 +46,7 @@ async function makeDeps(tmpDir: string): Promise<SettingsCommandDeps & { sent: u
     skillLockPath: path.join(tmpDir, "no-skill-lock.json"),
     send: (envelope) => { sent.push(envelope) },
     sent,
+    deletedSubagentIds,
   }
 }
 
@@ -92,7 +94,7 @@ describe("handleSettingsCommand", () => {
     }
   })
 
-  test("subagent.delete → acks ok", async () => {
+  test("subagent.delete → deletes the named subagent and acks ok", async () => {
     const tmpD = await mkdtemp(path.join(tmpdir(), "ws-settings-test-"))
     try {
       const deps = await makeDeps(tmpD)
@@ -100,6 +102,7 @@ describe("handleSettingsCommand", () => {
       expect(handled).toBe(true)
       const ack = deps.sent[0] as { result: { ok: boolean } }
       expect(ack.result.ok).toBe(true)
+      expect(deps.deletedSubagentIds).toEqual(["s1"])
     } finally {
       await rm(tmpD, { recursive: true, force: true })
     }

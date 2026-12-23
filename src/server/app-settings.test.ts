@@ -830,12 +830,17 @@ describe("subagent CRUD", () => {
     mgr.dispose()
   })
 
-  test("delete is idempotent on missing id", async () => {
+  test("deleteSubagent removes only the subagent it names", async () => {
     const filePath = await createTempFilePath()
     const mgr = trackManager(new AppSettingsManager(filePath))
     await mgr.initialize()
+    const doomed = await mgr.createSubagent(baseInput({ name: "doomed" }))
+    const kept = await mgr.createSubagent(baseInput({ name: "kept" }))
+    if (!("id" in doomed) || !("id" in kept)) throw new Error("setup failed")
 
-    await expect(mgr.deleteSubagent("nope")).resolves.toBeUndefined()
+    await mgr.deleteSubagent(doomed.id)
+
+    expect(mgr.getSnapshot().subagents.map((subagent) => subagent.id)).toEqual([kept.id])
     mgr.dispose()
   })
 
@@ -1118,6 +1123,7 @@ describe("customMcpServers — load + normalize", () => {
     const mgr = trackManager(new AppSettingsManager(filePath))
     await mgr.initialize()
     expect(mgr.getSnapshot().customMcpServers).toEqual([])
+    expect(mgr.getSnapshot().warning).toContain("stdio command missing")
     mgr.dispose()
   })
 
@@ -1245,14 +1251,20 @@ describe("customMcpServers — CRUD patches", () => {
     mgr.dispose()
   })
 
-  test("create ws with ws:// scheme accepted", async () => {
+  test("create ws accepts both ws:// and wss:// URLs", async () => {
     const filePath = await createTempFilePath()
     const mgr = trackManager(new AppSettingsManager(filePath))
     await mgr.initialize()
     await mgr.writePatch({
-      customMcpServers: { create: { name: "wsx", transport: "ws", url: "wss://example.com/mcp", headers: {} } },
+      customMcpServers: { create: { name: "plain", transport: "ws", url: "ws://example.com/mcp", headers: {} } },
     })
-    expect(mgr.getSnapshot().customMcpServers).toHaveLength(1)
+    await mgr.writePatch({
+      customMcpServers: { create: { name: "secure", transport: "ws", url: "wss://example.com/mcp", headers: {} } },
+    })
+    expect(mgr.getSnapshot().customMcpServers).toMatchObject([
+      { name: "plain", url: "ws://example.com/mcp" },
+      { name: "secure", url: "wss://example.com/mcp" },
+    ])
     mgr.dispose()
   })
 
