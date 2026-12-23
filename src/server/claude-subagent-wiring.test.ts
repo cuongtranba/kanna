@@ -123,11 +123,11 @@ describe("buildClaudeSubagentStarter", () => {
     expect(typeof starter).toBe("function")
   })
 
-  test("calls startClaudeSessionFn with merged mcpServers", async () => {
-    let capturedArgs: unknown = null
+  test("a subagent session gets the user's MCP servers together with their OAuth bearers", async () => {
+    let started: Parameters<SubagentWiringDeps["startClaudeSessionFn"]>[0] | undefined
     const deps = makeDeps({
       startClaudeSessionFn: async (a) => {
-        capturedArgs = a
+        started = a
         return {} as never
       },
       getEnabledCustomMcpServers: () => [{ id: "s1", name: "server1", transport: "stdio", command: "npx", args: [], env: {}, disabled: false }] as never,
@@ -146,11 +146,8 @@ describe("buildClaudeSubagentStarter", () => {
       onToolRequest: async () => null,
     } as never)
 
-    expect(capturedArgs).not.toBeNull()
-    const args = capturedArgs as Record<string, unknown>
-    expect(Array.isArray(args.customMcpServers)).toBe(true)
-    expect((args.customMcpServers as unknown[]).length).toBe(1)
-    expect(args.oauthBearers).toBeInstanceOf(Map)
+    expect(started?.customMcpServers?.map((server) => server.id)).toEqual(["s1"])
+    expect([...(started?.oauthBearers ?? [])]).toEqual([["s1", "bearer-token"]])
   })
 
   test("a subagent session gets the configured auto-compact window", async () => {

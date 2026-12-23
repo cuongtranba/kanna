@@ -268,7 +268,7 @@ describe("claudeToolOptions", () => {
     const { tools, disallowedTools } = claudeToolOptions({ pathConfined: true, loopBlocked: [] })
     expect(tools).toEqual({ type: "preset", preset: "claude_code" })
     expect(disallowedTools).toEqual(expect.arrayContaining(["LSP", "Monitor", ...KANNA_OWNED]))
-    expect(disallowedTools).not.toEqual(expect.arrayContaining(["Read", "Edit", "Write", "Bash"]))
+    expect(["Read", "Edit", "Write", "Bash"].filter((tool) => disallowedTools?.includes(tool))).toEqual([])
   })
 
   test("a chat that is not path-confined keeps LSP and Monitor", () => {

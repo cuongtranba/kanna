@@ -113,6 +113,21 @@ describe("OAuthTokenPool.markLimited", () => {
     pool.markLimited("a", 9999)
     expect(updates).toEqual([{ id: "a", patch: { status: "limited", limitedUntil: 9999 } }])
   })
+
+  test("once the limit resets, the token no longer counts the chat that hit it", () => {
+    let store = [tok("a", { maxConcurrent: 1 })]
+    let now = 1000
+    const pool = new OAuthTokenPool(
+      () => store,
+      (id, patch) => { store = store.map((t) => t.id === id ? { ...t, ...patch } : t) },
+      () => now,
+    )
+    expect(pool.pickActive("chat-1")?.id).toBe("a")
+    pool.markLimited("a", 2000)
+    expect(pool.pickActive("chat-2")).toBe(null)
+    now = 2001
+    expect(pool.pickActive("chat-2")?.id).toBe("a")
+  })
 })
 
 describe("OAuthTokenPool.markUsed", () => {
@@ -235,20 +250,6 @@ describe("OAuthTokenPool reservations (concurrent sessions)", () => {
     expect(pool.pickActive("chat-3")).toBe(null)
     pool.release("chat-1")
     expect(pool.pickActive("chat-3")?.id).toBe("a")
-  })
-
-  test("markLimited drops the reservation on the limited token", () => {
-    let store = [tok("a"), tok("b")]
-    const pool = new OAuthTokenPool(
-      () => store,
-      (id, patch) => { store = store.map((t) => t.id === id ? { ...t, ...patch } : t) },
-      () => 1000,
-    )
-    pool.pickActive("chat-1")
-    pool.markLimited("a", 9999)
-    expect(pool.pickActive("chat-2")?.id).toBe("b")
-    pool.markLimited("b", 9999)
-    expect(pool.pickActive("chat-1")).toBe(null)
   })
 
   test("concurrent rate-limit hit on different tokens: each chat keeps own picks; no double-rotate", () => {

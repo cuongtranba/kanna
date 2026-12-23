@@ -2917,18 +2917,6 @@ describe("CodexAppServerManager developer_instructions", () => {
     expect(lastTurnStart(process)?.params.collaborationMode).toBeUndefined()
   })
 
-  test("codex usage snapshot includes computed cost from model price", () => {
-    const snap = normalizeCodexTokenUsage(
-      {
-        tokenUsage: {
-          last_token_usage: { input_tokens: 1_000_000, output_tokens: 0, total_tokens: 1_000_000 },
-          model_context_window: 400000,
-        },
-      } as never,
-      () => ({ inputPerMTok: 1.25, outputPerMTok: 10 }),
-    )
-    expect(snap?.costUsd).toBeCloseTo(1.25, 6)
-  })
 
   test("codex snapshot omits cost when resolver returns null", () => {
     const snap = normalizeCodexTokenUsage(

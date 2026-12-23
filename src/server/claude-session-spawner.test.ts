@@ -485,6 +485,19 @@ describe("spawnClaudeTurn", () => {
   })
 
   describe("session eviction", () => {
+    test("a /clear deferred while the session was busy takes effect on the next turn: the old session closes and a new one starts", async () => {
+      const closed: ClaudeSessionState[] = []
+      const deps = makeDeps({ closeClaudeSession: (_, session) => { closed.push(session) } })
+      const existingSession = makeSession()
+      existingSession.contextClearPending = true
+      deps.claudeSessions.set("chat-1", existingSession)
+
+      await spawnClaudeTurn(deps, makeArgs())
+
+      expect(closed).toEqual([existingSession])
+      expect(deps.claudeSessions.get("chat-1")).not.toBe(existingSession)
+    })
+
     test("evicts existing session and spawns fresh one when localPath changes", async () => {
       let closedSession: ClaudeSessionState | undefined
       const deps = makeDeps({

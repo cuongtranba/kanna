@@ -484,7 +484,7 @@ describe("normalizeCodexTokenUsage", () => {
     expect(snapshot!.inputTokens).toBe(600)
   })
 
-  test("computes costUsd via resolveTurnPrice", () => {
+  test("the turn cost charges both input and output tokens at the model price", () => {
     const notif = {
       tokenUsage: {
         last_token_usage: {
@@ -498,7 +498,7 @@ describe("normalizeCodexTokenUsage", () => {
       inputPerMTok: 3,
       outputPerMTok: 15,
     } as never))
-    expect(snapshot!.costUsd).toBeGreaterThan(0)
+    expect(snapshot?.costUsd).toBeCloseTo(0.00054, 9)
   })
 })
 
