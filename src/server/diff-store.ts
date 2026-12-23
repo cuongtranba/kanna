@@ -70,7 +70,6 @@ import type { DiffStoreCommitOpsDeps } from "#server/diff-store-commit-ops.ts"
 import type { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
 
 export { runGit, formatGitFailure, extractGitHubRepoSlug, fetchGitHubPullRequests, fetchGitHubReleases }
-export { appendGitIgnoreEntry } from "#server/diff-store-parse.ts"
 
 export class DiffStore {
   private readonly states = new Map<string, StoredChatDiffState>()

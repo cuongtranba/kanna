@@ -109,10 +109,6 @@ export function backgroundTaskLaunchesFromToolResult<T>(content: T): BackgroundT
   return launches
 }
 
-export function backgroundTaskIdsFromToolResult<T>(content: T): string[] {
-  return backgroundTaskLaunchesFromToolResult(content).map((l) => l.id)
-}
-
 export function toolCallDescription(tool: NormalizedToolCall): string | null {
   if (tool.toolKind === "bash") {
     const description = tool.input.description ?? tool.input.command

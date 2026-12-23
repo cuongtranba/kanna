@@ -124,9 +124,8 @@ describe("cardBranchName", () => {
   })
 
   test("truncates a very long title without leaving a dangling separator", () => {
-    const branch = cardBranchName("abcd1234", "a".repeat(200), "9")
-    expect(branch.length).toBeLessThanOrEqual("card/9-".length + 48)
-    expect(branch.endsWith("-")).toBe(false)
+    const branch = cardBranchName("abcd1234", `${"a".repeat(47)} tail`, "9")
+    expect(branch).toBe(`card/9-${"a".repeat(47)}`)
   })
 
   test("survives a title with no usable characters", () => {

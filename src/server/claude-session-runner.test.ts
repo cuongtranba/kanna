@@ -944,9 +944,11 @@ describe("runClaudeSession", () => {
   test("entries during an active Kanna turn never arm selfWakeActive", async () => {
     const session = makeSession()
     session.pendingPromptSeqs = [1]
+    const observed: boolean[] = []
     const active = makeActiveTurn(session.chatId)
     const deps = makeDeps(session, {
       activeTurns: new Map([[session.chatId, active]]),
+      emitStateChange: () => observed.push(session.selfWakeActive),
     })
     const assistantEntry = {
       _id: "sw-text-2",
@@ -960,7 +962,7 @@ describe("runClaudeSession", () => {
 
     await runClaudeSession(deps, session)
 
-    expect(session.selfWakeActive).toBe(false)
+    expect(observed).not.toContain(true)
   })
 
   test("status snapshot entries alone never arm selfWakeActive", async () => {
@@ -973,12 +975,15 @@ describe("runClaudeSession", () => {
       hidden: true,
       backgroundTaskIdsSnapshot: ["t1"],
     } as unknown as TranscriptEntry
-    const deps = makeDeps(session)
+    const observed: boolean[] = []
+    const deps = makeDeps(session, {
+      emitStateChange: () => observed.push(session.selfWakeActive),
+    })
     session.session.stream = fakeStream([{ type: "transcript", entry: snapshotEntry }])
 
     await runClaudeSession(deps, session)
 
-    expect(session.selfWakeActive).toBe(false)
+    expect(observed).not.toContain(true)
   })
 
   test("backgroundTaskWakeSuppressed blocks self-wake arming (issue #819: Stop must prevent re-entry from pre-Stop tasks)", async () => {
@@ -989,7 +994,10 @@ describe("runClaudeSession", () => {
       kind: "assistant_text",
       text: "resuming after task completion",
     } as unknown as TranscriptEntry
-    const deps = makeDeps(session)
+    const observed: boolean[] = []
+    const deps = makeDeps(session, {
+      emitStateChange: () => observed.push(session.selfWakeActive),
+    })
     session.session.stream = fakeStream([
       { type: "transcript", entry: assistantEntry },
       { type: "transcript", entry: fakeResultEntry(false) },
@@ -997,7 +1005,7 @@ describe("runClaudeSession", () => {
 
     await runClaudeSession(deps, session)
 
-    expect(session.selfWakeActive).toBe(false)
+    expect(observed).not.toContain(true)
   })
 
   test("appending any transcript entry bumps lastUsedAt (self-wake turns keep the session warm)", async () => {

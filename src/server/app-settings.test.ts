@@ -737,26 +737,25 @@ describe("subagent CRUD", () => {
     await mgr.initialize()
 
     const created = await mgr.createSubagent(baseInput({ maxTurns: 50 }))
-    expect("id" in created).toBe(true)
-    if (!("id" in created)) return
+    if (!("id" in created)) throw new Error("setup failed")
     expect(created.maxTurns).toBe(50)
 
     const bad = await mgr.createSubagent(baseInput({ name: "bad-turns", maxTurns: -3 }))
-    if (!("id" in bad)) return
+    if (!("id" in bad)) throw new Error("setup failed")
     expect(bad.maxTurns).toBeUndefined()
     const frac = await mgr.createSubagent(baseInput({ name: "frac-turns", maxTurns: 2.5 }))
-    if (!("id" in frac)) return
+    if (!("id" in frac)) throw new Error("setup failed")
     expect(frac.maxTurns).toBeUndefined()
 
     const updated = await mgr.updateSubagent(created.id, { maxTurns: 200 })
-    if (!("id" in updated)) return
+    if (!("id" in updated)) throw new Error("setup failed")
     expect(updated.maxTurns).toBe(200)
     const cleared = await mgr.updateSubagent(created.id, { maxTurns: null })
-    if (!("id" in cleared)) return
+    if (!("id" in cleared)) throw new Error("setup failed")
     expect(cleared.maxTurns).toBeUndefined()
     await mgr.updateSubagent(created.id, { maxTurns: 75 })
     const kept = await mgr.updateSubagent(created.id, { description: "unrelated" })
-    if (!("id" in kept)) return
+    if (!("id" in kept)) throw new Error("setup failed")
     expect(kept.maxTurns).toBe(75)
     mgr.dispose()
   })
@@ -786,18 +785,17 @@ describe("subagent CRUD", () => {
   })
 
   test("update renames and bumps updatedAt", async () => {
-    const filePath = await createTempFilePath()
+    const filePath = await writeSettingsFile({
+      subagents: [{ ...baseInput({ name: "old" }), id: "sa-1", triggerMode: "auto", createdAt: 1, updatedAt: 1 }],
+    })
     const mgr = trackManager(new AppSettingsManager(filePath))
     await mgr.initialize()
-    const created = await mgr.createSubagent(baseInput({ name: "old" }))
-    if (!("id" in created)) throw new Error("setup failed")
 
-    const updated = await mgr.updateSubagent(created.id, { name: "new" })
+    const updated = await mgr.updateSubagent("sa-1", { name: "new" })
 
-    expect("id" in updated).toBe(true)
-    if (!("id" in updated)) return
-    expect(updated.name).toBe("new")
-    expect(updated.updatedAt).toBeGreaterThanOrEqual(created.createdAt)
+    if (!("id" in updated)) throw new Error("update refused")
+    expect(updated).toMatchObject({ name: "new", createdAt: 1 })
+    expect(updated.updatedAt).toBeGreaterThan(1)
     mgr.dispose()
   })
 
@@ -1249,21 +1247,20 @@ describe("customMcpServers — CRUD patches", () => {
     mgr.dispose()
   })
 
-  test("setEnabled flips flag", async () => {
-    const filePath = await createTempFilePath()
+  test("setEnabled flips flag and bumps updatedAt", async () => {
+    const stored = "2026-01-01T00:00:00.000Z"
+    const filePath = await writeSettingsFile({
+      customMcpServers: [{
+        id: "mcp-1", name: "fs", enabled: true, createdAt: stored, updatedAt: stored,
+        lastTest: { status: "untested" }, transport: "stdio", command: "/bin/a", args: [], env: {},
+      }],
+    })
     const mgr = trackManager(new AppSettingsManager(filePath))
     await mgr.initialize()
-    await mgr.writePatch({
-      customMcpServers: { create: { name: "fs", transport: "stdio", command: "/bin/a", args: [], env: {} } },
-    })
-    const id = mgr.getSnapshot().customMcpServers[0]!.id
-    const before = mgr.getSnapshot().customMcpServers[0]!.updatedAt
-    await new Promise((r) => setTimeout(r, 5))
-    await mgr.writePatch({ customMcpServers: { setEnabled: { id, enabled: false } } })
-    expect(mgr.getSnapshot().customMcpServers[0]?.enabled).toBe(false)
-    const after = mgr.getSnapshot().customMcpServers[0]!.updatedAt
-    expect(after).not.toBe(before)
-    expect(after >= before).toBe(true)
+    await mgr.writePatch({ customMcpServers: { setEnabled: { id: "mcp-1", enabled: false } } })
+    const server = mgr.getSnapshot().customMcpServers[0]!
+    expect(server).toMatchObject({ id: "mcp-1", enabled: false, createdAt: stored })
+    expect(server.updatedAt > stored).toBe(true)
     mgr.dispose()
   })
 
@@ -1780,7 +1777,7 @@ describe("typography settings", () => {
     expect(secondStat.ino).toBe(firstStat.ino)
   })
 
-  test("file payload excludes warning and filePathDisplay; snapshot excludes analyticsUserId", async () => {
+  test("file payload excludes warning and filePathDisplay", async () => {
     const filePath = await createTempFilePath()
     const manager = trackManager(new AppSettingsManager(filePath))
     await manager.initialize()

@@ -64,8 +64,8 @@ export function getChatSchedule(
   return deriveChatSchedules(events, chatId).schedules[scheduleId]
 }
 
-export function requireFuture(scheduledAt: number): void {
-  if (scheduledAt <= Date.now()) throw new Error("scheduledAt must be in the future")
+export function requireFuture(scheduledAt: number, now: number = Date.now()): void {
+  if (scheduledAt <= now) throw new Error("scheduledAt must be in the future")
 }
 
 export async function fireAutoContinue(

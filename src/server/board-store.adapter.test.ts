@@ -544,29 +544,24 @@ describe("ordering parity with SQLite", () => {
     const store = newStore()
     const { board, columns } = seedBoard(store)
     const first = store.createCard({ boardId: board.id, columnId: columns[0]!.id, title: "First", actor: USER })
-    let below = store.createCard({
-      boardId: board.id,
-      columnId: columns[0]!.id,
-      title: "Last",
-      actor: USER,
-      afterCardId: first.id,
-    })
     for (let index = 0; index < 60; index += 1) {
-      below = store.moveCard({
-        cardId: below.id,
-        toColumnId: columns[0]!.id,
-        aboveCardId: first.id,
-        belowCardId: null,
+      store.createCard({
+        boardId: board.id,
+        columnId: columns[0]!.id,
+        title: `Card ${index}`,
         actor: USER,
+        afterCardId: first.id,
       })
     }
+    const longestRank = (cards: ReadonlyArray<{ rank: string }>) => Math.max(...cards.map((card) => card.rank.length))
 
     const before = store.listCardPage({ columnId: columns[0]!.id, limit: 100 }).cards
     store.rebalanceColumn(columns[0]!.id)
     const after = store.listCardPage({ columnId: columns[0]!.id, limit: 100 }).cards
 
     expect(after.map((card) => card.id)).toEqual(before.map((card) => card.id))
-    expect(Math.max(...after.map((card) => card.rank.length))).toBeLessThanOrEqual(10)
+    expect(longestRank(before)).toBeGreaterThan(10)
+    expect(longestRank(after)).toBeLessThan(longestRank(before))
   })
 })
 

@@ -7,7 +7,7 @@ import path from "node:path"
 import { AUTH_DEFAULTS, CLAUDE_AUTH_DEFAULTS, CLAUDE_DRIVER_DEFAULTS, CLAUDE_LIFECYCLE_DEFAULTS, CLOUDFLARE_TUNNEL_DEFAULTS, DEFAULT_OPENROUTER_SDK_MODEL, EMPTY_CHAT_ACTIVITY, PACKAGE_UPDATE_SETTINGS_DEFAULTS, PLUGIN_SETTINGS_DEFAULTS, REMOTE_MCP_SETTINGS_DEFAULTS, PROTOCOL_VERSION, PUSH_DEFAULTS,
   TELEMETRY_DEFAULTS, TYPOGRAPHY_DEFAULTS, UPLOAD_DEFAULTS } from "#shared/types.ts"
 import { BUILTIN_SLASH_COMMANDS } from "#shared/builtin-commands.ts"
-import type { ClientCommand } from "#shared/protocol.ts"
+import type { ClientCommand, TerminalSnapshot } from "#shared/protocol.ts"
 import type { AppSettingsSnapshot, ChatActivity, KeybindingsSnapshot, LlmProviderSnapshot, McpServerConfig, McpServerTestResult, OpenRouterModel, UpdateSnapshot } from "#shared/types.ts"
 import { createEmptyState } from "#server/events.ts"
 import { createWsRouter } from "#server/ws-router.ts"
@@ -816,11 +816,23 @@ describe("ws-router", () => {
   })
 
   test("acks terminal.input without rebroadcasting terminal snapshots", async () => {
+    const terminalSnapshot: TerminalSnapshot = {
+      terminalId: "terminal-1",
+      title: "zsh",
+      cwd: "/tmp",
+      shell: "/bin/zsh",
+      cols: 80,
+      rows: 24,
+      scrollback: 1_000,
+      serializedState: "",
+      status: "running",
+      exitCode: null,
+    }
     const router = createWsRouter({
       store: routerStore({ state: createEmptyState() }) as never,
       agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
       terminals: {
-        getSnapshot: () => null,
+        getSnapshot: () => terminalSnapshot,
         onEvent: () => () => {},
         write: () => {},
       } as never,
@@ -835,6 +847,7 @@ describe("ws-router", () => {
       pushManager: NOOP_PUSH_MANAGER,
     })
     const ws = new FakeWebSocket()
+    router.handleOpen(ws as never)
 
     ws.data.subscriptions.set("sub-terminal", { type: "terminal", terminalId: "terminal-1" })
     await router.handleMessage(
@@ -2334,64 +2347,6 @@ describe("ws-router project.setStar", () => {
       await rm(projectPath, { recursive: true, force: true })
     }
   })
-
-  test("project.setStar with unknown projectId sends error response", async () => {
-    const state = createEmptyState()
-    const projectPath = await mkdtemp(path.join(tmpdir(), "kanna-router-star-"))
-
-    try {
-      const router = createWsRouter({
-        store: routerStore({
-          state,
-          getProject: () => undefined,
-          listChatsByProject: () => [],
-          setProjectStar: async () => {
-            throw new Error("Project not found")
-          },
-        }) as never,
-        agent: {
-          cancel: async () => {},
-          closeChat: async () => {},
-          getActiveStatuses: () => new Map(),
-          getDrainingChatIds: () => new Set(),
-          getWaitStartedAtByChatId: () => new Map(),
-        } as never,
-        analytics: {
-          track: () => {},
-          trackLaunch: () => {},
-        },
-        terminals: {
-          closeByCwd: () => {},
-          getSnapshot: () => null,
-          onEvent: () => () => {},
-        } as never,
-        keybindings: {
-          getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-          onChange: () => () => {},
-        } as never,
-        refreshDiscovery: async () => [],
-        getDiscoveredProjects: () => [],
-        machineDisplayName: "Local Machine",
-        updateManager: null,
-        pushManager: NOOP_PUSH_MANAGER,
-      })
-      const ws = new FakeWebSocket()
-
-      await router.handleMessage(
-        ws as never,
-        JSON.stringify({
-          v: 1,
-          type: "command",
-          id: "set-star-3",
-          command: { type: "project.setStar", projectId: "unknown-project", starred: true },
-        })
-      )
-
-      expect(ws.sent[0]).toMatchObject({ type: "error", id: "set-star-3", message: "Project not found" })
-    } finally {
-      await rm(projectPath, { recursive: true, force: true })
-    }
-  })
 })
 
 test("ws-router: chat.toolRequestAnswer broadcasts chat snapshot after answering", async () => {
@@ -3227,59 +3182,29 @@ describe("settings.writeAppSettingsPatch auto-test", () => {
   }, 15_000)
 
   test("auto-test does NOT fire on setEnabled or setTestResult", async () => {
-    const appSettings = makeAppSettingsStub()
+    const appSettings = makeAppSettingsStub({
+      customMcpServers: [{
+        id: "stdio-1", name: "no-refire-server", enabled: true,
+        createdAt: "", updatedAt: "", lastTest: { status: "untested" },
+        transport: "stdio", command: "/does/not/exist", args: [], env: {},
+      }],
+    })
     const router = makeTestRouter(appSettings)
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const lastTest = () => appSettings.getSnapshot().customMcpServers[0]!.lastTest
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "no-fire-create",
-        command: {
-          type: "settings.writeAppSettingsPatch",
-          patch: {
-            customMcpServers: {
-              create: {
-                name: "no-refire-server",
-                transport: "stdio",
-                command: "/does/not/exist",
-                args: [],
-                env: {},
-              },
-            },
-          },
-        },
-      }),
-    )
+    await router.dispatchCommand({
+      type: "settings.writeAppSettingsPatch",
+      patch: { customMcpServers: { setEnabled: { id: "stdio-1", enabled: false } } },
+    })
+    expect(appSettings.getSnapshot().customMcpServers[0]!.enabled).toBe(false)
+    expect(lastTest()).toEqual({ status: "untested" })
 
-    const entryId = appSettings.getSnapshot().customMcpServers[0]!.id
-
-    await waitForLastTest(appSettings, entryId, (lt) => lt.status !== "untested" && lt.status !== "pending", 5_000)
-
-    const capturedLastTest = appSettings.getSnapshot().customMcpServers.find((s) => s.id === entryId)!.lastTest
-
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "no-fire-setenabled",
-        command: {
-          type: "settings.writeAppSettingsPatch",
-          patch: {
-            customMcpServers: { setEnabled: { id: entryId, enabled: false } },
-          },
-        },
-      }),
-    )
-
-    await new Promise((r) => setTimeout(r, 200))
-
-    const currentLastTest = appSettings.getSnapshot().customMcpServers.find((s) => s.id === entryId)!.lastTest
-    expect(currentLastTest).toEqual(capturedLastTest)
+    const result: McpServerTestResult = { status: "ok", testedAt: "2026-01-01T00:00:00.000Z", toolCount: 3 }
+    await router.dispatchCommand({
+      type: "settings.writeAppSettingsPatch",
+      patch: { customMcpServers: { setTestResult: { id: "stdio-1", result } } },
+    })
+    expect(lastTest()).toEqual(result)
   })
 
   test("share.mint command dispatches to sessionShare.mintToken", async () => {

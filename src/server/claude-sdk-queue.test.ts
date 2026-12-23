@@ -37,7 +37,7 @@ describe("AsyncMessageQueue", () => {
     expect(() => q.push(42)).toThrow("Cannot push to a closed queue")
   })
 
-  test("waiter is resolved immediately when queue had a pending value", async () => {
+  test("a consumer already waiting receives the next pushed value", async () => {
     const q = new AsyncMessageQueue<string>()
     const iter = q[Symbol.asyncIterator]()
     const nextPromise = iter.next()
