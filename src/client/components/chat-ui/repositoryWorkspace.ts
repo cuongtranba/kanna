@@ -35,7 +35,7 @@ export interface BranchListSnapshot {
   totalPullRequestCount: number
 }
 
-export function getBranchCandidatePriority(entry: ChatBranchListEntry): number {
+function getBranchCandidatePriority(entry: ChatBranchListEntry): number {
   switch (entry.kind) {
     case "local":
       return 0

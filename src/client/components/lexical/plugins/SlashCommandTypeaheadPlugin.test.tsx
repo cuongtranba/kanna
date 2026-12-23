@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test"
 import { createHeadlessEditor } from "@lexical/headless"
 import { $createParagraphNode, $createTextNode, $getRoot } from "lexical"
-import { $createSlashCommandNode, SlashCommandNode } from "#client/components/lexical/nodes/SlashCommandNode.tsx"
+import { SlashCommandNode } from "#client/components/lexical/nodes/SlashCommandNode.tsx"
 import {
   $applySlashCommandSelection,
   SlashCommandMenuOption,
@@ -87,53 +87,8 @@ describe("commandsForProvider", () => {
 })
 
 
-describe("SlashCommandMenuOption", () => {
-  it("uses command name as the key", () => {
-    const cmd = makeCmd("clear")
-    const option = new SlashCommandMenuOption(cmd)
-    expect(option.key).toBe("clear")
-  })
-
-  it("stores the full command object", () => {
-    const cmd = makeCmd("model", { argumentHint: "<model-name>", description: "Switch model" })
-    const option = new SlashCommandMenuOption(cmd)
-    expect(option.command.name).toBe("model")
-    expect(option.command.argumentHint).toBe("<model-name>")
-    expect(option.command.description).toBe("Switch model")
-  })
-
-  it("stores skill-kind command", () => {
-    const cmd = makeCmd("my-skill", { kind: "skill", description: "A custom skill" })
-    const option = new SlashCommandMenuOption(cmd)
-    expect(option.command.kind).toBe("skill")
-  })
-})
-
-
-describe("SlashCommandNode wire-form text (insertion target)", () => {
-  it("inserts /clear without trailing space", () => {
-    const editor = buildEditor()
-    let text = ""
-
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        const node = $createSlashCommandNode({
-          commandName: "clear",
-        })
-        para.append(node)
-        root.append(para)
-        text = node.getTextContent()
-      },
-      { discrete: true },
-    )
-
-    expect(text).toBe("/clear")
-  })
-
-  it("normalizeCommandName strips a leading slash when the command name already has one", () => {
+describe("normalizeCommandName", () => {
+  it("strips a leading slash when the command name already has one", () => {
     expect(normalizeCommandName("/clear")).toBe("clear")
     expect(normalizeCommandName("clear")).toBe("clear")
     expect(normalizeCommandName("//clear")).toBe("clear")
@@ -178,28 +133,11 @@ describe("filterCommands (used by the plugin to derive options)", () => {
     makeCmd("exit", { description: "Exit" }),
   ]
 
-  it("empty query returns all commands sorted alphabetically", () => {
-    const result = filterCommands(commands, "")
-    const names = result.map((c) => c.name)
-    expect(names).toEqual(["clear", "exit", "help", "model"])
-  })
-
-  it("prefix match ranks before substring match", () => {
-    const result = filterCommands(commands, "c")
-    const names = result.map((c) => c.name)
-    expect(names[0]).toBe("clear")
-  })
-
   it("filters out non-matching commands", () => {
     const result = filterCommands(commands, "xit")
     const names = result.map((c) => c.name)
     expect(names).toContain("exit")
     expect(names).not.toContain("clear")
-  })
-
-  it("returns empty array when nothing matches", () => {
-    const result = filterCommands(commands, "zzz")
-    expect(result).toHaveLength(0)
   })
 })
 

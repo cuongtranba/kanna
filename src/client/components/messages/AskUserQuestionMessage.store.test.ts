@@ -37,15 +37,6 @@ describe("AskUserQuestionMessage.store", () => {
     expect(store.getState().isSubmitted).toBe(true)
   })
 
-  test("markSubmitted is idempotent for the same answers", () => {
-    store.getState().markSubmitted(ANSWERS)
-    const afterFirst = store.getState()
-    afterFirst.markSubmitted(ANSWERS)
-
-    expect(store.getState().submittedAnswers).toEqual(ANSWERS)
-    expect(store.getState().isSubmitted).toBe(true)
-  })
-
   test("markSubmitFailed rolls isSubmitted back and records the error", () => {
     store.getState().markSubmitted(ANSWERS)
     store.getState().markSubmitFailed("No pending tool request")

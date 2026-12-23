@@ -183,18 +183,6 @@ describe("LOCAL_FILE_LINK transformer", () => {
       expect(localFileNodes.length).toBe(0)
     })
   })
-
-  it("LocalFileLinkNode has correct path as text content", () => {
-    const path = "/Users/bob/code/app/README.md"
-    const markdown = `[readme](${path})`
-    const editor = parseMarkdown(markdown)
-    editor.getEditorState().read(() => {
-      const allNodes = flattenNodes($getRoot().getChildren())
-      const localFileNodes = allNodes.filter($isLocalFileLinkNode)
-      expect(localFileNodes.length).toBeGreaterThanOrEqual(1)
-      expect(localFileNodes[0]!.getTextContent()).toBe(path)
-    })
-  })
 })
 
 

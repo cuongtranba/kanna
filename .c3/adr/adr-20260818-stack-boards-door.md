@@ -1,6 +1,6 @@
 ---
 id: adr-20260818-stack-boards-door
-c3-seal: d59ffd5b484da03c19288c9e91677995153f7c5d2c795342be06d77750c681c0
+c3-seal: 4613e69a775ec5270af2d243bc49e6a76bbde704dfc4edc844694ec37610ce90
 title: stack-boards-door
 type: adr
 goal: |-
@@ -128,8 +128,7 @@ copy could name.
 | BoardsPage.test.tsx (new) | Asserts the subscription topic, the board.create command, and the rendered header name all carry the owner the page was given, for both "stack" and "project" | 4 tests |
 | StackBoardsRoutePage.test.tsx (new) | Lists a Stack's boards under its own title and opening one navigates to /boards/stack/:stackId/:boardId with no chat or tab created | 3 tests |
 | boardsRoutes.test.tsx (new) | Exercises the real four-route <Routes> shape; pins that the Stack routes resolve to the Stack list / workspace and never to the project list | 4 tests |
-| Menus.stack.test.tsx | Extended: StackActionsPopover and StackSectionMenu both render with onOpenBoards present or omitted | 4 new tests |
-| StacksSection.test.tsx | Extended: renders without throwing with onOpenBoards + onDeleteStack both set, and with onOpenBoards omitted | 2 new tests |
+| menuActions.test.tsx | stackActions leads with a Boards entry when onOpenBoards is supplied and lists none when it is omitted | bun run test src/client/components/chat-ui/sidebar/menuActions.test.tsx |
 | KannaSidebar.test.tsx | Extended: a Stack row's actions menu renders without throwing now that it carries the Boards item | 1 new test |
 
 ## Alternatives Considered

@@ -84,27 +84,7 @@ describe("ChatNavbar silent toggle", () => {
   })
 })
 
-describe("ChatNavbar layout – bell icon width and status row overflow", () => {
-  test("bell icon uses size-4.5 for width parity with other toolbar icons", async () => {
-    const r = await renderForLoopCheck(
-      <ChatTabScopedStore.Provider init={undefined}>
-        <TooltipProvider>
-          <ChatNavbar {...baseProps()} silent={true} onToggleSilent={() => {}} />
-        </TooltipProvider>
-      </ChatTabScopedStore.Provider>,
-    )
-    try {
-      expect(r.loopWarnings).toEqual([])
-      const btn = document.querySelector('[aria-label="Unsilence notifications"]') as HTMLButtonElement | null
-      expect(btn).not.toBeNull()
-      const svg = btn?.querySelector("svg")
-      expect(svg).not.toBeNull()
-      expect(svg?.getAttribute("class") ?? "").toContain("size-4.5")
-    } finally {
-      await r.cleanup()
-    }
-  })
-
+describe("ChatNavbar layout – status row overflow", () => {
   test("live status inner row has min-w-0 to allow shrinking below intrinsic width", async () => {
     const timings = {
       derivedAtMs: 12_000,

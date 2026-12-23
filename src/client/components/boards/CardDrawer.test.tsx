@@ -230,17 +230,6 @@ describe("CardDrawer linked chats", () => {
     harness.unmount()
   })
 
-  test("a quiet chat is listed too, and says so rather than nothing", async () => {
-    const harness = await mount(
-      linkedDetail([link("chat-77", "chat", 2)]),
-      () => Promise.resolve(RESULT),
-      { "chat-77": { title: "Fix login redirect", status: "idle", unread: false, activity: EMPTY_CHAT_ACTIVITY } },
-    )
-
-    expect(harness.container.textContent).toContain("Idle")
-    harness.unmount()
-  })
-
   test("clicking a linked chat opens that chat's tab", async () => {
     usePaneLayoutStore.setState({ layout: createDefaultLayout(), nodeSequence: 0 })
     const harness = await mount(

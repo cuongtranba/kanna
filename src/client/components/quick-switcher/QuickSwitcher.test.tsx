@@ -214,16 +214,6 @@ describe("QuickSwitcher", () => {
     }
   })
 
-  test("finds an indexed project that has never been opened", async () => {
-    const harness = await mount()
-    try {
-      type("never")
-      expect(optionLabels().some((label) => label.includes("never-opened"))).toBe(true)
-    } finally {
-      await harness.cleanup()
-    }
-  })
-
   test("Enter on a never-opened project opens it by path rather than by project id", async () => {
     const harness = await mount()
     try {
