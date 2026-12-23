@@ -1,5 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
+import { LOG_PREFIX } from "#shared/branding.ts"
+import { log } from "#shared/log.ts"
 import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
 import { createSerialQueue } from "#server/serial-lane.ts"
 import { signalProcessGroup } from "#server/process-utils.adapter.ts"
@@ -75,10 +77,14 @@ export class TerminalPidRegistry {
   private async persist() {
     const snapshot: RegistryFile = { entries: [...this.entries] }
     const serialized = JSON.stringify(snapshot)
-    await this.writes.run(async () => {
-      await mkdir(path.dirname(this.filePath), { recursive: true })
-      await writeFile(this.filePath, serialized, "utf8")
-    })
+    try {
+      await this.writes.run(async () => {
+        await mkdir(path.dirname(this.filePath), { recursive: true })
+        await writeFile(this.filePath, serialized, "utf8")
+      })
+    } catch (error) {
+      log.warn(`${LOG_PREFIX} Failed to save the terminal pid file:`, String(error))
+    }
   }
 }
 
