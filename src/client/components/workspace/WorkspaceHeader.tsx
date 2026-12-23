@@ -76,8 +76,8 @@ function OpenSidebarButton() {
   )
 }
 
-function CrumbItem({ crumb, current, iconOnlyWhenNarrow, besideMenu }: { crumb: WorkspaceCrumb; current: boolean; iconOnlyWhenNarrow: boolean; besideMenu: boolean }) {
-  const inset = besideMenu ? "max-gallery:pl-[5px]" : undefined
+function CrumbItem({ crumb, current, iconOnlyWhenNarrow, besideMenu, besideSeparator }: { crumb: WorkspaceCrumb; current: boolean; iconOnlyWhenNarrow: boolean; besideMenu: boolean; besideSeparator: boolean }) {
+  const inset = cn(besideMenu && "max-gallery:pl-[5px]", besideSeparator && "pl-0")
   const content = (
     <>
       {crumb.icon ? <WorkspaceIcon name={crumb.icon} className={current ? "@max-[25rem]:hidden" : undefined} /> : null}
@@ -111,12 +111,15 @@ export function WorkspaceHeader({ crumbs, trailing, className }: WorkspaceHeader
     >
       <OpenSidebarButton />
       <nav aria-label="Breadcrumb" className="flex items-center gap-[9px] max-gallery:gap-1">
-        {crumbs.map((crumb, index) => (
-          <span key={`${String(index)}:${crumb.label}`} className={cn("flex items-center gap-[9px] max-gallery:gap-1", index < crumbs.length - 1 ? cn("shrink-0", foldParents) : "min-w-0")}>
-            {index > 0 ? <span aria-hidden className={cn("shrink-0", foldParents)}>/</span> : null}
-            <CrumbItem crumb={crumb} current={index === crumbs.length - 1} iconOnlyWhenNarrow={roomy && crumb.icon !== undefined && index < crumbs.length - 1} besideMenu={index === 0} />
-          </span>
-        ))}
+        {crumbs.map((crumb, index) => {
+          const plainAfterSeparator = index > 0 && !crumb.onSelect
+          return (
+            <span key={`${String(index)}:${crumb.label}`} className={cn("flex items-center", !plainAfterSeparator && "gap-[9px] max-gallery:gap-1", index < crumbs.length - 1 ? cn("shrink-0", foldParents) : "min-w-0")}>
+              {index > 0 ? <span aria-hidden className={cn("shrink-0", foldParents)}>{plainAfterSeparator ? "/ \u00a0" : "/"}</span> : null}
+              <CrumbItem crumb={crumb} current={index === crumbs.length - 1} iconOnlyWhenNarrow={roomy && crumb.icon !== undefined && index < crumbs.length - 1} besideMenu={index === 0} besideSeparator={plainAfterSeparator} />
+            </span>
+          )
+        })}
       </nav>
       <div className="ml-auto flex basis-0 grow items-center justify-end gap-[9px] max-gallery:gap-1">
         {trailing}
