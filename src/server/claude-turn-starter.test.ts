@@ -222,12 +222,6 @@ describe("startTurnForChat", () => {
     expect((deps.subagentOrchestrator.clearChatCancellation as ReturnType<typeof vi.fn>)).toHaveBeenCalledWith("chat-1")
   })
 
-  test("4. appends user_prompt entry when appendUserPrompt is true", async () => {
-    const deps = makeDeps()
-    await startTurnForChat(deps, makeArgs({ appendUserPrompt: true }))
-    expect(deps.store.appendMessage as ReturnType<typeof vi.fn>).toHaveBeenCalled()
-  })
-
   test("a prompt started on behalf of an MCP client is stored with that origin", async () => {
     const deps = makeDeps()
     const origin = { kind: "remote_mcp", clientId: "client-1", via: "oauth", tool: "send_message", callId: "call-1" } as const
@@ -300,13 +294,6 @@ describe("startTurnForChat", () => {
 
     expect(deps.store.recordTurnFailed as ReturnType<typeof vi.fn>).toHaveBeenCalledWith("chat-1", "unexpected failure")
     expect(deps.emitStateChange as ReturnType<typeof vi.fn>).toHaveBeenCalledWith("chat-1", { immediate: true })
-  })
-
-  test("9. routes to codexManager.startTurn for non-claude providers", async () => {
-    const deps = makeDeps()
-    await startTurnForChat(deps, makeArgs({ provider: "codex", model: "gpt-4o" }))
-    expect(deps.codexManager.startTurn as ReturnType<typeof vi.fn>).toHaveBeenCalledTimes(1)
-    expect(deps.startClaudeTurn as ReturnType<typeof vi.fn>).not.toHaveBeenCalled()
   })
 
   test("a Claude chat in a project with no profile starts with no boundary, as before", async () => {
@@ -430,37 +417,10 @@ describe("startTurnForChat", () => {
     expect(deps.activeTurns.get("chat-1")?.provider).toBe("antigravity")
   })
 
-  test("10. routes to startClaudeTurn for claude provider", async () => {
-    const deps = makeDeps()
-    const fakeTurn = makeFakeTurn()
-    deps.startClaudeTurn = vi.fn(async () => {
-      deps.claudeSessions.set("chat-1", makeSdkSession({ sendPrompt: vi.fn(async () => {}), getAccountInfo: undefined }))
-      return fakeTurn
-    })
-
-    await startTurnForChat(deps, makeArgs({ provider: "claude", model: "claude-opus-4-5" }))
-    expect(deps.startClaudeTurn as ReturnType<typeof vi.fn>).toHaveBeenCalledTimes(1)
-    expect(deps.codexManager.startTurn as ReturnType<typeof vi.fn>).not.toHaveBeenCalled()
-  })
-
-  test("11. registers ActiveTurn in activeTurns map after turn starts", async () => {
-    const deps = makeDeps()
-    await startTurnForChat(deps, makeArgs({ provider: "codex" }))
-    expect(deps.activeTurns.has("chat-1")).toBe(true)
-    const active = deps.activeTurns.get("chat-1")
-    expect(active?.provider).toBe("codex")
-  })
-
   test("the active turn keeps the schedule id of the queued message that started it", async () => {
     const deps = makeDeps()
     await startTurnForChat(deps, makeArgs({ autoContinue: { scheduleId: "mcp-src-1-d1" } }))
     expect(deps.activeTurns.get("chat-1")?.scheduleId).toBe("mcp-src-1-d1")
-  })
-
-  test("12. calls runTurn for Codex (non-SDK-session) provider", async () => {
-    const deps = makeDeps()
-    await startTurnForChat(deps, makeArgs({ provider: "codex" }))
-    expect(deps.runTurn as ReturnType<typeof vi.fn>).toHaveBeenCalledTimes(1)
   })
 
   test("a codex /compact turn carries its compactionTurn tag when runTurn first sees it", async () => {

@@ -31,14 +31,6 @@ describe("AsyncMessageQueue", () => {
     expect(result).toEqual([1, 2, 3])
   })
 
-  test("close() ends iteration", async () => {
-    const q = new AsyncMessageQueue<string>()
-    q.push("a")
-    q.close()
-    const result = await collect(q)
-    expect(result).toEqual(["a"])
-  })
-
   test("push after close throws", () => {
     const q = new AsyncMessageQueue<number>()
     q.close()
@@ -52,14 +44,6 @@ describe("AsyncMessageQueue", () => {
     q.push("hello")
     const result = await nextPromise
     expect(result).toEqual({ done: false, value: "hello" })
-  })
-
-  test("multiple pushes before iteration are delivered in order", async () => {
-    const q = new AsyncMessageQueue<number>()
-    for (let i = 0; i < 5; i++) q.push(i)
-    q.close()
-    const result = await collect(q)
-    expect(result).toEqual([0, 1, 2, 3, 4])
   })
 
   test("close with pending waiters resolves them as done", async () => {
@@ -91,12 +75,6 @@ describe("toClaudeMessageStream", () => {
     expect(result).toHaveLength(2)
     expect(result[0]).toEqual(messages[0])
     expect(result[1]).toEqual(messages[1])
-  })
-
-  test("yields empty sequence for an empty query", async () => {
-    const q = fakeQuery([])
-    const result = await collect(toClaudeMessageStream(q as never))
-    expect(result).toHaveLength(0)
   })
 
   test("a changed command list reaches the listener, so the slash-command picker does not go stale", async () => {

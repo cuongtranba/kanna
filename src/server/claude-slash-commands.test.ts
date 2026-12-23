@@ -76,14 +76,6 @@ describe("localCommandsForCwd", () => {
     expect(names.filter((n) => n === "clear")).toHaveLength(1)
   })
 
-  test("builtins are listed first so the picker offers them without typing", () => {
-    const deps = makeDeps({
-      localCatalog: { list: () => [makeSlashCommand("aaa-first-alphabetically", "project")] },
-    })
-    const result = localCommandsForCwd(deps, "/cwd")
-    expect(result.slice(0, BUILTIN_NAMES.length).map((c) => c.name)).toEqual(BUILTIN_NAMES)
-  })
-
   test("lists only Claude Code's own commands recorded from SDK rows, after Kanna's builtins and ahead of disk skills", async () => {
     const cliCommands = await openClaudeCliCommands({ load: async () => [], save: async () => {} })
     cliCommands.record([

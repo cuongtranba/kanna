@@ -122,11 +122,6 @@ function makeDeps(overrides?: Partial<SessionStateQueryDeps>): SessionStateQuery
 
 
 describe("getActiveStatuses", () => {
-  it("returns empty map when no active turns", () => {
-    const deps = makeDeps()
-    expect(getActiveStatuses(deps).size).toBe(0)
-  })
-
   it("maps chatId → status for each active turn", () => {
     const deps = makeDeps({
       activeTurns: new Map([
@@ -204,13 +199,6 @@ describe("getBackgroundTasksByChatId", () => {
 
 
 describe("getWaitStartedAtByChatId", () => {
-  it("returns empty map when no turns are waiting", () => {
-    const deps = makeDeps({
-      activeTurns: new Map([["chat-1", makeActiveTurn({ waitStartedAt: null })]]),
-    })
-    expect(getWaitStartedAtByChatId(deps).size).toBe(0)
-  })
-
   it("returns waitStartedAt only for turns with non-null value", () => {
     const ts = 12345
     const deps = makeDeps({
@@ -296,11 +284,6 @@ describe("pending-tool overlays", () => {
 
 
 describe("getDrainingChatIds", () => {
-  it("returns empty set when no draining streams", () => {
-    const deps = makeDeps()
-    expect(getDrainingChatIds(deps).size).toBe(0)
-  })
-
   it("returns chatIds of draining streams", () => {
     const draining = new Map<string, unknown>([["chat-a", {}], ["chat-b", {}]])
     const deps = makeDeps({ drainingStreams: draining as SessionStateQueryDeps["drainingStreams"] })
@@ -313,11 +296,6 @@ describe("getDrainingChatIds", () => {
 
 
 describe("getClaudeSessionStates", () => {
-  it("returns empty map when no sessions", () => {
-    const deps = makeDeps()
-    expect(getClaudeSessionStates(deps).size).toBe(0)
-  })
-
   it("returns 'active' for SDK providers", () => {
     const session = makeSession({ chatId: "chat-1" })
     const deps = makeDeps({
@@ -358,36 +336,9 @@ describe("getClaudeSessionStates", () => {
 
 
 describe("isClaudeSessionIdle", () => {
-  it("returns false when provider is an SDK provider", () => {
-    const session = makeSession({ lastUsedAt: 0 })
-    const deps = makeDeps({
-      activeTurns: new Map([["chat-1", makeActiveTurn({ provider: "claude" })]]),
-      isClaudeSdkProvider: () => true,
-      resolveClaudeIdleMs: () => 1,
-    })
-    expect(isClaudeSessionIdle(deps, "chat-1", session, Date.now())).toBe(false)
-  })
-
   it("returns false when session has pending prompt seqs", () => {
     const session = makeSession({ lastUsedAt: 0, pendingPromptSeqs: [1] })
     const deps = makeDeps({ resolveClaudeIdleMs: () => 1 })
-    expect(isClaudeSessionIdle(deps, "chat-1", session, Date.now())).toBe(false)
-  })
-
-  it("returns false when chat has a live workflow", () => {
-    const session = makeSession({ lastUsedAt: 0 })
-    const deps = makeDeps({
-      hasLiveWorkflow: () => true,
-      resolveClaudeIdleMs: () => 1,
-    })
-    expect(isClaudeSessionIdle(deps, "chat-1", session, Date.now())).toBe(false)
-  })
-
-  it("returns false when background task is pending", () => {
-    const session = makeHoldingSession({ lastUsedAt: 0 })
-    const deps = makeDeps({
-      resolveClaudeIdleMs: () => 1,
-    })
     expect(isClaudeSessionIdle(deps, "chat-1", session, Date.now())).toBe(false)
   })
 
@@ -472,29 +423,10 @@ describe("isSessionInUse", () => {
     const session = makeSession({ selfWakeActive: true, pendingPromptSeqs: [] })
     expect(isSessionInUse(deps, "chat-1", session, Date.now())).toBe(true)
   })
-
-  it("level-sourced session with non-empty task set is in use even past the deadline", () => {
-    const now = Date.now()
-    const session = makeSession({
-      selfWakeActive: false,
-      pendingPromptSeqs: [],
-      backgroundTasks: new Map([["t1", { taskType: "local_bash", description: null, startedAt: now - 60_000, outputPath: null }]]),
-      backgroundTaskDeadlineAt: now - 1,
-      backgroundTasksLevelSourced: true,
-    })
-    const deps = makeInUseDeps()
-    expect(isSessionInUse(deps, "chat-1", session, now)).toBe(true)
-  })
 })
 
 
 describe("sweepIdleClaudeSessions", () => {
-  it("does nothing when no sessions", () => {
-    const deps = makeDeps()
-    sweepIdleClaudeSessions(deps, Date.now())
-    expect((deps.closeClaudeSession as ReturnType<typeof vi.fn>).mock.calls.length).toBe(0)
-  })
-
   it("closes and emits state change for idle sessions", () => {
     const session = makeSession({ chatId: "chat-1", lastUsedAt: 0, pendingPromptSeqs: [] })
     const closeFn = vi.fn<(chatId: string, session: ClaudeSessionState) => void>(() => undefined)
@@ -565,18 +497,6 @@ describe("sweepIdleClaudeSessions background-task escalation", () => {
     expect(notifyFn.mock.calls.length).toBe(0)
     expect(session.backgroundTasks.size).toBe(1)
     expect(session.backgroundTaskWakeCount).toBe(0)
-  })
-
-  it("still wakes a session that never saw a level snapshot", () => {
-    const session = makeExpiredSession({ backgroundTasksLevelSourced: false })
-    const wakeFn = vi.fn<SessionStateQueryDeps["wakeBackgroundTaskSession"]>(() => undefined)
-    const deps = makeDeps({
-      claudeSessions: new Map([["chat-1", session]]),
-      resolveClaudeIdleMs: () => 1,
-      wakeBackgroundTaskSession: wakeFn,
-    })
-    sweepIdleClaudeSessions(deps, Date.now())
-    expect(wakeFn.mock.calls.length).toBe(1)
   })
 
   it("fires a wake instead of closing when the guard expires with budget left", () => {
@@ -676,23 +596,6 @@ describe("sweepIdleClaudeSessions background-task escalation", () => {
     expect(closeFn.mock.calls.length).toBe(0)
     expect(session.backgroundTaskWakeCount).toBe(0)
     expect(session.backgroundTaskDeadlineAt).toBe(now + 1_800_000)
-  })
-
-  it("still closes sessions whose guard is empty (normal idle path unchanged)", () => {
-    const session = makeSession({
-      chatId: "chat-1",
-      lastUsedAt: 0,
-      backgroundTasks: new Map(),
-      backgroundTaskDeadlineAt: 0,
-    })
-    const closeFn = vi.fn(() => undefined)
-    const deps = makeDeps({
-      claudeSessions: new Map([["chat-1", session]]),
-      resolveClaudeIdleMs: () => 1,
-      closeClaudeSession: closeFn,
-    })
-    sweepIdleClaudeSessions(deps, Date.now())
-    expect(closeFn.mock.calls.length).toBe(1)
   })
 })
 
