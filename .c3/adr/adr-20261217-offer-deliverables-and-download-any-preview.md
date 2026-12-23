@@ -1,6 +1,6 @@
 ---
 id: adr-20261217-offer-deliverables-and-download-any-preview
-c3-seal: 2fafb50288f7ddd3dd4684350e74d50fe48045272919e1b024440cf04f79efc0
+c3-seal: 8186fb7c74bef7aa8c831e7e656deb0631945a312f084d778b16edda782a78dc
 title: offer-deliverables-and-download-any-preview
 type: adr
 goal: 'Make a file the agent produces reach the user without a second request: the Claude system prompt tells the agent to call `offer_download` for a deliverable before its final reply, and the preview sheet offers Download for every card origin. Issue #1692, parts A and B; part C (stack-root resolution) touches protected paths and is left to the owner.'
@@ -44,7 +44,7 @@ The base prompt gains an offer paragraph after the preview paragraph, built from
 | Surface | Behavior | Evidence |
 | --- | --- | --- |
 | kanna-system-prompt.test.ts | the base prompt carries the offer rule | bun run test src/shared/kanna-system-prompt.test.ts |
-| FilePreviewSheet.test.tsx | every origin renders Download and Share | bun run test src/client/components/messages/file-preview/FilePreviewSheet.test.tsx |
+| FilePreviewSheet.test.tsx | an offered file and a previewed file both render Download and Share | bun run test src/client/components/messages/file-preview/FilePreviewSheet.test.tsx |
 
 ## Verification
 

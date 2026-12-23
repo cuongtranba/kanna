@@ -14,20 +14,20 @@ const SAMPLE: PreviewSource = {
 }
 
 describe("shareViaWebShare", () => {
-  test("calls navigator.share when available", async () => {
+  test("shares the title and the absolute link when web share is available", async () => {
     const dom = makeFakeDomPort({ webShareSupported: true })
     const clipboard = makeFakeClipboardPort()
     const outcome = await shareViaWebShare(SAMPLE, { dom, clipboard })
     expect(outcome).toBe("shared")
-    expect(dom.webShareCalls.length).toBe(1)
+    expect(dom.webShareCalls).toEqual([{ title: "doc.txt", url: "http://localhost/u" }])
   })
 
-  test("falls back to clipboard when share is missing", async () => {
+  test("copies the absolute link when web share is missing", async () => {
     const dom = makeFakeDomPort({ webShareSupported: false })
     const clipboard = makeFakeClipboardPort()
     const outcome = await shareViaWebShare(SAMPLE, { dom, clipboard })
     expect(outcome).toBe("copied")
-    expect(clipboard.writeCalls).toBe(1)
+    expect(clipboard.clipboard).toBe("http://localhost/u")
   })
 
   test("returns 'failed' when neither path works", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vite-plus/test"
-import { act } from "react"
+import { act, type ReactElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { ChatRowMenu, ProjectSectionMenu } from "#client/components/chat-ui/sidebar/Menus.tsx"
@@ -62,31 +62,38 @@ describe("ProjectSectionMenu", () => {
   })
 })
 
-describe("ProjectSectionMenu — Edit instructions", () => {
-  test("renders without throwing when the handler is supplied", () => {
-    expect(() =>
-      renderToStaticMarkup(
-        <ProjectSectionMenu {...defaultProps({ onEditInstructions: () => undefined })}>
-          <button>trigger</button>
-        </ProjectSectionMenu>
-      )
-    ).not.toThrow()
+async function openMenuText(menu: ReactElement) {
+  const { cleanup } = await renderForLoopCheck(menu)
+  const trigger = document.querySelector('[data-testid="menu-trigger"]')
+  await act(async () => {
+    trigger?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 1, clientY: 1 }))
   })
+  const text = document.body.textContent ?? ""
+  await cleanup()
+  return text
+}
 
-  test("renders without throwing when the handler is omitted", () => {
-    expect(() =>
-      renderToStaticMarkup(
-        <ProjectSectionMenu {...defaultProps()}>
-          <button>trigger</button>
-        </ProjectSectionMenu>
-      )
-    ).not.toThrow()
+describe("ProjectSectionMenu — Edit instructions", () => {
+  function openProjectMenu(overrides: Partial<MenuProps>) {
+    return openMenuText(
+      <ProjectSectionMenu {...defaultProps(overrides)}>
+        <button data-testid="menu-trigger">trigger</button>
+      </ProjectSectionMenu>
+    )
+  }
+
+  test("offers 'Edit instructions' only where they can be edited", async () => {
+    expect(await openProjectMenu({ onEditInstructions: () => undefined })).toContain("Edit instructions")
+
+    const withoutHandler = await openProjectMenu({})
+    expect(withoutHandler).toContain("Star project")
+    expect(withoutHandler).not.toContain("Edit instructions")
   })
 })
 
 describe("ChatRowMenu — Pin", () => {
-  async function openMenuText(pinned: boolean) {
-    const { cleanup } = await renderForLoopCheck(
+  function openChatMenu(pinned: boolean) {
+    return openMenuText(
       <ChatRowMenu
         onRename={() => undefined}
         onOpenInFinder={() => undefined}
@@ -96,26 +103,19 @@ describe("ChatRowMenu — Pin", () => {
         onTogglePin={() => undefined}
         onDelete={() => undefined}
       >
-        <button data-testid="chat-row-trigger">trigger</button>
+        <button data-testid="menu-trigger">trigger</button>
       </ChatRowMenu>
     )
-    const trigger = document.querySelector('[data-testid="chat-row-trigger"]')
-    await act(async () => {
-      trigger?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 1, clientY: 1 }))
-    })
-    const text = document.body.textContent ?? ""
-    await cleanup()
-    return text
   }
 
   test("offers 'Pin to top' for an unpinned chat", async () => {
-    const text = await openMenuText(false)
+    const text = await openChatMenu(false)
     expect(text).toContain("Pin to top")
     expect(text).not.toContain("Unpin")
   })
 
   test("offers 'Unpin' for a pinned chat", async () => {
-    const text = await openMenuText(true)
+    const text = await openChatMenu(true)
     expect(text).toContain("Unpin")
   })
 })
