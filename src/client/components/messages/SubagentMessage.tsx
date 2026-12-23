@@ -10,7 +10,6 @@ import { CHAT_SELECTION_ZONE_ATTRIBUTE } from "#client/app/chatFocusPolicy.ts"
 import { toolActivity } from "#client/lib/toolPresentation.ts"
 import { processTranscriptMessages } from "#client/lib/parseTranscript.ts"
 import { mergeTranscriptEntries } from "#client/lib/mergeTranscriptEntries.ts"
-import { cn } from "#client/lib/utils.ts"
 import { SubagentEntryRow } from "#client/components/messages/SubagentEntryRow.tsx"
 import { SubagentErrorCard } from "#client/components/messages/SubagentErrorCard.tsx"
 import { SubagentPendingToolCard } from "#client/components/messages/SubagentPendingToolCard.tsx"
@@ -175,8 +174,6 @@ function SubagentMessageInner({
   const fullEntries = SubagentMessageStore.useScopedStore((s) => s.fullEntries)
   const shownEntries = fullEntries ? mergeTranscriptEntries(fullEntries, run.recentEntries) : run.recentEntries
   const messages = processTranscriptMessages(shownEntries)
-  const hasAnyText = messages.some((m) => m.kind === "assistant_text")
-  const isStreaming = run.status === "running" && hasAnyText
   const activityLabel = run.status === "running" ? deriveSubagentActivity(run, localPath) : ""
 
   return (
@@ -226,9 +223,8 @@ function SubagentMessageInner({
         />
       )}
       {messages.length === 0 && run.finalText && (
-        <div className={cn("whitespace-pre-wrap text-sm leading-[1.6]", isStreaming ? "text-footer-text" : "text-foreground")}>
+        <div className="whitespace-pre-wrap text-sm leading-[1.6] text-foreground">
           {run.finalText}
-          {isStreaming && <span className="ml-0.5 inline-block w-2 animate-pulse">▍</span>}
         </div>
       )}
       {run.status === "failed" && run.error && (

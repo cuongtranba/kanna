@@ -26,8 +26,8 @@ describe("SheetBody", () => {
   })
 
   test("displayName rendered in DialogTitle for screen readers", () => {
-    const html = renderSheetBody(SRC)
-    expect(html).toContain("r.zip")
+    const html = renderSheetBody({ ...SRC, displayName: "Release bundle" })
+    expect(html).toMatch(/<h2[^>]*>Release bundle<\/h2>/)
   })
 })
 

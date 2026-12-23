@@ -43,6 +43,7 @@ describe("ToolCallMessage", () => {
       expect(r.thrown).toBeNull()
       const text = document.body.textContent ?? ""
       expect(text).toContain("my-pipeline")
+      expect(text).toContain("started")
     } finally {
       await r.cleanup()
     }
