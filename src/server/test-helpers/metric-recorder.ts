@@ -9,7 +9,7 @@ import {
   type Histogram,
 } from "@opentelemetry/sdk-metrics"
 import { resetMetricInstrumentCache } from "#server/observability.ts"
-import { HISTOGRAM_VIEWS } from "#server/otel.adapter.ts"
+import { histogramViews } from "#server/otel.adapter.ts"
 
 export interface RecordedHistogram {
   attributes: Attributes
@@ -38,7 +38,7 @@ export function startMetricRecorder(): MetricRecorder {
   })
   const provider = new MeterProvider({
     readers: [reader],
-    views: HISTOGRAM_VIEWS,
+    views: histogramViews(),
   })
   metrics.disable()
   metrics.setGlobalMeterProvider(provider)

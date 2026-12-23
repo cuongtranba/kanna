@@ -49,15 +49,17 @@ const HISTOGRAM_BUCKETS: readonly {
   { instrumentNames: [COMPACTION_PRE_TOKENS, COMPACTION_POST_TOKENS], boundaries: COMPACTION_TOKEN_BUCKETS },
 ]
 
-export const HISTOGRAM_VIEWS: ViewOptions[] = HISTOGRAM_BUCKETS.flatMap(({ instrumentNames, boundaries }) =>
-  instrumentNames.map((instrumentName) => ({
-    instrumentName,
-    aggregation: {
-      type: AggregationType.EXPLICIT_BUCKET_HISTOGRAM as const,
-      options: { boundaries: [...boundaries] },
-    },
-  })),
-)
+export function histogramViews(): ViewOptions[] {
+  return HISTOGRAM_BUCKETS.flatMap(({ instrumentNames, boundaries }) =>
+    instrumentNames.map((instrumentName) => ({
+      instrumentName,
+      aggregation: {
+        type: AggregationType.EXPLICIT_BUCKET_HISTOGRAM,
+        options: { boundaries: [...boundaries] },
+      },
+    })),
+  )
+}
 
 export interface ObservabilityHandle {
   shutdown(): Promise<void>
@@ -102,7 +104,7 @@ function startOtel(config: ResolvedOtelConfig, vitals: ProcessVitalsSampler): ()
   tracerProvider.register()
   const meterProvider = new MeterProvider({
     resource,
-    views: HISTOGRAM_VIEWS,
+    views: histogramViews(),
     readers: [
       new PeriodicExportingMetricReader({
         exporter: new OTLPMetricExporter(config.metricUrl ? { url: config.metricUrl } : {}),
