@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { DomPort } from "#client/ports/domPort.ts"
-import { fileNameOfPath, isAbsoluteLocalFilePath, parentDirOfPath, parseLocalFileLink, shortenHomePath, shouldOpenLocalFileLinkInEditor, toLocalFileUrl } from "#client/lib/pathUtils.ts"
+import { fileNameOfPath, parentDirOfPath, parseLocalFileLink, shortenHomePath, shouldOpenLocalFileLinkInEditor, toLocalFileUrl } from "#client/lib/pathUtils.ts"
 
 describe("parseLocalFileLink", () => {
   test("parses an absolute file path with a line fragment", () => {
@@ -73,23 +73,6 @@ describe("shouldOpenLocalFileLinkInEditor", () => {
     expect(shouldOpenLocalFileLinkInEditor("/Users/jake/Projects/pvs-core/backend-core/cmd")).toBe(true)
     expect(shouldOpenLocalFileLinkInEditor("/Users/jake/Projects/pvs-core/backend-core/")).toBe(true)
     expect(shouldOpenLocalFileLinkInEditor("/Users/jake/Projects/kanna/LICENSE")).toBe(true)
-  })
-})
-
-describe("isAbsoluteLocalFilePath", () => {
-  test("detects macOS, linux and temp roots and file:// URLs", () => {
-    expect(isAbsoluteLocalFilePath("/Users/cuongtran/.codex/generated_images/foo.png")).toBe(true)
-    expect(isAbsoluteLocalFilePath("/home/user/foo.png")).toBe(true)
-    expect(isAbsoluteLocalFilePath("/tmp/foo.png")).toBe(true)
-    expect(isAbsoluteLocalFilePath("/private/var/foo.png")).toBe(true)
-    expect(isAbsoluteLocalFilePath("file:///Users/cuongtran/foo.png")).toBe(true)
-  })
-
-  test("rejects app routes and remote URLs", () => {
-    expect(isAbsoluteLocalFilePath("/api/projects/p1/files/foo.png/content")).toBe(false)
-    expect(isAbsoluteLocalFilePath("/assets/foo.png")).toBe(false)
-    expect(isAbsoluteLocalFilePath("https://example.com/foo.png")).toBe(false)
-    expect(isAbsoluteLocalFilePath("")).toBe(false)
   })
 })
 

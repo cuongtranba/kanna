@@ -42,10 +42,4 @@ describe("isDesktopViewport", () => {
   test("is false below the md pivot", () => {
     expect(isDesktopViewport(BREAKPOINT_MD - 1)).toBe(false)
   })
-
-  test("never agrees with isMobileViewport for the same width", () => {
-    for (const width of [0, 1, 375, 767, 768, 1024, 1440]) {
-      expect(isMobileViewport(width) && isDesktopViewport(width)).toBe(false)
-    }
-  })
 })

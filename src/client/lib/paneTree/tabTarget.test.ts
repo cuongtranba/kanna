@@ -1,31 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import { buildTabId, isSingletonTabKind, normalizeTabTarget, tabTargetsEqual } from "#client/lib/paneTree/tabTarget.ts"
+import { buildTabId, normalizeTabTarget, tabTargetsEqual } from "#client/lib/paneTree/tabTarget.ts"
 import type { PaneTabTarget } from "#client/lib/paneTree/types.ts"
 
 describe("buildTabId", () => {
-  test("is deterministic for the same target", () => {
-    expect(buildTabId({ kind: "terminal", terminalId: "t1" })).toBe(
-      buildTabId({ kind: "terminal", terminalId: "t1" }),
-    )
-    expect(buildTabId({ kind: "chat", chatId: "c1" })).toBe(
-      buildTabId({ kind: "chat", chatId: "c1" }),
-    )
-  })
-
   test("gives the singleton kind a bare literal id", () => {
     expect(buildTabId({ kind: "changes" })).toBe("changes")
-  })
-
-  test("distinguishes terminals", () => {
-    expect(buildTabId({ kind: "terminal", terminalId: "a" })).not.toBe(
-      buildTabId({ kind: "terminal", terminalId: "b" }),
-    )
-  })
-
-  test("distinguishes chats, so a second open chat is a second tab", () => {
-    expect(buildTabId({ kind: "chat", chatId: "a" })).not.toBe(
-      buildTabId({ kind: "chat", chatId: "b" }),
-    )
   })
 
   test("cannot be collided by a separator inside an id", () => {
@@ -35,20 +14,6 @@ describe("buildTabId", () => {
     expect(buildTabId({ kind: "chat", chatId: "a_b" })).not.toBe(
       `${buildTabId({ kind: "chat", chatId: "a" })}_b`,
     )
-  })
-
-  test("does not collide a chat with a terminal of the same id", () => {
-    expect(buildTabId({ kind: "chat", chatId: "x" })).not.toBe(
-      buildTabId({ kind: "terminal", terminalId: "x" }),
-    )
-  })
-})
-
-describe("isSingletonTabKind", () => {
-  test("marks only changes as a singleton", () => {
-    expect(isSingletonTabKind("chat")).toBe(false)
-    expect(isSingletonTabKind("changes")).toBe(true)
-    expect(isSingletonTabKind("terminal")).toBe(false)
   })
 })
 

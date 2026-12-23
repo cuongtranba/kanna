@@ -1,6 +1,6 @@
 ---
 id: adr-20260618-subagent-pending-question-footer-surface
-c3-seal: 160356851a531b1d9ff1d1a2e65c52a486c07d5b5b323d21eb472a1e6eba9ec2
+c3-seal: b993afaf005935a168129edcef4d25f3c6e1f4cd8fc91c0c2189a0e70ed03b3c
 title: subagent-pending-question-footer-surface
 type: adr
 goal: |-
@@ -105,7 +105,7 @@ focus-policy surface, larger blast radius).
 | Surface | Behavior | Evidence |
 | --- | --- | --- |
 | SubagentMessage.test.tsx | Asserts inline pending card hidden + status kept when suppressPendingTool true; shown when false | bun test src/client/components/messages/SubagentMessage.test.tsx |
-| ChatTranscriptViewport.test.tsx | Asserts collectPendingQuestionRuns selects only runs with a pendingTool, oldest request first, deterministic tie-break, and narrows pendingTool non-null | bun test src/client/app/ChatPage/ChatTranscriptViewport.test.tsx |
+| ChatTranscriptViewport.test.tsx | Asserts collectPendingQuestionRuns selects only runs with a pendingTool, oldest request first, with a deterministic tie-break | bun test src/client/app/ChatPage/ChatTranscriptViewport.test.tsx |
 | bun run lint | Strong-typing + no-any guard on the new prop, exported helper, and footer selector | bun run lint |
 
 ## Alternatives Considered

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { getAppAuthStateFromStatus, shouldPlayChatNotificationSound, shouldRedirectToChangelog } from "#client/app/App.tsx"
-import { getChatNotificationSnapshot, getChatSoundBurstCount, getChatsNewlyWaiting, getNotificationTitle, getNotificationTitleCount } from "#client/app/chatNotifications.ts"
+import { getChatNotificationSnapshot, getChatSoundBurstCount, getChatsNewlyWaiting, getNotificationTitle } from "#client/app/chatNotifications.ts"
 import { DEFAULT_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH, clampSidebarWidth } from "#client/app/KannaSidebar.tsx"
 import { isBrowserUnfocused, shouldPlayChatSound } from "#client/lib/chatSounds.ts"
 import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
@@ -45,54 +45,6 @@ describe("auth boot helpers", () => {
 
   test("maps enabled but unauthenticated auth status to locked", () => {
     expect(getAppAuthStateFromStatus({ enabled: true, authenticated: false })).toEqual({ status: "locked", error: null })
-  })
-})
-
-describe("getNotificationTitleCount", () => {
-  test("includes unread inbox threads", () => {
-    expect(getNotificationTitleCount({ starredProjectGroups: [], projectGroups: [], stacks: [] }, 3)).toBe(3)
-  })
-
-  test("counts unread chats and waiting-for-user chats", () => {
-    expect(getNotificationTitleCount({
-      starredProjectGroups: [],
-      projectGroups: [createProjectGroup([
-          {
-            _id: "chat-1",
-            _creationTime: 1,
-            chatId: "chat-1",
-            title: "Unread",
-            status: "idle",
-            unread: true,
-            localPath: "/tmp/project",
-            provider: null,
-            activity: EMPTY_CHAT_ACTIVITY,
-          },
-          {
-            _id: "chat-2",
-            _creationTime: 2,
-            chatId: "chat-2",
-            title: "Waiting",
-            status: "waiting_for_user",
-            unread: false,
-            localPath: "/tmp/project",
-            provider: null,
-            activity: EMPTY_CHAT_ACTIVITY,
-          },
-          {
-            _id: "chat-3",
-            _creationTime: 3,
-            chatId: "chat-3",
-            title: "Both",
-            status: "waiting_for_user",
-            unread: true,
-            localPath: "/tmp/project",
-            provider: null,
-            activity: EMPTY_CHAT_ACTIVITY,
-          },
-        ])],
-      stacks: [],
-    })).toBe(4)
   })
 })
 

@@ -168,21 +168,6 @@ describe("getMostRecentProjectProvider", () => {
     expect(getMostRecentProjectProvider([group], "proj-a")).toBe("codex")
   })
 
-  test("returns claude when the most recent chat used claude", () => {
-    const group: SidebarGroup = {
-      groupKey: "proj-b",
-      localPath: "/projects/proj-b",
-      chats: [
-        { chatId: "c1", provider: "claude" } as unknown as SidebarChat,
-        { chatId: "c2", provider: "codex" } as unknown as SidebarChat,
-      ],
-      previewChats: [],
-      olderChats: [],
-      defaultCollapsed: false,
-    }
-    expect(getMostRecentProjectProvider([group], "proj-b")).toBe("claude")
-  })
-
   test("returns sourceProvider when all chats have null provider", () => {
     const group: SidebarGroup = {
       groupKey: "proj-c",

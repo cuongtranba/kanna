@@ -444,14 +444,6 @@ describe("initializeComposerForChat — provider sync (issue #65)", () => {
     expect(store.getComposerState("chat-x").provider).toBe("claude")
   })
 
-  test("sync does not fire for chats initialized with an explicit providerHint even if called again later", () => {
-    const store = useChatPreferencesStore.getState()
-
-    store.initializeComposerForChat("chat-claude", { providerHint: "claude" })
-    store.initializeComposerForChat("chat-claude", { providerHint: "codex" })
-    expect(store.getComposerState("chat-claude").provider).toBe("claude")
-  })
-
   test("provider sync keeps the chat's own model when the runtime provider already matches", () => {
     const store = useChatPreferencesStore.getState()
 

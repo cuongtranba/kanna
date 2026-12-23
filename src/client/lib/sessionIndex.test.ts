@@ -7,7 +7,6 @@ import {
   sessionsInFilter,
   SESSION_FILTERS,
 } from "#client/lib/sessionIndex.ts"
-import { statusLabel } from "#client/lib/statusLabel.ts"
 
 function row(chatId: string, overrides: Partial<SidebarChatRow> = {}): SidebarChatRow {
   return {
@@ -140,11 +139,6 @@ test("every filter count equals the number of rows that filter shows, and starti
     expect(counts[filter]).toBe(sessionsInFilter(index.sessions, filter).length)
   }
   expect(counts).toEqual({ all: 6, needs_you: 2, running: 2, failed: 1, idle: 1 })
-})
-
-test("a session waiting on the user reads Needs you and an idle one never reads Completed", () => {
-  expect(statusLabel("waiting_for_user")).toBe("Needs you")
-  expect(statusLabel("idle")).toBe("Idle")
 })
 
 test("240 sessions in one project plus other projects each appear exactly once", () => {

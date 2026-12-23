@@ -4,7 +4,7 @@ import type { SidebarData } from "#shared/types.ts"
 
 const WAITING_TITLE_MAX_LENGTH = 40
 
-export function getNotificationTitleCount(sidebarData: SidebarData, inboxUnread = 0) {
+function getNotificationTitleCount(sidebarData: SidebarData, inboxUnread = 0) {
   return inboxUnread + allProjectGroups(sidebarData).reduce((count, group) => (
     count + group.chats.reduce((chatCount, chat) => (
       chatCount + (chat.unread ? 1 : 0) + (chat.status === "waiting_for_user" ? 1 : 0)

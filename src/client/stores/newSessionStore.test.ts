@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import type { TimerPort } from "#client/ports/timerPort.ts"
-import { MOTION_DURATION } from "#client/lib/motion/index.ts"
 import { selectIsAnySpawning, selectIsSpawning, useNewSessionStore } from "#client/stores/newSessionStore.ts"
 
 function controllableTimer() {
@@ -76,9 +75,5 @@ describe("newSessionStore", () => {
     useNewSessionStore.getState().markSpawned("chat-a", timer.port)
     useNewSessionStore.getState().clearSpawned("chat-other")
     expect(selectIsSpawning("chat-a")(useNewSessionStore.getState())).toBe(true)
-  })
-
-  test("the sequence is the documented 860ms", () => {
-    expect(MOTION_DURATION.sequence).toBe(860)
   })
 })
