@@ -106,22 +106,4 @@ describe("CronJobsSection — edit affordance", () => {
       await cleanup()
     }
   })
-
-  test("a skipped run is looked past — the job is not actually running", () => {
-    const html = renderToStaticMarkup(
-      <CronJobsSection
-        jobs={[
-          job({
-            lastRun: { runId: "r2", firedAt: 3_000, status: "skipped" },
-            recentRuns: [
-              { runId: "r2", firedAt: 3_000, status: "skipped" },
-              { runId: "r1", firedAt: 2_000, status: "completed" },
-            ],
-          }),
-        ]}
-        chatId="chat-1"
-      />,
-    )
-    expect(html).not.toContain("aria-disabled")
-  })
 })

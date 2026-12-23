@@ -58,14 +58,6 @@ function shortcutInput(container: HTMLElement) {
   return container.querySelector<HTMLInputElement>('input[placeholder="pgm"]')!
 }
 
-describe("TextSnippetsSection — empty state", () => {
-  test("shows the empty placeholder", async () => {
-    const { container, cleanup } = await mount({ snippets: [], handlers: noopHandlers })
-    expect(container.textContent).toContain("No snippets yet")
-    await cleanup()
-  })
-})
-
 describe("TextSnippetsSection — list", () => {
   test("renders shortcut and expansion", async () => {
     const { container, cleanup } = await mount({

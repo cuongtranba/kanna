@@ -1,6 +1,6 @@
 ---
 id: adr-20260811-board-in-the-workspace
-c3-seal: 837b0f5e219398311e9bf1d772f9f8afb695fa47464b576d0d6b30ace3f5046c
+c3-seal: eb261c50b5af730b5c6b49091e64d8e710cc90c3b78b57a4244ae2e548a20d7b
 title: board-in-the-workspace
 type: adr
 goal: |-
@@ -211,7 +211,7 @@ rather than merges and a partial map would erase every field it did not name.
 | src/client/lib/boards/cardChatSignal.test.ts + boardChatFacts.test.ts | Assert the card's status comes from the shared chatStatusIndicator table, so a card and the sidebar cannot disagree | 9 + 4 tests |
 | src/shared/boards/cardSchema.test.ts | Checks LOAD_BEARING_FIELD_NOTES against the real start-work prompt builder, so the warning cannot claim a field matters after the prompt stops reading it | 3 tests |
 | src/client/components/boards/KannaBoard.test.tsx + BoardPane.store.test.ts | Assert the board renders with no chat facts at all, and that the three panel asides stay mutually exclusive now that the schema panel is a third | 6 + 3 tests |
-| src/client/app/BoardsRoutePage.test.tsx | Shrank from 5 tests to 2 with the capability: the four board-rendering and beside-chat cases are deleted, and what remains asserts the list navigates to a board's address and creates nothing | 2 tests |
+| src/client/app/BoardsRoutePage.test.tsx | Shrank from 5 tests to 2 with the capability: the four board-rendering and beside-chat cases are deleted, and what remains asserts the list navigates to a board's address and creates nothing | 1 test since 2026-12-23 |
 
 ## Alternatives Considered
 

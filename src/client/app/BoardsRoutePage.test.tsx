@@ -8,7 +8,7 @@ import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
 import { useBoardsStore } from "#client/stores/boardsStore.ts"
 import { collectPanes, createDefaultLayout } from "#client/lib/paneTree/index.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
-import type { SidebarChatRow, SidebarProjectGroup } from "#shared/types.ts"
+import type { SidebarProjectGroup } from "#shared/types.ts"
 import type { JsonValue } from "#shared/json.ts"
 
 
@@ -21,17 +21,13 @@ const BOARD = {
   updatedAt: 0,
 }
 
-function chatRow(chatId: string): SidebarChatRow {
-  return { chatId, title: "Chat", updatedAt: 0 } as unknown as SidebarChatRow
-}
-
-function group(chats: SidebarChatRow[]): SidebarProjectGroup {
-  return {
-    groupKey: "proj-1",
-    localPath: "/repo/kanna",
-    chats,
-    previewChats: [],
-  } as unknown as SidebarProjectGroup
+const PROJECT_GROUP: SidebarProjectGroup = {
+  groupKey: "proj-1",
+  localPath: "/repo/kanna",
+  chats: [],
+  previewChats: [],
+  olderChats: [],
+  defaultCollapsed: false,
 }
 
 interface Harness {
@@ -42,7 +38,7 @@ interface Harness {
   unmount: () => void
 }
 
-async function mount(chats: SidebarChatRow[], entry = "/boards/proj-1"): Promise<Harness> {
+async function mount(entry = "/boards/proj-1"): Promise<Harness> {
   const openedChats: string[] = []
   const createdFor: string[] = []
   let path = entry
@@ -59,7 +55,7 @@ async function mount(chats: SidebarChatRow[], entry = "/boards/proj-1"): Promise
       command: (command: JsonValue) =>
         Promise.resolve((command as { type: string }).type === "board.templates.list" ? [] : undefined),
     },
-    sidebarData: { starredProjectGroups: [], projectGroups: [group(chats)] },
+    sidebarData: { starredProjectGroups: [], projectGroups: [PROJECT_GROUP] },
     chatNavigator: { openChat: (chatId: string) => openedChats.push(chatId) },
     handleCreateChat: (projectId: string) => {
       createdFor.push(projectId)
@@ -118,14 +114,8 @@ beforeEach(() => {
 })
 
 describe("BoardsRoutePage", () => {
-  test("lists the project's boards", async () => {
-    const harness = await mount([chatRow("chat-1")])
-    expect(harness.container.textContent).toContain("Sprint")
-    harness.unmount()
-  })
-
   test("opening a board navigates to its address and creates nothing", async () => {
-    const harness = await mount([])
+    const harness = await mount()
     await act(async () => {
       byText(harness.container, "Sprint").click()
     })

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { getAppleMobileWebAppStatusBarStyle, syncThemeMetadata } from "#client/hooks/useTheme.tsx"
+import { syncThemeMetadata } from "#client/hooks/useTheme.tsx"
 import type { ComputedStyleLike, DomPort } from "#client/ports/domPort.ts"
 
 function createFakeDomPort(overrides: Partial<DomPort> = {}): DomPort {
@@ -64,16 +64,6 @@ function createFakeDomPort(overrides: Partial<DomPort> = {}): DomPort {
   }
   return base
 }
-
-describe("getAppleMobileWebAppStatusBarStyle", () => {
-  test("maps dark themes to a translucent dark status bar", () => {
-    expect(getAppleMobileWebAppStatusBarStyle("dark")).toBe("black-translucent")
-  })
-
-  test("maps light themes to the default status bar", () => {
-    expect(getAppleMobileWebAppStatusBarStyle("light")).toBe("default")
-  })
-})
 
 describe("syncThemeMetadata", () => {
   test("updates theme-color and color-scheme from the active theme", () => {

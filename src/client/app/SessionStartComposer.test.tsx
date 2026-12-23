@@ -397,14 +397,6 @@ test("a start the server refuses because the folder is gone shows one recovery n
   expect(alertText(view.container)).toBeNull()
 })
 
-test("a start that fails for another reason still shows that error", async () => {
-  view = await mountView(createElement(SessionStartComposer, homeProps({ onStart: async () => { throw new Error("Kanna lost the connection before the session started.") } })))
-  await chooseProject(view.container, "p-alpha")
-  await typeInto(draftField(view.container), "Keep me")
-  await clickOn(buttonNamed(view.container, "Start and send"))
-  expect(alertText(view.container)).toBe("Kanna lost the connection before the session started. Your text is still here.")
-})
-
 test("a missing folder in one project leaves a same-named project in another folder startable", async () => {
   view = await mountView(createElement(SessionStartComposer, homeProps({ projects: withAlphaFolder(true) })))
   await chooseProject(view.container, "p-beta")

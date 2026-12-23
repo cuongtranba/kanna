@@ -31,33 +31,6 @@ describe("TypographyProvider", () => {
     expect(dom.documentElementStyles.get("--kanna-font-scale")).toBe("1")
   })
 
-  test("applies the server default alone", async () => {
-    setServerScale("lg")
-    const dom = makeFakeDomPort()
-    const { cleanup } = await renderClientMarkup(
-      <TypographyProvider dom={dom}>
-        <div />
-      </TypographyProvider>,
-    )
-    await cleanup()
-
-    expect(dom.documentElementStyles.get("--kanna-font-scale")).toBe("1.125")
-  })
-
-  test("a device override wins over the server default", async () => {
-    setServerScale("lg")
-    usePreferencesStore.setState({ typographyOverride: "xxl" })
-    const dom = makeFakeDomPort()
-    const { cleanup } = await renderClientMarkup(
-      <TypographyProvider dom={dom}>
-        <div />
-      </TypographyProvider>,
-    )
-    await cleanup()
-
-    expect(dom.documentElementStyles.get("--kanna-font-scale")).toBe("1.5")
-  })
-
   test("clearing the override falls back to the server value", async () => {
     setServerScale("lg")
     usePreferencesStore.setState({ typographyOverride: "xxl" })

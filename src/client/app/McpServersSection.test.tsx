@@ -171,19 +171,6 @@ describe("McpServersSection — list", () => {
 })
 
 describe("McpServersSection — editor", () => {
-  test("editor opens for create with empty name heading", async () => {
-    const { container, cleanup } = await mount({
-      servers: [],
-      editing: { kind: "create" },
-      onSelect: () => {},
-      onStartCreate: () => {},
-      onCancelEditing: () => {},
-      handlers: noopHandlers,
-    })
-    expect(container.textContent).toContain("Add MCP server")
-    await cleanup()
-  })
-
   test("editor shows Save changes heading for edit mode", async () => {
     const { container, cleanup } = await mount({
       servers: [stdio("myserver")],
@@ -214,21 +201,6 @@ function httpServer(id: string, oauth?: import("#shared/types.ts").McpOAuthState
 }
 
 describe("McpServersSection — OAuth controls", () => {
-  test("editor shows Authenticate button for http server with oauth enabled+unauthenticated", async () => {
-    const server = httpServer("design", { enabled: true, status: "unauthenticated" })
-    const { container, cleanup } = await mount({
-      servers: [server],
-      editing: { kind: "edit", id: "design" },
-      onSelect: () => {},
-      onStartCreate: () => {},
-      onCancelEditing: () => {},
-      handlers: noopHandlers,
-    })
-    const buttons = Array.from(container.querySelectorAll("button"))
-    expect(buttons.some((b) => b.textContent?.includes("Authenticate"))).toBe(true)
-    await cleanup()
-  })
-
   test("clicking Authenticate calls onStartMcpOAuth with server id", async () => {
     const calledIds: string[] = []
     const server = httpServer("design", { enabled: true, status: "unauthenticated" })

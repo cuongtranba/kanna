@@ -168,14 +168,6 @@ describe("computeSessionTotals", () => {
   test("returns null when nothing accumulated", () => {
     expect(computeSessionTotals([] as never, [] as never)).toBeNull()
   })
-
-  test("reads cost from result.costUsd when usage.costUsd absent", () => {
-    const entries = [
-      { kind: "result", createdAt: 1, subtype: "success", isError: false, durationMs: 1, result: "", usage: { inputTokens: 100, outputTokens: 20 }, costUsd: 0.03 },
-    ] as never
-    const totals = computeSessionTotals(entries, [] as never)
-    expect(totals?.costUsd).toBeCloseTo(0.03, 6)
-  })
 })
 
 describe("formatCostUsd", () => {

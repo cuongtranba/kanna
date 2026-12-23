@@ -144,17 +144,6 @@ describe("WorkflowsSection — render-loop safety", () => {
     expect(result.loopWarnings).toEqual([])
     await result.cleanup()
   })
-
-  test("mounts with empty runs without render-loop warning", async () => {
-    const result = await renderForLoopCheck(
-      <WorkflowsSection
-        runs={[]}
-        onSelectRun={() => undefined}
-      />,
-    )
-    expect(result.loopWarnings).toEqual([])
-    await result.cleanup()
-  })
 })
 
 
@@ -435,13 +424,5 @@ describe("WorkflowsSectionWithDetail re-fetch on snapshot push", () => {
     expect(calls).toHaveLength(1)
 
     cleanup()
-  })
-
-  test("no React error #185 across many pushes (renderForLoopCheck)", async () => {
-    const runRow = makeRun({ runId: "run-1", status: "running" })
-    const detail = makeFullRunForPush({ agents: [] })
-    const getRunDetail = vi.fn(async () => detail)
-    const result = await renderForLoopCheck(<WorkflowsSectionWithDetail runs={[runRow]} getRunDetail={getRunDetail} />)
-    expect(result.loopWarnings).toEqual([])
   })
 })

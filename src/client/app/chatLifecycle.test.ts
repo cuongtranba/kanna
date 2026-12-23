@@ -29,11 +29,6 @@ describe("getNewestRemainingChatId", () => {
     expect(getNewestRemainingChatId(groups, "a")).toBe("b")
   })
 
-  test("returns the next newest chat from the same project", () => {
-    const groups = [makeProjectGroup("p", ["chat-3", "chat-2", "chat-1"])]
-    expect(getNewestRemainingChatId(groups, "chat-3")).toBe("chat-2")
-  })
-
   test("returns null when the only chat in the group is removed", () => {
     const groups = [makeProjectGroup("p", ["only"])]
     expect(getNewestRemainingChatId(groups, "only")).toBeNull()

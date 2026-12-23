@@ -132,27 +132,6 @@ describe("KannaSidebar section headings", () => {
   })
 })
 
-describe("KannaSidebar Stacks Boards affordance", () => {
-  test("renders a Stack row's actions menu without throwing", async () => {
-    await expect(
-      renderSidebar({
-        starredProjectGroups: [],
-        projectGroups: [],
-        stacks: [
-          {
-            id: "stack-1",
-            title: "Kanna + ccom",
-            projectIds: [],
-            memberCount: 0,
-            createdAt: 0,
-            updatedAt: 0,
-          },
-        ],
-      })
-    ).resolves.toContain("Kanna + ccom")
-  })
-})
-
 describe("KannaSidebar top chrome band", () => {
   test("the brand row is the prototype brand block: mark, app name and the collapse control, spaced by its own margins instead of the top-band height", async () => {
     const { container, cleanup } = await renderClientMarkup(createElement(

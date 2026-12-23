@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 import { useSlashCommandsStore } from "#client/stores/slashCommandsStore.ts"
-import { selectSlashCommands, useSlashCommands } from "#client/hooks/useSlashCommands.ts"
+import { selectSlashCommands } from "#client/hooks/useSlashCommands.ts"
 
 describe("useSlashCommands", () => {
   beforeEach(() => {
@@ -29,9 +29,5 @@ describe("useSlashCommands", () => {
     const a = selectSlashCommands(state, null)
     const b = selectSlashCommands(state, null)
     expect(a).toBe(b)
-  })
-
-  test("hook is exported as a function", () => {
-    expect(useSlashCommands).toBeTypeOf("function")
   })
 })

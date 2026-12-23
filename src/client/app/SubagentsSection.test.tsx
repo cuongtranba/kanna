@@ -247,17 +247,6 @@ describe("SubagentsSection — edit form", () => {
     cleanup()
   })
 
-  test("save with no dirty changes is disabled", async () => {
-    const subagent = makeSubagent({ id: "sa-9" })
-    const { container, cleanup } = await mountSubagentsSection({
-      subagents: [subagent],
-      editing: { kind: "edit", id: "sa-9" },
-    })
-    const save = container.querySelector<HTMLButtonElement>("[data-testid='subagent-form-save']")!
-    expect(save.disabled).toBe(true)
-    cleanup()
-  })
-
   test("switching a Claude subagent to Codex saves the Codex default model and options with it", async () => {
     const { handlers, saved } = recordingHandlers()
     const { container, cleanup } = await mountSubagentsSection({

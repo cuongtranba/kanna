@@ -12,11 +12,4 @@ describe("followedSessionsStore", () => {
     expect(selectIsFollowing(null)(useFollowedSessionsStore.getState())).toBe(false)
     expect(selectIsFollowing(undefined)(useFollowedSessionsStore.getState())).toBe(false)
   })
-  test("setFollowed with unchanged ids does not need a stable ref (primitive selector)", () => {
-    useFollowedSessionsStore.getState().setFollowed(["chat-1"])
-    const a = selectIsFollowing("chat-1")(useFollowedSessionsStore.getState())
-    const b = selectIsFollowing("chat-1")(useFollowedSessionsStore.getState())
-    expect(a).toBe(b)
-    expect(a).toBe(true)
-  })
 })

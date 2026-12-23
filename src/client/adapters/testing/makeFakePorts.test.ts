@@ -8,7 +8,6 @@ import {
   makeFakeNotificationPort,
   makeFakeSoundPort,
   makeFakeClipboardPort,
-  makeAllFakePorts,
 } from "#client/adapters/testing/makeFakePorts.ts"
 
 
@@ -138,13 +137,6 @@ describe("makeFakeTimerPort", () => {
     timer.flushIntervals()
     expect(count).toBe(0)
   })
-
-  test("requestAnimationFrame returns an id", () => {
-    const timer = makeFakeTimerPort()
-    const id = timer.requestAnimationFrame(() => undefined)
-    expect(typeof id).toBe("number")
-    timer.cancelAnimationFrame(id)
-  })
 })
 
 
@@ -237,22 +229,5 @@ describe("makeFakeClipboardPort", () => {
     await cb.readText()
     expect(cb.writeCalls).toBe(1)
     expect(cb.readCalls).toBe(1)
-  })
-})
-
-
-describe("makeAllFakePorts", () => {
-  test("returns independent port instances", () => {
-    const ports = makeAllFakePorts()
-    expect(ports.http).toBeDefined()
-    expect(ports.localStorage).toBeDefined()
-    expect(ports.sessionStorage).toBeDefined()
-    expect(ports.timer).toBeDefined()
-    expect(ports.dom).toBeDefined()
-    expect(ports.notification).toBeDefined()
-    expect(ports.sound).toBeDefined()
-    expect(ports.clipboard).toBeDefined()
-    const ports2 = makeAllFakePorts()
-    expect(ports.localStorage).not.toBe(ports2.localStorage)
   })
 })

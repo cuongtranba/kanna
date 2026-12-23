@@ -1,6 +1,6 @@
 ---
 id: adr-20260818-stack-boards-door
-c3-seal: d59ffd5b484da03c19288c9e91677995153f7c5d2c795342be06d77750c681c0
+c3-seal: d77e6dca0fef58fbbb2f25a935100f04f7806710c5723e23cb2b461b6f929fb2
 title: stack-boards-door
 type: adr
 goal: |-
@@ -58,10 +58,10 @@ literal `"stack"` segment does.** `/boards/stack/:stackId` (list) and
 project board) sit beside the existing `/boards/:projectId` and
 `/boards/:projectId/:boardId`. react-router scores a literal path segment
 above a dynamic one at the same position, so `/boards/stack/abc` resolves to
-the Stack list and never gets read as `:projectId="stack"` — pinned by a
-dedicated route-disambiguation test (`boardsRoutes.test.tsx`) that exercises
-the real four-route `<Routes>` shape rather than trusting the scoring by
-inspection. `WorkspacePage` needed no change: it already reads only
+the Stack list and never gets read as `:projectId="stack"` — pinned by
+`pageTabs.test.ts`, which reads the path through the real `resolvePageRoute`
+(`boardsRoutes.test.tsx`, which rendered a hand-written copy of the route
+table, was retired on 2026-12-23). `WorkspacePage` needed no change: it already reads only
 `boardId` via `useParams`, route-neutral by design (see its own docstring),
 so the same tab-opening effect fires for either address.
 
@@ -126,11 +126,11 @@ copy could name.
 | Surface | Behavior | Evidence |
 | --- | --- | --- |
 | BoardsPage.test.tsx (new) | Asserts the subscription topic, the board.create command, and the rendered header name all carry the owner the page was given, for both "stack" and "project" | 4 tests |
-| StackBoardsRoutePage.test.tsx (new) | Lists a Stack's boards under its own title and opening one navigates to /boards/stack/:stackId/:boardId with no chat or tab created | 3 tests |
-| boardsRoutes.test.tsx (new) | Exercises the real four-route <Routes> shape; pins that the Stack routes resolve to the Stack list / workspace and never to the project list | 4 tests |
+| StackBoardsRoutePage.test.tsx (new) | Lists a Stack's boards under its own title and opening one navigates to /boards/stack/:stackId/:boardId with no chat or tab created | 2 tests |
+| pageTabs.test.ts (replaced the retired boardsRoutes.test.tsx on 2026-12-23) | Pins that /boards/stack/:stackId resolves to the Stack list and never to a project called stack, and that a single-board address stays with its own tab kind | bun run test src/client/lib/paneTree/pageTabs.test.ts |
 | Menus.stack.test.tsx | Extended: StackActionsPopover and StackSectionMenu both render with onOpenBoards present or omitted | 4 new tests |
 | StacksSection.test.tsx | Extended: renders without throwing with onOpenBoards + onDeleteStack both set, and with onOpenBoards omitted | 2 new tests |
-| KannaSidebar.test.tsx | Extended: a Stack row's actions menu renders without throwing now that it carries the Boards item | 1 new test |
+| KannaSidebar.test.tsx | Every case with a Stack renders its row and actions menu, now carrying the Boards item, through the real sidebar | opening a stack chat whose project is starred shows it under its stack |
 
 ## Alternatives Considered
 

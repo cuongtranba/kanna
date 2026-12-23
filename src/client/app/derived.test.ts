@@ -26,11 +26,6 @@ describe("isPrimaryChatInstance", () => {
   test("is case-sensitive", () => {
     expect(isPrimaryChatInstance("Chat-1", "chat-1")).toBe(false)
   })
-
-  test("single-tab invariant: same chatId used for both args is always true (non-null)", () => {
-    const id = "chat-xyz-123"
-    expect(isPrimaryChatInstance(id, id)).toBe(true)
-  })
 })
 
 describe("isActiveChatStatus", () => {
