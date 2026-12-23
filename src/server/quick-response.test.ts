@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { fallbackTitleFromMessage, generateTitleForChat, generateTitleForChatDetailed } from "#server/generate-title.ts"
-import { envWithoutParentClaudeCode, getQuickResponseWorkspace, QuickResponseAdapter, runClaudeStructured } from "#server/quick-response.ts"
+import { claudeStructuredOptions, envWithoutParentClaudeCode, getQuickResponseWorkspace, QuickResponseAdapter, runClaudeStructured } from "#server/quick-response.ts"
+import { QUICK_RESPONSE_CLAUDE_MODEL } from "#shared/provider-model-types.ts"
 import { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
 import type { OAuthTokenEntry } from "#shared/types.ts"
 import type { JsonObject } from "#shared/json.ts"
@@ -516,3 +517,39 @@ describe("runClaudeStructured pool guard", () => {
   })
 })
 
+describe("claudeStructuredOptions", () => {
+  const schema = { type: "object" as const, properties: { title: { type: "string" } }, required: ["title"], additionalProperties: false }
+
+  test("isolates the quick response from the user's MCP servers, hooks, CLAUDE.md and transcripts", () => {
+    const options = claudeStructuredOptions({ cwd: "/data", schema, env: { PATH: "/usr/bin" } })
+
+    expect(options.tools).toEqual([])
+    expect(options.strictMcpConfig).toBe(true)
+    expect(options.mcpServers).toEqual({})
+    expect(options.persistSession).toBe(false)
+    expect(options.settings).toEqual({ disableAllHooks: true, disableClaudeAiConnectors: true })
+    expect(options.env?.CLAUDE_CODE_DISABLE_CLAUDE_MDS).toBe("1")
+    expect(options.env?.ENABLE_CLAUDEAI_MCP_SERVERS).toBe("false")
+    expect(options.settingSources).toBeUndefined()
+  })
+
+  test("keeps every env key it was given, including a pool credential", () => {
+    const options = claudeStructuredOptions({
+      cwd: "/data",
+      schema,
+      env: { PATH: "/usr/bin", CLAUDE_CODE_OAUTH_TOKEN: "oat-test", ANTHROPIC_BASE_URL: "https://pool.example" },
+    })
+
+    expect(options.env?.PATH).toBe("/usr/bin")
+    expect(options.env?.CLAUDE_CODE_OAUTH_TOKEN).toBe("oat-test")
+    expect(options.env?.ANTHROPIC_BASE_URL).toBe("https://pool.example")
+  })
+
+  test("asks the quick model for the schema in the data root", () => {
+    const options = claudeStructuredOptions({ cwd: "/data", schema, env: {} })
+
+    expect(options.cwd).toBe("/data")
+    expect(options.model).toBe(QUICK_RESPONSE_CLAUDE_MODEL)
+    expect(options.outputFormat).toEqual({ type: "json_schema", schema })
+  })
+})

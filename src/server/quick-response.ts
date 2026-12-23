@@ -1,4 +1,4 @@
-import { query } from "@anthropic-ai/claude-agent-sdk"
+import { query, type Options } from "@anthropic-ai/claude-agent-sdk"
 import { log } from "#shared/log.ts"
 import { homedir } from "node:os"
 import OpenAI from "openai"
@@ -132,6 +132,30 @@ function structuredOutputFromSdkMessage<T>(message: T): JsonValue | null {
   return null
 }
 
+const QUICK_RESPONSE_ISOLATION_ENV = {
+  CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1",
+  ENABLE_CLAUDEAI_MCP_SERVERS: "false",
+} as const
+
+export function claudeStructuredOptions(args: { cwd: string; schema: JsonSchema; env: NodeJS.ProcessEnv }): Options {
+  return {
+    cwd: args.cwd,
+    model: QUICK_RESPONSE_CLAUDE_MODEL,
+    tools: [],
+    systemPrompt: "",
+    permissionMode: "bypassPermissions",
+    outputFormat: {
+      type: "json_schema",
+      schema: args.schema,
+    },
+    env: { ...args.env, ...QUICK_RESPONSE_ISOLATION_ENV },
+    strictMcpConfig: true,
+    mcpServers: {},
+    persistSession: false,
+    settings: { disableAllHooks: true, disableClaudeAiConnectors: true },
+  }
+}
+
 export async function runClaudeStructured(
   pool: OAuthTokenPool | null,
   args: Omit<StructuredQuickResponseArgs<JsonValue>, "parse">,
@@ -153,18 +177,7 @@ export async function runClaudeStructured(
 
   const q = query({
     prompt: args.prompt,
-    options: {
-      cwd: args.cwd,
-      model: QUICK_RESPONSE_CLAUDE_MODEL,
-      tools: [],
-      systemPrompt: "",
-      permissionMode: "bypassPermissions",
-      outputFormat: {
-        type: "json_schema",
-        schema: args.schema,
-      },
-      env,
-    },
+    options: claudeStructuredOptions({ cwd: args.cwd, schema: args.schema, env }),
   })
 
   try {
