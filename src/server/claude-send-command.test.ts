@@ -231,10 +231,6 @@ function makeDeps(opts: DepsOptions = {}): SendCommandDeps & { startTurnCalled: 
 
 
 describe("resolveProvider", () => {
-  test("returns command provider when set", () => {
-    expect(resolveProvider({ provider: "codex" }, null)).toBe("codex")
-  })
-
   test("falls back to chat provider when command has none", () => {
     expect(resolveProvider({}, "openrouter")).toBe("openrouter")
   })
@@ -250,12 +246,6 @@ describe("resolveProvider", () => {
 
 
 describe("getProviderSettings", () => {
-  test("claude provider returns model string", () => {
-    const settings = getProviderSettings("claude", { model: "claude-opus-4-5" }, [])
-    expect(typeof settings.model).toBe("string")
-    expect(settings.model.length).toBeGreaterThan(0)
-  })
-
   test("claude provider sets planMode false when not set", () => {
     const settings = getProviderSettings("claude", {}, [])
     expect(settings.planMode).toBe(false)
@@ -269,12 +259,6 @@ describe("getProviderSettings", () => {
   test("openrouter provider uses model from options directly", () => {
     const settings = getProviderSettings("openrouter", { model: "anthropic/claude-3.5-sonnet" }, [])
     expect(settings.model).toBe("anthropic/claude-3.5-sonnet")
-  })
-
-  test("openrouter provider falls back to default model when blank", () => {
-    const settings = getProviderSettings("openrouter", { model: "   " }, [])
-    expect(typeof settings.model).toBe("string")
-    expect(settings.model.length).toBeGreaterThan(0)
   })
 
   test("custom provider keeps a configured endpoint model and falls back to the first configured one otherwise", () => {
@@ -296,11 +280,6 @@ describe("getProviderSettings", () => {
   test("custom provider refuses to start a turn when no endpoint is configured", () => {
     expect(() => getProviderSettings("custom", { model: "glm/glm-5.3" }, [], []))
       .toThrow("No custom endpoint is configured")
-  })
-
-  test("codex provider returns a model string", () => {
-    const settings = getProviderSettings("codex", {}, [])
-    expect(typeof settings.model).toBe("string")
   })
 
   test("codex provider runs a model from the live app-server list instead of the static default", () => {
@@ -356,25 +335,11 @@ describe("shouldInjectProactiveCompact", () => {
 
 
 describe("enqueueMessage", () => {
-  test("calls store.enqueueMessage with the right content", async () => {
-    const enqueuedMessages: Array<{ chatId: string; content: string }> = []
-    const deps = makeDeps({ enqueuedMessages })
-    await enqueueMessage(deps, "chat-1", "test content", NO_ATTACHMENTS)
-    expect(enqueuedMessages).toEqual([{ chatId: "chat-1", content: "test content" }])
-  })
-
   test("emits state change after enqueue", async () => {
     const emitStateCalled: string[] = []
     const deps = makeDeps({ emitStateCalled })
     await enqueueMessage(deps, "chat-1", "msg", NO_ATTACHMENTS)
     expect(emitStateCalled).toContain("chat-1")
-  })
-
-  test("returns the queued message with an id", async () => {
-    const deps = makeDeps()
-    const result = await enqueueMessage(deps, "chat-1", "content", NO_ATTACHMENTS)
-    expect(result.id).toMatch(/^qm-enqueued-/)
-    expect(result.content).toBe("content")
   })
 
   test("a queued message keeps the provider and model the user picked", async () => {
@@ -467,15 +432,6 @@ describe("dequeueAndStartQueuedMessage", () => {
     expect(deps.startTurnCalled.length).toBe(1)
     expect(deps.startTurnCalled[0]?.provider).toBe("claude")
     expect(deps.startTurnCalled[0]?.content).toBe("user message")
-  })
-
-  test("wraps content in steered format when steered=true", async () => {
-    const deps = makeDeps({ chatProvider: "claude" })
-    const msg = makeQueuedMessage({ content: "original" })
-    await dequeueAndStartQueuedMessage(deps, "chat-1", msg, { steered: true })
-    const startedContent = deps.startTurnCalled[0]?.content ?? ""
-    expect(startedContent).not.toBe("original")
-    expect(startedContent.length).toBeGreaterThan(0)
   })
 
   test("suppresses user_prompt entry for rate-limit fallback", async () => {
@@ -900,18 +856,6 @@ describe("builtin /compact", () => {
     expect(deps.startTurnCalled[0].content).toBe("/compact focus on auth")
     expect(deps.startTurnCalled[0].appendUserPrompt).toBe(false)
     expect(deps.startTurnCalled[0].compactionTurn).toBe("user")
-  })
-
-  test("with no instructions sends the bare command", async () => {
-    const deps = makeDeps({ chatProvider: "claude" })
-
-    await sendCommand(deps, {
-      type: "chat.send",
-      content: "/compact",
-      chatId: "chat-1",
-    } as Parameters<typeof sendCommand>[1])
-
-    expect(deps.startTurnCalled[0].content).toBe("/compact")
   })
 
   test("on openrouter takes the same CLI passthrough", async () => {

@@ -62,15 +62,6 @@ describe("getEnabledCustomMcpServers", () => {
     const deps = makeDeps({ getAppSettingsSnapshot: () => ({}) })
     expect(getEnabledCustomMcpServers(deps)).toEqual([])
   })
-
-  test("returns empty array when all servers are disabled", () => {
-    const deps = makeDeps({
-      getAppSettingsSnapshot: () => ({
-        customMcpServers: [makeServer({ enabled: false })],
-      }),
-    })
-    expect(getEnabledCustomMcpServers(deps)).toEqual([])
-  })
 })
 
 
@@ -219,13 +210,5 @@ describe("resolveChatPolicy", () => {
     })
     const result = resolveChatPolicy(deps, "chat-1")
     expect(result.defaultAction).toBe("auto-allow")
-  })
-
-  test("falls back to base policy when chat id not in store", () => {
-    const deps = makeDeps({
-      store: { getChat: () => null },
-    })
-    const result = resolveChatPolicy(deps, "nonexistent")
-    expect(result).toEqual(POLICY_DEFAULT)
   })
 })

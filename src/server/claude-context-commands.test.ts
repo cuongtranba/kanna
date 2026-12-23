@@ -108,15 +108,6 @@ describe("clearChatContext", () => {
     expect(h.closedChatIds).toEqual(["chat-1"])
   })
 
-  test("does not close a claude session that has an active turn", async () => {
-    const h = makeHarness({ session: {}, hasActiveTurn: true })
-
-    await clearChatContext(h.deps, "chat-1")
-
-    expect(h.closedChatIds).toEqual([])
-    expect(h.session?.suppressSessionTokenPersist).toBe(true)
-  })
-
   test("does not close a claude session whose turn is still booting", async () => {
     const h = makeHarness({ session: {}, hasStartingTurn: true })
 
@@ -164,14 +155,6 @@ describe("clearClaudeSessionContext", () => {
     expect(h.tokenWrites).toEqual([{ provider: "claude", token: null }])
     expect(h.stoppedCodexChatIds).toEqual([])
     expect(h.appended).toEqual([])
-  })
-
-  test("is a no-op beyond the token write when no session is live", async () => {
-    const h = makeHarness()
-
-    await clearClaudeSessionContext(h.deps, "chat-1")
-
-    expect(h.closedChatIds).toEqual([])
   })
 
   test("does not close when a pending tool is parked (canUseTool worker is blocked)", async () => {

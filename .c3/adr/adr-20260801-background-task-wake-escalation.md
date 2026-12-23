@@ -1,6 +1,6 @@
 ---
 id: adr-20260801-background-task-wake-escalation
-c3-seal: e355b5a928c492138912acf5fd21f9c6e2dfa93ebf9e1aa67f595e58b6636381
+c3-seal: b2b78288a0805cf89965e826ce11dfca24e295faf17fc8d5d08644345a2a3bbf
 title: background-task-wake-escalation
 type: adr
 goal: |-
@@ -111,7 +111,7 @@ window and a visible abandonment notice at the end.
 | bun test src/server/claude-session-state-queries.test.ts | escalation ladder: wake with budget left, budget consumption across sweeps, visible abandonment at cap, busy re-arm without budget spend, empty-guard idle path unchanged — all pass |
 | bun test src/server/claude-session-lifecycle.test.ts | hasPendingBackgroundTask returns false on expiry WITHOUT clearing ids/deadline (pure) — passes |
 | bun test src/server/claude-send-command.test.ts | user send re-arms: ids kept, deadline refreshed by resolveBackgroundTaskMaxMs, wake budget restored — passes |
-| bun test src/server/claude-session-runner.test.ts | wake budget resets on empty→non-empty (launch edge and snapshot), preserved within an epoch — passes |
+| bun run test src/server/claude-session-state.test.ts | wake budget resets on empty→non-empty (noteLaunch and applyLevelSnapshot), preserved within an epoch — passes |
 | bun test src/server/agent.test.ts | coordinator integration: post-deadline sweep wakes and re-arms instead of closing; exhausted budget + time-idle closes with a visible notice naming the task id — passes |
 | bun test src/server | 2973 pass / 0 fail (2 skip) |
 | bun run lint && bun run typecheck | clean (ESLint --max-warnings=0; TS7 tsc --noEmit) |

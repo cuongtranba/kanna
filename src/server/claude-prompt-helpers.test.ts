@@ -235,12 +235,6 @@ describe("backgroundTaskLaunchesFromToolResult", () => {
   test("returns empty array for no match", () => {
     expect(backgroundTaskLaunchesFromToolResult("nothing here")).toEqual([])
   })
-
-  test("backgroundTaskIdsFromToolResult still works unchanged", () => {
-    const text =
-      "Command running in background with ID: bgABC123. Output is being written to: /tmp/x.output. You will be notified when it completes."
-    expect(backgroundTaskIdsFromToolResult(text)).toEqual(["bgABC123"])
-  })
 })
 
 

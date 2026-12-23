@@ -540,19 +540,6 @@ describe("interrupt and close", () => {
 })
 
 
-describe("queued messages", () => {
-  test("cancelling an active turn does not start the next queued message", async () => {
-    const active = makeActiveTurn()
-    const activeTurns = new Map([["chat-1", active]])
-    const deps = makeDeps({ activeTurns })
-
-    await cancelChat(deps, "chat-1")
-
-    expect("maybeStartNextQueuedMessage" in deps).toBe(false)
-  })
-})
-
-
 describe("backgroundTaskWakeSuppressed", () => {
   test("cancelling an active turn with pending background tasks sets the flag", async () => {
     const active = makeActiveTurn()

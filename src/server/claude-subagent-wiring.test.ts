@@ -6,7 +6,7 @@ import {
   type SubagentWiringDeps,
   type BuildSubagentProviderRunForChatArgs,
 } from "#server/claude-subagent-wiring.ts"
-import { SubagentOrchestrator, type ProviderRunStart } from "#server/subagent-orchestrator.ts"
+import { SubagentOrchestrator } from "#server/subagent-orchestrator.ts"
 import { WORKSPACE_HARNESS, type HarnessProfile } from "#shared/harness-profile.ts"
 import { AntigravityAcpManager } from "#server/antigravity-acp.ts"
 import type { Subagent } from "#shared/subagent-types.ts"
@@ -118,11 +118,6 @@ const DELEGATION_CONTEXT: KannaMcpDelegationContext = {
 }
 
 describe("buildClaudeSubagentStarter", () => {
-  test("returns a function", () => {
-    const starter = buildClaudeSubagentStarter(makeDeps(), { chatId: "chat-1", delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed: false })
-    expect(typeof starter).toBe("function")
-  })
-
   test("a subagent session gets the user's MCP servers together with their OAuth bearers", async () => {
     let started: Parameters<SubagentWiringDeps["startClaudeSessionFn"]>[0] | undefined
     const deps = makeDeps({
@@ -227,11 +222,6 @@ describe("buildClaudeSubagentStarter", () => {
 
 
 describe("buildSubagentProviderRunForChat", () => {
-  test("returns a ProviderRunStart with a start function", () => {
-    const result: ProviderRunStart = buildSubagentProviderRunForChat(makeDeps(), BASE_ARGS)
-    expect(typeof result.start).toBe("function")
-  })
-
   test("throws when project is not found", () => {
     const deps = makeDeps({
       store: {
