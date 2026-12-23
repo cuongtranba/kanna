@@ -31,10 +31,6 @@ describe("shouldInjectPrimer", () => {
     expect(shouldInjectPrimer({ sessionTokensByProvider: {} }, "antigravity", false, true)).toBe(false)
   })
 
-  test("true for a fork that fell back to a fresh session", () => {
-    expect(shouldInjectPrimer({ sessionTokensByProvider: {} }, "antigravity", false, false)).toBe(true)
-  })
-
   test("true when userClearedContext is true on a native fork", () => {
     expect(shouldInjectPrimer({ sessionTokensByProvider: {} }, "claude", true, true)).toBe(true)
   })

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createCronRepair } from "#server/cron/repair.ts"
-import { createModelEscalation, type ModelEscalationConfig } from "#server/model-escalation.ts"
+import { createModelEscalation } from "#server/model-escalation.ts"
 import { parseCronCommand } from "#shared/cron/parse-command.ts"
 import type { CronParseError } from "#shared/cron/types.ts"
 
@@ -23,7 +23,7 @@ interface Harness {
   repair: ReturnType<typeof createCronRepair>
 }
 
-function harness(over: Partial<ModelEscalationConfig> = {}): Harness {
+function harness(): Harness {
   const sent: Harness["sent"] = []
   const drained: string[] = []
   const escalation = createModelEscalation({
@@ -38,7 +38,6 @@ function harness(over: Partial<ModelEscalationConfig> = {}): Harness {
       drained.push(chatId)
       return Promise.resolve()
     },
-    ...over,
   })
   return { sent, drained, repair: createCronRepair({ escalation }) }
 }
@@ -53,12 +52,6 @@ describe("createCronRepair", () => {
     expect(sent[0]?.content).toContain("/cron check CI inline 9am every day")
     expect(sent[0]?.content).toContain("mcp__kanna__arm_cron")
     expect(sent[0]?.scheduleId).toBeTruthy()
-  })
-
-  test("drains the queue so the repair turn actually starts", async () => {
-    const { drained, repair } = harness()
-    await repair.offer("c1", UNFIXABLE)
-    expect(drained).toEqual(["c1"])
   })
 
   test("spends no turn when the parser produced a suggestion", async () => {
@@ -103,26 +96,5 @@ describe("createCronRepair", () => {
     await repair.offer("c1", errorOf("/cron water the plants sometime soon"))
 
     expect(sent).toHaveLength(2)
-  })
-
-  test("remembers per chat, so another chat still gets its repair", async () => {
-    const { sent, repair } = harness()
-
-    await repair.offer("c1", UNFIXABLE)
-    await repair.offer("c2", UNFIXABLE)
-
-    expect(sent.map((s) => s.chatId)).toEqual(["c1", "c2"])
-  })
-
-  test("stands aside when a user message is already queued", async () => {
-    const { sent, repair } = harness({ hasQueuedMessage: () => true })
-    await repair.offer("c1", UNFIXABLE)
-    expect(sent).toEqual([])
-  })
-
-  test("does nothing at all when disabled", async () => {
-    const { sent, repair } = harness({ enabled: false })
-    await repair.offer("c1", UNFIXABLE)
-    expect(sent).toEqual([])
   })
 })

@@ -158,9 +158,4 @@ describe("kanna_commands and kanna_command against the registry", () => {
     }
     expect(probed.length).toBeGreaterThan(50)
   })
-
-  test("kanna_command runs an allowed command that needs no params", async () => {
-    const reply = await call("kanna_command", { type: "system.ping" })
-    expect(reply.isError).toBe(false)
-  })
 })

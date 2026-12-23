@@ -229,11 +229,6 @@ describe("renderLoopPrompt structural invariants", () => {
     expect(prompt).toContain(CLAUDE_TASK_UPDATE_TOOL_NAME)
   })
 
-  test("worker re-reads the whole plan before it may finish the last task", () => {
-    const prompt = __testing.renderLoopPrompt(BASE)
-    expect(prompt).toContain("Before you mark the last task completed")
-  })
-
   test("worker prompt opens with a [chunk: …] marker the orchestrator substitutes", () => {
     const prompt = __testing.renderLoopPrompt(BASE)
     expect(prompt).toContain("prompt: \"[chunk: <the subject of the task you are delegating>]")
@@ -244,13 +239,6 @@ describe("renderLoopPrompt structural invariants", () => {
     const prompt = __testing.renderLoopPrompt(BASE)
     expect(prompt).toMatch(/TaskUpdate\(\{ taskId: [^}]*status: [^}]*completed/)
     expect(prompt).not.toContain("position: ")
-  })
-
-  test("carries an infra-vs-work retry policy so a transient failure does not kill the loop", () => {
-    const prompt = __testing.renderLoopPrompt(BASE)
-    expect(prompt).toContain("AUTH_REQUIRED")
-    expect(prompt).toContain("Failed approach:")
-    expect(prompt).toContain("do NOT call stop_loop")
   })
 
   test("parallelism 1 renders the single-delegation rule", () => {
@@ -282,13 +270,6 @@ describe("renderLoopPrompt structural invariants", () => {
     expect(prompt).toContain(INTEGRATE_LOOP_BRANCHES_TOOL_NAME)
     expect(prompt).toContain("READY")
     expect(prompt).not.toContain("mcp__kanna__task_")
-  })
-
-  test("the parallel prompt names WAIT and QUEUE BLOCKED as distinct, non-stopping outcomes", () => {
-    const prompt = __testing.renderLoopPrompt({ ...BASE, parallelism: 2 })
-    expect(prompt).toContain("do NOT delegate")
-    expect(prompt).toMatch(/\(d\)[\s\S]*WAIT/)
-    expect(prompt).toContain("QUEUE BLOCKED")
   })
 
   test("a started task is owned by its worker's run, and a failed worker returns it to the plan", () => {

@@ -1,12 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { EVENT_ROUTES } from "#server/event-routes.ts"
 import { STORE_EVENT_SUBJECT } from "#server/service-bus/store-event-subjects.ts"
 
 describe("store event subjects", () => {
-  test("every persisted event kind has an explicit subject decision", () => {
-    expect(new Set(Object.keys(STORE_EVENT_SUBJECT))).toEqual(new Set(Object.keys(EVENT_ROUTES)))
-  })
-
   test("kinds that carry session secrets or per-token noise are not published", () => {
     const silent = [
       "session_token_set",

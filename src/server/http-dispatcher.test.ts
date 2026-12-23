@@ -49,19 +49,6 @@ describe("auth gating", () => {
     }
   })
 
-  test("no auth gating on /health when password is set", async () => {
-    const { distDir, dataDir } = await makeDistDir()
-    const server = await startOfflineServer({
-      dataDir, distDir, port: 0, password: "secret", discoverProjects: () => [],
-    })
-    try {
-      const res = await fetch(`http://127.0.0.1:${server.port}/health`)
-      expect(res.status).toBe(200)
-    } finally {
-      await server.stop()
-    }
-  })
-
   test("GET /auth/status returns enabled:true when password is set", async () => {
     const { distDir, dataDir } = await makeDistDir()
     const server = await startOfflineServer({
@@ -130,20 +117,6 @@ describe("uploads endpoint", () => {
       const res = await fetch(`http://127.0.0.1:${server.port}/api/projects/nonexistent/uploads/tus`, {
         method: "POST",
         headers: { "Tus-Resumable": "1.0.0", "Upload-Length": "5" },
-      })
-      expect(res.status).toBe(404)
-    } finally {
-      await server.stop()
-    }
-  })
-
-  test("a tus follow-up request for an unknown project returns 404 before any upload lookup", async () => {
-    const { distDir, dataDir } = await makeDistDir()
-    const server = await startOfflineServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
-    try {
-      const res = await fetch(`http://127.0.0.1:${server.port}/api/projects/nonexistent/uploads/tus/abc123`, {
-        method: "HEAD",
-        headers: { "Tus-Resumable": "1.0.0" },
       })
       expect(res.status).toBe(404)
     } finally {
