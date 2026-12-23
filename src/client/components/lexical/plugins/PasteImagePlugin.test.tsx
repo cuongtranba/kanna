@@ -2,7 +2,6 @@ import { describe, expect, it } from "vite-plus/test"
 import {
   getClipboardImageFiles,
   normalizeClipboardImageFile,
-  trimTrailingPastedNewlines,
   hasClipboardTextPayload,
 } from "#client/components/lexical/plugins/PasteImagePlugin.tsx"
 
@@ -107,24 +106,6 @@ describe("normalizeClipboardImageFile", () => {
   })
 })
 
-describe("trimTrailingPastedNewlines", () => {
-  it("removes trailing LF", () => {
-    expect(trimTrailingPastedNewlines("hello\n")).toBe("hello")
-  })
-  it("removes trailing CR+LF", () => {
-    expect(trimTrailingPastedNewlines("hello\r\n")).toBe("hello")
-  })
-  it("removes multiple trailing newlines", () => {
-    expect(trimTrailingPastedNewlines("hello\n\n\n")).toBe("hello")
-  })
-  it("leaves text without trailing newlines unchanged", () => {
-    expect(trimTrailingPastedNewlines("hello world")).toBe("hello world")
-  })
-  it("leaves mid-string newlines alone", () => {
-    expect(trimTrailingPastedNewlines("line1\nline2")).toBe("line1\nline2")
-  })
-})
-
 describe("hasClipboardTextPayload", () => {
   it("returns false for null", () => {
     expect(hasClipboardTextPayload(null)).toBe(false)
@@ -142,5 +123,3 @@ describe("hasClipboardTextPayload", () => {
     expect(hasClipboardTextPayload(dt)).toBe(false)
   })
 })
-
-

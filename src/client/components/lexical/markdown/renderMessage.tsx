@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react"
+import { type ReactNode } from "react"
 import type { LexicalNode } from "lexical"
 import { parseThinkingSegments } from "#client/lib/parseThinking.ts"
 import { linkifyTextRefs } from "#client/lib/linkifyTextRefs.ts"
@@ -51,8 +51,4 @@ export function renderMessageMarkdown(text: string): ReactNode {
   })
 
   return <>{nodes}</>
-}
-
-export function useRenderedMessage(text: string): ReactNode {
-  return useMemo(() => renderMessageMarkdown(text), [text])
 }

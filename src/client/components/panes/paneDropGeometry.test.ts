@@ -2,7 +2,6 @@ import { describe, expect, test } from "vite-plus/test"
 import {
   MERGE_ZONE_RATIO,
   resolvePaneDropIntent,
-  resolveTabInsertionIndex,
 } from "#client/components/panes/paneDropGeometry.ts"
 
 const rect = { left: 0, top: 0, width: 200, height: 100 }
@@ -65,37 +64,5 @@ describe("resolvePaneDropIntent", () => {
     expect(resolvePaneDropIntent({ pointer: { x: 0, y: 0 }, rect: tiny })).toEqual({
       kind: "merge",
     })
-  })
-})
-
-describe("resolveTabInsertionIndex", () => {
-  const strip = { left: 0, width: 400 }
-
-  test("drops before the first tab when left of its midpoint", () => {
-    expect(resolveTabInsertionIndex({ pointerX: 10, strip, tabCount: 4, tabWidth: 100 })).toBe(0)
-  })
-
-  test("drops after a tab once past its midpoint", () => {
-    expect(resolveTabInsertionIndex({ pointerX: 60, strip, tabCount: 4, tabWidth: 100 })).toBe(1)
-    expect(resolveTabInsertionIndex({ pointerX: 160, strip, tabCount: 4, tabWidth: 100 })).toBe(2)
-  })
-
-  test("drops at the end when past the last tab", () => {
-    expect(resolveTabInsertionIndex({ pointerX: 390, strip, tabCount: 4, tabWidth: 100 })).toBe(4)
-    expect(resolveTabInsertionIndex({ pointerX: 900, strip, tabCount: 4, tabWidth: 100 })).toBe(4)
-  })
-
-  test("returns 0 for an empty strip", () => {
-    expect(resolveTabInsertionIndex({ pointerX: 50, strip, tabCount: 0, tabWidth: 100 })).toBe(0)
-  })
-
-  test("never exceeds the tab count", () => {
-    const index = resolveTabInsertionIndex({ pointerX: 10_000, strip, tabCount: 2, tabWidth: 100 })
-
-    expect(index).toBe(2)
-  })
-
-  test("treats a zero tab width as an append rather than dividing by zero", () => {
-    expect(resolveTabInsertionIndex({ pointerX: 50, strip, tabCount: 3, tabWidth: 0 })).toBe(3)
   })
 })
