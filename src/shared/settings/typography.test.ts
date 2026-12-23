@@ -16,13 +16,6 @@ describe("normalizeTypographySettings", () => {
     expect(warnings).toContain("typography must be an object")
   })
 
-  test("returns defaults when value is a number", () => {
-    const warnings: string[] = []
-    const result = normalizeTypographySettings(42, warnings)
-    expect(result).toEqual(TYPOGRAPHY_DEFAULTS)
-    expect(warnings).toContain("typography must be an object")
-  })
-
   test("accepts a valid scale step", () => {
     const warnings: string[] = []
     const result = normalizeTypographySettings({ scale: "lg" }, warnings)

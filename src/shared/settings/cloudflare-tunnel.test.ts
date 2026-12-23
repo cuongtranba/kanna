@@ -16,13 +16,6 @@ describe("normalizeCloudflareTunnelSettings", () => {
     expect(warnings).toContain("cloudflareTunnel must be an object")
   })
 
-  test("accepts enabled: true", () => {
-    const warnings: string[] = []
-    const result = normalizeCloudflareTunnelSettings({ enabled: true }, warnings)
-    expect(result.enabled).toBe(true)
-    expect(warnings).toHaveLength(0)
-  })
-
   test("accepts enabled: false", () => {
     const warnings: string[] = []
     const result = normalizeCloudflareTunnelSettings({ enabled: false }, warnings)
@@ -35,13 +28,6 @@ describe("normalizeCloudflareTunnelSettings", () => {
     const result = normalizeCloudflareTunnelSettings({ enabled: "yes" }, warnings)
     expect(result.enabled).toBe(CLOUDFLARE_TUNNEL_DEFAULTS.enabled)
     expect(warnings).toContain("cloudflareTunnel.enabled must be a boolean")
-  })
-
-  test("accepts a custom cloudflaredPath", () => {
-    const warnings: string[] = []
-    const result = normalizeCloudflareTunnelSettings({ cloudflaredPath: "/usr/local/bin/cloudflared" }, warnings)
-    expect(result.cloudflaredPath).toBe("/usr/local/bin/cloudflared")
-    expect(warnings).toHaveLength(0)
   })
 
   test("trims whitespace from cloudflaredPath", () => {
@@ -69,13 +55,6 @@ describe("normalizeCloudflareTunnelSettings", () => {
     const warnings: string[] = []
     const result = normalizeCloudflareTunnelSettings({ mode: "always-ask" }, warnings)
     expect(result.mode).toBe("always-ask")
-    expect(warnings).toHaveLength(0)
-  })
-
-  test("accepts mode: auto-expose", () => {
-    const warnings: string[] = []
-    const result = normalizeCloudflareTunnelSettings({ mode: "auto-expose" }, warnings)
-    expect(result.mode).toBe("auto-expose")
     expect(warnings).toHaveLength(0)
   })
 

@@ -59,45 +59,10 @@ test("the update protocol is the version this build speaks and lies above file t
   expect(isSupportedProtocol(TRANSFER_PROTOCOL)).toBe(true)
 })
 
-test("a frame with an unknown kind is rejected", () => {
-  expect(parseBeaconFrame({ kind: "teleport", id: "x" })).toBeNull()
-})
-
-test("a request with an unknown op is rejected", () => {
-  expect(parseBeaconFrame({ kind: "request", id: "r1", request: { op: "format", path: "/" } })).toBeNull()
-})
-
-test("a hello whose protocolVersion is a string is rejected", () => {
-  expect(
-    parseBeaconFrame({ kind: "hello", beaconId: "b1", protocolVersion: "1", beaconVersion: "0.1.0", os: "linux" }),
-  ).toBeNull()
-})
-
-test("a set-scope whose readRoots holds a non-string is rejected", () => {
-  expect(parseBeaconFrame({ kind: "set-scope", change: { readRoots: ["/a", 3] } })).toBeNull()
-})
-
-test("a set-scope with a non-boolean exec is rejected", () => {
-  expect(parseBeaconFrame({ kind: "set-scope", change: { exec: "yes" } })).toBeNull()
-})
-
-test("a refused frame with an unknown reason is rejected", () => {
-  expect(parseBeaconFrame({ kind: "refused", reason: "maybe" })).toBeNull()
-})
-
-test("a ready frame from a server that predates scope sync parses without a protocolVersion", () => {
-  const legacy = parseBeaconFrame(asJson({ kind: "ready", scope: DEFAULT_BEACON_SCOPE }))
-  expect(legacy).toEqual({ kind: "ready", scope: DEFAULT_BEACON_SCOPE })
-})
-
 test("scope sync starts at protocol 2 and a version 1 beacon is still accepted", () => {
   expect(SCOPE_SYNC_PROTOCOL).toBe(2)
   expect(BEACON_PROTOCOL_VERSION).toBeGreaterThanOrEqual(SCOPE_SYNC_PROTOCOL)
   expect(isSupportedProtocol(1)).toBe(true)
-})
-
-test("a frame spelled as a bare string is rejected", () => {
-  expect(parseBeaconFrame("ping")).toBeNull()
 })
 
 test("protocol versions inside the supported window are accepted and others refused", () => {

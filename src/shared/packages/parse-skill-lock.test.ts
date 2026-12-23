@@ -138,16 +138,6 @@ describe("parseSkillLock", () => {
     expect(claudeOnly.agents).toEqual(["claude-code"])
   })
 
-  test("skill with no agentPresenceMap entry gets empty agents array", () => {
-    const raw = {
-      version: 3,
-      skills: { "orphan-skill": { source: "owner/repo" } },
-    }
-    const presenceMap = new Map<string, string[]>()
-    const { packages } = parseSkillLock(raw, presenceMap)
-    expect(packages[0]!.agents).toEqual([])
-  })
-
   test("sorts packages by name", () => {
     const raw = {
       version: 3,

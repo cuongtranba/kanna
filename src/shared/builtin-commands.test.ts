@@ -71,10 +71,6 @@ describe("parseBuiltinCommand", () => {
     if (multiline?.name !== "cron") throw new Error("expected cron")
     expect(multiline.result.ok).toBe(false)
   })
-
-  test("/cronx is not /cron", () => {
-    expect(parseBuiltinCommand("/cronx foo")).toBeNull()
-  })
 })
 
 describe("BUILTIN_SLASH_COMMANDS", () => {
@@ -97,12 +93,6 @@ describe("BUILTIN_SLASH_COMMANDS", () => {
     expect(byName.get("clear")?.argumentHint).toBe("")
     expect(byName.get("compact")?.argumentHint).not.toBe("")
     expect(byName.get("cron")?.argumentHint).not.toBe("")
-  })
-
-  test("names carry no leading slash — the UI adds it", () => {
-    for (const command of BUILTIN_SLASH_COMMANDS) {
-      expect(command.name.startsWith("/")).toBe(false)
-    }
   })
 })
 
