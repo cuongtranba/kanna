@@ -7,9 +7,9 @@ import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 import { createFakeAutopilotClock } from "#server/test-helpers/autopilot-clock.ts"
 import { createInboxHarness, createMemoryInboxLog } from "#server/test-helpers/inbox-harness.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
-import { createInboxAutopilot } from "#server/inbox/inbox-autopilot.ts"
+import { createInboxAutopilot, type AutopilotClock } from "#server/inbox/inbox-autopilot.ts"
 import { createInboxOutbox } from "#server/inbox/inbox-outbox.ts"
-import { InboxRegistry } from "#server/inbox/inbox-registry.ts"
+import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 
 const REPLY: McpSourceReply = { tool: "zalo_send_message", args: { threadId: "{{message.threadId}}", text: "{{reply.text}}" }, resultIdPath: "msgId" }
 const AUTO: McpSourceAutonomy = { ...MCP_SOURCE_AUTONOMY_DEFAULTS, level: "auto", allowlist: ["t-9"], sendDelaySeconds: 30 }
@@ -32,25 +32,30 @@ function meta(deliveryId: string) {
   return { threadKey: "t-9", sender: "An", sourceName: "Zalo", deliveryId }
 }
 
-async function setup(autonomy: McpSourceAutonomy = AUTO) {
-  const clock = createFakeAutopilotClock(START)
-  const log = createMemoryInboxLog()
-  const { inbox } = await createInboxHarness({ now: clock.now, log })
+function attachAutopilot(registry: InboxRegistry, clock: AutopilotClock, autonomy: McpSourceAutonomy) {
   const sent: JsonObject[] = []
   const outbox = createInboxOutbox({
-    registry: inbox,
+    registry,
     resolveSource: () => ({ id: "zalo", reply: REPLY }),
     callTool: async (_sourceId, _name, args): Promise<JsonValue> => { sent.push(args); return { msgId: `m-${String(sent.length)}` } },
     rememberKey: () => {},
   })
   const autopilot = createInboxAutopilot({
-    registry: inbox,
+    registry,
     outbox,
     resolveSource: () => ({ id: "zalo", hasReply: true, autonomy }),
     clock,
     ids: () => "proposal-1",
   })
-  inbox.onProposeSend((threadId, proposal) => autopilot.propose(threadId, proposal))
+  registry.onProposeSend((threadId, proposal) => autopilot.propose(threadId, proposal))
+  return { sent, autopilot }
+}
+
+async function setup(autonomy: McpSourceAutonomy = AUTO) {
+  const clock = createFakeAutopilotClock(START)
+  const log = createMemoryInboxLog()
+  const { inbox } = await createInboxHarness({ now: clock.now, log })
+  const { sent, autopilot } = attachAutopilot(inbox, clock, autonomy)
   const thread = await inbox.ingestInbound(inbound("d1"), meta("d1"))
   await inbox.bindChat(thread.id, "chat-1")
   const read = (): InboxThread => {
@@ -119,17 +124,20 @@ test("a thread paused before the delay ends is not sent to", async () => {
 })
 
 test("after a restart a scheduled proposal is an open approval card and is never sent", async () => {
-  const { clock, log, sent, propose } = await setup()
+  const { log, propose } = await setup()
   await propose()
 
-  const restarted = new InboxRegistry(log, (await createInboxHarness()).bus, clock.now)
-  await restarted.initialize()
+  const clock = createFakeAutopilotClock(START)
+  const { inbox: restarted } = await createInboxHarness({ now: clock.now, log })
+  const { sent } = attachAutopilot(restarted, clock, AUTO)
+  expect(clock.pending()).toBe(0)
   clock.advance(10 * 60_000)
   await restarted.flush()
 
   const [thread] = restarted.snapshot().threads
   expect(thread.proposal).toMatchObject({ id: "proposal-1", status: "open", blockedBy: "Kanna restarted before the auto-send" })
   expect(thread.proposal?.scheduledFor).toBeUndefined()
+  expect(thread.outbound).toEqual([])
   expect(sent).toEqual([])
 })
 

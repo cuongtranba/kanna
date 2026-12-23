@@ -6,7 +6,11 @@ import { compactCronRunEvents } from "#server/cron/compact.ts"
 import { parseSchedule } from "#shared/cron/parse-schedule.ts"
 import type { CronSchedule } from "#shared/cron/types.ts"
 
+const MAX_TIMEOUT_MS = 2 ** 31 - 1
+const HOUR_MS = 3_600_000
+
 class FakeClock implements Clock {
+  readonly requestedDelays: number[] = []
   private current = 0
   private scheduled: Array<{ fireAt: number; fn: () => void; id: number }> = []
   private nextId = 1
@@ -18,6 +22,7 @@ class FakeClock implements Clock {
   setTimeout(fn: () => void, delayMs: number): number {
     const id = this.nextId
     this.nextId += 1
+    this.requestedDelays.push(delayMs)
     this.scheduled.push({ fireAt: this.current + Math.max(0, delayMs), fn, id })
     return id
   }
@@ -93,19 +98,19 @@ describe("CronScheduler", () => {
     scheduler.shutdown()
   })
 
-  test("long horizons are chunked and recomputed, never one giant timeout", async () => {
+  test("a monthly job never asks for a timeout the runtime would overflow, and still fires once on time", async () => {
     const clock = new FakeClock()
     const { scheduler, fires } = makeScheduler(clock)
-    scheduler.onEvent(armedEvent({ scheduleText: "every 24h", schedule: scheduleOf("every 24h") }))
+    scheduler.onEvent(armedEvent({ scheduleText: "@monthly", schedule: scheduleOf("@monthly") }))
+    const due = scheduler.nextFireFor("c1", "j1")
+    if (due === null) throw new Error("the monthly job was not armed")
+    expect(due).toBeGreaterThan(MAX_TIMEOUT_MS)
 
-    clock.advance(6 * 3_600_000)
+    while (clock.now() < due) clock.advance(Math.min(HOUR_MS, due - clock.now()))
     await settle()
-    expect(fires).toHaveLength(0)
-    expect(clock.pending()).toBe(1)
 
-    clock.advance(18 * 3_600_000)
-    await settle()
-    expect(fires).toHaveLength(1)
+    expect(fires).toEqual([{ chatId: "c1", jobId: "j1", at: due }])
+    expect(Math.max(...clock.requestedDelays)).toBeLessThanOrEqual(MAX_TIMEOUT_MS)
     scheduler.shutdown()
   })
 

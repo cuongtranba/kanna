@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, test } from "vite-plus/test"
@@ -80,3 +80,25 @@ describe("PluginService.startEnabled", () => {
     expect(service.status("hello")?.state).toBe("stopped")
   }, 120_000)
 })
+
+test("a handler whose result breaks its output schema fails the call instead of returning bad data", async () => {
+  const sourceDir = await mkdtemp(join(tmpdir(), "kanna-plugin-bad-output-"))
+  const homeDir = await mkdtemp(join(tmpdir(), "kanna-plugin-boot-"))
+  cleanups.push(() => rm(sourceDir, { recursive: true, force: true }), () => rm(homeDir, { recursive: true, force: true }))
+  await writeFile(join(sourceDir, "kanna-plugin.json"), '{"id":"bad-output","name":"Bad output","version":"1","kannaPluginApi":1}')
+  await writeFile(join(sourceDir, "index.ts"), [
+    'import { defineRpc } from "@kanna/plugin/server"',
+    'import { z } from "zod"',
+    'const count = defineRpc({ name: "count.read", input: z.object({}), output: z.object({ total: z.number() }) })',
+    'export default (plugin) => { plugin.handle(count, () => ({ total: "many" })); return () => {} }',
+  ].join("\n"))
+  const service = rebooted(homeDir, memoryStore([]), () => {})
+  await service.install({ sourceDir })
+  await service.setEnabled("bad-output", true)
+  await service.start("bad-output")
+
+  expect(await service.call("bad-output", "count.read", {})).toEqual({
+    ok: false,
+    error: expect.stringContaining("output schema rejected"),
+  })
+}, 120_000)

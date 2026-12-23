@@ -51,8 +51,8 @@ describe("ClaudeAuthErrorDetector.detectFromResultText", () => {
     expect(result?.chatId).toBe("c1")
   })
 
-  test("matches debugRaw JSONL with api_error_status: 401", () => {
-    const text = '{"type":"result","subtype":"success","is_error":true,"api_error_status":401,"result":"Failed to authenticate. API Error: 401 Invalid authentication credentials"}'
+  test("matches debugRaw JSONL whose only auth marker is api_error_status: 401", () => {
+    const text = '{"type":"result","subtype":"success","is_error":true,"api_error_status":401,"result":"boom"}'
     expect(detector.detectFromResultText("c1", text)).not.toBe(null)
   })
 

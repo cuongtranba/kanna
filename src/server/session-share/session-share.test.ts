@@ -82,6 +82,7 @@ describe("SessionShareService", () => {
     if (!mint.ok) throw new Error("expected mint to succeed")
     const r = await service.revokeToken({ tokenId: mint.data.summary.tokenId })
     expect(r.ok).toBe(true)
+    expect(events.events.at(-1)).toMatchObject({ kind: "share.token_revoked", tokenId: mint.data.summary.tokenId })
     expect(await store.readSnapshot(mint.data.summary.tokenId)).toBeNull()
   })
 

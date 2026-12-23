@@ -50,6 +50,8 @@ export interface ExitedCli {
 
 export type CliRunResult = StartedCli | RestartingCli | ExitedCli
 
+type CliEnv = Readonly<Record<string, string | undefined>>
+
 export interface CliRuntimeDeps {
   version: string
   bunVersion: string
@@ -65,6 +67,7 @@ export interface CliRuntimeDeps {
   warn: (message: string) => void
   preparePluginService?: () => Promise<void>
   chatgptAdvisor?: ChatGptAdvisor
+  env?: CliEnv
   renderShareQr?: (url: string) => Promise<string>
   startShareTunnel?: (localUrl: string, shareMode: Exclude<ShareMode, false>) => Promise<StartedShareTunnel>
 }
@@ -244,8 +247,8 @@ function normalizeVersion(version: string) {
     .filter((part) => Number.isFinite(part))
 }
 
-async function maybeSelfUpdate(deps: CliRuntimeDeps) {
-  if (process.env[CLI_DISABLE_SELF_UPDATE_ENV_VAR] === "1") {
+async function maybeSelfUpdate(deps: CliRuntimeDeps, env: CliEnv) {
+  if (env[CLI_DISABLE_SELF_UPDATE_ENV_VAR] === "1") {
     return null
   }
 
@@ -288,6 +291,7 @@ async function preparePluginServiceFromSettings(): Promise<void> {
 }
 
 export async function runCli(argv: string[], deps: CliRuntimeDeps): Promise<CliRunResult> {
+  const { env = process.env } = deps
   const parsedArgs = parseArgs(argv)
   if (parsedArgs.kind === "version") {
     deps.log(deps.version)
@@ -302,7 +306,7 @@ export async function runCli(argv: string[], deps: CliRuntimeDeps): Promise<CliR
     return { kind: "exited", code: await runPluginCli(parsedArgs.args, { log: deps.log, warn: deps.warn }) }
   }
   if (parsedArgs.kind === "chatgpt") {
-    const advisor = deps.chatgptAdvisor ?? openChatGptAdvisor(getDataDir(homedir()))
+    const advisor = deps.chatgptAdvisor ?? openChatGptAdvisor(getDataDir(homedir(), env))
     return { kind: "exited", code: await runChatGptCli(parsedArgs.args, { advisor, openUrl: deps.openUrl, log: deps.log, warn: deps.warn }) }
   }
 
@@ -311,7 +315,7 @@ export async function runCli(argv: string[], deps: CliRuntimeDeps): Promise<CliR
     return { kind: "exited", code: 1 }
   }
 
-  const shouldRestart = await maybeSelfUpdate(deps)
+  const shouldRestart = await maybeSelfUpdate(deps, env)
   if (shouldRestart !== null) {
     return { kind: "restarting", reason: shouldRestart }
   }
@@ -334,9 +338,9 @@ export async function runCli(argv: string[], deps: CliRuntimeDeps): Promise<CliR
   let shareTunnelStop: (() => void) | null = null
 
   deps.log(`${LOG_PREFIX} listening on http://${bindHost}:${port}`)
-  deps.log(`${LOG_PREFIX} data dir: ${getDataDirDisplay()}`)
+  deps.log(`${LOG_PREFIX} data dir: ${getDataDirDisplay(env)}`)
 
-  const suppressOpenBrowser = process.env[CLI_SUPPRESS_OPEN_ONCE_ENV_VAR] === "1"
+  const suppressOpenBrowser = env[CLI_SUPPRESS_OPEN_ONCE_ENV_VAR] === "1"
   if (isShareEnabled(parsedArgs.options.share)) {
     try {
       const shareTunnel = await (deps.startShareTunnel ?? ((localUrl, shareMode) => startShareTunnel(localUrl, shareMode, {
