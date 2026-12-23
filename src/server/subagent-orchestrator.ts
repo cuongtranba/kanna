@@ -202,7 +202,6 @@ interface SpawnRunArgs {
   depth: number
   ancestorSubagentIds: string[]
   userInstruction: string
-  label?: string
   onEntry?: (entry: TranscriptEntry) => void
   keepAlive?: boolean
   background?: boolean
@@ -547,7 +546,6 @@ export class SubagentOrchestrator {
     depth: number
     subagentId: string
     prompt: string
-    label?: string
     mentionedSubagentIds: string[]
     onEntry?: (entry: TranscriptEntry) => void
     keepAlive?: boolean
@@ -602,7 +600,6 @@ export class SubagentOrchestrator {
         depth: args.depth,
         ancestorSubagentIds: args.ancestorSubagentIds,
         userInstruction: args.prompt,
-        label: args.label,
         onEntry: args.onEntry,
         background: true,
         runId,
@@ -627,7 +624,6 @@ export class SubagentOrchestrator {
       depth: args.depth,
       ancestorSubagentIds: args.ancestorSubagentIds,
       userInstruction: args.prompt,
-      label: args.label,
       onEntry: args.onEntry,
       keepAlive: args.keepAlive,
     })
@@ -671,7 +667,7 @@ export class SubagentOrchestrator {
 
   private async spawnRunInner(args: SpawnRunArgs & { runId: string }): Promise<RunResult> {
     const runId = args.runId
-    const label = args.label?.trim() || deriveChunkLabel(args.userInstruction)
+    const label = deriveChunkLabel(args.userInstruction)
     await this.deps.store.appendSubagentEvent({
       v: STORE_VERSION,
       type: "subagent_run_started",

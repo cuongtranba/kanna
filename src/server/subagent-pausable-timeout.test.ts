@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { PausableTimeout } from "#server/subagent-pausable-timeout.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 
 const noop = () => {}
 
@@ -19,7 +20,8 @@ describe("PausableTimeout", () => {
     const t = new PausableTimeout(900, noop)
     t.start(1_000)
     t.reset(1_400)
-    expect(t.remainingMs).toBe(900)
+    t.pause(1_500)
+    expect(t.remainingMs).toBe(800)
     t.clear()
   })
 
@@ -29,7 +31,8 @@ describe("PausableTimeout", () => {
     t.pause(1_700)
     expect(t.remainingMs).toBe(200)
     t.resume(5_000)
-    expect(t.remainingMs).toBe(200)
+    t.pause(5_050)
+    expect(t.remainingMs).toBe(150)
     t.clear()
   })
 
@@ -60,7 +63,7 @@ describe("PausableTimeout", () => {
     let fired = 0
     const t = new PausableTimeout(20, () => { fired += 1 })
     t.start()
-    await new Promise((r) => setTimeout(r, 120))
+    await waitFor(() => fired > 0, 10_000, "the window to elapse")
     expect(fired).toBe(1)
-  }, 10_000)
+  })
 })

@@ -1,6 +1,6 @@
 ---
 id: adr-20260530-keepalive-multiturn-subagent
-c3-seal: f0f320d8bc4347ceef92a9f5eb6799e22e3c240608dffbcf51c708aef70c8cc5
+c3-seal: 3554073a336bb62ec7241d1bc8c66b814eecea06518934aca070088fe078efd9
 title: keepalive-multiturn-subagent
 type: adr
 goal: |-
@@ -142,7 +142,7 @@ leaves the default one-shot path byte-identical (default `keep_alive:false`).
 | Risk | Mitigation | Verification |
 | --- | --- | --- |
 | Leaked PTY processes if main forgets to close | Idle timeout (KANNA_SUBAGENT_IDLE_TIMEOUT_MS, default 300s) auto-closes; cancelChat/cancelRun cascade-close | orchestrator test "cancelChat closes live sessions"; idle-timer arm/reset code |
-| Process bomb via unbounded live sessions | KANNA_SUBAGENT_MAX_LIVE (default 5) per chat, fail-fast CAP_EXCEEDED | orchestrator test "keep_alive past cap fails CAP_EXCEEDED" |
+| Process bomb via unbounded live sessions | KANNA_SUBAGENT_MAX_LIVE (default 5) per chat, fail-fast CAP_EXCEEDED | orchestrator test "a keep_alive delegation past the cap is refused with CAP_EXCEEDED and recorded as a visible failed run" |
 | Keep-alive silently degrades to dead one-turn session if no channel | Fail closed: runClaudeSubagent throws when pushChannelPrompt missing | provider-run keep-alive test path |
 | Turn 2+ treated as suspicious interrupt by model | Plural channel framing via buildChannelPromptFraming(true) | driver framing test asserts "multiple" language |
 | One-shot regression from shared drain refactor | drainOneTurn stops at first result; one-shot driver closes stream right after result anyway | full subagent suites green; default path byte-identical |

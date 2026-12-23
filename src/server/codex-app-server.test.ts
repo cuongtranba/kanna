@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync, writeFileSync, existsSync, readFileSync } from "no
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { CodexAppServerManager, normalizeCodexTokenUsage, type CodexSessionScope } from "#server/codex-app-server.ts"
+import type { CodexKannaTools } from "#server/codex-dynamic-tool-call.ts"
 import type { CustomMcpServerGrant } from "#server/claude-session-config-helpers.ts"
 import type { McpServerConfig } from "#shared/types.ts"
 
@@ -202,7 +203,7 @@ describe("CodexAppServerManager", () => {
     expect(threadResume.params.config).toEqual({ "tools.update_plan": { enabled: true } })
   })
 
-  test("a Codex session offers every enabled custom MCP server in its thread config", async () => {
+  test("offers stdio and http custom MCP servers in its thread config and skips sse, for main and subagent sessions", async () => {
     const stamps = { enabled: true, createdAt: "", updatedAt: "", lastTest: { status: "untested" } } as const
     const servers: McpServerConfig[] = [
       { ...stamps, id: "s1", name: "files", transport: "stdio", command: "/bin/files", args: ["--x"], env: { A: "1" }, cwd: "/srv" },
@@ -2381,7 +2382,7 @@ describe("CodexAppServerManager", () => {
     expect(result.entry.toolId).toBe("fm-1")
   })
 
-  test("suppresses empty agentMessage so the turn does not finish silently with no text", async () => {
+  test("an empty agentMessage adds no blank assistant entry", async () => {
     const process = new FakeCodexProcess((message, child) => {
       if (message.method === "initialize") {
         child.writeServerMessage({ id: message.id, result: { userAgent: "codex-test" } })
@@ -2504,7 +2505,7 @@ describe("CodexAppServerManager — scope-keyed sessions", () => {
 })
 
 describe("CodexAppServerManager developer_instructions", () => {
-  function makeProcessAndStart(): { process: FakeCodexProcess; manager: CodexAppServerManager } {
+  function makeProcessAndStart(kannaTools?: CodexKannaTools): { process: FakeCodexProcess; manager: CodexAppServerManager } {
     const process = new FakeCodexProcess((message, child) => {
       if (message.method === "initialize") {
         child.writeServerMessage({ id: message.id, result: { userAgent: "codex-test" } })
@@ -2527,7 +2528,7 @@ describe("CodexAppServerManager developer_instructions", () => {
         })
       }
     })
-    const manager = new CodexAppServerManager({ spawnProcess: () => process as never })
+    const manager = new CodexAppServerManager({ spawnProcess: () => process as never, kannaTools })
     return { process, manager }
   }
 
@@ -2629,10 +2630,14 @@ describe("CodexAppServerManager developer_instructions", () => {
   })
 
   test("thread/resume and thread/fork carry no dynamicTools", async () => {
-    const resumed = makeProcessAndStart()
+    const kannaTools: CodexKannaTools = {
+      specs: [{ type: "function", name: "send_chat_message", description: "Send", inputSchema: { type: "object" } }],
+      call: async () => null,
+    }
+    const resumed = makeProcessAndStart(kannaTools)
     await reopenSession(resumed.manager, { sessionToken: "thread-old" }, "x")
     expect(threadRequest(resumed.process, "thread/resume")?.params).not.toHaveProperty("dynamicTools")
-    const forked = makeProcessAndStart()
+    const forked = makeProcessAndStart(kannaTools)
     await reopenSession(forked.manager, { pendingForkSessionToken: "thread-src" }, "x")
     expect(threadRequest(forked.process, "thread/fork")?.params).not.toHaveProperty("dynamicTools")
   })
