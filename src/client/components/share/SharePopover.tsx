@@ -1,7 +1,7 @@
-import { useCallback, useMemo } from "react"
+import { useCallback, useMemo, useRef, type ReactNode, type RefObject } from "react"
 import { Copy, Link2Off } from "lucide-react"
 import { Button } from "#client/components/ui/button.tsx"
-import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
 import { Tooltip, TooltipContent, TooltipTrigger } from "#client/components/ui/tooltip.tsx"
 import type { ShareSummary } from "#shared/session-share/types.ts"
 import type { ClipboardPort } from "#client/ports/clipboardPort.ts"
@@ -10,15 +10,19 @@ import { SharePopoverBodyStore } from "#client/components/share/SharePopoverBody
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { errorMessage } from "#shared/errors.ts"
 
-export interface SharePopoverProps {
+interface SharePopoverBaseProps {
   chatId: string
   shares: readonly ShareSummary[]
   open: boolean
   onOpenChange: (open: boolean) => void
-  trigger: React.ReactNode
   onMint: (chatId: string) => Promise<void>
   onRevoke: (tokenId: string) => Promise<void>
 }
+
+export type SharePopoverProps = SharePopoverBaseProps & (
+  | { trigger: ReactNode; anchor?: undefined }
+  | { anchor: RefObject<HTMLElement | null>; trigger?: undefined }
+)
 
 function relativeExpiry(expiresAt: number, now: number): string {
   const ms = expiresAt - now
@@ -163,9 +167,40 @@ export function SharePopoverBody(props: SharePopoverBodyProps) {
   )
 }
 
+function AnchoredSharePopover({ anchor, ...props }: SharePopoverBaseProps & { anchor: RefObject<HTMLElement | null>; now: number }) {
+  const virtualRef = useMemo(() => ({
+    current: { getBoundingClientRect: () => anchor.current?.getBoundingClientRect() ?? new DOMRect() },
+  }), [anchor])
+  const dismissedOutside = useRef(false)
+  return (
+    <Popover open={props.open} onOpenChange={props.onOpenChange}>
+      <PopoverAnchor virtualRef={virtualRef} />
+      <PopoverContent
+        align="end"
+        className="w-96 p-4 space-y-3"
+        onOpenAutoFocus={() => { dismissedOutside.current = false }}
+        onInteractOutside={() => { dismissedOutside.current = true }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          if (!dismissedOutside.current) anchor.current?.focus()
+        }}
+      >
+        <SharePopoverBody
+          chatId={props.chatId}
+          shares={props.shares}
+          now={props.now}
+          onMint={props.onMint}
+          onRevoke={props.onRevoke}
+        />
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 export function SharePopover(props: SharePopoverProps) {
   // eslint-disable-next-line react-hooks/purity
   const now = useMemo(() => Date.now(), [props.open]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (props.anchor) return <AnchoredSharePopover {...props} anchor={props.anchor} now={now} />
   return (
     <Tooltip>
       <Popover open={props.open} onOpenChange={props.onOpenChange}>

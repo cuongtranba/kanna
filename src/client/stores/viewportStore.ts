@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { create } from "zustand"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
+import { isRoomyViewport } from "#client/lib/viewport.ts"
 
 interface ViewportState {
   width: number
@@ -19,6 +20,10 @@ export const useViewportStore = create<ViewportState>()((set) => ({
       return { width, height }
     }),
 }))
+
+export function selectRoomyViewport(state: Pick<ViewportState, "width">): boolean {
+  return isRoomyViewport(state.width)
+}
 
 export function useViewportSubscription(ports: { dom: DomPort } = { dom: domAdapter }) {
   const dom = ports.dom

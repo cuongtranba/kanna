@@ -82,7 +82,7 @@ function oneMillionCheckbox(container: HTMLElement) {
 describe("ModelsSection — empty state", () => {
   test("shows per-provider empty placeholders", async () => {
     const { container, cleanup } = await mount({ models: [], handlers: noopHandlers })
-    expect(container.textContent).toContain("No Claude models configured.")
+    expect(container.textContent).toContain("No Claude Code models configured.")
     expect(container.textContent).toContain("No Codex models configured.")
     await cleanup()
   })

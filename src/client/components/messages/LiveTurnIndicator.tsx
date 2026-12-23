@@ -12,7 +12,9 @@ import { TruncatedText } from "#client/components/ui/truncated-text.tsx"
 import { timerAdapter, domAdapter } from "#client/adapters/index.ts"
 import type { DomPort, TimerPort } from "#client/ports/index.ts"
 import { closeOpenMarkup, splitParagraphs } from "#client/components/messages/live-typewriter.ts"
-import { ProcessingMessage } from "#client/components/messages/ProcessingMessage.tsx"
+import { TRANSCRIPT_PROSE_CLASS } from "#client/components/messages/TextMessage.tsx"
+import { THINKING_BODY_CLASS } from "#client/components/messages/ThinkingBlock.tsx"
+import { cn } from "#client/lib/utils.ts"
 import { useLiveTypewriter, type LiveTypewriter } from "#client/components/messages/useLiveTypewriter.ts"
 import { LucideIconWrapper, MetaContent, MetaLabel, MetaRow } from "#client/components/messages/shared.tsx"
 
@@ -47,7 +49,7 @@ function LiveText({ block, ports }: { block: LiveTextBlock; ports: LiveTurnPorts
   return (
     <div
       data-testid="live-block-text"
-      className="text-pretty prose prose-sm dark:prose-invert px-0.5 w-full max-w-[70ch] space-y-4"
+      className={TRANSCRIPT_PROSE_CLASS}
     >
       {paragraphs.slice(0, -1).map((source, index) => (
         <LiveParagraph key={index} source={source} />
@@ -74,14 +76,14 @@ function LiveThinking({ block }: { block: LiveThinkingBlock }) {
   const rendered = useMemo(() => renderMarkdownToReact(trimmed), [trimmed])
   return (
     <div data-testid="live-block-thinking" className="px-0.5 w-full max-w-[70ch]">
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Brain className="h-3.5 w-3.5" />
-        <AnimatedShinyText className="ml-0 font-medium tracking-wider">
+      <div className="flex items-center gap-1.5 text-13 text-muted-foreground">
+        <Brain aria-hidden strokeWidth={1.7} className="size-4" />
+        <AnimatedShinyText className="ml-0">
           Thinking…
         </AnimatedShinyText>
       </div>
       {trimmed.length > 0 ? (
-        <div className="mt-2 flex max-h-56 flex-col justify-end overflow-hidden border-l-2 border-muted-foreground/20 pl-3 text-sm text-muted-foreground italic prose prose-sm dark:prose-invert max-w-[70ch]">
+        <div className={cn(THINKING_BODY_CLASS, "flex max-h-56 flex-col justify-end overflow-hidden")}>
           <div>{rendered}</div>
         </div>
       ) : null}
@@ -93,8 +95,8 @@ function LiveToolUse({ block }: { block: LiveToolUseBlock }) {
   return (
     <MetaRow className="ml-[1px] w-full">
       <MetaContent className="min-w-0 flex-1 gap-2 text-sm">
-        <Spinner className="size-4.5 text-muted-icon" />
-        <LucideIconWrapper icon={toolIconByName(block.toolName)} className="size-4 shrink-0 text-muted-icon" />
+        <Spinner className="size-4 text-muted-foreground" />
+        <LucideIconWrapper icon={toolIconByName(block.toolName)} className="size-4 shrink-0 text-muted-foreground" />
         <MetaLabel className="shrink-0">
           <AnimatedShinyText>{block.toolName}</AnimatedShinyText>
         </MetaLabel>
@@ -104,7 +106,7 @@ function LiveToolUse({ block }: { block: LiveToolUseBlock }) {
           </TruncatedText>
         ) : null}
         {block.inputChars > 0 ? (
-          <span data-testid="live-block-size" className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
+          <span data-testid="live-block-size" className="ml-auto shrink-0 text-13 tabular-nums text-muted-foreground">
             {formatByteSize(block.inputChars)}
           </span>
         ) : null}
@@ -115,13 +117,12 @@ function LiveToolUse({ block }: { block: LiveToolUseBlock }) {
 
 interface LiveTurnIndicatorProps {
   chatId: string | null
-  status?: string
   ports?: LiveTurnPorts
 }
 
-export function LiveTurnIndicator({ chatId, status, ports = {} }: LiveTurnIndicatorProps) {
+export function LiveTurnIndicator({ chatId, ports = {} }: LiveTurnIndicatorProps) {
   const block = useLiveBlockStore(selectLiveBlock(chatId))
-  if (block === null) return <ProcessingMessage status={status} />
+  if (block === null) return null
   if (block.kind === "text") return <LiveText block={block} ports={ports} />
   if (block.kind === "thinking") return <LiveThinking block={block} />
   return <LiveToolUse block={block} />

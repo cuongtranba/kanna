@@ -2,14 +2,17 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { asJsonValue } from "#client/lib/asJsonValue.ts"
+import { omitProjectOwned } from "#client/lib/checkoutOwner.ts"
 import { omitKey, reconcileFlags } from "#client/lib/recordOps.ts"
 
 export interface ProjectRightSidebarVisibilityState {
   isVisible: boolean
 }
 
+type RightSidebarViewMode = "changes" | "history"
+
 export interface ProjectRightSidebarUiState {
-  viewMode: "changes" | "history"
+  viewMode?: RightSidebarViewMode
   collapsedPaths: Record<string, boolean>
   summary: string
   description: string
@@ -20,10 +23,11 @@ interface RightSidebarState {
   projects: Record<string, ProjectRightSidebarVisibilityState>
   projectUi: Record<string, ProjectRightSidebarUiState>
   toggleVisibility: (projectId: string) => void
+  show: (projectId: string) => void
   setSize: (size: number) => void
   reconcileCollapsedPaths: (projectId: string, paths: string[]) => void
   toggleCollapsedPath: (projectId: string, path: string) => void
-  setViewMode: (projectId: string, viewMode: ProjectRightSidebarUiState["viewMode"]) => void
+  setViewMode: (projectId: string, viewMode: RightSidebarViewMode) => void
   setCommitDraft: (projectId: string, draft: Pick<ProjectRightSidebarUiState, "summary" | "description">) => void
   clearCommitDraft: (projectId: string) => void
   setCommitSummary: (projectId: string, summary: string) => void
@@ -50,7 +54,6 @@ function createDefaultProjectVisibilityState(): ProjectRightSidebarVisibilitySta
 
 function createDefaultProjectUiState(): ProjectRightSidebarUiState {
   return {
-    viewMode: "history",
     collapsedPaths: {},
     summary: "",
     description: "",
@@ -93,7 +96,7 @@ function readProjectUiState(value: JsonValue): ProjectRightSidebarUiState | null
     }
   }
   return {
-    viewMode: value.viewMode === "changes" ? "changes" : "history",
+    ...(value.viewMode === "changes" || value.viewMode === "history" ? { viewMode: value.viewMode } : {}),
     collapsedPaths,
     summary: typeof value.summary === "string" ? value.summary : "",
     description: typeof value.description === "string" ? value.description : "",
@@ -143,6 +146,13 @@ export const useRightSidebarStore = create<RightSidebarState>()(
             },
           },
         })),
+      show: (projectId) =>
+        set((state) => ({
+          projects: {
+            ...state.projects,
+            [projectId]: { ...getProjectVisibilityState(state.projects, projectId), isVisible: true },
+          },
+        })),
       setSize: (size) => set({ size: clampSize(size) }),
       reconcileCollapsedPaths: (projectId, paths) => set((state) => updateProjectUi(state, projectId, (current) => {
         const collapsedPaths = reconcileFlags(current.collapsedPaths, paths, true)
@@ -170,7 +180,7 @@ export const useRightSidebarStore = create<RightSidebarState>()(
         !current.summary && !current.description ? current : { ...current, summary: "", description: "" }
       ))),
       clearProject: (projectId) =>
-        set((state) => ({ projects: omitKey(state.projects, projectId), projectUi: omitKey(state.projectUi, projectId) })),
+        set((state) => ({ projects: omitKey(state.projects, projectId), projectUi: omitProjectOwned(state.projectUi, projectId) })),
     }),
     {
       name: "right-sidebar-layouts",

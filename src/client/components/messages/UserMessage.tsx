@@ -3,7 +3,7 @@ import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 import { messageAuthorLabel, type CommandOrigin } from "#shared/command-origin.ts"
 import { unwrapSteeredMessage } from "#shared/steered-message.ts"
 import type { ChatAttachment, SlashCommandKind } from "#shared/types.ts"
-import { renderMarkdownToReact } from "#client/components/lexical/markdown/lexicalToReact.tsx"
+import { renderMarkdownParagraphContent, renderMarkdownToReact } from "#client/components/lexical/markdown/lexicalToReact.tsx"
 import { classifyAttachmentPreview } from "#client/components/messages/attachmentPreview.ts"
 import { AttachmentFileCard, AttachmentImageCard } from "#client/components/messages/AttachmentCard.tsx"
 import { FilePreviewSheet } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
@@ -14,6 +14,8 @@ import { useTranscriptRenderOptions } from "#client/components/messages/render-c
 import { UserMessageStore } from "#client/components/messages/UserMessage.store.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
+
+const BUBBLE_CLASS = "ml-auto w-fit max-w-[92%] min-w-0 rounded-[17px] bg-bubble px-[18px] py-3 text-16 leading-[1.65] text-foreground whitespace-pre-wrap [overflow-wrap:anywhere]"
 
 export interface UserMessagePorts {
   dom?: DomPort
@@ -27,6 +29,27 @@ interface Props {
   expandedCommand?: { name: string; kind: SlashCommandKind }
   origin?: CommandOrigin
   ports?: UserMessagePorts
+}
+
+function UserBubble({ body, origin }: { body: string; origin?: CommandOrigin }) {
+  const paragraphContent = useMemo(() => renderMarkdownParagraphContent(body), [body])
+  const author = <span className="sr-only">{messageAuthorLabel(origin)}</span>
+  if (paragraphContent !== null) {
+    return (
+      <>
+        {author}
+        <p className={`${BUBBLE_CLASS} prose my-0 dark:prose-invert`}>{paragraphContent}</p>
+      </>
+    )
+  }
+  return (
+    <div className={BUBBLE_CLASS}>
+      {author}
+      <div className="prose max-w-none text-16 leading-[1.65] text-foreground dark:prose-invert [&>:first-child]:mt-0 [&>:last-child]:mb-0 [&_p]:my-3 [&_p]:whitespace-pre-wrap">
+        {renderMarkdownToReact(body)}
+      </div>
+    </div>
+  )
 }
 
 function UserMessageInner({ content, attachments = [], steered = false, autoContinue, expandedCommand, origin, ports }: Props) {
@@ -65,9 +88,9 @@ function UserMessageInner({ content, attachments = [], steered = false, autoCont
 
   return (
     <>
-      <div className="flex flex-col items-start gap-2 border-l-2 border-foreground/25 pl-3" data-user-prompt="true">
+      <div className="flex flex-col items-end gap-2" data-user-prompt="true">
         {imageAttachments.length > 0 ? (
-          <div className="flex max-w-[85%] flex-wrap gap-3 sm:max-w-[80%]">
+          <div className="flex max-w-[92%] flex-wrap justify-end gap-3">
             {imageAttachments.map((attachment) => (
               <AttachmentImageCard
                 key={attachment.id}
@@ -78,7 +101,7 @@ function UserMessageInner({ content, attachments = [], steered = false, autoCont
           </div>
         ) : null}
         {fileAttachments.length > 0 ? (
-          <div className="flex max-w-[85%] flex-wrap gap-2 sm:max-w-[80%]">
+          <div className="flex max-w-[92%] flex-wrap justify-end gap-2">
             {fileAttachments.map((attachment) => (
               <AttachmentFileCard
                 key={attachment.id}
@@ -89,16 +112,9 @@ function UserMessageInner({ content, attachments = [], steered = false, autoCont
           </div>
         ) : null}
         {(parsedContent.body || (!parsedContent.body && attachments.length === 0 && content && !parsedContent.systemMessage)) ? (
-          <div className="flex w-full flex-col gap-0.5">
-            <span className="flex items-center gap-1.5 select-none text-15 font-semibold leading-snug text-foreground">
-              <span aria-hidden className="min-w-0 truncate">{messageAuthorLabel(origin)}</span>
-              {steered ? <Zap aria-label="Sent mid-turn" className="size-3.5 shrink-0" /> : null}
-            </span>
-            <div className="min-w-0 text-foreground prose prose-sm dark:prose-invert [&_p]:whitespace-pre-line">
-              {renderMarkdownToReact(parsedContent.body)}
-            </div>
-          </div>
+          <UserBubble body={parsedContent.body} origin={origin} />
         ) : null}
+        {steered ? <Zap aria-label="Sent mid-turn" className="size-3.5 shrink-0 text-muted-foreground" /> : null}
         {expandedCommand ? (
           <span className="text-xs text-muted-foreground opacity-70">
             ran the <span className="font-mono">{expandedCommand.name}</span> {expandedCommand.kind}

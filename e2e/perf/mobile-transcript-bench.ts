@@ -4,7 +4,7 @@ import { setTimeout as sleep } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 import { chromium, type CDPSession, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
-import { startFakeAnthropic, type FakeAnthropic } from "#e2e/perf/fake-anthropic.ts"
+import { fixtureAgentProgressTicks, STREAM_MARK } from "#e2e/fixture-agent/index.ts"
 import { LONG_SESSION_ID, seedLongSession } from "#e2e/perf/long-session-fixture.ts"
 
 const args = process.argv.slice(2)
@@ -22,7 +22,7 @@ const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", ".output", "
 const PHONE = { width: 390, height: 844 }
 const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
 const PREPEND_FLINGS = Number(arg("prepend-flings", "30"))
-const SCROLLER = "[class*='scroll-pt-[72px]']"
+const SCROLLER = "[data-transcript-scroller]"
 
 const COLLECTOR = `
 window.__bench = (() => {
@@ -290,15 +290,13 @@ async function waitForScroller(page: Page): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  let fake: FakeAnthropic | undefined
   let boot: KannaBoot | undefined
   const browser = await chromium.launch({ channel: "chrome", headless: HEADLESS, args: ["--enable-gpu-rasterization", "--ignore-gpu-blocklist"] })
   const results: ScenarioResult[] = []
   const notes: string[] = []
   try {
-    fake = await startFakeAnthropic({ streamMs: 24_000, deltaIntervalMs: 35 })
-    process.env.KANNA_IMPORT_FOLLOW_POLL_MS = "250"
-    boot = await bootKanna({ seed: (home) => seedLongSession(home, TURNS) })
+    boot = await bootKanna({ agent: "fixture", seed: (home) => seedLongSession(home, TURNS) })
+    const kannaHome = boot.kannaHome
     const context = await browser.newContext({ viewport: PHONE, deviceScaleFactor: DSF, isMobile: true, hasTouch: true, userAgent: IPHONE_UA })
     await context.addInitScript(COLLECTOR)
     const page = await context.newPage()
@@ -309,11 +307,6 @@ async function main(): Promise<void> {
     const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: [LONG_SESSION_ID] }))
     const chatId = imported.result?.results?.[0]?.chatId
     if (typeof chatId !== "string") throw new Error(`import failed: ${JSON.stringify(imported)}`)
-    const patched = await wsCommand(page, "provider", {
-      type: "settings.writeAppSettingsPatch",
-      patch: { customProviders: { create: { id: "fake", label: "Fake", baseUrl: fake.baseUrl, apiKey: "sk-fake-bench", models: [{ id: "bench", label: "Bench" }] } } },
-    })
-    if (!patched.includes("\"fake\"")) notes.push(`provider patch: ${patched.slice(0, 300)}`)
 
     const cdp = await context.newCDPSession(page)
     await cdp.send("Performance.enable")
@@ -349,11 +342,11 @@ async function main(): Promise<void> {
     }, SCROLLER)
     await sleep(1_000)
 
-    const sent = await wsCommand(page, "send", { type: "chat.send", chatId, content: "Stream a long answer", provider: "custom", model: "fake/bench" })
+    const sent = await wsCommand(page, "send", { type: "chat.send", chatId, content: `${STREAM_MARK} Stream progress into the long chat` })
     if (!sent.includes("\"ok\"") && sent.includes("error")) notes.push(`chat.send: ${sent.slice(0, 400)}`)
     const streamStart = Date.now()
-    while (fake.streamsStarted() === 0 && Date.now() - streamStart < 60_000) await sleep(200)
-    const streaming = fake.streamsStarted() > 0
+    while ((await fixtureAgentProgressTicks(kannaHome)) === 0 && Date.now() - streamStart < 60_000) await sleep(200)
+    const streaming = (await fixtureAgentProgressTicks(kannaHome)) > 0
     if (!streaming) notes.push("streaming never started; stream scenarios skipped")
 
     if (streaming) {
@@ -382,6 +375,8 @@ async function main(): Promise<void> {
         return {}
       }))
 
+      const cancelled = await wsCommand(page, "cancel", { type: "chat.cancel", chatId })
+      if (cancelled.includes("error")) notes.push(`chat.cancel: ${cancelled.slice(0, 400)}`)
       const waitEnd = Date.now()
       while (Date.now() - waitEnd < 40_000) {
         const busy = await page.locator("[data-live-turn], [aria-label='Stop']").count()
@@ -429,7 +424,7 @@ async function main(): Promise<void> {
       heapMb: Math.round(((performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1_048_576),
       domNodes: document.getElementsByTagName("*").length,
     }))
-    const report = { label: LABEL, turns: TURNS, entries: TURNS * 5, cpuThrottle: CPU_RATE, viewport: PHONE, deviceScaleFactor: DSF, headless: HEADLESS, results, memory, notes, pageErrors }
+    const report = { label: LABEL, agent: "fixture", turns: TURNS, entries: TURNS * 5, cpuThrottle: CPU_RATE, viewport: PHONE, deviceScaleFactor: DSF, headless: HEADLESS, results, memory, notes, pageErrors }
     await mkdir(OUT_DIR, { recursive: true })
     const file = join(OUT_DIR, `mobile-transcript-${LABEL}.json`)
     await writeFile(file, JSON.stringify(report, null, 2))
@@ -438,7 +433,6 @@ async function main(): Promise<void> {
   } finally {
     await browser.close()
     await boot?.stop()
-    await fake?.stop()
   }
 }
 

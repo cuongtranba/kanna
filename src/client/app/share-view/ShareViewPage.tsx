@@ -59,7 +59,7 @@ function ShareViewPageInner({ snapshot }: ShareViewPageProps) {
                 <div key={row.id} className="[content-visibility:auto] [contain-intrinsic-size:auto_120px]">
                   <TranscriptRowFrame
                     row={row}
-                    gapClass={gapClassByRowId.get(row.id) ?? "pt-4"}
+                    gapClass={gapClassByRowId.get(row.id) ?? "pb-4"}
                     arriveIndex={undefined}
                     toolGroupExpanded={row.kind === "tool-group" ? (toolGroupExpanded[row.id] ?? false) : undefined}
                     runTree={null}

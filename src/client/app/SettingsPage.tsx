@@ -12,7 +12,6 @@ import {
   Cpu,
   Info,
   Loader2,
-  Menu,
   MessageSquareQuote,
   Plug,
   Network,
@@ -26,9 +25,8 @@ import {
 } from "lucide-react"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { APP_VERSION, getKeybindingsFilePathDisplay } from "#shared/branding.ts"
-import { HoverHint } from "#client/components/ui/truncated-text.tsx"
 import { SettingsHeaderButton } from "#client/components/ui/settings-header-button.tsx"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "#client/components/ui/select.tsx"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "#client/components/ui/select.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 import { getResolvedKeybindings } from "#client/lib/keybindings.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
@@ -53,8 +51,16 @@ import { TextSnippetsSettingsBranch } from "#client/app/TextSnippetsSection.tsx"
 import { CliPluginPackagesSection } from "#client/components/settings/CliPluginPackagesSection.tsx"
 import { RemoteMcpSection } from "#client/components/settings/RemoteMcpSection.tsx"
 import type { KannaState } from "#client/app/useKannaState.ts"
+import type { WorkspaceCrumb, WorkspaceNavigate } from "#client/components/workspace/WorkspaceHeader.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { PAGE_NOTE_CLASS, PAGE_SECTION_TITLE_CLASS, PageTopBar } from "#client/app/PageHeader.tsx"
+import { RAIL_BUTTON_CLASS, RAIL_HEADING_CLASS } from "#client/app/rail/railButton.ts"
 
 const SIGN_OUT_KEY = "auth.signOut"
+
+function settingsNavTone(active: boolean): string {
+  return active ? "font-[550] text-rail-text-active" : "text-rail-text hover:bg-hover"
+}
 
 const sidebarItems = [
   {
@@ -193,6 +199,27 @@ export function visibleSettingsSidebarItems(pluginsEnabled: boolean): readonly S
   return sidebarItems.filter((item) => item.id !== "kanna-plugins")
 }
 
+export interface SettingsNavGroup {
+  label: string
+  items: readonly SidebarItem[]
+}
+
+const SETTINGS_GROUPS: ReadonlyArray<{ label: string; ids: readonly SidebarPageId[] }> = [
+  { label: "Workspace", ids: ["general", "keybindings", "changelog"] },
+  { label: "Agents", ids: ["providers", "models", "subagents"] },
+  { label: "Authoring", ids: ["skills", "snippets", "instructions"] },
+  { label: "Extensions", ids: ["plugins", "kanna-plugins"] },
+  { label: "Connections", ids: ["chatgpt", "mcp-servers", "mcp-sources", "remote-mcp", "service-bus", "beacons"] },
+]
+
+export function settingsNavGroups(pluginsEnabled: boolean): readonly SettingsNavGroup[] {
+  const visible = visibleSettingsSidebarItems(pluginsEnabled)
+  return SETTINGS_GROUPS.map((group) => ({
+    label: group.label,
+    items: group.ids.flatMap((id) => visible.filter((item) => item.id === id)),
+  })).filter((group) => group.items.length > 0)
+}
+
 export function getKeybindingsSubtitle(filePathDisplay: string) {
   return `Edit global app shortcuts stored in ${filePathDisplay}.`
 }
@@ -238,43 +265,45 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
 
   const selectedSection = sidebarItems.find((item) => item.id === selectedPage) ?? sidebarItems[0]
   const kannaPluginsEnabled = useAppSettingsStore(selectPluginsEnabled)
-  const visibleSidebarItems = useMemo(() => visibleSettingsSidebarItems(kannaPluginsEnabled), [kannaPluginsEnabled])
+  const navGroups = useMemo(() => settingsNavGroups(kannaPluginsEnabled), [kannaPluginsEnabled])
   const selectedSectionSubtitle =
     selectedPage === "keybindings"
       ? getKeybindingsSubtitle(keybindingsFilePathDisplay)
       : selectedSection.subtitle
   const showFooter = !isConnecting
+  const trail = (go: WorkspaceNavigate): readonly WorkspaceCrumb[] => [
+    { label: "Settings", icon: "gear", onSelect: () => go("/settings/general") },
+    { label: selectedSection.label },
+  ]
 
   return (
-    <div className="relative flex h-full flex-1 min-w-0 bg-background">
-      <div className="flex min-w-0 flex-1">
-        <aside className={`hidden w-[200px] shrink-0 md:block ${showFooter ? "pb-[89px]" : ""}`}>
-          <div className="flex flex-col gap-1 px-4 py-6">
-            <div className="px-3 pb-5 text-22 font-extrabold tracking-[-0.5px] text-foreground">
-              Settings
-            </div>
-            {visibleSidebarItems.map((item) => {
+    <div className="relative flex h-full min-w-0 flex-1 flex-col bg-background">
+      <PageTopBar trail={trail} />
+      <div className="flex min-h-0 min-w-0 flex-1">
+        <aside className={cn("hidden w-[213px] shrink-0 overflow-y-auto md:block", showFooter && "pb-[89px]")}>
+          <div className="flex flex-col gap-[3px] px-[13px] pb-3">
+            {navGroups.map((group, groupIndex) => (
+              <div key={group.label} role="group" aria-labelledby={`settings-group-${group.label}`} className="flex flex-col gap-[3px]">
+                <div id={`settings-group-${group.label}`} className={cn(RAIL_HEADING_CLASS, groupIndex === 0 && "mt-1")}>{group.label}</div>
+            {group.items.map((item) => {
               const showUpdateBadge = item.id === "changelog" && updateSnapshot?.updateAvailable === true
               return (
                 <button
                   key={item.label}
                   type="button"
+                  aria-current={item.id === selectedPage ? "page" : undefined}
                   onClick={() => { navigate(`/settings/${item.id}`) }}
-                  className={`relative cursor-pointer rounded-lg px-3 py-2 text-sm ${
-                    item.id === selectedPage
-                      ? "font-medium text-foreground"
-                      : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-                  }`}
+                  className={cn(RAIL_BUTTON_CLASS, "relative cursor-pointer", settingsNavTone(item.id === selectedPage))}
                 >
                   {item.id === selectedPage ? (
                     <motion.span
                       layoutId="settings-nav-indicator"
-                      className="absolute inset-0 rounded-lg bg-muted"
+                      className="absolute inset-0 rounded-[9px] bg-selected"
                       transition={{ type: "spring", ...MOTION_SPRING.indicator }}
                     />
                   ) : null}
-                  <div className="relative flex items-center gap-2.5">
-                    <item.icon className="h-4 w-4 shrink-0" />
+                  <div className="relative flex min-w-0 flex-1 items-center gap-[11px]">
+                    <item.icon aria-hidden strokeWidth={1.7} className="size-4 shrink-0" />
                     <span className="min-w-0 truncate">{item.label}</span>
                     {showUpdateBadge ? (
                       <>
@@ -286,15 +315,17 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
                 </button>
               )
             })}
+              </div>
+            ))}
             {authEnabled ? (
               <button
                 type="button"
                 onClick={() => runPendingAction(SIGN_OUT_KEY, state.handleSignOut)}
                 disabled={signingOut}
-                className="cursor-pointer rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                className={cn(RAIL_BUTTON_CLASS, settingsNavTone(false), "mt-[25px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50")}
               >
-                <div className="flex items-center gap-2.5">
-                  {signingOut ? <Spinner className="h-4 w-4" /> : <LogOut className="h-4 w-4 shrink-0" />}
+                <div className="flex min-w-0 items-center gap-[11px]">
+                  {signingOut ? <Spinner className="h-4 w-4" /> : <LogOut aria-hidden strokeWidth={1.7} className="size-4 shrink-0" />}
                   <span>{signingOut ? "Signing out..." : "Sign out"}</span>
                 </div>
               </button>
@@ -303,28 +334,21 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
         </aside>
 
         <div className="min-w-0 flex-1 overflow-y-auto">
-          <div className="sticky top-0 z-20 border-b border-border bg-background px-2 py-2 md:hidden">
+          <div className="sticky top-0 z-20 border-b border-border bg-background px-[22px] pb-2 max-roomy:px-3 md:hidden">
             <div className="flex items-center gap-2">
-              <HoverHint label="Open sidebar">
-                <button
-                  type="button"
-                  onClick={state.openSidebar}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-md text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
-                  aria-label="Open sidebar"
-                >
-                  <Menu className="h-4 w-4 shrink-0" />
-                </button>
-              </HoverHint>
               <Select value={selectedPage} onValueChange={(value) => { navigate(`/settings/${value}`) }}>
                 <SelectTrigger className="h-11 min-w-0 flex-1" aria-label="Settings section">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectGroup>
-                    {visibleSidebarItems.map((item) => (
-                      <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
-                    ))}
-                  </SelectGroup>
+                  {navGroups.map((group) => (
+                    <SelectGroup key={group.label}>
+                      <SelectLabel>{group.label}</SelectLabel>
+                      {group.items.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
                 </SelectContent>
               </Select>
               {authEnabled ? (
@@ -332,7 +356,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
                   type="button"
                   onClick={() => runPendingAction(SIGN_OUT_KEY, state.handleSignOut)}
                   disabled={signingOut}
-                  className="flex min-h-11 shrink-0 items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex min-h-11 shrink-0 items-center gap-2 rounded-[9px] border border-border bg-background px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {signingOut ? <Spinner className="h-4 w-4" /> : <LogOut className="h-4 w-4 shrink-0" />}
                   <span className="sr-only">{signingOut ? "Signing out..." : "Sign out"}</span>
@@ -341,9 +365,9 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
             </div>
           </div>
 
-          <div className="w-full px-4 pb-32 pt-8 md:px-6 md:pt-16">
+          <div className="w-full px-[22px] pb-32 pt-6 max-roomy:px-3 md:pt-9">
             {isConnecting ? (
-              <div className="flex min-h-[240px] items-center justify-center rounded-2xl border border-border bg-card/40 px-4 py-6 text-sm text-muted-foreground">
+              <div className="flex min-h-[240px] items-center justify-center rounded-[14px] border border-card-border px-4 py-6 text-sm text-muted-foreground">
                 <div className="flex items-center gap-3">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   <span>Loading machine settings…</span>
@@ -352,10 +376,10 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
             ) : (
               <div className="mx-auto max-w-4xl kanna-settings-section-in" key={selectedPage}>
                 <div className="pb-6">
-                  <div className="flex items-center justify-between gap-4 min-h-[34px]">
-                    <div className="text-lg font-semibold tracking-[-0.2px] text-foreground">
+                  <div className="flex min-h-[34px] items-center justify-between gap-[9px]">
+                    <h1 className={PAGE_SECTION_TITLE_CLASS}>
                       {selectedSection.label}
-                    </div>
+                    </h1>
                     {selectedPage === "general" ? (
                       <SettingsHeaderButton
                         variant="outline"
@@ -375,7 +399,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
                       </SettingsHeaderButton>
                     ) : null}
                   </div>
-                  <div className="mt-1 text-sm text-muted-foreground">
+                  <div className={cn(PAGE_NOTE_CLASS, "mt-1 break-words")}>
                     {selectedSectionSubtitle}
                   </div>
                 </div>
@@ -385,7 +409,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
             )}
 
             {state.commandError ? (
-              <div className="mx-auto mt-4 flex max-w-4xl items-start gap-3 rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+              <div className="mx-auto mt-4 flex max-w-4xl items-start gap-3 rounded-[9px] border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive-text">
                 <Info className="mt-0.5 h-4 w-4 flex-shrink-0" />
                 <span>{state.commandError}</span>
               </div>

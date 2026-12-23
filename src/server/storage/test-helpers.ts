@@ -9,7 +9,7 @@ export function createTestEventStore(dataDir: string = "/virtual-test-data"): Ev
     backend = new InMemoryStorageBackend()
     sharedBackends.set(dataDir, backend)
   }
-  return new EventStore(dataDir, backend)
+  return new EventStore(dataDir, backend, undefined, () => null)
 }
 
 export function resetTestEventStorage(): void {

@@ -1,10 +1,7 @@
 import { useCallback, useMemo } from "react"
 import type { ReactNode, RefObject } from "react"
 import { $createTextNode, $insertNodes, TextNode } from "lexical"
-import {
-  LexicalTypeaheadMenuPlugin,
-  MenuOption,
-} from "@lexical/react/LexicalTypeaheadMenuPlugin"
+import { MenuOption } from "@lexical/react/LexicalTypeaheadMenuPlugin"
 import { useSlashCommands } from "#client/hooks/useSlashCommands.ts"
 import { filterCommands, normalizeCommandName } from "#client/lib/slash-commands.ts"
 import { mergePluginCommands } from "#client/lib/plugin-slash-commands.ts"
@@ -18,7 +15,7 @@ import { $createSlashCommandNode } from "#client/components/lexical/nodes/SlashC
 import { clampCommandDescription } from "#client/lib/formatters.ts"
 import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
 import { useTypeaheadHoverHighlight } from "#client/components/lexical/plugins/typeahead-hover-highlight.ts"
-import { TypeaheadMenu, useRegexTypeaheadTrigger } from "#client/components/lexical/plugins/typeahead-menu.tsx"
+import { $liveQueryNode, TypeaheadMenu, TypeaheadPlugin, useRegexTypeaheadTrigger } from "#client/components/lexical/plugins/typeahead-menu.tsx"
 
 
 const SLASH_TRIGGER_RE = /(?:^|\s)(\/(\S*))$/
@@ -59,8 +56,9 @@ export interface ApplySlashCommandSelectionArgs {
 export function $applySlashCommandSelection({
   command,
   promptByName,
-  textNodeContainingQuery,
+  textNodeContainingQuery: splitQuery,
 }: ApplySlashCommandSelectionArgs): void {
+  const textNodeContainingQuery = $liveQueryNode(splitQuery, SLASH_TRIGGER_RE)
   const pluginPrompt = promptByName.get(normalizeCommandName(command.name))
   if (pluginPrompt !== undefined) {
     const promptNode = $createTextNode(pluginPrompt)
@@ -192,21 +190,23 @@ export function SlashCommandTypeaheadPlugin({
       return (
         <TypeaheadMenu
           kind="slash"
+          query={query ?? ""}
           maxHeightClass="max-h-64"
           rowClassName="flex flex-col gap-0.5 px-3 py-1.5 cursor-pointer text-sm sm:flex-row sm:items-center sm:gap-3"
           options={menuOptions}
           selectedIndex={selectedIndex}
+          onHighlight={setHighlightedIndex}
           onPick={selectOptionAndCleanUp}
           onRowPointerMove={(event, index) => highlightOnPointerMove(event, index, setHighlightedIndex)}
           renderRow={(option) => <SlashCommandRowContent cmd={option.command} />}
         />
       )
     },
-    [highlightOnPointerMove],
+    [highlightOnPointerMove, query],
   )
 
   return (
-    <LexicalTypeaheadMenuPlugin<SlashCommandMenuOption>
+    <TypeaheadPlugin<SlashCommandMenuOption>
       options={options}
       onQueryChange={setQuery}
       onSelectOption={onSelectOption}

@@ -27,18 +27,25 @@ function readNumber(value: JsonValue): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null
 }
 
-function readTabs(value: JsonValue): PaneTab[] {
-  if (!Array.isArray(value)) return []
+function readTabs(value: JsonValue, placed: Set<string>): { tabs: PaneTab[]; duplicates: number } {
+  if (!Array.isArray(value)) return { tabs: [], duplicates: 0 }
 
   const tabs: PaneTab[] = []
+  let duplicates = 0
   for (const entry of value) {
     if (!isJsonObject(entry)) continue
     const target = normalizeTabTarget(entry.target)
     if (!target) continue
 
-    tabs.push(createTab(target, readNumber(entry.createdAt) ?? 0))
+    const tab = createTab(target, readNumber(entry.createdAt) ?? 0)
+    if (placed.has(tab.tabId)) {
+      duplicates += 1
+      continue
+    }
+    placed.add(tab.tabId)
+    tabs.push(tab)
   }
-  return tabs
+  return { tabs, duplicates }
 }
 
 function readSizes(value: JsonValue): number[] | undefined {
@@ -51,13 +58,15 @@ function readSizes(value: JsonValue): number[] | undefined {
   return sizes
 }
 
-function readNode(value: JsonValue | undefined, depth: number, path: string): PaneNode | null {
+function readNode(value: JsonValue | undefined, depth: number, path: string, placed: Set<string>): PaneNode | null {
   if (value === undefined || !isJsonObject(value)) return null
 
   const id = readString(value.id)
 
   if (value.kind === "pane") {
-    return createPane(id ?? fallbackId("pane", path), readTabs(value.tabs), readString(value.focusedTabId))
+    const { tabs, duplicates } = readTabs(value.tabs, placed)
+    if (tabs.length === 0 && duplicates > 0) return null
+    return createPane(id ?? fallbackId("pane", path), tabs, readString(value.focusedTabId))
   }
 
   if (value.kind !== "group") return null
@@ -65,7 +74,7 @@ function readNode(value: JsonValue | undefined, depth: number, path: string): Pa
 
   if (depth >= MAX_TREE_DEPTH) {
     const panes = value.children
-      .map((child, index) => readNode(child, depth, `${path}.${index}`))
+      .map((child, index) => readNode(child, depth, `${path}.${index}`, placed))
       .filter((child): child is PaneNode => child !== null)
       .flatMap(collectPanes)
     const first = panes[0]
@@ -74,7 +83,7 @@ function readNode(value: JsonValue | undefined, depth: number, path: string): Pa
   }
 
   const children = value.children
-    .map((child, index) => readNode(child, depth + 1, `${path}.${index}`))
+    .map((child, index) => readNode(child, depth + 1, `${path}.${index}`, placed))
     .filter((child): child is PaneNode => child !== null)
   if (children.length === 0) return null
 
@@ -96,7 +105,7 @@ function resolveFocusedPaneId(value: JsonValue, panes: readonly PaneNode[]): str
 export function normalizeLayout(value: JsonValue | undefined): PaneLayout {
   if (value === undefined || !isJsonObject(value)) return createDefaultLayout()
 
-  const root = readNode(value.root, 1, "")
+  const root = readNode(value.root, 1, "", new Set())
   if (!root) return createDefaultLayout()
 
   const panes = collectPanes(root)

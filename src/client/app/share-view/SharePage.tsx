@@ -26,11 +26,13 @@ function shareErrorMessage(error: ShareError): string {
   }
 }
 
+const SHARE_STATE_CLASS = "mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-2 px-6 text-center"
+
 function ShareErrorView({ error }: { error: ShareError }) {
   return (
-    <main className="kanna-share-view" data-state="error">
-      <h1>{errorTitle(error)}</h1>
-      <p>{shareErrorMessage(error)}</p>
+    <main className={SHARE_STATE_CLASS} data-state="error">
+      <h1 className="text-lg font-semibold text-foreground text-balance">{errorTitle(error)}</h1>
+      <p className="text-sm text-muted-foreground text-pretty">{shareErrorMessage(error)}</p>
     </main>
   )
 }
@@ -38,10 +40,10 @@ function ShareErrorView({ error }: { error: ShareError }) {
 function SharePageInner({ token, http }: { token: string; http?: HttpPort }) {
   const query = useQuery(shareQueryOptions(token, http))
 
-  if (query.isPending) {
+  if (query.isPending || !query.isFetchedAfterMount) {
     return (
-      <main className="kanna-share-view" data-state="loading">
-        <p>Loading shared chat…</p>
+      <main className={SHARE_STATE_CLASS} data-state="loading">
+        <p className="text-sm text-muted-foreground">Loading shared chat…</p>
       </main>
     )
   }
@@ -54,5 +56,6 @@ function SharePageInner({ token, http }: { token: string; http?: HttpPort }) {
 
 export function SharePage({ http }: { http?: HttpPort }) {
   const params = useParams<{ token: string }>()
-  return <SharePageInner token={params.token ?? ""} http={http} />
+  const token = params.token ?? ""
+  return <SharePageInner key={token} token={token} http={http} />
 }

@@ -1,10 +1,7 @@
 import { useCallback, useMemo } from "react"
 import type { ReactNode, RefObject } from "react"
 import { $createTextNode, $insertNodes, TextNode } from "lexical"
-import {
-  LexicalTypeaheadMenuPlugin,
-  MenuOption,
-} from "@lexical/react/LexicalTypeaheadMenuPlugin"
+import { MenuOption } from "@lexical/react/LexicalTypeaheadMenuPlugin"
 import { AtSign, Bot, Folder, FileText, FolderGit2, Radio } from "lucide-react"
 import { useMentionSuggestions } from "#client/hooks/useMentionSuggestions.ts"
 import { useSubagentSuggestions } from "#client/hooks/useSubagentSuggestions.ts"
@@ -20,7 +17,7 @@ import { selectBeaconRows, useBeaconsStore } from "#client/stores/beaconsStore.t
 import { $createMentionNode, type CreateMentionNodeArgs } from "#client/components/lexical/nodes/MentionNode.tsx"
 import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
 import { useTypeaheadHoverHighlight } from "#client/components/lexical/plugins/typeahead-hover-highlight.ts"
-import { TypeaheadMenu, useRegexTypeaheadTrigger } from "#client/components/lexical/plugins/typeahead-menu.tsx"
+import { $liveQueryNode, TypeaheadMenu, TypeaheadPlugin, useRegexTypeaheadTrigger } from "#client/components/lexical/plugins/typeahead-menu.tsx"
 
 
 const MENTION_TRIGGER_RE = /(?:^|\s)(@((?:[^@\s]){0,200}))$/
@@ -212,10 +209,11 @@ export function MentionTypeaheadPlugin({
   const onSelectOption = useCallback(
     (
       option: MentionMenuOption,
-      textNodeContainingQuery: TextNode | null,
+      splitQuery: TextNode | null,
       closeMenu: () => void,
     ) => {
       const mentionNode = $createMentionNode(createMentionArgs(option.data))
+      const textNodeContainingQuery = $liveQueryNode(splitQuery, MENTION_TRIGGER_RE)
 
       if (textNodeContainingQuery !== null) {
         textNodeContainingQuery.replace(mentionNode)
@@ -253,10 +251,12 @@ export function MentionTypeaheadPlugin({
       return (
         <TypeaheadMenu
           kind="mention"
+          query={query ?? ""}
           maxHeightClass="max-h-80"
           rowClassName="flex items-center gap-2 px-3 py-1.5 cursor-pointer text-sm"
           options={menuOptions}
           selectedIndex={selectedIndex}
+          onHighlight={setHighlightedIndex}
           onPick={selectOptionAndCleanUp}
           onRowPointerMove={(event, index) => highlightOnPointerMove(event, index, setHighlightedIndex)}
           placeholder={mentionState.loading && menuOptions.length === 0 ? <MentionMenuSkeleton /> : undefined}
@@ -269,11 +269,11 @@ export function MentionTypeaheadPlugin({
         />
       )
     },
-    [mentionState.loading, highlightOnPointerMove, onlineBeaconIds],
+    [mentionState.loading, highlightOnPointerMove, onlineBeaconIds, query],
   )
 
   return (
-    <LexicalTypeaheadMenuPlugin<MentionMenuOption>
+    <TypeaheadPlugin<MentionMenuOption>
       options={options}
       onQueryChange={setQuery}
       onSelectOption={onSelectOption}

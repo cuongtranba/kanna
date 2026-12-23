@@ -99,6 +99,49 @@ describe("InboxPage", () => {
     }
   })
 
+  test("Activity names every event in words, keeps its source, keeps the technical key for screen readers and search, and labels only failed or attention rows", async () => {
+    useInboxStore.getState().applySnapshot({
+      threads: [],
+      items: [
+        item("q1", { ts: 905, subject: "kanna.queue.removed", title: "kanna.queue.removed", preview: "kanna.queue.removed", attention: false, unread: false }),
+        item("u1", { ts: 904, subject: "kanna.transcript.user_prompt", source: { kind: "transcript", chatId: "c1" }, title: "kanna.transcript.user_prompt", preview: "Restored the env file", attention: false, unread: false }),
+        item("f1", { ts: 903, subject: "kanna.turn.finished", title: "Turn finished", preview: "kanna.turn.finished", attention: false, unread: false }),
+        item("x1", { ts: 902 }),
+      ],
+      unreadCount: 1,
+      total: 4,
+    })
+    const { container, cleanup } = await mount(null)
+    try {
+      await clickButton(container, "Activity")
+      const rows = [...container.querySelectorAll("button")].filter((button) => button.textContent?.includes(" · "))
+      const visibleText = (button: Element) => {
+        const copy = button.cloneNode(true)
+        if (!(copy instanceof HTMLElement)) return ""
+        for (const hidden of copy.querySelectorAll(".sr-only")) hidden.remove()
+        return copy.textContent ?? ""
+      }
+      const texts = rows.map(visibleText)
+      expect(texts).toHaveLength(4)
+      expect(texts[0]).toContain("Queued message removed · Kanna · Queue")
+      expect(texts[1]).toContain("Transcript user prompt · Transcript")
+      expect(texts[1]).toContain("Restored the env file")
+      expect(texts[2]).toContain("Turn finished · Kanna · Turn")
+      expect(texts[3]).toContain("Failed")
+      for (const text of texts) {
+        expect(text).not.toMatch(/kanna\.[a-z]/)
+        expect(text).not.toContain("Activity")
+      }
+      expect(rows[0]?.textContent).toContain("kanna.queue.removed")
+      const search = container.querySelector("input[aria-label='Search inbox']")
+      if (!(search instanceof HTMLInputElement)) throw new Error("no search box")
+      await typeInto(search, "kanna.queue")
+      expect([...container.querySelectorAll("button")].filter((button) => button.textContent?.includes(" · ")).map((button) => button.textContent?.split(" · ")[0]?.endsWith("Queued message removed"))).toEqual([true])
+    } finally {
+      await cleanup()
+    }
+  })
+
   test("an empty inbox says nothing needs you and links to the places that feed it", async () => {
     useInboxStore.getState().applySnapshot({ threads: [], items: [], unreadCount: 0, total: 0 })
     const { container, cleanup } = await mount(null)

@@ -26,7 +26,7 @@ function BoundaryRule({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3">
       <ZigZagLine />
-      <span className="text-xs tracking-widest text-muted-foreground flex-shrink-0">{label}</span>
+      <span className="shrink-0 text-13 text-muted-foreground">{label}</span>
       <ZigZagLine />
     </div>
   )

@@ -16,11 +16,12 @@ import {
 
 
 describe("ChatInput", () => {
-  function renderInput(canCancel: boolean): string {
+  function renderInput(canCancel: boolean, chatId?: string): string {
     const child = createElement(ChatInput, {
       onSubmit: async () => undefined,
       disabled: false,
       canCancel,
+      chatId,
       activeProvider: null,
       availableProviders: PROVIDERS,
     })
@@ -44,9 +45,18 @@ describe("ChatInput", () => {
     expect(html).toContain('role="textbox"')
   })
 
-  test("renders the placeholder text", () => {
+  test("renders the new-work placeholder when no chat is open", () => {
     const html = renderInput(false)
-    expect(html).toContain("Build something...")
+    expect(html).toContain("What would you like to work on?")
+    expect(html).toContain('aria-placeholder="What would you like to work on?"')
+    expect(html).not.toContain("Ask a follow-up or give feedback…")
+    expect(html).not.toContain("Edit last message")
+  })
+
+  test("renders the follow-up placeholder inside an open chat", () => {
+    const html = renderInput(false, "chat-placeholder")
+    expect(html).toContain('aria-placeholder="Ask a follow-up or give feedback…"')
+    expect(html).not.toContain("What would you like to work on?")
     expect(html).not.toContain("Edit last message")
   })
 

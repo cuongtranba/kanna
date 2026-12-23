@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { RefreshCw } from "lucide-react"
-import { getKeybindingsSubtitle, resolveSettingsSectionId } from "#client/app/SettingsPage.tsx"
+import { getKeybindingsSubtitle, resolveSettingsSectionId, settingsNavGroups } from "#client/app/SettingsPage.tsx"
 import { SettingsHeaderButton } from "#client/components/ui/settings-header-button.tsx"
 
 describe("resolveSettingsSectionId", () => {
@@ -20,6 +20,29 @@ describe("resolveSettingsSectionId", () => {
     expect(resolveSettingsSectionId("page-3")).toBeNull()
     expect(resolveSettingsSectionId("nope")).toBeNull()
     expect(resolveSettingsSectionId(undefined)).toBeNull()
+  })
+})
+
+describe("settingsNavGroups", () => {
+  test("groups every section under Workspace, Agents, Authoring, Extensions and Connections in that order", () => {
+    expect(settingsNavGroups(true).map((group) => [group.label, group.items.map((item) => item.id)])).toEqual([
+      ["Workspace", ["general", "keybindings", "changelog"]],
+      ["Agents", ["providers", "models", "subagents"]],
+      ["Authoring", ["skills", "snippets", "instructions"]],
+      ["Extensions", ["plugins", "kanna-plugins"]],
+      ["Connections", ["chatgpt", "mcp-servers", "mcp-sources", "remote-mcp", "service-bus", "beacons"]],
+    ])
+  })
+
+  test("every grouped section still resolves at its existing URL", () => {
+    const ids = settingsNavGroups(true).flatMap((group) => group.items.map((item) => item.id))
+    expect(ids).toHaveLength(17)
+    for (const id of ids) expect(resolveSettingsSectionId(id)).toBe(id)
+  })
+
+  test("hides Kanna plugins when plugins are off without dropping the Extensions group", () => {
+    const extensions = settingsNavGroups(false).find((group) => group.label === "Extensions")
+    expect(extensions?.items.map((item) => item.id)).toEqual(["plugins"])
   })
 })
 

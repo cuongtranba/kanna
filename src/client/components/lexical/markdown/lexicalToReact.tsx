@@ -336,11 +336,12 @@ function resolveCaretTarget(caret: CaretOptions | undefined): CaretTarget | null
   return { ...caret, key: last.getKey() }
 }
 
-export function renderLexicalMarkdown(
+function readLexicalMarkdown<T>(
   markdown: string,
   dialect: MarkdownDialect,
-  caret?: CaretOptions,
-): ReactNode[] {
+  caret: CaretOptions | undefined,
+  read: (ctx: RenderContext) => T,
+): T {
   const config = buildKannaEditorConfig({
     namespace: dialect.namespace,
     nodes: dialect.nodes,
@@ -361,7 +362,23 @@ export function renderLexicalMarkdown(
       caret: resolveCaretTarget(caret),
       renderDecorator: dialect.renderDecorator,
     }
-    return walkChildren($getRoot(), ctx)
+    return read(ctx)
+  })
+}
+
+export function renderLexicalMarkdown(
+  markdown: string,
+  dialect: MarkdownDialect,
+  caret?: CaretOptions,
+): ReactNode[] {
+  return readLexicalMarkdown(markdown, dialect, caret, (ctx) => walkChildren($getRoot(), ctx))
+}
+
+export function renderMarkdownParagraphContent(markdown: string): ReactNode[] | null {
+  return readLexicalMarkdown(markdown, PLAIN_MARKDOWN_DIALECT, undefined, (ctx) => {
+    const blocks = $getRoot().getChildren()
+    const only = blocks.length === 1 ? blocks[0] : undefined
+    return $isParagraphNode(only) ? walkChildren(only, ctx) : null
   })
 }
 

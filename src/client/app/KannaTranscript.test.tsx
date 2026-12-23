@@ -11,7 +11,7 @@ import {
   type StableResolvedTranscriptRowsState,
 } from "#client/app/KannaTranscript.tsx"
 import { TranscriptActionsProvider, type TranscriptActionsContextValue } from "#client/app/transcriptActionsContext.tsx"
-import { NO_LATEST_TOOL_IDS } from "#client/app/derived.ts"
+import { getLatestToolIds, NO_LATEST_TOOL_IDS } from "#client/app/derived.ts"
 import {
   extractDelegateCalls,
   matchRunsToDelegateCalls,
@@ -375,6 +375,27 @@ Please check the latest error first.`,
     expect(countRowWrappers(html)).toBe(2)
   })
 
+  test("skips an account row that knows nothing and shows the first one that names the account", () => {
+    const html = renderTranscript([
+      {
+        id: "account-empty",
+        kind: "account_info",
+        accountInfo: {},
+        timestamp: new Date().toISOString(),
+      },
+      {
+        id: "account-known",
+        kind: "account_info",
+        accountInfo: { email: "a@example.com", subscriptionType: "Pro" },
+        timestamp: new Date().toISOString(),
+      },
+    ])
+
+    expect(countRowWrappers(html)).toBe(1)
+    expect(html).toContain("a@example.com")
+    expect(html).not.toContain("Unknown account")
+  })
+
   test("renders one wrapper for visible transcript rows", () => {
     const html = renderTranscript([
       {
@@ -486,6 +507,31 @@ Please check the latest error first.`,
     expect(rows[0]?.kind).toBe("tool-group")
     if (rows[0]?.kind !== "tool-group") throw new Error("unexpected row kind")
     expect(rows[0].messages.map((message) => message.id)).toEqual(["tool-1", "tool-2"])
+  })
+
+  test("regression: a failed tool call between successful ones stays on its own row instead of being counted into the folded group", () => {
+    const failed: HydratedTranscriptMessage = {
+      id: "tool-2",
+      kind: "tool",
+      toolKind: "bash",
+      toolName: "Bash",
+      toolId: "tool-2",
+      input: { command: "echo tool-2", description: "Run tool-2" },
+      result: "exit 1",
+      isError: true,
+      timestamp: new Date().toISOString(),
+    }
+    const rows = buildResolvedTranscriptRows([
+      createToolMessage("tool-1"),
+      failed,
+      createToolMessage("tool-3"),
+    ], {
+      isLoading: false,
+      latestToolIds: NO_LATEST_TOOL_IDS,
+    })
+
+    expect(rows.map((row) => row.kind)).toEqual(["single", "single", "single"])
+    expect(rows[1]?.id).toBe("tool-2")
   })
 
   test("keeps offer_download out of an adjacent collapsible tool group", () => {
@@ -801,6 +847,88 @@ function renderTranscriptWithRuns(
     </TranscriptActionsProvider>
   )
 }
+
+function renderWithOutcome(messages: HydratedTranscriptMessage[]) {
+  const rows = buildResolvedTranscriptRows(messages, { isLoading: false, latestToolIds: getLatestToolIds(messages) })
+  return renderToStaticMarkup(
+    <TranscriptActionsProvider value={{ ...DEFAULT_ACTIONS, onViewChanges: NOOP }}>
+      {rows.map((row) => <KannaTranscriptRow key={row.id} row={row} />)}
+    </TranscriptActionsProvider>
+  )
+}
+
+function turnResult(id: string, success: boolean): HydratedTranscriptMessage {
+  return { id, kind: "result", success, cancelled: false, result: success ? "Done" : "Failed", durationMs: 2_000, timestamp: new Date().toISOString() }
+}
+
+function editCall(id: string, outcome: { result?: string; isError?: boolean }): HydratedTranscriptMessage {
+  return {
+    id,
+    kind: "tool",
+    toolKind: "edit_file",
+    toolName: "Edit",
+    toolId: id,
+    input: { filePath: "src/Sidebar.tsx", oldString: "a", newString: "b" },
+    ...outcome,
+    timestamp: new Date().toISOString(),
+  }
+}
+
+const EDIT = editCall("edit-1", { result: "The file src/Sidebar.tsx has been updated." })
+
+function prompt(id: string): HydratedTranscriptMessage {
+  return { id, kind: "user_prompt", content: "Next step", timestamp: new Date().toISOString() }
+}
+
+const PROMPT = prompt("prompt-2")
+
+describe("the outcome of the latest turn", () => {
+  test("a last turn that succeeded after editing a file shows Completed and View changes", () => {
+    const html = renderWithOutcome([EDIT, turnResult("result-1", true)])
+    expect(html).toContain('data-turn-outcome="completed"')
+    expect(html).toContain("View changes")
+  })
+
+  test("a last turn that succeeded without touching a file shows Completed but no View changes", () => {
+    const html = renderWithOutcome([createToolMessage("bash-1"), turnResult("result-1", true)])
+    expect(html).toContain('data-turn-outcome="completed"')
+    expect(html).not.toContain("View changes")
+  })
+
+  test("regression: a failed turn, or a success followed by a new prompt, is never shown as Completed", () => {
+    expect(renderWithOutcome([EDIT, turnResult("result-1", false)])).not.toContain('data-turn-outcome="completed"')
+    expect(renderWithOutcome([EDIT, turnResult("result-1", true), PROMPT])).not.toContain('data-turn-outcome="completed"')
+  })
+
+  test("only the latest successful turn gets the outcome card, and an earlier turn's edits do not count", () => {
+    const html = renderWithOutcome([EDIT, turnResult("result-1", true), PROMPT, createToolMessage("bash-2"), turnResult("result-2", true)])
+    expect(html.split('data-turn-outcome="completed"').length - 1).toBe(1)
+    expect(html).not.toContain("View changes")
+  })
+
+  test("regression: an edit that failed, was denied or never returned does not offer View changes", () => {
+    for (const edit of [
+      editCall("edit-error", { result: "String to replace not found in file.", isError: true }),
+      editCall("edit-denied", { result: "The user denied this tool use.", isError: true }),
+      editCall("edit-pending", {}),
+    ]) {
+      const html = renderWithOutcome([prompt("prompt-1"), edit, turnResult("result-1", true)])
+      expect(html).toContain('data-turn-outcome="completed"')
+      expect(html).not.toContain("View changes")
+    }
+  })
+
+  test("regression: an edit from an earlier turn that was cut off before its result does not count for the next turn", () => {
+    const html = renderWithOutcome([prompt("prompt-1"), EDIT, prompt("prompt-2"), createToolMessage("bash-2"), turnResult("result-2", true)])
+    expect(html).toContain('data-turn-outcome="completed"')
+    expect(html).not.toContain("View changes")
+  })
+
+  test("a cancelled last turn shows no outcome card even when it edited a file", () => {
+    const cancelled: HydratedTranscriptMessage = { id: "result-1", kind: "result", success: true, cancelled: true, result: "Cancelled", durationMs: 2_000, timestamp: new Date().toISOString() }
+    expect(renderWithOutcome([prompt("prompt-1"), EDIT, cancelled])).not.toContain('data-turn-outcome="completed"')
+  })
+})
 
 describe("KannaTranscript subagent runs", () => {
   test("renders subagent run row anchored after the delegate tool call, not the user prompt", () => {

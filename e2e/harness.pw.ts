@@ -39,6 +39,7 @@ test.afterAll(async () => {
 })
 
 async function openHarnessDialog(page: Page): Promise<void> {
+  await page.getByRole("group", { name: "Sidebar view" }).getByRole("button", { name: "By project" }).click()
   await page.getByText(PROJECT_TITLE, { exact: true }).first().hover()
   await page.getByRole("button", { name: "Project options" }).first().click()
   await page.getByRole("menuitem", { name: "Harness" }).click()

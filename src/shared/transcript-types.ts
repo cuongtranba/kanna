@@ -79,6 +79,7 @@ export interface UserPromptEntry extends TranscriptEntryBase {
   unknownSubagentMentions?: Array<{ name: string; raw: string }>
   expandedCommand?: { name: string; kind: SlashCommandKind }
   origin?: CommandOrigin
+  clientSendId?: string
 }
 
 export interface SystemInitEntry extends TranscriptEntryBase {

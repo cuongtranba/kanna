@@ -21,12 +21,17 @@ import { useInboxToasts } from "#client/app/useInboxToasts.ts"
 import { useWaitingChatTabs } from "#client/app/useWaitingChatTabs.ts"
 import { getChatSoundBurstCount, getNotificationTitle } from "#client/app/chatNotifications.ts"
 import { cn } from "#client/lib/utils.ts"
-import { SHELL_CONTENT_CARD_CLASS } from "#client/lib/shellChrome.ts"
+import { SHELL_CONTENT_CARD_CLASS, SHELL_CONTENT_CARD_RAIL_HIDDEN_CLASS } from "#client/lib/shellChrome.ts"
 import { selectIsAnySpawning, useNewSessionStore } from "#client/stores/newSessionStore.ts"
+import { followChatInputStorage } from "#client/stores/chatInputStore.ts"
 import { KannaSidebar } from "#client/app/KannaSidebar.tsx"
 import { useSidebarActions } from "#client/app/useSidebarActions.ts"
 import { QuickSwitcher } from "#client/components/quick-switcher/QuickSwitcher.tsx"
+import { AutomationsDialog } from "#client/app/rail/RailAutomationsDialog.tsx"
+import { displayedProject, workspaceCommands } from "#client/app/workspaceCommands.ts"
 import { useQuickSwitcherHotkey } from "#client/hooks/useQuickSwitcherHotkey.ts"
+import { useJumpToStacksHotkey } from "#client/hooks/useJumpToStacksHotkey.ts"
+import { useProjectsDirectoryStore } from "#client/stores/projectsDirectoryStore.ts"
 import { AppBootstrap } from "#client/app/AppBootstrap.tsx"
 import { SharePage } from "#client/app/share-view/SharePage.tsx"
 import { useKannaState } from "#client/app/useKannaState.ts"
@@ -36,7 +41,7 @@ import { useSidebarSwipeGesture } from "#client/app/sidebarSwipeGesture.ts"
 import { createDrawerVisual, usePresentDrawerOnToggle } from "#client/app/drawerVisual.ts"
 import { selectInboxUnreadCount, useInboxStore } from "#client/stores/inboxStore.ts"
 import { useViewportStore, useViewportSubscription } from "#client/stores/viewportStore.ts"
-import { isMobileViewport } from "#client/lib/viewport.ts"
+import { isDrawerViewport } from "#client/lib/viewport.ts"
 import type { AppSettingsSnapshot, LocalProjectSummary } from "#shared/types.ts"
 import { log } from "#shared/log.ts"
 import { useAppShellStore } from "#client/stores/appShellStore.ts"
@@ -47,11 +52,11 @@ import type { StoragePort } from "#client/ports/storagePort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { timerAdapter } from "#client/adapters/timer.adapter.ts"
 import { localStorageAdapter } from "#client/adapters/storage.adapter.ts"
-import { fetchAuthStatus, postAuthLogin, type AuthStatusResponse } from "#client/api/auth.ts"
+import { fetchAuthStatus, postAuthLogin, type AuthLoginOutcome, type AuthStatusResponse } from "#client/api/auth.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { createChatKey, openProjectKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
-import { chatPath, CHAT_ROUTE_PATTERN, PLUGIN_PAGE_ROUTE_PATTERN } from "#client/lib/paneTree/index.ts"
+import { chatPath, CHAT_ROUTE_PATTERN, PLUGIN_PAGE_ROUTE_PATTERN, PROJECTS_PATH } from "#client/lib/paneTree/index.ts"
 
 const drawerVisual = createDrawerVisual()
 
@@ -61,6 +66,11 @@ const AUTH_STATUS_RETRY_DELAY_MS = 500
 const AUTH_LOGIN_KEY = pendingActionKey("auth.login")
 const WORKSPACE_PATHS = [
   "/",
+  "/projects",
+  "/projects/:projectId",
+  "/projects/:projectId/:section",
+  "/stacks/:stackId",
+  "/automations",
   "/settings/:sectionId",
   CHAT_ROUTE_PATTERN,
   "/workflows/:chatId",
@@ -187,6 +197,11 @@ function PasswordScreen({
   )
 }
 
+const LOGIN_FAILURE_MESSAGE: Record<Exclude<AuthLoginOutcome, "ok">, string> = {
+  rejected: "Incorrect password. Try again.",
+  throttled: "Too many attempts. Wait a minute, then try again.",
+}
+
 function useAppAuthState(ports: AppPorts = {}) {
   const timer = ports.timer ?? timerAdapter
   const dom = ports.dom ?? domAdapter
@@ -229,16 +244,16 @@ function useAppAuthState(ports: AppPorts = {}) {
 
   const submitPassword = useCallback(async (password: string) => {
     const next = dom.getPathname() + dom.getSearch()
-    let ok: boolean
+    let outcome: AuthLoginOutcome
     try {
-      ok = await postAuthLogin({ password, next })
+      outcome = await postAuthLogin({ password, next })
     } catch {
       useAppShellStore.getState().setAuthStatus({ status: "locked", error: "Could not reach the server. Try again." })
       return
     }
 
-    if (!ok) {
-      useAppShellStore.getState().setAuthStatus({ status: "locked", error: "Incorrect password. Try again." })
+    if (outcome !== "ok") {
+      useAppShellStore.getState().setAuthStatus({ status: "locked", error: LOGIN_FAILURE_MESSAGE[outcome] })
       return
     }
 
@@ -275,10 +290,10 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   const chatSoundPreference = useAppSettingsStore(selectChatSoundPreference)
   const chatSoundId = useAppSettingsStore(selectChatSoundId)
   const appSettings = useAppSettingsStore((s) => s.settings)
-  const showMobileOpenButton = location.pathname === "/"
   const currentVersion = APP_VERSION
   const viewportWidth = useViewportStore((viewport) => viewport.width)
-  const mobileSidebarModalOpen = state.sidebarOpen && isMobileViewport(viewportWidth)
+  const drawerViewport = isDrawerViewport(viewportWidth)
+  const mobileSidebarModalOpen = state.sidebarOpen && drawerViewport
   const isSpawningChat = useNewSessionStore(selectIsAnySpawning)
   useViewportSubscription()
   useSidebarSwipeGesture({
@@ -287,7 +302,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     onClose: state.closeSidebar,
     visual: drawerVisual,
   })
-  usePresentDrawerOnToggle(state.sidebarOpen, isMobileViewport(viewportWidth), drawerVisual)
+  usePresentDrawerOnToggle(state.sidebarOpen, drawerViewport, drawerVisual)
   const previousSidebarDataRef = useRef<ReturnType<typeof useKannaState>["sidebarData"] | null>(null)
   const { handleCreateChat, importClaudeSessions, importClaudeSession } = state
   const handleImportClaudeSessions = useCallback(async () => {
@@ -354,6 +369,11 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   const permissionsCurrentOverride = state.chatSnapshot?.runtime.policyOverride ?? null
 
   useQuickSwitcherHotkey(state.keybindings, dom)
+  const handleJumpToStacks = useCallback(() => {
+    useProjectsDirectoryStore.getState().revealStacks()
+    navigate(PROJECTS_PATH)
+  }, [navigate])
+  useJumpToStacksHotkey(state.keybindings, handleJumpToStacks, dom)
   const handleQuickSwitcherOpenChat = useCallback((chatId: string) => {
     navigate(chatPath(chatId))
   }, [navigate])
@@ -365,8 +385,18 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     runPendingAction(openProjectKey(localPath), () => quickSwitcherOpenProjectPath(localPath))
   }, [quickSwitcherOpenProjectPath])
   const quickSwitcherLocalProjects = state.localProjects?.projects ?? EMPTY_LOCAL_PROJECTS
+  const shownProject = useMemo(() => displayedProject(location.pathname, state.sidebarData), [location.pathname, state.sidebarData])
+  const shownProjectId = shownProject?.projectId ?? null
+  const quickSwitcherCommands = useMemo(() => workspaceCommands(shownProject), [shownProject])
+  const handleQuickSwitcherNavigate = useCallback((path: string) => {
+    navigate(path)
+  }, [navigate])
 
   const sidebarActions = useSidebarActions(state)
+  const { onOpenArchivedChat } = sidebarActions
+  const handleQuickSwitcherOpenArchivedChat = useCallback((chatId: string) => {
+    runDetached("open archived chat", onOpenArchivedChat(chatId))
+  }, [onOpenArchivedChat])
   const sidebarElement = useMemo(() => (
     <KannaSidebar
       data={state.sidebarData}
@@ -374,12 +404,9 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
       connectionStatus={state.connectionStatus}
       open={state.sidebarOpen}
       collapsed={state.sidebarCollapsed}
-      showMobileOpenButton={showMobileOpenButton}
-      onOpen={state.openSidebar}
       onClose={state.closeSidebar}
       onCollapse={state.collapseSidebar}
-      onExpand={state.expandSidebar}
-      currentProjectId={state.activeProjectId}
+      currentProjectId={shownProjectId}
       keybindings={state.keybindings}
       actions={sidebarActions}
       onEditChatPermissions={handleSidebarEditPermissions}
@@ -392,17 +419,14 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     handleImportClaudeSessions,
     handleImportClaudeSessionIds,
     handleSidebarEditPermissions,
-    showMobileOpenButton,
     sidebarActions,
+    shownProjectId,
     state.activeChatId,
-    state.activeProjectId,
     state.closeSidebar,
     state.collapseSidebar,
     state.connectionStatus,
     state.editorLabel,
-    state.expandSidebar,
     state.keybindings,
-    state.openSidebar,
     state.sidebarCollapsed,
     state.sidebarData,
     state.sidebarOpen,
@@ -450,6 +474,8 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     dom.setTitle(notificationTitle)
   }, [dom, location.key, notificationTitle])
 
+  useEffect(() => followChatInputStorage(dom), [dom])
+
   useWaitingChatTabs(state.sidebarData, state.sidebarReady)
   useInboxToasts()
 
@@ -472,7 +498,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   }
 
   return (
-    <div className="flex flex-col h-[100dvh] min-h-[100dvh] overflow-hidden">
+    <div className="kanna-behind-modal flex h-[100dvh] min-h-[100dvh] flex-col overflow-hidden bg-shell">
       <div
         className="flex flex-1 min-h-0 overflow-hidden"
         data-kanna-spawning={isSpawningChat ? "true" : undefined}
@@ -482,6 +508,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
           className={cn(
             "flex flex-1 flex-col overflow-hidden",
             SHELL_CONTENT_CARD_CLASS,
+            state.sidebarCollapsed && SHELL_CONTENT_CARD_RAIL_HIDDEN_CLASS,
             isSpawningChat && "kanna-surface-forward",
           )}
           inert={mobileSidebarModalOpen ? true : undefined}
@@ -493,11 +520,16 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
       <QuickSwitcher
         homeDir={state.localProjects?.machine.homeDir ?? ""}
         localProjects={quickSwitcherLocalProjects}
+        commands={quickSwitcherCommands}
+        keybindings={state.keybindings}
+        onNavigate={handleQuickSwitcherNavigate}
+        onOpenArchivedChat={handleQuickSwitcherOpenArchivedChat}
         onOpenChat={handleQuickSwitcherOpenChat}
         onCreateChat={handleQuickSwitcherCreateChat}
         onOpenProjectPath={handleQuickSwitcherOpenProjectPath}
         ports={ports}
       />
+      <AutomationsDialog dom={dom} />
       <ChatPolicyDialog
         open={permissionsChatId != null && permissionsChatId === state.activeChatId}
         chatTitle={permissionsChatTitle}

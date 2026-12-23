@@ -16,7 +16,8 @@ interface Recorded {
 function recordingPorts(options: { reduceMotion?: boolean } = {}): Recorded {
   const props: Array<[string, string]> = []
   const classes: Array<[string, boolean]> = []
-  const timeouts: Array<() => void> = []
+  const timeouts = new Map<number, () => void>()
+  let nextTimeout = 1
 
   const dom: DomPort = {
     ...makeFakeDomPort(),
@@ -32,8 +33,12 @@ function recordingPorts(options: { reduceMotion?: boolean } = {}): Recorded {
   const timer: TimerPort = {
     ...makeFakeTimerPort(),
     setTimeout: (handler: () => void) => {
-      timeouts.push(handler)
-      return timeouts.length
+      const id = nextTimeout++
+      timeouts.set(id, handler)
+      return id
+    },
+    clearTimeout: (id: number) => {
+      timeouts.delete(id)
     },
   }
 
@@ -43,7 +48,9 @@ function recordingPorts(options: { reduceMotion?: boolean } = {}): Recorded {
     props,
     classes,
     runTimers: () => {
-      for (const handler of timeouts.splice(0)) handler()
+      const due = [...timeouts.values()]
+      timeouts.clear()
+      for (const handler of due) handler()
     },
   }
 }
@@ -142,5 +149,45 @@ describe("drawerVisual", () => {
     await visual.present(0)
 
     expect(ports.props).toHaveLength(writes)
+  })
+  test("a close asked for while the drawer is still opening turns it back and leaves it closed", async () => {
+    const ports = recordingPorts()
+    const visual = createDrawerVisual(ports.dom, ports.timer)
+
+    const opening = visual.present(1)
+    const closing = visual.present(0)
+    ports.runTimers()
+    await Promise.all([opening, closing])
+
+    const progressWrites = ports.props.filter(([, value]) => value !== "")
+    expect(progressWrites.at(-1)).toEqual(["--kanna-drawer-progress", "0"])
+    expect(ports.props.at(-1)).toEqual(["--kanna-drawer-progress", ""])
+    expect(ports.classes).toEqual([["kanna-drawer-dragging", true], ["kanna-drawer-dragging", false]])
+  })
+
+  test("a finger that catches the opening drawer keeps it: the cut-off motion's late timeout neither opens nor releases it", async () => {
+    const ports = recordingPorts()
+    const visual = createDrawerVisual(ports.dom, ports.timer)
+
+    const opening = visual.present(1)
+    visual.track(0.4)
+    ports.runTimers()
+    await opening
+
+    expect(ports.props.at(-1)).toEqual(["--kanna-drawer-progress", "0.4"])
+    expect(ports.classes).toEqual([["kanna-drawer-dragging", true]])
+  })
+
+  test("asking again for the edge the drawer is already moving to keeps that motion instead of restarting it", async () => {
+    const ports = recordingPorts()
+    const visual = createDrawerVisual(ports.dom, ports.timer)
+
+    const first = visual.present(1)
+    const again = visual.present(1)
+    ports.runTimers()
+    await Promise.all([first, again])
+
+    expect(ports.props.filter(([, value]) => value === "0")).toHaveLength(1)
+    expect(ports.classes).toEqual([["kanna-drawer-dragging", true], ["kanna-drawer-dragging", false]])
   })
 })

@@ -22,6 +22,8 @@ import { KeybindingsManager } from "#server/keybindings.ts"
 import { resolveLocalPath } from "#server/paths.ts"
 import { resolveChatCwd } from "#server/claude-session-config.ts"
 import { ensureProjectDirectory } from "#server/project-directory.adapter.ts"
+import { realFolderPath } from "#server/project-paths-io.adapter.ts"
+import { requireStartableProject } from "#server/project-start-guard.ts"
 import { TerminalManager } from "#server/terminal-manager.ts"
 import type { UpdateManager } from "#server/update-manager.ts"
 import type {
@@ -272,6 +274,11 @@ export function createWsRouter({
       broadcastChatAndSidebar: (chatId) => broadcast.broadcastChatAndSidebar(chatId),
       broadcastSidebar: () => broadcast.broadcastFilteredSnapshots({ includeSidebar: true }),
       broadcastAll: () => broadcast.broadcastSnapshots(),
+      requireStartableProject: (projectId) => requireStartableProject(
+        store.getProject(projectId),
+        realFolderPath,
+        () => broadcast.broadcastFilteredSnapshots({ includeLocalProjects: true }),
+      ),
       followedSessionRegistry,
       shares: sessionShare,
       inbox,

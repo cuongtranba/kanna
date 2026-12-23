@@ -353,6 +353,8 @@ describe("getLatestToolIds", () => {
       askUserQuestion: messages[0]?.kind === "tool" ? messages[0].id : null,
       exitPlanMode: null,
       todoWrite: messages[1]?.kind === "tool" ? messages[1].id : null,
+      completedTurn: null,
+      openTurnChangedFiles: false,
     })
   })
 
@@ -398,6 +400,8 @@ describe("getLatestToolIds", () => {
       askUserQuestion: null,
       exitPlanMode: null,
       todoWrite: null,
+      completedTurn: null,
+      openTurnChangedFiles: false,
     })
   })
 })

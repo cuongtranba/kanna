@@ -58,6 +58,12 @@ export function formatSidebarAgeLabel(lastMessageAt: number | undefined, nowMs: 
   return `${Math.floor(deltaMs / weekMs)}w`
 }
 
+export function formatAgoLabel(at: number | undefined, nowMs: number): string | null {
+  const age = formatSidebarAgeLabel(at, nowMs)
+  if (age === null) return null
+  return age === "now" ? "Just now" : `${age} ago`
+}
+
 export function truncateEndEllipsis(text: string, maxChars: number): string {
   if (text.length <= maxChars) return text
   return `${text.slice(0, maxChars - 1).trimEnd()}…`

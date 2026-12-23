@@ -1,7 +1,7 @@
 import type { HydratedTranscriptMessage } from "#shared/transcript-types.ts"
 import type { ResolvedTranscriptRow } from "#client/app/KannaTranscript.tsx"
 
-export type TranscriptGapPx = 0 | 4 | 8 | 12 | 16 | 24 | 32
+export type TranscriptGapPx = 0 | 4 | 8 | 16 | 18 | 26 | 28
 
 export type TranscriptRowTone = "user" | "assistant" | "tool" | "chrome" | "card"
 
@@ -48,6 +48,7 @@ export const TRANSCRIPT_ROW_TONE_BY_MESSAGE_KIND: Record<
 
 export function transcriptRowTone(row: ResolvedTranscriptRow): TranscriptRowTone {
   if (row.kind === "tool-group") return "tool"
+  if (row.completedTurn !== null) return "card"
   return TRANSCRIPT_ROW_TONE_BY_MESSAGE_KIND[row.message.kind] ?? "card"
 }
 
@@ -57,22 +58,21 @@ export function getTranscriptGapAboveForTones(
 ): TranscriptGapPx {
   if (above === null) return 0
 
-  if (above === "chrome" || below === "chrome") return 8
+  if (above === "chrome" && below === "chrome") return 0
+  if (above === "chrome" || below === "chrome") return 4
+
+  if (above === "user" && below === "user") return 4
+  if (below === "user") return 28
+  if (above === "user") return 26
 
   if (above === "tool" && below === "tool") return 0
 
   if (above === "assistant" && below === "tool") return 4
   if (above === "tool" && below === "assistant") return 4
 
-  if (above === "user" && below === "user") return 4
+  if (above === "assistant" && below === "assistant") return 16
 
-  if (above === "assistant" && below === "assistant") return 12
-
-  return 32
-}
-
-export function transcriptGapHasRule(gap: TranscriptGapPx): boolean {
-  return gap === 32
+  return 18
 }
 
 export function getTranscriptRowGapAbove(
@@ -86,30 +86,25 @@ export function getTranscriptRowGapAbove(
 }
 
 export const TRANSCRIPT_GAP_CLASS: Record<TranscriptGapPx, string> = {
-  0: "pt-0",
-  4: "pt-1",
-  8: "pt-2",
-  12: "pt-3",
-  16: "pt-4",
-  24: "pt-6",
-  32: "pt-8",
+  0: "pb-0",
+  4: "pb-1",
+  8: "pb-2",
+  16: "pb-4",
+  18: "pb-4.5",
+  26: "pb-6.5",
+  28: "pb-7",
 }
-
-export const TRANSCRIPT_RULE_CLASS =
-  "relative before:absolute before:inset-x-0 before:top-4 before:h-px before:bg-border before:content-['']"
 
 export function buildTranscriptGapClassMap(
   rows: readonly ResolvedTranscriptRow[],
 ): Map<string, string> {
   const gapById = new Map<string, string>()
-  let previous: ResolvedTranscriptRow | null = null
 
-  for (const row of rows) {
-    const gap = getTranscriptRowGapAbove(previous, row)
-    const gapClass = TRANSCRIPT_GAP_CLASS[gap]
-    gapById.set(row.id, transcriptGapHasRule(gap) ? `${gapClass} ${TRANSCRIPT_RULE_CLASS}` : gapClass)
-    previous = row
-  }
+  rows.forEach((row, index) => {
+    const below = rows[index + 1]
+    const gap = below === undefined ? 0 : getTranscriptRowGapAbove(row, below)
+    gapById.set(row.id, TRANSCRIPT_GAP_CLASS[gap])
+  })
 
   return gapById
 }

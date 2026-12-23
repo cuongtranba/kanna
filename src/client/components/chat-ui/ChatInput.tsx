@@ -21,7 +21,8 @@ import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin"
 import { ContentEditable } from "@lexical/react/LexicalContentEditable"
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin"
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext"
-import { ArrowUp, Bot, Paperclip, Radio, SlidersHorizontal } from "lucide-react"
+import { ArrowDown, Bot, Radio } from "lucide-react"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 
 import {
   type AgentProvider,
@@ -38,10 +39,9 @@ import { Button } from "#client/components/ui/button.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "#client/components/ui/dialog.tsx"
 import { Kbd } from "#client/components/ui/kbd.tsx"
-import { ScrollArea } from "#client/components/ui/scroll-area.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { useIsStandalone } from "#client/hooks/useIsStandalone.ts"
-import { useChatInputStore } from "#client/stores/chatInputStore.ts"
+import { UNSAVED_DRAFT_NOTICE, heldSendsOf, useChatInputStore } from "#client/stores/chatInputStore.ts"
 import {
   ChatTabScopedStore,
   type ComposerAttachment as StoreComposerAttachment,
@@ -54,14 +54,17 @@ import {
 } from "#client/stores/chatPreferencesStore.ts"
 import { useComposerArrival } from "#client/components/chat-ui/ComposerArrival.tsx"
 import { useComposerUploads } from "#client/components/chat-ui/useComposerUploads.ts"
+import { HeldSends } from "#client/components/chat-ui/HeldSends.tsx"
 import { CHAT_INPUT_ATTRIBUTE } from "#client/app/chatFocusPolicy.ts"
+import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
+import { TRANSCRIPT_COLUMN_CLASS } from "#client/app/ChatPage/transcriptViewport.ts"
 import { toSendOptions } from "#client/lib/composerSendOptions.ts"
 import type { HarnessProfile } from "#shared/harness-profile.ts"
 import { useComposerState } from "#client/components/chat-ui/useComposerState.ts"
-import { ChatPreferenceControls, type ModelLock } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
+import { ChatPreferenceControls, PROVIDER_ICON_NAME, ProviderLabel, type ModelLock } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
 import { ContextWindowMeter } from "#client/components/chat-ui/ContextWindowMeter.tsx"
 import { SessionTokenPill } from "#client/components/chat-ui/SessionTokenPill.tsx"
-import { AttachmentFileCard, AttachmentImageCard } from "#client/components/messages/AttachmentCard.tsx"
+import { ComposerAttachmentStrip } from "#client/components/chat-ui/ComposerAttachmentStrip.tsx"
 import { FilePreviewSheet } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
 import { toPreviewSourceFromAttachment } from "#client/components/messages/file-preview/types.ts"
 import { classifyAttachmentPreview } from "#client/components/messages/attachmentPreview.ts"
@@ -88,6 +91,7 @@ import {
 import { useInlineUploadsPending } from "#client/components/lexical/plugins/inlineUploadPending.ts"
 import { serializeEditorToWire } from "#client/components/lexical/serialize/editorToWireString.ts"
 import { log } from "#shared/log.ts"
+import { isCommandOutcomeUnknown, toError } from "#shared/errors.ts"
 import { beaconMentionChips } from "#client/lib/beaconMentionChips.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
@@ -101,6 +105,7 @@ export function isStopAffordance(canCancel: boolean, hasTextToSend: boolean): bo
 }
 
 const EMPTY_SUBAGENTS: Subagent[] = []
+const FOOTER_CONTROLS_CLASS = "flex-wrap justify-end md:justify-end"
 const CRON_MODEL_LOCK: ModelLock = {
   reason: "Model is locked while a cron job is running — pause or remove the cron job to change it",
 }
@@ -128,6 +133,7 @@ interface Props {
       modelOptions?: ModelOptions
       planMode?: boolean
       attachments?: ChatAttachment[]
+      clientSendId?: string
     },
   ) => Promise<void>
   onLayoutChange?: () => void
@@ -138,6 +144,7 @@ interface Props {
   projectId?: string | null
   harness?: HarnessProfile
   inputElementRef?: React.Ref<HTMLTextAreaElement>
+  autoFocus?: boolean
   activeProvider: AgentProvider | null
   availableProviders: ProviderCatalogEntry[]
   contextWindowSnapshot?: ContextWindowSnapshot | null
@@ -145,6 +152,7 @@ interface Props {
   previousPrompt?: string | null
   ports?: ChatInputPorts
   hasUnpausedCronJob?: boolean
+  onScrollToLatest?: (() => void) | null
 }
 
 export interface ChatInputHandle {
@@ -171,6 +179,7 @@ function withNormalizedContextWindow(
 
 interface LexicalEditorBridgeHandle {
   clearEditor: () => void
+  readEditorState: () => SerializedEditorState
   hydrateFromDraft: (lexicalState: SerializedEditorState | null, text: string | null) => void
   readCurrentPayload: () => SubmitPayload
   focusEditor: () => void
@@ -221,6 +230,8 @@ function LexicalEditorBridgePlugin({
       },
 
       readCurrentPayload: () => serializeEditorToWire(editor),
+
+      readEditorState: () => editor.getEditorState().toJSON(),
 
       focusEditor: () => {
         editor.focus()
@@ -279,6 +290,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     projectId,
     harness,
     inputElementRef: _inputElementRef,
+    autoFocus = true,
     activeProvider,
     availableProviders,
     contextWindowSnapshot = null,
@@ -286,17 +298,19 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     previousPrompt = null,
     ports,
     hasUnpausedCronJob = false,
+    onScrollToLatest = null,
   },
   forwardedRef,
 ) => {
   const dom = ports?.dom ?? domAdapter
   const socket = useOptionalKannaSocket()
   const commands = ports?.commands ?? socket
-  const {
-    getDraft,
-    setDraft,
-    clearDraft,
-  } = useChatInputStore()
+  const getDraft = useChatInputStore((state) => state.getDraft)
+  const setDraft = useChatInputStore((state) => state.setDraft)
+  const clearDraft = useChatInputStore((state) => state.clearDraft)
+  const noteComposerText = useChatInputStore((state) => state.noteComposerText)
+  const draftsUnsaved = useChatInputStore((state) => state.draftsUnsaved)
+  const holdsHeldSends = useChatInputStore((state) => heldSendsOf(state, chatId ?? NEW_CHAT_COMPOSER_ID).length > 0)
   const {
     initializeComposerForChat,
     setChatComposerPlanMode,
@@ -304,6 +318,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
   } = useChatPreferencesStore()
 
   const composerChatId = chatId ?? NEW_CHAT_COMPOSER_ID
+  const placeholder = chatId ? "Ask a follow-up or give feedback…" : "What would you like to work on?"
   const composerArrival = useComposerArrival(chatId ?? null)
   const { composerState, chooseModel } = useComposerState(chatId, harness)
   const isStandalone = useIsStandalone()
@@ -354,16 +369,17 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
 
   const inlineUploadsPending = useInlineUploadsPending(composerChatId)
   const hasPendingUploads = inlineUploadsPending || uploads.isUploading
+  const noteComposerAttachments = useChatInputStore((state) => state.noteComposerAttachments)
+  const composerFileCount = attachments.length + (hasPendingUploads ? 1 : 0)
+  useEffect(() => {
+    noteComposerAttachments(composerChatId, composerFileCount)
+    return () => noteComposerAttachments(composerChatId, 0)
+  }, [composerChatId, composerFileCount, noteComposerAttachments])
   const submitActionKey = pendingActionKey("chat.send", composerChatId)
   const submitPending = usePendingAction(submitActionKey)
   const cancelPending = usePendingAction(pendingActionKey("chat.cancel", chatId ?? ""))
   const hasTextToSend = currentText.trim().length > 0
   const canSubmit = currentText.trim().length > 0 || uploads.hasUploadedAttachments
-  const orderedAttachments = [...attachments].sort((left, right) => {
-    if (left.kind === right.kind) return 0
-    return left.kind === "image" ? -1 : 1
-  })
-
   const subagentsForChips = useAppSettingsStore(
     (state) => state.settings?.subagents ?? EMPTY_SUBAGENTS,
   )
@@ -403,26 +419,23 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
 
   const doSubmit = useCallback(
     async (text: string, pluginAttachments: ChatAttachment[]) => {
+      const lexicalState = bridgeRef.current?.readEditorState()
       const submission = beginSubmit()
-      const submitOptions = {
-        ...buildSubmitOptions(),
-        attachments: [...submission.attachments, ...pluginAttachments],
-      }
-
+      const sends = useChatInputStore.getState()
+      const sendId = sends.beginSend(composerChatId, { text, lexicalState, attachments: submission.drafts, projectId: projectId ?? null })
       bridgeRef.current?.clearEditor()
       setCurrentText("")
-      if (chatId) clearDraft(chatId)
 
       try {
-        await onSubmit(text, submitOptions)
-        submission.commit()
-      } catch (error) {
-        log.error("[ChatInput] Submit failed:", String(error))
-        if (chatId) setDraft(chatId, text)
-        submission.rollback()
+        await onSubmit(text, { ...buildSubmitOptions(), attachments: [...submission.attachments, ...pluginAttachments], clientSendId: sendId })
+        sends.settleSend(composerChatId, sendId, { kind: "sent" })
+      } catch (failure) {
+        const error = toError(failure)
+        log.error("[ChatInput] Submit failed:", error.message)
+        sends.settleSend(composerChatId, sendId, isCommandOutcomeUnknown(error) ? { kind: "unknown" } : { kind: "failed", message: error.message })
       }
     },
-    [beginSubmit, buildSubmitOptions, chatId, clearDraft, onSubmit, setDraft, setCurrentText],
+    [beginSubmit, buildSubmitOptions, composerChatId, onSubmit, projectId, setCurrentText],
   )
 
   const handlePluginSubmit = useCallback(
@@ -439,14 +452,36 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     runPendingAction(submitActionKey, () => doSubmit(payload.text, payload.attachments))
   }, [canSubmit, hasPendingUploads, currentText, doSubmit, submitActionKey])
 
+  function sendOrStop() {
+    if (!disabled && hasTextToSend && !hasPendingUploads) {
+      handleManualSubmit()
+    } else if (canCancel) {
+      onCancel?.()
+    } else if (!disabled && canSubmit && !hasPendingUploads) {
+      handleManualSubmit()
+    }
+  }
+
   const handleDraftChange = useCallback(
     (state: SerializedEditorState, text: string) => {
+      noteComposerText(composerChatId, text)
       if (chatId) {
         setDraft(chatId, state, text)
       }
     },
-    [chatId, setDraft],
+    [chatId, composerChatId, noteComposerText, setDraft],
   )
+
+  const restoration = useChatInputStore((state) => state.restorations[composerChatId] ?? 0)
+  const shownRestorationRef = useRef(restoration)
+  useEffect(() => {
+    if (shownRestorationRef.current === restoration) return
+    shownRestorationRef.current = restoration
+    const draft = getDraft(composerChatId)
+    bridgeRef.current?.hydrateFromDraft(draft?.lexicalState ?? null, draft?.text ?? null)
+    if (!chatId) clearDraft(composerChatId)
+    bridgeRef.current?.focusEditor()
+  }, [chatId, clearDraft, composerChatId, getDraft, restoration])
 
 
   useEffect(() => {
@@ -464,7 +499,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
         bridgeRef.current?.clearEditor()
       }
     }
-    bridgeRef.current?.focusEditor()
+    if (autoFocus) bridgeRef.current?.focusEditor()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatId])
 
@@ -603,22 +638,26 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
   }
 
   return (
-    <div>
-      <div className={cn("px-3 pt-0", isStandalone && "px-5")}>
-        <div className="max-w-[840px] mx-auto">
+    <div className={cn("pb-9", isStandalone && "pb-5 max-roomy:pb-4")}>
+      <div className={TRANSCRIPT_COLUMN_CLASS}>
+        <div
+          className={cn("@container/composer relative rounded-[20px] border border-compose-border bg-background p-[14px] shadow-compose transition-colors focus-within:border-compose-focus has-[[role=textbox]:focus-visible]:outline-2 has-[[role=textbox]:focus-visible]:outline-brand max-roomy:p-2.5 dark:bg-card", composerArrival.className)}
+          onKeyDown={handleKeyDown}
+        >
+          {composerArrival.sweep}
           {mentionChips.length > 0 ? (
-            <div className="flex flex-wrap gap-1 px-2 pt-2">
+            <div className="mb-[5px] flex flex-wrap gap-1">
               {mentionChips.map((chip, i) => (
                 <span
                   key={`${chip.family}:${chip.kind}:${chip.label}:${i}`}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs",
+                    "inline-flex items-center gap-1 rounded-[9px] px-2 py-1 text-xs",
                     chip.kind === "ok"
-                      ? "bg-accent text-accent-foreground"
+                      ? "bg-brand-tint text-brand"
                       : "bg-destructive/15 text-destructive",
                   )}
                 >
-                  {chip.family === "beacon" ? <Radio className="h-3 w-3" /> : <Bot className="h-3 w-3" />}
+                  {chip.family === "beacon" ? <Radio aria-hidden className="h-3 w-3" /> : <Bot aria-hidden className="h-3 w-3" />}
                   {chip.family}/{chip.label}
                   {chip.kind === "missing" && (
                     <span className="ml-1 font-medium">unknown</span>
@@ -627,230 +666,170 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
               ))}
             </div>
           ) : null}
+          <ComposerAttachmentStrip attachments={attachments} onPreview={handleAttachmentPreview} onRemove={uploads.remove} />
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            disabled={disabled}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="sr-only"
+            onChange={(event) => {
+              const files = [...(event.target.files ?? [])]
+              if (files.length > 0) {
+                enqueueFiles(files)
+              }
+              event.target.value = ""
+            }}
+          />
 
-          {attachments.length > 0 ? (
-            <ScrollArea className="overflow-x-auto overflow-y-hidden whitespace-nowrap px-2 pb-2">
-              <div className="flex items-end gap-2 pt-2">
-                {orderedAttachments.map((attachment) => (
-                  <div
-                    key={attachment.id}
-                    className={cn(
-                      "flex shrink-0 flex-col justify-end",
-                      attachment.status === "failed" && "text-destructive",
-                    )}
-                  >
-                    {attachment.kind === "image" ? (
-                      <AttachmentImageCard
-                        attachment={attachment}
-                        previewUrl={attachment.previewUrl}
-                        size="composer"
-                        onClick={
-                          attachment.status === "uploaded"
-                            ? () => handleAttachmentPreview(attachment)
-                            : undefined
-                        }
-                        onRemove={() => uploads.remove(attachment)}
-                        uploadProgress={
-                          attachment.status === "uploading"
-                            ? (attachment.uploadProgress ?? null)
-                            : undefined
-                        }
-                        onCancelUpload={
-                          attachment.status === "uploading"
-                            ? () => uploads.remove(attachment)
-                            : undefined
-                        }
-                      />
-                    ) : (
-                      <AttachmentFileCard
-                        attachment={attachment}
-                        onClick={
-                          attachment.status === "uploaded" && attachment.contentUrl
-                            ? () => handleAttachmentPreview(attachment)
-                            : undefined
-                        }
-                        onRemove={() => uploads.remove(attachment)}
-                        uploadProgress={
-                          attachment.status === "uploading"
-                            ? (attachment.uploadProgress ?? null)
-                            : undefined
-                        }
-                        onCancelUpload={
-                          attachment.status === "uploading"
-                            ? () => uploads.remove(attachment)
-                            : undefined
-                        }
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-            </ScrollArea>
-          ) : null}
+          <LexicalComposer initialConfig={editorConfig}>
+            <div
+              {...{ [CHAT_INPUT_ATTRIBUTE]: "" }}
+              className="relative mb-[5.3px] min-w-0"
+            >
+              <RichTextPlugin
+                contentEditable={
+                  <ContentEditable
+                    placeholder={
+                      <div className={cn("pointer-events-none absolute top-[5px] left-1.5 flex items-center gap-2 text-16 text-placeholder select-none", onScrollToLatest ? "right-11" : "right-1.5")}>
+                        <span className="min-w-0 truncate">{placeholder}</span>
+                        {previousPrompt ? (
+                          <span className="hidden shrink-0 items-center gap-1 text-xs md:@md/composer:inline-flex">
+                            <Kbd>↑</Kbd>
+                            Edit last message
+                          </span>
+                        ) : null}
+                      </div>
+                    }
+                    className={cn("min-h-[69px] max-h-[200px] w-full overflow-auto border-0 bg-transparent px-1.5 py-[5px] text-16 leading-[1.45] shadow-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0", onScrollToLatest && "pr-11")}
+                    aria-label="Chat input"
+                    aria-placeholder={placeholder}
+                    aria-multiline="true"
+                    role="textbox"
+                  />
+                }
+                ErrorBoundary={LexicalErrorBoundary}
+              />
+              {onScrollToLatest ? (
+                <Button
+                  type="button"
+                  variant="none"
+                  size="none"
+                  aria-label="Scroll to latest message"
+                  onPointerDown={(event) => event.preventDefault()}
+                  onClick={onScrollToLatest}
+                  className={cn(TOUCH_HIT_AREA, "absolute top-0 right-0 size-9 rounded-full border border-border bg-card text-foreground hover:bg-hover")}
+                >
+                  <ArrowDown aria-hidden className="size-[18px]" />
+                </Button>
+              ) : null}
+              <HistoryPlugin />
+              <MentionTypeaheadPlugin projectId={projectId ?? null} />
+              <SlashCommandTypeaheadPlugin projectId={projectId ?? null} provider={selectedProvider} />
+              <PasteImagePlugin projectId={projectId ?? null} uploadOwnerId={composerChatId} onUploadError={handleUploadError} />
+              <DropAttachmentPlugin projectId={projectId ?? null} uploadOwnerId={composerChatId} onUploadError={handleUploadError} />
+              <SnippetExpandPlugin snippets={textSnippets} />
+              <SubmitPlugin onSubmit={handlePluginSubmit} disabled={disabled || hasPendingUploads || submitPending} />
+              <DraftPersistencePlugin onChange={handleDraftChange} />
+              <LexicalEditorBridgePlugin bridgeRef={bridgeRef} />
+              <EditorEditabilityPlugin isDisabled={disabled} />
+              <EditorTextTracker onTextChange={setCurrentText} />
+            </div>
+          </LexicalComposer>
 
-          <div
-            className={cn("relative flex items-end max-w-[840px] mx-auto rounded-xl border border-border bg-background pr-1.5 transition-colors focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/30 dark:bg-card/90", composerArrival.className)}
-            onKeyDown={handleKeyDown}
-          >
-            {composerArrival.sweep}
+          <div className="flex items-center gap-[5px] max-md:flex-wrap max-roomy:gap-0.5">
             <Button
               type="button"
-              variant="ghost"
-              size="icon"
+              variant="none"
+              size="none"
               aria-label="Add attachment"
               disabled={disabled}
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => fileInputRef.current?.click()}
-              className="relative flex-shrink-0 ml-1 mb-1 h-11 w-11 rounded-full text-muted-foreground hover:text-foreground"
+              className="h-8 w-9 shrink-0 gap-1.5 rounded-[9px] bg-secondary px-[9px] py-[7px] leading-[1.45] text-footer-text hover:bg-hover disabled:opacity-50"
             >
-              <Paperclip className="h-5 w-5" />
+              <WorkspaceIcon name="plus" />
             </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              disabled={disabled}
-              tabIndex={-1}
-              aria-hidden="true"
-              className="sr-only"
-              onChange={(event) => {
-                const files = [...(event.target.files ?? [])]
-                if (files.length > 0) {
-                  enqueueFiles(files)
-                }
-                event.target.value = ""
-              }}
-            />
-
-            <LexicalComposer initialConfig={editorConfig}>
-              <div
-                {...{ [CHAT_INPUT_ATTRIBUTE]: "" }}
-                className="relative flex-1 min-w-0"
-              >
-                <RichTextPlugin
-                  contentEditable={
-                    <ContentEditable
-                      placeholder={
-                        <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 text-base text-muted-foreground select-none md:top-4 md:left-6">
-                          <span>Build something...</span>
-                          {previousPrompt ? (
-                            <span className="hidden md:inline-flex items-center gap-1 text-xs">
-                              <Kbd className="h-4 min-w-4 rounded-sm border-border/50 bg-transparent px-1 text-xs">↑</Kbd>
-                              Edit last message
-                            </span>
-                          ) : null}
-                        </div>
-                      }
-                      className="flex-1 text-base p-3 md:p-4 !pr-2 pl-3 md:pl-6 min-h-[44px] max-h-[200px] outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 bg-transparent border-0 shadow-none overflow-auto"
-                      aria-label="Chat input"
-                      aria-placeholder="Build something..."
-                      aria-multiline="true"
-                      role="textbox"
-                    />
-                  }
-                  ErrorBoundary={LexicalErrorBoundary}
-                />
-                <HistoryPlugin />
-                <MentionTypeaheadPlugin projectId={projectId ?? null} />
-                <SlashCommandTypeaheadPlugin projectId={projectId ?? null} provider={selectedProvider} />
-                <PasteImagePlugin projectId={projectId ?? null} uploadOwnerId={composerChatId} onUploadError={handleUploadError} />
-                <DropAttachmentPlugin projectId={projectId ?? null} uploadOwnerId={composerChatId} onUploadError={handleUploadError} />
-                <SnippetExpandPlugin snippets={textSnippets} />
-                <SubmitPlugin onSubmit={handlePluginSubmit} disabled={disabled || hasPendingUploads || submitPending} />
-                <DraftPersistencePlugin onChange={handleDraftChange} />
-                <LexicalEditorBridgePlugin bridgeRef={bridgeRef} />
-                <EditorEditabilityPlugin isDisabled={disabled} />
-                <EditorTextTracker onTextChange={setCurrentText} />
+            {(sessionTotals ?? activeContextWindow) ? (
+              <div className="flex shrink-0 items-center gap-2 max-md:contents">
+                {sessionTotals ? <SessionTokenPill totals={sessionTotals} /> : null}
+                {activeContextWindow ? <ContextWindowMeter usage={activeContextWindow} /> : null}
               </div>
-            </LexicalComposer>
-
+            ) : null}
+            <div className="min-w-0 flex-1 @max-xl/composer:flex @max-xl/composer:justify-end">
+              <div className="hidden @xl/composer:block">{renderPreferenceControls(FOOTER_CONTROLS_CLASS)}</div>
+              <Dialog open={chatSettingsOpen} onOpenChange={setChatSettingsOpen}>
+                <Button
+                  ref={chatSettingsTriggerRef}
+                  variant="none"
+                  size="none"
+                  className={cn(TOUCH_HIT_AREA, "min-w-0 gap-1.5 rounded-[9px] bg-secondary px-[9px] py-[7px] text-sm leading-[1.45] font-normal text-footer-text hover:bg-hover @xl/composer:hidden max-roomy:px-1.5 max-roomy:py-1.5 max-roomy:text-13")}
+                  onClick={() => setChatSettingsOpen(true)}
+                  aria-haspopup="dialog"
+                >
+                  <span className="flex shrink-0 text-claude"><WorkspaceIcon name={PROVIDER_ICON_NAME[providerConfig?.id ?? selectedProvider]} className="max-roomy:hidden" /></span>
+                  <ProviderLabel current={providerConfig?.label ?? selectedProvider} labels={availableProviders.map((provider) => provider.label)} chevron />
+                  <span className="sr-only">, chat settings</span>
+                </Button>
+                <DialogContent
+                  size="sm"
+                  onCloseAutoFocus={(event) => {
+                    event.preventDefault()
+                    chatSettingsTriggerRef.current?.focus({ preventScroll: true })
+                  }}
+                >
+                  <DialogHeader>
+                    <DialogTitle>Chat settings</DialogTitle>
+                    <DialogDescription>Choose the provider, model, reasoning, context, and permission mode for this chat.</DialogDescription>
+                  </DialogHeader>
+                  <DialogBody>{renderPreferenceControls("flex-wrap justify-start gap-2")}</DialogBody>
+                </DialogContent>
+              </Dialog>
+            </div>
             <Button
               type="button"
-              onPointerDown={(event) => {
-                event.preventDefault()
-                if (!disabled && hasTextToSend && !hasPendingUploads) {
-                  handleManualSubmit()
-                } else if (canCancel) {
-                  onCancel?.()
-                } else if (!disabled && canSubmit && !hasPendingUploads) {
-                  handleManualSubmit()
-                }
+              variant="none"
+              size="none"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={(event) => {
+                sendOrStop()
+                if (event.detail === 0) bridgeRef.current?.focusEditor()
               }}
               disabled={disabled || (!canCancel && !canSubmit) || hasPendingUploads}
               pending={submitPending || cancelPending}
-              size="icon"
               aria-label={isStopAffordance(Boolean(canCancel), hasTextToSend) ? "Stop" : "Send message"}
-              className="flex-shrink-0 bg-primary text-background rounded-full cursor-pointer h-11 w-11 mb-1 -mr-0.5 md:mr-0 md:mb-1.5 touch-manipulation disabled:opacity-50"
+              className="ml-auto size-9 shrink-0 gap-1.5 px-[9px] py-[7px] leading-[1.45] rounded-full bg-primary text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
             >
               {isStopAffordance(Boolean(canCancel), hasTextToSend) ? (
-                <div className="w-3 h-3 md:w-4 md:h-4 rounded-xs bg-current" />
+                <span aria-hidden className="size-3 rounded-[2px] bg-current" />
               ) : (
-                <ArrowUp className="h-5 w-5 md:h-6 md:w-6" />
+                <WorkspaceIcon name="send" />
               )}
             </Button>
           </div>
         </div>
 
         {inlineUploadsPending ? (
-          <div role="status" className="max-w-[840px] mx-auto mt-2 px-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+          <div role="status" className="mt-2 flex items-center gap-1.5 px-1 text-sm text-muted-foreground">
             <Spinner />
             Uploading attachment…
           </div>
         ) : null}
 
+        <HeldSends owner={composerChatId} projectId={projectId ?? null} />
+
+        {draftsUnsaved && (hasTextToSend || attachments.length > 0 || holdsHeldSends) ? (
+          <p role="status" className="mt-2 break-words px-1 text-xs text-warning-text">{UNSAVED_DRAFT_NOTICE}</p>
+        ) : null}
+
         {uploadError ? (
-          <div className="max-w-[840px] mx-auto mt-2 px-1 text-sm text-destructive">
+          <div className="mt-2 px-1 text-sm text-destructive">
             {uploadError}
           </div>
         ) : null}
-      </div>
 
-      <div className={cn("relative py-3 max-w-[840px] mx-auto", isStandalone && "p-5 pt-3")}>
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="hidden md:block">{renderPreferenceControls("mx-auto max-w-[840px]")}</div>
-            <Dialog open={chatSettingsOpen} onOpenChange={setChatSettingsOpen}>
-              <Button
-                ref={chatSettingsTriggerRef}
-                variant="outline"
-                size="default"
-                className="ml-3 md:hidden"
-                onClick={() => setChatSettingsOpen(true)}
-                aria-haspopup="dialog"
-              >
-                <SlidersHorizontal className="size-4" />
-                Chat settings
-              </Button>
-              <DialogContent
-                size="sm"
-                onCloseAutoFocus={(event) => {
-                  event.preventDefault()
-                  chatSettingsTriggerRef.current?.focus({ preventScroll: true })
-                }}
-              >
-                <DialogHeader>
-                  <DialogTitle>Chat settings</DialogTitle>
-                  <DialogDescription>Choose the provider, model, reasoning, context, and permission mode for this chat.</DialogDescription>
-                </DialogHeader>
-                <DialogBody>{renderPreferenceControls("flex-wrap justify-start gap-2")}</DialogBody>
-              </DialogContent>
-            </Dialog>
-          </div>
-
-          {(sessionTotals ?? activeContextWindow) ? (
-            <div className="hidden shrink-0 items-center gap-2 pr-3 md:flex">
-              <SessionTokenPill totals={sessionTotals ?? null} />
-              {activeContextWindow ? <ContextWindowMeter usage={activeContextWindow} /> : null}
-            </div>
-          ) : null}
-        </div>
-
-        {(sessionTotals ?? activeContextWindow) ? (
-          <div className="flex md:hidden items-center justify-end gap-2 px-[13px] pt-2">
-            <SessionTokenPill totals={sessionTotals ?? null} />
-            {activeContextWindow ? <ContextWindowMeter usage={activeContextWindow} /> : null}
-          </div>
-        ) : null}
       </div>
 
       <FilePreviewSheet

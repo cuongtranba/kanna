@@ -18,6 +18,13 @@ import { createToggleStore } from "#client/lib/createToggleStore.ts"
 
 const ExpandableRowStore = createToggleStore("ExpandableRow")
 
+export const JUMP_TARGET_CLASS = "rounded-lg outline-none data-[jump-target]:ring-2 data-[jump-target]:ring-ring"
+
+export const TRANSCRIPT_DISCLOSURE_CLASS =
+  "group/disclosure grid cursor-pointer grid-cols-[auto_1fr] items-center gap-1 rounded-[7px] text-left text-sm text-footer-text transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"
+
+export const TRANSCRIPT_CODE_CLASS = "rounded-[12px] bg-pre-bg p-[14px] font-mono text-13 leading-[1.5] text-foreground"
+
 export type OpenLocalLinkTarget = {
   path: string
   line?: number
@@ -52,7 +59,7 @@ export function LucideIconWrapper({ icon: Icon, className }: { icon: LucideIcon;
 
 export function MetaRow({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("flex gap-3 justify-start items-center", className)}>
+    <div className={cn("flex items-center justify-start gap-3 text-footer-text", className)}>
       {children}
     </div>
   )
@@ -60,7 +67,7 @@ export function MetaRow({ children, className }: { children: ReactNode; classNam
 
 export function MetaContent({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("flex items-center gap-1.5 text-xs", className)}>
+    <div className={cn("flex items-center gap-1.5 text-sm text-muted-foreground", className)}>
       {children}
     </div>
   )
@@ -71,7 +78,7 @@ export function MetaSeparator() {
 }
 
 export function MetaLabel({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("font-medium text-foreground/80", className)}>{children}</span>
+  return <span className={cn("min-w-0", className)}>{children}</span>
 }
 
 export function MetaText({ children }: { children: ReactNode }) {
@@ -80,12 +87,12 @@ export function MetaText({ children }: { children: ReactNode }) {
 
 export function RuledLabel({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <MetaRow className={cn("px-0.5 text-xs tracking-wide", className)}>
-      <div className="w-full h-[1px] bg-border" />
-      <MetaLabel className="whitespace-nowrap text-xs tracking-widest text-muted-foreground/60 flex-shrink-0">
+    <MetaRow className={cn("px-0.5 text-13", className)}>
+      <div className="h-px w-full bg-border" />
+      <MetaLabel className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
         {children}
       </MetaLabel>
-      <div className="w-full h-[1px] bg-border" />
+      <div className="h-px w-full bg-border" />
     </MetaRow>
   )
 }
@@ -104,14 +111,18 @@ function ExpandableRowInner({ children, expandedContent }: Omit<ExpandableRowPro
     <div className="flex flex-col w-full">
 
       <button
+        type="button"
         onClick={() => setExpanded(!expanded)}
-        className={`group/expandable-row cursor-pointer grid grid-cols-[auto_1fr] items-center gap-1 text-sm ${!expanded ? "hover:opacity-60 transition-opacity" : ""}`}
+        aria-expanded={expanded}
+        className={cn(TRANSCRIPT_DISCLOSURE_CLASS, expanded && "text-foreground")}
       >
         <div className="grid grid-cols-[auto_1fr] items-center gap-1.5">
           {children}
         </div>
         <ChevronRight
-          className={`h-4.5 w-4.5 text-muted-icon translate-y-[0.5px] transition-[transform,opacity] motion-reduce:transition-none duration-200 opacity-0 group-hover/expandable-row:opacity-100 ${expanded ? "rotate-90 opacity-100" : ""}`}
+          aria-hidden
+          strokeWidth={1.7}
+          className={cn("size-4 text-chevron opacity-0 transition-[transform,opacity] duration-200 group-hover/disclosure:opacity-100 group-focus-visible/disclosure:opacity-100 motion-reduce:transition-none", expanded && "rotate-90 opacity-100")}
         />
       </button>
       {expanded && expandedContent}
@@ -144,9 +155,9 @@ export function MetaCodeBlock({
 
   return (
     <div>
-      <span className="font-medium text-muted-foreground">{label}</span>
+      <span className="text-13 text-muted-foreground">{label}</span>
       <div className="relative group/codeblock">
-        <pre className="my-1 text-xs font-mono whitespace-no-wrap break-all bg-muted border border-border  rounded-lg p-2 max-h-64 overflow-auto w-full">
+        <pre className={cn(TRANSCRIPT_CODE_CLASS, "my-1.5 max-h-64 w-full overflow-auto whitespace-pre-wrap break-all")}>
           {children}
         </pre>
         <Button
@@ -154,7 +165,7 @@ export function MetaCodeBlock({
           size="icon"
           aria-label={copied ? "Copied" : "Copy code"}
           className={cn(
-            "absolute top-[4px] right-[4px] z-10 h-11 w-11 md:h-6.5 md:w-6.5 rounded-sm text-muted-foreground opacity-100 md:opacity-0 md:group-hover/codeblock:opacity-100 transition-opacity [@media(hover:none)]:!opacity-100",
+            "absolute top-[6px] right-[6px] z-10 h-11 w-11 md:h-7 md:w-7 rounded-[7px] text-muted-foreground opacity-100 md:opacity-0 md:group-hover/codeblock:opacity-100 transition-opacity [@media(hover:none)]:!opacity-100",
             !copied && "hover:text-foreground",
             copied && "hover:!bg-transparent hover:!border-transparent"
           )}
@@ -169,7 +180,7 @@ export function MetaCodeBlock({
 
 export function MetaPill({ children, icon: Icon, className }: { children: ReactNode; icon?: LucideIcon; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 px-2 py-1 bg-muted border border-border  rounded-full", className)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full bg-chip px-2 py-0.5 text-footer-text", className)}>
       {Icon && <Icon className="h-3 w-3 text-muted-foreground" />}
       {children}
     </span>
@@ -180,7 +191,7 @@ export function VerticalLineContainer({ children, className }: { children: React
   return (
     <div className={cn("grid grid-cols-[auto_1fr] gap-2 min-w-0", className)}>
       <div className=" min-w-5 flex flex-col relative items-center justify-center">
-        <div className="min-h-full w-[1px] bg-muted-foreground/20" />
+        <div className="min-h-full w-px bg-border" />
       </div>
       <div className="-ml-[1px] min-w-0 overflow-hidden">
         {children}
@@ -222,7 +233,7 @@ function PreBlock({
 
   return (
     <div className="relative overflow-x-auto max-w-full min-w-0 no-code-highlight group/pre">
-      <pre className="min-w-0 rounded-xl py-2.5 px-3.5 [.no-pre-highlight_&]:bg-background" {...props}>{children}</pre>
+      <pre className="min-w-0 rounded-[12px] p-[14px] [.no-pre-highlight_&]:bg-background" {...props}>{children}</pre>
       <Button
         variant="ghost"
         size="icon"

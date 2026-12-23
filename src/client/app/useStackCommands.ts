@@ -1,16 +1,18 @@
 
-import { useCallback } from "react"
+import { useCallback, useMemo } from "react"
 import { surfaceCommandError } from "#client/lib/commandFeedback.ts"
 import type { KannaSocket } from "#client/app/socket.ts"
+import type { StackDraft } from "#client/components/chat-ui/sidebar/StackCreatePanel.tsx"
 
 export interface StackCommands {
-  handleCreateStack: (title: string, projectIds: string[], instructions?: string) => Promise<void>
+  handleCreateStack: (draft: StackDraft) => Promise<void>
   handleRenameStack: (stackId: string, title: string) => Promise<void>
   handleRemoveStack: (stackId: string) => Promise<void>
   handleAddProjectToStack: (stackId: string, projectId: string) => Promise<void>
   handleRemoveProjectFromStack: (stackId: string, projectId: string) => Promise<void>
   handleSetProjectInstructions: (projectId: string, instructions: string) => Promise<void>
   handleSetStackInstructions: (stackId: string, instructions: string) => Promise<void>
+  handleEditStack: (stackId: string, draft: StackDraft) => Promise<void>
 }
 
 export function useStackCommands(socket: KannaSocket): StackCommands {
@@ -19,9 +21,10 @@ export function useStackCommands(socket: KannaSocket): StackCommands {
   }, [socket])
 
   const handleCreateStack = useCallback(
-    (title: string, projectIds: string[], instructions?: string) =>
-      run({ type: "stack.create", title, projectIds, ...(instructions ? { instructions } : {}) }),
-    [run],
+    async ({ title, projectIds, instructions }: StackDraft) => {
+      await socket.command({ type: "stack.create", title, projectIds: [...projectIds], ...(instructions ? { instructions } : {}) })
+    },
+    [socket],
   )
   const handleRenameStack = useCallback(
     (stackId: string, title: string) => run({ type: "stack.rename", stackId, title }),
@@ -48,7 +51,14 @@ export function useStackCommands(socket: KannaSocket): StackCommands {
     [run],
   )
 
-  return {
+  const handleEditStack = useCallback(
+    async (stackId: string, { title, instructions, baseTitle, baseInstructions, baseProjectIds, projectIds }: StackDraft) => {
+      await socket.command({ type: "stack.update", stackId, title, instructions, baseTitle, baseInstructions, baseProjectIds: [...baseProjectIds], projectIds: [...projectIds] })
+    },
+    [socket],
+  )
+
+  return useMemo(() => ({
     handleCreateStack,
     handleRenameStack,
     handleRemoveStack,
@@ -56,5 +66,6 @@ export function useStackCommands(socket: KannaSocket): StackCommands {
     handleRemoveProjectFromStack,
     handleSetProjectInstructions,
     handleSetStackInstructions,
-  }
+    handleEditStack,
+  }), [handleAddProjectToStack, handleCreateStack, handleEditStack, handleRemoveProjectFromStack, handleRemoveStack, handleRenameStack, handleSetProjectInstructions, handleSetStackInstructions])
 }

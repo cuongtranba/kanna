@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo } from "react"
-import { Inbox, Keyboard } from "lucide-react"
+import { Keyboard } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import type { InboxActivityItem, InboxFilter } from "#shared/inbox/types.ts"
 import { Button } from "#client/components/ui/button.tsx"
+import { WORKSPACE_HEADER_BUTTON_CLASS, type WorkspaceCrumb } from "#client/components/workspace/WorkspaceHeader.tsx"
 import { SegmentedControl, type SegmentedOption } from "#client/components/ui/segmented-control.tsx"
 import {
   EMPTY_FILTER,
@@ -51,6 +52,7 @@ import { InboxThreadRow } from "#client/app/InboxThreadRow.tsx"
 import { useInboxKeyboard } from "#client/app/useInboxKeyboard.ts"
 import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 import { chatPath } from "#client/lib/paneTree/index.ts"
+import { PageTopBar } from "#client/app/PageHeader.tsx"
 
 interface Props {
   threadId: string | null
@@ -60,6 +62,10 @@ const TAB_OPTIONS: SegmentedOption<InboxTabId>[] = [
   { value: "inbox", label: "Inbox" },
   { value: "activity", label: "Activity" },
 ]
+
+const INBOX_CRUMBS: readonly WorkspaceCrumb[] = [{ label: "Inbox" }]
+const inboxTrail = (): readonly WorkspaceCrumb[] => INBOX_CRUMBS
+const INBOX_HEADER_BUTTON = cn(WORKSPACE_HEADER_BUTTON_CLASS, "shrink-0")
 
 const MARK_ALL_KEY = pendingActionKey("inbox.markAllRead")
 const LOAD_OLDER_KEY = pendingActionKey("inbox.page")
@@ -183,26 +189,26 @@ export function InboxPage({ threadId }: Props) {
   const hasMore = tab === "activity" && !exhausted && threads.length + items.length < total
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className={cn("space-y-3 border-b border-border px-4 pb-3 pt-6", selected !== null && "max-md:hidden")}>
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="flex items-center gap-2.5 text-lg font-semibold text-foreground">
-            <Inbox className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-            Inbox
-            <span className="text-sm font-normal tabular-nums text-muted-foreground">{unread} unread</span>
-          </h1>
-          <div className="flex items-center gap-2">
+    <div className="flex min-h-0 flex-1 flex-col bg-background">
+      <PageTopBar
+        trail={inboxTrail}
+        trailing={
+          <>
+            <span className="shrink-0 text-13 tabular-nums text-muted-foreground max-roomy:hidden">{unread} unread</span>
             <InboxShortcutHint label="Keyboard shortcuts" action="inboxShowShortcuts">
-              <Button variant="ghost" size="icon-sm" aria-label="Keyboard shortcuts" className="max-md:hidden" onClick={handleShowShortcuts}>
-                <Keyboard className="h-4 w-4" aria-hidden="true" />
+              <Button variant="none" size="none" aria-label="Keyboard shortcuts" className={cn(INBOX_HEADER_BUTTON, "max-md:hidden")} onClick={handleShowShortcuts}>
+                <Keyboard aria-hidden strokeWidth={1.7} className="size-[18px]" />
               </Button>
             </InboxShortcutHint>
-            <Button size="sm" variant="secondary" disabled={unread === 0} pending={markAllPending} onClick={handleMarkAll}>
+            <Button variant="none" size="none" disabled={unread === 0} pending={markAllPending} className={cn(INBOX_HEADER_BUTTON, "px-[10px] disabled:opacity-50")} onClick={handleMarkAll}>
               Mark all read
             </Button>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+          </>
+        }
+      />
+      <h1 className="sr-only">Inbox, {unread} unread</h1>
+      <div className={cn("space-y-3 border-b border-border px-[22px] pb-3 max-roomy:px-3", selected !== null && "max-md:hidden")}>
+        <div className="flex flex-wrap items-center gap-[9px]">
           <SegmentedControl value={tab} onValueChange={handleTab} options={TAB_OPTIONS} size="sm" />
           <InboxSearchBox />
         </div>
@@ -223,7 +229,7 @@ export function InboxPage({ threadId }: Props) {
           ) : (
             groups.map((group) => (
               <section key={group.key} aria-label={group.label}>
-                <h2 className="px-4 pb-1 pt-4 text-xs font-medium text-muted-foreground">{group.label}</h2>
+                <h2 className="px-4 pb-[7px] pt-[18px] text-13 font-[550] text-muted-foreground">{group.label}</h2>
                 {group.records.map((record) => (
                   <InboxRecordRow
                     key={record.id}
@@ -248,7 +254,7 @@ export function InboxPage({ threadId }: Props) {
           ) : null}
         </div>
         {selected === null ? (
-          <div className="hidden min-w-0 flex-1 items-center justify-center px-6 text-sm text-muted-foreground md:flex">
+          <div className="hidden min-w-0 flex-1 items-center justify-center px-6 text-sm leading-[1.65] text-muted-foreground md:flex">
             Select a thread to read it.
           </div>
         ) : (

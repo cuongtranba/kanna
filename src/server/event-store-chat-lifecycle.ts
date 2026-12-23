@@ -324,6 +324,7 @@ export function applyChatLifecycleEvent(
       const chat = state.chatsById.get(event.chatId)
       if (!chat) break
       chat.sourceHash = event.sourceHash
+      if (event.sourceSessionId !== undefined) chat.importedSessionId = event.sourceSessionId
       chat.updatedAt = event.timestamp
       break
     }

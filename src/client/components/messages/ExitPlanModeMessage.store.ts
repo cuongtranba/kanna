@@ -5,11 +5,16 @@ export interface ExitPlanModeMessageState {
   expanded: boolean
   showEditInput: boolean
   editMessage: string
+  answeredElsewhere: boolean
+  sendError: string | null
 
   setExpanded: (expanded: boolean) => void
   setEditMessage: (editMessage: string) => void
   openEdit: () => void
   cancelEdit: () => void
+  beginSend: () => void
+  markAnsweredElsewhere: () => void
+  markSendFailed: (error: string) => void
 }
 
 export function createExitPlanModeMessageState(): StateCreator<ExitPlanModeMessageState> {
@@ -17,6 +22,8 @@ export function createExitPlanModeMessageState(): StateCreator<ExitPlanModeMessa
     expanded: false,
     showEditInput: false,
     editMessage: "",
+    answeredElsewhere: false,
+    sendError: null,
 
     setExpanded: (expanded) => set({ expanded }),
     setEditMessage: (editMessage) => set({ editMessage }),
@@ -29,6 +36,10 @@ export function createExitPlanModeMessageState(): StateCreator<ExitPlanModeMessa
           ? { showEditInput: false, editMessage: "" }
           : state,
       ),
+
+    beginSend: () => set((state) => (state.sendError === null ? state : { sendError: null })),
+    markAnsweredElsewhere: () => set({ answeredElsewhere: true, sendError: null, showEditInput: false }),
+    markSendFailed: (error) => set({ sendError: error }),
   })
 }
 

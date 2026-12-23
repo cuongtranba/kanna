@@ -162,15 +162,17 @@ The complete catalog lives in `src/shared/design/tone-pairings.ts` (`TONE_PAIRIN
 
 `--warning`, `--info`, and `--success` are chosen to be legible as fills. As text they fail WCAG AA, which is what the `-text` variants are for. `bg-warning` on a dot is correct; `text-warning` on a label is a bug.
 
-Enforced by `src/server/design/raw-ink-guard.test.ts`, which scans `src/client` + `src/shared` and fails on any `text-{semantic}` outside a single documented exception. The guard also asserts every exemption is still needed, so a stale one cannot be reused to smuggle a new violation in.
+Enforced by `src/server/design/raw-ink-guard.test.ts`, which scans `src/client` + `src/shared` and fails on any `text-{semantic}`; its exception list is empty. The guard also asserts every exemption is still needed, so a stale one cannot be reused to smuggle a new violation in.
 
-**The one exception:** a diff's own **body** (`FileContentView`) is verbatim material and keeps the colour every developer already reads it in. The tally beside it is ordinary ink and is not exempt.
+**No exception, not even the diff body:** a diff's own **body** (`FileContentView`) paints removed and added lines with the prototype's diff pair, `text-diff-del` on `bg-diff-del-bg` and `text-diff-add` on `bg-diff-add-bg`, never raw `text-success`. Those pairs clear 4.5:1 in both themes (light 6.2:1 and 5.4:1, dark 7.3:1 and 7.8:1). The tally beside it is ordinary ink as well.
 
 **Contrast gate (enforced, two layers):**
 1. `bun run lint:usestate` (ast-grep, `rules/no-inline-tint-pairing.yml`): bans inline `text-{color}[-foreground]` + `bg-{color}/` class pairs in `src/client/**`. Use `STATUS_PILL_CLASS[status]` from the catalog instead.
 2. `bun run test src/server/design/tone-pairings.test.ts`: asserts ≥4.5:1 for every `TONE_PAIRINGS` entry × {light, dark}.
 
 Adding a new semantic tint context requires: (a) adding an entry to `TONE_PAIRINGS`, (b) choosing `-text` tokens whose contrast the test confirms, (c) adding a corresponding `STATUS_PILL_CLASS` key if it is a status pill.
+
+A row or button that shows a session status and fills with `hover:bg-hover` also takes `hover:status-on-hover`: the resting status colours fall below 4.5:1 on that fill in light mode, and the utility darkens them only while the row is hovered.
 
 ### Neutral (warm rose family, hue ~13°)
 
@@ -225,7 +227,7 @@ Adding a new semantic tint context requires: (a) adding an entry to `TONE_PAIRIN
 
 **The Tabular-Nums Rule.** Any duration, count, age, pid, or time-to-x ticker uses `font-variant-numeric: tabular-nums`. Reflow under live tickers is a regression.
 
-**The Mobile-Input-16 Rule.** Inputs, textareas, and selects use `font-size: 16px` minimum on mobile to prevent iOS zoom-on-focus. Carried at the global stylesheet level; do not override.
+**The Mobile-Input-16 Rule.** Inputs, textareas, selects and the composer use `font-size: 16px` minimum on touch screens to prevent iOS zoom-on-focus. Carried at the global stylesheet level by an unlayered `@media (pointer: coarse)` rule, so a `text-sm` utility cannot undercut it; do not override. Because of this floor the viewport never locks zoom: pinch zoom stays available.
 
 ## 4. Elevation
 
@@ -236,14 +238,14 @@ Shadows appear only as a response to *state*: focus rings, dialog overlays, and 
 ### Shadow Vocabulary
 
 - **Focus ring** (`outline: 2px solid var(--ring)` with 2px offset): keyboard focus only. Visible always; `outline: none` without a replacement is prohibited.
-- **Dialog backdrop** (default shadcn dialog overlay, no blur): a single dimming layer at ~50% black-tinted-warm. **No backdrop-filter blur.**
+- **Dialog backdrop**: the reference dimming layer (`--backdrop`). The five dialogs the reference draws (Search, Needs you, Display options, Automations, New project) pass `backdropBlur="dim-layer"` to `DialogContent`; in light mode their dim layer carries `backdrop-filter: blur(4px)`, exactly the reference `dialog::backdrop`. Every other dialog, and every dialog in dark mode, which has no reference, blurs the app shell behind the modal 4px with `filter` instead (`.kanna-dialog-overlay` and `.kanna-behind-modal` in `src/index.css`). Stacked dialogs blur the page once: the bottom dim layer or the shell filter, never both. The dialog panel itself stays solid. This is the only sanctioned `backdrop-filter`; it does not extend to panels, menus or any other layer.
 - **Toaster** (default sonner shadow): the only floating element with a soft shadow. Bottom-right desktop, top-center mobile.
 
 ### Named Rules
 
 **The Flat-By-Default Rule.** Surfaces are flat at rest. Depth is a state response (focus, overlay), not an idle aesthetic.
 
-**The No-Glassmorphism Rule.** `backdrop-filter: blur(...)` on a translucent panel is prohibited as a default. Use it only when the underlying content must stay partially visible for a functional reason (e.g. media overlay).
+**The No-Glassmorphism Rule.** `backdrop-filter: blur(...)` on a translucent panel is prohibited as a default. Use it only when the underlying content must stay partially visible for a functional reason (e.g. media overlay). The light dialog dim layer is the one sanctioned use, because the reference `dialog::backdrop` is exactly that blur.
 
 ## 5. Components
 
@@ -259,7 +261,7 @@ Shadows appear only as a response to *state*: focus rings, dialog overlays, and 
 ### Inputs / Fields
 
 - **Style:** Paper background, Soft Edge 1px border, `rounded-md`, 8×12 padding.
-- **Focus:** border shifts to Ring color; subtle 1px focus ring outside the border, no glow.
+- **Focus:** a text field (`Input`) shows the platform focus ring, `outline: -webkit-focus-ring-color auto 1px`, as the reference prototype does for its inputs; the ring follows the 9px radius. Buttons and selects keep the 2px brand ring.
 - **Error:** border shifts to Kanna Coral, helper text in Coral with icon prefix.
 - **Mobile:** font-size 16px enforced globally to prevent iOS zoom.
 
@@ -275,9 +277,11 @@ Shadows appear only as a response to *state*: focus rings, dialog overlays, and 
 
 - **Surface:** Warm Card with `rounded-lg`, 24px padding for dialogs, 12–16px for popovers.
 - **Title:** Headline scale, sentence case, no icon prefix.
-- **Backdrop:** dim layer, no blur.
-- **Open animation:** scale 0.98 → 1, opacity 0 → 1, 160ms ease-out-quart. Disabled under `prefers-reduced-motion`.
+- **Backdrop:** a reference dialog in light mode: the dim layer blurs what is under it by 4px with `backdrop-filter`, as the reference `dialog::backdrop` does; any other dialog, and any dialog in dark mode: the dim layer is a plain tint over the app shell blurred 4px with `filter`. The panel never has a backdrop-filter.
+- **Open animation:** none. A dialog and its dim layer appear at rest in one frame, as the reference prototype's `<dialog>` does. Closing keeps a short exit (scale to 0.98 with a fade, backdrop fade), disabled under `prefers-reduced-motion`.
 - **Mobile:** dialogs become bottom sheets, full width, swipe-down to dismiss.
+- **Focus return:** closing a dialog returns focus to the control that opened it: the one focused, or the one tapped or clicked when the browser kept focus elsewhere (a pointer press that ends without a click, or is cancelled, never counts). When that control is gone, hidden, disabled or inert, for example after the window narrowed, focus goes to the one visible control that carries the same `data-focus-identity` (`FOCUS_IDENTITY_ATTRIBUTE`; none when two carry it, and a control's name alone never qualifies, so a same-name control of another session or project is never picked), then to the drawer opener if the control sat in, or now sits in, the closed navigation drawer; otherwise Radix's own fallback applies. A dialog that remounts while open keeps its opener only when both instances pass the same `focusIdentity`; a dialog closed and reopened before its close lands keeps its opener and does not move focus behind itself. The caller's `onCloseAutoFocus` always runs first; if it calls `preventDefault`, the dialog leaves focus to it.
+- **Result lists in dialogs:** the option Enter opens is always both announced (`aria-selected`, `aria-activedescendant`) and marked, the first one included, so the keyboard target is never invisible. In Search the mark is a 2px Brand bar, 16px tall, at the row's start (at least 3:1 against the panel), not a fill: the reference search draws its first result unhighlighted, and a bar keeps the list close to it while still meeting WCAG 2.4.7; this is a deliberate accessibility deviation. Typing a new query moves the mark back to the first option. Hover fills the row with Hover and moves the mark.
 
 ### Navigation (Sidebar + ChatNavbar)
 
@@ -388,7 +392,7 @@ Easings: `--motion-ease-arriving` for anything entering the screen (~90% of all 
 - **Do** carry the One-Voice Rule: Kanna Coral on ≤10% of any screen, used for brand mark and destructive intent only.
 - **Do** pair color with shape, label, or weight on every state indicator. Color alone never communicates.
 - **Do** use Roboto Mono with `tabular-nums` for every duration, age, count, pid, or live ticker. Reflow under a ticker is a regression.
-- **Do** keep dialogs flat: scale-and-fade entry, no backdrop blur, no nested modals; inline confirm flows for destructive actions.
+- **Do** keep dialogs flat: no entry animation, a solid panel with no backdrop-filter (only the light dim layer of a reference dialog blurs, per the reference), no nested modals; inline confirm flows for destructive actions.
 - **Do** write keyboard shortcuts on every action. Every keyboard action also has a clear mouse target. No dead-ends in either direction.
 - **Do** respect `prefers-reduced-motion`: disable all entry animations and translateY/translateX transitions.
 - **Do** use the project `Tooltip` component. Native `title` attributes are prohibited as a hover-explanation surface.

@@ -1,5 +1,10 @@
 import { describe, test, expect } from "vite-plus/test"
-import type { EventStore } from "#server/event-store.ts"
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { EventStore } from "#server/event-store.ts"
+import { realFolderPath } from "#server/project-paths-io.adapter.ts"
+import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
 import { createTestEventStore } from "#server/storage/test-helpers.ts"
 
 async function createTempDataDir(): Promise<string> {
@@ -449,5 +454,142 @@ describe("attachChatProjects", () => {
       { projectId: p1, worktreePath: "/tmp/p1", role: "primary" },
       { projectId: "ghost", worktreePath: "/tmp/ghost", role: "additional" },
     ])).rejects.toThrow(/Project not found/u)
+  })
+})
+
+describe("updateStack", () => {
+  test("replacing A with B when B was hidden after the form opened commits nothing, so A is never removed", async () => {
+    const { store, projectIds: [a, b, c] } = await buildStoreWithProjects(["/tmp/a", "/tmp/b", "/tmp/c"])
+    const stack = await store.createStack("Rail", [a, c])
+    await store.removeProject(b)
+
+    await expect(store.updateStack(stack.id, { title: "Rail renamed", instructions: "new", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [b, c] }))
+      .rejects.toThrow(/\/tmp\/b\) was hidden after this form opened/u)
+
+    expect(store.getStack(stack.id)).toMatchObject({ title: "Rail", projectIds: [a, c] })
+    expect(store.getStack(stack.id)?.instructions).toBeUndefined()
+  })
+
+  test("a retry after a partial save adds B once and removes A, and a second retry changes nothing", async () => {
+    const dir = await createTempDataDir()
+    const store = createTestEventStore(dir)
+    await store.initialize()
+    const [a, b, c] = await Promise.all(["/tmp/a", "/tmp/b", "/tmp/c"].map(async (p) => (await store.openProject(p, p)).id))
+    const stack = await store.createStack("Rail", [a, c])
+    await store.addProjectToStack(stack.id, b)
+
+    const edit = { title: "Rail", instructions: "", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [b, c] }
+    await store.updateStack(stack.id, edit)
+    await store.updateStack(stack.id, edit)
+
+    expect(store.getStack(stack.id)?.projectIds).toEqual([c, b])
+    const replayed = createTestEventStore(dir)
+    await replayed.initialize()
+    expect(replayed.getStack(stack.id)?.projectIds).toEqual([c, b])
+  })
+
+  test("a member another client added while the form was open is kept", async () => {
+    const { store, projectIds: [a, b, c, d] } = await buildStoreWithProjects(["/tmp/a", "/tmp/b", "/tmp/c", "/tmp/d"])
+    const stack = await store.createStack("Rail", [a, c])
+    await store.addProjectToStack(stack.id, d)
+
+    await store.updateStack(stack.id, { title: "Rail", instructions: "", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [b, c] })
+
+    expect(store.getStack(stack.id)?.projectIds).toEqual([c, d, b])
+  })
+
+  test("a stack deleted while the form was open is not recreated", async () => {
+    const { store, projectIds: [a, b] } = await buildStoreWithProjects(["/tmp/a", "/tmp/b"])
+    const stack = await store.createStack("Rail", [a, b])
+    await store.removeStack(stack.id)
+
+    await expect(store.updateStack(stack.id, { title: "Rail", instructions: "", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, b], projectIds: [a, b] }))
+      .rejects.toThrow(/This stack was deleted after this form opened/u)
+    expect(store.listStacks()).toEqual([])
+  })
+
+  test("name, instructions and members land together and survive a replay", async () => {
+    const dir = await createTempDataDir()
+    const store = createTestEventStore(dir)
+    await store.initialize()
+    const [a, b, c] = await Promise.all(["/tmp/a", "/tmp/b", "/tmp/c"].map(async (p) => (await store.openProject(p, p)).id))
+    const stack = await store.createStack("Rail", [a, c])
+
+    await store.updateStack(stack.id, { title: "Release", instructions: "web after api", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [b, c] })
+
+    const replayed = createTestEventStore(dir)
+    await replayed.initialize()
+    expect(replayed.getStack(stack.id)).toMatchObject({ title: "Release", instructions: "web after api", projectIds: [c, b] })
+  })
+
+  test("an older form that only changes members keeps the name and instructions another client saved meanwhile", async () => {
+    const dir = await createTempDataDir()
+    const store = createTestEventStore(dir)
+    await store.initialize()
+    const [a, b, c] = await Promise.all(["/tmp/a", "/tmp/b", "/tmp/c"].map(async (p) => (await store.openProject(p, p)).id))
+    const stack = await store.createStack("Rail", [a, c])
+    const olderForm = { title: "Rail", instructions: "", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [b, c] }
+
+    await store.updateStack(stack.id, { title: "Release", instructions: "api before web", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [a, c] })
+    await store.updateStack(stack.id, olderForm)
+
+    expect(store.getStack(stack.id)).toMatchObject({ title: "Release", instructions: "api before web", projectIds: [c, b] })
+    const replayed = createTestEventStore(dir)
+    await replayed.initialize()
+    expect(replayed.getStack(stack.id)).toMatchObject({ title: "Release", instructions: "api before web", projectIds: [c, b] })
+  })
+
+  test("a rename or instructions edit that conflicts with one saved meanwhile writes nothing, members included, and retrying it changes nothing", async () => {
+    const dir = await createTempDataDir()
+    const store = createTestEventStore(dir)
+    await store.initialize()
+    const [a, b, c] = await Promise.all(["/tmp/a", "/tmp/b", "/tmp/c"].map(async (p) => (await store.openProject(p, p)).id))
+    const stack = await store.createStack("Rail", [a, c])
+    await store.updateStack(stack.id, { title: "Release", instructions: "api first", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [a, c] })
+    const renaming = { title: "Platform", instructions: "", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [b, c] }
+    const rewording = { title: "Rail", instructions: "web first", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [b, c] }
+
+    for (const edit of [renaming, renaming, rewording, rewording]) {
+      await expect(store.updateStack(stack.id, edit)).rejects.toThrow(/after this form opened\. Nothing was saved/u)
+    }
+
+    expect(store.getStack(stack.id)).toMatchObject({ title: "Release", instructions: "api first", projectIds: [a, c] })
+    const replayed = createTestEventStore(dir)
+    await replayed.initialize()
+    expect(replayed.getStack(stack.id)).toMatchObject({ title: "Release", instructions: "api first", projectIds: [a, c] })
+  })
+
+  test("the same rename saved by two clients is not a conflict and is written once", async () => {
+    const { store, projectIds: [a, c] } = await buildStoreWithProjects(["/tmp/a", "/tmp/c"])
+    const stack = await store.createStack("Rail", [a, c])
+    const edit = { title: "Release", instructions: "", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [a, c] }
+
+    await store.updateStack(stack.id, edit)
+    await store.updateStack(stack.id, edit)
+
+    expect(store.getStack(stack.id)).toMatchObject({ title: "Release", projectIds: [a, c] })
+  })
+})
+
+describe("openProject folder identity", () => {
+  test("opening a saved folder through another path to it returns the saved project, a hidden one comes back with its id and path, and a sibling worktree stays separate", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kanna-alias-"))
+    try {
+      mkdirSync(join(root, "app"))
+      mkdirSync(join(root, "app-feature"))
+      symlinkSync(join(root, "app"), join(root, "app-link"))
+      const store = new EventStore(`/virtual/alias-${crypto.randomUUID()}`, new InMemoryStorageBackend(), undefined, realFolderPath)
+      await store.initialize()
+
+      const saved = await store.openProject(join(root, "app-link"))
+      expect((await store.openProject(join(root, "app"))).id).toBe(saved.id)
+      expect((await store.openProject(join(root, "app-feature"))).id).not.toBe(saved.id)
+
+      await store.removeProject(saved.id)
+      const reopened = await store.openProject(join(root, "app"))
+      expect(reopened).toMatchObject({ id: saved.id, localPath: join(root, "app-link") })
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })

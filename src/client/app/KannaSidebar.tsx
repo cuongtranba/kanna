@@ -6,29 +6,32 @@ import { FocusScope } from "@radix-ui/react-focus-scope"
 function cssVars(vars: Record<`--${string}`, string>): CSSProperties {
   return Object.assign({} satisfies CSSProperties, vars)
 }
-import { Download, Flower, FoldVertical, PanelLeft, UnfoldVertical, X, Menu, Plus, CheckSquare } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
-import { APP_NAME } from "#shared/branding.ts"
-import { Button } from "#client/components/ui/button.tsx"
-import { HoverHint } from "#client/components/ui/truncated-text.tsx"
-import { SidebarUtilityNav, isUtilityRoute } from "#client/app/SidebarUtilityNav.tsx"
+import { SidebarUtilityNav } from "#client/app/SidebarUtilityNav.tsx"
+import { RailPrimaryNav } from "#client/app/RailPrimaryNav.tsx"
+import { RailBrand } from "#client/app/rail/RailBrand.tsx"
+import { RailCollapseAll, RailToolbar } from "#client/app/rail/RailToolbar.tsx"
+import { SessionRailSections, useSessionRail } from "#client/components/chat-ui/sidebar/SessionRailSections.tsx"
+import { projectOwnerLabels, sessionIndexOf } from "#client/lib/sessionIndex.ts"
 import { usePluginContributionsStore, selectPluginSidebarItems } from "#client/stores/pluginContributionsStore.ts"
 import { ImportSessionsDialog } from "#client/components/ImportSessionsDialog.tsx"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 import { cn } from "#client/lib/utils.ts"
-import { SHELL_TOP_BAND_CLASS } from "#client/lib/shellChrome.ts"
+import { RAIL_DRAWER_WIDTH_PX } from "#client/lib/shellChrome.ts"
 import { ChatRow, type SelectionGesture } from "#client/components/chat-ui/sidebar/ChatRow.tsx"
 import { SidebarBulkActionBar } from "#client/components/chat-ui/sidebar/SidebarBulkActionBar.tsx"
-import { SidebarMobileActions } from "#client/components/chat-ui/sidebar/SidebarMobileActions.tsx"
 import { LocalProjectsSection } from "#client/components/chat-ui/sidebar/LocalProjectsSection.tsx"
 import { StacksSection } from "#client/components/chat-ui/sidebar/StacksSection.tsx"
 import { StackEditPanels } from "#client/components/chat-ui/sidebar/StackEditPanels.tsx"
-import { StackChatCreateRow } from "#client/components/chat-ui/sidebar/StackChatCreateRow.tsx"
+import type { StackDraft } from "#client/components/chat-ui/sidebar/StackCreatePanel.tsx"
+import { reportCommandFailure } from "#client/lib/commandFeedback.ts"
+import { toError } from "#shared/errors.ts"
+import { StackChatCreateSlot } from "#client/components/chat-ui/sidebar/StackChatCreateSlot.tsx"
 import { ArchivedChatsDialog } from "#client/components/chat-ui/sidebar/ArchivedChatsDialog.tsx"
 import { createChatKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 import { runPendingAction } from "#client/stores/pendingActionsStore.ts"
 import { getResolvedKeybindings } from "#client/lib/keybindings.ts"
-import type { KeybindingsSnapshot, SidebarData, SidebarChatRow, SidebarProjectGroup, StackBinding, UpdateSnapshot } from "#shared/types.ts"
+import type { KeybindingsSnapshot, SidebarData, SidebarChatRow, SidebarProjectGroup, UpdateSnapshot } from "#shared/types.ts"
 import type { SocketStatus } from "#client/app/socket.ts"
 import type { SidebarActions } from "#client/app/useSidebarActions.ts"
 import {
@@ -56,8 +59,8 @@ import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { timerAdapter } from "#client/adapters/timer.adapter.ts"
-import { isMobileViewport } from "#client/lib/viewport.ts"
-import { chatPath } from "#client/lib/paneTree/index.ts"
+import { DRAWER_ATTRIBUTE, isDrawerViewport } from "#client/lib/viewport.ts"
+import { chatPath, PROJECTS_PATH } from "#client/lib/paneTree/index.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 
 export { DEFAULT_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH, clampSidebarWidth }
@@ -75,11 +78,8 @@ interface KannaSidebarProps {
   connectionStatus: SocketStatus
   open: boolean
   collapsed: boolean
-  showMobileOpenButton: boolean
-  onOpen: () => void
   onClose: () => void
   onCollapse: () => void
-  onExpand: () => void
   currentProjectId: string | null
   keybindings: KeybindingsSnapshot | null
   actions: SidebarActions
@@ -97,11 +97,8 @@ function KannaSidebarImpl({
   connectionStatus,
   open,
   collapsed,
-  showMobileOpenButton,
-  onOpen,
   onClose,
   onCollapse,
-  onExpand,
   currentProjectId,
   keybindings,
   actions,
@@ -131,8 +128,7 @@ function KannaSidebarImpl({
     onSetProjectInstructions,
     onReorderProjectGroups,
     onCreateStack,
-    onRenameStack,
-    onSetStackInstructions,
+    onEditStack,
     onRemoveStack,
     onCreateStackChat,
     onListStackWorktrees,
@@ -161,6 +157,7 @@ function KannaSidebarImpl({
   const sidebarRestoreFocusRef = useRef<HTMLElement | null>(null)
   const wasMobileModalOpenRef = useRef(false)
 
+  const railView = useKannaSidebarStore((s) => s.railView)
   const collapsedSections = useKannaSidebarStore((s) => s.collapsedSections)
   const expandedGroups = useKannaSidebarStore((s) => s.expandedGroups)
   const nowMs = useKannaSidebarStore((s) => s.nowMs)
@@ -168,7 +165,8 @@ function KannaSidebarImpl({
   const pluginSidebarItems = usePluginContributionsStore(selectPluginSidebarItems)
   const requestedSidebarWidth = useKannaSidebarStore((s) => s.sidebarWidth)
   const viewportWidth = useViewportStore((s) => s.width)
-  const mobileModalOpen = open && isMobileViewport(viewportWidth)
+  const drawerViewport = isDrawerViewport(viewportWidth)
+  const mobileModalOpen = open && drawerViewport
   const sidebarWidth = resolveSidebarWidth({
     requestedWidth: requestedSidebarWidth,
     viewportWidth,
@@ -190,14 +188,14 @@ function KannaSidebarImpl({
     if (wasMobileModalOpenRef.current && !mobileModalOpen) {
       sidebarRestoreFocusRef.current?.focus()
     }
+    if (!wasMobileModalOpenRef.current && mobileModalOpen) {
+      dom.noteDrawerOpened(sidebarRestoreFocusRef.current)
+    }
     wasMobileModalOpenRef.current = mobileModalOpen
-  }, [mobileModalOpen])
+  }, [dom, mobileModalOpen])
   const stackCreatePanelOpen = useKannaSidebarStore((s) => s.stackCreatePanelOpen)
   const stackEditId = useKannaSidebarStore((s) => s.stackEditId)
   const stackDeleteConfirmId = useKannaSidebarStore((s) => s.stackDeleteConfirmId)
-  const stackChatCreateId = useKannaSidebarStore((s) => s.stackChatCreateId)
-  const stackChatWorktrees = useKannaSidebarStore((s) => s.stackChatWorktrees)
-  const stackChatLoading = useKannaSidebarStore((s) => s.stackChatLoading)
   const isImporting = useKannaSidebarStore((s) => s.isImporting)
   const mutedChatIds = useKannaStateStore((s) => s.pushConfig?.preferences.mutedChatIds ?? EMPTY_MUTED_CHAT_IDS)
   const importDialogOpen = useKannaSidebarStore((s) => s.importDialogOpen)
@@ -211,7 +209,7 @@ function KannaSidebarImpl({
   const setNowMs = useKannaSidebarStore((s) => s.setNowMs)
   const setShowNumberJumpHints = useKannaSidebarStore((s) => s.setShowNumberJumpHints)
   const setSidebarWidth = useKannaSidebarStore((s) => s.setSidebarWidth)
-  const nudgeSidebarWidth = useKannaSidebarStore((s) => s.nudgeSidebarWidth)
+  const resetSidebarWidth = useKannaSidebarStore((s) => s.resetSidebarWidth)
   const commitSidebarWidth = useKannaSidebarStore((s) => s.commitSidebarWidth)
   const setSidebarWidthAndPersist = useKannaSidebarStore((s) => s.setSidebarWidthAndPersist)
   const setIsResizingSidebar = useKannaSidebarStore((s) => s.setIsResizingSidebar)
@@ -220,11 +218,11 @@ function KannaSidebarImpl({
   const openStackCreatePanel = useKannaSidebarStore((s) => s.openStackCreatePanel)
   const openStackEditPanel = useKannaSidebarStore((s) => s.openStackEditPanel)
   const closeStackPanel = useKannaSidebarStore((s) => s.closeStackPanel)
+  const closeStackPanelFor = useKannaSidebarStore((s) => s.closeStackPanelFor)
   const setStackDeleteConfirmId = useKannaSidebarStore((s) => s.setStackDeleteConfirmId)
   const beginStackChatCreate = useKannaSidebarStore((s) => s.beginStackChatCreate)
   const finishStackChatCreate = useKannaSidebarStore((s) => s.finishStackChatCreate)
   const endStackChatCreateLoading = useKannaSidebarStore((s) => s.endStackChatCreateLoading)
-  const closeStackChatCreate = useKannaSidebarStore((s) => s.closeStackChatCreate)
   const setIsImporting = useKannaSidebarStore((s) => s.setIsImporting)
   const setImportDialogOpen = useKannaSidebarStore((s) => s.setImportDialogOpen)
 
@@ -265,13 +263,18 @@ function KannaSidebarImpl({
     [data.projectGroups, stripStackChats]
   )
 
+  const { lists: railLists, archivedCount } = useSessionRail(data)
+  const sessionIndex = sessionIndexOf(data)
+  const projectLabels = useMemo(() => projectOwnerLabels(allGroups), [allGroups])
   const visibleChats = useMemo(
-    () => getVisibleSidebarChats(
-      [...starredProjectGroupsWithoutStackChats, ...projectGroupsWithoutStackChats],
-      collapsedSections,
-      expandedGroups
-    ),
-    [collapsedSections, starredProjectGroupsWithoutStackChats, projectGroupsWithoutStackChats, expandedGroups]
+    () => railView === "sessions"
+      ? [...railLists.pinned, ...railLists.recent].map((entry, index) => ({ chat: entry.row, visibleIndex: index + 1 }))
+      : getVisibleSidebarChats(
+        [...starredProjectGroupsWithoutStackChats, ...projectGroupsWithoutStackChats],
+        collapsedSections,
+        expandedGroups
+      ),
+    [collapsedSections, starredProjectGroupsWithoutStackChats, projectGroupsWithoutStackChats, expandedGroups, railLists, railView]
   )
   const visibleChatsRef = useRef(visibleChats)
   const visibleIndexByChatId = useMemo(
@@ -280,8 +283,8 @@ function KannaSidebarImpl({
   )
 
   const stackProjects = useMemo(
-    () => allGroups.map((group) => ({ id: group.groupKey, title: fileNameOfPath(group.localPath) })),
-    [allGroups]
+    () => allGroups.map((group) => ({ id: group.groupKey, title: projectLabels.get(group.groupKey) ?? fileNameOfPath(group.localPath) })),
+    [allGroups, projectLabels]
   )
 
   const handleStartStackChat = useCallback(async (stackId: string) => {
@@ -298,23 +301,17 @@ function KannaSidebarImpl({
     }
   }, [data.stacks, onListStackWorktrees, beginStackChatCreate, finishStackChatCreate, endStackChatCreateLoading])
 
-  const handleCreateStackChat = useCallback(async (
-    stackId: string,
-    { primaryProjectId, stackBindings }: { primaryProjectId: string; stackBindings: StackBinding[] },
-  ) => {
-    await onCreateStackChat(primaryProjectId, stackId, stackBindings)
-    closeStackChatCreate()
-  }, [onCreateStackChat, closeStackChatCreate])
-
-  const handleStackPanelSubmit = useCallback(async (title: string, projectIds: string[], instructions: string) => {
-    if (stackEditId) {
-      await onRenameStack(stackEditId, title)
-      await onSetStackInstructions(stackEditId, instructions)
-    } else {
-      await onCreateStack(title, projectIds, instructions)
+  const handleStackPanelSubmit = useCallback(async (draft: StackDraft) => {
+    try {
+      await (draft.stackId === null ? onCreateStack(draft) : onEditStack(draft.stackId, draft))
+    } catch (failure) {
+      const panel = useKannaSidebarStore.getState()
+      if (panel.stackCreatePanelOpen && panel.stackEditId === draft.stackId) throw failure
+      reportCommandFailure(toError(failure))
+      return
     }
-    closeStackPanel()
-  }, [stackEditId, onRenameStack, onSetStackInstructions, onCreateStack, closeStackPanel])
+    closeStackPanelFor(draft.stackId)
+  }, [onEditStack, onCreateStack, closeStackPanelFor])
 
   const clearStackDeleteConfirm = useCallback(() => setStackDeleteConfirmId(null), [setStackDeleteConfirmId])
 
@@ -340,14 +337,14 @@ function KannaSidebarImpl({
   }, [sidebarWidth, setIsResizingSidebar])
 
   const handleResizeKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "ArrowLeft") nudgeSidebarWidth(-16)
-    else if (event.key === "ArrowRight") nudgeSidebarWidth(16)
+    if (event.key === "ArrowLeft") setSidebarWidthAndPersist(sidebarWidth - 16)
+    else if (event.key === "ArrowRight") setSidebarWidthAndPersist(sidebarWidth + 16)
     else if (event.key === "Home") setSidebarWidthAndPersist(MIN_SIDEBAR_WIDTH)
     else if (event.key === "End") setSidebarWidthAndPersist(MAX_SIDEBAR_WIDTH)
-    else if (event.key === "Enter") setSidebarWidthAndPersist(DEFAULT_SIDEBAR_WIDTH)
+    else if (event.key === "Enter") resetSidebarWidth()
     else return
     event.preventDefault()
-  }, [nudgeSidebarWidth, setSidebarWidthAndPersist])
+  }, [resetSidebarWidth, setSidebarWidthAndPersist, sidebarWidth])
 
   const projectIdByPath = useMemo(
     () => new Map(allGroups.map((group) => [group.localPath, group.groupKey])),
@@ -385,17 +382,21 @@ function KannaSidebarImpl({
     toggleAllSectionsCollapsed(allSidebarGroupKeys)
   }, [allSidebarGroupKeys, toggleAllSectionsCollapsed])
 
+  const shownSelectedChatIds = useMemo(
+    () => visibleChats.flatMap((entry) => (selectedChatIds.has(entry.chat.chatId) ? [entry.chat.chatId] : [])),
+    [selectedChatIds, visibleChats],
+  )
+
   const handleBulkDelete = useCallback(async () => {
-    if (!selectedChatIds.size) return
-    await onDeleteBulkChats([...selectedChatIds])
-    stopSelecting()
-  }, [selectedChatIds, onDeleteBulkChats, stopSelecting])
+    if (!shownSelectedChatIds.length) return
+    if (await onDeleteBulkChats(shownSelectedChatIds)) stopSelecting()
+  }, [shownSelectedChatIds, onDeleteBulkChats, stopSelecting])
 
   const handleBulkArchive = useCallback(async () => {
-    if (!selectedChatIds.size) return
-    await onArchiveBulkChats([...selectedChatIds])
+    if (!shownSelectedChatIds.length) return
+    await onArchiveBulkChats(shownSelectedChatIds)
     stopSelecting()
-  }, [selectedChatIds, onArchiveBulkChats, stopSelecting])
+  }, [shownSelectedChatIds, onArchiveBulkChats, stopSelecting])
 
   const handleSelectionGesture = useCallback((chatId: string, gesture: SelectionGesture) => {
     if (gesture === "toggle") {
@@ -408,11 +409,11 @@ function KannaSidebarImpl({
 
   const handleSelectAll = useCallback(() => {
     const allIds = visibleChats.map((e) => e.chat.chatId)
-    if (selectedChatIds.size === allIds.length) clearAll()
+    if (shownSelectedChatIds.length === allIds.length) clearAll()
     else selectAll(allIds)
-  }, [clearAll, selectAll, selectedChatIds, visibleChats])
+  }, [clearAll, selectAll, shownSelectedChatIds, visibleChats])
 
-  const renderChatRow = useCallback((chat: SidebarChatRow) => {
+  const renderChatRow = useCallback((chat: SidebarChatRow, ownerLabel?: string, ownerVisible?: boolean) => {
     const visibleIndex = visibleIndexByChatId.get(chat.chatId)
 
     return (
@@ -438,9 +439,12 @@ function KannaSidebarImpl({
         isSelected={isSelecting ? selectedChatIds.has(chat.chatId) : undefined}
         isSelecting={isSelecting}
         onSelectionGesture={(gesture) => handleSelectionGesture(chat.chatId, gesture)}
+        ownerLabel={ownerLabel ?? sessionIndex.byId.get(chat.chatId)?.owner.label}
+        ownerVisible={ownerVisible}
+        duplicateTag={sessionIndex.byId.get(chat.chatId)?.duplicateTag ?? undefined}
       />
     )
-  }, [activeChatId, isSelecting, mutedChatIds, navigate, nowMs, onArchiveChat, onClose, onDeleteChat, onEditChatPermissions, onForkChat, onOpenExternalPath, onRenameChat, onTogglePinChat, resolvedKeybindings, selectedChatIds, showNumberJumpHints, handleSelectionGesture, visibleIndexByChatId])
+  }, [sessionIndex, activeChatId, isSelecting, mutedChatIds, navigate, nowMs, onArchiveChat, onClose, onDeleteChat, onEditChatPermissions, onForkChat, onOpenExternalPath, onRenameChat, onTogglePinChat, resolvedKeybindings, selectedChatIds, showNumberJumpHints, handleSelectionGesture, visibleIndexByChatId])
 
   useEffect(() => {
     const intervalId = timer.setInterval(() => {
@@ -472,7 +476,7 @@ function KannaSidebarImpl({
 
       if (isSidebarModifierShortcut(resolvedKeybindings, "openAddProject", event)) {
         event.preventDefault()
-        navigate("/")
+        navigate(PROJECTS_PATH)
         onClose()
         onOpenAddProjectModal()
         return
@@ -604,6 +608,7 @@ function KannaSidebarImpl({
     }
   }, [isImporting, onImportClaudeSessionIds, setIsImporting, setImportDialogOpen])
 
+  const currentProjectLabel = currentProjectId ? projectLabels.get(currentProjectId) : undefined
   const projectSectionProps = {
     editorLabel,
     collapsedSections,
@@ -620,172 +625,61 @@ function KannaSidebarImpl({
     onOpenBoards: handleOpenBoards,
     onToggleStar,
     onSetInstructions: onSetProjectInstructions,
+    projectLabels,
     isConnected: connectionStatus === "connected",
   }
   const hasVisibleChats = activeVisibleCount > 0
-  const isUtilityPageActive = isUtilityRoute(location.pathname)
   const showDevBadge = updateSnapshot
     ? updateSnapshot.latestVersion === `${updateSnapshot.currentVersion}-dev`
     : false
   return (
     <>
-      {!open && showMobileOpenButton && (
-        <Button
-          variant="ghost"
-          size="icon-mobile"
-          aria-label="Open sidebar"
-          className="fixed top-3 left-3 z-50 md:hidden"
-          onClick={onOpen}
-        >
-          <Menu className="h-5 w-5" />
-        </Button>
-      )}
-
-      {collapsed && isUtilityPageActive && (
-        <div className="hidden md:flex fixed left-0 top-0 h-full z-40 items-start pt-4 pl-5 border-l border-border/0">
-          <div className="flex items-center gap-1">
-            <Flower className="size-6 text-logo" />
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onExpand}
-              title="Expand sidebar"
-              aria-label="Expand sidebar"
-            >
-              <PanelLeft className="h-5 w-5" />
-            </Button>
-          </div>
-        </div>
-      )}
-
-      <FocusScope key={mobileModalOpen ? "mobile-modal" : "sidebar"} asChild loop trapped={mobileModalOpen}>
-      <div
+      <FocusScope key={mobileModalOpen ? "mobile-modal" : "sidebar"} asChild loop={mobileModalOpen} trapped={mobileModalOpen}>
+      <aside
         data-sidebar="open"
+        {...{ [DRAWER_ATTRIBUTE]: "" }}
         role={mobileModalOpen ? "dialog" : undefined}
         aria-modal={mobileModalOpen ? "true" : undefined}
         aria-label={mobileModalOpen ? "Workspace navigation" : undefined}
+        inert={drawerViewport && !open ? true : undefined}
         className={cn(
-          "fixed inset-0 z-50 bg-background dark:bg-card flex flex-col h-[100dvh] select-none",
-          "kanna-sidebar-shell md:relative md:inset-auto md:w-[var(--sidebar-width)] md:mr-0 md:h-[calc(100%-16px)] md:my-2 md:ml-2 md:border md:border-border md:rounded-2xl",
-          open ? "flex" : "hidden md:flex",
-          collapsed && "md:hidden"
+          "kanna-sidebar-shell flex-col gap-[3px] overflow-y-auto overflow-x-hidden bg-shell px-[13px] py-3 select-none",
+          "max-rail:fixed max-rail:inset-y-0 max-rail:left-0 max-rail:z-50 max-rail:h-[100dvh] max-rail:w-[var(--rail-drawer-width)]",
+          "rail:relative rail:h-full rail:w-[var(--sidebar-width)] rail:shrink-0",
+          open ? "flex" : "hidden rail:flex",
+          collapsed && "rail:hidden"
         )}
-        style={cssVars({ "--sidebar-width": `${sidebarWidth}px` })}
+        style={cssVars({ "--sidebar-width": `${sidebarWidth}px`, "--rail-drawer-width": `${RAIL_DRAWER_WIDTH_PX}px` })}
       >
-        <div className={cn(
-          "px-[5px] border-b grid grid-cols-[80px_minmax(0,1fr)_80px] items-center md:px-[7px] md:pl-3 md:flex md:justify-between",
-          SHELL_TOP_BAND_CLASS,
-        )}>
-          <div className="md:hidden">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-10 rounded-lg hover:!border-border/0"
-              onClick={onClose}
-              title="Close sidebar"
-              aria-label="Close sidebar"
-            >
-              <X className="h-5 w-5" />
-            </Button>
-          </div>
-          <div className="flex items-center justify-self-center gap-2 md:justify-self-auto">
-            <HoverHint label="Collapse sidebar">
-              <button
-                type="button"
-                onClick={onCollapse}
-                aria-label="Collapse sidebar"
-                className="hidden md:flex group/sidebar-collapse relative items-center justify-center h-5 w-5 sm:h-6 sm:w-6"
-              >
-                <Flower className="absolute inset-0.5 h-4 w-4 sm:h-5 sm:w-5 text-logo transition-[transform,opacity] motion-reduce:transition-none duration-200 ease-out opacity-100 scale-100 group-hover/sidebar-collapse:opacity-0 group-hover/sidebar-collapse:scale-0" />
-                <PanelLeft className="absolute inset-0 h-4 w-4 sm:h-6 sm:w-6 text-muted-foreground transition-[transform,opacity] motion-reduce:transition-none duration-200 ease-out opacity-0 scale-0 group-hover/sidebar-collapse:opacity-100 group-hover/sidebar-collapse:scale-80 hover:opacity-50" />
-              </button>
-            </HoverHint>
-            <Flower className="h-5 w-5 sm:h-6 sm:w-6 text-logo md:hidden" />
-            <span className="font-logo text-base sm:text-md text-foreground">{APP_NAME}</span>
-          </div>
-          <div className="flex items-center justify-self-end md:justify-self-auto">
-            <SidebarMobileActions onClose={onClose} />
-            {showDevBadge ? (
-              <HoverHint label="Development build">
-                <span className="mr-1 hidden md:inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-bold tracking-wider text-muted-foreground">
-                  DEV
-                </span>
-              </HoverHint>
-            ) : null}
-            {onImportClaudeSessions ? (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setImportDialogOpen(true)}
-                disabled={isImporting}
-                className="inline-flex size-10 rounded-lg hover:!border-border/0"
-                title="Import Claude Code sessions"
-                aria-label="Import Claude Code sessions"
-              >
-                <Download className="size-4" />
-              </Button>
-            ) : null}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => {
-                navigate("/")
-                onClose()
-              }}
-              className="hidden md:inline-flex size-10 rounded-lg hover:!border-border/0"
-              title="New project"
-              aria-label="New project"
-            >
-              <Plus className="size-4" />
-            </Button>
-          </div>
-        </div>
+        <RailBrand showDevBadge={showDevBadge} drawer={drawerViewport} onCollapse={onCollapse} onClose={onClose} />
 
-        {allSidebarGroupKeys.length > 0 && (
-          <div className="flex items-center justify-between pl-2 pr-2 pt-1.5 pb-1 shrink-0">
-            <button
-              type="button"
-              onClick={isSelecting ? stopSelecting : startSelecting}
-              aria-pressed={isSelecting}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-transparent px-2.5 py-1 text-xs font-medium tracking-[0.005em] text-muted-foreground hover:border-border hover:bg-muted/50 hover:text-foreground aria-pressed:border-border aria-pressed:bg-muted/40 aria-pressed:text-foreground transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <CheckSquare className="size-3.5" aria-hidden />
-              {isSelecting ? "Cancel" : "Select"}
-            </button>
-            <button
-              type="button"
-              onClick={toggleAllSections}
-              aria-pressed={allSectionsCollapsed}
-              className="group/collapse-all inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-transparent px-2.5 py-1 text-xs font-medium tracking-[0.005em] text-muted-foreground hover:border-border hover:bg-muted/50 hover:text-foreground aria-pressed:border-border aria-pressed:bg-muted/40 aria-pressed:text-foreground transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {allSectionsCollapsed ? (
-                <>
-                  <UnfoldVertical className="size-3.5 text-muted-foreground/80 group-hover/collapse-all:text-foreground group-aria-pressed/collapse-all:text-foreground transition-colors duration-150 motion-reduce:transition-none" aria-hidden />
-                  Expand all
-                </>
-              ) : (
-                <>
-                  <FoldVertical className="size-3.5 text-muted-foreground/80 group-hover/collapse-all:text-foreground transition-colors duration-150 motion-reduce:transition-none" aria-hidden />
-                  Collapse all
-                </>
-              )}
-            </button>
-          </div>
-        )}
+        <RailPrimaryNav
+          keybindings={keybindings}
+          pluginItems={pluginSidebarItems}
+          currentProject={currentProjectId && currentProjectLabel ? { id: currentProjectId, label: currentProjectLabel } : null}
+          onCreateChat={onCreateChat}
+          onClose={onClose}
+          dom={dom}
+        />
 
         <div
           ref={scrollContainerRef}
-          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden"
-          style={{
-            WebkitOverflowScrolling: "touch",
-            touchAction: "pan-y",
-          }}
+          className="flex min-h-32 flex-1 flex-col overflow-y-auto overflow-x-hidden"
+          style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}
         >
-          <div className="p-[7px]">
-            {!hasVisibleChats && allGroups.length === 0 ? (
-              <p className="text-sm text-muted-foreground p-2 mt-6 text-center">No conversations yet</p>
+            {railView === "sessions" ? (
+              <SessionRailSections lists={railLists} archivedCount={archivedCount} onClose={onClose} renderChatRow={renderChatRow} />
+            ) : null}
+            {railView === "projects" && allSidebarGroupKeys.length > 0 ? (
+              <div className="mt-[25px]">
+                <RailCollapseAll allCollapsed={allSectionsCollapsed} onToggle={toggleAllSections} />
+              </div>
+            ) : null}
+            {railView === "projects" && !hasVisibleChats && allGroups.length === 0 ? (
+              <p className="mt-6 p-2 text-center text-13 text-muted-foreground">No conversations yet</p>
             ) : null}
 
+            {railView === "projects" ? <>
             <StacksSection
               stacks={data.stacks}
               projects={stackProjects}
@@ -796,26 +690,11 @@ function KannaSidebarImpl({
               onOpenBoards={handleOpenStackBoards}
               onDeleteStack={(stackId) => setStackDeleteConfirmId(stackId)}
               onStartChat={handleStartStackChat}
-              renderChatCreate={(stack) => {
-                if (stack.id !== stackChatCreateId) return null
-                if (stackChatLoading) return <p className="text-xs text-muted-foreground">Loading worktrees…</p>
-                const rowProjects = stack.projectIds.map((pid) => ({
-                  id: pid,
-                  title: stackProjects.find((p) => p.id === pid)?.title ?? pid,
-                  worktrees: stackChatWorktrees.get(pid) ?? [],
-                }))
-                return (
-                  <StackChatCreateRow
-                    stack={stack}
-                    projects={rowProjects}
-                    onCreate={(args) => handleCreateStackChat(stack.id, args)}
-                    onCancel={closeStackChatCreate}
-                  />
-                )
-              }}
+              renderChatCreate={(stack) => <StackChatCreateSlot stack={stack} projects={stackProjects} onCreateStackChat={onCreateStackChat} />}
               renderChatRow={renderChatRow}
               chats={stackChats}
             />
+            </> : null}
 
             <StackEditPanels
               stacks={data.stacks}
@@ -828,6 +707,8 @@ function KannaSidebarImpl({
               onConfirmDelete={handleConfirmDeleteStack}
               onCancelDelete={clearStackDeleteConfirm}
             />
+
+            {railView === "projects" ? <>
 
             {starredProjectGroupsWithoutStackChats.length > 0 && (
               <LocalProjectsSection
@@ -843,12 +724,18 @@ function KannaSidebarImpl({
               heading="Projects"
               onReorderGroups={onReorderProjectGroups}
             />
-          </div>
+            </> : null}
         </div>
+
+        <RailToolbar
+          canSelect={allSidebarGroupKeys.length > 0}
+          isSelecting={isSelecting}
+          onToggleSelecting={isSelecting ? stopSelecting : startSelecting}
+        />
 
         {isSelecting && (
           <SidebarBulkActionBar
-            selectedCount={selectedChatIds.size}
+            selectedCount={shownSelectedChatIds.length}
             visibleChatCount={visibleChats.length}
             onSelectAll={handleSelectAll}
             onArchive={handleBulkArchive}
@@ -857,28 +744,24 @@ function KannaSidebarImpl({
         )}
 
         <SidebarUtilityNav
-          activeChatId={activeChatId}
           onClose={onClose}
           connectionStatus={connectionStatus}
-          pluginItems={pluginSidebarItems}
         />
 
         <div
           role="separator"
           aria-orientation="vertical"
           aria-label="Resize sidebar"
+          aria-valuenow={sidebarWidth}
+          aria-valuemin={MIN_SIDEBAR_WIDTH}
+          aria-valuemax={MAX_SIDEBAR_WIDTH}
           tabIndex={0}
-          className={cn(
-            "hidden md:block absolute -right-1 top-3 bottom-3 z-20 w-2 cursor-col-resize rounded-full",
-            "focus-visible:outline-none"
-          )}
+          className="absolute -right-1 top-3 bottom-3 z-20 hidden w-2 cursor-col-resize rounded-full focus-visible:outline-none rail:block"
           onPointerDown={handleResizeStart}
-          onDoubleClick={() => {
-            setSidebarWidthAndPersist(DEFAULT_SIDEBAR_WIDTH)
-          }}
+          onDoubleClick={resetSidebarWidth}
           onKeyDown={handleResizeKeyDown}
         />
-      </div>
+      </aside>
       </FocusScope>
 
       <ArchivedChatsDialog
@@ -898,7 +781,11 @@ function KannaSidebarImpl({
         />
       ) : null}
 
-      {open ? <div className="fixed inset-0 bg-overlay/40 z-40 md:hidden" onClick={onClose} /> : null}
+      <div
+        aria-hidden
+        className={cn("kanna-drawer-scrim fixed inset-0 z-40 bg-scrim rail:hidden", open ? "block" : "hidden pointer-events-none")}
+        onClick={onClose}
+      />
     </>
   )
 }

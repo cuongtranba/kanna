@@ -45,12 +45,28 @@ export function formatKeybindingInput(bindings: string[] | undefined) {
   return (bindings ?? []).join(", ")
 }
 
-export function parseKeybindingInput(value: string) {
-  return value
+const PRESSABLE_KEY = /^(?:[^\s+]|[a-z][a-z0-9]*)$/
+
+const DIGIT_PREFIX_ACTIONS: ReadonlySet<KeybindingAction> = new Set<KeybindingAction>(["jumpToSidebarChat", "jumpToPaneTab"])
+
+function isPressableBinding(binding: string, action: KeybindingAction): boolean {
+  const { modifiers, keys } = readBinding(binding)
+  const [key] = keys
+  if (key === undefined) return DIGIT_PREFIX_ACTIONS.has(action) && (modifiers.ctrl || modifiers.meta || modifiers.alt || modifiers.shift)
+  return keys.length === 1 && key.split(/\s+/).every((step) => PRESSABLE_KEY.test(step))
+}
+
+export function parseKeybindingInput(value: string, action: KeybindingAction) {
+  const bindings = value
     .split(",")
     .map((binding) => binding.trim())
     .map((binding) => binding.toLowerCase())
     .filter(Boolean)
+  const unpressable = bindings.find((binding) => !isPressableBinding(binding, action))
+  if (unpressable !== undefined) {
+    throw new Error(`"${unpressable}" is not a shortcut that can be pressed. Join one key to its modifiers with +, like cmd+shift+j.`)
+  }
+  return bindings
 }
 
 type Modifier = "ctrl" | "meta" | "alt" | "shift"
@@ -150,6 +166,46 @@ export function resolveBoundCommand<Command>(
     return command
   }
   return null
+}
+
+export const KEY_SEQUENCE_WINDOW_MS = 1000
+
+const MODIFIER_KEY_NAMES: ReadonlySet<string> = new Set(["shift", "control", "alt", "meta"])
+
+export interface KeySequenceProgress {
+  candidates: readonly string[]
+  matchedSteps: number
+  atMs: number
+}
+
+export interface KeySequenceStep {
+  progress: KeySequenceProgress | null
+  completed: boolean
+}
+
+const NO_SEQUENCE: KeySequenceStep = { progress: null, completed: false }
+
+function bindingSteps(binding: string): string[] {
+  return binding.trim().split(/\s+/).filter(Boolean)
+}
+
+function advanceCandidates(candidates: readonly string[], matchedSteps: number, event: KeyboardEvent): KeySequenceStep | null {
+  const advanced = candidates.filter((binding) => {
+    const step = bindingSteps(binding)[matchedSteps]
+    return step !== undefined && bindingMatchesEvent(step, event)
+  })
+  if (advanced.length === 0) return null
+  const stepsDone = matchedSteps + 1
+  if (advanced.some((binding) => bindingSteps(binding).length === stepsDone)) return { progress: null, completed: true }
+  return { progress: { candidates: advanced, matchedSteps: stepsDone, atMs: event.timeStamp }, completed: false }
+}
+
+export function advanceKeySequence(bindings: readonly string[], progress: KeySequenceProgress | null, event: KeyboardEvent): KeySequenceStep {
+  if (MODIFIER_KEY_NAMES.has(event.key.toLowerCase())) return { progress, completed: false }
+  const continued = progress !== null && event.timeStamp - progress.atMs <= KEY_SEQUENCE_WINDOW_MS
+    ? advanceCandidates(progress.candidates, progress.matchedSteps, event)
+    : null
+  return continued ?? advanceCandidates(bindings, 0, event) ?? NO_SEQUENCE
 }
 
 export function getBindingsForAction(

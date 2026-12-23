@@ -161,3 +161,72 @@ A hung credential prompt otherwise eats the whole test timeout.
 `bun run test:e2e` (Playwright, real Chrome) is deliberately **not** wired into
 CI — it needs a real browser, not the happy-dom that the Vitest suite runs against.
 Run it on demand.
+
+`bootKanna` in `e2e/boot.ts` never runs a real agent. Each boot gets a fresh home
+under the system temp directory that only the harness may delete, and an environment
+built from an allowlist (`PATH`, locale, `TMPDIR`, `TERM`, `SHELL`), so inherited API
+keys, `CLAUDE_*` and `CODEX_*` settings never reach the server. `agent: "fixture"`
+points Claude at the fake CLI in `e2e/fixture-agent/`. Without it, Claude and the
+`claude`, `codex`, `agy` and `gh` commands on `PATH` resolve to a stub that logs the attempt
+and exits. The server never reaches the network: `e2e/fixture-network/egress-guard.ts` is
+preloaded into it, answers the GitHub release feed from `release-feed.json` and refuses
+every other non-loopback `fetch` (analytics, the npm update check, the OpenRouter model
+list), recording each in `boot.egressLog`. Proxy variables point child processes, and
+the Playwright browser, at a closed local port. Use `boot.restart({ seed })` to boot again on the same home. Unknown options,
+server flags other than `--password`, and missing fixture executables stop the boot before
+anything starts.
+
+## Visual regression tests
+
+`e2e/visual/` holds a pixel-exact suite on Vitest Browser Mode with the Playwright provider
+and headless Chromium. Its files end in `.vrt.test.ts`, which the unit run in
+`vite.config.ts` excludes, so `bun run test` never starts a browser. Like `test:e2e`, it
+is not wired into CI.
+
+```bash
+bunx playwright install chromium     # once per machine
+bun run test:visual                  # build, run the layout probe tests, then compare against the reviewed baselines
+bun run test:visual:update           # build, then rewrite every baseline; review each PNG before committing
+KANNA_REFERENCE_HTML=/path/to/reference.html bun run test:visual:parity
+```
+
+- **What it renders.** `global-setup.ts` boots the production build (`dist/client`) on a real
+  server on port 3297, with the same isolation as `bootKanna`: an owned temp home, the env
+  allowlist, the egress guard and the fixture agent. It then seeds four projects, a worktree,
+  cron jobs and live fixture turns through the app's own commands and UI. Each test mounts the
+  app in an iframe sized exactly to the case's viewport.
+- **What is pinned.** Device pixel ratio 1, light theme, `en-US`, UTC, and a fixed browser
+  clock. The server clock is frozen at fixed instants while the fixture is seeded
+  (`server-clock.mjs`, preloaded), so relative times and the header timer are the same on
+  every run. Before each capture the suite waits for `document.fonts.ready`, for every finite
+  animation to finish and for the drawer spring to settle.
+- **What it checks.** The matrix in `matrix.ts` covers 390×844, both sides of the 580, 650,
+  768, 800 and 1000 px breakpoints, 1024×768, 1440×900 and 1920×1080, for Home, session detail, the
+  drawer (≤ 800 px) and the Inspector (> 800 px). Each case asserts the viewport size and DPR,
+  that there is no horizontal overflow, that no control is off-screen, clipped or covered, and
+  that no text or icon overlaps another.
+  It then compares pixels with `threshold: 0`, `includeAA: true` and zero allowed mismatched
+  pixels, with no masks.
+- **The layout probe is tested on its own DOM.** `layout-probe.ts` decides "covered" by hit
+  testing five points of each control; a label only excuses the control it labels, so two
+  unlabelled controls never excuse each other. "Clipped" walks every ancestor per axis and
+  accepts content that is only scrolled out of a scroll container's range. The `layout`
+  project (`e2e/visual/layout/`) mounts real DOM for each of these rules, so a probe that
+  stops seeing a defect fails there before it lets a screenshot through.
+- **Overlay scrollbars are a precondition.** With classic scrollbars, `scrollbar-gutter: stable`
+  reserves the scrollbar width and shifts the Inspector, even though headless Chromium hides
+  the bar. On macOS the suite starts the headless shell through `overlay-scrollbars.sh`, which
+  asks for overlay scrollbars for that process only and leaves the system setting alone. Each
+  capture still measures the scrollbar and the stable gutter first, and stops with an error
+  instead of reporting a pixel diff when either is wider than zero.
+- **Baselines are reviewed, never implied.** `test:visual` passes `--update=none`, so a
+  missing baseline fails and nothing is written. Only `test:visual:update` writes baselines.
+  Baselines are named per platform (`*-chromium-darwin.png`); another OS needs its own,
+  reviewed set.
+- **Parity is separate from regression.** The `parity` project captures the reference
+  prototype (its SHA-256 is checked against `REFERENCE_SHA256`) in the same iframe, then
+  compares the app against that capture. It measures how far the app is from the design. A
+  passing regression run only says nothing changed since the baselines were reviewed.
+- **Debugging.** Actual and diff PNGs go to `e2e/.output/visual/<test file>/`; the failure
+  message names both. To run one case, add `-t "detail at 800x800"` to the `vp test run`
+  command that the script runs.

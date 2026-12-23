@@ -22,7 +22,7 @@ export function createMemoryWebhookStore(): WebhookStorePort & { saved: StoredWe
 }
 
 export async function createWebhookHarness(options: { enabled?: boolean; now?: () => number; tapStore?: boolean } = {}) {
-  const store = new EventStore("/virtual-webhooks", new InMemoryStorageBackend())
+  const store = new EventStore("/virtual-webhooks", new InMemoryStorageBackend(), undefined, () => null)
   await store.initialize()
   const project = await store.openProject("/tmp/webhook-project", "Webhook Project")
   const chat = await store.createChat(project.id)

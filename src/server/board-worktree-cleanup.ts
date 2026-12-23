@@ -1,3 +1,4 @@
+import { toError } from "#shared/errors.ts"
 import type { WorktreeCleanupOutcome } from "#shared/commands/results/board.ts"
 
 import { BoardStoreError } from "#server/board-store.ts"
@@ -50,7 +51,8 @@ async function locate(deps: WorktreeCleanupDeps, cardId: string): Promise<Resolv
   if (!project) return null
 
   const column = deps.registry.listColumns(board.id).find((entry) => entry.id === detail.card.columnId)
-  const worktrees = await deps.listWorktrees(project.localPath)
+  const worktrees = await deps.listWorktrees(project.localPath).catch(toError)
+  if (worktrees instanceof Error) return null
   const worktreePath = pendingCleanupWorktree({
     columnSemantic: column?.semantic ?? null,
     links: detail.links,

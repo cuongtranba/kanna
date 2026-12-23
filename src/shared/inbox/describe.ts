@@ -1,5 +1,6 @@
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { BUS_SUBJECT_PREFIX } from "#shared/service-bus/envelope.ts"
 import { namedBusSubject } from "#shared/service-bus/subjects.ts"
 import { HARNESS_PROBLEM_KIND_LABELS, isHarnessProblemKind } from "#shared/harness-problem.ts"
 import { INBOX_MESSAGE_TEXT_MAX_CHARS, INBOX_PREVIEW_MAX_CHARS } from "#shared/inbox/types.ts"
@@ -33,6 +34,8 @@ const FIXED_TITLES: Readonly<Record<string, string>> = {
   [namedBusSubject("loopArmed")]: "Loop armed",
   [namedBusSubject("loopDisarmed")]: "Loop disarmed",
   [namedBusSubject("harnessProblemRetried")]: "Problem retried",
+  [namedBusSubject("queueEnqueued")]: "Message queued",
+  [namedBusSubject("queueRemoved")]: "Queued message removed",
 }
 
 const PREVIEW_KEYS: readonly string[] = ["error", "title", "name", "content", "message", "instruction", "reason"]
@@ -50,16 +53,24 @@ function harnessProblemSummary(payload: JsonValue): string | null {
   return isJsonObject(payload) && typeof payload.summary === "string" ? payload.summary : null
 }
 
-function titleFor(envelope: BusEnvelope): string {
-  const fixed = FIXED_TITLES[envelope.subject]
+export function readableEventTitle(subject: string): string {
+  const fixed = FIXED_TITLES[subject]
   if (fixed !== undefined) return fixed
+  const suffix = subject.startsWith(`${BUS_SUBJECT_PREFIX}.`) ? subject.slice(BUS_SUBJECT_PREFIX.length + 1) : subject
+  const words = suffix.split(/[._\s]+/).flatMap((part) => part.split(/(?=[A-Z])/)).filter((word) => word.length > 0).map((word) => word.toLowerCase())
+  if (words.length === 0) return subject
+  const sentence = words.join(" ")
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1)
+}
+
+function titleFor(envelope: BusEnvelope): string {
   if (envelope.subject === HARNESS_PROBLEM) return harnessProblemTitle(envelope.payload)
   if (envelope.subject === CRON_RUN_OUTCOME || envelope.subject === LOOP_RUN_OUTCOME) {
     const family = envelope.subject === CRON_RUN_OUTCOME ? "Cron run" : "Loop run"
     const ok = outcomeOk(envelope.payload)
     return ok === null ? family : `${family} ${ok ? "ok" : "failed"}`
   }
-  return envelope.subject
+  return readableEventTitle(envelope.subject)
 }
 
 function truncate(text: string): string {
@@ -83,7 +94,7 @@ function fullTextOf(payload: JsonValue): string {
 
 export function describeEnvelope(envelope: BusEnvelope): { title: string; preview: string } {
   const keyed = envelope.subject === HARNESS_PROBLEM ? harnessProblemSummary(envelope.payload) : keyedText(envelope.payload)
-  return { title: titleFor(envelope), preview: keyed === null ? envelope.subject : truncate(keyed) }
+  return { title: titleFor(envelope), preview: keyed === null ? "" : truncate(keyed) }
 }
 
 export function describeMessageText(payload: JsonValue): { preview: string; text?: string } {

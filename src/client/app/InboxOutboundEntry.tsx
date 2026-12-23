@@ -4,7 +4,7 @@ import type { InboxOutboundMessage, InboxThread } from "#shared/inbox/types.ts"
 import { Button } from "#client/components/ui/button.tsx"
 import { StateMarkLabel } from "#client/components/ui/state-mark.tsx"
 import { HoverHint } from "#client/components/ui/truncated-text.tsx"
-import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
+import { sendCommandWithFeedback, surfaceErrorIn } from "#client/lib/commandFeedback.ts"
 import { formatStartedClock } from "#client/lib/formatters.ts"
 import { outboundAuthorLabel, outboundProvenanceHint } from "#client/lib/inboxAutonomy.ts"
 import { outboundStatusDisplay } from "#client/lib/inboxPresentation.ts"
@@ -26,6 +26,7 @@ function AuthorLabel({ outbound }: { outbound: InboxOutboundMessage }) {
 export function InboxOutboundEntry({ thread, outbound }: Props) {
   const socket = useOptionalKannaSocket()
   const confirming = useInboxStore((state) => state.retryConfirming[outbound.id] === true)
+  const retryError = useInboxStore((state) => state.retryErrors[outbound.id] ?? null)
   const retryKey = pendingActionKey("inbox.retrySend", outbound.id)
   const retrying = usePendingAction(retryKey)
   const display = outboundStatusDisplay(outbound)
@@ -35,15 +36,18 @@ export function InboxOutboundEntry({ thread, outbound }: Props) {
 
   const sendAgain = useCallback(
     (confirmDuplicate: boolean) => {
-      runPendingAction(retryKey, async () => {
-        await sendCommandWithFeedback(socket, {
-          type: "inbox.retrySend",
-          threadId,
-          outboundId: outbound.id,
-          ...(confirmDuplicate ? { confirmDuplicate: true } : {}),
-        })
-        useInboxStore.getState().dismissRetryConfirm(outbound.id)
-      })
+      const settle = (error: string | null) => useInboxStore.getState().settleRetry(outbound.id, error)
+      runPendingAction(retryKey, () =>
+        surfaceErrorIn(settle, async () => {
+          await sendCommandWithFeedback(socket, {
+            type: "inbox.retrySend",
+            threadId,
+            outboundId: outbound.id,
+            ...(confirmDuplicate ? { confirmDuplicate: true } : {}),
+          })
+          useInboxStore.getState().dismissRetryConfirm(outbound.id)
+        }),
+      )
     },
     [outbound.id, retryKey, socket, threadId],
   )
@@ -72,6 +76,11 @@ export function InboxOutboundEntry({ thread, outbound }: Props) {
             </Button>
           ) : null}
         </div>
+        {retryError === null ? null : (
+          <p role="alert" className="mt-1 px-1 text-right text-xs break-words text-destructive-text">
+            {retryError}
+          </p>
+        )}
         {confirming ? (
           <div role="alert" className="mt-2 space-y-2 rounded-lg border border-border bg-muted px-3 py-2">
             <p className="text-xs text-foreground">

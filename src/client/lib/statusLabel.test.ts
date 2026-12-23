@@ -11,7 +11,7 @@ describe("statusLabel", () => {
   test("idle → Idle", () => expect(statusLabel("idle")).toBe("Idle"))
   test("starting → Starting", () => expect(statusLabel("starting")).toBe("Starting"))
   test("running → Running", () => expect(statusLabel("running")).toBe("Running"))
-  test("waiting_for_user → Waiting", () => expect(statusLabel("waiting_for_user")).toBe("Waiting"))
+  test("waiting_for_user → Needs you", () => expect(statusLabel("waiting_for_user")).toBe("Needs you"))
   test("failed → Failed", () => expect(statusLabel("failed")).toBe("Failed"))
 })
 

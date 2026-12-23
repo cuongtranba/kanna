@@ -142,6 +142,7 @@ export const chatCommands = defineCommands(
       chatId: z.string().optional().describe("Existing chat to send to. Prefer this when continuing a conversation"),
       projectId: z.string().optional().describe("Project in which to start a new chat when chatId is omitted"),
       clientTraceId: z.string().optional(),
+      clientSendId: z.string().optional().describe("Browser id of this send, recorded on the user prompt or queued message it creates"),
       effort: z.string().optional().describe("Reasoning effort for the turn"),
       ...messageDeliveryShape,
     }),

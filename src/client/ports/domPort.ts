@@ -1,4 +1,10 @@
 
+export interface FocusReturnTarget {
+  readonly element: HTMLElement
+  readonly identity: string | null
+  readonly inDrawer: boolean
+}
+
 export interface DomPort {
   getTitle(): string
   setTitle(title: string): void
@@ -35,6 +41,14 @@ export interface DomPort {
   addServiceWorkerMessageListener(handler: (event: MessageEvent) => void): () => void
 
   getActiveElement(): Element | null
+
+  takeInvoker(): FocusReturnTarget | null
+
+  noteDrawerOpened(focusedBefore: Element | null): void
+
+  focusVisibleDrawerOpener(): void
+
+  returnFocus(preferred: ReadonlyArray<FocusReturnTarget | HTMLElement | null | undefined>): boolean
 
   getSelection(): Selection | null
 

@@ -14,7 +14,7 @@ describe("shared interaction design contract", () => {
       expect(button?.className).toContain("active:scale-[0.955]")
       expect(button?.className).toContain("motion-reduce:active:scale-100")
       expect(button?.className).toContain("disabled:active:scale-100")
-      expect(button?.className).toContain("rounded-md")
+      expect(button?.className).toContain("rounded-[9px]")
       expect(button?.className).toContain("max-md:min-h-11")
     } finally {
       await rendered.cleanup()
@@ -67,7 +67,9 @@ describe("shared interaction design contract", () => {
     )
     try {
       const close = [...document.querySelectorAll("button")].find((button) => button.textContent === "Close")
-      expect(close?.className).toContain("h-11 w-11")
+      expect(close?.className).toContain("max-md:after:h-11")
+      expect(close?.className).toContain("max-md:after:min-w-11")
+      expect(document.querySelector(".kanna-dialog-content")?.className).toContain("rounded-[18px]")
     } finally {
       await rendered.cleanup()
     }

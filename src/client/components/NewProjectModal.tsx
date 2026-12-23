@@ -2,25 +2,36 @@ import { useEffect, useRef } from "react"
 import { DEFAULT_NEW_PROJECT_ROOT } from "#shared/branding.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import { timerAdapter } from "#client/adapters/timer.adapter.ts"
+import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
 import { Button } from "#client/components/ui/button.tsx"
 import {
   Dialog,
   DialogContent,
   DialogBody,
+  DialogDescription,
   DialogTitle,
-  DialogFooter,
+  DialogTitleRow,
 } from "#client/components/ui/dialog.tsx"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { Input } from "#client/components/ui/input.tsx"
-import { SegmentedControl } from "#client/components/ui/segmented-control.tsx"
 import {
   useNewProjectModalStore,
   useNewProjectTab,
   useNewProjectName,
   useNewProjectExistingPath,
+  useNewProjectSubmitRefused,
   type NewProjectModalTab,
 } from "#client/stores/newProjectModalStore.ts"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
+import { cn } from "#client/lib/utils.ts"
 import type { ProjectRequest } from "#client/lib/projectRequest.ts"
+
+const SUBMIT_REFUSAL: Record<NewProjectModalTab, string> = {
+  new: "Name the project with at least one letter or number.",
+  existing: "Enter the path of the folder to add.",
+}
+
+export const NEW_PROJECT_FOCUS_IDENTITY = "new-project"
 
 export interface NewProjectModalPorts {
   timer?: TimerPort
@@ -47,6 +58,8 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
   const tab = useNewProjectTab()
   const name = useNewProjectName()
   const existingPath = useNewProjectExistingPath()
+  const submitRefused = useNewProjectSubmitRefused()
+  const refuseSubmit = useNewProjectModalStore((state) => state.refuseSubmit)
   const setTab = useNewProjectModalStore((state) => state.setTab)
   const setName = useNewProjectModalStore((state) => state.setName)
   const setExistingPath = useNewProjectModalStore((state) => state.setExistingPath)
@@ -77,7 +90,12 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
   const canSubmit = tab === "new" ? Boolean(kebab) : Boolean(trimmedExisting)
 
   const handleSubmit = () => {
-    if (!canSubmit) return
+    if (!canSubmit) {
+      refuseSubmit()
+      if (tab === "new") inputRef.current?.focus()
+      else existingInputRef.current?.focus()
+      return
+    }
     if (tab === "new") {
       onConfirm({ mode: "new", localPath: newPath, title: name.trim() })
     } else {
@@ -89,23 +107,26 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="sm">
-        <DialogBody className="space-y-4">
-          <DialogTitle>Add Project</DialogTitle>
+      <DialogContent backdropBlur="dim-layer" size="md" focusIdentity={NEW_PROJECT_FOCUS_IDENTITY}>
+        <DialogBody>
+          <DialogTitleRow>
+            <DialogTitle>New project</DialogTitle>
+          </DialogTitleRow>
 
-          <SegmentedControl
-            value={tab}
-            onValueChange={setTab}
-            options={[
-              { value: "new" satisfies NewProjectModalTab, label: "New Folder" },
-              { value: "existing" satisfies NewProjectModalTab, label: "Existing Path" },
-            ]}
-            className="w-full mb-2"
-            optionClassName="flex-1 justify-center"
-          />
+          <DialogDescription className="my-[14px] leading-[1.65]">
+            {tab === "new" ? `Creates a new folder in ${DEFAULT_NEW_PROJECT_ROOT}. ` : "Adds a folder that is already on this computer. "}
+            <button
+              type="button"
+              onClick={() => setTab(tab === "new" ? "existing" : "new")}
+              className="rounded-[4px] text-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              {tab === "new" ? "Use an existing folder" : "Create a new folder instead"}
+            </button>
+          </DialogDescription>
 
           {tab === "new" ? (
-            <div className="space-y-2">
+            <label className="flex flex-col gap-3 text-sm leading-[1.45] text-foreground">
+              Project name
               <Input
                 ref={inputRef}
                 type="text"
@@ -115,16 +136,19 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
                   if (e.key === "Enter") handleSubmit()
                   if (e.key === "Escape") onOpenChange(false)
                 }}
-                placeholder="Project name"
+                placeholder="my-project"
+                aria-invalid={submitRefused || undefined}
+                aria-describedby={submitRefused ? "new-project-refusal" : undefined}
               />
               {newPath && (
-                <p className="text-xs text-muted-foreground font-mono">
+                <span className="text-xs text-muted-foreground font-mono">
                   {newPath}
-                </p>
+                </span>
               )}
-            </div>
+            </label>
           ) : (
-            <div className="space-y-2">
+            <label className="flex flex-col gap-3 text-sm leading-[1.45] text-foreground">
+              Folder path
               <Input
                 ref={existingInputRef}
                 type="text"
@@ -135,26 +159,22 @@ export function NewProjectModal({ open, onOpenChange, onConfirm, ports = {} }: P
                   if (e.key === "Escape") onOpenChange(false)
                 }}
                 placeholder="~/Projects/my-app"
+                aria-invalid={submitRefused || undefined}
+                aria-describedby={submitRefused ? "new-project-refusal" : undefined}
               />
-              <p className="text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 The folder will be created if it doesn't exist.
-              </p>
-            </div>
+              </span>
+            </label>
           )}
+          <small id="new-project-refusal" role="alert" className="block text-sm text-destructive-text empty:hidden">
+            {submitRefused ? SUBMIT_REFUSAL[tab] : ""}
+          </small>
         </DialogBody>
-        <DialogFooter>
-          <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={handleSubmit}
-            disabled={!canSubmit}
-          >
-            Create
-          </Button>
-        </DialogFooter>
+        <Button className={cn(TOUCH_HIT_AREA, "h-auto w-full justify-start leading-[1.45] max-md:min-h-0")} onClick={handleSubmit}>
+          <WorkspaceIcon name="plus" />
+          Create project
+        </Button>
       </DialogContent>
     </Dialog>
   )

@@ -55,10 +55,9 @@ const ResizableHandle = ({
       withHandle && HAIRLINE_COLOR,
       className
     )}
+    aria-label={orientation === "vertical" ? "Resize rows" : "Resize columns"}
     {...props}
-  >
-    <span className="sr-only">{orientation === "vertical" ? "Resize rows" : "Resize columns"}</span>
-  </Separator>
+  />
 )
 
 export { ResizableHandle, ResizablePanel, ResizablePanelGroup }

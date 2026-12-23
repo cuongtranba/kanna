@@ -13,13 +13,13 @@ import type { CompactionTrigger } from "#shared/transcript-types.ts"
 import { createKannaMcpServer, type KannaMcpArgs } from "#server/kanna-mcp.ts"
 import { KANNA_MCP_SERVER_NAME } from "#shared/tools.ts"
 import { isBypassPermissionsAllowed } from "#server/claude-bypass-permissions.adapter.ts"
-import { homedir } from "node:os"
 import type { UUID } from "node:crypto"
 import type { McpServerConfig } from "#shared/types.ts"
 import { KANNA_SYSTEM_PROMPT_BASE } from "#shared/kanna-system-prompt.ts"
 import {
   buildCanUseTool,
   buildClaudeEnv,
+  configuredClaudeExecutable,
   LOOP_BLOCKED_NATIVE_TOOLS,
   LOOP_BLOCKED_TOOL_MESSAGE,
 } from "#server/claude-spawn-helpers.ts"
@@ -289,7 +289,7 @@ export async function startClaudeSession(
         append: args.systemPromptAppend ?? KANNA_SYSTEM_PROMPT_BASE,
       },
       settingSources: ["user", "project", "local"],
-      pathToClaudeCodeExecutable: process.env.CLAUDE_EXECUTABLE?.replace(/^~(?=\/|$)/, homedir()) || undefined,
+      pathToClaudeCodeExecutable: configuredClaudeExecutable(process.env),
       env: withStartupFailureResults(
         withAdditionalDirectoryMemory(
           withChatTaskList(

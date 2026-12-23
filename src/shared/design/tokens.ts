@@ -1,4 +1,4 @@
-import { parseOklchColor, type Oklch } from "#shared/design/contrast.ts"
+import { parseCssColor, type Oklch } from "#shared/design/contrast.ts"
 
 export type Theme = "light" | "dark"
 export type TokenMap = Record<string, Oklch>
@@ -13,8 +13,8 @@ function parseBlock(block: string): Map<string, string> {
   return raw
 }
 
-function parseOklch(value: string): Oklch | null {
-  const parsed = parseOklchColor(value)
+function parseColor(value: string): Oklch | null {
+  const parsed = parseCssColor(value)
   return parsed === null ? null : { l: parsed.l, c: parsed.c, h: parsed.h }
 }
 
@@ -23,7 +23,7 @@ function resolve(name: string, raw: Map<string, string>, visited = new Set<strin
   visited.add(name)
   const value = raw.get(name)
   if (!value) return null
-  const direct = parseOklch(value)
+  const direct = parseColor(value)
   if (direct) return direct
   const varMatch = /^var\(--([a-z0-9-]+)\)$/.exec(value)
   if (varMatch) return resolve(varMatch[1], raw, visited)

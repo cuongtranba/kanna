@@ -5,6 +5,7 @@ import {
   formatPercentage,
 } from "#client/lib/contextWindow.ts"
 import { cn } from "#client/lib/utils.ts"
+import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
 import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
 
 interface SessionTokenPillProps {
@@ -21,37 +22,29 @@ export function SessionTokenPill({ totals, className }: SessionTokenPillProps) {
 
   const hasCost = totals.costUsd > 0
   const costLabel = hasCost ? formatCostUsd(totals.costUsd) : null
+  const total = formatContextWindowTokens(totals.inputTokens + totals.outputTokens)
+  const details = [
+    `${formatContextWindowTokens(totals.inputTokens)} in`,
+    `${formatContextWindowTokens(totals.outputTokens)} out`,
+    ...(cacheLabel === null ? [] : [`${cacheLabel} cache`]),
+    ...(costLabel === null ? [] : [costLabel]),
+  ].join(", ")
 
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={buildAriaLabel(totals, cacheLabel, costLabel)}
           className={cn(
-            "inline-flex min-h-[36px] cursor-pointer touch-manipulation items-center gap-1.5 rounded-md bg-muted/30 px-2.5 py-1.5 text-xs tabular-nums text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            TOUCH_HIT_AREA,
+            "inline-flex min-h-9 shrink-0 cursor-pointer touch-manipulation items-center gap-1 whitespace-nowrap rounded-[9px] px-2 text-13 tabular-nums text-footer-text transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             className,
           )}
         >
-          <Stat label="in" value={formatContextWindowTokens(totals.inputTokens)} />
-          <Separator />
-          <Stat label="out" value={formatContextWindowTokens(totals.outputTokens)} />
-          {cacheLabel !== null
-            ? (
-              <>
-                <Separator />
-                <Stat label="cache" value={cacheLabel} />
-              </>
-            )
-            : null}
-          {costLabel !== null
-            ? (
-              <>
-                <Separator />
-                <span className="tabular-nums">{costLabel}</span>
-              </>
-            )
-            : null}
+          <span className="sr-only">Session tokens: </span>
+          <span className="font-medium text-foreground">{total}</span>{" "}
+          <span>tokens</span>
+          <span className="sr-only"> ({details})</span>
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" align="center" className="w-max max-w-none px-3 py-2">
@@ -71,18 +64,7 @@ export function SessionTokenPill({ totals, className }: SessionTokenPillProps) {
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <span className="inline-flex items-baseline gap-1 tabular-nums">
-      <span className="font-medium text-foreground">{value}</span>
-      <span>{label}</span>
-    </span>
-  )
-}
 
-function Separator() {
-  return <span aria-hidden="true" className="text-muted-foreground/50">·</span>
-}
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -91,19 +73,4 @@ function Row({ label, value }: { label: string; value: string }) {
       <span className="font-medium tabular-nums text-foreground">{value}</span>
     </div>
   )
-}
-
-function buildAriaLabel(
-  totals: SessionTotals,
-  cacheLabel: string | null,
-  costLabel: string | null,
-): string {
-  const parts = [
-    `Input ${formatContextWindowTokens(totals.inputTokens)}`,
-    `Output ${formatContextWindowTokens(totals.outputTokens)}`,
-    `Cache ${formatContextWindowTokens(totals.cachedTokens)}`,
-  ]
-  if (cacheLabel !== null) parts.push(`hit ${cacheLabel}`)
-  if (costLabel !== null) parts.push(`cost ${costLabel}`)
-  return `Session tokens: ${parts.join(", ")}`
 }

@@ -4,7 +4,7 @@ import type { HydratedToolCall, HydratedTranscriptMessage, AutoContinueSchedule 
 import { UserMessage } from "#client/components/messages/UserMessage.tsx"
 import { RawJsonMessage } from "#client/components/messages/RawJsonMessage.tsx"
 import { SystemMessage } from "#client/components/messages/SystemMessage.tsx"
-import { AccountInfoMessage } from "#client/components/messages/AccountInfoMessage.tsx"
+import { AccountInfoMessage, hasAccountDetails } from "#client/components/messages/AccountInfoMessage.tsx"
 import { CronArmedMessage } from "#client/components/messages/CronArmedMessage.tsx"
 import { CronCommandErrorMessage } from "#client/components/messages/CronCommandErrorMessage.tsx"
 import { CronJobChangeMessage } from "#client/components/messages/CronJobChangeMessage.tsx"
@@ -13,6 +13,7 @@ import { CronRunMessage } from "#client/components/messages/CronRunMessage.tsx"
 import { DeliveryMessage } from "#client/components/messages/DeliveryMessage.tsx"
 import { CronRunSkippedMessage } from "#client/components/messages/CronRunSkippedMessage.tsx"
 import { TextMessage } from "#client/components/messages/TextMessage.tsx"
+import { JUMP_TARGET_CLASS } from "#client/components/messages/shared.tsx"
 import { ThinkingMessage } from "#client/components/messages/ThinkingMessage.tsx"
 import { ApiErrorMessage } from "#client/components/messages/ApiErrorMessage.tsx"
 import { PolicyRefusalMessage } from "#client/components/messages/PolicyRefusalMessage.tsx"
@@ -39,7 +40,7 @@ import { sameFields } from "#shared/equality.ts"
 import { DELEGATE_SUBAGENT_TOOL_NAME } from "#client/app/subagent-run-placement.ts"
 import { PREVIEW_FILE_TOOL_NAME } from "#shared/tools.ts"
 import { useTranscriptActions, type TranscriptActionsContextValue } from "#client/app/transcriptActionsContext.tsx"
-import { SPECIAL_TRANSCRIPT_TOOL_NAMES, type LatestToolIds } from "#client/app/derived.ts"
+import { SPECIAL_TRANSCRIPT_TOOL_NAMES, type CompletedTurn, type LatestToolIds } from "#client/app/derived.ts"
 
 const RESULT_VISIBLE_AFTER_MS = 60_000
 
@@ -64,6 +65,7 @@ export interface ResolvedSingleTranscriptRow {
   localPath?: string
   isLatestAskUserQuestion: boolean
   isLatestExitPlanMode: boolean
+  completedTurn: CompletedTurn | null
 }
 
 export interface ResolvedToolGroupTranscriptRow {
@@ -88,8 +90,15 @@ function isProcessedToolCall(message: HydratedTranscriptMessage): message is Hyd
 
 function isCollapsibleToolCall(message: HydratedTranscriptMessage) {
   if (!isProcessedToolCall(message)) return false
+  if (message.isError) return false
   if (SPECIAL_TOOL_KINDS.has(message.toolKind)) return false
   return !SPECIAL_TOOL_NAMES.has(message.toolName)
+}
+
+export function provenanceToolOf(row: ResolvedTranscriptRow): HydratedToolCall | null {
+  if (row.kind !== "single" || !isProcessedToolCall(row.message) || !isCollapsibleToolCall(row.message)) return null
+  if (row.message.result === undefined) return null
+  return row.message
 }
 
 function isMessageVisible(
@@ -104,12 +113,12 @@ function isMessageVisible(
     case "system_init":
       return messages.findIndex((entry) => entry.kind === "system_init") === index
     case "account_info":
-      return messages.findIndex((entry) => entry.kind === "account_info") === index
+      return messages.findIndex((entry) => entry.kind === "account_info" && hasAccountDetails(entry.accountInfo)) === index
     case "tool":
       return message.toolKind !== "todo_write" || message.id === latestToolIds.todoWrite
     case "result": {
       const adjacentToClear = messages[index - 1]?.kind === "context_cleared" || messages[index + 1]?.kind === "context_cleared"
-      return !adjacentToClear && (!message.success || message.durationMs > RESULT_VISIBLE_AFTER_MS)
+      return !adjacentToClear && (!message.success || message.durationMs > RESULT_VISIBLE_AFTER_MS || message.id === latestToolIds.completedTurn?.resultId)
     }
     case "context_window_updated":
       return false
@@ -184,6 +193,8 @@ function isResolvedTranscriptRowUnchanged(left: ResolvedTranscriptRow, right: Re
       && left.localPath === right.localPath
       && left.isLatestAskUserQuestion === right.isLatestAskUserQuestion
       && left.isLatestExitPlanMode === right.isLatestExitPlanMode
+      && left.completedTurn?.resultId === right.completedTurn?.resultId
+      && left.completedTurn?.changedFiles === right.completedTurn?.changedFiles
       && sameMessage(left.message, right.message)
   }
 
@@ -248,6 +259,7 @@ function pickSingleRowActions(actions: TranscriptActionsContextValue) {
     onAutoContinueReschedule,
     onAutoContinueCancel,
     onRetryFailedTurn,
+    onViewChanges,
     onCronRemove,
     chatId,
   } = actions
@@ -261,6 +273,7 @@ function pickSingleRowActions(actions: TranscriptActionsContextValue) {
     onAutoContinueReschedule,
     onAutoContinueCancel,
     onRetryFailedTurn,
+    onViewChanges,
     onCronRemove,
     chatId,
   }
@@ -274,7 +287,7 @@ interface TranscriptSingleRowProps {
 }
 
 const TranscriptSingleRow = memo(({ row, actions }: TranscriptSingleRowProps) => {
-  const { message, index, isLoading, localPath, isLatestAskUserQuestion, isLatestExitPlanMode } = row
+  const { message, index, isLoading, localPath, isLatestAskUserQuestion, isLatestExitPlanMode, completedTurn } = row
   const {
     onAskUserQuestionSubmit,
     onExitPlanModeConfirm,
@@ -285,6 +298,7 @@ const TranscriptSingleRow = memo(({ row, actions }: TranscriptSingleRowProps) =>
     onAutoContinueReschedule,
     onAutoContinueCancel,
     onRetryFailedTurn,
+    onViewChanges,
     onCronRemove,
     chatId,
   } = actions
@@ -382,7 +396,7 @@ const TranscriptSingleRow = memo(({ row, actions }: TranscriptSingleRowProps) =>
         rendered = <ToolCallMessage key={message.id} message={message} isLoading={isLoading} localPath={localPath} chatId={chatId} />
         break
       case "result":
-        rendered = <ResultMessage key={message.id} message={message} onRetry={onRetryFailedTurn} />
+        rendered = <ResultMessage key={message.id} message={message} onRetry={onRetryFailedTurn} completedTurn={completedTurn} durationVisible={message.durationMs > RESULT_VISIBLE_AFTER_MS} onViewChanges={onViewChanges} />
         break
       case "interrupted":
         rendered = <InterruptedMessage key={message.id} message={message} />
@@ -445,7 +459,8 @@ const TranscriptSingleRow = memo(({ row, actions }: TranscriptSingleRowProps) =>
   return (
     <div
       id={`msg-${message.id}`}
-      className="group relative"
+      className={`group relative ${JUMP_TARGET_CLASS}`}
+      data-message-id={message.id}
       data-index={index}
       {...{ [CHAT_SELECTION_ZONE_ATTRIBUTE]: "" }}
     >
@@ -518,6 +533,7 @@ export function buildResolvedTranscriptRows(
       localPath,
       isLatestAskUserQuestion: item.message.id === latestToolIds.askUserQuestion,
       isLatestExitPlanMode: item.message.id === latestToolIds.exitPlanMode,
+      completedTurn: item.message.id === latestToolIds.completedTurn?.resultId ? latestToolIds.completedTurn : null,
     })
   }
 

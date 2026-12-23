@@ -102,7 +102,7 @@ describe("buildOpenProjectResult", () => {
       projectsById: new Map([["proj-1", existing]]),
       projectIdsByPath: new Map([[existing.localPath, "proj-1"]]),
     }
-    const result = buildOpenProjectResult(state, "/tmp/proj-1", WORKSPACE_HARNESS)
+    const result = buildOpenProjectResult(state, "/tmp/proj-1", WORKSPACE_HARNESS, () => null)
     expect(result.kind).toBe("existing")
     if (result.kind === "existing") {
       expect(result.project).toBe(existing)
@@ -114,7 +114,7 @@ describe("buildOpenProjectResult", () => {
       projectsById: new Map<string, ProjectRecord>(),
       projectIdsByPath: new Map<string, string>(),
     }
-    const result = buildOpenProjectResult(state, "/tmp/new-project", WORKSPACE_HARNESS, "My Project")
+    const result = buildOpenProjectResult(state, "/tmp/new-project", WORKSPACE_HARNESS, () => null, "My Project")
     expect(result.kind).toBe("new")
     if (result.kind === "new") {
       expect(result.event.type).toBe("project_opened")
@@ -127,7 +127,7 @@ describe("buildOpenProjectResult", () => {
       projectsById: new Map<string, ProjectRecord>(),
       projectIdsByPath: new Map<string, string>(),
     }
-    const result = buildOpenProjectResult(state, "/home/user/my-repo", WORKSPACE_HARNESS)
+    const result = buildOpenProjectResult(state, "/home/user/my-repo", WORKSPACE_HARNESS, () => null)
     expect(result.kind).toBe("new")
     if (result.kind === "new") {
       expect(result.event.title).toBe("my-repo")

@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { withCustomProviders } from "#shared/custom-providers.ts"
-import { mergedProviderCatalog, withCodexModels, type OpenRouterModel, type ProviderCatalogEntry } from "#shared/types.ts"
+import { getProviderCatalog, mergedProviderCatalog, withCodexModels, type AgentProvider, type OpenRouterModel, type ProviderCatalogEntry } from "#shared/types.ts"
 import { selectCustomModels, selectCustomProviders, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { selectCodexModels, useCodexModelsStore } from "#client/stores/codexModelsStore.ts"
 import { selectOpenRouterModels, useOpenRouterModelsStore } from "#client/stores/openrouterModelsStore.ts"
@@ -13,6 +13,10 @@ export function useProviderCatalog(): ProviderCatalogEntry[] {
     () => withCustomProviders(mergedProviderCatalog(codexModels, customModels), customProviders),
     [customModels, customProviders, codexModels],
   )
+}
+
+export function catalogWithProvider(providers: readonly ProviderCatalogEntry[], current: AgentProvider): readonly ProviderCatalogEntry[] {
+  return providers.some((entry) => entry.id === current) ? providers : [...providers, getProviderCatalog(current)]
 }
 
 export function useLiveProviderCatalog(providers: ProviderCatalogEntry[]): ProviderCatalogEntry[] {

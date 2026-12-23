@@ -1,5 +1,5 @@
 import { memo, type ReactNode, useCallback, useMemo } from "react"
-import { ChevronRight, GripVertical, MoreHorizontal, SquarePen, Star } from "lucide-react"
+import { ChevronRight, GripVertical, MoreHorizontal, Star } from "lucide-react"
 import {
   DndContext,
   MouseSensor,
@@ -31,6 +31,8 @@ import { APP_NAME } from "#shared/branding.ts"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 import { openContextMenuFromButton } from "#client/lib/openContextMenuFromButton.ts"
 import { cn } from "#client/lib/utils.ts"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { RAIL_BUTTON_CLASS, RAIL_CHIP_CLASS, RAIL_HEADING_CLASS, RAIL_ICON_BUTTON_CLASS, railButtonClass } from "#client/app/rail/railButton.ts"
 import { ProjectSectionMenu } from "#client/components/chat-ui/sidebar/Menus.tsx"
 import { InstructionsDialog } from "#client/components/chat-ui/sidebar/InstructionsDialog.tsx"
 import { HarnessDialog } from "#client/components/chat-ui/sidebar/HarnessDialog.tsx"
@@ -67,6 +69,7 @@ interface Props {
   onToggleStar?: (projectId: string, starred: boolean) => Promise<void>
   onSetInstructions?: (projectId: string, instructions: string) => Promise<void>
   onReorderGroups?: (newOrder: string[]) => Promise<void>
+  projectLabels?: ReadonlyMap<string, string>
   isConnected?: boolean
   startingLocalPath?: string | null
   dom?: DomPort
@@ -106,17 +109,13 @@ function EmptyProjectChatButton({
       type="button"
       disabled={disabled}
       aria-busy={pending || undefined}
-      className={cn(
-        "group flex w-full items-center gap-2 pl-2 pr-1 py-1.5 rounded-md text-left cursor-pointer transition-colors duration-150",
-        "hover:bg-muted/40",
-        disabled && "cursor-not-allowed opacity-50"
-      )}
+      className={railButtonClass(false, cn("text-muted-foreground", disabled && "cursor-not-allowed opacity-50"))}
       onClick={() => onNewLocalChat(localPath)}
     >
-      <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center" aria-hidden>
-        {pending ? <Spinner className="text-muted-foreground" /> : null}
+      <span className="flex size-4 shrink-0 items-center justify-center" aria-hidden>
+        {pending ? <Spinner /> : <WorkspaceIcon name="plus" className="size-4" />}
       </span>
-      <span className="text-sm truncate flex-1 text-muted-foreground italic">
+      <span className="min-w-0 flex-1 truncate">
         New Chat
       </span>
     </button>
@@ -187,11 +186,13 @@ const SortableProjectGroup = memo(({
   onOpenBoards,
   onToggleStar,
   onSetInstructions,
+  projectLabels,
   isConnected,
   startingLocalPath,
   dom,
 }: SortableProjectGroupProps) => {
   const { groupKey, localPath } = group
+  const label = projectLabels?.get(groupKey) ?? fileNameOfPath(localPath)
   const isExpanded = expandedGroups.has(groupKey)
   const isEmptyProject = group.chats.length === 0
   const hasMore = group.olderChats.length > 0
@@ -249,7 +250,7 @@ const SortableProjectGroup = memo(({
     <div
       aria-busy={projectPending || undefined}
       className={cn(
-        "sticky top-0 bg-background dark:bg-card z-10 relative pl-2 pr-2 py-1 flex items-center gap-1 select-none",
+        "group/header sticky top-0 z-10 flex select-none items-center gap-0.5 rounded-[9px] bg-shell pr-1 transition-colors duration-150 hover:bg-hover focus-within:bg-hover motion-reduce:transition-none",
         isDragging && "opacity-50"
       )}
     >
@@ -258,30 +259,31 @@ const SortableProjectGroup = memo(({
         type="button"
         aria-label="Drag to reorder project"
         className={cn(
-          "absolute left-0 top-1/2 -translate-y-1/2 flex size-8 max-md:size-11 items-center justify-center rounded-sm text-muted-foreground/60 cursor-grab active:cursor-grabbing touch-none transition-opacity duration-150",
-          "opacity-0 md:group-hover/section:opacity-100",
+          "absolute left-0 top-1/2 z-10 flex h-8 w-2.5 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-[5px] text-chevron transition-opacity duration-150 active:cursor-grabbing max-rail:h-11 max-rail:w-7 motion-reduce:transition-none",
+          "opacity-0 rail:group-hover/section:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand",
           isDragging && "opacity-100 cursor-grabbing"
         )}
         {...listeners}
         {...attributes}
       >
-        <GripVertical className="size-3" />
+        <GripVertical aria-hidden className="size-3" />
       </button>
       <button
         type="button"
         onClick={() => onToggleSection(groupKey)}
-        className="flex items-center gap-1.5 min-w-0 flex-1 rounded-md py-0.5 text-left hover:bg-muted/30 transition-colors duration-150"
+        aria-expanded={!collapsedSections.has(groupKey)}
+        className={cn(RAIL_BUTTON_CLASS, "min-w-0 flex-1 font-[550] text-rail-text-active focus-visible:-outline-offset-2")}
       >
         <ChevronRight
           className={cn(
-            "size-3.5 shrink-0 text-muted-foreground transition-transform duration-[var(--motion-quick)] motion-reduce:transition-none",
+            "size-4 shrink-0 text-chevron transition-transform duration-[var(--motion-quick)] motion-reduce:transition-none",
             !collapsedSections.has(groupKey) && "rotate-90"
           )}
         />
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className="truncate min-w-0 text-13 font-semibold text-foreground/80">
-              {fileNameOfPath(localPath)}
+            <span className="min-w-0 truncate">
+              {label}
             </span>
           </TooltipTrigger>
           <TooltipContent side="right" sideOffset={4}>
@@ -290,12 +292,12 @@ const SortableProjectGroup = memo(({
         </Tooltip>
       </button>
       {group.starredAt !== undefined && (
-        <Star className="size-3 shrink-0 fill-amber-400 text-amber-400" aria-label="Starred" />
+        <Star className="size-3.5 shrink-0 fill-current text-status-waiting" aria-label="Starred" />
       )}
       {(hasProjectMenu || onNewLocalChat) && (
         <div className={cn(
-          "flex items-center gap-px opacity-100 md:group-hover/section:opacity-100 transition-opacity duration-150",
-          projectPending || newChatPending ? "md:opacity-100" : "md:opacity-0",
+          "flex shrink-0 items-center gap-px transition-opacity duration-[var(--motion-quick)] motion-reduce:transition-none rail:group-hover/header:opacity-100 rail:focus-within:opacity-100",
+          projectPending || newChatPending ? "rail:opacity-100" : "rail:opacity-0",
         )}>
           {hasProjectMenu ? (
             <Tooltip>
@@ -315,14 +317,14 @@ const SortableProjectGroup = memo(({
                   onOpenBoards={onOpenBoards ? () => onOpenBoards(groupKey) : undefined}
                 >
                   <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-8 rounded-sm text-muted-foreground hover:text-foreground"
+                    variant="none"
+                    size="none"
+                    className={RAIL_ICON_BUTTON_CLASS}
                     onClick={(event) => openContextMenuFromButton(event, dom)}
                     aria-label="Project options"
                     aria-busy={projectPending || undefined}
                   >
-                    {projectPending ? <Spinner /> : <MoreHorizontal className="size-3.5" />}
+                    {projectPending ? <Spinner /> : <MoreHorizontal aria-hidden strokeWidth={1.7} className="size-4" />}
                   </Button>
                 </ProjectSectionMenu>
               </TooltipTrigger>
@@ -335,12 +337,9 @@ const SortableProjectGroup = memo(({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
-                  variant="ghost"
-                  size="icon"
-                  className={cn(
-                    "size-8 rounded-sm text-muted-foreground hover:text-foreground",
-                    !isConnected && "opacity-50 cursor-not-allowed"
-                  )}
+                  variant="none"
+                  size="none"
+                  className={cn(RAIL_ICON_BUTTON_CLASS, !isConnected && "cursor-not-allowed opacity-50")}
                   disabled={!isConnected}
                   pending={newChatPending}
                   onClick={(event) => {
@@ -349,7 +348,7 @@ const SortableProjectGroup = memo(({
                   }}
                   aria-label="New chat in this project"
                 >
-                  <SquarePen className="size-3.5" />
+                  <WorkspaceIcon name="plus" className="size-4" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="right" sideOffset={4}>
@@ -367,7 +366,7 @@ const SortableProjectGroup = memo(({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "group/section mb-3",
+        "group/section mb-1",
         isDragging && "opacity-50 shadow-lg z-50 relative"
       )}
     >
@@ -377,7 +376,7 @@ const SortableProjectGroup = memo(({
         <InstructionsDialog
           open={instructionsOpen}
           onOpenChange={handleInstructionsOpenChange}
-          title={fileNameOfPath(localPath)}
+          title={label}
           description="Conventions for this project. Every chat that can write it — including a stack chat rooted elsewhere — is told these."
           initialValue={group.instructions ?? ""}
           onSave={handleSaveInstructions}
@@ -388,7 +387,7 @@ const SortableProjectGroup = memo(({
         <HarnessDialog
           open={harnessOpen}
           onOpenChange={handleHarnessOpenChange}
-          title={fileNameOfPath(localPath)}
+          title={label}
           profile={harnessOf(group)}
           onSave={handleSaveHarness}
         />
@@ -396,7 +395,7 @@ const SortableProjectGroup = memo(({
 
       <AnimatePresence initial={false}>
         {!collapsedSections.has(groupKey) && (isEmptyProject ? Boolean(onNewLocalChat) : group.previewChats.length > 0 || hasMore) && (
-          <div key="project-rows" className="flex flex-col gap-px pl-1">
+          <div key="project-rows" className="flex flex-col">
             {isEmptyProject && onNewLocalChat ? (
               <EmptyProjectChatButton
                 localPath={localPath}
@@ -420,7 +419,8 @@ const SortableProjectGroup = memo(({
                 {hasMore && isExpanded ? (
                   <button
                     onClick={() => onToggleExpandedGroup(groupKey)}
-                    className="ml-6 mt-1 self-start px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground rounded-md transition-colors duration-150"
+                    type="button"
+                    className={cn(RAIL_CHIP_CLASS, "ml-[29px] mt-0.5 self-start")}
                   >
                     Show less
                   </button>
@@ -439,7 +439,8 @@ const SortableProjectGroup = memo(({
                 {hasMore && !isExpanded ? (
                   <button
                     onClick={() => onToggleExpandedGroup(groupKey)}
-                    className="ml-6 mt-1 self-start px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground rounded-md transition-colors duration-150"
+                    type="button"
+                    className={cn(RAIL_CHIP_CLASS, "ml-[29px] mt-0.5 self-start")}
                   >
                     Show more
                   </button>
@@ -455,14 +456,14 @@ const SortableProjectGroup = memo(({
 
 function SectionHeading({ label, pending }: { label: string; pending: boolean }) {
   return (
-    <div className="pl-2 pr-2 pt-2 pb-1 flex items-center gap-1" aria-busy={pending || undefined}>
+    <div className={cn(RAIL_HEADING_CLASS, "flex items-center gap-1")} aria-busy={pending || undefined}>
       <span
         data-testid="sidebar-section-heading"
-        className="flex-1 min-w-0 text-xs font-semibold tracking-wide text-muted-foreground"
+        className="min-w-0 flex-1 truncate"
       >
         {label}
       </span>
-      {pending ? <Spinner className="text-muted-foreground" /> : null}
+      {pending ? <Spinner /> : null}
     </div>
   )
 }

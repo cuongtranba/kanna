@@ -11,5 +11,6 @@ export default defineConfig({
   use: {
     channel: "chrome",
     viewport: { width: 2560, height: 1440 },
+    proxy: { server: "http://127.0.0.1:9", bypass: "localhost,127.0.0.1,::1" },
   },
 })

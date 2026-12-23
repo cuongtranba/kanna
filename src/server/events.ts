@@ -45,6 +45,7 @@ export interface ChatRecord {
   planMode: boolean
   sessionTokensByProvider: Partial<Record<AgentProvider, string | null>>
   sourceHash: string | null
+  importedSessionId?: string
   pendingForkSessionToken?: { provider: AgentProvider; token: string } | null
   hasMessages?: boolean
   lastMessageAt?: number
@@ -232,6 +233,7 @@ export type ChatEvent =
       timestamp: number
       chatId: string
       sourceHash: string | null
+      sourceSessionId?: string
     }
   | {
       v: StoreVersion

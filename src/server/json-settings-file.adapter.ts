@@ -1,4 +1,5 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { randomUUID } from "node:crypto"
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { isErrnoException } from "#shared/errors.ts"
 import type { JsonValue } from "#shared/json.ts"
@@ -41,7 +42,28 @@ export async function readJsonSettingsFile<Snapshot>(
   return reader.normalize(parsed)
 }
 
-export async function writeJsonSettingsFile(filePath: string, value: JsonValue): Promise<void> {
+const pendingWrites = new Map<string, Promise<void>>()
+
+async function replaceFile(filePath: string, text: string): Promise<void> {
   await mkdir(path.dirname(filePath), { recursive: true })
-  await writeFile(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8")
+  const tempPath = `${filePath}.${randomUUID()}.tmp`
+  try {
+    await writeFile(tempPath, text, "utf8")
+    await rename(tempPath, filePath)
+  } catch (error) {
+    await rm(tempPath, { force: true })
+    throw error
+  }
+}
+
+export function writeJsonSettingsFile(filePath: string, value: JsonValue): Promise<void> {
+  const target = path.resolve(filePath)
+  const text = `${JSON.stringify(value, null, 2)}\n`
+  const write = (pendingWrites.get(target) ?? Promise.resolve()).then(() => replaceFile(target, text))
+  const settled = write.then(() => undefined, () => undefined)
+  pendingWrites.set(target, settled)
+  void settled.then(() => {
+    if (pendingWrites.get(target) === settled) pendingWrites.delete(target)
+  })
+  return write
 }

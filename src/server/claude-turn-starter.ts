@@ -194,6 +194,7 @@ async function startTurnForChatInner(
         steered: args.steered,
         autoContinue: args.autoContinue,
         ...(args.origin ? { origin: args.origin } : {}),
+        ...(args.clientSendId ? { clientSendId: args.clientSendId } : {}),
         ...(subagentMentions.length > 0 ? { subagentMentions } : {}),
         ...(unknownSubagentMentions.length > 0 ? { unknownSubagentMentions } : {}),
         ...(args.expandedCommand ? { expandedCommand: args.expandedCommand } : {}),

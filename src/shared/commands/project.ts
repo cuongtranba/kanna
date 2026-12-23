@@ -130,6 +130,21 @@ export const projectCommands = defineCommands(
     risk: "write",
     remote: REMOTE_ALLOWED,
   }),
+  defineCommand("stack.update", {
+    result: noResult,
+    params: z.object({
+      stackId: z.string(),
+      title: z.string(),
+      instructions: z.string(),
+      baseTitle: z.string().describe("Name the edit started from; the name is only written when title differs from it"),
+      baseInstructions: z.string().describe("Instructions the edit started from; they are only written when instructions differ from them"),
+      baseProjectIds: z.array(z.string()).describe("Members the edit started from; only the difference to projectIds is applied"),
+      projectIds: z.array(z.string()),
+    }),
+    summary: "Save a stack's name, instructions and members together, or nothing if any part is invalid.",
+    risk: "write",
+    remote: REMOTE_ALLOWED,
+  }),
   defineCommand("stack.remove", {
     result: noResult,
     params: z.object({ stackId: z.string() }),

@@ -82,27 +82,27 @@ function SubagentTaskMessageInner({ subagentType, model, result, isError, localP
   const header = (
     <div className="flex items-center gap-2 min-w-0">
       {canExpand ? (
-        <ChevronRight className={cn("size-4 text-muted-icon shrink-0 transition-transform", expanded && "rotate-90")} aria-hidden />
+        <ChevronRight strokeWidth={1.7} className={cn("size-4 shrink-0 text-chevron transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-90")} aria-hidden />
       ) : (
-        <UserRound className="size-4 text-muted-icon shrink-0" />
+        <UserRound aria-hidden strokeWidth={1.7} className="size-4 shrink-0 text-muted-foreground" />
       )}
-      <div className="flex flex-1 items-center gap-2 min-w-0 overflow-hidden">
-        <span className="font-medium text-foreground/80 text-sm truncate">{name}</span>
-        {shownModel && <span className="shrink-0 text-xs text-muted-foreground font-mono">{shownModel}</span>}
+      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+        <span className="truncate text-sm text-footer-text transition-colors duration-150 group-hover/subagent:text-foreground motion-reduce:transition-none">{name}</span>
+        {shownModel && <span className="shrink-0 font-mono text-xs text-muted-foreground">{shownModel}</span>}
         {result?.status && <StateMarkLabel tone={tone} label={result.status} />}
         {result?.totalTokens != null && result.totalTokens > 0 && (
-          <span className="inline-flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground tabular-nums">
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-13 tabular-nums text-muted-foreground">
             <ArrowUp className="size-3" aria-hidden />
             {formatContextWindowTokens(result.totalTokens)} tokens
           </span>
         )}
         {result?.totalDurationMs != null && result.totalDurationMs > 0 && (
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+          <span className="shrink-0 text-13 tabular-nums text-muted-foreground">
             {formatCompactDuration(result.totalDurationMs)}
           </span>
         )}
         {toolSummary && (
-          <span className="text-xs text-muted-foreground tabular-nums truncate">{toolSummary}</span>
+          <span className="min-w-0 truncate text-13 tabular-nums text-muted-foreground">{toolSummary}</span>
         )}
         {loading && <Loader2 className="size-3 animate-spin text-muted-foreground" aria-label="Loading" />}
       </div>
@@ -113,14 +113,14 @@ function SubagentTaskMessageInner({ subagentType, model, result, isError, localP
 
   return (
     <div className="min-w-0">
-      <button type="button" onClick={onToggle} aria-expanded={expanded} className="w-full text-left cursor-pointer">
+      <button type="button" onClick={onToggle} aria-expanded={expanded} className="group/subagent w-full cursor-pointer rounded-[7px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
         {header}
       </button>
       {expanded && (
-        <div className="mt-2 ml-2 border-l-2 border-muted-foreground/20 pl-3 space-y-2">
-          {error && <div className="text-xs text-destructive">{error}</div>}
+        <div className="mt-2 ml-2 space-y-2 border-l border-border pl-4">
+          {error && <div className="text-13 text-destructive-text">{error}</div>}
           {!error && loaded && children.length === 0 && (
-            <div className="text-xs text-muted-foreground">No subagent activity recorded.</div>
+            <div className="text-13 text-muted-foreground">No subagent activity recorded.</div>
           )}
           {children.map((message) => (
             <SubagentEntryRow key={message.id} message={message} localPath={localPath ?? ""} />

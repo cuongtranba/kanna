@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type ChangeEvent } from "react"
+import { useCallback, useEffect, useId, useMemo, useRef, type ChangeEvent } from "react"
 import { Plug, Plus, KeyRound } from "lucide-react"
 import { Button } from "#client/components/ui/button.tsx"
 import { Input } from "#client/components/ui/input.tsx"
@@ -21,7 +21,7 @@ import {
 import { MCP_OAUTH_DEFAULT_CALLBACK_PORT } from "#shared/types.ts"
 import type { McpServerConfig, McpServerInput, McpServerPatch, McpServerTransport } from "#shared/types.ts"
 import type { McpOAuthCompleteResult, McpOAuthStartResult } from "#shared/mcp-types.schema.ts"
-import { mcpOAuthFromDraft, mcpOAuthRedirectUriFromDraft, mcpServerInputFromDraft } from "#client/lib/mcpServerDraft.ts"
+import { maskedSecretLines, mcpOAuthFromDraft, mcpOAuthRedirectUriFromDraft, mcpServerInputFromDraft, type SecretLinesField } from "#client/lib/mcpServerDraft.ts"
 import { mcpServerNameIssue } from "#shared/settings/validation.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
 import type { SectionEditing } from "#client/lib/sectionEditing.ts"
@@ -117,6 +117,42 @@ export function McpServersSection(props: McpServersSectionProps) {
           />
         ))}
       </SettingsList>
+    </div>
+  )
+}
+
+function SecretLinesInput({ field, label, value, saved, disabled, onChange }: {
+  field: SecretLinesField
+  label: string
+  value: string
+  saved: Record<string, string>
+  disabled?: boolean
+  onChange: (event: ChangeEvent<HTMLTextAreaElement>) => void
+}) {
+  const revealed = useMcpServersSectionStore((s) => s.editorForm.revealed[field])
+  const revealSecretLines = useMcpServersSectionStore((s) => s.revealSecretLines)
+  const toggleRevealed = useCallback(() => revealSecretLines(field, !revealed), [field, revealSecretLines, revealed])
+  const masked = !revealed && value.length > 0
+  const fieldId = useId()
+  return (
+    <div className="grid gap-1.5">
+      <div className="flex min-w-0 items-center gap-2">
+        <label htmlFor={masked ? undefined : fieldId} className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">{label}</label>
+        {value.length > 0 ? (
+          <Button type="button" variant="ghost" size="sm" className="shrink-0" aria-pressed={revealed} onClick={toggleRevealed}>
+            {revealed ? "Hide values" : "Show values"}
+          </Button>
+        ) : null}
+      </div>
+      {masked ? (
+        <ul aria-label={`${label}, values hidden`} className="grid min-h-[78px] content-start gap-1 rounded-[9px] border border-input bg-background p-[11px] font-mono text-sm text-foreground">
+          {maskedSecretLines(value, field, saved).map((line, index) => (
+            <li key={`${index}:${line}`} className="min-w-0 break-all">{line}</li>
+          ))}
+        </ul>
+      ) : (
+        <Textarea id={fieldId} value={value} onChange={onChange} rows={3} className="font-mono text-sm" disabled={disabled} />
+      )}
     </div>
   )
 }
@@ -358,17 +394,13 @@ function McpServerEditor({
               className="font-mono text-sm"
             />
           </div>
-          <div className="grid gap-1.5">
-            <span className="text-xs font-medium text-foreground">
-              Env (KEY=value, one per line)
-            </span>
-            <Textarea
-              value={envText}
-              onChange={(e) => patchEditorForm({ envText: e.target.value })}
-              rows={3}
-              className="font-mono text-sm"
-            />
-          </div>
+          <SecretLinesInput
+            field="envText"
+            label="Env (KEY=value, one per line)"
+            value={envText}
+            saved={editorForm.savedEnv}
+            onChange={(e) => patchEditorForm({ envText: e.target.value })}
+          />
           <div className="grid gap-1.5">
             <span className="text-xs font-medium text-foreground">
               cwd (optional)
@@ -400,14 +432,12 @@ function McpServerEditor({
             </p>
           ) : (
             <div className="grid gap-1.5">
-              <span className="text-xs font-medium text-foreground">
-                Headers (Key: value, one per line)
-              </span>
-              <Textarea
+              <SecretLinesInput
+                field="headersText"
+                label="Headers (Key: value, one per line)"
                 value={headersText}
+                saved={editorForm.savedHeaders}
                 onChange={(e) => patchEditorForm({ headersText: e.target.value })}
-                rows={3}
-                className="font-mono text-sm"
                 disabled={oauthEnabled}
               />
               {oauthEnabled && (
@@ -532,7 +562,7 @@ function McpServerEditor({
         </>
       )}
 
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
 
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="ghost" onClick={onCancel} disabled={submitting}>

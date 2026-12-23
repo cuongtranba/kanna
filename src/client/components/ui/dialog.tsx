@@ -1,9 +1,12 @@
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
-import { X } from "lucide-react"
 import { cn } from "#client/lib/utils.ts"
 import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "#client/lib/focusOverlay.ts"
 import { Button, type ButtonProps } from "#client/components/ui/button.tsx"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import type { FocusReturnTarget } from "#client/ports/domPort.ts"
 
 const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger
@@ -17,7 +20,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "kanna-dialog-overlay fixed inset-0 z-50 bg-overlay/50",
+      "kanna-dialog-overlay fixed inset-0 z-50 bg-backdrop",
       className,
     )}
     {...props}
@@ -26,34 +29,92 @@ const DialogOverlay = React.forwardRef<
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
 const sizeClasses = {
-  sm: "max-w-sm",
-  md: "max-w-md",
-  lg: "max-w-lg",
+  sm: "max-w-[min(24rem,calc(100%-34px))]",
+  md: "max-w-[min(520px,calc(100%-34px))]",
+  lg: "max-w-[min(600px,calc(100%-34px))]",
 }
+
+interface OpenerHandoff {
+  readonly identity: string
+  readonly opener: FocusReturnTarget
+  taken: boolean
+}
+
+let remountedOpener: OpenerHandoff | null = null
 
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     size?: "sm" | "md" | "lg"
+    returnFocusRef?: React.RefObject<HTMLElement | null>
+    focusCloseOnOpen?: boolean
+    backdropBlur?: "app-shell" | "dim-layer"
+    focusIdentity?: string
   }
->(({ className, children, size = "md", ...props }, ref) => {
+>(({ className, children, size = "md", returnFocusRef, focusCloseOnOpen = false, backdropBlur = "app-shell", focusIdentity, onCloseAutoFocus, onOpenAutoFocus, ...props }, ref) => {
+  const closeRef = React.useRef<HTMLButtonElement>(null)
+  const openerRef = React.useRef<FocusReturnTarget | null>(null)
+  const openScopesRef = React.useRef(0)
+  const identityRef = React.useRef(focusIdentity)
+  React.useEffect(() => {
+    identityRef.current = focusIdentity
+  }, [focusIdentity])
+  const handoffRef = React.useRef<OpenerHandoff | null>(null)
+  React.useEffect(() => () => {
+    const opener = openerRef.current
+    const identity = identityRef.current
+    if (opener === null || identity === undefined || openScopesRef.current === 0) return
+    handoffRef.current = { identity, opener, taken: false }
+    remountedOpener = handoffRef.current
+  }, [])
+  const handleOpenAutoFocus = (event: Event) => {
+    openScopesRef.current += 1
+    const content = event.target instanceof HTMLElement ? event.target : null
+    const invoker = domAdapter.takeInvoker()
+    const outside = invoker !== null && content !== null && !content.contains(invoker.element)
+    const inherited = !outside && focusIdentity !== undefined && remountedOpener !== null && !remountedOpener.taken && remountedOpener.identity === focusIdentity ? remountedOpener : null
+    if (inherited) {
+      inherited.taken = true
+      remountedOpener = null
+    }
+    openerRef.current = outside ? invoker : inherited?.opener ?? openerRef.current
+    onOpenAutoFocus?.(event)
+    if (!focusCloseOnOpen || event.defaultPrevented) return
+    event.preventDefault()
+    closeRef.current?.focus()
+  }
+  const handleCloseAutoFocus = (event: Event) => {
+    openScopesRef.current = Math.max(0, openScopesRef.current - 1)
+    if (handoffRef.current?.taken || openScopesRef.current > 0) {
+      event.preventDefault()
+      return
+    }
+    if (remountedOpener === handoffRef.current) remountedOpener = null
+    const opener = openerRef.current
+    openerRef.current = null
+    onCloseAutoFocus?.(event)
+    if (event.defaultPrevented) return
+    if (domAdapter.returnFocus([returnFocusRef?.current, opener]) || opener !== null) event.preventDefault()
+  }
   return (
   <DialogPortal>
-    <DialogOverlay />
+    <DialogOverlay data-backdrop-blur={backdropBlur} />
     <DialogPrimitive.Content
       ref={ref}
       {...{ [FOCUS_FALLBACK_IGNORE_ATTRIBUTE]: "" }}
       className={cn(
-        "kanna-dialog-content fixed left-1/2 bottom-0 z-50 w-full -translate-x-1/2 rounded-t-lg bg-card max-md:max-h-[calc(100dvh-1rem)] max-md:pb-[env(safe-area-inset-bottom)] md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:rounded-lg md:border md:border-border",
-        "max-h-[85vh] flex flex-col",
+        "kanna-dialog-content fixed inset-0 z-50 m-auto h-fit w-[94vw] rounded-[18px] border border-border bg-card p-[18px] text-foreground shadow-dialog outline-none",
+        "max-h-[min(85dvh,calc(100dvh-2rem))] flex flex-col gap-3",
         sizeClasses[size],
         className,
       )}
+      onCloseAutoFocus={handleCloseAutoFocus}
+      onOpenAutoFocus={handleOpenAutoFocus}
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground md:right-2 md:top-2 md:h-8 md:w-8">
-        <X className="h-4 w-4" />
+      <DialogPrimitive.Close ref={closeRef} className={cn(TOUCH_HIT_AREA, "absolute right-[18px] top-[18px] flex h-[34px] w-[38px] cursor-pointer items-center justify-center gap-[9px] rounded-[9px] px-[10px] py-2 text-sm leading-[1.45] text-foreground transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:pointer-events-none")}>
+        <WorkspaceIcon name="close" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
@@ -65,10 +126,14 @@ DialogContent.displayName = DialogPrimitive.Content.displayName
 function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("shrink-0 flex flex-col space-y-1.5 p-4 border-b border-border", className)}
+      className={cn("shrink-0 flex flex-col gap-1", className)}
       {...props}
     />
   )
+}
+
+function DialogTitleRow({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("flex min-h-[34px] min-w-0 shrink-0 items-center gap-[9px]", className)} {...props} />
 }
 
 function DialogTitle({
@@ -77,7 +142,7 @@ function DialogTitle({
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
-      className={cn("text-lg font-medium leading-none tracking-tight", className)}
+      className={cn("my-[1.775px] w-fit min-w-0 max-w-[calc(100%-47px)] text-21 font-semibold leading-[1.45] tracking-[-0.65px] text-foreground", className)}
       {...props}
     />
   )
@@ -89,21 +154,21 @@ function DialogDescription({
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>) {
   return (
     <DialogPrimitive.Description
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("text-sm text-row-meta", className)}
       {...props}
     />
   )
 }
 
 function DialogBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex-1 min-h-0 overflow-y-auto px-4 pb-4 pt-3.5", className)} {...props} />
+  return <div className={cn("-mx-[18px] -my-1 flex-1 min-h-0 overflow-y-auto px-[18px] py-1", className)} {...props} />
 }
 
 function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "shrink-0 flex justify-end gap-2 border-t border-border bg-background p-2 rounded-b-xl",
+        "shrink-0 flex flex-wrap justify-end gap-2",
         className,
       )}
       {...props}
@@ -127,6 +192,7 @@ export {
   DialogClose,
   DialogContent,
   DialogHeader,
+  DialogTitleRow,
   DialogTitle,
   DialogDescription,
   DialogBody,

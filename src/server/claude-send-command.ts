@@ -266,6 +266,7 @@ export async function enqueueMessage(
     autoContinue: options?.autoContinue,
     cronRun: options?.cronRun,
     origin: options?.origin,
+    ...(options?.clientSendId ? { clientSendId: options.clientSendId } : {}),
   })
   deps.emitStateChange(chatId)
   return queued
@@ -387,6 +388,7 @@ export async function dequeueAndStartQueuedMessage(
     autoContinue: queuedMessage.autoContinue,
     cronRun: queuedMessage.cronRun,
     origin: queuedMessage.origin,
+    clientSendId: queuedMessage.clientSendId,
     onTurnRecorded: release,
   })
 }
@@ -447,10 +449,23 @@ async function replyAnswersParkedQuestion(
     content: command.content,
     attachments: [],
     origin: command.origin,
+    ...(command.clientSendId ? { clientSendId: command.clientSendId } : {}),
   }))
   parked.resolve(result)
   deps.emitStateChange(chatId)
   return true
+}
+
+function queueOptionsOf(command: Extract<ClientCommand, { type: "chat.send" }>): SendMessageOptions {
+  return {
+    provider: command.provider,
+    model: command.model,
+    modelOptions: command.modelOptions,
+    effort: command.effort,
+    planMode: command.planMode,
+    origin: command.origin,
+    clientSendId: command.clientSendId,
+  }
 }
 
 export async function sendCommand(
@@ -496,14 +511,7 @@ export async function sendCommand(
   if (isChatBusy(deps, chatId)) {
     deps.analytics.track("message_sent")
     if (await replyAnswersParkedQuestion(deps, chatId, command)) return { chatId }
-    const queuedMessage = await enqueueMessage(deps, chatId, command.content, command.attachments ?? [], {
-      provider: command.provider,
-      model: command.model,
-      modelOptions: command.modelOptions,
-      effort: command.effort,
-      planMode: command.planMode,
-      origin: command.origin,
-    })
+    const queuedMessage = await enqueueMessage(deps, chatId, command.content, command.attachments ?? [], queueOptionsOf(command))
     return { chatId, queuedMessageId: queuedMessage.id, queued: true as const }
   }
 
@@ -522,14 +530,7 @@ export async function sendCommand(
     provider === "claude"
     && shouldInjectProactiveCompact(deps, chatId, command.content)
   ) {
-    const queuedMessage = await enqueueMessage(deps, chatId, command.content, command.attachments ?? [], {
-      provider: command.provider,
-      model: command.model,
-      modelOptions: command.modelOptions,
-      effort: command.effort,
-      planMode: command.planMode,
-      origin: command.origin,
-    })
+    const queuedMessage = await enqueueMessage(deps, chatId, command.content, command.attachments ?? [], queueOptionsOf(command))
     await deps.startTurnForChat({
       chatId,
       provider,
@@ -568,6 +569,7 @@ export async function sendCommand(
     planMode: settings.planMode,
     appendUserPrompt: true,
     origin: command.origin,
+    clientSendId: command.clientSendId,
     profile,
   })
 

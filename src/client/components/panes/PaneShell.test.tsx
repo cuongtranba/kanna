@@ -26,6 +26,7 @@ function renderShell(pane: PaneLeaf) {
         presentation={presentation}
         onSelectTab={() => undefined}
         onCloseTab={() => undefined}
+        onShiftTab={() => undefined}
         onSplit={() => undefined}
       />
     </TooltipProvider>,

@@ -18,7 +18,7 @@ export function DrainingIndicator({ chatId, onStop }: DrainingIndicatorProps) {
       <MetaContent>
         <div className="group/draining relative flex items-center gap-1.5">
           <div className={cn("flex items-center gap-1.5 group-hover/draining:opacity-0 transition-opacity", stopPending && "opacity-0")}>
-            <Loader2 className="size-4.5 animate-spin text-muted-icon" />
+            <Loader2 aria-hidden strokeWidth={1.7} className="size-4 animate-spin text-muted-foreground" />
             <AnimatedShinyText className="ml-[1px] text-sm">
               Running...
             </AnimatedShinyText>
@@ -29,13 +29,13 @@ export function DrainingIndicator({ chatId, onStop }: DrainingIndicatorProps) {
             disabled={stopPending}
             aria-busy={stopPending || undefined}
             className={cn(
-              "absolute inset-0 flex items-center gap-1.5 opacity-0 group-hover/draining:opacity-100 transition-opacity cursor-pointer disabled:cursor-default",
+              "absolute inset-0 flex cursor-pointer items-center gap-1.5 rounded-[7px] opacity-0 transition-opacity group-hover/draining:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default",
               stopPending && "opacity-100",
             )}
           >
             {stopPending
-              ? <Spinner className="size-4.5 text-muted-foreground" />
-              : <X className="size-4.5 text-muted-foreground" />}
+              ? <Spinner className="size-4 text-muted-foreground" />
+              : <X aria-hidden strokeWidth={1.7} className="size-4 text-muted-foreground" />}
             <span className="text-sm text-muted-foreground">
               {stopPending ? "Stopping…" : "Stop"}
             </span>

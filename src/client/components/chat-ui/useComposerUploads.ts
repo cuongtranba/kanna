@@ -7,6 +7,7 @@ import { runDetached } from "#client/lib/runDetached.ts"
 import { UploadAbortedError, uploadFile } from "#client/lib/uploadFile.adapter.ts"
 import type { CommandPort } from "#client/ports/commandPort.ts"
 import { useChatInputStore } from "#client/stores/chatInputStore.ts"
+import { NEW_CHAT_COMPOSER_ID } from "#client/stores/chatPreferencesStore.ts"
 import {
   ChatTabScopedStore,
   toDraftAttachment,
@@ -64,8 +65,7 @@ function uploadingPlaceholder(
 
 export interface ComposerSubmission {
   attachments: ChatAttachment[]
-  commit: () => void
-  rollback: () => void
+  drafts: UploadedAttachment[]
 }
 
 export interface ComposerUploads {
@@ -100,6 +100,10 @@ export function useComposerUploads({
   const getAttachmentDrafts = useChatInputStore((state) => state.getAttachmentDrafts)
   const setAttachmentDrafts = useChatInputStore((state) => state.setAttachmentDrafts)
   const clearAttachmentDrafts = useChatInputStore((state) => state.clearAttachmentDrafts)
+  const noteAttachmentEdit = useChatInputStore((state) => state.noteAttachmentEdit)
+  const owner = chatId ?? NEW_CHAT_COMPOSER_ID
+  const restoration = useChatInputStore((state) => state.restorations[owner] ?? 0)
+  const shownRestorationRef = useRef(restoration)
 
   const queueRef = useRef<File[]>([])
   const activeRef = useRef(0)
@@ -142,6 +146,14 @@ export function useComposerUploads({
       const isCurrent = () => generation === generationRef.current
       const releaseOwnPreview = () => {
         if (previewUrl) URL.revokeObjectURL(previewUrl)
+      }
+      const retryUpload = () => {
+        if (!isCurrent()) return
+        setAttachments((current) => current.filter((a) => a.id !== tempId))
+        releaseOwnPreview()
+        queueRef.current.push(file)
+        setUploadError(null)
+        pumpRef.current?.()
       }
 
       const handle = uploadFile({
@@ -205,7 +217,7 @@ export function useComposerUploads({
           }
           setAttachments((current) =>
             current.map((a) =>
-              a.id === tempId ? { ...a, status: "failed" as const, cancelUpload: undefined } : a,
+              a.id === tempId ? { ...a, status: "failed" as const, cancelUpload: undefined, retryUpload } : a,
             ),
           )
           setUploadError(errorMessage(error))
@@ -241,9 +253,10 @@ export function useComposerUploads({
 
       queueRef.current.push(...files)
       setUploadError(null)
+      noteAttachmentEdit(owner)
       pump()
     },
-    [projectId, pump, setUploadError, storeApi],
+    [noteAttachmentEdit, owner, projectId, pump, setUploadError, storeApi],
   )
 
   const remove = useCallback(
@@ -264,32 +277,30 @@ export function useComposerUploads({
         removedIdsRef.current.delete(attachment.id)
         runDetached("removed upload cleanup", deleteUploadedAttachment(attachment, commands))
       }
+      noteAttachmentEdit(owner)
     },
-    [commands, selectAttachment, setAttachments, storeApi],
+    [commands, noteAttachmentEdit, owner, selectAttachment, setAttachments, storeApi],
   )
 
   const beginSubmit = useCallback((): ComposerSubmission => {
-    const previous = storeApi.getState()
-    const previousAttachments = previous.attachments
-    const previousSelectedId = previous.selectedAttachmentId
-    const previousError = previous.uploadError
-    const attachmentsToSend = previousAttachments
-      .filter((attachment) => attachment.status === "uploaded")
-      .map(toWireAttachment)
-
-    clear({ releasePreviews: false })
+    const uploaded = storeApi.getState().attachments.filter((attachment) => attachment.status === "uploaded")
+    clear()
     if (chatId) clearAttachmentDrafts(chatId)
+    return { attachments: uploaded.map(toWireAttachment), drafts: uploaded.map(toDraftAttachment) }
+  }, [chatId, clear, clearAttachmentDrafts, storeApi])
 
-    return {
-      attachments: attachmentsToSend,
-      commit: () => previousAttachments.forEach(releasePreview),
-      rollback: () => {
-        setAttachments(previousAttachments)
-        selectAttachment(previousSelectedId)
-        setUploadError(previousError)
-      },
-    }
-  }, [chatId, clear, clearAttachmentDrafts, selectAttachment, setAttachments, setUploadError, storeApi])
+  useEffect(() => {
+    if (shownRestorationRef.current === restoration) return
+    shownRestorationRef.current = restoration
+    abandonInFlight()
+    selectAttachment(null)
+    setUploadError(null)
+    setAttachments((current) => {
+      current.forEach(releasePreview)
+      return hydrateDrafts(getAttachmentDrafts(owner))
+    })
+    if (!chatId) clearAttachmentDrafts(owner)
+  }, [abandonInFlight, chatId, clearAttachmentDrafts, getAttachmentDrafts, owner, restoration, selectAttachment, setAttachments, setUploadError])
 
   useEffect(() => {
     abandonInFlight()
@@ -314,7 +325,7 @@ export function useComposerUploads({
   }, [projectId, chatId, clear, clearAttachmentDrafts])
 
   useEffect(() => {
-    if (!chatId) return
+    if (!chatId || attachments !== storeApi.getState().attachments) return
 
     const persisted = attachments
       .filter((attachment) => attachment.status === "uploaded")
@@ -326,7 +337,7 @@ export function useComposerUploads({
     }
 
     setAttachmentDrafts(chatId, persisted)
-  }, [attachments, chatId, clearAttachmentDrafts, setAttachmentDrafts])
+  }, [attachments, chatId, clearAttachmentDrafts, setAttachmentDrafts, storeApi])
 
   useEffect(
     () => () => {

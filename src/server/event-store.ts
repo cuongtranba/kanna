@@ -3,6 +3,7 @@ import path from "node:path"
 import { getDataDir } from "#shared/branding.ts"
 import type { StorageBackend } from "#server/storage/backend.ts"
 import { FsStorageBackend } from "#server/storage/fs-storage.adapter.ts"
+import { realFolderPath } from "#server/project-paths-io.adapter.ts"
 import type { AgentProvider, ChatHistoryPage, ModelOptions, QueuedChatMessage, StackBinding, SubagentRunSnapshot, TranscriptEntry } from "#shared/types.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import * as ChatTasks from "#server/event-store-tasks.ts"
@@ -90,6 +91,9 @@ import {
   buildRemoveProjectEvent,
   buildDeleteProjectEvents,
   buildRemoveProjectFromStackEvent,
+  buildUpdateStackEvents,
+  type FolderIdentity,
+  type StackEdit,
   buildRemoveQueuedMessageEvent,
   buildRemoveStackEvent,
   buildRenameStackEvent,
@@ -139,15 +143,18 @@ export class EventStore implements PushEventStore {
   private readonly appendSubagentDeps: AppendSubagentDeps
 
   private readonly newProjectProfile: () => HarnessProfile
+  private readonly folderIdentity: FolderIdentity
 
   constructor(
     dataDir = getDataDir(homedir()),
     storage: StorageBackend = new FsStorageBackend(),
     newProjectProfile: () => HarnessProfile = () => FULL_ACCESS_HARNESS,
+    folderIdentity: FolderIdentity = realFolderPath,
   ) {
     this.dataDir = dataDir
     this.storage = storage
     this.newProjectProfile = newProjectProfile
+    this.folderIdentity = folderIdentity
     this.layout = storeLayoutFor(dataDir)
     this.writer = new LogWriter(storage)
 
@@ -235,6 +242,7 @@ export class EventStore implements PushEventStore {
       { projectsById: this.state.projectsById, projectIdsByPath: this.state.projectIdsByPath },
       localPath,
       this.newProjectProfile(),
+      this.folderIdentity,
       title,
     )
     if (result.kind === "existing") return result.project
@@ -302,6 +310,19 @@ export class EventStore implements PushEventStore {
       projectId,
     )
     if (event) await this.commit(event)
+  }
+
+  async updateStack(stackId: string, stackEdit: StackEdit): Promise<void> {
+    const events = buildUpdateStackEvents(
+      { projectsById: this.state.projectsById, stacksById: this.state.stacksById },
+      stackId,
+      stackEdit,
+    )
+    const [first] = events
+    if (!first) return
+    await this.writer.appendAll(this.layout.logPath(logOfEvent(first)), events, () => {
+      for (const event of events) this.applyEvent(event)
+    })
   }
 
   async removeProjectFromStack(stackId: string, projectId: string): Promise<void> {
@@ -508,8 +529,8 @@ export class EventStore implements PushEventStore {
     if (ev) await this.commit(ev)
   }
 
-  async setSourceHash(chatId: string, sourceHash: string | null) {
-    const ev = buildChatSourceHashEvent(this.state.chatsById, chatId, sourceHash)
+  async setSourceHash(chatId: string, sourceHash: string | null, sourceSessionId?: string) {
+    const ev = buildChatSourceHashEvent(this.state.chatsById, chatId, sourceHash, sourceSessionId)
     if (ev) await this.commit(ev)
   }
 

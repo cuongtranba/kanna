@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { openContextMenuFromButton } from "#client/lib/openContextMenuFromButton.ts"
 import { motion } from "motion/react"
 import { MessageSquare } from "lucide-react"
 import { MOTION_SPRING } from "#client/lib/motion/index.ts"
@@ -80,6 +82,15 @@ export function KannaBoard(props: KannaBoardProps) {
     [onCardMove],
   )
 
+  const handleMoveToColumn = useCallback(
+    (cardId: string, columnId: string) => {
+      const beforeCardId = viewRef.current.cards[columnId]?.[0]?.id ?? null
+      const move = resolveCardDrop(viewRef.current, cardId, { columnId, beforeCardId })
+      if (move) onCardMove(move)
+    },
+    [onCardMove],
+  )
+
   const handleColumnDrop = useCallback(
     (columnId: string) => {
       const { columnDropBeforeId, columnDropActive } = useBoardDragStore.getState()
@@ -111,6 +122,7 @@ export function KannaBoard(props: KannaBoardProps) {
             key={column.id}
             column={column}
             columnsRef={columnsRef}
+            columns={view.columns}
             cards={displayCards}
             total={view.counts[column.id] ?? allCards.length}
             newSince={isStart ? (view.newSince ?? null) : null}
@@ -124,6 +136,7 @@ export function KannaBoard(props: KannaBoardProps) {
             onColumnDelete={props.onColumnDelete}
             onCardAdd={props.onCardAdd}
             onMoveToTop={props.onMoveToTop}
+            onMoveToColumn={handleMoveToColumn}
           />
         )
       })}
@@ -140,6 +153,7 @@ const EMPTY_CHAT_FACTS: Readonly<Record<string, CardChatFacts>> = {}
 interface ColumnViewProps {
   column: BoardColumn
   columnsRef: React.RefObject<readonly BoardColumn[]>
+  columns: readonly BoardColumn[]
   cards: readonly Card[]
   total: number
   newSince: number | null
@@ -153,11 +167,13 @@ interface ColumnViewProps {
   onColumnDelete: (columnId: string) => void
   onCardAdd: (columnId: string, title: string) => void
   onMoveToTop: (cardId: string) => void
+  onMoveToColumn: (cardId: string, columnId: string) => void
 }
 
 function BoardColumnView({
   column,
   columnsRef,
+  columns,
   cards,
   total,
   newSince,
@@ -171,10 +187,12 @@ function BoardColumnView({
   onCardDrop,
   onColumnDrop,
   onMoveToTop,
+  onMoveToColumn,
 }: ColumnViewProps) {
   const outerRef = useRef<HTMLDivElement | null>(null)
   const listRef = useRef<HTMLDivElement | null>(null)
   const columnId = column.id
+  const moveTargets = useMemo(() => columns.filter((candidate) => candidate.id !== columnId), [columns, columnId])
 
   const dragging = useBoardDragStore((state) => state.draggingColumnId === columnId)
   const dropBefore = useBoardDragStore(
@@ -233,6 +251,8 @@ function BoardColumnView({
   return (
     <div
       ref={outerRef}
+      role="group"
+      aria-label={column.title}
       className={cn(
         "relative flex h-full w-[300px] shrink-0 flex-col border-r border-border px-3",
         dragging && "opacity-40",
@@ -289,6 +309,8 @@ function BoardColumnView({
             onOpen={onOpenCard}
             onCardDrop={onCardDrop}
             onMoveToTop={onMoveToTop}
+            moveTargets={moveTargets}
+            onMoveToColumn={onMoveToColumn}
           />
         ))}
         {dropAtEnd ? <CardDropLine /> : null}
@@ -319,6 +341,8 @@ function BoardCard({
   onOpen,
   onCardDrop,
   onMoveToTop,
+  moveTargets,
+  onMoveToColumn,
 }: {
   card: Card
   columnId: string
@@ -329,6 +353,8 @@ function BoardCard({
   onOpen: (cardId: string) => void
   onCardDrop: (cardId: string) => void
   onMoveToTop: (cardId: string) => void
+  moveTargets: readonly BoardColumn[]
+  onMoveToColumn: (cardId: string, columnId: string) => void
 }) {
   const ref = useRef<HTMLDivElement | null>(null)
   const cardId = card.id
@@ -365,6 +391,10 @@ function BoardCard({
 
   const handleOpen = useCallback(() => { onOpen(cardId) }, [cardId, onOpen])
   const handleMoveToTop = useCallback(() => { onMoveToTop(cardId) }, [cardId, onMoveToTop])
+  const handleKeyDown = useCallback((event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const opensMenu = event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)
+    if (opensMenu) openContextMenuFromButton(event, domAdapter)
+  }, [])
   const movingToTop = usePendingAction(pendingActionKey("board.card.move", cardId))
 
   const signal = cardWorkSignal(chatIds, chatFacts)
@@ -383,6 +413,8 @@ function BoardCard({
           <button
             type="button"
             onClick={handleOpen}
+            onKeyDown={handleKeyDown}
+            aria-keyshortcuts="Shift+F10"
             aria-busy={movingToTop || undefined}
             className={cn(
               "relative w-full cursor-grab rounded-lg border border-border bg-card px-3 py-2 text-left",
@@ -424,9 +456,27 @@ function BoardCard({
         </ContextMenuTrigger>
         <ContextMenuContent>
           <ContextMenuItem onSelect={handleMoveToTop} disabled={movingToTop}>Move to top</ContextMenuItem>
+          {moveTargets.map((target) => (
+            <MoveToColumnItem key={target.id} cardId={cardId} column={target} disabled={movingToTop} onMove={onMoveToColumn} />
+          ))}
         </ContextMenuContent>
       </ContextMenu>
     </motion.div>
+  )
+}
+
+function MoveToColumnItem({ cardId, column, disabled, onMove }: {
+  cardId: string
+  column: BoardColumn
+  disabled: boolean
+  onMove: (cardId: string, columnId: string) => void
+}) {
+  const columnId = column.id
+  const handleSelect = useCallback(() => onMove(cardId, columnId), [cardId, columnId, onMove])
+  return (
+    <ContextMenuItem onSelect={handleSelect} disabled={disabled}>
+      <span className="min-w-0 truncate">Move to {column.title}</span>
+    </ContextMenuItem>
   )
 }
 

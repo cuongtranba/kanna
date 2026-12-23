@@ -21,14 +21,24 @@ export {
 export { MIN_PANE_FRACTION, clampPairSizes, normalizeSizes, redistributeToMinimum } from "#client/lib/paneTree/sizes.ts"
 
 export {
+  AUTOMATION_PATH_PREFIXES,
+  AUTOMATIONS_PATH,
   CHAT_ROUTE_PATTERN,
+  HOME_PATH,
   PLUGIN_PAGE_ROUTE_PATTERN,
+  PROJECT_SECTIONS,
+  PROJECTS_PATH,
+  STACKS_PATH,
   chatPath,
   fallbackPathAfterClose,
+  isProjectSection,
   pageTargetForPath,
   pluginPagePath,
+  projectPath,
   resolvePageRoute,
+  stackPath,
   type PageRoute,
+  type ProjectSection,
 } from "#client/lib/paneTree/pageTabs.ts"
 
 export { buildTabId, isSingletonTabKind, normalizeTabTarget, tabTargetsEqual } from "#client/lib/paneTree/tabTarget.ts"
@@ -58,9 +68,11 @@ export {
   focusTab,
   moveTabToPane,
   openTab,
+  placeTab,
   reorderPaneTabs,
   resizeGroup,
   setGroupSizes,
+  shiftTab,
   splitPane,
   type OpenTabResult,
   type SplitPaneArgs,
@@ -77,3 +89,14 @@ export {
 export { KEYBOARD_RESIZE_STEP, findResizeBoundary, type PaneResizeBoundary } from "#client/lib/paneTree/resize.ts"
 
 export { normalizeLayout } from "#client/lib/paneTree/normalize.ts"
+
+export {
+  PANE_MIN_EXTENT,
+  axisOf,
+  fitPaneTree,
+  foldPaneTree,
+  requiredExtent,
+  toSourceSizes,
+  type FittedPaneTree,
+  type PaneExtent,
+} from "#client/lib/paneTree/fit.ts"

@@ -6,10 +6,13 @@ export interface AskUserQuestionMessageState {
   submittedAnswers: AskUserQuestionAnswerMap | null
   isSubmitted: boolean
   submitError: string | null
+  answeredElsewhere: boolean
 
   markSubmitted: (answers: AskUserQuestionAnswerMap) => void
 
   markSubmitFailed: (error: string | null) => void
+
+  markAnsweredElsewhere: () => void
 }
 
 export interface AskUserQuestionMessageInit {
@@ -24,6 +27,7 @@ export function createAskUserQuestionMessageState(
     submittedAnswers: savedAnswers ?? null,
     isSubmitted: isComplete,
     submitError: null,
+    answeredElsewhere: false,
 
     markSubmitted: (answers) => set({ submittedAnswers: answers, isSubmitted: true, submitError: null }),
 
@@ -32,6 +36,8 @@ export function createAskUserQuestionMessageState(
         ? { isSubmitted: false, submitError: error }
         : state
     )),
+
+    markAnsweredElsewhere: () => set({ submittedAnswers: null, isSubmitted: true, submitError: null, answeredElsewhere: true }),
   })
 }
 

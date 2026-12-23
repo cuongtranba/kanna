@@ -37,7 +37,7 @@ export function FilePreviewSheet({ source, open, onOpenChange }: Props) {
     <Dialog open={open && source !== null} onOpenChange={onOpenChange}>
       <DialogContent
         size="lg"
-        className="inset-0 h-[100dvh] max-h-none w-full max-w-none translate-x-0 translate-y-0 rounded-none p-0 md:inset-auto md:left-1/2 md:top-1/2 md:h-auto md:max-h-[90dvh] md:w-auto md:max-w-3xl md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl"
+        className="inset-0 h-[100dvh] max-h-none w-full max-w-none translate-x-0 translate-y-0 rounded-none md:inset-auto md:left-1/2 md:top-1/2 md:h-auto md:max-h-[90dvh] md:w-auto md:max-w-3xl md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[18px]"
       >
         {source ? <SheetBody source={source} onClose={onClose} /> : null}
       </DialogContent>
@@ -107,24 +107,24 @@ function SheetBodyInner({ source, onClose }: { source: PreviewSource; onClose: (
   const handleDownload = useCallback(() => downloadFile(source), [source])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col" style={dy > 0 ? { transform: `translateY(${dy}px)`, transition: "none" } : undefined}>
+    <div className="flex min-h-0 flex-1 flex-col gap-3" style={dy > 0 ? { transform: `translateY(${dy}px)`, transition: "none" } : undefined}>
       <div
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="border-b border-border px-4 py-3 touch-none"
+        className="touch-none"
       >
-        <div className="mx-auto mb-2 h-1 w-12 rounded-full bg-muted md:hidden" role="button" aria-label="Drag down to close" />
-        <DialogTitle className="truncate text-base">{source.displayName}</DialogTitle>
-        <DialogDescription className="truncate text-xs">{meta}</DialogDescription>
+        <div className="mx-auto mb-2 h-1 w-12 rounded-full bg-chip md:hidden" role="button" aria-label="Drag down to close" />
+        <DialogTitle className="truncate">{source.displayName}</DialogTitle>
+        <DialogDescription className="truncate text-13">{meta}</DialogDescription>
       </div>
-      <div key={source.id} className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch]" role="region" aria-label="File preview">
+      <div key={source.id} className="-mx-[18px] min-h-0 flex-1 overflow-y-auto overscroll-contain border-y border-border touch-pan-y [-webkit-overflow-scrolling:touch]" role="region" aria-label="File preview">
         {createElement(pickBody(source), { source })}
       </div>
-      <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {shareOutcome === "copied" || shareOutcome === "failed" ? (
-          <span role="status" className="mr-auto text-xs text-muted-foreground">
+          <span role="status" className="mr-auto text-13 text-muted-foreground">
             {shareOutcome === "copied" ? "Link copied" : "Couldn't share this file"}
           </span>
         ) : null}

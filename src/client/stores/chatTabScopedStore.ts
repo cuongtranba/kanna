@@ -7,6 +7,7 @@ export interface ComposerAttachment extends UploadedAttachment {
   previewUrl?: string
   uploadProgress?: number
   cancelUpload?: () => void
+  retryUpload?: () => void
 }
 
 export function toWireAttachment(attachment: ComposerAttachment): ChatAttachment {
@@ -40,15 +41,20 @@ const EMPTY_MENTION_ITEMS: { path: string; kind: "file" | "dir" }[] = []
 const EMPTY_TOOL_GROUP_EXPANDED: Record<string, boolean> = {}
 
 
+export type SessionDetailView = "conversation" | "changes" | "activity"
+
 export interface ChatTabScopedState {
+  detailView: SessionDetailView
+  detailFocusRequest: number
+  setDetailView: (view: SessionDetailView) => void
+  showDetailView: (view: SessionDetailView) => void
+
   toolGroupExpanded: Record<string, boolean>
   setToolGroupExpanded: (
     updater: (current: Record<string, boolean>) => Record<string, boolean>,
   ) => void
   resetToolGroupExpanded: () => void
-
-  inputHeight: number
-  setInputHeight: (height: number) => void
+  toggleExpanded: (id: string) => void
 
   showScrollToBottom: boolean
   setShowScrollToBottom: (show: boolean) => void
@@ -86,13 +92,16 @@ export interface ChatTabScopedState {
 export const ChatTabScopedStore = createScopedStore<void, ChatTabScopedState>(
   "ChatTabScoped",
   () => (set) => ({
+    detailView: "conversation",
+    detailFocusRequest: 0,
+    setDetailView: (view) => set({ detailView: view }),
+    showDetailView: (view) => set((state) => ({ detailView: view, detailFocusRequest: state.detailFocusRequest + 1 })),
+
     toolGroupExpanded: EMPTY_TOOL_GROUP_EXPANDED,
     setToolGroupExpanded: (updater) =>
       set((state) => ({ toolGroupExpanded: updater(state.toolGroupExpanded) })),
     resetToolGroupExpanded: () => set({ toolGroupExpanded: EMPTY_TOOL_GROUP_EXPANDED }),
-
-    inputHeight: 148,
-    setInputHeight: (height) => set({ inputHeight: height }),
+    toggleExpanded: (id) => set((state) => ({ toolGroupExpanded: { ...state.toolGroupExpanded, [id]: !(state.toolGroupExpanded[id] ?? false) } })),
 
     showScrollToBottom: false,
     setShowScrollToBottom: (show) => set({ showScrollToBottom: show }),

@@ -23,6 +23,11 @@ import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 import { errorMessage } from "#shared/errors.ts"
 import { timerAdapter } from "#client/adapters/timer.adapter.ts"
+import { checkoutPlace, describeCheckout } from "#client/lib/checkoutOwner.ts"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { useRightSidebarUiStore } from "#client/stores/rightSidebarUiStore.ts"
+import { useOwnerScope } from "#client/app/ChatPage/useOwnerScope.ts"
+import { allProjectGroups } from "#shared/sidebar-data.ts"
 
 type GitActionFailure = BranchActionFailure & { localCommitCreated?: boolean }
 type GitActionResult = BranchActionSuccess | GitActionFailure
@@ -42,8 +47,12 @@ export interface RightSidebarPropsPorts {
   timer?: TimerPort
 }
 
+export interface RightSidebarSessionState extends Pick<KannaState, "activeChatId" | "navbarLocalPath" | "socket" | "chatDiffSnapshot" | "isProcessing" | "editorLabel" | "handleOpenLocalLink" | "handleCopyPath" | "handleOpenExternalPath"> {
+  runtime: { localPath: string } | null
+}
+
 interface UseRightSidebarPropsArgs {
-  state: KannaState
+  state: RightSidebarSessionState
   projectId: string | null
   showRightSidebar: boolean
   ports?: RightSidebarPropsPorts
@@ -68,10 +77,23 @@ export function useRightSidebarProps({
   const activeChatIdRef = useRef<string | null>(state.activeChatId)
   const projectPathRef = useRef<string | null>(state.runtime?.localPath ?? state.navbarLocalPath ?? null)
   const { handleOpenLocalLink, handleCopyPath, handleOpenExternalPath } = state
+  const checkoutPath = state.runtime?.localPath ?? null
+  const sidebarData = useKannaStateStore((s) => s.sidebarData)
+  const checkout = useMemo(
+    () => projectId === null || checkoutPath === null ? null : describeCheckout(projectId, checkoutPath, allProjectGroups(sidebarData)),
+    [checkoutPath, projectId, sidebarData],
+  )
+  const checkoutRef = useRef(checkout)
+  const leaveCheckout = useRightSidebarUiStore((store) => store.leaveCheckout)
+  const currentOwnerScope = useOwnerScope(showRightSidebar ? `${state.activeChatId ?? ""}\n${checkout?.ownerKey ?? ""}` : null, leaveCheckout)
 
   useEffect(() => {
     activeChatIdRef.current = state.activeChatId
   }, [state.activeChatId])
+
+  useEffect(() => {
+    checkoutRef.current = checkout
+  }, [checkout])
 
   useEffect(() => {
     projectPathRef.current = state.runtime?.localPath ?? state.navbarLocalPath ?? null
@@ -119,14 +141,26 @@ export function useRightSidebarProps({
     failureTitle: string,
     refresh: () => void,
     send: () => Promise<R>,
-  ): Promise<R | null> => alertGitFailure(failureTitle, async () => {
-    const result = await send()
-    if (result.snapshotChanged) refresh()
-    if (!result.ok && !result.cancelled) {
-      await dialog.alert({ title: result.title, description: describeGitFailure(result), closeLabel: "OK" })
+  ): Promise<R | null> => {
+    const origin = checkoutRef.current
+    const titleFor = (title: string) => origin === null || checkoutRef.current?.ownerKey === origin.ownerKey
+      ? title
+      : `${title} in ${origin.repoLabel} (${checkoutPlace(origin)})`
+    const settle = async (): Promise<R | null> => {
+      try {
+        const result = await send()
+        if (result.snapshotChanged) refresh()
+        if (!result.ok && !result.cancelled) {
+          await dialog.alert({ title: titleFor(result.title), description: describeGitFailure(result), closeLabel: "OK" })
+        }
+        return result
+      } catch (error) {
+        await dialog.alert({ title: titleFor(failureTitle), description: errorMessage(error), closeLabel: "OK" })
+        return null
+      }
     }
-    return result
-  }), [alertGitFailure, dialog])
+    return settle()
+  }, [dialog])
 
   const handleOpenDiffFile = useCallback((filePath: string) => {
     const projectPath = projectPathRef.current
@@ -159,41 +193,47 @@ export function useRightSidebarProps({
 
   const handleDiscardDiffFile = useCallback(async (filePath: string) => {
     const chatId = activeChatIdRef.current
-    if (!chatId) return
+    const target = checkoutRef.current
+    if (!chatId || target === null) return
 
+    const where = `${target.repoLabel} (${checkoutPlace(target)})`
+    const scope = currentOwnerScope()
     const confirmed = await dialog.confirm({
       title: "Discard Changes",
-      description: `Discard changes for "${filePath}"? This cannot be undone.`,
+      description: `Discard changes for "${filePath}" in ${where}? This cannot be undone.`,
       confirmLabel: "Discard",
       confirmVariant: "destructive",
+      signal: scope,
     })
-    if (!confirmed) return
+    if (!confirmed || scope.aborted) return
 
     await alertGitFailure("Discard failed", () => state.socket.command({
       type: "chat.discardDiffFile",
       chatId,
       path: filePath,
     }))
-  }, [alertGitFailure, dialog, state.socket])
+  }, [alertGitFailure, currentOwnerScope, dialog, state.socket])
 
   const handleIgnoreDiffFile = useCallback(async (filePath: string) => {
     const chatId = activeChatIdRef.current
     if (!chatId) return
 
+    const scope = currentOwnerScope()
     const confirmed = await dialog.confirm({
       title: "Ignore File",
       description: `Add "${filePath}" to .gitignore?`,
       confirmLabel: "Ignore",
       confirmVariant: "destructive",
+      signal: scope,
     })
-    if (!confirmed) return
+    if (!confirmed || scope.aborted) return
 
     await alertGitFailure("Ignore failed", () => state.socket.command({
       type: "chat.ignoreDiffFile",
       chatId,
       path: filePath,
     }))
-  }, [alertGitFailure, dialog, state.socket])
+  }, [alertGitFailure, currentOwnerScope, dialog, state.socket])
 
   const handleIgnoreDiffFolder = useCallback(async (filePath: string) => {
     const chatId = activeChatIdRef.current
@@ -202,20 +242,22 @@ export function useRightSidebarProps({
     const initialValue = getIgnoreFolderEntryFromDiffPath(filePath)
     if (!initialValue) return
 
+    const scope = currentOwnerScope()
     const ignorePath = await dialog.prompt({
       title: "Ignore Folder",
       description: "Edit the folder pattern to add to .gitignore.",
       initialValue,
       confirmLabel: "Ignore",
+      signal: scope,
     })
-    if (!ignorePath) return
+    if (!ignorePath || scope.aborted) return
 
     await alertGitFailure("Ignore failed", () => state.socket.command({
       type: "chat.ignoreDiffFile",
       chatId,
       path: ignorePath,
     }))
-  }, [alertGitFailure, dialog, state.socket])
+  }, [alertGitFailure, currentOwnerScope, dialog, state.socket])
 
   const handleOpenDiffInFinder = useCallback((filePath: string) => {
     return handleOpenExternalPath("open_finder", filePath)
@@ -360,13 +402,15 @@ export function useRightSidebarProps({
 
     let bringChanges = false
     if ((state.chatDiffSnapshot?.files.length ?? 0) > 0) {
+      const scope = currentOwnerScope()
       const confirmed = await dialog.confirm({
         title: "Bring Changes?",
         description: `You have uncommitted changes. Bring them to ${branch.name}?`,
         confirmLabel: "Bring Changes",
         cancelLabel: "Stay Here",
+        signal: scope,
       })
-      if (!confirmed) {
+      if (!confirmed || scope.aborted) {
         return
       }
       bringChanges = true
@@ -378,7 +422,7 @@ export function useRightSidebarProps({
       branch: serializeBranchSelection(branch),
       bringChanges,
     }))
-  }, [dialog, refreshDiffs, runGitAction, state.chatDiffSnapshot?.files.length, state.socket])
+  }, [currentOwnerScope, dialog, refreshDiffs, runGitAction, state.chatDiffSnapshot?.files.length, state.socket])
 
   const handlePreviewMergeBranch = useCallback(async (branch: ChatBranchListEntry) => {
     const chatId = activeChatIdRef.current
@@ -547,9 +591,10 @@ export function useRightSidebarProps({
   ])
 
   const props = useMemo<ComponentProps<typeof RightSidebar> | null>(() => {
-    if (!projectId) return null
+    if (!projectId || !state.activeChatId) return null
     return {
       projectId,
+      checkout,
       diffs: state.chatDiffSnapshot ?? EMPTY_DIFF_SNAPSHOT,
       editorLabel: state.editorLabel,
       diffRenderMode,
@@ -587,9 +632,11 @@ export function useRightSidebarProps({
     handlePreviewMergeBranch,
     handleSetupGitHub,
     handleSyncBranch,
+    checkout,
     projectId,
     setDiffRenderMode,
     setWrapDiffLines,
+    state.activeChatId,
     state.chatDiffSnapshot,
     state.editorLabel,
     wrapDiffLines,

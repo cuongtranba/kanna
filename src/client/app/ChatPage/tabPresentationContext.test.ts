@@ -155,6 +155,23 @@ describe("buildTabPresentationContext", () => {
     expect(tab.sessionBadge?.kind).toBe("filled")
   })
 
+  test("two projects' terminals with the same name are told apart by their project, and a unique name stays as it is", () => {
+    const context = buildTabPresentationContext({
+      terminalProjects: {
+        alpha: terminals([["term-1", "Terminal A"], ["term-2", "Terminal B"]]),
+        beta: terminals([["term-3", "Terminal A"]]),
+      },
+      sidebarData: sidebar({ projectGroups: [group("alpha", { localPath: "/work/alpha/kanna-app" }), group("beta", { localPath: "/work/beta/kanna-app" })] }),
+      boardsByOwner: {},
+    })
+
+    expect([
+      describeTab({ kind: "terminal", terminalId: "term-1" }, context).label,
+      describeTab({ kind: "terminal", terminalId: "term-2" }, context).label,
+      describeTab({ kind: "terminal", terminalId: "term-3" }, context).label,
+    ]).toEqual(["Terminal A · kanna-app · alpha", "Terminal B", "Terminal A · kanna-app · beta"])
+  })
+
   test("titles terminals from every project, not only the active one", () => {
     const context = buildTabPresentationContext({
       terminalProjects: {

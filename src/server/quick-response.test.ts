@@ -1,4 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { fallbackTitleFromMessage, generateTitleForChat, generateTitleForChatDetailed } from "#server/generate-title.ts"
 import { claudeStructuredOptions, envWithoutParentClaudeCode, getQuickResponseWorkspace, QuickResponseAdapter, runClaudeStructured } from "#server/quick-response.ts"
 import { QUICK_RESPONSE_CLAUDE_MODEL } from "#shared/provider-model-types.ts"
@@ -514,6 +517,27 @@ describe("runClaudeStructured pool guard", () => {
     })
     expect(result).toBe(null)
     expect(Date.now() - start).toBeLessThan(500)
+  })
+})
+
+describe("runClaudeStructured executable", () => {
+  test("a quick response runs the Claude executable set in CLAUDE_EXECUTABLE, never the bundled one", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "quick-response-executable-"))
+    try {
+      const record = join(dir, "ran.txt")
+      const executable = join(dir, "claude")
+      await writeFile(executable, `#!/bin/sh\necho ran >> "${record}"\nexit 1\n`, { mode: 0o755 })
+      const result = await runClaudeStructured(null, {
+        cwd: dir,
+        task: "title",
+        prompt: "hi",
+        schema: { type: "object", properties: { x: { type: "string" } }, required: ["x"], additionalProperties: false },
+      }, { PATH: process.env.PATH, HOME: dir, CLAUDE_EXECUTABLE: executable })
+      expect(result).toBe(null)
+      expect(await readFile(record, "utf8").catch(() => "")).toContain("ran")
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 })
 

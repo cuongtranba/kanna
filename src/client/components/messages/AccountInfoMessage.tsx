@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react"
-import type { TranscriptMessageOf } from "#shared/types.ts"
+import type { AccountInfo, TranscriptMessageOf } from "#shared/types.ts"
 import { MetaCodeBlock, MetaRow, VerticalLineContainer } from "#client/components/messages/shared.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { createToggleStore } from "#client/lib/createToggleStore.ts"
@@ -24,6 +24,12 @@ function describeSource(tokenSource?: string, apiKeySource?: string): string | n
   return null
 }
 
+export function hasAccountDetails(accountInfo: AccountInfo): boolean {
+  const { email, organization, subscriptionType, tokenSource, apiKeySource, oauthKeyMasked } = accountInfo
+  return [email, organization, subscriptionType, tokenSource, apiKeySource, oauthKeyMasked]
+    .some((field) => field !== undefined && field.length > 0)
+}
+
 function AccountInfoMessageInner({ message }: Props) {
   const { organization, tokenSource, apiKeySource, subscriptionType, email, oauthKeyMasked } = message.accountInfo
   const primaryKey = oauthKeyMasked ?? organization ?? email ?? "Unknown account"
@@ -33,40 +39,32 @@ function AccountInfoMessageInner({ message }: Props) {
 
   return (
     <MetaRow>
-      <div className="flex w-full flex-col">
+      <div className="flex w-full min-w-0 flex-col">
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
           aria-expanded={expanded}
-          className="group/account flex w-full items-center gap-2.5 text-left transition-opacity hover:opacity-80 focus-visible:opacity-100"
+          className="flex min-w-0 max-w-full items-center gap-1.5 self-start rounded-[7px] text-left text-12 leading-[18px] text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"
         >
-          <span className="text-12 font-medium text-muted-foreground">
-            Account
-          </span>
-          <span className="h-3 w-px bg-border/60" aria-hidden />
-          <span className="min-w-0 flex-1 truncate font-mono text-13 font-medium leading-snug text-foreground">
-            {primaryKey}
-          </span>
+          <span className="shrink-0">Account</span>
+          <span className="min-w-0 truncate font-mono text-footer-text">{primaryKey}</span>
           {sourceLabel ? (
-            <span className="hidden whitespace-nowrap text-xs text-muted-foreground sm:inline">
-              {sourceLabel}
-            </span>
+            <>
+              <span className="shrink-0" aria-hidden>·</span>
+              <span className="min-w-0 max-w-[45%] truncate">{sourceLabel}</span>
+            </>
           ) : null}
           <ChevronRight
+            aria-hidden
+            strokeWidth={1.7}
             className={cn(
-              "h-3.5 w-3.5 flex-shrink-0 text-muted-foreground transition-transform duration-200",
+              "size-3 shrink-0 text-chevron transition-transform duration-200 motion-reduce:transition-none",
               expanded && "rotate-90"
             )}
-            aria-hidden
           />
         </button>
-        {sourceLabel ? (
-          <span className="mt-0.5 text-xs text-muted-foreground sm:hidden">
-            {sourceLabel}
-          </span>
-        ) : null}
         {expanded ? (
-          <VerticalLineContainer className="mt-3 mb-2 text-xs">
+          <VerticalLineContainer className="mt-2 mb-1 text-xs">
             <div className="flex flex-col gap-3">
               <MetaCodeBlock label="OAuth key" copyText={primaryKey}>
                 <code className="block text-xs whitespace-pre-wrap break-all">{primaryKey}</code>

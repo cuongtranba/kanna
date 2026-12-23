@@ -5,7 +5,7 @@ import type { ClientCommand, CommandResult } from "#shared/protocol.ts"
 import type { CommandPort, CommandReply } from "#client/ports/commandPort.ts"
 import type { StoragePort } from "#client/ports/storagePort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
-import type { ComputedStyleLike, DomPort } from "#client/ports/domPort.ts"
+import type { ComputedStyleLike, DomPort, FocusReturnTarget } from "#client/ports/domPort.ts"
 import type { NotificationPort, NotificationPermission } from "#client/ports/notificationPort.ts"
 import type { SoundPort } from "#client/ports/soundPort.ts"
 import type { ClipboardPort } from "#client/ports/clipboardPort.ts"
@@ -392,6 +392,18 @@ export function makeFakeDomPort(overrides: Partial<{
 
     getActiveElement(): Element | null {
       return fake.activeElement
+    },
+
+    noteDrawerOpened(): void {},
+
+    focusVisibleDrawerOpener(): void {},
+
+    returnFocus(): boolean {
+      return false
+    },
+
+    takeInvoker(): FocusReturnTarget | null {
+      return null
     },
 
     getSelection(): Selection | null {

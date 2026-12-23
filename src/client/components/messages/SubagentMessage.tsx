@@ -15,6 +15,7 @@ import { SubagentEntryRow } from "#client/components/messages/SubagentEntryRow.t
 import { SubagentErrorCard } from "#client/components/messages/SubagentErrorCard.tsx"
 import { SubagentPendingToolCard } from "#client/components/messages/SubagentPendingToolCard.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
+import { AnimatedShinyText } from "#client/components/ui/animated-shiny-text.tsx"
 import { Button } from "#client/components/ui/button.tsx"
 import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 import { SubagentMessageStore } from "#client/components/messages/SubagentMessage.store.ts"
@@ -59,6 +60,8 @@ interface SubagentMessageProps {
   suppressPendingTool?: boolean
 }
 
+const LOG_BUTTON_CLASS = "rounded-[7px] px-1.5 py-0.5 text-13 font-normal text-muted-foreground hover:bg-hover hover:text-foreground"
+
 function SubagentCancelButton({
   run,
   onCancel,
@@ -76,9 +79,9 @@ function SubagentCancelButton({
       aria-busy={pending || undefined}
       disabled={pending}
       onClick={() => runPendingAction(pendingKey, () => onCancel(run.chatId, run.runId))}
-      className="text-muted-foreground hover:text-foreground disabled:pointer-events-none"
+      className="flex size-6 shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors duration-150 hover:bg-hover hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:pointer-events-none motion-reduce:transition-none"
     >
-      {pending ? <Spinner /> : <X className="h-3.5 w-3.5" />}
+      {pending ? <Spinner /> : <X aria-hidden strokeWidth={1.7} className="size-3.5" />}
     </button>
   )
 }
@@ -129,7 +132,7 @@ function SubagentLogToggle({ run }: { run: SubagentRunSummary }) {
       <Button
         variant="ghost"
         size="none"
-        className="px-1.5 py-0.5 text-xs"
+        className={LOG_BUTTON_CLASS}
         data-testid={`subagent-log-toggle:${run.runId}`}
         aria-expanded={expanded}
         pending={pending}
@@ -141,7 +144,7 @@ function SubagentLogToggle({ run }: { run: SubagentRunSummary }) {
         <Button
           variant="ghost"
           size="none"
-          className="px-1.5 py-0.5 text-xs"
+          className={LOG_BUTTON_CLASS}
           data-testid={`subagent-log-older:${run.runId}`}
           pending={olderPending}
           onClick={onLoadOlder}
@@ -150,7 +153,7 @@ function SubagentLogToggle({ run }: { run: SubagentRunSummary }) {
         </Button>
       )}
       {error && (
-        <div data-testid={`subagent-log-error:${run.runId}`} className="text-xs text-destructive-text">
+        <div data-testid={`subagent-log-error:${run.runId}`} className="text-13 text-destructive-text">
           {error}
         </div>
       )}
@@ -179,23 +182,23 @@ function SubagentMessageInner({
   return (
     <div
       data-testid={`subagent-message:${run.runId}`}
-      className={cn("border-l-2 border-accent pl-3 py-2 space-y-2")}
+      className="space-y-2 border-l border-border py-2 pl-4"
       style={{ marginLeft: `${indentDepth * 24}px` }}
       {...{ [CHAT_SELECTION_ZONE_ATTRIBUTE]: "" }}
     >
-      <header className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Bot className="h-3.5 w-3.5" />
-        <span>{run.subagentName}</span>
-        <span className="opacity-60">{run.provider}{run.model ? `/${run.model}` : ""}</span>
+      <header className="flex min-w-0 items-center gap-2 text-13 text-muted-foreground">
+        <Bot aria-hidden strokeWidth={1.7} className="size-4 shrink-0" />
+        <span className="shrink-0 font-[550] text-footer-text">{run.subagentName}</span>
+        <span className="min-w-0 truncate">{run.provider}{run.model ? `/${run.model}` : ""}</span>
         {run.usage?.outputTokens != null && (
-          <span className="opacity-60">· {run.usage.inputTokens ?? 0}↑ {run.usage.outputTokens}↓</span>
+          <span className="shrink-0 tabular-nums">· {run.usage.inputTokens ?? 0}↑ {run.usage.outputTokens}↓</span>
         )}
         {run.status === "running" && (
           <span
             data-testid={`subagent-activity:${run.runId}`}
-            className="ml-auto inline-block animate-pulse"
+            className="ml-auto inline-block min-w-0 truncate"
           >
-            {activityLabel}
+            <AnimatedShinyText>{activityLabel}</AnimatedShinyText>
           </span>
         )}
         {onCancelSubagentRun && run.status === "running" && (
@@ -223,7 +226,7 @@ function SubagentMessageInner({
         />
       )}
       {messages.length === 0 && run.finalText && (
-        <div className={cn("whitespace-pre-wrap text-sm", isStreaming && "text-foreground/80")}>
+        <div className={cn("whitespace-pre-wrap text-sm leading-[1.6]", isStreaming ? "text-footer-text" : "text-foreground")}>
           {run.finalText}
           {isStreaming && <span className="ml-0.5 inline-block w-2 animate-pulse">▍</span>}
         </div>

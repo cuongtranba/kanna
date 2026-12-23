@@ -1,10 +1,11 @@
 
 import { spawn } from "node:child_process"
-import { readFile, writeFile } from "node:fs/promises"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { test, expect } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { bootKanna, kannaCliInvocation, type KannaBoot } from "#e2e/boot.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..")
 
@@ -25,14 +26,10 @@ function pluginBuildDir(kannaHome: string, id: string): string {
 
 function runPluginCli(kannaHome: string, args: readonly string[]): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn("bun", ["run", "start", "plugin", ...args], {
-      cwd: repoRoot,
-      env: {
-        ...process.env,
-        HOME: kannaHome,
-        GIT_TERMINAL_PROMPT: "0",
-        KANNA_DISABLE_SELF_UPDATE: "1",
-      },
+    const invocation = kannaCliInvocation(kannaHome, ["plugin", ...args])
+    const child = spawn(invocation.command, invocation.args, {
+      cwd: invocation.cwd,
+      env: invocation.env,
       stdio: ["ignore", "pipe", "pipe"],
     })
 
@@ -184,5 +181,90 @@ test.describe("plugin system — enabled with the hello plugin installed", () =>
     await expect(helloItem).toHaveText("Hello")
 
     expect(pageErrors, `page errors: ${pageErrors.join("; ")}`).toEqual([])
+  })
+
+  test("turning plugins off under an open plugin page shows a named fallback inside the shell, Settings › Kanna plugins follows the switch, and turning them on restores the page", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT_MS)
+    if (!boot) throw new Error("boot was not initialized — beforeAll must have failed")
+    const setPluginsEnabled = async (enabled: boolean) => {
+      const envelope = JSON.parse(await wsCommand(page, `plugins-${String(enabled)}`, { type: "settings.writeAppSettingsPatch", patch: { plugins: { enabled } } }))
+      expect(envelope.type).toBe("ack")
+    }
+    await page.setViewportSize({ width: 1440, height: 900 })
+
+    await page.goto(`${boot.baseUrl}/settings/kanna-plugins`)
+    const navItem = page.getByRole("button", { name: "Kanna plugins", exact: true })
+    await expect(navItem).toHaveAttribute("aria-current", "page")
+    const reload = page.getByTestId(`plugin-reload:${PLUGIN_ID}`)
+    await reload.focus()
+    await expect(reload).toBeFocused()
+    await expect(page.getByText("Enabled", { exact: true })).toBeVisible()
+    await page.reload()
+    await expect(navItem).toHaveAttribute("aria-current", "page")
+
+    await page.goto(`${boot.baseUrl}/settings/general`)
+    await navItem.click()
+    await expect(page).toHaveURL(`${boot.baseUrl}/settings/kanna-plugins`)
+
+    await page.goto(boot.baseUrl)
+    await page.getByTestId(`plugin-sidebar-item:${PLUGIN_ID}:main`).click()
+    const surfaceUrl = page.url()
+    await expect(page.getByText("hello-plugin-surface", { exact: true })).toBeVisible({ timeout: 30_000 })
+
+    await setPluginsEnabled(false)
+    await expect(page.getByTestId(`plugin-page-missing:${PLUGIN_ID}:main`)).toContainText("Check that it is installed and enabled")
+    await expect(page.locator("[data-sidebar]")).toBeVisible()
+    await expect(page.getByTestId("plugin-sidebar-items")).toHaveCount(0)
+    await page.goto(`${boot.baseUrl}/settings/general`)
+    await expect(page.getByRole("button", { name: "Kanna plugins", exact: true })).toHaveCount(0)
+
+    await setPluginsEnabled(true)
+    await page.goto(surfaceUrl)
+    await expect(page.getByText("hello-plugin-surface", { exact: true })).toBeVisible({ timeout: 30_000 })
+  })
+test("in a chat the plugin's footer panel and its /hello:greet command only fill the composer, and turning plugins off removes both without blanking the chat until they are back", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT_MS)
+    if (!boot) throw new Error("boot was not initialized — beforeAll must have failed")
+    const projectDir = join(boot.kannaHome, "work", "plugin-host")
+    await mkdir(projectDir, { recursive: true })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(boot.baseUrl)
+    await expect(page.locator("[data-sidebar]")).toBeVisible({ timeout: 30_000 })
+    const ack = async (id: string, body: object) => {
+      const envelope = JSON.parse(await wsCommand(page, id, body))
+      expect(envelope.type).toBe("ack")
+      return envelope.result ?? {}
+    }
+    const { projectId } = await ack("open-host", { type: "project.open", localPath: projectDir })
+    const { chatId } = await ack("create-chat", { type: "chat.create", projectId })
+    await page.goto(`${boot.baseUrl}/chat/${chatId}`)
+
+    const pluginsHeading = page.getByRole("heading", { name: "Plugins", exact: true })
+    await expect(pluginsHeading).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText("hello-plugin-surface", { exact: true })).toBeVisible()
+
+    const input = page.getByRole("textbox", { name: "Chat input" })
+    await input.click()
+    await page.keyboard.type("/hello")
+    const greet = page.getByRole("option").filter({ hasText: "/hello:greet" })
+    await expect(greet).toContainText("Ask for a greeting")
+    await greet.click()
+    await expect(input).toHaveText("Greet the user warmly.")
+    await expect(page.locator("[data-chat-id]").filter({ hasText: "Greet the user warmly." })).toHaveCount(0)
+
+    await ack("plugins-off", { type: "settings.writeAppSettingsPatch", patch: { plugins: { enabled: false } } })
+    await expect(pluginsHeading).toHaveCount(0)
+    await expect(page.getByText("hello-plugin-surface", { exact: true })).toHaveCount(0)
+    await expect(input).toBeVisible()
+    await input.click()
+    await page.keyboard.press("ControlOrMeta+a")
+    await page.keyboard.type("/hello")
+    await expect(page.getByRole("option").filter({ hasText: "/hello:greet" })).toHaveCount(0)
+    await page.keyboard.press("Escape")
+
+    await ack("plugins-on", { type: "settings.writeAppSettingsPatch", patch: { plugins: { enabled: true } } })
+    await page.reload()
+    await expect(page.getByRole("heading", { name: "Plugins", exact: true })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText("hello-plugin-surface", { exact: true })).toBeVisible()
   })
 })

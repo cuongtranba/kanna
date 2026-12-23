@@ -57,7 +57,7 @@ function matchesQuickFilter(record: InboxRecord, quick: InboxQuickFilter): boole
 }
 
 function searchableFields(record: InboxRecord): string[] {
-  if (record.kind === "item") return [record.item.title, record.item.preview]
+  if (record.kind === "item") return [record.item.title, record.item.preview, record.item.subject]
   const { thread } = record
   return [thread.sender, thread.sourceName, thread.report?.summary ?? "", ...thread.messages.map((message) => message.preview)]
 }

@@ -1,4 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
+import { act } from "react"
+import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
 import { createGroup, createPane, createTab, type PaneLayout } from "#client/lib/paneTree/index.ts"
 import { SplitContainer } from "#client/components/panes/SplitContainer.tsx"
@@ -95,6 +97,33 @@ describe("SplitContainer", () => {
     const html = renderLayout(nested)
     for (const id of ["pa", "pb", "pc"]) {
       expect(html).toContain(`data-panel="true" data-testid="${id}" id="${id}"`)
+    }
+  })
+
+  test("a lone pane keeps its mounted content when another pane opens beside it and closes again, so a composer keeps its focus and draft", () => {
+    const container = document.createElement("div")
+    document.body.append(container)
+    const root = createRoot(container)
+    const show = (layout: PaneLayout) => act(() => {
+      root.render(
+        <SplitContainer
+          layout={layout}
+          renderPane={(pane) => <input aria-label={`content-${pane.id}`} />}
+          onFocusPane={() => undefined}
+          onResizeGroup={() => undefined}
+        />,
+      )
+    })
+    try {
+      show(single)
+      const first = container.querySelector('[aria-label="content-p1"]')
+      show({ root: createGroup("g1", "horizontal", [createPane("p1", [term("a")]), createPane("p2", [term("b")])]), focusedPaneId: "p1" })
+      expect(container.querySelector('[aria-label="content-p1"]')).toBe(first)
+      show(single)
+      expect(container.querySelector('[aria-label="content-p1"]')).toBe(first)
+    } finally {
+      act(() => { root.unmount() })
+      container.remove()
     }
   })
 })

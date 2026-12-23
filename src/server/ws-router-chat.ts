@@ -1,8 +1,8 @@
-import { chatNotFound } from "#shared/errors.ts"
+import { chatNotFound, decisionNoLongerPending } from "#shared/errors.ts"
 import type { JsonObject } from "#shared/json.ts"
 import type { ChatHistoryPage, StackBinding } from "#shared/types.ts"
 import type { ClientCommand, CommandResult, ServerEnvelope } from "#shared/protocol.ts"
-import type { ChatPermissionPolicyOverride, ToolRequestDecision } from "#shared/permission-policy.ts"
+import { POLICY_TERMINAL_STATUSES, type ChatPermissionPolicyOverride, type ToolRequestDecision, type ToolRequestStatus } from "#shared/permission-policy.ts"
 import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
 import { ackResult } from "#server/ws-router-ack.ts"
 import { deleteChatCascade } from "#server/chat-teardown.ts"
@@ -23,7 +23,7 @@ export interface ChatStoreDep {
   setChatPeerInbound(chatId: string, peerInbound: PeerInboundMode | null): Promise<void>
   getChat(chatId: string): { id: string } | null | undefined
   getMessagesPageBefore(chatId: string, beforeCursor: string, limit: number): ChatHistoryPage
-  getToolRequest(toolRequestId: string): { chatId: string } | undefined | null
+  getToolRequest(toolRequestId: string): { chatId: string; status: ToolRequestStatus } | undefined | null
 }
 
 export interface ChatToolCallbackServiceDep {
@@ -74,6 +74,7 @@ export interface ChatCommandDeps {
   broadcastChatAndSidebar: (chatId: string) => Promise<void>
   broadcastSidebar: () => Promise<void>
   broadcastAll: () => Promise<void>
+  requireStartableProject: (projectId: string) => Promise<void>
   followedSessionRegistry?: { stop(chatId: string, reason: "user_takeover" | "chat_deleted"): void }
   shares?: { revokeSharesForChat(chatId: string): Promise<void> }
   inbox?: { markChatProblemsRead(chatId: string): Promise<void> }
@@ -100,6 +101,7 @@ export async function handleChatCommand(
 
   switch (command.type) {
     case "chat.create": {
+      await deps.requireStartableProject(command.projectId)
       const chat = await store.createChat(command.projectId, {
         stackId: command.stackId,
         stackBindings: command.stackBindings,
@@ -185,6 +187,7 @@ export async function handleChatCommand(
     }
     case "chat.send": {
       if (command.chatId) followedSessionRegistry?.stop(command.chatId, "user_takeover")
+      else if (command.projectId) await deps.requireStartableProject(command.projectId)
       const result = await agent.send(command)
       const profile = command.clientTraceId && result.chatId
         ? agent.getActiveTurnProfile(result.chatId)
@@ -231,6 +234,7 @@ export async function handleChatCommand(
       if (!existing || existing.chatId !== command.chatId) {
         throw new Error("Tool request does not belong to this chat")
       }
+      if (POLICY_TERMINAL_STATUSES.has(existing.status)) throw decisionNoLongerPending()
       await toolCallbackSvc.answer(command.toolRequestId, command.decision)
       send(ackResult(id, command))
       await broadcastChatAndSidebar(command.chatId)

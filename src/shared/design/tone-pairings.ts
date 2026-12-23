@@ -15,6 +15,14 @@ export const TONE_PAIRINGS = [
   { name: "ink/info", fg: "info-text", bg: "card", alpha: 1, base: "card" },
   { name: "error/api", fg: "destructive-text", bg: "destructive", alpha: 0.1, base: "background" },
   { name: "action/destructive-filled", fg: "destructive-filled-foreground", bg: "destructive-filled", alpha: 1, base: "background" },
+  { name: "meta/page", fg: "row-meta", bg: "background", alpha: 1, base: "background" },
+  { name: "meta/row-hover", fg: "row-meta", bg: "row-hover", alpha: 1, base: "background" },
+  { name: "meta/dialog", fg: "row-meta", bg: "popover", alpha: 1, base: "popover" },
+  { name: "ink/waiting-row-hover", fg: "status-waiting", bg: "row-hover", alpha: 1, base: "background" },
+  { name: "ink/idle-hover", fg: "status-text-on-hover", bg: "hover", alpha: 1, base: "background" },
+  { name: "ink/waiting-hover", fg: "status-waiting-on-hover", bg: "hover", alpha: 1, base: "background" },
+  { name: "ink/running-hover", fg: "status-running-on-hover", bg: "hover", alpha: 1, base: "background" },
+  { name: "ink/failed-hover", fg: "destructive-text-on-hover", bg: "hover", alpha: 1, base: "background" },
 ] as const satisfies readonly TonePairing[]
 
 export type TonePairingName = (typeof TONE_PAIRINGS)[number]["name"]

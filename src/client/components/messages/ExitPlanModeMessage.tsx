@@ -1,15 +1,19 @@
 import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 import { useCallback, useRef, useEffect, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
-import { Check, CheckCheck, Pencil, CornerDownLeft, ChevronDown, Copy, Send } from "lucide-react"
+import { Check, Eraser, Pencil, CornerDownLeft, ChevronDown, Copy } from "lucide-react"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { CARD_BOX, CARD_GHOST_ACTION, CARD_PRIMARY_ACTION } from "#client/app/ChatPage/detail/cardActions.ts"
 import type { HydratedToolCall } from "#shared/types.ts"
 import { Button } from "#client/components/ui/button.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useTranscriptRenderOptions } from "#client/components/messages/render-context.tsx"
+import { TRANSCRIPT_PROSE_CLASS } from "#client/components/messages/TextMessage.tsx"
 import { renderMarkdownBlocks } from "#client/components/lexical/markdown/renderMessage.tsx"
 import { ExitPlanModeMessageStore } from "#client/components/messages/ExitPlanModeMessage.store.ts"
 import { useCopyFeedback, type CopyFeedbackPorts } from "#client/stores/copyFeedbackStore.ts"
+import { isDecisionNoLongerPending, toError } from "#shared/errors.ts"
 
 interface Props {
   message: Extract<HydratedToolCall, { toolKind: "exit_plan_mode" }>
@@ -36,6 +40,11 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
   const setEditMessage = ExitPlanModeMessageStore.useScopedStore((s) => s.setEditMessage)
   const openEdit = ExitPlanModeMessageStore.useScopedStore((s) => s.openEdit)
   const cancelEdit = ExitPlanModeMessageStore.useScopedStore((s) => s.cancelEdit)
+  const answeredElsewhere = ExitPlanModeMessageStore.useScopedStore((s) => s.answeredElsewhere)
+  const sendError = ExitPlanModeMessageStore.useScopedStore((s) => s.sendError)
+  const beginSend = ExitPlanModeMessageStore.useScopedStore((s) => s.beginSend)
+  const markAnsweredElsewhere = ExitPlanModeMessageStore.useScopedStore((s) => s.markAnsweredElsewhere)
+  const markSendFailed = ExitPlanModeMessageStore.useScopedStore((s) => s.markSendFailed)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const approveClearKey = pendingActionKey("exitPlanMode.approveClear", message.toolId)
   const approveKey = pendingActionKey("exitPlanMode.approve", message.toolId)
@@ -45,19 +54,26 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
   const adjusting = usePendingAction(adjustKey)
   const responding = approvingClear || approving || adjusting
 
-  const handleApproveClear = useCallback(() => {
+  const send = useCallback((key: string, confirmed: boolean, clearContext?: boolean, text?: string) => {
     if (responding) return
-    runPendingAction(approveClearKey, () => onConfirm(message.toolId, true, true))
-  }, [responding, approveClearKey, onConfirm, message.toolId])
-  const handleApprove = useCallback(() => {
-    if (responding) return
-    runPendingAction(approveKey, () => onConfirm(message.toolId, true))
-  }, [responding, approveKey, onConfirm, message.toolId])
+    runPendingAction(key, async () => {
+      beginSend()
+      try {
+        await onConfirm(message.toolId, confirmed, clearContext, text)
+      } catch (error) {
+        const failure = toError(error)
+        if (isDecisionNoLongerPending(failure)) markAnsweredElsewhere()
+        else markSendFailed(failure.message)
+      }
+    })
+  }, [responding, beginSend, onConfirm, message.toolId, markAnsweredElsewhere, markSendFailed])
+  const handleApproveClear = useCallback(() => send(approveClearKey, true, true), [send, approveClearKey])
+  const handleApprove = useCallback(() => send(approveKey, true), [send, approveKey])
   const handleAdjust = useCallback(() => {
     const trimmed = editMessage.trim()
-    if (!trimmed || responding) return
-    runPendingAction(adjustKey, () => onConfirm(message.toolId, false, undefined, trimmed))
-  }, [editMessage, responding, adjustKey, onConfirm, message.toolId])
+    if (!trimmed) return
+    send(adjustKey, false, undefined, trimmed)
+  }, [editMessage, send, adjustKey])
 
   const handleEditKeyDown = useCallback((e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && editMessage.trim()) {
@@ -100,65 +116,74 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
   let planFooter: ReactNode
   if (isComplete) {
     planFooter = (
-      <div className="flex justify-end mx-2">
+      <div className="flex items-center">
         <span
-          className="pl-4 inline text-sm font-medium bg-background text-foreground/60 border border-border py-1.5 px-3 rounded-[20px] leading-relaxed max-w-[85%] sm:max-w-[80%]"
+          className="inline max-w-full rounded-[9px] bg-chip px-2.5 py-2 text-sm text-foreground/70 leading-relaxed [overflow-wrap:anywhere]"
         >
           <em>{resultLabel}</em>
           <CornerDownLeft className="inline h-4 w-4 ml-1.5 -mt-0.5" />
         </span>
       </div>
     )
+  } else if (answeredElsewhere) {
+    planFooter = (
+      <div className="flex flex-col items-start gap-1">
+        <span className="inline rounded-[9px] bg-chip px-2.5 py-2 text-sm text-foreground/70 leading-relaxed">No longer waiting</span>
+        <p className="text-sm text-muted-foreground text-pretty">Your choice was not sent. This plan was answered in another window or stopped waiting.</p>
+      </div>
+    )
   } else if (!isLatest) {
     planFooter = (
-      <div className="flex justify-end mx-2">
+      <div className="flex">
         <span className="inline text-sm text-muted-foreground italic">Plan pending (newer prompt active)</span>
       </div>
     )
   } else if (renderOptions.readonly) {
     planFooter = (
-      <div className="flex justify-end mx-2">
+      <div className="flex">
         <span className="inline text-sm text-muted-foreground italic">Plan pending in original session</span>
       </div>
     )
   } else {
     planFooter = (
       <div className="flex flex-col gap-3">
+        {sendError ? (
+          <p role="alert" className="text-sm text-destructive-text text-pretty">Your choice was not sent: {sendError}</p>
+        ) : null}
         {!showEditInput && (
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-end gap-2 mx-2">
+          <div className="flex flex-wrap items-center gap-[9px]">
             <Button
-              size="sm"
+              variant="none"
+              size="none"
+              pending={approving}
+              disabled={responding}
+              onClick={handleApprove}
+              className={CARD_PRIMARY_ACTION}
+            >
+              {approving ? null : <WorkspaceIcon name="done" />}
+              Approve
+            </Button>
+            <Button
+              variant="none"
+              size="none"
               pending={approvingClear}
               disabled={responding}
               onClick={handleApproveClear}
-              className="rounded-full bg-primary text-background pr-4 md:order-last"
+              className={CARD_GHOST_ACTION}
             >
-              {approvingClear ? null : <CheckCheck className="h-4 w-4 mr-1.5" />}
+              {approvingClear ? null : <Eraser aria-hidden className="size-[18px]" strokeWidth={1.7} />}
               Approve & Clear
             </Button>
-            <div className="flex items-stretch md:items-center gap-2 md:contents">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={responding}
-                onClick={openEdit}
-                className="rounded-full border-border flex-1 md:flex-initial md:order-first"
-              >
-                <Pencil className="h-4 w-4 mr-1.5" />
-                Suggest Edits
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                pending={approving}
-                disabled={responding}
-                onClick={handleApprove}
-                className="rounded-full border-border flex-1 md:flex-initial"
-              >
-                {approving ? null : <Check className="h-4 w-4 mr-1.5" />}
-                Approve
-              </Button>
-            </div>
+            <Button
+              variant="none"
+              size="none"
+              disabled={responding}
+              onClick={openEdit}
+              className={CARD_GHOST_ACTION}
+            >
+              <Pencil aria-hidden className="size-[18px]" strokeWidth={1.7} />
+              Suggest Edits
+            </Button>
           </div>
         )}
 
@@ -171,26 +196,28 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
               onKeyDown={handleEditKeyDown}
               placeholder="Describe what you'd like to change..."
               rows={3}
-              className="w-full rounded-2xl border border-border bg-muted dark:bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground resize-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="w-full resize-none rounded-[9px] border border-input bg-field px-[11px] py-2.5 text-15 text-foreground outline-none placeholder:text-placeholder focus-visible:border-compose-focus"
             />
-            <div className="flex items-center justify-end gap-2 mx-2">
+            <div className="flex flex-wrap items-center gap-[9px]">
               <Button
-                size="sm"
-                variant="ghost"
-                onClick={cancelEdit}
-                className="rounded-full text-muted-foreground"
-              >
-                Cancel
-              </Button>
-              <Button
-                size="sm"
+                variant="none"
+                size="none"
                 pending={adjusting}
                 disabled={!editMessage.trim() || responding}
                 onClick={handleAdjust}
-                className="rounded-full bg-primary text-background disabled:opacity-50 disabled:pointer-events-none"
+                className={CARD_PRIMARY_ACTION}
               >
-                {adjusting ? null : <Send className="h-4 w-4 mr-1.5" />}
+                {adjusting ? null : <WorkspaceIcon name="send" />}
                 Adjust Plan
+              </Button>
+              <Button
+                variant="none"
+                size="none"
+                onClick={cancelEdit}
+                className={CARD_GHOST_ACTION}
+              >
+                <WorkspaceIcon name="close" />
+                Cancel
               </Button>
             </div>
           </div>
@@ -200,27 +227,12 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="relative rounded-2xl border border-border overflow-hidden group/plan">
-        {input?.plan && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={copied ? "Copied" : "Copy plan"}
-            className={cn(
-              "absolute top-2 right-2 z-10 h-11 w-11 md:h-8 md:w-8 rounded-md text-muted-foreground opacity-100 md:opacity-0 md:group-hover/plan:opacity-100 transition-opacity [@media(hover:none)]:!opacity-100",
-              !copied && "hover:text-foreground",
-              copied && "hover:!bg-transparent hover:!border-transparent"
-            )}
-            onClick={handleCopy}
-          >
-            {copied ? <Check className="h-4 w-4 text-success-text" /> : <Copy className="h-4 w-4" />}
-          </Button>
-        )}
+    <div data-plan-proposal>
+      <div className="relative overflow-hidden group/plan">
         <div className={cn(
-          "!pt-5 !pb-0 px-4 md:py-4.5 md:px-5.5 bg-muted dark:bg-card overflow-scroll no-pre-highlight transition-colors",
-          isComplete && !expanded ? "max-h-[min(400px,40vh)] " : "",
-          isComplete ? "hover:!pb-[32px]" : ''
+          "overflow-auto no-pre-highlight transition-colors",
+          isComplete && !expanded && "max-h-[min(400px,40vh)]",
+          isComplete && "hover:!pb-[32px]"
         )}>
           {isComplete && (
             <Button
@@ -233,9 +245,8 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
             </Button>
           )}
           {input?.plan ? (
-            <div className="prose prose-sm dark:prose-invert max-w-none">
+            <div className={TRANSCRIPT_PROSE_CLASS}>
               {renderMarkdownBlocks(input.plan)}
-              <div className="mt-5" />
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">No plan provided</p>
@@ -243,7 +254,20 @@ function ExitPlanModeMessageInner({ message, onConfirm, isLatest, ports = {} }: 
         </div>
       </div>
 
-      {planFooter}
+      <div className={cn(CARD_BOX, "flex items-start gap-[9px]")}>
+        <div className="min-w-0 flex-1 break-words">{planFooter}</div>
+        {input?.plan ? (
+          <Button
+            variant="none"
+            size="none"
+            aria-label={copied ? "Copied" : "Copy plan"}
+            className={cn(CARD_GHOST_ACTION, "shrink-0 text-muted-foreground", !copied && "hover:text-foreground")}
+            onClick={handleCopy}
+          >
+            {copied ? <Check aria-hidden className="size-[18px] text-success-text" /> : <Copy aria-hidden className="size-[18px]" strokeWidth={1.7} />}
+          </Button>
+        ) : null}
+      </div>
     </div>
   )
 }

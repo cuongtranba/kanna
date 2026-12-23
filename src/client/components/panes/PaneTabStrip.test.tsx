@@ -30,6 +30,7 @@ function render(
         presentation={{ terminalTitles: { t1: "Terminal A" }, ...presentation }}
         onSelectTab={() => undefined}
         onCloseTab={() => undefined}
+        onShiftTab={() => undefined}
         onSplit={() => undefined}
       />
     </TooltipProvider>,
@@ -186,6 +187,7 @@ describe("PaneTabStrip jump hints", () => {
           presentation={{}}
           onSelectTab={() => undefined}
           onCloseTab={() => undefined}
+          onShiftTab={() => undefined}
           onSplit={() => undefined}
         />
       </TooltipProvider>,
@@ -227,6 +229,7 @@ describe("PaneTabStrip tab width preference", () => {
           presentation={{ terminalTitles: { t1: "Terminal A" } }}
           onSelectTab={() => undefined}
           onCloseTab={() => undefined}
+          onShiftTab={() => undefined}
           onSplit={() => undefined}
         />
       </TooltipProvider>,

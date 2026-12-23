@@ -32,6 +32,7 @@ describe("PaneShell render loop", () => {
           presentation={presentation}
           onSelectTab={() => undefined}
           onCloseTab={() => undefined}
+          onShiftTab={() => undefined}
           onSplit={() => undefined}
         />
       </TooltipProvider>,

@@ -1,7 +1,7 @@
 import { useCallback } from "react"
 import { MessageCircleQuestion } from "lucide-react"
 import type { HydratedToolCall, AskUserQuestionItem, AskUserQuestionAnswerMap } from "#shared/types.ts"
-import { errorMessage } from "#shared/errors.ts"
+import { isDecisionNoLongerPending, toError } from "#shared/errors.ts"
 import { cn } from "#client/lib/utils.ts"
 import { askUserQuestionAnswerFor, askUserQuestionKey } from "#client/lib/askUserQuestionJson.ts"
 import { useTranscriptRenderOptions } from "#client/components/messages/render-context.tsx"
@@ -32,17 +32,17 @@ function QuestionSummaryCard({
   testId?: string
 }) {
   return (
-    <div className="w-full" data-testid={testId}>
-      <div className="rounded-2xl border border-border overflow-hidden">
-        <div className="font-medium text-sm p-3 px-4 pr-5 bg-muted border-b border-border flex flex-row items-center justify-between gap-3">
+    <div className="w-full flow-root" data-testid={testId}>
+      <div className="my-[18px] overflow-hidden rounded-[14px] border border-box-line bg-background">
+        <div className="flex flex-row items-center justify-between gap-3 border-b border-border px-[17px] py-3 text-sm font-semibold">
           <p>Question{questions.length !== 1 ? "s" : ""}</p>
-          <p className="text-muted-foreground">{statusLabel}</p>
+          <p className="font-normal text-muted-foreground">{statusLabel}</p>
         </div>
         {questions.map((question, index) => (
           <div
             key={askUserQuestionKey(question)}
             className={cn(
-              "w-full p-3 pt-2.5 pl-4 pr-5 bg-background flex items-start justify-between gap-3",
+              "flex w-full items-start justify-between gap-3 bg-background px-[17px] py-3",
               index < questions.length - 1 && "border-b border-border",
             )}
           >
@@ -50,7 +50,7 @@ function QuestionSummaryCard({
               {question.header && (
                 <div className="text-xs font-semibold tracking-wide text-muted-foreground text-pretty">{question.header}</div>
               )}
-              <div className="text-sm text-pretty">{question.question}</div>
+              <div className="text-15 text-pretty">{question.question}</div>
             </div>
             <div className="max-w-[50%] text-right text-xs text-muted-foreground text-pretty">
               {question.options?.map((option) => option.label).join(", ") || "Freeform response"}
@@ -60,6 +60,12 @@ function QuestionSummaryCard({
       </div>
     </div>
   )
+}
+
+function answerHeading(isDiscarded: boolean, answeredElsewhere: boolean, isComplete: boolean): string {
+  if (isDiscarded) return "Discarded"
+  if (!answeredElsewhere) return "Answers"
+  return isComplete ? "Already answered" : "No longer waiting"
 }
 
 function AskUserQuestionMessageInner({ message, onSubmit, isLatest }: Props) {
@@ -74,6 +80,8 @@ function AskUserQuestionMessageInner({ message, onSubmit, isLatest }: Props) {
   const markSubmitted = AskUserQuestionMessageStore.useScopedStore((s) => s.markSubmitted)
   const markSubmitFailed = AskUserQuestionMessageStore.useScopedStore((s) => s.markSubmitFailed)
   const submitError = AskUserQuestionMessageStore.useScopedStore((s) => s.submitError)
+  const answeredElsewhere = AskUserQuestionMessageStore.useScopedStore((s) => s.answeredElsewhere)
+  const markAnsweredElsewhere = AskUserQuestionMessageStore.useScopedStore((s) => s.markAnsweredElsewhere)
 
   const submitKey = pendingActionKey("askUserQuestion.submit", message.toolId)
   const submitPending = usePendingAction(submitKey)
@@ -84,25 +92,29 @@ function AskUserQuestionMessageInner({ message, onSubmit, isLatest }: Props) {
       try {
         await onSubmit(message.toolId, questions, finalAnswers)
       } catch (error) {
-        markSubmitFailed(errorMessage(error))
+        const failure = toError(error)
+        if (isDecisionNoLongerPending(failure)) markAnsweredElsewhere()
+        else markSubmitFailed(failure.message)
       }
     })
-  }, [markSubmitted, markSubmitFailed, onSubmit, message.toolId, questions, submitKey])
+  }, [markSubmitted, markSubmitFailed, markAnsweredElsewhere, onSubmit, message.toolId, questions, submitKey])
 
   if (isSubmitted || isComplete) {
     const displayAnswers = savedAnswers || submittedAnswers || {}
 
     return (
-      <div className="w-full" aria-busy={submitPending || undefined}>
-        <div className="rounded-2xl border border-border overflow-hidden">
-          <div className="font-medium text-sm p-3 px-4 pr-5 bg-muted  border-b border-border flex flex-row items-center justify-between">
+      <div className="w-full flow-root" aria-busy={submitPending || undefined}>
+        <div className="my-[18px] overflow-hidden rounded-[14px] border border-box-line bg-background">
+          <div className="flex flex-row items-center justify-between gap-3 border-b border-border px-[17px] py-3 text-sm font-semibold">
             <p>Question{questions.length !== 1 ? "s" : ""}</p>
-            <p className="flex items-center gap-1.5">
+            <p className="flex items-center gap-1.5 font-normal text-muted-foreground">
               {submitPending ? <Spinner /> : null}
-              {isDiscarded ? "Discarded" : "Answers"}
+              {answerHeading(isDiscarded, answeredElsewhere, isComplete)}
             </p>
           </div>
-          {questions.map((question, index) => {
+          {answeredElsewhere && !isComplete ? (
+            <p className="bg-background px-[17px] py-3 text-sm text-muted-foreground text-pretty">Your answer was not sent. This question was answered elsewhere or stopped waiting.</p>
+          ) : questions.map((question, index) => {
             const answerValue = askUserQuestionAnswerFor(question, displayAnswers)
             const isLast = index === questions.length - 1
             const selectedDescriptions = question.options
@@ -115,7 +127,7 @@ function AskUserQuestionMessageInner({ message, onSubmit, isLatest }: Props) {
               <div
                 key={askUserQuestionKey(question)}
                 className={cn(
-                  "w-full p-3 pt-2.5 pl-4 pr-5 bg-background flex items-start justify-between gap-3",
+                  "flex w-full items-start justify-between gap-3 bg-background px-[17px] py-3",
                   !isLast && "border-b border-border"
                 )}
               >
@@ -123,7 +135,7 @@ function AskUserQuestionMessageInner({ message, onSubmit, isLatest }: Props) {
                   {question.header && (
                     <div className="text-xs font-semibold tracking-wide text-muted-foreground text-pretty">{question.header}</div>
                   )}
-                  <div className="text-sm text-pretty">{question.question}</div>
+                  <div className="text-15 text-pretty">{question.question}</div>
                 </div>
                 <div className="max-w-[50%] text-right">
                   {answerValue.length > 0 ? (
@@ -173,10 +185,10 @@ function AskUserQuestionMessageInner({ message, onSubmit, isLatest }: Props) {
   }
 
   return (
-    <div className="w-full">
+    <div className="w-full flow-root">
       {submitError ? (
         <div
-          className="mb-2 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive whitespace-pre-wrap"
+          className="mt-[18px] rounded-[14px] border border-destructive/20 bg-destructive/5 px-[17px] py-3 text-sm text-destructive whitespace-pre-wrap"
           data-testid={`ask-user-question-error:${message.toolId}`}
         >
           {submitError}

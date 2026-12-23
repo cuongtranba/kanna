@@ -5,9 +5,14 @@ import type { DomPort } from "#client/ports/domPort.ts"
 import { makeFakeDomPort } from "#client/lib/testing/fakePorts.ts"
 import type { DrawerVisual } from "#client/app/drawerVisual.ts"
 import { useSidebarSwipeGesture } from "#client/app/sidebarSwipeGesture.ts"
+import { RAIL_DRAWER_WIDTH_PX } from "#client/lib/shellChrome.ts"
 
 
 const VIEWPORT_WIDTH = 390
+
+function trackAfter(dx: number): string {
+  return `track:${(dx / RAIL_DRAWER_WIDTH_PX).toFixed(2)}`
+}
 
 type TouchHandlers = Partial<Record<string, (event: TouchEvent) => void>>
 
@@ -106,7 +111,8 @@ describe("the drawer under a finger", () => {
     const harness = mountGesture(false)
     harness.touch([{ x: 10, t: 0 }, { x: 120, t: 60 }, { x: 200, t: 120 }])
 
-    expect(harness.calls).toContain("track:0.49")
+    expect(harness.calls).toContain(trackAfter(190))
+    expect(harness.calls).toContain("track:0.76")
     const openIndex = harness.calls.indexOf("onOpen")
     const settleIndex = harness.calls.indexOf("settle:1")
     expect(openIndex).toBeGreaterThanOrEqual(0)
@@ -114,15 +120,17 @@ describe("the drawer under a finger", () => {
     await harness.cleanup()
   })
 
-  test("a committed close settles BEFORE React hides the drawer", async () => {
+  test("a committed close hands the closed state to React before the drawer slides out, so it takes no tap or focus on the way", async () => {
     const harness = mountGesture(true)
     harness.touch([{ x: 300, t: 0 }, { x: 200, t: 60 }, { x: 100, t: 120 }])
 
-    expect(harness.calls).toContain("settle:0")
-    expect(harness.calls).not.toContain("onClose")
+    const closeIndex = harness.calls.indexOf("onClose")
+    const settleIndex = harness.calls.indexOf("settle:0")
+    expect(closeIndex).toBeGreaterThanOrEqual(0)
+    expect(settleIndex).toBeGreaterThan(closeIndex)
 
     await harness.finishSettle()
-    expect(harness.calls.at(-1)).toBe("onClose")
+    expect(harness.calls.filter((call) => call === "onClose")).toHaveLength(1)
     await harness.cleanup()
   })
 
@@ -130,7 +138,8 @@ describe("the drawer under a finger", () => {
     const harness = mountGesture(false)
     harness.touch([{ x: 10, t: 0 }, { x: 50, t: 80 }])
 
-    expect(harness.calls).toContain("track:0.10")
+    expect(harness.calls).toContain(trackAfter(40))
+    expect(harness.calls).toContain("track:0.16")
     expect(harness.calls).toContain("settle:0")
     expect(harness.calls).not.toContain("onOpen")
     await harness.cleanup()

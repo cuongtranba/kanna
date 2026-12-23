@@ -113,6 +113,7 @@ export interface QueuedChatMessage {
   autoContinue?: { scheduleId: string }
   cronRun?: import("#shared/cron/types.ts").CronRunTag
   origin?: CommandOrigin
+  clientSendId?: string
 }
 
 export interface InternalUserAttachmentsData {
@@ -243,6 +244,7 @@ export interface SidebarChatRow {
   status: KannaStatus
   unread: boolean
   localPath: string
+  checkoutPath?: string
   provider: AgentProvider | null
   lastMessageAt?: number
   activity: ChatActivity
@@ -282,6 +284,7 @@ export interface LocalProjectSummary {
   source: "saved" | "discovered"
   lastOpenedAt?: number
   chatCount: number
+  folderMissing?: true
 }
 
 export interface LocalProjectsSnapshot {

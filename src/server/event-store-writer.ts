@@ -16,6 +16,11 @@ export class LogWriter {
     return this.queue.run(() => this.persist(filePath, payload, apply))
   }
 
+  appendAll(filePath: string, events: readonly object[], apply: () => void): Promise<void> {
+    const payload = events.map((event) => `${JSON.stringify(event)}\n`).join("")
+    return this.queue.run(() => this.persist(filePath, payload, apply))
+  }
+
   appendInsideStep(filePath: string, event: object, apply?: () => void): Promise<void> {
     return this.persist(filePath, `${JSON.stringify(event)}\n`, apply)
   }

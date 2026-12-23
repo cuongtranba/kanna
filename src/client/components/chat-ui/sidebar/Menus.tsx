@@ -150,7 +150,7 @@ function StackActionsPopoverInner({ stackTitle, children, ...handlers }: StackMe
       <PopoverContent
         align="end"
         sideOffset={4}
-        className="w-44 p-1"
+        className="w-48 p-1.5"
         role="menu"
         aria-label={`Actions for ${stackTitle}`}
       >

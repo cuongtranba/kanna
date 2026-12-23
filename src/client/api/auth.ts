@@ -17,6 +17,10 @@ export interface AuthLoginResponse {
   ok: boolean
 }
 
+export type AuthLoginOutcome = "ok" | "rejected" | "throttled"
+
+const TOO_MANY_REQUESTS = 429
+
 export type AuthStatusResult =
   | { kind: "ok"; status: Partial<AuthStatusResponse> }
   | { kind: "retry" }
@@ -40,11 +44,12 @@ export async function fetchAuthStatus(
 export async function postAuthLogin(
   args: AuthLoginArgs,
   http: HttpPort = httpAdapter,
-): Promise<boolean> {
+): Promise<AuthLoginOutcome> {
   const body: Record<string, string> = { password: args.password }
   if (args.next) body.next = args.next
   const result = await http.postJson<AuthLoginResponse>(HTTP_ROUTES.authLogin.path, body)
-  return result.ok
+  if (result.ok) return "ok"
+  return result.status === TOO_MANY_REQUESTS ? "throttled" : "rejected"
 }
 
 export async function postAuthLogout(http: HttpPort = httpAdapter): Promise<void> {

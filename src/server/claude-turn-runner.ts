@@ -3,7 +3,7 @@ import type { AgentProvider, TranscriptEntry } from "#shared/types.ts"
 import { billedUsageOfResult } from "#shared/token-pricing.ts"
 import { errorMessage, toError } from "#shared/errors.ts"
 import type { HarnessTurn } from "#server/harness-types.ts"
-import type { ActiveTurn } from "#server/claude-session-state.ts"
+import { markTurnStarted, type ActiveTurn } from "#server/claude-session-state.ts"
 import type { LimitDetection } from "#server/auto-continue/limit-detector.ts"
 import type { StartTurnForChatArgs } from "#server/claude-turn-starter.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
@@ -113,7 +113,7 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
           if (event.entry.kind === "assistant_text") assistantText.push(event.entry.text)
 
           if (event.entry.kind === "system_init") {
-            active.status = "running"
+            markTurnStarted(active)
           }
 
           if (event.entry.kind === "result") {

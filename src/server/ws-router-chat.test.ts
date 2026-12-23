@@ -24,7 +24,7 @@ function makeStore(overrides: Partial<ChatStoreDep> = {}): ChatStoreDep {
     setChatPeerInbound: async () => {},
     getChat: vi.fn(() => ({ id: "chat-1" })),
     getMessagesPageBefore: vi.fn(() => ({ messages: [], hasOlder: false, olderCursor: null })),
-    getToolRequest: vi.fn(() => ({ chatId: "chat-1" })),
+    getToolRequest: vi.fn(() => ({ chatId: "chat-1", status: "pending" as const })),
     ...overrides,
   }
 }
@@ -98,6 +98,7 @@ function makeDeps(
     broadcastChatAndSidebar: async (chatId) => { chatSidebarBroadcasts.push(chatId) },
     broadcastSidebar: async () => { sidebarBroadcasts++ },
     broadcastAll: async () => { allBroadcasts++ },
+    requireStartableProject: async () => undefined,
     sent,
     get sidebarBroadcasts() { return sidebarBroadcasts },
     chatSidebarBroadcasts,
@@ -343,7 +344,7 @@ describe("handleChatCommand", () => {
         toolCallbackService: makeToolCallbackService({ answer }),
       },
       storeOverrides: {
-        getToolRequest: vi.fn(() => ({ chatId: "chat-1" })),
+        getToolRequest: vi.fn(() => ({ chatId: "chat-1", status: "pending" as const })),
       },
     })
     const handled = await handleChatCommand(
@@ -380,7 +381,7 @@ describe("handleChatCommand", () => {
   test("chat.toolRequestAnswer — tool request belongs to different chat — throws", async () => {
     const deps = makeDeps({
       storeOverrides: {
-        getToolRequest: vi.fn(() => ({ chatId: "different-chat" })),
+        getToolRequest: vi.fn(() => ({ chatId: "different-chat", status: "pending" as const })),
       },
     })
     await expect(

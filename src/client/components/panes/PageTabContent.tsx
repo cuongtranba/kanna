@@ -1,8 +1,12 @@
 import { Suspense, lazy } from "react"
-import { resolvePageRoute, type PageTabTarget } from "#client/lib/paneTree/index.ts"
+import { isProjectSection, resolvePageRoute, type PageTabTarget } from "#client/lib/paneTree/index.ts"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 
-const LocalProjectsPage = lazy(() => import("#client/app/LocalProjectsPage.tsx").then((module) => ({ default: module.LocalProjectsPage })))
+const HomePage = lazy(() => import("#client/app/HomePage.tsx").then((module) => ({ default: module.HomePage })))
+const AutomationsPage = lazy(() => import("#client/app/AutomationsPage.tsx").then((module) => ({ default: module.AutomationsPage })))
+const ProjectsDirectoryPage = lazy(() => import("#client/app/ProjectsDirectoryPage.tsx").then((module) => ({ default: module.ProjectsDirectoryPage })))
+const ProjectPage = lazy(() => import("#client/app/ProjectPage.tsx").then((module) => ({ default: module.ProjectPage })))
+const StackPage = lazy(() => import("#client/app/StackPage.tsx").then((module) => ({ default: module.StackPage })))
 const BoardsRoutePage = lazy(() => import("#client/app/BoardsRoutePage.tsx").then((module) => ({ default: module.BoardsRoutePage })))
 const StackBoardsRoutePage = lazy(() => import("#client/app/StackBoardsRoutePage.tsx").then((module) => ({ default: module.StackBoardsRoutePage })))
 const SettingsPage = lazy(() => import("#client/app/SettingsPage.tsx").then((module) => ({ default: module.SettingsPage })))
@@ -24,7 +28,15 @@ function PageBody({ target }: { target: PageTabTarget }) {
   const params = resolvePageRoute(target.path)?.params ?? {}
   switch (target.page) {
     case "projects":
-      return <LocalProjectsPage />
+      return <HomePage />
+    case "directory":
+      return <ProjectsDirectoryPage />
+    case "project":
+      return <ProjectPage projectId={params.projectId ?? ""} section={isProjectSection(params.section) ? params.section : "overview"} />
+    case "stack":
+      return <StackPage stackId={params.stackId ?? ""} />
+    case "automations":
+      return <AutomationsPage />
     case "settings":
       return <SettingsPage sectionId={params.sectionId} />
     case "cron":

@@ -21,7 +21,7 @@ const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" })
 async function render(chatId: string | null = "chat-1", ports?: LiveTurnPorts) {
   const rendered = await renderClientMarkup(
     <ThemeProvider>
-      <LiveTurnIndicator chatId={chatId} status="running" ports={ports} />
+      <LiveTurnIndicator chatId={chatId} ports={ports} />
     </ThemeProvider>,
   )
   cleanups.push(rendered.cleanup)
@@ -83,9 +83,9 @@ function visibleText(container: HTMLElement) {
 }
 
 describe("LiveTurnIndicator", () => {
-  test("falls back to the generic running indicator when nothing is streaming", async () => {
+  test("shows nothing while no block streams, so the turn's status box is the only running status", async () => {
     const container = await render()
-    expect(container.textContent).toContain("Running...")
+    expect(container.textContent).toBe("")
   })
 
   test("shows streamed assistant text as markdown", async () => {
@@ -120,17 +120,17 @@ describe("LiveTurnIndicator", () => {
     useLiveBlockStore.getState().setLiveBlock("chat-2", { kind: "text", text: "other chat" })
     const container = await render("chat-1")
     expect(container.textContent).not.toContain("other chat")
-    expect(container.textContent).toContain("Running...")
+    expect(container.textContent).toBe("")
   })
 
-  test("returns to the generic indicator once the block is cleared", async () => {
+  test("drops the streamed block once the store clears it", async () => {
     useLiveBlockStore.getState().setLiveBlock("chat-1", { kind: "text", text: "streaming" })
     const container = await render("chat-1", reducedMotionPorts())
     expect(container.textContent).toContain("streaming")
     await act(async () => {
       useLiveBlockStore.getState().setLiveBlock("chat-1", null)
     })
-    expect(container.textContent).toContain("Running...")
+    expect(container.textContent).toBe("")
   })
 
   test("reveals the latest snapshot as a growing prefix with a solid caret", async () => {

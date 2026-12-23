@@ -10,7 +10,7 @@ import { ClaudeLimitDetector } from "#server/auto-continue/limit-detector.ts"
 import { CodexAppServerManager } from "#server/codex-app-server.ts"
 import { readLlmProviderSnapshot } from "#server/llm-provider.ts"
 import type { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
-import { withPoolCredential } from "#server/claude-spawn-helpers.ts"
+import { configuredClaudeExecutable, withPoolCredential } from "#server/claude-spawn-helpers.ts"
 import { isRecord, toError } from "#shared/errors.ts"
 import { safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { toJsonValue } from "#server/json-boundary.ts"
@@ -159,6 +159,7 @@ export function claudeStructuredOptions(args: { cwd: string; schema: JsonSchema;
 export async function runClaudeStructured(
   pool: OAuthTokenPool | null,
   args: Omit<StructuredQuickResponseArgs<JsonValue>, "parse">,
+  processEnv: NodeJS.ProcessEnv = process.env,
 ): Promise<JsonValue | null> {
   const lease = pool?.pickEphemeral() ?? null
   const picked = lease?.token ?? null
@@ -168,7 +169,7 @@ export async function runClaudeStructured(
     return null
   }
   if (picked && pool) pool.markUsed(picked.id)
-  const parentEnv = envWithoutParentClaudeCode(process.env)
+  const parentEnv = envWithoutParentClaudeCode(processEnv)
   const env = picked ? withPoolCredential(parentEnv, picked.token) : parentEnv
   if (picked?.baseUrl) env.ANTHROPIC_BASE_URL = picked.baseUrl
 
@@ -177,7 +178,10 @@ export async function runClaudeStructured(
 
   const q = query({
     prompt: args.prompt,
-    options: claudeStructuredOptions({ cwd: args.cwd, schema: args.schema, env }),
+    options: {
+      ...claudeStructuredOptions({ cwd: args.cwd, schema: args.schema, env }),
+      pathToClaudeCodeExecutable: configuredClaudeExecutable(processEnv),
+    },
   })
 
   try {

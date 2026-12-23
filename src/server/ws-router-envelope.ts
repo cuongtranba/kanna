@@ -10,6 +10,7 @@ import { cronJobRunProvider } from "#shared/cron/types.ts"
 import type { CronJobsGlobalRow } from "#shared/cron/types.ts"
 import { localCommandsForCwd } from "#server/claude-slash-commands.ts"
 import { resolveChatCwd } from "#server/claude-session-config.ts"
+import { realFolderPath } from "#server/project-paths-io.adapter.ts"
 import type { EventStore } from "#server/event-store.ts"
 import type { AgentCoordinator } from "#server/agent-coordinator.ts"
 import type { TerminalManager } from "#server/terminal-manager.ts"
@@ -223,7 +224,7 @@ export function createEnvelopeBuilder(deps: EnvelopeDeps): EnvelopeBuilder {
       case "local-projects":
         return {
           type: "local-projects",
-          data: deriveLocalProjectsSnapshot(store.state, getDiscoveredProjects(), machineDisplayName, os.homedir()),
+          data: deriveLocalProjectsSnapshot(store.state, getDiscoveredProjects(), machineDisplayName, os.homedir(), realFolderPath),
         }
       case "keybindings":
         return { type: "keybindings", data: keybindings.getSnapshot() }

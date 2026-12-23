@@ -1,7 +1,8 @@
 import { useMemo } from "react"
 import { ChevronRight } from "lucide-react"
+import { cn } from "#client/lib/utils.ts"
 import { ToolCallMessage } from "#client/components/messages/ToolCallMessage.tsx"
-import { MetaRow, MetaLabel } from "#client/components/messages/shared.tsx"
+import { JUMP_TARGET_CLASS, MetaRow, MetaLabel, TRANSCRIPT_DISCLOSURE_CLASS } from "#client/components/messages/shared.tsx"
 import { AnimatedShinyText } from "#client/components/ui/animated-shiny-text.tsx"
 import { toolCategory, type ToolCategory } from "#client/lib/toolPresentation.ts"
 import type { HydratedToolCall, HydratedTranscriptMessage } from "#shared/types.ts"
@@ -10,9 +11,8 @@ function isProcessedToolCall(msg: HydratedTranscriptMessage): msg is HydratedToo
   return msg.kind === "tool"
 }
 
-function getToolGroupLabel(messages: HydratedTranscriptMessage[]): string {
+export function toolActionsLabel(messages: readonly HydratedTranscriptMessage[]): string {
   const counts = new Map<string, { category: ToolCategory; count: number }>()
-  const order: string[] = []
 
   for (const msg of messages) {
     if (!isProcessedToolCall(msg)) continue
@@ -23,14 +23,12 @@ function getToolGroupLabel(messages: HydratedTranscriptMessage[]): string {
       existing.count++
     } else {
       counts.set(category.key, { category, count: 1 })
-      order.push(category.key)
     }
   }
 
-  return order.map(key => {
-    const { category, count } = counts.get(key)!
-    return `${count} ${count === 1 ? category.singular : category.plural}`
-  }).join(", ")
+  return Array.from(counts.values(), ({ category, count }) =>
+    `${count} ${count === 1 ? category.singular : category.plural}`,
+  ).join(", ")
 }
 
 interface Props {
@@ -43,7 +41,7 @@ interface Props {
 }
 
 export function CollapsedToolGroup({ messages, isLoading, localPath, expanded, onExpandedChange, chatId }: Props) {
-  const label = useMemo(() => getToolGroupLabel(messages), [messages])
+  const label = useMemo(() => toolActionsLabel(messages), [messages])
 
   const anyInProgress = messages.some(msg => isProcessedToolCall(msg) && msg.result === undefined)
 
@@ -53,13 +51,17 @@ export function CollapsedToolGroup({ messages, isLoading, localPath, expanded, o
     <MetaRow className="w-full">
       <div className="flex flex-col w-full">
         <button
+          type="button"
           onClick={() => onExpandedChange(!expanded)}
-          className={`group cursor-pointer grid grid-cols-[auto_1fr] items-center gap-1 text-sm ${!expanded && !showLoadingState ? "hover:opacity-60 transition-opacity" : ""}`}
+          aria-expanded={expanded}
+          className={cn(TRANSCRIPT_DISCLOSURE_CLASS, expanded && "text-foreground")}
         >
           <div className="grid grid-cols-[auto_1fr] items-center gap-1.5">
-            <div className="w-5 h-5 relative flex items-center justify-center">
+            <div className="relative flex size-5 items-center justify-center">
               <ChevronRight
-                className={`h-4.5 w-4.5 text-muted-icon transition-transform motion-reduce:transition-none duration-200 ${expanded ? "rotate-90" : ""}`}
+                aria-hidden
+                strokeWidth={1.7}
+                className={cn("size-4 text-chevron transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-90")}
               />
             </div>
             <MetaLabel className="text-left">
@@ -68,24 +70,26 @@ export function CollapsedToolGroup({ messages, isLoading, localPath, expanded, o
           </div>
         </button>
         {expanded && (
-          <div className="my-4 flex flex-col gap-3">
+          <div className="my-3 flex flex-col gap-3">
             {messages.filter(isProcessedToolCall).map(msg => (
-              <ToolCallMessage
-                key={msg.id}
-                message={msg}
-                isLoading={isLoading}
-                localPath={localPath}
-                chatId={chatId}
-              />
+              <div key={msg.id} data-message-id={msg.id} className={JUMP_TARGET_CLASS}>
+                <ToolCallMessage
+                  message={msg}
+                  isLoading={isLoading}
+                  localPath={localPath}
+                  chatId={chatId}
+                />
+              </div>
             ))}
             {messages.length > 5 && (
               <button
+                type="button"
                 onClick={() => onExpandedChange(false)}
-                className="cursor-pointer grid grid-cols-[auto_1fr] items-center gap-1 text-xs hover:opacity-80 transition-opacity"
+                className={cn(TRANSCRIPT_DISCLOSURE_CLASS, "text-13 text-muted-foreground")}
               >
                 <div className="grid grid-cols-[auto_1fr] items-center gap-1.5">
-                  <div className="w-5 h-5 relative flex items-center justify-center">
-                    <ChevronRight className="h-4.5 w-4.5 text-muted-icon -rotate-90" />
+                  <div className="relative flex size-5 items-center justify-center">
+                    <ChevronRight aria-hidden strokeWidth={1.7} className="size-4 -rotate-90 text-chevron" />
                   </div>
                   <MetaLabel className="text-left">Collapse</MetaLabel>
                 </div>

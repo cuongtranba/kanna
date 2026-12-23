@@ -8,8 +8,8 @@ interface Props {
 export function CronJobChangeMessage({ message }: Props) {
   return (
     <div className="flex items-center gap-2 text-muted-foreground">
-      <CalendarClock className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" aria-hidden="true" />
-      <span className="min-w-0 break-words text-xs">
+      <CalendarClock className="size-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 break-words text-13">
         Cron job
         <span className="font-mono"> {message.jobId} </span>
         {message.change}

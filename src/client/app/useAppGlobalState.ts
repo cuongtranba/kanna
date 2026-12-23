@@ -253,7 +253,6 @@ export interface AppGlobalState extends StackCommands {
   openSidebar: () => void
   closeSidebar: () => void
   collapseSidebar: () => void
-  expandSidebar: () => void
   openAddProjectModal: () => void
   closeAddProjectModal: () => void
   handleCreateChat: (projectId: string) => Promise<void>
@@ -283,7 +282,7 @@ export interface AppGlobalState extends StackCommands {
   handleOpenArchivedChat: (chatId: string) => Promise<void>
   handleDeleteChat: (chat: SidebarChatRow) => Promise<void>
   handleArchiveBulkChats: (chatIds: string[]) => Promise<void>
-  handleDeleteBulkChats: (chatIds: string[]) => Promise<void>
+  handleDeleteBulkChats: (chatIds: string[]) => Promise<boolean>
   handleHideProject: (projectId: string) => Promise<void>
   handleDeleteProject: (projectId: string) => Promise<void>
   handleToggleProjectStar: (projectId: string, starred: boolean) => Promise<void>
@@ -427,6 +426,7 @@ export function useAppGlobalState(
 
   useEffect(() => socket.onStatus((status) => useKannaStateStore.getState().setConnectionStatus(status)), [socket])
   useEffect(() => bindPushDeviceIdentity(socket, { storage: localStore }), [socket, localStore])
+  useEffect(() => socket.onStatus((status) => { if (status !== "connected") useCronJobsStore.getState().markUnconfirmed() }), [socket])
   useEffect(() => bindNotificationNavigation(dom), [dom])
 
   useEffect(() => {
@@ -897,10 +897,10 @@ export function useAppGlobalState(
   }, [activeChatId, chatNavigator, dialog, sidebarProjectGroups, socket])
 
   const handleDeleteBulkChats = useCallback(async (chatIds: string[]) => {
-    if (!chatIds.length) return
+    if (!chatIds.length) return false
     const n = chatIds.length
     const ok = await dialog.confirm({ title: "Delete Chats", description: `Delete ${n} chat${n === 1 ? "" : "s"}? This cannot be undone.`, confirmLabel: "Delete", confirmVariant: "destructive" })
-    if (!ok) return
+    if (!ok) return false
     await surfaceCommandError(async () => {
       for (const chatId of chatIds) {
         await socket.command({ type: "chat.delete", chatId })
@@ -908,6 +908,7 @@ export function useAppGlobalState(
       }
       leaveRemovedChats(chatIds, activeChatId, sidebarProjectGroups, chatNavigator)
     })
+    return true
   }, [activeChatId, chatNavigator, dialog, sidebarProjectGroups, socket])
 
   const handleArchiveChat = useCallback(async (chat: SidebarChatRow) => {
@@ -932,10 +933,10 @@ export function useAppGlobalState(
   const forgetProjectLayout = useCallback((projectId: string) => {
     useTerminalLayoutStore.getState().clearProject(projectId)
     useRightSidebarStore.getState().clearProject(projectId)
-    if (runtime?.projectId === projectId) {
+    if (runtimeProjectId === projectId) {
       chatNavigator.closeChat()
     }
-  }, [chatNavigator, runtime])
+  }, [chatNavigator, runtimeProjectId])
 
   const handleHideProject = useCallback(async (projectId: string) => {
     await surfaceCommandError(async () => {
@@ -1073,7 +1074,6 @@ export function useAppGlobalState(
   const openSidebar = useCallback(() => useKannaStateStore.getState().setSidebarOpen(true), [])
   const closeSidebar = useCallback(() => useKannaStateStore.getState().setSidebarOpen(false), [])
   const collapseSidebar = useCallback(() => useKannaStateStore.getState().setSidebarCollapsed(true), [])
-  const expandSidebar = useCallback(() => useKannaStateStore.getState().setSidebarCollapsed(false), [])
   const openAddProjectModal = useCallback(() => useKannaStateStore.getState().setAddProjectModalOpen(true), [])
   const closeAddProjectModal = useCallback(() => useKannaStateStore.getState().setAddProjectModalOpen(false), [])
 
@@ -1096,76 +1096,75 @@ export function useAppGlobalState(
   const uiRestart = deriveUpdateRestartActivity(uiRestartPhase, updateSnapshot?.status)
 
 
-  return {
-    socket,
-    routeChatId: activeChatId,
-    sidebarData: resolvedSidebarData,
-    localProjects,
-    updateSnapshot,
-    keybindings,
-    pushConfig,
-    llmProvider,
-    connectionStatus,
-    sidebarReady,
-    uiRestartActive: uiRestart.active,
-    uiRestartLabel: uiRestart.label,
-    localProjectsReady,
-    commandError,
-    startingLocalPath,
-    sidebarOpen,
-    sidebarCollapsed,
-    addProjectModalOpen,
-    stacks: resolvedSidebarData.stacks,
-    openSidebar,
-    closeSidebar,
-    collapseSidebar,
-    expandSidebar,
-    openAddProjectModal,
-    closeAddProjectModal,
-    handleCreateChat,
-    handleForkChat,
-    handleOpenLocalProject,
-    handleCreateProject,
-    handleCheckForUpdates,
-    handleInstallUpdate,
-    handleForceReload,
-    handleReadAppSettings,
-    handleWriteAppSettings,
-    handleTestMcpServer,
-    handleMintBeaconPairingCode,
-    handleUpdateBeacon,
-    handleStartMcpOAuth,
-    handleCompleteMcpOAuth,
-    handleSetChatPolicyOverride,
-    handleWriteCloudflareTunnel,
-    handleWriteClaudeAuth,
-    handleTestOAuthToken,
-    handleReadLlmProvider,
-    handleWriteLlmProvider,
-    handleValidateLlmProvider,
-    handleSignOut,
-    handleRenameChat,
-    handleArchiveChat,
-    handleOpenArchivedChat,
-    handleDeleteChat,
-    handleArchiveBulkChats,
-    handleDeleteBulkChats,
-    handleHideProject,
-    handleDeleteProject,
-    handleToggleProjectStar,
-    handleToggleChatPin,
-    handleReorderProjectGroups,
-    ...stackCommands,
-    handleCreateStackChat,
-    handleListStackWorktrees,
-    importClaudeSessions,
-    importClaudeSession,
-    handleCopyPath,
-    handleOpenExternal,
-    handleOpenExternalPath,
-    handleOpenLocalLink,
-    handleCompose,
-    chatNavigator,
-  }
+  return useMemo(() => ({
+      socket,
+      routeChatId: activeChatId,
+      sidebarData: resolvedSidebarData,
+      localProjects,
+      updateSnapshot,
+      keybindings,
+      pushConfig,
+      llmProvider,
+      connectionStatus,
+      sidebarReady,
+      uiRestartActive: uiRestart.active,
+      uiRestartLabel: uiRestart.label,
+      localProjectsReady,
+      commandError,
+      startingLocalPath,
+      sidebarOpen,
+      sidebarCollapsed,
+      addProjectModalOpen,
+      stacks: resolvedSidebarData.stacks,
+      openSidebar,
+      closeSidebar,
+      collapseSidebar,
+      openAddProjectModal,
+      closeAddProjectModal,
+      handleCreateChat,
+      handleForkChat,
+      handleOpenLocalProject,
+      handleCreateProject,
+      handleCheckForUpdates,
+      handleInstallUpdate,
+      handleForceReload,
+      handleReadAppSettings,
+      handleWriteAppSettings,
+      handleTestMcpServer,
+      handleMintBeaconPairingCode,
+      handleUpdateBeacon,
+      handleStartMcpOAuth,
+      handleCompleteMcpOAuth,
+      handleSetChatPolicyOverride,
+      handleWriteCloudflareTunnel,
+      handleWriteClaudeAuth,
+      handleTestOAuthToken,
+      handleReadLlmProvider,
+      handleWriteLlmProvider,
+      handleValidateLlmProvider,
+      handleSignOut,
+      handleRenameChat,
+      handleArchiveChat,
+      handleOpenArchivedChat,
+      handleDeleteChat,
+      handleArchiveBulkChats,
+      handleDeleteBulkChats,
+      handleHideProject,
+      handleDeleteProject,
+      handleToggleProjectStar,
+      handleToggleChatPin,
+      handleReorderProjectGroups,
+      ...stackCommands,
+      handleCreateStackChat,
+      handleListStackWorktrees,
+      importClaudeSessions,
+      importClaudeSession,
+      handleCopyPath,
+      handleOpenExternal,
+      handleOpenExternalPath,
+      handleOpenLocalLink,
+      handleCompose,
+      chatNavigator,
+  }), [activeChatId, addProjectModalOpen, chatNavigator, closeAddProjectModal, closeSidebar, collapseSidebar, commandError, connectionStatus, handleArchiveBulkChats, handleArchiveChat, handleCheckForUpdates, handleCompleteMcpOAuth, handleCompose, handleCopyPath, handleCreateChat, handleCreateProject, handleCreateStackChat, handleDeleteBulkChats, handleDeleteChat, handleDeleteProject, handleForceReload, handleForkChat, handleHideProject, handleInstallUpdate, handleListStackWorktrees, handleMintBeaconPairingCode, handleOpenArchivedChat, handleOpenExternal, handleOpenExternalPath, handleOpenLocalLink, handleOpenLocalProject, handleReadAppSettings, handleReadLlmProvider, handleRenameChat, handleReorderProjectGroups, handleSetChatPolicyOverride, handleSignOut, handleStartMcpOAuth, handleTestMcpServer, handleTestOAuthToken, handleToggleChatPin, handleToggleProjectStar, handleUpdateBeacon, handleValidateLlmProvider, handleWriteAppSettings, handleWriteClaudeAuth, handleWriteCloudflareTunnel, handleWriteLlmProvider, importClaudeSession, importClaudeSessions, keybindings, llmProvider, localProjects, localProjectsReady, openAddProjectModal, openSidebar, pushConfig, resolvedSidebarData, sidebarCollapsed, sidebarOpen, sidebarReady, socket, stackCommands, startingLocalPath, uiRestart.active, uiRestart.label, updateSnapshot])
 }
 

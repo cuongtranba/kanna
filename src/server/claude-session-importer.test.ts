@@ -483,6 +483,32 @@ describe("importSessionsByIds", () => {
     }
   })
 
+  test("a session whose chat moved on to a new Claude session after a takeover is found again, not imported twice, and survives a reload", async () => {
+    const ctx = fresh()
+    try {
+      const SESSION_ID = "7d1e5a90-3b2c-4e8f-a1d6-0c9b8a7f6e5d"
+      seedSession(ctx.homeDir, ctx.realProj, SESSION_ID)
+      const store = createTestEventStore(ctx.dataDir)
+      await store.initialize()
+      const first = await importSessionsByIds({ store, homeDir: ctx.homeDir, sessionIds: [SESSION_ID] })
+      const chatId = first.results[0]?.chatId ?? ""
+      await store.setSessionTokenForProvider(chatId, "claude", "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d")
+
+      const again = await importSessionsByIds({ store, homeDir: ctx.homeDir, sessionIds: [SESSION_ID] })
+      expect(again.results.map((row) => [row.status, row.chatId])).toEqual([["skipped", chatId]])
+      const bulk = await importClaudeSessions({ store, homeDir: ctx.homeDir })
+      expect(bulk.imported).toBe(0)
+
+      const reloaded = createTestEventStore(ctx.dataDir)
+      await reloaded.initialize()
+      const afterReload = await importSessionsByIds({ store: reloaded, homeDir: ctx.homeDir, sessionIds: [SESSION_ID] })
+      expect(afterReload.results.map((row) => row.chatId)).toEqual([chatId])
+      expect([...reloaded.state.chatsById.values()].filter((chat) => !chat.deletedAt)).toHaveLength(1)
+    } finally {
+      ctx.cleanup()
+    }
+  })
+
   test("grown file → updated and fires onSessionImported with source path", async () => {
     const ctx = fresh()
     try {

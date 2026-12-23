@@ -149,7 +149,7 @@ function MermaidDiagramInner({ source, ports }: { source: string; ports?: Mermai
             </span>
             <div className="text-muted-foreground">{detail.summary}</div>
             {detail.excerpt ? (
-              <pre className="mt-1 overflow-x-auto rounded-md border border-border bg-muted px-2 py-1 font-mono text-xs leading-snug whitespace-pre text-muted-foreground">
+              <pre className="mt-1 overflow-x-auto rounded-[9px] bg-pre-bg px-2.5 py-1.5 font-mono text-xs leading-snug whitespace-pre text-muted-foreground">
                 {detail.excerpt}
               </pre>
             ) : null}

@@ -24,8 +24,11 @@ test("a cron outcome names whether the run succeeded", () => {
   expect(describeEnvelope(envelope("kanna.cron.runOutcome", { ok: true })).title).toBe("Cron run ok")
 })
 
-test("an unknown subject falls back to the subject for both fields", () => {
-  expect(describeEnvelope(envelope("kanna.stack.added", {}))).toEqual({ title: "kanna.stack.added", preview: "kanna.stack.added" })
+test("an event without a fixed title reads as words from its subject, and an event with nothing to say has no preview", () => {
+  expect(describeEnvelope(envelope("kanna.stack.added", {}))).toEqual({ title: "Stack added", preview: "" })
+  expect(describeEnvelope(envelope("kanna.chat.planMode", {})).title).toBe("Chat plan mode")
+  expect(describeEnvelope(envelope("kanna.transcript.user_prompt", {})).title).toBe("Transcript user prompt")
+  expect(describeEnvelope(envelope("kanna.queue.enqueued", {})).title).toBe("Message queued")
 })
 
 test("a long preview is flattened and cut at 160 characters", () => {

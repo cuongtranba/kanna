@@ -1,5 +1,5 @@
 
-import { projectNotFound, queuedMessageNotFound } from "#shared/errors.ts"
+import { projectNotFound, queuedMessageNotFound, StaleStateError } from "#shared/errors.ts"
 import path from "node:path"
 import type { AgentProvider, ModelOptions, QueuedChatMessage, StackBinding } from "#shared/types.ts"
 import { STORE_VERSION, DEFAULT_CHAT_TITLE } from "#shared/types.ts"
@@ -34,10 +34,13 @@ export type OpenProjectResult =
       harnessEvent?: Extract<ProjectEvent, { type: "project_harness_set" }>
     }
 
+export type FolderIdentity = (localPath: string) => string | null
+
 export function buildOpenProjectResult(
   state: Pick<StoreState, "projectsById" | "projectIdsByPath">,
   localPath: string,
   newProjectHarness: HarnessProfile,
+  folderIdentity: FolderIdentity,
   title?: string,
 ): OpenProjectResult {
   const normalized = resolveLocalPath(localPath)
@@ -46,15 +49,19 @@ export function buildOpenProjectResult(
     const existing = state.projectsById.get(existingId)
     if (existing && !existing.deletedAt) return { kind: "existing", project: existing }
   }
-  const hiddenProject = [...state.projectsById.values()]
-    .find((p) => p.localPath === normalized && p.deletedAt)
+  const identity = folderIdentity(normalized)
+  const sameFolder = (candidate: string) => candidate === normalized || (identity !== null && folderIdentity(candidate) === identity)
+  const projects = [...state.projectsById.values()]
+  const liveAlias = projects.find((p) => !p.deletedAt && sameFolder(p.localPath))
+  if (liveAlias) return { kind: "existing", project: liveAlias }
+  const hiddenProject = projects.find((p) => p.deletedAt && sameFolder(p.localPath))
   const projectId = hiddenProject?.id ?? crypto.randomUUID()
   const event: Extract<ProjectEvent, { type: "project_opened" }> = {
     v: STORE_VERSION,
     type: "project_opened",
     timestamp: Date.now(),
     projectId,
-    localPath: normalized,
+    localPath: hiddenProject?.localPath ?? normalized,
     title: title?.trim() || path.basename(normalized) || normalized,
   }
   if (hiddenProject) return { kind: "new", event }
@@ -202,6 +209,60 @@ export function buildAddProjectToStackEvent(
   requireLiveProject(state.projectsById, projectId)
   if (stack.projectIds.includes(projectId)) return null
   return { v: STORE_VERSION, type: "stack_project_added", timestamp: Date.now(), stackId, projectId }
+}
+
+export interface StackEdit {
+  title: string
+  instructions: string
+  baseTitle: string
+  baseInstructions: string
+  baseProjectIds: readonly string[]
+  projectIds: readonly string[]
+}
+
+function requireAddableProject(projectsById: Map<string, ProjectRecord>, projectId: string): void {
+  const project = projectsById.get(projectId)
+  if (project && !project.deletedAt) return
+  throw new StaleStateError(project
+    ? `${project.title} (${project.localPath}) was hidden after this form opened. Deselect it, or reopen its folder, and save again.`
+    : `A chosen project no longer exists. Deselect it and save again.`)
+}
+
+function mergedStackText(base: string, current: string, edited: string, conflict: (current: string) => string): string | null {
+  if (edited === base || edited === current) return null
+  if (current !== base) throw new StaleStateError(conflict(current))
+  return edited
+}
+
+const STACK_TEXT_CONFLICT_FIX = "Nothing was saved and your changes are still in the form. Cancel and edit the stack again to start from the latest version."
+
+export function buildUpdateStackEvents(
+  state: Pick<StoreState, "projectsById" | "stacksById">,
+  stackId: string,
+  edit: StackEdit,
+): StackEvent[] {
+  const stack = state.stacksById.get(stackId)
+  if (!stack || stack.deletedAt) throw new StaleStateError("This stack was deleted after this form opened. Cancel to close the form.")
+  const editedTitle = edit.title.trim()
+  if (editedTitle === "") throw new Error("Stack title cannot be empty")
+  const editedInstructions = normalizeInstructionsEdit(undefined, edit.instructions) ?? ""
+  const title = mergedStackText(edit.baseTitle.trim(), stack.title, editedTitle, (current) =>
+    `This stack was renamed to “${current}” after this form opened. ${STACK_TEXT_CONFLICT_FIX}`)
+  const instructions = mergedStackText(edit.baseInstructions.trim(), stack.instructions ?? "", editedInstructions, () =>
+    `This stack's instructions were changed after this form opened. ${STACK_TEXT_CONFLICT_FIX}`)
+  const toAdd = [...new Set(edit.projectIds)].filter((id) => !edit.baseProjectIds.includes(id) && !stack.projectIds.includes(id))
+  for (const id of toAdd) requireAddableProject(state.projectsById, id)
+  const toRemove = stack.projectIds.filter((id) => edit.baseProjectIds.includes(id) && !edit.projectIds.includes(id))
+  if (!canFormStack(stack.projectIds.length + toAdd.length - toRemove.length)) {
+    throw new Error(`Stack must keep at least ${STACK_MIN_PROJECTS} projects. Delete the stack instead.`)
+  }
+  const timestamp = Date.now()
+  const events: StackEvent[] = []
+  if (title !== null) events.push({ v: STORE_VERSION, type: "stack_renamed", timestamp, stackId, title })
+  if (instructions !== null) events.push({ v: STORE_VERSION, type: "stack_instructions_set", timestamp, stackId, instructions })
+  for (const projectId of toAdd) events.push({ v: STORE_VERSION, type: "stack_project_added", timestamp, stackId, projectId })
+  for (const projectId of toRemove) events.push({ v: STORE_VERSION, type: "stack_project_removed", timestamp, stackId, projectId })
+  return events
 }
 
 export function buildRemoveProjectFromStackEvent(
@@ -473,10 +534,19 @@ export function buildChatSourceHashEvent(
   chatsById: Map<string, ChatRecord>,
   chatId: string,
   sourceHash: string | null,
+  sourceSessionId?: string,
 ): ChatEvent | null {
   const chat = requireLiveChat(chatsById, chatId)
-  if (chat.sourceHash === sourceHash) return null
-  return { v: STORE_VERSION, type: "chat_source_hash_set", timestamp: Date.now(), chatId, sourceHash }
+  const sessionUnchanged = sourceSessionId === undefined || chat.importedSessionId === sourceSessionId
+  if (chat.sourceHash === sourceHash && sessionUnchanged) return null
+  return {
+    v: STORE_VERSION,
+    type: "chat_source_hash_set",
+    timestamp: Date.now(),
+    chatId,
+    sourceHash,
+    ...(sourceSessionId === undefined ? {} : { sourceSessionId }),
+  }
 }
 
 

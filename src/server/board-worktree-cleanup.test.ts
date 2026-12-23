@@ -113,6 +113,13 @@ describe("worktreeCleanupView", () => {
     })
     expect(await worktreeCleanupView(makeDeps(), card.id)).toBeNull()
   })
+
+  test("a done card in a folder that is not a git checkout asks no question instead of failing the card", async () => {
+    const { card } = seed()
+    const notGit = makeDeps({ listWorktrees: () => Promise.reject(new Error("fatal: not a git repository")) })
+    expect(await worktreeCleanupView(notGit, card.id)).toBeNull()
+    await expect(resolveWorktreeCleanup(notGit, card.id, "discard")).rejects.toThrow("That card has no worktree awaiting a decision.")
+  })
 })
 
 describe("resolveWorktreeCleanup", () => {

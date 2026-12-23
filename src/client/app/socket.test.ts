@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { KannaSocket } from "#client/app/socket.ts"
-import type { ComputedStyleLike, DomPort } from "#client/ports/domPort.ts"
+import type { ComputedStyleLike, DomPort, FocusReturnTarget } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import type { WebSocketPort, WebSocketLike, WsEventPayload } from "#client/ports/webSocketPort.ts"
 
@@ -148,6 +148,14 @@ class FakeDomPort implements DomPort {
   }
 
   getActiveElement(): Element | null { return null }
+  noteDrawerOpened(): void {}
+  focusVisibleDrawerOpener(): void {}
+  returnFocus(): boolean {
+    return false
+  }
+  takeInvoker(): FocusReturnTarget | null {
+    return null
+  }
   getSelection(): Selection | null { return null }
   hasFocusOverlay(): boolean { return false }
   hasTypeaheadMenuOpen(): boolean { return false }

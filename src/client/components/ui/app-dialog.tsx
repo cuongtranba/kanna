@@ -20,6 +20,7 @@ interface ConfirmDialogOptions {
   confirmLabel?: string
   cancelLabel?: string
   confirmVariant?: "default" | "destructive" | "secondary"
+  signal?: AbortSignal
 }
 
 interface PromptDialogOptions {
@@ -29,6 +30,7 @@ interface PromptDialogOptions {
   initialValue?: string
   confirmLabel?: string
   cancelLabel?: string
+  signal?: AbortSignal
 }
 
 interface AlertDialogOptions {
@@ -59,6 +61,12 @@ type DialogState =
       options: AlertDialogOptions
       resolve: () => void
     }
+
+function resolveAsCancelled(entry: DialogState) {
+  if (entry.kind === "confirm") entry.resolve(false)
+  else if (entry.kind === "prompt") entry.resolve(null)
+  else entry.resolve()
+}
 
 const AppDialogContext = createContext<AppDialogContextValue | null>(null)
 
@@ -117,17 +125,29 @@ export function AppDialogProvider({
     closeDialog()
   }, [closeDialog, dialogState, inputValue])
 
+  const open = useCallback((entry: DialogState, signal: AbortSignal | undefined) => {
+    if (signal?.aborted) {
+      resolveAsCancelled(entry)
+      return
+    }
+    signal?.addEventListener("abort", () => {
+      resolveAsCancelled(entry)
+      setDialogState((current) => (current === entry ? null : current))
+    }, { once: true })
+    setDialogState(entry)
+  }, [])
+
   const confirm = useCallback((options: ConfirmDialogOptions) => {
     return new Promise<boolean>((resolve) => {
-      setDialogState({ kind: "confirm", options, resolve })
+      open({ kind: "confirm", options, resolve }, options.signal)
     })
-  }, [])
+  }, [open])
 
   const prompt = useCallback((options: PromptDialogOptions) => {
     return new Promise<string | null>((resolve) => {
-      setDialogState({ kind: "prompt", options, resolve })
+      open({ kind: "prompt", options, resolve }, options.signal)
     })
-  }, [])
+  }, [open])
 
   const alert = useCallback((options: AlertDialogOptions) => {
     return new Promise<void>((resolve) => {

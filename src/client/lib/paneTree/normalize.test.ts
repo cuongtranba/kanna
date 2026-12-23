@@ -81,6 +81,31 @@ describe("normalizeLayout", () => {
     expect(collectPanes(layout.root)[0]?.tabs).toHaveLength(1)
   })
 
+  test("a session saved in two panes is restored in the first one only, and a pane holding nothing but the copy is dropped", () => {
+    const chat = { kind: "chat", chatId: "c1" }
+    const layout = normalizeLayout({
+      root: {
+        kind: "group",
+        id: "g1",
+        direction: "horizontal",
+        sizes: [0.34, 0.33, 0.33],
+        children: [
+          { kind: "pane", id: "pa", tabs: [{ tabId: "x", target: chat, createdAt: 0 }], focusedTabId: "x" },
+          { kind: "pane", id: "pb", tabs: [{ tabId: "x", target: chat, createdAt: 1 }, { tabId: "t", target: { kind: "terminal", terminalId: "b" }, createdAt: 2 }], focusedTabId: "x" },
+          { kind: "pane", id: "pc", tabs: [{ tabId: "x", target: chat, createdAt: 3 }], focusedTabId: "x" },
+        ],
+      },
+      focusedPaneId: "pc",
+    })
+    const panes = collectPanes(layout.root)
+    expect(panes.map((pane) => [pane.id, pane.tabs.map((tab) => tab.tabId)])).toEqual([
+      ["pa", [CHAT_C1_TAB_ID]],
+      ["pb", [buildTabId({ kind: "terminal", terminalId: "b" })]],
+    ])
+    expect(panes[1]?.focusedTabId).toBe(buildTabId({ kind: "terminal", terminalId: "b" }))
+    expect(layout.focusedPaneId).toBe("pa")
+  })
+
   test("collapses a single-child group and drops an empty one", () => {
     const single = normalizeLayout({
       root: { kind: "group", id: "g", direction: "horizontal", children: [

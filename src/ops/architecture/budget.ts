@@ -3,7 +3,6 @@ export const MODULE_LINE_THRESHOLD = 700
 
 export const MODULE_ALLOWANCES: Readonly<Record<string, number>> = {
   "src/client/app/KannaSidebar.tsx": 906,
-  "src/client/app/SubagentsSection.tsx": 726,
   "src/client/app/useAppGlobalState.ts": 1174,
   "src/client/app/useKannaState.ts": 790,
   "src/client/components/chat-ui/ChatInput.tsx": 871,
@@ -220,7 +219,7 @@ export const COUNT_BUDGETS: readonly CountBudget[] = [
   },
   {
     id: "code-clones",
-    max: 70,
+    max: 66,
     issue: 1379,
     rationale:
       "Maximal runs of duplicated 8-line windows (whitespace-normalized, structural lines skipped) across production modules. A copied block is a rule with several owners: a fix lands in one copy and the others drift. Give the rule one home and call it.",

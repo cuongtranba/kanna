@@ -349,6 +349,21 @@ describe("runTurn", () => {
 
     expect(active.status).toBe("running")
   })
+
+  test("a system_init that lands after a tool request parked keeps the turn waiting for the user", async () => {
+    const systemInitEntry: TranscriptEntry = {
+      _id: "entry-sys",
+      createdAt: Date.now(),
+      kind: "system_init",
+    } as TranscriptEntry
+    const turn = makeFakeTurn([{ type: "transcript" as const, entry: systemInitEntry }])
+    const active = makeActiveTurn({ status: "waiting_for_user" as never }, turn)
+    const deps = makeDeps()
+
+    await runTurn(deps, active)
+
+    expect(active.status).toBe("waiting_for_user")
+  })
 })
 
 

@@ -3,10 +3,12 @@ import { useLocation, useNavigate } from "react-router-dom"
 import { collectPanes, fallbackPathAfterClose, pageTargetForPath, type PageTabTarget, type PaneTabTarget, chatPath } from "#client/lib/paneTree/index.ts"
 import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
 import { useAppGlobalContext } from "#client/app/AppGlobalProvider.tsx"
+import type { DomPort } from "#client/ports/domPort.ts"
 
 interface RouteTabSyncArgs {
   activeChatId: string | null
   routeBoardId: string | undefined
+  dom: DomPort
 }
 
 export interface RouteTabSync {
@@ -15,7 +17,7 @@ export interface RouteTabSync {
   closeRoutedTab: (tabId: string, target: PaneTabTarget) => void
 }
 
-export function useRouteTabSync({ activeChatId, routeBoardId }: RouteTabSyncArgs): RouteTabSync {
+export function useRouteTabSync({ activeChatId, routeBoardId, dom }: RouteTabSyncArgs): RouteTabSync {
   const location = useLocation()
   const navigate = useNavigate()
   const chatNavigator = useAppGlobalContext().chatNavigator
@@ -40,13 +42,14 @@ export function useRouteTabSync({ activeChatId, routeBoardId }: RouteTabSyncArgs
     const layout = getPaneLayout()
     const pane = collectPanes(layout.root).find((candidate) => candidate.id === layout.focusedPaneId)
     const target = pane?.tabs.find((tab) => tab.tabId === pane.focusedTabId)?.target
-    if (target?.kind === "chat" && pathname !== chatPath(target.chatId)) {
+    const current = dom.getPathname()
+    if (target?.kind === "chat" && current !== chatPath(target.chatId)) {
       chatNavigator.openChat(target.chatId)
     }
-    if (target?.kind === "page" && pathname !== target.path) {
+    if (target?.kind === "page" && current !== target.path) {
       navigate(target.path)
     }
-  }, [getPaneLayout, pathname, chatNavigator, navigate])
+  }, [getPaneLayout, dom, chatNavigator, navigate])
 
   const closeRoutedTab = useCallback(
     (tabId: string, target: PaneTabTarget) => {
@@ -57,9 +60,9 @@ export function useRouteTabSync({ activeChatId, routeBoardId }: RouteTabSyncArgs
           : target.kind === "chat" && !routePage && target.chatId === activeChatId
       if (!ownsUrl) return
       const fallback = fallbackPathAfterClose(getPaneLayout())
-      if (fallback !== pathname) navigate(fallback)
+      if (fallback !== dom.getPathname()) navigate(fallback)
     },
-    [closeTab, getPaneLayout, routePage, activeChatId, pathname, navigate],
+    [closeTab, getPaneLayout, routePage, activeChatId, dom, navigate],
   )
 
   return { routePage, syncUrlToFocusedTab, closeRoutedTab }

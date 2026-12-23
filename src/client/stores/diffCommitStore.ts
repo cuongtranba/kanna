@@ -1,6 +1,7 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import { omitKey, reconcileFlags } from "#client/lib/recordOps.ts"
+import { omitProjectOwned } from "#client/lib/checkoutOwner.ts"
+import { reconcileFlags } from "#client/lib/recordOps.ts"
 
 interface DiffCommitState {
   checkedPathsByProjectId: Record<string, Record<string, boolean>>
@@ -50,7 +51,7 @@ export const useDiffCommitStore = create<DiffCommitState>()(
         }
       }),
       clearProject: (projectId) => set((state) => {
-        return { checkedPathsByProjectId: omitKey(state.checkedPathsByProjectId, projectId) }
+        return { checkedPathsByProjectId: omitProjectOwned(state.checkedPathsByProjectId, projectId) }
       }),
     }),
     {

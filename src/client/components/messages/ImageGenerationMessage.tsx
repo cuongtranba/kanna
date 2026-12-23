@@ -21,7 +21,7 @@ function ImageGenerationMessageInner({ message }: Props) {
   if (!hasFailed && !result && status === "in_progress") {
     return (
       <div
-        className="flex flex-col gap-1 rounded-md border border-border/40 bg-muted/30 px-3 py-2 text-sm text-muted-foreground"
+        className="flex flex-col gap-1 rounded-[12px] bg-code-bg px-[14px] py-2.5 text-sm text-muted-foreground"
         data-testid="image-generation-pending"
       >
         <span>Generating image…</span>
@@ -33,7 +33,7 @@ function ImageGenerationMessageInner({ message }: Props) {
   if (hasFailed || !result || !contentUrl) {
     return (
       <div
-        className="flex flex-col gap-1 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
+        className="flex flex-col gap-1 rounded-[14px] border border-destructive/20 bg-destructive/10 px-[17px] py-3 text-sm"
         data-testid="image-generation-error"
       >
         <span>Image generation failed.</span>

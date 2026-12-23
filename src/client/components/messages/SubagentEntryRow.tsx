@@ -25,16 +25,16 @@ export function SubagentEntryRow({ message, localPath, isRunning = false }: Suba
   if (message.kind === "tool" && message.persisted) {
     const previewBody = stripPersistedOutput(asString(message.rawResult ?? ""))
     return (
-      <div className="animate-in fade-in-0 duration-200 rounded-md border border-border bg-muted/30 p-2 space-y-1 text-xs">
-        <div className="font-medium">
+      <div className="animate-in fade-in-0 duration-200 space-y-1.5 rounded-[12px] bg-code-bg p-[14px] text-13">
+        <div className="font-[550] text-foreground">
           {message.toolName}: output too large ({formatByteSize(message.persisted.originalSize)}) — saved to disk
         </div>
-        <pre className="text-xs whitespace-pre-wrap overflow-hidden max-h-48">
+        <pre className="max-h-48 overflow-hidden whitespace-pre-wrap font-mono text-xs text-footer-text">
           {previewBody}
         </pre>
         <a
           href={toLocalFileUrl(message.persisted.filePath)}
-          className="text-blue-500 hover:underline break-all"
+          className="break-all text-info-text underline-offset-2 hover:underline"
           target="_blank"
           rel="noreferrer"
         >

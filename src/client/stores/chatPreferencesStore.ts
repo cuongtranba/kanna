@@ -75,6 +75,10 @@ export function withComposerReasoningEffort(state: ComposerState, reasoningEffor
 
 export const NEW_CHAT_COMPOSER_ID = "__new__"
 
+export function newSessionComposerId(projectId: string): string {
+  return `new-session:${projectId}`
+}
+
 function logChatPreferences(message: string, details?: object) {
   if (details === undefined) {
     log.info(`[chat-preferences] ${message}`)

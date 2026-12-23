@@ -16,15 +16,16 @@ interface Props {
   avatarName: string
   title: string
   subtitle: string
+  technicalKey?: string
   age: string | null
   preview: string
-  display: InboxStateDisplay
+  display: InboxStateDisplay | null
   meta?: string
   selection?: InboxRowSelection
   onClick: () => void
 }
 
-export function InboxRowShell({ unread, selected, avatarName, title, subtitle, age, preview, display, meta, selection, onClick }: Props) {
+export function InboxRowShell({ unread, selected, avatarName, title, subtitle, technicalKey, age, preview, display, meta, selection, onClick }: Props) {
   return (
     <div className="group relative">
       <button
@@ -47,14 +48,17 @@ export function InboxRowShell({ unread, selected, avatarName, title, subtitle, a
               {unread ? <span className="sr-only">Unread. </span> : null}
               {title}
               <span className="font-normal text-muted-foreground"> · {subtitle}</span>
+              {technicalKey === undefined ? null : <span className="sr-only">. Event {technicalKey}</span>}
             </span>
             {age === null ? null : <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{age}</span>}
           </span>
-          <span className="line-clamp-2 break-words text-xs text-muted-foreground">{preview}</span>
-          <span className="flex items-center gap-3">
-            <StateMarkLabel tone={display.tone} label={display.label} className="shrink-0" />
-            {meta === undefined ? null : <span className="min-w-0 truncate font-mono text-xs tabular-nums text-muted-foreground">{meta}</span>}
-          </span>
+          {preview.length === 0 ? null : <span className="line-clamp-2 break-words text-xs text-muted-foreground">{preview}</span>}
+          {display === null && meta === undefined ? null : (
+            <span className="flex items-center gap-3">
+              {display === null ? null : <StateMarkLabel tone={display.tone} label={display.label} className="shrink-0" />}
+              {meta === undefined ? null : <span className="min-w-0 truncate font-mono text-xs tabular-nums text-muted-foreground">{meta}</span>}
+            </span>
+          )}
         </span>
       </button>
       {selection === undefined ? null : <InboxRowCheckbox selection={selection} />}

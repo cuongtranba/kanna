@@ -1,7 +1,11 @@
 import { Archive, Trash2 } from "lucide-react"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { cn } from "#client/lib/utils.ts"
+import { RAIL_CHIP_CLASS } from "#client/app/rail/railButton.ts"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 import { BULK_ARCHIVE_CHATS_KEY, BULK_DELETE_CHATS_KEY } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
+
+const BULK_ACTION_CLASS = cn(RAIL_CHIP_CLASS, "shrink-0 text-rail-text disabled:pointer-events-none disabled:opacity-40")
 
 interface Props {
   selectedCount: number
@@ -15,26 +19,26 @@ export function SidebarBulkActionBar({ selectedCount, visibleChatCount, onSelect
   const deleting = usePendingAction(BULK_DELETE_CHATS_KEY)
   const archiving = usePendingAction(BULK_ARCHIVE_CHATS_KEY)
   return (
-    <div className="flex items-center justify-between gap-2 px-2 py-1.5 border-t border-border/50 shrink-0">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-t border-border pt-1.5">
       <button
         type="button"
         onClick={onSelectAll}
-        className="text-xs text-muted-foreground hover:text-foreground transition-colors duration-150"
+        className={cn(RAIL_CHIP_CLASS, "shrink-0")}
       >
         {selectedCount === visibleChatCount ? "Deselect all" : "Select all"}
       </button>
-      <div className="flex items-center gap-1.5">
+      <div className="flex min-w-0 items-center gap-[3px]">
         {selectedCount > 0 && (
-          <span className="text-xs text-muted-foreground tabular-nums">{selectedCount} selected</span>
+          <span className="shrink-0 px-1 text-13 tabular-nums text-muted-foreground">{selectedCount} selected</span>
         )}
         <button
           type="button"
           onClick={() => runPendingAction(BULK_ARCHIVE_CHATS_KEY, onArchive)}
           disabled={selectedCount === 0 || deleting || archiving}
           aria-busy={archiving || undefined}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-transparent px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted/60 disabled:pointer-events-none disabled:opacity-40 transition-colors duration-150"
+          className={BULK_ACTION_CLASS}
         >
-          {archiving ? <Spinner /> : <Archive className="size-3.5" aria-hidden />}
+          {archiving ? <Spinner /> : <Archive aria-hidden strokeWidth={1.7} className="size-4" />}
           Archive
         </button>
         <button
@@ -42,9 +46,9 @@ export function SidebarBulkActionBar({ selectedCount, visibleChatCount, onSelect
           onClick={() => runPendingAction(BULK_DELETE_CHATS_KEY, onDelete)}
           disabled={selectedCount === 0 || deleting || archiving}
           aria-busy={deleting || undefined}
-          className="inline-flex items-center gap-1.5 rounded-md border border-destructive/50 bg-transparent px-2.5 py-1 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:pointer-events-none disabled:opacity-40 transition-colors duration-150"
+          className={cn(BULK_ACTION_CLASS, "text-destructive-text hover:text-destructive-text")}
         >
-          {deleting ? <Spinner /> : <Trash2 className="size-3.5" aria-hidden />}
+          {deleting ? <Spinner /> : <Trash2 aria-hidden strokeWidth={1.7} className="size-4" />}
           Delete
         </button>
       </div>

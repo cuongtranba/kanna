@@ -1,9 +1,8 @@
-
 import type { ReactNode } from "react"
 import type { StackSummary } from "#shared/types.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { Spinner } from "#client/components/ui/spinner.tsx"
-import { StackCreatePanel } from "#client/components/chat-ui/sidebar/StackCreatePanel.tsx"
+import { Button } from "#client/components/ui/button.tsx"
+import { StackCreatePanel, type StackDraft } from "#client/components/chat-ui/sidebar/StackCreatePanel.tsx"
 import { removeStackKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 
 export function StackEditPanels({
@@ -22,7 +21,7 @@ export function StackEditPanels({
   createPanelOpen: boolean
   editId: string | null
   deleteConfirmId: string | null
-  onSubmit: (title: string, projectIds: string[], instructions: string) => Promise<void>
+  onSubmit: (draft: StackDraft) => Promise<void>
   onCancel: () => void
   onConfirmDelete: (stackId: string) => Promise<void>
   onCancelDelete: () => void
@@ -35,6 +34,8 @@ export function StackEditPanels({
     <>
       {createPanelOpen && (
         <StackCreatePanel
+          key={editId ?? "new"}
+          stackId={editId}
           projects={projects}
           initialProjectIds={editing?.projectIds ?? []}
           initialTitle={editing?.title ?? ""}
@@ -45,27 +46,25 @@ export function StackEditPanels({
       )}
 
       {deleting && (
-        <div className="px-2.5 py-2 border border-destructive/50 rounded-lg bg-background mx-2 my-1">
-          <p className="text-xs text-destructive mb-2">Delete &quot;{deleting.title}&quot;?</p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={deletePending}
-              aria-busy={deletePending || undefined}
-              className="inline-flex items-center gap-1.5 text-xs px-2 py-1 rounded bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-70"
+        <div className="my-1.5 flex flex-col gap-2.5 rounded-[14px] border border-border bg-background p-3">
+          <p className="break-words text-sm text-foreground">Delete &quot;{deleting.title}&quot;?</p>
+          <div className="flex flex-wrap gap-1.5">
+            <Button
+              variant="destructive"
+              size="sm"
+              pending={deletePending}
               onClick={() => runPendingAction(removeStackKey(deleting.id), () => onConfirmDelete(deleting.id))}
             >
-              {deletePending ? <Spinner /> : null}
               Delete
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               disabled={deletePending}
-              className="text-xs px-2 py-1 rounded border border-border hover:bg-muted disabled:opacity-50"
               onClick={onCancelDelete}
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}

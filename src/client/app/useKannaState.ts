@@ -184,22 +184,14 @@ export function shouldAutoFollowTranscript(distanceFromBottom: number) {
   return distanceFromBottom < 24
 }
 
-export const TRANSCRIPT_PADDING_BOTTOM_OFFSET = 30
-
-export function getTranscriptPaddingBottom(inputHeight: number) {
-  return inputHeight + TRANSCRIPT_PADDING_BOTTOM_OFFSET
-}
-
-export function getNextMeasuredInputHeight(previousHeight: number, measuredHeight: number) {
-  return measuredHeight > 0 ? measuredHeight : previousHeight
-}
-
 export function getActiveChatSnapshot(chatSnapshot: ChatSnapshot | null, activeChatId: string | null): ChatSnapshot | null {
   if (!chatSnapshot) return null
   if (!activeChatId) return null
   if (chatSnapshot.runtime.chatId !== activeChatId) return null
   return chatSnapshot
 }
+
+const NO_QUEUED_MESSAGES: QueuedChatMessage[] = []
 
 export interface KannaState extends AppGlobalState {
   activeChatId: string | null
@@ -222,7 +214,7 @@ export interface KannaState extends AppGlobalState {
   editorLabel: string
   hasSelectedProject: boolean
   loadOlderHistory: () => Promise<void>
-  handleSend: (content: string, options?: { provider?: AgentProvider; model?: string; modelOptions?: ModelOptions; planMode?: boolean; attachments?: ChatAttachment[] }) => Promise<void>
+  handleSend: (content: string, options?: { provider?: AgentProvider; model?: string; modelOptions?: ModelOptions; planMode?: boolean; attachments?: ChatAttachment[]; clientSendId?: string }) => Promise<void>
   handleSteerQueuedMessage: (queuedMessageId: string) => Promise<void>
   handleRemoveQueuedMessage: (queuedMessageId: string) => Promise<void>
   handleCancel: () => Promise<void>
@@ -327,7 +319,7 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
   }, [activeChatId, activeProjectId, diffSnapshotsByKey])
   /* eslint-enable react-hooks/refs */
 
-  const queuedMessages = activeChatSnapshot?.queuedMessages ?? []
+  const queuedMessages = activeChatSnapshot?.queuedMessages ?? NO_QUEUED_MESSAGES
   const optimisticRuntimeStatus = optimisticProcessing !== null && (!runtime || runtime.status === "idle")
     ? "starting"
     : null
@@ -533,7 +525,7 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
 
   const handleSend = useCallback(async (
     content: string,
-    options?: { provider?: AgentProvider; model?: string; modelOptions?: ModelOptions; planMode?: boolean; attachments?: ChatAttachment[] }
+    options?: { provider?: AgentProvider; model?: string; modelOptions?: ModelOptions; planMode?: boolean; attachments?: ChatAttachment[]; clientSendId?: string }
   ) => {
     const attachments = options?.attachments ?? []
     const optimisticId = generateUUID()
@@ -590,6 +582,7 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
         chatId: activeChatId ?? undefined,
         projectId: activeChatId ? undefined : projectId ?? undefined,
         clientTraceId,
+        clientSendId: options?.clientSendId,
         provider: options?.provider,
         content,
         attachments,
@@ -687,10 +680,7 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
 
   const handleExitPlanMode = useCallback(async (toolUseId: string, confirmed: boolean, clearContext?: boolean, message?: string) => {
     if (!activeChatId) return
-    if (confirmed) {
-      useChatPreferencesStore.getState().setChatComposerPlanMode(activeChatId, false)
-    }
-    await surfaceCommandError(() => socket.command({
+    await withCommandFeedback(() => socket.command({
       type: "chat.respondTool",
       chatId: activeChatId,
       toolUseId,
@@ -700,6 +690,9 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
         ...(message ? { message } : {}),
       },
     }))
+    if (confirmed) {
+      useChatPreferencesStore.getState().setChatComposerPlanMode(activeChatId, false)
+    }
   }, [activeChatId, socket])
 
   const handleSubagentAskUserQuestion = useCallback(async (
@@ -709,7 +702,7 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
     answers: AskUserQuestionAnswerMap,
   ) => {
     if (!activeChatId) return
-    await surfaceCommandError(() => socket.command({
+    await withCommandFeedback(() => socket.command({
       type: "chat.respondSubagentTool",
       chatId: activeChatId,
       runId,
@@ -744,37 +737,37 @@ export function useKannaState(activeChatId: string | null, ports: KannaStatePort
   }, [activeChatId, socket])
 
   // eslint-disable-next-line react-hooks/refs
-  return {
-    ...appGlobal,
-    activeChatId,
-    activeProjectId,
-    chatSnapshot,
-    chatDiffSnapshot, // eslint-disable-line react-hooks/refs
-    messages,
-    queuedMessages,
-    previousPrompt,
-    latestToolIds,
-    runtime,
-    runtimeStatus: effectiveRuntimeStatus,
-    isHistoryLoading,
-    hasOlderHistory,
-    availableProviders,
-    isProcessing,
-    canCancel,
-    isDraining,
-    navbarLocalPath,
-    editorLabel,
-    hasSelectedProject,
-    loadOlderHistory,
-    handleSend,
-    handleSteerQueuedMessage,
-    handleRemoveQueuedMessage,
-    handleCancel,
-    handleStopDraining,
-    handleAskUserQuestion,
-    handleExitPlanMode,
-    handleSubagentAskUserQuestion,
-    handleSubagentExitPlanMode,
-    handleToolRequestAnswer,
-  }
+  return useMemo(() => ({
+      ...appGlobal,
+      activeChatId,
+      activeProjectId,
+      chatSnapshot,
+      chatDiffSnapshot, // eslint-disable-line react-hooks/refs
+      messages,
+      queuedMessages,
+      previousPrompt,
+      latestToolIds,
+      runtime,
+      runtimeStatus: effectiveRuntimeStatus,
+      isHistoryLoading,
+      hasOlderHistory,
+      availableProviders,
+      isProcessing,
+      canCancel,
+      isDraining,
+      navbarLocalPath,
+      editorLabel,
+      hasSelectedProject,
+      loadOlderHistory,
+      handleSend,
+      handleSteerQueuedMessage,
+      handleRemoveQueuedMessage,
+      handleCancel,
+      handleStopDraining,
+      handleAskUserQuestion,
+      handleExitPlanMode,
+      handleSubagentAskUserQuestion,
+      handleSubagentExitPlanMode,
+      handleToolRequestAnswer,
+  }), [activeChatId, activeProjectId, appGlobal, availableProviders, canCancel, chatDiffSnapshot, chatSnapshot, editorLabel, effectiveRuntimeStatus, handleAskUserQuestion, handleCancel, handleExitPlanMode, handleRemoveQueuedMessage, handleSend, handleSteerQueuedMessage, handleStopDraining, handleSubagentAskUserQuestion, handleSubagentExitPlanMode, handleToolRequestAnswer, hasOlderHistory, hasSelectedProject, isDraining, isHistoryLoading, isProcessing, latestToolIds, loadOlderHistory, messages, navbarLocalPath, previousPrompt, queuedMessages, runtime])
 }

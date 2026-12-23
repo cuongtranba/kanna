@@ -29,6 +29,8 @@ nested worktree is untracked as far as the parent repo is concerned, so it would
 dirty every `git status` — including the Changes pane and any verification your
 agent runs.
 
+Start work needs the card's project to be a git checkout. In any other folder the card still opens with its fields and links, and the drawer says why Start work is unavailable instead of offering it.
+
 It is one button, and its label carries the state rather than opening a form:
 
 | Label | Means |
@@ -81,6 +83,10 @@ column would skip a stage. One step is the only rule that fits every board.
 closed to a connected tracker and raises the worktree question — merge, discard,
 or leave it. Kanna asks and never decides: a column drag is one gesture with no
 undo, and uncommitted work exists nowhere else. Those are your calls.
+
+You can move a card yourself without dragging: right-click it, or focus it and
+press `Shift+F10` (or the Menu key), then pick **Move to top** or **Move to**
+another column. The card lands at the top of that column.
 
 A board whose only next column *is* `done` — the GitHub issues template's
 `Open / In progress / Closed` — advances nothing, and the opening prompt then

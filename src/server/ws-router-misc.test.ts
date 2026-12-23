@@ -21,6 +21,7 @@ function makeStore(overrides: Partial<MiscStoreDep> = {}): MiscStoreDep {
     removeStack: vi.fn(async () => {}),
     addProjectToStack: vi.fn(async () => {}),
     removeProjectFromStack: vi.fn(async () => {}),
+    updateStack: async () => {},
     ...overrides,
   }
 }

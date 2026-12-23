@@ -1,3 +1,4 @@
+import { checkoutOwnerKey } from "#client/lib/checkoutOwner.ts"
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 import {
   DEFAULT_RIGHT_SIDEBAR_SIZE,
@@ -56,6 +57,17 @@ describe("rightSidebarStore", () => {
     expect(visibility.isVisible).toBe(false)
     expect(useRightSidebarStore.getState().size).toBe(42)
     expect(useRightSidebarStore.getState().projectUi[PROJECT_ID]).toBeUndefined()
+  })
+
+  test("clearing a project also forgets the commit drafts of its worktree checkouts but not another project's", () => {
+    const worktree = checkoutOwnerKey(PROJECT_ID, "/work/.kanna-worktrees/app/feature-x")
+    const otherProject = checkoutOwnerKey("project-2", "/work/other")
+    useRightSidebarStore.getState().setCommitSummary(worktree, "wip")
+    useRightSidebarStore.getState().setCommitSummary(otherProject, "keep")
+    useRightSidebarStore.getState().clearProject(PROJECT_ID)
+
+    expect(useRightSidebarStore.getState().projectUi[worktree]).toBeUndefined()
+    expect(useRightSidebarStore.getState().projectUi[otherProject]?.summary).toBe("keep")
   })
 
   test("migration preserves per-project visibility and promotes the first valid project size to global width", async () => {
