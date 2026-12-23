@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import { EventStore } from "#server/event-store.ts"
 import { createBusTap } from "#server/service-bus/event-store-tap.ts"
 import { createInMemoryServiceBus } from "#server/service-bus/in-memory-service-bus.ts"
@@ -20,7 +20,7 @@ async function parkedTurn() {
     observed.push(envelope)
   })
   const session = parkingClaudeSession()
-  const coordinator = new AgentCoordinator({ store, onStateChange: () => {}, startClaudeSession: session.start })
+  const coordinator = createOfflineCoordinator({ store, onStateChange: () => {}, startClaudeSession: session.start })
   const project = await store.openProject("/tmp/chat-tool-events", "Project")
   const chat = await store.createChat(project.id)
   await coordinator.send({ type: "chat.send", chatId: chat.id, provider: "claude", content: "ask me something" })

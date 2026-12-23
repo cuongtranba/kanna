@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import { TURN_DURATION_MS } from "#server/observability.ts"
 import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
 import type { ActiveTurn } from "#server/claude-session-state.ts"
@@ -22,7 +22,7 @@ function buildCoordinator(store: TerminalStore) {
   }
   store.runningSubagentRuns = () => []
   store.getAutoContinueEvents = () => []
-  return new AgentCoordinator({
+  return createOfflineCoordinator({
     store: store as never,
     onStateChange: () => {},
     startClaudeSession: async () => {

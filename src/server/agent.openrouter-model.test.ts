@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import type { HarnessEvent } from "#server/harness-types.ts"
 import type { LlmProviderSnapshot, SlashCommand, TranscriptEntry } from "#shared/types.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
@@ -141,7 +141,7 @@ describe("AgentCoordinator OpenRouter model resolution", () => {
       let spawnedModel = ""
       const events = new AsyncEventQueue<HarnessEvent>()
       const store = createFakeStore()
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         readLlmProvider: async () => openrouterSnapshot(),
@@ -183,7 +183,7 @@ describe("AgentCoordinator OpenRouter model resolution", () => {
       let spawnedModel = ""
       const events = new AsyncEventQueue<HarnessEvent>()
       const store = createFakeStore()
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         readLlmProvider: async () => openrouterSnapshot(),

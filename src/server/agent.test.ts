@@ -2,7 +2,8 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import type { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import { buildKannaMcpTools } from "#server/kanna-mcp.ts"
 import { buildClaudeEnv } from "#server/claude-spawn-helpers.ts"
 import { buildTaskNotification, buildUserMcpServers } from "#server/claude-session-config.ts"
@@ -585,7 +586,7 @@ describe("AgentCoordinator codex integration", () => {
     }
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -656,7 +657,7 @@ describe("AgentCoordinator codex integration", () => {
     }
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -725,7 +726,7 @@ describe("AgentCoordinator codex integration", () => {
 
     const store = createFakeStore()
     const backgroundErrors: string[] = []
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -798,7 +799,7 @@ describe("AgentCoordinator codex integration", () => {
     }
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -883,7 +884,7 @@ describe("AgentCoordinator codex integration", () => {
     }
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -1009,7 +1010,7 @@ describe("AgentCoordinator codex integration", () => {
     }
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -1104,7 +1105,7 @@ describe("AgentCoordinator codex integration", () => {
     }
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -1175,7 +1176,7 @@ describe("AgentCoordinator codex integration", () => {
     }
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -1249,7 +1250,7 @@ describe("AgentCoordinator codex integration", () => {
     }
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -1315,7 +1316,7 @@ describe("AgentCoordinator codex integration", () => {
 
     const stateChanges: number[] = []
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {
         stateChanges.push(Date.now())
@@ -1373,7 +1374,7 @@ describe("AgentCoordinator codex integration", () => {
     }
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -1438,7 +1439,7 @@ describe("AgentCoordinator codex integration", () => {
     }
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -1506,7 +1507,7 @@ describe("AgentCoordinator codex integration", () => {
     }
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -1599,7 +1600,7 @@ describe("AgentCoordinator codex integration", () => {
     }
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -1674,7 +1675,7 @@ describe("AgentCoordinator codex integration", () => {
     }
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -1714,7 +1715,7 @@ describe("AgentCoordinator claude integration", () => {
     store.chat.sessionToken = "session-1"
     store.chat.sessionTokensByProvider = { claude: "session-1" }
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       analytics: {
         track: (eventName: string) => {
@@ -1779,7 +1780,7 @@ describe("AgentCoordinator claude integration", () => {
     const prompts: string[] = []
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async (args) => {
@@ -1864,7 +1865,7 @@ describe("AgentCoordinator claude integration", () => {
     const sessionTokens: Array<string | null> = []
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async (args) => {
@@ -1957,7 +1958,7 @@ describe("AgentCoordinator claude integration", () => {
     const events = new AsyncEventQueue<any>()
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => ({
@@ -2052,7 +2053,7 @@ describe("AgentCoordinator claude integration", () => {
 
     const store = createFakeStore()
     await store.setSessionTokenForProvider("chat-1", "claude", "poisoned-old")
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async (args) => {
@@ -2118,7 +2119,7 @@ describe("AgentCoordinator claude integration", () => {
     const events = new AsyncEventQueue<any>()
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => ({
@@ -2185,7 +2186,7 @@ describe("AgentCoordinator claude integration", () => {
     let closeCount = 0
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       claudeSessionLifecycle: { idleMs: 10, maxResidentSessions: 4, sweepIntervalMs: 0 },
@@ -2261,7 +2262,7 @@ describe("AgentCoordinator claude integration", () => {
   test("LRU lifecycle eviction keeps the protected Claude session", () => {
     const store = createFakeStore()
     const closed: string[] = []
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       claudeSessionLifecycle: { idleMs: 10_000, maxResidentSessions: 2, sweepIntervalMs: 0 },
@@ -2333,7 +2334,7 @@ describe("AgentCoordinator claude integration", () => {
     const store = createFakeStore()
     const closed: string[] = []
     const activeByChat = new Map<string, boolean>([["chat-wf", true]])
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       claudeSessionLifecycle: { idleMs: 10, maxResidentSessions: 4, sweepIntervalMs: 0 },
@@ -2405,7 +2406,7 @@ describe("AgentCoordinator claude integration", () => {
   test("budget eviction skips a session hosting a running workflow", () => {
     const store = createFakeStore()
     const closed: string[] = []
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       claudeSessionLifecycle: { idleMs: 10_000, maxResidentSessions: 2, sweepIntervalMs: 0 },
@@ -2474,7 +2475,7 @@ describe("AgentCoordinator claude integration", () => {
   test("detects a background Bash launch and keeps the idle session warm until its deadline", async () => {
     const store = createFakeStore()
     let closeCount = 0
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       claudeSessionLifecycle: { idleMs: 10, maxResidentSessions: 4, sweepIntervalMs: 0, backgroundTaskMaxMs: 100_000 },
@@ -2557,7 +2558,7 @@ describe("AgentCoordinator claude integration", () => {
   test("an SDK level-sourced background task survives an indefinitely quiet sweep", async () => {
     const store = createFakeStore()
     let closeCount = 0
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       claudeSessionLifecycle: { idleMs: 10, maxResidentSessions: 4, sweepIntervalMs: 0, backgroundTaskMaxMs: 100_000 },
@@ -2621,7 +2622,7 @@ describe("AgentCoordinator claude integration", () => {
 
   test("a non-background tool_result does not arm the keep-alive guard", async () => {
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       claudeSessionLifecycle: { idleMs: 10, maxResidentSessions: 4, sweepIntervalMs: 0, backgroundTaskMaxMs: 100_000 },
@@ -2671,7 +2672,7 @@ describe("AgentCoordinator claude integration", () => {
   test("budget eviction skips a session with a pending background task", () => {
     const store = createFakeStore()
     const closed: string[] = []
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       claudeSessionLifecycle: { idleMs: 10_000, maxResidentSessions: 2, sweepIntervalMs: 0, backgroundTaskMaxMs: 100_000 },
@@ -2736,7 +2737,7 @@ describe("AgentCoordinator claude integration", () => {
 
   test("a real chat.send re-arms (never clears) a pending background-task guard", async () => {
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       claudeSessionLifecycle: { idleMs: 10, maxResidentSessions: 4, sweepIntervalMs: 0, backgroundTaskMaxMs: 100_000 },
@@ -2796,7 +2797,7 @@ describe("AgentCoordinator claude integration", () => {
     const store = createFakeStore()
     let closeCount = 0
     let sessionEvents!: AsyncEventQueue<any>
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       claudeSessionLifecycle: { idleMs: 10, maxResidentSessions: 4, sweepIntervalMs: 0, backgroundTaskMaxMs: 100_000 },
@@ -2908,7 +2909,7 @@ describe("AgentCoordinator claude integration", () => {
     const events = new AsyncEventQueue<any>()
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => ({
@@ -2976,7 +2977,7 @@ describe("AgentCoordinator claude integration", () => {
       planMode: false,
     })
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => ({
@@ -3041,7 +3042,7 @@ describe("AgentCoordinator claude integration", () => {
       planMode: false,
     })
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => ({
@@ -3113,7 +3114,7 @@ describe("AgentCoordinator claude integration", () => {
     store.chat.provider = "claude"
     store.chat.pendingForkSessionToken = { provider: "claude", token: "claude-parent-1" }
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async (args) => {
@@ -3213,7 +3214,7 @@ describe("AgentCoordinator claude integration", () => {
       },
     }
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -3269,7 +3270,7 @@ describe("AgentCoordinator claude integration", () => {
       },
     }
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -3321,7 +3322,7 @@ describe("AgentCoordinator claude integration", () => {
       },
     }
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -3353,7 +3354,7 @@ describe("AgentCoordinator claude integration", () => {
       usage: { usedTokens: 180_000, maxTokens: 200_000, compactsAutomatically: false },
     }))
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => ({
@@ -3409,7 +3410,7 @@ describe("AgentCoordinator claude integration", () => {
       usage: { usedTokens: 50_000, maxTokens: 200_000, compactsAutomatically: false },
     }))
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => ({
@@ -3463,7 +3464,7 @@ describe("AgentCoordinator claude integration", () => {
       usage: { usedTokens: 180_000, maxTokens: 200_000, compactsAutomatically: false },
     }))
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => ({
@@ -3516,7 +3517,7 @@ describe("AgentCoordinator claude integration", () => {
       usage: { usedTokens: 180_000, maxTokens: 200_000, compactsAutomatically: false },
     }))
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => ({
@@ -3573,7 +3574,7 @@ describe("AgentCoordinator claude integration", () => {
       usage: { usedTokens: 180_000, maxTokens: 200_000, compactsAutomatically: false },
     }))
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => ({
@@ -3644,7 +3645,7 @@ describe("AgentCoordinator claude integration", () => {
     let spawnCount = 0
     const queues: AsyncEventQueue<any>[] = []
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => {
@@ -3946,7 +3947,7 @@ describe("AgentCoordinator rate-limit detection (manual mode)", () => {
     const limitErr = makeLimitError()
     const events = new AsyncEventQueue<any>()
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       getAutoResumePreference: () => false,
@@ -3990,7 +3991,7 @@ describe("AgentCoordinator rate-limit detection (manual mode)", () => {
     const limitErr = makeLimitError()
     const events = new AsyncEventQueue<any>()
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       getAutoResumePreference: () => true,
@@ -4073,7 +4074,7 @@ describe("AgentCoordinator auto-continue firing", () => {
       },
     })
 
-    coordinator = new AgentCoordinator({
+    coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       getAutoResumePreference: () => true,
@@ -4138,7 +4139,7 @@ describe("AgentCoordinator.deliverSubagentToMain (notification-driven /clear)", 
 
   test("an un-armed background delivery keeps main's conversation and wakes it with the result", async () => {
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => { throw new Error("not needed") },
@@ -4177,7 +4178,7 @@ describe("AgentCoordinator.deliverSubagentToMain (notification-driven /clear)", 
     let closeCount = 0
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => ({
@@ -4251,7 +4252,7 @@ describe("AgentCoordinator.deliverSubagentToMain (notification-driven /clear)", 
       subagentId: "sa-loop",
       prompt: "LOOP DISCIPLINE PROMPT",
     })
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => { throw new Error("not needed") },
@@ -4278,7 +4279,7 @@ describe("AgentCoordinator.deliverSubagentToMain (notification-driven /clear)", 
 
   test("failure: un-armed delivery keeps context, prompt carries error code + message", async () => {
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => { throw new Error("not needed") },
@@ -4313,7 +4314,7 @@ describe("AgentCoordinator.deliverSubagentToMain (notification-driven /clear)", 
 
   test("no-op when chat does not exist", async () => {
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => { throw new Error("not needed") },
@@ -4356,7 +4357,7 @@ describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
       ...makeSubagentRecord({ id: "sa-1", name: "alpha" }),
       triggerMode: over.triggerMode ?? ("auto" as const),
     }
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => { throw new Error("not needed") },
@@ -4372,7 +4373,7 @@ describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
       store.getProject = () => ({ id: "project-1", localPath: projectRoot }) as never
       await store.setSessionTokenForProvider("chat-1", "claude", "prior")
 
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         startClaudeSession: async () => { throw new Error("not needed") },
@@ -4457,7 +4458,7 @@ describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
     try {
       const store = createFakeStore()
       store.getProject = () => ({ id: "project-1", localPath: projectRoot }) as never
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         getSubagents: () => [makeSubagentRecord({ id: "sa-1", name: "alpha" })],
@@ -4522,7 +4523,7 @@ describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
 
       const store = createFakeStore()
       store.getProject = () => ({ id: "project-1", localPath: projectRoot }) as never
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         startClaudeSession: async () => { throw new Error("not needed") },
@@ -4593,7 +4594,7 @@ describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
     try {
       const store = createFakeStore()
       store.getProject = () => ({ id: "project-1", localPath: projectRoot }) as never
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         startClaudeSession: async () => { throw new Error("not needed") },
@@ -4620,7 +4621,7 @@ describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
 
   test("unknown chatId returns rejection", async () => {
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => { throw new Error("not needed") },
@@ -4638,7 +4639,7 @@ describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
 
 function makeCoordinatorWithStore(extraStoreFields: Partial<ReturnType<typeof createFakeStore>> = {}) {
   const store = { ...createFakeStore(), ...extraStoreFields }
-  const coordinator = new AgentCoordinator({
+  const coordinator = createOfflineCoordinator({
     store: store as never,
     onStateChange: () => {},
     getAutoResumePreference: () => false,
@@ -4912,7 +4913,7 @@ describe("AgentCoordinator subagent mention gating", () => {
       async startSession() { startTurnCalls.push("session") },
       async startTurn(): Promise<HarnessTurn> { startTurnCalls.push("turn"); throw new Error("primary should not start") },
     }
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
@@ -4944,7 +4945,7 @@ describe("AgentCoordinator subagent mention gating", () => {
     const store = createFakeStore()
     let toolNames: string[] = []
     let sessionChatId: string | undefined
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       getSubagents: () => [makeSubagentRecord({ id: "sa-1", name: "alpha" })],
@@ -4988,7 +4989,7 @@ describe("AgentCoordinator subagent mention gating", () => {
     const store = createFakeStore()
     let toolRequestPromise: Promise<unknown> | null = null
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       getSubagents: () => [makeSubagentRecord({ id: "sa-1", name: "alpha" })],
@@ -5076,7 +5077,7 @@ describe("AgentCoordinator subagent mention gating", () => {
     const store = createFakeStore()
     let toolRequestPromise: Promise<unknown> | null = null
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       getSubagents: () => [makeSubagentRecord({ id: "sa-1", name: "alpha" })],
@@ -5164,7 +5165,7 @@ describe("AgentCoordinator subagent mention gating", () => {
     const store = createFakeStore()
     let toolRequestPromise: Promise<unknown> | null = null
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       getSubagents: () => [makeSubagentRecord({ id: "sa-1", name: "alpha" })],
@@ -5226,7 +5227,7 @@ describe("AgentCoordinator subagent mention gating", () => {
 
   test("respondSubagentTool is idempotent when no resolver is pending", async () => {
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       getSubagents: () => [],
@@ -5244,7 +5245,7 @@ describe("AgentCoordinator subagent mention gating", () => {
   test("cancelSubagentRun aborts a running subagent and broadcasts state change", async () => {
     const store = createFakeStore()
     const emits: string[] = []
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: (chatId) => { if (chatId) emits.push(chatId) },
       getSubagents: () => [makeSubagentRecord({ id: "sa-1", name: "alpha" })],
@@ -5344,7 +5345,7 @@ describe("AgentCoordinator chatPolicy plumbing", () => {
     }
 
     const store = createFakeStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       chatPolicy: customPolicy,
@@ -5397,7 +5398,7 @@ describe("AgentCoordinator late tool request", () => {
     const store = createFakeStore()
     let capturedOnToolRequest: ((request: any) => Promise<unknown>) | null = null
 
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async (args) => {
@@ -5518,7 +5519,7 @@ describe("AgentCoordinator turn-start failure recording", () => {
   test("records turn_failed and clears activeTurn when startClaudeSession throws", async () => {
     const store = createFakeStore()
     store.chat.provider = "claude"
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => {
@@ -5660,7 +5661,7 @@ describe("AgentCoordinator.dispose — awaits session closed promises", () => {
 
       const events = new AsyncEventQueue<HarnessEvent>()
       const store = createFakeStore()
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         startClaudeSession: async () => ({
@@ -5704,7 +5705,7 @@ describe("AgentCoordinator.dispose — awaits session closed promises", () => {
       const neverResolves = new Promise<void>(() => {})
       const events = new AsyncEventQueue<HarnessEvent>()
       const store = createFakeStore()
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         startClaudeSession: async () => ({

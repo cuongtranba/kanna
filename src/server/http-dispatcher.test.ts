@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 
 const tempDirs: string[] = []
 
@@ -21,7 +21,7 @@ async function makeDistDir() {
 describe("/health", () => {
   test("returns 200 with ok:true and the bound port", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
+    const server = await startOfflineServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
     try {
       const res = await fetch(`http://127.0.0.1:${server.port}/health`)
       expect(res.status).toBe(200)
@@ -37,7 +37,7 @@ describe("/health", () => {
 describe("auth gating", () => {
   test("GET /api/* returns 401 json when password is set and request is unauthenticated", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({
+    const server = await startOfflineServer({
       dataDir, distDir, port: 0, password: "secret", discoverProjects: () => [],
     })
     try {
@@ -51,7 +51,7 @@ describe("auth gating", () => {
 
   test("no auth gating on /health when password is set", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({
+    const server = await startOfflineServer({
       dataDir, distDir, port: 0, password: "secret", discoverProjects: () => [],
     })
     try {
@@ -64,7 +64,7 @@ describe("auth gating", () => {
 
   test("GET /auth/status returns enabled:true when password is set", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({
+    const server = await startOfflineServer({
       dataDir, distDir, port: 0, password: "secret", discoverProjects: () => [],
     })
     try {
@@ -79,7 +79,7 @@ describe("auth gating", () => {
 
   test("GET /auth/status returns enabled:false when no password", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({
+    const server = await startOfflineServer({
       dataDir, distDir, port: 0, discoverProjects: () => [],
     })
     try {
@@ -95,7 +95,7 @@ describe("auth gating", () => {
 
   test("POST /auth/logout returns ok when no password set", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({
+    const server = await startOfflineServer({
       dataDir, distDir, port: 0, discoverProjects: () => [],
     })
     try {
@@ -110,7 +110,7 @@ describe("auth gating", () => {
 
   test("POST /auth/logout with wrong method returns 405", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({
+    const server = await startOfflineServer({
       dataDir, distDir, port: 0, discoverProjects: () => [],
     })
     try {
@@ -125,7 +125,7 @@ describe("auth gating", () => {
 describe("uploads endpoint", () => {
   test("POST /api/projects/:id/uploads/tus returns 404 for unknown project", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
+    const server = await startOfflineServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
     try {
       const res = await fetch(`http://127.0.0.1:${server.port}/api/projects/nonexistent/uploads/tus`, {
         method: "POST",
@@ -139,7 +139,7 @@ describe("uploads endpoint", () => {
 
   test("a tus follow-up request for an unknown project returns 404 before any upload lookup", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
+    const server = await startOfflineServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
     try {
       const res = await fetch(`http://127.0.0.1:${server.port}/api/projects/nonexistent/uploads/tus/abc123`, {
         method: "HEAD",
@@ -155,7 +155,7 @@ describe("uploads endpoint", () => {
 describe("attachment content endpoint", () => {
   test("GET /api/projects/:id/uploads/:name/content returns 404 for unknown project", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
+    const server = await startOfflineServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
     try {
       const res = await fetch(`http://127.0.0.1:${server.port}/api/projects/nope/uploads/file.txt/content`)
       expect(res.status).toBe(404)
@@ -166,7 +166,7 @@ describe("attachment content endpoint", () => {
 
   test("PUT /api/projects/:id/uploads/:name/content returns 405", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
+    const server = await startOfflineServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
     try {
       const res = await fetch(`http://127.0.0.1:${server.port}/api/projects/nope/uploads/file.txt/content`, {
         method: "PUT",
@@ -181,7 +181,7 @@ describe("attachment content endpoint", () => {
 describe("project file content endpoint", () => {
   test("GET /api/projects/:id/files/:path/content returns 404 for unknown project", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
+    const server = await startOfflineServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
     try {
       const res = await fetch(`http://127.0.0.1:${server.port}/api/projects/nope/files/readme.md/content`)
       expect(res.status).toBe(404)
@@ -194,7 +194,7 @@ describe("project file content endpoint", () => {
 describe("local file endpoint", () => {
   test("GET /api/local-file without path param returns 400", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
+    const server = await startOfflineServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
     try {
       const res = await fetch(`http://127.0.0.1:${server.port}/api/local-file`)
       expect(res.status).toBe(400)
@@ -205,7 +205,7 @@ describe("local file endpoint", () => {
 
   test("PUT /api/local-file returns 405", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
+    const server = await startOfflineServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
     try {
       const res = await fetch(`http://127.0.0.1:${server.port}/api/local-file`, { method: "PUT" })
       expect(res.status).toBe(405)
@@ -218,7 +218,7 @@ describe("local file endpoint", () => {
     const { distDir, dataDir } = await makeDistDir()
     const tmpFile = path.join(dataDir, "readme.txt")
     await writeFile(tmpFile, "hello world", "utf8")
-    const server = await startKannaServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
+    const server = await startOfflineServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
     try {
       const res = await fetch(`http://127.0.0.1:${server.port}/api/local-file?path=${encodeURIComponent(tmpFile)}`)
       expect(res.status).toBe(200)
@@ -232,7 +232,7 @@ describe("local file endpoint", () => {
 describe("WebSocket upgrade", () => {
   test("non-upgrade request to /ws returns 400", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
+    const server = await startOfflineServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
     try {
       const res = await fetch(`http://127.0.0.1:${server.port}/ws`)
       expect(res.status).toBe(400)
@@ -243,7 +243,7 @@ describe("WebSocket upgrade", () => {
 
   test("/ws with origin mismatch when password set returns 403", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({
+    const server = await startOfflineServer({
       dataDir, distDir, port: 0, password: "secret", discoverProjects: () => [],
     })
     try {
@@ -276,7 +276,7 @@ describe("POST /api/inbox/proposals/approve", () => {
 
   test("without a session it answers 401 before looking at the body", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({ dataDir, distDir, port: 0, password: "secret", discoverProjects: () => [] })
+    const server = await startOfflineServer({ dataDir, distDir, port: 0, password: "secret", discoverProjects: () => [] })
     try {
       const res = await approve(server.port, { origin: `http://127.0.0.1:${server.port}` })
       expect(res.status).toBe(401)
@@ -287,7 +287,7 @@ describe("POST /api/inbox/proposals/approve", () => {
 
   test("a signed-in session from another origin answers 403, from the same origin reaches the approval and answers 409 for an unknown proposal", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({ dataDir, distDir, port: 0, password: "secret", discoverProjects: () => [] })
+    const server = await startOfflineServer({ dataDir, distDir, port: 0, password: "secret", discoverProjects: () => [] })
     try {
       const cookie = await signIn(server.port)
       expect(cookie).not.toBe("")
@@ -301,7 +301,7 @@ describe("POST /api/inbox/proposals/approve", () => {
 
   test("with no password it still refuses a cross-origin request", async () => {
     const { distDir, dataDir } = await makeDistDir()
-    const server = await startKannaServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
+    const server = await startOfflineServer({ dataDir, distDir, port: 0, discoverProjects: () => [] })
     try {
       expect((await approve(server.port, { origin: "http://evil.example.com" })).status).toBe(403)
       expect((await approve(server.port, { origin: `http://127.0.0.1:${server.port}` })).status).toBe(409)

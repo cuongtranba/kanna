@@ -13,7 +13,7 @@ import type {
 } from "@modelcontextprotocol/sdk/shared/auth.js"
 import { isJsonObject, safeJsonParse, type JsonObject } from "#shared/json.ts"
 import { CLIENT_IP_HEADER } from "#server/auth-backend.ts"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 import type { BearerVerdict } from "#server/remote-mcp/remote-mcp-bearer.ts"
 import { handleRemoteMcpRequest, type RemoteMcpRouteServices } from "#server/remote-mcp/remote-mcp-http-routes.ts"
 
@@ -21,7 +21,7 @@ const PASSWORD = "secret"
 const FORM = "application/x-www-form-urlencoded"
 const CALLBACK = "http://localhost:9999/cb"
 
-type RunningServer = Awaited<ReturnType<typeof startKannaServer>>
+type RunningServer = Awaited<ReturnType<typeof startOfflineServer>>
 
 interface Harness {
   server: RunningServer
@@ -31,7 +31,7 @@ interface Harness {
 
 async function startHarness(options: { password?: string } = {}): Promise<Harness> {
   const dataDir = await mkdtemp(path.join(tmpdir(), "kanna-remote-mcp-data-"))
-  const server = await startKannaServer({
+  const server = await startOfflineServer({
     dataDir,
     port: 0,
     strictPort: false,

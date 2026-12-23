@@ -1,9 +1,10 @@
+import { homedir } from "node:os"
 import path from "node:path"
 import type { Server } from "bun"
 import { isErrnoException } from "#shared/errors.ts"
 import { serveHttp } from "#server/server-io.adapter.ts"
 import { bin as cloudflaredBin } from "cloudflared"
-import { getRuntimeProfile } from "#shared/branding.ts"
+import { getKeybindingsFilePath, getLlmProviderFilePath, getRuntimeProfile } from "#shared/branding.ts"
 import { CLOUDFLARE_TUNNEL_DEFAULTS, type McpOAuthState } from "#shared/types.ts"
 import type { ShareMode } from "#shared/share.ts"
 import { createPasswordAuth, type PasswordAuth } from "#server/better-auth.adapter.ts"
@@ -24,14 +25,13 @@ import { ensureFreshMcpToken } from "#server/mcp-oauth.adapter.ts"
 import type { AgentCoordinatorArgs } from "#server/agent-coordinator-types.ts"
 import { resolveAgentRuntimeConfig } from "#server/agent-runtime-config.ts"
 import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
-import type { LimitDetector } from "#server/auto-continue/limit-detector.ts"
-import { KannaAnalyticsReporter } from "#server/analytics.ts"
+import { KannaAnalyticsReporter, type AnalyticsReporter } from "#server/analytics.ts"
 import { AppSettingsManager } from "#server/app-settings.ts"
 import { DiffStore } from "#server/diff-store.ts"
 import { discoverProjects, type DiscoveredProject } from "#server/discovery.adapter.ts"
 import { KeybindingsManager } from "#server/keybindings.ts"
 import { readIntEnv } from "#server/env-int.ts"
-import { readLlmProviderSnapshot, validateLlmProviderCredentials, writeLlmProviderSnapshot } from "#server/llm-provider.ts"
+import { llmProviderFileAt } from "#server/llm-provider.ts"
 import { OpenRouterModelCache } from "#server/openrouter-models.ts"
 import { fetchOpenRouterModelsRaw } from "#server/openrouter-models-io.adapter.ts"
 import { createCodexModelCache } from "#server/codex-models.ts"
@@ -62,7 +62,7 @@ import {
   buildCodexPluginCheckerDepsForEnv,
 } from "#server/codex-plugin-update-checker.adapter.ts"
 import { buildPackageUpdateAppliers } from "#server/package-update-appliers-boot.adapter.ts"
-import { readPackageInventory } from "#server/package-inventory-io.adapter.ts"
+import { readPackageInventory as readHostPackageInventory } from "#server/package-inventory-io.adapter.ts"
 import type { UpdateInstallAttemptResult } from "#server/cli-runtime.ts"
 import { compareVersions } from "#server/cli-runtime.ts"
 import { createUpdateStrategy } from "#server/update-strategy.ts"
@@ -141,10 +141,9 @@ export interface StartKannaServerOptions {
     fetchLatestVersion: (packageName: string) => Promise<string>
     installVersion: (packageName: string, version: string) => UpdateInstallAttemptResult
   }
-  agentOverrides?: {
-    claudeLimitDetector?: LimitDetector
-    startClaudeSession?: AgentCoordinatorArgs["startClaudeSession"]
-  }
+  analytics?: AnalyticsReporter
+  readPackageInventory?: () => ReturnType<typeof readHostPackageInventory>
+  agentOverrides?: Pick<AgentCoordinatorArgs, "claudeLimitDetector" | "startClaudeSession" | "generateTitle">
   remoteMcpOverrides?: RemoteMcpOverrides
 }
 
@@ -153,7 +152,7 @@ interface ApplicationServices {
   diffStore: DiffStore
   auth: PasswordAuth | null
   agentToolsBridge: AgentToolsBridge
-  analytics: KannaAnalyticsReporter
+  analytics: AnalyticsReporter
   updateManager: UpdateManager | null
   agent: AgentCoordinator
   router: ReturnType<typeof createWsRouter>
@@ -232,7 +231,9 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   if (process.env.KANNA_CLAUDE_DRIVER === "pty") {
     log.warn("[kanna] KANNA_CLAUDE_DRIVER=pty is ignored: the PTY driver was removed and Claude chats run on the Agent SDK. Unset the variable to silence this warning.")
   }
-  const keybindings = new KeybindingsManager()
+  const { homeDir = homedir(), readPackageInventory = readHostPackageInventory } = options
+  const keybindings = new KeybindingsManager(getKeybindingsFilePath(homeDir))
+  const llmProvider = llmProviderFileAt(getLlmProviderFilePath(homeDir))
   const appSettings = new AppSettingsManager(path.join(store.dataDir, "settings.json"))
   lifetime.defer("quiesce", () => keybindings.dispose())
   lifetime.defer("quiesce", () => appSettings.dispose())
@@ -280,7 +281,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
       })
     : null
   if (auth) lifetime.defer("teardown", () => auth.dispose())
-  const analytics = new KannaAnalyticsReporter({
+  const analytics = options.analytics ?? new KannaAnalyticsReporter({
     settings: appSettings,
     currentVersion: options.update?.version ?? "unknown",
     environment: runtimeProfile === "dev" ? "dev" : "prod",
@@ -358,7 +359,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     () => appSettings.getSnapshot().claudeAuth.concurrencyDefault,
   )
   const diffStore = new DiffStore(undefined, oauthPool)
-  const { localCatalog, cliCommands } = await createSlashCommandSources(store.dataDir, () => router.scheduleBroadcast(), options.homeDir)
+  const { localCatalog, cliCommands } = await createSlashCommandSources(store.dataDir, () => router.scheduleBroadcast(), homeDir)
 
   const scheduleManager = new ScheduleManager({
     fire: async (chatId, scheduleId) => {
@@ -405,8 +406,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     scheduleManager,
     cronScheduler,
     runtimeConfig: resolveAgentRuntimeConfig(process.env),
-    claudeLimitDetector: options.agentOverrides?.claudeLimitDetector,
-    startClaudeSession: options.agentOverrides?.startClaudeSession,
+    ...options.agentOverrides,
     analytics,
     tunnelGateway,
     oauthPool,
@@ -427,7 +427,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     getSubagents: () => appSettings.getSnapshot().subagents,
     getAppSettingsSnapshot,
     persistOAuthState,
-    readLlmProvider: () => readLlmProviderSnapshot(),
+    readLlmProvider: llmProvider.read,
     getCustomProviderCredential: (id) => appSettings.getCustomProviderCredential(id),
     listOpenRouterModels: () => openrouterModelCache.list(),
     onStateChange: (chatId?: string, broadcastOptions?: { immediate?: boolean }) => {
@@ -544,11 +544,8 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     appSettings,
     analytics,
     tunnelGateway,
-    llmProvider: {
-      read: readLlmProviderSnapshot,
-      write: writeLlmProviderSnapshot,
-      validate: validateLlmProviderCredentials,
-    },
+    llmProvider,
+    readPackageInventory,
     listOpenRouterModels: () => openrouterModelCache.list(),
     listCodexModels: () => codexModelCache.list(),
     refreshDiscovery,

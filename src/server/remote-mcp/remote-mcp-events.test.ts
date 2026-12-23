@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { isJsonArray, isJsonObject, numberField, objectField, safeJsonParse, stringField, type JsonObject } from "#shared/json.ts"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 import { finishingClaudeSession } from "#server/test-helpers/finishing-claude-session.ts"
 import { parkingClaudeSession } from "#server/test-helpers/parking-claude-session.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
@@ -30,7 +30,7 @@ const CHECK_INTERVAL_MS = 100
 const CALLBACK_ENDPOINT_ERROR = -32027
 const NOT_FOUND_ERROR = -32023
 
-type StartSession = NonNullable<Parameters<typeof startKannaServer>[0]>["agentOverrides"]
+type StartSession = NonNullable<Parameters<typeof startOfflineServer>[0]>["agentOverrides"]
 
 interface Received {
   path: string
@@ -172,7 +172,7 @@ async function startServer(options: { dataDir: string; agentOverrides?: StartSes
       ca: certificate.cert,
     }),
   )
-  const server = await startKannaServer({
+  const server = await startOfflineServer({
     dataDir: options.dataDir,
     port: 0,
     strictPort: false,

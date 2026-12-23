@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { expandRoutePath, HTTP_ROUTES, listHttpRoutes } from "#shared/http-routes.ts"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 
 const CLIENT_BUNDLE_MISSING = 503
 const PASSWORD = "secret"
@@ -18,12 +18,12 @@ const PLACEHOLDER_PARAMS: Readonly<Record<string, string>> = {
 
 let dataDir = ""
 let emptyDist = ""
-let server: Awaited<ReturnType<typeof startKannaServer>>
+let server: Awaited<ReturnType<typeof startOfflineServer>>
 
 beforeAll(async () => {
   dataDir = await mkdtemp(path.join(tmpdir(), "kanna-route-inventory-data-"))
   emptyDist = await mkdtemp(path.join(tmpdir(), "kanna-route-inventory-dist-"))
-  server = await startKannaServer({ dataDir, port: 0, strictPort: false, password: PASSWORD, discoverProjects: () => [], distDir: emptyDist })
+  server = await startOfflineServer({ dataDir, port: 0, strictPort: false, password: PASSWORD, discoverProjects: () => [], distDir: emptyDist })
 })
 
 afterAll(async () => {
