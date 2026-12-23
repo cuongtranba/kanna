@@ -20,7 +20,7 @@ function AttentionRow({ entry, onOpenChat }: { entry: SessionEntry; onOpenChat: 
         type="button"
         data-attention-chat={entry.chatId}
         onClick={() => onOpenChat(entry.chatId)}
-        className="flex w-full min-w-0 items-center gap-[9px] rounded-[9px] px-[10px] py-2 text-left leading-[1.45] transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+        className="flex w-full min-w-0 items-center gap-[9px] rounded-[9px] px-[10px] py-2 text-left leading-[1.45] transition-colors hover:bg-hover hover:status-on-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate">{entry.title}</span>

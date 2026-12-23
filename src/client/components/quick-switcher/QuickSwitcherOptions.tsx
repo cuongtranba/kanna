@@ -33,8 +33,8 @@ const KIND_ICON_CLASS = "size-4 text-muted-foreground"
 
 function optionTone(active: boolean): string {
   return active
-    ? "hover:bg-hover before:absolute before:left-[3px] before:top-1/2 before:h-4 before:w-[2px] before:-translate-y-1/2 before:rounded-full before:bg-brand"
-    : "hover:bg-hover"
+    ? "hover:bg-hover hover:status-on-hover before:absolute before:left-[3px] before:top-1/2 before:h-4 before:w-[2px] before:-translate-y-1/2 before:rounded-full before:bg-brand"
+    : "hover:bg-hover hover:status-on-hover"
 }
 
 function OptionText({ title, detail, muted = false }: { title: React.ReactNode; detail?: React.ReactNode; muted?: boolean }) {

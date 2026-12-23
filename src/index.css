@@ -119,6 +119,10 @@
     --status-running: #4e69b6;
     --status-done: #339577;
     --status-text: #726f7a;
+    --status-waiting-on-hover: #975718;
+    --status-running-on-hover: #4963ae;
+    --status-text-on-hover: #686570;
+    --destructive-text-on-hover: oklch(53% 0.18 13);
     --badge-0-bg: #fff0f4;
     --badge-0-fg: #c34267;
     --badge-1-bg: #eaeefb;
@@ -303,6 +307,10 @@
     --status-running: oklch(76% 0.1 265);
     --status-done: oklch(74% 0.12 160);
     --status-text: oklch(74% 0.012 13);
+    --status-waiting-on-hover: var(--status-waiting);
+    --status-running-on-hover: var(--status-running);
+    --status-text-on-hover: var(--status-text);
+    --destructive-text-on-hover: var(--destructive-text);
     --badge-0-bg: oklch(30% 0.05 0);
     --badge-0-fg: oklch(78% 0.13 0);
     --badge-1-bg: oklch(30% 0.05 265);
@@ -1273,6 +1281,19 @@
     animation: kanna-dialog-out var(--motion-instant) var(--motion-ease-arriving) forwards;
   }
 
+}
+
+/*
+  Status ink for a row whose hover fill is --hover. The resting status colours
+  come from the prototype and fall below WCAG AA (4.5:1) on that fill in light
+  mode, so a row that shows a session status pairs hover:bg-hover with
+  hover:status-on-hover.
+*/
+@utility status-on-hover {
+  --color-status-waiting: var(--status-waiting-on-hover);
+  --color-status-running: var(--status-running-on-hover);
+  --color-status-text: var(--status-text-on-hover);
+  --color-destructive-text: var(--destructive-text-on-hover);
 }
 
 @theme inline {
