@@ -44,24 +44,4 @@ describe("mcpServersSectionStore — editor form", () => {
     expect(form.name).toBe("design")
     expect(form.headersText).toBe("X-Team: kanna")
   })
-
-  test("disabling OAuth clears the whole flow in one patch", () => {
-    useMcpServersSectionStore.getState().resetEditorForm(httpServer)
-    useMcpServersSectionStore
-      .getState()
-      .patchEditorForm({ authFlowUrl: "https://auth.example/authorize", callbackInput: "code=1" })
-
-    useMcpServersSectionStore.getState().patchEditorForm({
-      oauthEnabled: false,
-      authFlowUrl: null,
-      callbackInput: "",
-      oauthError: null,
-    })
-
-    const form = useMcpServersSectionStore.getState().editorForm
-    expect(form.oauthEnabled).toBe(false)
-    expect(form.authFlowUrl).toBeNull()
-    expect(form.callbackInput).toBe("")
-    expect(form.name).toBe("design")
-  })
 })

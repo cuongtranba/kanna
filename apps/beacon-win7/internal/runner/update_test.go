@@ -48,6 +48,7 @@ type fakeUpdater struct {
 	swapped  bool
 	fail     error
 	hang     bool
+	onSwap   func()
 }
 
 func (f *fakeUpdater) Install(ctx context.Context, target string, progress func(step string), beforeSwap func() error) error {
@@ -68,6 +69,9 @@ func (f *fakeUpdater) Install(ctx context.Context, target string, progress func(
 		if err := beforeSwap(); err != nil {
 			return err
 		}
+	}
+	if f.onSwap != nil {
+		f.onSwap()
 	}
 	f.mu.Lock()
 	f.swapped = true
@@ -98,6 +102,24 @@ func (c *fakeConnection) frames() []protocol.Frame {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return append([]protocol.Frame{}, c.sent...)
+}
+
+// waitUntilReadyHandled returns once the beacon has finished handling ready on
+// connection index, which is when it decides whether to update on its own.
+// Ending that connection then waits for any install it started, so a test can
+// tell that none was.
+func (h *harness) waitUntilReadyHandled(t *testing.T, index int) *fakeConnection {
+	t.Helper()
+	eventually(t, "ready to be handled", func() bool {
+		if h.server.count() <= index {
+			return false
+		}
+		connection := h.server.connection(index)
+		connection.mu.Lock()
+		defer connection.mu.Unlock()
+		return connection.readyHandled
+	})
+	return h.server.connection(index)
 }
 
 func updateStatuses(c *fakeConnection) []protocol.UpdateStatus {
@@ -195,13 +217,13 @@ func TestAKannaThatIsNotNewerIsLeftAlone(t *testing.T) {
 	for _, server := range []string{"0.2.0", "0.1.9"} {
 		updater := &fakeUpdater{}
 		h := newHarnessWith(t, withUpdater(updater, true), greeting{kind: "ready", protocolVersion: &four, serverVersion: version(server)})
-		h.run()
-		h.waitFor(t, "online", phase(runner.PhaseOnline))
-		time.Sleep(20 * time.Millisecond)
-		if len(updater.installed()) != 0 || len(updateStatuses(h.server.connection(0))) != 0 {
-			t.Fatalf("server %s: installs %v, statuses %+v", server, updater.installed(), updateStatuses(h.server.connection(0)))
-		}
+		exit := h.run()
+		connection := h.waitUntilReadyHandled(t, 0)
 		h.runner.Stop()
+		awaitExit(t, exit)
+		if len(updater.installed()) != 0 || len(updateStatuses(connection)) != 0 {
+			t.Fatalf("server %s: installs %v, statuses %+v", server, updater.installed(), updateStatuses(connection))
+		}
 	}
 }
 
@@ -226,12 +248,13 @@ func TestWithAutoUpdateOffOnlyUpdateNowInstalls(t *testing.T) {
 	updater := &fakeUpdater{}
 	h := newHarnessWith(t, withUpdater(updater, false), greeting{kind: "ready", protocolVersion: &four, serverVersion: version("1.71.0")})
 	exit := h.run()
-	h.waitFor(t, "online", phase(runner.PhaseOnline))
-	time.Sleep(20 * time.Millisecond)
+	h.waitUntilReadyHandled(t, 0).drop()
+	h.waitFor(t, "offline", phase(runner.PhaseOffline))
 	if len(updater.installed()) != 0 {
 		t.Fatal("an automatic update ran with auto-update off")
 	}
-	h.server.connection(0).push(protocol.Update{})
+	h.clock.fireAll()
+	h.waitUntilReadyHandled(t, 1).push(protocol.Update{})
 	if reason := awaitExit(t, exit); reason != runner.ExitUpdate {
 		t.Fatalf("exit %s", reason)
 	}
@@ -267,13 +290,14 @@ func TestAFailedInstallReportsWhyStaysOnlineAndBacksOff(t *testing.T) {
 	connection.drop()
 	h.waitFor(t, "offline", phase(runner.PhaseOffline))
 	h.clock.fireAll()
-	h.waitFor(t, "online again", func(s runner.Snapshot) bool { return s.Status.Phase == runner.PhaseOnline && h.server.count() == 2 })
-	time.Sleep(20 * time.Millisecond)
+	h.waitUntilReadyHandled(t, 1).drop()
+	h.waitFor(t, "offline again", phase(runner.PhaseOffline))
 	if got := updater.installed(); len(got) != 1 {
 		t.Fatalf("an automatic retry inside the backoff ran: %v", got)
 	}
 
-	h.server.connection(1).push(protocol.Update{})
+	h.clock.fireAll()
+	h.waitUntilReadyHandled(t, 2).push(protocol.Update{})
 	eventually(t, "a manual retry", func() bool { return len(updater.installed()) == 2 })
 	h.runner.Stop()
 }
@@ -290,6 +314,12 @@ func TestTheRestartWaitsForAnInFlightRequest(t *testing.T) {
 	scope.PerCallTimeoutMs = 20000
 	updater := &fakeUpdater{}
 	h := newHarnessWith(t, withUpdater(updater, false), greeting{kind: "ready", protocolVersion: &four, serverVersion: version("1.71.0"), scope: &scope})
+	finishedBeforeSwap := false
+	updater.onSwap = func() {
+		for _, frame := range h.server.connection(0).frames() {
+			finishedBeforeSwap = finishedBeforeSwap || frame == (protocol.Exit{ID: "a", Code: 0})
+		}
+	}
 	exit := h.run()
 	h.waitFor(t, "online", phase(runner.PhaseOnline))
 	connection := h.server.connection(0)
@@ -304,15 +334,14 @@ func TestTheRestartWaitsForAnInFlightRequest(t *testing.T) {
 	})
 	connection.push(protocol.Update{})
 	eventually(t, "installing", func() bool { return h.sawStep(protocol.UpdateInstalling) })
-	time.Sleep(100 * time.Millisecond)
-	if updater.hasSwapped() || connection.wasClosedByBeacon() {
-		t.Fatal("the swap ran while a request was in flight")
-	}
 	if err := os.WriteFile(flag, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if reason := awaitExit(t, exit); reason != runner.ExitUpdate {
 		t.Fatalf("exit %s", reason)
+	}
+	if !finishedBeforeSwap {
+		t.Fatal("the swap ran while a request was in flight")
 	}
 	exitAt, restartingAt := -1, -1
 	for index, frame := range connection.frames() {

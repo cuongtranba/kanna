@@ -37,8 +37,8 @@ async function mount(token: string, http: HttpPort): Promise<{ container: HTMLDi
   const container = document.createElement("div")
   document.body.appendChild(container)
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const root = createRoot(container)
   await act(async () => {
-    const root = createRoot(container)
     root.render(
       createElement(QueryClientProvider, { client: queryClient },
         createElement(MemoryRouter, { initialEntries: [`/share/${token}`] },
@@ -49,7 +49,13 @@ async function mount(token: string, http: HttpPort): Promise<{ container: HTMLDi
       ),
     )
   })
-  return { container, cleanup: () => { container.remove() } }
+  return {
+    container,
+    cleanup: () => {
+      act(() => root.unmount())
+      container.remove()
+    },
+  }
 }
 
 describe("SharePage", () => {

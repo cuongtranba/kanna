@@ -305,6 +305,7 @@ describe("handleMiscCommand", () => {
     expect(handled).toBe(true)
     expect(deps.store.removeProjectFromStack as ReturnType<typeof vi.fn>).toHaveBeenCalledWith("s-4", "proj-6")
     expect((deps.sent[0] as { type: string }).type).toBe("ack")
+    expect(deps.sideBroadcasts).toBeGreaterThan(0)
   })
 
   test("stack.listWorktrees — lists worktrees for project path, acks with result", async () => {

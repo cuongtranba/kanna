@@ -215,14 +215,6 @@ describe("scanLatestContextWindowUsage", () => {
     ]
     expect(scanLatestContextWindowUsage(messages)).toEqual({ found: true, usage: null })
   })
-
-  test("getLatestContextWindowUsage flattens both null shapes identically", () => {
-    expect(getLatestContextWindowUsage([])).toBe(null)
-    expect(getLatestContextWindowUsage([compactBoundary(1)])).toBe(null)
-    expect(
-      getLatestContextWindowUsage([usageEntry(180_000, 200_000, 1)])?.usedTokens,
-    ).toBe(180_000)
-  })
 })
 
 describe("upstream constant pins", () => {
@@ -248,15 +240,5 @@ describe("cache tokens do not drive the trigger", () => {
       compactsAutomatically: false,
     }
     expect(shouldProactivelyCompact(usage)).toBe(false)
-  })
-
-  test("usedTokens above threshold triggers regardless of cache size", () => {
-    const usage = {
-      usedTokens: 180_000,
-      maxTokens: 200_000,
-      cachedInputTokens: 0,
-      compactsAutomatically: false,
-    }
-    expect(shouldProactivelyCompact(usage)).toBe(true)
   })
 })

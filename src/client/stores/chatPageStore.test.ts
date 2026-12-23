@@ -29,6 +29,6 @@ describe("chatPageStore — local link context menu", () => {
   test("closing an already-closed menu is a no-op", () => {
     const before = useChatPageStore.getState()
     before.setLocalLinkMenuOpen(false)
-    expect(useChatPageStore.getState().localLinkMenuTarget).toBeNull()
+    expect(useChatPageStore.getState()).toBe(before)
   })
 })

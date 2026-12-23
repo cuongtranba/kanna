@@ -101,7 +101,7 @@ describe("parseBeaconArgs", () => {
     expect(parseBeaconArgs([]).command).toBe("invalid")
     expect(parseBeaconArgs(["bogus"]).command).toBe("invalid")
     expect(parseBeaconArgs(["pair", "https://kanna.example"]).command).toBe("invalid")
-    expect(parseBeaconArgs(["pair", "kanna.example", "CODE"]).command).toBe("invalid")
+    expect(parseBeaconArgs(["pair", "kanna.example", "ABCD2345"]).command).toBe("invalid")
     expect(parseBeaconArgs(["run", "extra"]).command).toBe("invalid")
   })
 })

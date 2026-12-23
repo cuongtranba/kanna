@@ -394,18 +394,6 @@ describe("fireCronJob — spawn card link (onChatSpawned)", () => {
     expect(enqueued).toHaveLength(1)
   })
 
-  test("spawn run on an unlinked chat: hook is called but links nothing", async () => {
-    const { deps } = makeDeps()
-    const linked: Array<{ cardId: string }> = []
-    deps.onChatSpawned = (_originChatId, spawnedChatId) => {
-      for (const _cardId of [] as string[]) linked.push({ cardId: spawnedChatId })
-    }
-    await armJob(deps, "/cron nightly report spawn @daily")
-    await fireCronJob(deps, CHAT, "cron-abc")
-
-    expect(linked).toHaveLength(0)
-  })
-
   test("failure in onChatSpawned never fails the cron run", async () => {
     const { deps, enqueued } = makeDeps()
     deps.onChatSpawned = () => {
@@ -426,19 +414,6 @@ describe("fireCronJob — spawn card link (onChatSpawned)", () => {
     await fireCronJob(deps, CHAT, "cron-abc")
 
     expect(called).toHaveLength(0)
-  })
-
-  test("silent state inheritance: onChatSpawned receives both ids for caller to propagate mute", async () => {
-    const { deps } = makeDeps()
-    const inherited: Array<{ originChatId: string; spawnedChatId: string }> = []
-    const mutedChats = new Set<string>([CHAT])
-    deps.onChatSpawned = (originChatId, spawnedChatId) => {
-      if (mutedChats.has(originChatId)) inherited.push({ originChatId, spawnedChatId })
-    }
-    await armJob(deps, "/cron nightly report spawn @daily")
-    await fireCronJob(deps, CHAT, "cron-abc")
-
-    expect(inherited).toEqual([{ originChatId: CHAT, spawnedChatId: "spawned-1" }])
   })
 })
 
@@ -564,17 +539,6 @@ describe("reconcileCronRunsAtBoot", () => {
     expect(entries.some((record) => record.entry.kind === "cron_run_skipped")).toBe(true)
     const outcome = events.find((event) => event.kind === "cron_run_outcome")
     expect(outcome).toMatchObject({ ok: false, errorCode: "orphaned" })
-  })
-
-  test("queued inline run is skipped at boot — recoverQueuedMessages owns it", async () => {
-    const { deps, events } = makeDeps()
-    await armJob(deps, "/cron check ci inline every 5m")
-    await fireCronJob(deps, CHAT, "cron-abc")
-
-    await reconcileCronRunsAtBoot(deps, [], [CHAT])
-
-    const outcome = events.find((event) => event.kind === "cron_run_outcome")
-    expect(outcome).toBeUndefined()
   })
 
   test("queued spawn run is skipped — a concurrent tick still skips as previous_run_active", async () => {

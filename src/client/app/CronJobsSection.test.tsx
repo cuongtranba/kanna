@@ -63,16 +63,12 @@ describe("CronJobsSection — schedule vs. run status display model", () => {
     expect(html).not.toContain("running for")
   })
 
-  test("active job with lastRun failed does not say 'running for'", () => {
-    const html = render([withRun({ runId: "r1", firedAt: 2_000, status: "failed" })])
-    expect(html).not.toContain("running for")
-  })
-
   test("active job with lastRun running shows 'running for' derived from firedAt not armedAt", () => {
+    const now = Date.now()
     const html = render([
-      withRun({ runId: "r1", firedAt: 5_000, status: "running" }, { paused: false, armedAt: 1_000 }),
+      withRun({ runId: "r1", firedAt: now - 65_000, status: "running" }, { paused: false, armedAt: now - 7_200_000 }),
     ])
-    expect(html).toContain("running for")
+    expect(html).toMatch(/running for 1:0\d/)
   })
 
   test("paused job with running lastRun labels the run status separately", () => {

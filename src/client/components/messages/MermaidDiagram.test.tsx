@@ -1,27 +1,23 @@
 import "#client/lib/testing/setupHappyDom.ts"
-import { describe, expect, test, afterEach, vi } from "vite-plus/test"
+import { describe, expect, test, afterEach } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import { TestThemeProvider } from "#client/lib/testing/TestThemeProvider.tsx"
 import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
+import { MermaidDiagram } from "#client/components/messages/MermaidDiagram.tsx"
 
-let lastInitTheme: string | null = null
-let themeValue: "light" | "dark" = "light"
-
-vi.mock("../../hooks/useTheme", () => ({
-  useTheme: () => ({ resolvedTheme: themeValue, theme: themeValue, setTheme: () => {} }),
-}))
-vi.mock("mermaid", () => ({
-  default: {
-    initialize: (cfg: { theme: string }) => { lastInitTheme = cfg.theme },
+function fakeMermaid(initThemes: string[] = []) {
+  return async () => ({
+    initialize: (config: { theme: string }) => { initThemes.push(config.theme) },
     render: async (_id: string, text: string) => {
       if (text.includes("INVALID")) throw new Error("parse error")
       return { svg: `<svg data-mermaid="1">${text}</svg>` }
     },
-  },
-}))
+  })
+}
 
-const { MermaidDiagram } = await import("#client/components/messages/MermaidDiagram.tsx")
+const PORTS = { loadMermaid: fakeMermaid() }
 
 let root: Root | null = null
 let container: HTMLDivElement | null = null
@@ -31,53 +27,51 @@ afterEach(async () => {
   container?.remove()
   root = null
   container = null
-  themeValue = "light"
 })
 
-async function renderAndSettle(node: React.ReactElement) {
+async function renderAndSettle(node: React.ReactElement, dark = false) {
   container = document.createElement("div")
   document.body.appendChild(container)
   await act(async () => {
     root = createRoot(container!)
-    root.render(node)
+    root.render(<TestThemeProvider dark={dark}>{node}</TestThemeProvider>)
   })
-  await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
 }
 
 describe("MermaidDiagram", () => {
   test("renders the mermaid SVG for valid source", async () => {
-    await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} />)
+    await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} ports={PORTS} />)
     expect(container!.innerHTML).toContain("data-mermaid")
     expect(container!.innerHTML).toContain("<svg")
   })
 
   test("falls back to a code block when mermaid render throws", async () => {
-    await renderAndSettle(<MermaidDiagram source={"INVALID DIAGRAM"} />)
+    await renderAndSettle(<MermaidDiagram source={"INVALID DIAGRAM"} ports={PORTS} />)
     expect(container!.innerHTML).toContain("<pre")
     expect(container!.innerHTML).toContain("INVALID DIAGRAM")
     expect(container!.innerHTML).not.toContain("data-mermaid")
   })
 
   test("shows an error badge with the parse message when render throws", async () => {
-    await renderAndSettle(<MermaidDiagram source={"INVALID DIAGRAM"} />)
+    await renderAndSettle(<MermaidDiagram source={"INVALID DIAGRAM"} ports={PORTS} />)
     expect(container!.textContent).toContain("Couldn't render this Mermaid diagram")
     expect(container!.textContent).toContain("parse error")
   })
 
   test("passes mermaid theme 'dark' when resolvedTheme is dark", async () => {
-    themeValue = "dark"
-    await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} />)
-    expect(lastInitTheme).toBe("dark")
+    const initThemes: string[] = []
+    await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} ports={{ loadMermaid: fakeMermaid(initThemes) }} />, true)
+    expect(initThemes).toEqual(["dark"])
   })
 
   test("passes mermaid theme 'default' when resolvedTheme is light", async () => {
-    themeValue = "light"
-    await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} />)
-    expect(lastInitTheme).toBe("default")
+    const initThemes: string[] = []
+    await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} ports={{ loadMermaid: fakeMermaid(initThemes) }} />)
+    expect(initThemes).toEqual(["default"])
   })
 
   test("view-source toggle swaps rendered SVG for raw source", async () => {
-    await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} />)
+    await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} ports={PORTS} />)
     expect(container!.innerHTML).toContain("data-mermaid")
     const toggle = container!.querySelector('[aria-label="View diagram source"]') as HTMLButtonElement
     expect(toggle).not.toBeNull()
@@ -87,12 +81,12 @@ describe("MermaidDiagram", () => {
   })
 
   test("has a copy-source control", async () => {
-    await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} />)
+    await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} ports={PORTS} />)
     expect(container!.querySelector('[aria-label="Copy diagram source"]')).not.toBeNull()
   })
 
   test("opens the zoom modal from the zoom control", async () => {
-    await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} />)
+    await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} ports={PORTS} />)
     const zoom = container!.querySelector('[aria-label="Zoom diagram"]') as HTMLButtonElement
     expect(zoom).not.toBeNull()
     await act(async () => { zoom.click() })
@@ -100,7 +94,9 @@ describe("MermaidDiagram", () => {
   })
 
   test("does not trigger a React render loop", async () => {
-    const result = await renderForLoopCheck(<MermaidDiagram source={"graph TD\nA-->B"} />)
+    const result = await renderForLoopCheck(
+      <TestThemeProvider><MermaidDiagram source={"graph TD\nA-->B"} ports={PORTS} /></TestThemeProvider>
+    )
     await result.cleanup()
     expect(result.loopWarnings).toEqual([])
     expect(result.thrown).toBeNull()
@@ -197,7 +193,7 @@ describe("MermaidDiagram — stale chunk after a deploy", () => {
       throw new Error(STALE_CHUNK_MESSAGE)
     }
     const result = await renderForLoopCheck(
-      <MermaidDiagram source={"graph TD\nA-->B"} ports={{ loadMermaid }} />
+      <TestThemeProvider><MermaidDiagram source={"graph TD\nA-->B"} ports={{ loadMermaid }} /></TestThemeProvider>
     )
     await result.cleanup()
     expect(result.loopWarnings).toEqual([])

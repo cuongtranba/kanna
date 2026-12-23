@@ -153,11 +153,6 @@ describe("diffChatMeta", () => {
     expect(op.entries.map((e) => e._id)).toEqual(["p1"])
   })
 
-  test("subagent runs are not a sections.set key", () => {
-    const keys: readonly string[] = SECTION_KEYS
-    expect(keys).not.toContain("subagentRuns")
-  })
-
   test("unchanged subagent runs emit zero ops", () => {
     const meta = runsMeta(makeRun({ finalText: "abc" }))
     const first = diffChatMeta(undefined, meta)

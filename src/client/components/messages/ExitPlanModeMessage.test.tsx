@@ -25,7 +25,7 @@ describe("ExitPlanModeMessage – mermaid rendering", () => {
   test("renders a mermaid fence in the plan as a diagram, not a code block", () => {
     const plan = ["# Plan", "", "```mermaid", "flowchart TD", "A-->B", "```"].join("\n")
     const html = render(plan)
-    expect(html).toContain("language-mermaid")
+    expect(html).toContain("group/mermaid")
     expect(html).toContain("flowchart TD")
     expect(html).toContain("A--&gt;B")
   })
@@ -33,7 +33,7 @@ describe("ExitPlanModeMessage – mermaid rendering", () => {
   test("a non-mermaid fence does NOT get the mermaid marker", () => {
     const plan = ["```typescript", "const x = 1", "```"].join("\n")
     const html = render(plan)
-    expect(html).not.toContain("language-mermaid")
+    expect(html).not.toContain("group/mermaid")
     expect(html).toContain("const x = 1")
   })
 })

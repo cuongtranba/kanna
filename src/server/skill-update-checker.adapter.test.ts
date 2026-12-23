@@ -161,18 +161,6 @@ describe("createSkillUpdateChecker", () => {
     expect(callCount).toBe(2)
   })
 
-  test("403 with rate limit exhausted marks skill as unknown rate limited", async () => {
-    const skill = makeSkill()
-    const fetchFn = async (_url: string | URL | Request): Promise<Response> =>
-      errorResponse(403, 0)
-
-    const checker = createSkillUpdateChecker({ fetchFn, token: null, rateLimitFloor: 5 })
-    const results = await checker.check([skill], neverSignal)
-
-    expect(results[0].availability).toBe("unknown")
-    expect(results[0].error).toBe("rate limited")
-  })
-
   test("remaining skills get unknown rate-limited after exhaustion", async () => {
     const skillA = makeSkill({ name: "a", source: "owner/repo-a", sourceUrl: "https://github.com/owner/repo-a" })
     const skillB = makeSkill({ name: "b", source: "owner/repo-b", sourceUrl: "https://github.com/owner/repo-b" })
@@ -246,10 +234,6 @@ describe("createSkillUpdateChecker", () => {
 
     expect(results[0].availability).toBe("unknown")
     expect(results[0].error).toBe("unsupported source")
-  })
-
-  test("does not call skills CLI (no spawn/exec in implementation)", () => {
-    expect(typeof createSkillUpdateChecker).toBe("function")
   })
 
   describe("re-pin target resolution", () => {

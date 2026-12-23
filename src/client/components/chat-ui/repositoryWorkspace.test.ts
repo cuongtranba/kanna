@@ -208,13 +208,13 @@ describe("filterMergeBranchGroups", () => {
 })
 
 describe("deriveBranchListSnapshot", () => {
-  test("excludes the current branch from all lists", () => {
+  test("keeps every branch when no current branch is known", () => {
     const main = makeEntry({ name: "main" })
     const feat = makeEntry({ name: "feat" })
     const branchList = makeEmptyBranchList({ local: [main, feat], recent: [main] })
 
     const snapshot = deriveBranchListSnapshot(branchList, undefined, "")
-    expect(snapshot.currentName).toBe(branchList.currentBranchName)
+    expect(snapshot.currentName).toBeUndefined()
     expect(snapshot.local.map((e) => e.name)).toEqual(["main", "feat"])
     expect(snapshot.recent.map((e) => e.name)).toEqual(["main"])
   })

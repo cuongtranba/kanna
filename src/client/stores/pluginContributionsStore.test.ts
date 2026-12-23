@@ -35,6 +35,7 @@ describe("selectPluginCommandCenterItems", () => {
   })
 
   test("a clear after a contribution restores the empty identity", () => {
+    const initial = selectPluginCommandCenterItems(usePluginContributionsStore.getState())
     usePluginContributionsStore.getState().setContributions({
       sidebarItems: [],
       panels: [],
@@ -44,8 +45,6 @@ describe("selectPluginCommandCenterItems", () => {
     })
     usePluginContributionsStore.getState().clearContributions()
 
-    const cleared = selectPluginCommandCenterItems(usePluginContributionsStore.getState())
-    expect(cleared).toHaveLength(0)
-    expect(cleared).toBe(selectPluginCommandCenterItems(usePluginContributionsStore.getState()))
+    expect(selectPluginCommandCenterItems(usePluginContributionsStore.getState())).toBe(initial)
   })
 })

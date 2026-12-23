@@ -97,7 +97,7 @@ describe("LocalProjectsSection", () => {
     expect(html.indexOf("Show less")).toBeLessThan(html.indexOf("chat-3"))
   })
 
-  test("shows the most recent 5 chats when there are no chats in the last 24 hours", () => {
+  test("a collapsed group shows its preview chats and hides older ones behind Show more", () => {
     const projectGroups: SidebarProjectGroup[] = [{
       groupKey: "project-a",
       localPath: "/tmp/project-a",

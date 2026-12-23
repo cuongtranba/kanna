@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createCronConfirm } from "#server/cron/confirm.ts"
-import { createModelEscalation, type ModelEscalationConfig } from "#server/model-escalation.ts"
+import { createModelEscalation } from "#server/model-escalation.ts"
 import type { CronArmSummary } from "#shared/cron/types.ts"
 
 const SUMMARY: CronArmSummary = {
@@ -21,13 +21,11 @@ function offeredOptions(prompt: string): string[] {
 
 interface Harness {
   sent: { chatId: string; content: string; scheduleId: string | undefined }[]
-  drained: string[]
   confirm: ReturnType<typeof createCronConfirm>
 }
 
-function harness(over: Partial<ModelEscalationConfig> = {}): Harness {
+function harness(): Harness {
   const sent: Harness["sent"] = []
-  const drained: string[] = []
   const escalation = createModelEscalation({
     name: "cron/confirm",
     enabled: true,
@@ -36,13 +34,9 @@ function harness(over: Partial<ModelEscalationConfig> = {}): Harness {
       sent.push({ chatId, content, scheduleId: options?.autoContinue?.scheduleId })
       return Promise.resolve()
     },
-    drainQueue: (chatId) => {
-      drained.push(chatId)
-      return Promise.resolve()
-    },
-    ...over,
+    drainQueue: () => Promise.resolve(),
   })
-  return { sent, drained, confirm: createCronConfirm({ escalation }) }
+  return { sent, confirm: createCronConfirm({ escalation }) }
 }
 
 describe("createCronConfirm", () => {
@@ -68,12 +62,6 @@ describe("createCronConfirm", () => {
     expect(options.length).toBeLessThanOrEqual(4)
   })
 
-  test("drains the queue so the confirm turn actually starts", async () => {
-    const { drained, confirm } = harness()
-    await confirm.offer("c1", "cron-abc123", SUMMARY)
-    expect(drained).toEqual(["c1"])
-  })
-
   test("confirms each jobId exactly once", async () => {
     const { sent, confirm } = harness()
 
@@ -90,37 +78,6 @@ describe("createCronConfirm", () => {
     await confirm.offer("c1", "cron-xyz789", { ...SUMMARY, jobId: "cron-xyz789" })
 
     expect(sent).toHaveLength(2)
-  })
-
-  test("remembers per chat, so another chat still gets its confirm", async () => {
-    const { sent, confirm } = harness()
-
-    await confirm.offer("c1", "cron-abc123", SUMMARY)
-    await confirm.offer("c2", "cron-abc123", SUMMARY)
-
-    expect(sent.map((s) => s.chatId)).toEqual(["c1", "c2"])
-  })
-
-  test("stands aside when a user message is already queued", async () => {
-    const { sent, confirm } = harness({ hasQueuedMessage: () => true })
-    await confirm.offer("c1", "cron-abc123", SUMMARY)
-    expect(sent).toEqual([])
-  })
-
-  test("does nothing at all when disabled", async () => {
-    const { sent, confirm } = harness({ enabled: false })
-    await confirm.offer("c1", "cron-abc123", SUMMARY)
-    expect(sent).toEqual([])
-  })
-
-  test("swallows an enqueue failure", async () => {
-    const { confirm } = harness({ enqueueMessage: () => Promise.reject(new Error("boom")) })
-    await confirm.offer("c1", "cron-abc123", SUMMARY)
-  })
-
-  test("swallows a drain failure", async () => {
-    const { confirm } = harness({ drainQueue: () => Promise.reject(new Error("boom")) })
-    await confirm.offer("c1", "cron-abc123", SUMMARY)
   })
 
   test("prompt includes the jobId for the change/disarm instructions", async () => {

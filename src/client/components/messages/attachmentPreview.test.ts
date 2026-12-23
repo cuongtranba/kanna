@@ -129,7 +129,7 @@ describe("friendlyMimeLabel", () => {
   })
 
   test("strips charset parameters from image subtype", () => {
-    expect(friendlyMimeLabel("image", "image/svg+xml; charset=utf-8")).toContain("image")
+    expect(friendlyMimeLabel("image", "image/svg+xml; charset=utf-8")).toBe("SVG+XML image")
   })
 })
 
@@ -144,7 +144,7 @@ describe("classifyAttachmentIcon", () => {
   })
 
   test("returns mermaid for .mermaid extension", () => {
-    expect(classifyAttachmentIcon(makeAttachment({ displayName: "arch.mermaid", mimeType: "text/vnd.mermaid" }))).toBe("mermaid")
+    expect(classifyAttachmentIcon(makeAttachment({ displayName: "arch.mermaid", mimeType: "application/octet-stream" }))).toBe("mermaid")
   })
 
   test("returns mermaid for text/vnd.mermaid mime with unknown extension", () => {

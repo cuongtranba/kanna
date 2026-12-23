@@ -5,7 +5,7 @@ import { renderPaneContent, type PaneContentRegistry } from "#client/components/
 const pane = createPane("p1")
 
 const registry: PaneContentRegistry = {
-  chat: (_t, _p, focused) => `chat-${String(focused)}`,
+  chat: (t, _p, focused) => `chat-${t.chatId}-${String(focused)}`,
   board: () => null,
   page: () => null,
   changes: (_t, _p, _focused) => "changes",
@@ -14,8 +14,8 @@ const registry: PaneContentRegistry = {
 
 describe("renderPaneContent", () => {
   test("dispatches to the chat renderer for a chat target", () => {
-    expect(renderPaneContent(registry, { kind: "chat", chatId: "c1" }, pane, true, true)).toBe("chat-true")
-    expect(renderPaneContent(registry, { kind: "chat", chatId: "c1" }, pane, false, true)).toBe("chat-false")
+    expect(renderPaneContent(registry, { kind: "chat", chatId: "c1" }, pane, true, true)).toBe("chat-c1-true")
+    expect(renderPaneContent(registry, { kind: "chat", chatId: "c2" }, pane, false, true)).toBe("chat-c2-false")
   })
 
   test("dispatches to the changes renderer", () => {

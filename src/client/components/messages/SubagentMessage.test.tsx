@@ -53,15 +53,14 @@ describe("SubagentMessage", () => {
     expect(html).toContain("streaming...")
   })
 
-  test("shows 'running...' (no caret) before any chunk arrives", () => {
+  test("shows 'running...' before any chunk arrives", () => {
     const html = renderToStaticMarkup(
       <SubagentMessage run={makeRunSnapshot({ status: "running", finalText: null })} indentDepth={0} localPath="/tmp" />,
     )
     expect(html).toContain("running...")
-    expect(html).not.toContain("▍")
   })
 
-  test("after completion the caret disappears and streaming label is gone", () => {
+  test("after completion the streaming label is gone", () => {
     const html = renderToStaticMarkup(
       <SubagentMessage
         run={makeRunSnapshot({ status: "completed", finalText: "Done.", finishedAt: 2, entries: [] })}
@@ -71,7 +70,6 @@ describe("SubagentMessage", () => {
     )
     expect(html).not.toContain("streaming")
     expect(html).not.toContain("running...")
-    expect(html).not.toContain("▍")
     expect(html).toContain("Done.")
   })
 

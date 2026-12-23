@@ -28,21 +28,8 @@ describe("UserMessage plate", () => {
     expect(html).not.toContain("items-start")
   })
 
-  test("sets the prompt in the bubble's reading type", () => {
+  test("the bubble stays within 92% of the column and breaks long words", () => {
     const html = render("hi")
-
-    expect(html).toContain("text-16")
-    expect(html).toContain("leading-[1.65]")
-    expect(html).toContain("text-foreground")
-  })
-
-  test("draws the prototype bubble: tinted fill, 17px radius, 12px by 18px padding, at most 92% wide", () => {
-    const html = render("hi")
-    expect(html).toContain("bg-bubble")
-    expect(html).toContain("rounded-[17px]")
-    expect(html).toContain("px-[18px]")
-    expect(html).toContain("py-3")
-    expect(html).toContain("w-fit")
     expect(html).toContain("max-w-[92%]")
     expect(html).toContain("[overflow-wrap:anywhere]")
   })

@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
 import { act, type ReactElement } from "react"
-import { renderToStaticMarkup } from "react-dom/server"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { ChatRowMenu, ProjectSectionMenu } from "#client/components/chat-ui/sidebar/Menus.tsx"
 
@@ -20,28 +19,6 @@ function defaultProps(overrides: Partial<MenuProps> = {}): MenuProps {
   }
 }
 
-describe("ProjectSectionMenu", () => {
-  test("shows 'Star project' when not starred", () => {
-    expect(() =>
-      renderToStaticMarkup(
-        <ProjectSectionMenu {...defaultProps({ starred: false })}>
-          <button>trigger</button>
-        </ProjectSectionMenu>
-      )
-    ).not.toThrow()
-  })
-
-  test("shows 'Unstar project' when starred", () => {
-    expect(() =>
-      renderToStaticMarkup(
-        <ProjectSectionMenu {...defaultProps({ starred: true })}>
-          <button>trigger</button>
-        </ProjectSectionMenu>
-      )
-    ).not.toThrow()
-  })
-})
-
 async function openMenu(menu: ReactElement) {
   const { cleanup } = await renderForLoopCheck(menu)
   const trigger = document.querySelector('[data-testid="menu-trigger"]')
@@ -57,6 +34,19 @@ async function openMenuText(menu: ReactElement) {
   await cleanup()
   return text
 }
+
+test.each([
+  { starred: false, offered: "Star project", other: "Unstar project" },
+  { starred: true, offered: "Unstar project", other: "Star project" },
+])("offers '$offered' when starred is $starred", async ({ starred, offered, other }) => {
+  const text = await openMenuText(
+    <ProjectSectionMenu {...defaultProps({ starred })}>
+      <button data-testid="menu-trigger">trigger</button>
+    </ProjectSectionMenu>
+  )
+  expect(text).toContain(offered)
+  expect(text).not.toContain(other)
+})
 
 test("choosing 'Star project' toggles the star once", async () => {
   let toggles = 0

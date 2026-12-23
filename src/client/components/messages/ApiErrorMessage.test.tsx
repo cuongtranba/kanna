@@ -16,14 +16,14 @@ function buildMessage(overrides: Partial<TranscriptMessageOf<"api_error">> = {})
 
 describe("ApiErrorMessage", () => {
   test("renders status badge with code + label", () => {
-    const html = renderToStaticMarkup(<ApiErrorMessage message={buildMessage()} />)
-    expect(html).toContain("529")
-    expect(html).toContain("Overloaded")
+    const html = renderToStaticMarkup(<ApiErrorMessage message={buildMessage({ text: "Try again shortly." })} />)
+    expect(html).toContain("529 Overloaded")
   })
 
   test("renders status link when status is known", () => {
     const html = renderToStaticMarkup(<ApiErrorMessage message={buildMessage()} />)
     expect(html).toContain("status.claude.com")
+    expect(html).toContain("Check status")
   })
 
   test("renders request id when provided", () => {
@@ -86,10 +86,5 @@ describe("ApiErrorMessage", () => {
       <ApiErrorMessage message={buildMessage({ apiErrorReason: "some_future_reason" })} />
     )
     expect(withUnknown).toBe(renderToStaticMarkup(<ApiErrorMessage message={buildMessage()} />))
-  })
-
-  test("529 still links the status page", () => {
-    const html = renderToStaticMarkup(<ApiErrorMessage message={buildMessage({ status: 529 })} />)
-    expect(html).toContain("Check status")
   })
 })
