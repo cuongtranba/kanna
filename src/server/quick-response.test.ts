@@ -3,9 +3,12 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fallbackTitleFromMessage, generateTitleForChat, generateTitleForChatDetailed } from "#server/generate-title.ts"
-import { envWithoutParentClaudeCode, getQuickResponseWorkspace, QuickResponseAdapter, runClaudeStructured } from "#server/quick-response.ts"
+import { claudeStructuredOptions, envWithoutParentClaudeCode, getQuickResponseWorkspace, QuickResponseAdapter, runClaudeStructured } from "#server/quick-response.ts"
+import { QUICK_RESPONSE_CLAUDE_MODEL } from "#shared/provider-model-types.ts"
 import { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
 import type { OAuthTokenEntry } from "#shared/types.ts"
+import type { JsonObject } from "#shared/json.ts"
+import { QUICK_RESPONSE_CODEX_MODEL } from "#shared/provider-model-types.ts"
 
 describe("QuickResponseAdapter", () => {
   test("returns the SDK structured result when configured and it validates", async () => {
@@ -211,8 +214,8 @@ describe("QuickResponseAdapter", () => {
     }
   })
 
-  test("uses gpt-5.4-mini for Codex title generation fallback", async () => {
-    const requests: Array<{ cwd: string; prompt: string; model?: string }> = []
+  test("sends the Codex quick model and the schema as outputSchema for the Codex title fallback", async () => {
+    const requests: Array<{ cwd: string; prompt: string; model?: string; outputSchema?: JsonObject }> = []
     const adapter = new QuickResponseAdapter({
       readLlmProvider: async () => ({
         provider: "openai",
@@ -225,7 +228,7 @@ describe("QuickResponseAdapter", () => {
         filePathDisplay: "~/.kanna/llm-provider.json",
       }),
       codexManager: {
-        async generateStructured(args: { cwd: string; prompt: string; model?: string }) {
+        async generateStructured(args: { cwd: string; prompt: string; model?: string; outputSchema?: JsonObject }) {
           requests.push(args)
           return "{\"title\":\"Codex title\"}"
         },
@@ -253,7 +256,17 @@ describe("QuickResponseAdapter", () => {
 
     expect(result).toBe("Codex title")
     expect(requests).toHaveLength(1)
-    expect(requests[0]?.model).toBe("gpt-5.4-mini")
+    expect(requests[0]?.model).toBe(QUICK_RESPONSE_CODEX_MODEL)
+    expect(requests[0]?.outputSchema).toEqual({
+      type: "object",
+      properties: {
+        title: { type: "string" },
+      },
+      required: ["title"],
+      additionalProperties: false,
+    })
+    expect(requests[0]?.prompt).toBe("Generate a title")
+    expect(requests[0]?.prompt).not.toContain("Return JSON only that matches this schema")
   })
 
   test("falls through to Claude when the SDK is not configured", async () => {
@@ -507,7 +520,6 @@ describe("runClaudeStructured pool guard", () => {
   })
 })
 
-
 describe("runClaudeStructured executable", () => {
   test("a quick response runs the Claude executable set in CLAUDE_EXECUTABLE, never the bundled one", async () => {
     const dir = await mkdtemp(join(tmpdir(), "quick-response-executable-"))
@@ -526,5 +538,42 @@ describe("runClaudeStructured executable", () => {
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
+  })
+})
+
+describe("claudeStructuredOptions", () => {
+  const schema = { type: "object" as const, properties: { title: { type: "string" } }, required: ["title"], additionalProperties: false }
+
+  test("isolates the quick response from the user's MCP servers, hooks, CLAUDE.md and transcripts", () => {
+    const options = claudeStructuredOptions({ cwd: "/data", schema, env: { PATH: "/usr/bin" } })
+
+    expect(options.tools).toEqual([])
+    expect(options.strictMcpConfig).toBe(true)
+    expect(options.mcpServers).toEqual({})
+    expect(options.persistSession).toBe(false)
+    expect(options.settings).toEqual({ disableAllHooks: true, disableClaudeAiConnectors: true })
+    expect(options.env?.CLAUDE_CODE_DISABLE_CLAUDE_MDS).toBe("1")
+    expect(options.env?.ENABLE_CLAUDEAI_MCP_SERVERS).toBe("false")
+    expect(options.settingSources).toBeUndefined()
+  })
+
+  test("keeps every env key it was given, including a pool credential", () => {
+    const options = claudeStructuredOptions({
+      cwd: "/data",
+      schema,
+      env: { PATH: "/usr/bin", CLAUDE_CODE_OAUTH_TOKEN: "oat-test", ANTHROPIC_BASE_URL: "https://pool.example" },
+    })
+
+    expect(options.env?.PATH).toBe("/usr/bin")
+    expect(options.env?.CLAUDE_CODE_OAUTH_TOKEN).toBe("oat-test")
+    expect(options.env?.ANTHROPIC_BASE_URL).toBe("https://pool.example")
+  })
+
+  test("asks the quick model for the schema in the data root", () => {
+    const options = claudeStructuredOptions({ cwd: "/data", schema, env: {} })
+
+    expect(options.cwd).toBe("/data")
+    expect(options.model).toBe(QUICK_RESPONSE_CLAUDE_MODEL)
+    expect(options.outputFormat).toEqual({ type: "json_schema", schema })
   })
 })

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
+import { resolveClaudeContextWindowTokens } from "#shared/provider-model-types.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
 import {
   computeSessionTotals,
@@ -86,6 +87,34 @@ describe("auto-compact threshold", () => {
 
     expect(snapshot?.limitTokens).toBe(200_000)
     expect(snapshot?.compactsAtLimit).toBe(false)
+  })
+})
+
+describe("the composer's staged Claude window", () => {
+  function reported(usedTokens: number) {
+    return deriveLatestContextWindowSnapshot([
+      entry({ kind: "context_window_updated", usage: { usedTokens, maxTokens: 1_000_000, autoCompactThreshold: 967_000, compactsAutomatically: false } }),
+    ])
+  }
+
+  test("regression: a default Opus 5.5 pick keeps the 1M window and the auto-compact limit", () => {
+    const staged = overrideContextWindowMaxTokens(reported(350_000), resolveClaudeContextWindowTokens("claude-opus-5-5", undefined))
+
+    expect(staged?.limitTokens).toBe(967_000)
+    expect(staged?.compactsAtLimit).toBe(true)
+    expect(staged?.usedPercentage).toBeCloseTo(36.19, 1)
+    expect(staged?.remainingTokens).toBe(617_000)
+  })
+
+  test("a 200k Sonnet 4.6 pick still caps the meter at 200k", () => {
+    const sonnet = deriveLatestContextWindowSnapshot([
+      entry({ kind: "context_window_updated", usage: { usedTokens: 150_000, maxTokens: 1_000_000, autoCompactThreshold: 967_000, compactsAutomatically: false } }),
+    ])
+    const staged = overrideContextWindowMaxTokens(sonnet, resolveClaudeContextWindowTokens("claude-sonnet-4-6", "200k"))
+
+    expect(staged?.maxTokens).toBe(200_000)
+    expect(staged?.limitTokens).toBe(200_000)
+    expect(staged?.usedPercentage).toBe(75)
   })
 })
 

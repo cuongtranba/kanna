@@ -547,6 +547,68 @@ describe("CodexAppServerManager", () => {
     expect(process.killed).toBe(true)
     expect((process.messages.find((message: any) => message.method === "thread/start") as any)?.params.model).toBe("gpt-5.5")
     expect((process.messages.find((message: any) => message.method === "turn/start") as any)?.params.model).toBe("gpt-5.5")
+    expect(Object.keys((process.messages.find((message: any) => message.method === "turn/start") as any).params)).not.toContain("outputSchema")
+  })
+
+  test("generateStructured sends its outputSchema on turn/start", async () => {
+    const process = new FakeCodexProcess((message, child) => {
+      if (message.method === "initialize") {
+        child.writeServerMessage({ id: message.id, result: { userAgent: "codex-test" } })
+      } else if (message.method === "thread/start") {
+        child.writeServerMessage({
+          id: message.id,
+          result: { thread: { id: "thread-schema" }, model: "gpt-6-luna", reasoningEffort: "low" },
+        })
+      } else if (message.method === "turn/start") {
+        child.writeServerMessage({
+          id: message.id,
+          result: { turn: { id: "turn-schema", status: "completed", error: null } },
+        })
+        child.writeServerMessage({
+          method: "item/completed",
+          params: {
+            threadId: "thread-schema",
+            turnId: "turn-schema",
+            item: {
+              type: "agentMessage",
+              id: "msg-schema",
+              text: "{\"title\":\"Codex title\"}",
+              phase: "final_answer",
+            },
+          },
+        })
+        child.writeServerMessage({
+          method: "turn/completed",
+          params: {
+            threadId: "thread-schema",
+            turn: { id: "turn-schema", status: "completed", error: null },
+          },
+        })
+      }
+    })
+
+    const manager = new CodexAppServerManager({
+      spawnProcess: () => process as never,
+    })
+    const outputSchema = {
+      type: "object",
+      properties: { title: { type: "string" } },
+      required: ["title"],
+      additionalProperties: false,
+    }
+
+    const result = await manager.generateStructured({
+      cwd: "/tmp/project",
+      prompt: "Generate a title",
+      model: "gpt-6-luna",
+      outputSchema,
+    })
+
+    expect(result).toBe("{\"title\":\"Codex title\"}")
+    const turnStart = process.messages.find((message: any) => message.method === "turn/start") as any
+    expect(turnStart?.params.outputSchema).toEqual(outputSchema)
+    expect(turnStart?.params.model).toBe("gpt-6-luna")
+    expect(turnStart?.params.input[0]?.text).toBe("Generate a title")
   })
 
   test("maps command execution and agent output into the shared transcript stream", async () => {

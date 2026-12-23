@@ -1,10 +1,9 @@
-import { query } from "@anthropic-ai/claude-agent-sdk"
+import { query, type Options } from "@anthropic-ai/claude-agent-sdk"
 import { log } from "#shared/log.ts"
 import { homedir } from "node:os"
 import OpenAI from "openai"
 import { getDataRootDir } from "#shared/branding.ts"
-import { DEFAULT_OPENAI_SDK_MODEL } from "#shared/core-types.ts"
-import { QUICK_RESPONSE_CLAUDE_MODEL } from "#shared/provider-model-types.ts"
+import { QUICK_RESPONSE_CLAUDE_MODEL, QUICK_RESPONSE_CODEX_MODEL } from "#shared/provider-model-types.ts"
 import type { LlmProviderSnapshot } from "#shared/types.ts"
 import { ClaudeAuthErrorDetector } from "#server/auto-continue/auth-error-detector.ts"
 import { ClaudeLimitDetector } from "#server/auto-continue/limit-detector.ts"
@@ -133,6 +132,30 @@ function structuredOutputFromSdkMessage<T>(message: T): JsonValue | null {
   return null
 }
 
+const QUICK_RESPONSE_ISOLATION_ENV = {
+  CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1",
+  ENABLE_CLAUDEAI_MCP_SERVERS: "false",
+} as const
+
+export function claudeStructuredOptions(args: { cwd: string; schema: JsonSchema; env: NodeJS.ProcessEnv }): Options {
+  return {
+    cwd: args.cwd,
+    model: QUICK_RESPONSE_CLAUDE_MODEL,
+    tools: [],
+    systemPrompt: "",
+    permissionMode: "bypassPermissions",
+    outputFormat: {
+      type: "json_schema",
+      schema: args.schema,
+    },
+    env: { ...args.env, ...QUICK_RESPONSE_ISOLATION_ENV },
+    strictMcpConfig: true,
+    mcpServers: {},
+    persistSession: false,
+    settings: { disableAllHooks: true, disableClaudeAiConnectors: true },
+  }
+}
+
 export async function runClaudeStructured(
   pool: OAuthTokenPool | null,
   args: Omit<StructuredQuickResponseArgs<JsonValue>, "parse">,
@@ -156,17 +179,8 @@ export async function runClaudeStructured(
   const q = query({
     prompt: args.prompt,
     options: {
-      cwd: args.cwd,
-      model: QUICK_RESPONSE_CLAUDE_MODEL,
-      tools: [],
-      systemPrompt: "",
-      permissionMode: "bypassPermissions",
-      outputFormat: {
-        type: "json_schema",
-        schema: args.schema,
-      },
+      ...claudeStructuredOptions({ cwd: args.cwd, schema: args.schema, env }),
       pathToClaudeCodeExecutable: configuredClaudeExecutable(processEnv),
-      env,
     },
   })
 
@@ -256,8 +270,9 @@ export async function runCodexStructured(
 ): Promise<JsonValue | null> {
   const response = await codexManager.generateStructured({
     cwd: args.cwd,
-    model: DEFAULT_OPENAI_SDK_MODEL,
-    prompt: `${args.prompt}\n\nReturn JSON only that matches this schema:\n${JSON.stringify(args.schema, null, 2)}`,
+    model: QUICK_RESPONSE_CODEX_MODEL,
+    prompt: args.prompt,
+    outputSchema: args.schema,
   })
   if (typeof response !== "string") return null
   return parseJsonText(response)
