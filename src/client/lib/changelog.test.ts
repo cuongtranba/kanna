@@ -67,10 +67,10 @@ describe("changelog cache", () => {
 
   test("force refresh bypasses the in-memory cache", async () => {
     setCachedChangelog([SAMPLE_RELEASES[0]])
+    const fetchNewer = async () => [SAMPLE_RELEASES[1]]
 
-    const releases = await loadChangelog(async () => [SAMPLE_RELEASES[1]], { force: true })
-
-    expect(releases).toEqual([SAMPLE_RELEASES[1]])
+    expect(await loadChangelog(fetchNewer)).toEqual([SAMPLE_RELEASES[0]])
+    expect(await loadChangelog(fetchNewer, { force: true })).toEqual([SAMPLE_RELEASES[1]])
   })
 })
 

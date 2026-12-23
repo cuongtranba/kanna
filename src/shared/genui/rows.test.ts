@@ -22,8 +22,10 @@ test("finds the table under a conventional key when no rowsPath is given", () =>
 })
 
 test("explains what shape it expected when the data is not a table", () => {
-  const parsed = rowsFromJson({ answer: 42 })
-  expect(parsed.ok).toBe(false)
+  expect(rowsFromJson({ answer: 42 })).toMatchObject({
+    ok: false,
+    message: expect.stringContaining("expected an array of objects"),
+  })
 })
 
 test("a rowsPath naming an inherited object key reports that the path does not exist", () => {

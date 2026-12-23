@@ -24,7 +24,7 @@ describe("persisted output envelope", () => {
   })
 
   test("a cut never ends in a half-written multi-byte character", () => {
-    const { preview } = buildPersistedPreview("é".repeat(PERSISTED_PREVIEW_BYTES))
+    const { preview } = buildPersistedPreview("a" + "é".repeat(PERSISTED_PREVIEW_BYTES))
     expect(preview.includes("�")).toBe(false)
   })
 

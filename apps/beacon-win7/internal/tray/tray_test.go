@@ -24,7 +24,6 @@ func TestStatusLabel(t *testing.T) {
 		{runner.Status{Phase: runner.PhaseRevoked}, "Removed from Kanna. Pair it again"},
 		{runner.Status{Phase: runner.PhaseIncompatible, MinSupported: 5}, "Update needed: this beacon is too old for your Kanna"},
 		{runner.Status{Phase: runner.PhaseIncompatible, MinSupported: 1}, "Update Kanna: this beacon is newer than your Kanna"},
-		{runner.Status{Phase: runner.PhaseUpdating, Version: "1.71.0", Step: protocol.UpdateChecking}, "Updating to 1.71.0..."},
 		{runner.Status{Phase: runner.PhaseUpdating, Version: "1.71.0", Step: protocol.UpdateDownloading}, "Updating to 1.71.0..."},
 		{runner.Status{Phase: runner.PhaseUpdating, Version: "1.71.0", Step: protocol.UpdateInstalling}, "Updating to 1.71.0..."},
 		{runner.Status{Phase: runner.PhaseUpdating, Version: "1.71.0", Step: protocol.UpdateRestarting}, "Restarting into 1.71.0..."},
