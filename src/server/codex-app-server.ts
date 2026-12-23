@@ -147,6 +147,7 @@ export interface StartCodexTurnArgs {
   serviceTier?: ServiceTier
   content: string
   planMode: boolean
+  outputSchema?: JsonObject
   onToolRequest: (request: HarnessToolRequest) => Promise<JsonValue>
   onApprovalRequest?: PendingTurn["onApprovalRequest"]
 }
@@ -154,6 +155,7 @@ export interface StartCodexTurnArgs {
 export interface GenerateStructuredArgs {
   cwd: string
   prompt: string
+  outputSchema?: JsonObject
   model?: string
   effort?: CodexReasoningEffort
   serviceTier?: ServiceTier
@@ -346,6 +348,7 @@ export class CodexAppServerManager {
         model: args.model,
         effort: args.effort,
         serviceTier: args.serviceTier,
+        ...(args.outputSchema ? { outputSchema: args.outputSchema } : {}),
       } satisfies TurnStartParams), "turn")
       if (context.pendingTurn) {
         context.pendingTurn.turnId = turnId
@@ -419,6 +422,7 @@ export class CodexAppServerManager {
         serviceTier,
         content: args.prompt,
         planMode: false,
+        outputSchema: args.outputSchema,
         onToolRequest: async () => ({}),
       })
 

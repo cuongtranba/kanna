@@ -102,6 +102,7 @@ export interface TurnStartParams {
   model?: string | null
   effort?: ReasoningEffort | null
   serviceTier?: ServiceTier | null
+  outputSchema?: JsonObject | null
 }
 
 export interface TurnInterruptParams {

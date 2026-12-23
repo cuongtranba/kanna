@@ -3,6 +3,8 @@ import { fallbackTitleFromMessage, generateTitleForChat, generateTitleForChatDet
 import { envWithoutParentClaudeCode, getQuickResponseWorkspace, QuickResponseAdapter, runClaudeStructured } from "#server/quick-response.ts"
 import { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
 import type { OAuthTokenEntry } from "#shared/types.ts"
+import type { JsonObject } from "#shared/json.ts"
+import { QUICK_RESPONSE_CODEX_MODEL } from "#shared/provider-model-types.ts"
 
 describe("QuickResponseAdapter", () => {
   test("returns the SDK structured result when configured and it validates", async () => {
@@ -208,8 +210,8 @@ describe("QuickResponseAdapter", () => {
     }
   })
 
-  test("uses gpt-5.4-mini for Codex title generation fallback", async () => {
-    const requests: Array<{ cwd: string; prompt: string; model?: string }> = []
+  test("sends the Codex quick model and the schema as outputSchema for the Codex title fallback", async () => {
+    const requests: Array<{ cwd: string; prompt: string; model?: string; outputSchema?: JsonObject }> = []
     const adapter = new QuickResponseAdapter({
       readLlmProvider: async () => ({
         provider: "openai",
@@ -222,7 +224,7 @@ describe("QuickResponseAdapter", () => {
         filePathDisplay: "~/.kanna/llm-provider.json",
       }),
       codexManager: {
-        async generateStructured(args: { cwd: string; prompt: string; model?: string }) {
+        async generateStructured(args: { cwd: string; prompt: string; model?: string; outputSchema?: JsonObject }) {
           requests.push(args)
           return "{\"title\":\"Codex title\"}"
         },
@@ -250,7 +252,17 @@ describe("QuickResponseAdapter", () => {
 
     expect(result).toBe("Codex title")
     expect(requests).toHaveLength(1)
-    expect(requests[0]?.model).toBe("gpt-5.4-mini")
+    expect(requests[0]?.model).toBe(QUICK_RESPONSE_CODEX_MODEL)
+    expect(requests[0]?.outputSchema).toEqual({
+      type: "object",
+      properties: {
+        title: { type: "string" },
+      },
+      required: ["title"],
+      additionalProperties: false,
+    })
+    expect(requests[0]?.prompt).toBe("Generate a title")
+    expect(requests[0]?.prompt).not.toContain("Return JSON only that matches this schema")
   })
 
   test("falls through to Claude when the SDK is not configured", async () => {
