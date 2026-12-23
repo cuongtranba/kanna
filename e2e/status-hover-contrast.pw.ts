@@ -30,6 +30,7 @@ async function expectReadableStatusWhileHovered(page: Page, rowSelector: string,
   await expect(row).not.toHaveCSS("background-color", hoverFill)
   await row.hover()
   await expect(row).toHaveCSS("background-color", hoverFill)
+  await expect(row.getByText(status, { exact: true })).toBeVisible()
   const { violations, incomplete, passes } = await new AxeBuilder({ page }).include(rowSelector).withRules(["color-contrast"]).analyze()
   const unproven = [...violations, ...incomplete].flatMap((result) => result.nodes.map((node) => `${node.html} ${node.failureSummary ?? ""}`))
   expect.soft(unproven, `${status}: ${place}`).toEqual([])
