@@ -350,13 +350,13 @@ describe("closeClaudeSession", () => {
     expect(unregisteredChat).toBe("chat-1")
   })
 
-  test("does not error when session is already removed from map", () => {
+  test("closing a stale session keeps its replacement", () => {
     const session = makeSession({ chatId: "chat-1" })
     const differentSession = makeSession({ chatId: "chat-1" })
     const claudeSessions = new Map([["chat-1", differentSession]])
     const deps = makeDeps({ claudeSessions })
     closeClaudeSession(deps, "chat-1", session)
-    expect(claudeSessions.has("chat-1")).toBe(true)
+    expect(claudeSessions.get("chat-1")).toBe(differentSession)
   })
 })
 

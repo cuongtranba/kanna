@@ -60,7 +60,7 @@ const BOARD_COMMAND_TYPES = [
 
 const BOARD_COMMAND_TYPE_SET = new Set<string>(BOARD_COMMAND_TYPES)
 
-export function isBoardCommand(command: ClientCommand): boolean {
+function isBoardCommand(command: ClientCommand): boolean {
   return BOARD_COMMAND_TYPE_SET.has(command.type)
 }
 

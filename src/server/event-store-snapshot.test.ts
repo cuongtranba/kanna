@@ -605,7 +605,7 @@ describe("loadAndReplayLogs", () => {
     expect(cleared).toBe(true)
   })
 
-  test("an unknown event type is skipped and the rest of the log still replays", async () => {
+  test("an unknown event type neither stops the replay nor clears storage", async () => {
     const turns = [
       JSON.stringify({ v: STORE_VERSION, type: "turn_started", timestamp: 110, chatId: "c1", turnId: "t1" }),
       JSON.stringify({ v: STORE_VERSION, type: "turn_resume_attempted", timestamp: 120, chatId: "c1", turnId: "t1" }),

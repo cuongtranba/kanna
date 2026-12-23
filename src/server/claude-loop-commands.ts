@@ -84,8 +84,6 @@ export interface LoopCommandDeps {
 
 
 
-export { clearClaudeSessionContext } from "#server/claude-context-commands.ts"
-
 export { MAX_CONSECUTIVE_LOOP_FAILURES } from "#shared/loop-progress.ts"
 
 const ARM_VERIFY_TIMEOUT_MS = 300_000
