@@ -1,8 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { compactCronRunEvents } from "#server/cron/compact.ts"
 import { compactAutoContinueEvents } from "#server/auto-continue/compact.ts"
-import { compactLoopWakeEvents } from "#server/auto-continue/compact-loop-wakes.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { MAX_RECENT_CRON_RUNS } from "#shared/cron/types.ts"
 
 const VERSION = 3 as const
 const CHAT = "chat-1"
@@ -33,14 +32,13 @@ function cronSkipped(index: number): ChatAutomationEvent {
 }
 
 describe("compactAutoContinueEvents", () => {
-  test("applies cron-run retention first and loop-wake retention to its result", () => {
-    const log: ChatAutomationEvent[] = [
-      loopArmed("la-1", 1),
-      loopArmed("la-2", 2),
-      ...Array.from({ length: 80 }, (_unused, index) => cronSkipped(index)),
-    ]
+  test("keeps only the live loop arm and the newest cron runs", () => {
+    const skipped = Array.from({ length: 80 }, (_unused, index) => cronSkipped(index))
 
-    expect(compactAutoContinueEvents([...log])).toEqual(compactLoopWakeEvents(compactCronRunEvents([...log])))
+    expect(compactAutoContinueEvents([loopArmed("la-1", 1), loopArmed("la-2", 2), ...skipped])).toEqual([
+      loopArmed("la-2", 2),
+      ...skipped.slice(-MAX_RECENT_CRON_RUNS),
+    ])
   })
 
   test("leaves a short log untouched", () => {

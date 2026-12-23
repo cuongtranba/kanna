@@ -116,15 +116,16 @@ describe("pull", () => {
   })
 
   test("stops instead of looping when a page brings nothing newer", async () => {
-    const page = [issue({ number: 1, updated_at: "2026-01-01T00:00:00Z" })]
+    const page = Array.from({ length: 100 }, (_, index) => issue({ number: index + 1, updated_at: "2026-01-01T00:00:00Z" }))
     const { impl, calls } = stubFetch([page])
     const result = await createGitHubIssuesProvider({ fetchImpl: impl }).pull({
       auth: AUTH,
       source: SOURCE,
       cursor: new Date(Date.parse("2026-01-01T00:00:00Z")).toISOString(),
-      limit: 100,
+      limit: 500,
     })
     expect(calls).toHaveLength(1)
+    expect(result.items).toHaveLength(100)
     expect(result.cursor).toBe(new Date(Date.parse("2026-01-01T00:00:00Z")).toISOString())
   })
 

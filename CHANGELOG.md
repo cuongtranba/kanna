@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.134.4](https://github.com/cuongtranba/kanna/compare/v1.134.3...v1.134.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **terminal:** log a failed terminal pid write instead of leaving it unhandled ([#1778](https://github.com/cuongtranba/kanna/issues/1778)) ([0329a0e](https://github.com/cuongtranba/kanna/commit/0329a0e0d2b7dd6d4320b27e798433a0c0cc307a))
+
 ## [1.134.3](https://github.com/cuongtranba/kanna/compare/v1.134.2...v1.134.3) (2026-12-23)
 
 

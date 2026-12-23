@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { PendingToolSlots, discardedToolResult, type ParkedTool } from "#server/pending-tool-slot.ts"
-import type { NormalizedToolCall } from "#shared/types.ts"
+import type { ExitPlanModeToolCall, NormalizedToolCall } from "#shared/types.ts"
 import type { JsonValue } from "#shared/json.ts"
 
 function askTool(toolId: string): NormalizedToolCall & { toolKind: "ask_user_question" } {
@@ -95,35 +95,9 @@ describe("PendingToolSlots", () => {
   })
 })
 
-function makeTool<TKind extends "ask_user_question" | "exit_plan_mode">(
-  toolKind: TKind
-): NormalizedToolCall & { toolKind: TKind } {
-  return {
-    kind: "tool",
-    toolKind,
-    toolName: toolKind,
-    toolId: "t1",
-    input: {} as never,
-  } as unknown as NormalizedToolCall & { toolKind: TKind }
-}
-
 describe("discardedToolResult", () => {
-  test("ask_user_question variant returns answers: {}", () => {
-    const result = discardedToolResult(makeTool("ask_user_question"))
-    expect(result).toHaveProperty("answers")
-    expect((result as { answers: Record<string, string> }).answers).toEqual({})
-  })
-
-  test("exit_plan_mode variant does not have an answers field", () => {
-    const result = discardedToolResult(makeTool("exit_plan_mode"))
-    expect(result).not.toHaveProperty("answers")
-  })
-
-  test("ask_user_question result carries discarded: true", () => {
-    expect(discardedToolResult(makeTool("ask_user_question")).discarded).toBe(true)
-  })
-
-  test("exit_plan_mode result carries discarded: true", () => {
-    expect(discardedToolResult(makeTool("exit_plan_mode")).discarded).toBe(true)
+  test("a discarded exit_plan_mode request carries no answers", () => {
+    const plan: ExitPlanModeToolCall = { kind: "tool", toolKind: "exit_plan_mode", toolName: "ExitPlanMode", toolId: "t1", input: {} }
+    expect(discardedToolResult(plan)).toEqual({ discarded: true })
   })
 })

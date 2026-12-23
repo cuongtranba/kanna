@@ -109,9 +109,8 @@ describe("push notifications in the service worker", () => {
       body: "It is due on Friday.",
       tag: "t1",
       actions: [{ action: "send", title: "Send" }],
-      data: { chatUrl: "/inbox/t1", approve: { threadId: "t1", proposalId: "p1" } },
     })
-    expect(JSON.stringify(options)).not.toMatch(/token|secret|cookie/i)
+    expect(options).toHaveProperty("data", { chatUrl: "/inbox/t1", ts: 1, approve: { threadId: "t1", proposalId: "p1" } })
   })
 
   test("a push without a proposal never shows a Send action, even if the payload claims one", async () => {

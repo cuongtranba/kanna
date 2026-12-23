@@ -140,7 +140,7 @@ describe("ScheduleManager", () => {
     expect(fired).toEqual([])
   })
 
-  test("firing a timer does not double-fire on subsequent events", () => {
+  test("a fired event clears a timer that is still pending", () => {
     const clock = new FakeClock()
     const fired: string[] = []
     const manager = new ScheduleManager({
@@ -148,8 +148,8 @@ describe("ScheduleManager", () => {
       fire: async (_, id) => { fired.push(id) },
     })
     manager.onEvent(event("auto_continue_accepted", { scheduledAt: 1_000 }))
-    clock.advance(1_000)
     manager.onEvent(event("auto_continue_fired"))
-    expect(fired).toEqual(["s1"])
+    clock.advance(1_000)
+    expect(fired).toEqual([])
   })
 })

@@ -1,6 +1,6 @@
 ---
 id: adr-20260814-otel-observability
-c3-seal: fdf5309e7dc9c43bf699a68f49894c7b2f41c25406bc371379cd0cb9a2ad7dc1
+c3-seal: 07c69ba2b675b695e7d000809b51ee6091b25a358744644d4705d83138ab0f1d
 title: otel-observability
 type: adr
 goal: 'Give the server memory and turn/subagent-lifecycle observability where none existed. Add `src/server/observability.ts` (a pure, dependency-free facade over `@opentelemetry/api` — `withSpan`, `addCounter`, `recordUpDown`) that domain code instruments unconditionally, and `src/server/otel.adapter.ts` (the ONLY file allowed to import the OTel SDK/exporters or touch memory/process IO) that wires three independently-switched concerns: OTLP trace+metric export (`KANNA_OTEL=enabled`), a periodic memory log line (`KANNA_MEMLOG_MS`), and an on-demand `SIGUSR2` heap snapshot (`KANNA_HEAP_SNAPSHOT`).'
@@ -73,7 +73,7 @@ Call sites instrumented so far, all additive (span/counter wrapping around an un
 
 | Surface | Behavior | Evidence |
 | --- | --- | --- |
-| observability.test.ts | "returns the wrapped function's value"; "propagates the wrapped function's throw"; "passes the span handle to the wrapped function"; "recordUpDown is a safe no-op without an SDK" — asserts the no-SDK contract every production request depends on when KANNA_OTEL is off. For addCounter the same contract is exercised by package-update-manager.test.ts, which counts with no SDK, and compaction.test.ts asserts the recorded counts | bun test --conditions production src/server/observability.test.ts |
+| observability.test.ts | "returns the wrapped function's value"; "propagates the wrapped function's throw"; "passes the span handle to the wrapped function" — run with no SDK registered, so they assert the no-SDK contract every production request depends on when KANNA_OTEL is off; "recordUpDown adds up increases and decreases" asserts the recorded sum against a real meter provider. For addCounter the same contract is exercised by package-update-manager.test.ts, which counts with no SDK, and compaction.test.ts asserts the recorded counts | bun test --conditions production src/server/observability.test.ts |
 | otel.adapter.test.ts | "does not register an SDK when KANNA_OTEL is unset"; "shutdown is safe to call twice"; "SIGUSR2 writes a heap snapshot under dataDir/heap-snapshots" (asserts a real file >1000 bytes); "KANNA_HEAP_SNAPSHOT=disabled leaves SIGUSR2 alone" | bun test --conditions production src/server/otel.adapter.test.ts |
 | Full suite + typecheck + lint | Whole-repo regression gate before any push, per this repo's CLAUDE.md | bun run test; bun run typecheck; bun run lint |
 

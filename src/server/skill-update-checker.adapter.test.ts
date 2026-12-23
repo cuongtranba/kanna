@@ -138,7 +138,7 @@ describe("createSkillUpdateChecker", () => {
     expect(results[0].error).toBe("tree truncated")
   })
 
-  test("304 Not Modified returns cached result without re-parsing", async () => {
+  test("a repeat check sends the etag and reuses the cached tree on 304 Not Modified", async () => {
     const skill = makeSkill({ revision: "aaa111" })
     let callCount = 0
 
@@ -148,7 +148,7 @@ describe("createSkillUpdateChecker", () => {
       if (headers?.["If-None-Match"] === "etag-v1") {
         return notModifiedResponse()
       }
-      return fakeTreeResponse([{ path: "my-skill", type: "tree", sha: "aaa111" }], false, "etag-v1")
+      return fakeTreeResponse([{ path: "my-skill", type: "tree", sha: callCount === 1 ? "aaa111" : "changed" }], false, "etag-v1")
     }
 
     const checker = createSkillUpdateChecker({ fetchFn, token: null })
