@@ -1,6 +1,6 @@
 ---
 id: adr-20260905-provider-agnostic-slash-commands
-c3-seal: 247cea37ab297a3d45ac9183b48bc65d05b2a1816ddaae55b66bdc88177554ca
+c3-seal: 604236efd78a1d04d174af3c55c12a3aa071637376866ad9e84f71f1e9337f1e
 title: provider-agnostic-slash-commands
 type: adr
 goal: Make a typed `/name args` run the local skill or command it names on **every** provider, not only the ones that happen to run the claude CLI, and make a model that has no skill machinery of its own able to discover and use those skills. Kanna already scans the whole local catalog and knows each entry's file path; it simply never opened the file. This decision has Kanna expand the invocation itself for any provider whose harness cannot, and — on Codex, whose protocol offers no way to declare a tool — inject the skill roster into `developerInstructions` so reading a named `SKILL.md` becomes the invocation.
@@ -101,7 +101,7 @@ Two budget-forced placements, both the remedy the budget message prescribes rath
 
 | Surface | Behavior | Evidence |
 | --- | --- | --- |
-| src/shared/provider-model-types.test.ts | Asserts every provider has an answer and that providerExpandsSlashCommands agrees with providerUsesSdkSession, so the coincidence is a checkable fact rather than an assumption someone collapses | bun test --conditions production src/shared/provider-model-types.test.ts |
+| src/shared/provider-model-types.test.ts | Asserts for every provider that providerExpandsSlashCommands agrees with providerUsesSdkSession, so the coincidence is a checkable fact rather than an assumption someone collapses | bun test --conditions production src/shared/provider-model-types.test.ts |
 | src/server/claude-send-command.test.ts | Pins that codex expands while claude and openrouter are never even asked, that content stays the typed line, that a builtin still wins over a same-named catalog entry, that a busy chat queues instead of expanding, and that a steered message falls through as text | bun test --conditions production src/server/claude-send-command.test.ts |
 | src/server/local-catalog.test.ts | Pins that resolve returns the same winner list shows (case-insensitively, with the file path) and refuses a name the picker hides, while skills includes it | bun test --conditions production src/server/local-catalog.test.ts |
 | src/server/skill-invocation.test.ts | Pins that an unknown name, an unreadable file, an empty body, a missing catalog, an unresolvable cwd and a throwing catalog all degrade to null rather than failing the send | bun test --conditions production src/server/skill-invocation.test.ts |

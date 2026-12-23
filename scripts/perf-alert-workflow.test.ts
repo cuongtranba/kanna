@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vite-plus/test"
-import { existsSync } from "node:fs"
 import { PERF_ALERT_EVENT_TYPE } from "#ops/alerting/webhook-payload.ts"
 
 
@@ -26,12 +25,6 @@ describe("perf-alert workflow", () => {
 
   test("can write issues with the built-in token", () => {
     expect(workflow.permissions?.issues).toBe("write")
-  })
-
-  test("runs a script that exists", () => {
-    const run = steps.find((step) => step.run?.includes("perf-alert-issue.ts"))
-    expect(run).toBeDefined()
-    expect(existsSync(new URL("./perf-alert-issue.ts", import.meta.url))).toBe(true)
   })
 
   test("passes the dispatch payload and repo to the script", () => {

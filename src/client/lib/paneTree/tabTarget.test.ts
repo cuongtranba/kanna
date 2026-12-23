@@ -113,18 +113,25 @@ describe("tabTargetsEqual", () => {
     ).toBe(false)
   })
 
-  test("agrees with buildTabId across every kind", () => {
+  test("agrees with buildTabId for every kind except page, whose id ignores the path", () => {
     const targets: PaneTabTarget[] = [
       { kind: "chat", chatId: "a" },
       { kind: "chat", chatId: "b" },
       { kind: "changes" },
       { kind: "terminal", terminalId: "a" },
       { kind: "terminal", terminalId: "b" },
+      { kind: "board", boardId: "a" },
+      { kind: "board", boardId: "b" },
     ]
     for (const left of targets) {
       for (const right of targets) {
         expect(tabTargetsEqual(left, right)).toBe(buildTabId(left) === buildTabId(right))
       }
     }
+
+    const inbox: PaneTabTarget = { kind: "page", page: "inbox", path: "/inbox" }
+    const inboxThread: PaneTabTarget = { kind: "page", page: "inbox", path: "/inbox/t1" }
+    expect(buildTabId(inbox)).toBe(buildTabId(inboxThread))
+    expect(tabTargetsEqual(inbox, inboxThread)).toBe(false)
   })
 })

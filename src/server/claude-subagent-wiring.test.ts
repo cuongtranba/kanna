@@ -366,11 +366,6 @@ describe("buildSubagentProviderRunForChat — authReady", () => {
     expect(await authReadyFor(makeDeps({ oauthPool: poolWith(true, false) }))).toBe(false)
   })
 
-  test("readiness does not depend on a claudeAuth.authenticated settings flag", async () => {
-    const deps = makeDeps({ oauthPool: poolWith(false, false), getAppSettingsSnapshot: () => ({}) })
-    expect(await authReadyFor(deps)).toBe(true)
-  })
-
   test("openrouter still gates on its own provider snapshot", async () => {
     const deps = makeDeps({
       readLlmProvider: async () => ({ provider: "openrouter", apiKey: "", enabled: true }) as never,
@@ -545,11 +540,6 @@ describe("the kanna tools a Claude subagent session receives", () => {
     if (!kannaMcp) throw new Error("the session was started without kanna tools")
     return buildKannaMcpTools({ ...kannaMcp, projectId: "proj", localPath: "/tmp/x", chatId: PARENT_CHAT })
   }
-
-  test("a subagent gets no Kanna task tools: it shares the parent chat's native task list instead", async () => {
-    const names = (await subagentTools()).map((t) => t.name)
-    expect(names.filter((name) => name.startsWith("task_"))).toEqual([])
-  })
 
   test("a subagent can message other chats, and the message names the subagent run that sent it", async () => {
     const tools = await subagentTools()

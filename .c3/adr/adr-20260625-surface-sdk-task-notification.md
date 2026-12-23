@@ -1,6 +1,6 @@
 ---
 id: adr-20260625-surface-sdk-task-notification
-c3-seal: 89c443669f56314386fb00cadf5d99908b1cd7bd03b2ebef2051e98bc055b4c4
+c3-seal: f014d54b6baaec09227ce4164eb0d4d38832155fa330b03c99c317716c6bbdd7
 title: surface-sdk-task-notification
 type: adr
 goal: |-
@@ -114,6 +114,6 @@ to avoid double-driving the turn.
 | Check | Result |
 | --- | --- |
 | bun test src/server/agent.test.ts | pass (3 new task_notification normalizer cases + existing normalizer cases green) |
-| bun test src/server/agent.test.ts src/server/agent.background-task-sdk.test.ts | pass (127 tests) |
+| bun run test src/server/agent.test.ts src/server/claude-prompt-helpers.test.ts | pass |
 | bun run lint | pass (no new warnings; side-effect seal + strong-typing clean) |
 | c3x check --include-adr --only adr-20260625-surface-sdk-task-notification | ok |

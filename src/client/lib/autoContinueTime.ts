@@ -1,12 +1,12 @@
 export const AUTO_CONTINUE_TIME_FORMAT_HINT = "dd/mm/yyyy hh:mm"
 
-function resolveTimeZone(tz: string): string | undefined {
-  if (tz === "system") return undefined
+function resolveTimeZone(tz: string, hostTimeZone: string | undefined): string | undefined {
+  if (tz === "system") return hostTimeZone
   return tz
 }
 
-export function formatLocal(epochMs: number, tz: string): string {
-  const timeZone = resolveTimeZone(tz)
+export function formatLocal(epochMs: number, tz: string, hostTimeZone?: string): string {
+  const timeZone = resolveTimeZone(tz, hostTimeZone)
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone,
     year: "numeric",

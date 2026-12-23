@@ -1,16 +1,9 @@
 import { describe, expect, it } from "vite-plus/test"
-import { createHeadlessEditor } from "@lexical/headless"
-import {
-  $createParagraphNode,
-  $createTextNode,
-  $getRoot,
-  $getSelection,
-  $isRangeSelection,
-  $isTextNode,
-} from "lexical"
-import { KANNA_COMPOSER_NODES } from "#client/components/lexical/nodes/index.ts"
-import { serializeEditorToWire } from "#client/components/lexical/serialize/editorToWireString.ts"
-import { decideTab, findSnippetForCaret } from "#client/components/lexical/plugins/SnippetExpandPlugin.tsx"
+import { act } from "react"
+import { $getSelection, $isRangeSelection, $isTextNode, KEY_TAB_COMMAND, type LexicalEditor } from "lexical"
+import { decideTab, findSnippetForCaret, SnippetExpandPlugin } from "#client/components/lexical/plugins/SnippetExpandPlugin.tsx"
+import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
+import { renderInComposer } from "#client/lib/testing/renderInComposer.tsx"
 import type { TextSnippet } from "#shared/types.ts"
 
 function snippet(shortcut: string, expansion: string): TextSnippet {
@@ -21,68 +14,6 @@ const SNIPPETS: readonly TextSnippet[] = [
   snippet("pgm", "pull request green then merge"),
   snippet("sig", "Best regards,\nAda"),
 ]
-
-function buildEditor() {
-  return createHeadlessEditor({
-    namespace: "test-snippet-plugin",
-    nodes: [...KANNA_COMPOSER_NODES],
-    onError: (e: Error) => {
-      throw e
-    },
-  })
-}
-
-const TRAILING_TOKEN_RE = /(\S+)$/
-
-function expandInEditor(editor: ReturnType<typeof buildEditor>, snippets: readonly TextSnippet[]): boolean {
-  let handled = false
-  editor.update(
-    () => {
-      const selection = $getSelection()
-      if (!$isRangeSelection(selection) || !selection.isCollapsed()) return
-      const anchor = selection.anchor
-      const node = anchor.getNode()
-      if (!$isTextNode(node)) return
-      const offset = anchor.offset
-      const textBeforeCaret = node.getTextContent().slice(0, offset)
-      const match = TRAILING_TOKEN_RE.exec(textBeforeCaret)
-      if (match === null) return
-      const found = findSnippetForCaret(textBeforeCaret, snippets)
-      if (found === null) return
-      const token = match[1]
-      const parts = found.expansion.split("\n")
-      node.spliceText(offset - token.length, token.length, parts[0] ?? "", true)
-      if (parts.length > 1) {
-        const after = $getSelection()
-        if (!$isRangeSelection(after)) return
-        for (let index = 1; index < parts.length; index += 1) {
-          after.insertLineBreak()
-          const line = parts[index]
-          if (line.length > 0) after.insertText(line)
-        }
-      }
-      handled = true
-    },
-    { discrete: true },
-  )
-  return handled
-}
-
-function seedText(editor: ReturnType<typeof buildEditor>, text: string) {
-  editor.update(
-    () => {
-      const root = $getRoot()
-      root.clear()
-      const para = $createParagraphNode()
-      const node = $createTextNode(text)
-      para.append(node)
-      root.append(para)
-      node.selectEnd()
-    },
-    { discrete: true },
-  )
-}
-
 
 describe("findSnippetForCaret", () => {
   it("matches the trailing token exactly", () => {
@@ -182,55 +113,51 @@ describe("decideTab", () => {
 })
 
 
+async function typeThenTab(text: string, snippets: readonly TextSnippet[] = SNIPPETS) {
+  const composer = await renderInComposer(<SnippetExpandPlugin snippets={snippets} dom={makeFakeDomPort()} />)
+  await composer.type(text)
+  const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true })
+  await act(async () => {
+    composer.editor.dispatchCommand(KEY_TAB_COMMAND, tab)
+  })
+  return { ...composer, tab }
+}
+
 describe("SnippetExpandPlugin — expansion", () => {
-  it("replaces a matching shortcut in place with the expansion", () => {
-    const editor = buildEditor()
-    seedText(editor, "pgm")
-    expect(expandInEditor(editor, SNIPPETS)).toBe(true)
-    expect(serializeEditorToWire(editor).text).toBe("pull request green then merge")
+  it("replaces a matching shortcut in place with the expansion", async () => {
+    const { text, tab } = await typeThenTab("pgm")
+    expect(text()).toBe("pull request green then merge")
+    expect(tab.defaultPrevented).toBe(true)
   })
 
-  it("expands only the trailing token, preserving preceding text", () => {
-    const editor = buildEditor()
-    seedText(editor, "please pgm")
-    expect(expandInEditor(editor, SNIPPETS)).toBe(true)
-    expect(serializeEditorToWire(editor).text).toBe("please pull request green then merge")
+  it("expands only the trailing token, preserving preceding text", async () => {
+    const { text } = await typeThenTab("please pgm")
+    expect(text()).toBe("please pull request green then merge")
   })
 
-  it("does nothing when the trailing token is not a shortcut", () => {
-    const editor = buildEditor()
-    seedText(editor, "hello")
-    expect(expandInEditor(editor, SNIPPETS)).toBe(false)
-    expect(serializeEditorToWire(editor).text).toBe("hello")
+  it("leaves the text and the Tab key alone when the trailing token is not a shortcut", async () => {
+    const { text, tab } = await typeThenTab("hello")
+    expect(text()).toBe("hello")
+    expect(tab.defaultPrevented).toBe(false)
   })
 
-  it("inserts soft line breaks for multi-line expansions", () => {
-    const editor = buildEditor()
-    seedText(editor, "sig")
-    expect(expandInEditor(editor, SNIPPETS)).toBe(true)
-    expect(serializeEditorToWire(editor).text).toBe("Best regards,\nAda")
+  it("inserts soft line breaks for multi-line expansions", async () => {
+    const { text } = await typeThenTab("sig")
+    expect(text()).toBe("Best regards,\nAda")
   })
 })
 
 
-function anchorAfterExpand(editor: ReturnType<typeof buildEditor>): {
-  isText: boolean
-  attached: boolean
-  atEnd: boolean
-} {
-  let out = { isText: false, attached: false, atEnd: false }
-  editor.getEditorState().read(() => {
-    const sel = $getSelection()
-    if (!$isRangeSelection(sel) || !sel.isCollapsed()) return
-    const node = sel.anchor.getNode()
-    const isText = $isTextNode(node)
-    out = {
-      isText,
+function caretAfterExpand(editor: LexicalEditor): { attached: boolean; atTextEnd: boolean } {
+  return editor.getEditorState().read(() => {
+    const selection = $getSelection()
+    if (!$isRangeSelection(selection) || !selection.isCollapsed()) return { attached: false, atTextEnd: false }
+    const node = selection.anchor.getNode()
+    return {
       attached: node.isAttached(),
-      atEnd: isText && sel.anchor.offset === node.getTextContent().length,
+      atTextEnd: $isTextNode(node) && selection.anchor.offset === node.getTextContent().length,
     }
   })
-  return out
 }
 
 const CARET_SNIPPETS: readonly TextSnippet[] = [
@@ -242,54 +169,21 @@ const CARET_SNIPPETS: readonly TextSnippet[] = [
 ]
 
 describe("SnippetExpandPlugin — caret placement", () => {
-  it("lands the caret at the end of the expansion when the token is the whole node", () => {
-    const editor = buildEditor()
-    seedText(editor, "pgm")
-    expect(expandInEditor(editor, CARET_SNIPPETS)).toBe(true)
-    const a = anchorAfterExpand(editor)
-    expect(a.isText).toBe(true)
-    expect(a.attached).toBe(true)
-    expect(a.atEnd).toBe(true)
+  it.each([
+    ["the token is the whole text", "pgm", "pull request green then merge"],
+    ["a multi-line expansion follows other text", "please sig", "please Best regards,\nAda"],
+    ["the expansion starts with a newline", "lead", "\nsecond line"],
+    ["the expansion has consecutive newlines", "gap", "a\n\nb"],
+  ])("lands the caret at the end of the expansion when %s", async (_when, typed, expanded) => {
+    const { editor, text } = await typeThenTab(typed, CARET_SNIPPETS)
+    expect(text()).toBe(expanded)
+    expect(caretAfterExpand(editor)).toEqual({ attached: true, atTextEnd: true })
   })
 
-  it("lands the caret on an attached node for multi-line expansions", () => {
-    const editor = buildEditor()
-    seedText(editor, "please sig")
-    expect(expandInEditor(editor, CARET_SNIPPETS)).toBe(true)
-    expect(serializeEditorToWire(editor).text).toBe("please Best regards,\nAda")
-    const a = anchorAfterExpand(editor)
-    expect(a.isText).toBe(true)
-    expect(a.attached).toBe(true)
-    expect(a.atEnd).toBe(true)
-  })
-
-  it("handles an expansion that starts with a newline (leading empty line)", () => {
-    const editor = buildEditor()
-    seedText(editor, "lead")
-    expect(expandInEditor(editor, CARET_SNIPPETS)).toBe(true)
-    expect(serializeEditorToWire(editor).text).toBe("\nsecond line")
-    const a = anchorAfterExpand(editor)
-    expect(a.isText).toBe(true)
-    expect(a.attached).toBe(true)
-    expect(a.atEnd).toBe(true)
-  })
-
-  it("handles an expansion that ends with a newline (caret on the fresh line)", () => {
-    const editor = buildEditor()
-    seedText(editor, "trail")
-    expect(expandInEditor(editor, CARET_SNIPPETS)).toBe(true)
-    expect(serializeEditorToWire(editor).text).toBe("line then newline")
-    expect(anchorAfterExpand(editor).attached).toBe(true)
-  })
-
-  it("handles consecutive newlines inside an expansion", () => {
-    const editor = buildEditor()
-    seedText(editor, "gap")
-    expect(expandInEditor(editor, CARET_SNIPPETS)).toBe(true)
-    expect(serializeEditorToWire(editor).text).toBe("a\n\nb")
-    const a = anchorAfterExpand(editor)
-    expect(a.isText).toBe(true)
-    expect(a.attached).toBe(true)
-    expect(a.atEnd).toBe(true)
+  it("leaves the caret on the fresh line of an expansion that ends with a newline", async () => {
+    const { editor, type, text } = await typeThenTab("trail", CARET_SNIPPETS)
+    expect(caretAfterExpand(editor).attached).toBe(true)
+    await type("next")
+    expect(text()).toBe("line then newline\nnext")
   })
 })

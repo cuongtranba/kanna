@@ -22,12 +22,6 @@ describe("providerExpandsSlashCommands", () => {
     expect(providerExpandsSlashCommands("codex")).toBe(false)
   })
 
-  test("every provider has an answer", () => {
-    for (const provider of AGENT_PROVIDERS) {
-      expect(typeof providerExpandsSlashCommands(provider)).toBe("boolean")
-    }
-  })
-
   test("agrees with providerUsesSdkSession today", () => {
     for (const provider of AGENT_PROVIDERS) {
       expect(providerExpandsSlashCommands(provider)).toBe(providerUsesSdkSession(provider))

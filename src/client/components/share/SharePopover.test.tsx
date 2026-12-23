@@ -138,6 +138,22 @@ describe("SharePopoverBody", () => {
     }
   })
 
+  test("links that are revoked or past their expiry are not offered as active", async () => {
+    const { container, cleanup } = await mountBody({
+      chatId: "c1",
+      shares: [
+        { ...MOCK_SUMMARY, tokenId: "expired", url: "https://example.com/share/expired", expiresAt: FIXED_NOW },
+        { ...MOCK_SUMMARY, tokenId: "revoked", url: "https://example.com/share/revoked", revoked: true },
+        MOCK_SUMMARY,
+      ],
+    })
+    try {
+      expect([...container.querySelectorAll("code")].map((code) => code.textContent)).toEqual([MOCK_SUMMARY.url])
+    } finally {
+      cleanup()
+    }
+  })
+
   test("Trigger click toggles popover open (regression: asChild composition)", async () => {
     const container = document.createElement("div")
     document.body.appendChild(container)

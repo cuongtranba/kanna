@@ -257,7 +257,10 @@ describe("InboxReplyComposer", () => {
     }
   })
 
-  test("Cmd+Enter and Ctrl+Enter ask the agent with the text as the instruction and never send it to the sender", async () => {
+  test.each([
+    ["Cmd+Enter", { metaKey: true }],
+    ["Ctrl+Enter", { ctrlKey: true }],
+  ])("%s asks the agent with the text as the instruction and never sends it to the sender", async (_shortcut, modifier) => {
     setMcpSources([mcpSource(REPLY_TARGET)])
     useInboxStore.getState().setReplyDraft("t1", "be brief")
     const { socket, sent } = recordingSocket()
@@ -269,7 +272,7 @@ describe("InboxReplyComposer", () => {
     try {
       const textarea = container.querySelector("textarea")
       if (!textarea) throw new Error("no textarea")
-      await pressEnter(textarea, { metaKey: true })
+      await pressEnter(textarea, modifier)
       await waitFor(() => sentCommands(sent).length === 1, 2000, "the ask command")
       expect(sentCommands(sent)).toEqual([{ type: "inbox.instruct", threadId: "t1", text: "be brief" }])
     } finally {

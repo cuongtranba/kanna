@@ -1,4 +1,4 @@
-import { LegendList, type LegendListRef } from "@legendapp/list/react"
+import { LegendList, type LegendListComponent, type LegendListRef } from "@legendapp/list/react"
 import { useTranscriptJump } from "#client/app/ChatPage/useTranscriptJump.ts"
 import { useChatTabPaneId } from "#client/app/ChatPage/ChatTabRoot.tsx"
 import { useTranscriptSelectionMemory } from "#client/app/ChatPage/useTranscriptSelectionMemory.ts"
@@ -68,6 +68,7 @@ import {
 export interface ChatTranscriptViewportPorts {
   dom?: DomPort
   timer?: TimerPort
+  list?: LegendListComponent
 }
 
 export type PendingQuestionRun = SubagentRunSummary & {
@@ -213,6 +214,7 @@ export const ChatTranscriptViewport = memo(({
 
   const dom = ports?.dom ?? domAdapter
   const timer = ports?.timer ?? timerAdapter
+  const TranscriptList = ports?.list ?? LegendList
   const genuiHost = useChatGenUIHost(activeChatId, localPath ?? null)
   const previousRowCountRef = useRef(0)
   const localLinkMenuTriggerRef = useRef<HTMLSpanElement | null>(null)
@@ -530,7 +532,7 @@ export const ChatTranscriptViewport = memo(({
         value={pendingMainQuestion ? FOOTER_SURFACE_OPTIONS : INLINE_SURFACE_OPTIONS}
       >
       <GenUIHostProvider value={genuiHost}>
-        <LegendList<ResolvedTranscriptRow>
+        <TranscriptList<ResolvedTranscriptRow>
           ref={listRef}
           data-transcript-scroller
           data={resolvedRows}

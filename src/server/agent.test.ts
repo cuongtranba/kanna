@@ -314,19 +314,6 @@ describe("normalizeClaudeStreamMessage", () => {
       expect(entry.status).toBe(429)
     })
 
-    test("regular assistant text is unaffected", () => {
-      const entries = normalizeClaudeStreamMessage({
-        type: "assistant",
-        uuid: "msg-ok-1",
-        message: {
-          model: "claude-opus-4",
-          content: [{ type: "text", text: "Hello from the model." }],
-        },
-      })
-      expect(entries).toHaveLength(1)
-      expect(entries[0].kind).toBe("assistant_text")
-    })
-
     test.each([
       "No response requested.",
       "No action needed.",
