@@ -1,6 +1,6 @@
 ---
 id: adr-20260810-mermaid-validation-gate
-c3-seal: 0bb4a4f6d2b327acab60ee0fe25e16bec430d88c0478e1186bfb1ddf5a69882c
+c3-seal: f2c3bda0ae67989b367af8f2e3041e451086bfc7ed043998b85d47ab3d45bc7a
 title: mermaid-validation-gate
 type: adr
 goal: 'Stop invalid Mermaid the model writes from reaching the transcript, by validating every diagram against mermaid''s real parser at creation time and feeding the parse error back so the model self-corrects. Two enforcement points: a `mcp__kanna__validate_mermaid` MCP tool the model calls before it emits a fence (in-turn, no extra turn), and a server-side end-of-turn guard that re-reads the turn''s assistant text and enqueues one bounded correction prompt when the tool was skipped. Removes the need to keep growing a hand-maintained table of mermaid spellings on the client.'
@@ -86,7 +86,7 @@ The guard's bounds are the design, not defensiveness: it fires only when the rea
 | Surface | Behavior | Evidence |
 | --- | --- | --- |
 | mermaid-parse.adapter.test.ts | Drives the REAL mermaid: the kiosk diagram must be rejected blaming line 6, its quoted form accepted, and a subprocess with no happy-dom must reach the same verdict with no leaked globals | src/server/mermaid-parse.adapter.test.ts |
-| mermaid-guard.test.ts | One test per bound — once-per-diagram, client-repairable diagrams cost no turn, queued user message wins, disabled is inert, failures are swallowed | src/server/mermaid-guard.test.ts |
+| mermaid-guard.test.ts, model-escalation.test.ts | One test per bound — once-per-diagram, client-repairable diagrams cost no turn, disabled is inert and parser failures are swallowed in the guard suite; queued user message wins and enqueue failures are swallowed in the escalation suite | src/server/mermaid-guard.test.ts, src/server/model-escalation.test.ts |
 | claude-session-runner.test.ts | Guard runs on success only, before the queued-message drain, and text never crosses a turn boundary | src/server/claude-session-runner.test.ts |
 | mermaid-prompt-drift.test.ts | Fails CI when a repair rule exists that the system prompt does not warn about | src/shared/mermaid-prompt-drift.test.ts |
 
@@ -107,9 +107,9 @@ The guard's bounds are the design, not defensiveness: it fires only when the rea
 | DOM shim leaks globals and a library takes a browser code path | Installed only when globalThis.document is absent, restored in a finally, confined to one .adapter.ts | Subprocess test asserts windowLeaked: false, documentLeaked: false; unit tests assert stand-down and restore |
 | Correction loop — the model cannot fix its diagram and is asked forever | Bounded per-chat memory of asked sources (32), one correction turn per turn, plus the kill switch | mermaid-guard.test.ts "retries a given diagram exactly once" |
 | Extra turn cost on diagrams the client already saves | The guard re-runs repairMermaidSource and skips anything the repair makes parse | mermaid-guard.test.ts "spends no turn on a diagram the client's repair already saves" |
-| Guard throws and takes the turn with it | Whole body wrapped; failures logged at warn and swallowed | mermaid-guard.test.ts swallow tests for parser and enqueue failure |
+| Guard throws and takes the turn with it | Whole body wrapped; failures logged at warn and swallowed | mermaid-guard.test.ts "swallows a parser failure rather than failing the turn"; model-escalation.test.ts "swallows an enqueue failure" |
 | mermaid upgrade changes the shim surface or the grammar | The adapter suite loads the real mermaid, so a broken shim fails CI loudly instead of silently disabling the gate | bun test src/server/mermaid-parse.adapter.test.ts |
-| Correction jumps ahead of the user's own message | hasQueuedMessage short-circuit | mermaid-guard.test.ts "stands aside when a user message is already queued" |
+| Correction jumps ahead of the user's own message | hasQueuedMessage short-circuit in createModelEscalation | model-escalation.test.ts "stands aside when a user message is already queued" |
 
 ## Verification
 

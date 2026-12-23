@@ -40,27 +40,10 @@ function loadConfig(): GitleaksConfig {
 }
 
 describe("gitleaks config", () => {
-  test(".gitleaks.toml exists at repo root", () => {
-    expect(() => readFileSync(CONFIG_PATH, "utf8")).not.toThrow()
-  })
-
-  test("parses as valid TOML", () => {
-    const source = readFileSync(CONFIG_PATH, "utf8")
-    expect(() => Bun.TOML.parse(source)).not.toThrow()
-  })
-
   test("has a title field", () => {
     const config = loadConfig()
     expect(typeof config.title).toBe("string")
     expect(config.title.length).toBeGreaterThan(0)
-  })
-
-  test("has an allowlist section with regexes and stopwords", () => {
-    const { allowlist } = loadConfig()
-    expect(Array.isArray(allowlist.regexes)).toBe(true)
-    expect(Array.isArray(allowlist.stopwords)).toBe(true)
-    expect((allowlist.regexes ?? []).length).toBeGreaterThan(0)
-    expect((allowlist.stopwords ?? []).length).toBeGreaterThan(0)
   })
 
   test("allowlist.regexes cover every known synthetic-token prefix", () => {
@@ -78,7 +61,7 @@ describe("gitleaks config", () => {
     const stopwords = (allowlist.stopwords ?? []).map((s) => s.toLowerCase())
 
     for (const stub of KNOWN_STOPWORDS) {
-      const covered = stopwords.some((w) => stub.toLowerCase().includes(w) || w.includes(stub.toLowerCase()))
+      const covered = stopwords.some((w) => stub.toLowerCase().includes(w))
       expect(covered, `Stopwords do not cover stub value: ${stub}`).toBe(true)
     }
   })

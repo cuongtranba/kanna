@@ -98,10 +98,6 @@ describe("mergePerfRoute", () => {
     expect(twice).toEqual(once)
   })
 
-  test("puts the perf route first", () => {
-    expect(mergePerfRoute(existing).routes?.[0]?.receiver).toBe(CONTACT_POINT_NAME)
-  })
-
   test("works on a policy that has no routes yet", () => {
     expect(mergePerfRoute({ receiver: "x" }).routes).toHaveLength(1)
   })

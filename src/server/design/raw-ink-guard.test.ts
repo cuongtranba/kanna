@@ -4,8 +4,6 @@ import { join } from "node:path"
 
 const RAW_INK = /\btext-(warning|info|success)(?![a-z-])/g
 
-const VERBATIM_EXCEPTION = new Set<string>()
-
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name)
@@ -23,18 +21,10 @@ describe("raw semantic tokens are never used as ink", () => {
     for (const dir of ["src/client", "src/shared"]) {
       for (const file of walk(join(root, dir))) {
         const rel = file.slice(root.length + 1).replaceAll("\\", "/")
-        if (VERBATIM_EXCEPTION.has(rel)) continue
         const hits = readFileSync(file, "utf8").match(RAW_INK)
         if (hits) offenders.push(`${rel}: ${hits.join(", ")}`)
       }
     }
     expect(offenders).toEqual([])
-  })
-
-  test("the exception list stays honest — every entry still needs it", () => {
-    for (const rel of VERBATIM_EXCEPTION) {
-      const source = readFileSync(join(root, rel), "utf8")
-      expect(source).toMatch(RAW_INK)
-    }
   })
 })

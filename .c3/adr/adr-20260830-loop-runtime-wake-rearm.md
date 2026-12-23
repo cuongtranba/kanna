@@ -1,6 +1,6 @@
 ---
 id: adr-20260830-loop-runtime-wake-rearm
-c3-seal: afaf1b71668f964695ffa4c25846ea4bc1db9d6cbf21614ae17212bb1acbe48b
+c3-seal: 1c6d19480f552f99acd19b682c5c1ac09169ef9e631612bd338c48312f14dc47
 title: loop-runtime-wake-rearm
 type: adr
 goal: Stop an ARMED autonomous loop from stalling silently when its own orchestrator turn dies before it can delegate. `recoverArmedLoopWakes` (adr-20260814) already restores a wake lost WITH the server, but nothing restores a wake lost while the server keeps running, so a single transient transport error ends the loop with no observer and no record. Add `handleFailedLoopTurn`, called from the store's turn-terminal observer, and move it plus the boot pass into one module (`src/server/loop-wake-recovery.ts`) so both halves of the wake invariant re-arm through exactly one code path.
@@ -63,7 +63,7 @@ The module split is not cosmetic: adding this logic to `claude-loop-commands.ts`
 | Check | Result |
 | --- | --- |
 | bun test --conditions production src/server/loop-wake-recovery.test.ts | 15 pass. Includes the RED-first case: an armed loop whose orchestrator turn failed re-arms exactly one auto_continue_accepted carrying the full loop prompt, plus loop_run_outcome {ok:false} |
-| bun test --conditions production src/server/claude-loop-commands.test.ts | 13 pass; module-surface test updated to pin disarmFailingLoop as exported and to drop the moved recoverArmedLoopWakes |
+| bun test --conditions production src/server/claude-loop-commands.test.ts | 13 pass; the module-surface export pin this ADR updated was retired on 2026-12-23, since a missing export fails the type check |
 | bun test --conditions production src/server/agent.turn-duration-metric.test.ts | 3 pass; the terminal-observer fake gains getAutoContinueEvents so the loop branch is exercised as a real no-op rather than an exception |
 | bun run test | 7299 pass / 2 skip / 0 fail across 550 files |
 | bun run typecheck && bun run lint && bun run lint:usestate | All clean (lint at --max-warnings=0) |

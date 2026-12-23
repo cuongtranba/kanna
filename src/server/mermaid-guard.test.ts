@@ -110,12 +110,6 @@ describe("createMermaidGuard", () => {
     expect(sent.map((s) => s.chatId)).toEqual(["c1", "c2"])
   })
 
-  test("stands aside when a user message is already queued", async () => {
-    const { sent, guard } = harness({ hasQueuedMessage: () => true })
-    await guard.check("c1", [fence(BROKEN)])
-    expect(sent).toEqual([])
-  })
-
   test("does nothing at all when disabled", async () => {
     const { sent, guard } = harness({ enabled: false })
     await guard.check("c1", [fence(BROKEN)])
@@ -126,10 +120,5 @@ describe("createMermaidGuard", () => {
     const { sent, guard } = harness({}, () => Promise.reject(new Error("boom")))
     await guard.check("c1", [fence(BROKEN)])
     expect(sent).toEqual([])
-  })
-
-  test("swallows an enqueue failure", async () => {
-    const { guard } = harness({ enqueueMessage: () => Promise.reject(new Error("boom")) })
-    await guard.check("c1", [fence(BROKEN)])
   })
 })

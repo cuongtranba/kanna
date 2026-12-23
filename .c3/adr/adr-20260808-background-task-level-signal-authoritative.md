@@ -1,6 +1,6 @@
 ---
 id: adr-20260808-background-task-level-signal-authoritative
-c3-seal: 35a153919537066f0f590f0a82c1165918af819445cc69122d930f4317afc724
+c3-seal: f3463ef45eae950bf0be4e87cf50b5d9a5da3ebe63e4fc8ee9bc7d5449a70d29
 title: background-task-level-signal-authoritative
 type: adr
 goal: |-
@@ -139,7 +139,7 @@ about healthy dev servers several times a day.
 | --- | --- |
 | bun test src/server/claude-session-lifecycle.test.ts | level-sourced pending stays true past a lapsed deadline; guard never expires; empty set is not resurrected; no-level-signal path unchanged — pass |
 | bun test src/server/claude-session-state-queries.test.ts | regression: a level-sourced session 32 min idle with a lapsed deadline fires no wake, no close, no abandonment (real hasPendingBackgroundTask wired, as production does); a non-level-sourced session still wakes — pass |
-| bun test src/server/claude-session-runner.test.ts | first snapshot promotes; flag survives an emptying snapshot; a launch tool_result alone does not promote — pass |
+| bun test src/server/claude-session-runner.test.ts | "the level-sourced flag survives an empty snapshot that clears the set" covers both promotion by a snapshot and survival of an emptying one; a launch tool_result alone does not promote — pass |
 | bun test src/server/agent.test.ts | coordinator integration: an SDK level-sourced task survives a sweep 2 h past idle with no <background-task-check> reaching the chat; the pre-existing launch-regex keep-alive/ladder test passes verbatim — pass |
 | Negative control | With the two backgroundTasksLevelSourced early-returns removed, 4 of the new tests fail (3 unit + 1 integration). The tests bind to the fix, not to incidental state. |
 | bun run test | full suite |

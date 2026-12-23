@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { existsSync, statSync, readFileSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 const REPO_ROOT = join(import.meta.dirname, "../..")
@@ -21,10 +22,21 @@ describe("gitleaks pre-commit hook", () => {
     expect(content).not.toContain("gitleaks protect")
   })
 
-  test("hook exits 0 when gitleaks and docker are absent (soft-fail path)", () => {
-    const content = readFileSync(HOOK_PATH, "utf-8")
-    expect(content).toContain("exit 0")
-    expect(content).toContain("gitleaks not installed")
+  test("a commit goes through with a notice when neither gitleaks nor docker is on PATH", () => {
+    const emptyPath = mkdtempSync(join(tmpdir(), "kanna-empty-path-"))
+    try {
+      const run = Bun.spawnSync(["/bin/sh", HOOK_PATH], {
+        cwd: REPO_ROOT,
+        env: { PATH: emptyPath, GIT_TERMINAL_PROMPT: "0" },
+        stdin: "ignore",
+        stdout: "pipe",
+        stderr: "pipe",
+      })
+      expect(run.stderr.toString()).toContain("gitleaks not installed")
+      expect(run.exitCode).toBe(0)
+    } finally {
+      rmSync(emptyPath, { recursive: true, force: true })
+    }
   })
 
   test("hook uses --no-banner and --redact flags", () => {
