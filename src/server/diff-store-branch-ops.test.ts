@@ -24,6 +24,10 @@ async function makeRepo(): Promise<string> {
   return dir
 }
 
+async function commitOf(repo: string, ref: string): Promise<string> {
+  return (await runGit(["rev-parse", "--verify", ref], repo)).stdout.trim()
+}
+
 function makeDeps(overrides: Partial<DiffStoreBranchOpsDeps> = {}): DiffStoreBranchOpsDeps {
   return {
     refreshSnapshot: async () => false,
@@ -105,17 +109,22 @@ describe("createBranch", () => {
     }
   }, 30_000)
 
-  test("creates branch from explicit base branch", async () => {
+  test("starts the branch at the explicit base branch instead of the default branch", async () => {
     const repo = await makeRepo()
+    await runGit(["switch", "-c", "feature/base"], repo)
+    await runGit(["commit", "--allow-empty", "-m", "base work"], repo)
+    await runGit(["switch", "main"], repo)
+
     const result = await createBranch(makeDeps(), {
       projectPath: repo,
-      name: "from-main",
-      baseBranchName: "main",
+      name: "from-base",
+      baseBranchName: "feature/base",
     })
-    expect(result.ok).toBe(true)
-    if (result.ok) {
-      expect(result.branchName).toBe("from-main")
-    }
+
+    expect(result).toMatchObject({ ok: true, branchName: "from-base" })
+    const baseCommit = await commitOf(repo, "feature/base")
+    expect(baseCommit).not.toBe(await commitOf(repo, "main"))
+    expect(await commitOf(repo, "from-base")).toBe(baseCommit)
   }, 30_000)
 })
 
@@ -302,10 +311,17 @@ describe("syncBranch", () => {
     }
   }, 30_000)
 
-  test("fetch returns failure when no remote configured", async () => {
+  test("fetch succeeds when no remote is configured", async () => {
     const repo = await makeRepo()
     const result = await syncBranch(makeDeps(), { projectPath: repo, action: "fetch" })
-    expect(result.action).toBe("fetch")
+    expect(result).toMatchObject({ ok: true, action: "fetch", branchName: "main" })
+  }, 30_000)
+
+  test("fetch reports failure when the remote cannot be reached", async () => {
+    const repo = await makeRepo()
+    await runGit(["remote", "add", "origin", path.join(repo, "missing-remote.git")], repo)
+    const result = await syncBranch(makeDeps(), { projectPath: repo, action: "fetch" })
+    expect(result).toMatchObject({ ok: false, action: "fetch", snapshotChanged: false })
   }, 30_000)
 
   test("publish returns failure when no remote configured", async () => {
