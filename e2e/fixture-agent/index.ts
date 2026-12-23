@@ -27,6 +27,7 @@ export interface FixtureAgentEntry {
   kind: string
   prompt?: string
   session?: string
+  cwd?: string
   tick?: number
   command?: string
   leaked?: string[]

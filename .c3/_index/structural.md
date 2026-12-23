@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:13c43ac182f5fa571ff3400a90946f9dff433bca190096a5111f57e718e2993c -->
+<!-- hash: sha256:06b3a3617cc29bc26274570a4e3c548fe7216081abbb41a28797b2c95dcc6deb -->
 
 ## c3-0 — Kanna (system)
 
@@ -152,7 +152,7 @@ files: src/server/read-models.test.ts, src/server/read-models.ts
 ## c3-208 — ws-router (component)
 container: c3-2 | context: c3-0
 refs: ref-colocated-bun-test, ref-cqrs-read-models, ref-ws-subscription, rule-colocated-bun-test
-files: src/server/chat-ops-diff.test.ts, src/server/chat-ops-diff.ts, src/server/live-block-throttle.test.ts, src/server/live-block-throttle.ts, src/server/project-kanna-files.adapter.test.ts, src/server/project-kanna-files.adapter.ts, src/server/project-start-guard.ts, src/server/ws-router-ack.ts, src/server/ws-router-agent-ctrl.ts, src/server/ws-router-broadcast.ts, src/server/ws-router-chat.ts, src/server/ws-router-chatgpt.test.ts, src/server/ws-router-chatgpt.ts, src/server/ws-router-command-results.test.ts, src/server/ws-router-coverage.test.ts, src/server/ws-router-defaults.ts, src/server/ws-router-diff.ts, src/server/ws-router-envelope.ts, src/server/ws-router-misc.ts, src/server/ws-router-plugins.test.ts, src/server/ws-router-plugins.ts, src/server/ws-router-project-files.test.ts, src/server/ws-router-project-files.ts, src/server/ws-router-project.ts, src/server/ws-router-settings.ts, src/server/ws-router-skills.ts, src/server/ws-router-utils.ts, src/server/ws-router.session-start.test.ts, src/server/ws-router.test.ts, src/server/ws-router.ts
+files: src/server/chat-ops-diff.test.ts, src/server/chat-ops-diff.ts, src/server/live-block-throttle.test.ts, src/server/live-block-throttle.ts, src/server/project-kanna-files.adapter.test.ts, src/server/project-kanna-files.adapter.ts, src/server/project-start-guard.ts, src/server/ws-router-ack.ts, src/server/ws-router-agent-ctrl.ts, src/server/ws-router-broadcast.ts, src/server/ws-router-chat.ts, src/server/ws-router-chatgpt.test.ts, src/server/ws-router-chatgpt.ts, src/server/ws-router-command-results.test.ts, src/server/ws-router-coverage.test.ts, src/server/ws-router-defaults.ts, src/server/ws-router-diff.ts, src/server/ws-router-envelope.ts, src/server/ws-router-misc.ts, src/server/ws-router-plugins.test.ts, src/server/ws-router-plugins.ts, src/server/ws-router-project-files.test.ts, src/server/ws-router-project-files.ts, src/server/ws-router-project-route.ts, src/server/ws-router-project.ts, src/server/ws-router-settings.ts, src/server/ws-router-skills.ts, src/server/ws-router-utils.ts, src/server/ws-router.session-start.test.ts, src/server/ws-router.test.ts, src/server/ws-router.ts
 
 ## c3-209 — process-utils (component)
 container: c3-2 | context: c3-0
@@ -178,7 +178,7 @@ files: src/server/provider-catalog.test.ts, src/server/provider-catalog.ts, src/
 ## c3-213 — quick-response (component)
 container: c3-2 | context: c3-0
 refs: ref-provider-adapter
-files: src/server/generate-commit-message.test.ts, src/server/generate-commit-message.ts, src/server/generate-title.ts, src/server/llm-provider.test.ts, src/server/llm-provider.ts, src/server/quick-response.test.ts, src/server/quick-response.ts, src/server/title-generation.live.test.ts
+files: src/server/generate-commit-message.test.ts, src/server/generate-commit-message.ts, src/server/generate-title.ts, src/server/llm-provider.test.ts, src/server/llm-provider.ts, src/server/project-relevance.ts, src/server/project-router-boot.ts, src/server/project-router.test.ts, src/server/project-router.ts, src/server/quick-response.test.ts, src/server/quick-response.ts, src/server/title-generation.live.test.ts
 
 ## c3-214 — discovery (component)
 container: c3-2 | context: c3-0
@@ -886,6 +886,7 @@ src/server/ws-router-plugins.test.ts → c3-208
 src/server/ws-router-plugins.ts → c3-208
 src/server/ws-router-project-files.test.ts → c3-208
 src/server/ws-router-project-files.ts → c3-208
+src/server/ws-router-project-route.ts → c3-208
 src/server/ws-router-project.ts → c3-208
 src/server/ws-router-settings.ts → c3-208
 src/server/ws-router-skills.ts → c3-208
@@ -1032,6 +1033,10 @@ src/server/generate-commit-message.ts → c3-213
 src/server/generate-title.ts → c3-213
 src/server/llm-provider.test.ts → c3-213
 src/server/llm-provider.ts → c3-213
+src/server/project-relevance.ts → c3-213
+src/server/project-router-boot.ts → c3-213
+src/server/project-router.test.ts → c3-213
+src/server/project-router.ts → c3-213
 src/server/quick-response.test.ts → c3-213
 src/server/quick-response.ts → c3-213
 src/server/title-generation.live.test.ts → c3-213

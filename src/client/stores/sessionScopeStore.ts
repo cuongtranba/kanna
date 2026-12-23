@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware"
 import { sessionStorageAdapter } from "#client/adapters/storage.adapter.ts"
 import { asJsonValue } from "#client/lib/asJsonValue.ts"
+import { omitKey } from "#client/lib/recordOps.ts"
 import { SESSION_FILTERS, SESSION_ORDERS, type SessionFilter, type SessionOrder } from "#client/lib/sessionIndex.ts"
 import { isJsonObject, nonEmptyStringField, numberField, stringField, type JsonObject, type JsonValue } from "#shared/json.ts"
 import type { StoragePort } from "#client/ports/storagePort.ts"
@@ -31,6 +32,7 @@ export interface ScopeView {
 
 export interface SentStart {
   readonly sendId: string
+  readonly projectId: string
   readonly text: string | null
   readonly revision: number
   readonly newestChatAt: number | null
@@ -38,13 +40,24 @@ export interface SentStart {
 
 export type UnconfirmedChoice = "keep" | "discard"
 
+export interface StartedSession {
+  readonly chatId: string
+  readonly projectId: string
+}
+
+export interface AutoStart {
+  readonly text: string
+  readonly otherProjectIds: readonly string[]
+}
+
 export interface StartDraft {
   readonly text: string
   readonly revision: number
   readonly error: string | null
-  readonly startedChatId: string | null
+  readonly started: StartedSession | null
   readonly pending: SentStart | null
   readonly unconfirmed: SentStart | null
+  readonly offeredProjectIds: readonly string[]
 }
 
 export type StartOutcome =
@@ -55,11 +68,13 @@ export type StartOutcome =
   | { readonly kind: "unknown" }
 
 export const DEFAULT_SCOPE_VIEW: ScopeView = { filter: "all", visibleLimit: SESSION_PAGE_SIZE, projectId: null, order: "newest", density: "comfortable" }
-export const EMPTY_START_DRAFT: StartDraft = { text: "", revision: 0, error: null, startedChatId: null, pending: null, unconfirmed: null }
+const NO_PROJECTS_OFFERED: readonly string[] = []
+export const EMPTY_START_DRAFT: StartDraft = { text: "", revision: 0, error: null, started: null, pending: null, unconfirmed: null, offeredProjectIds: NO_PROJECTS_OFFERED }
 
 interface SessionScopeState {
   views: Readonly<Record<string, ScopeView>>
   drafts: Readonly<Record<string, StartDraft>>
+  autoStarts: Readonly<Record<string, AutoStart>>
   startRequested: boolean
   composerFocusOwner: string | null
   draftsUnsaved: boolean
@@ -75,6 +90,9 @@ interface SessionScopeState {
   settleStart: (owner: string, sendId: string, outcome: StartOutcome) => void
   resolveUnconfirmed: (owner: string, sendId: string, choice: UnconfirmedChoice) => void
   forgetStarted: (owner: string) => void
+  offerProjects: (revision: number, projectIds: readonly string[], error: string | null) => void
+  noteAutoStart: (chatId: string, start: AutoStart) => void
+  takeBackAutoStart: (chatId: string) => void
   requestStart: () => void
   reset: () => void
 }
@@ -90,7 +108,8 @@ function settled(draft: StartDraft, sendId: string, outcome: StartOutcome): Star
   if (outcome.kind === "failed") return { ...draft, error: outcome.message, pending: null }
   if (outcome.kind === "unavailable") return { ...draft, error: null, pending: null }
   const text = draft.revision === sent.revision ? "" : draft.text
-  return { ...draft, text, error: null, startedChatId: outcome.kind === "started" ? outcome.chatId : null, pending: null }
+  const started = outcome.kind === "started" ? { chatId: outcome.chatId, projectId: sent.projectId } : null
+  return { ...draft, text, error: null, started, pending: null, offeredProjectIds: NO_PROJECTS_OFFERED }
 }
 
 function resolved(draft: StartDraft, sendId: string, choice: UnconfirmedChoice): StartDraft {
@@ -110,7 +129,7 @@ function restorableDrafts(drafts: Readonly<Record<string, StartDraft>>): Record<
   return Object.fromEntries(
     Object.entries(drafts)
       .filter(([, draft]) => holdsWork(draft))
-      .map(([owner, draft]) => [owner, { ...draft, error: null, startedChatId: null, pending: null, unconfirmed: draft.unconfirmed ?? draft.pending }]),
+      .map(([owner, draft]) => [owner, { ...draft, error: null, started: null, pending: null, unconfirmed: draft.unconfirmed ?? draft.pending, offeredProjectIds: NO_PROJECTS_OFFERED }]),
   )
 }
 
@@ -121,7 +140,8 @@ function storedSend(raw: JsonValue | undefined, owner: string, draftText: string
   const newestChatAt = numberField(raw, "newestChatAt") ?? null
   const text = stringField(raw, "text") ?? (revision === draftRevision ? draftText : null)
   const sendId = nonEmptyStringField(raw, "sendId") ?? `stored:${owner}:${revision}`
-  return { sendId, text, revision, newestChatAt }
+  const projectId = nonEmptyStringField(raw, "projectId") ?? owner
+  return { sendId, projectId, text, revision, newestChatAt }
 }
 
 function storedDraft(raw: JsonValue, owner: string): StartDraft | null {
@@ -130,7 +150,7 @@ function storedDraft(raw: JsonValue, owner: string): StartDraft | null {
   const revision = numberField(raw, "revision")
   if (text === undefined || revision === undefined) return null
   const unconfirmed = storedSend(raw.unconfirmed, owner, text, revision) ?? storedSend(raw.pending, owner, text, revision)
-  return { text, revision, error: null, startedChatId: null, pending: null, unconfirmed }
+  return { ...EMPTY_START_DRAFT, text, revision, unconfirmed }
 }
 
 function storedView(raw: JsonValue): ScopeView | null {
@@ -201,6 +221,7 @@ export const createSessionScopeStore = (storage: StoragePort = sessionStorageAda
   return {
     views: {},
     drafts: {},
+    autoStarts: {},
     startRequested: false,
     composerFocusOwner: null,
     draftsUnsaved: false,
@@ -213,7 +234,7 @@ export const createSessionScopeStore = (storage: StoragePort = sessionStorageAda
     editDraft: (owner, text) =>
       set((state) => {
         const current = draftOf(state.drafts, owner)
-        return { drafts: { ...state.drafts, [owner]: { ...current, text, revision: current.revision + 1, error: null, startedChatId: null } } }
+        return { drafts: { ...state.drafts, [owner]: { ...current, text, revision: current.revision + 1, error: null, started: null, offeredProjectIds: NO_PROJECTS_OFFERED } } }
       }),
     chooseProject: (scope, projectId) =>
       set((state) => {
@@ -226,8 +247,8 @@ export const createSessionScopeStore = (storage: StoragePort = sessionStorageAda
         const target = draftOf(state.drafts, projectId)
         const drafts = {
           ...state.drafts,
-          [projectId]: { ...target, text: loose.text, revision: target.revision + 1, error: null, startedChatId: null },
-          [UNASSIGNED_OWNER]: { ...loose, text: "", revision: loose.revision + 1 },
+          [projectId]: { ...target, text: loose.text, revision: target.revision + 1, error: null, started: null },
+          [UNASSIGNED_OWNER]: { ...loose, text: "", revision: loose.revision + 1, error: null, offeredProjectIds: NO_PROJECTS_OFFERED },
         }
         return { views, drafts, startRequested: false }
       }),
@@ -242,9 +263,29 @@ export const createSessionScopeStore = (storage: StoragePort = sessionStorageAda
     resolveUnconfirmed: (owner, sendId, choice) =>
       set((state) => ({ drafts: { ...state.drafts, [owner]: resolved(draftOf(state.drafts, owner), sendId, choice) } })),
     forgetStarted: (owner) =>
-      set((state) => ({ drafts: { ...state.drafts, [owner]: { ...draftOf(state.drafts, owner), startedChatId: null } } })),
+      set((state) => ({ drafts: { ...state.drafts, [owner]: { ...draftOf(state.drafts, owner), started: null } } })),
+    offerProjects: (revision, offeredProjectIds, error) =>
+      set((state) => {
+        const loose = draftOf(state.drafts, UNASSIGNED_OWNER)
+        if (loose.revision !== revision) return state
+        return { drafts: { ...state.drafts, [UNASSIGNED_OWNER]: { ...loose, offeredProjectIds, error } } }
+      }),
+    noteAutoStart: (chatId, start) => set((state) => ({ autoStarts: { ...state.autoStarts, [chatId]: start } })),
+    takeBackAutoStart: (chatId) =>
+      set((state) => {
+        const start = state.autoStarts[chatId]
+        if (start === undefined) return state
+        const loose = draftOf(state.drafts, UNASSIGNED_OWNER)
+        const text = loose.text.trim().length === 0 ? start.text : `${start.text}\n\n${loose.text}`
+        const home = state.views[HOME_SCOPE] ?? DEFAULT_SCOPE_VIEW
+        return {
+          autoStarts: omitKey(state.autoStarts, chatId),
+          views: { ...state.views, [HOME_SCOPE]: { ...home, projectId: null } },
+          drafts: { ...state.drafts, [UNASSIGNED_OWNER]: { ...loose, text, revision: loose.revision + 1, error: null, started: null, offeredProjectIds: start.otherProjectIds } },
+        }
+      }),
     requestStart: () => set({ startRequested: true }),
-    reset: () => set({ views: {}, drafts: {}, startRequested: false, composerFocusOwner: null }),
+    reset: () => set({ views: {}, drafts: {}, autoStarts: {}, startRequested: false, composerFocusOwner: null }),
   }
 }, {
   name: "session-scopes",

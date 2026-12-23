@@ -8,4 +8,8 @@ code:
   - src/server/llm-provider.ts
   - src/server/quick-response.test.ts
   - src/server/quick-response.ts
+  - src/server/project-relevance.ts
+  - src/server/project-router-boot.ts
+  - src/server/project-router.test.ts
+  - src/server/project-router.ts
   - src/server/title-generation.live.test.ts

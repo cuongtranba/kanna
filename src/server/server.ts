@@ -66,6 +66,7 @@ import { readPackageInventory } from "#server/package-inventory-io.adapter.ts"
 import type { UpdateInstallAttemptResult } from "#server/cli-runtime.ts"
 import { compareVersions } from "#server/cli-runtime.ts"
 import { createUpdateStrategy } from "#server/update-strategy.ts"
+import { startProjectRouter } from "#server/project-router-boot.ts"
 import { createWsRouter } from "#server/ws-router.ts"
 import type { SocketState } from "#server/ws-router-utils.ts"
 import { ScheduleManager } from "#server/auto-continue/schedule-manager.ts"
@@ -572,6 +573,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     sessionShare: sessionShareService,
     packageUpdateManager,
     genuiDatasets,
+    projectRouter: startProjectRouter(store, oauthPool),
     webhooks: webhooks.registry,
     inbox,
     mcpSources,

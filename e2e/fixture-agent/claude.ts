@@ -84,7 +84,7 @@ function promptText(content: unknown): string {
 function onUser(message: { message?: { content?: unknown }; uuid?: string }) {
   announce()
   const prompt = promptText(message.message?.content)
-  record({ kind: "prompt", prompt, session: sessionId })
+  record({ kind: "prompt", prompt, session: sessionId, cwd })
   emit({ type: "user", message: message.message, parent_tool_use_id: null, uuid: message.uuid ?? randomUUID(), session_id: sessionId, isReplay: true })
   if (held) return
   const scenario = scenarioFor(prompt)

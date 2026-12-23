@@ -14,6 +14,13 @@ export type ProjectPathEntry = z.output<typeof projectPathEntrySchema>
 
 export const projectListPathsResultSchema = z.object({ paths: z.array(projectPathEntrySchema) })
 
+export const projectRouteSchema = z.object({
+  sure: z.boolean().describe("True when the first project can be used without asking"),
+  projectIds: z.array(z.string()).describe("Most likely projects, best first"),
+})
+
+export type ProjectRoute = z.output<typeof projectRouteSchema>
+
 export const uploadDeleteResultSchema = z.object({ deleted: z.boolean() })
 
 export const projectDeleteResultSchema = z.object({

@@ -114,6 +114,7 @@ registry and the HTTP route inventory in step.
 | `chat.setDraftProtection` | Draft protection is state of one browser socket, so the command would protect nothing for a remote client |
 | `webhooks.*` (`create`, `update`, `delete`, `rotateSecret`) | A webhook secret is a credential that a hook accepts, so managing webhooks stays in the browser UI |
 | `project.setHarness` | It can lift the boundary that confines a project's agents, so only the local UI may change it. See [Project harness](/guides/user/harness-profile/) |
+| `project.route` | It finds the project for a message typed on Home without one. A remote client reads `list_projects` and names the project itself |
 
 The browser also makes a few plain HTTP requests. They are not commands, and
 their MCP counterpart is:

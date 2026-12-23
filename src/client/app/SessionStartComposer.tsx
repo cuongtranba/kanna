@@ -9,7 +9,8 @@ import { allProjectGroups } from "#shared/sidebar-data.ts"
 import { isAgentProvider, type SidebarChatRow, type SidebarData } from "#shared/types.ts"
 import { newSessionComposerId, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
-import { DEFAULT_SCOPE_VIEW, EMPTY_START_DRAFT, UNASSIGNED_OWNER, useSessionScopeStore, type SentStart, type StartOutcome, type UnconfirmedChoice } from "#client/stores/sessionScopeStore.ts"
+import { DEFAULT_SCOPE_VIEW, EMPTY_START_DRAFT, UNASSIGNED_OWNER, useSessionScopeStore, type SentStart, type StartDraft, type StartOutcome, type UnconfirmedChoice } from "#client/stores/sessionScopeStore.ts"
+import type { ProjectRoute } from "#shared/commands/results/project.ts"
 import { UNSAVED_DRAFT_NOTICE } from "#client/stores/chatInputStore.ts"
 import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
@@ -24,6 +25,7 @@ export interface SessionStartComposerProps {
   projects: readonly ProjectOption[]
   fixedProjectId?: string
   autoFocus?: boolean
+  onRoute?: (message: string) => Promise<ProjectRoute>
   onStart: (projectId: string, content: string) => Promise<string>
   onOpen: (projectId: string, chatId: string) => void
   onAddProject?: () => void
@@ -42,7 +44,7 @@ interface StartHint {
 
 function startHint(label: string | null, hasDraft: boolean, offline: boolean): StartHint {
   if (offline) return { lead: "Kanna is reconnecting. Your text stays here.", subject: null, tail: null }
-  if (label === null) return { lead: "Choose a project. Kanna never picks one for you.", subject: null, tail: null }
+  if (label === null) return { lead: hasDraft ? "Kanna finds the project and starts there." : "Type a message and Kanna finds its project, or choose one.", subject: null, tail: null }
   return hasDraft
     ? { lead: "Starts in", subject: label, tail: "and sends this message." }
     : { lead: "Empty session in", subject: `${label}.`, tail: "Nothing runs until you send." }
@@ -112,22 +114,22 @@ function newestChatAt(projectId: string): number | null {
 
 const CANDIDATE_ID_LENGTH = 8
 
-function sessionsStartedSince(sidebarData: SidebarData, projectId: string, sent: SentStart): SidebarChatRow[] {
+function sessionsStartedSince(sidebarData: SidebarData, sent: SentStart): SidebarChatRow[] {
   const after = sent.newestChatAt
-  return projectChats(sidebarData, projectId)
+  return projectChats(sidebarData, sent.projectId)
     .filter((chat) => after === null || chat._creationTime > after)
     .sort((left, right) => right._creationTime - left._creationTime)
 }
 
-function useSessionsStartedSince(projectId: string | null, sent: SentStart | null): SidebarChatRow[] {
+function useSessionsStartedSince(sent: SentStart | null): SidebarChatRow[] {
   const sidebarData = useKannaStateStore((state) => state.sidebarData)
-  return useMemo(() => (projectId === null || sent === null ? [] : sessionsStartedSince(sidebarData, projectId, sent)), [projectId, sent, sidebarData])
+  return useMemo(() => (sent === null ? [] : sessionsStartedSince(sidebarData, sent)), [sent, sidebarData])
 }
 
-function stillOffered(owner: string, sendId: string, chatId: string): boolean {
+function stillOffered(owner: string, sendId: string, chatId: string): string | null {
   const sent = useSessionScopeStore.getState().drafts[owner]?.unconfirmed ?? null
-  if (sent === null || sent.sendId !== sendId) return false
-  return sessionsStartedSince(useKannaStateStore.getState().sidebarData, owner, sent).some((chat) => chat.chatId === chatId)
+  if (sent === null || sent.sendId !== sendId) return null
+  return sessionsStartedSince(useKannaStateStore.getState().sidebarData, sent).some((chat) => chat.chatId === chatId) ? sent.projectId : null
 }
 
 function candidateTags(candidates: readonly SidebarChatRow[]): ReadonlyMap<string, string> {
@@ -202,9 +204,47 @@ function UnconfirmedStart({ id, label, sent, fieldText, candidates, onOpen, onRe
   )
 }
 
-function startFailure(error: Error): StartOutcome {
+interface StartTarget {
+  projectId: string
+  otherProjectIds: readonly string[]
+}
+
+const NO_USABLE_PROJECT = "Kanna found no project folder it can use. Choose a project, or add one."
+
+interface ProjectChoicesProps {
+  projects: readonly ProjectOption[]
+  disabled: boolean
+  onChoose: (projectId: string) => void
+}
+
+function ProjectChoices({ projects, disabled, onChoose }: ProjectChoicesProps) {
+  const headingId = useId()
+  return (
+    <div role="group" aria-labelledby={headingId} className="mt-2 px-1.5 text-sm">
+      <p id={headingId} role="status" className="text-foreground">Which project is this for?</p>
+      <ul className="mt-1 flex flex-col gap-[5px]">
+        {projects.map((project) => (
+          <li key={project.projectId} className="min-w-0">
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onChoose(project.projectId)}
+              className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-[9px] bg-secondary px-[9px] py-[7px] text-left text-footer-text transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none md:min-h-0"
+            >
+              <span className="max-w-[60%] shrink-0 truncate font-medium text-foreground">{project.label}</span>
+              <span className="min-w-0 truncate text-xs text-muted-foreground">{project.displayPath}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-xs text-muted-foreground">One click starts the session there. For another project, use the project picker.</p>
+    </div>
+  )
+}
+
+function startFailure(error: Error, projectShown: boolean): StartOutcome {
   if (isCommandOutcomeUnknown(error)) return { kind: "unknown" }
-  if (isProjectFolderUnavailable(error)) return { kind: "unavailable" }
+  if (projectShown && isProjectFolderUnavailable(error)) return { kind: "unavailable" }
   return { kind: "failed", message: error.message }
 }
 
@@ -222,7 +262,7 @@ function useIntentGeneration(owner: string) {
   return generation
 }
 
-export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocus = false, onStart, onOpen, onAddProject, offline = false }: SessionStartComposerProps) {
+export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocus = false, onRoute, onStart, onOpen, onAddProject, offline = false }: SessionStartComposerProps) {
   const view = useSessionScopeStore((state) => state.views[scope] ?? DEFAULT_SCOPE_VIEW)
   const projectId = fixedProjectId ?? view.projectId
   const chosen = projects.find((project) => project.projectId === projectId) ?? null
@@ -235,11 +275,15 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   const pending = usePendingAction(startSessionKey(owner))
   const draftsUnsaved = useSessionScopeStore((state) => state.draftsUnsaved)
   const resolveUnconfirmed = useSessionScopeStore((state) => state.resolveUnconfirmed)
-  const startedSince = useSessionsStartedSince(projectId, draft.unconfirmed)
+  const startedSince = useSessionsStartedSince(draft.unconfirmed)
   const unconfirmedId = useId()
   const generationRef = useIntentGeneration(owner)
   const hasDraft = draft.text.trim().length > 0
-  const hint = notice === null ? startHint(chosen?.label ?? null, hasDraft, offline) : null
+  const automatic = projectId === null && onRoute !== undefined
+  const offered = draft.offeredProjectIds.flatMap((id) => projects.find((project) => project.projectId === id) ?? [])
+  const labelOf = (id: string) => projects.find((project) => project.projectId === id)?.label ?? "a hidden project"
+  const finding = automatic && pending && draft.pending === null
+  const hint = notice === null && offered.length === 0 ? startHint(chosen?.label ?? null, hasDraft, offline) : null
   const hintId = useId()
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   const focusRequested = useSessionScopeStore((state) => fixedProjectId !== undefined && state.composerFocusOwner === fixedProjectId)
@@ -251,36 +295,66 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
     settleComposerFocus(fixedProjectId)
   }, [focusRequested, fixedProjectId, settleComposerFocus])
 
-  const submit = () => {
-    if (!chosen || offline) return
-    const target = chosen.projectId
-    const submittedGeneration = generationRef.current
-    runPendingAction(startSessionKey(target), async () => {
-      const store = useSessionScopeStore.getState()
-      const submitted = store.drafts[target] ?? EMPTY_START_DRAFT
-      const sendId = generateUUID()
-      if (!store.markSent(target, { sendId, revision: submitted.revision, newestChatAt: newestChatAt(target) })) return
-      try {
-        const chatId = await onStart(target, submitted.text.trim())
-        const current = useSessionScopeStore.getState().drafts[target] ?? EMPTY_START_DRAFT
-        const stillWanted = generationRef.current === submittedGeneration && current.revision === submitted.revision
-        if (!stillWanted) {
-          store.settleStart(target, sendId, { kind: "started", chatId })
-          return
-        }
-        store.settleStart(target, sendId, { kind: "opened" })
-        onOpen(target, chatId)
-      } catch (failure) {
-        const error = toError(failure)
-        store.settleStart(target, sendId, startFailure(error))
+  const start = async ({ projectId: target, otherProjectIds }: StartTarget, submitted: StartDraft, submittedGeneration: number) => {
+    const store = useSessionScopeStore.getState()
+    const sendId = generateUUID()
+    if (!store.markSent(owner, { sendId, projectId: target, revision: submitted.revision, newestChatAt: newestChatAt(target) })) return
+    try {
+      const text = submitted.text.trim()
+      const chatId = await onStart(target, text)
+      if (otherProjectIds.length > 0) store.noteAutoStart(chatId, { text, otherProjectIds })
+      const current = useSessionScopeStore.getState().drafts[owner] ?? EMPTY_START_DRAFT
+      const stillWanted = generationRef.current === submittedGeneration && current.revision === submitted.revision
+      if (!stillWanted) {
+        store.settleStart(owner, sendId, { kind: "started", chatId })
+        return
       }
+      store.settleStart(owner, sendId, { kind: "opened" })
+      onOpen(target, chatId)
+    } catch (failure) {
+      store.settleStart(owner, sendId, startFailure(toError(failure), projectId !== null))
+    }
+  }
+
+  const findProject = async ({ text, revision }: StartDraft): Promise<StartTarget | null> => {
+    if (onRoute === undefined) return null
+    const { offerProjects } = useSessionScopeStore.getState()
+    try {
+      const route = await onRoute(text.trim())
+      const { drafts, views } = useSessionScopeStore.getState()
+      const stillAutomatic = (views[scope]?.projectId ?? null) === null && drafts[owner]?.revision === revision
+      if (!stillAutomatic) return null
+      const [best, ...otherProjectIds] = route.projectIds
+      if (route.sure && best !== undefined) return { projectId: best, otherProjectIds }
+      offerProjects(revision, route.projectIds, best === undefined ? NO_USABLE_PROJECT : null)
+    } catch (failure) {
+      offerProjects(revision, [], `Kanna could not look for the project: ${toError(failure).message}`)
+    }
+    return null
+  }
+
+  const launch = (targetFor: (submitted: StartDraft) => Promise<StartTarget | null>) => {
+    if (offline) return
+    const submittedGeneration = generationRef.current
+    runPendingAction(startSessionKey(owner), async () => {
+      const submitted = useSessionScopeStore.getState().drafts[owner] ?? EMPTY_START_DRAFT
+      if (submitted.unconfirmed !== null) return
+      const target = await targetFor(submitted)
+      if (target !== null) await start(target, submitted, submittedGeneration)
     })
   }
 
+  const startIn = (target: string) => launch(async () => ({ projectId: target, otherProjectIds: [] }))
+
+  const submit = () => {
+    if (chosen) startIn(chosen.projectId)
+    else if (automatic && hasDraft) launch(findProject)
+  }
+
   const openStarted = () => {
-    if (!chosen || draft.startedChatId === null) return
-    useSessionScopeStore.getState().forgetStarted(chosen.projectId)
-    onOpen(chosen.projectId, draft.startedChatId)
+    if (draft.started === null) return
+    useSessionScopeStore.getState().forgetStarted(owner)
+    onOpen(draft.started.projectId, draft.started.chatId)
   }
 
   const handleBlur = (event: FocusEvent<HTMLElement>) => {
@@ -298,7 +372,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
 
   const startLabel = hasDraft ? "Start and send" : "Create empty session"
   const hintDescription = hint ? hintId : undefined
-  const startDescription = draft.unconfirmed && chosen ? unconfirmedId : hintDescription
+  const startDescription = draft.unconfirmed ? unconfirmedId : hintDescription
 
   return (
     <section aria-label="Start a session" onBlur={handleBlur} className="relative">
@@ -307,7 +381,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
           ref={fieldRef}
           aria-label="What should the session do?"
           placeholder="What would you like to work on?"
-          autoFocus={autoFocus && chosen !== null}
+          autoFocus={autoFocus}
           value={draft.text}
           onChange={(event) => editDraft(owner, event.target.value)}
           onKeyDown={handleKeyDown}
@@ -326,12 +400,11 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
               <WorkspaceIcon name="folder" className="max-roomy:hidden" />
               <select
                 aria-label="Project for the new session"
-                autoFocus={autoFocus && chosen === null}
                 value={projectId ?? ""}
                 onChange={(event) => chooseProject(scope, event.target.value === "" ? null : event.target.value)}
                 className={PROJECT_SELECT}
               >
-                {projectId === null ? <option value="">Choose a project</option> : null}
+                <option value="">Auto</option>
                 {unlisted ? <option value={projectId}>Hidden project</option> : null}
                 {projects.map((project) => (
                   <option key={project.projectId} value={project.projectId}>{project.folderMissing ? `${project.label} (folder missing)` : project.label}</option>
@@ -347,7 +420,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
           <AgentPicker projectId={projectId} />
           <button
             type="button"
-            disabled={!chosen || offline || pending || draft.unconfirmed !== null}
+            disabled={!(chosen || (automatic && hasDraft)) || offline || pending || draft.unconfirmed !== null}
             aria-busy={pending || undefined}
             aria-describedby={startDescription}
             onClick={submit}
@@ -358,31 +431,34 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
           </button>
         </div>
       </div>
-      {chosen && draft.unconfirmed ? (
+      {draft.unconfirmed && !unlisted ? (
         <UnconfirmedStart
           id={unconfirmedId}
-          label={chosen.label}
+          label={labelOf(draft.unconfirmed.projectId)}
           sent={draft.unconfirmed}
           fieldText={draft.text}
           candidates={startedSince}
           onOpen={(sendId, chatId) => {
-            if (stillOffered(chosen.projectId, sendId, chatId)) onOpen(chosen.projectId, chatId)
+            const target = stillOffered(owner, sendId, chatId)
+            if (target !== null) onOpen(target, chatId)
           }}
-          onResolve={(sendId, choice) => resolveUnconfirmed(chosen.projectId, sendId, choice)}
+          onResolve={(sendId, choice) => resolveUnconfirmed(owner, sendId, choice)}
         />
       ) : null}
       {draftsUnsaved && (hasDraft || draft.unconfirmed !== null) ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">{UNSAVED_DRAFT_NOTICE}</p> : null}
       {notice ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">{notice}</p> : null}
       {draft.error ? <p role="alert" className="mt-2 break-words px-1.5 text-xs text-destructive-text">{draft.error}{hasDraft ? " Your text is still here." : ""}</p> : null}
-      {chosen && draft.startedChatId ? (
+      {draft.started && !unlisted ? (
         <p role="status" className="mt-2 flex flex-wrap items-center gap-x-2 px-1.5 text-xs text-muted-foreground">
-          <span className="min-w-0 break-words">A session started in {chosen.label} while you were elsewhere.</span>
+          <span className="min-w-0 break-words">A session started in {labelOf(draft.started.projectId)} while you were elsewhere.</span>
           <button type="button" className="shrink-0 rounded-sm font-medium text-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-brand" onClick={openStarted}>Open session</button>
         </p>
       ) : null}
+      {offered.length > 0 && draft.unconfirmed === null ? <ProjectChoices projects={offered} disabled={pending || offline} onChoose={startIn} /> : null}
+      {finding ? <p role="status" className="sr-only">Finding the project for this message</p> : null}
       {hint ? (
         <p id={hintId} className="pointer-events-none absolute inset-x-0 top-full mt-1 flex gap-x-1 overflow-hidden whitespace-nowrap px-1.5 text-xs leading-4 text-muted-foreground">
-          <span className="min-w-0 truncate">{hint.lead}</span>
+          <span className="min-w-0 truncate">{finding ? "Finding the project for this message…" : hint.lead}</span>
           {hint.subject === null ? null : <>{" "}<span className="min-w-0 shrink-[100] truncate">{hint.subject}</span></>}
           {hint.tail === null ? null : <>{" "}<span className="min-w-0 truncate">{hint.tail}</span></>}
         </p>
