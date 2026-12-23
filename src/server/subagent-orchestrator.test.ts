@@ -465,18 +465,29 @@ describe("SubagentOrchestrator", () => {
     expect(run.subagentName).toBe("alpha")
   })
 
-  test("provider chunks become subagent_message_delta events in order", async () => {
-    const alpha = makeSubagent({ id: "sa-a", name: "alpha" })
-    const h = await setupHarness({ subagents: [alpha] })
-    h.programs.set("sa-a", { authReady: true, chunks: ["Hello ", "world", "!"], reply: "Hello world!" })
-    await h.orchestrator.runMentionsForUserMessage({
+  test("a running subagent's text grows chunk by chunk before it finishes", async () => {
+    const h = await setupHarness({ subagents: [makeSubagent({ id: "sa-a", name: "alpha" })] })
+    let finish!: (result: { text: string }) => void
+    const finished = new Promise<{ text: string }>((resolve) => { finish = resolve })
+    h.mockProviderRun({
+      authReady: async () => true,
+      start: async (onChunk) => {
+        for (const chunk of ["Hello ", "world", "!"]) onChunk(chunk)
+        return finished
+      },
+    })
+    const runPromise = h.orchestrator.runMentionsForUserMessage({
       chatId: h.chatId,
       userMessageId: h.userMessageId,
       mentions: [{ kind: "subagent", subagentId: "sa-a", raw: "@agent/alpha" }],
     })
-    const run = Object.values(h.store.getSubagentRuns(h.chatId))[0]
-    expect(run.status).toBe("completed")
-    expect(run.finalText).toBe("Hello world!")
+    const run = () => Object.values(h.store.getSubagentRuns(h.chatId))[0]
+
+    await waitFor(() => run()?.finalText === "Hello world!", 5_000, "the streamed text while the run is held")
+    expect(run()?.status).toBe("running")
+
+    finish({ text: "Hello world!" })
+    await runPromise
   })
 
   test("non-text TranscriptEntry from provider is persisted via subagent_entry_appended", async () => {
@@ -669,59 +680,34 @@ describe("SubagentOrchestrator", () => {
     expect(run.finalText).toBe("done after pause")
   }, 10_000)
 
-  test("reset() while paused is a no-op: residual window survives resume instead of re-arming full", async () => {
+  test("a run whose tool question was answered is held to the stall limit again", async () => {
     const harness = await setupHarness({
       subagents: [makeSubagent({ id: "sa-1", name: "alpha" })],
-      runTimeoutMs: 3_600,
+      runTimeoutMs: 300,
     })
-
     let startResolve!: (result: { text: string }) => void
     const startDeferred = new Promise<{ text: string }>((resolve) => { startResolve = resolve })
-
-    let capturedRunId: string | null = null
-    const origAppendSubagentEvent = harness.store.appendSubagentEvent.bind(harness.store)
-    harness.store.appendSubagentEvent = async (event) => {
-      if (event.type === "subagent_run_started") {
-        capturedRunId = event.runId
-      }
-      return origAppendSubagentEvent(event)
-    }
-
-    let capturedOnChunk: ((text: string) => void) | null = null
+    let providerStarted = false
     harness.mockProviderRun({
-      async start(onChunk) {
-        capturedOnChunk = onChunk
+      async start() {
+        providerStarted = true
         return startDeferred
       },
       async authReady() { return true },
     })
-
     const runPromise = harness.orchestrator.runMentionsForUserMessage({
       chatId: harness.chatId,
       userMessageId: harness.userMessageId,
       mentions: [{ kind: "subagent", subagentId: "sa-1", raw: "@agent/alpha" }],
     })
+    const run = () => Object.values(harness.store.getSubagentRuns(harness.chatId))[0]
 
-    await new Promise((r) => setTimeout(r, 10))
-    expect(capturedRunId).not.toBeNull()
-    expect(capturedOnChunk).not.toBeNull()
+    await waitFor(() => providerStarted, 5_000, "the provider run to start")
+    harness.orchestrator.notifySubagentToolPending(run().runId)
+    harness.orchestrator.notifySubagentToolResolved(run().runId)
 
-    await new Promise((r) => setTimeout(r, 2_000))
-    harness.orchestrator.notifySubagentToolPending(capturedRunId!)
-
-    capturedOnChunk!("chunk-during-pause")
-
-    await new Promise((r) => setTimeout(r, 400))
-    harness.orchestrator.notifySubagentToolResolved(capturedRunId!)
-
-    const deadline = Date.now() + 20_000
-    let run = Object.values(harness.store.getSubagentRuns(harness.chatId))[0]
-    while (run.status !== "failed" && Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 50))
-      run = Object.values(harness.store.getSubagentRuns(harness.chatId))[0]
-    }
-    expect(run.status).toBe("failed")
-    expect(run.error?.code).toBe("TIMEOUT")
+    await waitFor(() => run().status === "failed", 5_000, "the stalled run to time out")
+    expect(run().error?.code).toBe("TIMEOUT")
 
     startResolve({ text: "late" })
     await runPromise
@@ -1064,7 +1050,7 @@ describe("SubagentOrchestrator", () => {
     expect(abortedRef.value).toBe(true)
   }, 5_000)
 
-  test("cancelRun cascades through a 2-level chain (A → B → C)", async () => {
+  test("cancelling the first run of a chain also cancels the grandchild run that is still working (A → B → C)", async () => {
     const alpha = makeSubagent({ id: "sa-a", name: "alpha" })
     const beta = makeSubagent({ id: "sa-b", name: "beta" })
     const gamma = makeSubagent({ id: "sa-c", name: "gamma" })
@@ -1075,7 +1061,7 @@ describe("SubagentOrchestrator", () => {
     })
 
     h.programReply("sa-a", "delegate to @agent/beta")
-    h.holdReply("sa-b")
+    h.programReply("sa-b", "delegate to @agent/gamma")
     h.holdReply("sa-c")
 
     const runPromise = h.orchestrator.runMentionsForUserMessage({
@@ -1083,38 +1069,14 @@ describe("SubagentOrchestrator", () => {
       userMessageId: "u1",
       mentions: [{ kind: "subagent", subagentId: "sa-a", raw: "@agent/alpha" }],
     })
+    const runNamed = (name: string) =>
+      Object.values(h.store.getSubagentRuns(h.chatId)).find((run) => run.subagentName === name)
 
-    const betaStartDeadline = Date.now() + 5000
-    while (Date.now() < betaStartDeadline) {
-      await new Promise((r) => setTimeout(r, 20))
-      const runs = Object.values(h.store.getSubagentRuns(h.chatId))
-      if (runs.some((r) => r.subagentName === "beta" && r.status === "running")) break
-    }
-    const runs = h.store.getSubagentRuns(h.chatId)
-    const betaRun = Object.values(runs).find((r) => r.subagentName === "beta")
-    expect(betaRun).toBeDefined()
+    await waitFor(() => h.pendingHolds.has("sa-c"), 5_000, "gamma to start working")
+    h.orchestrator.cancelRun(h.chatId, runNamed("alpha")!.runId)
 
-    h.resolveReply("sa-b", "delegate to @agent/gamma")
-
-    const gammaStartDeadline = Date.now() + 5000
-    while (Date.now() < gammaStartDeadline) {
-      await new Promise((r) => setTimeout(r, 20))
-      const currentRuns = Object.values(h.store.getSubagentRuns(h.chatId))
-      if (currentRuns.some((r) => r.subagentName === "gamma" && r.status === "running")) break
-    }
-    const gammaRun = Object.values(h.store.getSubagentRuns(h.chatId)).find((r) => r.subagentName === "gamma")
-    expect(gammaRun).toBeDefined()
-
-    h.orchestrator.cancelRun(h.chatId, gammaRun!.runId)
-
-    const cancelDeadline = Date.now() + 5000
-    while (Date.now() < cancelDeadline) {
-      await new Promise((r) => setTimeout(r, 20))
-      const g = h.store.getSubagentRuns(h.chatId)[gammaRun!.runId]
-      if (g && g.status === "failed") break
-    }
-    const finalGamma = h.store.getSubagentRuns(h.chatId)[gammaRun!.runId]
-    expect(finalGamma?.error?.code).toBe("USER_CANCELLED")
+    await waitFor(() => runNamed("gamma")?.status === "failed", 5_000, "gamma to be cancelled")
+    expect(runNamed("gamma")?.error?.code).toBe("USER_CANCELLED")
 
     await runPromise
   }, 30_000)

@@ -20,6 +20,7 @@ export interface AgentRuntimeConfig {
   cronRepairEnabled: boolean
   cronConfirmEnabled: boolean
   mermaidGuardEnabled: boolean
+  proactiveCompactEnabled: boolean
   subagentMaxLive: number | undefined
   subagentIdleTimeoutMs: number | undefined
   subagentRunTimeoutMs: number | undefined
@@ -43,6 +44,7 @@ export function resolveAgentRuntimeConfig(env: RuntimeEnv): AgentRuntimeConfig {
     cronRepairEnabled: env.KANNA_CRON_REPAIR !== "disabled",
     cronConfirmEnabled: env.KANNA_CRON_CONFIRM !== "disabled",
     mermaidGuardEnabled: env.KANNA_MERMAID_GUARD !== "disabled",
+    proactiveCompactEnabled: env.KANNA_PROACTIVE_COMPACT === "enabled",
     subagentMaxLive: unsetWhenZero(env.KANNA_SUBAGENT_MAX_LIVE),
     subagentIdleTimeoutMs: unsetWhenZero(env.KANNA_SUBAGENT_IDLE_TIMEOUT_MS),
     subagentRunTimeoutMs: unsetWhenZero(env.KANNA_SUBAGENT_RUN_TIMEOUT_MS),

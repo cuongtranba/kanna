@@ -21,6 +21,12 @@ describe("encodeCwd", () => {
   test("root path", () => {
     expect(encodeCwd("/")).toBe("-")
   })
+  test("a path over 200 characters gets the folder name Claude Code 2.1.354 created for it", () => {
+    const cwd = "/private/tmp/kanna-long-path/monorepo.worktrees/feature_a-very-long-branch-name-that-describes-the-whole-change/packages/internal-tools/generated-clients/typescript/customer_accounts-and-billing.v2/integration-fixtures/recorded-sessions/project"
+    expect(encodeCwd(cwd, (p) => p)).toBe(
+      "-private-tmp-kanna-long-path-monorepo-worktrees-feature-a-very-long-branch-name-that-describes-the-whole-change-packages-internal-tools-generated-clients-typescript-customer-accounts-and-billing-v2-in-j8gj49",
+    )
+  })
 })
 
 describe("encodeCwd realpath + dot replacement", () => {
