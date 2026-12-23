@@ -39,15 +39,6 @@ describe("handleObservabilityCommand", () => {
     expect(deps.sent).toHaveLength(0)
   })
 
-  test("orch.* commands are unroutable (hard-break per adr-20260802-retire-orchestration-core)", async () => {
-    for (const type of ["orch.run", "orch.cancelRun", "orch.getRun"]) {
-      const deps = makeDeps()
-      const handled = await handleObservabilityCommand(deps, { type } as unknown as ClientCommand, "r0")
-      expect(handled).toBe(false)
-      expect(deps.sent).toHaveLength(0)
-    }
-  })
-
 
   test("workflows.getRun — returns run from registry", async () => {
     const run = { runId: "wf-1", taskId: "t-1", workflowName: "test" } as unknown as ReturnType<

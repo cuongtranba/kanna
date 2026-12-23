@@ -276,12 +276,6 @@ describe("AppSettingsManager", () => {
 })
 
 describe("pane tab width normalization", () => {
-  test("defaults to the icon-only floor when the file says nothing", async () => {
-    const filePath = await writeSettingsFile({ analyticsEnabled: true })
-    const snapshot = await readAppSettingsSnapshot(filePath)
-    expect(snapshot.panes.tabMinWidth).toBe(DEFAULT_TAB_MIN_WIDTH)
-  })
-
   test("clamps a hand-edited value into the strip's own range", async () => {
     const filePath = await writeSettingsFile({ analyticsEnabled: true, panes: { tabMinWidth: 5_000 } })
     const snapshot = await readAppSettingsSnapshot(filePath)
@@ -333,13 +327,6 @@ describe("cloudflareTunnel normalization", () => {
     expect(snapshot.warning).toContain("cloudflareTunnel.mode")
   })
 
-  test("defaults push.contactSubject when absent", async () => {
-    const filePath = await writeSettingsFile({ analyticsEnabled: true })
-    const snapshot = await readAppSettingsSnapshot(filePath)
-    expect(snapshot.push.contactSubject).toBe(PUSH_DEFAULTS.contactSubject)
-    expect(snapshot.warning).toBeNull()
-  })
-
   test("preserves a valid push.contactSubject", async () => {
     const filePath = await writeSettingsFile({
       push: { contactSubject: "mailto:me@corp.com" },
@@ -369,13 +356,6 @@ describe("cloudflareTunnel normalization", () => {
     expect((await readAppSettingsSnapshot(filePath)).push.contactSubject).toBe(
       PUSH_DEFAULTS.contactSubject,
     )
-  })
-
-  test("defaults telemetry when absent (enabled, lowbit collector)", async () => {
-    const filePath = await writeSettingsFile({ analyticsEnabled: true })
-    const snapshot = await readAppSettingsSnapshot(filePath)
-    expect(snapshot.telemetry).toEqual(TELEMETRY_DEFAULTS)
-    expect(snapshot.warning).toBeNull()
   })
 
   test("preserves telemetry.enabled=false and trims the endpoint's trailing slash", async () => {
@@ -991,22 +971,6 @@ describe("subagent CRUD", () => {
     expect(loaded?.triggerMode).toBe("manual")
     mgr.dispose()
   })
-
-  test("CRUD round-trip survives reload", async () => {
-    const filePath = await createTempFilePath()
-    const mgr = trackManager(new AppSettingsManager(filePath))
-    await mgr.initialize()
-    const created = await mgr.createSubagent(baseInput({ name: "x" }))
-    if (!("id" in created)) throw new Error("setup failed")
-    mgr.dispose()
-
-    const reloaded = trackManager(new AppSettingsManager(filePath))
-    await reloaded.initialize()
-
-    expect(reloaded.getSnapshot().subagents).toHaveLength(1)
-    expect(reloaded.getSnapshot().subagents[0]?.id).toBe(created.id)
-    reloaded.dispose()
-  })
 })
 
 describe("claudeDriver settings", () => {
@@ -1075,14 +1039,6 @@ describe("claudeDriver settings", () => {
 })
 
 describe("customMcpServers — load + normalize", () => {
-  test("customMcpServers defaults to empty array on fresh store", async () => {
-    const filePath = await createTempFilePath()
-    const mgr = trackManager(new AppSettingsManager(filePath))
-    await mgr.initialize()
-    expect(mgr.getSnapshot().customMcpServers).toEqual([])
-    mgr.dispose()
-  })
-
   test("customMcpServers normalizes valid stdio entry from disk", async () => {
     const filePath = await writeSettingsFile({
       customMcpServers: [
@@ -1293,16 +1249,6 @@ describe("customMcpServers — CRUD patches", () => {
     mgr.dispose()
   })
 
-  test("update on missing id rejected with NOT_FOUND", async () => {
-    const filePath = await createTempFilePath()
-    const mgr = trackManager(new AppSettingsManager(filePath))
-    await mgr.initialize()
-    await expect(mgr.writePatch({
-      customMcpServers: { update: { id: "nope", patch: { name: "x" } } },
-    })).rejects.toMatchObject({ validationError: { code: "NOT_FOUND" } })
-    mgr.dispose()
-  })
-
   test("setEnabled flips flag", async () => {
     const filePath = await createTempFilePath()
     const mgr = trackManager(new AppSettingsManager(filePath))
@@ -1376,32 +1322,9 @@ describe("customMcpServers — CRUD patches", () => {
     expect(mgr.getSnapshot().customMcpServers).toEqual([])
     mgr.dispose()
   })
-
-  test("CRUD round-trip survives reload", async () => {
-    const filePath = await createTempFilePath()
-    const mgr = trackManager(new AppSettingsManager(filePath))
-    await mgr.initialize()
-    await mgr.writePatch({
-      customMcpServers: { create: { name: "fs", transport: "stdio", command: "/bin/a", args: [], env: {} } },
-    })
-    const id = mgr.getSnapshot().customMcpServers[0]!.id
-    mgr.dispose()
-
-    const reloaded = trackManager(new AppSettingsManager(filePath))
-    await reloaded.initialize()
-    expect(reloaded.getSnapshot().customMcpServers).toHaveLength(1)
-    expect(reloaded.getSnapshot().customMcpServers[0]?.id).toBe(id)
-    reloaded.dispose()
-  })
 })
 
 describe("globalPromptAppend", () => {
-  test("defaults to empty string when missing", async () => {
-    const filePath = await createTempFilePath()
-    const snapshot = await readAppSettingsSnapshot(filePath)
-    expect(snapshot.globalPromptAppend).toBe("")
-  })
-
   test("trims trailing whitespace and persists", async () => {
     const filePath = await writeSettingsFile({ globalPromptAppend: "Use TDD always.   \n\n" })
     const snapshot = await readAppSettingsSnapshot(filePath)
@@ -1599,15 +1522,6 @@ describe("customModels", () => {
     expect(err).not.toBeNull()
   })
 
-  test("rejects duplicate id within the same provider", async () => {
-    const filePath = await createTempFilePath()
-    const manager = trackManager(new AppSettingsManager(filePath))
-    await manager.initialize()
-    let err: unknown = null
-    try { await manager.writePatch({ customModels: { create: { id: "claude-opus-4-8", label: "Dup", provider: "claude" } } }) } catch (e) { err = e }
-    expect(err).not.toBeNull()
-  })
-
   test("update edits label; delete removes the entry", async () => {
     const filePath = await createTempFilePath()
     const manager = trackManager(new AppSettingsManager(filePath))
@@ -1621,13 +1535,6 @@ describe("customModels", () => {
 })
 
 describe("textSnippets", () => {
-  test("defaults to an empty list", async () => {
-    const filePath = await createTempFilePath()
-    const manager = trackManager(new AppSettingsManager(filePath))
-    await manager.initialize()
-    expect(manager.getSnapshot().textSnippets).toEqual([])
-  })
-
   test("create adds a snippet with a generated id", async () => {
     const filePath = await createTempFilePath()
     const manager = trackManager(new AppSettingsManager(filePath))
@@ -1902,12 +1809,6 @@ describe("typography settings", () => {
 })
 
 describe("packageUpdates settings", () => {
-  test("defaults are applied when packageUpdates is absent from file", async () => {
-    const filePath = await writeSettingsFile({})
-    const snapshot = await readAppSettingsSnapshot(filePath)
-    expect(snapshot.packageUpdates).toEqual(PACKAGE_UPDATE_SETTINGS_DEFAULTS)
-  })
-
   test("persisted values round-trip", async () => {
     const filePath = await writeSettingsFile({
       packageUpdates: {

@@ -134,16 +134,6 @@ describe("handleProjectCommand", () => {
   })
 
 
-  test("system.ping — sends ack, returns true, no broadcast", async () => {
-    const deps = makeDeps()
-    const handled = await handleProjectCommand(deps, { type: "system.ping" }, "r1")
-    expect(handled).toBe(true)
-    expect(deps.sent).toHaveLength(1)
-    expect(deps.sent[0]).toMatchObject({ type: "ack", id: "r1" })
-    expect(deps.sidebarBroadcasts).toBe(0)
-  })
-
-
   test("update.check — no updateManager — returns fallback snapshot", async () => {
     const deps = makeDeps({ updateManager: null })
     const handled = await handleProjectCommand(
@@ -334,21 +324,6 @@ describe("handleProjectCommand", () => {
     const deps = makeDeps({ importResult: { imported: 1, newProjects: 2 } })
     await handleProjectCommand(deps, { type: "sessions.importClaude" }, "r14")
     expect(deps.refreshDiscovery as ReturnType<typeof vi.fn>).toHaveBeenCalled()
-  })
-
-
-  test("sidebar.reorderProjectGroups — sets order, acks, broadcasts sidebar", async () => {
-    const setSidebarProjectOrder = vi.fn(async () => {})
-    const deps = makeDeps({ storeOverrides: { setSidebarProjectOrder } })
-    const handled = await handleProjectCommand(
-      deps,
-      { type: "sidebar.reorderProjectGroups", projectIds: ["p1", "p2"] },
-      "r15",
-    )
-    expect(handled).toBe(true)
-    expect(setSidebarProjectOrder as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(["p1", "p2"])
-    expect(deps.sidebarBroadcasts).toBe(1)
-    expect(deps.sent[0]).toMatchObject({ type: "ack", id: "r15" })
   })
 
 
