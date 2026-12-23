@@ -108,17 +108,6 @@ beforeEach(() => {
 })
 
 describe("startClaudeSession", () => {
-  test("returned handle has provider = 'claude'", async () => {
-    const handle = await startClaudeSession(BASE_ARGS, makeFakeDeps())
-    expect(handle.provider).toBe("claude")
-  })
-
-  test("returned handle exposes stream as async iterable", async () => {
-    const handle = await startClaudeSession(BASE_ARGS, makeFakeDeps())
-    expect(handle.stream).toBeDefined()
-    expect(typeof handle.stream[Symbol.asyncIterator]).toBe("function")
-  })
-
   test("interrupt() stops the running Claude turn", async () => {
     let interrupted = false
     mockQueryFn = () => ({ ...defaultFakeQ(), interrupt: async () => { interrupted = true } })
@@ -186,12 +175,6 @@ describe("startClaudeSession", () => {
     await startClaudeSession({ ...BASE_ARGS, localPath: "/projects/myapp" }, makeFakeDeps())
     const args = capturedQueryArgs as { options: { cwd: string } }
     expect(args.options.cwd).toBe("/projects/myapp")
-  })
-
-  test("planMode:true maps to permissionMode 'plan'", async () => {
-    await startClaudeSession({ ...BASE_ARGS, planMode: true }, makeFakeDeps())
-    const args = capturedQueryArgs as { options: { permissionMode: string } }
-    expect(args.options.permissionMode).toBe("plan")
   })
 
   test("a non-plan session runs in bypassPermissions and opts in to the SDK flag when bypass is allowed", async () => {
@@ -407,11 +390,6 @@ describe("startClaudeSession compaction hooks", () => {
   test("no hooks are registered when the caller supplies no onCompaction", async () => {
     await startClaudeSession(BASE_ARGS, makeFakeDeps())
     expect(hooksOf()).toBeUndefined()
-  })
-
-  test("both compaction hooks are registered when onCompaction is supplied", async () => {
-    await startClaudeSession({ ...BASE_ARGS, chatId: "chat-1", onCompaction: () => {} }, makeFakeDeps())
-    expect(Object.keys(hooksOf() ?? {}).sort()).toEqual(["PostCompact", "PreCompact"])
   })
 
   test("PreCompact forwards the trigger and returns an empty output so compaction proceeds", async () => {

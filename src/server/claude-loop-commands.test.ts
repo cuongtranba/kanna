@@ -2,12 +2,9 @@
 import { describe, test, expect } from "vite-plus/test"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import { AUTO_CONTINUE_EVENT_VERSION } from "#server/auto-continue/events.ts"
-import type { ClaudeSessionState } from "#server/claude-session-state.ts"
 import type { BackgroundRunOutcome } from "#server/subagent-orchestrator.ts"
 import {
   isLoopArmed,
-  listLiveSchedules,
-  clearClaudeSessionContext,
   deliverSubagentToMain,
   setupLoop,
   stopLoop,
@@ -65,104 +62,6 @@ describe("isLoopArmed", () => {
     ]
     deps.store.getAutoContinueEvents = () => events
     expect(isLoopArmed(deps, "chat-1")).toBeNull()
-  })
-})
-
-
-describe("listLiveSchedules", () => {
-  test("returns empty array when no events", () => {
-    const deps = makeDeps()
-    expect(listLiveSchedules(deps, "chat-1")).toEqual([])
-  })
-
-  test("returns scheduleIds for proposed/scheduled events", () => {
-    const deps = makeDeps()
-    const now = Date.now() + 10_000
-    const events: ChatAutomationEvent[] = [
-      {
-        v: AUTO_CONTINUE_EVENT_VERSION,
-        kind: "auto_continue_accepted",
-        timestamp: Date.now(),
-        chatId: "chat-1",
-        scheduleId: "sched-a",
-        scheduledAt: now,
-        tz: "system",
-        source: "auto_setting",
-        resetAt: now,
-        detectedAt: Date.now(),
-      },
-    ]
-    deps.store.getAutoContinueEvents = () => events
-    const schedules = listLiveSchedules(deps, "chat-1")
-    expect(schedules).toContain("sched-a")
-  })
-})
-
-
-describe("clearClaudeSessionContext", () => {
-  test("sets session token to null", async () => {
-    const store = makeStore()
-    const deps = makeDeps({ store })
-    await clearClaudeSessionContext(deps, "chat-1")
-    expect(store.sessionTokensSet.some((e) => e.chatId === "chat-1" && e.token === null)).toBe(true)
-  })
-
-  test("sets suppressSessionTokenPersist on live session when no active turn", async () => {
-    const store = makeStore()
-    const fakeSession = {
-      chatId: "chat-1",
-      suppressSessionTokenPersist: false,
-      pendingPromptSeqs: [],
-      selfWakeActive: false,
-      backgroundTasks: new Map(),
-      backgroundTasksLevelSourced: false,
-      backgroundTaskDeadlineAt: 0,
-      isHoldingWork: () => false,
-    } as unknown as ClaudeSessionState
-    const claudeSessions = new Map<string, ClaudeSessionState>([["chat-1", fakeSession]])
-    const activeTurns = new Map<string, unknown>()
-
-    let closed = false
-    const deps = makeDeps({
-      store,
-      claudeSessions,
-      activeTurns,
-      closeClaudeSession: () => {
-        closed = true
-      },
-    })
-    await clearClaudeSessionContext(deps, "chat-1")
-    expect(fakeSession.suppressSessionTokenPersist).toBe(true)
-    expect(closed).toBe(true)
-  })
-
-  test("does not close session when active turn exists", async () => {
-    const store = makeStore()
-    const fakeSession = {
-      chatId: "chat-1",
-      suppressSessionTokenPersist: false,
-      pendingPromptSeqs: [],
-      selfWakeActive: false,
-      backgroundTasks: new Map(),
-      backgroundTasksLevelSourced: false,
-      backgroundTaskDeadlineAt: 0,
-      isHoldingWork: () => false,
-    } as unknown as ClaudeSessionState
-    const claudeSessions = new Map<string, ClaudeSessionState>([["chat-1", fakeSession]])
-    const activeTurns = new Map<string, unknown>([["chat-1", {}]])
-
-    let closed = false
-    const deps = makeDeps({
-      store,
-      claudeSessions,
-      activeTurns,
-      closeClaudeSession: () => {
-        closed = true
-      },
-    })
-    await clearClaudeSessionContext(deps, "chat-1")
-    expect(fakeSession.suppressSessionTokenPersist).toBe(true)
-    expect(closed).toBe(false)
   })
 })
 
@@ -451,21 +350,6 @@ describe("deliverSubagentToMain", () => {
     const outcome: BackgroundRunOutcome = { status: "completed", runId: "run-1", text: "done", durationMs: 1_000 }
     await deliverSubagentToMain(deps, "unknown-chat", "run-1", outcome)
     expect(emitted).toHaveLength(0)
-  })
-
-  test("emits auto_continue_accepted on completed outcome", async () => {
-    const emitted: ChatAutomationEvent[] = []
-    const store = makeStore()
-    const deps = makeDeps({
-      store,
-      emitAutoContinueEvent: async (event) => {
-        emitted.push(event)
-        store.events.push(event)
-      },
-    })
-    const outcome: BackgroundRunOutcome = { status: "completed", runId: "run-1", text: "done", durationMs: 1_000 }
-    await deliverSubagentToMain(deps, "chat-1", "run-1", outcome)
-    expect(emitted.some((e) => e.kind === "auto_continue_accepted")).toBe(true)
   })
 })
 

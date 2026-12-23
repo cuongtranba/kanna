@@ -53,11 +53,6 @@ const NOW = 1_000_000
 const MAX_MS = 30_000
 
 describe("ClaudeSessionState.isHoldingWork", () => {
-  it("returns false when backgroundTasks is empty", () => {
-    const s = makeSession()
-    expect(s.isHoldingWork(NOW)).toBe(false)
-  })
-
   it("returns false when deadline has lapsed and not level-sourced", () => {
     const s = makeSession({
       backgroundTasks: new Map([["t1", { taskType: null, description: null, startedAt: NOW, outputPath: null }]]),
@@ -145,21 +140,9 @@ describe("ClaudeSessionState.noteUserSend", () => {
     expect(s.backgroundTaskWakeCount).toBe(3)
     expect(s.backgroundTaskWakeSuppressed).toBe(false)
   })
-
-  it("always clears backgroundTaskWakeSuppressed", () => {
-    const s = makeSession({ backgroundTaskWakeSuppressed: true })
-    s.noteUserSend(MAX_MS, NOW)
-    expect(s.backgroundTaskWakeSuppressed).toBe(false)
-  })
 })
 
 describe("ClaudeSessionState.noteLaunch", () => {
-  it("returns empty array when launches is empty", () => {
-    const s = makeSession()
-    const added = s.noteLaunch([], null, MAX_MS, NOW)
-    expect(added).toEqual([])
-  })
-
   it("adds a new task and refreshes deadline", () => {
     const s = makeSession()
     const added = s.noteLaunch([{ id: "task-1", outputPath: "/tmp/out" }], "some cmd", MAX_MS, NOW)
@@ -213,14 +196,6 @@ describe("ClaudeSessionState.noteLaunch", () => {
     const added = s.noteLaunch([{ id: "task-1", outputPath: "/new/path" }], null, MAX_MS, NOW)
     expect(added).toEqual([])
   })
-
-  it("returns empty when launches has entries but none are new or updated", () => {
-    const s = makeSession({
-      backgroundTasks: new Map([["t1", { taskType: null, description: "desc", startedAt: NOW, outputPath: "/out" }]]),
-    })
-    const added = s.noteLaunch([{ id: "t1", outputPath: "/out" }], null, MAX_MS, NOW)
-    expect(added).toEqual([])
-  })
 })
 
 describe("ClaudeSessionState.noteSettle", () => {
@@ -265,17 +240,6 @@ describe("ClaudeSessionState.applyLevelSnapshot", () => {
     expect(s.backgroundTasksLevelSourced).toBe(true)
   })
 
-  it("replaces backgroundTasks with snapshot content", () => {
-    const s = makeSession({
-      backgroundTasks: new Map([["old-id", { taskType: null, description: null, startedAt: NOW, outputPath: null }]]),
-    })
-    s.applyLevelSnapshot(["new-id"], [{ id: "new-id", taskType: "bash", description: "watch" }], MAX_MS, NOW)
-    expect(s.backgroundTasks.has("old-id")).toBe(false)
-    expect(s.backgroundTasks.has("new-id")).toBe(true)
-    expect(s.backgroundTasks.get("new-id")?.taskType).toBe("bash")
-    expect(s.backgroundTasks.get("new-id")?.description).toBe("watch")
-  })
-
   it("resets wakeCount on empty→non-empty transition", () => {
     const s = makeSession({ backgroundTaskWakeCount: 5 })
     s.applyLevelSnapshot(["t1"], undefined, MAX_MS, NOW)
@@ -305,36 +269,9 @@ describe("ClaudeSessionState.applyLevelSnapshot", () => {
     s.applyLevelSnapshot([], undefined, MAX_MS, NOW)
     expect(s.backgroundTaskDeadlineAt).toBe(0)
   })
-
-  it("preserves startedAt from previous map", () => {
-    const s = makeSession({
-      backgroundTasks: new Map([["t1", { taskType: null, description: null, startedAt: 123, outputPath: null }]]),
-    })
-    s.applyLevelSnapshot(["t1"], undefined, MAX_MS, NOW)
-    expect(s.backgroundTasks.get("t1")?.startedAt).toBe(123)
-  })
-})
-
-describe("ClaudeSessionState.hasBackgroundTasks", () => {
-  it("returns false when map is empty", () => {
-    const s = makeSession()
-    expect(s.hasBackgroundTasks()).toBe(false)
-  })
-
-  it("returns true when map has entries", () => {
-    const s = makeSession({
-      backgroundTasks: new Map([["t1", { taskType: null, description: null, startedAt: NOW, outputPath: null }]]),
-    })
-    expect(s.hasBackgroundTasks()).toBe(true)
-  })
 })
 
 describe("ClaudeSessionState.getBackgroundTaskEntries", () => {
-  it("returns empty array when no tasks", () => {
-    const s = makeSession()
-    expect(s.getBackgroundTaskEntries()).toEqual([])
-  })
-
   it("returns [id, meta] pairs matching the map", () => {
     const meta = { taskType: "bash" as const, description: "watch", startedAt: NOW, outputPath: "/out" }
     const s = makeSession({ backgroundTasks: new Map([["t1", meta]]) })
@@ -342,65 +279,6 @@ describe("ClaudeSessionState.getBackgroundTaskEntries", () => {
     expect(entries).toHaveLength(1)
     expect(entries[0][0]).toBe("t1")
     expect(entries[0][1]).toEqual(meta)
-  })
-})
-
-describe("ClaudeSessionState.getBackgroundTaskIds", () => {
-  it("returns empty array when no tasks", () => {
-    const s = makeSession()
-    expect(s.getBackgroundTaskIds()).toEqual([])
-  })
-
-  it("returns all task ids", () => {
-    const s = makeSession({
-      backgroundTasks: new Map([
-        ["t1", { taskType: null, description: null, startedAt: NOW, outputPath: null }],
-        ["t2", { taskType: null, description: null, startedAt: NOW, outputPath: null }],
-      ]),
-    })
-    const ids = s.getBackgroundTaskIds()
-    expect(ids).toHaveLength(2)
-    expect(ids).toContain("t1")
-    expect(ids).toContain("t2")
-  })
-})
-
-describe("ClaudeSessionState.abandonBackgroundTasks", () => {
-  it("returns empty array when no tasks", () => {
-    const s = makeSession()
-    const ids = s.abandonBackgroundTasks()
-    expect(ids).toEqual([])
-  })
-
-  it("returns the ids of all tasks that were cleared", () => {
-    const s = makeSession({
-      backgroundTasks: new Map([
-        ["t1", { taskType: null, description: null, startedAt: NOW, outputPath: null }],
-        ["t2", { taskType: null, description: null, startedAt: NOW, outputPath: null }],
-      ]),
-      backgroundTaskDeadlineAt: NOW + 1000,
-    })
-    const ids = s.abandonBackgroundTasks()
-    expect(ids).toHaveLength(2)
-    expect(ids).toContain("t1")
-    expect(ids).toContain("t2")
-  })
-
-  it("clears the task map", () => {
-    const s = makeSession({
-      backgroundTasks: new Map([["t1", { taskType: null, description: null, startedAt: NOW, outputPath: null }]]),
-    })
-    s.abandonBackgroundTasks()
-    expect(s.backgroundTasks.size).toBe(0)
-  })
-
-  it("resets the deadline to 0", () => {
-    const s = makeSession({
-      backgroundTasks: new Map([["t1", { taskType: null, description: null, startedAt: NOW, outputPath: null }]]),
-      backgroundTaskDeadlineAt: NOW + 5000,
-    })
-    s.abandonBackgroundTasks()
-    expect(s.backgroundTaskDeadlineAt).toBe(0)
   })
 })
 

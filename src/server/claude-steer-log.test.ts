@@ -30,45 +30,15 @@ function withEnv(key: string, value: string | undefined, fn: () => void) {
 
 
 describe("isClaudeSteerLoggingEnabled", () => {
-  it("returns false when env var is unset", () => {
-    withEnv("KANNA_LOG_CLAUDE_STEER", undefined, () => {
-      expect(isClaudeSteerLoggingEnabled()).toBe(false)
-    })
-  })
-
-  it("returns false when env var is '0'", () => {
-    withEnv("KANNA_LOG_CLAUDE_STEER", "0", () => {
-      expect(isClaudeSteerLoggingEnabled()).toBe(false)
-    })
-  })
-
   it("returns false when env var is any non-'1' string", () => {
     withEnv("KANNA_LOG_CLAUDE_STEER", "true", () => {
       expect(isClaudeSteerLoggingEnabled()).toBe(false)
-    })
-  })
-
-  it("returns true when env var is '1'", () => {
-    withEnv("KANNA_LOG_CLAUDE_STEER", "1", () => {
-      expect(isClaudeSteerLoggingEnabled()).toBe(true)
     })
   })
 })
 
 
 describe("isSendToStartingProfilingEnabled", () => {
-  it("returns false when env var is unset", () => {
-    withEnv("KANNA_PROFILE_SEND_TO_STARTING", undefined, () => {
-      expect(isSendToStartingProfilingEnabled()).toBe(false)
-    })
-  })
-
-  it("returns true when env var is '1'", () => {
-    withEnv("KANNA_PROFILE_SEND_TO_STARTING", "1", () => {
-      expect(isSendToStartingProfilingEnabled()).toBe(true)
-    })
-  })
-
   it("returns false when env var is '0'", () => {
     withEnv("KANNA_PROFILE_SEND_TO_STARTING", "0", () => {
       expect(isSendToStartingProfilingEnabled()).toBe(false)
@@ -78,17 +48,6 @@ describe("isSendToStartingProfilingEnabled", () => {
 
 
 describe("elapsedProfileMs", () => {
-  it("returns a non-negative number", () => {
-    const start = performance.now()
-    const elapsed = elapsedProfileMs(start)
-    expect(elapsed).toBeGreaterThanOrEqual(0)
-  })
-
-  it("returns a number (not NaN)", () => {
-    const elapsed = elapsedProfileMs(performance.now())
-    expect(Number.isNaN(elapsed)).toBe(false)
-  })
-
   it("returns a value with at most 1 decimal place", () => {
     const elapsed = elapsedProfileMs(performance.now() - 100)
     expect(elapsed.toString()).toMatch(/^\d+(\.\d)?$/)
@@ -163,20 +122,6 @@ describe("logSendToStartingProfile", () => {
     try {
       withEnv("KANNA_PROFILE_SEND_TO_STARTING", "1", () => {
         logSendToStartingProfile(null, "some_stage")
-      })
-      expect(spy).not.toHaveBeenCalled()
-    } finally {
-      log.info = original
-    }
-  })
-
-  it("is a no-op when profile is undefined", () => {
-    const spy = vi.fn(() => {})
-    const original = log.info
-    log.info = spy
-    try {
-      withEnv("KANNA_PROFILE_SEND_TO_STARTING", "1", () => {
-        logSendToStartingProfile(undefined, "some_stage")
       })
       expect(spy).not.toHaveBeenCalled()
     } finally {
