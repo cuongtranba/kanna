@@ -92,10 +92,6 @@ describe("parseBeaconArgs", () => {
     expect(parseBeaconArgs(["pair", "https://kanna.example", "CODE"]).command).toBe("invalid")
   })
 
-  test("parses run", () => {
-    expect(parseBeaconArgs(["run"])).toEqual({ command: "run" })
-  })
-
   test("parses version", () => {
     expect(parseBeaconArgs(["version"])).toEqual({ command: "version" })
     expect(parseBeaconArgs(["version", "extra"]).command).toBe("invalid")

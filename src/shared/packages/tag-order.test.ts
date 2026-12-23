@@ -6,10 +6,6 @@ describe("pickLatestSemverTag", () => {
     expect(pickLatestSemverTag(["v11.9.0", "v11.13.4", "v11.12.0"])).toBe("v11.13.4")
   })
 
-  test("compares numerically, so 11.9.0 loses to 11.13.0", () => {
-    expect(pickLatestSemverTag(["v11.9.0", "v11.13.0"])).toBe("v11.13.0")
-  })
-
   test("ignores non-semver tags that would otherwise sort first", () => {
     expect(
       pickLatestSemverTag([

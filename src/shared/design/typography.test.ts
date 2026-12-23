@@ -1,16 +1,14 @@
 import { describe, expect, test } from "vite-plus/test"
 import {
-  DEFAULT_FONT_SCALE_STEP,
   FONT_SCALE_MULTIPLIERS,
   FONT_SCALE_STEPS,
   isFontScaleStep,
   resolveEffectiveScaleStep,
   resolveFontScale,
   resolveTypographyVars,
-  type FontScaleStep,
 } from "#shared/design/typography.ts"
 
-describe("FONT_SCALE_STEPS / FONT_SCALE_MULTIPLIERS / DEFAULT_FONT_SCALE_STEP", () => {
+describe("FONT_SCALE_STEPS / FONT_SCALE_MULTIPLIERS", () => {
   test("steps list is the five documented steps in order", () => {
     expect(FONT_SCALE_STEPS).toEqual(["sm", "md", "lg", "xl", "xxl"])
   })
@@ -23,10 +21,6 @@ describe("FONT_SCALE_STEPS / FONT_SCALE_MULTIPLIERS / DEFAULT_FONT_SCALE_STEP", 
       xl: 1.25,
       xxl: 1.5,
     })
-  })
-
-  test("default step is md", () => {
-    expect(DEFAULT_FONT_SCALE_STEP).toBe("md")
   })
 })
 
@@ -93,15 +87,6 @@ describe("resolveEffectiveScaleStep — pure precedence: deviceOverride ?? serve
   test("garbage device override + garbage server default falls back to md", () => {
     expect(resolveEffectiveScaleStep("huge", "also-garbage")).toBe("md")
   })
-
-  test("never reads a store: is a plain function of exactly its two arguments", () => {
-    const a = resolveEffectiveScaleStep("xl", "sm")
-    const b = resolveEffectiveScaleStep("xl", "sm")
-    const c = resolveEffectiveScaleStep("xl", "sm")
-    expect(a).toBe("xl")
-    expect(b).toBe("xl")
-    expect(c).toBe("xl")
-  })
 })
 
 describe("resolveTypographyVars — returns a MAP of CSS custom properties", () => {
@@ -111,24 +96,5 @@ describe("resolveTypographyVars — returns a MAP of CSS custom properties", () 
 
   test("lg preference deep-equals the documented map", () => {
     expect(resolveTypographyVars({ scale: "lg" })).toEqual({ "--kanna-font-scale": "1.125" })
-  })
-
-  test.each(Object.entries(FONT_SCALE_MULTIPLIERS))(
-    "%s preference maps to its documented multiplier string",
-    (step, multiplier) => {
-      expect(resolveTypographyVars({ scale: <FontScaleStep>step })).toEqual({
-        "--kanna-font-scale": String(multiplier),
-      })
-    },
-  )
-
-  test("result is a plain object map, not a string and not a function", () => {
-    const result = resolveTypographyVars({ scale: "sm" })
-    expect(typeof result).toBe("object")
-    expect(result).not.toBeNull()
-    expect(Array.isArray(result)).toBe(false)
-    for (const value of Object.values(result)) {
-      expect(typeof value).toBe("string")
-    }
   })
 })

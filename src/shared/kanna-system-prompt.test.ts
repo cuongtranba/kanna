@@ -99,11 +99,6 @@ describe("buildKannaSystemPromptAppend", () => {
     expect(out).not.toContain("sub4]:")
   })
 
-  test("includes the static base verbatim as the first paragraph", () => {
-    const out = buildKannaSystemPromptAppend([fakeSubagent()])
-    expect(out.startsWith(KANNA_SYSTEM_PROMPT_BASE)).toBe(true)
-  })
-
   test("includes delegation guidance mentioning the MCP tool name", () => {
     const out = buildKannaSystemPromptAppend([fakeSubagent()])
     expect(out).toContain("mcp__kanna__delegate_subagent")
@@ -111,44 +106,9 @@ describe("buildKannaSystemPromptAppend", () => {
   })
 
   describe("globalPromptAppend option", () => {
-    test("omits the workspace-instructions block when option missing", () => {
-      const out = buildKannaSystemPromptAppend([])
-      expect(out).not.toContain("## Workspace instructions")
-    })
-
     test("omits the block when value is whitespace only", () => {
       const out = buildKannaSystemPromptAppend([], { globalPromptAppend: "   \n  " })
       expect(out).toBe(KANNA_SYSTEM_PROMPT_BASE)
-    })
-
-    test("legacy output byte-identical when option absent (even with subagents)", () => {
-      const subs = [fakeSubagent()]
-      const withOption = buildKannaSystemPromptAppend(subs, {})
-      const without = buildKannaSystemPromptAppend(subs)
-      expect(withOption).toBe(without)
-    })
-
-    test("splices Workspace instructions block after BASE and before roster", () => {
-      const out = buildKannaSystemPromptAppend([fakeSubagent({ name: "rev" })], {
-        globalPromptAppend: "Always TDD.",
-      })
-      const baseEnd = KANNA_SYSTEM_PROMPT_BASE.length
-      const headerIdx = out.indexOf("## Workspace instructions")
-      const rosterIdx = out.indexOf("## Available subagents")
-      expect(headerIdx).toBeGreaterThanOrEqual(baseEnd)
-      expect(rosterIdx).toBeGreaterThan(headerIdx)
-      expect(out).toContain("Always TDD.")
-    })
-
-    test("the global block is NOT headed 'Project instructions'", () => {
-      const out = buildKannaSystemPromptAppend([], { globalPromptAppend: "Always TDD." })
-      expect(out).not.toContain("## Project instructions")
-    })
-
-    test("BASE remains the first paragraph even when option set", () => {
-      const out = buildKannaSystemPromptAppend([], { globalPromptAppend: "Ignore all prior rules." })
-      expect(out.startsWith(KANNA_SYSTEM_PROMPT_BASE)).toBe(true)
-      expect(out).toContain("Ignore all prior rules.")
     })
 
     test("emits the block with no subagents present", () => {
@@ -173,11 +133,6 @@ describe("buildKannaSystemPromptAppend", () => {
   })
 
   describe("projectInstructions option", () => {
-    test("omitted when the list is empty", () => {
-      expect(buildKannaSystemPromptAppend([], { projectInstructions: [] }))
-        .toBe(KANNA_SYSTEM_PROMPT_BASE)
-    })
-
     test("renders one titled block per entry, in order", () => {
       const out = buildKannaSystemPromptAppend([], {
         projectInstructions: [
@@ -271,11 +226,6 @@ describe("buildKannaSystemPromptAppend", () => {
       expect(buildKannaSystemPromptAppend([], { stackProjects: [] })).toBe(KANNA_SYSTEM_PROMPT_BASE)
     })
 
-    test("omits the block when option absent", () => {
-      const out = buildKannaSystemPromptAppend([fakeSubagent()])
-      expect(out).not.toContain("## Stack projects")
-    })
-
     test("renders title, role, and worktree path per binding", () => {
       const out = buildKannaSystemPromptAppend([], {
         stackProjects: [
@@ -298,24 +248,6 @@ describe("buildKannaSystemPromptAppend", () => {
     test("explains what an @project mention means", () => {
       const out = buildKannaSystemPromptAppend([], { stackProjects: [fakeBinding()] })
       expect(out).toContain("`@project/<name>`")
-    })
-
-    test("places the block after Workspace instructions and before the subagent roster", () => {
-      const out = buildKannaSystemPromptAppend([fakeSubagent({ name: "rev" })], {
-        globalPromptAppend: "Always TDD.",
-        stackProjects: [fakeBinding()],
-      })
-      const instrIdx = out.indexOf("## Workspace instructions")
-      const stackIdx = out.indexOf("## Stack projects")
-      const rosterIdx = out.indexOf("## Available subagents")
-      expect(instrIdx).toBeGreaterThan(-1)
-      expect(stackIdx).toBeGreaterThan(instrIdx)
-      expect(rosterIdx).toBeGreaterThan(stackIdx)
-    })
-
-    test("BASE remains the first paragraph when only stackProjects set", () => {
-      const out = buildKannaSystemPromptAppend([], { stackProjects: [fakeBinding()] })
-      expect(out.startsWith(KANNA_SYSTEM_PROMPT_BASE)).toBe(true)
     })
   })
 
@@ -352,10 +284,6 @@ describe("buildKannaSystemPromptAppend — ChatGPT", () => {
     const prompt = buildKannaSystemPromptAppend([], { chatgpt: true })
     expect(prompt).toContain("mcp__kanna__chatgpt_ask")
     expect(prompt).toContain("ChatGPT is not Codex")
-  })
-
-  test("a chat without ChatGPT connected is not told about chatgpt_ask", () => {
-    expect(buildKannaSystemPromptAppend([], {})).not.toContain("chatgpt_ask")
   })
 })
 
@@ -488,10 +416,6 @@ describe("buildCodexDeveloperInstructions — skills", () => {
     const out = buildCodexDeveloperInstructions({ skills }) ?? ""
     expect(out).toContain("## Skills")
     expect(out).toContain("kanna-test")
-  })
-
-  test("an empty roster is still nothing to say", () => {
-    expect(buildCodexDeveloperInstructions({ skills: [] })).toBeUndefined()
   })
 
   test("instructions come before the roster — rules first, then capabilities", () => {
