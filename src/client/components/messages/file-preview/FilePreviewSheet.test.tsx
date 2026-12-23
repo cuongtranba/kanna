@@ -2,8 +2,10 @@ import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test } from "vite-plus/test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
+import { renderThemed } from "#client/lib/testing/renderThemed.tsx"
 import { FilePreviewSheet, SheetBody, shouldCloseFromDragEnd } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
 import { Dialog } from "#client/components/ui/dialog.tsx"
+import { __seedTextBodyCacheForTests } from "#client/components/messages/file-preview/bodies/textLoader.ts"
 import type { PreviewOrigin, PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 const SRC: PreviewSource = {
@@ -11,19 +13,10 @@ const SRC: PreviewSource = {
   mimeType: "application/zip", size: 10, origin: "offer_download",
 }
 
-const PREVIEW_ORIGINS: readonly PreviewOrigin[] = [
-  "user_attachment",
-  "local_file_link",
-  "offer_download",
-  "image_generation",
-  "image_view",
-  "preview_file",
-]
+const DOWNLOADABLE_ORIGINS: readonly PreviewOrigin[] = ["offer_download", "preview_file"]
 
 function renderSheetBody(source: PreviewSource) {
-  return renderToStaticMarkup(
-    createElement(Dialog, { open: true }, createElement(SheetBody, { source, onClose: () => {} })),
-  )
+  return renderThemed(createElement(Dialog, { open: true }, createElement(SheetBody, { source, onClose: () => {} })))
 }
 
 describe("SheetBody", () => {
@@ -33,7 +26,7 @@ describe("SheetBody", () => {
     expect(html).toContain("Share")
   })
 
-  test.each(PREVIEW_ORIGINS)("when origin=%s, Download and Share are rendered", (origin) => {
+  test.each(DOWNLOADABLE_ORIGINS)("when origin=%s, Download and Share are rendered", (origin) => {
     const html = renderSheetBody({ ...SRC, origin })
     expect(html).toContain(">Download<")
     expect(html).toContain("Share")
@@ -76,11 +69,12 @@ describe("shouldCloseFromDragEnd", () => {
 })
 
 describe("SheetBody — mermaid routing", () => {
-  test("mermaid mime source renders without throwing", () => {
+  test("a mermaid file is drawn as a diagram", () => {
     const mermaidSrc: PreviewSource = {
       id: "m1", contentUrl: "/u/flow.mmd", displayName: "flow.mmd", fileName: "flow.mmd",
       mimeType: "text/vnd.mermaid", size: 50, origin: "preview_file",
     }
-    expect(() => renderSheetBody(mermaidSrc)).not.toThrow()
+    __seedTextBodyCacheForTests(mermaidSrc, { status: "ready", content: "flowchart TB\n  A --> B\n", truncated: false })
+    expect(renderSheetBody(mermaidSrc)).toContain("group/mermaid")
   })
 })

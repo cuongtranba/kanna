@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test"
+import { beforeEach, describe, expect, it } from "vite-plus/test"
 import { createHeadlessEditor } from "@lexical/headless"
 import { $createParagraphNode, $createTextNode, $getRoot } from "lexical"
 import { $createSlashCommandNode, SlashCommandNode } from "#client/components/lexical/nodes/SlashCommandNode.tsx"
@@ -6,12 +6,15 @@ import {
   $applySlashCommandSelection,
   SlashCommandMenuOption,
   SlashCommandRowContent,
+  SlashCommandTypeaheadPlugin,
   commandsForProvider,
   dedupeCommandsByName,
 } from "#client/components/lexical/plugins/SlashCommandTypeaheadPlugin.tsx"
 import { filterCommands, normalizeCommandName } from "#client/lib/slash-commands.ts"
 import type { SlashCommand } from "#shared/types.ts"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { renderInComposer } from "#client/lib/testing/renderInComposer.tsx"
+import { useSlashCommandsStore } from "#client/stores/slashCommandsStore.ts"
 
 
 function buildEditor() {
@@ -137,53 +140,32 @@ describe("SlashCommandNode wire-form text (insertion target)", () => {
   })
 })
 
-describe("slash trigger (SLASH_TRIGGER_RE — start or after whitespace)", () => {
-  const SLASH_TRIGGER_RE = /(?:^|\s)(\/(\S*))$/
+function menuCommands(): (string | null)[] {
+  return [...document.querySelectorAll('[role="listbox"][aria-label="Slash commands"] [role="option"]')].map((option) => option.textContent)
+}
 
-  function match(text: string) {
-    return SLASH_TRIGGER_RE.exec(text)
-  }
-
-  it("matches bare `/`", () => {
-    const m = match("/")
-    expect(m).not.toBeNull()
-    expect(m![2]).toBe("")
+describe("SlashCommandTypeaheadPlugin", () => {
+  beforeEach(() => {
+    useSlashCommandsStore.getState().setForProject("p1", [makeCmd("clear"), makeCmd("clear history"), makeCmd("help")])
   })
 
-  it("matches `/clear` — full command name (query in group 2)", () => {
-    const m = match("/clear")
-    expect(m).not.toBeNull()
-    expect(m![2]).toBe("clear")
+  it.each([
+    ["/", ["/clear", "/clear history", "/help"]],
+    ["/cle", ["/clear", "/clear history"]],
+    ["hello /help", ["/help"]],
+  ])("offers matching commands after typing `%s`", async (typed, offered) => {
+    const { type } = await renderInComposer(<SlashCommandTypeaheadPlugin projectId="p1" provider="claude" />)
+    await type(typed)
+    expect(menuCommands()).toEqual(offered)
   })
 
-  it("matches `/mod` — partial command name", () => {
-    const m = match("/mod")
-    expect(m).not.toBeNull()
-    expect(m![2]).toBe("mod")
-  })
-
-  it("matches `hello /clear` — slash after whitespace (mid-input)", () => {
-    const m = match("hello /clear")
-    expect(m).not.toBeNull()
-    expect(m![2]).toBe("clear")
-    expect(m![1]).toBe("/clear")
-  })
-
-  it("does NOT match `src/file` — slash mid-word (not preceded by whitespace)", () => {
-    expect(match("src/file")).toBeNull()
-  })
-
-  it("does NOT match empty string", () => {
-    expect(match("")).toBeNull()
-  })
-
-  it("does NOT match `/model ` — trailing space closes the query", () => {
-    expect(match("/model ")).toBeNull()
-  })
-
-  it("matchingString (group 2) is the query used to filter commands", () => {
-    const m = match("/cle")
-    expect(m![2]).toBe("cle")
+  it.each([
+    ["the slash is inside a word, as in a path", "src/clear"],
+    ["a space ended the command", "/clear "],
+  ])("offers nothing when %s", async (_when, typed) => {
+    const { type } = await renderInComposer(<SlashCommandTypeaheadPlugin projectId="p1" provider="claude" />)
+    await type(typed)
+    expect(menuCommands()).toEqual([])
   })
 })
 

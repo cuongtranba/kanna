@@ -1,31 +1,42 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createElement } from "react"
+import { act, createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import { StackCreatePanel } from "#client/components/chat-ui/sidebar/StackCreatePanel.tsx"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 
 const noopAsync = async () => undefined
 
-function renderPanel(
+const TWO_PROJECTS = [
+  { id: "p1", title: "Project A" },
+  { id: "p2", title: "Project B" },
+]
+
+function panel(
   props: Partial<Parameters<typeof StackCreatePanel>[0]> = {},
-  projects: Array<{ id: string; title: string }> = [
-    { id: "p1", title: "Project A" },
-    { id: "p2", title: "Project B" },
-  ]
-): string {
-  return renderToStaticMarkup(
-    createElement(
-      TooltipProvider,
-      null,
-      createElement(StackCreatePanel, {
-        stackId: null,
-        projects,
-        onSubmit: noopAsync,
-        onCancel: () => undefined,
-        ...props,
-      })
-    )
+  projects: Array<{ id: string; title: string }> = TWO_PROJECTS,
+) {
+  return createElement(
+    TooltipProvider,
+    null,
+    createElement(StackCreatePanel, {
+      stackId: null,
+      projects,
+      onSubmit: noopAsync,
+      onCancel: () => undefined,
+      ...props,
+    }),
   )
+}
+
+function renderPanel(...args: Parameters<typeof panel>): string {
+  return renderToStaticMarkup(panel(...args))
+}
+
+function buttonNamed(container: HTMLElement, name: string): HTMLButtonElement {
+  const button = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === name)
+  if (button === undefined) throw new Error(`no ${name} button`)
+  return button
 }
 
 describe("StackCreatePanel", () => {
@@ -38,28 +49,32 @@ describe("StackCreatePanel", () => {
     expect(html).toContain("Cancel")
   })
 
-  test("Save button is disabled when title is empty", () => {
-    const html = renderPanel({ initialTitle: "" }, [
-      { id: "p1", title: "Project A" },
-      { id: "p2", title: "Project B" },
-    ])
-    const saveIndex = html.indexOf("Save")
-    const buttonChunk = html.slice(0, saveIndex)
-    const lastButtonStart = buttonChunk.lastIndexOf("<button")
-    const buttonTag = html.slice(lastButtonStart, saveIndex)
-    expect(buttonTag).toContain("disabled")
+  test("Save stays disabled until the stack has a title", async () => {
+    const { container, cleanup } = await renderClientMarkup(panel({ initialTitle: " ", initialProjectIds: ["p1", "p2"] }))
+    try {
+      expect(buttonNamed(container, "Save").disabled).toBe(true)
+
+      const title = container.querySelector<HTMLInputElement>('input[aria-label="Stack name"]')!
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(title, "My Stack")
+        title.dispatchEvent(new Event("input", { bubbles: true }))
+      })
+      expect(buttonNamed(container, "Save").disabled).toBe(false)
+    } finally {
+      await cleanup()
+    }
   })
 
-  test("Save button is disabled when fewer than 2 projects are selected", () => {
-    const html = renderPanel({ initialTitle: "My Stack", initialProjectIds: [] }, [
-      { id: "p1", title: "Project A" },
-      { id: "p2", title: "Project B" },
-    ])
-    const saveIndex = html.indexOf("Save")
-    const buttonChunk = html.slice(0, saveIndex)
-    const lastButtonStart = buttonChunk.lastIndexOf("<button")
-    const buttonTag = html.slice(lastButtonStart, saveIndex)
-    expect(buttonTag).toContain("disabled")
+  test("Save stays disabled until two projects are selected", async () => {
+    const { container, cleanup } = await renderClientMarkup(panel({ initialTitle: "My Stack", initialProjectIds: ["p1"] }))
+    try {
+      expect(buttonNamed(container, "Save").disabled).toBe(true)
+
+      await act(async () => { buttonNamed(container, "Project B").click() })
+      expect(buttonNamed(container, "Save").disabled).toBe(false)
+    } finally {
+      await cleanup()
+    }
   })
 
   test("edit mode prefills title and selected chips", () => {
