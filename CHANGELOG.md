@@ -8,6 +8,15 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.132.2](https://github.com/cuongtranba/kanna/compare/v1.132.1...v1.132.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **claude:** count the context meter against a model's native 1M window ([#1739](https://github.com/cuongtranba/kanna/issues/1739)) ([5df6f0d](https://github.com/cuongtranba/kanna/commit/5df6f0dabff1f864037a10b6ef31a54929800fb1)), refs [#1735](https://github.com/cuongtranba/kanna/issues/1735)
+* **claude:** keep the user's hooks, MCP servers and CLAUDE.md out of quick responses ([#1742](https://github.com/cuongtranba/kanna/issues/1742)) ([c0b8672](https://github.com/cuongtranba/kanna/commit/c0b86729203ef3052dc2f77e2da53c532df9f35f)), refs [#1741](https://github.com/cuongtranba/kanna/issues/1741)
+* **codex:** run the quick-response fallback on gpt-6-luna with a native outputSchema ([#1734](https://github.com/cuongtranba/kanna/issues/1734)) ([2fc3c79](https://github.com/cuongtranba/kanna/commit/2fc3c792f57f91657096123368e293e7c377b419)), refs [#1732](https://github.com/cuongtranba/kanna/issues/1732)
+
 ## [1.132.1](https://github.com/cuongtranba/kanna/compare/v1.132.0...v1.132.1) (2026-12-22)
 
 
