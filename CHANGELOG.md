@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.133.0](https://github.com/cuongtranba/kanna/compare/v1.132.2...v1.133.0) (2026-12-23)
+
+
+### Features
+
+* **workspace:** add the Kanna Next cross-project workspace ([#1691](https://github.com/cuongtranba/kanna/issues/1691)) ([a7197af](https://github.com/cuongtranba/kanna/commit/a7197af0aae4b7e98c22a90c625677aaa7cab490))
+
 ## [1.132.2](https://github.com/cuongtranba/kanna/compare/v1.132.1...v1.132.2) (2026-12-23)
 
 
