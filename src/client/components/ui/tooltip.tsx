@@ -89,7 +89,6 @@ const HotkeyTooltipContent = React.forwardRef<
 HotkeyTooltipContent.displayName = "HotkeyTooltipContent"
 
 export {
-  HOTKEY_TOOLTIP_CONTENT_CLASSNAME,
   HotkeyTooltip,
   HotkeyTooltipTrigger,
   HotkeyTooltipContent,

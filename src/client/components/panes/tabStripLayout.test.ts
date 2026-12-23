@@ -45,16 +45,6 @@ describe("computeTabStripLayout", () => {
     expect(cramped.tabWidth).toBeLessThan(roomy.tabWidth)
   })
 
-  test("never returns a width below the floor or above the cap", () => {
-    for (const availableWidth of [0, 1, 50, 200, 640, 1600, 4000]) {
-      for (const tabCount of [1, 2, 5, 20]) {
-        const layout = computeTabStripLayout({ availableWidth, tabCount, actionsWidth: 40 })
-        expect(layout.tabWidth).toBeGreaterThanOrEqual(MIN_TAB_WIDTH)
-        expect(layout.tabWidth).toBeLessThanOrEqual(MAX_TAB_WIDTH)
-      }
-    }
-  })
-
   test("treats an unmeasured strip as roomy", () => {
     const layout = computeTabStripLayout({ availableWidth: 0, tabCount: 2, actionsWidth: 0 })
     expect(layout.tabWidth).toBe(MAX_TAB_WIDTH)

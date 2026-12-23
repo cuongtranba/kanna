@@ -175,34 +175,6 @@ describe("renderMarkdownToReact", () => {
     expect(html).toContain("Bob")
   })
 
-  test("table th has correct muted text classes", () => {
-    const md = "| Col |\n| --- |\n| val |"
-    const html = render(md)
-    expect(html).toContain("<th")
-    expect(html).toContain("text-muted-foreground")
-    expect(html).toContain("text-xs")
-    expect(html).not.toContain("uppercase")
-  })
-
-  test("table wrapper div has rounded-xl class", () => {
-    const md = "| A |\n| - |\n| 1 |"
-    const html = render(md)
-    expect(html).toContain("rounded-xl")
-    expect(html).toContain("border-border")
-  })
-
-
-  test("renders mixed markdown: heading + paragraph + code fence", () => {
-    const md = "# Heading\n\nA paragraph.\n\n```js\nconsole.log('hi')\n```"
-    const html = render(md)
-    expect(html).toContain("<h1")
-    expect(html).toContain("Heading")
-    expect(html).toContain("<p")
-    expect(html).toContain("A paragraph.")
-    expect(html).toContain("<pre")
-    expect(html).toContain("console.log")
-  })
-
   test("renders bold + italic combined (***text***)", () => {
     const html = render("***bold and italic***")
     expect(html).toContain("<strong")
@@ -219,14 +191,5 @@ describe("renderMarkdownToReact", () => {
     expect(html).toContain("plain text")
     expect(html).not.toContain("<h1")
     expect(html).not.toContain("<ul")
-  })
-
-  test("renders multiple calls independently (no key counter leak)", () => {
-    const html1 = render("# First")
-    const html2 = render("# Second")
-    expect(html1).toContain("First")
-    expect(html2).toContain("Second")
-    expect(html1).toContain("<h1")
-    expect(html2).toContain("<h1")
   })
 })

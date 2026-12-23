@@ -69,8 +69,6 @@ import {
   shouldLoadDiffPatchNow,
 } from "#client/components/chat-ui/repositoryWorkspace.ts"
 
-export { canIgnoreDiffFile, canIgnoreDiffFolder, shouldLoadDiffPatchNow }
-
 type BranchActionResult = BranchActionSuccess | BranchActionFailure
 type DiffRenderMode = "unified" | "split"
 type DiffFile = ChatDiffSnapshot["files"][number]

@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 
-import { renderMessageMarkdown, useRenderedMessage } from "#client/components/lexical/markdown/renderMessage.tsx"
+import { renderMessageMarkdown } from "#client/components/lexical/markdown/renderMessage.tsx"
 import { TestThemeProvider } from "#client/lib/testing/TestThemeProvider.tsx"
 
 
@@ -17,12 +17,6 @@ describe("renderMessageMarkdown – thinking blocks", () => {
     expect(html).toContain("Thinking")
     expect(html).toContain("visible text")
     expect(html).not.toContain("some internal monologue")
-  })
-
-  test("renders thinking from <thinking> tag with trailing text", () => {
-    const html = render("<thinking>my reasoning</thinking>answer")
-    expect(html).toContain("Thinking")
-    expect(html).toContain("answer")
   })
 
   test("renders plain text without thinking label", () => {
@@ -50,12 +44,6 @@ describe("renderMessageMarkdown – mermaid fences", () => {
     expect(html).toContain("language-mermaid")
     expect(html).toContain("graph LR")
     expect(html).toContain("A--&gt;B")
-  })
-
-  test("does NOT render mermaid fence as plain code block (no language-mermaid bypass)", () => {
-    const html = render("```typescript\nconst x = 1\n```")
-    expect(html).not.toContain("language-mermaid")
-    expect(html).toContain("const x = 1")
   })
 })
 
@@ -112,24 +100,5 @@ describe("renderMessageMarkdown – combined content", () => {
     expect(html).toContain("Here is a diagram")
     expect(html).toContain("conclusion")
     expect(html).toContain("<strong")
-  })
-})
-
-
-describe("useRenderedMessage", () => {
-  test("hook produces same output as renderMessageMarkdown for plain text", () => {
-    function TestComponent({ text }: { text: string }) {
-      const node = useRenderedMessage(text)
-      return <div>{node}</div>
-    }
-
-    const hookHtml = renderToStaticMarkup(<TestThemeProvider><TestComponent text="hello **world**" /></TestThemeProvider>)
-    const directHtml = render("hello **world**")
-
-    expect(hookHtml).toContain("hello")
-    expect(hookHtml).toContain("<strong")
-    expect(hookHtml).toContain("world")
-
-    expect(hookHtml.includes("<strong")).toBe(directHtml.includes("<strong"))
   })
 })

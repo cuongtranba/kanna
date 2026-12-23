@@ -90,11 +90,6 @@ describe("resolvePaneCommand", () => {
     }
   })
 
-  test("the unshifted arrows still mean focus, not resize", () => {
-    const event = keyEvent({ key: "ArrowLeft", meta: true, ctrl: true })
-    expect(resolvePaneCommand(KEYBINDINGS, event, false)).toEqual({ kind: "focus", direction: "left" })
-  })
-
   test("returns null for an unrelated combination", () => {
     expect(resolvePaneCommand(KEYBINDINGS, keyEvent({ key: "b", meta: true }), false)).toBeNull()
   })

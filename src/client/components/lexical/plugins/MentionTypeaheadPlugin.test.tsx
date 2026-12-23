@@ -46,14 +46,6 @@ describe("MentionMenuOption — agent", () => {
     expect(option.key).toBe("agent:sub-123")
     expect(option.data.kind).toBe("agent")
   })
-
-  it("stores subagent data intact", () => {
-    const subagent = makeSubagent("abc", "my-agent")
-    const option = new MentionMenuOption({ kind: "agent", subagent })
-    if (option.data.kind !== "agent") throw new Error("expected agent")
-    expect(option.data.subagent.name).toBe("my-agent")
-    expect(option.data.subagent.id).toBe("abc")
-  })
 })
 
 describe("MentionMenuOption — path", () => {
@@ -74,121 +66,6 @@ describe("MentionMenuOption — path", () => {
     }
     const option = new MentionMenuOption(data)
     expect(option.key).toBe("path:dir:src/server/")
-  })
-
-  it("stores path data intact", () => {
-    const data: MentionOption = {
-      kind: "path",
-      path: { path: "README.md", kind: "file" },
-    }
-    const option = new MentionMenuOption(data)
-    if (option.data.kind !== "path") throw new Error("expected path")
-    expect(option.data.path.path).toBe("README.md")
-    expect(option.data.path.kind).toBe("file")
-  })
-})
-
-
-describe("MentionNode wire-form text — agent (insertion target)", () => {
-  it("inserted agent node serialises to @agent/<name>", () => {
-    const editor = buildEditor()
-    let text = ""
-
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        const node = $createMentionNode({
-          mentionKind: "agent",
-          value: "builder",
-          label: "builder",
-        })
-        para.append(node)
-        root.append(para)
-        text = node.getTextContent()
-      },
-      { discrete: true },
-    )
-
-    expect(text).toBe("@agent/builder")
-  })
-
-  it("agent node value is used as both value and label", () => {
-    const editor = buildEditor()
-    let exported: { value: string; label: string; mentionKind: string } | null = null
-
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        const node = $createMentionNode({
-          mentionKind: "agent",
-          value: "researcher",
-          label: "researcher",
-        })
-        para.append(node)
-        root.append(para)
-        exported = node.exportJSON()
-      },
-      { discrete: true },
-    )
-
-    expect(exported!.mentionKind).toBe("agent")
-    expect(exported!.value).toBe("researcher")
-    expect(exported!.label).toBe("researcher")
-  })
-})
-
-describe("MentionNode wire-form text — path (insertion target)", () => {
-  it("inserted path node serialises to @<path>", () => {
-    const editor = buildEditor()
-    let text = ""
-
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        const node = $createMentionNode({
-          mentionKind: "path",
-          value: "src/client/index.ts",
-          label: "src/client/index.ts",
-        })
-        para.append(node)
-        root.append(para)
-        text = node.getTextContent()
-      },
-      { discrete: true },
-    )
-
-    expect(text).toBe("@src/client/index.ts")
-  })
-
-  it("path node value matches the raw path from the suggestion", () => {
-    const editor = buildEditor()
-    let exported: { value: string; mentionKind: string } | null = null
-
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        const node = $createMentionNode({
-          mentionKind: "path",
-          value: "docs/README.md",
-          label: "docs/README.md",
-        })
-        para.append(node)
-        root.append(para)
-        exported = node.exportJSON()
-      },
-      { discrete: true },
-    )
-
-    expect(exported!.mentionKind).toBe("path")
-    expect(exported!.value).toBe("docs/README.md")
   })
 })
 

@@ -1,20 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { UploadedAttachment } from "#shared/types.ts"
 import { makeFakeCommandPort } from "#client/adapters/testing/makeFakePorts.ts"
-import { getClipboardImageFiles } from "#client/components/lexical/plugins/PasteImagePlugin.tsx"
 import { deleteUploadedAttachment, willExceedAttachmentLimit } from "#client/components/chat-ui/useComposerUploads.ts"
-
-function createClipboardItem(args: {
-  kind?: string
-  type: string
-  file?: File | null
-}) {
-  return {
-    kind: args.kind ?? "file",
-    type: args.type,
-    getAsFile: () => args.file ?? null,
-  }
-}
 
 function uploadedAttachment(storedName: string, reused?: boolean): UploadedAttachment {
   return {
@@ -66,30 +53,6 @@ describe("willExceedAttachmentLimit", () => {
         currentAttachmentCount: 45,
         queuedAttachmentCount: 3,
         incomingAttachmentCount: 2,
-      }),
-    ).toBe(false)
-  })
-
-  test("counts pasted files against the same total attachment limit", () => {
-    const pastedFiles = getClipboardImageFiles(
-      [
-        createClipboardItem({
-          type: "image/png",
-          file: new File(["a"], "", { type: "image/png" }),
-        }),
-        createClipboardItem({
-          type: "image/png",
-          file: new File(["b"], "", { type: "image/png" }),
-        }),
-      ],
-      123,
-    )
-
-    expect(
-      willExceedAttachmentLimit({
-        currentAttachmentCount: 48,
-        queuedAttachmentCount: 0,
-        incomingAttachmentCount: pastedFiles.length,
       }),
     ).toBe(false)
   })

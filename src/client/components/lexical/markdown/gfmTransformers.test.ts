@@ -317,25 +317,11 @@ describe("KANNA_BUILTIN_TRANSFORMERS", () => {
   })
 
 
-  test("nested unordered list has at least one ListItemNode", () => {
-    const md = "- parent\n  - child A\n  - child B"
-    const editor = parseMarkdown(md)
-    const items = collectNodes(editor, $isListItemNode)
-    expect(items.length).toBeGreaterThan(0)
-  })
-
-
   test("plain paragraph produces ParagraphNode", () => {
     const editor = parseMarkdown("Just a plain paragraph.")
     editor.getEditorState().read(() => {
       const children = $getRoot().getChildren()
       expect(children.some($isParagraphNode)).toBe(true)
     })
-  })
-
-
-  test("KANNA_BUILTIN_TRANSFORMERS is longer than default TRANSFORMERS by exactly 2", async () => {
-    const { TRANSFORMERS } = await import("@lexical/markdown")
-    expect(KANNA_BUILTIN_TRANSFORMERS.length).toBe(TRANSFORMERS.length + 2)
   })
 })

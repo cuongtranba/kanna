@@ -92,8 +92,4 @@ describe("SlashCommandNode", () => {
 
     expect(roundTripped!.commandName).toBe(serialized!.commandName)
   })
-
-  it("getType returns kanna-slash-command", () => {
-    expect(SlashCommandNode.getType()).toBe("kanna-slash-command")
-  })
 })

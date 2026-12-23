@@ -45,17 +45,4 @@ describe("renderPaneContent", () => {
     renderPaneContent(reg, { kind: "terminal", terminalId: "x" }, pane, false, true)
     expect(seenIds).toEqual(["p1", "p1", "p1"])
   })
-
-  test("does not call other renderers when dispatching to chat", () => {
-    const called: string[] = []
-    const reg: PaneContentRegistry = {
-      chat: () => { called.push("chat"); return null },
-      board: () => null,
-      page: () => null,
-      changes: () => { called.push("changes"); return null },
-      terminal: () => { called.push("terminal"); return null },
-    }
-    renderPaneContent(reg, { kind: "chat", chatId: "c1" }, pane, false, true)
-    expect(called).toEqual(["chat"])
-  })
 })

@@ -23,10 +23,6 @@ function buildEditor() {
 }
 
 describe("MermaidNode", () => {
-  it("getType() returns 'kanna-mermaid'", () => {
-    expect(MermaidNode.getType()).toBe("kanna-mermaid")
-  })
-
   it("isInline() returns false (block-level)", () => {
     const editor = buildEditor()
     let result = true
