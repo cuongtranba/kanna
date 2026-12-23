@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { sameChatSnapshotCore, sameFields } from "#shared/equality.ts"
-import type { ChatSnapshot } from "#shared/types.ts"
+import type { ChatRuntime, ChatSnapshot } from "#shared/types.ts"
 
 function createMinimalChatSnapshot(overrides: Partial<ChatSnapshot> = {}): ChatSnapshot {
   return {
@@ -230,6 +230,73 @@ describe("sameChatSnapshotCore loop progress rows", () => {
     const pending = { runId: "next", label: "chunk two", status: "pending" as const, startedAt: 0, finishedAt: null }
     const running = { runId: "r1", label: "chunk two", status: "running" as const, startedAt: 5, finishedAt: null }
     expect(sameChatSnapshotCore(progress([doneRow, pending]), progress([doneRow, running]))).toBe(false)
+  })
+})
+
+type BeforeAndAfter<T> = { [K in keyof Required<T>]: [before: T[K], after: T[K]] }
+
+const MINIMAL_RUNTIME = createMinimalChatSnapshot().runtime
+const TIMINGS = MINIMAL_RUNTIME.timings
+const BACKGROUND_TASK: ChatRuntime["backgroundTasks"][number] = { id: "b1", taskType: "local_bash", description: "dev server", startedAt: 0, hasOutput: false }
+const QUEUED_MESSAGE: ChatSnapshot["queuedMessages"][number] = { id: "q1", content: "next", attachments: [], createdAt: 0 }
+const SCHEDULE: ChatSnapshot["schedules"][string] = { scheduleId: "s1", state: "scheduled", scheduledAt: 5, tz: "UTC", resetAt: 5, detectedAt: 0, prompt: "continue" }
+const TUNNEL: ChatSnapshot["tunnels"][string] = { tunnelId: "t1", chatId: "chat-1", port: 3000, state: "active", url: null, error: null, proposedAt: 0, activatedAt: 0, stoppedAt: null }
+const CATALOG_ENTRY: ChatSnapshot["availableProviders"][number] = { id: "claude", label: "Claude Code", defaultModel: "m1", supportsPlanMode: true, models: [{ id: "m1", label: "Model 1" }], efforts: [] }
+const BINDING: NonNullable<ChatSnapshot["resolvedBindings"]>[number] = { projectId: "p2", projectTitle: "Widgets", worktreePath: "/tmp/p2", role: "additional", projectStatus: "active" }
+const LOOP_PROGRESS = createMinimalChatSnapshot().loopProgress
+const CRON_JOB: ChatSnapshot["cronJobs"][number] = {
+  jobId: "j1", instruction: "check the build", mode: "inline", scheduleText: "every 5 minutes", schedule: { type: "interval", ms: 300_000 },
+  paused: false, armedAt: 0, nextFireAt: 5, lastRun: null, recentRuns: [],
+}
+
+const SECTION_CHANGES: BeforeAndAfter<Omit<ChatSnapshot, "runtime" | "seq">> = {
+  queuedMessages: [[QUEUED_MESSAGE], [{ ...QUEUED_MESSAGE, autoContinue: { scheduleId: "s1" } }]],
+  messages: [
+    [{ kind: "assistant_text", _id: "e1", createdAt: 0, text: "draft" }],
+    [{ kind: "assistant_text", _id: "e1", createdAt: 0, text: "final" }],
+  ],
+  history: [{ hasOlder: false, olderCursor: null, recentLimit: 200 }, { hasOlder: true, olderCursor: null, recentLimit: 200 }],
+  availableProviders: [[CATALOG_ENTRY], [{ ...CATALOG_ENTRY, models: [...CATALOG_ENTRY.models, { id: "m2", label: "Model 2" }] }]],
+  schedules: [{ s1: SCHEDULE }, { s1: { ...SCHEDULE, prompt: "continue with the tests" } }],
+  liveScheduleId: [null, "s1"],
+  tunnels: [{ t1: TUNNEL }, { t1: { ...TUNNEL, url: "https://example.trycloudflare.com" } }],
+  liveTunnelId: [null, "t1"],
+  resolvedBindings: [[BINDING], [{ ...BINDING, projectStatus: "missing" }]],
+  subagentRuns: [{ "run-1": createMinimalSubagentRun() }, { "run-1": createMinimalSubagentRun({ label: "review" }) }],
+  loopProgress: [LOOP_PROGRESS, { ...LOOP_PROGRESS, legacyUnfinished: 2 }],
+  cronJobs: [[CRON_JOB], [{ ...CRON_JOB, paused: true }]],
+}
+
+const RUNTIME_CHANGES: BeforeAndAfter<Omit<ChatRuntime, "timings">> = {
+  chatId: ["chat-1", "chat-2"],
+  projectId: ["project-1", "project-2"],
+  localPath: ["/tmp/a", "/tmp/b"],
+  title: ["Chat", "Renamed"],
+  status: ["idle", "running"],
+  isDraining: [false, true],
+  provider: ["claude", "codex"],
+  planMode: [false, true],
+  sessionTokensByProvider: [{}, { claude: "session-1" }],
+  policyOverride: [null, { defaultAction: "ask" }],
+  sessionState: ["cold", "active"],
+  backgroundTasks: [[BACKGROUND_TASK], [{ ...BACKGROUND_TASK, hasOutput: true }]],
+}
+
+describe("sameChatSnapshotCore covers every field", () => {
+  test.each(Object.entries(SECTION_CHANGES))("a change inside %s is a different snapshot", (field, [before, after]) => {
+    expect(sameChatSnapshotCore(createMinimalChatSnapshot({ [field]: before }), createMinimalChatSnapshot({ [field]: after }))).toBe(false)
+  })
+
+  test.each(Object.entries(RUNTIME_CHANGES))("a change to runtime.%s is a different snapshot", (field, [before, after]) => {
+    const left = createMinimalChatSnapshot({ runtime: { ...MINIMAL_RUNTIME, [field]: before } })
+    const right = createMinimalChatSnapshot({ runtime: { ...MINIMAL_RUNTIME, [field]: after } })
+    expect(sameChatSnapshotCore(left, right)).toBe(false)
+  })
+
+  test("a re-sent snapshot that only moved the clock and the sequence number is the same", () => {
+    const left = createMinimalChatSnapshot({ seq: 1 })
+    const right = createMinimalChatSnapshot({ seq: 2, runtime: { ...MINIMAL_RUNTIME, timings: { ...TIMINGS, derivedAtMs: 9_000 } } })
+    expect(sameChatSnapshotCore(left, right)).toBe(true)
   })
 })
 
