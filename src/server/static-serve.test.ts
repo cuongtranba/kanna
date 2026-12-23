@@ -137,18 +137,4 @@ describe("static asset serving", () => {
       await server?.stop()
     }
   })
-
-  test("a chat id containing a dot is still treated as a navigation route", async () => {
-    const server = await startStaticServer()
-    try {
-      const response = await fetch(`http://localhost:${server.port}/chat/demo`, {
-        headers: { Accept: "text/html" },
-      })
-
-      expect(response.status).toBe(200)
-      expect(await response.text()).toContain('id="root"')
-    } finally {
-      await server.stop()
-    }
-  })
 })

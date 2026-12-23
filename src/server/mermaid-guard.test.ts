@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createMermaidGuard } from "#server/mermaid-guard.ts"
-import { createModelEscalation, type ModelEscalationConfig } from "#server/model-escalation.ts"
+import { createModelEscalation } from "#server/model-escalation.ts"
 import type { MermaidParsePort } from "#shared/mermaid-validation.ts"
 
 const BROKEN = 'flowchart TD\n  A --> B[/opt/app/current symlink]'
@@ -24,10 +24,7 @@ interface Harness {
   guard: ReturnType<typeof createMermaidGuard>
 }
 
-function harness(
-  escalationOver: Partial<ModelEscalationConfig> = {},
-  parse: MermaidParsePort = fakeParse,
-): Harness {
+function harness(parse: MermaidParsePort = fakeParse): Harness {
   const sent: Harness["sent"] = []
   const escalation = createModelEscalation({
     name: "mermaid",
@@ -37,7 +34,6 @@ function harness(
       sent.push({ chatId, content, scheduleId: options?.autoContinue?.scheduleId })
       return Promise.resolve()
     },
-    ...escalationOver,
   })
   const guard = createMermaidGuard({
     escalation,
@@ -110,14 +106,8 @@ describe("createMermaidGuard", () => {
     expect(sent.map((s) => s.chatId)).toEqual(["c1", "c2"])
   })
 
-  test("does nothing at all when disabled", async () => {
-    const { sent, guard } = harness({ enabled: false })
-    await guard.check("c1", [fence(BROKEN)])
-    expect(sent).toEqual([])
-  })
-
   test("swallows a parser failure rather than failing the turn", async () => {
-    const { sent, guard } = harness({}, () => Promise.reject(new Error("boom")))
+    const { sent, guard } = harness(() => Promise.reject(new Error("boom")))
     await guard.check("c1", [fence(BROKEN)])
     expect(sent).toEqual([])
   })

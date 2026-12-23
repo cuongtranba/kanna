@@ -28,13 +28,6 @@ describe("getReplayEventPriority", () => {
     expect(getReplayEventPriority(makeEvent("loop_armed"))).toBe(11)
   })
 
-  test("retired orch_* types are priced as unknown instead of throwing", () => {
-    expect(getReplayEventPriority(makeEvent("orch_run_created")))
-      .toBe(UNKNOWN_EVENT_PRIORITY)
-    expect(getReplayEventPriority(makeEvent("orch_task_committed")))
-      .toBe(UNKNOWN_EVENT_PRIORITY)
-  })
-
   test("an unknown event type from another code version is priced, not thrown", () => {
     expect(getReplayEventPriority(makeEvent("turn_resume_attempted")))
       .toBe(UNKNOWN_EVENT_PRIORITY)

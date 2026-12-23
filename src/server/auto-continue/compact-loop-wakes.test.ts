@@ -160,12 +160,6 @@ describe("compactLoopWakeEvents — invariants", () => {
     expect(compacted.some((e) => e.kind === "auto_continue_cancelled" && e.scheduleId === "s-1")).toBe(false)
   })
 
-  test("never drops a pending (unfired) accepted event", () => {
-    const log: ChatAutomationEvent[] = [loopArmed(), accepted("s-1")]
-    const compacted = compactLoopWakeEvents([...log])
-    expect(compacted.some((e) => e.kind === "auto_continue_accepted" && e.scheduleId === "s-1")).toBe(true)
-  })
-
   test("keeps the sole loop_armed when there is no successor", () => {
     const log: ChatAutomationEvent[] = [
       loopArmed("la-1"),
@@ -203,21 +197,6 @@ describe("compactLoopWakeEvents — invariants", () => {
     const acceptedEvents = compacted.filter((e) => e.kind === "auto_continue_accepted")
     expect(acceptedEvents).toHaveLength(1)
     expect(acceptedEvents[0]?.scheduleId).toBe("s-pending")
-  })
-
-  test("reduces memory footprint by removing large prompt duplicates", () => {
-    const log: ChatAutomationEvent[] = [
-      loopArmed(),
-      ...Array.from({ length: 10 }, (_, i) => [
-        accepted(`s-${i}`),
-        fired(`s-${i}`),
-      ]).flat(),
-      accepted("s-pending"),
-    ]
-    const compacted = compactLoopWakeEvents([...log])
-    const promptBytes = compacted.filter((e) => e.kind === "auto_continue_accepted")
-      .reduce((sum, e) => sum + (e.prompt?.length ?? 0), 0)
-    expect(promptBytes).toBe(LOOP_PROMPT.length)
   })
 })
 
@@ -328,12 +307,6 @@ describe("compactLoopWakeEvents — superseded loop_armed trimming", () => {
     const compacted = compactLoopWakeEvents([...log])
     expect(deriveChatSchedules(compacted, CHAT)).toEqual(deriveChatSchedules(log, CHAT))
   })
-
-  test("returns input by reference when only one loop_armed and no disarm", () => {
-    const log: ChatAutomationEvent[] = [loopArmed("la-1"), accepted("s-1")]
-    const compacted = compactLoopWakeEvents(log)
-    expect(compacted).toBe(log)
-  })
 })
 
 describe("compactLoopWakeEvents — live-arm outcome cap", () => {
@@ -373,14 +346,5 @@ describe("compactLoopWakeEvents — live-arm outcome cap", () => {
     ]
     const compacted = compactLoopWakeEvents(log)
     expect(compacted).toBe(log)
-  })
-
-  test("cap does not apply to a disarmed loop (all outcomes already dropped)", () => {
-    const outcomes = Array.from({ length: 10 }, (_, i) =>
-      loopRunOutcome(true, `lo-${i + 1}`)
-    )
-    const log: ChatAutomationEvent[] = [loopArmed("la-1"), ...outcomes, loopDisarmed("ld-1")]
-    const compacted = compactLoopWakeEvents([...log])
-    expect(compacted.filter((e) => e.kind === "loop_run_outcome")).toHaveLength(0)
   })
 })

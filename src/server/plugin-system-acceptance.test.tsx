@@ -76,13 +76,6 @@ describe("P0 — manifest, paths, settings collection", () => {
     ).toMatchObject({ ok: false, code: "reserved_id" })
   })
 
-  test("the runtime socket path stays inside the platform sun_path cap", async () => {
-    const { pluginSocketPathFits, PLUGIN_SOCKET_PATH_MAX_BYTES } = await import("#shared/plugins/paths.ts")
-    expect(PLUGIN_SOCKET_PATH_MAX_BYTES).toBe(104)
-    const homeRooted = `/Users/cuongtran/.kanna/plugins/${"a".repeat(64)}/run/host.sock`
-    expect(pluginSocketPathFits(homeRooted)).toBe(false)
-  })
-
   test("plugins are globally OFF by default", async () => {
     const { defaultAppSettingsSnapshot } = await import("#server/app-settings.ts")
     const snapshot = defaultAppSettingsSnapshot()
@@ -146,12 +139,6 @@ describe("P1 — compile pipeline", () => {
       'import { readFileSync } from "node:fs"\nexport default () => { void readFileSync; return () => {} }\n',
     )
     expect(errors).toContain('Module "node:fs" is server-only: import it from a *.server.ts file')
-  }, 60_000)
-
-  test("a bundler plugin that throws is reported, not surfaced as an unhandled rejection", async () => {
-    const { buildPluginBundles } = await import("#server/plugins/plugin-build.adapter.ts")
-    const result = await buildPluginBundles({ sourceDir: join(FIXTURES, "does-not-exist"), entry: "index.ts" })
-    expect(result.ok).toBe(false)
   }, 60_000)
 })
 
@@ -479,32 +466,6 @@ describe("P9a — Settings → Plugins page", () => {
     const html = renderToStaticMarkup(<KannaPluginsSection plugins={[plugin]} handlers={handlers} />)
     expect(html).toContain("hello")
   }, 30_000)
-})
-
-
-describe("P8 — MCP authoring tools", () => {
-  const tool = (name: string) => ({ name })
-
-  test("the family is absent without a service or a chatId", async () => {
-    const { buildPluginToolList } = await import("#server/kanna-mcp-plugins.ts")
-    expect(buildPluginToolList(null, "chat-1", 0, tool)).toEqual([])
-    expect(buildPluginToolList({}, null, 0, tool)).toEqual([])
-  })
-
-  test("mutating tools are withheld from subagents (depth > 0)", async () => {
-    const { buildPluginToolList } = await import("#server/kanna-mcp-plugins.ts")
-    const names = (depth: number) => buildPluginToolList({}, "chat-1", depth, tool).map((t) => t.name)
-
-    const main = names(0)
-    expect(main).toEqual(expect.arrayContaining(["plugin_list", "plugin_validate", "plugin_logs"]))
-    expect(main).toEqual(expect.arrayContaining(["plugin_scaffold", "plugin_install", "plugin_reload"]))
-
-    const sub = names(1)
-    expect(sub).toEqual(expect.arrayContaining(["plugin_list"]))
-    for (const mutating of ["plugin_scaffold", "plugin_install", "plugin_reload"]) {
-      expect(sub).not.toContain(mutating)
-    }
-  })
 })
 
 

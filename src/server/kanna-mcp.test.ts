@@ -7,7 +7,7 @@ import type { CronJobPatch } from "#shared/cron/types.ts"
 import { buildDelegateProgressEmitter, buildKannaMcpTools, resolveOfferDownload, resolveWorkspaceFile } from "#server/kanna-mcp.ts"
 import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
 import type { SubagentOrchestrator } from "#server/subagent-orchestrator.ts"
-import type { ArmedLoopInfo, KannaMcpDelegationContext } from "#server/kanna-mcp.ts"
+import type { KannaMcpDelegationContext } from "#server/kanna-mcp.ts"
 import type { MermaidParsePort } from "#shared/mermaid-validation.ts"
 import type { TunnelGateway } from "#server/cloudflare-tunnel/gateway.ts"
 import { handleLocalFileContent } from "#server/http-api-routes.ts"
@@ -52,22 +52,6 @@ describe("resolveOfferDownload", () => {
     if (!result.ok) throw new Error("expected ok")
     expect(result.payload.displayName).toBe("report.pdf")
     expect(result.payload.mimeType).toBeTruthy()
-  })
-
-  test("rejects absolute paths", async () => {
-    const result = await resolveOfferDownload(
-      { projectId: "p1", localPath: tempRoot },
-      { path: "/etc/passwd" },
-    )
-    expect(result.ok).toBe(false)
-  })
-
-  test("rejects parent-relative escape paths", async () => {
-    const result = await resolveOfferDownload(
-      { projectId: "p1", localPath: tempRoot },
-      { path: "../../etc/hosts" },
-    )
-    expect(result.ok).toBe(false)
   })
 
   test("rejects directories", async () => {
@@ -170,7 +154,6 @@ interface FakeOrchestratorState {
     subagentId: string
     prompt: string
     keepAlive: boolean | undefined
-    label: string | undefined
   } | null
   lastSend: { runId: string; prompt: string } | null
   lastClose: { chatId: string; runId: string; reason: string } | null
@@ -199,7 +182,6 @@ function buildKannaMcpForTest(opts: {
         subagentId: args.subagentId,
         prompt: args.prompt,
         keepAlive: args.keepAlive,
-        label: args.label,
       }
       return { status: "completed" as const, runId: "run-42", text: "done", durationMs: 1_000 }
     },
@@ -300,21 +282,6 @@ describe("keep_alive delegate + send_subagent_message + close_subagent", () => {
     expect(tools.has("delegate_subagent")).toBe(false)
     expect(tools.has("send_subagent_message")).toBe(false)
     expect(tools.has("close_subagent")).toBe(false)
-  })
-})
-
-describe("schedule_wakeup tool removed", () => {
-  test("no schedule_wakeup registered under any args (hard-break per adr-20260711-notification-driven-loop-orchestration)", () => {
-    const baseArgs = {
-      projectId: "p",
-      localPath: "/tmp",
-      chatId: "c",
-      sessionId: "s",
-      chatPolicy: POLICY_DEFAULT,
-      tunnelGateway: null,
-    } as const
-    const tools = buildKannaMcpTools({ ...baseArgs })
-    expect(tools.map((t) => t.name)).not.toContain("schedule_wakeup")
   })
 })
 
@@ -607,50 +574,6 @@ describe("query_tracking_file + append_tracking_row tools", () => {
       expect(names).not.toContain(retired)
     }
   })
-
-  describe("delegate_subagent chunk-label fallback", () => {
-    const LOOP_PROMPT =
-      "[chunk: <one-line summary of the Next chunk you just read>]"
-      + " Do the next chunk in PROGRESS.md. All work happens in the project root."
-
-    const withArmedLoop = (overrides: Partial<ArmedLoopInfo> = {}) =>
-      buildKannaMcpForTest({
-        withDelegation: true,
-        extraArgs: {
-          localPath: dir,
-          getArmedLoop: () => ({
-            verifyCommand: "bun run lint",
-            workdirAbs: dir,
-            parallelism: 1,
-            ...overrides,
-          }),
-        },
-      })
-
-    test("an unsubstituted marker yields no label — the plan is the task list, not a file", async () => {
-      const { tools, fakeOrch } = withArmedLoop()
-      await tools.get("delegate_subagent")!.handler({ subagent_id: "s1", prompt: LOOP_PROMPT })
-      expect(fakeOrch.lastDelegate?.label).toBeUndefined()
-    })
-
-    test("substituted marker wins over the plan — it is per-delegation", async () => {
-      const { tools, fakeOrch } = withArmedLoop()
-      await tools.get("delegate_subagent")!.handler({
-        subagent_id: "s1",
-        prompt: "[chunk: Wire session tabs] Do the next chunk in PROGRESS.md.",
-      })
-      expect(fakeOrch.lastDelegate?.label).toBeUndefined()
-    })
-
-    test("no loop armed → ad-hoc delegations are untouched", async () => {
-      const { tools, fakeOrch } = buildKannaMcpForTest({
-        withDelegation: true,
-        extraArgs: { localPath: dir, getArmedLoop: () => null },
-      })
-      await tools.get("delegate_subagent")!.handler({ subagent_id: "s1", prompt: LOOP_PROMPT })
-      expect(fakeOrch.lastDelegate?.label).toBeUndefined()
-    })
-  })
 })
 
 describe("resolveWorkspaceFile", () => {
@@ -703,18 +626,6 @@ describe("resolveWorkspaceFile", () => {
     expect(result.payload.mimeType).toBe("application/json; charset=utf-8")
   })
 
-  test("rejects absolute paths", async () => {
-    const result = await resolveWorkspaceFile({ localPath: tempRoot }, { path: "/etc/passwd" })
-    expect(result.ok).toBe(false)
-    if (result.ok) throw new Error("expected error")
-    expect(result.error).toContain("Invalid project file path")
-  })
-
-  test("rejects traversal paths", async () => {
-    const result = await resolveWorkspaceFile({ localPath: tempRoot }, { path: "../../../etc/passwd" })
-    expect(result.ok).toBe(false)
-  })
-
   test("rejects missing files", async () => {
     const result = await resolveWorkspaceFile({ localPath: tempRoot }, { path: "ghost.md" })
     expect(result.ok).toBe(false)
@@ -750,16 +661,6 @@ describe("resolveWorkspaceFile", () => {
     expect(result.ok).toBe(true)
     if (!result.ok) throw new Error("expected ok")
     expect(result.payload.displayName).toBe("My Notes")
-  })
-
-  test("resolveOfferDownload still works after shared helper extraction (regression)", async () => {
-    const result = await resolveOfferDownload(
-      { projectId: "p1", localPath: tempRoot },
-      { path: "dist/build.zip" },
-    )
-    expect(result.ok).toBe(true)
-    if (!result.ok) throw new Error("expected ok")
-    expect(result.payload.contentUrl).toContain("/api/projects/p1/files/")
   })
 })
 

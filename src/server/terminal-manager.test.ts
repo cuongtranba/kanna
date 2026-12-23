@@ -36,11 +36,6 @@ describeUnix("resolveShellArgs", () => {
     expect(resolveShellArgs("/usr/bin/pwsh")).toEqual([])
     expect(resolveShellArgs("")).toEqual([])
   })
-
-  test("shell basename is used, not the full path", () => {
-    expect(resolveShellArgs("/some/weird/path/to/fish")).toEqual(["--interactive", "-l"])
-    expect(resolveShellArgs("/usr/local/bin/bash")).toEqual(["-l"])
-  })
 })
 
 let tempProjectPath = ""

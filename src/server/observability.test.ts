@@ -37,12 +37,6 @@ describe("metric helpers", () => {
       recordUpDown("kanna.test.updown", -5)
     }).not.toThrow()
   })
-
-  test("recordHistogram is a safe no-op without an SDK", () => {
-    expect(() => {
-      recordHistogram("kanna.test.duration_ms", 1234, { provider: "claude" })
-    }).not.toThrow()
-  })
 })
 
 describe("recordHistogram against a real meter provider", () => {

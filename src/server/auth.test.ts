@@ -112,26 +112,6 @@ describe("password auth", () => {
     }
   })
 
-  test("sets a session cookie after a successful login", async () => {
-    const { server } = await startPasswordServer()
-
-    try {
-      const response = await fetch(`http://localhost:${server.port}/auth/login`, {
-        method: "POST",
-        body: JSON.stringify({ password: "secret", next: "/" }),
-        headers: {
-          "Content-Type": "application/json",
-          Origin: `http://localhost:${server.port}`,
-        },
-      })
-
-      expect(response.status).toBe(200)
-      expect(extractCookie(response)).toContain("kanna_session=")
-    } finally {
-      await server.stop()
-    }
-  })
-
   test("rejects an invalid password", async () => {
     const { server } = await startPasswordServer()
 
@@ -335,6 +315,7 @@ describe("password auth", () => {
       })
 
       expect(response.status).toBe(200)
+      expect(extractCookie(response)).toContain("kanna_session=")
       expect(response.headers.get("set-cookie") ?? "").toContain(`Max-Age=${30 * 86_400}`)
     } finally {
       await server.stop()
