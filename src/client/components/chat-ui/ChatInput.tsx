@@ -144,6 +144,7 @@ interface Props {
   projectId?: string | null
   harness?: HarnessProfile
   inputElementRef?: React.Ref<HTMLTextAreaElement>
+  autoFocus?: boolean
   activeProvider: AgentProvider | null
   availableProviders: ProviderCatalogEntry[]
   contextWindowSnapshot?: ContextWindowSnapshot | null
@@ -289,6 +290,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     projectId,
     harness,
     inputElementRef: _inputElementRef,
+    autoFocus = true,
     activeProvider,
     availableProviders,
     contextWindowSnapshot = null,
@@ -451,6 +453,16 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     runPendingAction(submitActionKey, () => doSubmit(payload.text, payload.attachments))
   }, [canSubmit, hasPendingUploads, currentText, doSubmit, submitActionKey])
 
+  function sendOrStop() {
+    if (!disabled && hasTextToSend && !hasPendingUploads) {
+      handleManualSubmit()
+    } else if (canCancel) {
+      onCancel?.()
+    } else if (!disabled && canSubmit && !hasPendingUploads) {
+      handleManualSubmit()
+    }
+  }
+
   const handleDraftChange = useCallback(
     (state: SerializedEditorState, text: string) => {
       noteComposerText(composerChatId, text)
@@ -488,7 +500,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
         bridgeRef.current?.clearEditor()
       }
     }
-    bridgeRef.current?.focusEditor()
+    if (autoFocus) bridgeRef.current?.focusEditor()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatId])
 
@@ -781,15 +793,10 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
               type="button"
               variant="none"
               size="none"
-              onPointerDown={(event) => {
-                event.preventDefault()
-                if (!disabled && hasTextToSend && !hasPendingUploads) {
-                  handleManualSubmit()
-                } else if (canCancel) {
-                  onCancel?.()
-                } else if (!disabled && canSubmit && !hasPendingUploads) {
-                  handleManualSubmit()
-                }
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={(event) => {
+                sendOrStop()
+                if (event.detail === 0) bridgeRef.current?.focusEditor()
               }}
               disabled={disabled || (!canCancel && !canSubmit) || hasPendingUploads}
               pending={submitPending || cancelPending}

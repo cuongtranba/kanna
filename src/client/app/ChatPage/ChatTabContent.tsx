@@ -651,6 +651,7 @@ export function ChatTabContent({
             ref={chatInputRef}
             inputElementRef={chatInputElementRef}
             key={state.activeChatId ?? "new-chat"}
+            autoFocus={isFocused}
             onSubmit={handleChatSubmit}
             onCancel={handleCancel}
             disabled={!state.hasSelectedProject}

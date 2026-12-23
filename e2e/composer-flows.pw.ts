@@ -54,6 +54,55 @@ test("a multiline Vietnamese prompt typed through an IME sends once, exactly as 
   await expect.poll(async () => (await promptsSent()).slice(before)).toEqual(["Xin chào\nThêm phát hiện tiếng Việt"])
 })
 
+for (const key of ["Enter", "Space"]) {
+  test(`regression: ${key} on the focused Send button sends the draft once, and ${key} on the focused Stop button stops the turn, both returning focus to the composer`, async ({ page }) => {
+    const input = await openSession(page, 0)
+    const before = (await promptsSent()).length
+    const prompt = `${HOLD_MARK} sent with ${key} from the button`
+    await page.keyboard.insertText(prompt)
+    await page.getByRole("button", { name: "Send message" }).focus()
+    await page.keyboard.press(key)
+    const stop = page.getByRole("button", { name: "Stop", exact: true })
+    await expect(stop).toBeEnabled()
+    await expect(input).toHaveText("")
+    await expect(input).toBeFocused()
+    await stop.focus()
+    await page.keyboard.press(key)
+    await expect(stop).toHaveCount(0)
+    await expect(input).toBeFocused()
+    expect((await promptsSent()).slice(before)).toEqual([prompt])
+  })
+}
+
+test("regression: a mouse press dragged off Send keeps the draft, a click an assistive tool then dispatches without a press sends it once and stops the turn, and a mouse click sends once without stopping", async ({ page }) => {
+  const input = await openSession(page, 0)
+  const before = (await promptsSent()).length
+  const send = page.getByRole("button", { name: "Send message" })
+  const stop = page.getByRole("button", { name: "Stop", exact: true })
+  const prompts = [`${HOLD_MARK} sent by an assistive click`, `${HOLD_MARK} sent by the mouse`]
+  await page.keyboard.insertText(prompts[0] ?? "")
+  await send.hover()
+  await page.mouse.down()
+  await input.hover()
+  await page.mouse.up()
+  await expect(send).toBeEnabled()
+  await expect(input).toHaveText(prompts[0] ?? "")
+  expect((await promptsSent()).slice(before)).toEqual([])
+  await send.dispatchEvent("click", { detail: 1 })
+  await expect(stop).toBeEnabled()
+  await expect(input).toHaveText("")
+  await stop.dispatchEvent("click", { detail: 1 })
+  await expect(stop).toHaveCount(0)
+  await input.click()
+  await page.keyboard.insertText(prompts[1] ?? "")
+  await send.click()
+  await expect.poll(async () => (await promptsSent()).slice(before)).toEqual(prompts)
+  await expect(stop).toBeEnabled()
+  await stop.click()
+  await expect(stop).toHaveCount(0)
+  expect((await promptsSent()).slice(before)).toEqual(prompts)
+})
+
 test("an upload the server blocks can be retried from its chip and then sends with the prompt", async ({ page }) => {
   await openSession(page, 1)
   let blocked = true
