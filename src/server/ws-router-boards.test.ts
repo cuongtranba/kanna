@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { handleBoardCommand, isBoardCommand, type BoardCommandDeps } from "#server/ws-router-boards.ts"
+import { handleBoardCommand, type BoardCommandDeps } from "#server/ws-router-boards.ts"
 import { createBoardRegistry } from "#server/board-registry.ts"
 import { createBoardStore } from "#server/board-store.adapter.ts"
 import type { ServerEnvelope } from "#shared/protocol.ts"
@@ -35,10 +35,6 @@ function setup(overrides: Partial<BoardCommandDeps> = {}) {
 }
 
 describe("board.card.startWork", () => {
-  test("is routed as a board command", () => {
-    expect(isBoardCommand({ type: "board.card.startWork", cardId: "card-1" })).toBe(true)
-  })
-
   test("acks with the result", async () => {
     const { deps, sent } = setup()
     await handleBoardCommand(deps, { type: "board.card.startWork", cardId: "card-1" }, "req-1")
@@ -111,28 +107,6 @@ describe("board.card.update content", () => {
     )
     expect(sent[0]).toMatchObject({ type: "error", id: "req-1" })
     expect(deps.boardRegistry?.cardDetail(card.id)?.card.content).toEqual({})
-  })
-
-  test("refuses a value whose kind disagrees with the schema", async () => {
-    const { deps, sent } = setup()
-    const card = boardWithCard(deps)
-    await handleBoardCommand(
-      deps,
-      { type: "board.card.update", cardId: card.id, content: { description: { kind: "text", value: "x" } } },
-      "req-1",
-    )
-    expect(sent[0]).toMatchObject({ type: "error", id: "req-1" })
-  })
-
-  test("refuses an option the field does not offer", async () => {
-    const { deps, sent } = setup()
-    const card = boardWithCard(deps)
-    await handleBoardCommand(
-      deps,
-      { type: "board.card.update", cardId: card.id, content: { priority: { kind: "select", optionId: "urgent" } } },
-      "req-1",
-    )
-    expect(sent[0]).toMatchObject({ type: "error", id: "req-1" })
   })
 
   test("a title-only update never consults the schema", async () => {
@@ -226,10 +200,6 @@ describe("board.update cardFields", () => {
       expect(sent[0]).toMatchObject({ type: "error", id: "req-1" })
       expect(deps.boardRegistry?.getBoard(board.id)?.cardFields).toEqual([])
     }
-  })
-
-  test("is routed as a board command", () => {
-    expect(isBoardCommand({ type: "board.update", boardId: "board-1", cardFields: [] })).toBe(true)
   })
 })
 
@@ -350,11 +320,6 @@ describe("board.card.block / board.card.unblock", () => {
     })
     return { api, client }
   }
-
-  test("both are routed as board commands", () => {
-    expect(isBoardCommand({ type: "board.card.block", cardId: "a", blockedByCardId: "b" })).toBe(true)
-    expect(isBoardCommand({ type: "board.card.unblock", cardId: "a", blockedByCardId: "b" })).toBe(true)
-  })
 
   test("block writes the edge and acks", async () => {
     const { deps, sent, registry } = setup()

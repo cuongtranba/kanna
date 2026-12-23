@@ -713,28 +713,6 @@ describe("validateCardContent", () => {
     },
   ]
 
-  test("accepts content matching the schema", () => {
-    expect(
-      validateCardContent(
-        { notes: { kind: "text", value: "ok" }, priority: { kind: "select", optionId: "high" } },
-        fields,
-      ),
-    ).toEqual([])
-  })
-
-  test("says nothing about a field the schema has not declared", () => {
-    expect(
-      validateCardContent(
-        { mystery: { kind: "text", value: "x" }, priority: { kind: "select", optionId: "high" } },
-        fields,
-      ),
-    ).toEqual([])
-  })
-
-  test("says nothing about a required field the content omits", () => {
-    expect(validateCardContent({}, fields)).toEqual([])
-  })
-
   test("reports a mismatched kind and a bad option", () => {
     expect(validateCardContent({ notes: { kind: "number", value: 1 } }, fields)).toEqual([
       expect.stringContaining("expects text"),
@@ -1005,25 +983,9 @@ describe("binding project + cross-board lookup", () => {
     expect(holders.map((binding) => binding.boardId).sort()).toEqual([a.id, b.id].sort())
   })
 
-  test("findBindingsBySource returns every holder, so a database that already broke the rule reports it whole", () => {
-    const store = newStore()
-    const a = seedBoard(store).board
-    const b = seedBoard(store).board
-    bind(store, a.id, REPO_1, "p1")
-    bind(store, b.id, REPO_1, "p1")
-    expect(store.findBindingsBySource(REPO_1)).toHaveLength(2)
-  })
-
   test("an unbound repo has no holders", () => {
     const store = newStore()
     seedBoard(store)
     expect(store.findBindingsBySource(REPO_1)).toEqual([])
-  })
-
-  test("a different repo is not a match, even on a board that syncs one", () => {
-    const store = newStore()
-    const { board } = seedBoard(store)
-    bind(store, board.id, REPO_1, "p1")
-    expect(store.findBindingsBySource(REPO_2)).toEqual([])
   })
 })

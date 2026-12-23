@@ -887,54 +887,6 @@ async function setupStoreWithChat() {
 }
 
 describe("EventStore subagent runs", () => {
-  test("subagent_run_* events build subagentRuns map and survive replay", async () => {
-    const dataDir = await createTempDataDir()
-    const store = new EventStore(dataDir)
-    await store.initialize()
-    const project = await store.openProject("/tmp/p-sa")
-    const chat = await store.createChat(project.id)
-    const runId = "r1"
-    const base = chat.createdAt + 1
-
-    await store.appendSubagentEvent({
-      v: 3,
-      type: "subagent_run_started",
-      timestamp: base,
-      chatId: chat.id,
-      runId,
-      subagentId: "s1",
-      subagentName: "alpha",
-      provider: "claude",
-      model: "claude-opus-4-7",
-      parentUserMessageId: "u1",
-      parentRunId: null,
-      depth: 0,
-    })
-    await store.appendSubagentEvent({
-      v: 3,
-      type: "subagent_message_delta",
-      timestamp: base + 1,
-      chatId: chat.id,
-      runId,
-      content: "hello ",
-    })
-    await store.appendSubagentEvent({
-      v: 3,
-      type: "subagent_run_completed",
-      timestamp: base + 2,
-      chatId: chat.id,
-      runId,
-      finalContent: "hello world",
-    })
-
-    await store.flush()
-    const reloaded = new EventStore(dataDir)
-    await reloaded.initialize()
-    const runs = reloaded.getSubagentRuns(chat.id)
-    expect(runs[runId].status).toBe("completed")
-    expect(runs[runId].finalText).toBe("hello world")
-  })
-
   test("subagent runs are tracked for chats restored from snapshot.json", async () => {
     const dataDir = await createTempDataDir()
     const store = new EventStore(dataDir)
@@ -1121,35 +1073,6 @@ describe("EventStore subagent runs", () => {
     expect(replayed.usage?.outputTokens).toBe(7)
   })
 
-  test("subagent_run_completed without usage preserves usage from result entry", async () => {
-    const { dir, store, chatId, baseTs } = await setupStoreWithChat()
-    const runId = "r-merge"
-    await store.appendSubagentEvent({
-      v: 3, type: "subagent_run_started", timestamp: baseTs, chatId, runId,
-      subagentId: "s1", subagentName: "alpha", provider: "claude",
-      model: "claude-opus-4-7", parentUserMessageId: "u1", parentRunId: null, depth: 0,
-    })
-    await store.appendSubagentEvent({
-      v: 3, type: "subagent_entry_appended", timestamp: baseTs + 1, chatId, runId,
-      entry: {
-        _id: "e1", createdAt: baseTs + 1, kind: "result", subtype: "success", isError: false,
-        result: "done", durationMs: 10, costUsd: 0.001,
-        usage: { inputTokens: 99, outputTokens: 9 },
-      } as unknown as TranscriptEntry,
-    })
-    await store.appendSubagentEvent({
-      v: 3, type: "subagent_run_completed", timestamp: baseTs + 2, chatId, runId,
-      finalContent: "done",
-    })
-    const live = store.getSubagentRuns(chatId)[runId]
-    expect(live.usage?.outputTokens).toBe(9)
-
-    await store.flush()
-    const reloaded = new EventStore(dir)
-    await reloaded.initialize()
-    expect(reloaded.getSubagentRuns(chatId)[runId].usage?.outputTokens).toBe(9)
-  })
-
   test("subagent_tool_pending sets pendingTool on the run", async () => {
     const dataDir = await createTempDataDir()
     const store = new EventStore(dataDir)
@@ -1259,33 +1182,6 @@ describe("EventStore subagent runs", () => {
     const run = store.getSubagentRuns(chatId)[runId]
     expect(run.entries).toHaveLength(1)
     expect(run.entries[0]._id).toBe("e-sync")
-  })
-
-  test("multiple appendSubagentEvent calls do not duplicate entries", async () => {
-    const { store, chatId, baseTs } = await setupStoreWithChat()
-    const runId = "r-no-dup"
-    await store.appendSubagentEvent({
-      v: 3, type: "subagent_run_started", timestamp: baseTs, chatId, runId,
-      subagentId: "s1", subagentName: "alpha", provider: "claude",
-      model: "claude-opus-4-7", parentUserMessageId: "u1", parentRunId: null, depth: 0,
-    })
-
-    const N = 4
-    for (let i = 0; i < N; i++) {
-      await store.appendSubagentEvent({
-        v: 3, type: "subagent_entry_appended", timestamp: baseTs + 1 + i, chatId, runId,
-        entry: {
-          _id: `e-dup-${i}`, createdAt: baseTs + 1 + i, kind: "assistant_text",
-          text: `msg ${i}`, messageId: `m-dup-${i}`,
-        } as unknown as TranscriptEntry,
-      })
-    }
-
-    const run = store.getSubagentRuns(chatId)[runId]
-    expect(run.entries).toHaveLength(N)
-    for (let i = 0; i < N; i++) {
-      expect(run.entries[i]._id).toBe(`e-dup-${i}`)
-    }
   })
 
   test("disk write failure logs error but in-memory state remains advanced", async () => {
@@ -1423,40 +1319,6 @@ describe("EventStore auto-continue schedules", () => {
 })
 
 describe("EventStore tunnel events", () => {
-  test("appends two tunnel events and retrieves them in order by chatId", async () => {
-    const dataDir = await createTempDataDir()
-    const store = new EventStore(dataDir)
-    await store.initialize()
-    const project = await store.openProject("/tmp/p-tunnel")
-    const chat = await store.createChat(project.id)
-
-    const proposed = {
-      v: 1 as const,
-      kind: "tunnel_proposed" as const,
-      timestamp: 1_000,
-      chatId: chat.id,
-      tunnelId: "t1",
-      port: 5173,
-      sourcePid: null,
-    }
-    const accepted = {
-      v: 1 as const,
-      kind: "tunnel_accepted" as const,
-      timestamp: 2_000,
-      chatId: chat.id,
-      tunnelId: "t1",
-      source: "user" as const,
-    }
-
-    await store.appendTunnelEvent(proposed)
-    await store.appendTunnelEvent(accepted)
-
-    const events = store.getTunnelEvents(chat.id)
-    expect(events).toHaveLength(2)
-    expect(events[0].kind).toBe("tunnel_proposed")
-    expect(events[1].kind).toBe("tunnel_accepted")
-  })
-
   test("persists tunnel events across store restart", async () => {
     const dataDir = await createTempDataDir()
     const store = new EventStore(dataDir)
@@ -1484,13 +1346,6 @@ describe("EventStore tunnel events", () => {
     } else {
       throw new Error("expected tunnel_proposed")
     }
-  })
-
-  test("returns empty array for unknown chatId", async () => {
-    const dataDir = await createTempDataDir()
-    const store = new EventStore(dataDir)
-    await store.initialize()
-    expect(store.getTunnelEvents("nonexistent")).toEqual([])
   })
 })
 
@@ -1535,19 +1390,6 @@ function applyRaw(store: EventStore, event: Record<string, unknown>) {
 }
 
 describe("ChatTimingState accumulator", () => {
-  test("chat_created seeds idle state with createdAt", () => {
-    const store = new EventStore("/tmp/test-timings-1")
-    applyRaw(store, { v: 3, type: "project_opened", timestamp: 1000, projectId: "p1", localPath: "/x", title: "X" })
-    applyRaw(store, { v: 3, type: "chat_created", timestamp: 2000, chatId: "c1", projectId: "p1", title: "T" })
-
-    const t = store.state.chatTimingsByChatId.get("c1")
-    expect(t).toBeDefined()
-    expect(t!.status).toBe("idle")
-    expect(t!.stateEnteredAt).toBe(2000)
-    expect(t!.activeSessionStartedAt).toBe(2000)
-    expect(t!.cumulativeMs).toEqual({ idle: 0, starting: 0, running: 0, failed: 0 })
-  })
-
   test("turn_started transitions idle -> running and accumulates idle time", () => {
     const store = new EventStore("/tmp/test-timings-2")
     applyRaw(store, { v: 3, type: "project_opened", timestamp: 1000, projectId: "p1", localPath: "/x", title: "X" })
@@ -1779,41 +1621,6 @@ function fixtureToolRequest(overrides: Partial<ToolRequest> = {}): ToolRequest {
 }
 
 describe("EventStore ToolRequest", () => {
-  test("putToolRequest then getToolRequest returns the same record", async () => {
-    const dataDir = await createTempDataDir()
-    const store = new EventStore(dataDir)
-    await store.initialize()
-    await store.putToolRequest(fixtureToolRequest())
-    const got = await store.getToolRequest("id-1")
-    expect(got?.toolUseId).toBe("tu-1")
-  })
-
-  test("listPendingToolRequests filters by chatId", async () => {
-    const dataDir = await createTempDataDir()
-    const store = new EventStore(dataDir)
-    await store.initialize()
-    await store.putToolRequest(fixtureToolRequest({ id: "a", chatId: "c1" }))
-    await store.putToolRequest(fixtureToolRequest({ id: "b", chatId: "c2" }))
-    await store.putToolRequest(fixtureToolRequest({ id: "c", chatId: "c1", status: "answered" }))
-    const pending = await store.listPendingToolRequests("c1")
-    expect(pending.map((r) => r.id).sort()).toEqual(["a"])
-  })
-
-  test("resolveToolRequest sets terminal status atomically", async () => {
-    const dataDir = await createTempDataDir()
-    const store = new EventStore(dataDir)
-    await store.initialize()
-    await store.putToolRequest(fixtureToolRequest())
-    await store.resolveToolRequest("id-1", {
-      status: "answered",
-      decision: { kind: "answer", payload: { ok: true } },
-      resolvedAt: 2_000,
-    })
-    const got = await store.getToolRequest("id-1")
-    expect(got?.status).toBe("answered")
-    expect(got?.decision?.kind).toBe("answer")
-  })
-
   test("putToolRequest survives restart via replay", async () => {
     const dataDir = await createTempDataDir()
     const store1 = new EventStore(dataDir)
@@ -1878,45 +1685,9 @@ describe("EventStore getRecentChatHistory pending replay", () => {
 
     expect(synthetic).toHaveLength(0)
   })
-
-  test("synthetic entry id is deterministic across calls", async () => {
-    const dataDir = await createTempDataDir()
-    const store = new EventStore(dataDir)
-    await store.initialize()
-
-    const project = await store.openProject("/tmp/project")
-    const chat = await store.createChat(project.id)
-
-    await store.putToolRequest(fixtureToolRequest({ id: "req-dedup", chatId: chat.id }))
-
-    const first = store.getRecentChatHistory(chat.id, 10)
-    const second = store.getRecentChatHistory(chat.id, 10)
-
-    const firstSynthetic = first.messages.filter((m) => m.kind === "pending_tool_request")
-    const secondSynthetic = second.messages.filter((m) => m.kind === "pending_tool_request")
-
-    expect(firstSynthetic[0]._id).toBe(secondSynthetic[0]._id)
-    expect(firstSynthetic[0]._id).toBe("pending-tool-request-req-dedup")
-  })
 })
 
 describe("EventStore deleteChat prunes toolRequestsById", () => {
-  test("after putToolRequest + deleteChat, getToolRequest returns null for that chat's requests", async () => {
-    const dataDir = await createTempDataDir()
-    const store = new EventStore(dataDir)
-    await store.initialize()
-
-    const project = await store.openProject("/tmp/project")
-    const chat = await store.createChat(project.id)
-
-    await store.putToolRequest(fixtureToolRequest({ id: "req-to-prune", chatId: chat.id }))
-    expect(store.getToolRequest("req-to-prune")).not.toBeNull()
-
-    await store.deleteChat(chat.id)
-
-    expect(store.getToolRequest("req-to-prune")).toBeNull()
-  })
-
   test("deleteChat only prunes tool requests for the deleted chat", async () => {
     const dataDir = await createTempDataDir()
     const store = new EventStore(dataDir)

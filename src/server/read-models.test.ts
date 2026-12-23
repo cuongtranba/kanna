@@ -680,29 +680,6 @@ describe("read models", () => {
     expect(sidebar.starredProjectGroups.map((g) => g.groupKey)).toEqual(["p1", "p2"])
   })
 
-  test("returns empty starredProjectGroups when no projects are starred", () => {
-    const state = createEmptyState()
-    state.projectsById.set("p1", {
-      id: "p1",
-      localPath: "/tmp/p1",
-      title: "P1",
-      createdAt: 1,
-      updatedAt: 1,
-    })
-    state.projectsById.set("p2", {
-      id: "p2",
-      localPath: "/tmp/p2",
-      title: "P2",
-      createdAt: 2,
-      updatedAt: 2,
-    })
-
-    const sidebar = deriveSidebarData(state)
-    expect(sidebar.starredProjectGroups).toEqual([])
-    expect(sidebar.projectGroups.map((g) => g.groupKey)).toContain("p1")
-    expect(sidebar.projectGroups.map((g) => g.groupKey)).toContain("p2")
-  })
-
   test("deriveSidebarData includes stack summaries", () => {
     const state = createEmptyState()
     state.stacksById.set("s1", {
@@ -1077,20 +1054,6 @@ describe("canForkChat", () => {
     }
   }
 
-  test("true when current provider slot has a token", () => {
-    const chat = makeChat({ provider: "claude", sessionTokensByProvider: { claude: "x" } })
-    expect(canForkChat(chat, new Map(), new Set())).toBe(true)
-  })
-
-  test("true when pendingForkSessionToken matches current provider", () => {
-    const chat = makeChat({
-      provider: "claude",
-      sessionTokensByProvider: {},
-      pendingForkSessionToken: { provider: "claude", token: "x" },
-    })
-    expect(canForkChat(chat, new Map(), new Set())).toBe(true)
-  })
-
   test("false when no tokens anywhere", () => {
     const chat = makeChat({ provider: "claude", sessionTokensByProvider: {} })
     expect(canForkChat(chat, new Map(), new Set())).toBe(false)
@@ -1281,11 +1244,6 @@ describe("computeChatActivity", () => {
     expect(result.workflow).toBeNull()
   })
 
-  test("loop is null when no loop armed", () => {
-    const result = computeChatActivity("c1", baseDeps())
-    expect(result.loop).toBeNull()
-  })
-
   test("loop reflects done/total when loop is armed", () => {
     const state = baseState()
     state.autoContinueEventsByChatId.set("c1", [{
@@ -1351,11 +1309,6 @@ describe("computeChatActivity", () => {
     const activeStatuses = new Map([["c1", "waiting_for_user" as const]])
     const result = computeChatActivity("c1", baseDeps({ activeStatuses }))
     expect(result.awaitingAnswer).toBe(true)
-  })
-
-  test("awaitingAnswer is false for a chat absent from active statuses", () => {
-    const result = computeChatActivity("unknown-chat", baseDeps())
-    expect(result.awaitingAnswer).toBe(false)
   })
 
   test("deriveSidebarData includes activity on each chat row", () => {

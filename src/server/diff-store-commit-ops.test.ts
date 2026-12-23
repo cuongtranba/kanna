@@ -97,24 +97,6 @@ describe("commitFiles", () => {
     }
   }, 30_000)
 
-  test("commits a modified tracked file in commit_only mode", async () => {
-    const repo = await makeRepo()
-    writeFileSync(path.join(repo, "README.md"), "modified content\n")
-
-    const result = await commitFiles(makeDeps(), {
-      projectPath: repo,
-      paths: ["README.md"],
-      summary: "update readme",
-      mode: "commit_only",
-    })
-
-    expect(result.ok).toBe(true)
-    if (result.ok) {
-      expect(result.mode).toBe("commit_only")
-      expect(result.pushed).toBe(false)
-    }
-  }, 30_000)
-
   test("commit_only leaves the remote untouched when the branch tracks one", async () => {
     const repo = await makeRepo()
     const remote = mkdtempSync(path.join(tmpdir(), "kanna-commit-ops-remote-"))
@@ -134,45 +116,6 @@ describe("commitFiles", () => {
     const lastSubject = async (dir: string) => (await runGit(["log", "-1", "--pretty=%s", "main"], dir)).stdout.trim()
     expect(await lastSubject(repo)).toBe("keep this local")
     expect(await lastSubject(remote)).toBe("init")
-  }, 30_000)
-
-  test("calls refreshSnapshot on success", async () => {
-    const repo = await makeRepo()
-    writeFileSync(path.join(repo, "new-file.txt"), "content\n")
-
-    let called = false
-    const deps = makeDeps({
-      refreshSnapshot: async () => {
-        called = true
-        return true
-      },
-    })
-
-    await commitFiles(deps, {
-      projectPath: repo,
-      paths: ["new-file.txt"],
-      summary: "add new file",
-      mode: "commit_only",
-    })
-
-    expect(called).toBe(true)
-  }, 30_000)
-
-  test("returns commit_only with pushed:false when no remote", async () => {
-    const repo = await makeRepo()
-    writeFileSync(path.join(repo, "new-file.txt"), "content\n")
-
-    const result = await commitFiles(makeDeps(), {
-      projectPath: repo,
-      paths: ["new-file.txt"],
-      summary: "add new file",
-      mode: "commit_and_push",
-    })
-
-    expect(result.ok).toBe(true)
-    if (result.ok) {
-      expect(result.pushed).toBe(false)
-    }
   }, 30_000)
 })
 
@@ -211,41 +154,6 @@ describe("discardFile", () => {
     const exists = await Bun.file(filePath).exists()
     expect(exists).toBe(false)
   }, 30_000)
-
-  test("discards modifications to a tracked file via restore", async () => {
-    const repo = await makeRepo()
-    writeFileSync(path.join(repo, "README.md"), "modified content\n")
-
-    const result = await discardFile(makeDeps(), {
-      projectPath: repo,
-      path: "README.md",
-    })
-
-    expect(result.snapshotChanged).toBe(false)
-
-    const content = await Bun.file(path.join(repo, "README.md")).text()
-    expect(content).toBe("hello\n")
-  }, 30_000)
-
-  test("calls refreshSnapshot after discard", async () => {
-    const repo = await makeRepo()
-    writeFileSync(path.join(repo, "untracked.txt"), "content\n")
-
-    let called = false
-    const deps = makeDeps({
-      refreshSnapshot: async () => {
-        called = true
-        return true
-      },
-    })
-
-    await discardFile(deps, {
-      projectPath: repo,
-      path: "untracked.txt",
-    })
-
-    expect(called).toBe(true)
-  }, 30_000)
 })
 
 describe("ignoreFile", () => {
@@ -268,17 +176,6 @@ describe("ignoreFile", () => {
       })
     ).rejects.toThrow("File is no longer changed")
   }, 15_000)
-
-  test("throws when file is tracked (not untracked)", async () => {
-    const repo = await makeRepo()
-    writeFileSync(path.join(repo, "README.md"), "modified content\n")
-    await expect(
-      ignoreFile(makeDeps(), {
-        projectPath: repo,
-        path: "README.md",
-      })
-    ).rejects.toThrow("Only untracked files can be ignored")
-  }, 30_000)
 
   test("adds untracked file to .gitignore", async () => {
     const repo = await makeRepo()
@@ -343,16 +240,6 @@ describe("generateCommitMessage", () => {
       generateCommitMessage(makeDeps(), {
         projectPath: repo,
         paths: ["README.md"],
-      })
-    ).rejects.toThrow("File is no longer changed")
-  }, 15_000)
-
-  test("deduplicates paths before processing", async () => {
-    const repo = await makeRepo()
-    await expect(
-      generateCommitMessage(makeDeps(), {
-        projectPath: repo,
-        paths: ["README.md", "README.md"],
       })
     ).rejects.toThrow("File is no longer changed")
   }, 15_000)

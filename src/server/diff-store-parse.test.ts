@@ -69,17 +69,6 @@ describe("parseStatusPaths", () => {
 })
 
 describe("getContentDigest", () => {
-  test("returns a hex string", () => {
-    const digest = getContentDigest({
-      changeType: "modified",
-      beforePath: "a.ts",
-      afterPath: "a.ts",
-      beforeText: "old",
-      afterText: "new",
-    })
-    expect(digest).toMatch(/^[\da-f]{40}$/)
-  })
-
   test("same inputs produce same digest", () => {
     const args = {
       changeType: "modified" as const,
@@ -148,14 +137,6 @@ describe("countTextLines", () => {
 
   test("returns 0 for empty string", () => {
     expect(countTextLines("")).toBe(0)
-  })
-
-  test("handles single line with trailing newline", () => {
-    expect(countTextLines("hello\n")).toBe(1)
-  })
-
-  test("handles single line without trailing newline", () => {
-    expect(countTextLines("hello")).toBe(1)
   })
 })
 

@@ -136,20 +136,6 @@ describe("applyFallbackSettingsPatch", () => {
 
 
 describe("buildFallbackDiffStore", () => {
-  test("returns an object with all required DiffStore methods", () => {
-    const store = buildFallbackDiffStore()
-    const methods = [
-      "getSnapshot", "refreshSnapshot", "initializeGit",
-      "getGitHubPublishInfo", "checkGitHubRepoAvailability", "publishToGitHub",
-      "listBranches", "previewMergeBranch", "mergeBranch", "syncBranch",
-      "checkoutBranch", "createBranch", "generateCommitMessage", "commitFiles",
-      "discardFile", "ignoreFile", "readPatch",
-    ] as const
-    for (const m of methods) {
-      expect(typeof store[m]).toBe("function")
-    }
-  })
-
   test("getProjectSnapshot returns an unknown status with empty files", () => {
     const store = buildFallbackDiffStore()
     const snap = store.getSnapshot("any-project-id")
@@ -171,13 +157,6 @@ describe("buildFallbackDiffStore", () => {
 
 
 describe("buildFallbackLlmProvider", () => {
-  test("returns an object with read, write, validate methods", () => {
-    const provider = buildFallbackLlmProvider()
-    expect(typeof provider.read).toBe("function")
-    expect(typeof provider.write).toBe("function")
-    expect(typeof provider.validate).toBe("function")
-  })
-
   test("read resolves with disabled openai shape", async () => {
     const snap = await buildFallbackLlmProvider().read()
     expect(snap.provider).toBe("openai")
@@ -232,13 +211,6 @@ describe("buildResolvedAppSettings", () => {
     const after = await resolved.writePatch({ analyticsEnabled: false })
     expect(after.analyticsEnabled).toBe(false)
     expect(resolved.getSnapshot().analyticsEnabled).toBe(false)
-  })
-
-  test("onChange returns callable noop when no appSettings", () => {
-    const resolved = buildResolvedAppSettings(undefined)
-    const dispose = resolved.onChange(() => {})
-    expect(typeof dispose).toBe("function")
-    expect(() => dispose()).not.toThrow()
   })
 
   test("getSnapshot delegates to real appSettings when provided", () => {

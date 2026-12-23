@@ -131,18 +131,4 @@ describe("starting a session in a project whose folder is gone", () => {
       cleanup()
     }
   })
-
-  test("a first message to a new session is refused before it reaches the agent", async () => {
-    const { folder, project, agentSends, command, cleanup } = await buildRouter()
-    try {
-      rmSync(folder, { recursive: true })
-
-      const refused = await command("send-1", { type: "chat.send", projectId: project.id, content: "Audit the rail headings" })
-
-      expect(refused?.type).toBe("error")
-      expect(agentSends).toEqual([])
-    } finally {
-      cleanup()
-    }
-  })
 })

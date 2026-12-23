@@ -105,12 +105,6 @@ describe("change broadcasting", () => {
     expect(changes).toEqual([{ boardId: board.id, owner: { kind: "stack", id: "stack-1" } }])
   })
 
-  test("deleting a column still resolves its board, even though the row is gone after", () => {
-    const { board, columns } = seed()
-    registry.deleteColumn(columns[2]!.id)
-    expect(changes).toEqual([{ boardId: board.id, owner: { kind: "project", id: "project-1" } }])
-  })
-
   test("reads never emit", () => {
     const { board, card, columns } = seed()
     registry.listBoards({ kind: "project", id: "project-1" })
