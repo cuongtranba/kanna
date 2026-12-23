@@ -49,6 +49,12 @@ function renderSection(
   )
 }
 
+function parse(html: string): HTMLElement {
+  const container = document.createElement("div")
+  container.innerHTML = html
+  return container
+}
+
 describe("StacksSection", () => {
   test("renders empty state copy when stacks list is empty", () => {
     const html = renderSection([], [{ id: "p1", title: "Project A" }, { id: "p2", title: "Project B" }])
@@ -61,14 +67,11 @@ describe("StacksSection", () => {
       makeStack("s2", "Beta Stack", 3),
     ]
     const projects = [{ id: "p1", title: "Project A" }, { id: "p2", title: "Project B" }]
-    const html = renderSection(stacks, projects)
-    expect(html).toContain("Alpha Stack")
-    expect(html).toContain("Beta Stack")
-    expect(html).toContain("2")
-    expect(html).toContain("3")
+    const rows = [...parse(renderSection(stacks, projects)).querySelectorAll('[role="button"][aria-expanded]')]
+    expect(rows.map((row) => row.parentElement?.textContent)).toEqual(["Alpha Stack2", "Beta Stack3"])
   })
 
-  test("expanding a stack row reveals its member project names inline", () => {
+  test("a stack row shows its member project names only while it is expanded", () => {
     const stacks = [
       makeStack("s1", "My Stack", 2, ["p1", "p2"]),
     ]
@@ -79,6 +82,11 @@ describe("StacksSection", () => {
     const html = renderSection(stacks, projects, { expandedStackIds: new Set(["s1"]) })
     expect(html).toContain("Project Alpha")
     expect(html).toContain("Project Beta")
+
+    const collapsed = renderSection(stacks, projects)
+    expect(collapsed).toContain("My Stack")
+    expect(collapsed).not.toContain("Project Alpha")
+    expect(collapsed).not.toContain("Project Beta")
   })
 
   test("stack row has role=button and tabIndex=0 for keyboard navigation", () => {
@@ -89,10 +97,12 @@ describe("StacksSection", () => {
     expect(html).toContain("tabindex")
   })
 
-  test("disabled state when fewer than 2 projects: plus button has disabled attribute", () => {
-    const projects = [{ id: "p1", title: "Only Project" }]
-    const html = renderSection([], projects)
-    expect(html).toContain("disabled")
+  test("New stack is disabled until there are 2 projects to group", () => {
+    const newStackDisabled = (projects: Array<{ id: string; title: string }>) =>
+      parse(renderSection([], projects)).querySelector<HTMLButtonElement>('button[aria-label="New stack"]')?.disabled
+
+    expect(newStackDisabled([{ id: "p1", title: "Only Project" }])).toBe(true)
+    expect(newStackDisabled([{ id: "p1", title: "Project A" }, { id: "p2", title: "Project B" }])).toBe(false)
   })
 
   test("each stack row has a menu button for stack actions", () => {

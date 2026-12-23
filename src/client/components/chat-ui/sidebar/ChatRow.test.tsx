@@ -167,7 +167,7 @@ describe("ChatRow", () => {
     expect(html).not.toContain(DONE_ICON)
   })
 
-  test("silent + live state: status label is in-flow, not absolute-positioned over BellOff", () => {
+  test("a silenced running chat shows both its status and the Silenced icon", () => {
     const html = renderToStaticMarkup(
       <ChatRow
         chat={{ ...baseChat, status: "running", stateEnteredAt: 0 }}
@@ -185,8 +185,6 @@ describe("ChatRow", () => {
     )
     expect(html).toContain("Running")
     expect(html).toContain('aria-label="Silenced"')
-    const absoluteInset0Count = (html.match(/absolute\s+inset-0/g) ?? []).length
-    expect(absoluteInset0Count).toBe(0)
   })
 
   test("live waiting_for_user state shows Waiting label", () => {

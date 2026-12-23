@@ -10,9 +10,7 @@ const REMEDY =
   "Inject the dependency as a parameter with the production default instead; " +
   'see the kanna-test skill.'
 
-const LEGACY_MODULE_MOCKS = new Set([
-  "src/client/components/messages/MermaidDiagram.test.tsx",
-])
+const LEGACY_MODULE_MOCKS = new Set<string>()
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {

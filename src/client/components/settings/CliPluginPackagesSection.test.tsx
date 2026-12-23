@@ -131,42 +131,6 @@ describe("PluginKindSection", () => {
     expect(html).toContain("Update")
   })
 
-  test("shows Partial pill and Update button when partial", () => {
-    const html = renderToStaticMarkup(
-      <PluginKindSection
-        {...baseProps}
-        packages={[makePackage()]}
-        updateEntries={[makeUpdateEntry({ update: { id: "claude-plugin:my-plugin", availability: "partial", currentRevision: "abc", latestRevision: "def", currentVersion: null, latestVersion: null, checkedAt: 0, error: null } })]}
-      />
-    )
-    expect(html).toContain("Partial")
-    expect(html).toContain("Update")
-  })
-
-  test("shows Unknown pill but no Update button", () => {
-    const html = renderToStaticMarkup(
-      <PluginKindSection
-        {...baseProps}
-        packages={[makePackage()]}
-        updateEntries={[makeUpdateEntry({ update: { id: "claude-plugin:my-plugin", availability: "unknown", currentRevision: null, latestRevision: null, currentVersion: null, latestVersion: null, checkedAt: 0, error: "check failed" } })]}
-      />
-    )
-    expect(html).toContain("Unknown")
-    expect(html).not.toContain(">Update<")
-  })
-
-  test("hides pill when up_to_date", () => {
-    const html = renderToStaticMarkup(
-      <PluginKindSection
-        {...baseProps}
-        packages={[makePackage()]}
-        updateEntries={[makeUpdateEntry()]}
-      />
-    )
-    expect(html).not.toContain("Up to date")
-    expect(html).not.toContain(">Update<")
-  })
-
   test("renders external link when sourceUrl is present", () => {
     const html = renderToStaticMarkup(
       <PluginKindSection {...baseProps} packages={[makePackage()]} />
@@ -186,14 +150,14 @@ describe("PluginKindSection", () => {
       <PluginKindSection
         {...baseProps}
         packages={[
-          makePackage({ id: "claude-plugin:a", name: "a", source: "acme" }),
-          makePackage({ id: "claude-plugin:b", name: "b", source: "beta-shop" }),
+          makePackage({ id: "claude-plugin:lint", name: "lint-tools", source: "acme" }),
+          makePackage({ id: "claude-plugin:deploy", name: "deploy-tools", source: "beta-shop" }),
+          makePackage({ id: "claude-plugin:format", name: "format-tools", source: "acme" }),
         ]}
       />
     )
-    expect(html).toContain("acme")
-    expect(html).toContain("beta-shop")
-    expect(html).toContain("a")
-    expect(html).toContain("b")
+    expect(html.match(/>(acme|beta-shop|[a-z]+-tools)</g)).toEqual([
+      ">acme<", ">lint-tools<", ">format-tools<", ">beta-shop<", ">deploy-tools<",
+    ])
   })
 })

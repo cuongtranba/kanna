@@ -154,7 +154,7 @@ describe("QuickSwitcher", () => {
     }
   })
 
-  test("a session belonging to a stack is never offered", async () => {
+  test("a project's session list leaves out sessions that belong to a stack", async () => {
     const harness = await mount()
     try {
       type("kanna")

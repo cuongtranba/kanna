@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
+import { act } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import type { SessionTotals } from "#client/lib/contextWindow.ts"
 import { SessionTokenPill } from "#client/components/chat-ui/SessionTokenPill.tsx"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 
 function renderPill(node: React.ReactNode): string {
   return renderToStaticMarkup(<>{node}</>)
@@ -62,15 +64,19 @@ describe("SessionTokenPill", () => {
     expect(html).not.toContain("cache")
   })
 
-  test("renders a tappable button (popover trigger, not a tooltip)", () => {
-    const html = renderPill(
-      <SessionTokenPill totals={totals({ inputTokens: 100, outputTokens: 20 })} />,
+  test("tapping the pill opens the token, cache and cost breakdown", async () => {
+    const { container, cleanup } = await renderClientMarkup(
+      <SessionTokenPill
+        totals={totals({ inputTokens: 30_000, outputTokens: 8_000, cachedTokens: 270_000, cacheHitPercentage: 90, costUsd: 0.42 })}
+      />,
     )
-    expect(html).toContain("cursor-pointer")
-    expect(html).toContain("touch-manipulation")
-    expect(html).not.toContain("cursor-default")
-    expect(html).toMatch(/aria-expanded=/)
-    expect(html).toMatch(/data-state="closed"/)
+    try {
+      await act(async () => { container.querySelector("button")?.click() })
+
+      expect(document.querySelector('[role="dialog"]')?.textContent).toBe("Input30kOutput8kCache read270kCache hit90%Cost$0.42")
+    } finally {
+      await cleanup()
+    }
   })
 
   test("its accessible name is the text it shows, after a Session tokens prefix, so the name never contradicts what is visible", () => {
