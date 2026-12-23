@@ -21,6 +21,6 @@ describe("SectionCaption", () => {
 
   test("carries no box, radius, or shadow", () => {
     const html = renderToStaticMarkup(<SectionCaption label="Tasks" fact="3" />)
-    expect(html).not.toMatch(/rounded|shadow|border-/)
+    expect(html).not.toMatch(/\b(?:rounded|shadow|border|outline|ring|bg)\b/)
   })
 })

@@ -23,12 +23,13 @@ export interface PreviewSource {
 export function toPreviewSourceFromAttachment(
   attachment: ChatAttachment,
   origin: PreviewOrigin,
+  fileName = attachment.displayName,
 ): PreviewSource {
   return {
     id: attachment.id,
     contentUrl: attachment.contentUrl,
     displayName: attachment.displayName,
-    fileName: attachment.displayName,
+    fileName,
     relativePath: attachment.relativePath,
     mimeType: attachment.mimeType,
     size: attachment.size,

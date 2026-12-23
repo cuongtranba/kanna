@@ -1,7 +1,10 @@
 package shell_test
 
 import (
+	"errors"
 	"fmt"
+	"io"
+	"net"
 	"os"
 	"runtime"
 	"strings"
@@ -12,7 +15,10 @@ import (
 	"github.com/cuongtranba/kanna/apps/beacon-win7/internal/shell"
 )
 
-const helperEnv = "KANNA_BEACON_SHELL_HELPER"
+const (
+	helperEnv   = "KANNA_BEACON_SHELL_HELPER"
+	lifelineEnv = "KANNA_BEACON_SHELL_LIFELINE"
+)
 
 // TestMain lets the test binary double as the child process the shell runs,
 // so every case spawns a real process on Linux, macOS and Windows alike.
@@ -26,8 +32,7 @@ func TestMain(m *testing.M) {
 	case "exit3":
 		os.Exit(3)
 	case "linger":
-		time.Sleep(30 * time.Second)
-		os.Exit(0)
+		linger()
 	case "flood":
 		fmt.Print(strings.Repeat("abcdefghij", 500))
 		os.Exit(0)
@@ -46,6 +51,18 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	}
 	os.Exit(2)
+}
+
+// linger connects to the test and stays alive until the test hangs up, so the
+// test sees the connection drop when this process dies and no failed run
+// leaves the process behind.
+func linger() {
+	conn, err := net.Dial("tcp", os.Getenv(lifelineEnv))
+	if err != nil {
+		os.Exit(2)
+	}
+	_, _ = io.Copy(io.Discard, conn)
+	os.Exit(0)
 }
 
 type collector struct {
@@ -122,17 +139,42 @@ func TestExecRunsInTheRequestedDirectory(t *testing.T) {
 
 func TestKillsACommandThatOutlivesTheTimeout(t *testing.T) {
 	helper(t, "linger")
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	t.Setenv(lifelineEnv, listener.Addr().String())
+	lifelines := make(chan net.Conn, 1)
+	go func() {
+		defer close(lifelines)
+		if conn, err := listener.Accept(); err == nil {
+			lifelines <- conn
+		}
+	}()
 	var c collector
 	started := time.Now()
-	code := shell.Exec(self(t), nil, "", &c, shell.Limits{Timeout: 200 * time.Millisecond, TimeoutMs: 200, OutputByteCap: 1000})
+	code := shell.Exec(self(t), nil, "", &c, shell.Limits{Timeout: 2 * time.Second, TimeoutMs: 2000, OutputByteCap: 1000})
 	if code != shell.TimeoutExitCode {
 		t.Fatalf("exit code = %d, want %d", code, shell.TimeoutExitCode)
 	}
-	if !strings.Contains(c.err.String(), "\n[timed out after 200 ms]\n") {
+	if !strings.Contains(c.err.String(), "\n[timed out after 2000 ms]\n") {
 		t.Fatalf("stderr = %q", c.err.String())
 	}
 	if elapsed := time.Since(started); elapsed > 15*time.Second {
 		t.Fatalf("timeout took %v", elapsed)
+	}
+	listener.Close()
+	lifeline, connected := <-lifelines
+	if !connected {
+		t.Fatal("the command never connected before its timeout")
+	}
+	defer lifeline.Close()
+	if err := lifeline.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := lifeline.Read(make([]byte, 1)); errors.Is(err, os.ErrDeadlineExceeded) {
+		t.Fatal("the command is still running after its timeout")
 	}
 }
 

@@ -127,23 +127,6 @@ export class OAuthTokenPool {
     this.reservedBy.delete(id)
   }
 
-  markDisabled(id: string): void {
-    this.writeStatus(id, { status: "disabled" })
-    this.reservedBy.delete(id)
-  }
-
-  markEnabled(id: string): void {
-    this.writeStatus(id, { status: "active" })
-  }
-
-  takeStaleOwners(id: string): string[] {
-    const owners = this.reservedBy.get(id)
-    if (!owners || owners.size === 0) return []
-    const out = [...owners]
-    this.reservedBy.delete(id)
-    return out
-  }
-
   hasAnyToken(): boolean {
     return this.readTokens().length > 0
   }
@@ -154,13 +137,6 @@ export class OAuthTokenPool {
       if (this.isEligible(t, now, reservedFor)) return true
     }
     return false
-  }
-
-  allLimited(): boolean {
-    const eligible = this.readTokens().filter((t) => t.status !== "disabled" && t.status !== "error")
-    if (eligible.length === 0) return false
-    const now = this.now()
-    return eligible.every((t) => isLimitedNow(t, now))
   }
 
   describeUnavailability(reservedFor?: string): TokenUnavailability[] {

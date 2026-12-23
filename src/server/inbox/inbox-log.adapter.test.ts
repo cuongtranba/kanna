@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "vite-plus/test"
-import { appendFile, mkdtemp, readFile, rm } from "node:fs/promises"
+import { appendFile, link, mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import type { InboxEvent } from "#shared/inbox/events.ts"
@@ -33,12 +33,22 @@ test("a corrupt trailing line is skipped and the valid events survive", async ()
   expect(await log.readAll()).toEqual([archived])
 })
 
-test("rewrite replaces the whole log atomically", async () => {
+test("rewrite replaces the whole log", async () => {
   const log = createFileInboxLog(dir)
   await log.append(archived)
   await log.rewrite([read])
   expect(await log.readAll()).toEqual([read])
   expect(await readFile(path.join(dir, "inbox.jsonl"), "utf8")).toBe(`${JSON.stringify(read)}\n`)
+})
+
+test("rewrite never overwrites the old log in place, so a crash mid-write cannot truncate it", async () => {
+  const log = createFileInboxLog(dir)
+  await log.append(archived)
+  const oldLog = path.join(dir, "old-log")
+  await link(path.join(dir, "inbox.jsonl"), oldLog)
+  await log.rewrite([read])
+  expect(await log.readAll()).toEqual([read])
+  expect(await readFile(oldLog, "utf8")).toBe(`${JSON.stringify(archived)}\n`)
 })
 
 test("a non-string chatId, projectId or draftReply drops only that field, not the whole line", async () => {

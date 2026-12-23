@@ -1,6 +1,6 @@
 ---
 id: adr-20260814-armed-loop-wake-recovery
-c3-seal: 69b50d7ab922d882a75e12a049e919f6fb9ad346e2f45c769833613651997737
+c3-seal: 2a351bff08a819d8fa4b282f2fa86dacb57d3032ac633dcb886e919a16bdb9c9
 title: armed-loop-wake-recovery
 type: adr
 goal: 'Stop an ARMED autonomous loop from stalling silently forever when its wake dies with the server — either the background subagent run was still in flight when the process was killed, or the run finished but its delivery in `deliverSubagentToMain` (four non-atomic writes: `loop_run_outcome` → session-token wipe → `context_cleared` → `auto_continue_accepted`) was cut mid-write. Add `recoverArmedLoopWakes(deps)` (`src/server/claude-loop-commands.ts`), run once at boot immediately after `recoverQueuedMessages`: for every chat with an armed `LoopState` that is neither busy nor holding a queued message, re-emit the loop wake from the durable `LoopState.prompt` instead of leaving the loop waiting for a trigger that will never arrive.'
@@ -66,7 +66,7 @@ This wins over the alternatives below because it reuses the exact invariant the 
 | Wiring | isChatBusy wired to the single isChatBusy predicate from claude-session-state-queries, never re-derived | src/server/agent-deps-builders.ts |
 | Coordinator wrapper | AgentCoordinator.recoverArmedLoopWakes() delegates via buildLoopCommandDeps() | src/server/agent-coordinator.ts |
 | Boot wiring | Chained after recoverQueuedMessages inside the same detached .then() | src/server/server.ts |
-| Tests | 5 new cases + module-surface pin updated | src/server/claude-loop-commands.test.ts |
+| Tests | 5 new cases | src/server/claude-loop-commands.test.ts |
 | Docs | CLAUDE.md's "Queued messages are released on commit, not on dequeue" section extended with the recovery's invariant and boot-ordering rationale, and now cites this ADR | CLAUDE.md |
 
 ## Enforcement Surfaces
@@ -74,7 +74,7 @@ This wins over the alternatives below because it reuses the exact invariant the 
 | Surface | Behavior | Evidence |
 | --- | --- | --- |
 | claude-loop-commands.test.ts | describe("recoverArmedLoopWakes"): "re-emits the wake for an armed chat left with nothing to wake it"; "does nothing for a chat with no armed loop"; "leaves a chat whose queued message survived to the queue recovery"; "leaves a chat that is already busy"; plus a per-chat failure-isolation case | bun test --conditions production src/server/claude-loop-commands.test.ts |
-| module surface pin | The describe("module surface") exported-names list was updated to include recoverArmedLoopWakes, so an export dropped by a future refactor fails this test immediately | src/server/claude-loop-commands.test.ts |
+| module surface pin (retired 2026-12-23) | The exported-names list was removed: it failed on any rename with no behaviour change, and an export a caller still needs already fails the type check | bun run typecheck |
 | Full suite + typecheck + lint | Whole-repo regression gate before any push, per this repo's CLAUDE.md | bun run test; bun run typecheck; bun run lint |
 
 ## Alternatives Considered

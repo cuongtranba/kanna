@@ -437,12 +437,17 @@ describe("one repo, one board", () => {
     expect(registry.repoBindingOwner(REPO, stack.id)).toBeNull()
   })
 
-  test("a move broadcasts, so both boards' viewers see the change", () => {
+  test("a move broadcasts once per board, after both changed, so neither board's viewers keep a stale view", () => {
     const { project, stack } = boards()
     bind(project.id)
-    changes = []
+    const seen: { change: BoardChange; repos: number }[] = []
+    registry.subscribe((change) => seen.push({ change, repos: registry.listBindings(change.boardId).length }))
+
     bind(stack.id, { detachFromBoardId: project.id })
-    expect(changes.map((c) => c.boardId)).toContain(stack.id)
+
+    expect(seen).toHaveLength(2)
+    expect(seen).toContainEqual({ change: { boardId: stack.id, owner: { kind: "stack", id: "stack-1" } }, repos: 1 })
+    expect(seen).toContainEqual({ change: { boardId: project.id, owner: { kind: "project", id: "project-1" } }, repos: 0 })
   })
 })
 

@@ -278,7 +278,7 @@ interface Props {
   provider?: AgentProvider | null
   onOpenPath?: (path: string) => void
   currentChatId?: string
-  shareShares?: readonly ShareSummary[]
+  shareShares?: readonly ShareSummary[] | null
   onShareMint?: (chatId: string) => Promise<void>
   onShareRevoke?: (tokenId: string) => Promise<void>
   silent?: boolean
@@ -417,7 +417,7 @@ export function ChatNavbar({
             {sharing && roomy ? (
               <SharePopover
                 chatId={sharing.chatId}
-                shares={shareShares ?? []}
+                shares={shareShares ?? null}
                 open={sharePopoverOpen}
                 onOpenChange={setSharePopoverOpen}
                 anchor={overflowButtonRef}
@@ -428,7 +428,7 @@ export function ChatNavbar({
             {sharing && !roomy ? (
               <SharePopover
                 chatId={sharing.chatId}
-                shares={shareShares ?? []}
+                shares={shareShares ?? null}
                 open={sharePopoverOpen}
                 onOpenChange={setSharePopoverOpen}
                 trigger={<ShareButton className={NAV_ICON_BUTTON_CLASS} />}

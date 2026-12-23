@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { STORE_VERSION } from "#shared/types.ts"
-import { FULL_ACCESS_HARNESS, harnessOf, newProjectHarness, type HarnessProfile } from "#shared/harness-profile.ts"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS, harnessOf, newProjectHarness, type HarnessProfile } from "#shared/harness-profile.ts"
 import { EventStore } from "#server/event-store.ts"
 
 const tempDirs: string[] = []
@@ -82,12 +82,13 @@ describe("a project's harness profile", () => {
   test("hiding a project and opening its folder again keeps the profile the user chose", async () => {
     const { store } = await openStore()
     const project = await store.openProject("/tmp/kanna-harness-hidden")
-    await store.setProjectHarness(project.id, { ...FULL_ACCESS_HARNESS })
+    const chosen: HarnessProfile = { ...WORKSPACE_HARNESS, network: "allowlist", allowedDomains: ["github.com"] }
+    await store.setProjectHarness(project.id, chosen)
     await store.removeProject(project.id)
 
     const reopened = await store.openProject("/tmp/kanna-harness-hidden")
 
     expect(reopened.id).toBe(project.id)
-    expect(reopened.harness?.boundary).toBe("full")
+    expect(reopened.harness).toEqual(chosen)
   })
 })

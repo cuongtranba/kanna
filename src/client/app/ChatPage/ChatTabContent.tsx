@@ -19,7 +19,7 @@ import { pendingDecisionMessageId } from "#client/app/derived.ts"
 import { useTranscriptJumpStore } from "#client/stores/transcriptJumpStore.ts"
 import { EMPTY_CRON_JOBS, EMPTY_SCHEDULES } from "#client/app/KannaTranscript.tsx"
 import { findRetryPromptForResult } from "#client/lib/retryPrompt.ts"
-import { useShareStore } from "#client/components/share/share-store.ts"
+import { useChatShares } from "#client/components/share/useChatShares.ts"
 import { COMPOSE_CHAT_KEY } from "#client/app/useAppGlobalState.ts"
 import { ChatTranscriptViewport } from "#client/app/ChatPage/ChatTranscriptViewport.tsx"
 import { SessionDetailHeader } from "#client/app/ChatPage/detail/SessionDetailHeader.tsx"
@@ -46,7 +46,6 @@ import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
-import { describeShareFailure } from "#client/components/share/describeShareFailure.ts"
 import { surfaceCommandError, withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import type { EditorOpenSettings, OpenExternalAction } from "#shared/protocol.ts"
 import { isUntitledChat } from "#shared/core-types.ts"
@@ -490,29 +489,7 @@ export function ChatTabContent({
   }, [paneId, requestJump, scrollToTranscriptEnd, setDetailView, showDetailView, state.activeChatId, state.latestToolIds, state.messages])
 
 
-  const shareShares = useShareStore((s) => s.listForChat(state.activeChatId ?? ""))
-  const addShare = useShareStore((s) => s.addShare)
-  const removeShare = useShareStore((s) => s.removeShare)
-
-  const handleShareMint = useCallback(async (chatId: string): Promise<void> => {
-    const reply = await state.socket.command({
-      type: "share.mint",
-      payload: { chatId },
-    })
-    if (!reply.ok) throw new Error(describeShareFailure(reply.error))
-    addShare(chatId, reply.data.summary)
-  }, [addShare, state.socket])
-
-  const handleShareRevoke = useCallback(async (tokenId: string): Promise<void> => {
-    if (!activeChatId) return
-    const reply = await socket.command({
-      type: "share.revoke",
-      payload: { tokenId },
-    })
-    if (!reply.ok) throw new Error(describeShareFailure(reply.error))
-    removeShare(activeChatId, tokenId)
-  }, [removeShare, activeChatId, socket])
-
+  const { shares, mintShare, revokeShare } = useChatShares(socket, activeChatId)
 
   useStickyChatFocus({
     rootRef: chatCardRef,
@@ -607,9 +584,9 @@ export function ChatTabContent({
           timings={state.runtime?.timings}
           status={state.runtime?.status}
           currentChatId={state.activeChatId ?? undefined}
-          shareShares={shareShares}
-          onShareMint={handleShareMint}
-          onShareRevoke={handleShareRevoke}
+          shareShares={shares}
+          onShareMint={mintShare}
+          onShareRevoke={revokeShare}
           newChatPending={composePending}
           silent={isSilent}
           silentPending={silentPending}

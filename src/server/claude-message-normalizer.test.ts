@@ -134,6 +134,18 @@ describe("normalizeClaudeStreamMessage", () => {
     expect(entries).toHaveLength(0)
   })
 
+  test("keeps a real model's reply that reads the same as a synthetic placeholder", () => {
+    const entries = normalizeClaudeStreamMessage({
+      type: "assistant",
+      message: {
+        role: "assistant",
+        model: "claude-opus-4-8",
+        content: [{ type: "text", text: "No response requested." }],
+      },
+    })
+    expect(entries.map((entry) => entry.kind)).toEqual(["assistant_text"])
+  })
+
   test("normalizes result message to result entry", () => {
     const msg: ClaudeRawSdkMessage = {
       type: "result",

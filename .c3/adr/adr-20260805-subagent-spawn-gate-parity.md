@@ -1,6 +1,6 @@
 ---
 id: adr-20260805-subagent-spawn-gate-parity
-c3-seal: 4ea855a8784a75a5141cac419a2c36e775c00e318e76f79105d6c5613878bdc5
+c3-seal: 010e9b83ffea7d4b975cb3adaae74b97b2b94d48fbc5e8edd76ef08cce9f8cb9
 title: subagent-spawn-gate-parity
 type: adr
 goal: Make the Claude subagent spawn gate agree with the Claude main-chat spawn gate. A subagent run must be refused for authentication reasons only when the OAuth pool holds tokens and none are usable — the same condition the main chat refuses on. An absent or empty pool means the driver falls through to the local `claude` CLI credentials, and delegation must proceed exactly as a main-chat turn does. Delete the `claudeAuth.authenticated` settings flag, which never existed on `ClaudeAuthSettings` and was never written.
@@ -71,7 +71,7 @@ A pure predicate beside `openrouterAuthReady` is the right shape because both ar
 | Surface | Behavior | Evidence |
 | --- | --- | --- |
 | claudeAuthReady unit tests | Pin all four pool states (absent, empty, usable, exhausted) and that reservedFor is forwarded verbatim | src/server/provider-catalog.test.ts |
-| authReady wiring tests | Pin the gate end-to-end through buildSubagentProviderRunForChat, including that an empty settings snapshot does not read as unauthenticated | src/server/claude-subagent-wiring.test.ts |
+| authReady wiring tests | Pin the gate end-to-end through buildSubagentProviderRunForChat, including "claude is ready with an empty pool — matches the main-chat spawn gate", which runs with an empty settings snapshot | src/server/claude-subagent-wiring.test.ts |
 | TypeScript | AppSettingsSnapshot no longer declares claudeAuth, so re-reading the flag is a compile error rather than a silent undefined | bun run typecheck |
 | Comment in agent-coordinator-types.ts | States why the field is absent, so it is not re-added as a convenience | src/server/agent-coordinator-types.ts |
 

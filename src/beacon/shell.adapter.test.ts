@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createBeaconShell } from "#beacon/shell.adapter.ts"
+import { createBeaconShell, TIMEOUT_EXIT_CODE } from "#beacon/shell.adapter.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 
 function collector() {
   const out: string[] = []
@@ -8,6 +9,15 @@ function collector() {
     out,
     err,
     sink: { stdout: (chunk: string) => out.push(chunk), stderr: (chunk: string) => err.push(chunk) },
+  }
+}
+
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -28,13 +38,16 @@ describe("beacon shell adapter", () => {
   })
 
   test("kills a command that outlives the timeout", async () => {
-    const { sink } = collector()
+    const { out, sink } = collector()
     const code = await createBeaconShell("linux").exec(
-      { cmd: "sleep", cmdArgs: ["30"] },
+      { cmd: "sh", cmdArgs: ["-c", "echo $$; exec sleep 30"] },
       sink,
-      { timeoutMs: 100, outputByteCap: 1000 },
+      { timeoutMs: 1000, outputByteCap: 1000 },
     )
-    expect(code).not.toBe(0)
+    expect(code).toBe(TIMEOUT_EXIT_CODE)
+    const pid = Number(out.join(""))
+    expect(pid).toBeGreaterThan(0)
+    await waitFor(() => !isRunning(pid), 5000, "the timed-out command to die")
   })
 
   test("truncates output beyond the byte cap", async () => {

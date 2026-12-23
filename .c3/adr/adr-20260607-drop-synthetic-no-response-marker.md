@@ -1,6 +1,6 @@
 ---
 id: adr-20260607-drop-synthetic-no-response-marker
-c3-seal: f10212cdc1e18b15891df5fbe197c79f0ca54a8811e89063ddca1d9d508081a5
+c3-seal: 295e93c3fa924bc7991bbc1b69c3224c1f2d773b281dfc4db028505cb3dbbf94
 title: drop-synthetic-no-response-marker
 type: adr
 goal: |-
@@ -119,7 +119,7 @@ The turn lifecycle is unaffected: turn termination is driven by the separate
 
 | Risk | Mitigation | Verification |
 | --- | --- | --- |
-| A real assistant reply that legitimately equals "No response requested." gets dropped | Guard requires model:"<synthetic>"; real replies carry a real model id (e.g. claude-opus-4-8) and are untouched | "regular assistant text is unaffected" test in agent.test.ts |
+| A real assistant reply that legitimately equals "No response requested." gets dropped | Guard requires model:"<synthetic>"; real replies carry a real model id (e.g. claude-opus-4-8) and are untouched | claude-message-normalizer.test.ts "keeps a real model's reply that reads the same as a synthetic placeholder" |
 | A synthetic placeholder carrying a tool_use block would lose the tool call | These markers are always a lone text block; api_error precedence and the existing content loop are unchanged for any non-benign synthetic message | agent.test.ts api_error + regular-text cases stay green |
 | Turn never finalizes because the dropped entry was load-bearing | Turn end is driven by the separate system/turn_duration→result message, not the placeholder | bun test src/server/agent.test.ts (turn lifecycle suites) |
 
