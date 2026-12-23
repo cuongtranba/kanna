@@ -697,11 +697,11 @@ describe("spawnClaudeTurn", () => {
       expect(released).toBe(true)
     })
 
-    test("marks picked token as used and stores masked key in new session", async () => {
+    test("marks the picked token as used and keeps only its masked key on the session", async () => {
       let markedId: string | undefined
       const deps = makeDeps({
         oauthPool: {
-          pickActive: () => ({ id: "tok-abc", token: "sk-ant-abcdef1234", label: "my-token" }),
+          pickActive: () => ({ id: "tok-abc", token: "sk-ant-oat01-abcdefghijklmnop1234", label: "my-token" }),
           hasAnyToken: () => true,
           markUsed: (id) => { markedId = id },
           release: () => {},
@@ -714,6 +714,7 @@ describe("spawnClaudeTurn", () => {
       const session = deps.claudeSessions.get("chat-1")
       expect(session?.activeTokenId).toBe("tok-abc")
       expect(session?.oauthLabel).toBe("my-token")
+      expect(session?.oauthKeyMasked).toBe("sk-ant-oat01...1234")
     })
   })
 
