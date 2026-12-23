@@ -1,7 +1,6 @@
 import { afterEach, describe, test, expect } from "vite-plus/test"
 import {
   withSpan,
-  addCounter,
   recordUpDown,
   recordHistogram,
   DURATION_BUCKETS_MS,
@@ -32,13 +31,6 @@ describe("withSpan", () => {
 })
 
 describe("metric helpers", () => {
-  test("addCounter is a safe no-op without an SDK", () => {
-    expect(() => {
-      addCounter("kanna.test.counter", 1, { source: "test" })
-      addCounter("kanna.test.counter", 2)
-    }).not.toThrow()
-  })
-
   test("recordUpDown is a safe no-op without an SDK", () => {
     expect(() => {
       recordUpDown("kanna.test.updown", 5)

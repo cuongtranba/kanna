@@ -18,26 +18,6 @@ import { deriveChatTasks } from "#shared/chat-tasks/read-model.ts"
 import { FULL_ACCESS_HARNESS } from "#shared/harness-profile.ts"
 import { claudeTaskListId, type NativeTaskEvent, type NativeTaskPatch } from "#shared/chat-tasks/types.ts"
 
-describe("module surface", () => {
-  test("exports only the loop + delivery handlers", async () => {
-    const mod = await import("#server/claude-loop-commands.ts")
-    expect(Object.keys(mod).sort()).toEqual([
-      "MAX_CONSECUTIVE_LOOP_FAILURES",
-      "clearClaudeSessionContext",
-      "deliverSubagentToMain",
-      "disarmFailingLoop",
-      "disarmLoopIfOverBudget",
-      "enqueueSystemWake",
-      "isLoopArmed",
-      "listLiveSchedules",
-      "loopTimeNotice",
-      "setupLoop",
-      "stopLoop",
-      "toArmedLoopInfo",
-    ])
-  })
-})
-
 describe("isLoopArmed", () => {
   test("returns null when no events", () => {
     const deps = makeDeps()

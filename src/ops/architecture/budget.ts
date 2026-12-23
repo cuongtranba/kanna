@@ -166,7 +166,7 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "test-sleeps",
     include: TEST_SCOPE,
     pattern: "\\bBun\\.sleep\\(|new Promise.*\\bsetTimeout\\b",
-    max: 96,
+    max: 95,
     issue: 1375,
     rationale:
       "A fixed delay is either too short on a slow CI runner, which makes the test flaky, or too long everywhere else, which makes the suite slow. Wait for the public state the test actually expects, by awaiting the promise that produces it or polling for it.",
@@ -184,7 +184,7 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "test-skips",
     include: TEST_SCOPE,
     pattern: "\\b(test|it|describe)\\.(skip|skipIf|todo)\\(",
-    max: 3,
+    max: 2,
     issue: 1375,
     rationale:
       "A skipped test is a promise the suite no longer checks. Delete a test that is wrong, fix one that is broken, and mark a documented known bug with test.failing so it reports when the bug is fixed.",
@@ -193,7 +193,7 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "test-double-casts",
     include: TEST_SCOPE,
     pattern: "\\bas unknown as\\b",
-    max: 297,
+    max: 296,
     issue: 1375,
     rationale:
       "A double cast builds a value the type system says cannot exist, so the test exercises a state production never reaches and keeps compiling when the real type changes underneath it. Build the fixture through the public constructor or a complete literal.",

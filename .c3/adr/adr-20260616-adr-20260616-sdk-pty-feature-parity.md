@@ -1,6 +1,6 @@
 ---
 id: adr-20260616-adr-20260616-sdk-pty-feature-parity
-c3-seal: a174435134f616393df3a0d729fea14078e10023dcab81b6e3cd19c07ce5393e
+c3-seal: a252dd58be14a9878ff80fdd15f545a71dddeb4766708e532e7b85774107154c
 title: adr-20260616-sdk-pty-feature-parity
 type: adr
 goal: |-
@@ -77,7 +77,7 @@ verification test.
 | Rule | Why required | Action |
 | --- | --- | --- |
 | rule-strong-typing | All new boundary values are typed boolean/string; no any/unknown introduced | comply |
-| rule-colocated-bun-test | New tests sit beside their units (subagent-provider-run.test.ts, jsonl-path.test.ts, agent.sdk-workflow-register.test.ts, agent.background-task-sdk.test.ts) | comply |
+| rule-colocated-bun-test | New tests sit beside their units (subagent-provider-run.test.ts, jsonl-path.test.ts, agent.sdk-workflow-register.test.ts, claude-prompt-helpers.test.ts) | comply |
 
 ## Work Breakdown
 
@@ -101,7 +101,7 @@ verification test.
 | --- | --- | --- |
 | subagent-provider-run.test.ts | Asserts keepAlive forwarded and turn-2 driven via pushChannelPrompt | bun test src/server/subagent-provider-run.test.ts → 29 pass |
 | agent.sdk-workflow-register.test.ts | Asserts SDK registers the correct dir once and PTY path does not | bun test → 3 pass |
-| agent.background-task-sdk.test.ts | Asserts SDK-shaped tool_result text triggers detection | bun test → 4 pass |
+| claude-prompt-helpers.test.ts, describe backgroundTaskIdsFromToolResult (replaced the duplicate agent.background-task-sdk.test.ts on 2026-12-23) | Asserts SDK-shaped tool_result text triggers detection | bun run test src/server/claude-prompt-helpers.test.ts |
 | jsonl-path.test.ts | Pins computeWorkflowsDir path shape | bun test → pass |
 | bun run lint | Side-effect seal + strong-typing enforced at error | CI gate |
 
@@ -128,7 +128,7 @@ verification test.
 | --- | --- |
 | bun test src/server/subagent-provider-run.test.ts | 29 pass, 0 fail |
 | bun test src/server/agent.sdk-workflow-register.test.ts | 3 pass, 0 fail |
-| bun test src/server/agent.background-task-sdk.test.ts | 4 pass, 0 fail |
+| bun run test src/server/claude-prompt-helpers.test.ts | passes; covers the four cases of the retired agent.background-task-sdk.test.ts |
 | bun test src/server/claude-pty/jsonl-path.test.ts | pass (incl. new helper) |
 | bun run lint | 0 errors, warnings at/under cap |
 | c3x check --include-adr | no errors |

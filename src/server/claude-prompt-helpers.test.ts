@@ -136,6 +136,10 @@ describe("backgroundTaskIdsFromToolResult", () => {
     expect(ids).toEqual(["abc123"])
   })
 
+  test("keeps the whole id when it contains an underscore", () => {
+    expect(backgroundTaskIdsFromToolResult("Command running in background with ID: bg_abc123\n")).toEqual(["bg_abc123"])
+  })
+
   test("extracts multiple ids from string content", () => {
     const ids = backgroundTaskIdsFromToolResult(
       "Command running in background with ID: aa1\nCommand running in background with ID: bb2",
