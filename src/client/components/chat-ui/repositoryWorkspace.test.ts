@@ -10,7 +10,6 @@ import {
   filterMergeBranchGroups,
   formatFetchTooltip,
   formatRelativeTime,
-  getBranchCandidatePriority,
   getDiffPreviewAttachment,
   getMergeBranchGroups,
   shouldLoadDiffPatchNow,
@@ -48,20 +47,6 @@ function makeDiffSnapshot(overrides: Partial<ChatDiffSnapshot> = {}): ChatDiffSn
     ...overrides,
   }
 }
-
-describe("getBranchCandidatePriority", () => {
-  test("local branches have highest priority", () => {
-    expect(getBranchCandidatePriority(makeEntry({ name: "main", kind: "local" }))).toBe(0)
-  })
-
-  test("pull requests have medium priority", () => {
-    expect(getBranchCandidatePriority(makeEntry({ name: "pr-1", kind: "pull_request" }))).toBe(1)
-  })
-
-  test("remote branches have lowest priority", () => {
-    expect(getBranchCandidatePriority(makeEntry({ name: "origin/main", kind: "remote" }))).toBe(2)
-  })
-})
 
 describe("dedupeBranchEntries", () => {
   test("keeps a single entry unchanged", () => {

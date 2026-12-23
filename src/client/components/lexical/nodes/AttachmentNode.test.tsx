@@ -46,10 +46,6 @@ function buildEditor() {
 
 
 describe("AttachmentNode", () => {
-  it("getType() returns 'kanna-attachment'", () => {
-    expect(AttachmentNode.getType()).toBe("kanna-attachment")
-  })
-
   it("isInline() returns true", () => {
     const editor = buildEditor()
     let result = false

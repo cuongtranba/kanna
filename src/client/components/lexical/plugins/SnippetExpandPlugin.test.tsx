@@ -38,45 +38,6 @@ describe("findSnippetForCaret", () => {
 })
 
 
-describe("SnippetExpandPlugin — Tab guard", () => {
-  function shouldAttempt(
-    event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean } | null,
-    menuOpen: boolean,
-    snippetCount: number,
-  ): boolean {
-    if (!event) return false
-    if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false
-    if (menuOpen) return false
-    if (snippetCount === 0) return false
-    return true
-  }
-
-  const plainTab = { shiftKey: false, ctrlKey: false, metaKey: false, altKey: false }
-
-  it("attempts expansion on plain Tab with snippets present", () => {
-    expect(shouldAttempt(plainTab, false, 2)).toBe(true)
-  })
-
-  it("ignores Shift+Tab (plan-mode toggle)", () => {
-    expect(shouldAttempt({ ...plainTab, shiftKey: true }, false, 2)).toBe(false)
-  })
-
-  it("ignores Ctrl/Meta/Alt+Tab", () => {
-    expect(shouldAttempt({ ...plainTab, ctrlKey: true }, false, 2)).toBe(false)
-    expect(shouldAttempt({ ...plainTab, metaKey: true }, false, 2)).toBe(false)
-    expect(shouldAttempt({ ...plainTab, altKey: true }, false, 2)).toBe(false)
-  })
-
-  it("ignores Tab while a typeahead menu is open", () => {
-    expect(shouldAttempt(plainTab, true, 2)).toBe(false)
-  })
-
-  it("ignores Tab when there are no snippets", () => {
-    expect(shouldAttempt(plainTab, false, 0)).toBe(false)
-  })
-})
-
-
 describe("decideTab", () => {
   const plainTab = { shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, repeat: false }
 

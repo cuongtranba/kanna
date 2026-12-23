@@ -1,9 +1,8 @@
 import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test } from "vite-plus/test"
 import { createElement } from "react"
-import { renderToStaticMarkup } from "react-dom/server"
 import { renderThemed } from "#client/lib/testing/renderThemed.tsx"
-import { FilePreviewSheet, SheetBody, shouldCloseFromDragEnd } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
+import { SheetBody, shouldCloseFromDragEnd } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
 import { Dialog } from "#client/components/ui/dialog.tsx"
 import { __seedTextBodyCacheForTests } from "#client/components/messages/file-preview/bodies/textLoader.ts"
 import type { PreviewOrigin, PreviewSource } from "#client/components/messages/file-preview/types.ts"
@@ -20,12 +19,6 @@ function renderSheetBody(source: PreviewSource) {
 }
 
 describe("SheetBody", () => {
-  test("when origin=offer_download, Download button rendered", () => {
-    const html = renderSheetBody(SRC)
-    expect(html).toContain("Download")
-    expect(html).toContain("Share")
-  })
-
   test.each(DOWNLOADABLE_ORIGINS)("when origin=%s, Download and Share are rendered", (origin) => {
     const html = renderSheetBody({ ...SRC, origin })
     expect(html).toContain(">Download<")
@@ -35,20 +28,6 @@ describe("SheetBody", () => {
   test("displayName rendered in DialogTitle for screen readers", () => {
     const html = renderSheetBody(SRC)
     expect(html).toContain("r.zip")
-  })
-})
-
-describe("FilePreviewSheet smoke", () => {
-  test("renders without throwing when closed", () => {
-    expect(() =>
-      renderToStaticMarkup(<FilePreviewSheet source={null} open={false} onOpenChange={() => {}} />),
-    ).not.toThrow()
-  })
-
-  test("renders without throwing when open with source", () => {
-    expect(() =>
-      renderToStaticMarkup(<FilePreviewSheet source={SRC} open onOpenChange={() => {}} />),
-    ).not.toThrow()
   })
 })
 

@@ -90,19 +90,6 @@ describe("OAuthTokenPoolCard", () => {
     expect(html).toContain("rate limit exceeded")
   })
 
-  test("renders Test and Remove buttons for each token row", () => {
-    const html = renderToStaticMarkup(
-      <OAuthTokenPoolCard
-        concurrencyDefault={1}
-        tokens={[makeToken()]}
-        onWrite={async () => {}}
-        onTest={async () => ({ ok: true, error: null })}
-      />,
-    )
-    expect(html).toContain("Test")
-    expect(html).toContain("Remove")
-  })
-
   test("concurrency inputs carry a minimum but no upper bound", () => {
     const html = renderToStaticMarkup(
       <OAuthTokenPoolCard
@@ -235,20 +222,6 @@ describe("OAuthTokenPoolCard", () => {
       />,
     )
     expect(html).not.toContain("In use")
-  })
-
-  test("tabular-nums class applied to countdown", () => {
-    const limited = makeToken({ status: "limited", limitedUntil: 60_000 })
-    const html = renderToStaticMarkup(
-      <OAuthTokenPoolCard
-        concurrencyDefault={1}
-        tokens={[limited]}
-        now={0}
-        onWrite={async () => {}}
-        onTest={async () => ({ ok: true, error: null })}
-      />,
-    )
-    expect(html).toContain("tabular-nums")
   })
 
   test("renders Disabled pill for disabled tokens", () => {

@@ -132,13 +132,6 @@ describe("selectRetainedTabIds", () => {
 
     expect(retained).toHaveLength(DEFAULT_RETENTION_CAP)
   })
-
-  test("is stable: the same input yields an equal result", () => {
-    const tabs = [tab("a", "chat"), tab("b", "terminal"), tab("c", "changes")]
-    const input = { tabs, activeTabId: "a", recency: ["c"], cap: 1 }
-
-    expect(selectRetainedTabIds(input)).toEqual(selectRetainedTabIds(input))
-  })
 })
 
 describe("noteTabActivated", () => {

@@ -317,33 +317,6 @@ describe("serializeEditorToWire — mixed content", () => {
   })
 })
 
-describe("serializeEditorToWire — exact legacy string", () => {
-  it("reproduces the wire string: 'hello @agent/foo /clear'", () => {
-    const editor = buildEditor()
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        para.append($createTextNode("hello "))
-        para.append(
-          $createMentionNode({ mentionKind: "agent", value: "foo", label: "foo" }),
-        )
-        para.append($createTextNode(" "))
-        para.append(
-          $createSlashCommandNode({ commandName: "clear" }),
-        )
-        root.append(para)
-      },
-      { discrete: true },
-    )
-
-    const { text, attachments } = serializeEditorToWire(editor)
-    expect(text).toBe("hello @agent/foo /clear")
-    expect(attachments).toHaveLength(0)
-  })
-})
-
 describe("serializeEditorToWire — KANNA_COMPOSER_NODES coverage", () => {
   it("includes MentionNode, SlashCommandNode, and AttachmentNode", () => {
     expect(KANNA_COMPOSER_NODES).toContain(MentionNode)

@@ -1,6 +1,6 @@
 ---
 id: adr-20260818-stack-boards-door
-c3-seal: d77e6dca0fef58fbbb2f25a935100f04f7806710c5723e23cb2b461b6f929fb2
+c3-seal: b63942742ee706d89c20f48c9ff5d9e67e1f08f70c7fbbe0d011eb6f9f8c569b
 title: stack-boards-door
 type: adr
 goal: |-
@@ -128,8 +128,7 @@ copy could name.
 | BoardsPage.test.tsx (new) | Asserts the subscription topic, the board.create command, and the rendered header name all carry the owner the page was given, for both "stack" and "project" | 4 tests |
 | StackBoardsRoutePage.test.tsx (new) | Lists a Stack's boards under its own title and opening one navigates to /boards/stack/:stackId/:boardId with no chat or tab created | 2 tests |
 | pageTabs.test.ts (replaced the retired boardsRoutes.test.tsx on 2026-12-23) | Pins that /boards/stack/:stackId resolves to the Stack list and never to a project called stack, and that a single-board address stays with its own tab kind | bun run test src/client/lib/paneTree/pageTabs.test.ts |
-| Menus.stack.test.tsx | Extended: StackActionsPopover and StackSectionMenu both render with onOpenBoards present or omitted | 4 new tests |
-| StacksSection.test.tsx | Extended: renders without throwing with onOpenBoards + onDeleteStack both set, and with onOpenBoards omitted | 2 new tests |
+| menuActions.test.tsx | stackActions leads with a Boards entry when onOpenBoards is supplied and lists none when it is omitted | bun run test src/client/components/chat-ui/sidebar/menuActions.test.tsx |
 | KannaSidebar.test.tsx | Every case with a Stack renders its row and actions menu, now carrying the Boards item, through the real sidebar | opening a stack chat whose project is starred shows it under its stack |
 
 ## Alternatives Considered
