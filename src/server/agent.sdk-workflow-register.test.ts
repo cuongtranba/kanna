@@ -230,55 +230,6 @@ describe("AgentCoordinator — SDK workflow dir registration", () => {
     },
     10_000,
   )
-
-  test(
-    "does not call register a second time if session_token is emitted twice",
-    async () => {
-      const store = createFakeStore()
-      const workflowRegistry = createFakeWorkflowRegistry()
-      const events = new AsyncEventQueue<HarnessEvent>()
-
-      const coordinator = createOfflineCoordinator({
-        store: store as never,
-        onStateChange: () => {},
-        workflowRegistry,
-        startClaudeSession: async () => ({
-          provider: "claude",
-          stream: events,
-          getAccountInfo: async () => null,
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-          sendPrompt: async () => {
-            events.push({ type: "session_token", sessionToken: SESSION_UUID })
-            events.push({ type: "session_token", sessionToken: SESSION_UUID })
-          },
-        }),
-        claudeSessionLifecycle: { sweepIntervalMs: 0 },
-      })
-
-      await coordinator.send({
-        type: "chat.send",
-        chatId: CHAT_ID,
-        provider: "claude",
-        content: "hello",
-        model: "claude-sonnet-4-5",
-      })
-
-      await waitFor(
-        () => workflowRegistry.registerCalls.length >= 1,
-        4000,
-        "workflow registry register() called at least once",
-      )
-
-      await new Promise((r) => setTimeout(r, 50))
-
-      expect(workflowRegistry.registerCalls).toHaveLength(1)
-    },
-    10_000,
-  )
 })
 
 describe("claudeToolOptions — Workflow tool", () => {

@@ -108,6 +108,10 @@ describe("buildDefaultOpenCommand", () => {
       command: "xdg-open",
       args: ["/tmp/mock.png"],
     })
+    expect(buildDefaultOpenCommand({ localPath: "C:\\My Files\\mock.png", platform: "win32" })).toEqual({
+      command: "cmd",
+      args: ["/c", "start", "", "C:\\My Files\\mock.png"],
+    })
   })
 })
 

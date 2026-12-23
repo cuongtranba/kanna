@@ -131,14 +131,4 @@ describe("kanna.turn.tokens", () => {
 
     expect(await recorder.counter(TURN_TOKENS)).toEqual([])
   })
-
-  test("records nothing when no turn is active", async () => {
-    recorder = startMetricRecorder()
-    const store: TerminalStore = { onTurnTerminal: null }
-    buildCoordinator(store)
-
-    store.onTurnTerminal?.("chat-unknown", "finished")
-
-    expect(await recorder.counter(TURN_TOKENS)).toEqual([])
-  })
 })

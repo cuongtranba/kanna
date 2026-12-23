@@ -9,7 +9,19 @@ const COMMAND_TIMEOUT_MS = 5_000
 const FOCUS_IN_SEQUENCE = "\x1b[I"
 const SHELL_PROMPT_MARKER = "__KANNA_PROMPT__ "
 const SET_SHELL_PROMPT_MARKER_COMMAND = "PS1='__KANNA_''PROMPT__ '\r"
-const RAW_READ_HEX_COMMAND = `python3 -c "exec('import os,sys,tty,termios,select\\nfd=sys.stdin.fileno()\\nold=termios.tcgetattr(fd)\\ntty.setraw(fd)\\ntry:\\n    sys.stdout.write("__RAW_READY__\\\\n")\\n    sys.stdout.flush()\\n    r,_,_=select.select([fd],[],[],1)\\n    data=os.read(fd,8) if r else b""\\n    print(data.hex() or "__EMPTY__")\\nfinally:\\n    termios.tcsetattr(fd, termios.TCSADRAIN, old)')"\r`
+const READ_HEX_SCRIPT = `import os, select, sys, termios, tty
+
+fd = sys.stdin.fileno()
+old = termios.tcgetattr(fd)
+tty.setraw(fd)
+try:
+    print("__RAW_READY__", flush=True)
+    ready, _, _ = select.select([fd], [], [], 1)
+    data = os.read(fd, 8) if ready else b""
+finally:
+    termios.tcsetattr(fd, termios.TCSADRAIN, old)
+print("__READ_" + (data.hex() or "NOTHING") + "__")
+`
 
 const isSupportedPlatform = process.platform !== "win32" && typeof Bun.Terminal === "function"
 const describeIfSupported = isSupportedPlatform ? describe : describe.skip
@@ -129,23 +141,25 @@ async function waitForOutputToContain(getOutput: () => string, value: string, ti
   await waitFor(() => getOutput().includes(value), timeoutMs)
 }
 
+async function sendFocusInToRawReader(manager: TerminalManager, terminalId: string, getOutput: () => string) {
+  await writeFile(path.join(tempProjectPath, "read_hex.py"), READ_HEX_SCRIPT, "utf8")
+  manager.write(terminalId, "python3 read_hex.py\r")
+  await waitForOutputToContain(getOutput, "__RAW_READY__")
+  manager.write(terminalId, FOCUS_IN_SEQUENCE)
+  await waitFor(() => /__READ_\w+__/.test(getOutput()), COMMAND_TIMEOUT_MS)
+}
+
 describeIfSupported("TerminalManager", () => {
   test("opens the shell without the NODE_ENV Kanna runs under", async () => {
     const terminalId = "terminal-node-env"
     const kannaNodeEnv = process.env.NODE_ENV
-    process.env.NODE_ENV = "production"
-    let session: Awaited<ReturnType<typeof createSession>>
-    try {
-      session = await createSession(terminalId)
-    } finally {
-      process.env.NODE_ENV = kannaNodeEnv
-    }
-    const { manager, getOutput } = session
+    expect(kannaNodeEnv).toBeTruthy()
+    const { manager, getOutput } = await createSession(terminalId)
 
     try {
       manager.write(terminalId, "printf '__NODE_ENV_%s__\\n' \"${NODE_ENV-unset}\"\r")
       await waitForOutputToContain(getOutput, "__NODE_ENV_unset__")
-      expect(getOutput()).not.toContain("__NODE_ENV_production__")
+      expect(getOutput()).not.toContain(`__NODE_ENV_${kannaNodeEnv}__`)
     } finally {
       manager.close(terminalId)
     }
@@ -253,16 +267,15 @@ describeIfSupported("TerminalManager", () => {
     const terminalId = "terminal-descendant-reap"
     const pgroupKillCalls: Array<{ pgid: number; signal: NodeJS.Signals | number }> = []
     const originalKill = process.kill.bind(process)
-    process.kill = ((pid: number, signal: NodeJS.Signals | number = "SIGTERM") => {
-      if (pid < 0) {
-        pgroupKillCalls.push({ pgid: -pid, signal })
-      }
-      return originalKill(pid, signal)
-    }) as typeof process.kill
-
     const { manager } = await createSession(terminalId)
 
     try {
+      process.kill = ((pid: number, signal: NodeJS.Signals | number = "SIGTERM") => {
+        if (pid < 0) {
+          pgroupKillCalls.push({ pgid: -pid, signal })
+        }
+        return originalKill(pid, signal)
+      }) as typeof process.kill
       manager.write(terminalId, "exit\r")
       await waitFor(() => manager.getSnapshot(terminalId)?.status === "exited", COMMAND_TIMEOUT_MS)
 
@@ -278,106 +291,45 @@ describeIfSupported("TerminalManager", () => {
     const { manager, getOutput } = await createSession(terminalId)
 
     try {
-      const beforeLength = getOutput().length
-      manager.write(terminalId, RAW_READ_HEX_COMMAND)
-      await waitForOutputToContain(getOutput, "__RAW_READY__")
-
-      manager.write(terminalId, FOCUS_IN_SEQUENCE)
-      await waitForOutputToContain(getOutput, "__EMPTY__")
-
-      const interactionOutput = getOutput().slice(beforeLength)
-      expect(interactionOutput).toContain("__EMPTY__")
-      expect(interactionOutput).not.toContain("1b5b49")
+      await sendFocusInToRawReader(manager, terminalId, getOutput)
+      expect(getOutput()).toContain("__READ_NOTHING__")
     } finally {
       manager.close(terminalId)
     }
   })
 
-  test("forwards focus reports when the session mode is enabled", () => {
-    const manager = new TerminalManager() as unknown as {
-      sessions: Map<
-        string,
-        {
-          status: "running" | "exited"
-          focusReportingEnabled: boolean
-          terminal: { write: (data: string) => void }
-          process: Bun.Subprocess | null
-        }
-      >
-      write: (terminalId: string, data: string) => void
-    }
-    const writes: string[] = []
-
-    manager.sessions.set("terminal-focus-forwarded", {
-      status: "running",
-      focusReportingEnabled: true,
-      terminal: {
-        write(data: string) {
-          writes.push(data)
-        },
-      },
-      process: null,
-    })
-
-    manager.write("terminal-focus-forwarded", FOCUS_IN_SEQUENCE)
-
-    expect(writes).toEqual([FOCUS_IN_SEQUENCE])
-  })
-
-  test("resize signals the shell process group with SIGWINCH", () => {
-    const manager = new TerminalManager() as unknown as {
-      sessions: Map<
-        string,
-        {
-          cols: number
-          rows: number
-          headless: { resize: (cols: number, rows: number) => void }
-          terminal: { resize: (cols: number, rows: number) => void }
-          process: { pid: number } | null
-        }
-      >
-      resize: (terminalId: string, cols: number, rows: number) => void
-    }
-    const resizeCalls: Array<{ cols: number; rows: number }> = []
-    const killCalls: Array<{ pid: number; signal: NodeJS.Signals }> = []
-    const originalKill = process.kill
-
-    ;(process as typeof process & {
-      kill: (pid: number, signal?: NodeJS.Signals | number) => boolean
-    }).kill = ((pid: number, signal?: NodeJS.Signals | number) => {
-      if (typeof signal === "string") {
-        killCalls.push({ pid, signal })
-      }
-      return true
-    }) as typeof process.kill
-
-    manager.sessions.set("terminal-resize-sigwinch", {
-      cols: 80,
-      rows: 24,
-      headless: {
-        resize(cols, rows) {
-          resizeCalls.push({ cols, rows })
-        },
-      },
-      terminal: {
-        resize(cols, rows) {
-          resizeCalls.push({ cols, rows })
-        },
-      },
-      process: { pid: 4321 },
-    })
+  test("forwards focus reports once the running program enables them", async () => {
+    const terminalId = "terminal-focus-forwarded"
+    const { manager, getOutput } = await createSession(terminalId)
 
     try {
-      manager.resize("terminal-resize-sigwinch", 120, 40)
-    } finally {
-      process.kill = originalKill
-    }
+      manager.write(terminalId, "printf '\\033[?1004h'\r")
+      await waitForOutputToContain(getOutput, "\x1b[?1004h")
 
-    expect(resizeCalls).toEqual([
-      { cols: 120, rows: 40 },
-      { cols: 120, rows: 40 },
-    ])
-    expect(killCalls).toContainEqual({ pid: -4321, signal: "SIGWINCH" })
+      await sendFocusInToRawReader(manager, terminalId, getOutput)
+      expect(getOutput()).toContain("__READ_1b5b49__")
+    } finally {
+      manager.close(terminalId)
+    }
+  })
+
+  test("resize reaches the shell as a new window size and a SIGWINCH", async () => {
+    const terminalId = "terminal-resize"
+    const { manager, getOutput } = await createSession(terminalId)
+
+    try {
+      manager.write(terminalId, "trap 'printf \"__WINCH_%s__\" \"$(stty size | tr \" \" x)\"' WINCH\r")
+      manager.write(terminalId, "printf '__TRAP_%s__\\n' SET\r")
+      await waitForOutputToContain(getOutput, "__TRAP_SET__")
+
+      manager.resize(terminalId, 80, 24)
+      await waitForOutputToContain(getOutput, "__WINCH_24x80__")
+
+      manager.resize(terminalId, 120, 40)
+      await waitForOutputToContain(getOutput, "__WINCH_40x120__")
+    } finally {
+      manager.close(terminalId)
+    }
   })
 
   test("new sessions reset focus mode back to filtered", async () => {

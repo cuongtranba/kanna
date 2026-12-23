@@ -80,10 +80,10 @@ test("a repeated delivery id is delivered once", async () => {
 test("the 21st delivery inside a minute is rate limited with Retry-After", async () => {
   const { post, secret } = await setup({ now: () => 1_000_000 })
   const headers = { Authorization: `Bearer ${secret}` }
-  const statuses: number[] = []
-  for (let i = 0; i < 21; i++) statuses.push((await post(headers, BODY))?.status ?? 0)
-  expect(statuses.slice(0, 20).every((status) => status === 202)).toBe(true)
-  expect(statuses[20]).toBe(429)
+  for (let i = 0; i < 20; i++) expect((await post(headers, BODY))?.status).toBe(202)
+  const refused = await post(headers, BODY)
+  expect(refused?.status).toBe(429)
+  expect(refused?.headers.get("retry-after")).toBe("3")
 })
 
 test("a path that is not a hook is left to the rest of the server", async () => {

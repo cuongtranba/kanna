@@ -131,6 +131,6 @@ test("freezing a dataset for a share keeps only the columns the view declares", 
 test("freezing never calls an MCP tool the user has not allowed, and says why the data is missing", async () => {
   const mcp = fakeMcp({ list_deals: { readOnly: false, value: [{ stage: "won", total: 3 }] } })
   const frozen = await service(mcp).freeze("chat", mcpDataset("list_deals"))
-  expect(frozen.status).toBe("unavailable")
+  expect(frozen).toEqual({ status: "unavailable", message: expect.stringContaining("list_deals") })
   expect(mcp.calls).toEqual([])
 })

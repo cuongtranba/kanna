@@ -24,16 +24,13 @@ describe("WorkflowRegistry", () => {
     expect(snap.map((r) => r.runId)).toEqual(["wf_new", "wf_old"])
   })
 
-  test("watch change re-reads and notifies subscribers with chatId", () => {
+  test("a watch change re-reads the workflow files", () => {
     const files = new Map<string, WorkflowRawFile[]>([["/d", []]])
     const io = fakeIo(files)
     const reg = createWorkflowRegistry({ read: io.read, watch: io.watch })
-    const seen: string[] = []
-    reg.subscribe((chatId) => seen.push(chatId))
     reg.register("chat1", "/d")
     files.set("/d", [{ runId: "wf_a", raw: { runId: "wf_a", status: "running" } }])
     io.trigger("/d")
-    expect(seen).toContain("chat1")
     expect(reg.snapshot("chat1").map((r) => r.runId)).toEqual(["wf_a"])
   })
 

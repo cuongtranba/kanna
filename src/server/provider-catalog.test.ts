@@ -40,8 +40,9 @@ describe("provider catalog normalization", () => {
         reasoningEffort: "medium",
         contextWindow: "1m",
       },
-    })).toMatchObject({
+    })).toEqual({
       reasoningEffort: "medium",
+      contextWindow: "200k",
     })
   })
 

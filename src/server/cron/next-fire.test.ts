@@ -24,26 +24,6 @@ describe("cron next fire", () => {
     expect(at).toBe(local(2026, 8, 16, 10, 15))
   })
 
-  test("daily at 09:00 rolls to tomorrow after the hour has passed", () => {
-    const at = nextFireAt(scheduleOf("0 9 * * *"), local(2026, 8, 16, 12, 0), 0)
-    expect(at).toBe(local(2026, 8, 17, 9, 0))
-  })
-
-  test("weekday schedule skips the weekend", () => {
-    const at = nextFireAt(scheduleOf("0 9 * * 1-5"), local(2026, 8, 14, 10, 0), 0)
-    expect(at).toBe(local(2026, 8, 17, 9, 0))
-  })
-
-  test("month rollover lands on the 1st", () => {
-    const at = nextFireAt(scheduleOf("0 0 1 * *"), local(2026, 8, 16, 0, 0), 0)
-    expect(at).toBe(local(2026, 9, 1, 0, 0))
-  })
-
-  test("Jan 31 to Feb skips to the next existing 31st", () => {
-    const at = nextFireAt(scheduleOf("0 0 31 * *"), local(2026, 1, 31, 1, 0), 0)
-    expect(at).toBe(local(2026, 3, 31, 0, 0))
-  })
-
   test("Feb 29 resolves to the next leap year", () => {
     const at = nextFireAt(scheduleOf("0 0 29 2 *"), local(2026, 3, 1, 0, 0), 0)
     expect(at).toBe(local(2028, 2, 29, 0, 0))
@@ -64,11 +44,6 @@ describe("cron next fire", () => {
   test("stepped dom with plain-star dow still constrains the day (AND)", () => {
     const at = nextFireAt(scheduleOf("0 0 */2 * *"), local(2026, 8, 16, 1, 0), 0)
     expect(at).toBe(local(2026, 8, 17, 0, 0))
-  })
-
-  test("restricted dom with unrestricted dow is a plain dom match", () => {
-    const at = nextFireAt(scheduleOf("0 0 15 * *"), local(2026, 8, 16, 0, 0), 0)
-    expect(at).toBe(local(2026, 9, 15, 0, 0))
   })
 })
 

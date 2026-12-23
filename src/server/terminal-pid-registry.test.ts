@@ -104,4 +104,17 @@ describe("TerminalPidRegistry", () => {
     const raw = JSON.parse(await readFile(nestedPath, "utf8")) as { entries: unknown[] }
     expect(raw.entries).toHaveLength(1)
   })
+
+  test("a write that fails is not fatal, and the next one records every terminal", async () => {
+    const dataDir = path.join(tempDir, "data")
+    await writeFile(dataDir, "a file where the directory should be", "utf8")
+    const registry = new TerminalPidRegistry(path.join(dataDir, "terminals.json"))
+    await registry.register({ terminalId: "t1", pid: 1, cwd: "/tmp/a" })
+
+    await rm(dataDir)
+    await registry.register({ terminalId: "t2", pid: 2, cwd: "/tmp/b" })
+
+    const raw = JSON.parse(await readFile(path.join(dataDir, "terminals.json"), "utf8"))
+    expect(raw.entries).toMatchObject([{ terminalId: "t1" }, { terminalId: "t2" }])
+  })
 })

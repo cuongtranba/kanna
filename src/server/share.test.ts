@@ -195,11 +195,10 @@ describe("logShareDetails", () => {
 })
 
 describe("renderTerminalQr", () => {
-  test("renders an ANSI qr string", async () => {
+  test("renders each url as its own ANSI qr code", async () => {
     const result = await renderTerminalQr("https://kanna.trycloudflare.com")
 
     expect(result).toContain("\x1b[47m")
-    expect(result).toContain("\n")
-    expect(result.length).toBeGreaterThan(0)
+    expect(result).not.toBe(await renderTerminalQr("https://other.trycloudflare.com"))
   })
 })

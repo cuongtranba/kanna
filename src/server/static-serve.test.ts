@@ -31,7 +31,7 @@ async function startStaticServer() {
   const server = await startOfflineServer({
     dataDir,
     distDir,
-    port: 4327,
+    port: 0,
     strictPort: true,
     trustProxy: false,
     discoverProjects: () => [],
@@ -119,7 +119,8 @@ describe("static asset serving", () => {
       server = await startStaticServer()
       expect(server.development).toBe(false)
     } finally {
-      process.env.NODE_ENV = kannaNodeEnv
+      if (kannaNodeEnv === undefined) delete process.env.NODE_ENV
+      else process.env.NODE_ENV = kannaNodeEnv
       await server?.stop()
     }
   })

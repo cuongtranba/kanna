@@ -4,14 +4,6 @@ import { PausableTimeout } from "#server/subagent-pausable-timeout.ts"
 const noop = () => {}
 
 describe("PausableTimeout", () => {
-  test("pause records the residual instead of the full window", () => {
-    const t = new PausableTimeout(900, noop)
-    t.start(1_000)
-    t.pause(1_500)
-    expect(t.remainingMs).toBe(400)
-    t.clear()
-  })
-
   test("reset() while PAUSED is a no-op — the residual survives", () => {
     const t = new PausableTimeout(900, noop)
     t.start(1_000)

@@ -43,13 +43,8 @@ describe("SnapshotStore", () => {
     expect(await store.readSnapshot(token)).toBeNull()
   })
 
-  test("rejects tokenIds containing path separators", async () => {
+  test.each(["short", `../${"a".repeat(24)}`])("rejects tokenId %s, which the share route would never serve", async (tokenId) => {
     const store = new SnapshotStore(dir)
-    await expect(store.writeSnapshot("../escape", sample)).rejects.toThrow()
-  })
-
-  test("rejects a tokenId the share route would never serve", async () => {
-    const store = new SnapshotStore(dir)
-    await expect(store.writeSnapshot("short", sample)).rejects.toThrow()
+    await expect(store.writeSnapshot(tokenId, sample)).rejects.toThrow()
   })
 })

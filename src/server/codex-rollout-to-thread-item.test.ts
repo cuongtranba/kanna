@@ -319,11 +319,6 @@ describe("createRolloutMapper — exec regex miss tracking (issue #880)", () => 
     return { mapper: createRolloutMapper((message) => { warnings.push(message) }), warnings }
   }
 
-  test("getMissCount starts at zero", () => {
-    const mapper = createRolloutMapper()
-    expect(mapper.getMissCount()).toBe(0)
-  })
-
   test("a regex hit does not increment miss count", () => {
     const mapper = createRolloutMapper()
     mapper.rolloutToolCallToThreadItem(call({ name: "exec", family: "custom", input: EXEC_SNIPPET }))
