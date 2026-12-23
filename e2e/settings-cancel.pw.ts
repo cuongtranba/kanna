@@ -2,9 +2,9 @@ import { createHash } from "node:crypto"
 import { readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { test, expect, type Page } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
-import { seedWorkspace } from "./workspace-fixture"
-import { KEYBINDING_ACTION_LABELS } from "../src/client/lib/keybindings"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { KEYBINDING_ACTION_LABELS } from "#client/lib/keybindings.ts"
 
 const SYNTHETIC_KEY = "fixture-endpoint-key-not-real-0000"
 

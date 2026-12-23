@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { TunnelLifecycle } from "./lifecycle"
+import { TunnelLifecycle } from "#server/cloudflare-tunnel/lifecycle.ts"
 
 describe("TunnelLifecycle", () => {
   test("polls source PID; calls onSourceExit when process gone", async () => {

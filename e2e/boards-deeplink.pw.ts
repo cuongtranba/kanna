@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "@playwright/test"
 import { join } from "node:path"
-import { bootKanna, type KannaBoot } from "./boot"
-import { seedWorkspace } from "./workspace-fixture"
-import { wsCommand } from "./ws-command"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 let boot: KannaBoot | undefined
 let projectId = ""

@@ -1,9 +1,9 @@
 import { test, expect, type Page } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
-import { BACKGROUND_MARK, STREAM_MARK, fixtureAgentProgressTicks } from "./fixture-agent"
-import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
-import { wsCommand } from "./ws-command"
-import { commitCount, installRenderProbe, paneCounts, watchPane } from "./react-render-probe"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { BACKGROUND_MARK, STREAM_MARK, fixtureAgentProgressTicks } from "#e2e/fixture-agent/index.ts"
+import { fixtureSessions, seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
+import { commitCount, installRenderProbe, paneCounts, watchPane } from "#e2e/react-render-probe.ts"
 
 let boot: KannaBoot | undefined
 const chatIds: string[] = []

@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
-import { SubagentsSection, type SubagentsSectionHandlers } from "./SubagentsSection"
+import "#client/lib/testing/setupHappyDom.ts"
+import { SubagentsSection, type SubagentsSectionHandlers } from "#client/app/SubagentsSection.tsx"
 import {
   DEFAULT_OPENROUTER_SDK_MODEL,
   mergeCustomModels,
@@ -12,7 +12,7 @@ import {
   type ProviderCatalogEntry,
   type Subagent,
   type SubagentInput,
-} from "../../shared/types"
+} from "#shared/types.ts"
 
 function closeRoot(root: Root, container: HTMLElement) {
   act(() => {

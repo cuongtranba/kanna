@@ -1,5 +1,5 @@
-import { runDetached } from "../lib/runDetached"
-import { inertTabPresence, type TabPresencePort } from "../ports/tabPresencePort"
+import { runDetached } from "#client/lib/runDetached.ts"
+import { inertTabPresence, type TabPresencePort } from "#client/ports/tabPresencePort.ts"
 
 const LOCK_PREFIX = "kanna.chat-input.tab:"
 

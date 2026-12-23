@@ -1,8 +1,8 @@
-import type { ComposerAttachment } from "../../stores/chatTabScopedStore"
-import { cn } from "../../lib/utils"
-import { AttachmentFileCard, AttachmentImageCard } from "../messages/AttachmentCard"
-import { Button } from "../ui/button"
-import { ScrollArea } from "../ui/scroll-area"
+import type { ComposerAttachment } from "#client/stores/chatTabScopedStore.ts"
+import { cn } from "#client/lib/utils.ts"
+import { AttachmentFileCard, AttachmentImageCard } from "#client/components/messages/AttachmentCard.tsx"
+import { Button } from "#client/components/ui/button.tsx"
+import { ScrollArea } from "#client/components/ui/scroll-area.tsx"
 
 interface Props {
   attachments: readonly ComposerAttachment[]

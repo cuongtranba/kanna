@@ -1,8 +1,8 @@
-import { isJsonObject, type JsonObject, type JsonValue } from "../../shared/json"
-import { toolResultReadsSidecar } from "../../shared/tools"
-import type { NormalizedToolCall } from "../../shared/tool-call-types"
-import type { TranscriptEntry } from "../../shared/transcript-types"
-import { withoutRetractedEntries } from "../../shared/transcript-retraction"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { toolResultReadsSidecar } from "#shared/tools.ts"
+import type { NormalizedToolCall } from "#shared/tool-call-types.ts"
+import type { TranscriptEntry } from "#shared/transcript-types.ts"
+import { withoutRetractedEntries } from "#shared/transcript-retraction.ts"
 
 const RENDERED_TOOL_RESULT_KEYS = ["tool_use_result", "toolUseResult"] as const
 

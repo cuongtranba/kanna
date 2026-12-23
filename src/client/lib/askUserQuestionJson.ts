@@ -1,5 +1,5 @@
-import type { AskUserQuestionAnswerMap, AskUserQuestionItem, AskUserQuestionOption } from "../../shared/tool-call-types"
-import type { JsonArray, JsonObject } from "../../shared/json"
+import type { AskUserQuestionAnswerMap, AskUserQuestionItem, AskUserQuestionOption } from "#shared/tool-call-types.ts"
+import type { JsonArray, JsonObject } from "#shared/json.ts"
 
 function encodeOption(option: AskUserQuestionOption): JsonObject {
   const encoded: Record<string, string> = { label: option.label }

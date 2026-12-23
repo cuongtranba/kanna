@@ -1,23 +1,23 @@
-import { fileNoLongerChanged } from "../shared/errors"
+import { fileNoLongerChanged } from "#shared/errors.ts"
 import path from "node:path"
 import {
   formatGitFailure,
   readTextFileOrNull,
   rmPathRecursive,
   writeTextFile,
-} from "./diff-store-io.adapter"
-import { runGit } from "./git-runner.adapter"
+} from "#server/diff-store-io.adapter.ts"
+import { runGit } from "#server/git-runner.adapter.ts"
 import {
   getBranchName,
   getOriginRemoteUrl,
   hasUpstreamBranch,
   requireRepo,
-} from "./diff-store-git-branch"
-import { appendGitIgnoreEntry, normalizeRepoRelativePath } from "./diff-store-parse"
+} from "#server/diff-store-git-branch.ts"
+import { appendGitIgnoreEntry, normalizeRepoRelativePath } from "#server/diff-store-parse.ts"
 import {
   createCommitFailure,
   createPushFailure,
-} from "./diff-store-errors"
+} from "#server/diff-store-errors.ts"
 import {
   createPatch,
   discardAddedPath,
@@ -26,14 +26,14 @@ import {
   listDirtyPaths,
   readBaseFile,
   readWorktreeFile,
-} from "./diff-store-file-ops"
+} from "#server/diff-store-file-ops.ts"
 import type {
   DiffCommitMode,
   DiffCommitResult,
-} from "../shared/types"
-import { generateCommitMessageDetailed } from "./generate-commit-message"
-import type { OAuthTokenPool } from "./oauth-pool/oauth-token-pool"
-import { QuickResponseAdapter } from "./quick-response"
+} from "#shared/types.ts"
+import { generateCommitMessageDetailed } from "#server/generate-commit-message.ts"
+import type { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
+import { QuickResponseAdapter } from "#server/quick-response.ts"
 
 export interface DiffStoreCommitOpsDeps {
   readonly refreshSnapshot: (repoPath: string) => Promise<boolean>

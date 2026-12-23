@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test"
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { locateCodexRolloutFile, scanCodexSessions } from "./codex-session-scanner.adapter"
+import { locateCodexRolloutFile, scanCodexSessions } from "#server/codex-session-scanner.adapter.ts"
 
 function makeTempCodexHome(): { home: string; cleanup: () => void } {
   const home = mkdtempSync(path.join(tmpdir(), "kanna-codex-home-"))

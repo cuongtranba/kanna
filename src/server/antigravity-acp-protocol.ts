@@ -7,7 +7,7 @@ import {
   stringField,
   type JsonObject,
   type JsonValue,
-} from "../shared/json"
+} from "#shared/json.ts"
 
 export type AcpRequestId = string | number
 

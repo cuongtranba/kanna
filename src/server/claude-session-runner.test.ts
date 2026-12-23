@@ -1,14 +1,14 @@
 
 
 import { describe, test, expect } from "vite-plus/test"
-import { runClaudeSession } from "./claude-session-runner"
-import type { RunClaudeSessionDeps } from "./claude-session-runner"
-import { ClaudeSessionState } from "./claude-session-state"
-import type { ActiveTurn, CompactionTurnKind } from "./claude-session-state"
-import { PendingToolSlots, type ParkedTool } from "./pending-tool-slot"
-import type { HarnessEvent } from "./harness-types"
-import type { TranscriptEntry } from "../shared/types"
-import type { LiveBlock } from "../shared/live-block"
+import { runClaudeSession } from "#server/claude-session-runner.ts"
+import type { RunClaudeSessionDeps } from "#server/claude-session-runner.ts"
+import { ClaudeSessionState } from "#server/claude-session-state.ts"
+import type { ActiveTurn, CompactionTurnKind } from "#server/claude-session-state.ts"
+import { PendingToolSlots, type ParkedTool } from "#server/pending-tool-slot.ts"
+import type { HarnessEvent } from "#server/harness-types.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
+import type { LiveBlock } from "#shared/live-block.ts"
 
 
 function makeSession(overrides: Partial<ConstructorParameters<typeof ClaudeSessionState>[0]> = {}): ClaudeSessionState {

@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
-import { renderLegacyTaskMigrationPrompt } from "./legacy-migration"
-import type { LegacyTaskRecord } from "./read-model"
+import { renderLegacyTaskMigrationPrompt } from "#shared/chat-tasks/legacy-migration.ts"
+import type { LegacyTaskRecord } from "#shared/chat-tasks/read-model.ts"
 
 function legacy(overrides: Partial<LegacyTaskRecord>): LegacyTaskRecord {
   return {

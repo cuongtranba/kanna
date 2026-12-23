@@ -3,7 +3,7 @@ import {
   askUserQuestionAnswerFor,
   askUserQuestionKey,
   effectiveAskUserQuestionAnswers,
-} from "./askUserQuestionJson"
+} from "#client/lib/askUserQuestionJson.ts"
 
 describe("askUserQuestionKey", () => {
   test("prefers the id and falls back to the question text", () => {

@@ -8,7 +8,7 @@ import {
   buildWebhookPayloadTemplate,
   mergePerfRoute,
   type NotificationRoute,
-} from "./webhook-payload"
+} from "#ops/alerting/webhook-payload.ts"
 
 const template = buildWebhookPayloadTemplate()
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { useSlashCommandsStore } from "../stores/slashCommandsStore"
-import { selectSlashCommands, useSlashCommands } from "./useSlashCommands"
+import { useSlashCommandsStore } from "#client/stores/slashCommandsStore.ts"
+import { selectSlashCommands, useSlashCommands } from "#client/hooks/useSlashCommands.ts"
 
 describe("useSlashCommands", () => {
   beforeEach(() => {

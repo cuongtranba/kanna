@@ -1,8 +1,8 @@
-import "../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test } from "vite-plus/test"
-import { renderForLoopCheck } from "../lib/testing/renderForLoopCheck"
-import { BackgroundTasksSection } from "./BackgroundTasksSection"
-import type { ChatBackgroundTask } from "../../shared/types"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import { BackgroundTasksSection } from "#client/app/BackgroundTasksSection.tsx"
+import type { ChatBackgroundTask } from "#shared/types.ts"
 
 function makeTask(overrides: Partial<ChatBackgroundTask> = {}): ChatBackgroundTask {
   return {

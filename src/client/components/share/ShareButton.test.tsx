@@ -3,8 +3,8 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../../lib/testing/setupHappyDom"
-import { ShareButton } from "./ShareButton"
+import "#client/lib/testing/setupHappyDom.ts"
+import { ShareButton } from "#client/components/share/ShareButton.tsx"
 
 describe("ShareButton", () => {
   test("renders Public link label and is enabled by default", () => {

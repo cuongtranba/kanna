@@ -3,10 +3,10 @@ import {
   formatContextWindowTokens,
   formatCostUsd,
   formatPercentage,
-} from "../../lib/contextWindow"
-import { cn } from "../../lib/utils"
-import { TOUCH_HIT_AREA } from "../../app/ChatPage/detail/cardActions"
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
+} from "#client/lib/contextWindow.ts"
+import { cn } from "#client/lib/utils.ts"
+import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
+import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
 
 interface SessionTokenPillProps {
   totals: SessionTotals | null

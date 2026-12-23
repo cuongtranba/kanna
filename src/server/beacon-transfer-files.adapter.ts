@@ -13,8 +13,8 @@ import {
   type PullDestinationRequest,
   type PushSource,
   type TransferPathOutcome,
-} from "./beacon-transfer-files"
-import { isPathInside } from "./path-containment"
+} from "#server/beacon-transfer-files.ts"
+import { isPathInside } from "#server/path-containment.ts"
 
 const WINDOWS_DRIVE = /^[A-Za-z]:/
 const MAX_NUMBERED_COPIES = 1000

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { formatCronDefect, formatCronRepairRequest } from "./repair-report"
-import { parseCronCommand } from "./parse-command"
-import type { CronParseError } from "./types"
+import { formatCronDefect, formatCronRepairRequest } from "#shared/cron/repair-report.ts"
+import { parseCronCommand } from "#shared/cron/parse-command.ts"
+import type { CronParseError } from "#shared/cron/types.ts"
 
 function errorOf(line: string): CronParseError {
   const parsed = parseCronCommand(line)

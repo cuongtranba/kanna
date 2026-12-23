@@ -1,6 +1,6 @@
 import React from "react"
 import { Link } from "react-router-dom"
-import { chatPath } from "../../lib/paneTree"
+import { chatPath } from "#client/lib/paneTree/index.ts"
 
 const CHAT_LINK_RE = /\[([^\]]+)\]\(\/chat\/([0-9a-fA-F][0-9a-fA-F-]{7,})\)/g
 

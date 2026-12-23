@@ -1,20 +1,20 @@
 import { randomUUID } from "node:crypto"
-import { computeCostUsd, type ModelPrice } from "../shared/token-pricing"
-import { buildContentUrlForFilePath } from "../shared/projectFileUrl"
-import { inferAttachmentContentType } from "./uploads"
+import { computeCostUsd, type ModelPrice } from "#shared/token-pricing.ts"
+import { buildContentUrlForFilePath } from "#shared/projectFileUrl.ts"
+import { inferAttachmentContentType } from "#server/uploads.ts"
 import type {
   AskUserQuestionItem,
   ContextWindowUsageSnapshot,
   ImageGenerationStatus,
   TodoItem,
   TranscriptEntry,
-} from "../shared/types"
-import { log } from "../shared/log"
-import { asRecord } from "../shared/errors"
-import { asFiniteNumber } from "../shared/numeric"
-import { toJsonArray, toJsonObject } from "./json-boundary"
-import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "../shared/json"
-import { codexErrorInfoTag } from "../shared/codex-error-classification"
+} from "#shared/types.ts"
+import { log } from "#shared/log.ts"
+import { asRecord } from "#shared/errors.ts"
+import { asFiniteNumber } from "#shared/numeric.ts"
+import { toJsonArray, toJsonObject } from "#server/json-boundary.ts"
+import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { codexErrorInfoTag } from "#shared/codex-error-classification.ts"
 import type {
   CollabAgentToolCallItem,
   DynamicToolCallOutputContentItem,
@@ -24,10 +24,10 @@ import type {
   ToolRequestUserInputParams,
   ToolRequestUserInputQuestion,
   TurnPlanStep,
-} from "./codex-app-server-protocol"
-import { dynamicToolPayload, genericDynamicToolCall } from "./codex-tool-payloads"
-import { timestamped } from "../shared/transcript-entry"
-import { mirroredUsageSnapshot } from "./context-usage-snapshot"
+} from "#server/codex-app-server-protocol.ts"
+import { dynamicToolPayload, genericDynamicToolCall } from "#server/codex-tool-payloads.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import { mirroredUsageSnapshot } from "#server/context-usage-snapshot.ts"
 
 export interface TranslationContext {
   projectId: string | null

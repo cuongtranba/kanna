@@ -331,6 +331,8 @@ stored state (`~/.kanna-beacon`).
 
 - **A push is refused as outside the scope** — add the destination folder under
   **Folders the agent may write to**.
+- **A pull fails with "chunk is too large", or never finishes** — some older
+  command-line beacons cannot send a file larger than 8 MiB. Update the beacon.
 - **"too old to transfer files"** — update the beacon on that machine and
   reconnect it.
 - **Pairing is refused** — no Kanna password is set. Set one first.

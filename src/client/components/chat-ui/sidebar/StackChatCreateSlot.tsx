@@ -1,6 +1,6 @@
-import type { StackBinding, StackSummary } from "../../../../shared/types"
-import { useKannaSidebarStore } from "../../../stores/kannaSidebarStore"
-import { StackChatCreateRow } from "./StackChatCreateRow"
+import type { StackBinding, StackSummary } from "#shared/types.ts"
+import { useKannaSidebarStore } from "#client/stores/kannaSidebarStore.ts"
+import { StackChatCreateRow } from "#client/components/chat-ui/sidebar/StackChatCreateRow.tsx"
 
 interface StackChatCreateSlotProps {
   stack: StackSummary

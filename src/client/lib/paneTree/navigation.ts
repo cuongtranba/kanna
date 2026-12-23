@@ -1,4 +1,4 @@
-import { type PaneNode, isPane } from "./types"
+import { type PaneNode, isPane } from "#client/lib/paneTree/types.ts"
 
 
 export type PaneDirection = "left" | "right" | "up" | "down"

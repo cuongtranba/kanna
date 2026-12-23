@@ -1,5 +1,5 @@
 import type { DirectoryResource, Skill, SkillFile } from "@modelcontextprotocol/client/ext/skills"
-import type { McpServerConfig } from "../../shared/mcp-types"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
 
 export interface McpSkillDiscovery {
   supported: boolean

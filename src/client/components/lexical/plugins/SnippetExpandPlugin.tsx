@@ -7,9 +7,9 @@ import {
   COMMAND_PRIORITY_LOW,
   KEY_TAB_COMMAND,
 } from "lexical"
-import type { TextSnippet } from "../../../../shared/types"
-import type { DomPort } from "../../../ports/domPort"
-import { domAdapter } from "../../../adapters/dom.adapter"
+import type { TextSnippet } from "#shared/types.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 
 
 export interface SnippetExpandPluginProps {

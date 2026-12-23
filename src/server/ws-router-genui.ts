@@ -1,8 +1,8 @@
-import { datasetDeclSchema, datasetQuerySchema } from "../shared/genui"
-import type { DatasetQueryOutcome } from "../shared/genui/protocol"
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
-import type { GenUIDatasetService } from "./genui/dataset-service"
-import { ackResult } from "./ws-router-ack"
+import { datasetDeclSchema, datasetQuerySchema } from "#shared/genui/index.ts"
+import type { DatasetQueryOutcome } from "#shared/genui/protocol.ts"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
+import type { GenUIDatasetService } from "#server/genui/dataset-service.ts"
+import { ackResult } from "#server/ws-router-ack.ts"
 
 function invalid(code: "invalid_dataset" | "invalid_query", message: string): DatasetQueryOutcome {
   return { status: "error", code, message }

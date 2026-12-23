@@ -14,13 +14,13 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react"
-import type { ChatAttachment } from "../../../shared/types"
-import { cn } from "../../lib/utils"
-import { classifyAttachmentIcon, type AttachmentIconKind, type FileDescription } from "./attachmentPreview"
-import { AttachmentUploadOverlay } from "./AttachmentUploadOverlay"
-import { LucideIconWrapper } from "./shared"
-import { fileNameOfPath, parentDirOfPath } from "../../lib/pathUtils"
-import { formatByteSize } from "../../lib/formatByteSize"
+import type { ChatAttachment } from "#shared/types.ts"
+import { cn } from "#client/lib/utils.ts"
+import { classifyAttachmentIcon, type AttachmentIconKind, type FileDescription } from "#client/components/messages/attachmentPreview.ts"
+import { AttachmentUploadOverlay } from "#client/components/messages/AttachmentUploadOverlay.tsx"
+import { LucideIconWrapper } from "#client/components/messages/shared.tsx"
+import { fileNameOfPath, parentDirOfPath } from "#client/lib/pathUtils.ts"
+import { formatByteSize } from "#client/lib/formatByteSize.ts"
 
 type BaseAttachmentCardProps = {
   attachment: ChatAttachment

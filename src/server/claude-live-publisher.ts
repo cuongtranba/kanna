@@ -1,5 +1,5 @@
-import { settlesLiveBlock, type LiveBlock } from "../shared/live-block"
-import type { TranscriptEntry } from "../shared/types"
+import { settlesLiveBlock, type LiveBlock } from "#shared/live-block.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 export type LiveBlockSink = (chatId: string, block: LiveBlock | null) => void
 

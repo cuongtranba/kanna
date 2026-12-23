@@ -1,4 +1,4 @@
-import type { RemoteSourceRef } from "./types"
+import type { RemoteSourceRef } from "#shared/boards/types.ts"
 
 
 export interface RepoSlug {

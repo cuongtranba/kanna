@@ -1,6 +1,6 @@
 
-import type { BoardTemplateDefinition, FieldDef } from "../shared/boards/types"
-import type { WellKnownField } from "../shared/boards/well-known-fields"
+import type { BoardTemplateDefinition, FieldDef } from "#shared/boards/types.ts"
+import type { WellKnownField } from "#shared/boards/well-known-fields.ts"
 
 export interface BuiltinBoardTemplate {
   id: string

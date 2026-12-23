@@ -1,9 +1,9 @@
 import { Archive, Trash2 } from "lucide-react"
-import { runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
-import { cn } from "../../../lib/utils"
-import { RAIL_CHIP_CLASS } from "../../../app/rail/railButton"
-import { Spinner } from "../../ui/spinner"
-import { BULK_ARCHIVE_CHATS_KEY, BULK_DELETE_CHATS_KEY } from "./sidebarPendingActions"
+import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { cn } from "#client/lib/utils.ts"
+import { RAIL_CHIP_CLASS } from "#client/app/rail/railButton.ts"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { BULK_ARCHIVE_CHATS_KEY, BULK_DELETE_CHATS_KEY } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 
 const BULK_ACTION_CLASS = cn(RAIL_CHIP_CLASS, "shrink-0 text-rail-text disabled:pointer-events-none disabled:opacity-40")
 

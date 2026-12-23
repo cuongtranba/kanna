@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { FULL_ACCESS_HARNESS } from "../../shared/harness-profile"
-import type { ComposerState } from "../stores/chatPreferencesStore"
-import { composerWithHarnessDefaults } from "./harnessDefaults"
+import { FULL_ACCESS_HARNESS } from "#shared/harness-profile.ts"
+import type { ComposerState } from "#client/stores/chatPreferencesStore.ts"
+import { composerWithHarnessDefaults } from "#client/lib/harnessDefaults.ts"
 
 const CLAUDE_COMPOSER: ComposerState = {
   provider: "claude",

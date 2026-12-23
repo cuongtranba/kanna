@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { ChatAttachment } from "../../../shared/types"
+import type { ChatAttachment } from "#shared/types.ts"
 import {
   JSON_PREVIEW_LIMIT_BYTES,
   classifyAttachmentIcon,
@@ -7,7 +7,7 @@ import {
   friendlyMimeLabel,
   parseDelimitedPreview,
   prettifyJson,
-} from "./attachmentPreview"
+} from "#client/components/messages/attachmentPreview.ts"
 
 function makeAttachment(overrides: Partial<ChatAttachment>): ChatAttachment {
   return {

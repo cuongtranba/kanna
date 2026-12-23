@@ -1,5 +1,5 @@
-import { createScopedStore } from "../../../lib/createScopedStore"
-import type { ShareOutcome } from "./actions"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import type { ShareOutcome } from "#client/components/messages/file-preview/actions.ts"
 
 interface SheetBodyState {
   dy: number

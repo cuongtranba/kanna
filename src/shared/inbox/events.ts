@@ -1,7 +1,7 @@
 import { z } from "zod"
-import type { JsonValue } from "../json"
-import { assertParity } from "../type-parity"
-import { INBOX_AUTONOMY_LEVELS, type InboxAutonomyLevel } from "./autonomy"
+import type { JsonValue } from "#shared/json.ts"
+import { assertParity } from "#shared/type-parity.ts"
+import { INBOX_AUTONOMY_LEVELS, type InboxAutonomyLevel } from "#shared/inbox/autonomy.ts"
 import {
   INBOX_OUTBOUND_SETTLED_STATUSES,
   INBOX_SOURCE_KINDS,
@@ -18,7 +18,7 @@ import {
   type InboxSourceKind,
   type InboxThread,
   type InboxUnsnoozeReason,
-} from "./types"
+} from "#shared/inbox/types.ts"
 import {
   inboundMessageSchema,
   inboxActivityItemSchema,
@@ -27,7 +27,7 @@ import {
   inboxProposalSchema,
   inboxReportSchema,
   inboxThreadHeaderSchema,
-} from "./types.schema"
+} from "#shared/inbox/types.schema.ts"
 
 export type InboxThreadHeader = Pick<InboxThread, "id" | "sourceKind" | "sourceId" | "sourceName" | "threadKey" | "sender">
 

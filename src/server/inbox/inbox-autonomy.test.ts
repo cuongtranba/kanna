@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { decideProposal, type ProposalDecisionInput } from "./inbox-autonomy"
+import { decideProposal, type ProposalDecisionInput } from "#server/inbox/inbox-autonomy.ts"
 
 const PASSING: ProposalDecisionInput = {
   level: "auto",

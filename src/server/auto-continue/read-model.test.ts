@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { deriveChatSchedules, deriveLoopState } from "./read-model"
-import type { ChatAutomationEvent } from "./events"
+import { deriveChatSchedules, deriveLoopState } from "#server/auto-continue/read-model.ts"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 
 function armed(chatId: string, subagentId: string, prompt: string, at = 1_000): ChatAutomationEvent {
   return { v: 3, kind: "loop_armed", timestamp: at, chatId, scheduleId: `arm-${at}`, subagentId, prompt }

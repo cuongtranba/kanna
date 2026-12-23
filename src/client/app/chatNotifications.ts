@@ -1,6 +1,6 @@
-import { APP_NAME } from "../../shared/branding"
-import { allProjectGroups } from "../../shared/sidebar-data"
-import type { SidebarData } from "../../shared/types"
+import { APP_NAME } from "#shared/branding.ts"
+import { allProjectGroups } from "#shared/sidebar-data.ts"
+import type { SidebarData } from "#shared/types.ts"
 
 const WAITING_TITLE_MAX_LENGTH = 40
 

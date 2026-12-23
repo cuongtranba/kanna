@@ -1,6 +1,6 @@
-import type { KannaStatus } from "../../shared/types"
-import type { WorkflowStatus } from "../../shared/workflow-types"
-import type { CronRunStatus } from "../../shared/cron/types"
+import type { KannaStatus } from "#shared/types.ts"
+import type { WorkflowStatus } from "#shared/workflow-types.ts"
+import type { CronRunStatus } from "#shared/cron/types.ts"
 
 export function statusLabel(status: KannaStatus): string {
   switch (status) {

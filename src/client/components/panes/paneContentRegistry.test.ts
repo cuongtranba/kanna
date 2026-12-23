@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createPane } from "../../lib/paneTree"
-import { renderPaneContent, type PaneContentRegistry } from "./paneContentRegistry"
+import { createPane } from "#client/lib/paneTree/index.ts"
+import { renderPaneContent, type PaneContentRegistry } from "#client/components/panes/paneContentRegistry.ts"
 
 const pane = createPane("p1")
 

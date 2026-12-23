@@ -1,12 +1,12 @@
 import { createInterface } from "node:readline"
-import { getProviderCatalog, type CodexModelCatalog, type ProviderModelOption } from "../shared/provider-model-types"
-import { isJsonObject, safeJsonParse, type JsonValue } from "../shared/json"
-import { toError } from "../shared/errors"
-import { log } from "../shared/log"
-import type { SpawnCodexAppServer } from "./codex-app-server"
-import { defaultSpawnCodexAppServer } from "./codex-spawn.adapter"
-import { isJsonRpcResponse, type InitializeParams, type ModelListParams } from "./codex-app-server-protocol"
-import type { StdioProcess } from "./stdio-process"
+import { getProviderCatalog, type CodexModelCatalog, type ProviderModelOption } from "#shared/provider-model-types.ts"
+import { isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
+import { toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import type { SpawnCodexAppServer } from "#server/codex-app-server.ts"
+import { defaultSpawnCodexAppServer } from "#server/codex-spawn.adapter.ts"
+import { isJsonRpcResponse, type InitializeParams, type ModelListParams } from "#server/codex-app-server-protocol.ts"
+import type { StdioProcess } from "#server/stdio-process.ts"
 
 export const CODEX_MODEL_LIST_TTL_MS = 60 * 60 * 1000
 const CODEX_MODEL_LIST_TIMEOUT_MS = 20_000

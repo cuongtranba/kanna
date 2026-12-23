@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react"
-import { formatStartedClock } from "../../lib/formatters"
-import { inboundModeLabel } from "../../lib/webhookPresentation"
-import type { TranscriptMessageOf } from "../../../shared/types"
+import { formatStartedClock } from "#client/lib/formatters.ts"
+import { inboundModeLabel } from "#client/lib/webhookPresentation.ts"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 
 type Delivery = TranscriptMessageOf<"webhook_delivery"> | TranscriptMessageOf<"inbound_delivery">
 

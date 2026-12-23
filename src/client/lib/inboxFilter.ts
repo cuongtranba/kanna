@@ -1,5 +1,5 @@
-import { inboxItemMatchesFilter, inboxTab, inboxThreadMatchesFilter, isSnoozed } from "../../shared/inbox/policy"
-import type { InboxActivityItem, InboxFilter, InboxThread } from "../../shared/inbox/types"
+import { inboxItemMatchesFilter, inboxTab, inboxThreadMatchesFilter, isSnoozed } from "#shared/inbox/policy.ts"
+import type { InboxActivityItem, InboxFilter, InboxThread } from "#shared/inbox/types.ts"
 
 export type InboxTabId = "inbox" | "activity"
 

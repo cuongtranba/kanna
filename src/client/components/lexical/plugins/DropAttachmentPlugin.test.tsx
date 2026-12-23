@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test"
-import { getDroppedFiles } from "./DropAttachmentPlugin"
+import { getDroppedFiles } from "#client/components/lexical/plugins/DropAttachmentPlugin.tsx"
 
 
 function makeDragEvent(files: File[]): DragEvent {

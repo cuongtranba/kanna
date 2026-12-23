@@ -1,15 +1,9 @@
-import type { ContextWindowUsageSnapshot } from "../shared/types"
-import type { JsonValue } from "../shared/json"
-import type {
-  CodexRequestId,
-  CommandExecutionApprovalDecision,
-  CommandExecutionRequestApprovalParams,
-  FileChangeApprovalDecision,
-  FileChangeRequestApprovalParams,
-  TurnPlanStep,
-} from "./codex-app-server-protocol"
-import type { HarnessEvent, HarnessToolRequest } from "./harness-types"
-import type { AsyncQueue } from "./async-queue"
+import type { ContextWindowUsageSnapshot } from "#shared/types.ts"
+import type { JsonValue } from "#shared/json.ts"
+import type { TurnPlanStep } from "#server/codex-app-server-protocol.ts"
+import type { CodexApprovalAsk } from "#server/codex-boundary.ts"
+import type { HarnessEvent, HarnessToolRequest } from "#server/harness-types.ts"
+import type { AsyncQueue } from "#server/async-queue.ts"
 
 export interface PendingTurn {
   turnId: string | null
@@ -26,17 +20,5 @@ export interface PendingTurn {
   pendingWebSearchResultToolId: string | null
   lastUsageSnapshot?: ContextWindowUsageSnapshot
   onToolRequest: (request: HarnessToolRequest) => Promise<JsonValue>
-  onApprovalRequest?: (
-    request:
-      | {
-          requestId: CodexRequestId
-          kind: "command_execution"
-          params: CommandExecutionRequestApprovalParams
-        }
-      | {
-          requestId: CodexRequestId
-          kind: "file_change"
-          params: FileChangeRequestApprovalParams
-        }
-  ) => Promise<CommandExecutionApprovalDecision | FileChangeApprovalDecision>
+  onApprovalRequest?: CodexApprovalAsk
 }

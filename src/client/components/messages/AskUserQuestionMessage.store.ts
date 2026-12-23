@@ -1,6 +1,6 @@
 import type { StateCreator } from "zustand"
-import { createScopedStore } from "../../lib/createScopedStore"
-import type { AskUserQuestionAnswerMap } from "../../../shared/types"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import type { AskUserQuestionAnswerMap } from "#shared/types.ts"
 
 export interface AskUserQuestionMessageState {
   submittedAnswers: AskUserQuestionAnswerMap | null

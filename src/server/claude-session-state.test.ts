@@ -1,8 +1,8 @@
 
 import { describe, it, expect } from "vite-plus/test"
-import { ClaudeSessionState } from "./claude-session-state"
+import { ClaudeSessionState } from "#server/claude-session-state.ts"
 
-function makeHandle(): import("./harness-types").ClaudeSessionHandle {
+function makeHandle(): import("#server/harness-types.ts").ClaudeSessionHandle {
   return {
     provider: "claude",
     stream: (async function* () {})(),

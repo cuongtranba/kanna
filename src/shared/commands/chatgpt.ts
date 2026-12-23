@@ -5,8 +5,8 @@ import {
   chatGptLogoutResultSchema,
   chatGptOverviewSchema,
   chatGptSelectResultSchema,
-} from "../chatgpt/types.schema"
-import { defineCommand, defineCommands, noParams, REMOTE_ALLOWED } from "./define"
+} from "#shared/chatgpt/types.schema.ts"
+import { defineCommand, defineCommands, noParams, REMOTE_ALLOWED } from "#shared/commands/define.ts"
 
 export const chatgptCommands = defineCommands(
   defineCommand("chatgpt.status", {

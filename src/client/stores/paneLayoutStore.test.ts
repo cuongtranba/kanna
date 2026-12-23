@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { buildTabId, collectPanes, createDefaultLayout, findPaneContainingTab } from "../lib/paneTree"
-import { usePaneLayoutStore } from "./paneLayoutStore"
+import { buildTabId, collectPanes, createDefaultLayout, findPaneContainingTab } from "#client/lib/paneTree/index.ts"
+import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
 
 const s = () => usePaneLayoutStore.getState()
 

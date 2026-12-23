@@ -1,9 +1,9 @@
-import type { CommandOrigin } from "../shared/command-origin"
-import type { JsonObject } from "../shared/json"
+import type { CommandOrigin } from "#shared/command-origin.ts"
+import type { JsonObject } from "#shared/json.ts"
 import type { ServerWebSocket } from "bun"
-import { log } from "../shared/log"
-import type { SidebarData } from "../shared/types"
-import type { ServerEnvelope, SubscriptionTopic } from "../shared/protocol"
+import { log } from "#shared/log.ts"
+import type { SidebarData } from "#shared/types.ts"
+import type { ServerEnvelope, SubscriptionTopic } from "#shared/protocol.ts"
 
 
 export function unhandledCommandMessage(commandType: string): string {

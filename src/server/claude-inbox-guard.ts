@@ -1,8 +1,8 @@
 import type { HookCallbackMatcher, HookInput, HookJSONOutput } from "@anthropic-ai/claude-agent-sdk"
-import { inboxHandlerTurnKind } from "../shared/inbound/handler-turn"
-import type { McpServerConfig } from "../shared/mcp-types"
-import type { McpSource } from "../shared/mcp-sources/types"
-import { mcpToolName, SEND_CHAT_MESSAGE_TOOL_NAME, WAIT_FOR_CHAT_MESSAGE_TOOL_NAME } from "../shared/tools"
+import { inboxHandlerTurnKind } from "#shared/inbound/handler-turn.ts"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
+import type { McpSource } from "#shared/mcp-sources/types.ts"
+import { mcpToolName, SEND_CHAT_MESSAGE_TOOL_NAME, WAIT_FOR_CHAT_MESSAGE_TOOL_NAME } from "#shared/tools.ts"
 
 export interface InboxToolPolicy {
   replyServerNames: readonly string[]

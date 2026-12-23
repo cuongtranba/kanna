@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { PaneDropIntent } from "../components/panes/paneDropGeometry"
+import type { PaneDropIntent } from "#client/components/panes/paneDropGeometry.ts"
 
 
 interface PaneDragState {

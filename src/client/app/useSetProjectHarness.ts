@@ -1,7 +1,7 @@
 import { useCallback } from "react"
-import type { HarnessProfile } from "../../shared/harness-profile"
-import { surfaceCommandError } from "../lib/commandFeedback"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
+import type { HarnessProfile } from "#shared/harness-profile.ts"
+import { surfaceCommandError } from "#client/lib/commandFeedback.ts"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 export function useSetProjectHarness(): ((projectId: string, harness: HarnessProfile) => Promise<void>) | null {
   const socket = useOptionalKannaSocket()

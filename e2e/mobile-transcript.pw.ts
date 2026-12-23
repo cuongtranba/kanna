@@ -1,7 +1,7 @@
 import { test, expect, type CDPSession, type Page } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
-import { fixtureAgentProgressTicks, STREAM_MARK } from "./fixture-agent"
-import { LONG_SESSION_ID, seedLongSession } from "./perf/long-session-fixture"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { fixtureAgentProgressTicks, STREAM_MARK } from "#e2e/fixture-agent/index.ts"
+import { LONG_SESSION_ID, seedLongSession } from "#e2e/perf/long-session-fixture.ts"
 
 const PHONE = { width: 390, height: 844 }
 const SCROLLER = "[data-transcript-scroller]"

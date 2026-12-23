@@ -1,17 +1,17 @@
 import { createConnection } from "node:net"
 import { createInterface } from "node:readline"
-import { type LoadedModule } from "../../shared/dynamic-module"
-import { errorMessage, isRecord } from "../../shared/errors"
-import { type JsonValue } from "../../shared/json"
-import { hostModuleUnavailableMessage, PLUGIN_HOST_GLOBAL, type PluginClientContributionMethod } from "../../shared/plugins/host-modules"
-import { SERVER_HOST_MODULE_TABLE } from "./server-host-modules"
+import { type LoadedModule } from "#shared/dynamic-module.ts"
+import { errorMessage, isRecord } from "#shared/errors.ts"
+import { type JsonValue } from "#shared/json.ts"
+import { hostModuleUnavailableMessage, PLUGIN_HOST_GLOBAL, type PluginClientContributionMethod } from "#shared/plugins/host-modules.ts"
+import { SERVER_HOST_MODULE_TABLE } from "#server/plugins/server-host-modules.ts"
 import {
   encodePluginLine,
   parsePluginHostCallMessage,
   type PluginChildMessage,
   type PluginHostCallMessage,
   type PluginRpcContract,
-} from "./plugin-rpc-protocol"
+} from "#server/plugins/plugin-rpc-protocol.ts"
 
 type PluginRpcHandler = (input: JsonValue) => JsonValue | Promise<JsonValue>
 

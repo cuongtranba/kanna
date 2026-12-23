@@ -1,6 +1,6 @@
-import { errorMessage } from "../../shared/errors"
-import { log } from "../../shared/log"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
+import { errorMessage } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 import {
   subjectWithPrefix,
   type ServiceBusConsumerStatus,
@@ -8,12 +8,12 @@ import {
   type ServiceBusState,
   type ServiceBusStatus,
   type ServiceBusStreamStatus,
-} from "../../shared/service-bus/jetstream-config"
-import { addCounter, BUS_MIRROR_DROPPED_TOTAL, BUS_PUBLISHED_TOTAL } from "../observability"
-import { reconcileJetStream, type JetStreamAdmin } from "./jetstream-reconcile"
-import { createMirrorQueue, type MirrorQueue } from "./nats-mirror-queue"
-import { defaultSchedule, type NatsScheduler } from "./scheduler"
-import type { BusSink } from "./service-bus"
+} from "#shared/service-bus/jetstream-config.ts"
+import { addCounter, BUS_MIRROR_DROPPED_TOTAL, BUS_PUBLISHED_TOTAL } from "#server/observability.ts"
+import { reconcileJetStream, type JetStreamAdmin } from "#server/service-bus/jetstream-reconcile.ts"
+import { createMirrorQueue, type MirrorQueue } from "#server/service-bus/nats-mirror-queue.ts"
+import { defaultSchedule, type NatsScheduler } from "#server/service-bus/scheduler.ts"
+import type { BusSink } from "#server/service-bus/service-bus.ts"
 
 export type LinkState = { kind: "connected" } | { kind: "reconnecting" } | { kind: "closed"; message: string | null }
 

@@ -1,5 +1,5 @@
 
-import type { BoardColumn, BoardViewSnapshot } from "../../../shared/boards/types"
+import type { BoardColumn, BoardViewSnapshot } from "#shared/boards/types.ts"
 
 export interface CardDropTarget {
   columnId: string

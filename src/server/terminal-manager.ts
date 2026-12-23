@@ -3,12 +3,12 @@ import process from "node:process"
 import defaultShell, { detectDefaultShell } from "default-shell"
 import { Terminal } from "@xterm/headless"
 import { SerializeAddon } from "@xterm/addon-serialize"
-import type { TerminalEvent, TerminalSnapshot } from "../shared/protocol"
-import { clampScrollback } from "../shared/terminal-scrollback"
-import type { TerminalPidRegistry } from "./terminal-pid-registry.adapter"
-import { signalProcessGroup } from "./process-utils.adapter"
-import { createBunTerminal, hasBunTerminal, spawnTerminalProcess } from "./terminal-manager-io.adapter"
-import { projectProcessEnv } from "./project-process-env"
+import type { TerminalEvent, TerminalSnapshot } from "#shared/protocol.ts"
+import { clampScrollback } from "#shared/terminal-scrollback.ts"
+import type { TerminalPidRegistry } from "#server/terminal-pid-registry.adapter.ts"
+import { signalProcessGroup } from "#server/process-utils.adapter.ts"
+import { createBunTerminal, hasBunTerminal, spawnTerminalProcess } from "#server/terminal-manager-io.adapter.ts"
+import { projectProcessEnv } from "#server/project-process-env.ts"
 
 const DEFAULT_COLS = 80
 const DEFAULT_ROWS = 24

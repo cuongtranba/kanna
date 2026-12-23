@@ -1,10 +1,10 @@
 import { memo, useCallback, useMemo } from "react"
-import type { InboxThread } from "../../shared/inbox/types"
-import { formatSidebarAgeLabel } from "../lib/formatters"
-import { threadPreview, threadStateDisplay } from "../lib/inboxPresentation"
-import { snoozedDisplay } from "../lib/inboxSnooze"
-import { useInboxStore } from "../stores/inboxStore"
-import { InboxRowShell, type InboxRowSelection } from "./InboxRowShell"
+import type { InboxThread } from "#shared/inbox/types.ts"
+import { formatSidebarAgeLabel } from "#client/lib/formatters.ts"
+import { threadPreview, threadStateDisplay } from "#client/lib/inboxPresentation.ts"
+import { snoozedDisplay } from "#client/lib/inboxSnooze.ts"
+import { useInboxStore } from "#client/stores/inboxStore.ts"
+import { InboxRowShell, type InboxRowSelection } from "#client/app/InboxRowShell.tsx"
 
 interface Props {
   thread: InboxThread

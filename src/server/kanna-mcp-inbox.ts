@@ -1,9 +1,9 @@
 import { z } from "zod"
-import { errorMessage } from "../shared/errors"
-import { INBOX_PROPOSAL_REASON_MAX_CHARS } from "../shared/inbox/autonomy"
-import { INBOX_DRAFT_MAX_CHARS, INBOX_REPLY_MAX_CHARS, INBOX_SUMMARY_MAX_CHARS, INBOX_VERDICTS } from "../shared/inbox/types"
-import type { InboxRegistry } from "./inbox/inbox-registry"
-import { fail, ok, type KannaToolFactory } from "./kanna-mcp-tool"
+import { errorMessage } from "#shared/errors.ts"
+import { INBOX_PROPOSAL_REASON_MAX_CHARS } from "#shared/inbox/autonomy.ts"
+import { INBOX_DRAFT_MAX_CHARS, INBOX_REPLY_MAX_CHARS, INBOX_SUMMARY_MAX_CHARS, INBOX_VERDICTS } from "#shared/inbox/types.ts"
+import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
+import { fail, ok, type KannaToolFactory } from "#server/kanna-mcp-tool.ts"
 
 const INBOX_REPORT_DESCRIPTION =
   "Report your verdict on an inbound message thread you were asked to handle. "

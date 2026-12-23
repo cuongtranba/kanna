@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { sameChatSnapshotCore, sameFields } from "./equality"
-import type { ChatSnapshot } from "./types"
+import { sameChatSnapshotCore, sameFields } from "#shared/equality.ts"
+import type { ChatSnapshot } from "#shared/types.ts"
 
 function createMinimalChatSnapshot(overrides: Partial<ChatSnapshot> = {}): ChatSnapshot {
   return {
@@ -118,7 +118,7 @@ describe("sameChatSnapshotCore tunnel fields", () => {
   })
 })
 
-function createMinimalSubagentRun(overrides: Partial<import("./types").SubagentRunSummary> = {}): import("./types").SubagentRunSummary {
+function createMinimalSubagentRun(overrides: Partial<import("#shared/types.ts").SubagentRunSummary> = {}): import("#shared/types.ts").SubagentRunSummary {
   return {
     runId: "run-1",
     chatId: "chat-1",
@@ -193,7 +193,7 @@ describe("sameChatSnapshotCore subagent fields", () => {
     const b = createMinimalChatSnapshot({
       subagentRuns: {
         "run-1": createMinimalSubagentRun({
-          pendingTool: { toolUseId: "tu-1", toolKind: "ask_user_question", input: { questions: [] }, askedAt: 100 } as unknown as import("./types").SubagentRunSummary["pendingTool"],
+          pendingTool: { toolUseId: "tu-1", toolKind: "ask_user_question", input: { questions: [] }, askedAt: 100 } as unknown as import("#shared/types.ts").SubagentRunSummary["pendingTool"],
         }),
       },
     })
@@ -209,7 +209,7 @@ describe("sameChatSnapshotCore subagent fields", () => {
 })
 
 describe("sameChatSnapshotCore loop progress rows", () => {
-  function progress(rows: import("./types").LoopRow[]) {
+  function progress(rows: import("#shared/types.ts").LoopRow[]) {
     return createMinimalChatSnapshot({
       loopProgress: { chatId: "c", armed: true, rows, rateLimit: null, completed: 0, total: 0, legacyUnfinished: 0 },
     })

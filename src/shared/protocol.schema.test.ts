@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { parseClientEnvelope } from "./protocol.schema"
+import { parseClientEnvelope } from "#shared/protocol.schema.ts"
 
 describe("parseClientEnvelope", () => {
   test("accepts a subscribe envelope with a known topic", () => {

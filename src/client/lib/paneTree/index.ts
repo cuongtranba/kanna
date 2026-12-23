@@ -16,9 +16,9 @@ export {
   type PaneTabTarget,
   type SplitDirection,
   type SplitPosition,
-} from "./types"
+} from "#client/lib/paneTree/types.ts"
 
-export { MIN_PANE_FRACTION, clampPairSizes, normalizeSizes, redistributeToMinimum } from "./sizes"
+export { MIN_PANE_FRACTION, clampPairSizes, normalizeSizes, redistributeToMinimum } from "#client/lib/paneTree/sizes.ts"
 
 export {
   AUTOMATION_PATH_PREFIXES,
@@ -39,9 +39,9 @@ export {
   stackPath,
   type PageRoute,
   type ProjectSection,
-} from "./pageTabs"
+} from "#client/lib/paneTree/pageTabs.ts"
 
-export { buildTabId, isSingletonTabKind, normalizeTabTarget, tabTargetsEqual } from "./tabTarget"
+export { buildTabId, isSingletonTabKind, normalizeTabTarget, tabTargetsEqual } from "#client/lib/paneTree/tabTarget.ts"
 
 export {
   activeTabIdOf,
@@ -60,7 +60,7 @@ export {
   removePaneByPath,
   replaceNodeAtPath,
   type DetachTabResult,
-} from "./tree"
+} from "#client/lib/paneTree/tree.ts"
 
 export {
   closeTab,
@@ -76,7 +76,7 @@ export {
   splitPane,
   type OpenTabResult,
   type SplitPaneArgs,
-} from "./operations"
+} from "#client/lib/paneTree/operations.ts"
 
 export {
   collectPaneBounds,
@@ -84,11 +84,11 @@ export {
   type PaneBounds,
   type PaneDirection,
   type PaneRect,
-} from "./navigation"
+} from "#client/lib/paneTree/navigation.ts"
 
-export { KEYBOARD_RESIZE_STEP, findResizeBoundary, type PaneResizeBoundary } from "./resize"
+export { KEYBOARD_RESIZE_STEP, findResizeBoundary, type PaneResizeBoundary } from "#client/lib/paneTree/resize.ts"
 
-export { normalizeLayout } from "./normalize"
+export { normalizeLayout } from "#client/lib/paneTree/normalize.ts"
 
 export {
   PANE_MIN_EXTENT,
@@ -99,4 +99,4 @@ export {
   toSourceSizes,
   type FittedPaneTree,
   type PaneExtent,
-} from "./fit"
+} from "#client/lib/paneTree/fit.ts"

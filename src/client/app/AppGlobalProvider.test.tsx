@@ -1,12 +1,12 @@
 
 import { describe, expect, test } from "vite-plus/test"
 import { MemoryRouter } from "react-router-dom"
-import { AppDialogProvider } from "../components/ui/app-dialog"
-import { AppGlobalProvider, useAppGlobalContext } from "./AppGlobalProvider"
-import type { KannaSocket, SocketStatus } from "./socket"
-import type { SubscriptionTopic } from "../../shared/protocol"
-import { makeFakeTimerPort } from "../lib/testing/fakePorts"
-import { renderForLoopCheck } from "../lib/testing/renderForLoopCheck"
+import { AppDialogProvider } from "#client/components/ui/app-dialog.tsx"
+import { AppGlobalProvider, useAppGlobalContext } from "#client/app/AppGlobalProvider.tsx"
+import type { KannaSocket, SocketStatus } from "#client/app/socket.ts"
+import type { SubscriptionTopic } from "#shared/protocol.ts"
+import { makeFakeTimerPort } from "#client/lib/testing/fakePorts.ts"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 
 
 function makeRecordingSocket() {

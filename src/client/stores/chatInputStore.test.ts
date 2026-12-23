@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { useChatInputStore } from "./chatInputStore"
+import { useChatInputStore } from "#client/stores/chatInputStore.ts"
 import type { SerializedEditorState } from "lexical"
 
 
@@ -123,7 +123,7 @@ describe("chatInputStore", () => {
 
   test("legacy string draft (from localStorage) is normalized to { text } by getDraft", () => {
     useChatInputStore.setState({
-      drafts: { "legacy-chat": "legacy plain text" as unknown as import("./chatInputStore").DraftEntry },
+      drafts: { "legacy-chat": "legacy plain text" as unknown as import("#client/stores/chatInputStore.ts").DraftEntry },
     })
 
     const draft = useChatInputStore.getState().getDraft("legacy-chat")
@@ -134,7 +134,7 @@ describe("chatInputStore", () => {
 
   test("legacy empty string draft normalizes to null", () => {
     useChatInputStore.setState({
-      drafts: { "legacy-chat": "" as unknown as import("./chatInputStore").DraftEntry },
+      drafts: { "legacy-chat": "" as unknown as import("#client/stores/chatInputStore.ts").DraftEntry },
     })
 
     expect(useChatInputStore.getState().getDraft("legacy-chat")).toBeNull()

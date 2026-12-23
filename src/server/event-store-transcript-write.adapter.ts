@@ -1,27 +1,27 @@
-import { LOG_PREFIX } from "../shared/branding"
-import type { JsonObject } from "../shared/json"
-import { log } from "../shared/log"
-import { STORE_VERSION } from "../shared/types"
-import type { TranscriptEntry } from "../shared/types"
-import type { ToolRequest } from "../shared/permission-policy"
-import type { ChatEvent, ChatRecord, StoreEvent } from "./events"
-import { cloneTranscriptEntries } from "./events"
-import { isSendToStartingProfilingEnabled } from "./claude-steer-log"
-import { requireLiveChat } from "./event-store-lookup"
-import { subagentResultsDir } from "./paths"
-import type { LogWriter } from "./event-store-writer"
-import { messageIdOf } from "./seen-message-ids"
+import { LOG_PREFIX } from "#shared/branding.ts"
+import type { JsonObject } from "#shared/json.ts"
+import { log } from "#shared/log.ts"
+import { STORE_VERSION } from "#shared/types.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
+import type { ToolRequest } from "#shared/permission-policy.ts"
+import type { ChatEvent, ChatRecord, StoreEvent } from "#server/events.ts"
+import { cloneTranscriptEntries } from "#server/events.ts"
+import { isSendToStartingProfilingEnabled } from "#server/claude-steer-log.ts"
+import { requireLiveChat } from "#server/event-store-lookup.ts"
+import { subagentResultsDir } from "#server/paths.ts"
+import type { LogWriter } from "#server/event-store-writer.ts"
+import { messageIdOf } from "#server/seen-message-ids.ts"
 import {
   buildArchiveChatEvent,
   buildChatProviderEvent,
   buildPendingForkSessionTokenEvent,
   buildPlanModeEvent,
   buildUnarchiveChatEvent,
-} from "./event-store-write-ops"
-import { deleteToolRequestsForChat } from "./event-store-tool-requests"
-import { applyChatMessageMetadata, getForkedChatTitle } from "./event-store-chat-lifecycle"
-import { ensureSeenIdsSeeded, getMessages, type MessageReadDeps } from "./event-store-messages.adapter"
-import type { ChatOp } from "../shared/chat-ops"
+} from "#server/event-store-write-ops.ts"
+import { deleteToolRequestsForChat } from "#server/event-store-tool-requests.ts"
+import { applyChatMessageMetadata, getForkedChatTitle } from "#server/event-store-chat-lifecycle.ts"
+import { ensureSeenIdsSeeded, getMessages, type MessageReadDeps } from "#server/event-store-messages.adapter.ts"
+import type { ChatOp } from "#shared/chat-ops.ts"
 
 const STALE_EMPTY_CHAT_MAX_AGE_MS = 30 * 60 * 1000
 

@@ -1,9 +1,9 @@
 import { Blocks } from "lucide-react"
-import type { WorkspaceCrumb } from "../components/workspace/WorkspaceHeader"
-import { PluginBoundary } from "../plugins/PluginBoundary"
-import { selectPluginFooterPanels, selectPluginSidebarItems, usePluginContributionsStore } from "../stores/pluginContributionsStore"
-import { PageTopBar } from "./PageHeader"
-import { PLUGIN_THEME } from "./PluginsFooterSlot"
+import type { WorkspaceCrumb } from "#client/components/workspace/WorkspaceHeader.tsx"
+import { PluginBoundary } from "#client/plugins/PluginBoundary.tsx"
+import { selectPluginFooterPanels, selectPluginSidebarItems, usePluginContributionsStore } from "#client/stores/pluginContributionsStore.ts"
+import { PageTopBar } from "#client/app/PageHeader.tsx"
+import { PLUGIN_THEME } from "#client/app/PluginsFooterSlot.tsx"
 
 export interface PluginPageProps {
   readonly pluginId: string

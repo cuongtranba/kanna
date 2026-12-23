@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vite-plus/test"
-import { pickLatestSemverTag } from "./tag-order"
+import { pickLatestSemverTag } from "#shared/packages/tag-order.ts"
 
 describe("pickLatestSemverTag", () => {
   test("picks the highest version, not the first or the lexicographic max", () => {

@@ -1,7 +1,7 @@
 import { expect, inject, test } from "vite-plus/test"
 import { commands, page } from "vite-plus/test/browser"
-import { mountVisualFrame } from "../frame"
-import { isDialogState, VISUAL_CASES } from "../matrix"
+import { mountVisualFrame } from "#e2e/visual/frame.ts"
+import { isDialogState, VISUAL_CASES } from "#e2e/visual/matrix.ts"
 
 const fixture = inject("kannaVisual")
 

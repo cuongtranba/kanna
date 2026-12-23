@@ -2,17 +2,17 @@ import { describe, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
 import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
-import "../../lib/testing/setupHappyDom"
-import { PROVIDERS } from "../../../shared/types"
-import { ChatTabScopedStore } from "../../stores/chatTabScopedStore"
-import { NEW_CHAT_COMPOSER_ID, useChatPreferencesStore } from "../../stores/chatPreferencesStore"
-import { FULL_ACCESS_HARNESS } from "../../../shared/harness-profile"
-import { renderClientMarkup } from "../../lib/testing/renderClientMarkup"
-import { createAgentMentionRegex } from "../../../shared/mention-pattern"
+import "#client/lib/testing/setupHappyDom.ts"
+import { PROVIDERS, resolvePreferredModel } from "#shared/types.ts"
+import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
+import { NEW_CHAT_COMPOSER_ID, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
+import { FULL_ACCESS_HARNESS } from "#shared/harness-profile.ts"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { createAgentMentionRegex } from "#shared/mention-pattern.ts"
 import {
   ChatInput,
   isStopAffordance,
-} from "./ChatInput"
+} from "#client/components/chat-ui/ChatInput.tsx"
 
 
 describe("ChatInput", () => {
@@ -124,7 +124,7 @@ describe("ChatInput", () => {
     store.initializeComposerForChat(chatId, { providerHint: "codex" })
     store.resetChatComposerFromProvider(chatId, "claude")
     const claudeModel = store.providerDefaults.claude.model
-    const codexModel = store.providerDefaults.codex.model
+    const codexModel = resolvePreferredModel("codex", store.providerDefaults.codex.model)
     const labelOf = (provider: "claude" | "codex", id: string) =>
       PROVIDERS.find((entry) => entry.id === provider)?.models.find((model) => model.id === id)?.label ?? id
 

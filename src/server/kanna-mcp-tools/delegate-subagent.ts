@@ -1,9 +1,9 @@
 import { z } from "zod"
-import type { TranscriptEntry } from "../../shared/types"
-import type { SubagentOrchestrator } from "../subagent-orchestrator"
-import { parseChunkMarker } from "../../shared/loop-progress"
-import { fail, ok, type ToolResult } from "../kanna-mcp-tool"
-import { ranFor } from "../../shared/run-time"
+import type { TranscriptEntry } from "#shared/types.ts"
+import type { SubagentOrchestrator } from "#server/subagent-orchestrator.ts"
+import { parseChunkMarker } from "#shared/loop-progress.ts"
+import { fail, ok, type ToolResult } from "#server/kanna-mcp-tool.ts"
+import { ranFor } from "#shared/run-time.ts"
 
 const InputSchema = z.object({
   subagent_id: z.string().min(1).describe(

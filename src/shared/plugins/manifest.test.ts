@@ -6,7 +6,7 @@ import {
   isValidPluginId,
   parseKannaPluginManifest,
   resolvePluginEntry,
-} from "./manifest"
+} from "#shared/plugins/manifest.ts"
 
 function ok(json: Record<string, unknown>) {
   return parseKannaPluginManifest(JSON.stringify(json))

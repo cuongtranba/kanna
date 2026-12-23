@@ -1,5 +1,5 @@
 import { ShieldAlert } from "lucide-react"
-import type { TranscriptMessageOf } from "../../../shared/types"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 
 interface Props {
   message: TranscriptMessageOf<"policy_refusal">

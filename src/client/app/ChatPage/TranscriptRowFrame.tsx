@@ -1,14 +1,14 @@
 import { type ReactNode, memo, useId } from "react"
 import { ChevronRight } from "lucide-react"
-import { KannaTranscriptRow, provenanceToolOf, type ResolvedTranscriptRow } from "../KannaTranscript"
-import { cn } from "../../lib/utils"
-import { KannaMark } from "../../components/workspace/WorkspaceIcon"
-import { toolActionsLabel } from "../../components/messages/CollapsedToolGroup"
-import { TRANSCRIPT_DISCLOSURE_CLASS } from "../../components/messages/shared"
-import { useTranscriptActions } from "../transcriptActionsContext"
-import { DELEGATE_SUBAGENT_TOOL_NAME } from "../subagent-run-placement"
-import { TOUCH_HIT_AREA } from "./detail/cardActions"
-import { TRANSCRIPT_COLUMN_CLASS } from "./transcriptViewport"
+import { KannaTranscriptRow, provenanceToolOf, type ResolvedTranscriptRow } from "#client/app/KannaTranscript.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { KannaMark } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { toolActionsLabel } from "#client/components/messages/CollapsedToolGroup.tsx"
+import { TRANSCRIPT_DISCLOSURE_CLASS } from "#client/components/messages/shared.tsx"
+import { useTranscriptActions } from "#client/app/transcriptActionsContext.tsx"
+import { DELEGATE_SUBAGENT_TOOL_NAME } from "#client/app/subagent-run-placement.ts"
+import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
+import { TRANSCRIPT_COLUMN_CLASS } from "#client/app/ChatPage/transcriptViewport.ts"
 
 
 export function delegateRunIdOf(row: ResolvedTranscriptRow): string | null {

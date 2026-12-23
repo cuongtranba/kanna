@@ -1,11 +1,11 @@
 import { Archive, ChevronDown, ChevronUp } from "lucide-react"
 import { useMemo, type ReactNode } from "react"
-import type { SidebarChatRow, SidebarData } from "../../../../shared/types"
-import { railSessionLists, sessionIndexOf, type RailSessionLists, type SessionEntry } from "../../../lib/sessionIndex"
-import { useKannaSidebarStore } from "../../../stores/kannaSidebarStore"
-import { useQuickSwitcherStore } from "../../../stores/quickSwitcherStore"
-import { RAIL_CHIP_CLASS, RAIL_HEADING_CLASS } from "../../../app/rail/railButton"
-import { cn } from "../../../lib/utils"
+import type { SidebarChatRow, SidebarData } from "#shared/types.ts"
+import { railSessionLists, sessionIndexOf, type RailSessionLists, type SessionEntry } from "#client/lib/sessionIndex.ts"
+import { useKannaSidebarStore } from "#client/stores/kannaSidebarStore.ts"
+import { useQuickSwitcherStore } from "#client/stores/quickSwitcherStore.ts"
+import { RAIL_CHIP_CLASS, RAIL_HEADING_CLASS } from "#client/app/rail/railButton.ts"
+import { cn } from "#client/lib/utils.ts"
 
 const RAIL_RECENT_LIMIT = 12
 const RAIL_LINK_CLASS = cn(RAIL_CHIP_CLASS, "w-full min-h-8 px-2.5 text-left")

@@ -1,9 +1,9 @@
-import { withScopedStore } from "../../../../lib/createScopedStore"
-import { useTextBodyContent } from "./textLoader"
-import { PREVIEW_PRE_CLASS, TextBodyFrame } from "./TextBodyFrame"
-import type { PreviewSource } from "../types"
-import { ShikiHtmlStore } from "../../useShikiHtml.store"
-import { shikiLangOfFileName, useShikiHtml } from "../../useShikiHtml"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
+import { useTextBodyContent } from "#client/components/messages/file-preview/bodies/textLoader.ts"
+import { PREVIEW_PRE_CLASS, TextBodyFrame } from "#client/components/messages/file-preview/bodies/TextBodyFrame.tsx"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
+import { ShikiHtmlStore } from "#client/components/messages/useShikiHtml.store.ts"
+import { shikiLangOfFileName, useShikiHtml } from "#client/components/messages/useShikiHtml.ts"
 
 function CodeBodyInner({ source }: { source: PreviewSource }) {
   const state = useTextBodyContent(source)

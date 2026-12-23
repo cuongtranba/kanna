@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto"
-import { PAIRING_CODE_ALPHABET as ALPHABET, PAIRING_CODE_LENGTH as CODE_LENGTH } from "../shared/beacon-pair-link"
+import { PAIRING_CODE_ALPHABET as ALPHABET, PAIRING_CODE_LENGTH as CODE_LENGTH } from "#shared/beacon-pair-link.ts"
 
 export const PAIRING_TTL_MS = 5 * 60 * 1000
 

@@ -1,9 +1,9 @@
 import type { ReactNode } from "react"
 import { ShieldAlert, TriangleAlert } from "lucide-react"
-import type { SessionEntry } from "../../lib/sessionIndex"
-import { cn } from "../../lib/utils"
-import { PAGE_SECTION_TITLE_CLASS } from "../PageHeader"
-import { SessionStatus } from "./SessionStatus"
+import type { SessionEntry } from "#client/lib/sessionIndex.ts"
+import { cn } from "#client/lib/utils.ts"
+import { PAGE_SECTION_TITLE_CLASS } from "#client/app/PageHeader.tsx"
+import { SessionStatus } from "#client/app/project/SessionStatus.tsx"
 
 export const PROJECT_LINK_ROW = "flex w-fit min-w-0 max-w-full items-center gap-[9px] rounded-[9px] px-[10px] py-2 text-left text-sm leading-[1.45] text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"
 

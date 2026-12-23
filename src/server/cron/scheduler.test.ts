@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { Clock } from "../auto-continue/schedule-manager"
-import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent } from "../auto-continue/events"
-import { CronScheduler } from "./scheduler"
-import { compactCronRunEvents } from "./compact"
-import { parseSchedule } from "../../shared/cron/parse-schedule"
-import type { CronSchedule } from "../../shared/cron/types"
+import type { Clock } from "#server/auto-continue/schedule-manager.ts"
+import { AUTO_CONTINUE_EVENT_VERSION, type ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { CronScheduler } from "#server/cron/scheduler.ts"
+import { compactCronRunEvents } from "#server/cron/compact.ts"
+import { parseSchedule } from "#shared/cron/parse-schedule.ts"
+import type { CronSchedule } from "#shared/cron/types.ts"
 
 class FakeClock implements Clock {
   private current = 0

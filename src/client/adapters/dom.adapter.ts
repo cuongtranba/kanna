@@ -1,8 +1,8 @@
 
-import type { DomPort, ComputedStyleLike, FocusReturnTarget } from "../ports/domPort"
-import { TYPEAHEAD_MENU_ATTRIBUTE } from "../lib/typeaheadMenuAttribute"
-import { DRAWER_ATTRIBUTE, DRAWER_OPENER_ATTRIBUTE, PANE_ATTRIBUTE } from "../lib/viewport"
-import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE, FOCUS_IDENTITY_ATTRIBUTE } from "../lib/focusOverlay"
+import type { DomPort, ComputedStyleLike, FocusReturnTarget } from "#client/ports/domPort.ts"
+import { TYPEAHEAD_MENU_ATTRIBUTE } from "#client/lib/typeaheadMenuAttribute.ts"
+import { DRAWER_ATTRIBUTE, DRAWER_OPENER_ATTRIBUTE, PANE_ATTRIBUTE } from "#client/lib/viewport.ts"
+import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE, FOCUS_IDENTITY_ATTRIBUTE } from "#client/lib/focusOverlay.ts"
 
 const POINTER_INVOKER_SELECTOR = "button,a[href],input,select,textarea,summary,[role=button],[tabindex]"
 let pointerPress: { element: HTMLElement | null; focusedBefore: Element | null; clicked: boolean } | null = null

@@ -1,6 +1,6 @@
 import { animate } from "animejs"
 import { MOTION_DURATION, MOTION_EASE, prefersReducedMotion } from "."
-import { buildTabId } from "../paneTree/tabTarget"
+import { buildTabId } from "#client/lib/paneTree/tabTarget.ts"
 
 
 const LOOKUP_TIMEOUT_MS = 400

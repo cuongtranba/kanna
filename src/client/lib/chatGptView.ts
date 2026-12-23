@@ -1,5 +1,5 @@
-import type { ChatGptLoginStartResult, ChatGptOverview, ChatGptProfileState } from "../../shared/chatgpt/types.schema"
-import type { StatusTone } from "./statusLabel"
+import type { ChatGptLoginStartResult, ChatGptOverview, ChatGptProfileState } from "#shared/chatgpt/types.schema.ts"
+import type { StatusTone } from "#client/lib/statusLabel.ts"
 
 type ChatGptProfile = ChatGptOverview["profiles"][number]
 

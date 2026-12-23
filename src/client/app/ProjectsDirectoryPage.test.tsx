@@ -1,11 +1,11 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
-import "../lib/testing/setupHappyDom"
-import { buildSessionIndex, NO_PROJECT_ACTIVITY, projectActivityById } from "../lib/sessionIndex"
-import { buttonNamed, clickOn, mountView, typeInto, WORKSPACE_DATA, type MountedView } from "../lib/testing/workspaceFixture"
-import { useProjectsDirectoryStore } from "../stores/projectsDirectoryStore"
-import { useProjectsLayoutStore } from "./projects/projectsLayoutStore"
-import { ProjectsDirectoryView, type ProjectsDirectoryViewProps } from "./ProjectsDirectoryPage"
+import "#client/lib/testing/setupHappyDom.ts"
+import { buildSessionIndex, NO_PROJECT_ACTIVITY, projectActivityById } from "#client/lib/sessionIndex.ts"
+import { buttonNamed, clickOn, mountView, typeInto, WORKSPACE_DATA, type MountedView } from "#client/lib/testing/workspaceFixture.ts"
+import { useProjectsDirectoryStore } from "#client/stores/projectsDirectoryStore.ts"
+import { useProjectsLayoutStore } from "#client/app/projects/projectsLayoutStore.ts"
+import { ProjectsDirectoryView, type ProjectsDirectoryViewProps } from "#client/app/ProjectsDirectoryPage.tsx"
 
 let view: MountedView | null = null
 

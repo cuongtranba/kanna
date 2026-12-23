@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { AttachmentUploadOverlay } from "./AttachmentUploadOverlay"
+import { AttachmentUploadOverlay } from "#client/components/messages/AttachmentUploadOverlay.tsx"
 
 describe("AttachmentUploadOverlay", () => {
   test("renders rounded percent for determinate progress", () => {

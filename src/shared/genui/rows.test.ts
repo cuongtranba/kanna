@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { rowsFromCsv, rowsFromJson } from "./index"
+import { rowsFromCsv, rowsFromJson } from "#shared/genui/index.ts"
 
 test("reads a CSV whose quoted fields contain commas, quotes and line breaks", () => {
   const csv = "customer,note,revenue\r\n\"Acme, Inc.\",\"said \"\"hi\"\"\nthen left\",\"1,200\"\r\nGlobex,,5\r\n"

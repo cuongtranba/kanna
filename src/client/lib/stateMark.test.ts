@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { stateMarkKind, stateMarkStrokes, type StateMarkKind } from "./stateMark"
-import type { StatusTone } from "./statusLabel"
+import { stateMarkKind, stateMarkStrokes, type StateMarkKind } from "#client/lib/stateMark.ts"
+import type { StatusTone } from "#client/lib/statusLabel.ts"
 
 const TONES: readonly StatusTone[] = ["muted", "active", "attention", "destructive"]
 const KINDS: readonly StateMarkKind[] = ["doubled", "based", "struck", "half"]

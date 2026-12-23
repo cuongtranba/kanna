@@ -1,6 +1,6 @@
 
 import { test, expect } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
 
 let boot: KannaBoot | undefined
 

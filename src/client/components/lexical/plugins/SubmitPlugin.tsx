@@ -6,9 +6,9 @@ import {
   $getRoot,
   $createParagraphNode,
 } from "lexical"
-import { serializeEditorToWire, type WirePayload } from "../serialize/editorToWireString"
-import type { DomPort } from "../../../ports/domPort"
-import { domAdapter } from "../../../adapters/dom.adapter"
+import { serializeEditorToWire, type WirePayload } from "#client/components/lexical/serialize/editorToWireString.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 
 
 export type SubmitPayload = WirePayload

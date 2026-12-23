@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { resolveBoardPageSize } from "./ws-router-envelope"
+import { resolveBoardPageSize } from "#server/ws-router-envelope.ts"
 
 describe("resolveBoardPageSize", () => {
   test("absent means the registry's own default", () => {

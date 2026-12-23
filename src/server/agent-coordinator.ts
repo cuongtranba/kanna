@@ -1,9 +1,9 @@
-import { type LoopTaskPort, type SetupLoopHandlerResult } from "./kanna-mcp"
-import { unmigratedLegacyTasks } from "../shared/chat-tasks/read-model"
-import { renderLegacyTaskMigrationPrompt } from "../shared/chat-tasks/legacy-migration"
-import { claudeTaskListId } from "../shared/chat-tasks/types"
-import { chatToolEventObserver, PendingToolSlots } from "./pending-tool-slot"
-import type { LoopSetupInput } from "./loop-template"
+import { type LoopTaskPort, type SetupLoopHandlerResult } from "#server/kanna-mcp.ts"
+import { unmigratedLegacyTasks } from "#shared/chat-tasks/read-model.ts"
+import { renderLegacyTaskMigrationPrompt } from "#shared/chat-tasks/legacy-migration.ts"
+import { claudeTaskListId } from "#shared/chat-tasks/types.ts"
+import { chatToolEventObserver, PendingToolSlots } from "#server/pending-tool-slot.ts"
+import type { LoopSetupInput } from "#server/loop-template.ts"
 import type {
   ChatAttachment,
   ChatBackgroundTask,
@@ -12,62 +12,62 @@ import type {
   PendingToolSnapshot,
   QueuedChatMessage,
   Subagent,
-} from "../shared/types"
-import type { ClientCommand } from "../shared/protocol"
-import { EventStore, type TurnOutcome } from "./event-store"
-import type { AnalyticsReporter } from "./analytics"
-import { NoopAnalyticsReporter } from "./analytics"
-import { CodexAppServerManager } from "./codex-app-server"
-import { AntigravityAcpManager } from "./antigravity-acp"
-import { type GenerateChatTitleResult, generateTitleForChatDetailed } from "./generate-title"
-import { QuickResponseAdapter } from "./quick-response"
-import type { HarnessTurn } from "./harness-types"
-import { startClaudeSession } from "./claude-session-start"
-import { DEFAULT_AGENT_RUNTIME_CONFIG, resolveClaudeSessionLifecycle } from "./agent-runtime-config"
-import { readLlmProviderSnapshot } from "./llm-provider"
-import type { ChatAutomationEvent } from "./auto-continue/events"
-import { ClaudeLimitDetector, type LimitDetector } from "./auto-continue/limit-detector"
-import { ClaudeAuthErrorDetector } from "./auto-continue/auth-error-detector"
-import type { ScheduleManager } from "./auto-continue/schedule-manager"
-import type { LoopState } from "./auto-continue/read-model"
-import type { TunnelGateway } from "./cloudflare-tunnel/gateway"
-import { OAuthTokenPool } from "./oauth-pool/oauth-token-pool"
-import { SubagentOrchestrator, type BackgroundRunOutcome } from "./subagent-orchestrator"
+} from "#shared/types.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
+import { EventStore, type TurnOutcome } from "#server/event-store.ts"
+import type { AnalyticsReporter } from "#server/analytics.ts"
+import { NoopAnalyticsReporter } from "#server/analytics.ts"
+import { CodexAppServerManager } from "#server/codex-app-server.ts"
+import { AntigravityAcpManager } from "#server/antigravity-acp.ts"
+import { type GenerateChatTitleResult, generateTitleForChatDetailed } from "#server/generate-title.ts"
+import { QuickResponseAdapter } from "#server/quick-response.ts"
+import type { HarnessTurn } from "#server/harness-types.ts"
+import { startClaudeSession } from "#server/claude-session-start.ts"
+import { DEFAULT_AGENT_RUNTIME_CONFIG, resolveClaudeSessionLifecycle } from "#server/agent-runtime-config.ts"
+import { readLlmProviderSnapshot } from "#server/llm-provider.ts"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { ClaudeLimitDetector, type LimitDetector } from "#server/auto-continue/limit-detector.ts"
+import { ClaudeAuthErrorDetector } from "#server/auto-continue/auth-error-detector.ts"
+import type { ScheduleManager } from "#server/auto-continue/schedule-manager.ts"
+import type { LoopState } from "#server/auto-continue/read-model.ts"
+import type { TunnelGateway } from "#server/cloudflare-tunnel/gateway.ts"
+import { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
+import { SubagentOrchestrator, type BackgroundRunOutcome } from "#server/subagent-orchestrator.ts"
 import {
   buildSubagentProviderRunForChat as buildSubagentProviderRunForChatFn,
   type SubagentWiringDeps,
-} from "./claude-subagent-wiring"
-import type { ToolCallbackService } from "./tool-callback"
-import type { ChatPermissionPolicy } from "../shared/permission-policy"
-import { POLICY_DEFAULT } from "../shared/permission-policy"
+} from "#server/claude-subagent-wiring.ts"
+import type { ToolCallbackService } from "#server/tool-callback.ts"
+import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
+import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
 import {
   type ClaudeSessionConfigHelpersDeps,
   getEnabledCustomMcpServers as getEnabledCustomMcpServersFn,
   buildOAuthBearers as buildOAuthBearersFn,
   resolveChatPolicy as resolveChatPolicyFn,
-} from "./claude-session-config-helpers"
-import { toError } from "../shared/errors"
-import type { JsonValue } from "../shared/json"
+} from "#server/claude-session-config-helpers.ts"
+import { toError } from "#shared/errors.ts"
+import type { JsonValue } from "#shared/json.ts"
 import {
   buildBackgroundTaskWakePrompt,
   buildBackgroundTasksAbandonedMessage,
-} from "./claude-prompt-helpers"
-import { appendTurnError } from "./claude-turn-outcome"
-import { log } from "../shared/log"
-import type { SendToStartingProfile } from "./claude-steer-log"
-import type { SendMessageOptions, StartTurnForChatArgs } from "./claude-turn-starter-types"
-import type { ActiveTurn, ClaudeSessionState, StartingTurn } from "./claude-session-state"
-import { createMidTurnDelivery, type MidTurnDelivery } from "./peer-messaging/mid-turn-delivery"
-import { DetachedWork } from "./detached-work"
-import { runClaudeSession as runClaudeSessionLoop, type RunClaudeSessionDeps } from "./claude-session-runner"
+} from "#server/claude-prompt-helpers.ts"
+import { appendTurnError } from "#server/claude-turn-outcome.ts"
+import { log } from "#shared/log.ts"
+import type { SendToStartingProfile } from "#server/claude-steer-log.ts"
+import type { SendMessageOptions, StartTurnForChatArgs } from "#server/claude-turn-starter-types.ts"
+import type { ActiveTurn, ClaudeSessionState, StartingTurn } from "#server/claude-session-state.ts"
+import { createMidTurnDelivery, type MidTurnDelivery } from "#server/peer-messaging/mid-turn-delivery.ts"
+import { DetachedWork } from "#server/detached-work.ts"
+import { runClaudeSession as runClaudeSessionLoop, type RunClaudeSessionDeps } from "#server/claude-session-runner.ts"
 import {
   startTurnForChat as startTurnForChatFn,
   type StartTurnDeps,
-} from "./claude-turn-starter"
-import { runTurn as runTurnFn, type RunTurnDeps } from "./claude-turn-runner"
-import { spawnClaudeTurn, type SpawnClaudeTurnArgs, type SpawnClaudeTurnDeps } from "./claude-session-spawner"
-import type { CompactionEvent } from "./claude-session-start"
-import { buildCompactSummaryEntry, recordCompactionStarted } from "./compaction"
+} from "#server/claude-turn-starter.ts"
+import { runTurn as runTurnFn, type RunTurnDeps } from "#server/claude-turn-runner.ts"
+import { spawnClaudeTurn, type SpawnClaudeTurnArgs, type SpawnClaudeTurnDeps } from "#server/claude-session-spawner.ts"
+import type { CompactionEvent } from "#server/claude-session-start.ts"
+import { buildCompactSummaryEntry, recordCompactionStarted } from "#server/compaction.ts"
 import {
   resolveClaudeIdleMs as resolveClaudeIdleMsFn,
   hasLiveWorkflow as hasLiveWorkflowFn,
@@ -76,14 +76,14 @@ import {
   enforceClaudeSessionBudget as enforceClaudeSessionBudgetFn,
   buildPoolUnavailableMessage as buildPoolUnavailableMessageFn,
   type SessionLifecycleDeps,
-} from "./claude-session-lifecycle"
+} from "#server/claude-session-lifecycle.ts"
 import {
   handleLimitDetection as handleLimitDetectionFn,
   handleLimitDetectionWithoutPool,
   handleAuthFailure as handleAuthFailureFn,
   type SessionErrorHandlerDeps,
   type TokenRotationDedupeEntry,
-} from "./claude-session-error-handler"
+} from "#server/claude-session-error-handler.ts"
 import {
   resolveAutoResumeFor as resolveAutoResumeForFn,
   emitAutoContinueEvent as emitAutoContinueEventFn,
@@ -92,7 +92,7 @@ import {
   rescheduleAutoContinue as rescheduleAutoContinueFn,
   cancelAutoContinue as cancelAutoContinueFn,
   type AutoContinueCommandDeps,
-} from "./claude-autocontinue-commands"
+} from "#server/claude-autocontinue-commands.ts"
 import {
   deliverSubagentToMain as deliverSubagentToMainFn,
   setupLoop as setupLoopFn,
@@ -101,26 +101,26 @@ import {
   listLiveSchedules as listLiveSchedulesFn,
   toArmedLoopInfo,
   type LoopCommandDeps,
-} from "./claude-loop-commands"
-import { handleFailedLoopTurn, recoverArmedLoopWakes as recoverArmedLoopWakesFn, resumeLoop as resumeLoopFn, type ResumeLoopResult } from "./loop-wake-recovery"
+} from "#server/claude-loop-commands.ts"
+import { handleFailedLoopTurn, recoverArmedLoopWakes as recoverArmedLoopWakesFn, resumeLoop as resumeLoopFn, type ResumeLoopResult } from "#server/loop-wake-recovery.ts"
 import {
   runCronCommand as runCronCommandFn,
   disarmCronJobsForChat as disarmCronJobsForChatFn,
   type CronCommandDeps,
-} from "./cron/commands"
-import { parseCronCommand } from "../shared/cron/parse-command"
+} from "#server/cron/commands.ts"
+import { parseCronCommand } from "#shared/cron/parse-command.ts"
 import {
   fireCronJob as fireCronJobFn,
   recordCronTurnOutcome as recordCronTurnOutcomeFn,
   reconcileCronRunsAtBoot as reconcileCronRunsAtBootFn,
   type CronFireDeps,
-} from "./cron/fire"
-import { CronSkipCoalescer } from "./cron/skip-coalescer"
-import { createCronBudgetWatch } from "./cron/budget-watch"
+} from "#server/cron/fire.ts"
+import { CronSkipCoalescer } from "#server/cron/skip-coalescer.ts"
+import { createCronBudgetWatch } from "#server/cron/budget-watch.ts"
 import {
   cancelChat as cancelChatFn,
   type CancelHandlerDeps,
-} from "./claude-cancel-handler"
+} from "#server/claude-cancel-handler.ts"
 import {
   stopDraining as stopDrainingFn,
   closeChat as closeChatFn,
@@ -129,11 +129,11 @@ import {
   forkChat as forkChatFn,
   generateTitleInBackground as generateTitleInBackgroundFn,
   type ChatManagementDeps,
-} from "./claude-chat-management"
+} from "#server/claude-chat-management.ts"
 import {
   respondTool as respondToolFn,
   type ToolRespondDeps,
-} from "./claude-tool-respond"
+} from "#server/claude-tool-respond.ts"
 import {
   sendCommand as sendCommandFn,
   enqueueMessage as enqueueMessageFn,
@@ -141,15 +141,15 @@ import {
   dequeueAndStartQueuedMessage as dequeueAndStartQueuedMessageFn,
   maybeStartNextQueuedMessage as maybeStartNextQueuedMessageFn,
   type SendCommandDeps,
-} from "./claude-send-command"
-import { clearChatContext as clearChatContextFn, type ClearChatContextDeps } from "./claude-context-commands"
+} from "#server/claude-send-command.ts"
+import { clearChatContext as clearChatContextFn, type ClearChatContextDeps } from "#server/claude-context-commands.ts"
 import {
   rejectPendingResolversForChat as rejectPendingResolversForChatFn,
   rejectPendingResolversForRun as rejectPendingResolversForRunFn,
   respondSubagentTool as respondSubagentToolFn,
   cancelSubagentRun as cancelSubagentRunFn,
   type SubagentToolResponseDeps,
-} from "./claude-subagent-tool-response"
+} from "#server/claude-subagent-tool-response.ts"
 import {
   getActiveStatuses as getActiveStatusesFn,
   getWaitStartedAtByChatId as getWaitStartedAtByChatIdFn,
@@ -161,31 +161,31 @@ import {
   isAnyChatBusy,
   isChatBusy,
   type SessionStateQueryDeps,
-} from "./claude-session-state-queries"
-import { ensureFreshMcpToken } from "./mcp-oauth.adapter"
-import { realpathAdapter } from "./paths-fs.adapter"
+} from "#server/claude-session-state-queries.ts"
+import { ensureFreshMcpToken } from "#server/mcp-oauth.adapter.ts"
+import { realpathAdapter } from "#server/paths-fs.adapter.ts"
 import {
   isWorktreeOfSameRepo,
   readOracleScript,
-} from "./loop-template-io.adapter"
-import { currentBranchName, mergeLoopBranch } from "./loop-integrate-io.adapter"
-import { runVerifyCommand } from "./loop-verify-io.adapter"
-import { resetClaudeTaskList } from "./claude-task-list.adapter"
+} from "#server/loop-template-io.adapter.ts"
+import { currentBranchName, mergeLoopBranch } from "#server/loop-integrate-io.adapter.ts"
+import { runVerifyCommand } from "#server/loop-verify-io.adapter.ts"
+import { resetClaudeTaskList } from "#server/claude-task-list.adapter.ts"
 import { homedir } from "node:os"
-import { isClaudeSdkProvider } from "./provider-catalog"
-import type { TurnEndGuard } from "./turn-end-guard"
-import { createCoordinatorTurnEndGuards } from "./turn-end-guards"
-import { createCronRepair, type CronRepair } from "./cron/repair"
-import { createCronConfirm, type CronConfirm } from "./cron/confirm"
-import { createModelEscalation, type ModelEscalation } from "./model-escalation"
-import { resolveChatCwd } from "./claude-session-config"
-import { createLocalSkillAccess, type LocalSkillAccess } from "./skill-invocation"
-import { readCatalogFileBody } from "./local-catalog-io.adapter"
-import { recordTurnTerminalMetrics } from "./turn-metrics"
+import { isClaudeSdkProvider } from "#server/provider-catalog.ts"
+import type { TurnEndGuard } from "#server/turn-end-guard.ts"
+import { createCoordinatorTurnEndGuards } from "#server/turn-end-guards.ts"
+import { createCronRepair, type CronRepair } from "#server/cron/repair.ts"
+import { createCronConfirm, type CronConfirm } from "#server/cron/confirm.ts"
+import { createModelEscalation, type ModelEscalation } from "#server/model-escalation.ts"
+import { resolveChatCwd } from "#server/claude-session-config.ts"
+import { createLocalSkillAccess, type LocalSkillAccess } from "#server/skill-invocation.ts"
+import { readCatalogFileBody } from "#server/local-catalog-io.adapter.ts"
+import { recordTurnTerminalMetrics } from "#server/turn-metrics.ts"
 import type {
   AgentCoordinatorArgs,
   ClaudeSessionLifecycleOptions,
-} from "./agent-coordinator-types"
+} from "#server/agent-coordinator-types.ts"
 
 export class AgentCoordinator {
   readonly store: EventStore
@@ -206,7 +206,7 @@ export class AgentCoordinator {
   readonly claudeLimitDetector: LimitDetector
   readonly claudeAuthErrorDetector: ClaudeAuthErrorDetector
   readonly scheduleManager: ScheduleManager | null
-  readonly cronScheduler: import("./cron/scheduler").CronScheduler | null
+  readonly cronScheduler: import("#server/cron/scheduler.ts").CronScheduler | null
   readonly cronSkipCoalescer = new CronSkipCoalescer()
   private readonly cronBudgetWatch = createCronBudgetWatch(this)
   private readonly cronOutcomes = new DetachedWork()
@@ -235,26 +235,26 @@ export class AgentCoordinator {
   readonly chatPolicy: ChatPermissionPolicy
   readonly claudeSessionLifecycle: ClaudeSessionLifecycleOptions
   private readonly claudeSessionSweepTimer: ReturnType<typeof setInterval> | null
-  readonly workflowRegistry: import("./workflow-registry").WorkflowRegistry | null
-  readonly boardRegistry: import("./board-registry").BoardRegistry | null
-  readonly inboxRegistry: import("./inbox/inbox-registry").InboxRegistry | null
-  readonly beaconRegistry: import("./beacon-registry").BeaconRegistry | null
-  readonly peerMessenger: import("./peer-messaging/peer-messenger").PeerMessenger | null
-  readonly chatgpt: import("./chatgpt/chatgpt-advisor").ChatGptAdvisor | null
-  readonly mcpSkills: import("./mcp-skills/mcp-skill-access").McpSkillAccess | null
-  readonly getBeacons: () => readonly import("../shared/beacon-config").BeaconConfig[]
-  readonly backgroundTaskOutputRegistry: import("./background-task-output-registry").BackgroundTaskOutputRegistry | null
-  readonly liveBlocks: import("./live-block-throttle").LiveBlockHub | null
-  readonly subagentTranscriptRegistry: import("./subagent-transcript-registry").SubagentTranscriptRegistry | null
-  readonly localCatalog: import("./local-catalog").LocalCatalogService | null
-  readonly cliCommands: import("./claude-cli-commands").ClaudeCliCommands | null
+  readonly workflowRegistry: import("#server/workflow-registry.ts").WorkflowRegistry | null
+  readonly boardRegistry: import("#server/board-registry.ts").BoardRegistry | null
+  readonly inboxRegistry: import("#server/inbox/inbox-registry.ts").InboxRegistry | null
+  readonly beaconRegistry: import("#server/beacon-registry.ts").BeaconRegistry | null
+  readonly peerMessenger: import("#server/peer-messaging/peer-messenger.ts").PeerMessenger | null
+  readonly chatgpt: import("#server/chatgpt/chatgpt-advisor.ts").ChatGptAdvisor | null
+  readonly mcpSkills: import("#server/mcp-skills/mcp-skill-access.ts").McpSkillAccess | null
+  readonly getBeacons: () => readonly import("#shared/beacon-config.ts").BeaconConfig[]
+  readonly backgroundTaskOutputRegistry: import("#server/background-task-output-registry.ts").BackgroundTaskOutputRegistry | null
+  readonly liveBlocks: import("#server/live-block-throttle.ts").LiveBlockHub | null
+  readonly subagentTranscriptRegistry: import("#server/subagent-transcript-registry.ts").SubagentTranscriptRegistry | null
+  readonly localCatalog: import("#server/local-catalog.ts").LocalCatalogService | null
+  readonly cliCommands: import("#server/claude-cli-commands.ts").ClaudeCliCommands | null
   private readonly skillAccess: LocalSkillAccess
   private readonly sessionConfig: ClaudeSessionConfigHelpersDeps
   private readonly sessionLifecycle: SessionLifecycleDeps
   readonly readLlmProvider: () => Promise<LlmProviderSnapshot>
-  readonly getCustomProviderCredential: (id: string) => import("../shared/custom-providers").CustomProviderCredential | null
-  readonly listOpenRouterModelsFn: (() => Promise<import("../shared/types").OpenRouterModel[]>) | null
-  readonly persistOAuthStateFn: ((id: string, oauth: McpOAuthState) => void) | null
+  readonly getCustomProviderCredential: (id: string) => import("#shared/custom-providers.ts").CustomProviderCredential | null
+  readonly listOpenRouterModelsFn: (() => Promise<import("#shared/types.ts").OpenRouterModel[]>) | null
+  readonly persistOAuthStateFn: ((id: string, oauth: McpOAuthState) => Promise<void>) | null
   readonly subagentPendingResolvers = new Map<
     string,
     { resolve: (v: JsonValue) => void; reject: (e: Error) => void }
@@ -1104,8 +1104,8 @@ export class AgentCoordinator {
 
   async runCronCommand(
     chatId: string,
-    result: import("../shared/cron/types").CronParseResult,
-    selection?: import("./cron/commands").CronModelSelection,
+    result: import("#shared/cron/types.ts").CronParseResult,
+    selection?: import("#server/cron/commands.ts").CronModelSelection,
   ): Promise<string | null> {
     return runCronCommandFn(this.cronCommandDeps(), chatId, result, selection)
   }
@@ -1124,7 +1124,7 @@ export class AgentCoordinator {
   async updateCron(
     chatId: string,
     jobId: string,
-    patch: import("../shared/cron/types").CronJobPatch,
+    patch: import("#shared/cron/types.ts").CronJobPatch,
   ): Promise<void> {
     await runCronCommandFn(this.cronCommandDeps(), chatId, {
       ok: true,

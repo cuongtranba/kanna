@@ -1,22 +1,22 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import React from "react"
-import { CollapsedToolGroup } from "../components/messages/CollapsedToolGroup"
-import { SubagentMessage } from "../components/messages/SubagentMessage"
-import type { HydratedPreviewFileToolCall, HydratedTranscriptMessage, SubagentRunSummary } from "../../shared/types"
+import { CollapsedToolGroup } from "#client/components/messages/CollapsedToolGroup.tsx"
+import { SubagentMessage } from "#client/components/messages/SubagentMessage.tsx"
+import type { HydratedPreviewFileToolCall, HydratedTranscriptMessage, SubagentRunSummary } from "#shared/types.ts"
 import {
   buildResolvedTranscriptRows,
   computeStableResolvedTranscriptRows,
   KannaTranscriptRow,
   type StableResolvedTranscriptRowsState,
-} from "./KannaTranscript"
-import { TranscriptActionsProvider, type TranscriptActionsContextValue } from "./transcriptActionsContext"
-import { getLatestToolIds, NO_LATEST_TOOL_IDS } from "./derived"
+} from "#client/app/KannaTranscript.tsx"
+import { TranscriptActionsProvider, type TranscriptActionsContextValue } from "#client/app/transcriptActionsContext.tsx"
+import { getLatestToolIds, NO_LATEST_TOOL_IDS } from "#client/app/derived.ts"
 import {
   extractDelegateCalls,
   matchRunsToDelegateCalls,
   DELEGATE_SUBAGENT_TOOL_NAME,
-} from "./subagent-run-placement"
+} from "#client/app/subagent-run-placement.ts"
 
 const ROW_WRAPPER_MARKER = "data-transcript-row-id="
 

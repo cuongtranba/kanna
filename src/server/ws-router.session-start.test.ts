@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vite-plus/test"
-import { DEFAULT_KEYBINDINGS } from "../shared/types"
-import type { KeybindingsSnapshot } from "../shared/types"
-import type { ClientCommand } from "../shared/protocol"
-import { createWsRouter } from "./ws-router"
+import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
+import type { KeybindingsSnapshot } from "#shared/types.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
+import { createWsRouter } from "#server/ws-router.ts"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { createTestEventStore } from "./storage/test-helpers"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
 
 
 class FakeWebSocket {

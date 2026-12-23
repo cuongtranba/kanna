@@ -1,7 +1,7 @@
-import { errorMessage, toError } from "../../shared/errors"
-import type { ClientCommand } from "../../shared/protocol"
-import type { CommandPort, CommandReply } from "../ports/commandPort"
-import { useKannaStateStore } from "../stores/kannaStateStore"
+import { errorMessage, toError } from "#shared/errors.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
+import type { CommandPort, CommandReply } from "#client/ports/commandPort.ts"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 
 const NOT_CONNECTED_MESSAGE = "Not connected to the Kanna server"
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { useChatPageStore } from "./chatPageStore"
-import type { OpenLocalLinkTarget } from "../components/messages/shared"
+import { useChatPageStore } from "#client/stores/chatPageStore.ts"
+import type { OpenLocalLinkTarget } from "#client/components/messages/shared.tsx"
 
 const TARGET = { path: "/repo/src/index.ts" } as unknown as OpenLocalLinkTarget
 

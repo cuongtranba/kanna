@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile, mkdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { $ } from "bun"
-import { clearProjectPathCache, listProjectPaths } from "./project-paths"
+import { clearProjectPathCache, listProjectPaths } from "#server/project-paths.ts"
 
 const tempDirs: string[] = []
 

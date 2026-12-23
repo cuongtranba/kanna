@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { BeaconFrame } from "../shared/beacon-protocol"
-import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "../shared/beacon-scope"
-import type { BeaconActivity } from "./activity"
-import type { BeaconTransport, BeaconUpdater, BeaconUpdateResult } from "./ports"
-import { RESTARTING_REFUSAL } from "./session"
-import { createBeaconRunner, type BeaconRunnerDeps, type BeaconRunnerSnapshot } from "./runner"
+import type { BeaconFrame } from "#shared/beacon-protocol.ts"
+import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "#shared/beacon-scope.ts"
+import type { BeaconActivity } from "#beacon/activity.ts"
+import type { BeaconTransport, BeaconUpdater, BeaconUpdateResult } from "#beacon/ports.ts"
+import { RESTARTING_REFUSAL } from "#beacon/session.ts"
+import { createBeaconRunner, type BeaconRunnerDeps, type BeaconRunnerSnapshot } from "#beacon/runner.ts"
 
 interface FakeConnection {
   sent: BeaconFrame[]

@@ -1,12 +1,12 @@
 import { Children } from "react"
 import { useActions, useBoundProp, type ComponentRenderProps } from "@json-render/react"
-import { GENUI_COMPONENTS } from "../../../../shared/genui"
-import { Button } from "../../ui/button"
-import { SegmentedControl } from "../../ui/segmented-control"
-import { cn } from "../../../lib/utils"
-import { isString, useElementUiState } from "../useElementUiState"
-import { defineElement } from "./define-element"
-import { ToneIcon, toneInkClass } from "./primitives"
+import { GENUI_COMPONENTS } from "#shared/genui/index.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { SegmentedControl } from "#client/components/ui/segmented-control.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { isString, useElementUiState } from "#client/components/genui/useElementUiState.ts"
+import { defineElement } from "#client/components/genui/components/define-element.tsx"
+import { ToneIcon, toneInkClass } from "#client/components/genui/components/primitives.tsx"
 
 const GAP = { sm: "gap-2", md: "gap-3", lg: "gap-5" } as const
 

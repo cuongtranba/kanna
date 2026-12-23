@@ -1,9 +1,9 @@
 import { test, expect, type Locator, type Page } from "@playwright/test"
 import AxeBuilder from "@axe-core/playwright"
 import { join } from "node:path"
-import { bootKanna, type KannaBoot } from "./boot"
-import { DUPLICATE_TITLE, duplicateTitleSessions, fixtureSessions, seedWorkspace } from "./workspace-fixture"
-import { wsCommand } from "./ws-command"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { DUPLICATE_TITLE, duplicateTitleSessions, fixtureSessions, seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
 const KNOWN_VIOLATIONS_ON_EVERY_PAGE: string[] = []

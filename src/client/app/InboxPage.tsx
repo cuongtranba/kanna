@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo } from "react"
 import { Keyboard } from "lucide-react"
 import { useNavigate } from "react-router-dom"
-import type { InboxActivityItem, InboxFilter } from "../../shared/inbox/types"
-import { Button } from "../components/ui/button"
-import { WORKSPACE_HEADER_BUTTON_CLASS, type WorkspaceCrumb } from "../components/workspace/WorkspaceHeader"
-import { SegmentedControl, type SegmentedOption } from "../components/ui/segmented-control"
+import type { InboxActivityItem, InboxFilter } from "#shared/inbox/types.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { WORKSPACE_HEADER_BUTTON_CLASS, type WorkspaceCrumb } from "#client/components/workspace/WorkspaceHeader.tsx"
+import { SegmentedControl, type SegmentedOption } from "#client/components/ui/segmented-control.tsx"
 import {
   EMPTY_FILTER,
   groupRecords,
@@ -16,11 +16,11 @@ import {
   type InboxQuickFilter,
   type InboxRecord,
   type InboxTabId,
-} from "../lib/inboxFilter"
-import { adjacentThreadId } from "../lib/inboxKeyboard"
-import { sendCommandWithFeedback } from "../lib/commandFeedback"
-import { listInboundTargets } from "../lib/webhookTargets"
-import { cn } from "../lib/utils"
+} from "#client/lib/inboxFilter.ts"
+import { adjacentThreadId } from "#client/lib/inboxKeyboard.ts"
+import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
+import { listInboundTargets } from "#client/lib/webhookTargets.ts"
+import { cn } from "#client/lib/utils.ts"
 import {
   selectCheckedThreads,
   selectInboxFilter,
@@ -36,23 +36,23 @@ import {
   selectSelectedThread,
   selectSnapshotAt,
   useInboxStore,
-} from "../stores/inboxStore"
-import { useKannaStateStore } from "../stores/kannaStateStore"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import { InboxActivityRow } from "./InboxActivityRow"
-import { InboxBulkBar } from "./InboxBulkBar"
-import { InboxFilterBar } from "./InboxFilterBar"
-import { InboxEmptyList } from "./InboxListStates"
-import { InboxQuickFilters } from "./InboxQuickFilters"
-import { InboxSearchBox } from "./InboxSearchBox"
-import { InboxShortcutHint } from "./InboxShortcutHint"
-import { InboxShortcutsDialog } from "./InboxShortcutsDialog"
-import { InboxThreadDetail } from "./InboxThreadDetail"
-import { InboxThreadRow } from "./InboxThreadRow"
-import { useInboxKeyboard } from "./useInboxKeyboard"
-import { useOptionalKannaSocket } from "./KannaSocketProvider"
-import { chatPath } from "../lib/paneTree"
-import { PageTopBar } from "./PageHeader"
+} from "#client/stores/inboxStore.ts"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { InboxActivityRow } from "#client/app/InboxActivityRow.tsx"
+import { InboxBulkBar } from "#client/app/InboxBulkBar.tsx"
+import { InboxFilterBar } from "#client/app/InboxFilterBar.tsx"
+import { InboxEmptyList } from "#client/app/InboxListStates.tsx"
+import { InboxQuickFilters } from "#client/app/InboxQuickFilters.tsx"
+import { InboxSearchBox } from "#client/app/InboxSearchBox.tsx"
+import { InboxShortcutHint } from "#client/app/InboxShortcutHint.tsx"
+import { InboxShortcutsDialog } from "#client/app/InboxShortcutsDialog.tsx"
+import { InboxThreadDetail } from "#client/app/InboxThreadDetail.tsx"
+import { InboxThreadRow } from "#client/app/InboxThreadRow.tsx"
+import { useInboxKeyboard } from "#client/app/useInboxKeyboard.ts"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
+import { chatPath } from "#client/lib/paneTree/index.ts"
+import { PageTopBar } from "#client/app/PageHeader.tsx"
 
 interface Props {
   threadId: string | null

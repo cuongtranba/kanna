@@ -6,9 +6,9 @@ import {
   reconcileItem,
   type LocalCardState,
   type SyncLinkState,
-} from "./board-sync-reconcile"
-import type { RemoteItem } from "../shared/boards/sync-types"
-import { GITHUB_MIRRORED_FIELDS } from "../shared/boards/well-known-fields"
+} from "#server/board-sync-reconcile.ts"
+import type { RemoteItem } from "#shared/boards/sync-types.ts"
+import { GITHUB_MIRRORED_FIELDS } from "#shared/boards/well-known-fields.ts"
 
 const T0 = 1_700_000_000_000
 const MINUTE = 60_000

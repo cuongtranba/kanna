@@ -1,5 +1,5 @@
-import { createScopedStore } from "../../lib/createScopedStore"
-import type { PaneExtent } from "../../lib/paneTree"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import type { PaneExtent } from "#client/lib/paneTree/index.ts"
 
 interface SplitFitState {
   extent: PaneExtent | null

@@ -1,19 +1,19 @@
 import { useMemo, type ReactNode } from "react"
 import type { LexicalNode } from "lexical"
-import { parseThinkingSegments } from "../../../lib/parseThinking"
-import { linkifyTextRefs } from "../../../lib/linkifyTextRefs"
-import { ThinkingBlock } from "../../messages/ThinkingBlock"
-import { LocalFileLinkCard } from "../../messages/LocalFileLinkCard"
-import { $isLocalFileLinkNode } from "../nodes/LocalFileLinkNode"
-import { KANNA_MESSAGE_NODES } from "../nodes"
-import { KANNA_MESSAGE_TRANSFORMERS } from "./messageTransformers"
-import { MARKDOWN_CLASSES } from "../config"
+import { parseThinkingSegments } from "#client/lib/parseThinking.ts"
+import { linkifyTextRefs } from "#client/lib/linkifyTextRefs.ts"
+import { ThinkingBlock } from "#client/components/messages/ThinkingBlock.tsx"
+import { LocalFileLinkCard } from "#client/components/messages/LocalFileLinkCard.tsx"
+import { $isLocalFileLinkNode } from "#client/components/lexical/nodes/LocalFileLinkNode.tsx"
+import { KANNA_MESSAGE_NODES } from "#client/components/lexical/nodes/index.ts"
+import { KANNA_MESSAGE_TRANSFORMERS } from "#client/components/lexical/markdown/messageTransformers.ts"
+import { MARKDOWN_CLASSES } from "#client/components/lexical/config.ts"
 import {
   MARKDOWN_BASE_NODES,
   renderLexicalMarkdown,
   type CaretOptions,
   type MarkdownDialect,
-} from "./lexicalToReact"
+} from "#client/components/lexical/markdown/lexicalToReact.tsx"
 
 function renderMessageDecorator(node: LexicalNode): ReactNode | null {
   if (!$isLocalFileLinkNode(node)) return null

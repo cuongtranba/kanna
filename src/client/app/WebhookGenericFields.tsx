@@ -1,6 +1,6 @@
-import { Input } from "../components/ui/input"
-import { Textarea } from "../components/ui/textarea"
-import { WebhookCreateStore } from "./WebhookCreateDialog.store"
+import { Input } from "#client/components/ui/input.tsx"
+import { Textarea } from "#client/components/ui/textarea.tsx"
+import { WebhookCreateStore } from "#client/app/WebhookCreateDialog.store.ts"
 
 const FILTER_PLACEHOLDER = `on:
   issues:

@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto"
-import { validateBeaconAliasFormat } from "../shared/beacon-alias"
-import type { BeaconConfig, BeaconInput, BeaconPatch } from "../shared/beacon-config"
-import type { BeaconOs } from "../shared/beacon-protocol"
-import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "../shared/beacon-scope"
-import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "../shared/json"
+import { validateBeaconAliasFormat } from "#shared/beacon-alias.ts"
+import type { BeaconConfig, BeaconInput, BeaconPatch } from "#shared/beacon-config.ts"
+import type { BeaconOs } from "#shared/beacon-protocol.ts"
+import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "#shared/beacon-scope.ts"
+import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 
 export const BEACON_LABEL_MAX_LENGTH = 80
 

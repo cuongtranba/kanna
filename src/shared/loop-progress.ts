@@ -4,8 +4,8 @@ import type {
   LoopRow,
   LoopRowStatus,
   SubagentRunSnapshot,
-} from "./types"
-import { isBlockedNativeTask, type NativeTaskRecord } from "./chat-tasks/read-model"
+} from "#shared/types.ts"
+import { isBlockedNativeTask, type NativeTaskRecord } from "#shared/chat-tasks/read-model.ts"
 import {
   CLAUDE_TASK_CREATE_TOOL_NAME,
   CLAUDE_TASK_LIST_TOOL_NAME,
@@ -13,7 +13,7 @@ import {
   DELEGATE_SUBAGENT_TOOL_NAME,
   INTEGRATE_LOOP_BRANCHES_TOOL_NAME,
   STOP_LOOP_TOOL_NAME,
-} from "./tools"
+} from "#shared/tools.ts"
 
 export const LOOP_FAILED_APPROACH_LABEL = "Failed approach:"
 export const LOOP_TASK_WORKTREE_LABEL = "worktree:"

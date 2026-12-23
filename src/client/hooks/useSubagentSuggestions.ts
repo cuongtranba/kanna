@@ -1,7 +1,7 @@
 import { useMemo } from "react"
-import type { Subagent } from "../../shared/types"
-import { useAppSettingsStore } from "../stores/appSettingsStore"
-import { matchNamespacedQuery } from "../lib/mentionNamespaces"
+import type { Subagent } from "#shared/types.ts"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { matchNamespacedQuery } from "#client/lib/mentionNamespaces.ts"
 
 export interface SubagentSuggestion {
   kind: "agent"

@@ -1,6 +1,6 @@
 import { useCallback } from "react"
 import { useStateStore, useStateValue, type ComponentRenderProps } from "@json-render/react"
-import type { JsonValue } from "../../../shared/json"
+import type { JsonValue } from "#shared/json.ts"
 
 export const ELEMENT_KEY_PROP = "_kannaKey"
 export const UI_STATE_ROOT = "/_ui"

@@ -1,12 +1,12 @@
-import { isJsonObject, type JsonPrimitive, type JsonValue } from "../../shared/json"
-import type { ClientCommand, ServerEnvelope, ServerSnapshot, SubscriptionTopic } from "../../shared/protocol"
-import type { ChatSnapshot, InteractiveToolKind, SidebarChatRow, SidebarData, SidebarProjectGroup } from "../../shared/types"
-import type { TranscriptEntry } from "../../shared/transcript-types"
-import type { EventStore } from "../event-store"
-import type { PendingChatTool } from "../events"
-import { toJsonValue } from "../json-boundary"
-import { fail, ok, type ToolResult } from "../kanna-mcp-tool"
-import type { RemoteMcpHost } from "./remote-mcp-server"
+import { isJsonObject, type JsonPrimitive, type JsonValue } from "#shared/json.ts"
+import type { ClientCommand, ServerEnvelope, ServerSnapshot, SubscriptionTopic } from "#shared/protocol.ts"
+import type { ChatSnapshot, InteractiveToolKind, SidebarChatRow, SidebarData, SidebarProjectGroup } from "#shared/types.ts"
+import type { TranscriptEntry } from "#shared/transcript-types.ts"
+import type { EventStore } from "#server/event-store.ts"
+import type { PendingChatTool } from "#server/events.ts"
+import { toJsonValue } from "#server/json-boundary.ts"
+import { fail, ok, type ToolResult } from "#server/kanna-mcp-tool.ts"
+import type { RemoteMcpHost } from "#server/remote-mcp/remote-mcp-server.ts"
 
 const MAX_SUMMARY_CHARS = 160
 

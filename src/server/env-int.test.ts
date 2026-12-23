@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { readIntEnv } from "./env-int"
+import { readIntEnv } from "#server/env-int.ts"
 
 describe("readIntEnv", () => {
   test("returns fallback for undefined", () => {

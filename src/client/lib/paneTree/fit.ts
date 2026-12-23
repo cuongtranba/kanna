@@ -1,5 +1,5 @@
-import { activeTabIdOf, collectPanes } from "./tree"
-import { isGroup, type PaneGroup, type PaneLeaf, type PaneNode, type SplitDirection } from "./types"
+import { activeTabIdOf, collectPanes } from "#client/lib/paneTree/tree.ts"
+import { isGroup, type PaneGroup, type PaneLeaf, type PaneNode, type SplitDirection } from "#client/lib/paneTree/types.ts"
 
 export interface PaneExtent {
   readonly width: number

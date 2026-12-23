@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test"
 import { createHeadlessEditor } from "@lexical/headless"
 import { $createParagraphNode, $getRoot, $createTextNode } from "lexical"
-import type { ChatAttachment } from "../../../../shared/types"
+import type { ChatAttachment } from "#shared/types.ts"
 import {
   MentionNode,
   SlashCommandNode,
@@ -10,8 +10,8 @@ import {
   $createMentionNode,
   $createSlashCommandNode,
   $createAttachmentNode,
-} from "../nodes"
-import { serializeEditorToWire } from "./editorToWireString"
+} from "#client/components/lexical/nodes/index.ts"
+import { serializeEditorToWire } from "#client/components/lexical/serialize/editorToWireString.ts"
 
 
 function buildEditor() {

@@ -2,8 +2,8 @@ import { describe, expect, test } from "vite-plus/test"
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { requireStartableProject } from "./project-start-guard"
-import { realFolderPath } from "./project-paths-io.adapter"
+import { requireStartableProject } from "#server/project-start-guard.ts"
+import { realFolderPath } from "#server/project-paths-io.adapter.ts"
 
 describe("requireStartableProject", () => {
   test("a folder that disappears while the presence refresh is awaited is refused, not started", async () => {

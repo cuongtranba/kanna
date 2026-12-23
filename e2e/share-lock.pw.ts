@@ -1,7 +1,7 @@
 import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
-import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
-import { wsCommand } from "./ws-command"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { fixtureSessions, seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 const LOCK_PHRASE = "kanna-e2e-lock"
 const TITLE = "Review sidebar layout for the session rail"

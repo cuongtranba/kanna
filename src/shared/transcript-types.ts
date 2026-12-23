@@ -1,13 +1,13 @@
-import type { CommandOrigin } from "./command-origin"
-import { type JsonObject, type JsonArray } from "./json"
+import type { CommandOrigin } from "#shared/command-origin.ts"
+import { type JsonObject, type JsonArray } from "#shared/json.ts"
 
-import type { AgentProvider, ChatAttachment, ProviderUsage, SlashCommandKind } from "./types"
-import type { ToolRequestStatus, ToolRequestDecision } from "./permission-policy"
-import type { NormalizedToolCall, HydratedToolCall } from "./tool-call-types"
-import type { CodexErrorInfoTag } from "./codex-error-classification"
-import type { CronMode, CronSkipReason } from "./cron/types"
-import type { InboundHandlerMode } from "./inbound/handler"
-import type { WebhookMode } from "./webhooks/types"
+import type { AgentProvider, ChatAttachment, ProviderUsage, SlashCommandKind } from "#shared/types.ts"
+import type { ToolRequestStatus, ToolRequestDecision } from "#shared/permission-policy.ts"
+import type { NormalizedToolCall, HydratedToolCall } from "#shared/tool-call-types.ts"
+import type { CodexErrorInfoTag } from "#shared/codex-error-classification.ts"
+import type { CronMode, CronSkipReason } from "#shared/cron/types.ts"
+import type { InboundHandlerMode } from "#shared/inbound/handler.ts"
+import type { WebhookMode } from "#shared/webhooks/types.ts"
 
 
 export interface McpServerInfo {

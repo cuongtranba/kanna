@@ -1,11 +1,11 @@
-import type { KeybindingsSnapshot } from "../../shared/types"
+import type { KeybindingsSnapshot } from "#shared/types.ts"
 import {
   bindingHasShift,
   bindingMatchesEventIgnoringShift,
   bindingModifiersMatch,
   getBindingsForAction,
-} from "./keybindings"
-import { collectPanes, type PaneLayout, type PaneLeaf, type PaneTab } from "./paneTree"
+} from "#client/lib/keybindings.ts"
+import { collectPanes, type PaneLayout, type PaneLeaf, type PaneTab } from "#client/lib/paneTree/index.ts"
 
 export const TAB_JUMP_LAST_DIGIT = 9
 export const RECENT_TAB_LIMIT = 50

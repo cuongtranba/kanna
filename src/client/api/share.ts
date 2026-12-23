@@ -1,9 +1,9 @@
 
 import type { QueryFunctionContext } from "@tanstack/react-query"
-import type { ChatSnapshot, ShareError } from "../../shared/session-share/types"
-import type { HttpPort } from "../ports/httpPort"
-import { httpAdapter } from "../adapters/http.adapter"
-import { buildRoutePath, HTTP_ROUTES } from "../../shared/http-routes"
+import type { ChatSnapshot, ShareError } from "#shared/session-share/types.ts"
+import type { HttpPort } from "#client/ports/httpPort.ts"
+import { httpAdapter } from "#client/adapters/http.adapter.ts"
+import { buildRoutePath, HTTP_ROUTES } from "#shared/http-routes.ts"
 
 export interface ShareApiOk {
   ok: true

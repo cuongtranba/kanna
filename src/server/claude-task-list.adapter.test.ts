@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "vite-plus/test"
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
-import { resetClaudeTaskList } from "./claude-task-list.adapter"
+import { resetClaudeTaskList } from "#server/claude-task-list.adapter.ts"
 
 const tempDirs: string[] = []
 

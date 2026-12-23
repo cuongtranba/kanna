@@ -1,9 +1,9 @@
 import { useCallback, useMemo } from "react"
-import type { InspectorSection } from "../../../components/inspector/Inspector"
-import { checkoutOwnerKey } from "../../../lib/checkoutOwner"
-import { useInspectorStore } from "../../../stores/inspectorStore"
-import { useRightSidebarStore } from "../../../stores/rightSidebarStore"
-import { useActivateChatTabPane, useChatTabState } from "../ChatTabRoot"
+import type { InspectorSection } from "#client/components/inspector/Inspector.tsx"
+import { checkoutOwnerKey } from "#client/lib/checkoutOwner.ts"
+import { useInspectorStore } from "#client/stores/inspectorStore.ts"
+import { useRightSidebarStore } from "#client/stores/rightSidebarStore.ts"
+import { useActivateChatTabPane, useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
 
 export function useOpenInspectorSection(): (section: InspectorSection) => void {
   const state = useChatTabState()

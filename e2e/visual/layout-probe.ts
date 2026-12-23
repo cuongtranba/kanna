@@ -1,4 +1,4 @@
-import type { LayoutReport } from "./matrix"
+import type { LayoutReport } from "#e2e/visual/matrix.ts"
 
 export function inspectLayout(): LayoutReport {
   const CONTROLS = "a[href],button,input,select,textarea,[role=button],[role=tab],[role=combobox],[role=link],[role=menuitem]"

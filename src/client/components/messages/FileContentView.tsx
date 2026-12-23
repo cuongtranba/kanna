@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { cn } from "../../lib/utils"
+import { cn } from "#client/lib/utils.ts"
 
 const CODE_SURFACE_CLASS = "my-1.5 overflow-hidden rounded-[12px] bg-code-bg"
 

@@ -1,6 +1,6 @@
-import type { NativeTaskRecord } from "../shared/chat-tasks/read-model"
-import { readLoopTaskWorkspace } from "../shared/loop-progress"
-import { CLAUDE_TASK_LIST_TOOL_NAME } from "../shared/tools"
+import type { NativeTaskRecord } from "#shared/chat-tasks/read-model.ts"
+import { readLoopTaskWorkspace } from "#shared/loop-progress.ts"
+import { CLAUDE_TASK_LIST_TOOL_NAME } from "#shared/tools.ts"
 
 const MAX_IN_PROGRESS_ROWS = 20
 const MAX_SUBJECT = 80

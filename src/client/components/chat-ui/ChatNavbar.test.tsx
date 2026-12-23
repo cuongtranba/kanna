@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
-import { renderForLoopCheck } from "../../lib/testing/renderForLoopCheck"
-import { ChatNavbar } from "./ChatNavbar"
-import { TooltipProvider } from "../ui/tooltip"
-import { useFollowedSessionsStore } from "../../stores/followedSessionsStore"
-import { ChatTabScopedStore } from "../../stores/chatTabScopedStore"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import { ChatNavbar } from "#client/components/chat-ui/ChatNavbar.tsx"
+import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
+import { useFollowedSessionsStore } from "#client/stores/followedSessionsStore.ts"
+import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
 
 function baseProps() {
   return {

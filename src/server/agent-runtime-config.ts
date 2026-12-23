@@ -1,5 +1,5 @@
-import { readIntEnv } from "./env-int"
-import type { ClaudeSessionLifecycleOptions } from "./agent-coordinator-types"
+import { readIntEnv } from "#server/env-int.ts"
+import type { ClaudeSessionLifecycleOptions } from "#server/agent-coordinator-types.ts"
 
 export function resolveClaudeSessionLifecycle(
   override: Partial<ClaudeSessionLifecycleOptions> | undefined,

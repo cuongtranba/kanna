@@ -1,9 +1,9 @@
 import { useMemo } from "react"
-import type { AutoContinueSchedule } from "../../../shared/types"
-import { AUTO_CONTINUE_TIME_FORMAT_HINT, formatLocal, parseLocal } from "../../lib/autoContinueTime"
-import { Input } from "../ui/input"
-import { TranscriptActionCard, type CardAction } from "./TranscriptActionCard"
-import { AutoContinueCardStore } from "./AutoContinueCard.store"
+import type { AutoContinueSchedule } from "#shared/types.ts"
+import { AUTO_CONTINUE_TIME_FORMAT_HINT, formatLocal, parseLocal } from "#client/lib/autoContinueTime.ts"
+import { Input } from "#client/components/ui/input.tsx"
+import { TranscriptActionCard, type CardAction } from "#client/components/chat-ui/TranscriptActionCard.tsx"
+import { AutoContinueCardStore } from "#client/components/chat-ui/AutoContinueCard.store.ts"
 
 export interface AutoContinueCardProps {
   schedule: AutoContinueSchedule

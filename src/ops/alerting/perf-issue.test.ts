@@ -8,7 +8,7 @@ import {
   renderIssue,
   type KnownIssue,
   type PerfAlertPayload,
-} from "./perf-issue"
+} from "#ops/alerting/perf-issue.ts"
 
 function payload(over: Partial<PerfAlertPayload> = {}): PerfAlertPayload {
   return {

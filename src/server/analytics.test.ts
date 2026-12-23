@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { CLOUDFLARE_TUNNEL_DEFAULTS } from "../shared/types"
-import { KannaAnalyticsReporter, getLaunchAnalyticsProperties } from "./analytics"
+import { CLOUDFLARE_TUNNEL_DEFAULTS } from "#shared/types.ts"
+import { KannaAnalyticsReporter, getLaunchAnalyticsProperties } from "#server/analytics.ts"
 
 function reporterWith(args: Pick<ConstructorParameters<typeof KannaAnalyticsReporter>[0], "environment" | "fetchImpl" | "logger" | "isLoggingEnabled">) {
   return new KannaAnalyticsReporter({

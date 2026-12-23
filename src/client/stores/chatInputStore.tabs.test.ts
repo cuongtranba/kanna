@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import { makeFakeStoragePort, type FakeStoragePort } from "../adapters/testing/makeFakePorts"
-import { CHAT_INPUT_STORAGE_KEY, createChatInputStore } from "./chatInputStore"
-import type { UploadedAttachment } from "../../shared/types"
-import { NEW_CHAT_COMPOSER_ID } from "./chatPreferencesStore"
+import { makeFakeStoragePort, type FakeStoragePort } from "#client/adapters/testing/makeFakePorts.ts"
+import { CHAT_INPUT_STORAGE_KEY, createChatInputStore } from "#client/stores/chatInputStore.ts"
+import type { UploadedAttachment } from "#shared/types.ts"
+import { NEW_CHAT_COMPOSER_ID } from "#client/stores/chatPreferencesStore.ts"
 
 const FILE: UploadedAttachment = {
   id: "attachment-b",

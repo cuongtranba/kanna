@@ -1,13 +1,13 @@
-import { errorMessage, projectNotFound } from "../shared/errors"
-import { resolveChatCwd } from "./claude-session-config"
-import { UPDATE_MANAGER_UNAVAILABLE, unavailableUpdateSnapshot } from "./update-manager"
-import type { ChatRecord } from "./events"
-import type { UpdateInstallResult, UpdateSnapshot } from "../shared/types"
-import type { HarnessProfile } from "../shared/harness-profile"
-import type { ClientCommand, ImportSessionsByIdsResult, ProjectDeleteResult, ServerEnvelope } from "../shared/protocol"
-import type { ImportClaudeSessionsResult } from "./claude-session-importer.adapter"
-import type { DiscoveredProject } from "./discovery.adapter"
-import { ackResult } from "./ws-router-ack"
+import { errorMessage, projectNotFound } from "#shared/errors.ts"
+import { resolveChatCwd } from "#server/claude-session-config.ts"
+import { UPDATE_MANAGER_UNAVAILABLE, unavailableUpdateSnapshot } from "#server/update-manager.ts"
+import type { ChatRecord } from "#server/events.ts"
+import type { UpdateInstallResult, UpdateSnapshot } from "#shared/types.ts"
+import type { HarnessProfile } from "#shared/harness-profile.ts"
+import type { ClientCommand, ImportSessionsByIdsResult, ProjectDeleteResult, ServerEnvelope } from "#shared/protocol.ts"
+import type { ImportClaudeSessionsResult } from "#server/claude-session-importer.adapter.ts"
+import type { DiscoveredProject } from "#server/discovery.adapter.ts"
+import { ackResult } from "#server/ws-router-ack.ts"
 
 
 export interface ProjectStoreDep {

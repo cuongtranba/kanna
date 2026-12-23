@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { selectIsSpawning, useNewSessionStore } from "../../stores/newSessionStore"
+import { selectIsSpawning, useNewSessionStore } from "#client/stores/newSessionStore.ts"
 
 
 export interface ComposerArrival {

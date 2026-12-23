@@ -1,6 +1,6 @@
 import { useId, useMemo } from "react"
-import { CARD_GHOST_ACTION } from "../../app/ChatPage/detail/cardActions"
-import { belongsToProject, composerHoldsMessage, heldSendsOf, useChatInputStore, type HeldSend, type OtherDraft } from "../../stores/chatInputStore"
+import { CARD_GHOST_ACTION } from "#client/app/ChatPage/detail/cardActions.ts"
+import { belongsToProject, composerHoldsMessage, heldSendsOf, useChatInputStore, type HeldSend, type OtherDraft } from "#client/stores/chatInputStore.ts"
 
 
 function statusLine(send: HeldSend): string {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { liveRecord, requireLiveChat, requireLiveProject, requireLiveStack } from "./event-store-lookup"
+import { liveRecord, requireLiveChat, requireLiveProject, requireLiveStack } from "#server/event-store-lookup.ts"
 
 const records = new Map<string, { id: string; deletedAt?: number }>([
   ["live", { id: "live" }],

@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { ChatHistoryPage, TranscriptEntry } from "../../shared/types"
+import type { ChatHistoryPage, TranscriptEntry } from "#shared/types.ts"
 
 export interface RunStepPages {
   readonly entries: readonly TranscriptEntry[]

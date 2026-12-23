@@ -1,6 +1,6 @@
-import { jsonText, resolveJsonPath, type JsonObject, type JsonValue } from "../json"
-import type { McpReplyArg, McpSourceReply } from "../mcp-sources/types"
-import { exactPlaceholderPath, placeholderPaths, substituteInboundTemplate } from "./template"
+import { jsonText, resolveJsonPath, type JsonObject, type JsonValue } from "#shared/json.ts"
+import type { McpReplyArg, McpSourceReply } from "#shared/mcp-sources/types.ts"
+import { exactPlaceholderPath, placeholderPaths, substituteInboundTemplate } from "#shared/inbound/template.ts"
 
 export type ReplyArgsResult = { ok: true; args: JsonObject } | { ok: false; error: string }
 

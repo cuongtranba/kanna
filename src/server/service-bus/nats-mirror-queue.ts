@@ -1,4 +1,4 @@
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
 
 export const MIRROR_QUEUE_CAPACITY = 2000
 

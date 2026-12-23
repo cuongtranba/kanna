@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import { loadPluginContributions, type PluginListEntry } from "./loadPluginContributions"
-import type { PluginModule } from "./evaluatePlugin"
-import { isRecord } from "../../shared/errors"
-import type { PluginContext } from "./contributionRegistry"
+import { loadPluginContributions, type PluginListEntry } from "#client/plugins/loadPluginContributions.ts"
+import type { PluginModule } from "#client/plugins/evaluatePlugin.ts"
+import { isRecord } from "#shared/errors.ts"
+import type { PluginContext } from "#client/plugins/contributionRegistry.ts"
 
 function listing(...entries: PluginListEntry[]) {
   return async () => entries

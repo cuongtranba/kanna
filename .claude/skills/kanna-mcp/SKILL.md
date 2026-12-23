@@ -203,10 +203,12 @@ in-process server, so leaving it out drops the `mcp__kanna__*` tools) plus every
 user server with the new `Authorization` header. Claude Code reconnects those
 servers in the same process, so background tasks and workflows keep running.
 **Fallback:** if the handle cannot do it, or `setMcpServers` rejects or reports an
-error for any server, an idle session respawns (`--resume`, context kept) and a
+error for a server that call gave a bearer, an idle session respawns (`--resume`, context kept) and a
 session holding work (`isHoldingWork(now)`) keeps the old header until the next
-turn tries again; the reason is logged. Subagent sessions are per-run and are not
-re-checked.
+turn tries again; the reason is logged. An error for a server without a bearer is
+only logged: Claude Code reports every `mcpServers` option server as added on a
+session's first `setMcpServers`, so one server that cannot start would otherwise
+fail every refresh. Subagent sessions are per-run and are not re-checked.
 
 ## Remote MCP server (`/mcp`, Better Auth OAuth, password bearer)
 

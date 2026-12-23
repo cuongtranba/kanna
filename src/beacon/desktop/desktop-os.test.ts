@@ -6,7 +6,7 @@ import {
   macLaunchAgentPlist,
   windowsRunKeyArgs,
   windowsUrlSchemeArgs,
-} from "./desktop-os"
+} from "#beacon/desktop/desktop-os.ts"
 
 describe("desktop paths", () => {
   test("Windows keeps state beside the CLI and talks over a per-user named pipe", () => {

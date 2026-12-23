@@ -1,19 +1,19 @@
-import type { JsonValue } from "../../shared/json"
-import type { InboundHandler } from "../../shared/inbound/handler"
+import type { JsonValue } from "#shared/json.ts"
+import type { InboundHandler } from "#shared/inbound/handler.ts"
 import {
   inboundUntrustedNotice,
   renderHandlerInstruction,
   renderInboundMessage,
   renderInboundPrompt,
-} from "../../shared/inbound/template"
-import { createBusEnvelope, inboundIdempotencyKey, inboundSourceId, type BusEnvelope, type InboundBusSource } from "../../shared/service-bus/envelope"
-import { inboundScheduleId } from "../../shared/inbound/handler-turn"
-import { mcpMessageSubject, webhookDeliverySubject } from "../../shared/service-bus/subjects"
-import type { AgentCoordinator } from "../agent-coordinator"
-import { timestamped } from "../../shared/transcript-entry"
-import type { EventStore } from "../event-store"
-import type { InboxRegistry } from "../inbox/inbox-registry"
-import type { BusSink } from "../service-bus/service-bus"
+} from "#shared/inbound/template.ts"
+import { createBusEnvelope, inboundIdempotencyKey, inboundSourceId, type BusEnvelope, type InboundBusSource } from "#shared/service-bus/envelope.ts"
+import { inboundScheduleId } from "#shared/inbound/handler-turn.ts"
+import { mcpMessageSubject, webhookDeliverySubject } from "#shared/service-bus/subjects.ts"
+import type { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import type { EventStore } from "#server/event-store.ts"
+import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
+import type { BusSink } from "#server/service-bus/service-bus.ts"
 
 export type InboundDeliveryStore = Pick<EventStore, "getChat" | "getProject" | "createChat" | "appendMessage" | "renameChat">
 export type InboundDeliveryAgent = Pick<AgentCoordinator, "enqueueMessage" | "maybeStartNextQueuedMessage" | "emitStateChange">

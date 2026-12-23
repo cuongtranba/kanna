@@ -1,5 +1,5 @@
-import { projectFolderUnavailable } from "../shared/errors"
-import type { FolderIdentity } from "./event-store-write-ops"
+import { projectFolderUnavailable } from "#shared/errors.ts"
+import type { FolderIdentity } from "#server/event-store-write-ops.ts"
 
 interface StartableProject {
   title: string

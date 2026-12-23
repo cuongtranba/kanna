@@ -1,11 +1,11 @@
-import { isJsonArray, isJsonObject, objectField, safeJsonParse, stringField } from "../shared/json"
-import type { JsonArray, JsonObject, JsonValue } from "../shared/json"
+import { isJsonArray, isJsonObject, objectField, safeJsonParse, stringField } from "#shared/json.ts"
+import type { JsonArray, JsonObject, JsonValue } from "#shared/json.ts"
 import type {
   ClaudeSessionAssistantBlock,
   ClaudeSessionRecord,
   ClaudeSessionRecordBase,
   ClaudeSessionUserBlock,
-} from "./claude-session-types"
+} from "#server/claude-session-types.ts"
 
 const OTHER_BLOCK: { type: "other" } = { type: "other" }
 

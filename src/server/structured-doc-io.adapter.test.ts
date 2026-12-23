@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
-import { readDoc, writeDoc } from "./structured-doc-io.adapter"
+import { readDoc, writeDoc } from "#server/structured-doc-io.adapter.ts"
 
 describe("structured-doc IO adapter", () => {
   let root: string

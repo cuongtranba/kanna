@@ -2,13 +2,13 @@ import { describe, expect, test } from "vite-plus/test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import type { ClientRect } from "@dnd-kit/core"
-import { EMPTY_CHAT_ACTIVITY } from "../../../../shared/types"
-import type { SidebarChatRow, SidebarProjectGroup } from "../../../../shared/types"
-import { TooltipProvider } from "../../ui/tooltip"
+import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
+import type { SidebarChatRow, SidebarProjectGroup } from "#shared/types.ts"
+import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import {
   getProjectGroupReorderPreviewTargetId,
   LocalProjectsSection,
-} from "./LocalProjectsSection"
+} from "#client/components/chat-ui/sidebar/LocalProjectsSection.tsx"
 
 const nowMs = 1_000_000
 const hourMs = 60 * 60 * 1_000

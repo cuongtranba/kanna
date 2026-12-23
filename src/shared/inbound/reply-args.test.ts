@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
-import type { McpSourceReply } from "../mcp-sources/types"
-import { resolveReplyArgs } from "./reply-args"
+import type { McpSourceReply } from "#shared/mcp-sources/types.ts"
+import { resolveReplyArgs } from "#shared/inbound/reply-args.ts"
 
 const ZALO_REPLY: McpSourceReply = {
   tool: "zalo_send_message",

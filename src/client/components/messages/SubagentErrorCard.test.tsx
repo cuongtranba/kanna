@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { SubagentErrorCard } from "./SubagentErrorCard"
+import { SubagentErrorCard } from "#client/components/messages/SubagentErrorCard.tsx"
 
 describe("SubagentErrorCard", () => {
   test("renders the MANUAL_ONLY badge", () => {

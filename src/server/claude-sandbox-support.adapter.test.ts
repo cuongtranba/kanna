@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { claudeSandboxSupported } from "./claude-sandbox-support.adapter"
+import { claudeSandboxSupported } from "#server/claude-sandbox-support.adapter.ts"
 
 function installed(...commands: string[]) {
   return (command: string) => (commands.includes(command) ? `/usr/bin/${command}` : null)

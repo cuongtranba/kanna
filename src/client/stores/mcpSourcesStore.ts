@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { McpSourceStatus } from "../../shared/mcp-sources/types"
+import type { McpSourceStatus } from "#shared/mcp-sources/types.ts"
 
 const EMPTY: readonly McpSourceStatus[] = []
 

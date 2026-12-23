@@ -1,7 +1,11 @@
 import { test, expect } from "vite-plus/test"
-import { startMcpOAuth, ensureFreshMcpToken } from "./mcp-oauth.adapter"
-import type { McpServerConfig, McpOAuthState } from "../shared/types"
+import { startMcpOAuth, ensureFreshMcpToken } from "#server/mcp-oauth.adapter.ts"
+import type { McpServerConfig, McpOAuthState } from "#shared/types.ts"
 import type { OAuthClientInformationFull, OAuthTokens, AuthorizationServerMetadata } from "@modelcontextprotocol/sdk/shared/auth.js"
+
+function storedOf(cfg: McpServerConfig): () => McpOAuthState | undefined {
+  return () => (cfg.transport === "stdio" ? undefined : cfg.oauth)
+}
 
 function baseConfig(): McpServerConfig {
   return {
@@ -281,7 +285,7 @@ test("startMcpOAuth derives PRM URL from serverUrl when www-authenticate header 
   expect(persisted.at(-1)?.issuer).toBe("https://as2.test/")
 })
 
-import { completeMcpOAuth } from "./mcp-oauth.adapter"
+import { completeMcpOAuth } from "#server/mcp-oauth.adapter.ts"
 
 function authedConfigWithFlow(): McpServerConfig {
   return {
@@ -464,6 +468,7 @@ test("ensureFreshMcpToken returns cached token when still valid", async () => {
   const cfg = authedTokenConfig(Date.now(), 28800)
   let persisted = false
   const token = await ensureFreshMcpToken(cfg, {
+    readCurrent: storedOf(cfg),
     fetchFn: (() => { throw new Error("should not refresh") }) as unknown as typeof fetch,
     persist: () => { persisted = true },
     metadataByIssuer: { "https://as.test/v1/mcp": { token_endpoint: "https://as.test/oauth/token" } as unknown as AuthorizationServerMetadata },
@@ -476,6 +481,7 @@ test("ensureFreshMcpToken refreshes and persists rotated tokens when expired", a
   const cfg = authedTokenConfig(Date.now() - 30000 * 1000, 28800)
   let saved: McpOAuthState | undefined
   const token = await ensureFreshMcpToken(cfg, {
+    readCurrent: storedOf(cfg),
     fetchFn: tokenFetch(),
     persist: (o: McpOAuthState) => { saved = o },
     metadataByIssuer: { "https://as.test/v1/mcp": { token_endpoint: "https://as.test/oauth/token" } as unknown as AuthorizationServerMetadata },
@@ -490,7 +496,8 @@ test("ensureFreshMcpToken refreshes and persists rotated tokens when expired", a
 test("ensureFreshMcpToken throws when not authenticated", async () => {
   const cfg = baseConfig()
   await expect(
-    ensureFreshMcpToken(cfg, { persist: () => {}, metadataByIssuer: {} }),
+    ensureFreshMcpToken(cfg, {
+    readCurrent: storedOf(cfg), persist: () => {}, metadataByIssuer: {} }),
   ).rejects.toThrow(/not authenticated/i)
 })
 
@@ -506,6 +513,7 @@ test("ensureFreshMcpToken throws when expired and no refresh_token", async () =>
   const persisted: McpOAuthState[] = []
   await expect(
     ensureFreshMcpToken(cfg, {
+    readCurrent: storedOf(cfg),
       fetchFn: (() => { throw new Error("should not fetch") }) as unknown as typeof fetch,
       persist: (oauth) => { persisted.push(oauth) },
       metadataByIssuer: { "https://as.test/v1/mcp": { token_endpoint: "https://as.test/oauth/token" } as unknown as AuthorizationServerMetadata },
@@ -530,6 +538,7 @@ test("ensureFreshMcpToken persists error state when refresh endpoint returns err
   const persistedStates: McpOAuthState[] = []
   await expect(
     ensureFreshMcpToken(cfg, {
+    readCurrent: storedOf(cfg),
       fetchFn: failRefreshFetch,
       persist: (o: McpOAuthState) => { persistedStates.push(o) },
       metadataByIssuer: { "https://as.test/v1/mcp": { token_endpoint: "https://as.test/oauth/token" } as unknown as AuthorizationServerMetadata },
@@ -558,6 +567,7 @@ test("a refresh that cannot reach the authorization server leaves the server aut
 
   await expect(
     ensureFreshMcpToken(cfg, {
+    readCurrent: storedOf(cfg),
       fetchFn: unreachable,
       persist: (oauth) => { persisted.push(oauth) },
       metadataByIssuer: { "https://as.test/v1/mcp": metadata },
@@ -582,6 +592,7 @@ test("ensureFreshMcpToken returns cached token without refresh when expires_in i
 
   let persistCalled = false
   const token = await ensureFreshMcpToken(cfg, {
+    readCurrent: storedOf(cfg),
     fetchFn: fetchThatThrows,
     persist: () => { persistCalled = true },
     metadataByIssuer: { "https://as.test/v1/mcp": { token_endpoint: "https://as.test/oauth/token" } as unknown as AuthorizationServerMetadata },
@@ -612,6 +623,7 @@ test("ensureFreshMcpToken refreshes using persisted oauth.metadata when metadata
   }
   let saved: McpOAuthState | undefined
   const token = await ensureFreshMcpToken(cfg, {
+    readCurrent: storedOf(cfg),
     fetchFn: tokenFetch(),
     persist: (o: McpOAuthState) => { saved = o },
   })
@@ -754,4 +766,106 @@ test("an authorization server without dynamic registration and no pre-registered
     startMcpOAuth(slackConfig({ enabled: true, status: "unauthenticated" }), { fetchFn: as.fetchFn, persist: () => {} }),
   ).rejects.toThrow(/client ID.*http:\/\/localhost:8765\/callback/)
   expect(as.registrations).toEqual([])
+})
+
+interface RotatingAuthServer {
+  fetchFn: typeof fetch
+  refreshTokensSent: string[]
+  revoked: () => boolean
+}
+
+function rotatingAuthServer(initialRefreshToken: string): RotatingAuthServer {
+  const live = new Set([initialRefreshToken])
+  const used = new Set<string>()
+  const refreshTokensSent: string[] = []
+  let generation = 0
+  let familyRevoked = false
+  const json = (body: object, status: number) =>
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
+  const fetchFn: typeof fetch = Object.assign(
+    async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+      const url = typeof input === "string" ? input : input.toString()
+      if (url !== "https://as.test/oauth/token") throw new Error(`unexpected fetch: ${url}`)
+      const sent = new URLSearchParams(String(init?.body)).get("refresh_token") ?? ""
+      refreshTokensSent.push(sent)
+      if (used.has(sent)) {
+        familyRevoked = true
+        live.clear()
+        return json({ error: "invalid_grant", error_description: "the refresh token was already used" }, 400)
+      }
+      if (familyRevoked || !live.has(sent)) return json({ error: "invalid_grant", error_description: "invalid refresh token" }, 400)
+      live.delete(sent)
+      used.add(sent)
+      generation += 1
+      live.add(`RT-${generation}`)
+      return json({ access_token: `AT-${generation}`, refresh_token: `RT-${generation}`, token_type: "Bearer", expires_in: 3600 }, 200)
+    },
+    { preconnect: fetch.preconnect },
+  )
+  return { fetchFn, refreshTokensSent, revoked: () => familyRevoked }
+}
+
+function storedOAuthFor(initial: McpOAuthState | undefined) {
+  let current = initial
+  return {
+    readCurrent: () => current,
+    persist: async (oauth: McpOAuthState) => {
+      await Promise.resolve()
+      current = oauth
+    },
+    replace: (oauth: McpOAuthState) => { current = oauth },
+    current: () => current,
+  }
+}
+
+const rotatingMetadata: Record<string, AuthorizationServerMetadata> = {
+  "https://as.test/v1/mcp": {
+    issuer: "https://as.test/v1/mcp",
+    authorization_endpoint: "https://as.test/oauth/authorize",
+    token_endpoint: "https://as.test/oauth/token",
+    response_types_supported: ["code"],
+  },
+}
+
+test("concurrent refreshes of one server send its refresh token once, so a rotating server never sees a replay", async () => {
+  const cfg = authedTokenConfig(Date.now() - 30000 * 1000, 100, "STALE")
+  const as = rotatingAuthServer("RT")
+  const store = storedOAuthFor(cfg.transport === "stdio" ? undefined : cfg.oauth)
+  const deps = { fetchFn: as.fetchFn, readCurrent: store.readCurrent, persist: store.persist, metadataByIssuer: rotatingMetadata }
+
+  const tokens = await Promise.all(Array.from({ length: 5 }, () => ensureFreshMcpToken(cfg, deps)))
+  const afterwards = await ensureFreshMcpToken(cfg, deps)
+
+  expect(tokens).toEqual(["AT-1", "AT-1", "AT-1", "AT-1", "AT-1"])
+  expect(afterwards).toBe("AT-1")
+  expect(as.refreshTokensSent).toEqual(["RT"])
+  expect(as.revoked()).toBe(false)
+  expect(store.current()?.tokens?.refresh_token).toBe("RT-1")
+})
+
+test("a rejected refresh does not overwrite tokens stored while it was in flight", async () => {
+  const cfg = authedTokenConfig(Date.now() - 30000 * 1000, 100, "STALE")
+  const store = storedOAuthFor(cfg.transport === "stdio" ? undefined : cfg.oauth)
+  const reauthorized: McpOAuthState = {
+    enabled: true,
+    status: "authenticated",
+    issuer: "https://as.test/v1/mcp",
+    tokens: { access_token: "AT-NEW", refresh_token: "RT-NEW", token_type: "Bearer", expires_in: 3600 },
+    obtainedAt: Date.now(),
+  }
+  const rejectAfterReauth: typeof fetch = Object.assign(
+    async (): Promise<Response> => {
+      store.replace(reauthorized)
+      return new Response(JSON.stringify({ error: "invalid_grant", error_description: "invalid refresh token" }), {
+        status: 400,
+        headers: { "content-type": "application/json" },
+      })
+    },
+    { preconnect: fetch.preconnect },
+  )
+
+  await expect(
+    ensureFreshMcpToken(cfg, { fetchFn: rejectAfterReauth, readCurrent: store.readCurrent, persist: store.persist, metadataByIssuer: rotatingMetadata }),
+  ).rejects.toThrow(/invalid refresh token/)
+  expect(store.current()).toEqual(reauthorized)
 })

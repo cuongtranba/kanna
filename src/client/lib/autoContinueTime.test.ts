@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { formatLocal, parseLocal } from "./autoContinueTime"
+import { formatLocal, parseLocal } from "#client/lib/autoContinueTime.ts"
 
 describe("formatLocal / parseLocal", () => {
   test("formatLocal in UTC produces dd/mm/yyyy hh:mm", () => {

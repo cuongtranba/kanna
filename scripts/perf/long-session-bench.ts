@@ -1,16 +1,16 @@
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { EventStore } from "../../src/server/event-store"
-import { deriveChatSnapshot } from "../../src/server/read-models"
-import { getStableChatSnapshotSignature } from "../../src/server/ws-router-utils"
+import { EventStore } from "#server/event-store.ts"
+import { deriveChatSnapshot } from "#server/read-models.ts"
+import { getStableChatSnapshotSignature } from "#server/ws-router-utils.ts"
 import {
   ENTRY_SIZE_PERCENTILES,
   makeSizedEntry,
   mulberry32,
   sampleEntryBytes,
   summarizeSizes,
-} from "./entry-fixture"
+} from "#scripts/perf/entry-fixture.ts"
 
 const args = process.argv.slice(2)
 const UNIFORM = args.includes("--uniform")

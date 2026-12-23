@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { TranscriptEntry } from "../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 import {
   AUTOCOMPACT_BUFFER_TOKENS,
   MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES,
@@ -10,7 +10,7 @@ import {
   getLatestContextWindowUsage,
   scanLatestContextWindowUsage,
   shouldProactivelyCompact,
-} from "./proactive-compact"
+} from "#server/proactive-compact.ts"
 
 const usageEntry = (usedTokens: number, maxTokens: number, createdAt = 0): TranscriptEntry => ({
   _id: `u-${createdAt}`,

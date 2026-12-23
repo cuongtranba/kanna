@@ -1,14 +1,14 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
-import "../lib/testing/setupHappyDom"
-import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "../lib/testing/workspaceFixture"
-import { newSessionComposerId, useChatPreferencesStore } from "../stores/chatPreferencesStore"
-import { useKannaStateStore } from "../stores/kannaStateStore"
-import { useSessionScopeStore } from "../stores/sessionScopeStore"
-import { fixtureChat } from "../lib/testing/workspaceFixture"
-import type { SidebarData } from "../../shared/types"
-import { SessionStartComposer, type SessionStartComposerProps } from "./SessionStartComposer"
-import { projectFolderUnavailable } from "../../shared/errors"
+import "#client/lib/testing/setupHappyDom.ts"
+import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "#client/lib/testing/workspaceFixture.ts"
+import { newSessionComposerId, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
+import { fixtureChat } from "#client/lib/testing/workspaceFixture.ts"
+import type { SidebarData } from "#shared/types.ts"
+import { SessionStartComposer, type SessionStartComposerProps } from "#client/app/SessionStartComposer.tsx"
+import { projectFolderUnavailable } from "#shared/errors.ts"
 
 const PROJECTS = [
   { projectId: "p-alpha", label: "kanna-app · alpha", localPath: "/work/alpha/kanna-app", starred: false, folderMissing: false, displayPath: "/work/alpha/kanna-app" },

@@ -7,7 +7,7 @@ import {
   type PaneLeaf,
   type PaneNode,
   type PaneTab,
-} from "./types"
+} from "#client/lib/paneTree/types.ts"
 
 export const CHAT_ROUTE_PATTERN = "/chat/:chatId"
 

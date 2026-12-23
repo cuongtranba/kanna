@@ -1,7 +1,7 @@
 import { createContext, useContext, type ComponentType, type ReactNode } from "react"
-import type { DatasetDecl, DatasetQuery, DatasetQueryOutcome } from "../../../shared/genui"
-import type { ChartRendererProps } from "./charts/chart-renderer"
-import type { FlowRendererProps } from "./flow/flow-renderer"
+import type { DatasetDecl, DatasetQuery, DatasetQueryOutcome } from "#shared/genui/index.ts"
+import type { ChartRendererProps } from "#client/components/genui/charts/chart-renderer.ts"
+import type { FlowRendererProps } from "#client/components/genui/flow/flow-renderer.ts"
 
 export interface GenUIHost {
   chatId: string | null

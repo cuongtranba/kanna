@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useRef, type RefObject } from "react"
 import type { LegendListRef } from "@legendapp/list/react"
-import type { ResolvedTranscriptRow } from "../KannaTranscript"
-import type { TimerPort } from "../../ports/timerPort"
-import { isSameViewer, useTranscriptJumpStore, type TranscriptJumpRequest } from "../../stores/transcriptJumpStore"
-import { runDetached } from "../../lib/runDetached"
+import type { ResolvedTranscriptRow } from "#client/app/KannaTranscript.tsx"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { isSameViewer, useTranscriptJumpStore, type TranscriptJumpRequest } from "#client/stores/transcriptJumpStore.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
 
 const POLL_MS = 50
 const GIVE_UP_AFTER_POLLS = 80

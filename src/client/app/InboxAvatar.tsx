@@ -1,5 +1,5 @@
-import { senderInitial } from "../lib/inboxPresentation"
-import { cn } from "../lib/utils"
+import { senderInitial } from "#client/lib/inboxPresentation.ts"
+import { cn } from "#client/lib/utils.ts"
 
 interface Props {
   name: string

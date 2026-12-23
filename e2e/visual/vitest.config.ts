@@ -1,7 +1,7 @@
 import { join, resolve } from "node:path"
 import { defineConfig } from "vite-plus"
 import { playwright } from "vite-plus/test/browser-playwright"
-import { visualCommands } from "./commands"
+import { visualCommands } from "#e2e/visual/commands.ts"
 
 const root = resolve(import.meta.dirname, "..", "..")
 const output = join(root, "e2e", ".output", "visual")

@@ -1,8 +1,8 @@
-import { compareVersions } from "./cli-runtime"
-import type { UpdateInstallAttemptResult } from "./cli-runtime"
-import { PACKAGE_NAME } from "../shared/branding"
-import { spawnCapture } from "./process-utils.adapter"
-import type { UpdateInstallErrorCode } from "../shared/types"
+import { compareVersions } from "#server/cli-runtime.ts"
+import type { UpdateInstallAttemptResult } from "#server/cli-runtime.ts"
+import { PACKAGE_NAME } from "#shared/branding.ts"
+import { spawnCapture } from "#server/process-utils.adapter.ts"
+import type { UpdateInstallErrorCode } from "#shared/types.ts"
 
 export interface UpdateChecker {
   check(): Promise<{ latestVersion: string; updateAvailable: boolean }>

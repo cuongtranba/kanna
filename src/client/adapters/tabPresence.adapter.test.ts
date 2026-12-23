@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import { makeFakeStoragePort } from "./testing/makeFakePorts"
-import { tabPresenceFor, type PageLifecycle, type TabLocks } from "./tabPresence.adapter"
-import { CHAT_INPUT_STORAGE_KEY, createChatInputStore } from "../stores/chatInputStore"
-import type { UploadedAttachment } from "../../shared/types"
+import { makeFakeStoragePort } from "#client/adapters/testing/makeFakePorts.ts"
+import { tabPresenceFor, type PageLifecycle, type TabLocks } from "#client/adapters/tabPresence.adapter.ts"
+import { CHAT_INPUT_STORAGE_KEY, createChatInputStore } from "#client/stores/chatInputStore.ts"
+import type { UploadedAttachment } from "#shared/types.ts"
 
 const TEXT = "A: secret plan for the rail order"
 const FILE: UploadedAttachment = {

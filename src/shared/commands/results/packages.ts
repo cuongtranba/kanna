@@ -4,14 +4,14 @@ import {
   type PackageApplyResult,
   type PackageInventorySnapshot,
   type PackageUpdateSnapshot,
-} from "../../packages/types"
+} from "#shared/packages/types.ts"
 import type {
   InstalledSkillsSnapshot,
   SkillInstallResult,
   SkillSearchSnapshot,
   SkillUninstallResult,
-} from "../../types"
-import { assertParity } from "../../type-parity"
+} from "#shared/types.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const skillSearchSnapshotSchema = z.object({
   query: z.string(),

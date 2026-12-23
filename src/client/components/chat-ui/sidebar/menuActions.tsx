@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react"
 import { Pencil, SquareKanban, Trash2, Users, type LucideIcon } from "lucide-react"
-import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from "../../ui/context-menu"
+import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from "#client/components/ui/context-menu.tsx"
 
 export interface MenuAction {
   id: string

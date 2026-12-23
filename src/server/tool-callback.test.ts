@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { POLICY_DEFAULT } from "../shared/permission-policy"
-import { createToolCallbackService } from "./tool-callback"
-import { createTestEventStore } from "./storage/test-helpers"
+import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
+import { createToolCallbackService } from "#server/tool-callback.ts"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
 
 const tempDirs: string[] = []
 

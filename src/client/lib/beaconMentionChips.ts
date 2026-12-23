@@ -1,5 +1,5 @@
-import { buildBeaconMentionIndex, resolveBeaconMentions } from "../../shared/beacon-alias"
-import type { BeaconConfig } from "../../shared/beacon-config"
+import { buildBeaconMentionIndex, resolveBeaconMentions } from "#shared/beacon-alias.ts"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
 
 export type BeaconMentionChip =
   | { kind: "ok"; label: string; id: string }

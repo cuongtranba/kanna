@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createWorkflowRegistry } from "./workflow-registry"
-import type { WorkflowRawFile } from "./workflow-watch-io.adapter"
+import { createWorkflowRegistry } from "#server/workflow-registry.ts"
+import type { WorkflowRawFile } from "#server/workflow-watch-io.adapter.ts"
 
 function fakeIo(files: Map<string, WorkflowRawFile[]>) {
   const cbs = new Map<string, () => void>()
@@ -140,7 +140,7 @@ describe("WorkflowRegistry", () => {
 
     test("getRun running enrich: derives agents + agentCount from the journal", () => {
       const io = fakeIo(new Map([["/d", []]]))
-      const journal: import("./workflow-watch-io.adapter").WorkflowJournalEntry[] = [
+      const journal: import("#server/workflow-watch-io.adapter.ts").WorkflowJournalEntry[] = [
         { type: "started", agentId: "a1" },
         { type: "started", agentId: "a2" },
         { type: "result", agentId: "a1", result: { dir: "/repo/pkg/x", fixed: 3, test_status: "pass" } },
@@ -162,7 +162,7 @@ describe("WorkflowRegistry", () => {
 
     test("getRun running enrich: summary from real journal shape (counts + testsPass)", () => {
       const io = fakeIo(new Map([["/d", []]]))
-      const journal: import("./workflow-watch-io.adapter").WorkflowJournalEntry[] = [
+      const journal: import("#server/workflow-watch-io.adapter.ts").WorkflowJournalEntry[] = [
         { type: "result", agentId: "a1", result: { dir: "/repo/pkg/coding", fixed: 1, stale: 2, skipped: 0, testsPass: true } },
         { type: "result", agentId: "a2", result: { dir: "/repo/pkg/y", fixed: 0, stale: 0, skipped: 0, summary: "nothing to do" } },
         { type: "result", agentId: "a3", result: { dir: "/repo/pkg/z", fixed: 3, testsPass: false } },
@@ -249,7 +249,7 @@ describe("WorkflowRegistry", () => {
 
   describe("re-run reuses a runId over a crashed-at-launch sidecar", () => {
     const CRASH = { status: "failed", agentCount: 0, taskId: "task_old", workflowName: "sweep" }
-    const journal2: import("./workflow-watch-io.adapter").WorkflowJournalEntry[] = [
+    const journal2: import("#server/workflow-watch-io.adapter.ts").WorkflowJournalEntry[] = [
       { type: "started", agentId: "a1" },
       { type: "started", agentId: "a2" },
     ]

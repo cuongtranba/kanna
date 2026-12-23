@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { homedir, tmpdir } from "node:os"
 import path from "node:path"
 import { describe, expect, test } from "vite-plus/test"
-import { computeProjectDir, computeWorkflowsDir, encodeCwd } from "./claude-projects-path.adapter"
+import { computeProjectDir, computeWorkflowsDir, encodeCwd } from "#server/claude-projects-path.adapter.ts"
 
 describe("encodeCwd", () => {
   test("absolute path: replaces / with -", () => {

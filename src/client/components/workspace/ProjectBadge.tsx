@@ -1,8 +1,8 @@
-import { allProjectGroups } from "../../../shared/sidebar-data"
-import type { SidebarData, SidebarProjectGroup } from "../../../shared/types"
-import { cn } from "../../lib/utils"
-import { useKannaStateStore } from "../../stores/kannaStateStore"
-import { KannaMark, WorkspaceIcon, type WorkspaceIconName } from "./WorkspaceIcon"
+import { allProjectGroups } from "#shared/sidebar-data.ts"
+import type { SidebarData, SidebarProjectGroup } from "#shared/types.ts"
+import { cn } from "#client/lib/utils.ts"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { KannaMark, WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
 
 interface ProjectTone {
   readonly surface: string

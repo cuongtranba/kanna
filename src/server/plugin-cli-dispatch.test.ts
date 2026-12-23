@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { PLUGIN_LOG_DEFAULT_TAIL, tailLogEntries, type PluginLogEntry } from "../shared/plugins/log-ring"
-import { runCli } from "./cli-runtime"
+import { PLUGIN_LOG_DEFAULT_TAIL, tailLogEntries, type PluginLogEntry } from "#shared/plugins/log-ring.ts"
+import { runCli } from "#server/cli-runtime.ts"
 import {
   formatInstalled,
   formatPluginLogs,
   formatPluginTable,
   PLUGIN_CLI_USAGE,
   runPluginCli,
-} from "./plugin-cli-dispatch"
-import type { PluginService, PluginSummary } from "./plugins/plugin-service"
-import { setPluginServiceForTest } from "./plugins/plugin-service-host"
+} from "#server/plugin-cli-dispatch.ts"
+import type { PluginService, PluginSummary } from "#server/plugins/plugin-service.ts"
+import { setPluginServiceForTest } from "#server/plugins/plugin-service-host.ts"
 
 interface FakePluginService {
   service: PluginService

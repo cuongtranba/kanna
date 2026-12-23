@@ -1,10 +1,10 @@
-import type { InboxEvent } from "../../shared/inbox/events"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
-import { InboxRegistry, type InboxLogPort } from "../inbox/inbox-registry"
-import { createInMemoryServiceBus } from "../service-bus/in-memory-service-bus"
-import type { ServiceBus } from "../service-bus/service-bus"
-import { INBOX_SUBJECT_PATTERN, namedBusSubject } from "../../shared/service-bus/subjects"
-import { createBusEnvelope } from "../../shared/service-bus/envelope"
+import type { InboxEvent } from "#shared/inbox/events.ts"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { InboxRegistry, type InboxLogPort } from "#server/inbox/inbox-registry.ts"
+import { createInMemoryServiceBus } from "#server/service-bus/in-memory-service-bus.ts"
+import type { ServiceBus } from "#server/service-bus/service-bus.ts"
+import { INBOX_SUBJECT_PATTERN, namedBusSubject } from "#shared/service-bus/subjects.ts"
+import { createBusEnvelope } from "#shared/service-bus/envelope.ts"
 
 export function createMemoryInboxLog(): InboxLogPort & { events: InboxEvent[]; rewrites: number } {
   const port = {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { MemoryRouter } from "react-router-dom"
-import { SidebarUtilityNav, isUtilityRoute } from "./SidebarUtilityNav"
+import { SidebarUtilityNav, isUtilityRoute } from "#client/app/SidebarUtilityNav.tsx"
 
 describe("SidebarUtilityNav", () => {
   test("renders Settings and the connection status", () => {

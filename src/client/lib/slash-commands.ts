@@ -1,4 +1,4 @@
-import type { SlashCommand } from "../../shared/types"
+import type { SlashCommand } from "#shared/types.ts"
 
 export function normalizeCommandName(name: string): string {
   return name.replace(/^\/+/, "")

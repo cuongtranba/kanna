@@ -1,4 +1,4 @@
-import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "../lib/focusOverlay"
+import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "#client/lib/focusOverlay.ts"
 
 export const ALLOW_FOCUS_RETAIN_ATTRIBUTE = "data-allow-focus-retain"
 export const CHAT_INPUT_ATTRIBUTE = "data-chat-input"

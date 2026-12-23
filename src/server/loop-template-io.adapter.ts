@@ -2,8 +2,8 @@
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 
-import { tryRunGit } from "./git-runner.adapter"
-import { confinePathToDir } from "./input-validation"
+import { tryRunGit } from "#server/git-runner.adapter.ts"
+import { confinePathToDir } from "#server/input-validation.ts"
 
 async function git(args: string[], cwd: string): Promise<{ ok: boolean; stdout: string }> {
   const run = await tryRunGit(args, cwd)

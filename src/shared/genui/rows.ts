@@ -1,4 +1,4 @@
-import { isJsonArray, isJsonObject, resolveJsonPath, type JsonObject, type JsonValue } from "../json"
+import { isJsonArray, isJsonObject, resolveJsonPath, type JsonObject, type JsonValue } from "#shared/json.ts"
 
 export const DATASET_MAX_ROWS = 200_000
 

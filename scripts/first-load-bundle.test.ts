@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { gzipSync } from "node:zlib"
-import { measureFirstLoad } from "./first-load-bundle"
+import { measureFirstLoad } from "#scripts/first-load-bundle.ts"
 
 const encoder = new TextEncoder()
 

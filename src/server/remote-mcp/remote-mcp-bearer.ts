@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
-import { PASSWORD_CLIENT_ID } from "../../shared/command-origin"
-import { SESSION_COOKIE_NAME, type AuthBackend, type RemoteMcpPrincipal } from "../auth-backend"
+import { PASSWORD_CLIENT_ID } from "#shared/command-origin.ts"
+import { SESSION_COOKIE_NAME, type AuthBackend, type RemoteMcpPrincipal } from "#server/auth-backend.ts"
 
 const MAX_CACHED_PASSWORDS = 32
 const PASSWORD_SCOPES = ["kanna"]

@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
-import { PLAN_MARK } from "./fixture-agent"
-import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
-import { wsCommand } from "./ws-command"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { PLAN_MARK } from "#e2e/fixture-agent/index.ts"
+import { fixtureSessions, seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 const ACTIONS = ["Approve", "Approve & Clear", "Suggest Edits"]
 const JUMP = "Scroll to latest message"

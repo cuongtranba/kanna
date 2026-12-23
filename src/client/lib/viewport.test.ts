@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { BREAKPOINT_MD, isDesktopViewport, isMobileViewport } from "./viewport"
+import { BREAKPOINT_MD, isDesktopViewport, isMobileViewport } from "#client/lib/viewport.ts"
 
 describe("BREAKPOINT_MD", () => {
   test("is the single md pivot shared by every responsive surface", () => {

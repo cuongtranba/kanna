@@ -2,11 +2,11 @@ import { afterEach, expect, test } from "vite-plus/test"
 import { appendFile, mkdtemp, rm } from "node:fs/promises"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
-import { currentNativeTasks, unmigratedLegacyTasks } from "../shared/chat-tasks/read-model"
-import { normalizeToolCall } from "../shared/tools"
-import type { JsonObject } from "../shared/json"
-import type { TranscriptEntry } from "../shared/types"
-import { EventStore } from "./event-store"
+import { currentNativeTasks, unmigratedLegacyTasks } from "#shared/chat-tasks/read-model.ts"
+import { normalizeToolCall } from "#shared/tools.ts"
+import type { JsonObject } from "#shared/json.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
+import { EventStore } from "#server/event-store.ts"
 
 const tempDirs: string[] = []
 

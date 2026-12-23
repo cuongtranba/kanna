@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import type { TestProject } from "vite-plus/test/node"
-import { REFERENCE_PORT, REFERENCE_SHA256 } from "./matrix"
+import { REFERENCE_PORT, REFERENCE_SHA256 } from "#e2e/visual/matrix.ts"
 
 export default async function setup(project: TestProject) {
   const path = process.env.KANNA_REFERENCE_HTML

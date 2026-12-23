@@ -1,7 +1,7 @@
 import { test, expect, type Browser, type BrowserContext, type Page, type WebSocketRoute } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
-import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
-import { wsCommand } from "./ws-command"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { fixtureSessions, seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 let boot: KannaBoot | undefined
 const projectIds = new Map<string, string>()

@@ -1,6 +1,6 @@
 
-import type { BoardViewSnapshot, Card } from "../../../shared/boards/types"
-import { findCardColumn, type CardMoveRequest } from "./dnd"
+import type { BoardViewSnapshot, Card } from "#shared/boards/types.ts"
+import { findCardColumn, type CardMoveRequest } from "#client/lib/boards/dnd.ts"
 
 
 export function moveCardInView(view: BoardViewSnapshot, move: CardMoveRequest): BoardViewSnapshot {

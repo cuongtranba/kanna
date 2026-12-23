@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { TurnDurationFooter } from "./TurnDurationFooter"
+import { TurnDurationFooter } from "#client/components/messages/TurnDurationFooter.tsx"
 
 describe("TurnDurationFooter", () => {
   test("renders nothing when durationMs is zero", () => {

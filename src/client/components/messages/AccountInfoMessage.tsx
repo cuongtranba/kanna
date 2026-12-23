@@ -1,8 +1,8 @@
 import { ChevronRight } from "lucide-react"
-import type { AccountInfo, TranscriptMessageOf } from "../../../shared/types"
-import { MetaCodeBlock, MetaRow, VerticalLineContainer } from "./shared"
-import { cn } from "../../lib/utils"
-import { createToggleStore } from "../../lib/createToggleStore"
+import type { AccountInfo, TranscriptMessageOf } from "#shared/types.ts"
+import { MetaCodeBlock, MetaRow, VerticalLineContainer } from "#client/components/messages/shared.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { createToggleStore } from "#client/lib/createToggleStore.ts"
 
 const AccountInfoMessageStore = createToggleStore("AccountInfoMessage")
 

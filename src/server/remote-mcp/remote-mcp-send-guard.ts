@@ -1,8 +1,8 @@
-import { isInFlightStatus } from "../../shared/chat-status"
-import type { DedupeRecord, DedupeStore, DedupeTarget } from "./remote-mcp-dedupe"
-import { dedupeIdsOf } from "./remote-mcp-dedupe"
-import { readChat } from "./remote-mcp-views"
-import type { SnapshotReader } from "./remote-mcp-views"
+import { isInFlightStatus } from "#shared/chat-status.ts"
+import type { DedupeRecord, DedupeStore, DedupeTarget } from "#server/remote-mcp/remote-mcp-dedupe.ts"
+import { dedupeIdsOf } from "#server/remote-mcp/remote-mcp-dedupe.ts"
+import { readChat } from "#server/remote-mcp/remote-mcp-views.ts"
+import type { SnapshotReader } from "#server/remote-mcp/remote-mcp-views.ts"
 
 const PROBE_RECENT_LIMIT = 1
 

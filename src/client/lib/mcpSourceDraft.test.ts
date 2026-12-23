@@ -1,14 +1,14 @@
-import { MCP_SOURCE_AUTONOMY_DEFAULTS, type McpSourceAutonomy } from "../../shared/inbox/autonomy"
+import { MCP_SOURCE_AUTONOMY_DEFAULTS, type McpSourceAutonomy } from "#shared/inbox/autonomy.ts"
 import { describe, expect, test } from "vite-plus/test"
-import { MCP_SOURCE_PRESETS } from "../../shared/mcp-sources/presets"
-import type { McpPollSource, McpSubscribeSource } from "../../shared/mcp-sources/types"
+import { MCP_SOURCE_PRESETS } from "#shared/mcp-sources/presets.ts"
+import type { McpPollSource, McpSubscribeSource } from "#shared/mcp-sources/types.ts"
 import {
   applyPreset,
   draftFromMcpSource,
   emptyMcpSourceDraft,
   mcpSourceInputFromDraft,
   mcpSourcePatchFromInput,
-} from "./mcpSourceDraft"
+} from "#client/lib/mcpSourceDraft.ts"
 
 const POLL: McpPollSource = {
   id: "s1",

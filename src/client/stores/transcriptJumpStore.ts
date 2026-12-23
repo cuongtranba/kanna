@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import { omitKey } from "../lib/recordOps"
+import { omitKey } from "#client/lib/recordOps.ts"
 
 export type TranscriptJumpOutcome = "looking" | "shown" | "not-loaded"
 

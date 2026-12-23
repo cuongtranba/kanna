@@ -1,5 +1,5 @@
-import type { SidebarChatRow } from "../../shared/types"
-import { SIDEBAR_RECENT_WINDOW_MS } from "./formatters"
+import type { SidebarChatRow } from "#shared/types.ts"
+import { SIDEBAR_RECENT_WINDOW_MS } from "#client/lib/formatters.ts"
 
 export interface SidebarChatBuckets {
   collapsedChats: SidebarChatRow[]

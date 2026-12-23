@@ -1,6 +1,6 @@
-import type { DomPort } from "../../ports/domPort"
-import type { StoragePort } from "../../ports/storagePort"
-import type { TimerPort } from "../../ports/timerPort"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { StoragePort } from "#client/ports/storagePort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
 
 
 export interface FakeDomPortOptions {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { compactLoopWakeEvents } from "./compact-loop-wakes"
-import { deriveChatSchedules, deriveLoopState } from "./read-model"
-import type { ChatAutomationEvent } from "./events"
+import { compactLoopWakeEvents } from "#server/auto-continue/compact-loop-wakes.ts"
+import { deriveChatSchedules, deriveLoopState } from "#server/auto-continue/read-model.ts"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 
 const AUTO_CONTINUE_EVENT_VERSION = 3 as const
 const CHAT = "chat-1"

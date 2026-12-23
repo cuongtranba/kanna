@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { bearerCurlSample, describeLastDelivery, hmacCurlSample, webhookUrl } from "./webhookPresentation"
+import { bearerCurlSample, describeLastDelivery, hmacCurlSample, webhookUrl } from "#client/lib/webhookPresentation.ts"
 
 test("the sample commands target the hook url and carry the secret", () => {
   const url = webhookUrl("http://localhost:5175", "abcdefgh12345678")

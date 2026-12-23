@@ -2,13 +2,13 @@ import { describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { assertSafeSkillAgents } from "../shared/skill-agents"
+import { assertSafeSkillAgents } from "#shared/skill-agents.ts"
 import {
   buildInstallSkillCommand,
   buildUninstallSkillCommand,
   listInstalledSkills,
   parseInstalledSkillsLock,
-} from "./ws-router-skills"
+} from "#server/ws-router-skills.ts"
 
 describe("ws-router-skills", () => {
   describe("parseInstalledSkillsLock", () => {

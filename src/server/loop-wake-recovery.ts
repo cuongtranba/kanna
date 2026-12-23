@@ -1,16 +1,16 @@
-import { AUTO_CONTINUE_EVENT_VERSION } from "./auto-continue/events"
+import { AUTO_CONTINUE_EVENT_VERSION } from "#server/auto-continue/events.ts"
 
-import { deriveChatSchedules, deriveLastLoopSpec } from "./auto-continue/read-model"
+import { deriveChatSchedules, deriveLastLoopSpec } from "#server/auto-continue/read-model.ts"
 import {
   disarmFailingLoop,
   disarmLoopIfOverBudget,
   enqueueSystemWake,
   loopTimeNotice,
   type LoopCommandDeps,
-} from "./claude-loop-commands"
-import { loopFailureBudget } from "../shared/loop-progress"
-import { log } from "../shared/log"
-import { addCounter, LOOP_WAKE_RECOVERED } from "./observability"
+} from "#server/claude-loop-commands.ts"
+import { loopFailureBudget } from "#shared/loop-progress.ts"
+import { log } from "#shared/log.ts"
+import { addCounter, LOOP_WAKE_RECOVERED } from "#server/observability.ts"
 
 export async function recoverArmedLoopWakes(deps: LoopCommandDeps): Promise<string[]> {
   const recovered: string[] = []

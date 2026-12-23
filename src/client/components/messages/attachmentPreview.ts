@@ -1,11 +1,11 @@
-import { toError } from "../../../shared/errors"
-import type { DomPort } from "../../ports/domPort"
-import type { HttpPort } from "../../ports/httpPort"
-import type { TimerPort } from "../../ports/timerPort"
-import { domAdapter } from "../../adapters/dom.adapter"
-import { timerAdapter } from "../../adapters/timer.adapter"
-import { fetchFileTextPreview } from "../../api/files"
-import { formatByteSize } from "../../lib/formatByteSize"
+import { toError } from "#shared/errors.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { HttpPort } from "#client/ports/httpPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
+import { fetchFileTextPreview } from "#client/api/files.ts"
+import { formatByteSize } from "#client/lib/formatByteSize.ts"
 
 export const TEXT_PREVIEW_LIMIT_BYTES = 1024 * 1024
 export const JSON_PREVIEW_LIMIT_BYTES = 256 * 1024

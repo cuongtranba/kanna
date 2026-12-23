@@ -1,4 +1,4 @@
-import type { ThreadTokenUsageUpdatedNotification } from "./codex-app-server-protocol"
+import type { ThreadTokenUsageUpdatedNotification } from "#server/codex-app-server-protocol.ts"
 
 export type CodexTokenInfo = ThreadTokenUsageUpdatedNotification["tokenUsage"]
 

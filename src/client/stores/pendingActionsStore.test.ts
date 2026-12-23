@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { isPendingAction, pendingActionKey, runPendingAction, usePendingActionsStore } from "./pendingActionsStore"
+import { isPendingAction, pendingActionKey, runPendingAction, usePendingActionsStore } from "#client/stores/pendingActionsStore.ts"
 
 function deferred() {
   let resolve: () => void = () => {}

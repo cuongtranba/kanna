@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process"
 import { mkdir, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
-import type { BeaconOs } from "../../shared/beacon-protocol"
+import type { BeaconOs } from "#shared/beacon-protocol.ts"
 import {
   LINK_MIME_TYPE,
   MAC_LOGIN_LABEL,
@@ -10,7 +10,7 @@ import {
   macLaunchAgentPlist,
   windowsRunKeyArgs,
   windowsUrlSchemeArgs,
-} from "./desktop-os"
+} from "#beacon/desktop/desktop-os.ts"
 
 const LINUX_LINK_ENTRY = "kanna-beacon-link.desktop"
 

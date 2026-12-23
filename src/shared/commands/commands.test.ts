@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { JsonObject } from "../json"
-import { COMMAND_REGISTRY, parseClientCommand } from "./index"
+import type { JsonObject } from "#shared/json.ts"
+import { COMMAND_REGISTRY, parseClientCommand } from "#shared/commands/index.ts"
 
 describe("command registry", () => {
   test("every command excluded from remote use says why", () => {

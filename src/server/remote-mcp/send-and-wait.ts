@@ -1,7 +1,7 @@
-import type { ClientCommand } from "../../shared/protocol"
-import { isBusyStatus } from "../../shared/chat-status"
-import type { KannaStatus } from "../../shared/core-types"
-import type { ChatSnapshot } from "../../shared/types"
+import type { ClientCommand } from "#shared/protocol.ts"
+import { isBusyStatus } from "#shared/chat-status.ts"
+import type { KannaStatus } from "#shared/core-types.ts"
+import type { ChatSnapshot } from "#shared/types.ts"
 import {
   assistantTextAfter,
   clipText,
@@ -16,7 +16,7 @@ import {
   type PendingRequestView,
   type InteractiveToolSource,
   type SnapshotReader,
-} from "./remote-mcp-views"
+} from "#server/remote-mcp/remote-mcp-views.ts"
 
 const DEFAULT_POLL_INTERVAL_MS = 500
 const STATUS_RECENT_LIMIT = 20

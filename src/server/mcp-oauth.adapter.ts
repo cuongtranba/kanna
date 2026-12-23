@@ -12,9 +12,9 @@ import type {
   OAuthTokens,
   AuthorizationServerMetadata,
 } from "@modelcontextprotocol/sdk/shared/auth.js"
-import { toError } from "../shared/errors"
-import { mcpOAuthRedirectUri } from "../shared/types"
-import type { McpServerConfig, McpOAuthState, McpServerTestResult } from "../shared/types"
+import { toError } from "#shared/errors.ts"
+import { mcpOAuthRedirectUri } from "#shared/types.ts"
+import type { McpServerConfig, McpOAuthState, McpServerTestResult } from "#shared/types.ts"
 
 function causeText(error: Error): string {
   return error.message || error.name
@@ -283,23 +283,42 @@ function canStillAuthorize(oauth: McpOAuthState, now: number): boolean {
 
 export interface EnsureFreshDeps {
   fetchFn?: typeof fetch
-  persist: (oauth: McpOAuthState) => void
+  persist: (oauth: McpOAuthState) => Promise<void> | void
+  readCurrent: () => McpOAuthState | undefined
   metadataByIssuer?: Record<string, AuthorizationServerMetadata>
 }
 
-export async function ensureFreshMcpToken(
+export function storedMcpOAuth(servers: readonly McpServerConfig[], serverId: string): McpOAuthState | undefined {
+  const server = servers.find((s) => s.id === serverId)
+  return server?.transport === "stdio" ? undefined : server?.oauth
+}
+
+const refreshesInFlight = new Map<string, Promise<string>>()
+
+export function ensureFreshMcpToken(
+  config: McpServerConfig,
+  deps: EnsureFreshDeps,
+): Promise<string> {
+  const pending = refreshesInFlight.get(config.id)
+  if (pending) return pending
+  const run = freshMcpToken(config, deps).finally(() => refreshesInFlight.delete(config.id))
+  refreshesInFlight.set(config.id, run)
+  return run
+}
+
+async function freshMcpToken(
   config: McpServerConfig,
   deps: EnsureFreshDeps,
 ): Promise<string> {
   const fetchFn = deps.fetchFn ?? fetch
-  const oauth = config.transport === "stdio" ? undefined : config.oauth
+  const oauth = deps.readCurrent()
   if (!oauth?.tokens?.access_token) throw new Error("server is not authenticated")
   const tokens = oauth.tokens
   const usableUntil = bearerUsableUntil(oauth)
   if (usableUntil === null || usableUntil > Date.now()) return tokens.access_token
   if (!tokens.refresh_token) {
     const errorMessage = "access token expired and no refresh token"
-    deps.persist({ ...oauth, status: "error", errorMessage })
+    await deps.persist({ ...oauth, status: "error", errorMessage })
     throw new Error(errorMessage)
   }
   const issuer = oauth.issuer
@@ -307,29 +326,31 @@ export async function ensureFreshMcpToken(
   const client = resolveClient(oauth, issuer)
   if (!client) throw new Error("missing client for refresh")
   const metadata = deps.metadataByIssuer?.[issuer] ?? oauth.metadata
+  const sentRefreshToken = tokens.refresh_token
+  let next: OAuthTokens
   try {
-    const next = await refreshAuthorization(issuer, {
+    next = await refreshAuthorization(issuer, {
       metadata,
       clientInformation: client,
-      refreshToken: tokens.refresh_token,
+      refreshToken: sentRefreshToken,
       resource: new URL(requireNetworkUrl(config)),
       fetchFn,
     })
-    const updated: McpOAuthState = {
-      ...oauth,
-      status: "authenticated",
-      tokens: next,
-      obtainedAt: Date.now(),
-    }
-    deps.persist(updated)
-    return next.access_token
   } catch (err) {
     const error = toError(err)
-    if (authorizationServerRejected(error)) {
-      deps.persist({ ...oauth, status: "error", errorMessage: `token refresh failed: ${causeText(error)}` })
+    const stored = deps.readCurrent()
+    if (authorizationServerRejected(error) && stored?.tokens?.refresh_token === sentRefreshToken) {
+      await deps.persist({ ...stored, status: "error", errorMessage: `token refresh failed: ${causeText(error)}` })
     }
     throw error
   }
+  await deps.persist({
+    ...(deps.readCurrent() ?? oauth),
+    status: "authenticated",
+    tokens: next,
+    obtainedAt: Date.now(),
+  })
+  return next.access_token
 }
 
 function authorizationServerRejected(error: Error): boolean {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { DEFAULT_KEYBINDINGS } from "../../shared/types"
-import { advanceKeySequence, bindingMatchesEvent, findMatchingActionBinding, KEY_SEQUENCE_WINDOW_MS, parseKeybindingInput, type KeySequenceProgress } from "./keybindings"
-import type { KeybindingsSnapshot } from "../../shared/types"
+import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
+import { advanceKeySequence, bindingMatchesEvent, findMatchingActionBinding, KEY_SEQUENCE_WINDOW_MS, parseKeybindingInput, type KeySequenceProgress } from "#client/lib/keybindings.ts"
+import type { KeybindingsSnapshot } from "#shared/types.ts"
 
 describe("parseKeybindingInput", () => {
   test("splits comma-separated values, trims whitespace, and lowercases", () => {

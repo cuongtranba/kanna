@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import path from "node:path"
 
-import { resolveSubagentRoots, SubagentRootsError } from "./paths"
+import { resolveSubagentRoots, SubagentRootsError } from "#server/paths.ts"
 
 const identityRealpath = (p: string) => p
 const ROOT = "/repo/kanna"

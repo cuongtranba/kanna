@@ -2,16 +2,23 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import {
   NEW_CHAT_COMPOSER_ID,
   useChatPreferencesStore,
-} from "./chatPreferencesStore"
-import { useAppSettingsStore } from "./appSettingsStore"
-import type { AppSettingsSnapshot, CustomModelEntry } from "../../shared/types"
+} from "#client/stores/chatPreferencesStore.ts"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { useCodexModelsStore } from "#client/stores/codexModelsStore.ts"
+import type { AppSettingsSnapshot, CustomModelEntry } from "#shared/types.ts"
 
 const INITIAL_STATE = useChatPreferencesStore.getInitialState()
 const APP_SETTINGS_INITIAL_STATE = useAppSettingsStore.getInitialState()
+const CODEX_MODELS_INITIAL_STATE = useCodexModelsStore.getInitialState()
+const LIVE_CODEX_CATALOG = {
+  models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }, { id: "gpt-5.5", label: "GPT-5.5" }],
+  defaultModel: "gpt-6.3-astra",
+}
 
 afterEach(() => {
   useChatPreferencesStore.setState(INITIAL_STATE)
   useAppSettingsStore.setState(APP_SETTINGS_INITIAL_STATE)
+  useCodexModelsStore.setState(CODEX_MODELS_INITIAL_STATE)
 })
 
 function seedCustomModels(entries: CustomModelEntry[]) {
@@ -23,9 +30,9 @@ function seedCustomModels(entries: CustomModelEntry[]) {
 }
 
 describe("chat preference store", () => {
-  test("starts with gpt-5.5 as the default Codex model", () => {
+  test("starts with a Codex default that follows Codex's own default model", () => {
     expect(INITIAL_STATE.providerDefaults.codex).toEqual({
-      model: "gpt-5.5",
+      model: "",
       modelOptions: { reasoningEffort: "high", fastMode: false },
       planMode: false,
     })
@@ -299,7 +306,7 @@ describe("chat preference store", () => {
 
     expect(useChatPreferencesStore.getState().getComposerState(NEW_CHAT_COMPOSER_ID)).toEqual({
       provider: "codex",
-      model: INITIAL_STATE.providerDefaults.codex.model,
+      model: "gpt-5.5",
       modelOptions: { ...INITIAL_STATE.providerDefaults.codex.modelOptions },
       planMode: INITIAL_STATE.providerDefaults.codex.planMode,
     })
@@ -501,5 +508,35 @@ describe("initializeComposerForChat — provider sync (issue #65)", () => {
     expect(useChatPreferencesStore.getState().providerDefaults.codex.model).toBe(
       INITIAL_STATE.providerDefaults.codex.model,
     )
+  })
+})
+
+describe("a new Codex composer under a Codex default that follows Codex", () => {
+  test("starts on the default the live model/list reports", () => {
+    useCodexModelsStore.getState().setCatalog(LIVE_CODEX_CATALOG)
+    useChatPreferencesStore.getState().setDefaultProvider("codex")
+
+    expect(useChatPreferencesStore.getState().getComposerState(NEW_CHAT_COMPOSER_ID).model).toBe("gpt-6.3-astra")
+  })
+
+  test("starts on the static Codex default when no live catalog is known", () => {
+    useChatPreferencesStore.getState().setDefaultProvider("codex")
+
+    expect(useChatPreferencesStore.getState().getComposerState(NEW_CHAT_COMPOSER_ID).model).toBe("gpt-5.5")
+  })
+
+  test("keeps an explicit Codex default even when Codex reports another", () => {
+    useCodexModelsStore.getState().setCatalog(LIVE_CODEX_CATALOG)
+    useChatPreferencesStore.getState().setDefaultProvider("codex")
+    useChatPreferencesStore.getState().setProviderDefaultModel("codex", "gpt-5.5")
+
+    expect(useChatPreferencesStore.getState().getComposerState(NEW_CHAT_COMPOSER_ID).model).toBe("gpt-5.5")
+  })
+
+  test("switching a chat to Codex starts it on the live default", () => {
+    useCodexModelsStore.getState().setCatalog(LIVE_CODEX_CATALOG)
+    useChatPreferencesStore.getState().resetChatComposerFromProvider("chat-a", "codex")
+
+    expect(useChatPreferencesStore.getState().getComposerState("chat-a").model).toBe("gpt-6.3-astra")
   })
 })

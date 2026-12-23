@@ -1,15 +1,15 @@
 
-import type { JsonValue } from "../../../shared/json"
-import type { HttpPort, HttpRequestOptions, HttpResponse } from "../../ports/httpPort"
-import type { ClientCommand, CommandResult } from "../../../shared/protocol"
-import type { CommandPort, CommandReply } from "../../ports/commandPort"
-import type { StoragePort } from "../../ports/storagePort"
-import type { TimerPort } from "../../ports/timerPort"
-import type { ComputedStyleLike, DomPort, FocusReturnTarget } from "../../ports/domPort"
-import type { NotificationPort, NotificationPermission } from "../../ports/notificationPort"
-import type { SoundPort } from "../../ports/soundPort"
-import type { ClipboardPort } from "../../ports/clipboardPort"
-import type { WebSocketPort, WebSocketLike, WsEventPayload } from "../../ports/webSocketPort"
+import type { JsonValue } from "#shared/json.ts"
+import type { HttpPort, HttpRequestOptions, HttpResponse } from "#client/ports/httpPort.ts"
+import type { ClientCommand, CommandResult } from "#shared/protocol.ts"
+import type { CommandPort, CommandReply } from "#client/ports/commandPort.ts"
+import type { StoragePort } from "#client/ports/storagePort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import type { ComputedStyleLike, DomPort, FocusReturnTarget } from "#client/ports/domPort.ts"
+import type { NotificationPort, NotificationPermission } from "#client/ports/notificationPort.ts"
+import type { SoundPort } from "#client/ports/soundPort.ts"
+import type { ClipboardPort } from "#client/ports/clipboardPort.ts"
+import type { WebSocketPort, WebSocketLike, WsEventPayload } from "#client/ports/webSocketPort.ts"
 
 
 export interface FakeHttpRoute {

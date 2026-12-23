@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { followReport, resolveWaitLimit } from "./remote-mcp-follow-view"
-import type { FollowResult } from "./send-and-wait"
+import { followReport, resolveWaitLimit } from "#server/remote-mcp/remote-mcp-follow-view.ts"
+import type { FollowResult } from "#server/remote-mcp/send-and-wait.ts"
 
 function result(overrides: Partial<FollowResult>): FollowResult {
   return {

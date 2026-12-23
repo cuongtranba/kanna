@@ -1,5 +1,5 @@
-import type { ProjectInstructionBlock, ResolvedStackBinding, Subagent } from "./types"
-import { renderGenUIPromptSection } from "./genui/prompt"
+import type { ProjectInstructionBlock, ResolvedStackBinding, Subagent } from "#shared/types.ts"
+import { renderGenUIPromptSection } from "#shared/genui/prompt.ts"
 import {
   APPEND_TRACKING_ROW_TOOL_NAME,
   CLAUDE_ASK_USER_QUESTION_TOOL_NAME,
@@ -8,13 +8,16 @@ import {
   CLAUDE_TASK_LIST_TOOL_NAME,
   CLAUDE_TASK_UPDATE_TOOL_NAME,
   DELEGATE_SUBAGENT_TOOL_NAME,
+  OFFER_DOWNLOAD_TOOL_NAME,
   PREVIEW_FILE_TOOL_NAME,
   QUERY_TRACKING_FILE_TOOL_NAME,
   REPLACE_TRACKING_SECTION_TOOL_NAME,
   VALIDATE_MERMAID_TOOL_NAME,
-} from "./tools"
-import { READ_RESOURCE_TOOL, READ_SKILL_TOOL } from "./mcp-skills/tool-specs"
-import { FULL_ACCESS_HARNESS, type HarnessIdentity, type HarnessProfile } from "./harness-profile"
+  kannaToolName,
+} from "#shared/tools.ts"
+import { READ_RESOURCE_TOOL, READ_SKILL_TOOL } from "#shared/mcp-skills/tool-specs.ts"
+import { CHATGPT_ASK_TOOL } from "#shared/chatgpt/tool-names.ts"
+import { FULL_ACCESS_HARNESS, type HarnessIdentity, type HarnessProfile } from "#shared/harness-profile.ts"
 
 const IDENTITY_OPENING: Readonly<Record<HarnessIdentity, string>> = {
   coding:
@@ -29,11 +32,14 @@ const LATITUDE_PARAGRAPH_REST =
 const PREVIEW_PARAGRAPH =
   `When the user should read a file (a spec or plan you wrote, a file they asked to see), call \`${PREVIEW_FILE_TOOL_NAME}\` to show it in the chat instead of pasting or summarizing its content.`
 
+const OFFER_PARAGRAPH =
+  `When a turn creates or updates a file the user asked for, or will want to keep or share (an export, media, a document, an archive, a generated report), call \`${OFFER_DOWNLOAD_TOOL_NAME}\` for it before your final reply so the chat shows a download card; never end the turn with only its path in prose. Keep \`${PREVIEW_FILE_TOOL_NAME}\` for a file the user should only read.`
+
 const ASK_PARAGRAPH =
   `When you need the user to decide, confirm or supply something before you can go on, call \`${CLAUDE_ASK_USER_QUESTION_TOOL_NAME}\` instead of writing the question in your reply: Kanna shows it as a prompt they answer with one click, while a question left in prose is easy to miss. Give each question two to four concrete options, with the one you recommend first. Never end a turn with a question written in prose. Ask only what you cannot settle from the code, the docs or the conversation.`
 
 const MERMAID_PARAGRAPH =
-  `Kanna renders Mermaid diagrams inline, so a syntax error is visible to the user as a broken diagram. Before you emit a \`\`\`mermaid fence, call \`${VALIDATE_MERMAID_TOOL_NAME}\` with the source and fix whatever it rejects; it answers in milliseconds. Spell the dotted link ends in full: \`-.-x\` and \`-.-o\`, never \`-.x\` / \`-.o\` (mermaid rejects the short forms and blames the FOLLOWING line, so the whole diagram fails over one missing dash). Quote any node label that is not plain words — one containing \`(\` \`)\` \`[\` \`]\` \`{\` \`}\` \`|\` or \`"\`, or one that starts with \`/\` or \`\\\`, because mermaid reads \`[/\` as a parallelogram opener and dies on the closing \`]\`: write \`A["/opt/app/current symlink"]\` and \`A["fetch (no header)"]\`. A literal \`"\` inside a label is written \`#quot;\`.`
+  `Kanna renders Mermaid diagrams inline, so a syntax error is visible to the user as a broken diagram. Before you emit a \`\`\`mermaid fence, call \`${VALIDATE_MERMAID_TOOL_NAME}\` with the source and fix whatever it rejects; it answers in milliseconds. Spell the dotted link ends in full: \`-.-x\` and \`-.-o\`, never \`-.x\` / \`-.o\` (mermaid rejects the short forms, so the whole diagram fails over one missing dash). Quote any node label that is not plain words — one containing \`(\` \`)\` \`[\` \`]\` \`{\` \`}\` \`|\` or \`"\`, or one that starts with \`/\` or \`\\\`, because mermaid reads \`[/\` as a parallelogram opener and dies on the closing \`]\`: write \`A["/opt/app/current symlink"]\` and \`A["fetch (no header)"]\`. A literal \`"\` inside a label is written \`#quot;\`.`
 
 const WORKFLOW_PARAGRAPH =
   `When resuming a background Workflow with \`resumeFromRunId\`, always re-pass the run's original \`args\` verbatim — the stopped-task notification's suggested resume command omits \`args\`, but the resume cache keys on each agent's exact prompt, so resuming without the identical args gets zero cache hits and breaks any script that validates its args. Recover the original args from the launching Workflow tool call earlier in the conversation; if it is no longer in context, read them out of the run's persisted script or journal before relaunching.`
@@ -45,6 +51,7 @@ export function renderKannaSystemPromptBase(harness: Pick<HarnessProfile, "ident
   return [
     IDENTITY_OPENING[harness.identity] + LATITUDE_PARAGRAPH_REST,
     PREVIEW_PARAGRAPH,
+    OFFER_PARAGRAPH,
     ASK_PARAGRAPH,
     ...(harness.sections.mermaid ? [MERMAID_PARAGRAPH] : []),
     ...(harness.sections.workflow ? [WORKFLOW_PARAGRAPH] : []),
@@ -153,6 +160,12 @@ export const PEER_MESSAGING_SECTION = [
   "Use these tools, not any built-in session messaging, to reach another Kanna chat.",
 ].join("\n")
 
+const CHATGPT_SECTION = [
+  "## ChatGPT",
+  "",
+  `The owner connected their ChatGPT account. When they ask you to use, ask or consult ChatGPT or GPT, whether to write, draft, translate, review or advise, call \`${kannaToolName(CHATGPT_ASK_TOOL)}\`: it sends one stateless prompt to GPT on their ChatGPT plan and returns its text answer. ChatGPT is not Codex: never run the \`codex\` CLI, start a Codex chat or delegate to a Codex subagent for a ChatGPT request. Use Codex only when the user names Codex.`,
+].join("\n")
+
 const CODEX_STACK_REACH_NOTE =
   "Your working directory is the primary project above. The other roots are outside it, so reach them by absolute path rather than by a relative path from your cwd."
 
@@ -237,6 +250,8 @@ export interface KannaSystemPromptOptions {
   planProgress?: boolean
 
   peerMessaging?: boolean
+
+  chatgpt?: boolean
 }
 
 export function buildKannaSystemPromptAppend(
@@ -263,6 +278,10 @@ export function buildKannaSystemPromptAppend(
 
   if (options.peerMessaging) {
     sections.push("", PEER_MESSAGING_SECTION)
+  }
+
+  if (options.chatgpt) {
+    sections.push("", CHATGPT_SECTION)
   }
 
   const mcpSkillBlock = renderMcpSkillRosterBlock(options.mcpSkills ?? [])

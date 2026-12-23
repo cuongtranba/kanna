@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { create, type UseBoundStore, type StoreApi } from "zustand"
-import { renderForLoopCheck } from "./renderForLoopCheck"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 
 interface ItemsStore {
   items?: string[]

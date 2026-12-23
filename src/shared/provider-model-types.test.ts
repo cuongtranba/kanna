@@ -1,14 +1,15 @@
 import { describe, expect, test } from "vite-plus/test"
-import { AGENT_PROVIDERS } from "./core-types"
+import { AGENT_PROVIDERS } from "#shared/core-types.ts"
 import {
   getProviderCatalog,
   mergeCustomModels,
   PROVIDERS,
   providerExpandsSlashCommands,
   providerUsesSdkSession,
+  resolvePreferredModel,
   withCodexModels,
   type CustomModelEntry,
-} from "./provider-model-types"
+} from "#shared/provider-model-types.ts"
 
 describe("providerExpandsSlashCommands", () => {
   test("claude and openrouter expand `/name` themselves — the SDK reads the catalog", () => {
@@ -60,5 +61,22 @@ describe("withCodexModels", () => {
     const merged = mergeCustomModels(withCodexModels([...PROVIDERS], live, custom), custom)
     expect(codexOf(merged)?.models.map((m) => m.id)).toEqual(["my-codex"])
     expect(withCodexModels(merged, live, custom)).toEqual(merged)
+  })
+})
+
+describe("resolvePreferredModel", () => {
+  const live = { models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }, { id: "gpt-5.5", label: "GPT-5.5" }], defaultModel: "gpt-6.3-astra" }
+
+  test("an empty Codex preference follows the default Codex reports in model/list", () => {
+    expect(resolvePreferredModel("codex", "", withCodexModels([...PROVIDERS], live, []))).toBe("gpt-6.3-astra")
+  })
+
+  test("an empty Codex preference falls back to the static default when no live list is known", () => {
+    expect(resolvePreferredModel("codex", "", [...PROVIDERS])).toBe("gpt-5.5")
+    expect(resolvePreferredModel("codex", "")).toBe("gpt-5.5")
+  })
+
+  test("an explicit model is kept even when Codex defaults to another", () => {
+    expect(resolvePreferredModel("codex", "gpt-5.5", withCodexModels([...PROVIDERS], live, []))).toBe("gpt-5.5")
   })
 })

@@ -1,8 +1,8 @@
-import type { JsonObject } from "../../shared/json"
-import { log } from "../../shared/log"
-import type { ServerEnvelope } from "../../shared/protocol"
-import { localStorageAdapter, sessionStorageAdapter } from "../adapters/storage.adapter"
-import type { StoragePort } from "../ports/storagePort"
+import type { JsonObject } from "#shared/json.ts"
+import { log } from "#shared/log.ts"
+import type { ServerEnvelope } from "#shared/protocol.ts"
+import { localStorageAdapter, sessionStorageAdapter } from "#client/adapters/storage.adapter.ts"
+import type { StoragePort } from "#client/ports/storagePort.ts"
 
 const PROFILE_STORAGE_KEY = "kanna:profile-send-to-starting"
 const TRACE_LOG_LABEL = "[kanna/send->starting][client]"

@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from "react"
-import { WorkspaceHeader, WorkspaceNavigation, type WorkspaceCrumb, type WorkspaceNavigate } from "../components/workspace/WorkspaceHeader"
-import { AUTOMATIONS_PATH, PROJECTS_PATH } from "../lib/paneTree"
-import { cn } from "../lib/utils"
+import { WorkspaceHeader, WorkspaceNavigation, type WorkspaceCrumb, type WorkspaceNavigate } from "#client/components/workspace/WorkspaceHeader.tsx"
+import { AUTOMATIONS_PATH, PROJECTS_PATH } from "#client/lib/paneTree/index.ts"
+import { cn } from "#client/lib/utils.ts"
 
 export const PAGE_TITLE_CLASS = "m-0 min-w-0 font-display text-39 font-normal leading-[1.17] tracking-[-1.7px] text-foreground wrap-anywhere max-gallery:text-33"
 

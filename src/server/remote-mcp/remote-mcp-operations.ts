@@ -1,9 +1,9 @@
-import type { KannaStatus } from "../../shared/core-types"
-import type { TranscriptEntry } from "../../shared/transcript-types"
-import type { EventStore } from "../event-store"
-import type { EventFeed } from "./remote-mcp-event-feed"
-import { clipText, pendingToolRequests, readChat, type PendingRequestView, type SnapshotReader } from "./remote-mcp-views"
-import { HEARTBEAT_MS } from "./send-and-wait"
+import type { KannaStatus } from "#shared/core-types.ts"
+import type { TranscriptEntry } from "#shared/transcript-types.ts"
+import type { EventStore } from "#server/event-store.ts"
+import type { EventFeed } from "#server/remote-mcp/remote-mcp-event-feed.ts"
+import { clipText, pendingToolRequests, readChat, type PendingRequestView, type SnapshotReader } from "#server/remote-mcp/remote-mcp-views.ts"
+import { HEARTBEAT_MS } from "#server/remote-mcp/send-and-wait.ts"
 
 export const TERMINAL_OPERATION_STATUSES = ["completed", "failed", "cancelled"] as const
 

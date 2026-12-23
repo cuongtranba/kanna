@@ -1,7 +1,7 @@
-import { PROTOCOL_VERSION } from "../../../shared/types"
-import type { ChatSnapshot, QueuedChatMessage } from "../../../shared/types"
-import type { ClientCommand, ServerEnvelope, SubscriptionTopic } from "../../../shared/protocol"
-import type { TranscriptEntry } from "../../../shared/transcript-types"
+import { PROTOCOL_VERSION } from "#shared/types.ts"
+import type { ChatSnapshot, QueuedChatMessage } from "#shared/types.ts"
+import type { ClientCommand, ServerEnvelope, SubscriptionTopic } from "#shared/protocol.ts"
+import type { TranscriptEntry } from "#shared/transcript-types.ts"
 
 export type ChatStatus = "idle" | "starting" | "running" | "waiting_for_user" | "failed"
 

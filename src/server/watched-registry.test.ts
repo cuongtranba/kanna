@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createWatchedRegistry } from "./watched-registry"
+import { createWatchedRegistry } from "#server/watched-registry.ts"
 
 function harness() {
   const loads: string[] = []

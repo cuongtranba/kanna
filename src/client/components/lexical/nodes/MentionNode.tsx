@@ -1,10 +1,10 @@
 import type { EditorConfig, LexicalEditor, LexicalNode, SerializedLexicalNode, Spread } from "lexical"
 import type { ReactNode } from "react"
 import { DecoratorNode, $applyNodeReplacement } from "lexical"
-import type { DomPort } from "../../../ports/domPort"
-import { domAdapter } from "../../../adapters/dom.adapter"
-import { cn } from "../../../lib/utils"
-import { formatMentionLabel, type MentionNamespace } from "../../../lib/mentionNamespaces"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { cn } from "#client/lib/utils.ts"
+import { formatMentionLabel, type MentionNamespace } from "#client/lib/mentionNamespaces.ts"
 
 
 export type MentionKind = MentionNamespace | "path"

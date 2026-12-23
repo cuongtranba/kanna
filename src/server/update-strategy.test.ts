@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { NpmChecker, SupervisorExitReloader, UpdateInstallError, createUpdateStrategy, GitChecker, Pm2Reloader } from "./update-strategy"
+import { NpmChecker, SupervisorExitReloader, UpdateInstallError, createUpdateStrategy, GitChecker, Pm2Reloader } from "#server/update-strategy.ts"
 
 describe("NpmChecker", () => {
   test("reports update available when latest is newer", async () => {

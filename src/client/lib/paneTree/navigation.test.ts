@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { collectPaneBounds, findAdjacentPane } from "./navigation"
-import { createGroup, createPane } from "./tree"
-import type { PaneNode } from "./types"
+import { collectPaneBounds, findAdjacentPane } from "#client/lib/paneTree/navigation.ts"
+import { createGroup, createPane } from "#client/lib/paneTree/tree.ts"
+import type { PaneNode } from "#client/lib/paneTree/types.ts"
 
 function lShaped(): PaneNode {
   return createGroup("root", "horizontal", [

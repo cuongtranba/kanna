@@ -1,4 +1,4 @@
-import type { AppSettingsSnapshot, CodexModelCatalog } from "../shared/types"
+import type { AppSettingsSnapshot, CodexModelCatalog } from "#shared/types.ts"
 
 export interface AgentAppSettingsView {
   claudeDriver: AppSettingsSnapshot["claudeDriver"]

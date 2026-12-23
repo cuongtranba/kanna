@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto"
-import type { PeerChatOrigin } from "../shared/command-origin"
-import { PEER_MID_TURN_LIMIT } from "../shared/peer-messaging/limits"
-import { renderPeerPrompt } from "../shared/peer-messaging/render-prompt"
-import { timestamped } from "../shared/transcript-entry"
-import type { TranscriptEntry } from "../shared/types"
+import type { PeerChatOrigin } from "#shared/command-origin.ts"
+import { PEER_MID_TURN_LIMIT } from "#shared/peer-messaging/limits.ts"
+import { renderPeerPrompt } from "#shared/peer-messaging/render-prompt.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 export interface UndeliveredPeerMessage {
   content: string

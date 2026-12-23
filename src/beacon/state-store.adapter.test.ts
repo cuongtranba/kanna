@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { createStateStore } from "./state-store.adapter"
+import { createStateStore } from "#beacon/state-store.adapter.ts"
 
 let dir: string | null = null
 

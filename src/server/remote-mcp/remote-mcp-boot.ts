@@ -1,33 +1,34 @@
 import { createMcpHandler } from "@modelcontextprotocol/server"
-import type { AppSettingsManager } from "../app-settings"
-import type { PasswordAuth } from "../better-auth.adapter"
-import type { DiscoveredProject } from "../discovery.adapter"
-import type { EventStore } from "../event-store"
-import { getMachineDisplayName } from "../machine-name.adapter"
-import { log } from "../../shared/log"
-import { remoteMcpOriginOf } from "./oauth-paths"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
-import type { CommandOrigin } from "../../shared/command-origin"
-import type { ClientCommand, ServerEnvelope, SubscriptionTopic } from "../../shared/protocol"
-import { FsStorageBackend } from "../storage/fs-storage.adapter"
-import type { StorageBackend } from "../storage/backend"
-import { createRemoteMcpAuditLog } from "./remote-mcp-audit-log"
-import { currentRemoteMcpOrigin } from "./remote-mcp-call-scope"
-import { createDedupeStore } from "./remote-mcp-dedupe"
-import { createRemoteMcpSkillFiles } from "./remote-mcp-skill-files.adapter"
-import { createRemoteMcpSkills } from "./remote-mcp-skills"
-import type { LocalCatalogService } from "../local-catalog"
-import { createEventDelivery } from "./remote-mcp-event-delivery"
-import { createEventFeed, EVENT_FEED_SUBJECTS } from "./remote-mcp-event-feed"
-import { createEventSubscriptionFile } from "./remote-mcp-event-subscriptions.adapter"
-import { readOperation } from "./remote-mcp-operations"
-import { createWebhookEgress, type WebhookEgress } from "./webhook-egress.adapter"
-import type { RemoteMcpBearerVerifier } from "./remote-mcp-bearer"
-import { createRemoteMcpBearerVerifier } from "./remote-mcp-bearer"
-import { handleRemoteMcpRequest } from "./remote-mcp-http-routes"
-import { chatResourceUri, EVENTS_RESOURCE_URI } from "./remote-mcp-resources"
-import { buildRemoteMcpServer } from "./remote-mcp-server"
-import type { ServiceBus } from "../service-bus/service-bus"
+import type { AppSettingsManager } from "#server/app-settings.ts"
+import type { PasswordAuth } from "#server/better-auth.adapter.ts"
+import type { DiscoveredProject } from "#server/discovery.adapter.ts"
+import type { EventStore } from "#server/event-store.ts"
+import { getMachineDisplayName } from "#server/machine-name.adapter.ts"
+import { toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import { remoteMcpOriginOf } from "#server/remote-mcp/oauth-paths.ts"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
+import type { CommandOrigin } from "#shared/command-origin.ts"
+import type { ClientCommand, ServerEnvelope, SubscriptionTopic } from "#shared/protocol.ts"
+import { FsStorageBackend } from "#server/storage/fs-storage.adapter.ts"
+import type { StorageBackend } from "#server/storage/backend.ts"
+import { createRemoteMcpAuditLog } from "#server/remote-mcp/remote-mcp-audit-log.ts"
+import { currentRemoteMcpOrigin } from "#server/remote-mcp/remote-mcp-call-scope.ts"
+import { createDedupeStore } from "#server/remote-mcp/remote-mcp-dedupe.ts"
+import { createRemoteMcpSkillFiles } from "#server/remote-mcp/remote-mcp-skill-files.adapter.ts"
+import { createRemoteMcpSkills } from "#server/remote-mcp/remote-mcp-skills.ts"
+import type { LocalCatalogService } from "#server/local-catalog.ts"
+import { createEventFeed, EVENT_FEED_SUBJECTS } from "#server/remote-mcp/remote-mcp-event-feed.ts"
+import { createWebhookSubscriptionFile } from "#server/remote-mcp/remote-mcp-event-subscriptions.adapter.ts"
+import { createRemoteMcpEvents } from "#server/remote-mcp/remote-mcp-events.ts"
+import { readOperation } from "#server/remote-mcp/remote-mcp-operations.ts"
+import { createWebhookEgress, type WebhookEgress } from "#server/remote-mcp/webhook-egress.adapter.ts"
+import type { RemoteMcpBearerVerifier } from "#server/remote-mcp/remote-mcp-bearer.ts"
+import { createRemoteMcpBearerVerifier } from "#server/remote-mcp/remote-mcp-bearer.ts"
+import { handleRemoteMcpRequest } from "#server/remote-mcp/remote-mcp-http-routes.ts"
+import { chatResourceUri, EVENTS_RESOURCE_URI } from "#server/remote-mcp/remote-mcp-resources.ts"
+import { buildRemoteMcpServer } from "#server/remote-mcp/remote-mcp-server.ts"
+import type { ServiceBus } from "#server/service-bus/service-bus.ts"
 
 export interface RemoteMcpRuntime {
   handle(req: Request, url: URL, socketIp: string | null, extendIdleTimeout?: (seconds: number) => void): Promise<Response | null>
@@ -38,6 +39,7 @@ export interface RemoteMcpRuntime {
 export interface RemoteMcpOverrides {
   webhookEgress?: WebhookEgress
   webhookRetryDelaysMs?: readonly number[]
+  eventCheckIntervalMs?: number
 }
 
 export interface RemoteMcpRuntimeSources {
@@ -72,12 +74,14 @@ export function createRemoteMcpRuntime({ auth, appSettings, store, commands, ref
   const audit = createRemoteMcpAuditLog({ storage: storage ?? new FsStorageBackend(), dataDir: store.dataDir })
   const dedupe = createDedupeStore({ now: Date.now })
   const eventFeed = createEventFeed()
-  const eventDelivery = createEventDelivery({
+  const events = createRemoteMcpEvents({
     egress: overrides?.webhookEgress ?? createWebhookEgress(),
-    storage: createEventSubscriptionFile(store.dataDir),
+    webhookStore: createWebhookSubscriptionFile(store.dataDir),
     enabled: () => appSettings.getSnapshot().remoteMcp.enabled,
     readOperation: (operationId) => readOperation({ readSnapshot: commands.readSnapshot, store }, operationId),
+    knowsChat: (chatId) => store.getChat(chatId) !== null,
     retryDelaysMs: overrides?.webhookRetryDelaysMs,
+    checkIntervalMs: overrides?.eventCheckIntervalMs,
   })
   const dispatchCommand = (command: ClientCommand) => commands.dispatchCommand(command, currentRemoteMcpOrigin())
   const publicOrigin = () => {
@@ -107,7 +111,7 @@ export function createRemoteMcpRuntime({ auth, appSettings, store, commands, ref
       audit,
       dedupe,
       eventFeed,
-      eventDelivery,
+      events: events.extension,
       skills: await skills?.current(),
     }),
     { onerror: (error) => log.warn("[remote-mcp] handler error", error.message) },
@@ -159,11 +163,11 @@ export function createRemoteMcpRuntime({ auth, appSettings, store, commands, ref
       })
     },
     start(boundPort) {
-      void eventDelivery.start()
+      void events.resumeOperationSubscriptions(mcp).catch((error) => log.warn("[remote-mcp] stored operation subscriptions not resumed", toError(error).message))
       unsubscribeFeed = joinSubscriptions(
         EVENT_FEED_SUBJECTS.map((subject) => bus.subscribe(subject, (envelope) => {
           admit(envelope)
-          eventDelivery.handleEnvelope(envelope)
+          events.handleEnvelope(envelope)
         })),
       )
       applyOrigin(boundPort)
@@ -175,7 +179,7 @@ export function createRemoteMcpRuntime({ auth, appSettings, store, commands, ref
       unsubscribeFeed?.()
       unsubscribeFeed = null
       admitted = []
-      await eventDelivery.stop()
+      events.stop()
       await mcp.close()
       await audit.flush()
     },

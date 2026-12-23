@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { hasFileDragTypes } from "./transcriptViewport"
+import { hasFileDragTypes } from "#client/app/ChatPage/transcriptViewport.ts"
 
 describe("hasFileDragTypes", () => {
   test("returns true when file drags are present", () => {

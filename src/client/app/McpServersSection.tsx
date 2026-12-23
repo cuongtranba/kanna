@@ -1,42 +1,42 @@
 import { useCallback, useEffect, useId, useMemo, useRef, type ChangeEvent } from "react"
 import { Plug, Plus, KeyRound } from "lucide-react"
-import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
-import { Spinner } from "../components/ui/spinner"
-import { Textarea } from "../components/ui/textarea"
-import { SettingsList } from "../components/settings/SettingsList"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { Textarea } from "#client/components/ui/textarea.tsx"
+import { SettingsList } from "#client/components/settings/SettingsList.tsx"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../components/ui/select"
-import { useAppSettingsStore, selectCustomMcpServers } from "../stores/appSettingsStore"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import { copyWithFeedback, useCopied } from "../stores/copyFeedbackStore"
+} from "#client/components/ui/select.tsx"
+import { useAppSettingsStore, selectCustomMcpServers } from "#client/stores/appSettingsStore.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { copyWithFeedback, useCopied } from "#client/stores/copyFeedbackStore.ts"
 import {
   useMcpServersSectionStore,
-} from "../stores/mcpServersSectionStore"
-import { MCP_OAUTH_DEFAULT_CALLBACK_PORT } from "../../shared/types"
-import type { McpServerConfig, McpServerInput, McpServerPatch, McpServerTransport } from "../../shared/types"
-import type { McpOAuthCompleteResult, McpOAuthStartResult } from "../../shared/mcp-types.schema"
-import { maskedSecretLines, mcpOAuthFromDraft, mcpOAuthRedirectUriFromDraft, mcpServerInputFromDraft, type SecretLinesField } from "../lib/mcpServerDraft"
-import { mcpServerNameIssue } from "../../shared/settings/validation"
-import type { KannaState } from "./useKannaState"
-import type { SectionEditing } from "../lib/sectionEditing"
+} from "#client/stores/mcpServersSectionStore.ts"
+import { MCP_OAUTH_DEFAULT_CALLBACK_PORT } from "#shared/types.ts"
+import type { McpServerConfig, McpServerInput, McpServerPatch, McpServerTransport } from "#shared/types.ts"
+import type { McpOAuthCompleteResult, McpOAuthStartResult } from "#shared/mcp-types.schema.ts"
+import { maskedSecretLines, mcpOAuthFromDraft, mcpOAuthRedirectUriFromDraft, mcpServerInputFromDraft, type SecretLinesField } from "#client/lib/mcpServerDraft.ts"
+import { mcpServerNameIssue } from "#shared/settings/validation.ts"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import type { SectionEditing } from "#client/lib/sectionEditing.ts"
 import {
   useAppSettingsCrudHandlers,
   useAppSettingsSetEnabled,
   useAppSettingsSetMcpSkills,
   type AppSettingsCrudHandlers,
-} from "./appSettingsCrud"
-import { editorSubmitLabel, submitEditorForm } from "./settingsEditorForm"
-import type { ClipboardPort } from "../ports/clipboardPort"
-import { clipboardAdapter } from "../adapters/clipboard.adapter"
-import type { DomPort } from "../ports/domPort"
-import { McpRow, OAuthPill } from "./McpServerRow"
-import { McpOAuthSignInPanel, McpOAuthSignInResult, mcpOAuthSignInStage, mcpOAuthStartLabel } from "./McpOAuthSignInPanel"
+} from "#client/app/appSettingsCrud.ts"
+import { editorSubmitLabel, submitEditorForm } from "#client/app/settingsEditorForm.ts"
+import type { ClipboardPort } from "#client/ports/clipboardPort.ts"
+import { clipboardAdapter } from "#client/adapters/clipboard.adapter.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { McpRow, OAuthPill } from "#client/app/McpServerRow.tsx"
+import { McpOAuthSignInPanel, McpOAuthSignInResult, mcpOAuthSignInStage, mcpOAuthStartLabel } from "#client/app/McpOAuthSignInPanel.tsx"
 
 const MCP_TRANSPORT_SET = new Set<string>(["stdio", "http", "sse", "ws"])
 function isMcpServerTransport(v: string): v is McpServerTransport {

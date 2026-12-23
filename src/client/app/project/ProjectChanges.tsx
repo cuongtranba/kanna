@@ -1,11 +1,11 @@
-import { shortenHomePath } from "../../lib/pathUtils"
-import type { SessionEntry } from "../../lib/sessionIndex"
-import { cn } from "../../lib/utils"
-import { CARD_BOX, TOUCH_HIT_AREA } from "../ChatPage/detail/cardActions"
-import { PROJECT_PLAIN_BUTTON, ProjectHeading } from "./ProjectSessionLinks"
-import { checkoutsOf, type Checkout, type ProjectFileChanges, type SessionFileChange } from "./projectFileChanges"
-import { SessionStatus } from "./SessionStatus"
-import { useDiffExcerptStore } from "./useProjectFileChanges"
+import { shortenHomePath } from "#client/lib/pathUtils.ts"
+import type { SessionEntry } from "#client/lib/sessionIndex.ts"
+import { cn } from "#client/lib/utils.ts"
+import { CARD_BOX, TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
+import { PROJECT_PLAIN_BUTTON, ProjectHeading } from "#client/app/project/ProjectSessionLinks.tsx"
+import { checkoutsOf, type Checkout, type ProjectFileChanges, type SessionFileChange } from "#client/app/project/projectFileChanges.ts"
+import { SessionStatus } from "#client/app/project/SessionStatus.tsx"
+import { useDiffExcerptStore } from "#client/app/project/useProjectFileChanges.ts"
 
 export interface ProjectChangesProps {
   readonly mainPath: string

@@ -1,8 +1,8 @@
-import "../../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test } from "vite-plus/test"
-import { renderForLoopCheck } from "../../../lib/testing/renderForLoopCheck"
-import { FilePreviewSheet } from "./FilePreviewSheet"
-import type { PreviewSource } from "./types"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import { FilePreviewSheet } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 const SRC: PreviewSource = {
   id: "s", contentUrl: "/u/x.txt", displayName: "x.txt", fileName: "x.txt",

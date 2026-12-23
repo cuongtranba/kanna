@@ -1,4 +1,4 @@
-import type { ContextWindowUsageSnapshot, TranscriptEntry } from "../shared/types"
+import type { ContextWindowUsageSnapshot, TranscriptEntry } from "#shared/types.ts"
 
 export const MAX_OUTPUT_TOKENS_FOR_SUMMARY = 20_000
 export const AUTOCOMPACT_BUFFER_TOKENS = 13_000

@@ -8,7 +8,7 @@ import {
   resolveFontScale,
   resolveTypographyVars,
   type FontScaleStep,
-} from "./typography"
+} from "#shared/design/typography.ts"
 
 describe("FONT_SCALE_STEPS / FONT_SCALE_MULTIPLIERS / DEFAULT_FONT_SCALE_STEP", () => {
   test("steps list is the five documented steps in order", () => {

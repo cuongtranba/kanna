@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import { LIST_EDITING, type SectionEditing } from "../lib/sectionEditing"
+import { LIST_EDITING, type SectionEditing } from "#client/lib/sectionEditing.ts"
 
 export interface SnippetEditorFormState {
   shortcut: string

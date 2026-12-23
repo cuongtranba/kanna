@@ -1,11 +1,11 @@
-import { sameDiffs } from "../shared/equality"
+import { sameDiffs } from "#shared/equality.ts"
 import type {
   BranchMetadata,
   ChatBranchHistorySnapshot,
   ChatDiffFile,
   ChatDiffSnapshot,
   UpstreamStatus,
-} from "../shared/types"
+} from "#shared/types.ts"
 
 export interface StoredChatDiffState extends BranchMetadata, UpstreamStatus {
   status: ChatDiffSnapshot["status"]

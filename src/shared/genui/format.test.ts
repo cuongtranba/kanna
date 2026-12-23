@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { computeVariance, formatMetricValue } from "./index"
+import { computeVariance, formatMetricValue } from "#shared/genui/index.ts"
 
 test("formats currency compactly for headline figures", () => {
   expect(formatMetricValue(1_250_000, { format: "currency", currency: "USD" }, { compact: true })).toBe("$1.25M")

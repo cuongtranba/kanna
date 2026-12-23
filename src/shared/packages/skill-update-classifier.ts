@@ -1,4 +1,4 @@
-import type { InstalledPackage, PackageUpdateStatus } from "./types"
+import type { InstalledPackage, PackageUpdateStatus } from "#shared/packages/types.ts"
 
 export interface GitTreeEntry {
   path: string

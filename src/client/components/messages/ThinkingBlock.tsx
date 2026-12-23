@@ -1,8 +1,8 @@
 import { memo } from "react"
 import { Brain, ChevronRight } from "lucide-react"
-import { cn } from "../../lib/utils"
-import { renderMarkdownToReact } from "../lexical/markdown/lexicalToReact"
-import { createToggleStore } from "../../lib/createToggleStore"
+import { cn } from "#client/lib/utils.ts"
+import { renderMarkdownToReact } from "#client/components/lexical/markdown/lexicalToReact.tsx"
+import { createToggleStore } from "#client/lib/createToggleStore.ts"
 
 const ThinkingBlockStore = createToggleStore("ThinkingBlock")
 

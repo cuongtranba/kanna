@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import { DEFAULT_BEACON_SCOPE } from "../../../shared/beacon-scope"
-import type { BeaconActivity } from "../../activity"
-import { desktopStrings } from "../strings"
-import { groupActivityByDay, presentGrant, presentOutcome, presentStatus, splitFolderPath } from "./present"
+import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
+import type { BeaconActivity } from "#beacon/activity.ts"
+import { desktopStrings } from "#beacon/desktop/strings.ts"
+import { groupActivityByDay, presentGrant, presentOutcome, presentStatus, splitFolderPath } from "#beacon/desktop/view/present.ts"
 
 const en = desktopStrings("en")
 const vi = desktopStrings("vi")

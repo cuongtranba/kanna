@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { MemoryRouter } from "react-router-dom"
-import type { InboxActivityItem, InboxThread } from "../../shared/inbox/types"
-import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
-import { useInboxStore } from "../stores/inboxStore"
-import { InboxPage } from "./InboxPage"
+import type { InboxActivityItem, InboxThread } from "#shared/inbox/types.ts"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { useInboxStore } from "#client/stores/inboxStore.ts"
+import { InboxPage } from "#client/app/InboxPage.tsx"
 
 function thread(id: string, overrides: Partial<InboxThread> = {}): InboxThread {
   return {

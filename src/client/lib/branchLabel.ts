@@ -1,4 +1,4 @@
-import { fileNameOfPath, shortenHomePath } from "./pathUtils"
+import { fileNameOfPath, shortenHomePath } from "#client/lib/pathUtils.ts"
 
 export interface BranchLabelInput {
   hasGitRepo?: boolean

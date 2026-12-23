@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { JsonValue } from "../json"
+import type { JsonValue } from "#shared/json.ts"
 
 export type CommandRisk = "read" | "write" | "destructive" | "local"
 

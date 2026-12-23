@@ -1,7 +1,7 @@
 import { Minimize, TriangleAlert } from "lucide-react"
-import type { TranscriptMessageOf } from "../../../shared/types"
-import { MetaRow, MetaLabel } from "./shared"
-import { AnimatedShinyText } from "../ui/animated-shiny-text"
+import type { TranscriptMessageOf } from "#shared/types.ts"
+import { MetaRow, MetaLabel } from "#client/components/messages/shared.tsx"
+import { AnimatedShinyText } from "#client/components/ui/animated-shiny-text.tsx"
 
 interface Props {
   message: TranscriptMessageOf<"status">

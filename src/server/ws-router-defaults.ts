@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
-import { DEFAULT_OPENAI_SDK_MODEL } from "../shared/core-types"
-import { isAntigravityReasoningEffort, isClaudeReasoningEffort, isCodexReasoningEffort } from "../shared/provider-model-types"
-import { mergeAppSettingsPatch } from "../shared/settings/merge-settings-sections"
+import { DEFAULT_OPENAI_SDK_MODEL } from "#shared/core-types.ts"
+import { isAntigravityReasoningEffort, isClaudeReasoningEffort, isCodexReasoningEffort } from "#shared/provider-model-types.ts"
+import { mergeAppSettingsPatch } from "#shared/settings/merge-settings-sections.ts"
 import type {
   AppSettingsPatch,
   AppSettingsSnapshot,
@@ -9,8 +9,8 @@ import type {
   LlmProviderValidationResult,
   Subagent,
   SubagentPatch,
-} from "../shared/types"
-import { defaultAppSettingsSnapshot, type AppSettingsManager } from "./app-settings"
+} from "#shared/types.ts"
+import { defaultAppSettingsSnapshot, type AppSettingsManager } from "#server/app-settings.ts"
 
 function mergeSubagentModelOptions(
   current: Subagent["modelOptions"],

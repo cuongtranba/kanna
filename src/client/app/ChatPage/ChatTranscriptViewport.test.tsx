@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { HydratedTranscriptMessage, SubagentPendingTool, SubagentRunSummary } from "../../../shared/types"
-import { buildResolvedTranscriptRows } from "../KannaTranscript"
-import { NO_LATEST_TOOL_IDS } from "../derived"
-import { collectPendingQuestionRuns, collectTurnStartRowIds, selectPendingMainQuestion } from "./ChatTranscriptViewport"
+import type { HydratedTranscriptMessage, SubagentPendingTool, SubagentRunSummary } from "#shared/types.ts"
+import { buildResolvedTranscriptRows } from "#client/app/KannaTranscript.tsx"
+import { NO_LATEST_TOOL_IDS } from "#client/app/derived.ts"
+import { collectPendingQuestionRuns, collectTurnStartRowIds, selectPendingMainQuestion } from "#client/app/ChatPage/ChatTranscriptViewport.tsx"
 
 function makeRun(over: Partial<SubagentRunSummary> = {}): SubagentRunSummary {
   return {

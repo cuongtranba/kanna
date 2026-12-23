@@ -1,4 +1,4 @@
-import type { NumericBound } from "./numeric"
+import type { NumericBound } from "#shared/numeric.ts"
 
 export const TIME_BUDGET_MINUTES_BOUND = {
   path: "time budget (minutes)",

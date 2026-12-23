@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { parsePlanSteps } from "./codex-plan-steps"
+import { parsePlanSteps } from "#server/codex-plan-steps.ts"
 
 describe("parsePlanSteps", () => {
   test("parses camelCase and snake_case status", () => {

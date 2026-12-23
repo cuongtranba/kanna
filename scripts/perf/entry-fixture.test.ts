@@ -5,7 +5,7 @@ import {
   mulberry32,
   sampleEntryBytes,
   summarizeSizes,
-} from "./entry-fixture"
+} from "#scripts/perf/entry-fixture.ts"
 
 const SAMPLE_N = 20_000
 

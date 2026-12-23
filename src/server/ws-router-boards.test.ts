@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import { handleBoardCommand, isBoardCommand, type BoardCommandDeps } from "./ws-router-boards"
-import { createBoardRegistry } from "./board-registry"
-import { createBoardStore } from "./board-store.adapter"
-import type { ServerEnvelope } from "../shared/protocol"
-import type { StartWorkResult } from "../shared/boards/start-work"
-import type { FieldDef } from "../shared/boards/types"
+import { handleBoardCommand, isBoardCommand, type BoardCommandDeps } from "#server/ws-router-boards.ts"
+import { createBoardRegistry } from "#server/board-registry.ts"
+import { createBoardStore } from "#server/board-store.adapter.ts"
+import type { ServerEnvelope } from "#shared/protocol.ts"
+import type { StartWorkResult } from "#shared/boards/start-work.ts"
+import type { FieldDef } from "#shared/boards/types.ts"
 
 const RESULT: StartWorkResult = {
   cardId: "card-1",

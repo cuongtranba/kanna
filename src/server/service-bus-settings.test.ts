@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { applyServiceBusPatch, defaultServiceBusSettings, normalizeServiceBusSettings, toPublicServiceBus } from "./service-bus-settings"
+import { applyServiceBusPatch, defaultServiceBusSettings, normalizeServiceBusSettings, toPublicServiceBus } from "#server/service-bus-settings.ts"
 
 describe("normalizeServiceBusSettings", () => {
   test("returns the defaults for a missing value without warnings", () => {

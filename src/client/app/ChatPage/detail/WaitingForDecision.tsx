@@ -1,7 +1,7 @@
 import { useId } from "react"
-import { Button } from "../../../components/ui/button"
-import { cn } from "../../../lib/utils"
-import { CARD_BOX, CARD_GHOST_ACTION } from "./cardActions"
+import { Button } from "#client/components/ui/button.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { CARD_BOX, CARD_GHOST_ACTION } from "#client/app/ChatPage/detail/cardActions.ts"
 
 export function WaitingForDecision({ onOpenRequest }: { readonly onOpenRequest: () => void }) {
   const labelId = useId()

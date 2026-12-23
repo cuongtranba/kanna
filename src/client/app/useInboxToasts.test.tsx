@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { MemoryRouter } from "react-router-dom"
-import type { InboxSnapshot, InboxThread, InboxThreadState } from "../../shared/inbox/types"
-import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
-import { useInboxStore } from "../stores/inboxStore"
-import type { InboxToastPort, InboxToastRequest } from "../lib/inboxToast"
-import { MAX_INBOX_TOASTS, useInboxToasts } from "./useInboxToasts"
+import type { InboxSnapshot, InboxThread, InboxThreadState } from "#shared/inbox/types.ts"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { useInboxStore } from "#client/stores/inboxStore.ts"
+import type { InboxToastPort, InboxToastRequest } from "#client/lib/inboxToast.ts"
+import { MAX_INBOX_TOASTS, useInboxToasts } from "#client/app/useInboxToasts.ts"
 
 function thread(id: string, state: InboxThreadState = "needs_you"): InboxThread {
   return {

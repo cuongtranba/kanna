@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import type { BusEnvelope } from "../../shared/service-bus/envelope"
-import { EventStore } from "../event-store"
-import { createBusTap } from "./event-store-tap"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { EventStore } from "#server/event-store.ts"
+import { createBusTap } from "#server/service-bus/event-store-tap.ts"
 
 let dataDir = ""
 

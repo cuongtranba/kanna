@@ -1,13 +1,13 @@
 import { expect, test } from "vite-plus/test"
-import type { KannaStatus, SidebarChatRow, SidebarData, SidebarProjectGroup, StackSummary } from "../../shared/types"
+import type { KannaStatus, SidebarChatRow, SidebarData, SidebarProjectGroup, StackSummary } from "#shared/types.ts"
 import {
   buildSessionIndex,
   countSessionsByFilter,
   railSessionLists,
   sessionsInFilter,
   SESSION_FILTERS,
-} from "./sessionIndex"
-import { statusLabel } from "./statusLabel"
+} from "#client/lib/sessionIndex.ts"
+import { statusLabel } from "#client/lib/statusLabel.ts"
 
 function row(chatId: string, overrides: Partial<SidebarChatRow> = {}): SidebarChatRow {
   return {

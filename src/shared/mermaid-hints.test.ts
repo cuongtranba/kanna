@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vite-plus/test"
-import { hintForMermaidError } from "./mermaid-hints"
-import { parseMermaidError } from "./mermaidError"
+import { hintForMermaidError } from "#shared/mermaid-hints.ts"
+import { parseMermaidError } from "#shared/mermaidError.ts"
 
 const hint = (source: string, raw: string) => hintForMermaidError(source, parseMermaidError(raw))
 
 describe("hintForMermaidError", () => {
   test("names the parallelogram trap when a `[/` label never closes", () => {
     const source = ["flowchart TD", "  A --> B[/opt/app/current symlink]"].join("\n")
-    const advice = hint(source, "Lexical error on line 2. Unrecognized text.\n...\n------^")
+    const advice = hint(source, "Error at line 2, column 35: Unexpected character `]`.")
 
     expect(advice).toContain("[/")
     expect(advice).toContain("parallelogram")
@@ -17,20 +17,7 @@ describe("hintForMermaidError", () => {
   test("says nothing about parallelograms when the `[/` label does close", () => {
     const source = ["flowchart TD", "  A --> B[/opt/app/releases/]"].join("\n")
 
-    expect(hint(source, "Lexical error on line 2. Unrecognized text.")).toBeNull()
-  })
-
-  test.each([
-    ["PS", "(", 'A --> B[fetch (no header)]'],
-    ["STR", '"', 'A --> B[say "hi"]'],
-    ["PIPE", "|", "A --> B[left | right]"],
-  ])("names the character mermaid choked on when the parser reports %s", (token, char, line) => {
-    const source = `flowchart TD\n  ${line}`
-    const advice = hint(source, `Parse error on line 2:\n...\n---^\nExpecting 'SQE', got '${token}'`)
-
-    expect(advice).toContain(`\`${char}\``)
-    expect(advice).toContain("double quotes")
-    expect(advice).toContain("#quot;")
+    expect(hint(source, "Error at line 2, column 9: Unexpected character `]`.")).toBeNull()
   })
 
   test("tells the model to name a diagram type when none was detected", () => {
@@ -41,7 +28,7 @@ describe("hintForMermaidError", () => {
   })
 
   test("offers nothing rather than a guess for an unfamiliar error", () => {
-    expect(hint("flowchart TD\n  A --> B", "Parse error on line 2:\nExpecting 'NEWLINE', got 'EOF'")).toBeNull()
+    expect(hint("flowchart TD\n  A --> B", "Error at line 2, column 8: Expected a node id, got the end of the text.")).toBeNull()
   })
 
   test("offers nothing when the error names no line to look at", () => {
@@ -49,6 +36,6 @@ describe("hintForMermaidError", () => {
   })
 
   test("offers nothing when the reported line is past the end of the source", () => {
-    expect(hint("flowchart TD", "Lexical error on line 9. Unrecognized text.")).toBeNull()
+    expect(hint("flowchart TD", "Error at line 9, column 1: Unexpected character `]`.")).toBeNull()
   })
 })

@@ -1,5 +1,5 @@
 
-import type { AgentProvider, SubagentRunSnapshot, TranscriptEntry } from "../shared/types"
+import type { AgentProvider, SubagentRunSnapshot, TranscriptEntry } from "#shared/types.ts"
 import type {
   ChatEvent,
   ChatRecord,
@@ -11,12 +11,12 @@ import type {
   StackRecord,
   StoreState,
   TurnEvent,
-} from "./events"
-import type { ChatAutomationEvent } from "./auto-continue/events"
-import { compactAutoContinueEvents } from "./auto-continue/compact"
-import { ACTIVE_SESSION_IDLE_GAP_MS } from "./read-models"
-import { resolveLocalPath } from "./paths"
-import { liveRecord } from "./event-store-lookup"
+} from "#server/events.ts"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { compactAutoContinueEvents } from "#server/auto-continue/compact.ts"
+import { ACTIVE_SESSION_IDLE_GAP_MS } from "#server/read-models.ts"
+import { resolveLocalPath } from "#server/paths.ts"
+import { liveRecord } from "#server/event-store-lookup.ts"
 
 
 type ProjectLifecycleState = Pick<StoreState, "projectsById" | "projectIdsByPath" | "sidebarProjectOrder">

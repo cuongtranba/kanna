@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { MermaidParsePort } from "./mermaid-validation"
-import { validateMermaid, validateMermaidFences } from "./mermaid-validate"
+import type { MermaidParsePort } from "#shared/mermaid-validation.ts"
+import { validateMermaid, validateMermaidFences } from "#shared/mermaid-validate.ts"
 
 const fakeParse: MermaidParsePort = (source) =>
   Promise.resolve(
     source.includes("BAD")
-      ? { ok: false, raw: "Lexical error on line 2. Unrecognized text.\n...B[/x\n------^" }
+      ? { ok: false, raw: "Error at line 2, column 20: Unexpected character `]`.\n2 |   A --> B[/opt/x sym]\n  |                    ^" }
       : { ok: true },
   )
 
@@ -20,7 +20,7 @@ describe("validateMermaid", () => {
     if (result.ok) throw new Error("unreachable")
 
     expect(result.defect.line).toBe(2)
-    expect(result.defect.summary).toContain("Unrecognized text")
+    expect(result.defect.summary).toContain("Unexpected character `]`")
     expect(result.defect.excerpt).toContain("^")
     expect(result.defect.hint).toContain("parallelogram")
   })

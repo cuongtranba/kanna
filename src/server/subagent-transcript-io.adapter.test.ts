@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { readAgentTranscriptLines } from "./subagent-transcript-io.adapter"
+import { readAgentTranscriptLines } from "#server/subagent-transcript-io.adapter.ts"
 
 const dirs: string[] = []
 function tmp(): string { const d = mkdtempSync(join(tmpdir(), "sa-io-")); dirs.push(d); return d }

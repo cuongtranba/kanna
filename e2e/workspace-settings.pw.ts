@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
-import { seedWorkspace } from "./workspace-fixture"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { seedWorkspace } from "#e2e/workspace-fixture.ts"
 
 const SECTIONS: ReadonlyArray<[group: string, id: string, label: string]> = [
   ["Workspace", "general", "General"],

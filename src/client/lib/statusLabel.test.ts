@@ -5,7 +5,7 @@ import {
   statusToneClass,
   workflowStatusLabel,
   workflowStatusTone,
-} from "./statusLabel"
+} from "#client/lib/statusLabel.ts"
 
 describe("statusLabel", () => {
   test("idle → Idle", () => expect(statusLabel("idle")).toBe("Idle"))

@@ -1,5 +1,5 @@
-import type { AutoContinueSchedule } from "../../shared/types"
-import { isAutoContinueScheduleEvent, type AutoContinueScheduleEvent, type ChatAutomationEvent, type LoopLifecycleEvent } from "./events"
+import type { AutoContinueSchedule } from "#shared/types.ts"
+import { isAutoContinueScheduleEvent, type AutoContinueScheduleEvent, type ChatAutomationEvent, type LoopLifecycleEvent } from "#server/auto-continue/events.ts"
 
 export interface ChatSchedulesProjection {
   schedules: Record<string, AutoContinueSchedule>

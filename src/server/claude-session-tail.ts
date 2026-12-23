@@ -1,10 +1,10 @@
 import { createHash, type Hash } from "node:crypto"
-import type { EventStore } from "./event-store"
-import type { ChatRecord } from "./events"
-import { decodeClaudeSessionLines } from "./claude-session-decode"
-import { mapClaudeRecordsToEntries, sourceUuidsOfEntries } from "./claude-session-mapper"
-import { foldTitleSources, importedTitleBackfill, type ClaudeSessionTitleSources } from "./claude-session-title"
-import { readSessionBytesFrom } from "./followed-session-io.adapter"
+import type { EventStore } from "#server/event-store.ts"
+import type { ChatRecord } from "#server/events.ts"
+import { decodeClaudeSessionLines } from "#server/claude-session-decode.ts"
+import { mapClaudeRecordsToEntries, sourceUuidsOfEntries } from "#server/claude-session-mapper.ts"
+import { foldTitleSources, importedTitleBackfill, type ClaudeSessionTitleSources } from "#server/claude-session-title.ts"
+import { readSessionBytesFrom } from "#server/followed-session-io.adapter.ts"
 
 export type ClaudeSessionTailStore = Pick<
   EventStore,

@@ -1,10 +1,10 @@
 import { useMemo } from "react"
-import type { SidebarData } from "../../shared/types"
-import { buildProjectMentionIndex } from "../../shared/project-mention"
-import { matchNamespacedQuery } from "../lib/mentionNamespaces"
-import { fileNameOfPath } from "../lib/pathUtils"
-import { useKannaStateStore } from "../stores/kannaStateStore"
-import { allProjectGroups } from "../../shared/sidebar-data"
+import type { SidebarData } from "#shared/types.ts"
+import { buildProjectMentionIndex } from "#shared/project-mention.ts"
+import { matchNamespacedQuery } from "#client/lib/mentionNamespaces.ts"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { allProjectGroups } from "#shared/sidebar-data.ts"
 
 export interface ProjectSuggestion {
   kind: "project"

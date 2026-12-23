@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { makeFakeStoragePort } from "../adapters/testing/makeFakePorts"
-import type { StoragePort } from "../ports/storagePort"
-import { createSessionScopeStore } from "./sessionScopeStore"
+import { makeFakeStoragePort } from "#client/adapters/testing/makeFakePorts.ts"
+import type { StoragePort } from "#client/ports/storagePort.ts"
+import { createSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 
 const OWNER = "project-alpha"
 const NEWEST_CHAT_AT = 1_700_000_000_000

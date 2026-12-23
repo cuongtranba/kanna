@@ -1,8 +1,8 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import type { ChatSnapshot } from "../../shared/session-share/types"
-import { isRecord } from "../../shared/errors"
-import { isShareTokenId } from "./token"
+import type { ChatSnapshot } from "#shared/session-share/types.ts"
+import { isRecord } from "#shared/errors.ts"
+import { isShareTokenId } from "#server/session-share/token.ts"
 
 function assertSafeTokenId(tokenId: string) {
   if (!isShareTokenId(tokenId)) {

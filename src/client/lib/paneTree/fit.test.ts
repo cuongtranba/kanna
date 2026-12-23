@@ -10,7 +10,7 @@ import {
   toSourceSizes,
   type PaneLayout,
   type PaneNode,
-} from "."
+} from "#client/lib/paneTree/index.ts"
 
 const chat = createTab({ kind: "chat", chatId: "c1" }, 0)
 const other = createTab({ kind: "chat", chatId: "c2" }, 0)

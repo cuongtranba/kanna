@@ -1,4 +1,4 @@
-import { isJsonObject, type JsonValue } from "../json"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
 
 
 export interface ClaudePluginName {

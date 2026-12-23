@@ -1,11 +1,10 @@
-import { isAgentProvider, type AgentProvider, type DefaultProviderPreference } from "../core-types"
-import type { JsonValue } from "../json"
+import { isAgentProvider, type AgentProvider, type DefaultProviderPreference } from "#shared/core-types.ts"
+import type { JsonValue } from "#shared/json.ts"
 import {
   DEFAULT_ANTIGRAVITY_CHAT_MODEL,
   DEFAULT_ANTIGRAVITY_MODEL_OPTIONS,
   DEFAULT_CLAUDE_CHAT_MODEL,
   DEFAULT_CLAUDE_MODEL_OPTIONS,
-  DEFAULT_CODEX_CHAT_MODEL,
   DEFAULT_CODEX_MODEL_OPTIONS,
   DEFAULT_OPENROUTER_SDK_MODEL,
   isAntigravityReasoningEffort,
@@ -22,8 +21,8 @@ import {
   type CodexModelOptions,
   type CustomModelEntry,
   type ProviderPreference,
-} from "../provider-model-types"
-import type { Subagent } from "../subagent-types"
+} from "#shared/provider-model-types.ts"
+import type { Subagent } from "#shared/subagent-types.ts"
 
 interface RawProviderPreference<TOptions> {
   model?: string
@@ -48,7 +47,7 @@ export function createDefaultProviderDefaults(): ChatProviderPreferences {
       planMode: false,
     },
     codex: {
-      model: DEFAULT_CODEX_CHAT_MODEL,
+      model: "",
       modelOptions: { ...DEFAULT_CODEX_MODEL_OPTIONS },
       planMode: false,
     },
@@ -105,7 +104,7 @@ export function normalizeCodexPreference(
     .find(isCodexReasoningEffort)
   const fastMode = value?.modelOptions?.fastMode
   return {
-    model: normalizeCodexModelId(stringOrUndefined(value?.model), undefined, customModels),
+    model: normalizeCodexModelId(stringOrUndefined(value?.model), "", customModels),
     modelOptions: {
       reasoningEffort: effort ?? DEFAULT_CODEX_MODEL_OPTIONS.reasoningEffort,
       fastMode: typeof fastMode === "boolean" ? fastMode : DEFAULT_CODEX_MODEL_OPTIONS.fastMode,

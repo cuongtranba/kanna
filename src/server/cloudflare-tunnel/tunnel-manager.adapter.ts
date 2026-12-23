@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { spawn as nodeSpawn } from "node:child_process"
-import { tunnelEnvelope, type CloudflareTunnelEvent, type TunnelStopReason } from "./events"
-import { createReachabilityProbe, type WaitUntilReachable } from "./tunnel-reachability.adapter"
+import { tunnelEnvelope, type CloudflareTunnelEvent, type TunnelStopReason } from "#server/cloudflare-tunnel/events.ts"
+import { createReachabilityProbe, type WaitUntilReachable } from "#server/cloudflare-tunnel/tunnel-reachability.adapter.ts"
 
 export interface ChildHandle {
   pid: number

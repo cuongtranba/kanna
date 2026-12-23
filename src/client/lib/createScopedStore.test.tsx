@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { useEffect } from "react"
 import type { StoreApi } from "zustand"
-import { renderForLoopCheck } from "./testing/renderForLoopCheck"
-import { createScopedStore } from "./createScopedStore"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
 
 interface CounterState {
   count: number

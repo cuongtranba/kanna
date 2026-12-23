@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react"
-import type { HydratedTranscriptMessage } from "../../../shared/transcript-types"
-import type { QueuedChatMessage } from "../../../shared/types"
-import { heldSendsOf, useChatInputStore, type HeldSend } from "../../stores/chatInputStore"
+import type { HydratedTranscriptMessage } from "#shared/transcript-types.ts"
+import type { QueuedChatMessage } from "#shared/types.ts"
+import { heldSendsOf, useChatInputStore, type HeldSend } from "#client/stores/chatInputStore.ts"
 
 const OPTIMISTIC_PREFIX = "optimistic:"
 const NO_SENDS: readonly HeldSend[] = []

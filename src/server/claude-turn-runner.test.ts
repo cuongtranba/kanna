@@ -1,13 +1,13 @@
 import { afterEach, describe, test, expect, vi } from "vite-plus/test"
-import { runTurn, type RunTurnDeps } from "./claude-turn-runner"
-import type { ActiveTurn } from "./claude-session-state"
-import type { HarnessTurn, HarnessEvent } from "./harness-types"
-import type { TranscriptEntry } from "../shared/types"
-import { normalizeToolCall } from "../shared/tools"
-import { timestamped } from "../shared/transcript-entry"
-import { RATE_LIMIT_FAILURE_LABEL } from "./claude-turn-failure"
-import { TOOL_CALL_DURATION_MS } from "./observability"
-import { startMetricRecorder, type MetricRecorder } from "./test-helpers/metric-recorder"
+import { runTurn, type RunTurnDeps } from "#server/claude-turn-runner.ts"
+import type { ActiveTurn } from "#server/claude-session-state.ts"
+import type { HarnessTurn, HarnessEvent } from "#server/harness-types.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
+import { normalizeToolCall } from "#shared/tools.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import { RATE_LIMIT_FAILURE_LABEL } from "#server/claude-turn-failure.ts"
+import { TOOL_CALL_DURATION_MS } from "#server/observability.ts"
+import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
 
 
 function makeFakeTurn(events: HarnessEvent[] = []): HarnessTurn {

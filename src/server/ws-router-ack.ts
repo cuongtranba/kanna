@@ -1,5 +1,5 @@
-import { PROTOCOL_VERSION } from "../shared/types"
-import type { ClientCommand, CommandResult, NoResultClientCommand, ServerEnvelope } from "../shared/protocol"
+import { PROTOCOL_VERSION } from "#shared/types.ts"
+import type { ClientCommand, CommandResult, NoResultClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 
 export function ackResult<C extends NoResultClientCommand>(id: string, command: C): ServerEnvelope
 export function ackResult<C extends ClientCommand>(id: string, command: C, result: CommandResult<C>): ServerEnvelope

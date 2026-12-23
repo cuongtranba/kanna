@@ -2,12 +2,12 @@ import { describe, expect, test } from "vite-plus/test"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import path from "node:path"
-import { importSessionsByIds } from "./claude-session-importer.adapter"
-import { createTestEventStore } from "./storage/test-helpers"
-import { createSubagentTranscriptRegistry } from "./subagent-transcript-registry"
-import { handleObservabilityCommand } from "./ws-router-observability"
-import { encodeCwd } from "./claude-projects-path.adapter"
-import type { ServerEnvelope } from "../shared/protocol"
+import { importSessionsByIds } from "#server/claude-session-importer.adapter.ts"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
+import { createSubagentTranscriptRegistry } from "#server/subagent-transcript-registry.ts"
+import { handleObservabilityCommand } from "#server/ws-router-observability.ts"
+import { encodeCwd } from "#server/claude-projects-path.adapter.ts"
+import type { ServerEnvelope } from "#shared/protocol.ts"
 
 describe("subagent drill-in for imported chats (e2e)", () => {
   test("lazily derives + registers the subagents dir and serves the child transcript", async () => {

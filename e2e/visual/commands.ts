@@ -2,8 +2,8 @@ import { open } from "node:fs/promises"
 import { join } from "node:path"
 import type { BrowserCommand } from "vite-plus/test/node"
 import type { Frame, Locator, Page } from "playwright"
-import { inspectLayout } from "./layout-probe"
-import { DETAIL_CHAT, FIXTURE_CLOCK, FRAME_NAME, isDialogState, type DialogReport, type LayoutReport, type ReferenceDialog, type ReferenceView, type VisualCase, type VisualFixture, type Viewport } from "./matrix"
+import { inspectLayout } from "#e2e/visual/layout-probe.ts"
+import { DETAIL_CHAT, FIXTURE_CLOCK, FRAME_NAME, isDialogState, type DialogReport, type LayoutReport, type ReferenceDialog, type ReferenceView, type VisualCase, type VisualFixture, type Viewport } from "#e2e/visual/matrix.ts"
 
 interface PlaywrightCommandContext {
   page: Page

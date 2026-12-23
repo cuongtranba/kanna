@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { TranscriptEntry } from "../shared/types"
-import { messageIdOf, SeenMessageIds } from "./seen-message-ids"
+import type { TranscriptEntry } from "#shared/types.ts"
+import { messageIdOf, SeenMessageIds } from "#server/seen-message-ids.ts"
 
 function entry(messageId?: string): TranscriptEntry {
   return { _id: `e-${messageId ?? "none"}`, createdAt: 1, kind: "assistant_text", text: "x", ...(messageId === undefined ? {} : { messageId }) }

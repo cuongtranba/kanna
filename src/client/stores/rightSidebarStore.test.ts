@@ -1,4 +1,4 @@
-import { checkoutOwnerKey } from "../lib/checkoutOwner"
+import { checkoutOwnerKey } from "#client/lib/checkoutOwner.ts"
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 import {
   DEFAULT_RIGHT_SIDEBAR_SIZE,
@@ -6,7 +6,7 @@ import {
   migrateRightSidebarStore,
   RIGHT_SIDEBAR_MIN_WIDTH_PX,
   useRightSidebarStore,
-} from "./rightSidebarStore"
+} from "#client/stores/rightSidebarStore.ts"
 
 const PROJECT_ID = "project-1"
 

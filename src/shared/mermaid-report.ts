@@ -1,6 +1,6 @@
 
-import type { MermaidDefect } from "./mermaid-validation"
-import { VALIDATE_MERMAID_TOOL_NAME } from "./tools"
+import type { MermaidDefect } from "#shared/mermaid-validation.ts"
+import { VALIDATE_MERMAID_TOOL_NAME } from "#shared/tools.ts"
 
 export interface MermaidFailure {
   startLine: number

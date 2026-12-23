@@ -1,6 +1,6 @@
 import { z } from "zod"
-import type { CommandOrigin, PeerChatOrigin, RemoteMcpOrigin } from "./command-origin"
-import { assertParity } from "./type-parity"
+import type { CommandOrigin, PeerChatOrigin, RemoteMcpOrigin } from "#shared/command-origin.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const remoteMcpOriginSchema = z.object({
   kind: z.literal("remote_mcp"),

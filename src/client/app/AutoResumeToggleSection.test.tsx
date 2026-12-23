@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { AutoResumeToggleSection } from "./AutoResumeToggleSection"
-import { usePreferencesStore } from "../stores/preferences"
+import { AutoResumeToggleSection } from "#client/app/AutoResumeToggleSection.tsx"
+import { usePreferencesStore } from "#client/stores/preferences.ts"
 
 test("AutoResumeToggleSection renders checked and unchecked based on props", () => {
   usePreferencesStore.setState({ autoResumeOnRateLimit: false })

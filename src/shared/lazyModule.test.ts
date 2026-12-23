@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createLazyLoader, isStaleChunkError } from "./lazyModule"
+import { createLazyLoader, isStaleChunkError } from "#shared/lazyModule.ts"
 
 describe("isStaleChunkError", () => {
   test("detects the Chrome wording", () => {

@@ -1,12 +1,12 @@
 import { useMemo } from "react"
-import type { ChatDiffFile, ChatDiffSnapshot } from "../../../../shared/git-diff-types"
-import { cn } from "../../../lib/utils"
-import { DiffExcerptLines } from "../../project/ProjectChanges"
-import { EXCERPT_LOADING, FILE_CARDS_PER_SESSION, fileChangeKey } from "../../project/projectFileChanges"
-import { useDiffExcerptReads, useDiffExcerptStore } from "../../project/useProjectFileChanges"
-import { useChatTabState } from "../ChatTabRoot"
-import { CARD_BOX } from "./cardActions"
-import { WaitingForDecision } from "./WaitingForDecision"
+import type { ChatDiffFile, ChatDiffSnapshot } from "#shared/git-diff-types.ts"
+import { cn } from "#client/lib/utils.ts"
+import { DiffExcerptLines } from "#client/app/project/ProjectChanges.tsx"
+import { EXCERPT_LOADING, FILE_CARDS_PER_SESSION, fileChangeKey } from "#client/app/project/projectFileChanges.ts"
+import { useDiffExcerptReads, useDiffExcerptStore } from "#client/app/project/useProjectFileChanges.ts"
+import { useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
+import { CARD_BOX } from "#client/app/ChatPage/detail/cardActions.ts"
+import { WaitingForDecision } from "#client/app/ChatPage/detail/WaitingForDecision.tsx"
 
 const NO_FILES: readonly ChatDiffFile[] = []
 

@@ -22,7 +22,7 @@ import { ContentEditable } from "@lexical/react/LexicalContentEditable"
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin"
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext"
 import { ArrowDown, Bot, Radio } from "lucide-react"
-import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 
 import {
   type AgentProvider,
@@ -34,50 +34,50 @@ import {
   type Subagent,
   normalizeClaudeContextWindow,
   resolveClaudeContextWindowTokens,
-} from "../../../shared/types"
-import { Button } from "../ui/button"
-import { Spinner } from "../ui/spinner"
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog"
-import { Kbd } from "../ui/kbd"
-import { cn } from "../../lib/utils"
-import { useIsStandalone } from "../../hooks/useIsStandalone"
-import { UNSAVED_DRAFT_NOTICE, heldSendsOf, useChatInputStore } from "../../stores/chatInputStore"
+} from "#shared/types.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "#client/components/ui/dialog.tsx"
+import { Kbd } from "#client/components/ui/kbd.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { useIsStandalone } from "#client/hooks/useIsStandalone.ts"
+import { UNSAVED_DRAFT_NOTICE, heldSendsOf, useChatInputStore } from "#client/stores/chatInputStore.ts"
 import {
   ChatTabScopedStore,
   type ComposerAttachment as StoreComposerAttachment,
-} from "../../stores/chatTabScopedStore"
+} from "#client/stores/chatTabScopedStore.ts"
 import {
   NEW_CHAT_COMPOSER_ID,
   type ComposerState,
   useChatPreferencesStore,
   withComposerReasoningEffort,
-} from "../../stores/chatPreferencesStore"
-import { useComposerArrival } from "./ComposerArrival"
-import { useComposerUploads } from "./useComposerUploads"
-import { HeldSends } from "./HeldSends"
-import { CHAT_INPUT_ATTRIBUTE } from "../../app/chatFocusPolicy"
-import { TOUCH_HIT_AREA } from "../../app/ChatPage/detail/cardActions"
-import { TRANSCRIPT_COLUMN_CLASS } from "../../app/ChatPage/transcriptViewport"
-import { toSendOptions } from "../../lib/composerSendOptions"
-import type { HarnessProfile } from "../../../shared/harness-profile"
-import { useComposerState } from "./useComposerState"
-import { ChatPreferenceControls, PROVIDER_ICON_NAME, ProviderLabel, type ModelLock } from "./ChatPreferenceControls"
-import { ContextWindowMeter } from "./ContextWindowMeter"
-import { SessionTokenPill } from "./SessionTokenPill"
-import { ComposerAttachmentStrip } from "./ComposerAttachmentStrip"
-import { FilePreviewSheet } from "../messages/file-preview/FilePreviewSheet"
-import { toPreviewSourceFromAttachment } from "../messages/file-preview/types"
-import { classifyAttachmentPreview } from "../messages/attachmentPreview"
+} from "#client/stores/chatPreferencesStore.ts"
+import { useComposerArrival } from "#client/components/chat-ui/ComposerArrival.tsx"
+import { useComposerUploads } from "#client/components/chat-ui/useComposerUploads.ts"
+import { HeldSends } from "#client/components/chat-ui/HeldSends.tsx"
+import { CHAT_INPUT_ATTRIBUTE } from "#client/app/chatFocusPolicy.ts"
+import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
+import { TRANSCRIPT_COLUMN_CLASS } from "#client/app/ChatPage/transcriptViewport.ts"
+import { toSendOptions } from "#client/lib/composerSendOptions.ts"
+import type { HarnessProfile } from "#shared/harness-profile.ts"
+import { useComposerState } from "#client/components/chat-ui/useComposerState.ts"
+import { ChatPreferenceControls, PROVIDER_ICON_NAME, ProviderLabel, type ModelLock } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
+import { ContextWindowMeter } from "#client/components/chat-ui/ContextWindowMeter.tsx"
+import { SessionTokenPill } from "#client/components/chat-ui/SessionTokenPill.tsx"
+import { ComposerAttachmentStrip } from "#client/components/chat-ui/ComposerAttachmentStrip.tsx"
+import { FilePreviewSheet } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
+import { toPreviewSourceFromAttachment } from "#client/components/messages/file-preview/types.ts"
+import { classifyAttachmentPreview } from "#client/components/messages/attachmentPreview.ts"
 import {
   overrideContextWindowMaxTokens,
   type ContextWindowSnapshot,
   type SessionTotals,
-} from "../../lib/contextWindow"
-import { useAppSettingsStore, selectCustomBeacons, selectCustomModels, selectTextSnippets } from "../../stores/appSettingsStore"
-import { createAgentMentionRegex } from "../../../shared/mention-pattern"
+} from "#client/lib/contextWindow.ts"
+import { useAppSettingsStore, selectCustomBeacons, selectCustomModels, selectTextSnippets } from "#client/stores/appSettingsStore.ts"
+import { createAgentMentionRegex } from "#shared/mention-pattern.ts"
 
-import { buildKannaEditorConfig } from "../lexical/config"
-import { KANNA_COMPOSER_NODES } from "../lexical/nodes"
+import { buildKannaEditorConfig } from "#client/components/lexical/config.ts"
+import { KANNA_COMPOSER_NODES } from "#client/components/lexical/nodes/index.ts"
 import {
   MentionTypeaheadPlugin,
   SlashCommandTypeaheadPlugin,
@@ -87,17 +87,17 @@ import {
   DraftPersistencePlugin,
   SnippetExpandPlugin,
   type SubmitPayload,
-} from "../lexical/plugins"
-import { useInlineUploadsPending } from "../lexical/plugins/inlineUploadPending"
-import { serializeEditorToWire } from "../lexical/serialize/editorToWireString"
-import { log } from "../../../shared/log"
-import { isCommandOutcomeUnknown, toError } from "../../../shared/errors"
-import { beaconMentionChips } from "../../lib/beaconMentionChips"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
-import type { DomPort } from "../../ports/domPort"
-import type { CommandPort } from "../../ports/commandPort"
-import { domAdapter } from "../../adapters/dom.adapter"
-import { useOptionalKannaSocket } from "../../app/KannaSocketProvider"
+} from "#client/components/lexical/plugins/index.ts"
+import { useInlineUploadsPending } from "#client/components/lexical/plugins/inlineUploadPending.ts"
+import { serializeEditorToWire } from "#client/components/lexical/serialize/editorToWireString.ts"
+import { log } from "#shared/log.ts"
+import { isCommandOutcomeUnknown, toError } from "#shared/errors.ts"
+import { beaconMentionChips } from "#client/lib/beaconMentionChips.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { CommandPort } from "#client/ports/commandPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 
 
 export function isStopAffordance(canCancel: boolean, hasTextToSend: boolean): boolean {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { appendFileSync } from "node:fs"
-import { LEAK_PROBE } from "./index"
+import { LEAK_PROBE } from "#e2e/fixture-agent/index.ts"
 
 const asIndex = process.argv.indexOf("--as")
 const command = asIndex === -1 ? "CLAUDE_EXECUTABLE" : (process.argv[asIndex + 1] ?? "unknown")

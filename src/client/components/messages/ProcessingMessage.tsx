@@ -1,9 +1,9 @@
 import { Loader2, X } from "lucide-react"
-import { AnimatedShinyText } from "../ui/animated-shiny-text"
-import { Button } from "../ui/button"
-import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
-import { CARD_BOX, CARD_GHOST_ACTION, TOUCH_HIT_AREA } from "../../app/ChatPage/detail/cardActions"
-import { cn } from "../../lib/utils"
+import { AnimatedShinyText } from "#client/components/ui/animated-shiny-text.tsx"
+import { Button } from "#client/components/ui/button.tsx"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { CARD_BOX, CARD_GHOST_ACTION, TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
+import { cn } from "#client/lib/utils.ts"
 
 const STATUS_LABELS: Record<string, string> = {
   connecting: "Connecting...",

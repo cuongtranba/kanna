@@ -1,5 +1,5 @@
 
-import type { CronField, CronSchedule } from "./types"
+import type { CronField, CronSchedule } from "#shared/cron/types.ts"
 
 const DOW_LABELS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 

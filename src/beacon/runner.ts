@@ -4,10 +4,10 @@ import {
   type BeaconOs,
   type BeaconScopeChange,
   type BeaconUpdateStatus,
-} from "../shared/beacon-protocol"
-import type { BeaconScope } from "../shared/beacon-scope"
-import { errorMessage } from "../shared/errors"
-import type { BeaconActivity } from "./activity"
+} from "#shared/beacon-protocol.ts"
+import type { BeaconScope } from "#shared/beacon-scope.ts"
+import { errorMessage } from "#shared/errors.ts"
+import type { BeaconActivity } from "#beacon/activity.ts"
 import type {
   BeaconFsPort,
   BeaconKeyStore,
@@ -18,9 +18,9 @@ import type {
   BeaconUpdater,
   BeaconUpdateResult,
   BeaconUpdateStep,
-} from "./ports"
-import { decideUpdate, type UpdateDecision, type UpdateFailure, type UpdateTrigger } from "./self-update"
-import { createBeaconSession, type BeaconSession } from "./session"
+} from "#beacon/ports.ts"
+import { decideUpdate, type UpdateDecision, type UpdateFailure, type UpdateTrigger } from "#beacon/self-update.ts"
+import { createBeaconSession, type BeaconSession } from "#beacon/session.ts"
 
 export const MAX_BACKOFF_MS = 30_000
 

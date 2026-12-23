@@ -1,9 +1,9 @@
 import { useMemo } from "react"
-import { sessionIndexOf, sessionsInFilter, type SessionEntry } from "../../lib/sessionIndex"
-import { statusLabel } from "../../lib/statusLabel"
-import { useKannaStateStore } from "../../stores/kannaStateStore"
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTitleRow, DialogTrigger } from "../ui/dialog"
-import { WorkspaceIcon } from "./WorkspaceIcon"
+import { sessionIndexOf, sessionsInFilter, type SessionEntry } from "#client/lib/sessionIndex.ts"
+import { statusLabel } from "#client/lib/statusLabel.ts"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTitleRow, DialogTrigger } from "#client/components/ui/dialog.tsx"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 
 export interface AttentionBellProps {
   readonly className?: string

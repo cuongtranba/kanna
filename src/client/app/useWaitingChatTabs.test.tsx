@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
-import type { KannaStatus, SidebarData } from "../../shared/types"
-import { buildTabId, collectPanes, createDefaultLayout } from "../lib/paneTree"
-import { fixtureChat } from "../lib/testing/workspaceFixture"
-import { usePaneLayoutStore } from "../stores/paneLayoutStore"
-import { useWaitingChatTabs } from "./useWaitingChatTabs"
+import "#client/lib/testing/setupHappyDom.ts"
+import type { KannaStatus, SidebarData } from "#shared/types.ts"
+import { buildTabId, collectPanes, createDefaultLayout } from "#client/lib/paneTree/index.ts"
+import { fixtureChat } from "#client/lib/testing/workspaceFixture.ts"
+import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
+import { useWaitingChatTabs } from "#client/app/useWaitingChatTabs.ts"
 
 let root: Root | null = null
 let container: HTMLElement | null = null

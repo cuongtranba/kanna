@@ -427,6 +427,7 @@ c3-210:
   - src/server/test-helpers/sdk-tool.ts
 c3-211:
   - src/server/codex-dynamic-tool-call.ts
+  - src/server/codex-approval-request.ts
   - src/server/codex-rate-limits.ts
   - src/server/codex-rate-limits.test.ts
   - src/server/codex-app-server-protocol.ts
@@ -893,6 +894,12 @@ c3-241:
   - src/beacon/supervisor.ts
   - src/beacon/supervisor.test.ts
   - scripts/build-beacon.ts
+  - scripts/build-beacon.test.ts
+  - scripts/beacon-host.ts
+  - scripts/verify-beacon-executable.ts
+  - scripts/perf/beacon-bench.ts
+  - scripts/perf/samples.ts
+  - .github/workflows/beacon-build.yml
   - src/beacon/desktop/**/*.ts
   - src/beacon/desktop/**/*.tsx
   - src/beacon/desktop/view/beacon-desktop.css

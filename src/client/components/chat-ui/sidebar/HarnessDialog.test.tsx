@@ -1,8 +1,8 @@
 import { act } from "react"
 import { describe, expect, test } from "vite-plus/test"
-import { renderClientMarkup } from "../../../lib/testing/renderClientMarkup"
-import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS, type HarnessProfile } from "../../../../shared/harness-profile"
-import { HarnessDialog } from "./HarnessDialog"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { FULL_ACCESS_HARNESS, WORKSPACE_HARNESS, type HarnessProfile } from "#shared/harness-profile.ts"
+import { HarnessDialog } from "#client/components/chat-ui/sidebar/HarnessDialog.tsx"
 
 function props(overrides: Partial<Parameters<typeof HarnessDialog>[0]> = {}) {
   return {

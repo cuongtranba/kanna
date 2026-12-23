@@ -1,6 +1,6 @@
-import { createScopedStore } from "../../lib/createScopedStore"
-import type { BoardSyncStatus } from "../../../shared/boards/sync-types"
-import type { SyncDirection } from "../../../shared/boards/types"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import type { BoardSyncStatus } from "#shared/boards/sync-types.ts"
+import type { SyncDirection } from "#shared/boards/types.ts"
 
 export interface BoardSyncPanelState {
   status: BoardSyncStatus | null

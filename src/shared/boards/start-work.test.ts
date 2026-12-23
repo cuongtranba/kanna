@@ -5,8 +5,8 @@ import {
   findAdvanceColumn,
   resolveStartWorkProjectId,
   startWorkLabel,
-} from "./start-work"
-import type { Board, BoardColumn, Card, CardLink, ColumnSemantic } from "./types"
+} from "#shared/boards/start-work.ts"
+import type { Board, BoardColumn, Card, CardLink, ColumnSemantic } from "#shared/boards/types.ts"
 
 function column(id: string, semantic: ColumnSemantic | null = null): BoardColumn {
   return { id, boardId: "board-1", title: id, rank: id, semantic, colorToken: null, wipLimit: null }

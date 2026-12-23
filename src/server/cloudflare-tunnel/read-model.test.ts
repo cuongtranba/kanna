@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { deriveChatTunnels } from "./read-model"
-import type { CloudflareTunnelEvent } from "./events"
+import { deriveChatTunnels } from "#server/cloudflare-tunnel/read-model.ts"
+import type { CloudflareTunnelEvent } from "#server/cloudflare-tunnel/events.ts"
 
 const base = { v: 1 as const, chatId: "c1", tunnelId: "t1" }
 

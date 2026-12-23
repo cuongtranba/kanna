@@ -1,6 +1,6 @@
 import { realpath, stat } from "node:fs/promises"
 import type { Stats } from "node:fs"
-import type { JsonValue } from "../shared/json"
+import type { JsonValue } from "#shared/json.ts"
 import type { BunFile, Server } from "bun"
 
 export type ServerFile = BunFile

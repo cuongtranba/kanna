@@ -8,6 +8,7 @@ type Job = {
   concurrency?: { group?: string; "cancel-in-progress"?: boolean }
   needs?: string | string[]
   permissions?: Record<string, string>
+  with?: Record<string, unknown>
   steps?: Array<{ uses?: string; run?: string; with?: Record<string, unknown>; env?: Record<string, string> }>
 }
 type Workflow = {
@@ -96,27 +97,33 @@ describe("release-please workflow", () => {
     expect(workflow.jobs.publish.concurrency?.["cancel-in-progress"]).not.toBe(true)
   })
 
-  it("builds and uploads the beacon binaries from a job separate from publish", () => {
+  it("uploads the beacon binaries only after every platform built and verified its own", () => {
     const job = workflow.jobs["beacon-binaries"]
-    expect(job).toBeDefined()
-    expect(job.needs).toBe("release-please")
-    expect(job.permissions).toEqual({ contents: "write" })
-    expect(job.if).toBe(workflow.jobs.publish.if)
     expect(workflow.jobs.publish.needs).toBe("release-please")
+    expect(job.permissions).toEqual({ contents: "write" })
 
-    const commands = (job.steps ?? []).map((step) => step.run ?? "")
-    expect(commands.some((run) => run.includes("scripts/build-beacon.ts"))).toBe(true)
-    expect(commands.some((run) => run.includes("gh release upload") && run.includes("--clobber"))).toBe(true)
+    const gate = job.if ?? "true"
+    const after = (event: ReturnType<typeof pushEvent> | ReturnType<typeof dispatchEvent>, result: string) => ({
+      ...event,
+      needs: { "release-please": event.needs["release-please"], "beacon-build": { result } },
+    })
+    expect(Boolean(evaluate(gate, after(pushEvent(true), "success")))).toBe(true)
+    expect(Boolean(evaluate(gate, after(dispatchEvent("v1.32.0"), "success")))).toBe(true)
+    expect(Boolean(evaluate(gate, after(pushEvent(true), "failure")))).toBe(false)
+    expect(Boolean(evaluate(gate, after(pushEvent(false), "skipped")))).toBe(false)
   })
 
-  it("runs the beacon job on the same events as publish and takes its tag from the dispatch or the release", () => {
-    const job = workflow.jobs["beacon-binaries"]
-    const gate = job.if ?? "true"
-    expect(Boolean(evaluate(gate, pushEvent(true)))).toBe(true)
-    expect(Boolean(evaluate(gate, pushEvent(false)))).toBe(false)
-    expect(Boolean(evaluate(gate, dispatchEvent("v1.32.0")))).toBe(true)
+  it("builds the released beacons from the released commit, on the same gate as publish", () => {
+    const job = workflow.jobs["beacon-build"]
+    expect(job.if).toBe(workflow.jobs.publish.if)
+    const ref = String(job.with?.ref ?? "")
+    expect(evaluate(ref, dispatchEvent("v1.32.0"))).toBe("v1.32.0")
+    expect(evaluate(ref, pushEvent(true))).toBe("deadbeef")
+  })
 
-    const upload = job.steps?.find((step) => step.run?.includes("gh release upload"))
+  it("takes the upload tag from the dispatch or the release", () => {
+    const upload = workflow.jobs["beacon-binaries"].steps?.find((step) => step.run?.includes("gh release upload"))
+    expect(upload?.run).toContain("--clobber")
     const tag = String(upload?.env?.TAG ?? "")
     expect(evaluate(tag, dispatchEvent("v1.32.0"))).toBe("v1.32.0")
     const released = { ...pushEvent(true), needs: { "release-please": { outputs: { tag_name: "v1.60.0" } } } }

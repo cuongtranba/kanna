@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { mkdtempSync, rmSync, statSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { verifyBeaconSignature } from "../server/beacon-crypto"
-import { createKeyStore, eraseKeyStore } from "./key-store.adapter"
+import { verifyBeaconSignature } from "#server/beacon-crypto.ts"
+import { createKeyStore, eraseKeyStore } from "#beacon/key-store.adapter.ts"
 
 let dir = ""
 

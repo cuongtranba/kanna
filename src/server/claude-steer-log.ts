@@ -1,5 +1,5 @@
-import type { JsonObject } from "../shared/json"
-import { log } from "../shared/log"
+import type { JsonObject } from "#shared/json.ts"
+import { log } from "#shared/log.ts"
 
 
 export interface SendToStartingProfile {

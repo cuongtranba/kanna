@@ -1,5 +1,5 @@
-import type { WebhookSummary } from "../../shared/webhooks/types"
-import type { WebhookSecretReveal } from "../stores/webhooksStore"
+import type { WebhookSummary } from "#shared/webhooks/types.ts"
+import type { WebhookSecretReveal } from "#client/stores/webhooksStore.ts"
 
 interface CreatedWebhook {
   hook: Pick<WebhookSummary, "id" | "name">

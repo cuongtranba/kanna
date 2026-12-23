@@ -1,4 +1,4 @@
-import { cn } from "../../lib/utils"
+import { cn } from "#client/lib/utils.ts"
 
 const WORKSPACE_ICON_PATHS = {
   panel: "M3 4h18v16H3zM9 4v16",

@@ -1,8 +1,8 @@
-import "../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test } from "vite-plus/test"
-import { renderForLoopCheck } from "../../lib/testing/renderForLoopCheck"
-import type { HydratedPreviewFileToolCall } from "../../../shared/types"
-import { PreviewFileMessage } from "./PreviewFileMessage"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import type { HydratedPreviewFileToolCall } from "#shared/types.ts"
+import { PreviewFileMessage } from "#client/components/messages/PreviewFileMessage.tsx"
 
 const MSG: HydratedPreviewFileToolCall = {
   id: "msg-loop-1",

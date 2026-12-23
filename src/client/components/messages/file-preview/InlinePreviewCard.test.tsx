@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { InlinePreviewCard } from "./InlinePreviewCard"
-import type { PreviewSource } from "./types"
+import { InlinePreviewCard } from "#client/components/messages/file-preview/InlinePreviewCard.tsx"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 const mk = (mime: string, name: string): PreviewSource => ({
   id: name, contentUrl: `/u/${  name}`, displayName: name, fileName: name,

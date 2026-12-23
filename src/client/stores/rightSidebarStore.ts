@@ -1,9 +1,9 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import { isJsonObject, type JsonObject, type JsonValue } from "../../shared/json"
-import { asJsonValue } from "../lib/asJsonValue"
-import { omitProjectOwned } from "../lib/checkoutOwner"
-import { omitKey, reconcileFlags } from "../lib/recordOps"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { asJsonValue } from "#client/lib/asJsonValue.ts"
+import { omitProjectOwned } from "#client/lib/checkoutOwner.ts"
+import { omitKey, reconcileFlags } from "#client/lib/recordOps.ts"
 
 export interface ProjectRightSidebarVisibilityState {
   isVisible: boolean

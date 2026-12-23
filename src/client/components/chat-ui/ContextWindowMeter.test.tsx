@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import type { ContextWindowSnapshot } from "../../lib/contextWindow"
-import { ContextWindowMeter } from "./ContextWindowMeter"
+import type { ContextWindowSnapshot } from "#client/lib/contextWindow.ts"
+import { ContextWindowMeter } from "#client/components/chat-ui/ContextWindowMeter.tsx"
 
 function snapshot(partial: Partial<ContextWindowSnapshot>): ContextWindowSnapshot {
   return {

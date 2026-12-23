@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { AuthErrorDetection } from "./auto-continue/auth-error-detector"
-import type { LimitDetection } from "./auto-continue/limit-detector"
-import { settleFailedTurn, type FailureSettlement } from "./claude-turn-failure"
-import { ClaudeSessionState } from "./claude-session-state"
+import type { AuthErrorDetection } from "#server/auto-continue/auth-error-detector.ts"
+import type { LimitDetection } from "#server/auto-continue/limit-detector.ts"
+import { settleFailedTurn, type FailureSettlement } from "#server/claude-turn-failure.ts"
+import { ClaudeSessionState } from "#server/claude-session-state.ts"
 
 const LIMIT: LimitDetection = { chatId: "chat-1", resetAt: 1, tz: "system", raw: null }
 const AUTH: AuthErrorDetection = { chatId: "chat-1", reason: "401", raw: "401" }

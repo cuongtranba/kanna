@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createWebhookEgress, publicEgressPolicy } from "./webhook-egress.adapter"
+import { createWebhookEgress, publicEgressPolicy } from "#server/remote-mcp/webhook-egress.adapter.ts"
 
 const NON_PUBLIC_ADDRESSES = [
   "127.0.0.1",

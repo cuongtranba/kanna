@@ -1,6 +1,6 @@
 import { type ReactNode, memo } from "react"
 import { AnimatePresence, motion } from "motion/react"
-import { MOTION_DURATION, MOTION_EASE_CSS, staggerDelay } from "../../lib/motion"
+import { MOTION_DURATION, MOTION_EASE_CSS, staggerDelay } from "#client/lib/motion/index.ts"
 
 
 const ARRIVING: [number, number, number, number] = [0.22, 0.61, 0.36, 1]

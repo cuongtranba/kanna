@@ -1,8 +1,8 @@
 import { expect, test } from "vite-plus/test"
 import path from "node:path"
-import { EventStore } from "./event-store"
-import { ALL_LOGS, storeLayoutFor } from "./event-logs"
-import { InMemoryStorageBackend } from "./storage/in-memory-storage"
+import { EventStore } from "#server/event-store.ts"
+import { ALL_LOGS, storeLayoutFor } from "#server/event-logs.ts"
+import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
 
 const DATA_DIR = "/virtual-project-delete"
 const PROJECT_PATH = "/tmp/secret-client-project"

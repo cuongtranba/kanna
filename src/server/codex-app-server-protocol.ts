@@ -1,7 +1,7 @@
 
-import type { CodexReasoningEffort, ServiceTier } from "../shared/types"
-import type { CodexErrorInfo } from "../shared/codex-error-classification"
-import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "../shared/json"
+import type { CodexReasoningEffort, ServiceTier } from "#shared/types.ts"
+import type { CodexErrorInfo } from "#shared/codex-error-classification.ts"
+import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "#shared/json.ts"
 
 export type CodexRequestId = string | number
 
@@ -50,6 +50,7 @@ export interface ThreadPolicyParams {
   sandbox?: CodexSandboxMode | null
   persistExtendedHistory: boolean
   config?: JsonObject | null
+  developerInstructions?: string | null
 }
 
 export interface DynamicToolSpec {
@@ -62,7 +63,6 @@ export interface DynamicToolSpec {
 
 export interface ThreadStartParams extends ThreadPolicyParams {
   experimentalRawEvents: boolean
-  developerInstructions?: string | null
   dynamicTools?: readonly DynamicToolSpec[]
 }
 
@@ -319,11 +319,62 @@ export interface FileChangeRequestApprovalRequest {
   params: FileChangeRequestApprovalParams
 }
 
+export interface McpServerElicitationRequestParams {
+  threadId: string
+  turnId?: string | null
+  serverName: string
+  mode?: string
+  message?: string
+  _meta?: JsonValue
+}
+
+export type McpServerElicitationAction = "accept" | "decline" | "cancel"
+
+export type McpServerElicitationRequestResponse = {
+  action: McpServerElicitationAction
+  content: JsonValue
+  _meta: JsonValue
+}
+
+export interface McpServerElicitationRequest {
+  id: CodexRequestId
+  method: "mcpServer/elicitation/request"
+  params: McpServerElicitationRequestParams
+}
+
+export interface PermissionsRequestApprovalParams {
+  threadId: string
+  turnId: string
+  itemId: string
+  reason?: string | null
+}
+
+export type PermissionsRequestApprovalResponse = {
+  permissions: JsonObject
+  scope: "turn" | "session"
+}
+
+export interface PermissionsRequestApprovalRequest {
+  id: CodexRequestId
+  method: "item/permissions/requestApproval"
+  params: PermissionsRequestApprovalParams
+}
+
+export type ApprovalServerRequest =
+  | CommandExecutionRequestApprovalRequest
+  | FileChangeRequestApprovalRequest
+  | McpServerElicitationRequest
+  | PermissionsRequestApprovalRequest
+
 export type ServerRequest =
   | ToolRequestUserInputRequest
   | DynamicToolCallRequest
-  | CommandExecutionRequestApprovalRequest
-  | FileChangeRequestApprovalRequest
+  | ApprovalServerRequest
+
+export interface JsonRpcRequest {
+  id: CodexRequestId
+  method: string
+}
 
 export interface UserMessageItem {
   type: "userMessage"
@@ -531,6 +582,13 @@ export function isServerRequest(value: JsonValue): value is JsonValue & ServerRe
     || value.method === "item/tool/call"
     || value.method === "item/commandExecution/requestApproval"
     || value.method === "item/fileChange/requestApproval"
+    || value.method === "mcpServer/elicitation/request"
+    || value.method === "item/permissions/requestApproval"
+}
+
+export function isJsonRpcRequest(value: JsonValue): value is JsonValue & JsonRpcRequest {
+  if (!isJsonObject(value)) return false
+  return typeof value.method === "string" && (typeof value.id === "string" || typeof value.id === "number")
 }
 
 export function isServerNotification(value: JsonValue): value is JsonValue & ServerNotification {

@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server"
 import { SdkError, SdkErrorCode, type McpSubscription } from "@modelcontextprotocol/client"
 import { z } from "zod"
-import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "../../shared/json"
-import type { McpServerConfig } from "../../shared/mcp-types"
+import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
 import {
   createMcpSourceConnector,
   isLegacyProtocolError,
@@ -11,8 +11,8 @@ import {
   resourceContentsValue,
   toolResultValue,
   type McpListenClient,
-} from "./mcp-source-client.adapter"
-import { McpToolRejectedError, type McpSourceCloseReason, type McpSourceConnection } from "./mcp-source-runner"
+} from "#server/mcp-sources/mcp-source-client.adapter.ts"
+import { McpToolRejectedError, type McpSourceCloseReason, type McpSourceConnection } from "#server/mcp-sources/mcp-source-runner.ts"
 
 const stoppers: (() => void)[] = []
 

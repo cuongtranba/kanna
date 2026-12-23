@@ -1,6 +1,6 @@
-import type { CommandPort } from "../../ports/commandPort"
+import type { CommandPort } from "#client/ports/commandPort.ts"
 import { createContext, useContext, type ReactNode } from "react"
-import type { ChatHistoryPage } from "../../../shared/types"
+import type { ChatHistoryPage } from "#shared/types.ts"
 
 export type GetSubagentRunEntries = (chatId: string, runId: string, beforeCursor?: string) => Promise<ChatHistoryPage>
 

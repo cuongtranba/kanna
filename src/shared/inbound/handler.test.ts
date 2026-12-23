@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { decodeInboundModelChoice, encodeInboundModelChoice } from "./handler"
+import { decodeInboundModelChoice, encodeInboundModelChoice } from "#shared/inbound/handler.ts"
 
 test("a custom endpoint model id with a colon survives the encode and decode round trip", () => {
   const value = encodeInboundModelChoice("custom", "myendpoint/qwen3:32b")

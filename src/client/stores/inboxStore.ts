@@ -1,7 +1,7 @@
 import { create } from "zustand"
-import type { InboxActivityItem, InboxDraft, InboxFilter, InboxSnapshot, InboxThread } from "../../shared/inbox/types"
-import { EMPTY_FILTER, type InboxQuickFilter, type InboxTabId } from "../lib/inboxFilter"
-import { omitKeyOrEmpty } from "../lib/recordOps"
+import type { InboxActivityItem, InboxDraft, InboxFilter, InboxSnapshot, InboxThread } from "#shared/inbox/types.ts"
+import { EMPTY_FILTER, type InboxQuickFilter, type InboxTabId } from "#client/lib/inboxFilter.ts"
+import { omitKeyOrEmpty } from "#client/lib/recordOps.ts"
 
 const EMPTY_THREADS: readonly InboxThread[] = []
 const EMPTY_ITEMS: readonly InboxActivityItem[] = []

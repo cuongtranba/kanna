@@ -1,15 +1,15 @@
-import { toError } from "../../shared/errors"
-import { HTTP_ROUTES, buildRoutePath } from "../../shared/http-routes"
-import type { CommandPort } from "../ports/commandPort"
-import type { PluginFooterPanel } from "../app/PluginsFooterSection"
+import { toError } from "#shared/errors.ts"
+import { HTTP_ROUTES, buildRoutePath } from "#shared/http-routes.ts"
+import type { CommandPort } from "#client/ports/commandPort.ts"
+import type { PluginFooterPanel } from "#client/app/PluginsFooterSection.tsx"
 import {
   createPluginContext,
   createPluginContributionRegistry,
   type PluginCommandCenterItem,
   type PluginSidebarItem,
-} from "./contributionRegistry"
-import { evaluatePluginModuleFromUrl, type PluginModule } from "./evaluatePlugin"
-import { createPluginHostRegistry } from "./hostModuleRegistry"
+} from "#client/plugins/contributionRegistry.ts"
+import { evaluatePluginModuleFromUrl, type PluginModule } from "#client/plugins/evaluatePlugin.ts"
+import { createPluginHostRegistry } from "#client/plugins/hostModuleRegistry.ts"
 
 export interface PluginListEntry {
   readonly id: string

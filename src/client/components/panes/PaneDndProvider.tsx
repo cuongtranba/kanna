@@ -10,10 +10,10 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core"
 import { type ReactNode, useCallback } from "react"
-import type { SplitPosition } from "../../lib/paneTree"
-import { usePaneDragStore } from "../../stores/paneDragStore"
-import { parsePaneDndId } from "./paneDndIds"
-import { resolvePaneDropIntent } from "./paneDropGeometry"
+import type { SplitPosition } from "#client/lib/paneTree/index.ts"
+import { usePaneDragStore } from "#client/stores/paneDragStore.ts"
+import { parsePaneDndId } from "#client/components/panes/paneDndIds.ts"
+import { resolvePaneDropIntent } from "#client/components/panes/paneDropGeometry.ts"
 
 
 export interface PaneDndProviderProps {

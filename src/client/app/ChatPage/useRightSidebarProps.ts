@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, type ComponentProps } from "react"
-import { useChatPageStore } from "../../stores/chatPageStore"
+import { useChatPageStore } from "#client/stores/chatPageStore.ts"
 import type {
   BranchActionFailure,
   BranchActionSuccess,
@@ -12,22 +12,22 @@ import type {
   GitHubRepoAvailabilityResult,
   GitRepoVisibility,
   GitSyncAction,
-} from "../../../shared/types"
-import { useAppDialog } from "../../components/ui/app-dialog"
-import type { KannaState } from "../useKannaState"
-import { RightSidebar, type DiffFileActions } from "../../components/chat-ui/RightSidebar"
-import { getIgnoreFolderEntryFromDiffPath, resolveDiffFilePath, serializeBranchSelection } from "./gitSidebarPaths"
-import type { DomPort } from "../../ports/domPort"
-import type { TimerPort } from "../../ports/timerPort"
-import { domAdapter } from "../../adapters/dom.adapter"
-import { runDetached } from "../../lib/runDetached"
-import { errorMessage } from "../../../shared/errors"
-import { timerAdapter } from "../../adapters/timer.adapter"
-import { checkoutPlace, describeCheckout } from "../../lib/checkoutOwner"
-import { useKannaStateStore } from "../../stores/kannaStateStore"
-import { useRightSidebarUiStore } from "../../stores/rightSidebarUiStore"
-import { useOwnerScope } from "./useOwnerScope"
-import { allProjectGroups } from "../../../shared/sidebar-data"
+} from "#shared/types.ts"
+import { useAppDialog } from "#client/components/ui/app-dialog.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { RightSidebar, type DiffFileActions } from "#client/components/chat-ui/RightSidebar.tsx"
+import { getIgnoreFolderEntryFromDiffPath, resolveDiffFilePath, serializeBranchSelection } from "#client/app/ChatPage/gitSidebarPaths.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
+import { errorMessage } from "#shared/errors.ts"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
+import { checkoutPlace, describeCheckout } from "#client/lib/checkoutOwner.ts"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { useRightSidebarUiStore } from "#client/stores/rightSidebarUiStore.ts"
+import { useOwnerScope } from "#client/app/ChatPage/useOwnerScope.ts"
+import { allProjectGroups } from "#shared/sidebar-data.ts"
 
 type GitActionFailure = BranchActionFailure & { localCommitCreated?: boolean }
 type GitActionResult = BranchActionSuccess | GitActionFailure

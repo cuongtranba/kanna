@@ -15,9 +15,9 @@ import type {
   RemoteSourceRef,
   SyncBinding,
   SyncConflict,
-} from "../shared/boards/types"
-import type { RepoBoardOwner } from "../shared/boards/sync-types"
-import { sourceRefLabel } from "../shared/boards/repo-slug"
+} from "#shared/boards/types.ts"
+import type { RepoBoardOwner } from "#shared/boards/sync-types.ts"
+import { sourceRefLabel } from "#shared/boards/repo-slug.ts"
 import {
   BLOCKED_BY,
   blockerIdsOf,
@@ -25,8 +25,8 @@ import {
   describeBlockedByCycle,
   findBlockerCycle,
   resolveBlockers,
-} from "../shared/boards/dependencies"
-import { findDoneColumn } from "../shared/boards/types"
+} from "#shared/boards/dependencies.ts"
+import { findDoneColumn } from "#shared/boards/types.ts"
 import {
   BoardStoreError,
   type BoardOwnerRef,
@@ -43,7 +43,7 @@ import {
   type UpdateCardPatch,
   type UpdateColumnPatch,
   type UpsertBindingInput,
-} from "./board-store"
+} from "#server/board-store.ts"
 
 export const DEFAULT_BOARD_PAGE_SIZE = 30
 

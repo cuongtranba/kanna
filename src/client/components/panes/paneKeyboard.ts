@@ -1,6 +1,6 @@
-import type { KeybindingAction, KeybindingsSnapshot } from "../../../shared/app-settings-types"
-import { resolveBoundCommand } from "../../lib/keybindings"
-import type { PaneDirection, SplitPosition } from "../../lib/paneTree"
+import type { KeybindingAction, KeybindingsSnapshot } from "#shared/app-settings-types.ts"
+import { resolveBoundCommand } from "#client/lib/keybindings.ts"
+import type { PaneDirection, SplitPosition } from "#client/lib/paneTree/index.ts"
 
 
 export type PaneCommand =

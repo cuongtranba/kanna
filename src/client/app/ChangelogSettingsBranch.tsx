@@ -1,9 +1,9 @@
 import { useCallback } from "react"
-import { APP_VERSION } from "../../shared/branding"
-import type { FetchReleases } from "../lib/changelog"
-import { ChangelogSection } from "./ChangelogSection"
-import type { KannaState } from "./useKannaState"
-import { useChangelog } from "./useChangelog"
+import { APP_VERSION } from "#shared/branding.ts"
+import type { FetchReleases } from "#client/lib/changelog.ts"
+import { ChangelogSection } from "#client/app/ChangelogSection.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { useChangelog } from "#client/app/useChangelog.ts"
 
 export function ChangelogSettingsBranch({ state }: { state: KannaState }) {
   const { socket } = state

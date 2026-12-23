@@ -1,8 +1,8 @@
 
-import type { AppSettingsPatch } from "../../shared/types"
-import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "../../shared/json"
-import { isClaudeContextWindow, isClaudeReasoningEffort, isCodexReasoningEffort, type ClaudeModelOptions, type CodexModelOptions, type ProviderPreference } from "../../shared/provider-model-types"
-import type { StoragePort } from "../ports/storagePort"
+import type { AppSettingsPatch } from "#shared/types.ts"
+import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { isClaudeContextWindow, isClaudeReasoningEffort, isCodexReasoningEffort, type ClaudeModelOptions, type CodexModelOptions, type ProviderPreference } from "#shared/provider-model-types.ts"
+import type { StoragePort } from "#client/ports/storagePort.ts"
 
 export function readPersistedZustandState(key: string, storage: StoragePort): JsonObject | null {
   const raw = storage.getItem(key)

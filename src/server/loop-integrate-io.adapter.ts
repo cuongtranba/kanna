@@ -1,4 +1,4 @@
-import { tryRunGit } from "./git-runner.adapter"
+import { tryRunGit } from "#server/git-runner.adapter.ts"
 
 export interface MergeOutcome {
   ok: boolean

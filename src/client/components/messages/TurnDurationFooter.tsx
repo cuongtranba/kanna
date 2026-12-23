@@ -1,4 +1,4 @@
-import { RuledLabel } from "./shared"
+import { RuledLabel } from "#client/components/messages/shared.tsx"
 
 function formatTurnDuration(ms: number): string {
   if (ms < 1000) return `${ms}ms`

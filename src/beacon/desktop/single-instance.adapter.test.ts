@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "vite-plus/test"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { listenAsPrimaryInstance, notifyRunningInstance, type InstanceMessage } from "./single-instance.adapter"
+import { listenAsPrimaryInstance, notifyRunningInstance, type InstanceMessage } from "#beacon/desktop/single-instance.adapter.ts"
 
 let dir = ""
 

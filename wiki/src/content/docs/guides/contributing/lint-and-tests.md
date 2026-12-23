@@ -31,9 +31,9 @@ CI runs these in order, and each covers something the others do not:
 | Command | Catches |
 | --- | --- |
 | `bun run lint` | Oxlint through `vp lint --deny-warnings`: the side-effect seal and the design gate, plus TypeScript diagnostics |
-| `bun run lint:usestate` | ast-grep: the React #185 rules and inline tint pairings |
+| `bun run lint:usestate` | ast-grep: the React #185 rules, inline tint pairings, and any relative `./` or `../` import (imports use the `#shared/x.ts`-style aliases in `package.json` `imports`) |
 | `bun run lint:comments` | The no-code-comments rule across `src/`, `scripts/`, `e2e/` |
-| `bun run lint:flex-overflow` | A non-wrapping flex row in `src/client` whose data text neither truncates, breaks nor holds beside a `shrink-0` sibling, so it overlaps when narrow |
+| `bun run lint:flex-overflow` | A non-wrapping flex row in `src/client` whose data text neither truncates, breaks nor holds beside a `shrink-0` sibling, so it overlaps when narrow, or text that breaks anywhere beside a `whitespace-nowrap` phrase, which squeezes it to one letter per line |
 | `bun run check:arch` | The architecture budget ratchet |
 | `bun run lint:limits` | Proves the complexity ceilings are still *tight* |
 | `bun run typecheck` | tsgolint through `vp check --no-lint`, over the whole `tsconfig.json` program |

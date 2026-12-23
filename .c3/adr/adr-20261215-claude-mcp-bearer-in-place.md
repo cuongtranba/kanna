@@ -1,6 +1,6 @@
 ---
 id: adr-20261215-claude-mcp-bearer-in-place
-c3-seal: 81507622bc8a8ebd27328ef10fcda6feabf4f58d0b5a5cae94e04cd1297d8ffd
+c3-seal: 34079f1be5131a154a68725ab993e00626aac084f745c4085afd04eaa36b56dd
 title: claude-mcp-bearer-in-place
 type: adr
 goal: Keep a live Claude session's OAuth bearers for custom MCP servers fresh in place with the SDK's `Query.setMcpServers`, instead of treating an expired bearer as a respawn trigger, so an idle chat is not torn down and cold-started every token lifetime and a chat holding a background task or workflow stops sending an expired header that makes every call to that MCP server fail with 401.
@@ -18,7 +18,7 @@ Keep a live Claude session's OAuth bearers for custom MCP servers fresh in place
 
 ## Decision
 
-`ClaudeSessionHandle` gains an optional `setMcpBearers(oauthBearers)`. The handle that startClaudeSession returns builds the `kanna` SDK server once and keeps it, and one function builds the session's whole MCP set from it plus `buildUserMcpServers(customMcpServers, bearers)`; the start options and `setMcpBearers` both use it, so the set has one owner. `setMcpBearers` sends that set to `q.setMcpServers` and rejects when Claude Code reports an error for any server. The SDK keeps an already-registered in-process server of the same name, so `mcp__kanna__*` stays connected. In the spawner, `mcpBearersStale` gives way to `mcpBearersExpired` and `keepMcpBearersFresh`: after expiry a reused session rebuilds the bearers and calls `setMcpBearers`, then moves `mcpBearersUsableUntil` forward. When the handle has no setter, or the call rejects, the old behaviour stands: an idle session respawns, and a session holding work keeps the header and the next turn tries again. The reason is logged. Rejected: refreshing earlier or shortening the respawn window, which still kills background work; `reconnectMcpServer(name)`, which reconnects with the config the process already holds, so the header stays stale.
+`ClaudeSessionHandle` gains an optional `setMcpBearers(oauthBearers)`. The handle that startClaudeSession returns builds the `kanna` SDK server once and keeps it, and one function builds the session's whole MCP set from it plus `buildUserMcpServers(customMcpServers, bearers)`; the start options and `setMcpBearers` both use it, so the set has one owner. `setMcpBearers` sends that set to `q.setMcpServers` and rejects only when Claude Code reports an error for a server that call gave a bearer: a custom server whose id is in the bearer map, matched by name, because `buildUserMcpServers` keys its entries by name. An error for any other server is logged at warn level and ignored, since Claude Code reports every server of the `mcpServers` option as added on a session's first `setMcpServers`, so one server that cannot start (a missing stdio binary, a remote server that is down) would otherwise fail every refresh and respawn an idle chat at each expiry, and a respawn cannot repair it. The SDK keeps an already-registered in-process server of the same name, so `mcp__kanna__*` stays connected. In the spawner, `mcpBearersStale` gives way to `mcpBearersExpired` and `keepMcpBearersFresh`: after expiry a reused session rebuilds the bearers and calls `setMcpBearers`, then moves `mcpBearersUsableUntil` forward. When the handle has no setter, or the call rejects, the old behaviour stands: an idle session respawns, and a session holding work keeps the header and the next turn tries again. The reason is logged. Rejected: refreshing earlier or shortening the respawn window, which still kills background work; `reconnectMcpServer(name)`, which reconnects with the config the process already holds, so the header stays stale.
 
 ## Affected Topology
 
@@ -32,7 +32,7 @@ Keep a live Claude session's OAuth bearers for custom MCP servers fresh in place
 
 | Area | Detail | Evidence |
 | --- | --- | --- |
-| Session handle | The kanna SDK server is built once; one function builds the MCP set for start and for setMcpBearers; setMcpBearers rejects on any reported server error | src/server/claude-session-start.ts, src/server/harness-types.ts, src/server/claude-sdk-queue.ts |
+| Session handle | The kanna SDK server is built once; one function builds the MCP set for start and for setMcpBearers; setMcpBearers rejects only on an error reported for a bearer-carrying server, and logs the rest | src/server/claude-session-start.ts, src/server/harness-types.ts, src/server/claude-sdk-queue.ts |
 | Spawner | mcpBearersStale removed from the respawn condition; keepMcpBearersFresh refreshes in place and falls back to respawn when idle | src/server/claude-session-spawner.ts, src/server/claude-session-state.ts |
 | Skill | kanna-mcp states the in-place refresh and its fallback | .claude/skills/kanna-mcp/SKILL.md |
 
@@ -41,7 +41,7 @@ Keep a live Claude session's OAuth bearers for custom MCP servers fresh in place
 | Surface | Behavior | Evidence |
 | --- | --- | --- |
 | claude-session-spawner.test.ts | an expired bearer is refreshed in place without closing or starting a session, idle or holding work, and moves usableUntil forward; a rejected or missing setter respawns an idle session and keeps a busy one; usable bearers are left alone | bun run test src/server/claude-session-spawner.test.ts |
-| claude-session-start.test.ts | setMcpBearers sends the started kanna instance and the new bearer header, and rejects on a reported server error | bun run test src/server/claude-session-start.test.ts |
+| claude-session-start.test.ts | setMcpBearers sends the started kanna instance and the new bearer header, rejects on an error for the server it gave a bearer, and resolves when the only error names a server without one | bun run test src/server/claude-session-start.test.ts |
 
 ## Verification
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { normalizeTelemetrySettings, TELEMETRY_DEFAULTS } from "./telemetry"
+import { normalizeTelemetrySettings, TELEMETRY_DEFAULTS } from "#shared/settings/telemetry.ts"
 
 describe("normalizeTelemetrySettings", () => {
   test("returns defaults when value is undefined", () => {

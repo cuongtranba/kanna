@@ -1,6 +1,6 @@
 import { FolderOpen } from "lucide-react"
-import type { EditorPreset } from "../../shared/protocol"
-import { getEditorPresetLabel } from "../stores/terminalPreferencesStore"
+import type { EditorPreset } from "#shared/protocol.ts"
+import { getEditorPresetLabel } from "#client/stores/terminalPreferencesStore.ts"
 
 const LISTED_EDITOR_PRESETS: readonly EditorPreset[] = ["cursor", "xcode", "windsurf", "custom"]
 

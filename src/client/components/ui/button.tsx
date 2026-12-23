@@ -1,7 +1,7 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "../../lib/utils"
-import { Spinner } from "./spinner"
+import { cn } from "#client/lib/utils.ts"
+import { Spinner } from "#client/components/ui/spinner.tsx"
 
 const buttonVariants = cva(
   "touch-manipulation inline-flex items-center justify-center gap-[9px] whitespace-nowrap cursor-pointer rounded-[9px] text-sm transition-[colors,transform] duration-150 active:scale-[0.955] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-brand disabled:pointer-events-none disabled:active:scale-100",

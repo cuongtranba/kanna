@@ -1,7 +1,7 @@
-import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "./json"
-import type { BeaconScope } from "./beacon-scope"
-import { SHA256_HEX, TRANSFER_PROTOCOL } from "./beacon-transfer"
-import { oneOf } from "./vocab"
+import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
+import type { BeaconScope } from "#shared/beacon-scope.ts"
+import { SHA256_HEX, TRANSFER_PROTOCOL } from "#shared/beacon-transfer.ts"
+import { oneOf } from "#shared/vocab.ts"
 
 export const BEACON_SOCKET_ROUTE = "/beacon"
 export const UPDATE_PROTOCOL = TRANSFER_PROTOCOL + 1

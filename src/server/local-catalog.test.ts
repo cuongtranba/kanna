@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { RawCatalogEntry } from "./local-catalog-io.adapter"
-import type { LocalCatalogScanner } from "./local-catalog"
-import { LocalCatalogService, catalogRootDirs, reduceCatalog } from "./local-catalog"
+import type { RawCatalogEntry } from "#server/local-catalog-io.adapter.ts"
+import type { LocalCatalogScanner } from "#server/local-catalog.ts"
+import { LocalCatalogService, catalogRootDirs, reduceCatalog } from "#server/local-catalog.ts"
 
 function raw(partial: Partial<RawCatalogEntry> & Pick<RawCatalogEntry, "name" | "kind" | "scope">): RawCatalogEntry {
   return {

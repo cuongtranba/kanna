@@ -2,8 +2,8 @@ import { describe, expect, test } from "vite-plus/test"
 import {
   DEFAULT_KEYBINDINGS,
   type KeybindingsSnapshot,
-} from "../../../shared/app-settings-types"
-import { isTypingTarget, resolvePaneCommand } from "./paneKeyboard"
+} from "#shared/app-settings-types.ts"
+import { isTypingTarget, resolvePaneCommand } from "#client/components/panes/paneKeyboard.ts"
 
 const KEYBINDINGS: KeybindingsSnapshot = {
   bindings: { ...DEFAULT_KEYBINDINGS },

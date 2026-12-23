@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef } from "react"
-import { stackPath } from "../../lib/paneTree"
-import { Dialog, DialogContent, DialogTitle, DialogTitleRow } from "../ui/dialog"
-import { Input } from "../ui/input"
-import { useKannaStateStore } from "../../stores/kannaStateStore"
-import { useQuickSwitcherStore, type QuickSwitcherStep } from "../../stores/quickSwitcherStore"
-import { useComposerFocusStore } from "../../stores/composerFocusStore"
-import { useNow } from "../../hooks/useNow"
-import { sessionIndexOf } from "../../lib/sessionIndex"
+import { stackPath } from "#client/lib/paneTree/index.ts"
+import { Dialog, DialogContent, DialogTitle, DialogTitleRow } from "#client/components/ui/dialog.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { useQuickSwitcherStore, type QuickSwitcherStep } from "#client/stores/quickSwitcherStore.ts"
+import { useComposerFocusStore } from "#client/stores/composerFocusStore.ts"
+import { useNow } from "#client/hooks/useNow.ts"
+import { sessionIndexOf } from "#client/lib/sessionIndex.ts"
 import {
   buildSwitcherResults,
   filterSessions,
@@ -20,7 +20,7 @@ import {
   type QuickSwitcherResult,
   type QuickSwitcherSession,
   type QuickSwitcherStack,
-} from "../../lib/quickSwitcher"
+} from "#client/lib/quickSwitcher.ts"
 import {
   ArchivedScopeToggle,
   FooterHints,
@@ -30,10 +30,10 @@ import {
   SessionOption,
   resultOptionId,
   sessionOptionId,
-} from "./QuickSwitcherOptions"
-import type { DomPort } from "../../ports/domPort"
-import { domAdapter } from "../../adapters/dom.adapter"
-import type { KeybindingsSnapshot, LocalProjectSummary } from "../../../shared/types"
+} from "#client/components/quick-switcher/QuickSwitcherOptions.tsx"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import type { KeybindingsSnapshot, LocalProjectSummary } from "#shared/types.ts"
 
 const LIST_ID = "quick-switcher-list"
 const NEW_CHAT_ROW = "new-chat"

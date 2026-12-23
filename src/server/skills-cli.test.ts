@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { assertSafeSkillId, assertSafeSkillSource, getGlobalSkillLockPath } from "./skills-cli"
+import { assertSafeSkillId, assertSafeSkillSource, getGlobalSkillLockPath } from "#server/skills-cli.ts"
 
 describe("skills-cli", () => {
   describe("assertSafeSkillSource", () => {

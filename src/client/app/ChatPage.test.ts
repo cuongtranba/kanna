@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { CHAT_PAGE_LAYOUT_ROOT_CLASS } from "./ChatPage"
+import { CHAT_PAGE_LAYOUT_ROOT_CLASS } from "#client/app/ChatPage/index.tsx"
 
 describe("CHAT_PAGE_LAYOUT_ROOT_CLASS", () => {
   const classes = CHAT_PAGE_LAYOUT_ROOT_CLASS.split(/\s+/)

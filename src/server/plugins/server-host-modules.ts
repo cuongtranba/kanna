@@ -1,5 +1,5 @@
 import * as zod from "zod"
-import { defineRpc } from "./plugin-rpc-protocol"
+import { defineRpc } from "#server/plugins/plugin-rpc-protocol.ts"
 
 export const SERVER_HOST_MODULE_TABLE: Readonly<Record<string, () => object>> = {
   "@kanna/plugin/server": () => ({ defineRpc }),

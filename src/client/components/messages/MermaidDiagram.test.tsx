@@ -1,9 +1,9 @@
-import "../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test, afterEach, vi } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { renderForLoopCheck } from "../../lib/testing/renderForLoopCheck"
-import { makeFakeDomPort } from "../../adapters/testing/makeFakePorts"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
 
 let lastInitTheme: string | null = null
 let themeValue: "light" | "dark" = "light"
@@ -21,7 +21,7 @@ vi.mock("mermaid", () => ({
   },
 }))
 
-const { MermaidDiagram } = await import("./MermaidDiagram")
+const { MermaidDiagram } = await import("#client/components/messages/MermaidDiagram.tsx")
 
 let root: Root | null = null
 let container: HTMLDivElement | null = null
@@ -214,16 +214,16 @@ describe("MermaidDiagram — parse-error diagnostics", () => {
     "  }",
   ].join("\n")
 
-  const JISON_ERROR = [
-    "Parse error on line 5:",
-    "... jsonb quotas  }  TENANT_SECRETS {",
-    "--------------------^",
-    "Expecting 'ATTRIBUTE_WORD', got 'BLOCK_STOP'",
+  const PARSE_ERROR = [
+    "Error at line 5, column 3: Unexpected character `}`.",
+    "5 |   }",
+    "  |   ^",
+    "Expected: an attribute type or name",
   ].join("\n")
 
   const failingMermaid = async () => ({
     initialize: () => {},
-    render: async () => { throw new Error(JISON_ERROR) },
+    render: async () => { throw new Error(PARSE_ERROR) },
   })
 
   test("names the failing line and the cause separately", async () => {
@@ -231,7 +231,7 @@ describe("MermaidDiagram — parse-error diagnostics", () => {
       <MermaidDiagram source={ER_SOURCE} ports={{ loadMermaid: failingMermaid }} />
     )
     expect(container!.textContent).toContain("line 5")
-    expect(container!.textContent).toContain("Expecting 'ATTRIBUTE_WORD', got 'BLOCK_STOP'")
+    expect(container!.textContent).toContain("Unexpected character `}`. Expected: an attribute type or name")
   })
 
   test("renders the caret excerpt in a monospace block so it stays aligned", async () => {
@@ -245,7 +245,7 @@ describe("MermaidDiagram — parse-error diagnostics", () => {
     expect(excerpt!.className).toContain("font-mono")
     expect(excerpt!.className).toContain("whitespace-pre")
     expect(excerpt!.textContent).toBe(
-      "... jsonb quotas  }  TENANT_SECRETS {\n--------------------^"
+      "5 |   }\n  |   ^"
     )
   })
 
@@ -281,7 +281,7 @@ describe("MermaidDiagram — link repair", () => {
   const strictMermaid = async () => ({
     initialize: () => {},
     render: async (_id: string, text: string) => {
-      if (text.includes("-.x")) throw new Error("Parse error on line 3:\nExpecting 'PIPE'")
+      if (text.includes("-.x")) throw new Error("Error at line 2, column 4: Unclosed edge label.")
       return { svg: `<svg data-mermaid="1">${text}</svg>` }
     },
   })
@@ -312,8 +312,8 @@ describe("MermaidDiagram — link repair", () => {
     const alwaysFails = async () => ({
       initialize: () => {},
       render: async (_id: string, text: string) => {
-        if (text.includes("-.-x")) throw new Error("Parse error on line 99:\nrepaired-copy failure")
-        throw new Error("Parse error on line 2:\nauthored-source failure")
+        if (text.includes("-.-x")) throw new Error("Error at line 99, column 1: repaired-copy failure")
+        throw new Error("Error at line 2, column 1: authored-source failure")
       },
     })
     await renderAndSettle(<MermaidDiagram source={BROKEN} ports={{ loadMermaid: alwaysFails }} />)
@@ -328,7 +328,7 @@ describe("MermaidDiagram — link repair", () => {
       initialize: () => {},
       render: async () => {
         renders += 1
-        throw new Error("Parse error on line 1:\nunrelated")
+        throw new Error("Error at line 1, column 1: unrelated")
       },
     })
     await renderAndSettle(<MermaidDiagram source={"erDiagram\n  A {"} ports={{ loadMermaid: counting }} />)

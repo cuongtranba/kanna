@@ -11,10 +11,10 @@ import {
   getServerProviderCatalog,
   SERVER_PROVIDERS,
   type ClaudeAuthPoolProbe,
-} from "./provider-catalog"
-import { resolveClaudeApiModelId, PROVIDERS } from "../shared/types"
-import { log } from "../shared/log"
-import type { LlmProviderSnapshot, CustomModelEntry } from "../shared/types"
+} from "#server/provider-catalog.ts"
+import { resolveClaudeApiModelId, PROVIDERS } from "#shared/types.ts"
+import { log } from "#shared/log.ts"
+import type { LlmProviderSnapshot, CustomModelEntry } from "#shared/types.ts"
 
 describe("provider catalog normalization", () => {
   test("maps legacy Claude effort into shared model options", () => {
@@ -136,6 +136,12 @@ describe("provider catalog normalization", () => {
     expect(normalizeServerModel("codex")).toBe("gpt-5.5")
     expect(normalizeServerModel("claude", "opus")).toBe("claude-opus-5-5")
     expect(normalizeServerModel("codex", "gpt-5-codex")).toBe("gpt-5.3-codex")
+  })
+
+  test("runs a requested Claude 5.6 model instead of silently falling back to Sonnet 5.5", () => {
+    expect(normalizeServerModel("claude", "claude-opus-5-6")).toBe("claude-opus-5-6")
+    expect(normalizeServerModel("claude", "claude-sonnet-5-6")).toBe("claude-sonnet-5-6")
+    expect(normalizeServerModel("claude", "sonnet-5-6")).toBe("claude-sonnet-5-6")
   })
 
   test("keeps a Codex id from the cached live list that the static catalog lacks", () => {

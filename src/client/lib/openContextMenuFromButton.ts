@@ -1,5 +1,5 @@
 import type { MouseEvent as ReactMouseEvent } from "react"
-import type { DomPort } from "../ports/domPort"
+import type { DomPort } from "#client/ports/domPort.ts"
 
 export function openContextMenuFromButton(
   event: Pick<ReactMouseEvent<HTMLButtonElement>, "currentTarget" | "preventDefault" | "stopPropagation">,

@@ -1,14 +1,14 @@
 import { type ReactNode, useCallback, useEffect } from "react"
 import { ExternalLink, Loader2, RefreshCw } from "lucide-react"
-import { Button } from "../ui/button"
-import { AvailabilityPill, UpdateActionButton, updateActionLabel } from "./PackageUpdateBadge"
-import { errorMessage } from "../../../shared/errors"
-import type { InstalledPackage, PackageKind, PackageUpdateEntry } from "../../../shared/packages/types"
-import { runDetached } from "../../lib/runDetached"
-import { sendCommandWithFeedback } from "../../lib/commandFeedback"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
-import { usePackageInventoryStore } from "../../stores/packageInventoryStore"
-import type { KannaState } from "../../app/useKannaState"
+import { Button } from "#client/components/ui/button.tsx"
+import { AvailabilityPill, UpdateActionButton, updateActionLabel } from "#client/components/settings/PackageUpdateBadge.tsx"
+import { errorMessage } from "#shared/errors.ts"
+import type { InstalledPackage, PackageKind, PackageUpdateEntry } from "#shared/packages/types.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
+import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { usePackageInventoryStore } from "#client/stores/packageInventoryStore.ts"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 const CHECK_UPDATES_KEY = pendingActionKey("packages.checkUpdates")
 

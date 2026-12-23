@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeEach } from "vite-plus/test"
-import { useTextSnippetsSectionStore } from "./textSnippetsSectionStore"
+import { useTextSnippetsSectionStore } from "#client/stores/textSnippetsSectionStore.ts"
 
 beforeEach(() => {
   useTextSnippetsSectionStore.getState().setEditing({ kind: "list" })

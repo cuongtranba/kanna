@@ -15,7 +15,7 @@ import type {
   StructuredDocQueryResult,
   StructuredDocReplaceItemResult,
   StructuredDocReplaceResult,
-} from "./types"
+} from "#shared/structured-doc/types.ts"
 
 interface Section {
   headingRaw: string

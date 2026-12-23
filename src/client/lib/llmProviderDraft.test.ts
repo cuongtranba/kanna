@@ -2,11 +2,11 @@ import { describe, expect, test } from "vite-plus/test"
 import {
   DEFAULT_OPENAI_SDK_MODEL,
   DEFAULT_OPENROUTER_SDK_MODEL,
-} from "../../shared/types"
+} from "#shared/types.ts"
 import {
   createLlmProviderDraftForSelection,
   getDefaultLlmProviderModel,
-} from "./llmProviderDraft"
+} from "#client/lib/llmProviderDraft.ts"
 
 describe("quick response provider draft", () => {
   test("resets provider model ids to the selected provider default", () => {

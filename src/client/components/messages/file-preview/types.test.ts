@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { toPreviewSourceFromAttachment, type PreviewSource } from "./types"
-import type { ChatAttachment } from "../../../../shared/types"
+import { toPreviewSourceFromAttachment, type PreviewSource } from "#client/components/messages/file-preview/types.ts"
+import type { ChatAttachment } from "#shared/types.ts"
 
 describe("toPreviewSourceFromAttachment", () => {
   test("maps ChatAttachment fields onto PreviewSource with given origin", () => {

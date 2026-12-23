@@ -2,9 +2,9 @@ import { test, expect, chromium, type BrowserContext, type Page } from "@playwri
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { bootKanna, type KannaBoot } from "./boot"
-import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
-import { wsCommand } from "./ws-command"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { fixtureSessions, seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 const EXTENSION = join(import.meta.dirname, "fixture-browser-zoom")
 const SET_ACTIVE_TAB_ZOOM = `(async (factor) => {

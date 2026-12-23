@@ -1,9 +1,9 @@
-import { ATTACHMENT_KINDS, type UploadedAttachment } from "../../shared/types"
+import { ATTACHMENT_KINDS, type UploadedAttachment } from "#shared/types.ts"
 import type { DetailedError, PreviousUpload, UploadOptions } from "tus-js-client"
-import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "../../shared/json"
-import { oneOf } from "../../shared/vocab"
-import { runDetached } from "./runDetached"
-import { buildRoutePath, HTTP_ROUTES } from "../../shared/http-routes"
+import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
+import { oneOf } from "#shared/vocab.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
+import { buildRoutePath, HTTP_ROUTES } from "#shared/http-routes.ts"
 
 const isAttachmentKind = oneOf(ATTACHMENT_KINDS)
 

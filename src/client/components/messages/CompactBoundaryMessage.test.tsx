@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { CompactBoundaryMessage, ContextClearedMessage } from "./CompactBoundaryMessage"
+import { CompactBoundaryMessage, ContextClearedMessage } from "#client/components/messages/CompactBoundaryMessage.tsx"
 
 function patternIds(html: string): string[] {
   return [...html.matchAll(/<pattern id="([^"]+)"/g)].map((match) => match[1] ?? "")

@@ -1,11 +1,11 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
-import "../../lib/testing/setupHappyDom"
-import type { ChatHistoryPage, HydratedTranscriptMessage, SubagentRunSummary, TranscriptEntry } from "../../../shared/types"
-import { buttonNamed, clickOn, mountView, type MountedView } from "../../lib/testing/workspaceFixture"
-import { useInspectorActivityStore } from "../../stores/inspectorActivityStore"
-import { useTranscriptJumpStore } from "../../stores/transcriptJumpStore"
-import { ActivityPanel, ArtifactsPanel, ContextPanel, Inspector, TerminalPanel, type InspectorSection } from "./Inspector"
+import "#client/lib/testing/setupHappyDom.ts"
+import type { ChatHistoryPage, HydratedTranscriptMessage, SubagentRunSummary, TranscriptEntry } from "#shared/types.ts"
+import { buttonNamed, clickOn, mountView, type MountedView } from "#client/lib/testing/workspaceFixture.ts"
+import { useInspectorActivityStore } from "#client/stores/inspectorActivityStore.ts"
+import { useTranscriptJumpStore } from "#client/stores/transcriptJumpStore.ts"
+import { ActivityPanel, ArtifactsPanel, ContextPanel, Inspector, TerminalPanel, type InspectorSection } from "#client/components/inspector/Inspector.tsx"
 
 let view: MountedView | null = null
 

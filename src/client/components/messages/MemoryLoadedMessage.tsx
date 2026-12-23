@@ -1,6 +1,6 @@
 import { FileText } from "lucide-react"
-import type { TranscriptMessageOf } from "../../../shared/types"
-import { fileNameOfPath } from "../../lib/pathUtils"
+import type { TranscriptMessageOf } from "#shared/types.ts"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 
 interface Props {
   message: TranscriptMessageOf<"memory_loaded">

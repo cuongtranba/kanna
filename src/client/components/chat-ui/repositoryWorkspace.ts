@@ -6,9 +6,9 @@ import type {
   ChatDiffSnapshot,
   DiffCommitMode,
   GitSyncAction,
-} from "../../../shared/types"
-import { buildProjectFileContentUrl } from "../../../shared/projectFileUrl"
-import { fileNameOfPath } from "../../lib/pathUtils"
+} from "#shared/types.ts"
+import { buildProjectFileContentUrl } from "#shared/projectFileUrl.ts"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 
 export type RepositorySyncAction = Exclude<GitSyncAction, "push">
 

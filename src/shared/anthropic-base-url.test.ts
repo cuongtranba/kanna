@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { normalizeAnthropicBaseUrl, parseBaseUrlDraft } from "./anthropic-base-url"
+import { normalizeAnthropicBaseUrl, parseBaseUrlDraft } from "#shared/anthropic-base-url.ts"
 
 describe("normalizeAnthropicBaseUrl", () => {
   test("trims and strips trailing slashes", () => {

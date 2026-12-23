@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import type { StorageBackend } from "./backend"
-import { FsStorageBackend } from "./fs-storage.adapter"
-import { InMemoryStorageBackend } from "./in-memory-storage"
+import type { StorageBackend } from "#server/storage/backend.ts"
+import { FsStorageBackend } from "#server/storage/fs-storage.adapter.ts"
+import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
 
 interface Harness {
   backend: StorageBackend

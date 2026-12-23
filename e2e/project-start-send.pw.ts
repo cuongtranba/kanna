@@ -1,11 +1,11 @@
 import { test, expect, type Page } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
-import { bootKanna } from "./boot"
-import { fixtureAgentPrompts } from "./fixture-agent"
-import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
-import { takesTapsAtEdges, type HitArea } from "./touch-target"
-import { wsCommand } from "./ws-command"
+import { bootKanna } from "#e2e/boot.ts"
+import { fixtureAgentPrompts } from "#e2e/fixture-agent/index.ts"
+import { fixtureSessions, seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { takesTapsAtEdges, type HitArea } from "#e2e/touch-target.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 function composer(page: Page) {
   return page.getByRole("region", { name: "Start a session" }).getByRole("textbox", { name: "What should the session do?" })

@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { CardDropTarget } from "../../lib/boards/dnd"
+import type { CardDropTarget } from "#client/lib/boards/dnd.ts"
 
 interface BoardDragState {
   draggingCardId: string | null

@@ -1,8 +1,8 @@
-import { hasAuthorizationResult, withoutIdTokenHint } from "./chatgpt/chatgpt-oauth"
-import type { ChatGptAdvisor } from "./chatgpt/chatgpt-advisor"
-import type { LoopbackCallbackCatcher } from "./mcp-oauth-callback.adapter"
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
-import { ackResult } from "./ws-router-ack"
+import { hasAuthorizationResult, withoutIdTokenHint } from "#server/chatgpt/chatgpt-oauth.ts"
+import type { ChatGptAdvisor } from "#server/chatgpt/chatgpt-advisor.ts"
+import type { LoopbackCallbackCatcher } from "#server/mcp-oauth-callback.adapter.ts"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
+import { ackResult } from "#server/ws-router-ack.ts"
 
 const NOT_AVAILABLE = "ChatGPT sign-in is not available on this server"
 const NOT_A_REDIRECT = "That is not a sign-in redirect address: paste the whole address from the browser, including its code= or error= part."

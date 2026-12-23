@@ -1,4 +1,4 @@
-import { AGENT_PROVIDERS } from "./core-types"
+import { AGENT_PROVIDERS } from "#shared/core-types.ts"
 import type {
   AgentProvider,
   ChatAttachment,
@@ -8,8 +8,8 @@ import type {
   CloudflareTunnelRecord,
   ProviderCatalogEntry,
   QueuedChatMessage,
-} from "./types"
-import type { ChatBranchHistorySnapshot, ChatDiffFile, ChatDiffSnapshot } from "./git-diff-types"
+} from "#shared/types.ts"
+import type { ChatBranchHistorySnapshot, ChatDiffFile, ChatDiffSnapshot } from "#shared/git-diff-types.ts"
 
 export type EqualityMap<T> = { [K in keyof Required<T>]: (a: T[K], b: T[K]) => boolean }
 

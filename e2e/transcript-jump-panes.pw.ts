@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
-import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
-import { wsCommand } from "./ws-command"
-import { ARTIFACT_SESSION, ARTIFACT_TITLE, seedArtifactSession } from "./artifact-session-fixture"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { fixtureSessions, seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
+import { ARTIFACT_SESSION, ARTIFACT_TITLE, seedArtifactSession } from "#e2e/artifact-session-fixture.ts"
 
 const PALETTE = "Refine the command palette shortcuts"
 const SOURCE = "The rail as a flow"

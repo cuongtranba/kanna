@@ -3,9 +3,9 @@ import { dirname, join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 import { chromium, type CDPSession, type Page } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "../boot"
-import { fixtureAgentProgressTicks, STREAM_MARK } from "../fixture-agent"
-import { LONG_SESSION_ID, seedLongSession } from "./long-session-fixture"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { fixtureAgentProgressTicks, STREAM_MARK } from "#e2e/fixture-agent/index.ts"
+import { LONG_SESSION_ID, seedLongSession } from "#e2e/perf/long-session-fixture.ts"
 
 const args = process.argv.slice(2)
 function arg(name: string, fallback: string): string {

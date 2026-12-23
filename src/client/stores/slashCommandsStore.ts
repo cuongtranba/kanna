@@ -1,6 +1,6 @@
 import { create } from "zustand"
-import type { SlashCommand } from "../../shared/types"
-import { omitKey } from "../lib/recordOps"
+import type { SlashCommand } from "#shared/types.ts"
+import { omitKey } from "#client/lib/recordOps.ts"
 
 interface SlashCommandsState {
   byProjectId: Record<string, SlashCommand[]>

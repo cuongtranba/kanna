@@ -1,8 +1,8 @@
-import { datasetFreezeKey, runDatasetQuery, type DatasetDecl, type DatasetQuery } from "../../../shared/genui"
-import type { DatasetQueryOutcome } from "../../../shared/genui/protocol"
-import type { FrozenDataset } from "../../../shared/session-share/types"
-import { domAdapter } from "../../adapters/dom.adapter"
-import { READONLY_GENUI_HOST, type GenUIHost } from "../../components/genui/host"
+import { datasetFreezeKey, runDatasetQuery, type DatasetDecl, type DatasetQuery } from "#shared/genui/index.ts"
+import type { DatasetQueryOutcome } from "#shared/genui/protocol.ts"
+import type { FrozenDataset } from "#shared/session-share/types.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { READONLY_GENUI_HOST, type GenUIHost } from "#client/components/genui/host.tsx"
 
 const NOT_CAPTURED = "This data was not captured when the chat was shared. Share the chat again to include it."
 

@@ -8,8 +8,8 @@ import {
   selectedOptionId,
   selectedOptionIds,
   toggledOptionIds,
-} from "./cardFieldValue"
-import type { CardContent, FieldDef } from "../../../shared/boards/types"
+} from "#client/lib/boards/cardFieldValue.ts"
+import type { CardContent, FieldDef } from "#shared/boards/types.ts"
 
 const TEXT: FieldDef = { id: "assignee", label: "Assignee", kind: "text", options: null, required: false }
 const LONGTEXT: FieldDef = { id: "description", label: "Description", kind: "longtext", options: null, required: false }

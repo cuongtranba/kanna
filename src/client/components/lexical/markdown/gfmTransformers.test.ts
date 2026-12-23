@@ -37,8 +37,8 @@ import {
   IS_CODE,
   type LexicalNode,
 } from "lexical"
-import { KANNA_BUILTIN_TRANSFORMERS } from "./gfmTransformers"
-import { buildKannaEditorConfig } from "../config"
+import { KANNA_BUILTIN_TRANSFORMERS } from "#client/components/lexical/markdown/gfmTransformers.ts"
+import { buildKannaEditorConfig } from "#client/components/lexical/config.ts"
 
 
 const ALL_NODES = [

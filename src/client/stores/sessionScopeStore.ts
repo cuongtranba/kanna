@@ -1,10 +1,10 @@
 import { create } from "zustand"
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware"
-import { sessionStorageAdapter } from "../adapters/storage.adapter"
-import { asJsonValue } from "../lib/asJsonValue"
-import { SESSION_FILTERS, SESSION_ORDERS, type SessionFilter, type SessionOrder } from "../lib/sessionIndex"
-import { isJsonObject, nonEmptyStringField, numberField, stringField, type JsonObject, type JsonValue } from "../../shared/json"
-import type { StoragePort } from "../ports/storagePort"
+import { sessionStorageAdapter } from "#client/adapters/storage.adapter.ts"
+import { asJsonValue } from "#client/lib/asJsonValue.ts"
+import { SESSION_FILTERS, SESSION_ORDERS, type SessionFilter, type SessionOrder } from "#client/lib/sessionIndex.ts"
+import { isJsonObject, nonEmptyStringField, numberField, stringField, type JsonObject, type JsonValue } from "#shared/json.ts"
+import type { StoragePort } from "#client/ports/storagePort.ts"
 
 export const SESSION_PAGE_SIZE = 150
 export const HOME_SCOPE = "home"

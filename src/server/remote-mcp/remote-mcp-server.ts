@@ -1,20 +1,18 @@
 import { McpServer, type AuthInfo } from "@modelcontextprotocol/server"
+import type { EventsExtension } from "@modelcontextprotocol/server/ext/events"
 import type { SkillCatalog } from "@modelcontextprotocol/server/ext/skills"
-import { APP_VERSION } from "../../shared/branding"
-import type { ClientCommand, ServerEnvelope, SubscriptionTopic } from "../../shared/protocol"
-import type { AppSettingsManager } from "../app-settings"
-import type { EventStore } from "../event-store"
-import type { RemoteMcpAuditSink } from "./remote-mcp-audit"
-import type { DedupeStore } from "./remote-mcp-dedupe"
-import type { EventDelivery } from "./remote-mcp-event-delivery"
-import type { EventFeed } from "./remote-mcp-event-feed"
-import { EVENTS_EXTENSION_KEY } from "./remote-mcp-event-protocol"
-import { registerEventMethods } from "./remote-mcp-events-methods"
-import { withEgressRedaction } from "./remote-mcp-egress-redaction"
-import { REMOTE_MCP_INSTRUCTIONS } from "./remote-mcp-instructions"
-import { registerKannaResources } from "./remote-mcp-resources"
-import { createToolRegistrar } from "./remote-mcp-tool-registrar"
-import { REMOTE_TOOLS } from "./remote-mcp-tool-table"
+import { APP_VERSION } from "#shared/branding.ts"
+import type { ClientCommand, ServerEnvelope, SubscriptionTopic } from "#shared/protocol.ts"
+import type { AppSettingsManager } from "#server/app-settings.ts"
+import type { EventStore } from "#server/event-store.ts"
+import type { RemoteMcpAuditSink } from "#server/remote-mcp/remote-mcp-audit.ts"
+import type { DedupeStore } from "#server/remote-mcp/remote-mcp-dedupe.ts"
+import type { EventFeed } from "#server/remote-mcp/remote-mcp-event-feed.ts"
+import { withEgressRedaction } from "#server/remote-mcp/remote-mcp-egress-redaction.ts"
+import { REMOTE_MCP_INSTRUCTIONS } from "#server/remote-mcp/remote-mcp-instructions.ts"
+import { registerKannaResources } from "#server/remote-mcp/remote-mcp-resources.ts"
+import { createToolRegistrar } from "#server/remote-mcp/remote-mcp-tool-registrar.ts"
+import { REMOTE_TOOLS } from "#server/remote-mcp/remote-mcp-tool-table.ts"
 
 export interface RemoteMcpHost {
   dispatchCommand: (command: ClientCommand) => Promise<ServerEnvelope>
@@ -29,17 +27,15 @@ export interface RemoteMcpHost {
   audit: RemoteMcpAuditSink
   dedupe: DedupeStore
   eventFeed: EventFeed
-  eventDelivery: EventDelivery
+  events: EventsExtension
   pollIntervalMs?: number
   skills?: SkillCatalog | null
 }
 
 export function buildRemoteMcpServer(rawHost: RemoteMcpHost): McpServer {
   const host = withEgressRedaction(rawHost)
-  const server = new McpServer({ name: "kanna", version: APP_VERSION }, { instructions: REMOTE_MCP_INSTRUCTIONS })
-  const capabilities = { resources: { subscribe: true }, events: {}, extensions: { [EVENTS_EXTENSION_KEY]: {} } }
-  server.server.registerCapabilities(capabilities)
-  registerEventMethods(server, host)
+  const server = new McpServer({ name: "kanna", version: APP_VERSION }, { instructions: REMOTE_MCP_INSTRUCTIONS, extensions: [host.events] })
+  server.server.registerCapabilities({ resources: { subscribe: true } })
   host.skills?.attach(server)
   const tools = createToolRegistrar(server, { era: host.era, authInfo: host.authInfo, audit: host.audit })
   for (const tool of REMOTE_TOOLS) tool.register(tools, host)

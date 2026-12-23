@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { join } from "node:path"
-import { resolveEffectiveScaleStep, resolveTypographyVars } from "../../shared/design/typography"
-import type { JsonValue } from "../../shared/json"
+import { resolveEffectiveScaleStep, resolveTypographyVars } from "#shared/design/typography.ts"
+import type { JsonValue } from "#shared/json.ts"
 
 
 const HTML_PATH = join(import.meta.dirname, "../../..", "index.html")

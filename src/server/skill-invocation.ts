@@ -1,12 +1,12 @@
 
-import type { SlashCommandKind } from "../shared/types"
-import type { SkillRosterEntry } from "../shared/kanna-system-prompt"
+import type { SlashCommandKind } from "#shared/types.ts"
+import type { SkillRosterEntry } from "#shared/kanna-system-prompt.ts"
 import {
   buildSlashExpansion,
   parseSlashInvocation,
   type SlashCommandExpansion,
-} from "../shared/slash-expansion"
-import { log } from "../shared/log"
+} from "#shared/slash-expansion.ts"
+import { log } from "#shared/log.ts"
 
 export interface ResolvedCatalogEntry {
   name: string

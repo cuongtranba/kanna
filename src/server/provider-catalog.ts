@@ -9,7 +9,7 @@ import type {
   ServiceTier,
   LlmProviderSnapshot,
   CustomModelEntry,
-} from "../shared/types"
+} from "#shared/types.ts"
 import {
   DEFAULT_ANTIGRAVITY_MODEL_OPTIONS,
   DEFAULT_CLAUDE_MODEL_OPTIONS,
@@ -23,8 +23,8 @@ import {
   isEndpointProvider,
   mergeCustomModels,
   withCodexModels,
-} from "../shared/types"
-import { log } from "../shared/log"
+} from "#shared/types.ts"
+import { log } from "#shared/log.ts"
 
 export const SERVER_PROVIDERS: ProviderCatalogEntry[] = [...PROVIDERS]
 

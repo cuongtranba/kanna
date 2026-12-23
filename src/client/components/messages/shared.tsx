@@ -4,17 +4,17 @@ import {
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from "react"
-import { Button } from "../ui/button"
+import { Button } from "#client/components/ui/button.tsx"
 import {
   ChevronRight,
   Copy,
   Check,
   type LucideIcon,
 } from "lucide-react"
-import { cn } from "../../lib/utils"
-import { runDetached } from "../../lib/runDetached"
-import { useCopyFeedback, type CopyFeedbackPorts } from "../../stores/copyFeedbackStore"
-import { createToggleStore } from "../../lib/createToggleStore"
+import { cn } from "#client/lib/utils.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
+import { useCopyFeedback, type CopyFeedbackPorts } from "#client/stores/copyFeedbackStore.ts"
+import { createToggleStore } from "#client/lib/createToggleStore.ts"
 
 const ExpandableRowStore = createToggleStore("ExpandableRow")
 

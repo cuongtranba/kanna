@@ -1,4 +1,4 @@
-import { deriveChatTasks } from "./read-model"
+import { deriveChatTasks } from "#shared/chat-tasks/read-model.ts"
 import {
   MAX_LEGACY_CHAT_TASK_NOTES,
   MAX_NATIVE_TASKS_PER_CHAT,
@@ -7,7 +7,7 @@ import {
   type LegacyChatTaskEvent,
   type LegacyTasksDismissedEvent,
   type NativeTaskEvent,
-} from "./types"
+} from "#shared/chat-tasks/types.ts"
 
 function nativeIdsOf(event: NativeTaskEvent): readonly string[] {
   if (event.type === "native_task_list_reset") return []

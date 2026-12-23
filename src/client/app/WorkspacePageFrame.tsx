@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
-import { cn } from "../lib/utils"
-import { WorkspaceHeader, type WorkspaceCrumb } from "../components/workspace/WorkspaceHeader"
+import { cn } from "#client/lib/utils.ts"
+import { WorkspaceHeader, type WorkspaceCrumb } from "#client/components/workspace/WorkspaceHeader.tsx"
 
 const NO_CRUMBS: readonly WorkspaceCrumb[] = []
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { buildRemoteMcpSetupSnippets, PASSWORD_PLACEHOLDER } from "./setup-snippets"
+import { buildRemoteMcpSetupSnippets, PASSWORD_PLACEHOLDER } from "#shared/remote-mcp/setup-snippets.ts"
 
 const ORIGIN = "https://kanna.example.dev"
 

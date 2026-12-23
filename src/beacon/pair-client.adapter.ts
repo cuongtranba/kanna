@@ -1,7 +1,7 @@
-import { errorMessage } from "../shared/errors"
-import { isJsonObject, safeJsonParse } from "../shared/json"
-import { failureReason } from "./http"
-import type { BeaconPairClient, BeaconPairingResult } from "./ports"
+import { errorMessage } from "#shared/errors.ts"
+import { isJsonObject, safeJsonParse } from "#shared/json.ts"
+import { failureReason } from "#beacon/http.ts"
+import type { BeaconPairClient, BeaconPairingResult } from "#beacon/ports.ts"
 
 export function createPairClient(): BeaconPairClient {
   return {

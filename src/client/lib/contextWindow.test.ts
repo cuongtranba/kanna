@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { TranscriptEntry } from "../../shared/types"
+import type { TranscriptEntry } from "#shared/types.ts"
 import {
   computeSessionTotals,
   deriveLatestContextWindowSnapshot,
   formatContextWindowTokens,
   formatCostUsd,
   overrideContextWindowMaxTokens,
-} from "./contextWindow"
+} from "#client/lib/contextWindow.ts"
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 

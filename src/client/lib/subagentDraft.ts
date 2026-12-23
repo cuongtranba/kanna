@@ -1,13 +1,13 @@
-import { isRecord } from "../../shared/errors"
+import { isRecord } from "#shared/errors.ts"
 import {
   SUBAGENT_NAME_DISALLOWED_RUN,
   SUBAGENT_NAME_MAX,
-} from "../../shared/settings/validation"
+} from "#shared/settings/validation.ts"
 import {
   DEFAULT_ANTIGRAVITY_MODEL_OPTIONS,
   DEFAULT_CLAUDE_MODEL_OPTIONS,
   DEFAULT_CODEX_MODEL_OPTIONS,
-  getProviderCatalog,
+  resolvePreferredModel,
   type AgentProvider,
   type ChatProviderPreferences,
   type ProviderCatalogEntry,
@@ -17,24 +17,12 @@ import {
   type SubagentTriggerMode,
   type SubagentValidationError,
   type SubagentValidationErrorCode,
-} from "../../shared/types"
+} from "#shared/types.ts"
 
 export const DEFAULT_SUBAGENT_TRIGGER_MODE: SubagentTriggerMode = "auto"
 
 export function effectiveTriggerMode(draft: Pick<SubagentInput, "triggerMode">): SubagentTriggerMode {
   return draft.triggerMode ?? DEFAULT_SUBAGENT_TRIGGER_MODE
-}
-
-function defaultModelFor(
-  provider: AgentProvider,
-  providerDefaults: ChatProviderPreferences | undefined,
-  availableProviders: ProviderCatalogEntry[] | undefined,
-): string {
-  return (
-    providerDefaults?.[provider].model
-    || availableProviders?.find((entry) => entry.id === provider)?.defaultModel
-    || getProviderCatalog(provider).defaultModel
-  )
 }
 
 function defaultModelOptionsFor(
@@ -57,7 +45,7 @@ export function createDefaultSubagentDraft(
   return {
     name: "",
     provider,
-    model: defaultModelFor(provider, providerDefaults, availableProviders),
+    model: resolvePreferredModel(provider, providerDefaults?.[provider].model ?? "", availableProviders),
     modelOptions: defaultModelOptionsFor(provider, providerDefaults),
     systemPrompt: "",
     contextScope: "previous-assistant-reply",

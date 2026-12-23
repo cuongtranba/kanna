@@ -1,8 +1,8 @@
 import { useCallback } from "react"
 import { CalendarX2, Check, Copy } from "lucide-react"
-import { useCopyFeedback } from "../../stores/copyFeedbackStore"
-import { runDetached } from "../../lib/runDetached"
-import type { TranscriptMessageOf } from "../../../shared/types"
+import { useCopyFeedback } from "#client/stores/copyFeedbackStore.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
+import type { TranscriptMessageOf } from "#shared/types.ts"
 
 interface Props {
   message: TranscriptMessageOf<"cron_command_error">

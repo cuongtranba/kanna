@@ -1,8 +1,8 @@
 import { z } from "zod"
-import { defineCommand, defineCommands, noParams, noResult, REMOTE_ALLOWED, remoteExcluded } from "./define"
-import { projectIdParams, projectIdShape } from "./fragments"
-import { diffPatchResultSchema } from "../git-diff-types.schema"
-import { harnessProfileSchema } from "../harness-profile.schema"
+import { defineCommand, defineCommands, noParams, noResult, REMOTE_ALLOWED, remoteExcluded } from "#shared/commands/define.ts"
+import { projectIdParams, projectIdShape } from "#shared/commands/fragments.ts"
+import { diffPatchResultSchema } from "#shared/git-diff-types.schema.ts"
+import { harnessProfileSchema } from "#shared/harness-profile.schema.ts"
 import {
   importClaudeSessionsResultSchema,
   importSessionsByIdsResultSchema,
@@ -12,7 +12,7 @@ import {
   stackIdResultSchema,
   stackWorktreesResultSchema,
   uploadDeleteResultSchema,
-} from "./results/project"
+} from "#shared/commands/results/project.ts"
 
 export const projectCommands = defineCommands(
   defineCommand("project.open", {

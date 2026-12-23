@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { ClaudeAuthErrorDetector } from "./auth-error-detector"
-import { toError } from "../../shared/errors"
+import { ClaudeAuthErrorDetector } from "#server/auto-continue/auth-error-detector.ts"
+import { toError } from "#shared/errors.ts"
 
 describe("ClaudeAuthErrorDetector.detect", () => {
   const detector = new ClaudeAuthErrorDetector()

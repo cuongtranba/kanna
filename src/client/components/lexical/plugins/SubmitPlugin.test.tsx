@@ -6,9 +6,9 @@ import {
   $createMentionNode,
   $createSlashCommandNode,
   $createAttachmentNode,
-} from "../nodes"
-import { serializeEditorToWire } from "../serialize/editorToWireString"
-import type { ChatAttachment } from "../../../../shared/types"
+} from "#client/components/lexical/nodes/index.ts"
+import { serializeEditorToWire } from "#client/components/lexical/serialize/editorToWireString.ts"
+import type { ChatAttachment } from "#shared/types.ts"
 
 
 function buildEditor() {

@@ -1,6 +1,6 @@
-import type { JsonObject } from "../shared/json"
-import type { UpdateInstallResult, UpdateSnapshot } from "../shared/types"
-import { UpdateInstallError, type UpdateChecker, type UpdateReloader } from "./update-strategy"
+import type { JsonObject } from "#shared/json.ts"
+import type { UpdateInstallResult, UpdateSnapshot } from "#shared/types.ts"
+import { UpdateInstallError, type UpdateChecker, type UpdateReloader } from "#server/update-strategy.ts"
 
 const UPDATE_CACHE_TTL_MS = 5 * 60 * 1000
 

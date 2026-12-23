@@ -3,7 +3,7 @@ import {
   DEFAULT_VAPID_SUBJECT,
   isValidVapidSubject,
   resolveVapidSubject,
-} from "./vapid-subject"
+} from "#shared/vapid-subject.ts"
 
 describe("isValidVapidSubject", () => {
   const valid: string[] = [

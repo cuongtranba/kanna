@@ -1,4 +1,4 @@
-import { scanFenceBody } from "../markdown-fences"
+import { scanFenceBody } from "#shared/markdown-fences.ts"
 
 export const KANNA_UI_FENCE_LANGUAGE = "kanna-ui"
 export const KANNA_UI_INTENT_FENCE_LANGUAGE = "kanna-ui-intent"

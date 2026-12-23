@@ -1,10 +1,10 @@
 import { useEffect } from "react"
-import type { DomPort } from "../ports/domPort"
-import { domAdapter } from "../adapters/dom.adapter"
-import { RAIL_DRAWER_MAX_WIDTH, isDrawerViewport } from "../lib/viewport"
-import { RAIL_DRAWER_WIDTH_PX } from "../lib/shellChrome"
-import type { DrawerVisual } from "./drawerVisual"
-import { runDetached } from "../lib/runDetached"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { RAIL_DRAWER_MAX_WIDTH, isDrawerViewport } from "#client/lib/viewport.ts"
+import { RAIL_DRAWER_WIDTH_PX } from "#client/lib/shellChrome.ts"
+import type { DrawerVisual } from "#client/app/drawerVisual.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
 
 export const SIDEBAR_SWIPE_MOBILE_BREAKPOINT_PX = RAIL_DRAWER_MAX_WIDTH + 1
 export const SIDEBAR_SWIPE_OPEN_START_MIN_X = 0

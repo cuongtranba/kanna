@@ -1,4 +1,4 @@
-import type { TranscriptEntry } from "./types"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 export function timestamped<T extends Omit<TranscriptEntry, "_id" | "createdAt">>(
   entry: T,

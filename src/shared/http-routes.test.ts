@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { buildRoutePath, HTTP_ROUTES, listHttpRoutes, matchRoutePath } from "./http-routes"
+import { buildRoutePath, HTTP_ROUTES, listHttpRoutes, matchRoutePath } from "#shared/http-routes.ts"
 
 describe("http route inventory paths", () => {
   test("a built path encodes each parameter and matches back to the same values", () => {

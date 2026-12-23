@@ -6,13 +6,13 @@ import {
   chatGptLogoutResultSchema,
   chatGptOverviewSchema,
   chatGptSelectResultSchema,
-} from "../shared/chatgpt/types.schema"
-import type { ClientCommand } from "../shared/protocol"
-import { DEFAULT_KEYBINDINGS } from "../shared/types"
-import { createTestEventStore } from "./storage/test-helpers"
-import { freeLoopbackPort, harnessLifecycle, type ChatGptHarness } from "./test-helpers/chatgpt-harness"
-import { waitFor } from "./test-helpers/wait-for"
-import { createWsRouter } from "./ws-router"
+} from "#shared/chatgpt/types.schema.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
+import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
+import { freeLoopbackPort, harnessLifecycle, type ChatGptHarness } from "#server/test-helpers/chatgpt-harness.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
+import { createWsRouter } from "#server/ws-router.ts"
 
 const harnesses = harnessLifecycle()
 const routers: ReturnType<typeof createWsRouter>[] = []

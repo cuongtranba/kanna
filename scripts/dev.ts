@@ -1,10 +1,10 @@
 import process from "node:process"
 import { hostname as getHostname } from "node:os"
 import { spawn, type ChildProcess } from "node:child_process"
-import { LOG_PREFIX } from "../src/shared/branding"
-import { parseDevArgs } from "../src/shared/dev-ports"
-import { isShareEnabled, isTokenShareMode } from "../src/shared/share"
-import { logShareDetails, startShareTunnel } from "../src/server/share"
+import { LOG_PREFIX } from "#shared/branding.ts"
+import { parseDevArgs } from "#shared/dev-ports.ts"
+import { isShareEnabled, isTokenShareMode } from "#shared/share.ts"
+import { logShareDetails, startShareTunnel } from "#server/share.ts"
 
 const cwd = process.cwd()
 const forwardedArgs = process.argv.slice(2)

@@ -9,46 +9,46 @@ import {
   type SDKUserMessage,
   type SlashCommand,
 } from "@anthropic-ai/claude-agent-sdk"
-import type { CompactionTrigger } from "../shared/transcript-types"
-import { createKannaMcpServer, type KannaMcpArgs } from "./kanna-mcp"
-import { KANNA_MCP_SERVER_NAME } from "../shared/tools"
-import { isBypassPermissionsAllowed } from "./claude-bypass-permissions.adapter"
+import type { CompactionTrigger } from "#shared/transcript-types.ts"
+import { createKannaMcpServer, type KannaMcpArgs } from "#server/kanna-mcp.ts"
+import { KANNA_MCP_SERVER_NAME } from "#shared/tools.ts"
+import { isBypassPermissionsAllowed } from "#server/claude-bypass-permissions.adapter.ts"
 import type { UUID } from "node:crypto"
-import type { McpServerConfig } from "../shared/types"
-import { KANNA_SYSTEM_PROMPT_BASE } from "../shared/kanna-system-prompt"
+import type { McpServerConfig } from "#shared/types.ts"
+import { KANNA_SYSTEM_PROMPT_BASE } from "#shared/kanna-system-prompt.ts"
 import {
   buildCanUseTool,
   buildClaudeEnv,
   configuredClaudeExecutable,
   LOOP_BLOCKED_NATIVE_TOOLS,
   LOOP_BLOCKED_TOOL_MESSAGE,
-} from "./claude-spawn-helpers"
+} from "#server/claude-spawn-helpers.ts"
 import {
   buildUserMcpServers,
   claudeToolOptions,
-} from "./claude-session-config"
-import { toSdkEffort } from "./claude-prompt-helpers"
+} from "#server/claude-session-config.ts"
+import { toSdkEffort } from "#server/claude-prompt-helpers.ts"
 import {
   buildBoundaryGuardMatcher,
   claudeSandboxSettings,
   claudeWorkingDirectories,
   type BoundaryFs,
-} from "./claude-boundary"
-import type { HarnessBoundary } from "./harness-boundary"
-import { boundaryFsAdapter } from "./claude-boundary-fs.adapter"
-import { buildInboxGuardMatcher, type InboxToolPolicy } from "./claude-inbox-guard"
-import { withAdditionalDirectoryMemory, withChatTaskList, withStartupFailureResults } from "./claude-spawn-helpers"
-import type { SdkEndpointEnv } from "./sdk-endpoint"
-import { AsyncMessageQueue, toClaudeMessageStream, type ClaudeQueryPort } from "./claude-sdk-queue"
-import { createClaudeHarnessStream } from "./claude-harness-stream"
-import { parseConfiguredContextWindowFromModelId } from "./claude-usage-math"
-import { log } from "../shared/log"
-import { toError } from "../shared/errors"
-import type { ClaudeSessionHandle, HarnessToolRequest } from "./harness-types"
-import type { ToolCallbackService } from "./tool-callback"
-import type { ChatPermissionPolicy } from "../shared/permission-policy"
-import type { ModelPrice } from "../shared/token-pricing"
-import type { JsonValue } from "../shared/json"
+} from "#server/claude-boundary.ts"
+import type { HarnessBoundary } from "#server/harness-boundary.ts"
+import { boundaryFsAdapter } from "#server/claude-boundary-fs.adapter.ts"
+import { buildInboxGuardMatcher, type InboxToolPolicy } from "#server/claude-inbox-guard.ts"
+import { withAdditionalDirectoryMemory, withChatTaskList, withStartupFailureResults } from "#server/claude-spawn-helpers.ts"
+import type { SdkEndpointEnv } from "#server/sdk-endpoint.ts"
+import { AsyncMessageQueue, toClaudeMessageStream, type ClaudeQueryPort } from "#server/claude-sdk-queue.ts"
+import { createClaudeHarnessStream } from "#server/claude-harness-stream.ts"
+import { parseConfiguredContextWindowFromModelId } from "#server/claude-usage-math.ts"
+import { log } from "#shared/log.ts"
+import { toError } from "#shared/errors.ts"
+import type { ClaudeSessionHandle, HarnessToolRequest } from "#server/harness-types.ts"
+import type { ToolCallbackService } from "#server/tool-callback.ts"
+import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
+import type { ModelPrice } from "#shared/token-pricing.ts"
+import type { JsonValue } from "#shared/json.ts"
 
 export const CLAUDE_CODE_MODE_SETTINGS = {
   env: { CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1" },
@@ -180,7 +180,7 @@ export function buildStartClaudeSessionDeps(): StartClaudeSessionDeps {
 
 export type KannaMcpCapabilities = Omit<
   KannaMcpArgs,
-  "projectId" | "localPath" | "chatId" | "sessionId" | "toolCallback" | "chatPolicy" | "restrictedAllowedPaths" | "parseMermaid"
+  "projectId" | "localPath" | "additionalRoots" | "chatId" | "sessionId" | "toolCallback" | "chatPolicy" | "restrictedAllowedPaths" | "parseMermaid"
 >
 
 export interface StartClaudeSessionArgs {
@@ -244,6 +244,7 @@ export async function startClaudeSession(
     ...args.kannaMcp,
     projectId: args.projectId,
     localPath: args.localPath,
+    additionalRoots: args.additionalDirectories ?? [],
     chatId: args.chatId,
     sessionId: args.sessionToken ?? undefined,
     toolCallback: args.toolCallback,
@@ -386,7 +387,13 @@ export async function startClaudeSession(
     },
     setMcpBearers: async (oauthBearers: ReadonlyMap<string, string>) => {
       const { errors } = await q.setMcpServers(mcpServersWith(oauthBearers))
-      const failed = Object.entries(errors).map(([name, message]) => `${name} (${message})`)
+      const bearerServerNames = new Set((args.customMcpServers ?? []).filter((s) => oauthBearers.has(s.id)).map((s) => s.name))
+      const failed: string[] = []
+      const unrelated: string[] = []
+      for (const [name, message] of Object.entries(errors)) {
+        (bearerServerNames.has(name) ? failed : unrelated).push(`${name} (${message})`)
+      }
+      if (unrelated.length > 0) log.warn("[kanna/claude] MCP servers without a refreshed bearer failed to connect", unrelated.join(", "))
       if (failed.length > 0) throw new Error(`Claude Code could not reconnect ${failed.join(", ")}`)
     },
     ...(args.keepAlive ? {

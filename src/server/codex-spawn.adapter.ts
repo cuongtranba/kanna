@@ -1,7 +1,7 @@
 import { spawn, type SpawnOptionsWithStdioTuple, type StdioPipe } from "node:child_process"
-import type { SpawnCodexAppServer } from "./codex-app-server"
-import type { StdioProcess } from "./stdio-process"
-import { projectProcessEnv } from "./project-process-env"
+import type { SpawnCodexAppServer } from "#server/codex-app-server.ts"
+import type { StdioProcess } from "#server/stdio-process.ts"
+import { projectProcessEnv } from "#server/project-process-env.ts"
 
 type CodexSpawnOptions = SpawnOptionsWithStdioTuple<StdioPipe, StdioPipe, StdioPipe>
 

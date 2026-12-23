@@ -1,23 +1,19 @@
 import { randomUUID } from "node:crypto"
-import { resolveModelPrice } from "../shared/token-pricing"
-import { DEFAULT_CODEX_CHAT_MODEL } from "../shared/provider-model-types"
-import { defaultSpawnCodexAppServer } from "./codex-spawn.adapter"
+import { resolveModelPrice } from "#shared/token-pricing.ts"
+import { DEFAULT_CODEX_CHAT_MODEL } from "#shared/provider-model-types.ts"
+import { defaultSpawnCodexAppServer } from "#server/codex-spawn.adapter.ts"
 import { createInterface } from "node:readline"
-import type { StdioProcess } from "./stdio-process"
+import type { StdioProcess } from "#server/stdio-process.ts"
 import type {
   CodexReasoningEffort,
   ServiceTier,
   TranscriptEntry,
-} from "../shared/types"
-import { relocateExternalFileIntoProject } from "./projectFileRelocation.adapter"
-import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "./harness-types"
+} from "#shared/types.ts"
+import { relocateExternalFileIntoProject } from "#server/projectFileRelocation.adapter.ts"
+import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "#server/harness-types.ts"
 import {
   type ContextCompactedNotification,
   type CodexRequestId,
-  type CommandExecutionApprovalDecision,
-  type CommandExecutionRequestApprovalResponse,
-  type FileChangeApprovalDecision,
-  type FileChangeRequestApprovalResponse,
   type InitializeParams,
   type ItemCompletedNotification,
   type ItemStartedNotification,
@@ -27,6 +23,7 @@ import {
   type ServerRequest,
   type ThreadResumeParams,
   type ThreadForkParams,
+  type ThreadPolicyParams,
   type ThreadStartParams,
   type ThreadTokenUsageUpdatedNotification,
   type ToolRequestUserInputQuestion,
@@ -36,19 +33,20 @@ import {
   type TurnInterruptParams,
   type TurnStartParams,
   type TurnSteerParams,
+  isJsonRpcRequest,
   isJsonRpcResponse,
   isServerNotification,
   isServerRequest,
-} from "./codex-app-server-protocol"
-import { safeJsonParse } from "../shared/json"
-import { AsyncQueue } from "./async-queue"
-import type { PendingTurn } from "./codex-pending-turn"
-import { timestamped } from "../shared/transcript-entry"
-import { errorMessage as sharedErrorMessage, toError } from "../shared/errors"
-import type { JsonObject, JsonValue } from "../shared/json"
-import { log } from "../shared/log"
-import type { CustomMcpServerGrant, ResolveCustomMcpServers } from "./claude-session-config-helpers"
-import { type CodexErrorInfo } from "../shared/codex-error-classification"
+} from "#server/codex-app-server-protocol.ts"
+import { safeJsonParse } from "#shared/json.ts"
+import { AsyncQueue } from "#server/async-queue.ts"
+import type { PendingTurn } from "#server/codex-pending-turn.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import { errorMessage as sharedErrorMessage, toError } from "#shared/errors.ts"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
+import { log } from "#shared/log.ts"
+import type { CustomMcpServerGrant, ResolveCustomMcpServers } from "#server/claude-session-config-helpers.ts"
+import { type CodexErrorInfo } from "#shared/codex-error-classification.ts"
 import {
   type TranslationContext,
   buildResultEntry,
@@ -61,14 +59,15 @@ import {
   translateItemToToolResults,
   webSearchQuery,
   DEFERRED_DYNAMIC_TOOLS,
-} from "./codex-transcript-translator"
-import { toAskUserQuestionRawInput, toToolRequestUserInputResponse } from "./codex-tool-payloads"
-import { answersFor, codexApprovalDecision, codexApprovalQuestion, codexBoundaryKey, codexThreadPolicy, codexTurnPolicy } from "./codex-boundary"
-import type { HarnessBoundary } from "./harness-boundary"
-import { answerDynamicToolCall, type CodexKannaTools } from "./codex-dynamic-tool-call"
-import { decodeNestedId, type CodexRequestParams, type OutgoingCodexMessage } from "./codex-app-server-decode"
-import { CodexRateLimits } from "./codex-rate-limits"
-export { normalizeCodexTokenUsage } from "./codex-transcript-translator"
+} from "#server/codex-transcript-translator.ts"
+import { toAskUserQuestionRawInput, toToolRequestUserInputResponse } from "#server/codex-tool-payloads.ts"
+import { answersFor, codexApprovalDecision, codexApprovalQuestion, codexBoundaryKey, codexThreadPolicy, codexTurnPolicy, type CodexApprovalAsk, type CodexApprovalDecision } from "#server/codex-boundary.ts"
+import { answerApprovalRequest, refuseUnknownServerRequest } from "#server/codex-approval-request.ts"
+import type { HarnessBoundary } from "#server/harness-boundary.ts"
+import { answerDynamicToolCall, type CodexKannaTools } from "#server/codex-dynamic-tool-call.ts"
+import { decodeNestedId, type CodexRequestParams, type OutgoingCodexMessage } from "#server/codex-app-server-decode.ts"
+import { CodexRateLimits } from "#server/codex-rate-limits.ts"
+export { normalizeCodexTokenUsage } from "#server/codex-transcript-translator.ts"
 
 export type SpawnCodexAppServer = (cwd: string) => StdioProcess
 
@@ -259,35 +258,33 @@ export class CodexAppServerManager {
 
     const customMcp = this.resolveCustomMcpServers ? await this.resolveCustomMcpServers() : NO_CUSTOM_MCP_SERVERS
     context.mcpUsableUntil = customMcp.usableUntil
-    const policy = { ...KANNA_THREAD_PERSISTENCE, ...codexThreadPolicy(args.boundary), config: { ...CODEX_THREAD_CONFIG, ...codexMcpServerEntries(customMcp) } }
-
-    const threadParams = {
-      ...policy,
+    const sharedThreadParams = {
+      ...KANNA_THREAD_PERSISTENCE,
+      ...codexThreadPolicy(args.boundary),
+      config: { ...CODEX_THREAD_CONFIG, ...codexMcpServerEntries(customMcp) },
       model: args.model,
       cwd: args.cwd,
       serviceTier: args.serviceTier,
-      experimentalRawEvents: false,
       developerInstructions: args.developerInstructions?.trim() || null,
+    } satisfies ThreadPolicyParams
+
+    const threadParams = {
+      ...sharedThreadParams,
+      experimentalRawEvents: false,
       ...(scope === "main" && this.kannaTools ? { dynamicTools: this.kannaTools.specs } : {}),
     } satisfies ThreadStartParams
 
     let threadId: string
     if (args.pendingForkSessionToken) {
       threadId = await this.requestThreadId(context, "thread/fork", {
-        ...policy,
+        ...sharedThreadParams,
         threadId: args.pendingForkSessionToken,
-        model: args.model,
-        cwd: args.cwd,
-        serviceTier: args.serviceTier,
       } satisfies ThreadForkParams)
     } else if (args.sessionToken) {
       try {
         threadId = await this.requestThreadId(context, "thread/resume", {
-          ...policy,
+          ...sharedThreadParams,
           threadId: args.sessionToken,
-          model: args.model,
-          cwd: args.cwd,
-          serviceTier: args.serviceTier,
         } satisfies ThreadResumeParams)
       } catch (error) {
         if (!isRecoverableResumeError(toError(error))) {
@@ -518,6 +515,11 @@ export class CodexAppServerManager {
           continue
         }
 
+        if (isJsonRpcRequest(parsed)) {
+          this.writeMessage(context, refuseUnknownServerRequest(parsed))
+          continue
+        }
+
         if (isServerNotification(parsed)) {
           void this.handleNotification(context, parsed)
         }
@@ -590,32 +592,8 @@ export class CodexAppServerManager {
       return
     }
 
-    if (request.method === "item/commandExecution/requestApproval") {
-      const decision = await this.decideApproval(context, pendingTurn, {
-        requestId: request.id,
-        kind: "command_execution",
-        params: request.params,
-      })
-      this.writeMessage(context, {
-        id: request.id,
-        result: {
-          decision,
-        } satisfies CommandExecutionRequestApprovalResponse,
-      })
-      return
-    }
-
-    const decision = await this.decideApproval(context, pendingTurn, {
-      requestId: request.id,
-      kind: "file_change",
-      params: request.params,
-    })
-    this.writeMessage(context, {
-      id: request.id,
-      result: {
-        decision,
-      } satisfies FileChangeRequestApprovalResponse,
-    })
+    const result = await answerApprovalRequest(request, (approval) => this.decideApproval(context, pendingTurn, approval))
+    this.writeMessage(context, { id: request.id, result })
   }
 
   private async askUser(
@@ -646,8 +624,8 @@ export class CodexAppServerManager {
   private async decideApproval(
     context: SessionContext,
     pendingTurn: PendingTurn,
-    request: Parameters<NonNullable<PendingTurn["onApprovalRequest"]>>[0],
-  ): Promise<CommandExecutionApprovalDecision & FileChangeApprovalDecision> {
+    request: Parameters<CodexApprovalAsk>[0],
+  ): Promise<CodexApprovalDecision> {
     if (pendingTurn.onApprovalRequest) return await pendingTurn.onApprovalRequest(request)
     if (context.boundary === undefined) return "decline"
     const question = codexApprovalQuestion(request)

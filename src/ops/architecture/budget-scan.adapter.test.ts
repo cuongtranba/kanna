@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { measureModules, measurePatterns } from "./budget-scan.adapter"
-import type { PatternBudget } from "./budget"
+import { measureModules, measurePatterns } from "#ops/architecture/budget-scan.adapter.ts"
+import type { PatternBudget } from "#ops/architecture/budget.ts"
 
 const roots: string[] = []
 

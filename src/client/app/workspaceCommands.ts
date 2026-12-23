@@ -1,9 +1,9 @@
 import { matchPath } from "react-router-dom"
-import { allProjectGroups } from "../../shared/sidebar-data"
-import type { SidebarData } from "../../shared/types"
-import { AUTOMATIONS_PATH, CHAT_ROUTE_PATTERN, PROJECTS_PATH } from "../lib/paneTree"
-import type { QuickSwitcherCommand } from "../lib/quickSwitcher"
-import { projectOwnerLabels, sessionIndexOf } from "../lib/sessionIndex"
+import { allProjectGroups } from "#shared/sidebar-data.ts"
+import type { SidebarData } from "#shared/types.ts"
+import { AUTOMATIONS_PATH, CHAT_ROUTE_PATTERN, PROJECTS_PATH } from "#client/lib/paneTree/index.ts"
+import type { QuickSwitcherCommand } from "#client/lib/quickSwitcher.ts"
+import { projectOwnerLabels, sessionIndexOf } from "#client/lib/sessionIndex.ts"
 
 export interface DisplayedProject {
   projectId: string

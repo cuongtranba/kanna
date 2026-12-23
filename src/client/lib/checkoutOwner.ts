@@ -1,6 +1,6 @@
-import type { SidebarProjectGroup } from "../../shared/types"
-import { fileNameOfPath } from "./pathUtils"
-import { projectOwnerLabels } from "./sessionIndex"
+import type { SidebarProjectGroup } from "#shared/types.ts"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
+import { projectOwnerLabels } from "#client/lib/sessionIndex.ts"
 
 const SEPARATOR = "@"
 

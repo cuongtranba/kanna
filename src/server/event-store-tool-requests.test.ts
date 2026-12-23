@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { ToolRequest } from "../shared/permission-policy"
-import type { ToolRequestEvent } from "./events"
+import type { ToolRequest } from "#shared/permission-policy.ts"
+import type { ToolRequestEvent } from "#server/events.ts"
 import {
   applyToolRequestEvent,
   deleteToolRequestsForChat,
   getToolRequest,
   listPendingToolRequests,
   scanAllToolRequests,
-} from "./event-store-tool-requests"
+} from "#server/event-store-tool-requests.ts"
 
 
 const TS = 1_700_000_000_000

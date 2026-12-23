@@ -1,5 +1,5 @@
-import { cn } from "../../lib/utils"
-import { TRANSCRIPT_CODE_CLASS } from "./shared"
+import { cn } from "#client/lib/utils.ts"
+import { TRANSCRIPT_CODE_CLASS } from "#client/components/messages/shared.tsx"
 
 interface Props {
   json: string

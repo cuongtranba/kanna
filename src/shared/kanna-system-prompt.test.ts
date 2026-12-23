@@ -3,9 +3,11 @@ import {
   APPEND_TRACKING_ROW_TOOL_NAME,
   CLAUDE_ASK_USER_QUESTION_TOOL_NAME,
   DELEGATE_SUBAGENT_TOOL_NAME,
+  OFFER_DOWNLOAD_TOOL_NAME,
+  PREVIEW_FILE_TOOL_NAME,
   QUERY_TRACKING_FILE_TOOL_NAME,
   REPLACE_TRACKING_SECTION_TOOL_NAME,
-} from "./tools"
+} from "#shared/tools.ts"
 import {
   CODEX_PLAN_PROGRESS_SECTION,
   KANNA_SKILL_ROSTER_LIMIT,
@@ -15,9 +17,9 @@ import {
   buildKannaSystemPromptAppend,
   renderSkillRosterBlock,
   type SkillRosterEntry,
-} from "./kanna-system-prompt"
-import type { ResolvedStackBinding, Subagent } from "./types"
-import { FULL_ACCESS_HARNESS } from "./harness-profile"
+} from "#shared/kanna-system-prompt.ts"
+import type { ResolvedStackBinding, Subagent } from "#shared/types.ts"
+import { FULL_ACCESS_HARNESS } from "#shared/harness-profile.ts"
 
 function fakeBinding(overrides: Partial<ResolvedStackBinding> = {}): ResolvedStackBinding {
   return {
@@ -46,6 +48,13 @@ function fakeSubagent(overrides: Partial<Subagent> = {}): Subagent {
 }
 
 describe("buildKannaSystemPromptAppend", () => {
+  test("tells the agent to offer a deliverable file for download before its final reply", () => {
+    const offerRule = KANNA_SYSTEM_PROMPT_BASE.split("\n\n").find((paragraph) => paragraph.includes(`\`${OFFER_DOWNLOAD_TOOL_NAME}\``))
+    expect(offerRule).toBeDefined()
+    expect(offerRule).toContain("before your final reply")
+    expect(offerRule).toContain(PREVIEW_FILE_TOOL_NAME)
+  })
+
   test("returns the static base unchanged when no subagents", () => {
     expect(buildKannaSystemPromptAppend([])).toBe(KANNA_SYSTEM_PROMPT_BASE)
   })
@@ -337,6 +346,18 @@ describe("buildKannaSystemPromptAppend", () => {
   })
 })
 
+
+describe("buildKannaSystemPromptAppend — ChatGPT", () => {
+  test("a chat with ChatGPT connected sends a ChatGPT request to chatgpt_ask, not to Codex", () => {
+    const prompt = buildKannaSystemPromptAppend([], { chatgpt: true })
+    expect(prompt).toContain("mcp__kanna__chatgpt_ask")
+    expect(prompt).toContain("ChatGPT is not Codex")
+  })
+
+  test("a chat without ChatGPT connected is not told about chatgpt_ask", () => {
+    expect(buildKannaSystemPromptAppend([], {})).not.toContain("chatgpt_ask")
+  })
+})
 
 describe("buildCodexDeveloperInstructions", () => {
   test("returns undefined when there is nothing to say", () => {

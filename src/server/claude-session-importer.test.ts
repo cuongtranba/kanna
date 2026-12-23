@@ -3,9 +3,9 @@ import { createHash } from "node:crypto"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { importClaudeSessions, importSessionsByIds } from "./claude-session-importer.adapter"
-import type { SessionImportedInfo } from "./claude-session-importer.adapter"
-import { createTestEventStore } from "./storage/test-helpers"
+import { importClaudeSessions, importSessionsByIds } from "#server/claude-session-importer.adapter.ts"
+import type { SessionImportedInfo } from "#server/claude-session-importer.adapter.ts"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
 
 function fresh() {
   const dataDir = mkdtempSync(path.join(tmpdir(), "kanna-data-"))

@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:992c7bc761029313b11251756e217ac558e6609bb145bf5cde89c54834d9f7ac -->
+<!-- hash: sha256:13c43ac182f5fa571ff3400a90946f9dff433bca190096a5111f57e718e2993c -->
 
 ## c3-0 — Kanna (system)
 
@@ -29,12 +29,12 @@ files: src/client/components/panes/**/*.ts, src/client/components/panes/**/*.tsx
 ## c3-110 — app-shell (component)
 container: c3-1 | context: c3-0
 refs: ref-cqrs-read-models, ref-ws-subscription
-files: src/client/adapters/*.ts, src/client/app/App.test.tsx, src/client/app/App.tsx, src/client/app/AppBootstrap.tsx, src/client/app/AppGlobalProvider.tsx, src/client/app/PageHeader.tsx, src/client/app/WorkspacePageFrame.tsx, src/client/app/appRuntime.test.ts, src/client/app/appRuntime.ts, src/client/app/chatFocusPolicy.test.ts, src/client/app/chatFocusPolicy.ts, src/client/app/chatLifecycle.test.ts, src/client/app/chatLifecycle.ts, src/client/app/chatNotifications.ts, src/client/app/derived.ts, src/client/app/drawerVisual.ts, src/client/app/forgetDeletedLocally.ts, src/client/app/share-view/**/*.ts, src/client/app/share-view/**/*.tsx, src/client/app/sidebarSwipeGesture.ts, src/client/app/useAppGlobalState.test.ts, src/client/app/useAppGlobalState.ts, src/client/app/useKannaState.scrollback.test.tsx, src/client/app/useKannaState.test.ts, src/client/app/useKannaState.ts, src/client/app/usePushFocus.test.ts, src/client/app/usePushFocus.ts, src/client/app/useSidebarActions.ts, src/client/app/useWaitingChatTabs.ts, src/client/app/workspaceCommands.ts, src/client/components/LocalDev.tsx, src/client/components/quick-switcher/**/*.tsx, src/client/hooks/**/*.ts, src/client/hooks/**/*.tsx, src/client/hooks/useBeaconSuggestions.ts, src/client/hooks/useProjectSuggestions.test.ts, src/client/hooks/useProjectSuggestions.ts, src/client/lib/**/*.ts, src/client/lib/beaconMentionChips.ts, src/client/lib/testing/TestThemeProvider.tsx, src/client/lib/testing/renderThemed.tsx, src/client/ports/**/*.ts, src/main.tsx, src/vite-env.d.ts
+files: src/client/adapters/*.ts, src/client/app/App.test.tsx, src/client/app/App.tsx, src/client/app/AppBootstrap.tsx, src/client/app/AppGlobalProvider.tsx, src/client/app/PageHeader.tsx, src/client/app/WorkspacePageFrame.tsx, src/client/app/appRuntime.test.ts, src/client/app/appRuntime.ts, src/client/app/chatFocusPolicy.test.ts, src/client/app/chatFocusPolicy.ts, src/client/app/chatLifecycle.test.ts, src/client/app/chatLifecycle.ts, src/client/app/chatNotifications.ts, src/client/app/derived.ts, src/client/app/drawerVisual.ts, src/client/app/forgetDeletedLocally.ts, src/client/app/share-view/**/*.ts, src/client/app/share-view/**/*.tsx, src/client/app/sidebarSwipeGesture.ts, src/client/app/useAppGlobalState.test.ts, src/client/app/useAppGlobalState.ts, src/client/app/useKannaState.scrollback.test.tsx, src/client/app/useKannaState.test.ts, src/client/app/useKannaState.ts, src/client/app/usePushFocus.test.ts, src/client/app/usePushFocus.ts, src/client/app/useSidebarActions.ts, src/client/app/useWaitingChatTabs.ts, src/client/app/workspaceCommands.ts, src/client/components/LocalDev.tsx, src/client/components/quick-switcher/**/*.tsx, src/client/components/workspace/**/*.tsx, src/client/hooks/**/*.ts, src/client/hooks/**/*.tsx, src/client/hooks/useBeaconSuggestions.ts, src/client/hooks/useProjectSuggestions.test.ts, src/client/hooks/useProjectSuggestions.ts, src/client/lib/**/*.ts, src/client/lib/beaconMentionChips.ts, src/client/lib/testing/TestThemeProvider.tsx, src/client/lib/testing/renderThemed.tsx, src/client/ports/**/*.ts, src/main.tsx, src/vite-env.d.ts
 
 ## c3-111 — sidebar (component)
 container: c3-1 | context: c3-0
 refs: ref-cqrs-read-models, ref-zustand-store, rule-zustand-store
-files: src/client/app/KannaSidebar.tsx, src/client/app/RailPrimaryNav.tsx, src/client/app/SidebarUtilityNav.tsx, src/client/app/sidebarNumberJump.test.ts, src/client/app/sidebarNumberJump.ts
+files: src/client/app/KannaSidebar.tsx, src/client/app/RailPrimaryNav.tsx, src/client/app/SidebarUtilityNav.tsx, src/client/app/rail/**/*.ts, src/client/app/rail/**/*.tsx, src/client/app/sidebarNumberJump.test.ts, src/client/app/sidebarNumberJump.ts
 
 ## c3-112 — chat-page (component)
 container: c3-1 | context: c3-0
@@ -54,7 +54,7 @@ files: src/client/components/lexical/markdown/**, src/client/components/messages
 ## c3-115 — chat-ui-chrome (component)
 container: c3-1 | context: c3-0
 refs: ref-provider-adapter, ref-zustand-store, rule-zustand-store
-files: src/client/components/chat-ui/**/*.ts, src/client/components/chat-ui/**/*.tsx, src/client/components/inspector/**/*.tsx, src/client/components/lexical/config.ts, src/client/components/lexical/nodes/**, src/client/components/lexical/plugins/**, src/client/components/lexical/serialize/**, src/client/components/open-external-menu.tsx, src/client/components/share/**/*.ts, src/client/components/share/**/*.tsx
+files: src/client/components/chat-ui/**/*.ts, src/client/components/chat-ui/**/*.tsx, src/client/components/inspector/**/*.ts, src/client/components/inspector/**/*.tsx, src/client/components/lexical/config.ts, src/client/components/lexical/nodes/**, src/client/components/lexical/plugins/**, src/client/components/lexical/serialize/**, src/client/components/open-external-menu.tsx, src/client/components/share/**/*.ts, src/client/components/share/**/*.tsx
 
 ## c3-116 — settings-page (component)
 container: c3-1 | context: c3-0
@@ -64,7 +64,7 @@ files: src/client/app/AutoResumeToggleSection.test.tsx, src/client/app/AutoResum
 ## c3-117 — local-projects-page (component)
 container: c3-1 | context: c3-0
 refs: ref-local-first-data, ref-ws-subscription
-files: src/client/app/HomePage.tsx, src/client/app/LocalProjectsPage.tsx, src/client/app/ProjectPage.tsx, src/client/app/ProjectsDirectoryPage.tsx, src/client/app/SessionList.tsx, src/client/app/SessionStartComposer.tsx, src/client/app/useSessionStarter.ts, src/client/components/ImportSessionsDialog.tsx, src/client/components/NewProjectModal.tsx
+files: src/client/app/HomePage.tsx, src/client/app/LocalProjectsPage.tsx, src/client/app/ProjectPage.tsx, src/client/app/ProjectsDirectoryPage.tsx, src/client/app/SessionList.tsx, src/client/app/SessionStartComposer.tsx, src/client/app/project/**/*.ts, src/client/app/project/**/*.tsx, src/client/app/projects/**/*.ts, src/client/app/projects/**/*.tsx, src/client/app/useSessionStarter.ts, src/client/components/ImportSessionsDialog.tsx, src/client/components/NewProjectModal.tsx
 
 ## c3-118 — terminal-workspace (component)
 container: c3-1 | context: c3-0
@@ -168,7 +168,7 @@ files: src/server/agent-app-settings-view.ts, src/server/agent-coordinator-types
 ## c3-211 — codex-app-server (component)
 container: c3-2 | context: c3-0
 refs: ref-provider-adapter, ref-strong-typing, rule-strong-typing
-files: src/server/async-queue.ts, src/server/codex-app-server-decode.ts, src/server/codex-app-server-protocol.ts, src/server/codex-app-server.test.ts, src/server/codex-app-server.ts, src/server/codex-boundary.ts, src/server/codex-dynamic-tool-call.ts, src/server/codex-models.test.ts, src/server/codex-models.ts, src/server/codex-pending-turn.ts, src/server/codex-plan-steps.test.ts, src/server/codex-plan-steps.ts, src/server/codex-rate-limits.test.ts, src/server/codex-rate-limits.ts, src/server/codex-rollout-to-thread-item.ts, src/server/codex-session-types.ts, src/server/codex-spawn.adapter.ts, src/server/codex-tool-payloads.ts, src/server/codex-transcript-translator.ts
+files: src/server/async-queue.ts, src/server/codex-app-server-decode.ts, src/server/codex-app-server-protocol.ts, src/server/codex-app-server.test.ts, src/server/codex-app-server.ts, src/server/codex-approval-request.ts, src/server/codex-boundary.ts, src/server/codex-dynamic-tool-call.ts, src/server/codex-models.test.ts, src/server/codex-models.ts, src/server/codex-pending-turn.ts, src/server/codex-plan-steps.test.ts, src/server/codex-plan-steps.ts, src/server/codex-rate-limits.test.ts, src/server/codex-rate-limits.ts, src/server/codex-rollout-to-thread-item.ts, src/server/codex-session-types.ts, src/server/codex-spawn.adapter.ts, src/server/codex-tool-payloads.ts, src/server/codex-transcript-translator.ts
 
 ## c3-212 — provider-catalog (component)
 container: c3-2 | context: c3-0
@@ -314,7 +314,7 @@ files: src/server/genui/*.ts, src/server/turn-end-guard.ts, src/server/ws-router
 ## c3-241 — beacon-daemon (component)
 container: c3-2 | context: c3-0
 refs: ref-side-effect-adapter
-files: apps/beacon-desktop/**/*, apps/beacon-win7/**/*, scripts/beacon-desktop-icons.ts, scripts/build-beacon-desktop.ts, scripts/build-beacon.ts, src/beacon/activity.test.ts, src/beacon/activity.ts, src/beacon/desktop/**/*.ts, src/beacon/desktop/**/*.tsx, src/beacon/desktop/view/beacon-desktop.css, src/beacon/entry.adapter.ts, src/beacon/fs.adapter.test.ts, src/beacon/fs.adapter.ts, src/beacon/host-os.ts, src/beacon/http.ts, src/beacon/key-store.adapter.test.ts, src/beacon/key-store.adapter.ts, src/beacon/main.test.ts, src/beacon/main.ts, src/beacon/pair-client.adapter.ts, src/beacon/pairing.ts, src/beacon/paths.test.ts, src/beacon/paths.ts, src/beacon/ports.ts, src/beacon/runner.test.ts, src/beacon/runner.ts, src/beacon/self-update.adapter.test.ts, src/beacon/self-update.adapter.ts, src/beacon/self-update.test.ts, src/beacon/self-update.ts, src/beacon/session.test.ts, src/beacon/session.ts, src/beacon/shell.adapter.test.ts, src/beacon/shell.adapter.ts, src/beacon/state-store.adapter.ts, src/beacon/supervisor.test.ts, src/beacon/supervisor.ts, src/beacon/transfer.adapter.ts, src/beacon/transport.adapter.ts, src/beacon/version.test.ts, src/beacon/version.ts
+files: .github/workflows/beacon-build.yml, apps/beacon-desktop/**/*, apps/beacon-win7/**/*, scripts/beacon-desktop-icons.ts, scripts/beacon-host.ts, scripts/build-beacon-desktop.ts, scripts/build-beacon.test.ts, scripts/build-beacon.ts, scripts/perf/beacon-bench.ts, scripts/perf/samples.ts, scripts/verify-beacon-executable.ts, src/beacon/activity.test.ts, src/beacon/activity.ts, src/beacon/desktop/**/*.ts, src/beacon/desktop/**/*.tsx, src/beacon/desktop/view/beacon-desktop.css, src/beacon/entry.adapter.ts, src/beacon/fs.adapter.test.ts, src/beacon/fs.adapter.ts, src/beacon/host-os.ts, src/beacon/http.ts, src/beacon/key-store.adapter.test.ts, src/beacon/key-store.adapter.ts, src/beacon/main.test.ts, src/beacon/main.ts, src/beacon/pair-client.adapter.ts, src/beacon/pairing.ts, src/beacon/paths.test.ts, src/beacon/paths.ts, src/beacon/ports.ts, src/beacon/runner.test.ts, src/beacon/runner.ts, src/beacon/self-update.adapter.test.ts, src/beacon/self-update.adapter.ts, src/beacon/self-update.test.ts, src/beacon/self-update.ts, src/beacon/session.test.ts, src/beacon/session.ts, src/beacon/shell.adapter.test.ts, src/beacon/shell.adapter.ts, src/beacon/state-store.adapter.ts, src/beacon/supervisor.test.ts, src/beacon/supervisor.ts, src/beacon/transfer.adapter.ts, src/beacon/transport.adapter.ts, src/beacon/version.test.ts, src/beacon/version.ts
 
 ## c3-242 — remote-mcp (component)
 container: c3-2 | context: c3-0
@@ -535,6 +535,7 @@ src/client/app/useWaitingChatTabs.ts → c3-110
 src/client/app/workspaceCommands.ts → c3-110
 src/client/components/LocalDev.tsx → c3-110
 src/client/components/quick-switcher/**/*.tsx → c3-110
+src/client/components/workspace/**/*.tsx → c3-110
 src/client/hooks/**/*.ts → c3-110
 src/client/hooks/**/*.tsx → c3-110
 src/client/hooks/useBeaconSuggestions.ts → c3-110
@@ -550,6 +551,8 @@ src/vite-env.d.ts → c3-110
 src/client/app/KannaSidebar.tsx → c3-111
 src/client/app/RailPrimaryNav.tsx → c3-111
 src/client/app/SidebarUtilityNav.tsx → c3-111
+src/client/app/rail/**/*.ts → c3-111
+src/client/app/rail/**/*.tsx → c3-111
 src/client/app/sidebarNumberJump.test.ts → c3-111
 src/client/app/sidebarNumberJump.ts → c3-111
 src/client/app/BackgroundTasksSection.store.ts → c3-112
@@ -577,6 +580,7 @@ src/client/components/messages/**/*.ts → c3-114
 src/client/components/messages/**/*.tsx → c3-114
 src/client/components/chat-ui/**/*.ts → c3-115
 src/client/components/chat-ui/**/*.tsx → c3-115
+src/client/components/inspector/**/*.ts → c3-115
 src/client/components/inspector/**/*.tsx → c3-115
 src/client/components/lexical/config.ts → c3-115
 src/client/components/lexical/nodes/** → c3-115
@@ -648,6 +652,10 @@ src/client/app/ProjectPage.tsx → c3-117
 src/client/app/ProjectsDirectoryPage.tsx → c3-117
 src/client/app/SessionList.tsx → c3-117
 src/client/app/SessionStartComposer.tsx → c3-117
+src/client/app/project/**/*.ts → c3-117
+src/client/app/project/**/*.tsx → c3-117
+src/client/app/projects/**/*.ts → c3-117
+src/client/app/projects/**/*.tsx → c3-117
 src/client/app/useSessionStarter.ts → c3-117
 src/client/components/ImportSessionsDialog.tsx → c3-117
 src/client/components/NewProjectModal.tsx → c3-117
@@ -996,6 +1004,7 @@ src/server/codex-app-server-decode.ts → c3-211
 src/server/codex-app-server-protocol.ts → c3-211
 src/server/codex-app-server.test.ts → c3-211
 src/server/codex-app-server.ts → c3-211
+src/server/codex-approval-request.ts → c3-211
 src/server/codex-boundary.ts → c3-211
 src/server/codex-dynamic-tool-call.ts → c3-211
 src/server/codex-models.test.ts → c3-211
@@ -1226,11 +1235,17 @@ src/server/ws-router.stack.test.ts → c3-239
 src/server/genui/*.ts → c3-240
 src/server/turn-end-guard.ts → c3-240
 src/server/ws-router-genui.ts → c3-240
+.github/workflows/beacon-build.yml → c3-241
 apps/beacon-desktop/**/* → c3-241
 apps/beacon-win7/**/* → c3-241
 scripts/beacon-desktop-icons.ts → c3-241
+scripts/beacon-host.ts → c3-241
 scripts/build-beacon-desktop.ts → c3-241
+scripts/build-beacon.test.ts → c3-241
 scripts/build-beacon.ts → c3-241
+scripts/perf/beacon-bench.ts → c3-241
+scripts/perf/samples.ts → c3-241
+scripts/verify-beacon-executable.ts → c3-241
 src/beacon/activity.test.ts → c3-241
 src/beacon/activity.ts → c3-241
 src/beacon/desktop/**/*.ts → c3-241

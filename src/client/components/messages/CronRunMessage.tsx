@@ -1,11 +1,11 @@
 import { CalendarClock, ExternalLink } from "lucide-react"
 import { Link } from "react-router-dom"
-import type { CronJobSnapshot, CronRunStatus } from "../../../shared/cron/types"
-import { formatStartedClock } from "../../lib/formatters"
-import { cronRunLabel, cronRunTone } from "../../lib/statusLabel"
-import { StateMarkLabel } from "../ui/state-mark"
-import type { TranscriptMessageOf } from "../../../shared/types"
-import { chatPath } from "../../lib/paneTree"
+import type { CronJobSnapshot, CronRunStatus } from "#shared/cron/types.ts"
+import { formatStartedClock } from "#client/lib/formatters.ts"
+import { cronRunLabel, cronRunTone } from "#client/lib/statusLabel.ts"
+import { StateMarkLabel } from "#client/components/ui/state-mark.tsx"
+import type { TranscriptMessageOf } from "#shared/types.ts"
+import { chatPath } from "#client/lib/paneTree/index.ts"
 
 interface Props {
   message: TranscriptMessageOf<"cron_run">

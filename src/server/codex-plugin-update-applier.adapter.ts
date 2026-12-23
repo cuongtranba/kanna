@@ -1,5 +1,5 @@
-import type { PackageUpdateApplier } from "../shared/packages/types"
-import { createCliPluginUpdateApplier } from "./package-apply-command.adapter"
+import type { PackageUpdateApplier } from "#shared/packages/types.ts"
+import { createCliPluginUpdateApplier } from "#server/package-apply-command.adapter.ts"
 
 export function createCodexPluginUpdateApplier(codexBinary: string | null): PackageUpdateApplier {
   return createCliPluginUpdateApplier(codexBinary, {

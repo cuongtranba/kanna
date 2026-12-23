@@ -1,7 +1,7 @@
-import type { ChatDiffFile, ChatDiffSnapshot } from "../../../shared/git-diff-types"
-import { fileNameOfPath } from "../../lib/pathUtils"
-import type { SessionEntry } from "../../lib/sessionIndex"
-import { gitSnapshotKey } from "../../stores/kannaStateStore"
+import type { ChatDiffFile, ChatDiffSnapshot } from "#shared/git-diff-types.ts"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
+import type { SessionEntry } from "#client/lib/sessionIndex.ts"
+import { gitSnapshotKey } from "#client/stores/kannaStateStore.ts"
 
 export interface Checkout {
   readonly path: string

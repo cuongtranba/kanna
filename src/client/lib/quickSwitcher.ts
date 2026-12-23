@@ -5,11 +5,11 @@ import type {
   SidebarChatRow,
   SidebarData,
   SidebarProjectGroup,
-} from "../../shared/types"
-import { actionMatchesEvent } from "./keybindings"
-import { fileNameOfPath } from "./pathUtils"
-import { allProjectGroups } from "../../shared/sidebar-data"
-import type { SessionEntry } from "./sessionIndex"
+} from "#shared/types.ts"
+import { actionMatchesEvent } from "#client/lib/keybindings.ts"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
+import { allProjectGroups } from "#shared/sidebar-data.ts"
+import type { SessionEntry } from "#client/lib/sessionIndex.ts"
 
 export const TERMINAL_CONTAINER_SELECTOR = ".kanna-terminal"
 

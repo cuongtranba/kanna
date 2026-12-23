@@ -1,5 +1,5 @@
 import { lstatSync, realpathSync } from "node:fs"
-import type { BoundaryFs } from "./claude-boundary"
+import type { BoundaryFs } from "#server/claude-boundary.ts"
 
 export const boundaryFsAdapter: BoundaryFs = {
   realpath: (p) => realpathSync(p),

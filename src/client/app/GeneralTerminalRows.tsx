@@ -1,12 +1,12 @@
 import { useEffect } from "react"
-import { UPLOAD_MAX_FILE_SIZE_MB_BOUND } from "../../shared/settings/uploads"
-import { UPLOAD_DEFAULTS } from "../../shared/types"
-import { DEFAULT_TAB_MIN_WIDTH, MAX_TAB_WIDTH, MIN_TAB_WIDTH, clampTabMinWidth } from "../../shared/pane-tab-width"
-import { SettingsRow } from "../components/settings/SettingsList"
-import { resolveNumberCommit } from "../lib/numberDraft"
-import { selectMinColumnWidth, selectScrollbackLines, useAppSettingsStore } from "../stores/appSettingsStore"
-import { useGeneralSettingsStore, type GeneralSettingsDrafts } from "../stores/generalSettingsStore"
-import { usePreferencesStore } from "../stores/preferences"
+import { UPLOAD_MAX_FILE_SIZE_MB_BOUND } from "#shared/settings/uploads.ts"
+import { UPLOAD_DEFAULTS } from "#shared/types.ts"
+import { DEFAULT_TAB_MIN_WIDTH, MAX_TAB_WIDTH, MIN_TAB_WIDTH, clampTabMinWidth } from "#shared/pane-tab-width.ts"
+import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
+import { resolveNumberCommit } from "#client/lib/numberDraft.ts"
+import { selectMinColumnWidth, selectScrollbackLines, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { useGeneralSettingsStore, type GeneralSettingsDrafts } from "#client/stores/generalSettingsStore.ts"
+import { usePreferencesStore } from "#client/stores/preferences.ts"
 import {
   DEFAULT_TERMINAL_MIN_COLUMN_WIDTH,
   DEFAULT_TERMINAL_SCROLLBACK,
@@ -15,11 +15,11 @@ import {
   MIN_TERMINAL_MIN_COLUMN_WIDTH,
   MIN_TERMINAL_SCROLLBACK,
   useTerminalPreferencesStore,
-} from "../stores/terminalPreferencesStore"
-import { AutoResumeToggleSection } from "./AutoResumeToggleSection"
-import { SettingsNumberRow } from "./SettingsNumberRow"
-import type { KannaState } from "./useKannaState"
-import { useAppSettingsWriter } from "./useAppSettingsWriter"
+} from "#client/stores/terminalPreferencesStore.ts"
+import { AutoResumeToggleSection } from "#client/app/AutoResumeToggleSection.tsx"
+import { SettingsNumberRow } from "#client/app/SettingsNumberRow.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { useAppSettingsWriter } from "#client/app/useAppSettingsWriter.ts"
 
 type NumericDraftKey = keyof Pick<GeneralSettingsDrafts, "scrollback" | "minColumnWidth" | "tabMinWidth">
 

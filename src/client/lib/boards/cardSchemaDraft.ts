@@ -1,6 +1,6 @@
 
-import { WELL_KNOWN_FIELDS } from "../../../shared/boards/well-known-fields"
-import { isColumnColorToken, type FieldDef, type FieldKind, type FieldOption } from "../../../shared/boards/types"
+import { WELL_KNOWN_FIELDS } from "#shared/boards/well-known-fields.ts"
+import { isColumnColorToken, type FieldDef, type FieldKind, type FieldOption } from "#shared/boards/types.ts"
 
 export const FIELD_KIND_LABELS: Readonly<Record<FieldKind, string>> = {
   text: "Text",

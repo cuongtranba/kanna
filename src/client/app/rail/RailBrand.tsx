@@ -1,6 +1,6 @@
-import { APP_NAME } from "../../../shared/branding"
-import { HoverHint } from "../../components/ui/truncated-text"
-import { KannaMark, WorkspaceIcon } from "../../components/workspace/WorkspaceIcon"
+import { APP_NAME } from "#shared/branding.ts"
+import { HoverHint } from "#client/components/ui/truncated-text.tsx"
+import { KannaMark, WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 
 export interface RailBrandProps {
   readonly showDevBadge: boolean

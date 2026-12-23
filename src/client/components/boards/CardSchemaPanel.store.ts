@@ -1,6 +1,6 @@
 import type { StateCreator } from "zustand"
-import { createScopedStore } from "../../lib/createScopedStore"
-import { isFieldKind, type FieldDef, type FieldKind } from "../../../shared/boards/types"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import { isFieldKind, type FieldDef, type FieldKind } from "#shared/boards/types.ts"
 import {
   addField,
   addOption,
@@ -11,7 +11,7 @@ import {
   renameOption,
   setOptionColor,
   toggleRequired,
-} from "../../lib/boards/cardSchemaDraft"
+} from "#client/lib/boards/cardSchemaDraft.ts"
 
 export interface CardSchemaState {
   draft: readonly FieldDef[]

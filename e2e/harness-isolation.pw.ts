@@ -3,11 +3,11 @@ import { existsSync } from "node:fs"
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { bootKanna, type BootKannaOptions, type KannaBoot } from "./boot"
-import { fixtureAgentLog, LEAK_PROBE } from "./fixture-agent"
-import { fixtureEgressLog } from "./fixture-network"
-import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
-import { wsCommand } from "./ws-command"
+import { bootKanna, type BootKannaOptions, type KannaBoot } from "#e2e/boot.ts"
+import { fixtureAgentLog, LEAK_PROBE } from "#e2e/fixture-agent/index.ts"
+import { fixtureEgressLog } from "#e2e/fixture-network/index.ts"
+import { fixtureSessions, seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 const PARENT_ENV = {
   ...process.env,

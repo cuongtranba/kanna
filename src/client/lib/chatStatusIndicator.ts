@@ -1,6 +1,6 @@
-import type { ChatActivity, ClaudeSessionLifecycleStatus, KannaStatus } from "../../shared/types"
-import { formatBackgroundWork } from "../../shared/stack-activity"
-import { statusLabel } from "./statusLabel"
+import type { ChatActivity, ClaudeSessionLifecycleStatus, KannaStatus } from "#shared/types.ts"
+import { formatBackgroundWork } from "#shared/stack-activity.ts"
+import { statusLabel } from "#client/lib/statusLabel.ts"
 
 
 export type ChatDotTone = "warning" | "info" | "success" | "destructive" | "muted"

@@ -1,6 +1,6 @@
 
-import type { JsonValue } from "../json"
-import { oneOf } from "../vocab"
+import type { JsonValue } from "#shared/json.ts"
+import { oneOf } from "#shared/vocab.ts"
 
 export const FONT_SCALE_STEPS = ["sm", "md", "lg", "xl", "xxl"] as const
 

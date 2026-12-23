@@ -1,11 +1,11 @@
 import { act } from "react"
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { createPane, createTab, type PaneLeaf } from "../../lib/paneTree"
-import { renderClientMarkup } from "../../lib/testing/renderClientMarkup"
-import { useKannaStateStore } from "../../stores/kannaStateStore"
-import { useViewportStore } from "../../stores/viewportStore"
-import { TooltipProvider } from "../ui/tooltip"
-import { PaneTabStrip } from "./PaneTabStrip"
+import { createPane, createTab, type PaneLeaf } from "#client/lib/paneTree/index.ts"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { useViewportStore } from "#client/stores/viewportStore.ts"
+import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
+import { PaneTabStrip } from "#client/components/panes/PaneTabStrip.tsx"
 
 const PHONE_WIDTH = 390
 

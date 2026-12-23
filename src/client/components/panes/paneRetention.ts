@@ -1,4 +1,4 @@
-import type { PaneTab } from "../../lib/paneTree"
+import type { PaneTab } from "#client/lib/paneTree/index.ts"
 
 
 export const DEFAULT_RETENTION_CAP = 3

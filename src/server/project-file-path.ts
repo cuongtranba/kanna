@@ -1,6 +1,6 @@
 import path from "node:path"
-import { statPathOrNull } from "./fs-stat.adapter"
-import { isPathInside } from "./path-containment"
+import { statPathOrNull } from "#server/fs-stat.adapter.ts"
+import { isPathInside } from "#server/path-containment.ts"
 
 export interface ResolvedProjectFilePath {
   relativePath: string
@@ -45,4 +45,26 @@ export async function resolveExistingProjectFile(
     absolutePath: resolved.filePath,
     size: info.size,
   }
+}
+
+export type ExistingBoundFile =
+  | { ok: true; root: string; relativePath: string; absolutePath: string; size: number }
+  | { ok: false; error: string }
+
+export async function resolveExistingBoundFile(
+  roots: readonly string[],
+  rawPath: string,
+): Promise<ExistingBoundFile> {
+  const requested = rawPath.trim()
+  if (!requested) return { ok: false, error: "path is required" }
+  let firstMiss: ExistingBoundFile | null = null
+  for (const rawRoot of roots) {
+    const root = path.resolve(rawRoot)
+    const target = path.resolve(root, requested)
+    if (target === root || !isPathInside(root, target)) continue
+    const file = await resolveExistingProjectFile(root, path.relative(root, target))
+    if (file.ok) return { ...file, root }
+    firstMiss ??= file
+  }
+  return firstMiss ?? { ok: false, error: `Invalid project file path: ${rawPath}` }
 }

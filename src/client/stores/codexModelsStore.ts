@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { CodexModelCatalog } from "../../shared/types"
+import type { CodexModelCatalog } from "#shared/types.ts"
 
 interface CodexModelsState {
   catalog: CodexModelCatalog | null

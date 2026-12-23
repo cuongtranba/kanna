@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
-import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
-import { wsCommand } from "./ws-command"
-import { takesTapsAtEdges, tapsLandOnItsEdges, type HitArea } from "./touch-target"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { fixtureSessions, seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
+import { takesTapsAtEdges, tapsLandOnItsEdges, type HitArea } from "#e2e/touch-target.ts"
 
 const SESSIONS = fixtureSessions(0)
 const SHORT_TITLE = "Review sidebar layout for the session rail"

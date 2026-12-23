@@ -1,10 +1,10 @@
 import { z } from "zod"
-import { defineCommand, defineCommands, noParams, noResult, REMOTE_ALLOWED } from "./define"
-import { projectIdShape } from "./fragments"
-import { beaconMintResultSchema, beaconUpdateResultSchema } from "../beacon-config.schema"
-import { editorOpenSettingsSchema } from "../core-types.schema"
-import { updateInstallResultSchema, updateSnapshotSchema } from "../types.schema"
-import { okResultSchema } from "./results/common"
+import { defineCommand, defineCommands, noParams, noResult, REMOTE_ALLOWED } from "#shared/commands/define.ts"
+import { projectIdShape } from "#shared/commands/fragments.ts"
+import { beaconMintResultSchema, beaconUpdateResultSchema } from "#shared/beacon-config.schema.ts"
+import { editorOpenSettingsSchema } from "#shared/core-types.schema.ts"
+import { updateInstallResultSchema, updateSnapshotSchema } from "#shared/types.schema.ts"
+import { okResultSchema } from "#shared/commands/results/common.ts"
 import {
   installedSkillsSnapshotSchema,
   packageApplyResultsSchema,
@@ -13,8 +13,8 @@ import {
   skillInstallResultSchema,
   skillSearchSnapshotSchema,
   skillUninstallResultSchema,
-} from "./results/packages"
-import { terminalSnapshotSchema } from "./results/project"
+} from "#shared/commands/results/packages.ts"
+import { terminalSnapshotSchema } from "#shared/commands/results/project.ts"
 
 const openExternalActionSchema = z.enum(["open_finder", "open_terminal", "open_editor", "open_preview", "open_default"])
 

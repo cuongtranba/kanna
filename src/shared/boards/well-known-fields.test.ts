@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { WELL_KNOWN_FIELD_NOTES, cardLabels, cardText, loadBearingFieldNote } from "./well-known-fields"
-import { buildStartWorkPrompt } from "./start-work"
-import type { Card, CardContent, FieldValue } from "./types"
+import { WELL_KNOWN_FIELD_NOTES, cardLabels, cardText, loadBearingFieldNote } from "#shared/boards/well-known-fields.ts"
+import { buildStartWorkPrompt } from "#shared/boards/start-work.ts"
+import type { Card, CardContent, FieldValue } from "#shared/boards/types.ts"
 
 function cardWith(content: CardContent): Card {
   return {

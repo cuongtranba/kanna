@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
-import type { DomPort } from "../ports/domPort"
-import { domAdapter } from "../adapters/dom.adapter"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 
 const STANDALONE_QUERY = "(display-mode: standalone)"
 

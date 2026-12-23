@@ -1,7 +1,7 @@
-import { createScopedStore } from "../lib/createScopedStore"
-import type { WebhookDraftFields } from "../lib/webhookDraft"
-import { encodeInboundModelChoice } from "../../shared/inbound/handler"
-import type { WebhookSummary } from "../../shared/webhooks/types"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import type { WebhookDraftFields } from "#client/lib/webhookDraft.ts"
+import { encodeInboundModelChoice } from "#shared/inbound/handler.ts"
+import type { WebhookSummary } from "#shared/webhooks/types.ts"
 
 export const DEFAULT_WEBHOOK_TEMPLATE = "A webhook was received. Summarize what happened and say whether it needs attention."
 

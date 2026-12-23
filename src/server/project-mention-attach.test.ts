@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { decideMentionedProjectBindings } from "./project-mention-attach"
+import { decideMentionedProjectBindings } from "#server/project-mention-attach.ts"
 
 const PROJECTS = [
   { id: "own", localPath: "/home/cuong/repo/kanna" },

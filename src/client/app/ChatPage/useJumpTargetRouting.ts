@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react"
-import { buildTabId, findPaneContainingTab } from "../../lib/paneTree"
-import { usePaneLayoutStore } from "../../stores/paneLayoutStore"
-import { useTranscriptJumpStore } from "../../stores/transcriptJumpStore"
+import { buildTabId, findPaneContainingTab } from "#client/lib/paneTree/index.ts"
+import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
+import { useTranscriptJumpStore } from "#client/stores/transcriptJumpStore.ts"
 
 export function useJumpTargetRouting() {
   const layout = usePaneLayoutStore((store) => store.layout)

@@ -1,6 +1,6 @@
 import { z } from "zod"
-import type { ServerSnapshot } from "../../protocol"
-import { assertParity } from "../../type-parity"
+import type { ServerSnapshot } from "#shared/protocol.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const chatIdResultSchema = z.object({ chatId: z.string() })
 

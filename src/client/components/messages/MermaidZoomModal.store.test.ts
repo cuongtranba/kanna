@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 import { createStore, type StoreApi } from "zustand"
-import { createMermaidZoomModalState, type MermaidZoomModalState } from "./MermaidZoomModal.store"
+import { createMermaidZoomModalState, type MermaidZoomModalState } from "#client/components/messages/MermaidZoomModal.store.ts"
 
 describe("MermaidZoomModal.store", () => {
   let store: StoreApi<MermaidZoomModalState>

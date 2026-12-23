@@ -1,8 +1,8 @@
 import { CheckSquare, FoldVertical, UnfoldVertical } from "lucide-react"
-import { HoverHint } from "../../components/ui/truncated-text"
-import { useKannaSidebarStore, type RailView } from "../../stores/kannaSidebarStore"
-import { cn } from "../../lib/utils"
-import { RAIL_CHIP_CLASS } from "./railButton"
+import { HoverHint } from "#client/components/ui/truncated-text.tsx"
+import { useKannaSidebarStore, type RailView } from "#client/stores/kannaSidebarStore.ts"
+import { cn } from "#client/lib/utils.ts"
+import { RAIL_CHIP_CLASS } from "#client/app/rail/railButton.ts"
 
 const RAIL_VIEWS: readonly { view: RailView; label: string }[] = [
   { view: "sessions", label: "Sessions" },

@@ -1,12 +1,12 @@
-import { CLI_COMMAND } from "../../shared/branding"
-import { toError } from "../../shared/errors"
-import type { LoopbackCallbackCatcher } from "../mcp-oauth-callback.adapter"
-import type { ChatGptLoginOutcome } from "../../shared/chatgpt/types.schema"
-import type { ChatGptAdvisor, ChatGptStatus } from "./chatgpt-advisor"
-import { createChatGptCallbackCatcher } from "./chatgpt-callback.adapter"
-import { CHATGPT_DEFAULT_PORT, CHATGPT_LOGIN_WAIT_MS } from "./chatgpt-endpoints"
-import { hasAuthorizationResult, withoutIdTokenHint } from "./chatgpt-oauth"
-import { readStdinLines } from "./chatgpt-paste.adapter"
+import { CLI_COMMAND } from "#shared/branding.ts"
+import { toError } from "#shared/errors.ts"
+import type { LoopbackCallbackCatcher } from "#server/mcp-oauth-callback.adapter.ts"
+import type { ChatGptLoginOutcome } from "#shared/chatgpt/types.schema.ts"
+import type { ChatGptAdvisor, ChatGptStatus } from "#server/chatgpt/chatgpt-advisor.ts"
+import { createChatGptCallbackCatcher } from "#server/chatgpt/chatgpt-callback.adapter.ts"
+import { CHATGPT_DEFAULT_PORT, CHATGPT_LOGIN_WAIT_MS } from "#server/chatgpt/chatgpt-endpoints.ts"
+import { hasAuthorizationResult, withoutIdTokenHint } from "#server/chatgpt/chatgpt-oauth.ts"
+import { readStdinLines } from "#server/chatgpt/chatgpt-paste.adapter.ts"
 
 export interface ChatGptCliPorts {
   advisor: ChatGptAdvisor

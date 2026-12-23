@@ -1,10 +1,10 @@
 import { test, expect, type Locator, type Page } from "@playwright/test"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { bootKanna, type KannaBoot } from "./boot"
-import { fixtureAgentPrompts } from "./fixture-agent"
-import { fixtureSessions, seedWorkspace } from "./workspace-fixture"
-import { wsCommand } from "./ws-command"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { fixtureAgentPrompts } from "#e2e/fixture-agent/index.ts"
+import { fixtureSessions, seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 let boot: KannaBoot | undefined
 const chatIds: string[] = []

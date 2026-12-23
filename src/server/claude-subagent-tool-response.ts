@@ -1,7 +1,7 @@
 
-import { STORE_VERSION } from "../shared/types"
-import type { JsonObject, JsonValue } from "../shared/json"
-import type { SubagentRunEvent } from "./events"
+import { STORE_VERSION } from "#shared/types.ts"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
+import type { SubagentRunEvent } from "#server/events.ts"
 
 
 export interface SubagentToolResponseOrchestratorDeps {

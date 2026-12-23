@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test, vi } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../../lib/testing/setupHappyDom"
-import { renderForLoopCheck } from "../../lib/testing/renderForLoopCheck"
-import type { BeaconStatusRow } from "../../../shared/beacon-status"
-import { useBeaconsStore } from "../../stores/beaconsStore"
-import type { ToolRequestDecision } from "../../../shared/permission-policy"
-import { PendingToolRequestMessage, type PendingToolRequestHydrated } from "./PendingToolRequestMessage"
+import "#client/lib/testing/setupHappyDom.ts"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import type { BeaconStatusRow } from "#shared/beacon-status.ts"
+import { useBeaconsStore } from "#client/stores/beaconsStore.ts"
+import type { ToolRequestDecision } from "#shared/permission-policy.ts"
+import { PendingToolRequestMessage, type PendingToolRequestHydrated } from "#client/components/messages/PendingToolRequestMessage.tsx"
 
 function makeEntry(overrides: Partial<PendingToolRequestHydrated> = {}): PendingToolRequestHydrated {
   return {

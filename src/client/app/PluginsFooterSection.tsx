@@ -1,7 +1,7 @@
 import { Blocks } from "lucide-react"
-import { cn } from "../lib/utils"
-import { PluginBoundary } from "../plugins/PluginBoundary"
-import type { PluginSurfaceComponent, PluginTheme } from "../plugins/contributionRegistry"
+import { cn } from "#client/lib/utils.ts"
+import { PluginBoundary } from "#client/plugins/PluginBoundary.tsx"
+import type { PluginSurfaceComponent, PluginTheme } from "#client/plugins/contributionRegistry.ts"
 
 export interface PluginFooterPanel {
   readonly pluginId: string

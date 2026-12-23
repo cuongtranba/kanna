@@ -1,11 +1,11 @@
 import { animate, spring } from "animejs"
 import { useLayoutEffect, useRef } from "react"
-import { MOTION_SPRING, prefersReducedMotion } from "../lib/motion"
-import type { DomPort } from "../ports/domPort"
-import type { TimerPort } from "../ports/timerPort"
-import { domAdapter } from "../adapters/dom.adapter"
-import { timerAdapter } from "../adapters/timer.adapter"
-import { runDetached } from "../lib/runDetached"
+import { MOTION_SPRING, prefersReducedMotion } from "#client/lib/motion/index.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
 
 
 const PROGRESS_VAR = "--kanna-drawer-progress"

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { InboxActivityItem, InboxThread, InboxThreadState } from "../../shared/inbox/types"
-import { groupRecords, hasActiveFilter, inboxQuickCounts, oldestTimestamp, olderPageCursors, visibleRecords } from "./inboxFilter"
+import type { InboxActivityItem, InboxThread, InboxThreadState } from "#shared/inbox/types.ts"
+import { groupRecords, hasActiveFilter, inboxQuickCounts, oldestTimestamp, olderPageCursors, visibleRecords } from "#client/lib/inboxFilter.ts"
 
 function thread(id: string, state: InboxThreadState, lastMessageAt: number, overrides: Partial<InboxThread> = {}): InboxThread {
   return {

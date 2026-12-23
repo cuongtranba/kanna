@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo } from "react"
 import { Bot, Plus } from "lucide-react"
-import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
-import { SegmentedControl, type SegmentedOption } from "../components/ui/segmented-control"
-import { Textarea } from "../components/ui/textarea"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { SegmentedControl, type SegmentedOption } from "#client/components/ui/segmented-control.tsx"
+import { Textarea } from "#client/components/ui/textarea.tsx"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../components/ui/select"
-import { cn } from "../lib/utils"
-import { errorMessage, onRejected } from "../../shared/errors"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
+} from "#client/components/ui/select.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { errorMessage, onRejected } from "#shared/errors.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import {
   CLAUDE_CONTEXT_WINDOW_OPTIONS,
   CLAUDE_REASONING_OPTIONS,
@@ -32,12 +32,12 @@ import {
   type ProviderCatalogEntry,
   type Subagent,
   type SubagentInput,
-} from "../../shared/types"
-import { isWithinRange } from "../../shared/numeric"
-import { SUBAGENT_RUN_TIMEOUT_MS_BOUND, SUBAGENT_RUN_TIMEOUT_MS_DEFAULT } from "../../shared/settings/bounds"
-import type { SubagentCommandResult } from "../../shared/protocol"
-import { SUBAGENT_NAME_MAX } from "../../shared/settings/validation"
-import type { SectionEditing } from "../lib/sectionEditing"
+} from "#shared/types.ts"
+import { isWithinRange } from "#shared/numeric.ts"
+import { SUBAGENT_RUN_TIMEOUT_MS_BOUND, SUBAGENT_RUN_TIMEOUT_MS_DEFAULT } from "#shared/settings/bounds.ts"
+import type { SubagentCommandResult } from "#shared/protocol.ts"
+import { SUBAGENT_NAME_MAX } from "#shared/settings/validation.ts"
+import type { SectionEditing } from "#client/lib/sectionEditing.ts"
 import {
   createDefaultSubagentDraft,
   effectiveTriggerMode,
@@ -46,12 +46,12 @@ import {
   sanitizeSubagentNameInput,
   toSubagentInput,
   toSubagentPatch,
-} from "../lib/subagentDraft"
-import { subagentEffortControl } from "../lib/subagentEffort"
-import { useSubagentsSectionStore } from "../stores/subagentsSectionStore"
-import { catalogWithProvider, useLiveProviderCatalog, useProviderCatalog } from "./useProviderCatalog"
-import { FormRow } from "./SubagentFormRow"
-import { SubagentScopeFields } from "./SubagentScopeFields"
+} from "#client/lib/subagentDraft.ts"
+import { subagentEffortControl } from "#client/lib/subagentEffort.ts"
+import { useSubagentsSectionStore } from "#client/stores/subagentsSectionStore.ts"
+import { catalogWithProvider, useLiveProviderCatalog, useProviderCatalog } from "#client/app/useProviderCatalog.ts"
+import { FormRow } from "#client/app/SubagentFormRow.tsx"
+import { SubagentScopeFields } from "#client/app/SubagentScopeFields.tsx"
 
 function isClaudeModelOptions(opts: Subagent["modelOptions"]): opts is ClaudeModelOptions {
   return "contextWindow" in opts
@@ -522,8 +522,8 @@ function SubagentForm(props: SubagentFormProps) {
   )
 }
 
-import type { KannaState } from "./useKannaState"
-import { useAppSettingsStore } from "../stores/appSettingsStore"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 
 const EMPTY_SUBAGENTS: Subagent[] = []
 

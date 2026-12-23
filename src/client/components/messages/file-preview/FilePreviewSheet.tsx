@@ -1,4 +1,4 @@
-import { withScopedStore } from "../../../lib/createScopedStore"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 import { createElement, useCallback, useRef } from "react"
 import { Share2, Download } from "lucide-react"
 import {
@@ -6,24 +6,24 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "../../ui/dialog"
-import { Button } from "../../ui/button"
-import { classifyAttachmentPreview, classifyAttachmentIcon, describeFile } from "../attachmentPreview"
-import { ImageBody } from "./bodies/ImageBody"
-import { PdfBody } from "./bodies/PdfBody"
-import { MarkdownBody } from "./bodies/MarkdownBody"
-import { TableBody } from "./bodies/TableBody"
-import { TextBody } from "./bodies/TextBody"
-import { JsonBody } from "./bodies/JsonBody"
-import { AudioBody } from "./bodies/AudioBody"
-import { VideoBody } from "./bodies/VideoBody"
-import { CodeBody } from "./bodies/CodeBody"
-import { MermaidBody } from "./bodies/MermaidBody"
-import { downloadFile, shareViaWebShare } from "./actions"
-import type { PreviewSource } from "./types"
-import { SheetBodyStore } from "./SheetBody.store"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../../../stores/pendingActionsStore"
-import { formatByteSize } from "../../../lib/formatByteSize"
+} from "#client/components/ui/dialog.tsx"
+import { Button } from "#client/components/ui/button.tsx"
+import { classifyAttachmentPreview, classifyAttachmentIcon, describeFile } from "#client/components/messages/attachmentPreview.ts"
+import { ImageBody } from "#client/components/messages/file-preview/bodies/ImageBody.tsx"
+import { PdfBody } from "#client/components/messages/file-preview/bodies/PdfBody.tsx"
+import { MarkdownBody } from "#client/components/messages/file-preview/bodies/MarkdownBody.tsx"
+import { TableBody } from "#client/components/messages/file-preview/bodies/TableBody.tsx"
+import { TextBody } from "#client/components/messages/file-preview/bodies/TextBody.tsx"
+import { JsonBody } from "#client/components/messages/file-preview/bodies/JsonBody.tsx"
+import { AudioBody } from "#client/components/messages/file-preview/bodies/AudioBody.tsx"
+import { VideoBody } from "#client/components/messages/file-preview/bodies/VideoBody.tsx"
+import { CodeBody } from "#client/components/messages/file-preview/bodies/CodeBody.tsx"
+import { MermaidBody } from "#client/components/messages/file-preview/bodies/MermaidBody.tsx"
+import { downloadFile, shareViaWebShare } from "#client/components/messages/file-preview/actions.ts"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
+import { SheetBodyStore } from "#client/components/messages/file-preview/SheetBody.store.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { formatByteSize } from "#client/lib/formatByteSize.ts"
 
 interface Props {
   source: PreviewSource | null
@@ -132,12 +132,10 @@ function SheetBodyInner({ source, onClose }: { source: PreviewSource; onClose: (
           {sharing ? null : <Share2 className="mr-2 h-4 w-4" />}
           Share
         </Button>
-        {source.origin === "offer_download" ? (
-          <Button type="button" onClick={handleDownload}>
-            <Download className="mr-2 h-4 w-4" />
-            Download
-          </Button>
-        ) : null}
+        <Button type="button" onClick={handleDownload}>
+          <Download className="mr-2 h-4 w-4" />
+          Download
+        </Button>
       </div>
     </div>
   )

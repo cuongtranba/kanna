@@ -1,9 +1,9 @@
-import type { InboxRegistry } from "../inbox/inbox-registry"
-import type { ServiceBus } from "../service-bus/service-bus"
-import { createFileWebhookStore } from "./webhook-store.adapter"
-import type { WebhookDeliveryAgent, WebhookDeliveryStore } from "./webhook-delivery"
-import { WebhookRegistry } from "./webhook-registry"
-import { WebhookService } from "./webhook-service"
+import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
+import type { ServiceBus } from "#server/service-bus/service-bus.ts"
+import { createFileWebhookStore } from "#server/webhooks/webhook-store.adapter.ts"
+import type { WebhookDeliveryAgent, WebhookDeliveryStore } from "#server/webhooks/webhook-delivery.ts"
+import { WebhookRegistry } from "#server/webhooks/webhook-registry.ts"
+import { WebhookService } from "#server/webhooks/webhook-service.ts"
 
 export async function createWebhookService(
   dataDir: string,

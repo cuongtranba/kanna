@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { RightSidebar, canIgnoreDiffFile, canIgnoreDiffFolder, shouldLoadDiffPatchNow } from "./RightSidebar"
-import { TooltipProvider } from "../ui/tooltip"
+import { RightSidebar, canIgnoreDiffFile, canIgnoreDiffFolder, shouldLoadDiffPatchNow } from "#client/components/chat-ui/RightSidebar.tsx"
+import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 
 const unusedAsyncHandler = async (): Promise<never> => {
   throw new Error("handler not exercised in static-markup test")

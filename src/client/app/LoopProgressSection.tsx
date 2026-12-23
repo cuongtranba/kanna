@@ -1,10 +1,10 @@
-import { StateMark } from "../components/ui/state-mark"
+import { StateMark } from "#client/components/ui/state-mark.tsx"
 import { Archive, Check, CircleDashed, CircleHelp, Clock, ListChecks, Loader2, Lock, TriangleAlert } from "lucide-react"
-import type { LoopProgressSnapshot, LoopRowStatus } from "../../shared/types"
-import { formatLocal } from "../lib/autoContinueTime"
-import { Button } from "../components/ui/button"
-import { cn } from "../lib/utils"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
+import type { LoopProgressSnapshot, LoopRowStatus } from "#shared/types.ts"
+import { formatLocal } from "#client/lib/autoContinueTime.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 
 const ROW_STATUS_CONFIG: Record<
   LoopRowStatus,

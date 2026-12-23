@@ -1,4 +1,4 @@
-import type { KannaStatus } from "./core-types"
+import type { KannaStatus } from "#shared/core-types.ts"
 
 const BUSY_STATUSES: ReadonlySet<KannaStatus> = new Set<KannaStatus>(["starting", "running"])
 const IN_FLIGHT_STATUSES: ReadonlySet<KannaStatus> = new Set<KannaStatus>(["starting", "running", "waiting_for_user"])

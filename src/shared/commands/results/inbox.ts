@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { HARNESS_PROBLEM_RETRY_ROUTES } from "../../harness-problem"
+import { HARNESS_PROBLEM_RETRY_ROUTES } from "#shared/harness-problem.ts"
 
 export const inboxReplyResultSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("direct"), outboundId: z.string() }),

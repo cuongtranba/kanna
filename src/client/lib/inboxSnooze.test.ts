@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { formatSnoozeUntil, parseSnoozeInput, snoozePresets } from "./inboxSnooze"
+import { formatSnoozeUntil, parseSnoozeInput, snoozePresets } from "#client/lib/inboxSnooze.ts"
 
 const SATURDAY_10AM = new Date(2026, 10, 7, 10, 0).getTime()
 

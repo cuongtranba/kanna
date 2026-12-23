@@ -2,9 +2,9 @@ import { test, expect, type Page } from "@playwright/test"
 import { execFileSync } from "node:child_process"
 import { existsSync, realpathSync } from "node:fs"
 import { join } from "node:path"
-import { bootKanna, type KannaBoot } from "./boot"
-import { seedWorkspace } from "./workspace-fixture"
-import { wsCommand } from "./ws-command"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 const GIT_ENV = { GIT_TERMINAL_PROMPT: "0", GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid" }
 const ALPHA_CARD = "Rename the rail sections"

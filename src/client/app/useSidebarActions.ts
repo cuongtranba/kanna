@@ -1,5 +1,5 @@
 import { useShallow } from "zustand/react/shallow"
-import type { KannaState } from "./useKannaState"
+import type { KannaState } from "#client/app/useKannaState.ts"
 
 function pickSidebarActions(state: KannaState) {
   return {

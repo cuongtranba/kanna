@@ -2,11 +2,11 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { appendGitIgnoreEntry, DiffStore, extractGitHubRepoSlug, fetchGitHubPullRequests, fetchGitHubReleases } from "./diff-store"
+import { appendGitIgnoreEntry, DiffStore, extractGitHubRepoSlug, fetchGitHubPullRequests, fetchGitHubReleases } from "#server/diff-store.ts"
 import { rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { addWorktree } from "./worktree-store.adapter"
-import { makeTempRepo } from "./test-helpers/worktree-repo"
+import { addWorktree } from "#server/worktree-store.adapter.ts"
+import { makeTempRepo } from "#server/test-helpers/worktree-repo.ts"
 
 async function run(command: string[], cwd: string) {
   const proc = Bun.spawn(command, {

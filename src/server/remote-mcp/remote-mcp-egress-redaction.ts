@@ -1,11 +1,11 @@
-import type { AppSettingsSnapshot } from "../../shared/app-settings-types"
-import { appSettingsSnapshotSchema } from "../../shared/app-settings-types.schema"
-import { commandsReturning } from "../../shared/commands"
-import type { McpOAuthState, McpServerConfig } from "../../shared/mcp-types"
-import type { ClientCommand, CommandResult, ServerEnvelope, ServerSnapshot, SubscriptionTopic } from "../../shared/protocol"
-import type { LlmProviderSnapshot } from "../../shared/types"
-import { llmProviderSnapshotSchema } from "../../shared/types.schema"
-import { REDACTED } from "./redact-secrets"
+import type { AppSettingsSnapshot } from "#shared/app-settings-types.ts"
+import { appSettingsSnapshotSchema } from "#shared/app-settings-types.schema.ts"
+import { commandsReturning } from "#shared/commands/index.ts"
+import type { McpOAuthState, McpServerConfig } from "#shared/mcp-types.ts"
+import type { ClientCommand, CommandResult, ServerEnvelope, ServerSnapshot, SubscriptionTopic } from "#shared/protocol.ts"
+import type { LlmProviderSnapshot } from "#shared/types.ts"
+import { llmProviderSnapshotSchema } from "#shared/types.schema.ts"
+import { REDACTED } from "#server/remote-mcp/redact-secrets.ts"
 
 export interface EgressHost {
   dispatchCommand: (command: ClientCommand) => Promise<ServerEnvelope>

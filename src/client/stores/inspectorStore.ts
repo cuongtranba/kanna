@@ -1,6 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import { INSPECTOR_SECTIONS, type InspectorFocusMode, type InspectorFocusRequest, type InspectorSection } from "../components/inspector/Inspector"
+import { INSPECTOR_SECTIONS, type InspectorFocusMode, type InspectorFocusRequest, type InspectorSection } from "#client/components/inspector/Inspector.tsx"
 
 interface InspectorState {
   section: InspectorSection

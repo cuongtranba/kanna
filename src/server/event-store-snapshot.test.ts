@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { StorageBackend } from "./storage/backend"
-import type { SnapshotFile } from "./events"
-import { createEmptyState } from "./events"
-import { REPLAYED_LOGS, storeLayoutFor } from "./event-logs"
-import { STORE_VERSION } from "../shared/types"
+import type { StorageBackend } from "#server/storage/backend.ts"
+import type { SnapshotFile } from "#server/events.ts"
+import { createEmptyState } from "#server/events.ts"
+import { REPLAYED_LOGS, storeLayoutFor } from "#server/event-logs.ts"
+import { STORE_VERSION } from "#shared/types.ts"
 import {
   buildSnapshotFile,
   calcShouldTruncateLogs,
@@ -16,12 +16,12 @@ import {
   truncateLogsAfterSnapshot,
   writeSidebarOrderFile,
   type LegacyTranscriptStats,
-} from "./event-store-snapshot"
-import type { TranscriptEntry } from "../shared/types"
-import type { ChatAutomationEvent } from "./auto-continue/events"
-import { deriveCronJobs } from "./cron/read-model"
-import { MAX_RECENT_CRON_RUNS } from "../shared/cron/types"
-import type { StoreEvent } from "./events"
+} from "#server/event-store-snapshot.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import { deriveCronJobs } from "#server/cron/read-model.ts"
+import { MAX_RECENT_CRON_RUNS } from "#shared/cron/types.ts"
+import type { StoreEvent } from "#server/events.ts"
 
 
 function makeStorage(initial: Record<string, string> = {}): StorageBackend & {

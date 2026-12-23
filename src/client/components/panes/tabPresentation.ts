@@ -15,15 +15,15 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react"
-import type { ClaudeSessionLifecycleStatus, KannaStatus } from "../../../shared/types"
+import type { ClaudeSessionLifecycleStatus, KannaStatus } from "#shared/types.ts"
 import {
   chatStatusIndicator,
   sessionStateBadge,
   type ChatStatusIndicator,
   type SessionStateBadge,
-} from "../../lib/chatStatusIndicator"
+} from "#client/lib/chatStatusIndicator.ts"
 import { shallow } from "zustand/shallow"
-import { resolvePageRoute, type PageKind, type PageTabTarget, type PaneTabTarget } from "../../lib/paneTree"
+import { resolvePageRoute, type PageKind, type PageTabTarget, type PaneTabTarget } from "#client/lib/paneTree/index.ts"
 
 
 export interface ChatTabStatus {

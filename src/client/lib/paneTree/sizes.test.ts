@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { MIN_PANE_FRACTION, clampPairSizes, normalizeSizes, redistributeToMinimum } from "./sizes"
+import { MIN_PANE_FRACTION, clampPairSizes, normalizeSizes, redistributeToMinimum } from "#client/lib/paneTree/sizes.ts"
 
 function sum(values: readonly number[]) {
   return values.reduce((total, value) => total + value, 0)

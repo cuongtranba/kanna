@@ -1,5 +1,5 @@
 import { useCallback, type ReactNode } from "react"
-import { createScopedStore } from "../../../lib/createScopedStore"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
 import {
   Dialog,
   DialogBody,
@@ -10,10 +10,10 @@ import {
   DialogHeader,
   DialogPrimaryButton,
   DialogTitle,
-} from "../../ui/dialog"
-import { Textarea } from "../../ui/textarea"
-import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "../../../../shared/app-settings-types"
-import { cn } from "../../../lib/utils"
+} from "#client/components/ui/dialog.tsx"
+import { Textarea } from "#client/components/ui/textarea.tsx"
+import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "#shared/app-settings-types.ts"
+import { cn } from "#client/lib/utils.ts"
 
 interface InstructionsDialogProps {
   open: boolean

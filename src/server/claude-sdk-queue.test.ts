@@ -1,6 +1,6 @@
 import { expect, test, describe } from "vite-plus/test"
-import { AsyncMessageQueue, toClaudeMessageStream } from "./claude-sdk-queue"
-import type { ClaudeRawSdkMessage } from "./claude-message-normalizer"
+import { AsyncMessageQueue, toClaudeMessageStream } from "#server/claude-sdk-queue.ts"
+import type { ClaudeRawSdkMessage } from "#server/claude-message-normalizer.ts"
 
 
 async function* fakeQuery(

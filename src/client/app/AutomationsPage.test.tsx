@@ -1,10 +1,10 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
 import { createRoot } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
-import { EMPTY_CHAT_ACTIVITY, type SidebarData } from "../../shared/types"
-import { buildSessionIndex } from "../lib/sessionIndex"
-import { AutomationsView } from "./AutomationsPage"
+import "#client/lib/testing/setupHappyDom.ts"
+import { EMPTY_CHAT_ACTIVITY, type SidebarData } from "#shared/types.ts"
+import { buildSessionIndex } from "#client/lib/sessionIndex.ts"
+import { AutomationsView } from "#client/app/AutomationsPage.tsx"
 
 const DATA: SidebarData = {
   starredProjectGroups: [],

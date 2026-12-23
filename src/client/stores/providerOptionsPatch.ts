@@ -7,7 +7,7 @@ import {
   type AntigravityModelOptions,
   type ClaudeModelOptions,
   type CodexModelOptions,
-} from "../../shared/types"
+} from "#shared/types.ts"
 
 export interface ProviderModelOptionsPatch {
   reasoningEffort?: string

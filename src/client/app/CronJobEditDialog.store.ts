@@ -1,10 +1,11 @@
-import { createScopedStore } from "../lib/createScopedStore"
-import { cronJobRunProvider, type CronJobPatch, type CronJobSnapshot, type CronMode } from "../../shared/cron/types"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import { cronJobRunProvider, type CronJobPatch, type CronJobSnapshot, type CronMode } from "#shared/cron/types.ts"
 import {
   normalizeClaudePreference,
   normalizeCodexPreference,
-} from "../../shared/settings/provider-defaults"
+} from "#shared/settings/provider-defaults.ts"
 import {
+  resolvePreferredModel,
   splitClaudeApiModelId,
   type AntigravityModelOptions,
   type ChatProviderPreferences,
@@ -12,10 +13,11 @@ import {
   type CodexModelOptions,
   type CustomModelEntry,
   type OpenRouterModelOptions,
-} from "../../shared/types"
-import type { ModelOptionChange } from "../components/chat-ui/ChatPreferenceControls"
-import { boundViolation } from "../../shared/numeric"
-import { TIME_BUDGET_MINUTES_BOUND } from "../../shared/run-time"
+  type ProviderCatalogEntry,
+} from "#shared/types.ts"
+import type { ModelOptionChange } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
+import { boundViolation } from "#shared/numeric.ts"
+import { TIME_BUDGET_MINUTES_BOUND } from "#shared/run-time.ts"
 
 export type CronModelDraft =
   | { provider: "claude"; model: string; modelOptions: ClaudeModelOptions }
@@ -27,6 +29,7 @@ export interface CronJobEditInit {
   job: CronJobSnapshot
   defaults: ChatProviderPreferences
   customModels: readonly CustomModelEntry[]
+  providers: readonly ProviderCatalogEntry[]
 }
 
 export interface CronJobEditDraft {
@@ -45,7 +48,7 @@ export interface CronJobEditDraft {
   applyModelOptionChange: (change: ModelOptionChange) => void
 }
 
-function initialModelDraft({ job, defaults }: CronJobEditInit): CronModelDraft {
+function initialModelDraft({ job, defaults, providers }: CronJobEditInit): CronModelDraft {
   const provider = cronJobRunProvider(job, null)
   switch (provider) {
     case "claude": {
@@ -63,7 +66,7 @@ function initialModelDraft({ job, defaults }: CronJobEditInit): CronModelDraft {
     case "codex":
       return {
         provider,
-        model: job.model ?? defaults.codex.model,
+        model: job.model ?? resolvePreferredModel("codex", defaults.codex.model, providers),
         modelOptions: { ...defaults.codex.modelOptions, ...job.modelOptions?.codex },
       }
     case "antigravity":

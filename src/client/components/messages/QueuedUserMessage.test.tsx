@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import type { QueuedChatMessage } from "../../../shared/types"
-import { QueuedUserMessage } from "./QueuedUserMessage"
+import type { QueuedChatMessage } from "#shared/types.ts"
+import { QueuedUserMessage } from "#client/components/messages/QueuedUserMessage.tsx"
 
 describe("QueuedUserMessage", () => {
   test("renders queued message content left aligned inside the bubble", () => {

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { COMMAND_REGISTRY, commandDomain, type CommandType } from "../../shared/commands"
-import { listHttpRoutes, type HttpRouteRemote } from "../../shared/http-routes"
+import { COMMAND_REGISTRY, commandDomain, type CommandType } from "#shared/commands/index.ts"
+import { listHttpRoutes, type HttpRouteRemote } from "#shared/http-routes.ts"
 
 const PAGE = readFileSync(join(import.meta.dirname, "..", "..", "..", "wiki", "src", "content", "docs", "guides", "user", "remote-mcp.md"), "utf8")
 

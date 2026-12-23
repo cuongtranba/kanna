@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import path from "node:path"
-import { type LoadedModule } from "../../shared/dynamic-module"
-import { isRecord } from "../../shared/errors"
-import { isJsonObject, type JsonObject, type JsonValue } from "../../shared/json"
-import { listProductionSources } from "./budget-scan.adapter"
+import { type LoadedModule } from "#shared/dynamic-module.ts"
+import { isRecord } from "#shared/errors.ts"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { listProductionSources } from "#ops/architecture/budget-scan.adapter.ts"
 import {
   BUNDLED_ROOTS,
   findDefaultImports,
@@ -12,7 +12,7 @@ import {
   type ClassifiedImport,
   type DefaultImportSite,
   type PackageInterop,
-} from "./cjs-interop"
+} from "#ops/architecture/cjs-interop.ts"
 
 export interface ScanResult {
   readonly imports: readonly ClassifiedImport[]

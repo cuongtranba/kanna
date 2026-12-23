@@ -1,5 +1,5 @@
-import type { InboxStateDisplay } from "./inboxPresentation"
-import { startOfDay } from "./inboxFilter"
+import type { InboxStateDisplay } from "#client/lib/inboxPresentation.ts"
+import { startOfDay } from "#client/lib/inboxFilter.ts"
 
 const HOUR_MS = 60 * 60 * 1000
 const LATER_TODAY_HOURS = 3

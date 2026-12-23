@@ -1,7 +1,7 @@
-import type { HydratedTranscriptMessage } from "../../shared/types"
-import { parseJsonObject } from "../../shared/json"
-import { KANNA_UI_FENCE_LANGUAGE } from "../../shared/genui/fences"
-import { stripWorkspacePath } from "./pathUtils"
+import type { HydratedTranscriptMessage } from "#shared/types.ts"
+import { parseJsonObject } from "#shared/json.ts"
+import { KANNA_UI_FENCE_LANGUAGE } from "#shared/genui/fences.ts"
+import { stripWorkspacePath } from "#client/lib/pathUtils.ts"
 
 export type InspectorArtifactKind = "attachment" | "diagram" | "view" | "file" | "code"
 

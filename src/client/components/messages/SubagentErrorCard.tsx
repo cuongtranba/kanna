@@ -1,5 +1,5 @@
 import { AlertTriangle, KeyRound, RotateCw } from "lucide-react"
-import type { SubagentErrorCode } from "../../../shared/types"
+import type { SubagentErrorCode } from "#shared/types.ts"
 
 const ERROR_ACTION_CLASS =
   "inline-flex items-center gap-1.5 rounded-[7px] px-1.5 py-1 text-13 text-footer-text transition-colors duration-150 hover:bg-hover hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"

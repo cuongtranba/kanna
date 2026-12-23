@@ -1,4 +1,4 @@
-import type { ProviderUsage } from "./types"
+import type { ProviderUsage } from "#shared/types.ts"
 
 export interface ModelPrice {
   inputPerMTok: number
@@ -51,12 +51,14 @@ export function splitBilledTokens(
 const STATIC_PRICES: ReadonlyArray<readonly [string, ModelPrice]> = [
   ["fable-5-2", { inputPerMTok: 8, outputPerMTok: 40, cachedInputPerMTok: 0.2 }],
   ["fable", { inputPerMTok: 10, outputPerMTok: 50, cachedInputPerMTok: 1 }],
+  ["opus-5-6", { inputPerMTok: 4, outputPerMTok: 20, cachedInputPerMTok: 0.2 }],
   ["opus-5-5", { inputPerMTok: 4, outputPerMTok: 20, cachedInputPerMTok: 0.2 }],
   ["opus-4-0", { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }],
   ["opus-4-1", { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }],
   ["opus-4-20250514", { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }],
   ["3-opus", { inputPerMTok: 15, outputPerMTok: 75, cachedInputPerMTok: 1.5 }],
   ["opus", { inputPerMTok: 5, outputPerMTok: 25, cachedInputPerMTok: 0.5 }],
+  ["sonnet-5-6", { inputPerMTok: 2, outputPerMTok: 10, cachedInputPerMTok: 0.1 }],
   ["sonnet-5-5", { inputPerMTok: 2, outputPerMTok: 10, cachedInputPerMTok: 0.1 }],
   ["sonnet-5", { inputPerMTok: 2, outputPerMTok: 10, cachedInputPerMTok: 0.2 }],
   ["sonnet", { inputPerMTok: 3, outputPerMTok: 15, cachedInputPerMTok: 0.3 }],

@@ -1,5 +1,5 @@
-import { createScopedStore } from "../lib/createScopedStore"
-import type { HydratedTranscriptMessage } from "../../shared/types"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import type { HydratedTranscriptMessage } from "#shared/types.ts"
 
 export type TranscriptLoadState = "loading" | "loaded" | "error"
 

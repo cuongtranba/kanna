@@ -1,6 +1,6 @@
-import { FALLBACK_AGENT_PROVIDER, type AgentProvider } from "../core-types"
-import type { ModelOptions } from "../provider-model-types"
-import { oneOf } from "../vocab"
+import { FALLBACK_AGENT_PROVIDER, type AgentProvider } from "#shared/core-types.ts"
+import type { ModelOptions } from "#shared/provider-model-types.ts"
+import { oneOf } from "#shared/vocab.ts"
 
 export const CRON_MODES = ["inline", "spawn"] as const
 export type CronMode = (typeof CRON_MODES)[number]

@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { buildBeaconPairLink, parseBeaconPairingInput } from "./beacon-pair-link"
+import { buildBeaconPairLink, parseBeaconPairingInput } from "#shared/beacon-pair-link.ts"
 
 const TARGET = { kannaUrl: "https://kanna.example.com", code: "ABCD2345" }
 

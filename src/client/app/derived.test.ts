@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { HydratedTranscriptMessage } from "../../shared/types"
-import { getLatestToolIds, isActiveChatStatus, isPrimaryChatInstance } from "./derived"
+import type { HydratedTranscriptMessage } from "#shared/types.ts"
+import { getLatestToolIds, isActiveChatStatus, isPrimaryChatInstance } from "#client/app/derived.ts"
 
 describe("isPrimaryChatInstance", () => {
   test("returns true when chatId equals activeChatId (non-null)", () => {

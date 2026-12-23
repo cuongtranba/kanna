@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { BeaconUpdateHooks, BeaconUpdateStep } from "../ports"
+import type { BeaconUpdateHooks, BeaconUpdateStep } from "#beacon/ports.ts"
 import {
   createDesktopSelfUpdate,
   DEV_BUILD_CANNOT_UPDATE,
@@ -9,7 +9,7 @@ import {
   type ElectrobunLocalInfo,
   type ElectrobunUpdateInfo,
   type ElectrobunUpdaterPort,
-} from "./desktop-updater"
+} from "#beacon/desktop/desktop-updater.ts"
 
 const STABLE: ElectrobunLocalInfo = { channel: "stable", baseUrl: "https://github.com/cuongtranba/kanna/releases/latest/download" }
 const NOTHING: ElectrobunUpdateInfo = { version: "", updateAvailable: false, updateReady: false, error: "" }

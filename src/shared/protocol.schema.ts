@@ -1,8 +1,8 @@
 import { z } from "zod"
-import { isJsonObject, type JsonValue } from "./json"
-import type { ClientEnvelope, SubscriptionTopic } from "./protocol"
-import type { BoardOwnerKind } from "./boards/types"
-import { assertParity } from "./type-parity"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import type { ClientEnvelope, SubscriptionTopic } from "#shared/protocol.ts"
+import type { BoardOwnerKind } from "#shared/boards/types.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 const BOARD_OWNER_KIND_VALUES = ["project", "stack"] as const satisfies readonly BoardOwnerKind[]
 

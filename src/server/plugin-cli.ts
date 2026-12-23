@@ -1,5 +1,5 @@
 
-import { PLUGIN_LOG_DEFAULT_TAIL } from "../shared/plugins/log-ring"
+import { PLUGIN_LOG_DEFAULT_TAIL } from "#shared/plugins/log-ring.ts"
 
 export const PLUGIN_COMMAND_USAGE = {
   install: "plugin install <sourceDir>",

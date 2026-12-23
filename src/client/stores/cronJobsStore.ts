@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { CronJobsGlobalRow } from "../../shared/cron/types"
+import type { CronJobsGlobalRow } from "#shared/cron/types.ts"
 
 const EMPTY: readonly CronJobsGlobalRow[] = []
 

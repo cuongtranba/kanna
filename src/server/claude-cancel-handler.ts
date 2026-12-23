@@ -1,13 +1,13 @@
 
-import type { TranscriptEntry } from "../shared/types"
-import type { ActiveTurn, ClaudeSessionState, StartingTurn } from "./claude-session-state"
-import { discardedToolResult, type PendingToolSlots } from "./pending-tool-slot"
+import type { TranscriptEntry } from "#shared/types.ts"
+import type { ActiveTurn, ClaudeSessionState, StartingTurn } from "#server/claude-session-state.ts"
+import { discardedToolResult, type PendingToolSlots } from "#server/pending-tool-slot.ts"
 import {
   interruptWithGrace,
   type HarnessTurn,
-} from "./harness-types"
-import { logClaudeSteer } from "./claude-steer-log"
-import { timestamped } from "../shared/transcript-entry"
+} from "#server/harness-types.ts"
+import { logClaudeSteer } from "#server/claude-steer-log.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
 
 
 interface DrainingStreamsMap {

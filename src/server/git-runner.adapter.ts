@@ -1,5 +1,5 @@
-import { spawnCapture, type CapturedRun } from "./process-utils.adapter"
-import { projectProcessEnv } from "./project-process-env"
+import { spawnCapture, type CapturedRun } from "#server/process-utils.adapter.ts"
+import { projectProcessEnv } from "#server/project-process-env.ts"
 
 const NON_INTERACTIVE_GIT_ENV = {
   GIT_TERMINAL_PROMPT: "0",

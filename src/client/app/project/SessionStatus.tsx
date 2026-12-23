@@ -1,7 +1,7 @@
-import type { KannaStatus } from "../../../shared/types"
-import { WorkspaceIcon, type WorkspaceIconName } from "../../components/workspace/WorkspaceIcon"
-import { statusLabel } from "../../lib/statusLabel"
-import { cn } from "../../lib/utils"
+import type { KannaStatus } from "#shared/types.ts"
+import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { statusLabel } from "#client/lib/statusLabel.ts"
+import { cn } from "#client/lib/utils.ts"
 
 interface StatusLook {
   readonly icon: WorkspaceIconName

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "vite-plus/test"
-import { inspectLayout } from "../layout-probe"
+import { inspectLayout } from "#e2e/visual/layout-probe.ts"
 
 function mount(html: string): void {
   document.documentElement.style.margin = "0"

@@ -1,10 +1,12 @@
-import { findSqueezedFlexText, listClientFiles, type FlexOverflowReason } from "./flex-overflow-scan"
+import { findSqueezedFlexText, listClientFiles, type FlexOverflowReason } from "#scripts/flex-overflow-scan.ts"
 
 const FIX_BY_REASON: Record<FlexOverflowReason, string> = {
   "undeclared-text":
     "data text in a non-wrapping flex row beside a shrink-0 sibling must declare its overflow: truncate, line-clamp-N, break-all, or min-w-0 break-words to yield; shrink-0 or whitespace-nowrap to hold",
   "nothing-yields":
     "every data text child of this row holds its width, so the row overlaps its neighbours when narrow; let the longest value truncate, or add flex-wrap",
+  "starved-break":
+    "this text breaks anywhere while a whitespace-nowrap sibling holds a whole phrase, so on a phone it is squeezed into a column one letter wide; let the held sibling truncate, bound it with a fixed width, or add flex-wrap",
 }
 
 const repoRoot = process.cwd()

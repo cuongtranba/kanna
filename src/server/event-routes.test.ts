@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { StoreEvent } from "./events"
-import { getReplayEventPriority, isEventOf, logOfEvent, UNKNOWN_EVENT_PRIORITY } from "./event-routes"
+import type { StoreEvent } from "#server/events.ts"
+import { getReplayEventPriority, isEventOf, logOfEvent, UNKNOWN_EVENT_PRIORITY } from "#server/event-routes.ts"
 
 function makeEvent(type: string): StoreEvent {
   return { type } as StoreEvent

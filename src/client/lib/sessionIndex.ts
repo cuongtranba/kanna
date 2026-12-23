@@ -1,6 +1,6 @@
-import type { AgentProvider, KannaStatus, LocalProjectsSnapshot, SidebarChatRow, SidebarData, SidebarProjectGroup, StackSummary } from "../../shared/types"
-import { allProjectGroups } from "../../shared/sidebar-data"
-import { shortenHomePath } from "./pathUtils"
+import type { AgentProvider, KannaStatus, LocalProjectsSnapshot, SidebarChatRow, SidebarData, SidebarProjectGroup, StackSummary } from "#shared/types.ts"
+import { allProjectGroups } from "#shared/sidebar-data.ts"
+import { shortenHomePath } from "#client/lib/pathUtils.ts"
 
 export const SESSION_FILTERS = ["all", "needs_you", "running", "failed", "idle"] as const
 export type SessionFilter = (typeof SESSION_FILTERS)[number]

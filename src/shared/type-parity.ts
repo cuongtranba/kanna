@@ -1,4 +1,4 @@
-import type { JsonValue } from "./json"
+import type { JsonValue } from "#shared/json.ts"
 
 type Identical<X, Y> =
   (<T>() => T extends X ? 1 : 2) extends (<T>() => T extends Y ? 1 : 2) ? true : false

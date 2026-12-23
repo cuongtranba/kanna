@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { ChatOpLog } from "./chat-op-log"
-import type { ChatOp } from "../shared/chat-ops"
+import { ChatOpLog } from "#server/chat-op-log.ts"
+import type { ChatOp } from "#shared/chat-ops.ts"
 
 function op(id: string): ChatOp {
   return { kind: "entries.append", entries: [{ _id: id, createdAt: 1, kind: "assistant_text", text: id }] }

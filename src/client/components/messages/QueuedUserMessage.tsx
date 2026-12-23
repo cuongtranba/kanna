@@ -1,10 +1,10 @@
-import type { QueuedChatMessage } from "../../../shared/types"
-import { Button } from "../ui/button"
-import { renderMarkdownToReact } from "../lexical/markdown/lexicalToReact"
+import type { QueuedChatMessage } from "#shared/types.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { renderMarkdownToReact } from "#client/components/lexical/markdown/lexicalToReact.tsx"
 import { ArrowUp, X } from "lucide-react"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../../stores/pendingActionsStore"
-import { cn } from "../../lib/utils"
-import { OriginChip } from "./OriginChip"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { cn } from "#client/lib/utils.ts"
+import { OriginChip } from "#client/components/messages/OriginChip.tsx"
 
 interface QueuedUserMessageProps {
   message: QueuedChatMessage

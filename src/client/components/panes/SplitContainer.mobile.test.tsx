@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { createGroup, createPane, createTab, type PaneLayout } from "../../lib/paneTree"
-import { renderClientMarkup } from "../../lib/testing/renderClientMarkup"
-import { useViewportStore } from "../../stores/viewportStore"
-import { SplitContainer } from "./SplitContainer"
+import { createGroup, createPane, createTab, type PaneLayout } from "#client/lib/paneTree/index.ts"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { useViewportStore } from "#client/stores/viewportStore.ts"
+import { SplitContainer } from "#client/components/panes/SplitContainer.tsx"
 
 const term = (id: string) => createTab({ kind: "terminal", terminalId: id }, 0)
 

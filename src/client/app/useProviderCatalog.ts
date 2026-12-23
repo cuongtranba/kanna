@@ -1,19 +1,16 @@
 import { useMemo } from "react"
-import { withCustomProviders } from "../../shared/custom-providers"
-import { getProviderCatalog, mergeCustomModels, PROVIDERS, withCodexModels, type AgentProvider, type OpenRouterModel, type ProviderCatalogEntry } from "../../shared/types"
-import { selectCustomModels, selectCustomProviders, useAppSettingsStore } from "../stores/appSettingsStore"
-import { selectCodexModels, useCodexModelsStore } from "../stores/codexModelsStore"
-import { selectOpenRouterModels, useOpenRouterModelsStore } from "../stores/openrouterModelsStore"
+import { withCustomProviders } from "#shared/custom-providers.ts"
+import { getProviderCatalog, mergedProviderCatalog, withCodexModels, type AgentProvider, type OpenRouterModel, type ProviderCatalogEntry } from "#shared/types.ts"
+import { selectCustomModels, selectCustomProviders, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { selectCodexModels, useCodexModelsStore } from "#client/stores/codexModelsStore.ts"
+import { selectOpenRouterModels, useOpenRouterModelsStore } from "#client/stores/openrouterModelsStore.ts"
 
 export function useProviderCatalog(): ProviderCatalogEntry[] {
   const customModels = useAppSettingsStore(selectCustomModels)
   const customProviders = useAppSettingsStore(selectCustomProviders)
   const codexModels = useCodexModelsStore(selectCodexModels)
   return useMemo(
-    () => withCustomProviders(
-      mergeCustomModels(withCodexModels([...PROVIDERS], codexModels, customModels), customModels),
-      customProviders,
-    ),
+    () => withCustomProviders(mergedProviderCatalog(codexModels, customModels), customProviders),
     [customModels, customProviders, codexModels],
   )
 }

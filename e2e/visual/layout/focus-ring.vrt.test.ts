@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { commands } from "vite-plus/test/browser"
-import "../matrix"
+import "#e2e/visual/matrix.ts"
 
 const RING = "<style>#target{position:absolute;left:0;top:0;width:120px;height:36px;border:0;background:#eeeeee;outline:none}#target:focus{outline:2px solid #ba4064;outline-offset:2px}</style>"
 

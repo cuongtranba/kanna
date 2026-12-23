@@ -4,9 +4,9 @@ import type { Readable } from "node:stream"
 import { createHash } from "node:crypto"
 import { stat } from "node:fs/promises"
 import path from "node:path"
-import { tryRunGit } from "./git-runner.adapter"
-import { signalProcessGroup } from "./process-utils.adapter"
-import { projectProcessEnv } from "./project-process-env"
+import { tryRunGit } from "#server/git-runner.adapter.ts"
+import { signalProcessGroup } from "#server/process-utils.adapter.ts"
+import { projectProcessEnv } from "#server/project-process-env.ts"
 
 
 const DEFAULT_MAX_OUTPUT_CHARS = 4000

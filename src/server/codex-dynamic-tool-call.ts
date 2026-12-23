@@ -1,10 +1,10 @@
-import { isJsonObject, type JsonValue } from "../shared/json"
-import { timestamped } from "../shared/transcript-entry"
-import type { DynamicToolCallRequest, DynamicToolCallResponse, DynamicToolSpec, TurnPlanStep } from "./codex-app-server-protocol"
-import { parsePlanSteps } from "./codex-plan-steps"
-import { dynamicToolPayload, genericDynamicToolCall } from "./codex-tool-payloads"
-import { todoToolCall } from "./codex-transcript-translator"
-import type { HarnessEvent } from "./harness-types"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import type { DynamicToolCallRequest, DynamicToolCallResponse, DynamicToolSpec, TurnPlanStep } from "#server/codex-app-server-protocol.ts"
+import { parsePlanSteps } from "#server/codex-plan-steps.ts"
+import { dynamicToolPayload, genericDynamicToolCall } from "#server/codex-tool-payloads.ts"
+import { todoToolCall } from "#server/codex-transcript-translator.ts"
+import type { HarnessEvent } from "#server/harness-types.ts"
 
 export interface KannaToolOutcome {
   text: string

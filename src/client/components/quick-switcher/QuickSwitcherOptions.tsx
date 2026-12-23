@@ -1,22 +1,22 @@
 import { useCallback } from "react"
 import { Archive, CornerDownLeft, Star } from "lucide-react"
-import { Kbd, KbdGroup } from "../ui/kbd"
-import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
-import { SessionStatus } from "../../app/project/SessionStatus"
-import { formatSidebarAgeLabel } from "../../lib/formatters"
-import { cn } from "../../lib/utils"
-import { shortenHomePath } from "../../lib/pathUtils"
-import { formatBindingKeys, getBindingsForAction, pickPlatformBinding } from "../../lib/keybindings"
-import type { SessionEntry } from "../../lib/sessionIndex"
+import { Kbd, KbdGroup } from "#client/components/ui/kbd.tsx"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { SessionStatus } from "#client/app/project/SessionStatus.tsx"
+import { formatSidebarAgeLabel } from "#client/lib/formatters.ts"
+import { cn } from "#client/lib/utils.ts"
+import { shortenHomePath } from "#client/lib/pathUtils.ts"
+import { formatBindingKeys, getBindingsForAction, pickPlatformBinding } from "#client/lib/keybindings.ts"
+import type { SessionEntry } from "#client/lib/sessionIndex.ts"
 import type {
   QuickSwitcherCommand,
   QuickSwitcherProject,
   QuickSwitcherResult,
   QuickSwitcherSession,
   QuickSwitcherStack,
-} from "../../lib/quickSwitcher"
-import type { QuickSwitcherStep } from "../../stores/quickSwitcherStore"
-import type { KeybindingsSnapshot } from "../../../shared/types"
+} from "#client/lib/quickSwitcher.ts"
+import type { QuickSwitcherStep } from "#client/stores/quickSwitcherStore.ts"
+import type { KeybindingsSnapshot } from "#shared/types.ts"
 
 export const NEW_CHAT_OPTION_ID = "quick-switcher-new-chat"
 

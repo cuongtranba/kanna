@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { prefixedSelectValue } from "./selectValue"
+import { prefixedSelectValue } from "#client/lib/selectValue.ts"
 
 describe("prefixedSelectValue", () => {
   const card = prefixedSelectValue("c")

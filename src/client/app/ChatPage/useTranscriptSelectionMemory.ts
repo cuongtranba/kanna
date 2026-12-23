@@ -1,9 +1,9 @@
 import { useEffect, useRef, type RefObject } from "react"
 import type { LegendListRef } from "@legendapp/list/react"
-import type { ResolvedTranscriptRow } from "../KannaTranscript"
-import type { DomPort } from "../../ports/domPort"
-import type { TimerPort } from "../../ports/timerPort"
-import { useTranscriptSelectionStore, type SavedTranscriptSelection } from "../../stores/transcriptSelectionStore"
+import type { ResolvedTranscriptRow } from "#client/app/KannaTranscript.tsx"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { useTranscriptSelectionStore, type SavedTranscriptSelection } from "#client/stores/transcriptSelectionStore.ts"
 
 const ROW_ATTRIBUTE = "data-transcript-row-id"
 const RESTORE_POLL_MS = 50

@@ -2,9 +2,9 @@ import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { test, expect, type Page, type WebSocketRoute } from "@playwright/test"
 import AxeBuilder from "@axe-core/playwright"
-import { bootKanna, type KannaBoot } from "./boot"
-import { LONG_SESSION_ID, seedLongSession } from "./perf/long-session-fixture"
-import { wsCommand } from "./ws-command"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { LONG_SESSION_ID, seedLongSession } from "#e2e/perf/long-session-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 const SKILL_COUNT = 20
 const SLASH_MENU = "[data-kanna-typeahead-menu='slash']"

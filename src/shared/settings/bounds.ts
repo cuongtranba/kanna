@@ -5,8 +5,8 @@ import {
   CLAUDE_MAX_CONCURRENT_MIN,
   GLOBAL_PROMPT_APPEND_MAX_CHARS,
   OAUTH_TOKEN_MAX_CONCURRENT_MIN,
-} from "../types"
-import type { NumericBound } from "../numeric"
+} from "#shared/types.ts"
+import type { NumericBound } from "#shared/numeric.ts"
 
 export const SHARE_DEFAULT_TTL_HOURS_BOUND = {
   path: "shareDefaultTtlHours",

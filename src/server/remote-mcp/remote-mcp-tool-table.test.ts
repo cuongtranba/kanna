@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import { COMMAND_REGISTRY, remotePolicyOf, type CommandType } from "../../shared/commands"
-import { subscriptionTopicSchema } from "../../shared/protocol.schema"
-import { REMOTE_TOOLS } from "./remote-mcp-tool-table"
-import type { RemoteTool } from "./remote-mcp-tool-spec"
+import { COMMAND_REGISTRY, remotePolicyOf, type CommandType } from "#shared/commands/index.ts"
+import { subscriptionTopicSchema } from "#shared/protocol.schema.ts"
+import { REMOTE_TOOLS } from "#server/remote-mcp/remote-mcp-tool-table.ts"
+import type { RemoteTool } from "#server/remote-mcp/remote-mcp-tool-spec.ts"
 
 function registryParams(command: string): string[] {
   return Object.keys(COMMAND_REGISTRY.find((definition) => definition.type === command)?.params.shape ?? {})

@@ -1,6 +1,6 @@
 import { z } from "zod"
-import type { CustomProviderInput, CustomProviderModel, CustomProviderPatch, CustomProviderPublic } from "./custom-providers"
-import { assertParity } from "./type-parity"
+import type { CustomProviderInput, CustomProviderModel, CustomProviderPatch, CustomProviderPublic } from "#shared/custom-providers.ts"
+import { assertParity } from "#shared/type-parity.ts"
 
 export const customProviderModelSchema = z.object({ id: z.string(), label: z.string() })
 

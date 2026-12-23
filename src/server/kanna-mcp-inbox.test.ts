@@ -1,9 +1,9 @@
 import { expect, test } from "vite-plus/test"
 import { z } from "zod"
-import type { BusEnvelope } from "../shared/service-bus/envelope"
-import { buildInboxToolList } from "./kanna-mcp-inbox"
-import { createInboxHarness } from "./test-helpers/inbox-harness"
-import { invokeTool, sdkToolFactory, toolText } from "./test-helpers/sdk-tool"
+import type { BusEnvelope } from "#shared/service-bus/envelope.ts"
+import { buildInboxToolList } from "#server/kanna-mcp-inbox.ts"
+import { createInboxHarness } from "#server/test-helpers/inbox-harness.ts"
+import { invokeTool, sdkToolFactory, toolText } from "#server/test-helpers/sdk-tool.ts"
 
 async function seededThread() {
   const harness = await createInboxHarness()

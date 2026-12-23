@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { parseSchedule } from "./parse-schedule"
-import type { CronSchedule } from "./types"
+import { parseSchedule } from "#shared/cron/parse-schedule.ts"
+import type { CronSchedule } from "#shared/cron/types.ts"
 
 function scheduleOf(text: string): CronSchedule {
   const parsed = parseSchedule(text)

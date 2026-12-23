@@ -3,9 +3,9 @@ import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { basename, delimiter, dirname, join } from "node:path"
 import { chromium, type Page } from "playwright"
-import { kannaCliInvocation } from "../boot"
-import { type FixtureScenario, writeFixtureScenarios } from "../fixture-agent"
-import { FIXTURE_CLOCK, VISUAL_LOCALE, VISUAL_PORT, type VisualFixture } from "./matrix"
+import { kannaCliInvocation } from "#e2e/boot.ts"
+import { type FixtureScenario, writeFixtureScenarios } from "#e2e/fixture-agent/index.ts"
+import { FIXTURE_CLOCK, VISUAL_LOCALE, VISUAL_PORT, type VisualFixture } from "#e2e/visual/matrix.ts"
 
 const HOME_PREFIX = "kanna-visual-home-"
 const CLOCK_SHIM = join(import.meta.dirname, "server-clock.mjs")

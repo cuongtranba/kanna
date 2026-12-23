@@ -9,8 +9,8 @@ import {
   findBlockerCycle,
   resolveBlockers,
   type BlockerCard,
-} from "./dependencies"
-import type { CardLink } from "./types"
+} from "#shared/boards/dependencies.ts"
+import type { CardLink } from "#shared/boards/types.ts"
 
 function link(cardId: string, targetId: string, kind: CardLink["kind"] = BLOCKED_BY): CardLink {
   return { cardId, kind, targetId, createdAt: 0 }

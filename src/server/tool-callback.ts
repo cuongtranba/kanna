@@ -4,14 +4,14 @@ import type {
   ToolRequest,
   ToolRequestDecision,
   ToolRequestStatus,
-} from "../shared/permission-policy"
-import { POLICY_TERMINAL_STATUSES } from "../shared/permission-policy"
-import { policy } from "./permission-gate"
-import { canonicalArgsHash } from "./canonical-args"
-import type { EventStore } from "./event-store"
-import { log } from "../shared/log"
-import type { JsonObject } from "../shared/json"
-import type { BeaconConfig } from "../shared/beacon-config"
+} from "#shared/permission-policy.ts"
+import { POLICY_TERMINAL_STATUSES } from "#shared/permission-policy.ts"
+import { policy } from "#server/permission-gate.ts"
+import { canonicalArgsHash } from "#server/canonical-args.ts"
+import type { EventStore } from "#server/event-store.ts"
+import { log } from "#shared/log.ts"
+import type { JsonObject } from "#shared/json.ts"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
 
 export interface ToolCallbackServiceArgs {
   store: EventStore

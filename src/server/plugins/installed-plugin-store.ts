@@ -1,6 +1,6 @@
 
-import type { InstalledPluginConfig } from "../../shared/plugins/settings"
-import type { InstalledPluginStore } from "./plugin-service"
+import type { InstalledPluginConfig } from "#shared/plugins/settings.ts"
+import type { InstalledPluginStore } from "#server/plugins/plugin-service.ts"
 
 export interface InstalledPluginSettings<TWriteResult> {
   getSnapshot(): { installedPlugins?: readonly InstalledPluginConfig[] }

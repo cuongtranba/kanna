@@ -1,9 +1,9 @@
 import { useCallback, useRef } from "react"
-import { AttachmentFileCard, FileMetaLabel } from "../AttachmentCard"
-import { describeFile, fetchTextPreview, fileAriaLabel } from "../attachmentPreview"
-import { useViewportFetch } from "./useViewportFetch"
-import { attachmentFromPreviewSource, type PreviewSource } from "./types"
-import type { JsonValue } from "../../../../shared/json"
+import { AttachmentFileCard, FileMetaLabel } from "#client/components/messages/AttachmentCard.tsx"
+import { describeFile, fetchTextPreview, fileAriaLabel } from "#client/components/messages/attachmentPreview.ts"
+import { useViewportFetch } from "#client/components/messages/file-preview/useViewportFetch.ts"
+import { attachmentFromPreviewSource, type PreviewSource } from "#client/components/messages/file-preview/types.ts"
+import type { JsonValue } from "#shared/json.ts"
 
 function cachedSnippet(value: JsonValue): string | undefined {
   return typeof value === "string" ? value : undefined

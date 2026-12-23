@@ -1,10 +1,10 @@
-import type { ProviderCatalogEntry } from "../../shared/provider-model-types"
-import type { SidebarData } from "../../shared/types"
-import { encodeInboundModelChoice } from "../../shared/inbound/handler"
-import type { WebhookConfig } from "../../shared/webhooks/types"
-import type { SearchableOption } from "../components/ui/searchable-select"
-import { fileNameOfPath } from "./pathUtils"
-import { allProjectGroups } from "../../shared/sidebar-data"
+import type { ProviderCatalogEntry } from "#shared/provider-model-types.ts"
+import type { SidebarData } from "#shared/types.ts"
+import { encodeInboundModelChoice } from "#shared/inbound/handler.ts"
+import type { WebhookConfig } from "#shared/webhooks/types.ts"
+import type { SearchableOption } from "#client/components/ui/searchable-select.tsx"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
+import { allProjectGroups } from "#shared/sidebar-data.ts"
 
 export interface WebhookTargetOption {
   value: string

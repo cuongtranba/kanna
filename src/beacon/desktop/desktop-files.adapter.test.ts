@@ -2,8 +2,8 @@ import { afterEach, beforeEach, expect, test } from "vite-plus/test"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import type { BeaconActivity } from "../activity"
-import { createActivityLog, createLineLog, createPrefsStore } from "./desktop-files.adapter"
+import type { BeaconActivity } from "#beacon/activity.ts"
+import { createActivityLog, createLineLog, createPrefsStore } from "#beacon/desktop/desktop-files.adapter.ts"
 
 let dir = ""
 

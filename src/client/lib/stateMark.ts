@@ -1,4 +1,4 @@
-import type { StatusTone } from "./statusLabel"
+import type { StatusTone } from "#client/lib/statusLabel.ts"
 
 export type StateMarkKind = "doubled" | "based" | "struck" | "half"
 

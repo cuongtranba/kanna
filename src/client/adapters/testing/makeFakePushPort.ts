@@ -1,4 +1,4 @@
-import type { PushPort, ServiceWorkerRegistrationLike } from "../../ports/pushPort"
+import type { PushPort, ServiceWorkerRegistrationLike } from "#client/ports/pushPort.ts"
 
 const defaultRegistration: ServiceWorkerRegistrationLike = {
   pushManager: {

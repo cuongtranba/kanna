@@ -1,8 +1,8 @@
 import { act, createElement, type ReactElement } from "react"
 import { createRoot } from "react-dom/client"
 import { MemoryRouter } from "react-router-dom"
-import { TooltipProvider } from "../../components/ui/tooltip"
-import { EMPTY_CHAT_ACTIVITY, type KannaStatus, type SidebarChatRow, type SidebarData } from "../../../shared/types"
+import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
+import { EMPTY_CHAT_ACTIVITY, type KannaStatus, type SidebarChatRow, type SidebarData } from "#shared/types.ts"
 
 export function fixtureChat(chatId: string, title: string, status: KannaStatus, localPath: string, lastMessageAt: number, stackId?: string): SidebarChatRow {
   return { _id: chatId, _creationTime: 0, chatId, title, status, unread: false, localPath, provider: "claude", lastMessageAt, activity: EMPTY_CHAT_ACTIVITY, ...(stackId ? { stackId } : {}) }

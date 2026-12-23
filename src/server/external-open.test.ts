@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { buildDefaultOpenCommand, buildEditorCommand, buildPreviewCommand, buildWslOpenCommand, tokenizeCommandTemplate } from "./external-open"
+import { buildDefaultOpenCommand, buildEditorCommand, buildPreviewCommand, buildWslOpenCommand, tokenizeCommandTemplate } from "#server/external-open.ts"
 
 describe("tokenizeCommandTemplate", () => {
   test("keeps quoted arguments together", () => {

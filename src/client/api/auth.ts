@@ -1,7 +1,7 @@
 
-import type { HttpPort } from "../ports/httpPort"
-import { httpAdapter } from "../adapters/http.adapter"
-import { HTTP_ROUTES } from "../../shared/http-routes"
+import type { HttpPort } from "#client/ports/httpPort.ts"
+import { httpAdapter } from "#client/adapters/http.adapter.ts"
+import { HTTP_ROUTES } from "#shared/http-routes.ts"
 
 export interface AuthStatusResponse {
   enabled: boolean

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 import ts from "typescript"
-import { HTTP_ROUTES, listHttpRoutes } from "../../shared/http-routes"
+import { HTTP_ROUTES, listHttpRoutes } from "#shared/http-routes.ts"
 
 const ROOT = join(import.meta.dirname, "..", "..", "..")
 const INVENTORY_MODULE = "src/shared/http-routes.ts"

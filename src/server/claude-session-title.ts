@@ -1,5 +1,5 @@
-import { DEFAULT_CHAT_TITLE } from "../shared/types"
-import type { ClaudeSessionRecord, ClaudeSessionUserRecord } from "./claude-session-types"
+import { DEFAULT_CHAT_TITLE } from "#shared/types.ts"
+import type { ClaudeSessionRecord, ClaudeSessionUserRecord } from "#server/claude-session-types.ts"
 
 const IMPORTED_SESSION_TITLE = "Imported session"
 const TITLE_MAX_LENGTH = 60

@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import { EMPTY_CHATGPT_OVERVIEW, type ChatGptLoginStartResult, type ChatGptOverview } from "../../shared/chatgpt/types.schema"
+import { EMPTY_CHATGPT_OVERVIEW, type ChatGptLoginStartResult, type ChatGptOverview } from "#shared/chatgpt/types.schema.ts"
 
 interface ChatGptState {
   overview: ChatGptOverview

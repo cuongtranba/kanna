@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { flyChatTitleToTab } from "./titleFlip.adapter"
-import { buildTabId } from "../paneTree/tabTarget"
+import { flyChatTitleToTab } from "#client/lib/motion/titleFlip.adapter.ts"
+import { buildTabId } from "#client/lib/paneTree/tabTarget.ts"
 
 
 const CHAT_ID = "chat-123"

@@ -1,4 +1,4 @@
-import { findComments, listScopedFiles } from "./comment-scan"
+import { findComments, listScopedFiles } from "#scripts/comment-scan.ts"
 
 const repoRoot = process.cwd()
 const files = await listScopedFiles(repoRoot)

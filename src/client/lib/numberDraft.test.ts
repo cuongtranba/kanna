@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { resolveNumberCommit } from "./numberDraft"
+import { resolveNumberCommit } from "#client/lib/numberDraft.ts"
 
 const ROUNDING = { min: 1, max: 100 } as const
 const STRICT = { min: 1, max: Number.POSITIVE_INFINITY, integer: true } as const

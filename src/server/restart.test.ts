@@ -6,7 +6,7 @@ import {
   isUiUpdateRestart,
   parseChildArgsEnv,
   shouldRestartCliProcess,
-} from "./restart"
+} from "#server/restart.ts"
 
 describe("shouldRestartCliProcess", () => {
   test("restarts only for the sentinel exit code without a signal", () => {

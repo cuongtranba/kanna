@@ -1,8 +1,8 @@
 
 import { useCallback, useMemo } from "react"
-import { surfaceCommandError } from "../lib/commandFeedback"
-import type { KannaSocket } from "./socket"
-import type { StackDraft } from "../components/chat-ui/sidebar/StackCreatePanel"
+import { surfaceCommandError } from "#client/lib/commandFeedback.ts"
+import type { KannaSocket } from "#client/app/socket.ts"
+import type { StackDraft } from "#client/components/chat-ui/sidebar/StackCreatePanel.tsx"
 
 export interface StackCommands {
   handleCreateStack: (draft: StackDraft) => Promise<void>

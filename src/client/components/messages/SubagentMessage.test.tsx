@@ -2,11 +2,11 @@ import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../../lib/testing/setupHappyDom"
-import type { ChatHistoryPage, SubagentRunSummary, TranscriptEntry } from "../../../shared/types"
-import { renderForLoopCheck } from "../../lib/testing/renderForLoopCheck"
-import { SubagentMessage } from "./SubagentMessage"
-import { SubagentRunEntriesProvider } from "./subagent-run-entries-context"
+import "#client/lib/testing/setupHappyDom.ts"
+import type { ChatHistoryPage, SubagentRunSummary, TranscriptEntry } from "#shared/types.ts"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import { SubagentMessage } from "#client/components/messages/SubagentMessage.tsx"
+import { SubagentRunEntriesProvider } from "#client/components/messages/subagent-run-entries-context.tsx"
 
 type RunOverrides = Partial<Omit<SubagentRunSummary, "recentEntries">> & { entries?: TranscriptEntry[] }
 

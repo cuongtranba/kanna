@@ -10,36 +10,36 @@ import type {
   CodexModelCatalog,
   Subagent,
   SubagentValidationError,
-} from "../shared/types"
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
-import type { AnalyticsReporter } from "./analytics"
-import { KeybindingsManager } from "./keybindings"
-import { ackResult } from "./ws-router-ack"
-import type { BeaconMintResult, BeaconUpdateResult } from "../shared/beacon-config"
-import { getBeaconPairingStore } from "./beacon-pairing-host"
-import type { BeaconRegistry } from "./beacon-registry"
-import { validateMcpServer } from "./mcp-validator"
-import { staticCodexModelCatalog } from "./codex-models"
-import { testMcpServer } from "./mcp-server-test"
-import { testOAuthToken } from "./claude-oauth-probe.adapter"
-import { startMcpOAuth, completeMcpOAuth } from "./mcp-oauth.adapter"
-import type { McpOAuthCallbackCatcher } from "./mcp-oauth-callback.adapter"
-import type { McpOAuthCallbackOutcome } from "./mcp-oauth-callback-page"
-import { mcpOAuthCallbackPort } from "../shared/types"
-import { toError } from "../shared/errors"
-import { fetchGitHubReleases } from "./diff-store"
-import { log } from "../shared/log"
+} from "#shared/types.ts"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
+import type { AnalyticsReporter } from "#server/analytics.ts"
+import { KeybindingsManager } from "#server/keybindings.ts"
+import { ackResult } from "#server/ws-router-ack.ts"
+import type { BeaconMintResult, BeaconUpdateResult } from "#shared/beacon-config.ts"
+import { getBeaconPairingStore } from "#server/beacon-pairing-host.ts"
+import type { BeaconRegistry } from "#server/beacon-registry.ts"
+import { validateMcpServer } from "#server/mcp-validator.ts"
+import { staticCodexModelCatalog } from "#server/codex-models.ts"
+import { testMcpServer } from "#server/mcp-server-test.ts"
+import { testOAuthToken } from "#server/claude-oauth-probe.adapter.ts"
+import { startMcpOAuth, completeMcpOAuth } from "#server/mcp-oauth.adapter.ts"
+import type { McpOAuthCallbackCatcher } from "#server/mcp-oauth-callback.adapter.ts"
+import type { McpOAuthCallbackOutcome } from "#server/mcp-oauth-callback-page.ts"
+import { mcpOAuthCallbackPort } from "#shared/types.ts"
+import { toError } from "#shared/errors.ts"
+import { fetchGitHubReleases } from "#server/diff-store.ts"
+import { log } from "#shared/log.ts"
 import {
   searchSkills,
   installSkill,
   uninstallSkill,
   listInstalledSkills,
-} from "./ws-router-skills"
-import { readPackageInventory } from "./package-inventory-io.adapter"
-import type { PackageUpdateManager } from "./package-update-manager"
-import type { ResolvedAppSettings } from "./ws-router-defaults"
+} from "#server/ws-router-skills.ts"
+import { readPackageInventory } from "#server/package-inventory-io.adapter.ts"
+import type { PackageUpdateManager } from "#server/package-update-manager.ts"
+import type { ResolvedAppSettings } from "#server/ws-router-defaults.ts"
 
-export { resolveMcpBearer as resolveMcpTestBearer } from "./mcp-bearer"
+export { resolveMcpBearer as resolveMcpTestBearer } from "#server/mcp-bearer.ts"
 
 export interface ResolvedLlmProvider {
   read(): Promise<LlmProviderSnapshot>

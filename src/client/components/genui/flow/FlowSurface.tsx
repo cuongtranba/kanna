@@ -15,13 +15,13 @@ import {
   type NodeProps,
 } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
-import "./flow-diagram.css"
-import { flowEdgeType, type FlowNode } from "../../../../shared/genui"
-import { useOptionalResolvedTheme } from "../../../hooks/useTheme"
-import { cn } from "../../../lib/utils"
-import { FlowKindIcon, FlowStatus, flowFileLabel, flowNodePaddingX } from "./flow-kinds"
-import type { FlowDirection, FlowLayout, FlowPoint } from "./flow-layout"
-import type { FlowRendererProps } from "./flow-renderer"
+import "#client/components/genui/flow/flow-diagram.css"
+import { flowEdgeType, type FlowNode } from "#shared/genui/index.ts"
+import { useOptionalResolvedTheme } from "#client/hooks/useTheme.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { FlowKindIcon, FlowStatus, flowFileLabel, flowNodePaddingX } from "#client/components/genui/flow/flow-kinds.tsx"
+import type { FlowDirection, FlowLayout, FlowPoint } from "#client/components/genui/flow/flow-layout.ts"
+import type { FlowRendererProps } from "#client/components/genui/flow/flow-renderer.ts"
 
 type StepData = {
   node: FlowNode

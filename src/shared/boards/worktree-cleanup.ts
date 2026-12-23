@@ -1,6 +1,6 @@
 
-import { newestLinkTarget } from "./start-work"
-import type { CardLink, ColumnSemantic } from "./types"
+import { newestLinkTarget } from "#shared/boards/start-work.ts"
+import type { CardLink, ColumnSemantic } from "#shared/boards/types.ts"
 
 export const CLEANUP_DECISIONS = ["merge", "discard", "leave"] as const
 export type CleanupDecision = (typeof CLEANUP_DECISIONS)[number]

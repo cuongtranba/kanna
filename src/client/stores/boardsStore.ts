@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { BoardSummary, BoardViewSnapshot } from "../../shared/boards/types"
+import type { BoardSummary, BoardViewSnapshot } from "#shared/boards/types.ts"
 
 const EMPTY_BOARDS: BoardSummary[] = []
 

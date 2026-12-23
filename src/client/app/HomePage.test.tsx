@@ -1,13 +1,13 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
 import { createRoot } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { MemoryRouter } from "react-router-dom"
-import { TooltipProvider } from "../components/ui/tooltip"
-import { EMPTY_CHAT_ACTIVITY, type KannaStatus, type SidebarChatRow, type SidebarData } from "../../shared/types"
-import { buildSessionIndex } from "../lib/sessionIndex"
-import { useSessionScopeStore } from "../stores/sessionScopeStore"
-import { HomeView, type HomeViewProps } from "./HomePage"
+import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
+import { EMPTY_CHAT_ACTIVITY, type KannaStatus, type SidebarChatRow, type SidebarData } from "#shared/types.ts"
+import { buildSessionIndex } from "#client/lib/sessionIndex.ts"
+import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
+import { HomeView, type HomeViewProps } from "#client/app/HomePage.tsx"
 
 function chat(chatId: string, title: string, status: KannaStatus, localPath: string, lastMessageAt: number): SidebarChatRow {
   return { _id: chatId, _creationTime: 0, chatId, title, status, unread: false, localPath, provider: "claude", lastMessageAt, activity: EMPTY_CHAT_ACTIVITY }

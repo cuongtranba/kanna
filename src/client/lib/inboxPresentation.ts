@@ -1,5 +1,5 @@
-import type { JsonValue } from "../../shared/json"
-import { quickPromptLabel } from "../../shared/inbox/quick-prompts"
+import type { JsonValue } from "#shared/json.ts"
+import { quickPromptLabel } from "#shared/inbox/quick-prompts.ts"
 import type {
   InboundMessage,
   InboxActivityItem,
@@ -9,13 +9,13 @@ import type {
   InboxThread,
   InboxThreadState,
   InboxVerdict,
-} from "../../shared/inbox/types"
-import type { McpSource } from "../../shared/mcp-sources/types"
-import type { BusSource } from "../../shared/service-bus/envelope"
-import type { StatusTone } from "./statusLabel"
-import { namedBusSubject, subjectFamily } from "../../shared/service-bus/subjects"
-import { dayLabelFor } from "./inboxFilter"
-import { readableEventTitle } from "../../shared/inbox/describe"
+} from "#shared/inbox/types.ts"
+import type { McpSource } from "#shared/mcp-sources/types.ts"
+import type { BusSource } from "#shared/service-bus/envelope.ts"
+import type { StatusTone } from "#client/lib/statusLabel.ts"
+import { namedBusSubject, subjectFamily } from "#shared/service-bus/subjects.ts"
+import { dayLabelFor } from "#client/lib/inboxFilter.ts"
+import { readableEventTitle } from "#shared/inbox/describe.ts"
 
 export interface InboxStateDisplay {
   tone: StatusTone

@@ -5,9 +5,9 @@ import {
   type CustomProviderModel,
   type CustomProviderPatch,
   type CustomProviderPublic,
-} from "../../shared/custom-providers"
-import type { CustomProviderPreset } from "../../shared/custom-provider-presets"
-import { formatContextWindowTokens } from "./contextWindow"
+} from "#shared/custom-providers.ts"
+import type { CustomProviderPreset } from "#shared/custom-provider-presets.ts"
+import { formatContextWindowTokens } from "#client/lib/contextWindow.ts"
 
 export interface CustomProviderDraft {
   id: string

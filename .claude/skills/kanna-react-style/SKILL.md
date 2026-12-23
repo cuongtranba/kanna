@@ -208,7 +208,10 @@ refuses to shrink.
 `bun run lint:flex-overflow` (`scripts/flex-overflow-scan.ts`, in `bun run check` and CI) fails
 on a non-wrapping `flex`/`inline-flex` row that has a `shrink-0`, `flex-none` or
 `whitespace-nowrap` child and either (a) a child element rendering `{data}` without a yield or
-hold utility (`undeclared-text`), or (b) only holding children (`nothing-yields`). It reads
+hold utility (`undeclared-text`), (b) only holding children (`nothing-yields`), or (c) text that
+breaks anywhere (`break-all`, `min-w-0 break-words`) beside a `whitespace-nowrap` phrase of
+unbounded width (`starved-break`): the phrase keeps its width and the breaking text is squeezed
+to one letter per line, as the `/` picker's command name was beside its argument hint. It reads
 static class text only, so it cannot see width from a component's own props; still check the
 narrowest width the row lives at before you ship.
 

@@ -1,11 +1,11 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
-import "../../lib/testing/setupHappyDom"
-import { mountView, type MountedView } from "../../lib/testing/workspaceFixture"
-import { buildTabId, collectPanes, createDefaultLayout, findPaneContainingTab } from "../../lib/paneTree"
-import { usePaneLayoutStore } from "../../stores/paneLayoutStore"
-import { useTranscriptJumpStore } from "../../stores/transcriptJumpStore"
-import { useJumpTargetRouting } from "./useJumpTargetRouting"
+import "#client/lib/testing/setupHappyDom.ts"
+import { mountView, type MountedView } from "#client/lib/testing/workspaceFixture.ts"
+import { buildTabId, collectPanes, createDefaultLayout, findPaneContainingTab } from "#client/lib/paneTree/index.ts"
+import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
+import { useTranscriptJumpStore } from "#client/stores/transcriptJumpStore.ts"
+import { useJumpTargetRouting } from "#client/app/ChatPage/useJumpTargetRouting.ts"
 
 const views: MountedView[] = []
 const A = buildTabId({ kind: "chat", chatId: "a" })

@@ -5,8 +5,8 @@ import {
   parseCustomModelId,
   withCustomProviders,
   type CustomProviderPublic,
-} from "./custom-providers"
-import { PROVIDERS } from "./provider-model-types"
+} from "#shared/custom-providers.ts"
+import { PROVIDERS } from "#shared/provider-model-types.ts"
 
 const GLM: CustomProviderPublic = {
   id: "glm",

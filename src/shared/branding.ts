@@ -4,7 +4,7 @@ export const DATA_ROOT_NAME = ".kanna"
 export const DEV_DATA_ROOT_NAME = ".kanna-dev"
 export const PACKAGE_NAME = "@cuongtran001/kanna"
 export const RUNTIME_PROFILE_ENV_VAR = "KANNA_RUNTIME_PROFILE"
-import pkg from "../../package.json"
+import pkg from "#package.json"
 export const APP_VERSION = pkg.version
 export const SDK_CLIENT_APP = `kanna/${pkg.version}`
 export const LOG_PREFIX = "[kanna]"

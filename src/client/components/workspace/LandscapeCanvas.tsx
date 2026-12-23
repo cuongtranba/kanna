@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react"
-import { cn } from "../../lib/utils"
-import { drawLandscape, readLandscapePalette } from "../../lib/landscape"
-import { useOptionalResolvedTheme } from "../../hooks/useTheme"
+import { cn } from "#client/lib/utils.ts"
+import { drawLandscape, readLandscapePalette } from "#client/lib/landscape.ts"
+import { useOptionalResolvedTheme } from "#client/hooks/useTheme.tsx"
 
 export interface LandscapeCanvasProps {
   readonly seed: number

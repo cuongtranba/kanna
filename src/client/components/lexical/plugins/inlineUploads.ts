@@ -1,9 +1,9 @@
 import { $insertNodes, type LexicalEditor } from "lexical"
-import type { uploadFile } from "../../../lib/uploadFile.adapter"
-import { $createAttachmentNode } from "../nodes"
-import type { ChatAttachment } from "../../../../shared/types"
-import { errorMessage } from "../../../../shared/errors"
-import { MAX_CONCURRENT_UPLOADS, MAX_FILES_PER_DROP } from "../../../lib/composerLimits"
+import type { uploadFile } from "#client/lib/uploadFile.adapter.ts"
+import { $createAttachmentNode } from "#client/components/lexical/nodes/index.ts"
+import type { ChatAttachment } from "#shared/types.ts"
+import { errorMessage } from "#shared/errors.ts"
+import { MAX_CONCURRENT_UPLOADS, MAX_FILES_PER_DROP } from "#client/lib/composerLimits.ts"
 
 export const INLINE_UPLOAD_LIMITS = { maxFiles: MAX_FILES_PER_DROP, maxConcurrent: MAX_CONCURRENT_UPLOADS } as const
 

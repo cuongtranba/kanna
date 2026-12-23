@@ -12,7 +12,7 @@ import {
   type StreamDiscard,
   type StreamRetention,
   type StreamStorage,
-} from "../../shared/service-bus/jetstream-config"
+} from "#shared/service-bus/jetstream-config.ts"
 
 export interface StreamDraft {
   name: string

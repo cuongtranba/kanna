@@ -1,4 +1,4 @@
-import type { JsonValue } from "../json"
+import type { JsonValue } from "#shared/json.ts"
 
 export const CLAUDE_AUTO_COMPACT_WINDOW_AUTO = "auto"
 

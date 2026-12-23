@@ -1,10 +1,10 @@
 import { useId, useMemo } from "react"
 import { BellOff, ShieldAlert, TriangleAlert } from "lucide-react"
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTitleRow, DialogTrigger } from "../components/ui/dialog"
-import { HoverHint } from "../components/ui/truncated-text"
-import { ProjectBadge } from "../components/workspace/ProjectBadge"
-import { WorkspaceIcon } from "../components/workspace/WorkspaceIcon"
-import { formatAgoLabel } from "../lib/formatters"
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTitleRow, DialogTrigger } from "#client/components/ui/dialog.tsx"
+import { HoverHint } from "#client/components/ui/truncated-text.tsx"
+import { ProjectBadge } from "#client/components/workspace/ProjectBadge.tsx"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { formatAgoLabel } from "#client/lib/formatters.ts"
 import {
   countSessionsByFilter,
   sessionFilterLabel,
@@ -13,12 +13,12 @@ import {
   SESSION_FILTERS,
   type SessionEntry,
   type SessionFilter,
-} from "../lib/sessionIndex"
-import { cn } from "../lib/utils"
-import { TOUCH_HIT_AREA } from "./ChatPage/detail/cardActions"
-import { getProviderCatalog } from "../../shared/provider-model-types"
-import { DEFAULT_SCOPE_VIEW, useSessionScopeStore, type ScopeView, type SessionDensity } from "../stores/sessionScopeStore"
-import { SessionStatus } from "./project/SessionStatus"
+} from "#client/lib/sessionIndex.ts"
+import { cn } from "#client/lib/utils.ts"
+import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
+import { getProviderCatalog } from "#shared/provider-model-types.ts"
+import { DEFAULT_SCOPE_VIEW, useSessionScopeStore, type ScopeView, type SessionDensity } from "#client/stores/sessionScopeStore.ts"
+import { SessionStatus } from "#client/app/project/SessionStatus.tsx"
 
 const NO_MUTED: ReadonlySet<string> = new Set()
 

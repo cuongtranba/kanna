@@ -1,11 +1,11 @@
-import { chatNotFound, decisionNoLongerPending } from "../shared/errors"
-import type { JsonObject } from "../shared/json"
-import type { ChatHistoryPage, StackBinding } from "../shared/types"
-import type { ClientCommand, CommandResult, ServerEnvelope } from "../shared/protocol"
-import { POLICY_TERMINAL_STATUSES, type ChatPermissionPolicyOverride, type ToolRequestDecision, type ToolRequestStatus } from "../shared/permission-policy"
-import type { PeerInboundMode } from "../shared/peer-messaging/inbound"
-import { ackResult } from "./ws-router-ack"
-import { deleteChatCascade } from "./chat-teardown"
+import { chatNotFound, decisionNoLongerPending } from "#shared/errors.ts"
+import type { JsonObject } from "#shared/json.ts"
+import type { ChatHistoryPage, StackBinding } from "#shared/types.ts"
+import type { ClientCommand, CommandResult, ServerEnvelope } from "#shared/protocol.ts"
+import { POLICY_TERMINAL_STATUSES, type ChatPermissionPolicyOverride, type ToolRequestDecision, type ToolRequestStatus } from "#shared/permission-policy.ts"
+import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
+import { ackResult } from "#server/ws-router-ack.ts"
+import { deleteChatCascade } from "#server/chat-teardown.ts"
 
 
 export interface ChatStoreDep {

@@ -42,6 +42,35 @@ gh workflow run release-please.yml -f tag=v1.32.0
 That rebuilds and publishes from the tag through CI, so the package keeps its
 provenance signature. A local `npm publish` would not.
 
+## The command-line beacon binaries
+
+`beacon-build.yml` compiles the command-line beacon ahead of time on five
+runners, one per platform, because Bun's ahead-of-time compiler cannot target
+another platform. Each runner then runs `bun run verify:beacon` against the
+executable it built: pairing, every request type, file transfer, crash recovery
+and self-update from an older beacon. A pull request runs the same workflow, so
+a release ships only what a pull request proved. If any platform fails, the
+release gets no beacon binaries at all, and paired beacons stay on their current
+version.
+
+The compiler is the `packageManager` version in `package.json`. A Bun older than
+1.5.0 accepts `--aot`, ignores it and exits 0, so `scripts/build-beacon.ts`
+inspects the executable and fails when it was not compiled ahead of time.
+
+To reproduce locally, for the platform you are on:
+
+```bash
+bun run scripts/build-beacon.ts
+bun run verify:beacon
+```
+
+**When a release ships a bad beacon.** Delete its `kanna-beacon-*` files from the
+GitHub release so no more beacons pick it up, then fix the problem and release
+again. Beacons only move to a newer version, so replacing the files of a
+published release does not repair a machine that already updated. If you revert a
+change instead, keep `packageManager` at Bun 1.5.0 or newer: beacons built with
+Bun 1.3.11 lose operations and cannot send a file above 8 MiB.
+
 ## How the publish authenticates
 
 The `publish` job uses npm **Trusted Publishing** (OIDC), not a stored token.

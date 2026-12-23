@@ -1,8 +1,8 @@
 
 import path from "node:path"
 
-import { unattendedFraming } from "../shared/harness-problem"
-import type { AgentProvider } from "../shared/core-types"
+import { unattendedFraming } from "#shared/harness-problem.ts"
+import type { AgentProvider } from "#shared/core-types.ts"
 import {
   CLAUDE_TASK_CREATE_TOOL_NAME,
   CLAUDE_TASK_GET_TOOL_NAME,
@@ -10,12 +10,12 @@ import {
   CLAUDE_TASK_UPDATE_TOOL_NAME,
   DELEGATE_SUBAGENT_TOOL_NAME,
   STOP_LOOP_TOOL_NAME,
-} from "../shared/tools"
-import { LOOP_FAILED_APPROACH_LABEL, LOOP_PARALLEL_STEP_INVARIANTS, LOOP_STEP_INVARIANTS } from "../shared/loop-progress"
-import { boundViolation } from "../shared/numeric"
-import { TIME_BUDGET_MINUTES_BOUND } from "../shared/run-time"
-import { shellCommandIsParseable } from "./input-validation"
-import { renderParallelLoopPrompt } from "./loop-prompt-parallel"
+} from "#shared/tools.ts"
+import { LOOP_FAILED_APPROACH_LABEL, LOOP_PARALLEL_STEP_INVARIANTS, LOOP_STEP_INVARIANTS } from "#shared/loop-progress.ts"
+import { boundViolation } from "#shared/numeric.ts"
+import { TIME_BUDGET_MINUTES_BOUND } from "#shared/run-time.ts"
+import { shellCommandIsParseable } from "#server/input-validation.ts"
+import { renderParallelLoopPrompt } from "#server/loop-prompt-parallel.ts"
 
 export const MAX_PARALLELISM = 3
 

@@ -1,7 +1,7 @@
 import type { ComponentRenderProps } from "@json-render/react"
-import { jsonObjectSchema, type CompareMode, type DatasetFilter, type DatasetQuery, type PeriodSpec } from "../../../../shared/genui"
-import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "../../../../shared/json"
-import { ELEMENT_KEY_PROP } from "../useElementUiState"
+import { jsonObjectSchema, type CompareMode, type DatasetFilter, type DatasetQuery, type PeriodSpec } from "#shared/genui/index.ts"
+import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { ELEMENT_KEY_PROP } from "#client/components/genui/useElementUiState.ts"
 
 export const ALL_VALUES = "all"
 

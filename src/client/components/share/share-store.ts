@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { ShareSummary } from "../../../shared/session-share/types"
+import type { ShareSummary } from "#shared/session-share/types.ts"
 
 const EMPTY: readonly ShareSummary[] = Object.freeze([])
 

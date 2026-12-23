@@ -1,4 +1,4 @@
-import type { AgentProvider } from "../shared/types"
+import type { AgentProvider } from "#shared/types.ts"
 import {
   isAntigravityReasoningEffort,
   isCodexReasoningEffort,
@@ -6,42 +6,42 @@ import {
   providerUsesSdkSession,
   DEFAULT_CHAT_TITLE,
   isUntitledChat,
-} from "../shared/types"
-import { isClaudeSdkProvider } from "./provider-catalog"
-import type { ChatRecord } from "./events"
-import type { ActiveTurn, StartingTurn } from "./claude-session-state"
-import type { JsonValue } from "../shared/json"
+} from "#shared/types.ts"
+import { isClaudeSdkProvider } from "#server/provider-catalog.ts"
+import type { ChatRecord } from "#server/events.ts"
+import type { ActiveTurn, StartingTurn } from "#server/claude-session-state.ts"
+import type { JsonValue } from "#shared/json.ts"
 import {
   interruptWithGrace,
   type HarnessTurn,
   type HarnessToolRequest,
-} from "./harness-types"
+} from "#server/harness-types.ts"
 import type {
   StartTurnAfterTurnStartedCtx,
   StartTurnDeps,
   StartTurnForChatArgs,
-} from "./claude-turn-starter-types"
-import { OAuthPoolUnavailableError } from "./oauth-errors"
-import { buildPromptText } from "./claude-prompt-helpers"
-import { withBeaconMentions } from "./beacon-mention-prompt"
-import { buildHistoryPrimer, shouldInjectPrimer } from "./history-primer"
-import { fallbackTitleFromMessage } from "./generate-title"
-import { parseMentions, type ParsedMention } from "./mention-parser"
-import { decideMentionedProjectBindings } from "./project-mention-attach"
-import { pathExists } from "./project-paths-io.adapter"
-import { resolveChatHarness, resolveProjectInstructions, resolveSpawnPaths, resolveStackProjects } from "./claude-session-config"
-import { boundaryRefusal, workspaceBoundary } from "./harness-boundary"
-import { buildCodexDeveloperInstructions } from "../shared/kanna-system-prompt"
-import { isPeerChatOrigin } from "../shared/command-origin"
-import { renderPeerPrompt } from "../shared/peer-messaging/render-prompt"
-import { timestamped } from "../shared/transcript-entry"
-import { appendTurnError } from "./claude-turn-outcome"
-import { errorMessage, projectNotFound } from "../shared/errors"
-import { logClaudeSteer, logSendToStartingProfile } from "./claude-steer-log"
-import { log } from "../shared/log"
-import { withSpan } from "./observability"
-import { LOG_PREFIX } from "../shared/branding"
-import { isGenUIEnabled } from "./genui/genui-config"
+} from "#server/claude-turn-starter-types.ts"
+import { OAuthPoolUnavailableError } from "#server/oauth-errors.ts"
+import { buildPromptText } from "#server/claude-prompt-helpers.ts"
+import { withBeaconMentions } from "#server/beacon-mention-prompt.ts"
+import { buildHistoryPrimer, shouldInjectPrimer } from "#server/history-primer.ts"
+import { fallbackTitleFromMessage } from "#server/generate-title.ts"
+import { parseMentions, type ParsedMention } from "#server/mention-parser.ts"
+import { decideMentionedProjectBindings } from "#server/project-mention-attach.ts"
+import { pathExists } from "#server/project-paths-io.adapter.ts"
+import { resolveChatHarness, resolveProjectInstructions, resolveSpawnPaths, resolveStackProjects } from "#server/claude-session-config.ts"
+import { boundaryRefusal, workspaceBoundary } from "#server/harness-boundary.ts"
+import { buildCodexDeveloperInstructions } from "#shared/kanna-system-prompt.ts"
+import { isPeerChatOrigin } from "#shared/command-origin.ts"
+import { renderPeerPrompt } from "#shared/peer-messaging/render-prompt.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import { appendTurnError } from "#server/claude-turn-outcome.ts"
+import { errorMessage, projectNotFound } from "#shared/errors.ts"
+import { logClaudeSteer, logSendToStartingProfile } from "#server/claude-steer-log.ts"
+import { log } from "#shared/log.ts"
+import { withSpan } from "#server/observability.ts"
+import { LOG_PREFIX } from "#shared/branding.ts"
+import { isGenUIEnabled } from "#server/genui/genui-config.ts"
 
 const PRIMER_TAIL_LIMIT = 1000
 
@@ -50,7 +50,7 @@ export type {
   StartTurnAppSettings,
   StartTurnDeps,
   StartTurnForChatArgs,
-} from "./claude-turn-starter-types"
+} from "#server/claude-turn-starter-types.ts"
 
 
 export async function startTurnForChat(

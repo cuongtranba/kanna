@@ -1,12 +1,12 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { createElement } from "react"
-import "../lib/testing/setupHappyDom"
-import type { SidebarData } from "../../shared/types"
-import { buildSessionIndex, sessionsInProject, type SessionEntry } from "../lib/sessionIndex"
-import { WORKSPACE_DATA, buttonNamed, clickOn, fixtureChat, mountView, sessionRowIds, typeInto, type MountedView } from "../lib/testing/workspaceFixture"
+import "#client/lib/testing/setupHappyDom.ts"
+import type { SidebarData } from "#shared/types.ts"
+import { buildSessionIndex, sessionsInProject, type SessionEntry } from "#client/lib/sessionIndex.ts"
+import { WORKSPACE_DATA, buttonNamed, clickOn, fixtureChat, mountView, sessionRowIds, typeInto, type MountedView } from "#client/lib/testing/workspaceFixture.ts"
 import { act } from "react"
-import { useSessionScopeStore } from "../stores/sessionScopeStore"
-import { ProjectView, type ProjectSection, type ProjectViewProps } from "./ProjectPage"
+import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
+import { ProjectView, type ProjectSection, type ProjectViewProps } from "#client/app/ProjectPage.tsx"
 
 const INDEX = buildSessionIndex(WORKSPACE_DATA)
 

@@ -1,5 +1,5 @@
-import { createScopedStore } from "../lib/createScopedStore"
-import type { ChatAttachment, UploadedAttachment } from "../../shared/types"
+import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import type { ChatAttachment, UploadedAttachment } from "#shared/types.ts"
 
 
 export interface ComposerAttachment extends UploadedAttachment {

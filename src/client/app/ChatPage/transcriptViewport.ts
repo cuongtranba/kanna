@@ -1,5 +1,5 @@
 import type { LegendListRef } from "@legendapp/list/react"
-import { runDetached } from "../../lib/runDetached"
+import { runDetached } from "#client/lib/runDetached.ts"
 
 export const EMPTY_STATE_TEXT = "What are we building?"
 export const EMPTY_STATE_TYPING_INTERVAL_MS = 19

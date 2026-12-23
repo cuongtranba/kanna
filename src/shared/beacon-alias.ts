@@ -1,4 +1,4 @@
-import type { BeaconConfig } from "./beacon-config"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
 
 export const BEACON_ALIAS_MAX_LENGTH = 40
 

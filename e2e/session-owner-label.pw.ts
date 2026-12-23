@@ -1,9 +1,9 @@
 import { test, expect, type Locator, type Page } from "@playwright/test"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
-import { bootKanna, type KannaBoot } from "./boot"
-import { fixtureSessions, seedWorkspace, type FixtureSession } from "./workspace-fixture"
-import { wsCommand } from "./ws-command"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { fixtureSessions, seedWorkspace, type FixtureSession } from "#e2e/workspace-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 const SHARED_TITLE = "Tidy the release checklist"
 const WORK_PROJECT = "work/kanna"

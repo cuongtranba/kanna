@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { OAuthTokenPool } from "./oauth-token-pool"
-import type { OAuthTokenEntry } from "../../shared/types"
+import { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
+import type { OAuthTokenEntry } from "#shared/types.ts"
 
 function tok(id: string, overrides: Partial<OAuthTokenEntry> = {}): OAuthTokenEntry {
   return {

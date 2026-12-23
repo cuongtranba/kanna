@@ -3,12 +3,12 @@ import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { AUTH_DEFAULTS, CLAUDE_AUTH_DEFAULTS, CLAUDE_DRIVER_DEFAULTS, CLAUDE_LIFECYCLE_DEFAULTS, CLOUDFLARE_TUNNEL_DEFAULTS, DEFAULT_OPENROUTER_SDK_MODEL, GLOBAL_PROMPT_APPEND_MAX_CHARS, mergeCustomModels, PACKAGE_UPDATE_CHECK_INTERVAL_MAX_MS, PACKAGE_UPDATE_CHECK_INTERVAL_MIN_MS, PACKAGE_UPDATE_SETTINGS_DEFAULTS, PLUGIN_SETTINGS_DEFAULTS, REMOTE_MCP_SETTINGS_DEFAULTS, PROVIDERS, PUSH_DEFAULTS,
-  TELEMETRY_DEFAULTS, TYPOGRAPHY_DEFAULTS, UPLOAD_DEFAULTS } from "../shared/types"
-import { AppSettingsManager, readAppSettingsSnapshot, seedCustomModelsFromBuiltins } from "./app-settings"
-import type { AppSettingsSnapshot, McpOAuthState, SubagentInput } from "../shared/types"
-import { DEFAULT_BEACON_SCOPE } from "../shared/beacon-scope"
-import { DEFAULT_TAB_MIN_WIDTH, MAX_TAB_WIDTH } from "../shared/pane-tab-width"
-import { SERVICE_BUS_PUBLIC_DEFAULTS } from "../shared/service-bus/jetstream-config"
+  TELEMETRY_DEFAULTS, TYPOGRAPHY_DEFAULTS, UPLOAD_DEFAULTS } from "#shared/types.ts"
+import { AppSettingsManager, readAppSettingsSnapshot, seedCustomModelsFromBuiltins } from "#server/app-settings.ts"
+import type { AppSettingsSnapshot, McpOAuthState, SubagentInput } from "#shared/types.ts"
+import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
+import { DEFAULT_TAB_MIN_WIDTH, MAX_TAB_WIDTH } from "#shared/pane-tab-width.ts"
+import { SERVICE_BUS_PUBLIC_DEFAULTS } from "#shared/service-bus/jetstream-config.ts"
 
 let tempDirs: string[] = []
 let activeManagers: AppSettingsManager[] = []
@@ -2284,4 +2284,28 @@ describe("serviceBus", () => {
     await expect(manager.writePatch({ serviceBus: { stream: { replicas: 0 } } })).rejects.toThrow("Replicas")
     expect(manager.getSnapshot().serviceBus.stream.replicas).toBe(1)
   })
+})
+
+test("concurrent OAuth state writes for two MCP servers both persist, so a rotated refresh token is never lost", async () => {
+  const filePath = await createTempFilePath()
+  const mgr = trackManager(new AppSettingsManager(filePath))
+  await mgr.initialize()
+  await mgr.writePatch({ customMcpServers: { create: { name: "alpha", transport: "http", url: "https://alpha.test/mcp", headers: {} } } })
+  await mgr.writePatch({ customMcpServers: { create: { name: "beta", transport: "http", url: "https://beta.test/mcp", headers: {} } } })
+  const [alpha, beta] = mgr.getSnapshot().customMcpServers
+  const authed = (refreshToken: string): McpOAuthState => ({
+    enabled: true,
+    status: "authenticated",
+    tokens: { access_token: `AT-${refreshToken}`, refresh_token: refreshToken, token_type: "Bearer" },
+  })
+
+  await Promise.all([
+    mgr.writePatch({ customMcpServers: { setOAuthState: { id: alpha!.id, oauth: authed("RT-alpha") } } }),
+    mgr.writePatch({ customMcpServers: { setOAuthState: { id: beta!.id, oauth: authed("RT-beta") } } }),
+  ])
+
+  const reloaded = trackManager(new AppSettingsManager(filePath))
+  await reloaded.initialize()
+  const refreshTokens = reloaded.getSnapshot().customMcpServers.map((s) => (s.transport === "stdio" ? undefined : s.oauth?.tokens?.refresh_token))
+  expect(refreshTokens).toEqual(["RT-alpha", "RT-beta"])
 })

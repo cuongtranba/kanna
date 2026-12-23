@@ -1,4 +1,4 @@
-import { isJsonArray, numberField, parseJsonObject, type JsonObject } from "../../shared/json"
+import { isJsonArray, numberField, parseJsonObject, type JsonObject } from "#shared/json.ts"
 
 export type WaitUntilReachable = (url: string, signal: AbortSignal) => Promise<void>
 

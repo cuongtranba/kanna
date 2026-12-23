@@ -1,10 +1,10 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import "../../lib/testing/setupHappyDom"
-import type { HydratedToolCall } from "../../../shared/types"
-import { decisionNoLongerPending } from "../../../shared/errors"
-import { ExitPlanModeMessage } from "./ExitPlanModeMessage"
+import "#client/lib/testing/setupHappyDom.ts"
+import type { HydratedToolCall } from "#shared/types.ts"
+import { decisionNoLongerPending } from "#shared/errors.ts"
+import { ExitPlanModeMessage } from "#client/components/messages/ExitPlanModeMessage.tsx"
 
 type PlanMessage = Extract<HydratedToolCall, { toolKind: "exit_plan_mode" }>
 type Confirm = (toolUseId: string, confirmed: boolean, clearContext?: boolean, message?: string) => Promise<void>

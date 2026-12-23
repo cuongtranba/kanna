@@ -2,8 +2,8 @@ import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
-import { createGroup, createPane, createTab, type PaneLayout } from "../../lib/paneTree"
-import { SplitContainer } from "./SplitContainer"
+import { createGroup, createPane, createTab, type PaneLayout } from "#client/lib/paneTree/index.ts"
+import { SplitContainer } from "#client/components/panes/SplitContainer.tsx"
 
 const term = (id: string) => createTab({ kind: "terminal", terminalId: id }, 0)
 

@@ -1,30 +1,30 @@
-import type { CommandOrigin } from "./command-origin"
-import type { JsonValue } from "./json"
-import type { ChatPermissionPolicyOverride } from "./permission-policy"
-import type { PeerInboundMode } from "./peer-messaging/inbound"
-import type { HarnessProfile } from "./harness-profile"
+import type { CommandOrigin } from "#shared/command-origin.ts"
+import type { JsonValue } from "#shared/json.ts"
+import type { ChatPermissionPolicyOverride } from "#shared/permission-policy.ts"
+import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
+import type { HarnessProfile } from "#shared/harness-profile.ts"
 
-export * from "./core-types"
-export * from "./provider-model-types"
-export * from "./tool-call-types"
-export * from "./transcript-types"
-export * from "./mcp-types"
-export * from "./subagent-types"
-export * from "./app-settings-types"
-export * from "./git-diff-types"
+export * from "#shared/core-types.ts"
+export * from "#shared/provider-model-types.ts"
+export * from "#shared/tool-call-types.ts"
+export * from "#shared/transcript-types.ts"
+export * from "#shared/mcp-types.ts"
+export * from "#shared/subagent-types.ts"
+export * from "#shared/app-settings-types.ts"
+export * from "#shared/git-diff-types.ts"
 
-import type { AgentProvider, KannaStatus, AttachmentKind, LlmProviderKind } from "./core-types"
+import type { AgentProvider, KannaStatus, AttachmentKind, LlmProviderKind } from "#shared/core-types.ts"
 import type {
   ModelOptions,
   ProviderCatalogEntry,
-} from "./provider-model-types"
-import type { TranscriptEntry } from "./transcript-types"
-import type { StackActivity } from "./stack-activity"
+} from "#shared/provider-model-types.ts"
+import type { TranscriptEntry } from "#shared/transcript-types.ts"
+import type { StackActivity } from "#shared/stack-activity.ts"
 import type {
   ClaudeSessionLifecycleStatus,
   CloudflareTunnelRecord,
-} from "./app-settings-types"
-import type { SubagentErrorCode, SubagentRunSummary, LoopProgressSnapshot } from "./subagent-types"
+} from "#shared/app-settings-types.ts"
+import type { SubagentErrorCode, SubagentRunSummary, LoopProgressSnapshot } from "#shared/subagent-types.ts"
 
 export interface SkillSearchResult {
   id: string
@@ -111,7 +111,7 @@ export interface QueuedChatMessage {
   modelOptions?: ModelOptions
   planMode?: boolean
   autoContinue?: { scheduleId: string }
-  cronRun?: import("./cron/types").CronRunTag
+  cronRun?: import("#shared/cron/types.ts").CronRunTag
   origin?: CommandOrigin
   clientSendId?: string
 }
@@ -445,7 +445,7 @@ export interface ChatSnapshot {
   resolvedBindings?: ResolvedStackBinding[]
   subagentRuns: Record<string, SubagentRunSummary>
   loopProgress: LoopProgressSnapshot
-  cronJobs: readonly import("./cron/types").CronJobSnapshot[]
+  cronJobs: readonly import("#shared/cron/types.ts").CronJobSnapshot[]
   seq?: number
 }
 

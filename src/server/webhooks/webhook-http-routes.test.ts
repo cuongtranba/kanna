@@ -1,8 +1,8 @@
 import { createHmac } from "node:crypto"
 import { expect, test } from "vite-plus/test"
-import { createWebhookHarness } from "../test-helpers/webhook-harness"
-import { handleWebhookRequest } from "./webhook-http-routes"
-import { WEBHOOK_BODY_MAX_BYTES } from "../../shared/webhooks/types"
+import { createWebhookHarness } from "#server/test-helpers/webhook-harness.ts"
+import { handleWebhookRequest } from "#server/webhooks/webhook-http-routes.ts"
+import { WEBHOOK_BODY_MAX_BYTES } from "#shared/webhooks/types.ts"
 
 async function setup(options: { enabled?: boolean; now?: () => number; filter?: string } = {}) {
   const harness = await createWebhookHarness(options)

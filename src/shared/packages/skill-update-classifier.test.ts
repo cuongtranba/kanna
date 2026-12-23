@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vite-plus/test"
-import type { InstalledPackage } from "./types"
+import type { InstalledPackage } from "#shared/packages/types.ts"
 import {
   classifySkillUpdate,
   buildTreeIndex,
@@ -7,7 +7,7 @@ import {
   repinTarget,
   resolveGitHubRepo,
   type GitTreeEntry,
-} from "./skill-update-classifier"
+} from "#shared/packages/skill-update-classifier.ts"
 
 function makePkg(overrides: Partial<InstalledPackage> = {}): InstalledPackage {
   return {

@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { JsonValue } from "../shared/json"
+import type { JsonValue } from "#shared/json.ts"
 import { EventEmitter } from "node:events"
 import { PassThrough } from "node:stream"
 import { mkdtempSync, rmSync, writeFileSync, existsSync, readFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { CodexAppServerManager, normalizeCodexTokenUsage, type CodexSessionScope } from "./codex-app-server"
-import type { CustomMcpServerGrant } from "./claude-session-config-helpers"
-import type { McpServerConfig } from "../shared/types"
+import { CodexAppServerManager, normalizeCodexTokenUsage, type CodexSessionScope } from "#server/codex-app-server.ts"
+import type { CustomMcpServerGrant } from "#server/claude-session-config-helpers.ts"
+import type { McpServerConfig } from "#shared/types.ts"
 
 class FakeCodexProcess extends EventEmitter {
   readonly stdin = new PassThrough()
@@ -2705,7 +2705,7 @@ describe("CodexAppServerManager developer_instructions", () => {
     const process = new FakeCodexProcess((message, child) => {
       if (message.method === "initialize") {
         child.writeServerMessage({ id: message.id, result: { userAgent: "codex-test" } })
-      } else if (message.method === "thread/start") {
+      } else if (message.method === "thread/start" || message.method === "thread/resume" || message.method === "thread/fork") {
         child.writeServerMessage({
           id: message.id,
           result: { thread: { id: "thread-di" }, model: "gpt-5.5", reasoningEffort: "high" },
@@ -2740,6 +2740,30 @@ describe("CodexAppServerManager developer_instructions", () => {
 
   function lastThreadStart(process: FakeCodexProcess): ThreadStartMessage | undefined {
     return process.messages.find((m: any) => m.method === "thread/start") as ThreadStartMessage | undefined
+  }
+
+  type ThreadReopenMessage = {
+    method: "thread/resume" | "thread/fork"
+    params: { developerInstructions?: string | null; threadId: string; dynamicTools?: unknown }
+  }
+
+  function threadRequest(process: FakeCodexProcess, method: ThreadReopenMessage["method"]): ThreadReopenMessage | undefined {
+    return process.messages.find((m: any) => m.method === method) as ThreadReopenMessage | undefined
+  }
+
+  async function reopenSession(
+    manager: CodexAppServerManager,
+    reopen: { sessionToken: string } | { pendingForkSessionToken: string },
+    developerInstructions?: string,
+  ): Promise<void> {
+    await manager.startSession({
+      chatId: "chat-di",
+      cwd: "/tmp/project",
+      model: "gpt-5.5",
+      sessionToken: null,
+      ...reopen,
+      developerInstructions,
+    })
   }
 
   function lastTurnStart(process: FakeCodexProcess): TurnStartMessage | undefined {
@@ -2790,6 +2814,39 @@ describe("CodexAppServerManager developer_instructions", () => {
     const { process, manager } = makeProcessAndStart()
     await runOneTurn(manager, "  Be concise.  \n")
     expect(lastThreadStart(process)?.params.developerInstructions).toBe("Be concise.")
+  })
+
+  test("sends trimmed developerInstructions on thread/resume", async () => {
+    const { process, manager } = makeProcessAndStart()
+    await reopenSession(manager, { sessionToken: "thread-old" }, "  Be concise.  \n")
+    expect(threadRequest(process, "thread/resume")?.params.threadId).toBe("thread-old")
+    expect(threadRequest(process, "thread/resume")?.params.developerInstructions).toBe("Be concise.")
+    expect(lastThreadStart(process)).toBeUndefined()
+  })
+
+  test("sends trimmed developerInstructions on thread/fork", async () => {
+    const { process, manager } = makeProcessAndStart()
+    await reopenSession(manager, { pendingForkSessionToken: "thread-src" }, "  Be concise.  \n")
+    expect(threadRequest(process, "thread/fork")?.params.threadId).toBe("thread-src")
+    expect(threadRequest(process, "thread/fork")?.params.developerInstructions).toBe("Be concise.")
+  })
+
+  test("sends null on thread/resume and thread/fork when developerInstructions omitted", async () => {
+    const resumed = makeProcessAndStart()
+    await reopenSession(resumed.manager, { sessionToken: "thread-old" })
+    expect(threadRequest(resumed.process, "thread/resume")?.params.developerInstructions).toBeNull()
+    const forked = makeProcessAndStart()
+    await reopenSession(forked.manager, { pendingForkSessionToken: "thread-src" })
+    expect(threadRequest(forked.process, "thread/fork")?.params.developerInstructions).toBeNull()
+  })
+
+  test("thread/resume and thread/fork carry no dynamicTools", async () => {
+    const resumed = makeProcessAndStart()
+    await reopenSession(resumed.manager, { sessionToken: "thread-old" }, "x")
+    expect(threadRequest(resumed.process, "thread/resume")?.params).not.toHaveProperty("dynamicTools")
+    const forked = makeProcessAndStart()
+    await reopenSession(forked.manager, { pendingForkSessionToken: "thread-src" }, "x")
+    expect(threadRequest(forked.process, "thread/fork")?.params).not.toHaveProperty("dynamicTools")
   })
 
   test("turn/start carries no collaborationMode", async () => {
@@ -3309,6 +3366,92 @@ describe("CodexAppServerManager boundary", () => {
   test("a denial, or any answer that is not an approval, declines the request", async () => {
     expect((await approvalRound("Deny")).decision).toBe("decline")
     expect((await approvalRound("something else")).decision).toBe("decline")
+  })
+
+  async function serverRequestRound(request: { id: string; method: string; params: Record<string, unknown> }, answer = "Allow once") {
+    const { process, manager } = codexServer(
+      (_message, child) => child.writeServerMessage(request),
+      (message, child) => { if (message.id === request.id) completeTurn(child) },
+    )
+    await manager.startSession({ chatId: "chat-1", cwd: "/tmp/project", model: "gpt-5.4", sessionToken: null, boundary: WORKSPACE })
+    const questions: string[] = []
+    const turn = await manager.startTurn({
+      chatId: "chat-1",
+      model: "gpt-5.4",
+      content: "go",
+      planMode: false,
+      onToolRequest: async (toolRequest) => {
+        const shown = JSON.stringify(toolRequest.tool.input)
+        questions.push(shown)
+        const questionIds = [...shown.matchAll(/"id":"([^"]+)"/g)].map((match) => match[1])
+        return { answers: Object.fromEntries(questionIds.map((id) => [id, answer])) }
+      },
+    })
+    await collectStream(turn.stream)
+    const reply = process.messages.find((message: any) => message.id === request.id && message.method === undefined)
+    return { questions, reply }
+  }
+
+  const mcpToolApproval = {
+    id: "elicit-1",
+    method: "mcpServer/elicitation/request",
+    params: {
+      threadId: "thread-1",
+      turnId: "turn-1",
+      serverName: "github",
+      mode: "form",
+      message: "Allow the github MCP server to run tool \"create_issue\"?",
+      requestedSchema: { type: "object", properties: {} },
+      _meta: { codex_approval_kind: "mcp_tool_call" },
+    },
+  }
+
+  test("an MCP tool approval in a workspace session asks the user once and accepts when allowed", async () => {
+    const { questions, reply } = await serverRequestRound(mcpToolApproval, "Allow once")
+
+    expect(questions).toHaveLength(1)
+    expect(questions[0]).toContain("github")
+    expect(questions[0]).toContain("create_issue")
+    expect(reply).toMatchObject({ result: { action: "accept" } })
+    expect(reply).not.toHaveProperty("result._meta.persist")
+  })
+
+  test("an MCP tool approval allowed for the session asks Codex to remember it for the session", async () => {
+    const { reply } = await serverRequestRound(mcpToolApproval, "Allow for this session")
+
+    expect(reply).toMatchObject({ result: { action: "accept", _meta: { persist: "session" } } })
+  })
+
+  test("a denied MCP tool approval, or any answer that is not an approval, declines the call", async () => {
+    expect((await serverRequestRound(mcpToolApproval, "Deny")).reply).toMatchObject({ result: { action: "decline" } })
+    expect((await serverRequestRound(mcpToolApproval, "something else")).reply).toMatchObject({ result: { action: "decline" } })
+  })
+
+  test("an MCP elicitation that is not a tool approval is declined without asking, since Kanna has no form for it", async () => {
+    const formRequest = { ...mcpToolApproval, params: { ...mcpToolApproval.params, _meta: null } }
+    const { questions, reply } = await serverRequestRound(formRequest)
+
+    expect(questions).toHaveLength(0)
+    expect(reply).toMatchObject({ result: { action: "decline" } })
+  })
+
+  test("a permissions request is answered with no extra permissions instead of left waiting", async () => {
+    const { questions, reply } = await serverRequestRound({
+      id: "permissions-1",
+      method: "item/permissions/requestApproval",
+      params: { threadId: "thread-1", turnId: "turn-1", itemId: "call-2", reason: "needs network" },
+    })
+
+    expect(questions).toHaveLength(0)
+    expect(reply).toMatchObject({ result: { permissions: {}, scope: "turn" } })
+  })
+
+  test("a server request with a method Kanna does not know gets a method-not-found error instead of no reply", async () => {
+    const { questions, reply } = await serverRequestRound({ id: "attest-1", method: "attestation/generate", params: { threadId: "thread-1" } })
+
+    expect(questions).toHaveLength(0)
+    expect(reply).toMatchObject({ error: { code: -32601 } })
+    expect(reply).not.toHaveProperty("result")
   })
 
   test("changing a session's boundary starts a fresh app-server instead of reusing the old, wider one", async () => {

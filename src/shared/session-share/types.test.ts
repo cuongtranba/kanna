@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { CHAT_SNAPSHOT_VERSION, type ChatSnapshot } from "./types"
+import { CHAT_SNAPSHOT_VERSION, type ChatSnapshot } from "#shared/session-share/types.ts"
 
 describe("session-share types", () => {
   test("CHAT_SNAPSHOT_VERSION is 2", () => {

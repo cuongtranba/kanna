@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { bootKanna, type KannaBoot } from "./boot"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
 
 const PROJECT_ID = "e2e-harness-project"
 const PROJECT_TITLE = "harness-demo"

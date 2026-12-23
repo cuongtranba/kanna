@@ -1,13 +1,13 @@
-import type { InboundHandler } from "../../shared/inbound/handler"
-import type { WebhookConfig } from "../../shared/webhooks/types"
-import { jsonText, resolveJsonPath, type JsonValue } from "../../shared/json"
-import type { InboxRegistry } from "../inbox/inbox-registry"
+import type { InboundHandler } from "#shared/inbound/handler.ts"
+import type { WebhookConfig } from "#shared/webhooks/types.ts"
+import { jsonText, resolveJsonPath, type JsonValue } from "#shared/json.ts"
+import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 import {
   deliverInbound,
   type InboundDeliveryAgent,
   type InboundDeliveryStore,
-} from "../inbound/deliver-inbound"
-import type { BusSink } from "../service-bus/service-bus"
+} from "#server/inbound/deliver-inbound.ts"
+import type { BusSink } from "#server/service-bus/service-bus.ts"
 
 export type WebhookDeliveryStore = InboundDeliveryStore
 export type WebhookDeliveryAgent = InboundDeliveryAgent

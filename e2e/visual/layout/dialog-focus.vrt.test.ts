@@ -3,8 +3,8 @@ import { createElement as h, createRef, type ReactNode } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { flushSync } from "react-dom"
 import { userEvent } from "vite-plus/test/browser"
-import { Dialog, DialogContent, DialogTitle } from "../../../src/client/components/ui/dialog"
-import { FOCUS_IDENTITY_ATTRIBUTE } from "../../../src/client/lib/focusOverlay"
+import { Dialog, DialogContent, DialogTitle } from "#client/components/ui/dialog.tsx"
+import { FOCUS_IDENTITY_ATTRIBUTE } from "#client/lib/focusOverlay.ts"
 
 let root: Root | null = null
 let host: HTMLElement | null = null

@@ -1,5 +1,5 @@
-import type { BeaconOs, BeaconUpdateStatus } from "./beacon-protocol"
-import type { BeaconConfig } from "./beacon-config"
+import type { BeaconOs, BeaconUpdateStatus } from "#shared/beacon-protocol.ts"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
 
 export interface BeaconStatusRow {
   id: string

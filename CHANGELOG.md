@@ -8,6 +8,84 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.132.1](https://github.com/cuongtranba/kanna/compare/v1.132.0...v1.132.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **release:** publish to npm again under Bun 1.5 ([#1737](https://github.com/cuongtranba/kanna/issues/1737)) ([58023b2](https://github.com/cuongtranba/kanna/commit/58023b28dbe9df10c4390b212d8da3191ffe1cde))
+
+## [1.132.0](https://github.com/cuongtranba/kanna/compare/v1.131.2...v1.132.0) (2026-12-22)
+
+
+### Features
+
+* **beacon:** compile the command-line beacon ahead of time ([#1733](https://github.com/cuongtranba/kanna/issues/1733)) ([b193dea](https://github.com/cuongtranba/kanna/commit/b193deaef5f52c703f44312bf10419fce7b0be05))
+
+## [1.131.2](https://github.com/cuongtranba/kanna/compare/v1.131.1...v1.131.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **codex:** start a new Codex chat on the default Codex reports in model/list ([5504b40](https://github.com/cuongtranba/kanna/commit/5504b40688237204089b3a56d75d13fc76fb8811)), refs [#1721](https://github.com/cuongtranba/kanna/issues/1721)
+* **providers:** add Opus 5.6 and Sonnet 5.6 with the Agent SDK 0.3.354 bump ([#1731](https://github.com/cuongtranba/kanna/issues/1731)) ([1b8799c](https://github.com/cuongtranba/kanna/commit/1b8799c5720e894b3f7894132edd4145a6350f23))
+
+## [1.131.1](https://github.com/cuongtranba/kanna/compare/v1.131.0...v1.131.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **beacon:** compile release beacons with --trim ([#1722](https://github.com/cuongtranba/kanna/issues/1722)) ([46f849c](https://github.com/cuongtranba/kanna/commit/46f849cfabfd26bc4fe5e8dd9584eb22afe21d83)), refs [#1717](https://github.com/cuongtranba/kanna/issues/1717)
+
+## [1.131.0](https://github.com/cuongtranba/kanna/compare/v1.130.1...v1.131.0) (2026-12-19)
+
+
+### Features
+
+* **remote-mcp:** serve MCP Events by poll, push and webhook through the SDK EventsExtension ([#1716](https://github.com/cuongtranba/kanna/issues/1716)) ([b38b489](https://github.com/cuongtranba/kanna/commit/b38b489d2027f97ac0ccd71026b3c5eabcd2c3a4)), refs [#1710](https://github.com/cuongtranba/kanna/issues/1710)
+
+## [1.130.1](https://github.com/cuongtranba/kanna/compare/v1.130.0...v1.130.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** bump @anthropic-ai/claude-agent-sdk to 0.3.352 ([#1711](https://github.com/cuongtranba/kanna/issues/1711)) ([d017d01](https://github.com/cuongtranba/kanna/commit/d017d01a22c93f204074c1e1cd33d7cf0d52ea82)), refs [#1706](https://github.com/cuongtranba/kanna/issues/1706)
+* **mcp-oauth:** refresh each server's token once and never replay a rotated refresh token ([#1718](https://github.com/cuongtranba/kanna/issues/1718)) ([5f16e13](https://github.com/cuongtranba/kanna/commit/5f16e132cffc6bd5a45342b80b14251023fa9fe5))
+
+## [1.130.0](https://github.com/cuongtranba/kanna/compare/v1.129.1...v1.130.0) (2026-12-18)
+
+
+### Features
+
+* **files:** offer deliverables before the final reply and download from any preview ([#1700](https://github.com/cuongtranba/kanna/issues/1700)) ([73d9570](https://github.com/cuongtranba/kanna/commit/73d9570185f5e906d7d85e7e48775cd29b49d52f)), refs [#1692](https://github.com/cuongtranba/kanna/issues/1692)
+
+
+### Bug Fixes
+
+* **claude:** refresh MCP bearers in place when an unrelated server cannot start ([#1704](https://github.com/cuongtranba/kanna/issues/1704)) ([fef3bcb](https://github.com/cuongtranba/kanna/commit/fef3bcbd0dc75d5a24e892cd777b28cc6e2c82ce)), refs [#1701](https://github.com/cuongtranba/kanna/issues/1701)
+* **codex:** answer every app-server request so a boundary chat never hangs on an MCP tool approval ([68dfbd3](https://github.com/cuongtranba/kanna/commit/68dfbd3a670a1b05ef363497fdda36f1a7f55826)), refs [#1707](https://github.com/cuongtranba/kanna/issues/1707)
+* **codex:** send developer instructions on thread/resume and thread/fork ([#1696](https://github.com/cuongtranba/kanna/issues/1696)) ([70f3143](https://github.com/cuongtranba/kanna/commit/70f314331da11082a306e29e81ce3432c2066cf9)), refs [#1695](https://github.com/cuongtranba/kanna/issues/1695)
+* **files:** offer and preview files from every project root bound to the chat ([#1709](https://github.com/cuongtranba/kanna/issues/1709)) ([5ae4a35](https://github.com/cuongtranba/kanna/commit/5ae4a35b7b4a7a590c276d5677f2603ec3801bc8)), refs [#1692](https://github.com/cuongtranba/kanna/issues/1692)
+
+## [1.129.1](https://github.com/cuongtranba/kanna/compare/v1.129.0...v1.129.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **chatgpt:** send a ChatGPT request to chatgpt_ask instead of Codex ([#1693](https://github.com/cuongtranba/kanna/issues/1693)) ([e7e7163](https://github.com/cuongtranba/kanna/commit/e7e71636269181e2aef382b770152f409c86a8e1))
+
+## [1.129.0](https://github.com/cuongtranba/kanna/compare/v1.128.4...v1.129.0) (2026-12-16)
+
+
+### Features
+
+* **claude:** answer a pending AskUserQuestion with a chat reply ([#1688](https://github.com/cuongtranba/kanna/issues/1688)) ([cb2507f](https://github.com/cuongtranba/kanna/commit/cb2507fb42cdd1d48a710b9ddef60850d449e5c2)), refs [#1683](https://github.com/cuongtranba/kanna/issues/1683)
+
+
+### Bug Fixes
+
+* **composer:** stop the slash picker squeezing a command name to one letter per line ([#1690](https://github.com/cuongtranba/kanna/issues/1690)) ([0418403](https://github.com/cuongtranba/kanna/commit/041840380cfb2b884a6ec74568f55b1ea1ac71c9))
+
 ## [1.128.4](https://github.com/cuongtranba/kanna/compare/v1.128.3...v1.128.4) (2026-12-16)
 
 

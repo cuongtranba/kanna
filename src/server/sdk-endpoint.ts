@@ -1,6 +1,6 @@
-import { parseCustomModelId, type CustomProviderCredential } from "../shared/custom-providers"
-import { OPENROUTER_BASE_URL } from "../shared/provider-model-types"
-import type { AgentProvider } from "../shared/types"
+import { parseCustomModelId, type CustomProviderCredential } from "#shared/custom-providers.ts"
+import { OPENROUTER_BASE_URL } from "#shared/provider-model-types.ts"
+import type { AgentProvider } from "#shared/types.ts"
 
 export type SdkEndpointKey = "openrouter" | `custom:${string}`
 export type SessionEndpointKey = "anthropic" | SdkEndpointKey

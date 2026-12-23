@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { SidebarData, SidebarProjectGroup } from "../../shared/types"
-import { filterProjectSuggestions, projectRowsFromSidebar } from "./useProjectSuggestions"
+import type { SidebarData, SidebarProjectGroup } from "#shared/types.ts"
+import { filterProjectSuggestions, projectRowsFromSidebar } from "#client/hooks/useProjectSuggestions.ts"
 
 const PROJECTS = [
   { id: "own", localPath: "/home/cuong/repo/kanna" },

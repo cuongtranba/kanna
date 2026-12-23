@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { parseAgentTranscriptLines } from "./agent-transcript-parse"
+import { parseAgentTranscriptLines } from "#server/agent-transcript-parse.ts"
 
 describe("parseAgentTranscriptLines", () => {
   test("normalizes assistant text lines into transcript entries", () => {

@@ -19,10 +19,10 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react"
-import type { NormalizedToolCall } from "../../shared/types"
-import { normalizeToolCall } from "../../shared/tools"
-import { formatBashCommandTitle, toTitleCase, truncateEndEllipsis } from "./formatters"
-import { stripWorkspacePath } from "./pathUtils"
+import type { NormalizedToolCall } from "#shared/types.ts"
+import { normalizeToolCall } from "#shared/tools.ts"
+import { formatBashCommandTitle, toTitleCase, truncateEndEllipsis } from "#client/lib/formatters.ts"
+import { stripWorkspacePath } from "#client/lib/pathUtils.ts"
 
 type ToolKind = NormalizedToolCall["toolKind"]
 

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createCronRepair } from "./repair"
-import { createModelEscalation, type ModelEscalationConfig } from "../model-escalation"
-import { parseCronCommand } from "../../shared/cron/parse-command"
-import type { CronParseError } from "../../shared/cron/types"
+import { createCronRepair } from "#server/cron/repair.ts"
+import { createModelEscalation, type ModelEscalationConfig } from "#server/model-escalation.ts"
+import { parseCronCommand } from "#shared/cron/parse-command.ts"
+import type { CronParseError } from "#shared/cron/types.ts"
 
 function errorOf(line: string): CronParseError {
   const parsed = parseCronCommand(line)

@@ -1,12 +1,12 @@
-import "../../lib/testing/setupHappyDom"
+import "#client/lib/testing/setupHappyDom.ts"
 import { expect, test, afterEach } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { renderThemed } from "../../lib/testing/renderThemed"
-import { TestThemeProvider } from "../../lib/testing/TestThemeProvider"
-import { makeFakeClipboardPort } from "../../adapters/testing/makeFakePorts"
+import { renderThemed } from "#client/lib/testing/renderThemed.tsx"
+import { TestThemeProvider } from "#client/lib/testing/TestThemeProvider.tsx"
+import { makeFakeClipboardPort } from "#client/adapters/testing/makeFakePorts.ts"
 
-import { MermaidFallbackCodeBlock } from "./shared"
+import { MermaidFallbackCodeBlock } from "#client/components/messages/shared.tsx"
 
 let root: Root | null = null
 let container: HTMLDivElement | null = null

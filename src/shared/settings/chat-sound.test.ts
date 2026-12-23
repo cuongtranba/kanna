@@ -4,7 +4,7 @@ import {
   DEFAULT_CHAT_SOUND_PREFERENCE,
   normalizeChatSoundId,
   normalizeChatSoundPreference,
-} from "./chat-sound"
+} from "#shared/settings/chat-sound.ts"
 
 describe("normalizeChatSoundPreference", () => {
   test("accepts supported values", () => {

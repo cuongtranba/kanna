@@ -1,7 +1,7 @@
 
-import type { DomPort } from "../ports/domPort"
-import { domAdapter } from "../adapters/dom.adapter"
-import { buildLocalFileContentUrl } from "../../shared/projectFileUrl"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { buildLocalFileContentUrl } from "#shared/projectFileUrl.ts"
 
 export interface ParsedLocalFileLink {
   path: string

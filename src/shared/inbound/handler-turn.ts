@@ -1,4 +1,4 @@
-import type { InboundBusSource } from "../service-bus/envelope"
+import type { InboundBusSource } from "#shared/service-bus/envelope.ts"
 
 export type InboxHandlerTurnKind = "triage" | "ask" | "agent-reply"
 

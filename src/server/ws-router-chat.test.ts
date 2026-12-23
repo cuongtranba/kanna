@@ -5,10 +5,10 @@ import type {
   ChatCommandDeps,
   ChatStoreDep,
   ChatToolCallbackServiceDep,
-} from "./ws-router-chat"
-import { handleChatCommand } from "./ws-router-chat"
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
-import { createInboxHarness, publishHarnessProblem } from "./test-helpers/inbox-harness"
+} from "#server/ws-router-chat.ts"
+import { handleChatCommand } from "#server/ws-router-chat.ts"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
+import { createInboxHarness, publishHarnessProblem } from "#server/test-helpers/inbox-harness.ts"
 
 
 function makeStore(overrides: Partial<ChatStoreDep> = {}): ChatStoreDep {
@@ -306,7 +306,7 @@ describe("handleChatCommand", () => {
 
 
   test("chat.loadHistory — returns messages page", async () => {
-    const page: import("../shared/types").ChatHistoryPage = { messages: [] as import("../shared/types").TranscriptEntry[], hasOlder: false, olderCursor: null }
+    const page: import("#shared/types.ts").ChatHistoryPage = { messages: [] as import("#shared/types.ts").TranscriptEntry[], hasOlder: false, olderCursor: null }
     const deps = makeDeps({
       storeOverrides: {
         getMessagesPageBefore: vi.fn(() => page),

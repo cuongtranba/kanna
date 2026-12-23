@@ -2,10 +2,10 @@ import { describe, test, expect } from "vite-plus/test"
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { EventStore } from "./event-store"
-import { realFolderPath } from "./project-paths-io.adapter"
-import { InMemoryStorageBackend } from "./storage/in-memory-storage"
-import { createTestEventStore } from "./storage/test-helpers"
+import { EventStore } from "#server/event-store.ts"
+import { realFolderPath } from "#server/project-paths-io.adapter.ts"
+import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
+import { createTestEventStore } from "#server/storage/test-helpers.ts"
 
 async function createTempDataDir(): Promise<string> {
   return `/virtual/stack-test-${crypto.randomUUID()}`

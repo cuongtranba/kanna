@@ -1,10 +1,10 @@
 import { describe, expect, test, beforeEach, vi } from "vite-plus/test"
 import { act } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { OAuthTokenPoolCard } from "./OAuthTokenPoolCard"
-import { renderClientMarkup } from "../../lib/testing/renderClientMarkup"
-import { useOAuthTokenPoolCardStore } from "../../stores/oauthTokenPoolCardStore"
-import type { ClaudeAuthSettings, OAuthTokenEntry } from "../../../shared/types"
+import { OAuthTokenPoolCard } from "#client/components/chat-ui/OAuthTokenPoolCard.tsx"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { useOAuthTokenPoolCardStore } from "#client/stores/oauthTokenPoolCardStore.ts"
+import type { ClaudeAuthSettings, OAuthTokenEntry } from "#shared/types.ts"
 
 function makeToken(overrides: Partial<OAuthTokenEntry> = {}): OAuthTokenEntry {
   return {

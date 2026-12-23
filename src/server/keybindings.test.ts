@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { DEFAULT_KEYBINDINGS } from "../shared/types"
-import { KeybindingsManager, normalizeKeybindings, readKeybindingsSnapshot } from "./keybindings"
+import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
+import { KeybindingsManager, normalizeKeybindings, readKeybindingsSnapshot } from "#server/keybindings.ts"
 
 let tempDirs: string[] = []
 const TEST_FILE_PATH = "/tmp/kanna-test-keybindings.json"

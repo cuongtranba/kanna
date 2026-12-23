@@ -1,4 +1,4 @@
-import type { PushPort, ServiceWorkerRegistrationLike } from "../ports/pushPort"
+import type { PushPort, ServiceWorkerRegistrationLike } from "#client/ports/pushPort.ts"
 
 export const pushAdapter: PushPort = {
   isServiceWorkerSupported(): boolean {

@@ -2,8 +2,8 @@ import { test, expect, type Page } from "@playwright/test"
 import { execFileSync } from "node:child_process"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { bootKanna, type KannaBoot } from "./boot"
-import { wsCommand } from "./ws-command"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 const WORKTREE_TITLE = "Sort the rail by activity"
 const MAIN_TITLES = ["Review the rail spacing", "Check the rail contrast"]

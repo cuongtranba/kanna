@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { parseCronCommand } from "./parse-command"
-import type { CronCommand, CronParseError } from "./types"
+import { parseCronCommand } from "#shared/cron/parse-command.ts"
+import type { CronCommand, CronParseError } from "#shared/cron/types.ts"
 
 function commandOf(line: string): CronCommand {
   const parsed = parseCronCommand(line)

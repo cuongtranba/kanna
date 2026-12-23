@@ -1,12 +1,12 @@
 import { z } from "zod"
-import { toJsonValue } from "../json-boundary"
-import { fail } from "../kanna-mcp-tool"
-import { progressReporter } from "./remote-mcp-follow"
-import { DEFAULT_WAIT_SECONDS, MS_PER_SECOND, resolveWaitLimit } from "./remote-mcp-follow-view"
-import { isTerminalOperation, readOperation, waitForOperation, type OperationView } from "./remote-mcp-operations"
-import { TIMEOUT_SECONDS_FIELD } from "./remote-mcp-tool-fields"
-import { mcpOnlyTool, topicTool, type RemoteTool } from "./remote-mcp-tool-spec"
-import { jsonResult, runCommand } from "./remote-mcp-views"
+import { toJsonValue } from "#server/json-boundary.ts"
+import { fail } from "#server/kanna-mcp-tool.ts"
+import { progressReporter } from "#server/remote-mcp/remote-mcp-follow.ts"
+import { DEFAULT_WAIT_SECONDS, MS_PER_SECOND, resolveWaitLimit } from "#server/remote-mcp/remote-mcp-follow-view.ts"
+import { isTerminalOperation, readOperation, waitForOperation, type OperationView } from "#server/remote-mcp/remote-mcp-operations.ts"
+import { TIMEOUT_SECONDS_FIELD } from "#server/remote-mcp/remote-mcp-tool-fields.ts"
+import { mcpOnlyTool, topicTool, type RemoteTool } from "#server/remote-mcp/remote-mcp-tool-spec.ts"
+import { jsonResult, runCommand } from "#server/remote-mcp/remote-mcp-views.ts"
 
 const OPERATION_ID_FIELD = z.string().min(1).describe("The operationId returned by send_message or enqueue_message")
 
@@ -86,7 +86,6 @@ export const operationTools: readonly RemoteTool[] = [
         ? await runCommand(host, { type: "chat.cancel", chatId: view.chatId })
         : await runCommand(host, { type: "message.dequeue", chatId: view.chatId, queuedMessageId: view.queuedMessageId })
       if (!outcome.ok) return fail(outcome.message)
-      host.eventDelivery.recheckChat(view.chatId)
       const after = readOperation(host, operationId)
       const result: OperationView = after ?? { ...view, status: "cancelled", updatedAt: Date.now() }
       return jsonResult({ ...result, next: nextStep(result) })

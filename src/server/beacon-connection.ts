@@ -1,5 +1,5 @@
 import type { ServerWebSocket } from "bun"
-import type { JsonValue } from "../shared/json"
+import type { JsonValue } from "#shared/json.ts"
 import {
   BEACON_PROTOCOL_VERSION,
   isBeaconResponseFrame,
@@ -8,16 +8,16 @@ import {
   parseBeaconFrame,
   type BeaconFrame,
   type BeaconScopeChange,
-} from "../shared/beacon-protocol"
-import { applyScopeChange } from "../shared/beacon-scope"
-import { APP_VERSION } from "../shared/branding"
-import type { BeaconConfig } from "../shared/beacon-config"
-import { onRejected } from "../shared/errors"
-import { log } from "../shared/log"
-import type { BeaconRegistry } from "./beacon-registry"
-import { generateChallengeNonce, verifyBeaconSignature } from "./beacon-crypto"
-import type { AppSettingsManager } from "./app-settings"
-import type { BeaconSocketState } from "./ws-router-utils"
+} from "#shared/beacon-protocol.ts"
+import { applyScopeChange } from "#shared/beacon-scope.ts"
+import { APP_VERSION } from "#shared/branding.ts"
+import type { BeaconConfig } from "#shared/beacon-config.ts"
+import { onRejected } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import type { BeaconRegistry } from "#server/beacon-registry.ts"
+import { generateChallengeNonce, verifyBeaconSignature } from "#server/beacon-crypto.ts"
+import type { AppSettingsManager } from "#server/app-settings.ts"
+import type { BeaconSocketState } from "#server/ws-router-utils.ts"
 
 export type BeaconConnectionSocket = Pick<ServerWebSocket<BeaconSocketState>, "data" | "send" | "close">
 

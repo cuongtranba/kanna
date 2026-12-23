@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { parseThinkingSegments, stripThinking } from "./parseThinking"
+import { parseThinkingSegments, stripThinking } from "#client/lib/parseThinking.ts"
 
 describe("parseThinkingSegments", () => {
   test("returns single text segment when no tags", () => {

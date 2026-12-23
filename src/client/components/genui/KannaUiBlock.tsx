@@ -1,8 +1,8 @@
 import { lazy, Suspense } from "react"
 import { LayoutDashboard } from "lucide-react"
-import { Spinner } from "../ui/spinner"
+import { Spinner } from "#client/components/ui/spinner.tsx"
 
-const LazyGenUIBlock = lazy(() => import("./GenUIBlock"))
+const LazyGenUIBlock = lazy(() => import("#client/components/genui/GenUIBlock.tsx"))
 
 function GenUIPlaceholder({ label }: { label: string }) {
   return (

@@ -1,4 +1,4 @@
-import type { JsonObject } from "../json"
+import type { JsonObject } from "#shared/json.ts"
 import {
   MAX_LEGACY_CHAT_TASK_NOTES,
   claudeTaskListId,
@@ -12,7 +12,7 @@ import {
   type NativeTaskRow,
   type NativeTaskStatus,
   type ChatTaskEvent,
-} from "./types"
+} from "#shared/chat-tasks/types.ts"
 
 export type NativeTaskAvailability = "live" | "cleared" | "missing"
 

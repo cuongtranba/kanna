@@ -6,7 +6,7 @@ import {
   normalizeRepoRelativePath,
   parseNumstatValue,
   parseStatusPaths,
-} from "./diff-store-parse"
+} from "#server/diff-store-parse.ts"
 
 describe("parseStatusPaths", () => {
   test("parses modified file", () => {

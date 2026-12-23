@@ -1,12 +1,12 @@
 import { useCallback } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
-import { BoardsPage } from "../components/boards/BoardsPage"
-import type { WorkspaceCrumb, WorkspaceNavigate } from "../components/workspace/WorkspaceHeader"
-import { projectPath } from "../lib/paneTree"
-import { fileNameOfPath } from "../lib/pathUtils"
-import { PageTopBar, projectsCrumb } from "./PageHeader"
-import type { KannaState } from "./useKannaState"
-import { allProjectGroups } from "../../shared/sidebar-data"
+import { BoardsPage } from "#client/components/boards/BoardsPage.tsx"
+import type { WorkspaceCrumb, WorkspaceNavigate } from "#client/components/workspace/WorkspaceHeader.tsx"
+import { projectPath } from "#client/lib/paneTree/index.ts"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
+import { PageTopBar, projectsCrumb } from "#client/app/PageHeader.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { allProjectGroups } from "#shared/sidebar-data.ts"
 
 export function BoardsRoutePage({ projectId }: { projectId: string }) {
   const state = useOutletContext<KannaState>()

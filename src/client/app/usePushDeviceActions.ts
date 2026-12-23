@@ -1,13 +1,13 @@
 import { useCallback } from "react"
-import { usePushSettingsStore } from "../stores/pushSettingsStore"
-import type { KannaState } from "./useKannaState"
+import { usePushSettingsStore } from "#client/stores/pushSettingsStore.ts"
+import type { KannaState } from "#client/app/useKannaState.ts"
 import {
   clearStoredPushDeviceId,
   detectPushSupport,
   setStoredPushDeviceId,
   subscribePush,
   unsubscribePush,
-} from "./pushClient"
+} from "#client/app/pushClient.ts"
 
 export function usePushDeviceActions(state: Pick<KannaState, "pushConfig" | "socket">) {
   const { pushConfig, socket } = state

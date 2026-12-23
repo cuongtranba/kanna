@@ -1,10 +1,10 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { createElement } from "react"
-import "../lib/testing/setupHappyDom"
-import { buildSessionIndex, sessionsInStack } from "../lib/sessionIndex"
-import { WORKSPACE_DATA, buttonNamed, clickOn, mountView, sessionRowIds, type MountedView } from "../lib/testing/workspaceFixture"
-import { useSessionScopeStore } from "../stores/sessionScopeStore"
-import { StackView } from "./StackPage"
+import "#client/lib/testing/setupHappyDom.ts"
+import { buildSessionIndex, sessionsInStack } from "#client/lib/sessionIndex.ts"
+import { WORKSPACE_DATA, buttonNamed, clickOn, mountView, sessionRowIds, type MountedView } from "#client/lib/testing/workspaceFixture.ts"
+import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
+import { StackView } from "#client/app/StackPage.tsx"
 
 let view: MountedView | null = null
 

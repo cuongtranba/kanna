@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs"
 import {
   formatCommitMessageFailure,
   validateCommitMessage,
-} from "../src/ops/release/commit-message"
+} from "#ops/release/commit-message.ts"
 
 const RECORD_SEPARATOR = "\u001e"
 

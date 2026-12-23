@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createMermaidGuard } from "./mermaid-guard"
-import { createModelEscalation, type ModelEscalationConfig } from "./model-escalation"
-import type { MermaidParsePort } from "../shared/mermaid-validation"
+import { createMermaidGuard } from "#server/mermaid-guard.ts"
+import { createModelEscalation, type ModelEscalationConfig } from "#server/model-escalation.ts"
+import type { MermaidParsePort } from "#shared/mermaid-validation.ts"
 
 const BROKEN = 'flowchart TD\n  A --> B[/opt/app/current symlink]'
 const FIXED = 'flowchart TD\n  A --> B["/opt/app/current symlink"]'
@@ -11,10 +11,10 @@ const fence = (source: string) => `Here you go:\n\n\`\`\`mermaid\n${source}\n\`\
 
 const fakeParse: MermaidParsePort = (source) => {
   if (/\[\/[^\]]*[^/\\]\]/.test(source)) {
-    return Promise.resolve({ ok: false, raw: "Lexical error on line 2. Unrecognized text.\n...\n---^" })
+    return Promise.resolve({ ok: false, raw: "Error at line 2, column 35: Unexpected character `]`." })
   }
   if (source.includes("-.x")) {
-    return Promise.resolve({ ok: false, raw: "Parse error on line 2:\n...\n---^\nExpecting 'PIPE'" })
+    return Promise.resolve({ ok: false, raw: "Error at line 2, column 7: Unclosed edge label." })
   }
   return Promise.resolve({ ok: true })
 }

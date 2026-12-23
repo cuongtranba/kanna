@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import type { SessionTotals } from "../../lib/contextWindow"
-import { SessionTokenPill } from "./SessionTokenPill"
+import type { SessionTotals } from "#client/lib/contextWindow.ts"
+import { SessionTokenPill } from "#client/components/chat-ui/SessionTokenPill.tsx"
 
 function renderPill(node: React.ReactNode): string {
   return renderToStaticMarkup(<>{node}</>)

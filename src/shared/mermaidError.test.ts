@@ -1,38 +1,39 @@
 import { describe, expect, test } from "vite-plus/test"
-import { parseMermaidError } from "./mermaidError"
+import { parseMermaidError } from "#shared/mermaidError.ts"
 
-const JISON_PARSE_ERROR = [
-  "Parse error on line 35:",
-  "... jsonb quotas  }  TENANT_SECRETS {",
-  "--------------------^",
-  "Expecting 'ATTRIBUTE_WORD', got 'BLOCK_STOP'",
+const UNEXPECTED_CHARACTER = [
+  "Error at line 12, column 35: Unexpected character `]`.",
+  "12 |   A --> B[/opt/app/current symlink]",
+  "   |                                   ^",
+  "Expected: label text, `\\]`",
+].join("\n")
+
+const UNCLOSED_WITH_NOTE = [
+  "Error at line 2, column 7: Unclosed edge label: the ` -.` has no closing arrow such as `-->`.",
+  "2 |   A[a] -.x B[b]",
+  "  |       ^^^",
+  "Note at line 9, column 16: The text ends here.",
+  "9 |   C --> D",
+  "  |          ^",
+  "(2 more errors)",
 ].join("\n")
 
 describe("parseMermaidError", () => {
-  test("splits a jison parse error into line, summary and caret excerpt", () => {
-    const detail = parseMermaidError(JISON_PARSE_ERROR)
-    expect(detail.line).toBe(35)
-    expect(detail.summary).toBe("Expecting 'ATTRIBUTE_WORD', got 'BLOCK_STOP'")
-    expect(detail.excerpt).toBe(
-      "... jsonb quotas  }  TENANT_SECRETS {\n--------------------^"
-    )
+  test("splits a mermaid error into line, summary and an aligned caret excerpt", () => {
+    expect(parseMermaidError(UNEXPECTED_CHARACTER)).toEqual({
+      line: 12,
+      summary: "Unexpected character `]`. Expected: label text, `\\]`",
+      excerpt:
+        "12 |   A --> B[/opt/app/current symlink]\n   |                                   ^",
+    })
   })
 
-  test("keeps the excerpt's caret alignment byte-for-byte", () => {
-    const excerpt = parseMermaidError(JISON_PARSE_ERROR).excerpt ?? ""
-    const [context, ruler] = excerpt.split("\n")
-    expect(ruler).toBeDefined()
-    expect(ruler?.indexOf("^")).toBe(20)
-    expect(context?.length).toBeGreaterThan(ruler?.indexOf("^") ?? 0)
-  })
-
-  test("reads the trailing text of a lexical error header", () => {
-    const detail = parseMermaidError(
-      ["Lexical error on line 3. Unrecognized text.", "A--@-->B", "----^"].join("\n")
-    )
-    expect(detail.line).toBe(3)
-    expect(detail.summary).toBe("Unrecognized text.")
-    expect(detail.excerpt).toBe("A--@-->B\n----^")
+  test("reports the primary error only, not the notes and error count that follow it", () => {
+    expect(parseMermaidError(UNCLOSED_WITH_NOTE)).toEqual({
+      line: 2,
+      summary: "Unclosed edge label: the ` -.` has no closing arrow such as `-->`.",
+      excerpt: "2 |   A[a] -.x B[b]\n  |       ^^^",
+    })
   })
 
   test("falls back to a collapsed message when no line is reported", () => {
@@ -44,13 +45,6 @@ describe("parseMermaidError", () => {
     expect(detail.summary).toBe(
       "No diagram type detected matching given configuration for text: graph??"
     )
-  })
-
-  test("keeps the header as the summary when nothing follows the caret", () => {
-    const detail = parseMermaidError("Parse error on line 7:\nA-->\n---^")
-    expect(detail.line).toBe(7)
-    expect(detail.summary).toBe("Parse error on line 7")
-    expect(detail.excerpt).toBe("A-->\n---^")
   })
 
   test("reports an unknown error for an empty message", () => {

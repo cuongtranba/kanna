@@ -1,7 +1,7 @@
-import type { LimitDetection, LimitDetector } from "./auto-continue/limit-detector"
-import type { AuthErrorDetection } from "./auto-continue/auth-error-detector"
-import { isUnresumableSessionMessage, isPromptTooLongMessage } from "./claude-prompt-helpers"
-import type { ClaudeSessionState } from "./claude-session-state"
+import type { LimitDetection, LimitDetector } from "#server/auto-continue/limit-detector.ts"
+import type { AuthErrorDetection } from "#server/auto-continue/auth-error-detector.ts"
+import { isUnresumableSessionMessage, isPromptTooLongMessage } from "#server/claude-prompt-helpers.ts"
+import type { ClaudeSessionState } from "#server/claude-session-state.ts"
 
 export interface AuthErrorDetectable {
   detect(chatId: string, error: Error): AuthErrorDetection | null

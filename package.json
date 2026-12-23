@@ -1,7 +1,7 @@
 {
   "name": "@cuongtran001/kanna",
   "type": "module",
-  "version": "1.128.4",
+  "version": "1.132.1",
   "description": "A beautiful web UI for Claude Code",
   "license": "MIT",
   "keywords": [
@@ -22,7 +22,19 @@
   "bin": {
     "kanna": "./bin/kanna"
   },
-  "packageManager": "bun@1.3.11",
+  "imports": {
+    "#beacon/*": "./src/beacon/*",
+    "#client/*": "./src/client/*",
+    "#ops/*": "./src/ops/*",
+    "#server/*": "./src/server/*",
+    "#shared/*": "./src/shared/*",
+    "#beacon-win7/*": "./apps/beacon-win7/*",
+    "#e2e/*": "./e2e/*",
+    "#scripts/*": "./scripts/*",
+    "#lint.config.ts": "./lint.config.ts",
+    "#package.json": "./package.json"
+  },
+  "packageManager": "bun@1.5.0",
   "files": [
     "bin/",
     "src/server/",
@@ -36,6 +48,7 @@
     "build": "bun run build:client",
     "build:client": "vp build",
     "build:beacon-desktop": "bun run ./scripts/build-beacon-desktop.ts",
+    "verify:beacon": "bun run ./scripts/verify-beacon-executable.ts",
     "verify:native-tasks": "bun run ./scripts/verify-native-task-list.ts",
     "icons:beacon-desktop": "bun run ./scripts/beacon-desktop-icons.ts",
     "typecheck": "vp check --no-lint",
@@ -66,9 +79,9 @@
     "prepublishOnly": "bun run build"
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.346",
+    "@anthropic-ai/claude-agent-sdk": "0.3.354",
     "@atlaskit/pragmatic-drag-and-drop": "4.0.1",
-    "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "3.2.1",
+    "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "3.2.2",
     "@atlaskit/pragmatic-drag-and-drop-hitbox": "3.0.0",
     "@better-auth/mcp": "1.7.30",
     "@better-auth/oauth-provider": "1.7.30",
@@ -76,7 +89,7 @@
     "@bufbuild/protobuf": "^2.6.2",
     "@json-render/core": "0.24.0",
     "@json-render/react": "0.24.0",
-    "@legendapp/list": "3.9.4",
+    "@legendapp/list": "3.10.0",
     "@lexical/clipboard": "^0.54.0",
     "@lexical/code": "^0.54.0",
     "@lexical/headless": "^0.54.0",
@@ -90,14 +103,14 @@
     "@lexical/table": "^0.54.0",
     "@lexical/text": "^0.54.0",
     "@lexical/utils": "^0.54.0",
-    "@modelcontextprotocol/client": "^2.3.1",
+    "@modelcontextprotocol/client": "2.6.0",
     "@modelcontextprotocol/sdk": "^1.29.0",
-    "@modelcontextprotocol/server": "^2.3.1",
+    "@modelcontextprotocol/server": "2.6.0",
     "@nats-io/jetstream": "3.5.0",
     "@nats-io/transport-node": "3.5.0",
     "@opentelemetry/api": "^1.9.1",
-    "@opentelemetry/exporter-metrics-otlp-http": "^0.302.0",
-    "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
+    "@opentelemetry/exporter-metrics-otlp-http": "^0.303.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.303.0",
     "@opentelemetry/resources": "^3.0.0",
     "@opentelemetry/sdk-metrics": "^3.1.0",
     "@opentelemetry/sdk-trace-node": "^2.10.0",
@@ -117,7 +130,7 @@
     "animejs": "^5.0.0",
     "better-auth": "1.7.30",
     "cloudflared": "^0.9.0",
-    "cron": "^4.4.0",
+    "cron": "^5.0.0",
     "default-shell": "^2.2.0",
     "elkjs": "0.12.2",
     "file-type": "^22.0.0",
@@ -127,7 +140,7 @@
     "mdast-util-from-markdown": "^2.0.3",
     "mdast-util-gfm": "^3.1.0",
     "mdast-util-to-markdown": "^2.1.2",
-    "mermaid": "^12.0.0",
+    "mermaid": "^13.0.0",
     "micromark-extension-gfm": "^3.0.0",
     "minimatch": "^11.0.3",
     "motion": "^15.0.0",
@@ -141,7 +154,7 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "@ast-grep/cli": "0.51.3",
+    "@ast-grep/cli": "0.51.4",
     "@axe-core/playwright": "4.14.1",
     "@conventional-commits/parser": "^0.4.1",
     "@dnd-kit/core": "^6.3.1",
@@ -158,7 +171,7 @@
     "@types/bun": "latest",
     "@types/mdast": "^4.0.4",
     "@types/node": "^26.4.0",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/shell-quote": "^1.7.5",
     "@types/web-push": "^3.6.4",
@@ -169,7 +182,7 @@
     "clsx": "^2.1.1",
     "happy-dom": "^21.0.1",
     "lucide-react": "^1.37.0",
-    "oxlint-plugin-eslint": "1.97.0",
+    "oxlint-plugin-eslint": "1.98.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "^7.12.0",
@@ -177,11 +190,11 @@
     "tailwindcss": "^4.1.18",
     "tus-js-client": "^4.3.1",
     "typescript": "6.0.3",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
-    "vite-plus": "1.10.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vite-plus": "1.11.1",
     "zustand": "^5.0.10"
   },
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001"
   }
 }

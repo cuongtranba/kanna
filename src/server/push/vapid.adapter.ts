@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { generateVAPIDKeys } from "web-push"
-import { DEFAULT_VAPID_SUBJECT, isValidVapidSubject } from "../../shared/vapid-subject"
+import { DEFAULT_VAPID_SUBJECT, isValidVapidSubject } from "#shared/vapid-subject.ts"
 
 export interface VapidKeypair {
   publicKey: string

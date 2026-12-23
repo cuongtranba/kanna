@@ -1,33 +1,34 @@
 import { useEffect } from "react"
-import { CLAUDE_IDLE_TIMEOUT_MS_BOUND, CLAUDE_MAX_CONCURRENT_BOUND } from "../../shared/settings/bounds"
+import { CLAUDE_IDLE_TIMEOUT_MS_BOUND, CLAUDE_MAX_CONCURRENT_BOUND } from "#shared/settings/bounds.ts"
 import {
   CLAUDE_AUTO_COMPACT_WINDOW_AUTO,
   CLAUDE_AUTO_COMPACT_WINDOW_CHOICES,
   type ClaudeAutoCompactWindow,
-} from "../../shared/settings/claude-auto-compact-window"
+} from "#shared/settings/claude-auto-compact-window.ts"
 import {
+  resolvePreferredModel,
   CLAUDE_LIFECYCLE_DEFAULTS,
   isAgentProvider,
   type AgentProvider,
-} from "../../shared/types"
-import { ChatPreferenceControls } from "../components/chat-ui/ChatPreferenceControls"
-import { OAuthTokenPoolCard } from "../components/chat-ui/OAuthTokenPoolCard"
-import { SettingsRow } from "../components/settings/SettingsList"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select"
-import { Spinner } from "../components/ui/spinner"
-import { resolveNumberCommit } from "../lib/numberDraft"
-import { useAppSettingsStore } from "../stores/appSettingsStore"
-import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
-import { useChatPreferencesStore } from "../stores/chatPreferencesStore"
-import { useGeneralSettingsStore } from "../stores/generalSettingsStore"
-import { useProvidersSectionStore } from "../stores/providersSectionStore"
-import { CustomProvidersSettingsBranch } from "./CustomProvidersSection"
-import { PendingSegmentedControl } from "./PendingSegmentedControl"
-import { QuickResponseRow } from "./QuickResponseRow"
-import { SettingsNumberRow } from "./SettingsNumberRow"
-import type { KannaState } from "./useKannaState"
-import { useAppSettingsWriter } from "./useAppSettingsWriter"
-import { useProviderCatalog } from "./useProviderCatalog"
+} from "#shared/types.ts"
+import { ChatPreferenceControls } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
+import { OAuthTokenPoolCard } from "#client/components/chat-ui/OAuthTokenPoolCard.tsx"
+import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "#client/components/ui/select.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { resolveNumberCommit } from "#client/lib/numberDraft.ts"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
+import { useGeneralSettingsStore } from "#client/stores/generalSettingsStore.ts"
+import { useProvidersSectionStore } from "#client/stores/providersSectionStore.ts"
+import { CustomProvidersSettingsBranch } from "#client/app/CustomProvidersSection.tsx"
+import { PendingSegmentedControl } from "#client/app/PendingSegmentedControl.tsx"
+import { QuickResponseRow } from "#client/app/QuickResponseRow.tsx"
+import { SettingsNumberRow } from "#client/app/SettingsNumberRow.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { useAppSettingsWriter } from "#client/app/useAppSettingsWriter.ts"
+import { useProviderCatalog } from "#client/app/useProviderCatalog.ts"
 
 const MIN_IDLE_MINUTES = Math.round(CLAUDE_IDLE_TIMEOUT_MS_BOUND.min / 60_000)
 const MAX_IDLE_MINUTES = Math.round(CLAUDE_IDLE_TIMEOUT_MS_BOUND.max / 60_000)
@@ -305,7 +306,7 @@ function ProviderDefaultRows({ state }: { state: Pick<KannaState, "handleWriteAp
             availableProviders={mergedProviders}
             selectedProvider="codex"
             showProviderPicker={false}
-            model={providerDefaults.codex.model}
+            model={resolvePreferredModel("codex", providerDefaults.codex.model, mergedProviders)}
             modelOptions={providerDefaults.codex.modelOptions}
             onModelChange={(_, model) => {
               handleModelChange("codex", model)

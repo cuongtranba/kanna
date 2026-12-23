@@ -7,7 +7,7 @@ import {
   type ChildProcessUsage,
   type EventLoopDelay,
   type ProcessVitals,
-} from "./process-vitals"
+} from "#server/process-vitals.ts"
 
 const execFileAsync = promisify(execFile)
 

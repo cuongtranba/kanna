@@ -1,8 +1,8 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import { isFontScaleStep, type FontScaleStep } from "../../shared/design/typography"
-import { isJsonObject, type JsonObject, type JsonValue } from "../../shared/json"
-import { asJsonValue } from "../lib/asJsonValue"
+import { isFontScaleStep, type FontScaleStep } from "#shared/design/typography.ts"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { asJsonValue } from "#client/lib/asJsonValue.ts"
 
 interface PreferencesState {
   autoResumeOnRateLimit: boolean

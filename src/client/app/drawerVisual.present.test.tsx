@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import { usePresentDrawerOnToggle, type DrawerVisual } from "./drawerVisual"
+import { usePresentDrawerOnToggle, type DrawerVisual } from "#client/app/drawerVisual.ts"
 
 function mountToggle(enabled: boolean) {
   const presented: Array<0 | 1> = []

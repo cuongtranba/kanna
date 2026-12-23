@@ -1,11 +1,11 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
-import { WorkflowsPageView } from "./WorkflowsPage"
-import { renderForLoopCheck } from "../lib/testing/renderForLoopCheck"
-import type { WorkflowRun, WorkflowRunSummary } from "../../shared/workflow-types"
-import type { TranscriptEntry } from "../../shared/types"
+import "#client/lib/testing/setupHappyDom.ts"
+import { WorkflowsPageView } from "#client/app/WorkflowsPage.tsx"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import type { WorkflowRun, WorkflowRunSummary } from "#shared/workflow-types.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 function deferred<T>() {
   let resolve!: (value: T) => void

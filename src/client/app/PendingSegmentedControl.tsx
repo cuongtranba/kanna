@@ -1,6 +1,6 @@
-import { SegmentedControl, type SegmentedOption } from "../components/ui/segmented-control"
-import { Spinner } from "../components/ui/spinner"
-import { runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
+import { SegmentedControl, type SegmentedOption } from "#client/components/ui/segmented-control.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 
 interface PendingSegmentedControlProps<T extends string> {
   pendingKey: string

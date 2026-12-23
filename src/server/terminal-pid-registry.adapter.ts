@@ -1,8 +1,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "../shared/json"
-import { createSerialQueue } from "./serial-lane"
-import { signalProcessGroup } from "./process-utils.adapter"
+import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
+import { createSerialQueue } from "#server/serial-lane.ts"
+import { signalProcessGroup } from "#server/process-utils.adapter.ts"
 
 export interface TerminalPidEntry {
   terminalId: string

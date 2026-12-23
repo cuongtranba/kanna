@@ -7,17 +7,17 @@ import {
   rmPathRecursive,
   statOrNull,
   writeTextFile,
-} from "./diff-store-io.adapter"
-import { runGit } from "./git-runner.adapter"
+} from "#server/diff-store-io.adapter.ts"
+import { runGit } from "#server/git-runner.adapter.ts"
 import {
   countTextLines,
   getContentDigest,
   parseNumstatValue,
   parseStatusPaths,
-} from "./diff-store-parse"
-import type { DirtyPathEntry } from "./diff-store-parse"
-import { inferAttachmentContentType } from "./uploads"
-import type { ChatDiffFile } from "../shared/types"
+} from "#server/diff-store-parse.ts"
+import type { DirtyPathEntry } from "#server/diff-store-parse.ts"
+import { inferAttachmentContentType } from "#server/uploads.ts"
+import type { ChatDiffFile } from "#shared/types.ts"
 
 export type { DirtyPathEntry }
 

@@ -1,43 +1,43 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react"
-import { domAdapter } from "../../adapters/dom.adapter"
-import { openContextMenuFromButton } from "../../lib/openContextMenuFromButton"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { openContextMenuFromButton } from "#client/lib/openContextMenuFromButton.ts"
 import { motion } from "motion/react"
 import { MessageSquare } from "lucide-react"
-import { MOTION_SPRING } from "../../lib/motion"
+import { MOTION_SPRING } from "#client/lib/motion/index.ts"
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine"
 import { draggable, dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter"
 import { autoScrollForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-scroll/element"
 import { attachClosestEdge, extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge"
-import { cn } from "../../lib/utils"
-import { Spinner } from "../ui/spinner"
-import { pendingActionKey, usePendingAction } from "../../stores/pendingActionsStore"
-import { chatDotBgClass, chatDotTextClass } from "../../lib/chatStatusIndicator"
-import { formatCountdown, formatLiveDuration } from "../../lib/formatDuration"
-import { useNow } from "../../hooks/useNow"
-import { cardWorkSignal, type CardChatFacts, type WorkClock } from "../../lib/boards/cardWorkSignal"
-import { COLUMN_DOT_CLASS, isOverWipLimit } from "../../lib/boards/columnStyle"
+import { cn } from "#client/lib/utils.ts"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { pendingActionKey, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { chatDotBgClass, chatDotTextClass } from "#client/lib/chatStatusIndicator.ts"
+import { formatCountdown, formatLiveDuration } from "#client/lib/formatDuration.ts"
+import { useNow } from "#client/hooks/useNow.ts"
+import { cardWorkSignal, type CardChatFacts, type WorkClock } from "#client/lib/boards/cardWorkSignal.ts"
+import { COLUMN_DOT_CLASS, isOverWipLimit } from "#client/lib/boards/columnStyle.ts"
 import {
   dropTargetForCardEdge,
   dropTargetForColumnEdge,
   resolveCardDrop,
   resolveColumnDrop,
   type CardMoveRequest,
-} from "../../lib/boards/dnd"
-import { filterCards } from "../../lib/boards/filterCards"
-import { isNewCard, countNewCards } from "../../lib/boards/isNewCard"
-import { selectDropAtColumnEnd, selectDropBeforeCard, useBoardDragStore } from "./BoardDrag.store"
-import { selectBoardFilter, useBoardFilterStore } from "./BoardFilter.store"
-import { InboxFilterBar } from "./InboxFilterBar"
-import { ColumnSettings, type ColumnSettingsValue } from "./ColumnSettings"
-import { ColumnAdderStore } from "./ColumnAdder.store"
-import { selectCardDraft, useCardAdderStore } from "./CardAdder.store"
+} from "#client/lib/boards/dnd.ts"
+import { filterCards } from "#client/lib/boards/filterCards.ts"
+import { isNewCard, countNewCards } from "#client/lib/boards/isNewCard.ts"
+import { selectDropAtColumnEnd, selectDropBeforeCard, useBoardDragStore } from "#client/components/boards/BoardDrag.store.ts"
+import { selectBoardFilter, useBoardFilterStore } from "#client/components/boards/BoardFilter.store.ts"
+import { InboxFilterBar } from "#client/components/boards/InboxFilterBar.tsx"
+import { ColumnSettings, type ColumnSettingsValue } from "#client/components/boards/ColumnSettings.tsx"
+import { ColumnAdderStore } from "#client/components/boards/ColumnAdder.store.ts"
+import { selectCardDraft, useCardAdderStore } from "#client/components/boards/CardAdder.store.ts"
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuTrigger,
-} from "../ui/context-menu"
-import type { BoardColumn, BoardViewSnapshot, Card } from "../../../shared/boards/types"
+} from "#client/components/ui/context-menu.tsx"
+import type { BoardColumn, BoardViewSnapshot, Card } from "#shared/boards/types.ts"
 
 
 export interface KannaBoardProps {

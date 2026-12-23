@@ -1,4 +1,4 @@
-import { FRAME_NAME, type Viewport } from "./matrix"
+import { FRAME_NAME, type Viewport } from "#e2e/visual/matrix.ts"
 
 export function mountVisualFrame(viewport: Viewport): HTMLIFrameElement {
   document.documentElement.style.margin = "0"

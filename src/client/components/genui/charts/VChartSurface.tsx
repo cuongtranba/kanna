@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef } from "react"
 import type { Datum, IVChart } from "@visactor/vchart"
-import { domAdapter } from "../../../adapters/dom.adapter"
-import { useOptionalResolvedTheme } from "../../../hooks/useTheme"
-import { runDetached } from "../../../lib/runDetached"
-import { chartPointFromDatum, type ChartRendererProps } from "./chart-renderer"
-import { resolveChartTheme } from "./chart-theme"
-import { buildVChartSpec } from "./vchart-spec"
-import { VChart } from "./vchart-runtime"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { useOptionalResolvedTheme } from "#client/hooks/useTheme.tsx"
+import { runDetached } from "#client/lib/runDetached.ts"
+import { chartPointFromDatum, type ChartRendererProps } from "#client/components/genui/charts/chart-renderer.ts"
+import { resolveChartTheme } from "#client/components/genui/charts/chart-theme.ts"
+import { buildVChartSpec } from "#client/components/genui/charts/vchart-spec.ts"
+import { VChart } from "#client/components/genui/charts/vchart-runtime.ts"
 
 function datumPoint(datum: Datum | undefined): { x?: string; series?: string } | null {
   if (!datum) return null

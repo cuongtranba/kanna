@@ -3,8 +3,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { connect } from "node:net"
-import { startKannaServer, type StartKannaServerOptions } from "./server"
-import { unprotectedExposureWarning } from "./request-origin-guard"
+import { startKannaServer, type StartKannaServerOptions } from "#server/server.ts"
+import { unprotectedExposureWarning } from "#server/request-origin-guard.ts"
 
 const tempDirs: string[] = []
 

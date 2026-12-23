@@ -1,12 +1,12 @@
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
-import { cn } from "../../lib/utils"
-import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "../../lib/focusOverlay"
-import { Button, type ButtonProps } from "./button"
-import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
-import { TOUCH_HIT_AREA } from "../../app/ChatPage/detail/cardActions"
-import { domAdapter } from "../../adapters/dom.adapter"
-import type { FocusReturnTarget } from "../../ports/domPort"
+import { cn } from "#client/lib/utils.ts"
+import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "#client/lib/focusOverlay.ts"
+import { Button, type ButtonProps } from "#client/components/ui/button.tsx"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import type { FocusReturnTarget } from "#client/ports/domPort.ts"
 
 const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger

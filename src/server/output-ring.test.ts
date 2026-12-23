@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { OutputRing, OUTPUT_RING_DEFAULT_BYTES } from "./output-ring"
+import { OutputRing, OUTPUT_RING_DEFAULT_BYTES } from "#server/output-ring.ts"
 
 describe("OutputRing", () => {
   test("appends and returns full content under capacity", () => {

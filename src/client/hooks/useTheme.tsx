@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
-import { useAppSettingsStore } from "../stores/appSettingsStore"
-import type { DomPort } from "../ports/domPort"
-import { domAdapter } from "../adapters/dom.adapter"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
 
 export type ThemePreference = "light" | "dark" | "system"
 

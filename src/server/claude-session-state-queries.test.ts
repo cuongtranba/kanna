@@ -11,12 +11,12 @@ import {
   isSessionInUse,
   sweepIdleClaudeSessions,
   type SessionStateQueryDeps,
-} from "./claude-session-state-queries"
+} from "#server/claude-session-state-queries.ts"
 
 type SessionInUseDeps = Parameters<typeof isSessionInUse>[0]
-import { ClaudeSessionState } from "./claude-session-state"
-import type { ActiveTurn, StartingTurn } from "./claude-session-state"
-import { PendingToolSlots, type ParkedTool } from "./pending-tool-slot"
+import { ClaudeSessionState } from "#server/claude-session-state.ts"
+import type { ActiveTurn, StartingTurn } from "#server/claude-session-state.ts"
+import { PendingToolSlots, type ParkedTool } from "#server/pending-tool-slot.ts"
 
 
 const STUB_HANDLE = {

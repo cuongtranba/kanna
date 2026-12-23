@@ -1,11 +1,11 @@
 import type { KeyboardEvent } from "react"
 import { Star } from "lucide-react"
-import { StateMarkLabel } from "../../components/ui/state-mark"
-import { LandscapeCanvas } from "../../components/workspace/LandscapeCanvas"
-import { ProjectBadge, useProjectTone } from "../../components/workspace/ProjectBadge"
-import { projectScenerySeed, SCENERY_SCALE } from "../../lib/landscape"
-import { cn } from "../../lib/utils"
-import { lastActivityLabel, sessionCountLabel, type DirectoryProject } from "./directoryProject"
+import { StateMarkLabel } from "#client/components/ui/state-mark.tsx"
+import { LandscapeCanvas } from "#client/components/workspace/LandscapeCanvas.tsx"
+import { ProjectBadge, useProjectTone } from "#client/components/workspace/ProjectBadge.tsx"
+import { projectScenerySeed, SCENERY_SCALE } from "#client/lib/landscape.ts"
+import { cn } from "#client/lib/utils.ts"
+import { lastActivityLabel, sessionCountLabel, type DirectoryProject } from "#client/app/projects/directoryProject.ts"
 
 const SCENERY_HUE: readonly string[] = ["", "hue-rotate-264", "hue-rotate-153", "hue-rotate-309"]
 

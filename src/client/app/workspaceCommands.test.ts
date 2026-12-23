@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test"
-import { WORKSPACE_DATA } from "../lib/testing/workspaceFixture"
-import { displayedProject, workspaceCommands } from "./workspaceCommands"
+import { WORKSPACE_DATA } from "#client/lib/testing/workspaceFixture.ts"
+import { displayedProject, workspaceCommands } from "#client/app/workspaceCommands.ts"
 
 function commandTarget(id: string, project: ReturnType<typeof displayedProject>) {
   return workspaceCommands(project).find((command) => command.id === id)

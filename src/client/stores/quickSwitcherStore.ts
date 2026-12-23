@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import { clampHighlight, resolveHighlight } from "../lib/quickSwitcher"
+import { clampHighlight, resolveHighlight } from "#client/lib/quickSwitcher.ts"
 
 export type QuickSwitcherStep = "projects" | "sessions"
 export type QuickSwitcherScope = "active" | "archived"

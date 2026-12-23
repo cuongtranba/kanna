@@ -1,4 +1,4 @@
-import { createScopedStore, type ScopedStore } from "./createScopedStore"
+import { createScopedStore, type ScopedStore } from "#client/lib/createScopedStore.tsx"
 
 export interface ToggleState {
   value: boolean

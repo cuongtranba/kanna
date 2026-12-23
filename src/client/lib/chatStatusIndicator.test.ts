@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vite-plus/test"
-import { EMPTY_CHAT_ACTIVITY } from "../../shared/types"
+import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
 import {
   chatDotBgClass,
   chatDotTextClass,
   chatStatusIndicator,
   sessionStateBadge,
-} from "./chatStatusIndicator"
+} from "#client/lib/chatStatusIndicator.ts"
 
 describe("chatStatusIndicator", () => {
   test("maps every live status to its tone", () => {

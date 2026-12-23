@@ -1,5 +1,5 @@
-import { isJsonObject, type JsonValue } from "../shared/json"
-import { boundLiveText, LIVE_BLOCK_SUBJECT_LIMIT, type LiveBlock } from "../shared/live-block"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
+import { boundLiveText, LIVE_BLOCK_SUBJECT_LIMIT, type LiveBlock } from "#shared/live-block.ts"
 
 const SUBJECT_KEYS = ["file_path", "filePath", "path", "command", "description", "pattern", "url"] as const
 const SUBJECT_SCAN_LIMIT = 8192

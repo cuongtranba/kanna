@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { SkillsSection } from "./SkillsSection"
+import { SkillsSection } from "#client/app/SkillsSection.tsx"
 
 describe("SkillsSection", () => {
   test("renders installed and discover sections", () => {

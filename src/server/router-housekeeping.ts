@@ -1,5 +1,5 @@
-import type { Lifetime } from "./lifetime"
-import type { createWsRouter } from "./ws-router"
+import type { Lifetime } from "#server/lifetime.ts"
+import type { createWsRouter } from "#server/ws-router.ts"
 
 const STALE_EMPTY_CHAT_PRUNE_INTERVAL_MS = 60 * 1000
 

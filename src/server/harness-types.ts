@@ -1,5 +1,5 @@
-import type { LiveBlock } from "../shared/live-block"
-import type { AccountInfo, AgentProvider, NormalizedToolCall, TranscriptEntry } from "../shared/types"
+import type { LiveBlock } from "#shared/live-block.ts"
+import type { AccountInfo, AgentProvider, NormalizedToolCall, TranscriptEntry } from "#shared/types.ts"
 
 export type HarnessEvent =
   | { type: "transcript"; entry: TranscriptEntry }

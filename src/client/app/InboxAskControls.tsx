@@ -1,9 +1,9 @@
 import { useCallback } from "react"
-import { Button } from "../components/ui/button"
-import { INBOX_QUICK_PROMPTS, type InboxQuickPrompt } from "../../shared/inbox/quick-prompts"
-import type { InboxDraft } from "../../shared/inbox/types"
-import { draftChipLabel } from "../lib/inboxPresentation"
-import { useInboxStore } from "../stores/inboxStore"
+import { Button } from "#client/components/ui/button.tsx"
+import { INBOX_QUICK_PROMPTS, type InboxQuickPrompt } from "#shared/inbox/quick-prompts.ts"
+import type { InboxDraft } from "#shared/inbox/types.ts"
+import { draftChipLabel } from "#client/lib/inboxPresentation.ts"
+import { useInboxStore } from "#client/stores/inboxStore.ts"
 
 interface DraftChipProps {
   threadId: string

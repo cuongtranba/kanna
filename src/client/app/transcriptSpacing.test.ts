@@ -1,14 +1,14 @@
 import { describe, expect, test } from "vite-plus/test"
-import type { HydratedTranscriptMessage } from "../../shared/transcript-types"
-import { buildResolvedTranscriptRows } from "./KannaTranscript"
-import { NO_LATEST_TOOL_IDS, getLatestToolIds, type LatestToolIds } from "./derived"
+import type { HydratedTranscriptMessage } from "#shared/transcript-types.ts"
+import { buildResolvedTranscriptRows } from "#client/app/KannaTranscript.tsx"
+import { NO_LATEST_TOOL_IDS, getLatestToolIds, type LatestToolIds } from "#client/app/derived.ts"
 import {
   TRANSCRIPT_GAP_CLASS,
   TRANSCRIPT_ROW_TONE_BY_MESSAGE_KIND,
   buildTranscriptGapClassMap,
   getTranscriptGapAboveForTones,
   type TranscriptRowTone,
-} from "./transcriptSpacing"
+} from "#client/app/transcriptSpacing.ts"
 
 const ALL_TONES: TranscriptRowTone[] = ["user", "assistant", "tool", "chrome", "card"]
 

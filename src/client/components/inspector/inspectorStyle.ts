@@ -1,4 +1,4 @@
-import type { SubagentRunStatus } from "../../../shared/subagent-types"
+import type { SubagentRunStatus } from "#shared/subagent-types.ts"
 
 export const INSPECTOR_ICON_STROKE = 1.7
 

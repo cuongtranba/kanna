@@ -1,20 +1,20 @@
 import { useCallback, useEffect } from "react"
 import { X } from "lucide-react"
-import { Button } from "../ui/button"
-import { Input } from "../ui/input"
-import { SegmentedControl, type SegmentedOption } from "../ui/segmented-control"
-import { BoardSyncPanelStore } from "./BoardSyncPanel.store"
+import { Button } from "#client/components/ui/button.tsx"
+import { Input } from "#client/components/ui/input.tsx"
+import { SegmentedControl, type SegmentedOption } from "#client/components/ui/segmented-control.tsx"
+import { BoardSyncPanelStore } from "#client/components/boards/BoardSyncPanel.store.ts"
 import {
   formatRepoSlug,
   parseRepoSlug,
   sameRepoSlug,
   sourceRefRepoSlug,
   type RepoSlug,
-} from "../../../shared/boards/repo-slug"
-import type { RepoSuggestion, SyncColumnRouting } from "../../../shared/boards/sync-types"
-import type { SyncBinding, SyncConflict, SyncDirection } from "../../../shared/boards/types"
-import { onRejected } from "../../../shared/errors"
-import type { CommandPort } from "../../ports/commandPort"
+} from "#shared/boards/repo-slug.ts"
+import type { RepoSuggestion, SyncColumnRouting } from "#shared/boards/sync-types.ts"
+import type { SyncBinding, SyncConflict, SyncDirection } from "#shared/boards/types.ts"
+import { onRejected } from "#shared/errors.ts"
+import type { CommandPort } from "#client/ports/commandPort.ts"
 
 
 export type BoardSyncPanelSocket = CommandPort

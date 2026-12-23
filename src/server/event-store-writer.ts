@@ -1,6 +1,6 @@
-import { log } from "../shared/log"
-import { createSerialQueue } from "./serial-lane"
-import type { StorageBackend } from "./storage/backend"
+import { log } from "#shared/log.ts"
+import { createSerialQueue } from "#server/serial-lane.ts"
+import type { StorageBackend } from "#server/storage/backend.ts"
 
 export class LogWriter {
   private readonly queue = createSerialQueue()

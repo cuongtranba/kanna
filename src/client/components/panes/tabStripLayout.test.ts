@@ -3,7 +3,7 @@ import {
   MAX_TAB_WIDTH,
   MIN_TAB_WIDTH,
   computeTabStripLayout,
-} from "./tabStripLayout"
+} from "#client/components/panes/tabStripLayout.ts"
 
 const base = { availableWidth: 800, tabCount: 3, actionsWidth: 60 }
 

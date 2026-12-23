@@ -1,8 +1,8 @@
 import { Circle, ListChecks } from "lucide-react"
-import { cn } from "../../lib/utils"
-import type { HydratedToolCall } from "../../../shared/types"
-import { CARD_BOX } from "../../app/ChatPage/detail/cardActions"
-import { WorkspaceIcon } from "../workspace/WorkspaceIcon"
+import { cn } from "#client/lib/utils.ts"
+import type { HydratedToolCall } from "#shared/types.ts"
+import { CARD_BOX } from "#client/app/ChatPage/detail/cardActions.ts"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 
 const TODO_ICON_CLASS = "size-4 shrink-0"
 

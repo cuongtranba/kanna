@@ -9,8 +9,8 @@ import {
   backgroundTaskLaunchesFromToolResult,
   toolCallDescription,
   findLastUserMessageId,
-} from "./claude-prompt-helpers"
-import type { ChatAttachment, NormalizedToolCall } from "../shared/types"
+} from "#server/claude-prompt-helpers.ts"
+import type { ChatAttachment, NormalizedToolCall } from "#shared/types.ts"
 
 
 function makeAttachment(overrides: Partial<ChatAttachment> = {}): ChatAttachment {

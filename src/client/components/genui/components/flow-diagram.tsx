@@ -11,21 +11,21 @@ import {
   type FlowLink,
   type FlowNode,
   type FlowOutlineEntry,
-} from "../../../../shared/genui"
-import type { JsonObject, JsonValue } from "../../../../shared/json"
-import { Button } from "../../ui/button"
-import { SegmentedControl } from "../../ui/segmented-control"
-import { Spinner } from "../../ui/spinner"
-import { cn } from "../../../lib/utils"
-import { FLOW_KIND, FlowKindIcon, FlowStatus } from "../flow/flow-kinds"
-import { FLOW_HEIGHT, layoutFlowDiagram } from "../flow/flow-layout"
-import { useGenUIHost } from "../host"
-import { isString, useElementUiState } from "../useElementUiState"
-import { defineElement } from "./define-element"
-import { EmptyNotice } from "./primitives"
-import { useRunAction } from "./records"
+} from "#shared/genui/index.ts"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { SegmentedControl } from "#client/components/ui/segmented-control.tsx"
+import { Spinner } from "#client/components/ui/spinner.tsx"
+import { cn } from "#client/lib/utils.ts"
+import { FLOW_KIND, FlowKindIcon, FlowStatus } from "#client/components/genui/flow/flow-kinds.tsx"
+import { FLOW_HEIGHT, layoutFlowDiagram } from "#client/components/genui/flow/flow-layout.ts"
+import { useGenUIHost } from "#client/components/genui/host.tsx"
+import { isString, useElementUiState } from "#client/components/genui/useElementUiState.ts"
+import { defineElement } from "#client/components/genui/components/define-element.tsx"
+import { EmptyNotice } from "#client/components/genui/components/primitives.tsx"
+import { useRunAction } from "#client/components/genui/components/records.tsx"
 
-const LazyFlowSurface = lazy(() => import("../flow/FlowSurface"))
+const LazyFlowSurface = lazy(() => import("#client/components/genui/flow/FlowSurface.tsx"))
 
 const FLOW_LAYOUT_QUERY_KEY = "genui-flow-layout"
 

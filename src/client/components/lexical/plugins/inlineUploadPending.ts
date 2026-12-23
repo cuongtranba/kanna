@@ -1,4 +1,4 @@
-import { pendingActionKey, runPendingAction, usePendingActionsStore } from "../../../stores/pendingActionsStore"
+import { pendingActionKey, runPendingAction, usePendingActionsStore } from "#client/stores/pendingActionsStore.ts"
 
 const INLINE_UPLOAD_SCOPE = "composer.inlineUpload"
 

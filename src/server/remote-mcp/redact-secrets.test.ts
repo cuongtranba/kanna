@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { redactSecrets } from "./redact-secrets"
+import { redactSecrets } from "#server/remote-mcp/redact-secrets.ts"
 
 describe("redactSecrets", () => {
   test("replaces secret-looking values at any depth and leaves the rest alone", () => {

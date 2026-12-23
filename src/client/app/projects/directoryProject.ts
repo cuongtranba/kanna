@@ -1,5 +1,5 @@
-import { formatAgoLabel } from "../../lib/formatters"
-import type { ProjectActivity } from "../../lib/sessionIndex"
+import { formatAgoLabel } from "#client/lib/formatters.ts"
+import type { ProjectActivity } from "#client/lib/sessionIndex.ts"
 
 export interface DirectoryProject {
   projectId: string

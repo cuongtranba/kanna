@@ -3,12 +3,12 @@ import { mkdir } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { test, expect, type Locator, type Page } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
 import {
   FONT_SCALE_MULTIPLIERS,
   FONT_SCALE_STEPS,
   type FontScaleStep,
-} from "../src/shared/design/typography"
+} from "#shared/design/typography.ts"
 
 
 let boot: KannaBoot | undefined

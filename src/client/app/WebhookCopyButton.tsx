@@ -1,11 +1,11 @@
 import { useCallback } from "react"
 import { Check, Copy } from "lucide-react"
-import { clipboardAdapter } from "../adapters/clipboard.adapter"
-import { Button } from "../components/ui/button"
-import { HoverHint } from "../components/ui/truncated-text"
-import { withCommandFeedback } from "../lib/commandFeedback"
-import { copyWithFeedback, useCopied } from "../stores/copyFeedbackStore"
-import { pendingActionKey, runPendingAction, usePendingAction } from "../stores/pendingActionsStore"
+import { clipboardAdapter } from "#client/adapters/clipboard.adapter.ts"
+import { Button } from "#client/components/ui/button.tsx"
+import { HoverHint } from "#client/components/ui/truncated-text.tsx"
+import { withCommandFeedback } from "#client/lib/commandFeedback.ts"
+import { copyWithFeedback, useCopied } from "#client/stores/copyFeedbackStore.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 
 interface Props {
   copyId: string

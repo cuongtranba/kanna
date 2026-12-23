@@ -7,7 +7,7 @@ import {
   rankBetween,
   ranksBetween,
   rebalancedRanks,
-} from "./rank"
+} from "#shared/boards/rank.ts"
 
 const KEY_CHARACTERS = /^[0-9A-Za-z]+$/
 

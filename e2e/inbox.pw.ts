@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test"
-import { bootKanna, type KannaBoot } from "./boot"
-import { INBOX_THREADS, seedInbox } from "./inbox-fixture"
-import { seedWorkspace } from "./workspace-fixture"
+import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
+import { INBOX_THREADS, seedInbox } from "#e2e/inbox-fixture.ts"
+import { seedWorkspace } from "#e2e/workspace-fixture.ts"
 
 let boot: KannaBoot | undefined
 

@@ -1,4 +1,4 @@
-import type { SessionShareService } from "./index"
+import type { SessionShareService } from "#server/session-share/index.ts"
 
 export interface SweepHandle {
   stop(): void

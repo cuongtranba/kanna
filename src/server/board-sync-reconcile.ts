@@ -1,7 +1,7 @@
 
-import type { RemoteItem } from "../shared/boards/sync-types"
-import { remoteStateOfColumn, type BoardColumn, type Card, type FieldValue } from "../shared/boards/types"
-import { cardLabels, cardText, type WellKnownField } from "../shared/boards/well-known-fields"
+import type { RemoteItem } from "#shared/boards/sync-types.ts"
+import { remoteStateOfColumn, type BoardColumn, type Card, type FieldValue } from "#shared/boards/types.ts"
+import { cardLabels, cardText, type WellKnownField } from "#shared/boards/well-known-fields.ts"
 
 const LABEL_KEY_SEPARATOR = "\u0000"
 

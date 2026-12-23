@@ -1,8 +1,8 @@
 import { useMemo } from "react"
-import { TABLE_PREVIEW_COLUMN_LIMIT, parseDelimitedPreview } from "../../attachmentPreview"
-import { useTextBodyContent } from "./textLoader"
-import { TextBodyFrame } from "./TextBodyFrame"
-import type { PreviewSource } from "../types"
+import { TABLE_PREVIEW_COLUMN_LIMIT, parseDelimitedPreview } from "#client/components/messages/attachmentPreview.ts"
+import { useTextBodyContent } from "#client/components/messages/file-preview/bodies/textLoader.ts"
+import { TextBodyFrame } from "#client/components/messages/file-preview/bodies/TextBodyFrame.tsx"
+import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 
 export function TableBody({ source }: { source: PreviewSource }) {
   const state = useTextBodyContent(source)

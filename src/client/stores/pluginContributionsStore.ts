@@ -1,6 +1,6 @@
 import { create } from "zustand"
-import type { PluginFooterPanel } from "../app/PluginsFooterSection"
-import type { PluginCommandCenterItem, PluginSidebarItem } from "../plugins/contributionRegistry"
+import type { PluginFooterPanel } from "#client/app/PluginsFooterSection.tsx"
+import type { PluginCommandCenterItem, PluginSidebarItem } from "#client/plugins/contributionRegistry.ts"
 
 const EMPTY_SIDEBAR_ITEMS: readonly PluginSidebarItem[] = []
 const EMPTY_PANELS: readonly PluginFooterPanel[] = []

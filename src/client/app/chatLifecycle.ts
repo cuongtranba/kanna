@@ -1,13 +1,13 @@
 import { useCallback } from "react"
-import { allProjectGroups, type SidebarGroupLists } from "../../shared/sidebar-data"
-import type { AgentProvider, SidebarData, SidebarProjectGroup } from "../../shared/types"
-import { clearCommandError, surfaceCommandError } from "../lib/commandFeedback"
-import { composerWithHarnessDefaults } from "../lib/harnessDefaults"
-import { harnessOf } from "../../shared/harness-profile"
-import { useChatPreferencesStore, type ComposerState } from "../stores/chatPreferencesStore"
-import { useKannaStateStore } from "../stores/kannaStateStore"
-import type { ChatNavigatorPort } from "./chatNavigator"
-import type { KannaSocket } from "./socket"
+import { allProjectGroups, type SidebarGroupLists } from "#shared/sidebar-data.ts"
+import type { AgentProvider, SidebarData, SidebarProjectGroup } from "#shared/types.ts"
+import { clearCommandError, surfaceCommandError } from "#client/lib/commandFeedback.ts"
+import { composerWithHarnessDefaults } from "#client/lib/harnessDefaults.ts"
+import { harnessOf } from "#shared/harness-profile.ts"
+import { useChatPreferencesStore, type ComposerState } from "#client/stores/chatPreferencesStore.ts"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import type { ChatNavigatorPort } from "#client/app/chatNavigator.ts"
+import type { KannaSocket } from "#client/app/socket.ts"
 
 export function getNewestRemainingChatId(
   projectGroups: SidebarData["projectGroups"],

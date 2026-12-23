@@ -2,9 +2,10 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import "../lib/testing/setupHappyDom"
-import type { CronJobPatch, CronJobSnapshot } from "../../shared/cron/types"
-import { CronJobEditDialog } from "./CronJobEditDialog"
+import "#client/lib/testing/setupHappyDom.ts"
+import type { CronJobPatch, CronJobSnapshot } from "#shared/cron/types.ts"
+import { CronJobEditDialog } from "#client/app/CronJobEditDialog.tsx"
+import { useCodexModelsStore } from "#client/stores/codexModelsStore.ts"
 
 function job(overrides: Partial<CronJobSnapshot> = {}): CronJobSnapshot {
   return {
@@ -164,6 +165,21 @@ describe("CronJobEditDialog", () => {
       ])
     } finally {
       await harness.unmount()
+    }
+  })
+
+  test("a Codex job with no model shows the default Codex reports, and leaves it unsent", async () => {
+    useCodexModelsStore.getState().setCatalog({
+      models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }, { id: "gpt-5.5", label: "GPT-5.5" }],
+      defaultModel: "gpt-6.3-astra",
+    })
+    const harness = await mount(job({ provider: "codex" }))
+    try {
+      expect(namedButton("GPT-6.3 Astra")).toBeDefined()
+      expect(namedButton("Save").disabled).toBe(true)
+    } finally {
+      await harness.unmount()
+      useCodexModelsStore.setState(useCodexModelsStore.getInitialState())
     }
   })
 

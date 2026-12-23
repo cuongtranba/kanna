@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
-import { renderClientMarkup } from "../lib/testing/renderClientMarkup"
-import { renderForLoopCheck } from "../lib/testing/renderForLoopCheck"
-import { makeFakeDomPort } from "../adapters/testing/makeFakePorts"
-import { useCustomProvidersSectionStore } from "../stores/customProvidersSectionStore"
-import type { AppSettingsPatch } from "../../shared/types"
-import type { CustomProviderInput, CustomProviderPatch, CustomProviderPublic } from "../../shared/custom-providers"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
+import { useCustomProvidersSectionStore } from "#client/stores/customProvidersSectionStore.ts"
+import type { AppSettingsPatch } from "#shared/types.ts"
+import type { CustomProviderInput, CustomProviderPatch, CustomProviderPublic } from "#shared/custom-providers.ts"
 import {
   CustomProvidersSection,
   CustomProvidersSettingsBranch,
   type CustomProvidersHandlers,
-} from "./CustomProvidersSection"
+} from "#client/app/CustomProvidersSection.tsx"
 
 const GLM_KEY = "sk-test-0000-abcd"
 

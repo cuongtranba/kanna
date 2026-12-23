@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { createReachabilityProbe } from "./tunnel-reachability.adapter"
+import { createReachabilityProbe } from "#server/cloudflare-tunnel/tunnel-reachability.adapter.ts"
 
 function fakeEdge(dnsAnswers: Response[]) {
   const seen = { dns: 0, origin: 0 }

@@ -39,17 +39,18 @@ tool stays.
 
 **Server-side mermaid, without a new dependency.**
 `src/server/mermaid-parse.adapter.ts` is the only place mermaid loads on the
-server. mermaid is a browser library, so the adapter installs a ~20-line
-measured-minimum DOM surface **only around `await import("mermaid")`** and
-restores it in a `finally` — nothing downstream can sniff `window` and take a
-browser code path. `installDomShim` stands down entirely when a real `document`
-exists (the happy-dom the test setup file registers globally). ~9 ms per
-parse, every diagram type. Rejected: happy-dom as a prod dep (it swaps
-`fetch`/`FormData`/`Blob` — see `scripts/test-setup.ts` undoing exactly that)
-and a child process (~200 ms spawn for a 9 ms parse). The adapter's suite
-includes a **subprocess test with no happy-dom** — the only thing that proves
-the gate works where it runs; without it a broken shim would pass CI and
-silently disable validation.
+server. Since mermaid 13 its parser needs no DOM, so the adapter imports it
+directly; the DOM shim mermaid 12 needed is gone. The test setup registers
+happy-dom globally and would hide a new DOM dependency, so the adapter's suite
+includes a **subprocess test with no document**, the only thing that proves the
+gate works where it runs.
+
+**`parseMermaidError` reads mermaid's own error text**: `Error at line N, column
+M: message`, two code-frame lines, then an optional `Expected:` line. If an
+upgrade rewords that frame, every rejection silently loses its line, excerpt and
+hint, so the adapter suite runs the real parser through `validateMermaid` and
+asserts all three. Mermaid explains an unquoted bracket, pipe or quote itself;
+`mermaid-hints.ts` adds only what it does not, the `[/` path label.
 
 **Layout.** The pure pieces live in `src/shared/`: `mermaid-fences.ts` (the ONE
 definition of a fence — the Lexical `MERMAID_FENCE` transformer consumes it, so
@@ -67,13 +68,11 @@ every `LINK_RULES_FOR_PARITY` rule, every character that forces a quoted label,
 and the tool name. It gates COVERAGE, not prose — reword freely, but a rule the
 repair knows must be one the prompt warns about.
 
-**The grammar fact this all rests on** (mermaid's flowchart lexer, the
-`flowDiagram-*.mjs` chunk; re-read it when the mermaid pin moves): the only plain-text run inside the `text`
-lexer state is `/^(?:[^\[\]\(\)\{\}\|\"]+)/`, so an unquoted label is readable
-iff it holds none of `[ ] ( ) { } | "`. The `[/` rule longest-match-beats plain
-`[` and pushes `trapText`, which closes only on `/]` or `\]` — that is why
-`Current[/opt/app/current symlink]` dies. The `"` rule is present in every
-state, so quoting is the universal escape; a literal `"` is written `#quot;`.
+**The grammar fact this all rests on** (checked by
+`mermaid-parse.adapter.test.ts` against the installed mermaid): an unquoted label
+is readable iff it holds none of `[ ] ( ) { } | "`. `[/` opens a parallelogram,
+which closes only on `/]` or `\]` — that is why
+`Current[/opt/app/current symlink]` dies. Quoting is the universal escape; a literal `"` is written `#quot;`.
 
 ## Generative UI (```kanna-ui, KANNA_GENUI)
 

@@ -1,19 +1,19 @@
 import { startTransition, useCallback, useEffect, useRef } from "react"
-import type { ChatAttachment, UploadedAttachment } from "../../../shared/types"
-import { errorMessage } from "../../../shared/errors"
-import { deleteUploadedFile } from "../../api/files"
-import { MAX_CONCURRENT_UPLOADS, MAX_FILES_PER_DROP } from "../../lib/composerLimits"
-import { runDetached } from "../../lib/runDetached"
-import { UploadAbortedError, uploadFile } from "../../lib/uploadFile.adapter"
-import type { CommandPort } from "../../ports/commandPort"
-import { useChatInputStore } from "../../stores/chatInputStore"
-import { NEW_CHAT_COMPOSER_ID } from "../../stores/chatPreferencesStore"
+import type { ChatAttachment, UploadedAttachment } from "#shared/types.ts"
+import { errorMessage } from "#shared/errors.ts"
+import { deleteUploadedFile } from "#client/api/files.ts"
+import { MAX_CONCURRENT_UPLOADS, MAX_FILES_PER_DROP } from "#client/lib/composerLimits.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
+import { UploadAbortedError, uploadFile } from "#client/lib/uploadFile.adapter.ts"
+import type { CommandPort } from "#client/ports/commandPort.ts"
+import { useChatInputStore } from "#client/stores/chatInputStore.ts"
+import { NEW_CHAT_COMPOSER_ID } from "#client/stores/chatPreferencesStore.ts"
 import {
   ChatTabScopedStore,
   toDraftAttachment,
   toWireAttachment,
   type ComposerAttachment,
-} from "../../stores/chatTabScopedStore"
+} from "#client/stores/chatTabScopedStore.ts"
 
 export function willExceedAttachmentLimit(args: {
   currentAttachmentCount: number

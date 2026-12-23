@@ -1,9 +1,9 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import "../../lib/testing/setupHappyDom"
-import type { TranscriptMessageOf } from "../../../shared/types"
-import { AccountInfoMessage } from "./AccountInfoMessage"
+import "#client/lib/testing/setupHappyDom.ts"
+import type { TranscriptMessageOf } from "#shared/types.ts"
+import { AccountInfoMessage } from "#client/components/messages/AccountInfoMessage.tsx"
 
 const mounted: Array<{ root: Root; container: HTMLElement }> = []
 

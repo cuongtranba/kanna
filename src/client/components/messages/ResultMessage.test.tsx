@@ -3,9 +3,9 @@ import { act } from "react"
 import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
 import { MemoryRouter } from "react-router-dom"
-import "../../lib/testing/setupHappyDom"
-import type { TranscriptMessageOf } from "../../../shared/types"
-import { ResultMessage } from "./ResultMessage"
+import "#client/lib/testing/setupHappyDom.ts"
+import type { TranscriptMessageOf } from "#shared/types.ts"
+import { ResultMessage } from "#client/components/messages/ResultMessage.tsx"
 
 const NOOP_RETRY = (_resultMessageId: string): void => {}
 

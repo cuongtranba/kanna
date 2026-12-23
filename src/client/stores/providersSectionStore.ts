@@ -1,6 +1,6 @@
 import { create } from "zustand"
-import type { JsonValue } from "../../shared/json"
-import type { LlmProviderDraft } from "../lib/llmProviderDraft"
+import type { JsonValue } from "#shared/json.ts"
+import type { LlmProviderDraft } from "#client/lib/llmProviderDraft.ts"
 
 export type LlmValidationStatus = "idle" | "valid" | "invalid"
 

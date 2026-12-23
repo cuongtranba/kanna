@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react"
-import { DEFAULT_NEW_PROJECT_ROOT } from "../../shared/branding"
-import type { TimerPort } from "../ports/timerPort"
-import { timerAdapter } from "../adapters/timer.adapter"
-import { TOUCH_HIT_AREA } from "../app/ChatPage/detail/cardActions"
-import { Button } from "./ui/button"
+import { DEFAULT_NEW_PROJECT_ROOT } from "#shared/branding.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
+import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
+import { Button } from "#client/components/ui/button.tsx"
 import {
   Dialog,
   DialogContent,
@@ -11,9 +11,9 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTitleRow,
-} from "./ui/dialog"
-import { WorkspaceIcon } from "./workspace/WorkspaceIcon"
-import { Input } from "./ui/input"
+} from "#client/components/ui/dialog.tsx"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { Input } from "#client/components/ui/input.tsx"
 import {
   useNewProjectModalStore,
   useNewProjectTab,
@@ -21,10 +21,10 @@ import {
   useNewProjectExistingPath,
   useNewProjectSubmitRefused,
   type NewProjectModalTab,
-} from "../stores/newProjectModalStore"
-import { fileNameOfPath } from "../lib/pathUtils"
-import { cn } from "../lib/utils"
-import type { ProjectRequest } from "../lib/projectRequest"
+} from "#client/stores/newProjectModalStore.ts"
+import { fileNameOfPath } from "#client/lib/pathUtils.ts"
+import { cn } from "#client/lib/utils.ts"
+import type { ProjectRequest } from "#client/lib/projectRequest.ts"
 
 const SUBMIT_REFUSAL: Record<NewProjectModalTab, string> = {
   new: "Name the project with at least one letter or number.",

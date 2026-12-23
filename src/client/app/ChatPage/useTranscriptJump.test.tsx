@@ -1,12 +1,12 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement, StrictMode, useMemo, type ReactElement } from "react"
 import type { LegendListRef } from "@legendapp/list/react"
-import "../../lib/testing/setupHappyDom"
-import { mountView, type MountedView } from "../../lib/testing/workspaceFixture"
-import type { TimerPort } from "../../ports/timerPort"
-import { useTranscriptJumpStore } from "../../stores/transcriptJumpStore"
-import type { ResolvedTranscriptRow } from "../KannaTranscript"
-import { useTranscriptJump } from "./useTranscriptJump"
+import "#client/lib/testing/setupHappyDom.ts"
+import { mountView, type MountedView } from "#client/lib/testing/workspaceFixture.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { useTranscriptJumpStore } from "#client/stores/transcriptJumpStore.ts"
+import type { ResolvedTranscriptRow } from "#client/app/KannaTranscript.tsx"
+import { useTranscriptJump } from "#client/app/ChatPage/useTranscriptJump.ts"
 
 const views: MountedView[] = []
 const SETTLE_BEFORE_MS = 1_000

@@ -1,13 +1,13 @@
 import path from "node:path"
-import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "../../shared/json"
-import type { McpServerConfig } from "../../shared/mcp-types"
-import { runDatasetQuery, type DatasetDecl, type DatasetQuery } from "../../shared/genui"
-import { projectDatasetRows } from "../../shared/genui/datasets"
-import { jsonByteLength } from "../../shared/genui/json-schema"
-import type { FrozenDataset } from "../../shared/session-share/types"
-import type { DatasetErrorCode, DatasetQueryOutcome } from "../../shared/genui/protocol"
-import { formatForPath, rowsFromJson, rowsFromText, type RowsParse } from "../../shared/genui/rows"
-import { contentHash } from "../../shared/genui/hash"
+import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
+import type { McpServerConfig } from "#shared/mcp-types.ts"
+import { runDatasetQuery, type DatasetDecl, type DatasetQuery } from "#shared/genui/index.ts"
+import { projectDatasetRows } from "#shared/genui/datasets.ts"
+import { jsonByteLength } from "#shared/genui/json-schema.ts"
+import type { FrozenDataset } from "#shared/session-share/types.ts"
+import type { DatasetErrorCode, DatasetQueryOutcome } from "#shared/genui/protocol.ts"
+import { formatForPath, rowsFromJson, rowsFromText, type RowsParse } from "#shared/genui/rows.ts"
+import { contentHash } from "#shared/genui/hash.ts"
 import {
   addCounter,
   GENUI_DATASET_QUERY,
@@ -15,9 +15,9 @@ import {
   GENUI_TOOL_APPROVED,
   recordHistogram,
   withSpan,
-} from "../observability"
-import { policy } from "../permission-gate"
-import { mcpServerKey, type DatasetFileReader, type GenUIDataScope, type McpDataClient, type McpToolDescriptor, type ResolvedDatasetFile } from "./dataset-ports"
+} from "#server/observability.ts"
+import { policy } from "#server/permission-gate.ts"
+import { mcpServerKey, type DatasetFileReader, type GenUIDataScope, type McpDataClient, type McpToolDescriptor, type ResolvedDatasetFile } from "#server/genui/dataset-ports.ts"
 
 export const DATASET_FILE_MAX_BYTES = 20 * 1024 * 1024
 export const FROZEN_DATASET_MAX_BYTES = 8 * 1024 * 1024

@@ -2,11 +2,11 @@ import { useEffect, type RefObject } from "react"
 import {
   hasActiveTextSelection,
   resolveChatFocusAction,
-} from "./chatFocusPolicy"
-import type { DomPort } from "../ports/domPort"
-import type { TimerPort } from "../ports/timerPort"
-import { domAdapter } from "../adapters/dom.adapter"
-import { timerAdapter } from "../adapters/timer.adapter"
+} from "#client/app/chatFocusPolicy.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
 
 interface StickyChatFocusPorts {
   dom: DomPort

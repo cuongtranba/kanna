@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, type ReactNode } from "react"
 import { useInRouterContext, useNavigate } from "react-router-dom"
-import { chatPath } from "../../lib/paneTree"
-import { cn } from "../../lib/utils"
-import { DRAWER_OPENER_ATTRIBUTE, isDrawerViewport } from "../../lib/viewport"
-import { useKannaStateStore } from "../../stores/kannaStateStore"
-import { selectRoomyViewport, useViewportStore } from "../../stores/viewportStore"
-import { AttentionBell } from "./AttentionQueue"
-import { WorkspaceIcon, type WorkspaceIconName } from "./WorkspaceIcon"
+import { chatPath } from "#client/lib/paneTree/index.ts"
+import { cn } from "#client/lib/utils.ts"
+import { DRAWER_OPENER_ATTRIBUTE, isDrawerViewport } from "#client/lib/viewport.ts"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { selectRoomyViewport, useViewportStore } from "#client/stores/viewportStore.ts"
+import { AttentionBell } from "#client/components/workspace/AttentionQueue.tsx"
+import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
 
 export interface WorkspaceCrumb {
   readonly label: string

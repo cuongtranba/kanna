@@ -2,10 +2,10 @@ import { createHash } from "node:crypto"
 import { constants } from "node:fs"
 import { access, chmod, open, readdir, rename, rm } from "node:fs/promises"
 import { basename, dirname, join } from "node:path"
-import { errorMessage } from "../shared/errors"
-import { SHA256SUMS_ASSET, parseSha256Sums, releaseAssetUrl } from "../shared/release-sums"
-import { beaconUserAgent, defaultSleep } from "./http"
-import type { BeaconUpdateHooks, BeaconUpdater, BeaconUpdateResult } from "./ports"
+import { errorMessage } from "#shared/errors.ts"
+import { SHA256SUMS_ASSET, parseSha256Sums, releaseAssetUrl } from "#shared/release-sums.ts"
+import { beaconUserAgent, defaultSleep } from "#beacon/http.ts"
+import type { BeaconUpdateHooks, BeaconUpdater, BeaconUpdateResult } from "#beacon/ports.ts"
 import {
   DEFAULT_RELEASE_BASE,
   UPDATE_OLD_SUFFIX,
@@ -13,7 +13,7 @@ import {
   isBunRuntimePath,
   isReleaseVersion,
   releaseAssetFor,
-} from "./self-update"
+} from "#beacon/self-update.ts"
 
 export const SUMS_TIMEOUT_MS = 30_000
 export const ASSET_TIMEOUT_MS = 10 * 60_000

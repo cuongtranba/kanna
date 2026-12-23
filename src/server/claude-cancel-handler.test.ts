@@ -1,11 +1,11 @@
 
 import { describe, test, expect, beforeEach } from "vite-plus/test"
-import { cancelChat, type CancelHandlerDeps } from "./claude-cancel-handler"
-import { ClaudeSessionState } from "./claude-session-state"
-import type { ActiveTurn, StartingTurn } from "./claude-session-state"
-import { PendingToolSlots, type ParkedTool } from "./pending-tool-slot"
-import type { HarnessTurn, ClaudeSessionHandle } from "./harness-types"
-import type { TranscriptEntry } from "../shared/types"
+import { cancelChat, type CancelHandlerDeps } from "#server/claude-cancel-handler.ts"
+import { ClaudeSessionState } from "#server/claude-session-state.ts"
+import type { ActiveTurn, StartingTurn } from "#server/claude-session-state.ts"
+import { PendingToolSlots, type ParkedTool } from "#server/pending-tool-slot.ts"
+import type { HarnessTurn, ClaudeSessionHandle } from "#server/harness-types.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
 
 
 function makeFakeTurn(overrides: Partial<HarnessTurn> = {}): HarnessTurn {

@@ -1,5 +1,5 @@
 import { FolderGit2 } from "lucide-react"
-import { checkoutPlace, type CheckoutIdentity } from "../../lib/checkoutOwner"
+import { checkoutPlace, type CheckoutIdentity } from "#client/lib/checkoutOwner.ts"
 
 export function CheckoutLoading() {
   return (

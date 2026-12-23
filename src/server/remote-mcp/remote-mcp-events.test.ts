@@ -3,12 +3,20 @@ import { createHmac } from "node:crypto"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { isJsonArray, isJsonObject, numberField, objectField, safeJsonParse, stringField, type JsonObject } from "../../shared/json"
-import { startKannaServer } from "../server"
-import { finishingClaudeSession } from "../test-helpers/finishing-claude-session"
-import { parkingClaudeSession } from "../test-helpers/parking-claude-session"
-import { waitFor } from "../test-helpers/wait-for"
-import { allowlistedEgressPolicy, createWebhookEgress } from "./webhook-egress.adapter"
+import { isJsonArray, isJsonObject, numberField, objectField, safeJsonParse, stringField, type JsonObject } from "#shared/json.ts"
+import { startKannaServer } from "#server/server.ts"
+import { finishingClaudeSession } from "#server/test-helpers/finishing-claude-session.ts"
+import { parkingClaudeSession } from "#server/test-helpers/parking-claude-session.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
+import { allowlistedEgressPolicy, createWebhookEgress } from "#server/remote-mcp/webhook-egress.adapter.ts"
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
+import { EventsClientExtension, type EventSubscription } from "@modelcontextprotocol/client/ext/events"
+import { toError } from "#shared/errors.ts"
+import { createMcpHandler, McpServer, type AuthInfo } from "@modelcontextprotocol/server"
+import { InMemoryWebhookSubscriptionStore } from "@modelcontextprotocol/server/ext/events"
+import { createBusEnvelope } from "#shared/service-bus/envelope.ts"
+import { namedBusSubject } from "#shared/service-bus/subjects.ts"
+import { createRemoteMcpEvents } from "#server/remote-mcp/remote-mcp-events.ts"
 
 const PASSWORD = "secret"
 const TEST_TIMEOUT_MS = 30_000
@@ -18,6 +26,9 @@ const SECRET = `whsec_${Buffer.alloc(32, 7).toString("base64")}`
 const EVENTS_EXTENSION = "io.modelcontextprotocol/events"
 const OPERATION_EVENT = "kanna.operation.updated"
 const CHAT_EVENT = "kanna.chat.updated"
+const CHECK_INTERVAL_MS = 100
+const CALLBACK_ENDPOINT_ERROR = -32027
+const NOT_FOUND_ERROR = -32023
 
 type StartSession = NonNullable<Parameters<typeof startKannaServer>[0]>["agentOverrides"]
 
@@ -169,7 +180,7 @@ async function startServer(options: { dataDir: string; agentOverrides?: StartSes
     trustProxy: false,
     discoverProjects: () => [],
     agentOverrides: options.agentOverrides,
-    remoteMcpOverrides: { webhookEgress: egress, webhookRetryDelaysMs: options.retryDelaysMs ?? [0, 50, 50] },
+    remoteMcpOverrides: { webhookEgress: egress, webhookRetryDelaysMs: options.retryDelaysMs ?? [50, 50], eventCheckIntervalMs: CHECK_INTERVAL_MS },
   })
   const port = server.port
   let nextId = 0
@@ -238,6 +249,24 @@ function isSignedWith(request: Received, secret: string): boolean {
   return (request.headers.get("webhook-signature") ?? "").split(" ").includes(expected)
 }
 
+async function eventsClient(port: number): Promise<EventsClientExtension> {
+  const events = new EventsClientExtension({ pollIntervalFloorMs: CHECK_INTERVAL_MS })
+  const client = new Client({ name: "events-client", version: "1.0.0" }, { versionNegotiation: { mode: "auto" }, extensions: [events] })
+  await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${PASSWORD}` } } }))
+  stops.push(() => client.close())
+  return events
+}
+
+function follow(subscription: EventSubscription): string[] {
+  const statuses: string[] = []
+  const read = async () => {
+    for await (const event of subscription) statuses.push(typeof event.data.status === "string" ? event.data.status : "")
+  }
+  void read().catch((error) => statuses.push(`error: ${toError(error).message}`))
+  stops.push(() => subscription.cancel())
+  return statuses
+}
+
 async function eventWith(receiver: Receiver, requestPath: string, status: string): Promise<Received> {
   const find = () => receiver.events(requestPath).find((request) => dataOf(request).status === status)
   await waitFor(() => find() !== undefined, DELIVERY_DEADLINE_MS, `a ${status} event at ${requestPath}`)
@@ -247,7 +276,7 @@ async function eventWith(receiver: Receiver, requestPath: string, status: string
 }
 
 describe("remote MCP events over webhook", () => {
-  test("initialize and server/discover advertise events on the wire and events/list names both events", async () => {
+  test("server/discover advertises the events extension, a legacy initialize does not, and events/list offers every delivery mode for both events", async () => {
     const receiver = startReceiver()
     const harness = await startServer({ dataDir: await freshDataDir(), receiver })
 
@@ -259,13 +288,19 @@ describe("remote MCP events over webhook", () => {
     const discovered = await harness.rpc("server/discover", {})
     const listed = await harness.rpc("events/list", {})
 
-    const capabilitiesOf = (reply: RpcReply) => reply.result?.capabilities
-    for (const capabilities of [capabilitiesOf(initialized), capabilitiesOf(discovered)]) {
-      expect(capabilities).toMatchObject({ events: {}, extensions: { [EVENTS_EXTENSION]: {} } })
+    const extensionsOf = (reply: RpcReply) => {
+      const capabilities = reply.result?.capabilities
+      const extensions = capabilities !== undefined && isJsonObject(capabilities) ? capabilities.extensions : undefined
+      return extensions !== undefined && isJsonObject(extensions) ? Object.keys(extensions) : []
     }
+    expect(extensionsOf(discovered)).toContain(EVENTS_EXTENSION)
+    expect(extensionsOf(initialized)).not.toContain(EVENTS_EXTENSION)
     const events = listed.result?.events ?? null
-    const names = events !== null && isJsonArray(events) ? events.map((event) => (isJsonObject(event) ? event.name : null)) : []
-    expect(names).toEqual([OPERATION_EVENT, CHAT_EVENT])
+    const listing = events !== null && isJsonArray(events) ? events.map((event) => (isJsonObject(event) ? [event.name, event.delivery] : null)) : []
+    expect(listing).toEqual([
+      [OPERATION_EVENT, ["poll", "push", "webhook"]],
+      [CHAT_EVENT, ["poll", "push", "webhook"]],
+    ])
   }, TEST_TIMEOUT_MS)
 
   test("an operation subscription delivers input_required for a parked question and then cancelled, each correctly signed", async () => {
@@ -282,7 +317,8 @@ describe("remote MCP events over webhook", () => {
 
     for (const request of [needsInput, cancelled]) {
       expect(isSignedWith(request, SECRET)).toBe(true)
-      expect(request.headers.get("webhook-id")).toBe(request.json?.eventId)
+      expect(request.headers.get("webhook-id")).toMatch(/\S/)
+      expect(typeof request.json?.eventId).toBe("string")
       expect(request.headers.get("x-mcp-subscription-id")).toBe(subscriptionId)
       expect(dataOf(request)).toMatchObject({ operationId, chatId })
     }
@@ -331,7 +367,7 @@ describe("remote MCP events over webhook", () => {
     const refused = await harness.subscribe(CHAT_EVENT, { chatId }, `https://127.0.0.1:${receiver.port}/hook`)
     await harness.subscribe(CHAT_EVENT, { chatId }, callbackUrl(receiver, "/hook"))
 
-    expect(refused.error).toMatchObject({ code: -32015, data: { reason: "destination_not_allowed" } })
+    expect(refused.error).toMatchObject({ code: CALLBACK_ENDPOINT_ERROR, data: { reason: "connection_refused" } })
     expect(receiver.requests.map((request) => request.json?.type)).toEqual(["verification"])
   }, TEST_TIMEOUT_MS)
 
@@ -342,13 +378,13 @@ describe("remote MCP events over webhook", () => {
 
     const refused = await harness.subscribe(CHAT_EVENT, {}, callbackUrl(receiver, "/wrong"))
 
-    expect(refused.error).toMatchObject({ code: -32015, data: { reason: "challenge_failed" } })
+    expect(refused.error).toMatchObject({ code: CALLBACK_ENDPOINT_ERROR, data: { reason: "challenge_failed" } })
   }, TEST_TIMEOUT_MS)
 
   test("a 503 is retried with the same webhook-id and a fresh timestamp and signature", async () => {
     const receiver = startReceiver()
     receiver.respond.event.set("/flaky", (_request, eventsSeen) => (eventsSeen === 1 ? new Response("busy", { status: 503 }) : new Response("ok")))
-    const harness = await startServer({ dataDir: await freshDataDir(), agentOverrides: { startClaudeSession: finishingClaudeSession() }, retryDelaysMs: [0, 1100], receiver })
+    const harness = await startServer({ dataDir: await freshDataDir(), agentOverrides: { startClaudeSession: finishingClaudeSession() }, retryDelaysMs: [1100], receiver })
     const chatId = await harness.newChat()
     const operationId = operationIdOf(await harness.call("send_message", { chatId, content: "hello" }))
 
@@ -378,7 +414,31 @@ describe("remote MCP events over webhook", () => {
     expect(receiver.verifications()).toHaveLength(1)
   }, TEST_TIMEOUT_MS)
 
-  test("unsubscribe answers an empty result every time and stops that subscription's deliveries", async () => {
+  test("after a server restart a stored operation subscription delivers the operation's next state without the client subscribing again", async () => {
+    const receiver = startReceiver()
+    const dataDir = await freshDataDir()
+    const parking = parkingClaudeSession()
+    const first = await startServer({ dataDir, agentOverrides: { startClaudeSession: parking.start }, receiver })
+    const chatId = await first.newChat()
+    const operationId = operationIdOf(await first.call("send_message", { chatId, content: "ask me something", wait: false }))
+    await first.subscribe(OPERATION_EVENT, { operationId }, callbackUrl(receiver, "/hook"))
+    await eventWith(receiver, "/hook", "input_required")
+    parking.crash()
+    await first.stop()
+    stops.splice(stops.indexOf(first.stop), 1)
+
+    const second = await startServer({ dataDir, agentOverrides: { startClaudeSession: finishingClaudeSession() }, receiver })
+    await second.call("cancel_operation", { operationId })
+    const isLaterState = (request: Received) => dataOf(request).status !== "input_required"
+    await waitFor(() => receiver.events("/hook").some(isLaterState), DELIVERY_DEADLINE_MS, "a state delivered after the restart")
+
+    const later = receiver.events("/hook").find(isLaterState)
+    expect(later !== undefined && isSignedWith(later, SECRET)).toBe(true)
+    expect(later === undefined ? {} : dataOf(later)).toMatchObject({ operationId, chatId })
+    expect(receiver.verifications()).toHaveLength(1)
+  }, TEST_TIMEOUT_MS)
+
+  test("unsubscribe answers an empty result, then notFound, and stops that subscription's deliveries", async () => {
     const receiver = startReceiver()
     const harness = await startServer({ dataDir: await freshDataDir(), agentOverrides: { startClaudeSession: finishingClaudeSession() }, receiver })
     const chatId = await harness.newChat()
@@ -391,7 +451,78 @@ describe("remote MCP events over webhook", () => {
     await eventWith(receiver, "/control", "completed")
 
     const payloadKeys = (reply: RpcReply) => Object.keys(reply.result ?? { missing: true }).filter((key) => key !== "_meta" && key !== "resultType")
-    expect([payloadKeys(firstReply), payloadKeys(secondReply)]).toEqual([[], []])
+    expect(payloadKeys(firstReply)).toEqual([])
+    expect(secondReply.error).toMatchObject({ code: NOT_FOUND_ERROR, data: { kind: "subscription" } })
     expect(receiver.events("/hook")).toEqual([])
+  }, TEST_TIMEOUT_MS)
+})
+
+describe("remote MCP events over poll and push", () => {
+  test("a poll subscription to an operation receives completed after its send_message turn finishes", async () => {
+    const receiver = startReceiver()
+    const harness = await startServer({ dataDir: await freshDataDir(), agentOverrides: { startClaudeSession: finishingClaudeSession() }, receiver })
+    const chatId = await harness.newChat()
+    const operationId = operationIdOf(await harness.call("send_message", { chatId, content: "hello", wait: false }))
+    const events = await eventsClient(harness.port)
+
+    const subscription = await events.subscribe({ name: OPERATION_EVENT, arguments: { operationId }, delivery: "poll" })
+    const statuses = follow(subscription)
+    await waitFor(() => statuses.includes("completed"), DELIVERY_DEADLINE_MS, "a polled completed event")
+
+    expect(subscription.deliveryMode).toBe("poll")
+    expect(statuses).toEqual(["completed"])
+  }, TEST_TIMEOUT_MS)
+
+  test("a push subscription to one chat receives working and then completed", async () => {
+    const receiver = startReceiver()
+    const harness = await startServer({ dataDir: await freshDataDir(), agentOverrides: { startClaudeSession: finishingClaudeSession() }, receiver })
+    const chatId = await harness.newChat()
+    const otherChatId = await harness.newChat()
+    const events = await eventsClient(harness.port)
+
+    const subscription = await events.subscribe({ name: CHAT_EVENT, arguments: { chatId }, delivery: "push" })
+    const statuses = follow(subscription)
+    await harness.call("send_message", { chatId: otherChatId, content: "other chat" })
+    await harness.call("send_message", { chatId, content: "this chat" })
+    await waitFor(() => statuses.includes("completed"), DELIVERY_DEADLINE_MS, "a pushed completed event")
+
+    expect(subscription.deliveryMode).toBe("push")
+    expect(statuses).toEqual(["working", "completed"])
+  }, TEST_TIMEOUT_MS)
+})
+
+describe("remote MCP events per principal", () => {
+  test("two bearer client ids polling the same chat arguments each receive every event", async () => {
+    const events = createRemoteMcpEvents({
+      egress: createWebhookEgress(),
+      webhookStore: new InMemoryWebhookSubscriptionStore(),
+      enabled: () => true,
+      readOperation: () => null,
+      knowsChat: () => true,
+      checkIntervalMs: CHECK_INTERVAL_MS,
+    })
+    stops.push(async () => events.stop())
+    const handler = createMcpHandler(() => new McpServer({ name: "kanna", version: "test" }, { extensions: [events.extension] }))
+    stops.push(() => handler.close())
+    const clientAs = async (clientId: string) => {
+      const extension = new EventsClientExtension({ pollIntervalFloorMs: CHECK_INTERVAL_MS })
+      const client = new Client({ name: clientId, version: "1.0.0" }, { versionNegotiation: { mode: "auto" }, extensions: [extension] })
+      const authInfo: AuthInfo = { token: "", clientId, scopes: [] }
+      await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1/mcp"), { fetch: (input, init) => handler.fetch(new Request(input, init), { authInfo }) }))
+      stops.push(() => client.close())
+      return extension
+    }
+    const chatId = "chat-1"
+    const [first, second] = await Promise.all([clientAs("client-a"), clientAs("client-b")])
+    const firstStatuses = follow(await first.subscribe({ name: CHAT_EVENT, arguments: { chatId }, delivery: "poll" }))
+    const secondStatuses = follow(await second.subscribe({ name: CHAT_EVENT, arguments: { chatId }, delivery: "poll" }))
+
+    for (const name of ["turnStarted", "turnFinished"] as const) {
+      events.handleEnvelope(createBusEnvelope({ subject: namedBusSubject(name), ts: Date.now(), source: { kind: "store", log: "test" }, direction: "internal", idempotencyKey: `${name}-1`, chatId, payload: {} }))
+    }
+    await waitFor(() => firstStatuses.includes("completed") && secondStatuses.includes("completed"), DELIVERY_DEADLINE_MS, "both principals' completed events")
+
+    expect(firstStatuses).toEqual(["working", "completed"])
+    expect(secondStatuses).toEqual(["working", "completed"])
   }, TEST_TIMEOUT_MS)
 })

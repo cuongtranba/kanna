@@ -1,13 +1,13 @@
-import { projectNotFound } from "../shared/errors"
-import type { JsonObject } from "../shared/json"
+import { projectNotFound } from "#shared/errors.ts"
+import type { JsonObject } from "#shared/json.ts"
 
-import { ackResult } from "./ws-router-ack"
-import type { GitWorktree } from "../shared/types"
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
-import type { TerminalSnapshot } from "../shared/protocol"
-import type { MintRequest, MintResponse, RevokeRequest, ShareSummary } from "../shared/session-share/types"
-import type { ShareResult } from "./session-share"
-import type { StackEdit } from "./event-store-write-ops"
+import { ackResult } from "#server/ws-router-ack.ts"
+import type { GitWorktree } from "#shared/types.ts"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
+import type { TerminalSnapshot } from "#shared/protocol.ts"
+import type { MintRequest, MintResponse, RevokeRequest, ShareSummary } from "#shared/session-share/types.ts"
+import type { ShareResult } from "#server/session-share/index.ts"
+import type { StackEdit } from "#server/event-store-write-ops.ts"
 
 
 export interface MiscStoreDep {

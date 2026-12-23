@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { PendingToolSlots, discardedToolResult, type ParkedTool } from "./pending-tool-slot"
-import type { NormalizedToolCall } from "../shared/types"
-import type { JsonValue } from "../shared/json"
+import { PendingToolSlots, discardedToolResult, type ParkedTool } from "#server/pending-tool-slot.ts"
+import type { NormalizedToolCall } from "#shared/types.ts"
+import type { JsonValue } from "#shared/json.ts"
 
 function askTool(toolId: string): NormalizedToolCall & { toolKind: "ask_user_question" } {
   return {

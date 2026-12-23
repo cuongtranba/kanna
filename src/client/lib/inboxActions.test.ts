@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import { makeFakeCommandPort } from "../adapters/testing/makeFakePorts"
-import type { CommandPort } from "../ports/commandPort"
-import { isPendingAction } from "../stores/pendingActionsStore"
-import { archiveActionKey, archiveInboxThreads, snoozeInboxThreads } from "./inboxActions"
-import type { InboxToastPort, InboxToastRequest } from "./inboxToast"
-import { waitFor } from "./testing/waitFor"
+import { makeFakeCommandPort } from "#client/adapters/testing/makeFakePorts.ts"
+import type { CommandPort } from "#client/ports/commandPort.ts"
+import { isPendingAction } from "#client/stores/pendingActionsStore.ts"
+import { archiveActionKey, archiveInboxThreads, snoozeInboxThreads } from "#client/lib/inboxActions.ts"
+import type { InboxToastPort, InboxToastRequest } from "#client/lib/inboxToast.ts"
+import { waitFor } from "#client/lib/testing/waitFor.ts"
 
 function recordingCommandPort() {
   const port = makeFakeCommandPort(() => ({ ok: true }))

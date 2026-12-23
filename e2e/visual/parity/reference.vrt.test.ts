@@ -1,7 +1,7 @@
 import { expect, inject, test } from "vite-plus/test"
 import { commands, page } from "vite-plus/test/browser"
-import { mountVisualFrame } from "../frame"
-import { PARITY_CASES } from "../matrix"
+import { mountVisualFrame } from "#e2e/visual/frame.ts"
+import { PARITY_CASES } from "#e2e/visual/matrix.ts"
 
 const fixture = inject("kannaVisual")
 const referenceUrl = inject("kannaReferenceUrl")

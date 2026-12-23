@@ -1,25 +1,25 @@
 import { create } from "zustand"
-import type { EditorPreset } from "../../shared/protocol"
+import type { EditorPreset } from "#shared/protocol.ts"
 import {
   DEFAULT_EDITOR_PRESET,
   getDefaultEditorCommandTemplate,
   getEditorPresetLabel,
   normalizeEditorCommandTemplate,
   normalizeEditorPreset,
-} from "../../shared/settings/editor"
-import { clampTerminalMinColumnWidth, DEFAULT_TERMINAL_MIN_COLUMN_WIDTH } from "../../shared/terminal-column-width"
-import { clampScrollback, DEFAULT_TERMINAL_SCROLLBACK } from "../../shared/terminal-scrollback"
+} from "#shared/settings/editor.ts"
+import { clampTerminalMinColumnWidth, DEFAULT_TERMINAL_MIN_COLUMN_WIDTH } from "#shared/terminal-column-width.ts"
+import { clampScrollback, DEFAULT_TERMINAL_SCROLLBACK } from "#shared/terminal-scrollback.ts"
 
 export {
   DEFAULT_TERMINAL_SCROLLBACK,
   MIN_TERMINAL_SCROLLBACK,
   MAX_TERMINAL_SCROLLBACK,
-} from "../../shared/terminal-scrollback"
+} from "#shared/terminal-scrollback.ts"
 export {
   DEFAULT_TERMINAL_MIN_COLUMN_WIDTH,
   MAX_TERMINAL_MIN_COLUMN_WIDTH,
   MIN_TERMINAL_MIN_COLUMN_WIDTH,
-} from "../../shared/terminal-column-width"
+} from "#shared/terminal-column-width.ts"
 export { DEFAULT_EDITOR_PRESET, getDefaultEditorCommandTemplate, getEditorPresetLabel }
 
 interface TerminalPreferencesState {

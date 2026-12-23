@@ -1,11 +1,11 @@
-import type { TranscriptEntry } from "../shared/types"
-import { timestamped } from "../shared/transcript-entry"
-import { isJsonObject, type JsonObject, type JsonValue } from "../shared/json"
+import type { TranscriptEntry } from "#shared/types.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 import type {
   ToolRequestUserInputParams,
   ToolRequestUserInputQuestion,
   ToolRequestUserInputResponse,
-} from "./codex-app-server-protocol"
+} from "#server/codex-app-server-protocol.ts"
 
 export function dynamicToolPayload(value: JsonValue | undefined): JsonObject {
   if (value !== undefined && value !== null && isJsonObject(value)) return value

@@ -1,7 +1,7 @@
-import type { SlashCommand } from "../shared/types"
-import type { McpSkillRosterEntry } from "../shared/kanna-system-prompt"
-import { BUILTIN_SLASH_COMMANDS } from "../shared/builtin-commands"
-import { log } from "../shared/log"
+import type { SlashCommand } from "#shared/types.ts"
+import type { McpSkillRosterEntry } from "#shared/kanna-system-prompt.ts"
+import { BUILTIN_SLASH_COMMANDS } from "#shared/builtin-commands.ts"
+import { log } from "#shared/log.ts"
 
 interface SlashCommandsLocalCatalog {
   list(cwd: string): SlashCommand[]

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
-import { useTabSwitcherHotkeys } from "../../hooks/useTabSwitcherHotkeys"
-import { buildTabId, collectPanes, createDefaultLayout, type PaneTabTarget } from "../../lib/paneTree"
-import { renderClientMarkup } from "../../lib/testing/renderClientMarkup"
-import { usePaneLayoutStore } from "../../stores/paneLayoutStore"
-import { useTabSwitcherStore } from "../../stores/tabSwitcherStore"
-import { TabSwitcher } from "./TabSwitcher"
+import { useTabSwitcherHotkeys } from "#client/hooks/useTabSwitcherHotkeys.ts"
+import { buildTabId, collectPanes, createDefaultLayout, type PaneTabTarget } from "#client/lib/paneTree/index.ts"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
+import { useTabSwitcherStore } from "#client/stores/tabSwitcherStore.ts"
+import { TabSwitcher } from "#client/components/panes/TabSwitcher.tsx"
 
 const CHATS = ["alpha", "beta", "gamma"] as const
 const TITLES = { alpha: "Alpha", beta: "Beta", gamma: "Gamma" }

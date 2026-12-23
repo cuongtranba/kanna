@@ -1,6 +1,6 @@
 import { homedir } from "node:os"
 import path from "node:path"
-import { computeProjectDir } from "./claude-projects-path.adapter"
+import { computeProjectDir } from "#server/claude-projects-path.adapter.ts"
 
 export function deriveImportedSubagentsDir(args: {
   cwd: string

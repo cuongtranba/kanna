@@ -1,9 +1,9 @@
 import { celEnv, isCelError, parse, plan, type CelResult } from "@bufbuild/cel"
 import { isAlias, parseDocument, visit } from "yaml"
 import { z } from "zod"
-import { toError } from "../../shared/errors"
-import { resolveJsonPath, type JsonValue } from "../../shared/json"
-import { WEBHOOK_FILTER_MAX_CHARS } from "../../shared/webhooks/types"
+import { toError } from "#shared/errors.ts"
+import { resolveJsonPath, type JsonValue } from "#shared/json.ts"
+import { WEBHOOK_FILTER_MAX_CHARS } from "#shared/webhooks/types.ts"
 
 export interface WebhookFilterInput {
   body: JsonValue

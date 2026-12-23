@@ -1,4 +1,4 @@
-import type { PushAction } from "../types"
+import type { PushAction } from "#shared/types.ts"
 
 export const INBOX_PUSH_PREVIEW_MAX_CHARS = 140
 export const INBOX_PUSH_PROPOSAL_BODY = "Agent wants to reply"

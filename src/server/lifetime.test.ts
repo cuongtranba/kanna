@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { Lifetime } from "./lifetime"
+import { Lifetime } from "#server/lifetime.ts"
 
 describe("Lifetime", () => {
   test("runs quiesce, settle, then teardown, and teardown in reverse registration order", async () => {

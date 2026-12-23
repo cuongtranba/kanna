@@ -1,10 +1,10 @@
 import { useCallback, useMemo } from "react"
 import { create } from "zustand"
-import { clipboardAdapter } from "../adapters/clipboard.adapter"
-import { timerAdapter } from "../adapters/timer.adapter"
-import type { ClipboardPort } from "../ports/clipboardPort"
-import type { TimerPort } from "../ports/timerPort"
-import { omitKeyOrEmpty } from "../lib/recordOps"
+import { clipboardAdapter } from "#client/adapters/clipboard.adapter.ts"
+import { timerAdapter } from "#client/adapters/timer.adapter.ts"
+import type { ClipboardPort } from "#client/ports/clipboardPort.ts"
+import type { TimerPort } from "#client/ports/timerPort.ts"
+import { omitKeyOrEmpty } from "#client/lib/recordOps.ts"
 
 export const COPIED_FEEDBACK_MS = 2000
 

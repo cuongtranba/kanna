@@ -1,5 +1,5 @@
-import { AGENT_PROVIDERS, type AgentProvider } from "./core-types"
-import { oneOf } from "./vocab"
+import { AGENT_PROVIDERS, type AgentProvider } from "#shared/core-types.ts"
+import { oneOf } from "#shared/vocab.ts"
 
 export const CUSTOM_MODEL_PROVIDERS = ["claude", "codex"] as const
 export type CustomModelProvider = (typeof CUSTOM_MODEL_PROVIDERS)[number]
@@ -184,6 +184,13 @@ const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderCatalogEntry>> = 
         contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
       },
       {
+        id: "claude-opus-5-6",
+        label: "Opus 5.6",
+        supportedEfforts: ALL_CLAUDE_EFFORTS,
+        aliases: ["opus-5-6"],
+        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+      },
+      {
         id: "claude-opus-5-5",
         label: "Opus 5.5",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
@@ -195,6 +202,13 @@ const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderCatalogEntry>> = 
         label: "Opus 5",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
         aliases: ["opus-5"],
+        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+      },
+      {
+        id: "claude-sonnet-5-6",
+        label: "Sonnet 5.6",
+        supportedEfforts: ALL_CLAUDE_EFFORTS,
+        aliases: ["sonnet-5-6"],
         contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
       },
       {
@@ -392,6 +406,23 @@ export function withCodexModels(
 ): ProviderCatalogEntry[] {
   if (live === null || customModels.some((m) => m.provider === "codex")) return providers
   return providers.map((entry) => (entry.id === "codex" ? { ...entry, models: live.models, defaultModel: live.defaultModel } : entry))
+}
+
+export function resolvePreferredModel(
+  provider: AgentProvider,
+  preferredModel: string,
+  providers: readonly ProviderCatalogEntry[] = PROVIDERS,
+): string {
+  return preferredModel
+    || providers.find((entry) => entry.id === provider)?.defaultModel
+    || getProviderCatalog(provider).defaultModel
+}
+
+export function mergedProviderCatalog(
+  live: CodexModelCatalog | null,
+  customModels: readonly CustomModelEntry[],
+): ProviderCatalogEntry[] {
+  return mergeCustomModels(withCodexModels([...PROVIDERS], live, customModels), customModels)
 }
 
 export function isEndpointProvider(provider: AgentProvider): provider is "openrouter" | "custom" {

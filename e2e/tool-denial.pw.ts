@@ -1,9 +1,9 @@
 import { test, expect, type Page } from "@playwright/test"
 import { join } from "node:path"
-import { bootKanna } from "./boot"
-import { fixtureAgentPrompts } from "./fixture-agent"
-import { seedWorkspace } from "./workspace-fixture"
-import { wsCommand } from "./ws-command"
+import { bootKanna } from "#e2e/boot.ts"
+import { fixtureAgentPrompts } from "#e2e/fixture-agent/index.ts"
+import { seedWorkspace } from "#e2e/workspace-fixture.ts"
+import { wsCommand } from "#e2e/ws-command.ts"
 
 const REQUEST_ID = "synthetic-tool-request-1"
 const SYNTHETIC_REQUEST = {

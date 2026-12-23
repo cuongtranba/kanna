@@ -1,6 +1,6 @@
-import { log } from "../../shared/log"
-import { toError } from "../../shared/errors"
-import { timeBudgetMs } from "../../shared/run-time"
+import { log } from "#shared/log.ts"
+import { toError } from "#shared/errors.ts"
+import { timeBudgetMs } from "#shared/run-time.ts"
 
 export interface CronBudgetPorts {
   getActiveTurnMap(): ReadonlyMap<string, { cronRun?: { runId: string } }>

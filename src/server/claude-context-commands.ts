@@ -1,9 +1,9 @@
 
-import { AGENT_PROVIDERS, type AgentProvider } from "../shared/core-types"
-import type { TranscriptEntry } from "../shared/types"
-import { timestamped } from "../shared/transcript-entry"
-import type { ClaudeSessionState } from "./claude-session-state"
-import { isSessionInUse } from "./claude-session-state-queries"
+import { AGENT_PROVIDERS, type AgentProvider } from "#shared/core-types.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import type { ClaudeSessionState } from "#server/claude-session-state.ts"
+import { isSessionInUse } from "#server/claude-session-state-queries.ts"
 
 export interface ClearClaudeContextDeps {
   store: {

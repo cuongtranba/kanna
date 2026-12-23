@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { MemoryRouter } from "react-router-dom"
-import type { CronJobSnapshot } from "../../../shared/cron/types"
-import { CronArmedMessage } from "./CronArmedMessage"
-import { CronCommandErrorMessage } from "./CronCommandErrorMessage"
-import { CronJobChangeMessage } from "./CronJobChangeMessage"
-import { CronListMessage } from "./CronListMessage"
-import { CronRunMessage } from "./CronRunMessage"
-import { CronRunSkippedMessage } from "./CronRunSkippedMessage"
+import type { CronJobSnapshot } from "#shared/cron/types.ts"
+import { CronArmedMessage } from "#client/components/messages/CronArmedMessage.tsx"
+import { CronCommandErrorMessage } from "#client/components/messages/CronCommandErrorMessage.tsx"
+import { CronJobChangeMessage } from "#client/components/messages/CronJobChangeMessage.tsx"
+import { CronListMessage } from "#client/components/messages/CronListMessage.tsx"
+import { CronRunMessage } from "#client/components/messages/CronRunMessage.tsx"
+import { CronRunSkippedMessage } from "#client/components/messages/CronRunSkippedMessage.tsx"
 
 const base = { id: "m-1", timestamp: "2026-08-16T00:00:00Z" }
 

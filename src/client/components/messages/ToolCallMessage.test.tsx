@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { ReadResultImages, ToolCallMessage } from "./ToolCallMessage"
-import { renderForLoopCheck } from "../../lib/testing/renderForLoopCheck"
-import type { HydratedToolCall } from "../../../shared/types"
-import { useWorkflowsStore } from "../../stores/workflowsStore"
-import type { WorkflowRunSummary } from "../../../shared/workflow-types"
+import { ReadResultImages, ToolCallMessage } from "#client/components/messages/ToolCallMessage.tsx"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
+import type { HydratedToolCall } from "#shared/types.ts"
+import { useWorkflowsStore } from "#client/stores/workflowsStore.ts"
+import type { WorkflowRunSummary } from "#shared/workflow-types.ts"
 
 describe("ToolCallMessage", () => {
   test("renders read result image blocks as inline images", () => {

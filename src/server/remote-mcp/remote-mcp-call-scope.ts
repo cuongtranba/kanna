@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks"
-import type { RemoteMcpOrigin } from "../../shared/command-origin"
+import type { RemoteMcpOrigin } from "#shared/command-origin.ts"
 
 const callScope = new AsyncLocalStorage<RemoteMcpOrigin>()
 

@@ -1,24 +1,24 @@
 
-import type { AgentAppSettingsView } from "./agent-app-settings-view"
-import type { AnalyticsReporter } from "./analytics"
-import type { StartClaudeSessionArgs } from "./claude-session-start"
-import type { CodexAppServerManager } from "./codex-app-server"
-import type { AntigravityAcpManager } from "./antigravity-acp"
-import type { GenerateChatTitleResult } from "./generate-title"
-import type { ClaudeSessionHandle } from "./harness-types"
+import type { AgentAppSettingsView } from "#server/agent-app-settings-view.ts"
+import type { AnalyticsReporter } from "#server/analytics.ts"
+import type { StartClaudeSessionArgs } from "#server/claude-session-start.ts"
+import type { CodexAppServerManager } from "#server/codex-app-server.ts"
+import type { AntigravityAcpManager } from "#server/antigravity-acp.ts"
+import type { GenerateChatTitleResult } from "#server/generate-title.ts"
+import type { ClaudeSessionHandle } from "#server/harness-types.ts"
 import type {
   LlmProviderSnapshot,
   McpOAuthState,
   Subagent,
-} from "../shared/types"
-import type { EventStore } from "./event-store"
-import type { LimitDetector } from "./auto-continue/limit-detector"
-import type { ScheduleManager } from "./auto-continue/schedule-manager"
-import type { TunnelGateway } from "./cloudflare-tunnel/gateway"
-import type { OAuthTokenPool } from "./oauth-pool/oauth-token-pool"
-import type { ToolCallbackService } from "./tool-callback"
-import type { ChatPermissionPolicy } from "../shared/permission-policy"
-import type { AgentRuntimeConfig } from "./agent-runtime-config"
+} from "#shared/types.ts"
+import type { EventStore } from "#server/event-store.ts"
+import type { LimitDetector } from "#server/auto-continue/limit-detector.ts"
+import type { ScheduleManager } from "#server/auto-continue/schedule-manager.ts"
+import type { TunnelGateway } from "#server/cloudflare-tunnel/gateway.ts"
+import type { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
+import type { ToolCallbackService } from "#server/tool-callback.ts"
+import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
+import type { AgentRuntimeConfig } from "#server/agent-runtime-config.ts"
 
 export interface ClaudeSessionLifecycleOptions {
   idleMs: number
@@ -39,7 +39,7 @@ export interface AgentCoordinatorArgs {
   startClaudeSession?: (args: StartClaudeSessionArgs) => Promise<ClaudeSessionHandle>
   claudeLimitDetector?: LimitDetector
   scheduleManager?: ScheduleManager
-  cronScheduler?: import("./cron/scheduler").CronScheduler
+  cronScheduler?: import("#server/cron/scheduler.ts").CronScheduler
   getAutoResumePreference?: () => boolean
   runtimeConfig?: AgentRuntimeConfig
   getSubagents?: () => Subagent[]
@@ -48,23 +48,23 @@ export interface AgentCoordinatorArgs {
   toolCallback?: ToolCallbackService
   chatPolicy?: ChatPermissionPolicy
   claudeSessionLifecycle?: Partial<ClaudeSessionLifecycleOptions>
-  workflowRegistry?: import("./workflow-registry").WorkflowRegistry
-  boardRegistry?: import("./board-registry").BoardRegistry
-  inboxRegistry?: import("./inbox/inbox-registry").InboxRegistry
-  beaconRegistry?: import("./beacon-registry").BeaconRegistry
-  peerMessenger?: import("./peer-messaging/peer-messenger").PeerMessenger
-  chatgpt?: import("./chatgpt/chatgpt-advisor").ChatGptAdvisor
-  mcpSkills?: import("./mcp-skills/mcp-skill-access").McpSkillAccess
-  getBeacons?: () => readonly import("../shared/beacon-config").BeaconConfig[]
-  subagentTranscriptRegistry?: import("./subagent-transcript-registry").SubagentTranscriptRegistry
+  workflowRegistry?: import("#server/workflow-registry.ts").WorkflowRegistry
+  boardRegistry?: import("#server/board-registry.ts").BoardRegistry
+  inboxRegistry?: import("#server/inbox/inbox-registry.ts").InboxRegistry
+  beaconRegistry?: import("#server/beacon-registry.ts").BeaconRegistry
+  peerMessenger?: import("#server/peer-messaging/peer-messenger.ts").PeerMessenger
+  chatgpt?: import("#server/chatgpt/chatgpt-advisor.ts").ChatGptAdvisor
+  mcpSkills?: import("#server/mcp-skills/mcp-skill-access.ts").McpSkillAccess
+  getBeacons?: () => readonly import("#shared/beacon-config.ts").BeaconConfig[]
+  subagentTranscriptRegistry?: import("#server/subagent-transcript-registry.ts").SubagentTranscriptRegistry
   readLlmProvider?: () => Promise<LlmProviderSnapshot>
-  getCustomProviderCredential?: (id: string) => import("../shared/custom-providers").CustomProviderCredential | null
-  listOpenRouterModels?: () => Promise<import("../shared/types").OpenRouterModel[]>
-  localCatalog?: import("./local-catalog").LocalCatalogService
-  cliCommands?: import("./claude-cli-commands").ClaudeCliCommands
-  persistOAuthState?: (id: string, oauth: McpOAuthState) => void
-  backgroundTaskOutputRegistry?: import("./background-task-output-registry").BackgroundTaskOutputRegistry
-  liveBlocks?: import("./live-block-throttle").LiveBlockHub
-  genuiDatasets?: import("./genui/dataset-service").GenUIDatasetService
+  getCustomProviderCredential?: (id: string) => import("#shared/custom-providers.ts").CustomProviderCredential | null
+  listOpenRouterModels?: () => Promise<import("#shared/types.ts").OpenRouterModel[]>
+  localCatalog?: import("#server/local-catalog.ts").LocalCatalogService
+  cliCommands?: import("#server/claude-cli-commands.ts").ClaudeCliCommands
+  persistOAuthState?: (id: string, oauth: McpOAuthState) => Promise<void>
+  backgroundTaskOutputRegistry?: import("#server/background-task-output-registry.ts").BackgroundTaskOutputRegistry
+  liveBlocks?: import("#server/live-block-throttle.ts").LiveBlockHub
+  genuiDatasets?: import("#server/genui/dataset-service.ts").GenUIDatasetService
   onTurnOutcome?: (chatId: string, outcome: "finished" | "failed" | "cancelled") => void
 }

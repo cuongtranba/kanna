@@ -3,8 +3,8 @@ import type { MouseEvent as ReactMouseEvent, ReactNode } from "react"
 import { $createTextNode, $isTextNode, type LexicalEditor, type LexicalNode, type TextNode } from "lexical"
 import { LexicalTypeaheadMenuPlugin } from "@lexical/react/LexicalTypeaheadMenuPlugin"
 import type { MenuOption, MenuTextMatch, TriggerFn, TypeaheadMenuPluginProps } from "@lexical/react/LexicalTypeaheadMenuPlugin"
-import { cn } from "../../../lib/utils"
-import { TYPEAHEAD_MENU_ATTRIBUTE } from "../../../lib/typeaheadMenuAttribute"
+import { cn } from "#client/lib/utils.ts"
+import { TYPEAHEAD_MENU_ATTRIBUTE } from "#client/lib/typeaheadMenuAttribute.ts"
 
 function regexTypeaheadMatch(triggerRegex: RegExp, text: string): MenuTextMatch | null {
   const match = triggerRegex.exec(text)

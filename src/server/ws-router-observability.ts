@@ -1,9 +1,9 @@
-import type { ClientCommand, ServerEnvelope } from "../shared/protocol"
-import type { WorkflowRegistry } from "./workflow-registry"
-import type { SubagentTranscriptRegistry } from "./subagent-transcript-registry"
-import type { EventStore } from "./event-store"
-import { deriveImportedSubagentsDir } from "./imported-subagents-dir"
-import { ackResult } from "./ws-router-ack"
+import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
+import type { WorkflowRegistry } from "#server/workflow-registry.ts"
+import type { SubagentTranscriptRegistry } from "#server/subagent-transcript-registry.ts"
+import type { EventStore } from "#server/event-store.ts"
+import { deriveImportedSubagentsDir } from "#server/imported-subagents-dir.ts"
+import { ackResult } from "#server/ws-router-ack.ts"
 
 
 export interface ObservabilityCommandDeps {

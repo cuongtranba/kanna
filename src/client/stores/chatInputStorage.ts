@@ -1,6 +1,6 @@
 import type { StateStorage } from "zustand/middleware"
-import { isJsonArray, isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "../../shared/json"
-import type { StoragePort } from "../ports/storagePort"
+import { isJsonArray, isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
+import type { StoragePort } from "#client/ports/storagePort.ts"
 
 const DRAFTS_FIELD = "drafts"
 const FILES_FIELD = "attachmentDrafts"

@@ -1,14 +1,14 @@
-import { computeCostUsd, resolveModelPrice } from "../shared/token-pricing"
-import { timestamped } from "../shared/transcript-entry"
-import { stringField, numberField, objectField, type JsonObject } from "../shared/json"
+import { computeCostUsd, resolveModelPrice } from "#shared/token-pricing.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import { stringField, numberField, objectField, type JsonObject } from "#shared/json.ts"
 import type {
   ContextWindowUsageSnapshot,
   NormalizedToolCall,
   ProviderUsage,
   TranscriptEntry,
-} from "../shared/types"
-import { mirroredUsageSnapshot } from "./context-usage-snapshot"
-import type { AcpSessionUpdate, AcpToolCall, AcpTurnUsage } from "./antigravity-acp-protocol"
+} from "#shared/types.ts"
+import { mirroredUsageSnapshot } from "#server/context-usage-snapshot.ts"
+import type { AcpSessionUpdate, AcpToolCall, AcpTurnUsage } from "#server/antigravity-acp-protocol.ts"
 
 export function antigravitySystemInitEntry(model: string): TranscriptEntry {
   return timestamped({

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { findTerminalOwner, DEFAULT_PROJECT_TERMINAL_LAYOUT, useTerminalLayoutStore } from "./terminalLayoutStore"
+import { findTerminalOwner, DEFAULT_PROJECT_TERMINAL_LAYOUT, useTerminalLayoutStore } from "#client/stores/terminalLayoutStore.ts"
 
 const PROJECT_ID = "project-1"
 
