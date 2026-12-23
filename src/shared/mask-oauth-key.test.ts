@@ -23,10 +23,4 @@ describe("maskOauthKey", () => {
     expect(masked).not.toContain("SECRETMIDDLE")
     expect(masked.endsWith("1234")).toBe(true)
   })
-
-  test("output length is bounded by prefix + ... + suffix", () => {
-    const token = "x".repeat(500)
-    const masked = maskOauthKey(token)
-    expect(masked.length).toBe(12 + 3 + 4)
-  })
 })

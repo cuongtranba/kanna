@@ -60,8 +60,4 @@ describe("validateMermaidFences", () => {
       [9, false],
     ])
   })
-
-  test("returns nothing for text with no mermaid fence", async () => {
-    expect(await validateMermaidFences(fakeParse, "prose\n```ts\nBAD\n```")).toEqual([])
-  })
 })

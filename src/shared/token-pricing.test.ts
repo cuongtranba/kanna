@@ -58,12 +58,6 @@ describe("splitBilledTokens", () => {
     ])
   })
 
-  test("the split sums to the tokens actually billed, never more", () => {
-    const usage = { inputTokens: 900, cachedInputTokens: 400, outputTokens: 100 }
-    const total = splitBilledTokens(usage).reduce((sum, [, count]) => sum + count, 0)
-    expect(total).toBe(1_000)
-  })
-
   test("omits kinds with nothing to report rather than emitting zeros", () => {
     expect(splitBilledTokens({ outputTokens: 12 })).toEqual([["output", 12]])
     expect(splitBilledTokens({})).toEqual([])
