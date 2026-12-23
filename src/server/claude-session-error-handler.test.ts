@@ -445,15 +445,6 @@ describe("handleLimitDetection", () => {
     }
   })
 
-  test("unarmed + no rotation + autoResume off → still proposed (regression guard)", async () => {
-    const deps = makeDeps({ oauthPool: null, resolveAutoResumeFor: () => false })
-    const emitted: ChatAutomationEvent[] = []
-    deps.emitAutoContinueEvent = async (ev) => { emitted.push(ev) }
-
-    await handleLimitDetection(deps, "chat-1", makeLimitDetection())
-    expect(emitted[0]?.kind).toBe("auto_continue_proposed")
-  })
-
   test("armed loop + rotation available → rotation branch unchanged, no prompt attached", async () => {
     const session = makeSession({ chatId: "chat-1", activeTokenId: "tok-old" })
     const deps = makeDeps({

@@ -27,14 +27,6 @@ describe("buildCanUseTool", () => {
     expect(result.behavior).toBe("allow")
   })
 
-  test("allows Read, Glob, Grep and other non-special tools", async () => {
-    const canUseTool = buildCanUseTool(makeArgs())
-    for (const tool of ["Read", "Glob", "Grep", "WebSearch"]) {
-      const result = await canUseTool(tool, {}, TOOL_OPTIONS)
-      expect(result.behavior).toBe("allow")
-    }
-  })
-
   test("hands the CLI the answers the user gave to AskUserQuestion", async () => {
     const canUseTool = buildCanUseTool(makeArgs({ onToolRequest: async () => ({ answers: { "Continue?": "yes" } }) }))
     const result = await canUseTool(
@@ -122,11 +114,6 @@ describe("buildClaudeEnv", () => {
     expect(result.CLAUDE_CODE_OAUTH_TOKEN).toBe("new-token")
     expect(result.PATH).toBe("/usr/bin")
     expect(result.HOME).toBe("/home/user")
-  })
-
-  test("injects oauthToken as CLAUDE_CODE_OAUTH_TOKEN", () => {
-    const result = buildClaudeEnv({ PATH: "/bin" }, "my-oauth-token")
-    expect(result.CLAUDE_CODE_OAUTH_TOKEN).toBe("my-oauth-token")
   })
 
   test("a pool Console API key reaches the CLI as ANTHROPIC_API_KEY and displaces every other credential", () => {

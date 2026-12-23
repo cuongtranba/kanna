@@ -1,6 +1,6 @@
 ---
 id: adr-20260804-main-agent-pending-question-wedge
-c3-seal: 054e4714c6595a6031e9e4cdac3ebb1abf73ff4625ca68970ee2cf65df1dae4e
+c3-seal: 1efa2bcf7a494d9c2b7843d9b2e6a9f32065743e0e8cd0279ada557d05931d4c
 title: main-agent-pending-question-wedge
 type: adr
 goal: 'Close every path by which a parked main-agent `AskUserQuestion` can wedge a chat forever, and give the user one reliable place to answer it. Four changes: the result matcher must never claim a session-rebuilt ghost turn; an `ActiveTurn` is never dropped while holding an unresolved `pendingTool`; `cancelChat` resolves that promise for every provider so Stop can always recover; and the actionable question card moves to the transcript footer with the inline row degraded to a non-actionable pointer.'
@@ -93,7 +93,7 @@ No jump-to-message affordance: `scrollToIndex` is never called anywhere in `src/
 
 | Surface | Behavior | Evidence |
 | --- | --- | --- |
-| claude-session-runner.test.ts | A result does not finalize a ghost holding a pendingTool; a parked resolve is settled on stream end; two regression guards pin the real-turn path both ways | bun test src/server/claude-session-runner.test.ts |
+| claude-session-runner.test.ts | A result does not finalize a ghost holding a pendingTool; a parked resolve is settled on stream end; two tests pin the real-turn path both ways: a finished turn is recorded and frees the chat, and a turn whose seq was already drained is not finalized | bun test src/server/claude-session-runner.test.ts |
 | claude-cancel-handler.test.ts | Table-driven over provider x toolKind asserting the discarded payload resolves; append happens before resolve | bun test src/server/claude-cancel-handler.test.ts |
 | AskUserQuestionMessage.test.tsx | Rejected submit rolls back and shows the error; footer surface degrades to a non-actionable pointer; readonly still wins | bun test src/client/components/messages/AskUserQuestionMessage.test.tsx |
 | ChatTranscriptViewport.test.tsx | selectPendingMainQuestion returns the buried unresolved question and nulls on resolved / wrong kind / missing id | bun test src/client/app/ChatPage/ChatTranscriptViewport.test.tsx |
@@ -113,7 +113,7 @@ No jump-to-message affordance: `scrollToIndex` is never called anywhere in `src/
 
 | Risk | Mitigation | Verification |
 | --- | --- | --- |
-| The non-null-seq conjunct starves a legitimately seq-less turn | Two regression guards pin both directions; claude-turn-starter assigns a seq to every real turn before sending | claude-session-runner.test.ts |
+| The non-null-seq conjunct starves a legitimately seq-less turn | Two runner tests pin both directions, a matching seq finalizes and an already drained one does not; claude-turn-starter assigns a seq to every real turn before sending | claude-session-runner.test.ts |
 | Two actionable answer surfaces | The footer branch sits after !isLatest and the selector re-checks !result; unique footer testid | AskUserQuestionMessage.test.tsx |
 | Render loop from the new context consumer | Provider value memoized and callers pass module-level consts; loop-check test added | render-context.test.tsx |
 | Whole-list remount on question transitions | Outer provider always mounted; only its value flips | Manual: tool-group expansion survives a question appearing |

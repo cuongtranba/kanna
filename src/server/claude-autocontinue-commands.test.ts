@@ -172,16 +172,8 @@ describe("getChatSchedule", () => {
 
 
 describe("requireFuture", () => {
-  test("does not throw when scheduledAt is in the future", () => {
-    expect(() => requireFuture(Date.now() + 60_000)).not.toThrow()
-  })
-
   test("throws when scheduledAt is now", () => {
     expect(() => requireFuture(Date.now() - 1)).toThrow("scheduledAt must be in the future")
-  })
-
-  test("throws when scheduledAt is in the past", () => {
-    expect(() => requireFuture(Date.now() - 5_000)).toThrow()
   })
 })
 

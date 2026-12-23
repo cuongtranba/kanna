@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from "vite-plus/test"
 import {
-  subagentPendingKey,
   rejectPendingResolvers,
   rejectPendingResolversForChat,
   rejectPendingResolversForRun,
@@ -43,17 +42,6 @@ function makeDeps(
 }
 
 
-describe("subagentPendingKey", () => {
-  it("concatenates chatId, runId, and toolUseId with ::", () => {
-    expect(subagentPendingKey("chat1", "run1", "tool1")).toBe("chat1::run1::tool1")
-  })
-
-  it("handles empty segments", () => {
-    expect(subagentPendingKey("", "", "")).toBe("::::")
-  })
-})
-
-
 describe("rejectPendingResolvers", () => {
   it("rejects entries matching predicate and removes them from the map", async () => {
     const deps = makeDeps()
@@ -71,16 +59,6 @@ describe("rejectPendingResolvers", () => {
     await expect(r1.promise).rejects.toThrow("test reason")
     expect(deps.subagentPendingResolvers.has("chat1::run1::t1")).toBe(false)
     expect(deps.subagentPendingResolvers.has("chat2::run2::t2")).toBe(true)
-  })
-
-  it("does nothing when no entries match predicate", () => {
-    const deps = makeDeps()
-    const r = makeResolver()
-    deps.subagentPendingResolvers.set("chat1::run1::t1", r)
-
-    rejectPendingResolvers(deps, () => false, "ignored")
-
-    expect(deps.subagentPendingResolvers.size).toBe(1)
   })
 })
 

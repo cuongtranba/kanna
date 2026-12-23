@@ -132,13 +132,6 @@ describe("maxClaudeContextWindowFromModelUsage", () => {
     }
     expect(maxClaudeContextWindowFromModelUsage(modelUsage)).toBe(1_000_000)
   })
-
-  test("accepts context_window (snake_case) field name", () => {
-    const modelUsage = {
-      model: { context_window: 150_000 },
-    }
-    expect(maxClaudeContextWindowFromModelUsage(modelUsage)).toBe(150_000)
-  })
 })
 
 

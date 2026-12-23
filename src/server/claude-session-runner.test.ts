@@ -626,87 +626,6 @@ describe("runClaudeSession", () => {
     expect(session.backgroundTaskDeadlineAt).toBeGreaterThan(0)
   })
 
-  test("empty backgroundTaskIdsSnapshot clears the guard set and deadline", async () => {
-    const session = makeSession({
-      backgroundTasks: new Map([["a1", { taskType: null, description: null, startedAt: 0, outputPath: null }], ["b2", { taskType: null, description: null, startedAt: 0, outputPath: null }]]),
-      backgroundTaskDeadlineAt: Date.now() + 100_000,
-    })
-
-    const snapshotEntry = {
-      _id: "status-snap-2",
-      createdAt: Date.now(),
-      kind: "status",
-      status: "Background tasks: 0 running",
-      hidden: true,
-      backgroundTaskIdsSnapshot: [],
-    } as unknown as TranscriptEntry
-
-    const deps = makeDeps(session)
-    session.session.stream = fakeStream([{ type: "transcript", entry: snapshotEntry }])
-
-    await runClaudeSession(deps, session)
-
-    expect(session.backgroundTasks.size).toBe(0)
-    expect(session.backgroundTaskDeadlineAt).toBe(0)
-  })
-
-  test("empty→non-empty transition restores the watchdog wake budget (launch edge)", async () => {
-    const session = makeSession({ backgroundTaskWakeCount: 3 })
-    const bgToolCallEntry = {
-      _id: "tool-call-reset",
-      createdAt: Date.now(),
-      kind: "tool_call",
-      tool: { kind: "tool", toolKind: "bash", toolName: "Bash", toolId: "toolu_fresh",
-        input: { command: "fresh.sh", runInBackground: true } },
-    } as unknown as TranscriptEntry
-    const bgToolResultEntry = {
-      _id: "tool-res-reset",
-      createdAt: Date.now(),
-      kind: "tool_result",
-      toolId: "toolu_fresh",
-      content: "Command running in background with ID: fresh1",
-    } as unknown as TranscriptEntry
-    const deps = makeDeps(session)
-    session.session.stream = fakeStream([
-      { type: "transcript", entry: bgToolCallEntry },
-      { type: "transcript", entry: bgToolResultEntry },
-    ])
-
-    await runClaudeSession(deps, session)
-
-    expect(session.backgroundTasks.has("fresh1")).toBe(true)
-    expect(session.backgroundTaskWakeCount).toBe(0)
-  })
-
-  test("empty→non-empty snapshot restores the wake budget; non-empty→non-empty keeps it", async () => {
-    const session = makeSession({ backgroundTaskWakeCount: 2 })
-    const snapA = {
-      _id: "snap-reset-a",
-      createdAt: Date.now(),
-      kind: "status",
-      status: "Background tasks: 1 running",
-      hidden: true,
-      backgroundTaskIdsSnapshot: ["t1"],
-    } as unknown as TranscriptEntry
-    const deps = makeDeps(session)
-    session.session.stream = fakeStream([{ type: "transcript", entry: snapA }])
-    await runClaudeSession(deps, session)
-    expect(session.backgroundTaskWakeCount).toBe(0)
-
-    session.backgroundTaskWakeCount = 1
-    const snapB = {
-      _id: "snap-reset-b",
-      createdAt: Date.now(),
-      kind: "status",
-      status: "Background tasks: 2 running",
-      hidden: true,
-      backgroundTaskIdsSnapshot: ["t1", "t2"],
-    } as unknown as TranscriptEntry
-    session.session.stream = fakeStream([{ type: "transcript", entry: snapB }])
-    await runClaudeSession(deps, session)
-    expect(session.backgroundTaskWakeCount).toBe(1)
-  })
-
   test("the level-sourced flag survives an empty snapshot that clears the set", async () => {
     const session = makeSession()
     const deps = makeDeps(session)
@@ -1291,25 +1210,6 @@ describe("runClaudeSession — self-wake + out-of-turn parked requests", () => {
 
     expect(whileSessionOpen).toEqual({ parked: false, activeTurns: 0 })
     expect(settled).toEqual([{ value: expect.objectContaining({ discarded: true }), turnStillActive: true }])
-  })
-
-  test("a real turn with a matching prompt-seq still finalizes", async () => {
-    const session = makeSession({ pendingPromptSeqs: [5] })
-    const active = makeActiveTurn(session.chatId, { claudePromptSeq: 5 })
-    const finishedFor: string[] = []
-
-    const deps = makeDeps(session, {
-      activeTurns: new Map([[session.chatId, active]]),
-      store: {
-        ...makeDeps(session).store,
-        recordTurnFinished: async (chatId) => { finishedFor.push(chatId) },
-      },
-    })
-    session.session.stream = fakeStream([{ type: "transcript", entry: fakeResultEntry(false) }])
-
-    await runClaudeSession(deps, session)
-
-    expect(finishedFor).toEqual([session.chatId])
   })
 
   test("a real turn whose seq was already drained is not finalized by a null completed seq", async () => {

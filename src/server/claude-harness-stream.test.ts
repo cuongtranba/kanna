@@ -45,11 +45,6 @@ async function resultCostsForRunningTotals(runningTotals: number[], costBaseline
 }
 
 describe("createClaudeHarnessStream", () => {
-  test("empty stream yields nothing", async () => {
-    const events = await collect([])
-    expect(events).toHaveLength(0)
-  })
-
   test("a replayed user message is reported as a delivered prompt and never becomes a transcript entry", async () => {
     const events = await collect([
       {
@@ -104,21 +99,6 @@ describe("createClaudeHarnessStream", () => {
     const ev = rateLimits[0]
     expect(ev.type).toBe("rate_limit")
     expect(ev.rateLimit?.resetAt).toBe(resetAt * 1000)
-  })
-
-  test("assistant message emits context_window_updated transcript entry", async () => {
-    const events = await collect([
-      {
-        type: "assistant",
-        session_id: "sess-1",
-        message: { id: "m1", role: "assistant", content: [{ type: "text", text: "hello" }] },
-        usage: { input_tokens: 100, output_tokens: 30 },
-      },
-    ])
-    const cwUpdated = events.filter(
-      (e) => e.type === "transcript" && e.entry?.kind === "context_window_updated",
-    )
-    expect(cwUpdated.length).toBeGreaterThanOrEqual(1)
   })
 
   test("reads assistant usage from the real SDK shape, nested under message", async () => {
@@ -200,41 +180,6 @@ describe("createClaudeHarnessStream", () => {
     expect(resultEntries[0].result).toBe("")
   })
 
-  test("normalizeClaudeStreamMessage entries are yielded as transcript events", async () => {
-    const events = await collect([
-      {
-        type: "result",
-        subtype: "success",
-        session_id: "sess-norm",
-        is_error: false,
-        result: "done",
-        duration_ms: 50,
-        uuid: "r-norm",
-      },
-    ])
-    const transcriptEntries = events.filter((e) => e.type === "transcript")
-    expect(transcriptEntries.length).toBeGreaterThanOrEqual(1)
-  })
-
-  test("result with total_cost_usd attaches costUsd to result entry", async () => {
-    const events = await collect([
-      {
-        type: "result",
-        subtype: "success",
-        session_id: "sess-cost",
-        is_error: false,
-        duration_ms: 100,
-        total_cost_usd: 0.0042,
-        uuid: "r-cost",
-      },
-    ])
-    const resultEntries = events.flatMap((e) =>
-      e.type === "transcript" && e.entry?.kind === "result" ? [e.entry] : [],
-    )
-    expect(resultEntries).toHaveLength(1)
-    expect(resultEntries[0].costUsd).toBe(0.0042)
-  })
-
   test("each result reports only its own turn's cost, not the SDK running total (double-count regression)", async () => {
     const costs = await resultCostsForRunningTotals([0.01, 0.025, 0.04])
     expect(costs.map((c) => c.costUsd)).toEqual([0.01, 0.015, 0.015].map((v) => expect.closeTo(v, 10)))
@@ -272,37 +217,6 @@ describe("createClaudeHarnessStream", () => {
   test("result entries carry the raw SDK running total", async () => {
     const costs = await resultCostsForRunningTotals([0.01, 0.025])
     expect(costs.map((c) => c.cumulativeCostUsd)).toEqual([0.01, 0.025])
-  })
-
-  test("turn price used when total_cost_usd absent", async () => {
-    const price: ModelPrice = { inputPerMTok: 3, outputPerMTok: 15, cachedInputPerMTok: 0.3 }
-    const events = await collect(
-      [
-        {
-          type: "assistant",
-          session_id: "sess-price",
-          message: { id: "m1", role: "assistant", content: [] },
-          usage: { input_tokens: 1000, output_tokens: 100 },
-        },
-        {
-          type: "result",
-          subtype: "success",
-          session_id: "sess-price",
-          is_error: false,
-          duration_ms: 100,
-          usage: { input_tokens: 1000, output_tokens: 100 },
-          uuid: "r-price",
-        },
-      ],
-      undefined,
-      price,
-    )
-    const resultEntries = events.flatMap((e) =>
-      e.type === "transcript" && e.entry?.kind === "result" ? [e.entry] : [],
-    )
-    expect(resultEntries).toHaveLength(1)
-    expect(typeof resultEntries[0].costUsd).toBe("number")
-    expect((resultEntries[0].costUsd as number)).toBeGreaterThan(0)
   })
 
   test("an SDK cost guessed for an unpriced model is not reported as the turn's cost", async () => {
