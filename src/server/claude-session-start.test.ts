@@ -119,13 +119,20 @@ describe("startClaudeSession", () => {
     expect(typeof handle.stream[Symbol.asyncIterator]).toBe("function")
   })
 
-  test("returned handle exposes sendPrompt, setModel, setPermissionMode, interrupt, close", async () => {
+  test("interrupt() stops the running Claude turn", async () => {
+    let interrupted = false
+    mockQueryFn = () => ({ ...defaultFakeQ(), interrupt: async () => { interrupted = true } })
     const handle = await startClaudeSession(BASE_ARGS, makeFakeDeps())
-    expect(typeof handle.sendPrompt).toBe("function")
-    expect(typeof handle.setModel).toBe("function")
-    expect(typeof handle.setPermissionMode).toBe("function")
-    expect(typeof handle.interrupt).toBe("function")
-    expect(typeof handle.close).toBe("function")
+    await handle.interrupt()
+    expect(interrupted).toBe(true)
+  })
+
+  test("setModel() switches the model of the live Claude process", async () => {
+    const modelsSet: (string | undefined)[] = []
+    mockQueryFn = () => ({ ...defaultFakeQ(), setModel: async (model) => { modelsSet.push(model) } })
+    const handle = await startClaudeSession(BASE_ARGS, makeFakeDeps())
+    await handle.setModel("claude-sonnet-4-5")
+    expect(modelsSet).toEqual(["claude-sonnet-4-5"])
   })
 
   test("handle has no pushChannelPrompt when keepAlive is not set", async () => {
@@ -558,13 +565,23 @@ describe("startClaudeSession live streaming options", () => {
   })
 })
 
-describe("startClaudeSession injected prompts", () => {
+describe("startClaudeSession prompt delivery", () => {
   const PROMPT_ID = "0b5f4f0e-0000-4000-8000-000000000001"
 
   function pushedMessages(): unknown[] {
     const captured = capturedQueryArgs as { prompt: FakeQueue<unknown> }
     return captured.prompt.pushedItems
   }
+
+  test("a sent prompt reaches Claude's input queue with the resumed session's id", async () => {
+    const handle = await startClaudeSession({ ...BASE_ARGS, sessionToken: "tok-1" }, makeFakeDeps())
+
+    await handle.sendPrompt("hi")
+
+    expect(pushedMessages()).toEqual([
+      { type: "user", message: { role: "user", content: "hi" }, parent_tool_use_id: null, session_id: "tok-1" },
+    ])
+  })
 
   test("an injected prompt is pushed into the open input queue under the id Kanna will wait for", async () => {
     const handle = await startClaudeSession({ ...BASE_ARGS, sessionToken: "tok-1" }, makeFakeDeps())

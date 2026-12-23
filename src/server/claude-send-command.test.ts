@@ -1,10 +1,9 @@
 
-import { describe, test, expect, beforeEach, afterEach } from "vite-plus/test"
+import { describe, test, expect, beforeEach } from "vite-plus/test"
 import {
   resolveProvider,
   getProviderSettings,
   shouldInjectProactiveCompact,
-  isProactiveCompactEnabled,
   enqueueMessage,
   dequeueAndStartQueuedMessage,
   maybeStartNextQueuedMessage,
@@ -84,6 +83,7 @@ function makeTestSession(overrides: Partial<ConstructorParameters<typeof ClaudeS
 }
 
 type DepsOptions = {
+  proactiveCompactEnabled?: boolean
   activeChatIds?: string[]
   startingChatIds?: string[]
   pendingToolChatIds?: string[]
@@ -133,6 +133,7 @@ function makeDeps(opts: DepsOptions = {}): SendCommandDeps & { startTurnCalled: 
 
   return {
     startTurnCalled,
+    proactiveCompactEnabled: opts.proactiveCompactEnabled ?? false,
     store: {
       createChat: async (projectId: string) => {
         const id = `chat-new-${projectId}`
@@ -311,60 +312,41 @@ describe("getProviderSettings", () => {
 
 
 describe("shouldInjectProactiveCompact", () => {
-  const originalFlag = process.env.KANNA_PROACTIVE_COMPACT
-  afterEach(() => {
-    if (originalFlag === undefined) delete process.env.KANNA_PROACTIVE_COMPACT
-    else process.env.KANNA_PROACTIVE_COMPACT = originalFlag
-  })
+  function depsNearTheContextLimit(opts: DepsOptions = {}) {
+    const deps = makeDeps({ proactiveCompactEnabled: true, ...opts })
+    deps.store.getLatestContextWindowUsage = () => ({
+      usedTokens: 190_000,
+      maxTokens: 200_000,
+      compactsAutomatically: false,
+    })
+    return deps
+  }
 
   test("returns false for slash commands", () => {
-    const deps = makeDeps()
+    const deps = depsNearTheContextLimit()
     expect(shouldInjectProactiveCompact(deps, "chat-1", "/compact")).toBe(false)
     expect(shouldInjectProactiveCompact(deps, "chat-1", "  /clear")).toBe(false)
   })
 
-  test("returns false when getMessages returns empty (no usage data)", () => {
-    const deps = makeDeps({ chatCompactFailures: 0 })
-    expect(shouldInjectProactiveCompact(deps, "chat-1", "hello")).toBe(false)
+  test("stops injecting once three compactions in a row have failed", () => {
+    expect(shouldInjectProactiveCompact(depsNearTheContextLimit({ chatCompactFailures: 2 }), "chat-1", "hello")).toBe(true)
+    expect(shouldInjectProactiveCompact(depsNearTheContextLimit({ chatCompactFailures: 3 }), "chat-1", "hello")).toBe(false)
   })
 
-  test("returns false when failure count is at or above threshold", () => {
-    const deps = makeDeps({ chatCompactFailures: 5 })
+  test("stays out of the way when the switch is off, so the Claude Code CLI owns compaction", () => {
+    const deps = depsNearTheContextLimit({ proactiveCompactEnabled: false })
     expect(shouldInjectProactiveCompact(deps, "chat-1", "hello")).toBe(false)
-  })
-
-  test("stays off by default so the Claude Code CLI owns compaction", () => {
-    const deps = makeDeps({ chatCompactFailures: 0 })
-    deps.store.getLatestContextWindowUsage = () => ({
-      usedTokens: 190_000,
-      maxTokens: 200_000,
-      compactsAutomatically: false,
-    })
-
-    expect(isProactiveCompactEnabled({})).toBe(false)
-    expect(shouldInjectProactiveCompact(deps, "chat-1", "hello")).toBe(false)
-  })
-
-  test("KANNA_PROACTIVE_COMPACT=enabled turns Kanna's own injection back on", () => {
-    expect(isProactiveCompactEnabled({ KANNA_PROACTIVE_COMPACT: "enabled" })).toBe(true)
-    expect(isProactiveCompactEnabled({ KANNA_PROACTIVE_COMPACT: "disabled" })).toBe(false)
   })
 
   test("prefers store.getLatestContextWindowUsage over a full getMessages read", () => {
-    process.env.KANNA_PROACTIVE_COMPACT = "enabled"
-    const deps = makeDeps({ chatCompactFailures: 0 })
-    deps.store.getLatestContextWindowUsage = () => ({
-      usedTokens: 190_000,
-      maxTokens: 200_000,
-      compactsAutomatically: false,
-    })
+    const deps = depsNearTheContextLimit()
     deps.store.getMessages = () => { throw new Error("must not read the whole transcript") }
 
     expect(shouldInjectProactiveCompact(deps, "chat-1", "hello")).toBe(true)
   })
 
   test("a null from store.getLatestContextWindowUsage does NOT fall through to getMessages", () => {
-    const deps = makeDeps({ chatCompactFailures: 0 })
+    const deps = makeDeps({ proactiveCompactEnabled: true })
     deps.store.getLatestContextWindowUsage = () => null
     deps.store.getMessages = () => { throw new Error("must not fall through on a null usage") }
 
@@ -395,14 +377,12 @@ describe("enqueueMessage", () => {
     expect(result.content).toBe("content")
   })
 
-  test("passes provider and model from options", async () => {
-    const enqueuedMessages: Array<{ chatId: string; content: string }> = []
-    const deps = makeDeps({ enqueuedMessages })
-    await enqueueMessage(deps, "chat-1", "msg", NO_ATTACHMENTS, {
+  test("a queued message keeps the provider and model the user picked", async () => {
+    const queued = await enqueueMessage(makeDeps(), "chat-1", "msg", NO_ATTACHMENTS, {
       provider: "claude",
       model: "claude-opus-4-5",
     })
-    expect(enqueuedMessages[0]).toEqual({ chatId: "chat-1", content: "msg" })
+    expect(queued).toMatchObject({ provider: "claude", model: "claude-opus-4-5" })
   })
 })
 
