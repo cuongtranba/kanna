@@ -8,7 +8,7 @@ import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 import { fixtureChat } from "#client/lib/testing/workspaceFixture.ts"
 import type { SidebarData } from "#shared/types.ts"
 import { SessionStartComposer, type SessionStartComposerProps } from "#client/app/SessionStartComposer.tsx"
-import { projectFolderUnavailable } from "#shared/errors.ts"
+import { CommandOutcomeUnknownError, projectFolderUnavailable } from "#shared/errors.ts"
 
 const PROJECTS = [
   { projectId: "p-alpha", label: "kanna-app · alpha", localPath: "/work/alpha/kanna-app", starred: false, folderMissing: false, displayPath: "/work/alpha/kanna-app" },
@@ -476,7 +476,7 @@ function sidebarWith(chats: ReturnType<typeof startedChat>[]): SidebarData {
 }
 
 function seedUnconfirmed(text: string, sent: { sendId: string; text: string | null; revision: number }) {
-  useSessionScopeStore.setState({ drafts: { "p-alpha": { text, revision: sent.revision + (sent.text === text ? 0 : 1), error: null, startedChatId: null, pending: null, unconfirmed: { ...sent, newestChatAt: SENT_AT } } } })
+  useSessionScopeStore.setState({ drafts: { "p-alpha": { text, revision: sent.revision + (sent.text === text ? 0 : 1), error: null, started: null, pending: null, unconfirmed: { ...sent, projectId: "p-alpha", newestChatAt: SENT_AT }, offeredProjectIds: [] } } })
 }
 
 function openButtons(container: HTMLElement): HTMLButtonElement[] {
@@ -509,7 +509,7 @@ test("an Open pressed after its start was resolved elsewhere does not open anyth
   view = await mountView(createElement(SessionStartComposer, props({ onOpen: (_projectId, chatId) => opened.push(chatId) })))
   const [stale] = openButtons(view.container)
   if (!stale) throw new Error("no Open button")
-  useSessionScopeStore.setState({ drafts: { "p-alpha": { text: "Held start", revision: 3, error: null, startedChatId: null, pending: null, unconfirmed: { sendId: "send-b", text: "Held start", revision: 3, newestChatAt: SENT_AT + 5 } } } })
+  useSessionScopeStore.setState({ drafts: { "p-alpha": { text: "Held start", revision: 3, error: null, started: null, pending: null, offeredProjectIds: [], unconfirmed: { sendId: "send-b", projectId: "p-alpha", text: "Held start", revision: 3, newestChatAt: SENT_AT + 5 } } } })
   stale.dispatchEvent(new MouseEvent("click", { bubbles: true }))
   expect(opened).toEqual([])
 })
@@ -535,4 +535,87 @@ test("regression: a draft stored by R14e is not locked: it renders with its text
   expect(draftField(view.container).value).toBe("typed in R14e")
   await clickOn(buttonNamed(view.container, "Start and send"))
   expect(starts).toEqual(["typed in R14e"])
+})
+
+async function autoComposer(overrides: Partial<SessionStartComposerProps>) {
+  const starts: string[] = []
+  const opened: string[] = []
+  view = await mountView(createElement(SessionStartComposer, homeProps({
+    onStart: async (projectId, content) => {
+      starts.push(`${projectId}:${content}`)
+      return "chat-auto"
+    },
+    onOpen: (projectId, chatId) => opened.push(`${projectId}:${chatId}`),
+    ...overrides,
+  })))
+  return { container: view.container, starts, opened }
+}
+
+test("with Auto, a message Kanna is sure about starts in that project, opens, and leaves the project's own unsent draft alone", async () => {
+  useSessionScopeStore.getState().editDraft("p-beta", "Unsent beta idea")
+  const { container, starts, opened } = await autoComposer({ onRoute: async () => ({ sure: true, projectIds: ["p-beta", "p-alpha"] }) })
+  expect(buttonNamed(container, "Create empty session").disabled).toBe(true)
+  await typeInto(draftField(container), "Fix the beta importer")
+  await pressSubmitKeys(draftField(container))
+  expect(starts).toEqual(["p-beta:Fix the beta importer"])
+  expect(opened).toEqual(["p-beta:chat-auto"])
+  expect(draftField(container).value).toBe("")
+  await chooseProject(container, "p-beta")
+  expect(draftField(container).value).toBe("Unsent beta idea")
+})
+
+test("with Auto, an unsure answer starts nothing until one of the offered projects is clicked", async () => {
+  const { container, starts, opened } = await autoComposer({ onRoute: async () => ({ sure: false, projectIds: ["p-beta", "p-alpha"] }) })
+  await typeInto(draftField(container), "Make it faster")
+  await clickOn(buttonNamed(container, "Start and send"))
+  expect(starts).toEqual([])
+  expect(container.textContent).toContain("Which project is this for?")
+  await clickOn(buttonNamed(container, "/work/alpha/kanna-app"))
+  expect(starts).toEqual(["p-alpha:Make it faster"])
+  expect(opened).toEqual(["p-alpha:chat-auto"])
+})
+
+test("with Auto, editing the message or choosing a project while Kanna is still looking starts nothing", async () => {
+  const interruptions: Array<(container: HTMLElement) => Promise<void>> = [
+    (container) => typeInto(draftField(container), "Another thought"),
+    (container) => chooseProject(container, "p-alpha"),
+  ]
+  for (const interrupt of interruptions) {
+    let answer: () => void = () => {}
+    const looking = new Promise<void>((resolve) => { answer = resolve })
+    const { container, starts } = await autoComposer({
+      onRoute: async () => {
+        await looking
+        return { sure: true, projectIds: ["p-beta"] }
+      },
+    })
+    await typeInto(draftField(container), "First thought")
+    await clickOn(buttonNamed(container, "Start and send"))
+    await interrupt(container)
+    await act(async () => answer())
+    expect(starts).toEqual([])
+    view?.unmount()
+    view = null
+    useSessionScopeStore.getState().reset()
+  }
+})
+
+test("with Auto, a failed project lookup keeps the text and says why", async () => {
+  const { container, starts } = await autoComposer({ onRoute: async () => { throw new Error("socket closed") } })
+  await typeInto(draftField(container), "Keep this text")
+  await clickOn(buttonNamed(container, "Start and send"))
+  expect(starts).toEqual([])
+  expect(draftField(container).value).toBe("Keep this text")
+  expect(alertText(container)).toContain("socket closed")
+})
+
+test("with Auto, a start that lost its connection says which project to check instead of locking the composer silently", async () => {
+  const { container } = await autoComposer({
+    onRoute: async () => ({ sure: true, projectIds: ["p-beta", "p-alpha"] }),
+    onStart: async () => { throw new CommandOutcomeUnknownError("no answer") },
+  })
+  await typeInto(draftField(container), "Fix the beta importer")
+  await clickOn(buttonNamed(container, "Start and send"))
+  const notice = container.querySelector('[role="group"][aria-label="Unconfirmed start"]')
+  expect(notice?.textContent).toContain("kanna-app · beta")
 })

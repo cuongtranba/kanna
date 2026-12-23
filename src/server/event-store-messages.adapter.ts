@@ -233,6 +233,17 @@ export function readTranscriptTail(
   }
 }
 
+const OPENING_BYTES = 64 * 1024
+
+export function readOpeningPrompt(deps: MessageReadDeps, chatId: string): string | null {
+  const transcript = deps.layout.transcriptPath(chatId)
+  if (!deps.storage.existsSync(transcript)) return null
+  const end = Math.min(OPENING_BYTES, deps.storage.sizeSync(transcript))
+  const { entries } = parseJsonlSlice(deps.storage.readSliceSync(transcript, 0, end), 0, true)
+  const opening = entries.find((entry) => entry.kind === "user_prompt")
+  return opening?.kind === "user_prompt" && opening.origin === undefined ? opening.content : null
+}
+
 export function ensureSeenIdsSeeded(deps: MessageReadDeps, chatId: string): void {
   if (!deps.transcriptCache.isSeeded(chatId)) seedSeenMessageIdsFromTail(deps, chatId)
 }

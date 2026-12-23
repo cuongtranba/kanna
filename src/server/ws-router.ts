@@ -62,6 +62,8 @@ import { handleMiscCommand } from "#server/ws-router-misc.ts"
 import type { MiscCommandDeps } from "#server/ws-router-misc.ts"
 import { handleProjectCommand } from "#server/ws-router-project.ts"
 import { handleProjectPathsCommand, handleUploadDeleteCommand } from "#server/ws-router-project-files.ts"
+import { handleProjectRouteCommand } from "#server/ws-router-project-route.ts"
+import type { ProjectRouter } from "#server/project-router.ts"
 import { handlePluginsCommand, type PluginsHostDep } from "#server/ws-router-plugins.ts"
 import { createPluginsHost } from "#server/plugins/plugin-service-host.ts"
 import { listProjectPaths } from "#server/project-paths.ts"
@@ -138,6 +140,7 @@ interface CreateWsRouterArgs {
   sessionShare?: SessionShareService
   packageUpdateManager?: PackageUpdateManager
   genuiDatasets?: GenUIDatasetService
+  projectRouter?: Pick<ProjectRouter, "route">
   webhooks?: WebhookRegistry
   inbox?: InboxRegistry
   mcpSources?: McpSourcesTopic
@@ -184,6 +187,7 @@ export function createWsRouter({
   sessionShare,
   packageUpdateManager,
   genuiDatasets,
+  projectRouter,
   webhooks,
   inbox,
   mcpSources,
@@ -426,6 +430,7 @@ export function createWsRouter({
       ),
       () => handleProjectPathsCommand(store, listProjectPaths, sendToClient, command, id),
       () => handleUploadDeleteCommand(store, deleteProjectUpload, sendToClient, command, id),
+      () => handleProjectRouteCommand(projectRouter, sendToClient, command, id),
       () => handlePluginsCommand(resolvedPlugins, sendToClient, command, id),
       () => handlePushCommand(
         {

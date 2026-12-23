@@ -316,6 +316,7 @@ c3-208:
   - src/server/ws-router-plugins.test.ts
   - src/server/ws-router-project-files.ts
   - src/server/ws-router-project-files.test.ts
+  - src/server/ws-router-project-route.ts
   - src/server/ws-router-coverage.test.ts
 c3-209:
   - src/server/process-utils.adapter.ts
@@ -463,6 +464,10 @@ c3-213:
   - src/server/llm-provider.ts
   - src/server/quick-response.test.ts
   - src/server/quick-response.ts
+  - src/server/project-relevance.ts
+  - src/server/project-router-boot.ts
+  - src/server/project-router.test.ts
+  - src/server/project-router.ts
   - src/server/title-generation.live.test.ts
 c3-214:
   - src/server/claude-session-importer.adapter.ts

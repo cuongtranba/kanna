@@ -9,6 +9,7 @@ import {
   projectDeleteResultSchema,
   projectIdResultSchema,
   projectListPathsResultSchema,
+  projectRouteSchema,
   stackIdResultSchema,
   stackWorktreesResultSchema,
   uploadDeleteResultSchema,
@@ -80,6 +81,13 @@ export const projectCommands = defineCommands(
     summary: "List files and folders of a project for path autocomplete, best matches first; an empty query lists the top level.",
     risk: "read",
     remote: REMOTE_ALLOWED,
+  }),
+  defineCommand("project.route", {
+    params: z.object({ message: z.string().trim().min(1).describe("First message of a session that has no project yet") }),
+    result: projectRouteSchema,
+    summary: "Find the project a message belongs to: the likeliest few, best first, and whether Kanna is sure of the first.",
+    risk: "read",
+    remote: remoteExcluded("Remote clients choose the project themselves from list_projects"),
   }),
   defineCommand("upload.delete", {
     params: z.object({ ...projectIdShape, storedName: z.string() }),

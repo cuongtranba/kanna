@@ -12,6 +12,7 @@ import { shortenHomePath } from "#client/lib/pathUtils.ts"
 import { useOpenInspectorSection } from "#client/app/ChatPage/detail/useOpenInspectorSection.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
+import { WrongProjectButton } from "#client/app/ChatPage/detail/WrongProjectButton.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { CARD_GHOST_ACTION, TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
 import { SessionStatus } from "#client/app/project/SessionStatus.tsx"
@@ -93,6 +94,7 @@ export function SessionDetailHeader() {
               {place}
             </p>
           ) : null}
+          <WrongProjectButton chatId={chatId} />
         </div>
         {inspectorSection !== null ? (
           <Button

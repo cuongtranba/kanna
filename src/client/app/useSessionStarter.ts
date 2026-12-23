@@ -1,19 +1,25 @@
 import { useMemo } from "react"
 import { useNavigate } from "react-router-dom"
+import type { ProjectRoute } from "#shared/commands/results/project.ts"
 import { harnessOf } from "#shared/harness-profile.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
+import { withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import { toSendOptions } from "#client/lib/composerSendOptions.ts"
 import { composerWithHarnessDefaults } from "#client/lib/harnessDefaults.ts"
+import { HOME_PATH } from "#client/lib/paneTree/index.ts"
 import { newSessionComposerId, useChatPreferencesStore, type ComposerState } from "#client/stores/chatPreferencesStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { usePreferencesStore } from "#client/stores/preferences.ts"
+import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 import { makeChatNavigator } from "#client/app/chatNavigator.ts"
 import { adoptNewChat } from "#client/app/chatLifecycle.ts"
 import { useKannaSocketInstance } from "#client/app/KannaSocketProvider.tsx"
 
 export interface SessionStarter {
+  route: (message: string) => Promise<ProjectRoute>
   start: (projectId: string, content: string) => Promise<string>
   open: (projectId: string, chatId: string) => void
+  takeBack: (chatId: string) => Promise<void>
 }
 
 function projectGroupOf(projectId: string) {
@@ -29,6 +35,7 @@ export function useSessionStarter(): SessionStarter {
   const socket = useKannaSocketInstance()
   const navigate = useNavigate()
   return useMemo(() => ({
+    route: (message: string) => socket.command({ type: "project.route", message }),
     start: async (projectId: string, content: string) => {
       const composer = newSessionComposer(projectId)
       if (content.length === 0) {
@@ -57,6 +64,14 @@ export function useSessionStarter(): SessionStarter {
         sourceState: useChatPreferencesStore.getState().getComposerState(chatId),
         project: projectGroupOf(projectId),
       })
+    },
+    takeBack: async (chatId: string) => {
+      await withCommandFeedback(async () => {
+        await socket.command({ type: "chat.cancel", chatId })
+        await socket.command({ type: "chat.archive", chatId })
+      })
+      useSessionScopeStore.getState().takeBackAutoStart(chatId)
+      navigate(HOME_PATH)
     },
   }), [navigate, socket])
 }

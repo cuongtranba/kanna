@@ -12,7 +12,7 @@ function rejectingWrites(base: StoragePort): StoragePort {
 
 describe("session start drafts across reloads", () => {
   function sendDraft(tab: ReturnType<typeof createSessionScopeStore>, owner: string, sendId: string, newestChatAt: number | null = NEWEST_CHAT_AT) {
-    return tab.getState().markSent(owner, { sendId, revision: tab.getState().drafts[owner].revision, newestChatAt })
+    return tab.getState().markSent(owner, { sendId, projectId: owner, revision: tab.getState().drafts[owner].revision, newestChatAt })
   }
 
   test("a draft sent but not yet confirmed comes back after a reload as unconfirmed with its own text, so it is neither lost nor offered as unsent", () => {
@@ -73,8 +73,8 @@ describe("session start drafts across reloads", () => {
     sendDraft(tab, OWNER, "send-1")
     tab.getState().editDraft(OWNER, "second thought")
     tab.getState().settleStart(OWNER, "send-1", { kind: "started", chatId: "chat-1" })
-    expect(tab.getState().drafts[OWNER]).toMatchObject({ text: "second thought", startedChatId: "chat-1" })
-    expect(createSessionScopeStore(storage).getState().drafts[OWNER]).toMatchObject({ text: "second thought", startedChatId: null, unconfirmed: null })
+    expect(tab.getState().drafts[OWNER]).toMatchObject({ text: "second thought", started: { chatId: "chat-1", projectId: OWNER } })
+    expect(createSessionScopeStore(storage).getState().drafts[OWNER]).toMatchObject({ text: "second thought", started: null, unconfirmed: null })
   })
 
   test("regression: discarding the unconfirmed copy after a reload keeps text B typed after the send", () => {
@@ -214,9 +214,9 @@ describe("drafts stored by earlier Kanna builds (session-scopes version 1)", () 
     const storage = storedBy({ [OWNER]: R14E_DRAFT })
     createSessionScopeStore(storage)
     const tab = createSessionScopeStore(storage)
-    expect(tab.getState().drafts[OWNER]).toEqual({ text: "typed in R14e", revision: 4, error: null, startedChatId: null, pending: null, unconfirmed: null })
+    expect(tab.getState().drafts[OWNER]).toEqual({ text: "typed in R14e", revision: 4, error: null, started: null, pending: null, unconfirmed: null, offeredProjectIds: [] })
     expect(tab.getState().views.home?.projectId).toBe(OWNER)
-    expect(tab.getState().markSent(OWNER, { sendId: "send-new", revision: 4, newestChatAt: NEWEST_CHAT_AT })).toBe(true)
+    expect(tab.getState().markSent(OWNER, { sendId: "send-new", projectId: OWNER, revision: 4, newestChatAt: NEWEST_CHAT_AT })).toBe(true)
   })
 
   test("regression: an R14f unconfirmed send the user never edited keeps its text as A, with one send identity that survives two reloads", () => {
@@ -254,10 +254,10 @@ describe("drafts stored by earlier Kanna builds (session-scopes version 1)", () 
     const storage = storedBy({ [OWNER]: R14F_SENT_UNTOUCHED })
     const tab = createSessionScopeStore(storage)
     const sendId = tab.getState().drafts[OWNER].unconfirmed?.sendId ?? ""
-    expect(tab.getState().markSent(OWNER, { sendId: "send-early", revision: 6, newestChatAt: NEWEST_CHAT_AT })).toBe(false)
+    expect(tab.getState().markSent(OWNER, { sendId: "send-early", projectId: OWNER, revision: 6, newestChatAt: NEWEST_CHAT_AT })).toBe(false)
     tab.getState().resolveUnconfirmed(OWNER, sendId, "keep")
     tab.getState().editDraft(OWNER, "B, sent on purpose")
-    expect(tab.getState().markSent(OWNER, { sendId: "send-b", revision: 7, newestChatAt: NEWEST_CHAT_AT })).toBe(true)
+    expect(tab.getState().markSent(OWNER, { sendId: "send-b", projectId: OWNER, revision: 7, newestChatAt: NEWEST_CHAT_AT })).toBe(true)
     tab.getState().resolveUnconfirmed(OWNER, sendId, "discard")
     expect(tab.getState().drafts[OWNER]).toMatchObject({ text: "B, sent on purpose", pending: { sendId: "send-b", text: "B, sent on purpose" } })
   })

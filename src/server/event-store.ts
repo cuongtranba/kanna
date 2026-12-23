@@ -544,6 +544,8 @@ export class EventStore implements PushEventStore {
 
   getMessages(chatId: string) { return MessageRead.getMessages(this.msgReadDeps, chatId) }
 
+  readOpeningPrompt(chatId: string) { return MessageRead.readOpeningPrompt(this.msgReadDeps, chatId) }
+
   getLastUserMessageId(chatId: string): string | null {
     const cached = this.lastUserMessageIdByChatId.get(chatId)
     if (cached !== undefined) return cached

@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import type { ProjectRoute } from "#shared/commands/results/project.ts"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { Download } from "lucide-react"
 import { Button } from "#client/components/ui/button.tsx"
@@ -26,6 +27,7 @@ export interface HomeViewProps {
   mutedChatIds?: ReadonlySet<string>
   focusStart?: boolean
   onOpenChat: (chatId: string) => void
+  onRoute?: (message: string) => Promise<ProjectRoute>
   onStart: (projectId: string, content: string) => Promise<string>
   onOpenStarted: (projectId: string, chatId: string) => void
   onOpenProjects: () => void
@@ -60,6 +62,7 @@ export function HomeView({
   mutedChatIds,
   focusStart = false,
   onOpenChat,
+  onRoute,
   onStart,
   onOpenStarted,
   onOpenProjects,
@@ -92,7 +95,7 @@ export function HomeView({
           </div>
         </section>
       ) : (
-        <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={focusStart} onStart={onStart} onOpen={onOpenStarted} onAddProject={onCreateProject} offline={offline} />
+        <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={focusStart} onRoute={onRoute} onStart={onStart} onOpen={onOpenStarted} onAddProject={onCreateProject} offline={offline} />
       )}
 
       <SessionList scope={HOME_SCOPE} title="Sessions" sessions={sessions} nowMs={nowMs} mutedChatIds={mutedChatIds} onOpenChat={onOpenChat} />
@@ -127,6 +130,7 @@ export function HomePage() {
       onOpenChat={(chatId) => {
         navigate(chatPath(chatId))
       }}
+      onRoute={starter.route}
       onStart={starter.start}
       onOpenStarted={starter.open}
       onOpenProjects={() => {
