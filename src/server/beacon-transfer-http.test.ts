@@ -4,7 +4,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import type { BeaconTransferTickets, TransferTicketSpec } from "#server/beacon-transfer-tickets.ts"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 
 const CHUNK = 4096
 
@@ -22,7 +22,7 @@ function transferTickets(): BeaconTransferTickets {
 beforeAll(async () => {
   dataDir = await mkdtemp(path.join(tmpdir(), "kanna-transfer-data-"))
   workDir = await mkdtemp(path.join(tmpdir(), "kanna-transfer-work-"))
-  const server = await startKannaServer({
+  const server = await startOfflineServer({
     dataDir,
     port: 0,
     password: "secret",

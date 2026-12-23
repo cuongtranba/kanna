@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { persistProjectUpload } from "#server/uploads.ts"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 
 const tempDirs: string[] = []
 
@@ -21,7 +21,7 @@ async function startPasswordServer(options: {
   const dataDir = options.dataDir ?? await mkdtemp(path.join(tmpdir(), "kanna-auth-data-"))
   tempDirs.push(projectDir)
   if (!options.dataDir) tempDirs.push(dataDir)
-  const server = await startKannaServer({
+  const server = await startOfflineServer({
     dataDir,
     port: options.port ?? 4320,
     strictPort: false,
@@ -52,7 +52,7 @@ describe("password auth", () => {
     const projectDir = await mkdtemp(path.join(tmpdir(), "kanna-auth-test-"))
     const dataDir = await mkdtemp(path.join(tmpdir(), "kanna-auth-data-"))
     tempDirs.push(projectDir, dataDir)
-    const server = await startKannaServer({
+    const server = await startOfflineServer({
       dataDir,
       distDir,
       port: 4320,

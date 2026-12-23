@@ -196,6 +196,7 @@ c3-202:
   - src/server/app-settings-boolean.ts
   - src/server/app-settings-claude-session.ts
   - src/server/server.ts
+  - src/server/test-helpers/offline-server.ts
   - src/server/scheduled-work-rehydrate.ts
   - src/server/router-housekeeping.ts
   - src/server/http-dispatcher.ts
@@ -423,6 +424,7 @@ c3-210:
   - src/server/serial-lane.ts
   - src/server/serial-lane.test.ts
   - src/server/test-helpers/failing-claude-session.ts
+  - src/server/test-helpers/offline-coordinator.ts
   - src/server/test-helpers/parking-claude-session.ts
   - src/server/chat-tool-events.test.ts
   - src/server/test-helpers/sdk-tool.ts

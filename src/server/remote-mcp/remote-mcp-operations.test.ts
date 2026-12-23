@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
 import { isJsonArray, isJsonObject, safeJsonParse, type JsonObject } from "#shared/json.ts"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 import { failingClaudeSession } from "#server/test-helpers/failing-claude-session.ts"
 import { finishingClaudeSession } from "#server/test-helpers/finishing-claude-session.ts"
 import { hangingClaudeSession } from "#server/test-helpers/hanging-claude-session.ts"
@@ -14,7 +14,7 @@ const PASSWORD = "secret"
 const TEST_TIMEOUT_MS = 30_000
 const WAIT_SECONDS = 20
 
-type StartSession = NonNullable<Parameters<typeof startKannaServer>[0]>["agentOverrides"]
+type StartSession = NonNullable<Parameters<typeof startOfflineServer>[0]>["agentOverrides"]
 
 interface Harness {
   chatId: string
@@ -30,7 +30,7 @@ afterEach(async () => {
 async function start(agentOverrides: StartSession): Promise<Harness> {
   const dataDir = await mkdtemp(path.join(tmpdir(), "kanna-operations-data-"))
   const projectDir = await mkdtemp(path.join(tmpdir(), "kanna-operations-project-"))
-  const server = await startKannaServer({ dataDir, port: 0, strictPort: false, password: PASSWORD, trustProxy: false, discoverProjects: () => [], agentOverrides })
+  const server = await startOfflineServer({ dataDir, port: 0, strictPort: false, password: PASSWORD, trustProxy: false, discoverProjects: () => [], agentOverrides })
   const client = new Client({ name: "operations-test", version: "1.0.0" }, { versionNegotiation: { mode: "auto" } })
   await client.connect(
     new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${server.port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${PASSWORD}` } } }),

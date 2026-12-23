@@ -14,7 +14,7 @@ import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
 import { createBeaconRegistry, type BeaconRegistry, type BeaconSocket } from "#server/beacon-registry.ts"
 import { createBeaconTransferTickets, type BeaconTransferTickets } from "#server/beacon-transfer-tickets.ts"
 import { buildBeaconToolList } from "#server/kanna-mcp-beacon.ts"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 import { createTestEventStore } from "#server/storage/test-helpers.ts"
 import { invokeTool, sdkToolFactory, toolText } from "#server/test-helpers/sdk-tool.ts"
 import { createToolCallbackService, type ToolCallbackService } from "#server/tool-callback.ts"
@@ -47,7 +47,7 @@ beforeAll(async () => {
   dataDir = await mkdtemp(path.join(tmpdir(), "kanna-pull-data-"))
   projectDir = await mkdtemp(path.join(tmpdir(), "kanna-pull-project-"))
   remoteDir = await mkdtemp(path.join(tmpdir(), "kanna-pull-remote-"))
-  const server = await startKannaServer({
+  const server = await startOfflineServer({
     dataDir: path.join(dataDir, "server"),
     port: 0,
     password: "secret",

@@ -42,6 +42,7 @@ async function makeDeps(tmpDir: string): Promise<SettingsCommandDeps & { sent: u
       validate: async () => ({ ok: false, error: { type: "config_error" as const, message: "stub" } }),
     },
     listOpenRouterModels: undefined,
+    skillLockPath: path.join(tmpDir, "no-skill-lock.json"),
     send: (envelope) => { sent.push(envelope) },
     sent,
   }

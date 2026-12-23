@@ -5,21 +5,21 @@ import path from "node:path"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js"
 import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 import { parkingClaudeSession, PARKED_QUESTION_ID, PARKED_QUESTIONS } from "#server/test-helpers/parking-claude-session.ts"
 
 const PASSWORD = "secret"
 
 let dataDir = ""
 let projectDir = ""
-let server: Awaited<ReturnType<typeof startKannaServer>>
+let server: Awaited<ReturnType<typeof startOfflineServer>>
 let client: Client
 const session = parkingClaudeSession()
 
 beforeAll(async () => {
   dataDir = await mkdtemp(path.join(tmpdir(), "kanna-remote-pending-data-"))
   projectDir = await mkdtemp(path.join(tmpdir(), "kanna-remote-pending-project-"))
-  server = await startKannaServer({
+  server = await startOfflineServer({
     dataDir,
     port: 0,
     strictPort: false,

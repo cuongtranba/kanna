@@ -1,6 +1,6 @@
 import path from "node:path"
 import { stat } from "node:fs/promises"
-import { spawnCapture } from "#server/process-utils.adapter.ts"
+import { spawnCapture, type CapturedRun } from "#server/process-utils.adapter.ts"
 import { readTextFileOrThrow } from "#server/diff-store-io.adapter.ts"
 import type { InstalledPackage, PackageInventorySnapshot, PackageKind } from "#shared/packages/types.ts"
 import { parseSkillLock } from "#shared/packages/parse-skill-lock.ts"
@@ -10,6 +10,14 @@ import { getGlobalSkillLockPath } from "#server/skills-cli.ts"
 import { errorMessage } from "#shared/errors.ts"
 import { currentHomeDir } from "#server/home-dir.adapter.ts"
 import { isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
+
+const PLUGIN_LIST_DEADLINE_MS = 30_000
+
+export interface PackageInventoryHost {
+  env: NodeJS.ProcessEnv
+  run: typeof spawnCapture
+  pluginListDeadlineMs: number
+}
 
 interface SourceResult {
   packages: InstalledPackage[]
@@ -30,8 +38,7 @@ async function pathExists(p: string): Promise<boolean> {
   }
 }
 
-async function buildAgentPresenceMap(skillNames: string[]): Promise<Map<string, string[]>> {
-  const home = currentHomeDir()
+async function buildAgentPresenceMap(skillNames: string[], home: string): Promise<Map<string, string[]>> {
   const presenceMap = new Map<string, string[]>()
 
   for (const name of skillNames) {
@@ -48,8 +55,8 @@ async function buildAgentPresenceMap(skillNames: string[]): Promise<Map<string, 
   return presenceMap
 }
 
-async function readSkillPackages(): Promise<SourceResult> {
-  const lockPath = getGlobalSkillLockPath()
+async function readSkillPackages({ env }: PackageInventoryHost): Promise<SourceResult> {
+  const lockPath = getGlobalSkillLockPath(env)
   let raw: JsonValue
   try {
     const parsed = safeJsonParse(await readTextFileOrThrow(lockPath))
@@ -60,7 +67,7 @@ async function readSkillPackages(): Promise<SourceResult> {
   }
 
   const skillNames = extractSkillNamesFromLock(raw)
-  const presenceMap = await buildAgentPresenceMap(skillNames)
+  const presenceMap = await buildAgentPresenceMap(skillNames, currentHomeDir(env))
 
   return parseSkillLock(raw, presenceMap)
 }
@@ -72,10 +79,17 @@ function extractSkillNamesFromLock(raw: JsonValue): string[] {
   return Object.keys(skills)
 }
 
-async function readClaudePluginPackages(): Promise<SourceResult> {
-  const cwd = currentHomeDir()
+function runPluginList(cli: "claude" | "codex", { env, run, pluginListDeadlineMs }: PackageInventoryHost): Promise<CapturedRun> {
+  return run([cli, "plugin", "list", "--json"], {
+    cwd: currentHomeDir(env),
+    env,
+    signal: AbortSignal.timeout(pluginListDeadlineMs),
+  })
+}
+
+async function readClaudePluginPackages(host: PackageInventoryHost): Promise<SourceResult> {
   try {
-    const { stdout, exitCode } = await spawnCapture(["claude", "plugin", "list", "--json"], { cwd, env: process.env })
+    const { stdout, exitCode } = await runPluginList("claude", host)
     if (exitCode === 0) {
       const raw = safeJsonParse(stdout)
       if (raw !== null) return parseClaudePluginList(raw)
@@ -83,7 +97,7 @@ async function readClaudePluginPackages(): Promise<SourceResult> {
   } catch {
   }
 
-  const fallbackPath = path.join(currentHomeDir(), ".claude", "plugins", "installed_plugins.json")
+  const fallbackPath = path.join(currentHomeDir(host.env), ".claude", "plugins", "installed_plugins.json")
   try {
     const raw = safeJsonParse(await readTextFileOrThrow(fallbackPath))
     if (raw === null) return { packages: [], error: null }
@@ -93,10 +107,9 @@ async function readClaudePluginPackages(): Promise<SourceResult> {
   }
 }
 
-async function readCodexPluginPackages(): Promise<SourceResult> {
-  const cwd = currentHomeDir()
+async function readCodexPluginPackages(host: PackageInventoryHost): Promise<SourceResult> {
   try {
-    const { stdout, exitCode } = await spawnCapture(["codex", "plugin", "list", "--json"], { cwd, env: process.env })
+    const { stdout, exitCode } = await runPluginList("codex", host)
     if (exitCode === 0) {
       const raw = safeJsonParse(stdout)
       if (raw !== null) return parseCodexPluginList(raw)
@@ -107,19 +120,25 @@ async function readCodexPluginPackages(): Promise<SourceResult> {
   }
 }
 
-export async function readPackageInventory(): Promise<PackageInventorySnapshot> {
+export async function readPackageInventory(overrides: Partial<PackageInventoryHost> = {}): Promise<PackageInventorySnapshot> {
+  const host: PackageInventoryHost = {
+    env: process.env,
+    run: spawnCapture,
+    pluginListDeadlineMs: PLUGIN_LIST_DEADLINE_MS,
+    ...overrides,
+  }
   const errors: Array<{ kind: PackageKind; message: string }> = []
 
   const [skillResult, claudeResult, codexResult] = await Promise.all([
-    readSkillPackages().catch((e: Error): SourceResult => {
+    readSkillPackages(host).catch((e: Error): SourceResult => {
       errors.push({ kind: "skill", message: errorMessage(e) })
       return { packages: [], error: null }
     }),
-    readClaudePluginPackages().catch((e: Error): SourceResult => {
+    readClaudePluginPackages(host).catch((e: Error): SourceResult => {
       errors.push({ kind: "claude-plugin", message: errorMessage(e) })
       return { packages: [], error: null }
     }),
-    readCodexPluginPackages().catch((e: Error): SourceResult => {
+    readCodexPluginPackages(host).catch((e: Error): SourceResult => {
       errors.push({ kind: "codex-plugin", message: errorMessage(e) })
       return { packages: [], error: null }
     }),

@@ -13,6 +13,7 @@ import { createBoardStore } from "#server/board-store.adapter.ts"
 import { DiffStore } from "#server/diff-store.ts"
 import { KeybindingsManager } from "#server/keybindings.ts"
 import { readLlmProviderSnapshot, writeLlmProviderSnapshot } from "#server/llm-provider.ts"
+import { readPackageInventory } from "#server/package-inventory-io.adapter.ts"
 import { createTestEventStore } from "#server/storage/test-helpers.ts"
 import { makeTempRepo, type TempRepo } from "#server/test-helpers/worktree-repo.ts"
 import { createWebhookHarness } from "#server/test-helpers/webhook-harness.ts"
@@ -65,6 +66,13 @@ function createRouterOver(store: RouterArgs["store"], overrides: Partial<RouterA
   })
 }
 
+async function listOnePluginPerCli([cli]: string[]) {
+  const stdout = cli === "claude"
+    ? JSON.stringify([{ id: "reviewer@market", scope: "user", version: "1.0.0" }])
+    : JSON.stringify({ installed: [{ id: "linter", version: "2.0.0" }] })
+  return { stdout, stderr: "", exitCode: 0 }
+}
+
 async function createRouterOverRepo() {
   const repo = makeTempRepo()
   repos.push(repo)
@@ -72,7 +80,11 @@ async function createRouterOverRepo() {
   await store.initialize()
   const project = await store.openProject(repo.dir)
   const chat = await store.createChat(project.id)
-  const router = createRouterOver(store, { diffStore: new DiffStore() })
+  const router = createRouterOver(store, {
+    diffStore: new DiffStore(),
+    skillLockPath: join(repo.dir, "no-skill-lock.json"),
+    readPackageInventory: () => readPackageInventory({ env: { HOME: join(repo.dir, "no-home") }, run: listOnePluginPerCli }),
+  })
   return { repo, router, store, chatId: chat.id, projectId: project.id }
 }
 

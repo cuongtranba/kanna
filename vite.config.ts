@@ -70,6 +70,7 @@ export default defineConfig(({ mode }) => ({
     include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "wiki/scripts/**/*.test.ts"],
     exclude: [...defaultExclude, "**/*.vrt.test.{ts,tsx}"],
     setupFiles: ["./scripts/test-setup.ts"],
+    env: { KANNA_OTEL: "disabled" },
     testTimeout: 30000,
     hookTimeout: 30000,
     server: { deps: { external: [/^blob:/] } },

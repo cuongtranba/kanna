@@ -35,7 +35,8 @@ import {
   uninstallSkill,
   listInstalledSkills,
 } from "#server/ws-router-skills.ts"
-import { readPackageInventory } from "#server/package-inventory-io.adapter.ts"
+import { readPackageInventory as readHostPackageInventory } from "#server/package-inventory-io.adapter.ts"
+import type { PackageInventorySnapshot } from "#shared/packages/types.ts"
 import type { PackageUpdateManager } from "#server/package-update-manager.ts"
 import type { ResolvedAppSettings } from "#server/ws-router-defaults.ts"
 
@@ -58,6 +59,8 @@ export interface SettingsCommandDeps {
   beaconRegistry?: Pick<BeaconRegistry, "requestUpdate">
   authEnabled?: boolean
   mcpOAuthCallback?: Pick<McpOAuthCallbackCatcher, "arm">
+  readPackageInventory?: () => Promise<PackageInventorySnapshot>
+  skillLockPath?: string
   send: (envelope: ServerEnvelope) => void
 }
 
@@ -154,7 +157,7 @@ export async function handleSettingsCommand(
   command: ClientCommand,
   id: string,
 ): Promise<boolean> {
-  const { keybindings, resolvedAppSettings, resolvedAnalytics, resolvedLlmProvider, listOpenRouterModels, listCodexModels, packageUpdateManager, beaconRegistry, authEnabled, mcpOAuthCallback, send } = deps
+  const { keybindings, resolvedAppSettings, resolvedAnalytics, resolvedLlmProvider, listOpenRouterModels, listCodexModels, packageUpdateManager, beaconRegistry, authEnabled, mcpOAuthCallback, readPackageInventory = readHostPackageInventory, skillLockPath, send } = deps
 
   switch (command.type) {
     case "settings.readKeybindings": {
@@ -365,7 +368,7 @@ export async function handleSettingsCommand(
       return true
     }
     case "skills.listInstalled": {
-      const result = await listInstalledSkills()
+      const result = await listInstalledSkills(skillLockPath)
       send(ackResult(id, command, result))
       return true
     }

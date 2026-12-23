@@ -5,7 +5,7 @@ import path from "node:path"
 import { Client as ModernClient, StreamableHTTPClientTransport as ModernTransport } from "@modelcontextprotocol/client"
 import { isJsonArray, isJsonObject, safeJsonParse, type JsonObject } from "#shared/json.ts"
 import { namedBusSubject } from "#shared/service-bus/subjects.ts"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 import { finishingClaudeSession } from "#server/test-helpers/finishing-claude-session.ts"
 import { parkingClaudeSession } from "#server/test-helpers/parking-claude-session.ts"
 import { chatResourceUri, EVENTS_RESOURCE_URI } from "#server/remote-mcp/remote-mcp-resources.ts"
@@ -14,7 +14,7 @@ const PASSWORD = "secret"
 const POLL_DEADLINE_MS = 8000
 const TEST_TIMEOUT_MS = 30_000
 
-type StartSession = NonNullable<Parameters<typeof startKannaServer>[0]>["agentOverrides"]
+type StartSession = NonNullable<Parameters<typeof startOfflineServer>[0]>["agentOverrides"]
 
 interface Harness {
   client: ModernClient
@@ -61,7 +61,7 @@ function pageOf(text: string): { cursor: string; reset: boolean; dropped: number
 async function start(agentOverrides: StartSession): Promise<Harness> {
   const dataDir = await mkdtemp(path.join(tmpdir(), "kanna-event-feed-data-"))
   const projectDir = await mkdtemp(path.join(tmpdir(), "kanna-event-feed-project-"))
-  const server = await startKannaServer({ dataDir, port: 0, strictPort: false, password: PASSWORD, trustProxy: false, discoverProjects: () => [], agentOverrides })
+  const server = await startOfflineServer({ dataDir, port: 0, strictPort: false, password: PASSWORD, trustProxy: false, discoverProjects: () => [], agentOverrides })
   const client = new ModernClient({ name: "event-feed-test", version: "1.0.0" }, { versionNegotiation: { mode: "auto" } })
   await client.connect(
     new ModernTransport(new URL(`http://127.0.0.1:${server.port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${PASSWORD}` } } }),

@@ -2,6 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import type { PluginSurfaceComponent, PluginSurfaceProps } from "#client/plugins/contributionRegistry.ts"
 import { PLUGIN_LOG_DEFAULT_TAIL, tailLogEntries } from "#shared/plugins/log-ring.ts"
 import type { PluginService } from "#server/plugins/plugin-service.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 import { basename, join } from "node:path"
 
 const FIXTURES = join(import.meta.dirname, "__fixtures__", "plugins")
@@ -30,6 +31,26 @@ async function buildFailureFor(indexSource: string): Promise<string> {
   }
 }
 
+
+async function withRunningHello(run: (service: PluginService) => Promise<void>): Promise<void> {
+  const { mkdtemp, rm } = await import("node:fs/promises")
+  const { tmpdir } = await import("node:os")
+  const { createPluginService } = await import("#server/plugins/plugin-service.ts")
+  const homeDir = await mkdtemp(join(tmpdir(), "kanna-plugin-hello-"))
+  try {
+    const service = createPluginService({ homeDir })
+    await service.install({ sourceDir: HELLO })
+    await service.setEnabled("hello", true)
+    await service.start("hello")
+    try {
+      await run(service)
+    } finally {
+      await service.stop("hello")
+    }
+  } finally {
+    await rm(homeDir, { recursive: true, force: true })
+  }
+}
 
 async function withDepsOutsideThePackage(run: (sourceDir: string) => Promise<void>): Promise<void> {
   const { cp, mkdtemp, rm } = await import("node:fs/promises")
@@ -156,32 +177,22 @@ describe("P2 — server runtime, RPC, logs", () => {
   })
 
   test("a real subprocess answers a typed RPC and its stdout is captured", async () => {
-    const { createPluginService } = await import("#server/plugins/plugin-service.ts")
-    const service = createPluginService()
-    await service.install({ sourceDir: HELLO })
-    await service.setEnabled("hello", true)
-    await service.start("hello")
-    try {
+    await withRunningHello(async (service) => {
       expect(service.status("hello")?.state).toBe("running")
       const reply = await service.call("hello", "greeting.create", { name: "Ada" })
       expect(reply).toEqual({ ok: true, output: { message: "Hello, Ada" } })
-    } finally {
-      await service.stop("hello")
-    }
+
+      const printed = () => service.logs("hello").filter((entry) => entry.stream === "out").map((entry) => entry.text)
+      await waitFor(() => printed().length > 0, 5_000, "the plugin's stdout line")
+      expect(printed()).toEqual(["greeting Ada"])
+    })
   }, 120_000)
 
   test("params the input schema rejects fail the call before the handler runs", async () => {
-    const { createPluginService } = await import("#server/plugins/plugin-service.ts")
-    const service = createPluginService()
-    await service.install({ sourceDir: HELLO })
-    await service.setEnabled("hello", true)
-    await service.start("hello")
-    try {
+    await withRunningHello(async (service) => {
       const reply = await service.call("hello", "greeting.create", { name: 42 })
       expect(reply).toEqual({ ok: false, error: expect.stringContaining("input schema rejected") })
-    } finally {
-      await service.stop("hello")
-    }
+    })
   }, 120_000)
 })
 

@@ -11,11 +11,12 @@ export interface ObservabilityCommandDeps {
   subagentTranscriptRegistry: Pick<SubagentTranscriptRegistry, "has" | "register" | "getAgentTranscript"> | undefined
   store: Pick<EventStore, "getChat" | "getProject" | "getSubagentRunEntriesPage">
   send: (envelope: ServerEnvelope) => void
+  homeDir?: string
 }
 
 function ensureSubagentDirRegistered(
   registry: Pick<SubagentTranscriptRegistry, "has" | "register">,
-  store: Pick<EventStore, "getChat" | "getProject">,
+  { store, homeDir }: ObservabilityCommandDeps,
   chatId: string,
 ): void {
   if (registry.has(chatId)) return
@@ -24,7 +25,7 @@ function ensureSubagentDirRegistered(
   if (!chat || !token) return
   const project = store.getProject(chat.projectId)
   if (!project) return
-  registry.register(chatId, deriveImportedSubagentsDir({ cwd: project.localPath, claudeSessionToken: token }))
+  registry.register(chatId, deriveImportedSubagentsDir({ cwd: project.localPath, claudeSessionToken: token, homeDir }))
 }
 
 
@@ -47,7 +48,7 @@ export async function handleObservabilityCommand(
       return true
     }
     case "subagents.getRun": {
-      if (subagentTranscriptRegistry) ensureSubagentDirRegistered(subagentTranscriptRegistry, store, command.chatId)
+      if (subagentTranscriptRegistry) ensureSubagentDirRegistered(subagentTranscriptRegistry, deps, command.chatId)
       const entries = subagentTranscriptRegistry?.getAgentTranscript(command.chatId, command.agentId) ?? []
       send(ackResult(id, command, entries))
       return true

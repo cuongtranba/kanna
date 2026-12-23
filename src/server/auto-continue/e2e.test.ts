@@ -2,7 +2,8 @@ import { describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import type { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import { EventStore } from "#server/event-store.ts"
 import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
@@ -84,7 +85,7 @@ describe("auto-continue end-to-end", () => {
 
       const events = new AsyncEventQueue<never>()
 
-      coordinator = new AgentCoordinator({
+      coordinator = createOfflineCoordinator({
         store,
         onStateChange: () => {},
         claudeLimitDetector: new ClaudeLimitDetector(),
