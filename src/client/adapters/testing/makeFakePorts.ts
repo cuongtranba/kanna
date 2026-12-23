@@ -668,30 +668,3 @@ export function makeFakeWebSocketPort(): FakeWebSocketPort {
     },
   }
 }
-
-
-export interface AllFakePorts {
-  http: FakeHttpPort
-  localStorage: FakeStoragePort
-  sessionStorage: FakeStoragePort
-  timer: FakeTimerPort
-  dom: FakeDomPort
-  notification: FakeNotificationPort
-  sound: FakeSoundPort
-  clipboard: FakeClipboardPort
-  webSocket: FakeWebSocketPort
-}
-
-export function makeAllFakePorts(): AllFakePorts {
-  return {
-    http: makeFakeHttpPort(),
-    localStorage: makeFakeStoragePort(),
-    sessionStorage: makeFakeStoragePort(),
-    timer: makeFakeTimerPort(),
-    dom: makeFakeDomPort(),
-    notification: makeFakeNotificationPort(),
-    sound: makeFakeSoundPort(),
-    clipboard: makeFakeClipboardPort(),
-    webSocket: makeFakeWebSocketPort(),
-  }
-}

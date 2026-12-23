@@ -45,10 +45,3 @@ function collapseAdjacentText(segments: ThinkingSegment[]): ThinkingSegment[] {
   }
   return out
 }
-
-export function stripThinking(text: string): string {
-  return parseThinkingSegments(text)
-    .filter((s) => s.kind === "text")
-    .map((s) => s.content)
-    .join("")
-}
