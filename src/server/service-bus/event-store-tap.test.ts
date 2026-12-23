@@ -63,18 +63,21 @@ describe("event store tap", () => {
     expect(transcript[0]?.projectId).toBe(project.id)
   })
 
-  test("replaying the logs into a fresh store publishes nothing", async () => {
+  test("a tap attached before the store replays its logs hears only what happens after the replay", async () => {
     const first = new EventStore(dataDir)
     await first.initialize()
     const project = await first.openProject("/tmp/bus-tap-project")
     await first.createChat(project.id)
 
     const replayed = new EventStore(dataDir)
-    await replayed.initialize()
     const published = attachTap(replayed)
+    await replayed.initialize()
 
-    expect(published).toEqual([])
     expect(replayed.state.chatsById.size).toBe(1)
+    expect(published).toEqual([])
+
+    const added = await replayed.createChat(project.id)
+    expect(published.map((envelope) => [envelope.subject, envelope.chatId])).toEqual([["kanna.chat.created", added.id]])
   })
 
   test("events with no subject, such as a read-state change, publish nothing", async () => {
