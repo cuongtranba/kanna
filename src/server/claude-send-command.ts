@@ -94,6 +94,8 @@ interface SendCommandAnalytics {
 
 
 export interface SendCommandDeps {
+  proactiveCompactEnabled: boolean
+
   store: SendCommandStore
 
   activeTurns: ActiveTurnsMap
@@ -231,19 +233,13 @@ export function resolveTurnProviderSettings(
   )
 }
 
-export function isProactiveCompactEnabled(
-  env: NodeJS.ProcessEnv = process.env,
-): boolean {
-  return env.KANNA_PROACTIVE_COMPACT === "enabled"
-}
-
 export function shouldInjectProactiveCompact(
   deps: SendCommandDeps,
   chatId: string,
   content: string,
 ): boolean {
   if (content.trimStart().startsWith("/")) return false
-  if (!isProactiveCompactEnabled()) return false
+  if (!deps.proactiveCompactEnabled) return false
   const failures = deps.store.getChat(chatId)?.compactFailureCount ?? 0
   if (failures >= MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES) return false
   return shouldProactivelyCompact(deps.store.getLatestContextWindowUsage(chatId))

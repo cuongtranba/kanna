@@ -27,6 +27,12 @@ describe("resolveAgentRuntimeConfig", () => {
     expect(config.mermaidGuardEnabled).toBe(false)
   })
 
+  test("Kanna's own /compact injection is off by default, since the Claude Code CLI owns compaction, and only the literal value enabled turns it on", () => {
+    expect(DEFAULT_AGENT_RUNTIME_CONFIG.proactiveCompactEnabled).toBe(false)
+    expect(resolveAgentRuntimeConfig({ KANNA_PROACTIVE_COMPACT: "disabled" }).proactiveCompactEnabled).toBe(false)
+    expect(resolveAgentRuntimeConfig({ KANNA_PROACTIVE_COMPACT: "enabled" }).proactiveCompactEnabled).toBe(true)
+  })
+
   test("integer variables override defaults and invalid values fall back", () => {
     const config = resolveAgentRuntimeConfig({
       KANNA_CLAUDE_SESSION_IDLE_MS: "1234",

@@ -228,6 +228,7 @@ export class AgentCoordinator {
   }
   readonly autoResumeByChat = new Map<string, boolean>()
   readonly endpointFirstEntryTimeoutMs: number
+  private readonly proactiveCompactEnabled: boolean
   readonly tokenRotationDedupe = new Map<string, TokenRotationDedupeEntry>()
   readonly tunnelGateway: TunnelGateway | null
   readonly oauthPool: OAuthTokenPool | null
@@ -311,6 +312,7 @@ export class AgentCoordinator {
     })
     this.getAutoResumePreference = args.getAutoResumePreference ?? (() => false)
     this.endpointFirstEntryTimeoutMs = config.endpointFirstEntryTimeoutMs
+    this.proactiveCompactEnabled = config.proactiveCompactEnabled
     this.getSubagents = args.getSubagents ?? (() => [])
     this.getAppSettingsSnapshot = args.getAppSettingsSnapshot ?? (() => ({}))
     this.readLlmProvider = args.readLlmProvider ?? readLlmProviderSnapshot
@@ -622,6 +624,7 @@ export class AgentCoordinator {
 
   private sendCommandDeps(): SendCommandDeps {
     return {
+      proactiveCompactEnabled: this.proactiveCompactEnabled,
       store: this.store,
       activeTurns: this.activeTurns,
       startingTurns: this.startingTurns,

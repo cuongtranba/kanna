@@ -663,9 +663,10 @@ place of `ProcessingMessage`. ADR `adr-20261008-live-block-streaming`.
 ## Compaction is the Claude Code CLI's job (KANNA_PROACTIVE_COMPACT)
 
 **Kanna's own proactive `/compact` injection is OFF by default, deliberately.**
-`isProactiveCompactEnabled` (`claude-send-command.ts`) gates
-`shouldInjectProactiveCompact` on `KANNA_PROACTIVE_COMPACT=enabled`; anything
-else stands aside and lets the CLI compact.
+`resolveAgentRuntimeConfig` (`agent-runtime-config.ts`) reads
+`KANNA_PROACTIVE_COMPACT=enabled` once at boot into `proactiveCompactEnabled`,
+which gates `shouldInjectProactiveCompact`; anything else stands aside and lets
+the CLI compact.
 
 **The feature was built on a premise that has expired.** #116 introduced it
 because "the SDK `query()` driver spawns a fresh claude subprocess per turn and

@@ -137,7 +137,9 @@ describe("AgentCoordinator OpenRouter first-entry watchdog", () => {
             closed: Promise.resolve(),
             setModel: async () => {},
             setPermissionMode: async () => {},
-            sendPrompt: async () => {},
+            sendPrompt: async () => {
+              events.push({ type: "session_token", sessionToken: "sess-silent" })
+            },
           }
         },
       } as never)
