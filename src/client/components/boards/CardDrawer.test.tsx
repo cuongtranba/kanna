@@ -209,8 +209,17 @@ describe("CardDrawer issue identity", () => {
   })
 
   test("a card from nowhere renders no identity row", async () => {
-    const detail: CardDetailView = { ...detailWith({ kind: "idle" }), externalRef: null }
+    const idle = detailWith({ kind: "idle" })
+    const detail: CardDetailView = {
+      ...idle,
+      externalRef: null,
+      card: {
+        ...idle.card,
+        content: { externalUrl: { kind: "url", value: "https://github.com/cuongtranba/kanna/issues/412" } },
+      },
+    }
     const harness = await mount(detail, () => Promise.resolve(RESULT))
+    expect(harness.container.querySelector("header")?.textContent).toBe("Fix: login redirect loop")
     expect(harness.container.querySelector('header a[aria-label="Open on GitHub"]')).toBeNull()
     harness.unmount()
   })
