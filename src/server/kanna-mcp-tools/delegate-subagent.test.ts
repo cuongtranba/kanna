@@ -272,7 +272,7 @@ describe("createDelegateSubagentTool — chunk label", () => {
   test("no resolver (no loop armed) → no override", async () => {
     const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "r", text: "ok", durationMs: 1_000 })
     const tool = createDelegateSubagentTool({ orchestrator: fake })
-    await tool.handler({ subagent_id: "sa-1", prompt: "ad-hoc work" }, baseCtx())
+    await tool.handler({ subagent_id: "sa-1", prompt: LOOP_PROMPT }, baseCtx())
     expect(calls[0].label).toBeUndefined()
   })
 

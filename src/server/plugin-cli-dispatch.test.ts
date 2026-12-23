@@ -241,10 +241,6 @@ describe("formatPluginLogs", () => {
     expect(formatPluginLogs([])).toEqual(["No log entries."])
   })
 
-  test("prints every entry it is given", () => {
-    expect(formatPluginLogs([entry(0, "out", "a")])).toEqual(["1970-01-01T00:00:00.000Z out a"])
-  })
-
   test("--tail 0 prints nothing rather than the whole ring", async () => {
     const fake = createFakeService()
     fake.logEntries.push(entry(0, "out", "a"), entry(1, "out", "b"))

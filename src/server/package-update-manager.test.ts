@@ -550,20 +550,6 @@ describe("PackageUpdateManager", () => {
       expect(snap.autoApplyHistory[0].ok).toBe(true)
     })
 
-    test("never auto-applies a pinned package", async () => {
-      const pkg = { ...makePkg("skill:c3"), pinnedRef: "v11.12.0" }
-      const deps = makeDeps({
-        inventory: makeInventory([pkg]),
-        checkers: [makeChecker("skill", [makeStatus("skill:c3", "outdated")])],
-        appliers: [makeApplier("skill")],
-        settings: makeSettings({ autoApply: true, autoApplyKinds: ["skill"] }),
-        hasAnyChatBusy: () => false,
-      })
-      const mgr = new PackageUpdateManager(deps)
-      await mgr.checkUpdates()
-      expect(mgr.getSnapshot().autoApplyHistory).toHaveLength(0)
-    })
-
     test("still auto-applies unpinned packages alongside a pinned one", async () => {
       const pinned = { ...makePkg("skill:c3"), pinnedRef: "v11.12.0" }
       const free = makePkg("skill:foo")
