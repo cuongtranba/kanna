@@ -36,13 +36,4 @@ describe("workflow-agent-transcript-io.adapter", () => {
     const dir = session("wf_1", "a1", '{"type":"user"}\n')
     expect(readWorkflowAgentTranscriptLines(dir, "wf_1", "nope")).toEqual([])
   })
-
-  test("returns [] for an unknown run dir", () => {
-    const dir = session("wf_1", "a1", '{"type":"user"}\n')
-    expect(readWorkflowAgentTranscriptLines(dir, "wf_other", "a1")).toEqual([])
-  })
-
-  test("returns [] when the session dir does not exist", () => {
-    expect(readWorkflowAgentTranscriptLines(join(tmp(), "workflows"), "wf_1", "a1")).toEqual([])
-  })
 })

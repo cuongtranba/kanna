@@ -1,6 +1,6 @@
 ---
 id: adr-20260618-adr-20260618-openrouter-sdk-provider
-c3-seal: dc4b5e55663829430226488106c614a02da997c0d10a10783912ead01f5bf225
+c3-seal: 471703ade9de626d5b9c6b5c2a07bee18c303206f6ca9ebecc90c6d878c2038e
 title: adr-20260618-openrouter-sdk-provider
 type: adr
 goal: |-
@@ -119,7 +119,7 @@ zero marginal risk.
 
 | Surface | Behavior | Evidence |
 | --- | --- | --- |
-| bun test src/server/agent.test.ts | Asserts buildClaudeEnv openrouter branch + authReady gating | new test cases |
+| bun test src/server/claude-spawn-helpers.test.ts src/server/agent.test.ts | Asserts buildClaudeEnv openrouter branch (claude-spawn-helpers.test.ts, which replaced the duplicate cases in agent.test.ts on 2026-12-23) + authReady gating | new test cases |
 | bun test src/server/provider-catalog.test.ts | Asserts openrouter entry + isClaudeSdkProvider | new test cases |
 | bun test src/server/openrouter-models-io.adapter.test.ts | Parse + tool-capable filter + cache TTL (injected fetch/clock) | new file |
 | bun run lint | Side-effect seal: fetch/cache IO only in adapter | CI lint gate |
@@ -139,7 +139,7 @@ zero marginal risk.
 | Risk | Mitigation | Verification |
 | --- | --- | --- |
 | Non-tool model picked → agent loop silently fails | Filter model list to supported_parameters includes tools | adapter test asserts filter |
-| ANTHROPIC_API_KEY not empty → OpenRouter auth fails | buildClaudeEnv forces ANTHROPIC_API_KEY="" and strips inherited oauth/key | agent.test.ts asserts empty + absent oauth |
+| ANTHROPIC_API_KEY not empty → OpenRouter auth fails | buildClaudeEnv forces ANTHROPIC_API_KEY="" and strips inherited oauth/key | claude-spawn-helpers.test.ts asserts empty + absent oauth |
 | PTY accidentally used for openrouter (OAuth-only, no key) | startClaudeTurn forces SDK driver when provider is openrouter | agent.test.ts asserts usePty=false for openrouter |
 | Model-list fetch failure blocks composer | Fall back to cached list / default slug with non-blocking warning | adapter test simulates fetch reject |
 | OAuth-pool refusal path wrongly triggers for openrouter | openrouter skips pool pick entirely (picked=null, no hasAnyToken check) | agent.test.ts asserts no pool refusal |

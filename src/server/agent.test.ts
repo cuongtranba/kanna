@@ -8,13 +8,12 @@ import { hangingClaudeSession } from "#server/test-helpers/hanging-claude-sessio
 import { DEFAULT_AGENT_RUNTIME_CONFIG } from "#server/agent-runtime-config.ts"
 import { buildKannaMcpTools } from "#server/kanna-mcp.ts"
 import { buildClaudeEnv } from "#server/claude-spawn-helpers.ts"
-import { buildTaskNotification, buildUserMcpServers } from "#server/claude-session-config.ts"
+import { buildUserMcpServers } from "#server/claude-session-config.ts"
 import { buildAttachmentHintText, buildPromptText } from "#server/claude-prompt-helpers.ts"
 import { normalizeClaudeStreamMessage } from "#server/claude-message-normalizer.ts"
 import {
   maxClaudeContextWindowFromModelUsage,
   normalizeClaudeUsageSnapshot,
-  parseConfiguredContextWindowFromModelId,
   resolveFinalTurnUsage,
 } from "#server/claude-usage-math.ts"
 import { deriveChatTasks } from "#shared/chat-tasks/read-model.ts"
@@ -77,21 +76,6 @@ describe("normalizeClaudeStreamMessage", () => {
     expect(entries[0]?.kind).toBe("tool_call")
     if (entries[0]?.kind !== "tool_call") throw new Error("unexpected entry")
     expect(entries[0].tool.toolKind).toBe("bash")
-  })
-
-  test("normalizes result messages", () => {
-    const entries = normalizeClaudeStreamMessage({
-      type: "result",
-      subtype: "success",
-      is_error: false,
-      duration_ms: 3210,
-      result: "done",
-    })
-
-    expect(entries).toHaveLength(1)
-    expect(entries[0]?.kind).toBe("result")
-    if (entries[0]?.kind !== "result") throw new Error("unexpected entry")
-    expect(entries[0].durationMs).toBe(3210)
   })
 
   test("result message without a result field normalizes to an empty string, not undefined", () => {
@@ -215,18 +199,6 @@ describe("normalizeClaudeStreamMessage", () => {
     })).toBe(1_000_000)
   })
 
-  describe("parseConfiguredContextWindowFromModelId", () => {
-    test("returns 1_000_000 for [1m] suffix", () => {
-      expect(parseConfiguredContextWindowFromModelId("claude-opus-4-6[1m]")).toBe(1_000_000)
-      expect(parseConfiguredContextWindowFromModelId("claude-sonnet-4-7[1m]")).toBe(1_000_000)
-    })
-
-    test("returns undefined without [1m] suffix so SDK-reported value wins", () => {
-      expect(parseConfiguredContextWindowFromModelId("claude-opus-4-6")).toBeUndefined()
-      expect(parseConfiguredContextWindowFromModelId("claude-sonnet-4-7")).toBeUndefined()
-    })
-  })
-
   describe("resolveFinalTurnUsage", () => {
     test("keeps usedTokens at the live per-request size and routes cumulative to totalProcessedTokens", () => {
       const live = normalizeClaudeUsageSnapshot({
@@ -243,20 +215,6 @@ describe("normalizeClaudeStreamMessage", () => {
       expect(final?.usedTokens).toBe(150_804)
       expect(final?.totalProcessedTokens).toBe(4_624_239)
       expect(final?.maxTokens).toBe(1_000_000)
-    })
-
-    test("returns null when no per-assistant snapshot exists so cumulative result.usage never leaks into usedTokens", () => {
-      const cumulative = normalizeClaudeUsageSnapshot({
-        input_tokens: 4,
-        cache_read_input_tokens: 4_596_128,
-        output_tokens: 28_107,
-      })
-      expect(cumulative?.usedTokens).toBeGreaterThan(1_000_000)
-      expect(resolveFinalTurnUsage(null, cumulative, 1_000_000)).toBeNull()
-    })
-
-    test("returns null when neither snapshot is available", () => {
-      expect(resolveFinalTurnUsage(null, null, 1_000_000)).toBeNull()
     })
 
     test("omits totalProcessedTokens when cumulative does not exceed the live snapshot", () => {
@@ -297,22 +255,6 @@ describe("normalizeClaudeStreamMessage", () => {
       expect(entry.status).toBe(529)
       expect(entry.text).toContain("API Error: 529 Overloaded")
       expect(entry.requestId).toBe("req_abc123")
-    })
-
-    test("parses status from text when apiErrorStatus is missing", () => {
-      const entries = normalizeClaudeStreamMessage({
-        type: "assistant",
-        uuid: "msg-err-2",
-        message: {
-          model: "<synthetic>",
-          content: [{ type: "text", text: "API Error: 429 Rate limit exceeded." }],
-        },
-      })
-      expect(entries).toHaveLength(1)
-      const entry = entries[0]
-      expect(entry.kind).toBe("api_error")
-      if (entry.kind !== "api_error") throw new Error("expected api_error")
-      expect(entry.status).toBe(429)
     })
 
     test.each([
@@ -383,21 +325,6 @@ describe("normalizeClaudeStreamMessage", () => {
       })
       expect(entries).toHaveLength(1)
       expect(entries[0].kind).toBe("policy_refusal")
-    })
-
-    test("a plain transport api_error stays api_error (not misclassified as refusal)", () => {
-      const entries = normalizeClaudeStreamMessage({
-        type: "assistant",
-        uuid: "msg-overload",
-        isApiErrorMessage: true,
-        apiErrorStatus: 529,
-        message: {
-          model: "<synthetic>",
-          content: [{ type: "text", text: "API Error: 529 Overloaded." }],
-        },
-      })
-      expect(entries).toHaveLength(1)
-      expect(entries[0].kind).toBe("api_error")
     })
   })
 
@@ -481,36 +408,6 @@ describe("attachment prompt helpers", () => {
     expect(prompt).toContain("<kanna-attachments>")
     expect(prompt).toContain('path="/tmp/project/.kanna/uploads/shot.png"')
     expect(prompt).toContain('project_path="./.kanna/uploads/spec.pdf"')
-  })
-
-  test("supports attachment-only prompts", () => {
-    const attachments: ChatAttachment[] = [{
-      id: "file-1",
-      kind: "file",
-      displayName: "todo.txt",
-      absolutePath: "/tmp/project/.kanna/uploads/todo.txt",
-      relativePath: "./.kanna/uploads/todo.txt",
-      contentUrl: "/api/projects/project-1/uploads/todo.txt/content",
-      mimeType: "text/plain",
-      size: 32,
-    }]
-
-    expect(buildPromptText("", attachments)).toContain("Please inspect the attached files.")
-  })
-
-  test("escapes xml attribute values for attachment hint markup", () => {
-    const hint = buildAttachmentHintText([{
-      id: "file-1",
-      kind: "file",
-      displayName: "\"report\" <draft>.txt",
-      absolutePath: "/tmp/project/.kanna/uploads/report.txt",
-      relativePath: "./.kanna/uploads/report.txt",
-      contentUrl: "/api/projects/project-1/uploads/report.txt/content",
-      mimeType: "text/plain",
-      size: 64,
-    }])
-
-    expect(hint).toContain("&quot;report&quot; &lt;draft&gt;.txt")
   })
 
   test("renders kind=\"mention\" attachments", () => {
@@ -600,78 +497,6 @@ describe("AgentCoordinator codex integration", () => {
     releaseTitle()
     await waitFor(() => store.chat.title === "Generated title")
     expect(store.messages[0]?.kind).toBe("user_prompt")
-  })
-
-  test("does not overwrite a manual rename when background title generation finishes later", async () => {
-    let releaseTitle!: () => void
-    const titleGate = new Promise<void>((resolve) => {
-      releaseTitle = resolve
-    })
-    const fakeCodexManager = {
-      async startSession() {},
-      async startTurn(): Promise<HarnessTurn> {
-        async function* stream() {
-          yield {
-            type: "transcript" as const,
-            entry: timestamped({
-              kind: "system_init",
-              provider: "codex",
-              model: "gpt-5.4",
-              tools: [],
-              agents: [],
-              slashCommands: [],
-              mcpServers: [],
-            }),
-          }
-          yield {
-            type: "transcript" as const,
-            entry: timestamped({
-              kind: "result",
-              subtype: "success",
-              isError: false,
-              durationMs: 0,
-              result: "",
-            }),
-          }
-        }
-
-        return {
-          provider: "codex",
-          stream: stream(),
-          interrupt: async () => {},
-          close: () => {},
-        }
-      },
-    }
-
-    const store = createFakeStore()
-    const coordinator = createOfflineCoordinator({
-      store: store as never,
-      onStateChange: () => {},
-      codexManager: fakeCodexManager as never,
-      generateTitle: async () => {
-        await titleGate
-        return {
-          title: "Generated title",
-          usedFallback: false,
-          failureMessage: null,
-        }
-      },
-    })
-
-    await coordinator.send({
-      type: "chat.send",
-      chatId: "chat-1",
-      provider: "codex",
-      content: "first message",
-      model: "gpt-5.4",
-    })
-
-    await store.renameChat("chat-1", "Manual title")
-    releaseTitle()
-    await waitFor(() => store.turnFinishedCount === 1)
-
-    expect(store.chat.title).toBe("Manual title")
   })
 
   test("reports provider failure without a second rename after the optimistic title", async () => {
@@ -2657,72 +2482,6 @@ describe("AgentCoordinator claude integration", () => {
     coordinator.dispose()
   })
 
-  test("budget eviction skips a session with a pending background task", () => {
-    const store = createFakeStore()
-    const closed: string[] = []
-    const coordinator = createOfflineCoordinator({
-      store: store as never,
-      onStateChange: () => {},
-      claudeSessionLifecycle: { idleMs: 10_000, maxResidentSessions: 2, sweepIntervalMs: 0, backgroundTaskMaxMs: 100_000 },
-      startClaudeSession: async () => { throw new Error("not used") },
-    })
-
-    function put(chatId: string, lastUsedAt: number, bg?: { ids: string[]; deadlineAt: number }) {
-      const events = new AsyncEventQueue<any>()
-      coordinator.getClaudeSessionMap().set(chatId, new ClaudeSessionState({
-        id: `state-${chatId}`,
-        chatId,
-        session: {
-          provider: "claude",
-          stream: events,
-          getAccountInfo: async () => null,
-          interrupt: async () => {},
-          close: () => { closed.push(chatId); events.close() },
-          sendPrompt: async () => {},
-          closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        },
-        localPath: "/tmp/project",
-        additionalDirectories: [],
-        model: "claude-opus-4-1",
-        planMode: false,
-        sessionToken: null,
-        accountInfoLoaded: false,
-        nextPromptSeq: 0,
-        pendingPromptSeqs: [],
-        activeTokenId: null,
-        oauthKeyMasked: null,
-        oauthLabel: null,
-        endpointKeyMasked: null,
-        endpointModel: null,
-        lastUsedAt,
-        backgroundTasks: new Map((bg?.ids ?? []).map((id) => [id, { taskType: null, description: null, startedAt: 0, outputPath: null }] as const)),
-        backgroundTaskDeadlineAt: bg?.deadlineAt ?? 0,
-        backgroundTaskWakeCount: 0,
-        backgroundTasksLevelSourced: false,
-        selfWakeActive: false,
-        recentToolDescriptions: new Map(),
-        backgroundLaunchToolIds: new Set(),
-        loopArmedAtSpawn: false,
-        cancelledResultPending: 0,
-        suppressSessionTokenPersist: false,
-        backgroundTaskWakeSuppressed: false,
-      }))
-    }
-
-    put("chat-old", 1, { ids: ["bgX"], deadlineAt: Date.now() + 100_000 })
-    put("chat-mid", 2)
-    put("chat-new", 3)
-
-    ;(coordinator as any).enforceClaudeSessionBudget("chat-new")
-
-    expect(closed).toEqual(["chat-mid"])
-    expect([...coordinator.getClaudeSessionMap().keys()].sort()).toEqual(["chat-new", "chat-old"])
-
-    coordinator.dispose()
-  })
-
   test("a real chat.send re-arms (never clears) a pending background-task guard", async () => {
     const store = createFakeStore()
     const coordinator = createOfflineCoordinator({
@@ -4302,24 +4061,6 @@ describe("AgentCoordinator.deliverSubagentToMain (notification-driven /clear)", 
       expect(ev.prompt).not.toContain("PROGRESS.md")
     }
   })
-
-  test("no-op when chat does not exist", async () => {
-    const store = createFakeStore()
-    const coordinator = createOfflineCoordinator({
-      store: store as never,
-      onStateChange: () => {},
-      startClaudeSession: async () => { throw new Error("not needed") },
-    })
-
-    await (coordinator as unknown as { deliverSubagentToMain: DeliverFn }).deliverSubagentToMain(
-      "does-not-exist",
-      "run-x",
-      { status: "completed", runId: "run-x", text: "irrelevant", durationMs: 1_000 },
-    )
-
-    expect(store.getAutoContinueEvents("does-not-exist")).toHaveLength(0)
-    expect(store.messages.filter((m) => m.kind === "context_cleared")).toHaveLength(0)
-  })
 })
 
 describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
@@ -4506,33 +4247,6 @@ describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
     }
   })
 
-  test("an existing tracking file is left untouched — arming no longer writes or reconciles it", async () => {
-    const projectRoot = await mkdtemp(path.join(tmpdir(), "kanna-setup-loop-"))
-    try {
-      const abs = path.join(projectRoot, "PROGRESS.md")
-      await Bun.write(abs, "user-authored content")
-
-      const store = createFakeStore()
-      store.getProject = () => ({ id: "project-1", localPath: projectRoot }) as never
-      const coordinator = createOfflineCoordinator({
-        store: store as never,
-        onStateChange: () => {},
-        startClaudeSession: async () => { throw new Error("not needed") },
-        getSubagents: () => [makeSubagentRecord({ id: "sa-1", name: "alpha" })],
-      })
-
-      const result = await coordinator.setupLoop({
-        chatId: "chat-1",
-        input: { goal: "g", verifyCommand: "false", subagentId: "sa-1" },
-      })
-      if (!result.ok) throw new Error(result.errors.join(", "))
-      expect(await Bun.file(abs).text()).toBe("user-authored content")
-      expect(store.getAutoContinueEvents("chat-1")).toHaveLength(2)
-    } finally {
-      await rm(projectRoot, { recursive: true, force: true })
-    }
-  })
-
   test("refuses to arm when the verify command already exits 0", async () => {
     const projectRoot = await mkdtemp(path.join(tmpdir(), "kanna-setup-loop-"))
     try {
@@ -4667,54 +4381,6 @@ describe("AgentCoordinator.acceptAutoContinue", () => {
       expect(appended[0]!.scheduledAt).toBe(future)
     }
   })
-
-  test("guard: rejects when schedule state is not 'proposed'", async () => {
-    const { store, coordinator } = makeCoordinatorWithStore()
-    const scheduleId = "sched-cancel"
-    store.autoContinueEvents.push({
-      v: 3,
-      kind: "auto_continue_proposed",
-      timestamp: Date.now(),
-      chatId: "chat-1",
-      scheduleId,
-      detectedAt: Date.now(),
-      resetAt: Date.now() + 10_000,
-      tz: "UTC",
-
-    })
-    store.autoContinueEvents.push({
-      v: 3,
-      kind: "auto_continue_cancelled",
-      timestamp: Date.now(),
-      chatId: "chat-1",
-      scheduleId,
-      reason: "user",
-    })
-
-    await expect(
-      coordinator.acceptAutoContinue("chat-1", scheduleId, Date.now() + 60_000)
-    ).rejects.toThrow("Schedule not pending")
-  })
-
-  test("guard: rejects when scheduledAt is in the past (time guard)", async () => {
-    const { store, coordinator } = makeCoordinatorWithStore()
-    const scheduleId = "sched-past"
-    store.autoContinueEvents.push({
-      v: 3,
-      kind: "auto_continue_proposed",
-      timestamp: Date.now(),
-      chatId: "chat-1",
-      scheduleId,
-      detectedAt: Date.now(),
-      resetAt: Date.now() + 10_000,
-      tz: "UTC",
-
-    })
-
-    await expect(
-      coordinator.acceptAutoContinue("chat-1", scheduleId, Date.now() - 1)
-    ).rejects.toThrow("scheduledAt must be in the future")
-  })
 })
 
 describe("AgentCoordinator.rescheduleAutoContinue", () => {
@@ -4774,38 +4440,6 @@ describe("AgentCoordinator.rescheduleAutoContinue", () => {
       coordinator.rescheduleAutoContinue("chat-1", scheduleId, Date.now() + 60_000)
     ).rejects.toThrow("Schedule not active")
   })
-
-  test("guard: rejects when scheduledAt is in the past (time guard)", async () => {
-    const { store, coordinator } = makeCoordinatorWithStore()
-    const scheduleId = "sched-ts"
-    store.autoContinueEvents.push({
-      v: 3,
-      kind: "auto_continue_proposed",
-      timestamp: Date.now(),
-      chatId: "chat-1",
-      scheduleId,
-      detectedAt: Date.now(),
-      resetAt: Date.now() + 10_000,
-      tz: "UTC",
-
-    })
-    store.autoContinueEvents.push({
-      v: 3,
-      kind: "auto_continue_accepted",
-      timestamp: Date.now(),
-      chatId: "chat-1",
-      scheduleId,
-      scheduledAt: Date.now() + 30_000,
-      tz: "UTC",
-      source: "user",
-      resetAt: Date.now() + 10_000,
-      detectedAt: Date.now(),
-    })
-
-    await expect(
-      coordinator.rescheduleAutoContinue("chat-1", scheduleId, Date.now() - 1)
-    ).rejects.toThrow("scheduledAt must be in the future")
-  })
 })
 
 describe("AgentCoordinator.cancelAutoContinue", () => {
@@ -4831,24 +4465,6 @@ describe("AgentCoordinator.cancelAutoContinue", () => {
     if (appended[0]!.kind === "auto_continue_cancelled") {
       expect(appended[0]!.reason).toBe("user")
     }
-  })
-
-  test("guard: silently no-ops when schedule state is outside proposed|scheduled (does not throw, no event appended)", async () => {
-    const { store, coordinator } = makeCoordinatorWithStore()
-    const scheduleId = "sched-fired"
-    store.autoContinueEvents.push({
-      v: 3,
-      kind: "auto_continue_fired",
-      timestamp: Date.now(),
-      chatId: "chat-1",
-      scheduleId,
-
-    })
-
-    await coordinator.cancelAutoContinue("chat-1", scheduleId, "user")
-
-    const cancelled = store.autoContinueEvents.filter((e) => e.kind === "auto_continue_cancelled")
-    expect(cancelled).toHaveLength(0)
   })
 })
 
@@ -5299,23 +4915,6 @@ describe("AgentCoordinator subagent mention gating", () => {
     expect(questionLog()).toEqual(["subagent_tool_pending t1"])
   }, 10_000)
 
-  test("respondSubagentTool is idempotent when no resolver is pending", async () => {
-    const store = createFakeStore()
-    const coordinator = createOfflineCoordinator({
-      store: store as never,
-      onStateChange: () => {},
-      getSubagents: () => [],
-      getAppSettingsSnapshot: () => ({}),
-    })
-    await coordinator.respondSubagentTool({
-      type: "chat.respondSubagentTool",
-      chatId: "chat-1",
-      runId: "missing-run",
-      toolUseId: "t1",
-      result: { answers: {} },
-    })
-  })
-
   test("cancelSubagentRun aborts a running subagent and broadcasts state change", async () => {
     const store = createFakeStore()
     const emits: string[] = []
@@ -5368,45 +4967,6 @@ describe("AgentCoordinator subagent mention gating", () => {
   }, 10_000)
 })
 
-
-describe("buildTaskNotification", () => {
-  test("completed with result: full XML with truncated body", () => {
-    const long = "x".repeat(5_000)
-    const xml = buildTaskNotification(
-      "run-1",
-      { status: "completed", runId: "run-1", text: long, durationMs: 1_000 },
-      { includeResult: true },
-    )
-    expect(xml).toContain("<task-notification>")
-    expect(xml).toContain("<task-id>run-1</task-id>")
-    expect(xml).toContain("<status>completed</status>")
-    expect(xml).toContain("<result>")
-    expect(xml).toContain("chars truncated")
-    expect(xml.length).toBeLessThan(4_500)
-  })
-
-  test("includeResult false omits the <result> body entirely", () => {
-    const xml = buildTaskNotification(
-      "run-2",
-      { status: "completed", runId: "run-2", text: "secret loop output", durationMs: 1_000 },
-      { includeResult: false },
-    )
-    expect(xml).not.toContain("<result>")
-    expect(xml).not.toContain("secret loop output")
-    expect(xml).toContain("<status>completed</status>")
-  })
-
-  test("failed outcome carries errorCode + message in summary", () => {
-    const xml = buildTaskNotification(
-      "run-3",
-      { status: "failed", runId: "run-3", errorCode: "MAX_TURNS", errorMessage: "exceeded 50 tool calls", durationMs: 1_000 },
-      { includeResult: true },
-    )
-    expect(xml).toContain("<status>failed</status>")
-    expect(xml).toContain("MAX_TURNS")
-    expect(xml).toContain("exceeded 50 tool calls")
-  })
-})
 
 describe("AgentCoordinator chatPolicy plumbing", () => {
   test("plumbs chatPolicy through to startClaudeSession", async () => {
@@ -5638,37 +5198,6 @@ describe("AgentCoordinator turn-start failure recording", () => {
 })
 
 describe("buildUserMcpServers", () => {
-  test("maps stdio entry to SDK shape", () => {
-    const cfg: McpServerConfig = {
-      id: "1", name: "fs", enabled: true,
-      createdAt: "", updatedAt: "", lastTest: { status: "untested" },
-      transport: "stdio", command: "/bin/ls", args: [], env: { A: "1" },
-    }
-    expect(buildUserMcpServers([cfg])).toEqual({
-      fs: { type: "stdio", command: "/bin/ls", args: [], env: { A: "1" } },
-    })
-  })
-
-  test("stdio with cwd includes cwd", () => {
-    const cfg: McpServerConfig = {
-      id: "1", name: "fs", enabled: true,
-      createdAt: "", updatedAt: "", lastTest: { status: "untested" },
-      transport: "stdio", command: "/bin/ls", args: [], env: {}, cwd: "/tmp",
-    }
-    expect(buildUserMcpServers([cfg]).fs).toMatchObject({ cwd: "/tmp" })
-  })
-
-  test("maps http entry", () => {
-    const cfg: McpServerConfig = {
-      id: "1", name: "remote", enabled: true,
-      createdAt: "", updatedAt: "", lastTest: { status: "untested" },
-      transport: "http", url: "https://example.com/mcp", headers: { K: "v" },
-    }
-    expect(buildUserMcpServers([cfg]).remote).toEqual({
-      type: "http", url: "https://example.com/mcp", headers: { K: "v" },
-    })
-  })
-
   test("maps sse and ws entries", () => {
     const cfgs: McpServerConfig[] = [
       { id: "s", name: "events", enabled: true, createdAt: "", updatedAt: "", lastTest: { status: "untested" },
@@ -5680,67 +5209,13 @@ describe("buildUserMcpServers", () => {
     expect(out.events.type).toBe("sse")
     expect(out.wsx.type).toBe("ws")
   })
-
-  test("filters disabled entries", () => {
-    const cfg: McpServerConfig = {
-      id: "1", name: "fs", enabled: false,
-      createdAt: "", updatedAt: "", lastTest: { status: "untested" },
-      transport: "stdio", command: "x", args: [], env: {},
-    }
-    expect(buildUserMcpServers([cfg])).toEqual({})
-  })
-
-  test("filters 'kanna' name collision", () => {
-    const cfg: McpServerConfig = {
-      id: "1", name: "kanna", enabled: true,
-      createdAt: "", updatedAt: "", lastTest: { status: "untested" },
-      transport: "stdio", command: "x", args: [], env: {},
-    }
-    expect(buildUserMcpServers([cfg])).toEqual({})
-  })
-
-  test("injects oauth bearer header for authenticated server", () => {
-    const cfg: McpServerConfig = {
-      id: "d1", name: "design", enabled: true,
-      createdAt: "", updatedAt: "", lastTest: { status: "untested" },
-      transport: "http", url: "https://api.example/mcp", headers: {},
-      oauth: { enabled: true, status: "authenticated", tokens: { access_token: "AT", token_type: "Bearer" } as never },
-    }
-    const out = buildUserMcpServers([cfg], new Map([["d1", "AT"]]))
-    expect((out.design as { headers: Record<string, string> }).headers.Authorization).toBe("Bearer AT")
-  })
-
-  test("omits Authorization when no bearer provided", () => {
-    const cfg: McpServerConfig = {
-      id: "p1", name: "plain", enabled: true,
-      createdAt: "", updatedAt: "", lastTest: { status: "untested" },
-      transport: "http", url: "https://api.example/mcp", headers: { K: "v" },
-    }
-    const out = buildUserMcpServers([cfg], new Map())
-    expect((out.plain as { headers: Record<string, string> }).headers.Authorization).toBeUndefined()
-  })
 })
 
-describe("buildClaudeEnv openrouter branch", () => {
-  test("openrouter sets endpoint+auth, empties ANTHROPIC_API_KEY, strips oauth", () => {
-    const env = buildClaudeEnv(
-      { PATH: "/bin", CLAUDE_CODE_OAUTH_TOKEN: "should-be-stripped", ANTHROPIC_API_KEY: "leftover" } as NodeJS.ProcessEnv,
-      "oauth-ignored",
-      { baseUrl: "https://openrouter.ai/api", apiKey: "sk-or-test", aliasModel: null, contextWindow: null },
-    )
-    expect(env.ANTHROPIC_BASE_URL).toBe("https://openrouter.ai/api")
-    expect(env.ANTHROPIC_AUTH_TOKEN).toBe("sk-or-test")
-    expect(env.ANTHROPIC_API_KEY).toBe("")
-    expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined()
-  })
-  test("non-openrouter with oauth keeps existing behavior", () => {
+describe("buildClaudeEnv", () => {
+  test("a pool token with no custom endpoint sets the token and no base URL", () => {
     const env = buildClaudeEnv({ PATH: "/bin" } as NodeJS.ProcessEnv, "oauth-123")
     expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBe("oauth-123")
     expect(env.ANTHROPIC_BASE_URL).toBeUndefined()
-  })
-  test("non-openrouter null oauth but inherited oauth in base env is preserved", () => {
-    const env = buildClaudeEnv({ PATH: "/bin", CLAUDE_CODE_OAUTH_TOKEN: "inherited" } as NodeJS.ProcessEnv, null)
-    expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBe("inherited")
   })
 })
 

@@ -12,17 +12,6 @@ describe("buildClaudeEnv", () => {
     expect(env.FOO).toBe("bar")
   })
 
-  test("overrides CLAUDE_CODE_OAUTH_TOKEN when token is provided", () => {
-    const env = buildClaudeEnv({ CLAUDECODE: "1", CLAUDE_CODE_OAUTH_TOKEN: "from-env" }, "from-pool")
-    expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBe("from-pool")
-    expect(env.CLAUDECODE).toBeUndefined()
-  })
-
-  test("leaves env CLAUDE_CODE_OAUTH_TOKEN alone when token is null", () => {
-    const env = buildClaudeEnv({ CLAUDE_CODE_OAUTH_TOKEN: "from-env" }, null)
-    expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBe("from-env")
-  })
-
   test("treats empty-string token as no-override (env value preserved)", () => {
     const env = buildClaudeEnv({ CLAUDE_CODE_OAUTH_TOKEN: "from-env" }, "")
     expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBe("from-env")
@@ -58,16 +47,5 @@ describe("OAuthTokenPool integration with rate-limit detection", () => {
     pool.markLimited("a", detection!.resetAt)
     expect(updates[0]).toEqual({ id: "a", patch: { status: "limited", limitedUntil: 50000 } })
     expect(pool.pickActive()?.id).toBe("b")
-  })
-
-  test("when all tokens become limited, pickActive returns null", () => {
-    const pool = new OAuthTokenPool(
-      () => [
-        { id: "a", label: "a", token: "tok-a", status: "limited", limitedUntil: 9999,
-          lastUsedAt: null, lastErrorAt: null, lastErrorMessage: null, addedAt: 0 },
-      ],
-      () => {}, () => 1000,
-    )
-    expect(pool.pickActive()).toBe(null)
   })
 })

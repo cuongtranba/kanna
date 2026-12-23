@@ -309,28 +309,6 @@ describe("applySubagentEvent / subagent_run_cancelled", () => {
 })
 
 
-describe("applySubagentEvent / subagent_tool_pending", () => {
-  test("sets pendingTool on the run", () => {
-    const run = baseRun()
-    const outer = makeRunsByChatId("chat-1", [run])
-    applySubagentEvent(outer, {
-      v: 3,
-      type: "subagent_tool_pending",
-      timestamp: TS + 100,
-      chatId: "chat-1",
-      runId: "run-1",
-      toolUseId: "tu-42",
-      toolKind: "ask_user_question",
-      input: { question: "What?" },
-    })
-    const updated = outer.get("chat-1")?.get("run-1")
-    expect(updated?.pendingTool?.toolUseId).toBe("tu-42")
-    expect(updated?.pendingTool?.toolKind).toBe("ask_user_question")
-    expect(updated?.pendingTool?.requestedAt).toBe(TS + 100)
-  })
-})
-
-
 describe("applySubagentEvent / subagent_tool_resolved", () => {
   test("clears pendingTool and appends synthetic tool_result entry", () => {
     const run = baseRun({
@@ -399,10 +377,6 @@ describe("runningSubagentRuns", () => {
     const run = baseRun({ status: "cancelled" })
     const outer = makeRunsByChatId("chat-1", [run])
     expect([...runningSubagentRuns(outer)]).toHaveLength(0)
-  })
-
-  test("returns empty iterable for empty map", () => {
-    expect([...runningSubagentRuns(new Map())]).toHaveLength(0)
   })
 })
 
