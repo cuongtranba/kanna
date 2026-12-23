@@ -119,15 +119,18 @@ describe("PluginKindSection", () => {
     expect(html).not.toContain("abcdef1234567890")
   })
 
-  test("shows Outdated pill and Update button when outdated", () => {
+  test.each([
+    { availability: "outdated", pill: "Outdated" },
+    { availability: "partial", pill: "Partial" },
+  ] as const)("shows $pill pill and Update button when $availability", ({ availability, pill }) => {
     const html = renderToStaticMarkup(
       <PluginKindSection
         {...baseProps}
         packages={[makePackage()]}
-        updateEntries={[makeUpdateEntry({ update: { id: "claude-plugin:my-plugin", availability: "outdated", currentRevision: "abc", latestRevision: "def", currentVersion: "1.0.0", latestVersion: "2.0.0", checkedAt: 0, error: null } })]}
+        updateEntries={[makeUpdateEntry({ update: { id: "claude-plugin:my-plugin", availability, currentRevision: "abc", latestRevision: "def", currentVersion: "1.0.0", latestVersion: "2.0.0", checkedAt: 0, error: null } })]}
       />
     )
-    expect(html).toContain("Outdated")
+    expect(html).toContain(pill)
     expect(html).toContain("Update")
   })
 

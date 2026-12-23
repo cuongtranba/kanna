@@ -43,6 +43,7 @@ describe("ChatNavbar silent toggle", () => {
       expect(r.loopWarnings).toEqual([])
       const btn = document.querySelector('[aria-label="Unsilence notifications"]') as HTMLButtonElement | null
       expect(btn).not.toBeNull()
+      expect(btn?.querySelector("svg.lucide-bell-off")).not.toBeNull()
       expect(btn?.getAttribute("aria-pressed")).toBe("true")
     } finally {
       await r.cleanup()

@@ -394,6 +394,8 @@ describe("uploads", () => {
     ["song.wav", "audio/wav"],
     ["song.m4a", "audio/mp4"],
     ["clip.m4v", "video/mp4"],
+    ["clip.mov", "video/quicktime"],
+    ["report.pdf", "application/pdf"],
     ["diagram.mmd", "text/vnd.mermaid"],
     ["diagram.mermaid", "text/vnd.mermaid"],
   ])("infers the content type of %s from its extension", (fileName, contentType) => {

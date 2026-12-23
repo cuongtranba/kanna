@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import React, { createElement } from "react"
+import React, { act, createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import type { StackSummary, SidebarChatRow } from "#shared/types.ts"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import { StacksSection } from "#client/components/chat-ui/sidebar/StacksSection.tsx"
 
@@ -16,37 +17,45 @@ function makeStack(id: string, title: string, memberCount: number, projectIds: s
   }
 }
 
+interface SectionOptions {
+  expandedStackIds?: Set<string>
+  onStartChat?: (stackId: string) => Promise<void>
+  renderChatCreate?: (stack: StackSummary) => React.ReactNode
+  onOpenBoards?: (stackId: string) => void
+  onDeleteStack?: (stackId: string) => void
+}
+
+function sectionElement(
+  stacks: StackSummary[],
+  projects: Array<{ id: string; title: string }>,
+  opts: SectionOptions = {}
+) {
+  const { expandedStackIds = new Set<string>(), onStartChat, renderChatCreate, onOpenBoards, onDeleteStack } = opts
+  return createElement(
+    TooltipProvider,
+    null,
+    createElement(StacksSection, {
+      stacks,
+      projects,
+      expandedStackIds,
+      onToggleExpanded: () => undefined,
+      onOpenCreatePanel: () => undefined,
+      onOpenStackMenu: () => undefined,
+      onOpenBoards,
+      onDeleteStack,
+      onStartChat,
+      renderChatCreate,
+      chats: [] as SidebarChatRow[],
+    })
+  )
+}
+
 function renderSection(
   stacks: StackSummary[],
   projects: Array<{ id: string; title: string }>,
-  opts: {
-    expandedStackIds?: Set<string>
-    onStartChat?: (stackId: string) => Promise<void>
-    renderChatCreate?: (stack: StackSummary) => React.ReactNode
-    onOpenBoards?: (stackId: string) => void
-    onDeleteStack?: (stackId: string) => void
-  } = {}
+  opts: SectionOptions = {}
 ): string {
-  const { expandedStackIds = new Set<string>(), onStartChat, renderChatCreate, onOpenBoards, onDeleteStack } = opts
-  return renderToStaticMarkup(
-    createElement(
-      TooltipProvider,
-      null,
-      createElement(StacksSection, {
-        stacks,
-        projects,
-        expandedStackIds,
-        onToggleExpanded: () => undefined,
-        onOpenCreatePanel: () => undefined,
-        onOpenStackMenu: () => undefined,
-        onOpenBoards,
-        onDeleteStack,
-        onStartChat,
-        renderChatCreate,
-        chats: [] as SidebarChatRow[],
-      })
-    )
-  )
+  return renderToStaticMarkup(sectionElement(stacks, projects, opts))
 }
 
 function parse(html: string): HTMLElement {
@@ -67,7 +76,8 @@ describe("StacksSection", () => {
       makeStack("s2", "Beta Stack", 3),
     ]
     const projects = [{ id: "p1", title: "Project A" }, { id: "p2", title: "Project B" }]
-    const rows = [...parse(renderSection(stacks, projects)).querySelectorAll('[role="button"][aria-expanded]')]
+    const html = renderSection(stacks, projects, { onDeleteStack: () => undefined })
+    const rows = [...parse(html).querySelectorAll('[role="button"][aria-expanded]')]
     expect(rows.map((row) => row.parentElement?.textContent)).toEqual(["Alpha Stack2", "Beta Stack3"])
   })
 
@@ -110,6 +120,34 @@ describe("StacksSection", () => {
     const projects = [{ id: "p1", title: "Project A" }, { id: "p2", title: "Project B" }]
     const html = renderSection(stacks, projects)
     expect(html).toContain('aria-label="Stack actions"')
+  })
+
+  test.each([
+    { door: "actions button", open: () => document.querySelector<HTMLElement>('[aria-label="Stack actions"]')?.click() },
+    {
+      door: "right-click menu",
+      open: () => document.querySelector('[role="button"][aria-expanded]')
+        ?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 1, clientY: 1 })),
+    },
+  ])("choosing Boards from a stack's $door opens that stack's boards", async ({ open }) => {
+    const opened: string[] = []
+    const { cleanup } = await renderForLoopCheck(sectionElement([makeStack("s1", "My Stack", 2)], [], {
+      onDeleteStack: () => undefined,
+      onOpenBoards: (stackId) => { opened.push(stackId) },
+    }))
+    try {
+      await act(async () => {
+        open()
+      })
+      const boards = [...document.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menu"] button')]
+        .find((entry) => entry.textContent === "Boards")
+      await act(async () => {
+        boards?.click()
+      })
+      expect(opened).toEqual(["s1"])
+    } finally {
+      await cleanup()
+    }
   })
 
   test("expanded stack with onStartChat shows '+ New chat' button", () => {
