@@ -5,6 +5,7 @@ code:
   - src/server/app-settings-boolean.ts
   - src/server/app-settings-claude-session.ts
   - src/server/server.ts
+  - src/server/test-helpers/offline-server.ts
   - src/server/scheduled-work-rehydrate.ts
   - src/server/router-housekeeping.ts
   - src/server/http-dispatcher.ts

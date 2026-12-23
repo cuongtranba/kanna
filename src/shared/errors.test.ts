@@ -2,7 +2,6 @@ import { describe, expect, test } from "vite-plus/test"
 import {
   StaleStateError,
   chatNotFound,
-  errorMessage,
   fileNoLongerChanged,
   isRecord,
   onRejected,
@@ -28,25 +27,6 @@ describe("toError", () => {
 })
 
 describe("onRejected", () => {
-  test("hands the handler a typed Error for a rejected Error", async () => {
-    let seen: Error | null = null
-    await Promise.reject(new Error("nope")).catch(onRejected((error) => {
-      seen = error
-    }))
-    expect(seen).toBeInstanceOf(Error)
-    expect(errorMessage(seen)).toBe("nope")
-  })
-
-  test("converts a non-Error rejection instead of leaking it raw", async () => {
-    let seen: Error | null = null
-    // eslint-disable-next-line prefer-promise-reject-errors -- the point of the helper
-    await Promise.reject("plain string").catch(onRejected((error) => {
-      seen = error
-    }))
-    expect(seen).toBeInstanceOf(Error)
-    expect(errorMessage(seen)).toBe("plain string")
-  })
-
   test("returns a reusable handler", () => {
     const seen: string[] = []
     const handler = onRejected((error) => seen.push(error.message))

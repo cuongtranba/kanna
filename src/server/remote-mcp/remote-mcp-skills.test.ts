@@ -5,7 +5,7 @@ import path from "node:path"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
 import { SkillsClient } from "@modelcontextprotocol/client/ext/skills"
 import { failingClaudeSession } from "#server/test-helpers/failing-claude-session.ts"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 
 const PASSWORD = "secret"
 const SKILL_MD = "---\nname: refunds\ndescription: Issue a refund.\n---\n# Refunds\nRead references/policy.md first."
@@ -16,7 +16,7 @@ let dataDir = ""
 let homeDir = ""
 let projectDir = ""
 let projectId = ""
-let server: Awaited<ReturnType<typeof startKannaServer>>
+let server: Awaited<ReturnType<typeof startOfflineServer>>
 let client: Client
 let skills: SkillsClient
 
@@ -34,7 +34,7 @@ beforeAll(async () => {
   projectDir = await mkdtemp(path.join(tmpdir(), "kanna-remote-skills-project-"))
   await writeSkill(projectDir, "refunds", { "SKILL.md": SKILL_MD, "references/policy.md": POLICY })
   await writeSkill(homeDir, "notes", { "SKILL.md": PERSONAL_MD })
-  server = await startKannaServer({
+  server = await startOfflineServer({
     dataDir,
     homeDir,
     port: 0,

@@ -50,10 +50,9 @@ honoured, with the reason after `--`; the seal and design gates admit no suppres
 Scope runs to what changed while iterating. A full-suite run from a subagent while
 other agents share the host exhausts it; run the full suite once, from the main
 agent, before pushing. Vitest runs one worker per file at cores minus one. Suites that
-spawn real shells, PTYs, `claude`/`codex` CLIs or MCP stubs (`terminal-manager`,
-`mcp-validator`, `package-inventory-io.adapter`, `workflow-watch-io.adapter`) time out
-on a saturated host: try `VITEST_MAX_WORKERS=3`, which mirrors a 4-vCPU CI runner,
-before suspecting a test.
+spawn real shells, PTYs or MCP stubs (`terminal-manager`, `mcp-validator`,
+`workflow-watch-io.adapter`) time out on a saturated host: try `VITEST_MAX_WORKERS=3`,
+which mirrors a 4-vCPU CI runner, before suspecting a test.
 
 ## Verification workflow
 
@@ -90,6 +89,12 @@ fail. No answer means no test.
   failure before the restore line leaks the patch into whichever test in the file
   runs next.
   Inject the clock, dialog, logger, fetch, or environment instead.
+- **No real host.** A test never starts the real `claude` or `codex` CLI, reads or
+  writes the real home, or calls the network. Build a coordinator with
+  `createOfflineCoordinator` and a server with `startOfflineServer`
+  (`src/server/test-helpers/`); both take the production arguments and default the
+  title generator, Claude session, home, analytics and package inventory to safe
+  fakes. `check:arch` pins the bare constructors at 0 (`test-real-host`).
 - **No sleeps.** Await the promise that produces the state, or poll for the public
   state with a timeout. A fixed delay is flaky on CI and slow everywhere else.
 - **Flat shape.** `test("does x", …)` at the top level, or one `describe` per file.

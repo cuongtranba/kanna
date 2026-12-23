@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 
 
 const tempDirs: string[] = []
@@ -28,7 +28,7 @@ async function startStaticServer() {
     "utf8"
   )
 
-  const server = await startKannaServer({
+  const server = await startOfflineServer({
     dataDir,
     distDir,
     port: 4327,

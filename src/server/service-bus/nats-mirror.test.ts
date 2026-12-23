@@ -158,6 +158,7 @@ describe("createNatsMirror", () => {
     link.emit({ kind: "connected" })
     await until(() => link.sent.length === 1)
     expect(mirror.status().state).toBe("connected")
+    expect(link.adminCalls).toEqual(["add:KANNA", "add:KANNA"])
   })
 
   test("reports a stream that cannot be reconciled as an error but keeps the link", async () => {

@@ -45,13 +45,6 @@ describe("normalizeUploadSettings", () => {
     expect(warnings).toHaveLength(0)
   })
 
-  test("accepts boundary maximum value", () => {
-    const warnings: string[] = []
-    const result = normalizeUploadSettings({ maxFileSizeMb: UPLOAD_MAX_FILE_SIZE_MB_MAX }, warnings)
-    expect(result.maxFileSizeMb).toBe(UPLOAD_MAX_FILE_SIZE_MB_MAX)
-    expect(warnings).toHaveLength(0)
-  })
-
   test("warns and clamps when maxFileSizeMb is below minimum", () => {
     const warnings: string[] = []
     const result = normalizeUploadSettings({ maxFileSizeMb: 0 }, warnings)

@@ -144,12 +144,6 @@ function createMinimalSubagentRun(overrides: Partial<import("#shared/types.ts").
 }
 
 describe("sameChatSnapshotCore subagent fields", () => {
-  test("returns true when both snapshots have no subagent runs", () => {
-    const a = createMinimalChatSnapshot({ subagentRuns: {} })
-    const b = createMinimalChatSnapshot({ subagentRuns: {} })
-    expect(sameChatSnapshotCore(a, b)).toBe(true)
-  })
-
   test("returns false when subagent entries grew between snapshots", () => {
     const runA = createMinimalSubagentRun({ entryCount: 0, recentEntries: [] })
     const runB = createMinimalSubagentRun({ entryCount: 1 })

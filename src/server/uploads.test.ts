@@ -6,7 +6,7 @@ import path from "node:path"
 import { deleteProjectUpload, inferAttachmentContentType, persistProjectUpload } from "#server/uploads.ts"
 import { getProjectUploadDir } from "#server/paths.ts"
 import type { UploadedAttachment } from "#shared/types.ts"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 
 const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yF9sAAAAASUVORK5CYII="
@@ -65,7 +65,7 @@ afterEach(async () => {
 async function startIsolatedServer(options: { port: number; strictPort?: boolean }) {
   const dataDir = await mkdtemp(path.join(tmpdir(), "kanna-server-data-"))
   tempDirs.push(dataDir)
-  return startKannaServer({
+  return startOfflineServer({
     dataDir,
     port: options.port,
     strictPort: options.strictPort ?? false,

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 import type { WatchWorkflowDeps, WorkflowJournalEntry } from "#server/workflow-watch-io.adapter.ts"
 import { listWorkflowRunDirs, readWorkflowDir, readWorkflowRunJournal, watchWorkflowDir } from "#server/workflow-watch-io.adapter.ts"
 
@@ -36,12 +37,16 @@ describe("workflow-watch-io.adapter", () => {
     const dir = join(base, "workflows")
     let calls = 0
     const dispose = watchWorkflowDir(dir, () => { calls += 1 }, { debounceMs: 20 })
-    mkdirSync(dir)
-    writeFileSync(join(dir, "wf_a.json"), "{}")
-    await new Promise((r) => setTimeout(r, 200))
-    expect(calls).toBeGreaterThanOrEqual(1)
-    dispose()
-  }, 5000)
+    try {
+      mkdirSync(dir)
+      await waitFor(() => calls > 0, 10_000, "the new workflows dir to be noticed")
+      const seenBefore = calls
+      writeFileSync(join(dir, "wf_a.json"), "{}")
+      await waitFor(() => calls > seenBefore, 10_000, "a later run file to be noticed")
+    } finally {
+      dispose()
+    }
+  })
 
   test("fires once on arming to cover writes that land before the first fs.watch event", () => {
     const d = tmp()

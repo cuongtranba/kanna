@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import { COMPACTION_STARTED } from "#server/observability.ts"
 import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
 import type { CompactionEvent } from "#server/claude-session-start.ts"
@@ -39,7 +39,7 @@ async function captureCompactionObserver(): Promise<CapturedCompaction> {
     recordTurnStarted: async () => {},
   }
 
-  const coordinator = new AgentCoordinator({
+  const coordinator = createOfflineCoordinator({
     store: store as never,
     onStateChange: () => {},
     startClaudeSession: async (args: { onCompaction?: (event: CompactionEvent) => void }) => {
@@ -127,7 +127,7 @@ describe("AgentCoordinator compaction handling", () => {
       appendMessage: async () => { throw new Error("Chat not found") },
       recordTurnStarted: async () => {},
     }
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async (args: { onCompaction?: (event: CompactionEvent) => void }) => {

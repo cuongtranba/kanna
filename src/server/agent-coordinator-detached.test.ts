@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import { EventStore } from "#server/event-store.ts"
 import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
 import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
@@ -21,7 +21,7 @@ test("a disk failure while a closed Claude session settles its turn is contained
   const project = await store.openProject("/tmp/detached-run-proj")
   const chat = await store.createChat(project.id)
   const events = new AsyncEventQueue<never>()
-  const coordinator = new AgentCoordinator({
+  const coordinator = createOfflineCoordinator({
     store,
     onStateChange: () => {},
     startClaudeSession: async () => ({

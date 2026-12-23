@@ -8,21 +8,21 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { COMMAND_REGISTRY, isCommandType, remotePolicyOf } from "#shared/commands/index.ts"
 import { HTTP_ROUTES, listHttpRoutes, matchRoutePath } from "#shared/http-routes.ts"
 import { isJsonArray, isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 
 const PASSWORD = "secret"
 
 let dataDir = ""
 let projectDir = ""
 let projectId = ""
-let server: Awaited<ReturnType<typeof startKannaServer>>
+let server: Awaited<ReturnType<typeof startOfflineServer>>
 let client: Client
 
 beforeAll(async () => {
   dataDir = await mkdtemp(path.join(tmpdir(), "kanna-parity-data-"))
   projectDir = await mkdtemp(path.join(tmpdir(), "kanna-parity-project-"))
   await writeFile(path.join(projectDir, "hello.txt"), "hello world")
-  server = await startKannaServer({
+  server = await startOfflineServer({
     dataDir,
     port: 0,
     strictPort: false,

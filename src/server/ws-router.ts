@@ -51,7 +51,7 @@ import type { BoardSync } from "#server/board-sync.ts"
 import type { SubagentTranscriptRegistry } from "#server/subagent-transcript-registry.ts"
 import type { FollowedSessionRegistry } from "#server/followed-session-registry.ts"
 import { buildFallbackDiffStore, buildFallbackLlmProvider, buildResolvedAppSettings } from "#server/ws-router-defaults.ts"
-import { catchMcpOAuthCallback, handleSettingsCommand } from "#server/ws-router-settings.ts"
+import { catchMcpOAuthCallback, handleSettingsCommand, type SettingsCommandDeps } from "#server/ws-router-settings.ts"
 import { createMcpOAuthCallbackCatcher, type McpOAuthCallbackCatcher } from "#server/mcp-oauth-callback.adapter.ts"
 import { handleDiffCommand } from "#server/ws-router-diff.ts"
 import { handleObservabilityCommand } from "#server/ws-router-observability.ts"
@@ -148,6 +148,8 @@ interface CreateWsRouterArgs {
   serviceBus?: Pick<ServiceBusController, "status" | "resetStore">
   authEnabled?: boolean
   mcpOAuthCallback?: McpOAuthCallbackCatcher
+  readPackageInventory?: SettingsCommandDeps["readPackageInventory"]
+  skillLockPath?: string
   chatgptLoginPort?: number
   plugins?: PluginsHostDep
   scheduleChatCheck?: BroadcastManagerDeps["scheduleChatCheck"]
@@ -195,6 +197,8 @@ export function createWsRouter({
   serviceBus,
   authEnabled,
   mcpOAuthCallback,
+  readPackageInventory,
+  skillLockPath,
   chatgptLoginPort = CHATGPT_DEFAULT_PORT,
   plugins,
   scheduleChatCheck,
@@ -379,6 +383,8 @@ export function createWsRouter({
           beaconRegistry,
           authEnabled,
           mcpOAuthCallback: resolvedMcpOAuthCallback,
+          readPackageInventory,
+          skillLockPath,
           send: sendToClient,
         },
         command,

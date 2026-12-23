@@ -130,6 +130,14 @@ export async function writeLlmProviderSnapshot(
   return snapshot
 }
 
+export function llmProviderFileAt(filePath: string) {
+  return {
+    read: () => readLlmProviderSnapshot(filePath),
+    write: (value: Parameters<typeof writeLlmProviderSnapshot>[0]) => writeLlmProviderSnapshot(value, filePath),
+    validate: validateLlmProviderCredentials,
+  }
+}
+
 export async function validateLlmProviderCredentials(
   value: Pick<LlmProviderSnapshot, "provider" | "apiKey" | "model" | "baseUrl">
 ): Promise<LlmProviderValidationResult> {

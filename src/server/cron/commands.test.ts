@@ -258,7 +258,7 @@ describe("update command", () => {
     expect(job?.lastRun).toMatchObject({ runId: "run-1", status: "running" })
   })
 
-  test("schedule update emits exactly one cron_updated event with the same jobId", async () => {
+  test("schedule update emits exactly one cron_updated event that carries the new schedule", async () => {
     const { deps, events } = makeDeps({ jobIds: ["cron-a1"] })
     await runCronCommand(deps, CHAT, parsed("/cron check ci inline every 5m"))
     const armResult = parseCronCommand("/cron x inline 0 10 * * *")
@@ -268,7 +268,12 @@ describe("update command", () => {
     await runCronCommand(deps, CHAT, { ok: true, command: { sub: "update", jobId: "cron-a1", patch } })
     const newEvents = events.slice(before)
     expect(newEvents).toHaveLength(1)
-    expect(newEvents[0]).toMatchObject({ kind: "cron_updated", scheduleId: "cron-a1" })
+    expect(newEvents[0]).toMatchObject({
+      kind: "cron_updated",
+      scheduleId: "cron-a1",
+      schedule: armResult.command.schedule,
+      scheduleText: "0 10 * * *",
+    })
   })
 
   test("update preserves the paused state of the job", async () => {

@@ -45,21 +45,21 @@ describe("listProjectPaths", () => {
     await $`git add .`.cwd(root)
     await $`git -c user.email=t@t -c user.name=t commit -q -m add`.cwd(root)
 
-    const paths = await listProjectPaths({ projectId: "p2", localPath: root, query: "agent" })
-    const names = paths.map((p) => p.path)
-    expect(names).toContain("src/agent.ts")
+    const paths = await listProjectPaths({ projectId: "p2", localPath: root, query: "src" })
+    expect(paths).toContainEqual({ path: "src/", kind: "dir" })
+    expect(paths).toContainEqual({ path: "src/agent.ts", kind: "file" })
   }, 30_000)
 
-  test("git repo: respects .gitignore for untracked files", async () => {
+  test("git repo: finds untracked files but respects .gitignore", async () => {
     const root = await makeTempDir("kanna-paths-ignore-")
     await $`git init -q`.cwd(root)
     await writeFile(path.join(root, ".gitignore"), "node_modules\n")
     await mkdir(path.join(root, "node_modules"))
     await writeFile(path.join(root, "node_modules", "junk.js"), "x")
-    await writeFile(path.join(root, "app.ts"), "x")
+    await writeFile(path.join(root, "new-junk.js"), "x")
 
     const paths = await listProjectPaths({ projectId: "p3", localPath: root, query: "junk" })
-    expect(paths.map((p) => p.path)).not.toContain("node_modules/junk.js")
+    expect(paths).toEqual([{ path: "new-junk.js", kind: "file" }])
   })
 
   test("fuzzy ranking: prefix matches before substring matches", async () => {

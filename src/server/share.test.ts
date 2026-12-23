@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events"
 import { describe, expect, test } from "vite-plus/test"
 import { ensureCloudflaredInstalled, logShareDetails, renderTerminalQr, startShareTunnel } from "#server/share.ts"
 
@@ -141,6 +142,30 @@ describe("startShareTunnel", () => {
 
     expect(shareTunnel.publicUrl).toBe("https://app.example.com")
   })
+})
+
+test("a quick tunnel that exits before it has a public URL rejects instead of waiting forever", async () => {
+  await expect(startShareTunnel("http://localhost:3333", "quick", {
+    cloudflaredBin: "/tmp/cloudflared",
+    existsSync: () => true,
+    createQuickTunnel: () => {
+      const tunnel = Object.assign(new EventEmitter(), { stop: () => true })
+      queueMicrotask(() => tunnel.emit("exit", 1, null))
+      return tunnel
+    },
+  })).rejects.toThrow("exited before a public URL was ready (code: 1")
+})
+
+test("a quick tunnel that fails to spawn rejects with the spawn error", async () => {
+  await expect(startShareTunnel("http://localhost:3333", "quick", {
+    cloudflaredBin: "/tmp/cloudflared",
+    existsSync: () => true,
+    createQuickTunnel: () => {
+      const tunnel = Object.assign(new EventEmitter(), { stop: () => true })
+      queueMicrotask(() => tunnel.emit("error", new Error("spawn cloudflared ENOENT")))
+      return tunnel
+    },
+  })).rejects.toThrow("spawn cloudflared ENOENT")
 })
 
 describe("logShareDetails", () => {

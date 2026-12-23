@@ -11,7 +11,7 @@ import { isJsonArray, isJsonObject, safeJsonParse, type JsonObject, type JsonVal
 import type { TranscriptEntry } from "#shared/transcript-types.ts"
 import { COMMAND_REGISTRY } from "#shared/commands/index.ts"
 import type { DiscoveredProject } from "#server/discovery.adapter.ts"
-import { startKannaServer } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 import { REMOTE_TOOLS } from "#server/remote-mcp/remote-mcp-tool-table.ts"
 import { assistantText } from "#server/remote-mcp/test-helpers/chat-snapshots.ts"
 
@@ -20,7 +20,7 @@ const PASSWORD = "secret"
 let dataDir = ""
 let projectDir = ""
 let projectId = ""
-let server: Awaited<ReturnType<typeof startKannaServer>>
+let server: Awaited<ReturnType<typeof startOfflineServer>>
 let client: Client
 let discovered: DiscoveredProject[] = []
 
@@ -29,7 +29,7 @@ beforeAll(async () => {
   projectDir = await mkdtemp(path.join(tmpdir(), "kanna-remote-tools-project-"))
   await writeFile(path.join(projectDir, "hello.txt"), "hello world")
   await writeFile(path.join(projectDir, "blob.bin"), Buffer.from([1, 2, 0, 3]))
-  server = await startKannaServer({
+  server = await startOfflineServer({
     dataDir,
     port: 0,
     strictPort: false,
@@ -415,7 +415,7 @@ describe("remote MCP typed tools", () => {
     await server.appSettings.writePatch({ customMcpServers: { create: {
       name: "egress-http",
       transport: "http",
-      url: "https://mcp.example.com/mcp",
+      url: "http://127.0.0.1:9/mcp",
       headers: { Authorization: "Bearer header-egress-leak" },
     } } })
     await server.appSettings.writePatch({ customMcpServers: { create: {

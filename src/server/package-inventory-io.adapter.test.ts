@@ -2,7 +2,7 @@ import { describe, test, expect } from "vite-plus/test"
 import { mkdtemp, rm, writeFile, mkdir, symlink } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { readPackageInventory } from "#server/package-inventory-io.adapter.ts"
+import { readPackageInventory, type PackageInventoryHost } from "#server/package-inventory-io.adapter.ts"
 
 const V3_LOCK = {
   version: 3,
@@ -20,23 +20,28 @@ const V3_LOCK = {
   },
 }
 
+const NO_PLUGIN_CLI: PackageInventoryHost["run"] = async () => ({ stdout: "", stderr: "command not found", exitCode: 127 })
+
 async function withTempHome<T>(fn: (tempHome: string) => Promise<T>): Promise<T> {
   const tempHome = await mkdtemp(path.join(tmpdir(), "kanna-pkg-test-"))
-  const prevHome = process.env.HOME
-  const prevXdg = process.env.XDG_STATE_HOME
-  process.env.HOME = tempHome
-  delete process.env.XDG_STATE_HOME
   try {
     return await fn(tempHome)
   } finally {
-    process.env.HOME = prevHome
-    if (prevXdg !== undefined) {
-      process.env.XDG_STATE_HOME = prevXdg
-    } else {
-      delete process.env.XDG_STATE_HOME
-    }
     await rm(tempHome, { recursive: true, force: true })
   }
+}
+
+function readInventoryOf(tempHome: string, run = NO_PLUGIN_CLI) {
+  return readPackageInventory({ env: { HOME: tempHome }, run })
+}
+
+async function installHangingCli(tempHome: string): Promise<string> {
+  const bin = path.join(tempHome, "bin")
+  await mkdir(bin)
+  for (const cli of ["claude", "codex"]) {
+    await writeFile(path.join(bin, cli), "#!/bin/sh\nexec sleep 60\n", { mode: 0o755 })
+  }
+  return bin
 }
 
 describe("readPackageInventory", () => {
@@ -49,7 +54,7 @@ describe("readPackageInventory", () => {
       const lockPath = path.join(agentsDir, ".skill-lock.json")
       await writeFile(lockPath, JSON.stringify(V3_LOCK), "utf8")
 
-      const snapshot = await readPackageInventory()
+      const snapshot = await readInventoryOf(tempHome)
 
       const skillPkg = snapshot.packages.find((p) => p.name === "test-skill")
       expect(skillPkg).toBeDefined()
@@ -58,7 +63,7 @@ describe("readPackageInventory", () => {
       expect(skillPkg!.revision).toBe("deadbeef1234")
       expect(snapshot.readAt).toBeGreaterThan(0)
     })
-  }, 15_000)
+  })
 
   test("detects agent presence via symlinks", async () => {
     await withTempHome(async (tempHome) => {
@@ -83,44 +88,71 @@ describe("readPackageInventory", () => {
       await mkdir(claudeSkillsDir, { recursive: true })
       await symlink(realSkillDir, path.join(claudeSkillsDir, "linked-skill"))
 
-      const snapshot = await readPackageInventory()
+      const snapshot = await readInventoryOf(tempHome)
       const pkg = snapshot.packages.find((p) => p.name === "linked-skill")
       expect(pkg).toBeDefined()
       expect(pkg!.agents).toContain("claude-code")
     })
-  }, 15_000)
+  })
 
   test("returns empty skill packages when lock file is absent", async () => {
-    await withTempHome(async () => {
-      const snapshot = await readPackageInventory()
+    await withTempHome(async (tempHome) => {
+      const snapshot = await readInventoryOf(tempHome)
       const skillPkgs = snapshot.packages.filter((p) => p.kind === "skill")
       expect(skillPkgs).toHaveLength(0)
       const skillErrors = snapshot.errors.filter((e) => e.kind === "skill")
       expect(skillErrors).toHaveLength(0)
     })
-  }, 15_000)
+  })
 
   test("snapshot includes readAt timestamp", async () => {
-    await withTempHome(async () => {
+    await withTempHome(async (tempHome) => {
       const before = Date.now()
-      const snapshot = await readPackageInventory()
+      const snapshot = await readInventoryOf(tempHome)
       const after = Date.now()
       expect(snapshot.readAt).toBeGreaterThanOrEqual(before)
       expect(snapshot.readAt).toBeLessThanOrEqual(after)
     })
-  }, 15_000)
+  })
 
-  test("returns packages from multiple sources independently", async () => {
+  test("lists skills, Claude plugins and Codex plugins side by side", async () => {
     await withTempHome(async (tempHome) => {
-      const agentsDir = path.join(tempHome, ".agents")
-      await mkdir(agentsDir, { recursive: true })
-      const lockPath = path.join(agentsDir, ".skill-lock.json")
-      await writeFile(lockPath, JSON.stringify(V3_LOCK), "utf8")
+      await mkdir(path.join(tempHome, ".agents"), { recursive: true })
+      await writeFile(path.join(tempHome, ".agents", ".skill-lock.json"), JSON.stringify(V3_LOCK), "utf8")
 
-      const snapshot = await readPackageInventory()
-      expect(snapshot.packages.some((p) => p.kind === "skill")).toBe(true)
-      expect(Array.isArray(snapshot.packages)).toBe(true)
-      expect(Array.isArray(snapshot.errors)).toBe(true)
+      const snapshot = await readInventoryOf(tempHome, async ([cli]) => ({
+        stdout: cli === "claude"
+          ? JSON.stringify([{ id: "reviewer@market", scope: "user" }])
+          : JSON.stringify({ installed: [{ id: "linter" }] }),
+        stderr: "",
+        exitCode: 0,
+      }))
+
+      expect(snapshot.packages.map((p) => [p.kind, p.name])).toEqual([
+        ["skill", "test-skill"],
+        ["claude-plugin", "reviewer@market"],
+        ["codex-plugin", "linter"],
+      ])
+      expect(snapshot.errors).toEqual([])
     })
-  }, 15_000)
+  })
+
+  test("a plugin CLI that never answers is stopped at the deadline and the installed-plugins file is read instead", async () => {
+    await withTempHome(async (tempHome) => {
+      const bin = await installHangingCli(tempHome)
+      await mkdir(path.join(tempHome, ".claude", "plugins"), { recursive: true })
+      await writeFile(
+        path.join(tempHome, ".claude", "plugins", "installed_plugins.json"),
+        JSON.stringify({ "reviewer@market": [{ scope: "user", version: "1.0.0" }] }),
+        "utf8",
+      )
+
+      const snapshot = await readPackageInventory({
+        env: { HOME: tempHome, PATH: `${bin}:/usr/bin:/bin` },
+        pluginListDeadlineMs: 200,
+      })
+
+      expect(snapshot.packages.map((p) => [p.kind, p.name])).toEqual([["claude-plugin", "reviewer@market"]])
+    })
+  })
 })

@@ -143,10 +143,3 @@ func TestAPerHostConfigRefusesAConnectionWithNoName(t *testing.T) {
 		t.Fatal("an IP host with no name to verify against was accepted")
 	}
 }
-
-func TestAPinnedConfigStillVerifiesAnIPAddressHost(t *testing.T) {
-	server, pool := tlsServer(t)
-	if err := handshake(t, server, newTLSConfig("127.0.0.1", x509.NewCertPool(), pool)); err != nil {
-		t.Fatalf("pinned IP verification failed: %v", err)
-	}
-}

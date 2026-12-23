@@ -157,7 +157,7 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     include: TEST_SCOPE,
     pattern:
       "^\\s*(globalThis|window|console|Date|Math)\\.[A-Za-z_$]+\\s*=[^=]|process\\.env(\\.[A-Za-z_$]+|\\[[^\\]]+\\])\\s*=[^=]|delete process\\.env",
-    max: 75,
+    max: 53,
     issue: 1375,
     rationale:
       "Reassigning Date.now, fetch, window.confirm, console, or process.env changes state shared by every test in the one bun process. A failing assertion before the restore line leaks the patch into whichever test runs next, in filesystem order. Inject the clock, the dialog, the logger, the fetch, or the environment as a parameter with the production default instead.",
@@ -166,10 +166,19 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "test-sleeps",
     include: TEST_SCOPE,
     pattern: "\\bBun\\.sleep\\(|new Promise.*\\bsetTimeout\\b",
-    max: 95,
+    max: 91,
     issue: 1375,
     rationale:
       "A fixed delay is either too short on a slow CI runner, which makes the test flaky, or too long everywhere else, which makes the suite slow. Wait for the public state the test actually expects, by awaiting the promise that produces it or polling for it.",
+  },
+  {
+    id: "test-real-host",
+    include: TEST_SCOPE,
+    pattern: "\\bnew AgentCoordinator\\(|\\bstartKannaServer\\(|\\bcreatePluginService\\(\\)",
+    max: 0,
+    issue: 1375,
+    rationale:
+      "Production defaults reach the developer's machine: a bare AgentCoordinator starts the real claude and codex CLIs to title the first message, a bare startKannaServer also writes ~/.kanna/keybindings.json and posts to the analytics endpoint, and createPluginService() installs into ~/.kanna/plugins. Build them with createOfflineCoordinator or startOfflineServer from src/server/test-helpers/, or pass homeDir.",
   },
   {
     id: "test-focused",
@@ -193,7 +202,7 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "test-double-casts",
     include: TEST_SCOPE,
     pattern: "\\bas unknown as\\b",
-    max: 282,
+    max: 281,
     issue: 1375,
     rationale:
       "A double cast builds a value the type system says cannot exist, so the test exercises a state production never reaches and keeps compiling when the real type changes underneath it. Build the fixture through the public constructor or a complete literal.",

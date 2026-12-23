@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { hangingClaudeSession } from "#server/test-helpers/hanging-claude-session.ts"
+import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import { DEFAULT_AGENT_RUNTIME_CONFIG } from "#server/agent-runtime-config.ts"
 import type { HarnessEvent } from "#server/harness-types.ts"
 import type { LlmProviderSnapshot, SlashCommand, TranscriptEntry } from "#shared/types.ts"
@@ -118,7 +119,7 @@ describe("AgentCoordinator OpenRouter first-entry watchdog", () => {
       const events = new AsyncEventQueue<HarnessEvent>()
       const store = createFakeStore()
       let closeCalled = 0
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         readLlmProvider: async () => openrouterSnapshot(),
@@ -167,7 +168,7 @@ describe("AgentCoordinator OpenRouter first-entry watchdog", () => {
     async () => {
       const events = new AsyncEventQueue<HarnessEvent>()
       const store = createFakeStore()
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         readLlmProvider: async () => openrouterSnapshot(),
@@ -207,7 +208,22 @@ describe("AgentCoordinator OpenRouter first-entry watchdog", () => {
         model: "moonshotai/kimi-k2.5:nitro",
       })
 
-      await new Promise((resolve) => setTimeout(resolve, 500))
+      const stalledStore = createFakeStore()
+      const stalled = createOfflineCoordinator({
+        store: stalledStore as never,
+        onStateChange: () => {},
+        readLlmProvider: async () => openrouterSnapshot(),
+        runtimeConfig: { ...DEFAULT_AGENT_RUNTIME_CONFIG, endpointFirstEntryTimeoutMs: 200 },
+        startClaudeSession: hangingClaudeSession(),
+      })
+      await stalled.send({
+        type: "chat.send",
+        chatId: "chat-1",
+        provider: "openrouter" as never,
+        content: "hi",
+        model: "moonshotai/kimi-k2.5:nitro",
+      })
+      await waitFor(() => stalledStore.turnFailedCount > 0, 4000, "a later stalled turn to fail")
 
       expect(store.turnFailedCount).toBe(0)
       const errorResult = store.messages.find(
@@ -226,7 +242,7 @@ describe("AgentCoordinator OpenRouter SDK-session prompt delivery", () => {
       const events = new AsyncEventQueue<HarnessEvent>()
       const store = createFakeStore()
       const sentPrompts: string[] = []
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         readLlmProvider: async () => openrouterSnapshot(),

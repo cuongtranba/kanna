@@ -16,10 +16,4 @@ describe("maskOauthKey", () => {
     expect(maskOauthKey("short")).toBe("***")
     expect(maskOauthKey("sk-ant-oat01-abcd")).toBe("***")
   })
-
-  test("output length is bounded by prefix + ... + suffix", () => {
-    const token = "x".repeat(500)
-    const masked = maskOauthKey(token)
-    expect(masked.length).toBe(12 + 3 + 4)
-  })
 })

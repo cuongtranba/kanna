@@ -3,7 +3,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { connect } from "node:net"
-import { startKannaServer, type StartKannaServerOptions } from "#server/server.ts"
+import type { StartKannaServerOptions } from "#server/server.ts"
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 import { unprotectedExposureWarning } from "#server/request-origin-guard.ts"
 
 const tempDirs: string[] = []
@@ -20,7 +21,7 @@ async function withServer(
   const dataDir = await mkdtemp(path.join(tmpdir(), "kanna-guard-data-"))
   tempDirs.push(distDir, dataDir)
   await writeFile(path.join(distDir, "index.html"), "<!DOCTYPE html><html><body></body></html>", "utf8")
-  const server = await startKannaServer({ dataDir, distDir, port: 0, discoverProjects: () => [], ...options })
+  const server = await startOfflineServer({ dataDir, distDir, port: 0, discoverProjects: () => [], ...options })
   try {
     await run(`http://127.0.0.1:${server.port}`, server.port)
   } finally {

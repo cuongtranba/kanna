@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { homedir, tmpdir } from "node:os"
+import { tmpdir } from "node:os"
 import path from "node:path"
 import { importSessionsByIds } from "#server/claude-session-importer.adapter.ts"
 import { createTestEventStore } from "#server/storage/test-helpers.ts"
@@ -12,13 +12,12 @@ import type { ServerEnvelope } from "#shared/protocol.ts"
 describe("subagent drill-in for imported chats (e2e)", () => {
   test("lazily derives + registers the subagents dir and serves the child transcript", async () => {
     const dataDir = mkdtempSync(path.join(tmpdir(), "kanna-data-"))
-    const importScanHomeDir = mkdtempSync(path.join(tmpdir(), "kanna-home-"))
+    const homeDir = mkdtempSync(path.join(tmpdir(), "kanna-home-"))
     const realProj = mkdtempSync(path.join(tmpdir(), "kanna-proj-"))
-    const realHomeSubagentsRoot = path.join(homedir(), ".claude", "projects", encodeCwd(realProj))
     try {
       const sessionId = crypto.randomUUID()
       const agentId = "agent-hunter-1"
-      const projDir = path.join(importScanHomeDir, ".claude", "projects", encodeCwd(realProj))
+      const projDir = path.join(homeDir, ".claude", "projects", encodeCwd(realProj))
       mkdirSync(projDir, { recursive: true })
 
       const lines = [
@@ -41,7 +40,7 @@ describe("subagent drill-in for imported chats (e2e)", () => {
       ]
       writeFileSync(path.join(projDir, `${sessionId}.jsonl`), `${lines.join("\n")}\n`, "utf8")
 
-      const subagentsDir = path.join(realHomeSubagentsRoot, sessionId, "subagents")
+      const subagentsDir = path.join(projDir, sessionId, "subagents")
       mkdirSync(subagentsDir, { recursive: true })
       const sidechainLines = [
         JSON.stringify({ type: "assistant", uuid: "s1", isSidechain: true, message: { model: "claude-sonnet-4-6", content: [{ type: "text", text: "implementing task 1" }] } }),
@@ -50,7 +49,7 @@ describe("subagent drill-in for imported chats (e2e)", () => {
       writeFileSync(path.join(subagentsDir, `${agentId}.jsonl`), `${sidechainLines.join("\n")}\n`, "utf8")
 
       const store = createTestEventStore(dataDir)
-      const result = await importSessionsByIds({ store, sessionIds: [sessionId], homeDir: importScanHomeDir })
+      const result = await importSessionsByIds({ store, sessionIds: [sessionId], homeDir })
       expect(result.results[0]?.status).toBe("created")
       const chatId = result.results[0]?.chatId
       if (!chatId) throw new Error("no chatId")
@@ -71,6 +70,7 @@ describe("subagent drill-in for imported chats (e2e)", () => {
           subagentTranscriptRegistry: registry,
           store: { getChat: (id) => store.getChat(id), getProject: (id) => store.getProject(id), getSubagentRunEntriesPage: (chat, run, query) => store.getSubagentRunEntriesPage(chat, run, query) },
           send: (envelope) => { sent.push(envelope) },
+          homeDir,
         },
         { type: "subagents.getRun", chatId, agentId },
         "req-1",
@@ -82,9 +82,8 @@ describe("subagent drill-in for imported chats (e2e)", () => {
       expect(ack.result.map((e) => e.kind)).toEqual(["assistant_text", "tool_call"])
     } finally {
       rmSync(dataDir, { recursive: true, force: true })
-      rmSync(importScanHomeDir, { recursive: true, force: true })
+      rmSync(homeDir, { recursive: true, force: true })
       rmSync(realProj, { recursive: true, force: true })
-      rmSync(realHomeSubagentsRoot, { recursive: true, force: true })
     }
   })
 })

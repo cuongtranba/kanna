@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
 import type { HarnessEvent } from "#server/harness-types.ts"
 import type { AccountInfo, LlmProviderSnapshot, OAuthTokenEntry, SlashCommand, TranscriptEntry } from "#shared/types.ts"
@@ -141,7 +141,7 @@ describe("AgentCoordinator SDK OAuth-pool account info parity", () => {
 
       const events = new AsyncEventQueue<HarnessEvent>()
       const store = createFakeStore()
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         startClaudeSession: async () => ({
@@ -204,7 +204,7 @@ describe("AgentCoordinator SDK OAuth-pool account info parity", () => {
     async () => {
       const events = new AsyncEventQueue<HarnessEvent>()
       const store = createFakeStore()
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         startClaudeSession: async () => ({
@@ -278,7 +278,7 @@ describe("AgentCoordinator OpenRouter account info", () => {
       const rawKey = "sk-or-v1-abcdef1234567890"
       const events = new AsyncEventQueue<HarnessEvent>()
       const store = createFakeStore()
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         readLlmProvider: async () => openrouterSnapshot(rawKey),

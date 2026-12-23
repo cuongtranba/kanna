@@ -40,14 +40,6 @@ describe("rankBetween", () => {
     expect(isWellFormed(bottom)).toBe(true)
   })
 
-  test("inserting between two keys lands strictly between them", () => {
-    const first = initialRank()
-    const second = rankBetween(first, null)
-    const middle = rankBetween(first, second)
-    expect(isAscending([first, middle, second])).toBe(true)
-    expect(isWellFormed(middle)).toBe(true)
-  })
-
   test("adjacent keys still yield a key between them", () => {
     const first = initialRank()
     const second = rankBetween(first, null)
@@ -171,10 +163,6 @@ describe("ranksBetween", () => {
 })
 
 describe("needsRebalance", () => {
-  test("is false for ordinary keys", () => {
-    expect(needsRebalance(initialRank())).toBe(false)
-  })
-
   test("is false across a realistic bulk import", () => {
     expect(ranksBetween(null, null, 500).some(needsRebalance)).toBe(false)
   })

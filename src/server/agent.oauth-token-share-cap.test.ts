@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
 import type { OAuthTokenEntry, SlashCommand, TranscriptEntry } from "#shared/types.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
@@ -210,7 +210,7 @@ describe("AgentCoordinator OAuth share-cap smoke (adr-20260522-oauth-token-share
       const eventQueues = new Map<string, AsyncEventQueue<never>>()
 
       const store = createMultiChatStore(["chat-1", "chat-2"])
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         startClaudeSession: async (args) => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import type { TranscriptEntry, SlashCommand } from "#shared/types.ts"
 
@@ -93,7 +93,7 @@ function createLoopStore() {
 describe("notification-driven delivery without an armed loop", () => {
   test("50 consecutive subagent_background deliveries never clear main; every wake carries its result", async () => {
     const store = createLoopStore()
-    const coordinator = new AgentCoordinator({
+    const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
       startClaudeSession: async () => { throw new Error("not needed in this scenario") },

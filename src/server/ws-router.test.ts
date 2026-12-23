@@ -3546,7 +3546,10 @@ function makeAppSettingsStub(initial?: Partial<AppSettingsSnapshot>) {
   }
 }
 
-function makeTestRouter(appSettings: ReturnType<typeof makeAppSettingsStub>) {
+function makeTestRouter(
+  appSettings: ReturnType<typeof makeAppSettingsStub>,
+  mcpOAuthCallback?: Parameters<typeof createWsRouter>[0]["mcpOAuthCallback"],
+) {
   return createWsRouter({
     store: routerStore({ state: createEmptyState() }) as never,
     agent: {
@@ -3563,12 +3566,45 @@ function makeTestRouter(appSettings: ReturnType<typeof makeAppSettingsStub>) {
       onChange: () => () => {},
     } as never,
     appSettings,
+    mcpOAuthCallback,
     refreshDiscovery: async () => [],
     getDiscoveredProjects: () => [],
     machineDisplayName: "Local Machine",
     updateManager: null,
     pushManager: NOOP_PUSH_MANAGER,
   })
+}
+
+function serveMcpBehindOAuth() {
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: (req) => {
+      const { origin, pathname } = new URL(req.url)
+      if (pathname === "/mcp") {
+        return new Response("unauthorized", {
+          status: 401,
+          headers: { "www-authenticate": `Bearer resource_metadata="${origin}/resource"` },
+        })
+      }
+      if (pathname === "/resource") return Response.json({ authorization_servers: [origin], scopes_supported: ["read"] })
+      if (pathname.startsWith("/.well-known/oauth-authorization-server")) {
+        return Response.json({
+          issuer: origin,
+          authorization_endpoint: `${origin}/authorize`,
+          token_endpoint: `${origin}/token`,
+          registration_endpoint: `${origin}/register`,
+          response_types_supported: ["code"],
+          code_challenge_methods_supported: ["S256"],
+        })
+      }
+      if (pathname === "/register") {
+        return Response.json({ client_id: "client-123", redirect_uris: ["http://localhost/callback"] }, { status: 201 })
+      }
+      return new Response("not found", { status: 404 })
+    },
+  })
+  return { origin: `http://127.0.0.1:${String(server.port)}`, stop: () => server.stop(true) }
 }
 
 describe("settings.testMcpServer", () => {
@@ -3752,11 +3788,11 @@ describe("resolveMcpTestBearer", () => {
 })
 
 describe("settings.startMcpOAuth + settings.completeMcpOAuth", () => {
-  function httpEntry(id: string): McpServerConfig {
+  function httpEntry(id: string, url: string): McpServerConfig {
     return {
       id, name: "design", enabled: true,
       createdAt: "", updatedAt: "", lastTest: { status: "untested" },
-      transport: "http", url: "https://api.example/mcp", headers: {},
+      transport: "http", url, headers: {},
       oauth: { enabled: true, status: "unauthenticated" },
     }
   }
@@ -3807,17 +3843,26 @@ describe("settings.startMcpOAuth + settings.completeMcpOAuth", () => {
     expect(ack.result.ok).toBe(false)
   })
 
-  test("startMcpOAuth passes entry to adapter and persists oauth state", async () => {
-    const appSettings = makeAppSettingsStub({ customMcpServers: [httpEntry("http-1")] })
-    const router = makeTestRouter(appSettings)
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
-    await router.handleMessage(ws as never, JSON.stringify({
-      v: 1, type: "command", id: "oauth-start-3",
-      command: { type: "settings.startMcpOAuth", id: "http-1" },
-    }))
-    const ack = ws.sent[0] as { result: { ok: boolean } }
-    expect(typeof ack.result.ok).toBe("boolean")
+  test("startMcpOAuth replies with the server's sign-in URL and persists the flow that URL belongs to", async () => {
+    const mcp = serveMcpBehindOAuth()
+    try {
+      const appSettings = makeAppSettingsStub({ customMcpServers: [httpEntry("http-1", `${mcp.origin}/mcp`)] })
+      const router = makeTestRouter(appSettings, { arm: () => true, dispose: () => {} })
+
+      const envelope = await router.dispatchCommand({ type: "settings.startMcpOAuth", id: "http-1" })
+
+      expect(envelope).toMatchObject({
+        type: "ack",
+        result: { ok: true, authorizationUrl: expect.stringContaining(`${mcp.origin}/authorize?`), callbackListening: true },
+      })
+      const { authorizationUrl } = (envelope as { result: { authorizationUrl: string } }).result
+      const signIn = new URL(authorizationUrl).searchParams
+      expect(signIn.get("client_id")).toBe("client-123")
+      expect(signIn.get("state")).toMatch(/.+/)
+      expect(appSettings.getSnapshot().customMcpServers[0]).toMatchObject({ oauth: { flow: { state: signIn.get("state") } } })
+    } finally {
+      await mcp.stop()
+    }
   })
 })
 

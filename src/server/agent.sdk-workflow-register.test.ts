@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { realpathSync } from "node:fs"
 import { homedir } from "node:os"
-import { AgentCoordinator } from "#server/agent-coordinator.ts"
+import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import type { HarnessEvent } from "#server/harness-types.ts"
 import type { SlashCommand, TranscriptEntry } from "#shared/types.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
@@ -182,7 +182,7 @@ describe("AgentCoordinator — SDK workflow dir registration", () => {
 
       const events = new AsyncEventQueue<HarnessEvent>()
 
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         workflowRegistry,
@@ -238,7 +238,7 @@ describe("AgentCoordinator — SDK workflow dir registration", () => {
       const workflowRegistry = createFakeWorkflowRegistry()
       const events = new AsyncEventQueue<HarnessEvent>()
 
-      const coordinator = new AgentCoordinator({
+      const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
         workflowRegistry,

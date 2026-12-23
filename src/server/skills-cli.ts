@@ -19,12 +19,12 @@ export function assertSafeSkillId(skillId: string) {
   return normalized
 }
 
-export function getGlobalSkillLockPath() {
-  const xdgStateHome = process.env.XDG_STATE_HOME?.trim()
+export function getGlobalSkillLockPath(env: NodeJS.ProcessEnv = process.env) {
+  const xdgStateHome = env.XDG_STATE_HOME?.trim()
   if (xdgStateHome) {
     return path.join(xdgStateHome, "skills", ".skill-lock.json")
   }
-  return path.join(currentHomeDir(), ".agents", ".skill-lock.json")
+  return path.join(currentHomeDir(env), ".agents", ".skill-lock.json")
 }
 
 export function skillsCliEnv(): NodeJS.ProcessEnv {
