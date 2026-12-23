@@ -30,6 +30,11 @@ const fence = (spec: string) => `Here you go:\n\`\`\`kanna-ui\n${spec}\n\`\`\`\n
 
 const VALID = JSON.stringify({ version: 1, root: "t", elements: { t: { type: "Text", props: { text: "hi" } } } })
 const UNKNOWN_COMPONENT = JSON.stringify({ version: 1, root: "t", elements: { t: { type: "Iframe", props: {} } } })
+const TWO_PROBLEMS = JSON.stringify({
+  version: 1,
+  root: "t",
+  elements: { t: { type: "Iframe", props: {} }, u: { type: "Marquee", props: {} } },
+})
 const FILE_BACKED = JSON.stringify({
   version: 1,
   root: "k",
@@ -59,6 +64,9 @@ test("flags a file dataset the view points at but that does not exist", async ()
 
 test("validate_ui answers VALID for a good spec and lists every problem otherwise", async () => {
   expect(await runValidateUi(VALID, async () => null)).toEqual({ content: [{ type: "text", text: "VALID" }] })
-  const rejected = await runValidateUi(UNKNOWN_COMPONENT, async () => null)
+  const rejected = await runValidateUi(TWO_PROBLEMS, async () => null)
   expect(rejected.isError).toBe(true)
+  const [message] = rejected.content
+  expect(message?.text).toContain("elements.t.type: unknown component \"Iframe\"")
+  expect(message?.text).toContain("elements.u.type: unknown component \"Marquee\"")
 })

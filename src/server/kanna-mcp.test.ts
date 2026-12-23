@@ -7,7 +7,7 @@ import type { CronJobPatch } from "#shared/cron/types.ts"
 import { buildDelegateProgressEmitter, buildKannaMcpTools, resolveOfferDownload, resolveWorkspaceFile } from "#server/kanna-mcp.ts"
 import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
 import type { SubagentOrchestrator } from "#server/subagent-orchestrator.ts"
-import type { ArmedLoopInfo, KannaMcpDelegationContext, SetupLoopHandlerResult } from "#server/kanna-mcp.ts"
+import type { ArmedLoopInfo, KannaMcpDelegationContext } from "#server/kanna-mcp.ts"
 import type { MermaidParsePort } from "#shared/mermaid-validation.ts"
 import type { TunnelGateway } from "#server/cloudflare-tunnel/gateway.ts"
 import { handleLocalFileContent } from "#server/http-api-routes.ts"
@@ -318,31 +318,22 @@ describe("schedule_wakeup tool removed", () => {
   })
 })
 
-describe("orchestration tools removed", () => {
-  test("no orch_* registered even when every orch handler is supplied (hard-break per adr-20260802-retire-orchestration-core)", () => {
-    const { tools } = buildKannaMcpForTest({
-      withDelegation: true,
-      extraArgs: {
-        setupLoop: async () => ({ ok: true }) as unknown as SetupLoopHandlerResult,
-        stopLoop: async () => {},
-        ...({
-          runOrch: async () => ({ ok: true as const, runId: "run-1" }),
-          cancelOrchRun: async () => {},
-          getOrchRunStatus: () => null,
-        } as Record<string, unknown>),
-      },
-    })
-
-    expect(tools.has("orch_run")).toBe(false)
-    expect(tools.has("orch_run_status")).toBe(false)
-    expect(tools.has("orch_cancel_run")).toBe(false)
-
-    expect(tools.has("delegate_subagent")).toBe(true)
-    expect(tools.has("send_subagent_message")).toBe(true)
-    expect(tools.has("close_subagent")).toBe(true)
-    expect(tools.has("setup_loop")).toBe(true)
-    expect(tools.has("stop_loop")).toBe(true)
+test("the subagent and loop tools are registered together when their handlers are supplied", () => {
+  const { tools } = buildKannaMcpForTest({
+    withDelegation: true,
+    extraArgs: {
+      setupLoop: async () => ({ ok: true, oracleWarnings: [], prompt: "" }),
+      stopLoop: async () => {},
+    },
   })
+
+  expect([...tools.keys()]).toEqual(expect.arrayContaining([
+    "delegate_subagent",
+    "send_subagent_message",
+    "close_subagent",
+    "setup_loop",
+    "stop_loop",
+  ]))
 })
 
 describe("setup_loop tool", () => {

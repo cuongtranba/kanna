@@ -170,7 +170,7 @@ describe("P2 — server runtime, RPC, logs", () => {
     }
   }, 120_000)
 
-  test("a rejected output schema fails the call rather than returning bad data", async () => {
+  test("params the input schema rejects fail the call before the handler runs", async () => {
     const { createPluginService } = await import("#server/plugins/plugin-service.ts")
     const service = createPluginService()
     await service.install({ sourceDir: HELLO })
@@ -178,7 +178,7 @@ describe("P2 — server runtime, RPC, logs", () => {
     await service.start("hello")
     try {
       const reply = await service.call("hello", "greeting.create", { name: 42 })
-      expect(reply.ok).toBe(false)
+      expect(reply).toEqual({ ok: false, error: expect.stringContaining("input schema rejected") })
     } finally {
       await service.stop("hello")
     }

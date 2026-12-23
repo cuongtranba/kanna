@@ -26,6 +26,8 @@ const NON_PUBLIC_ADDRESSES = [
   "64:ff9b::7f00:1",
 ]
 
+const PUBLIC_ADDRESSES = ["93.184.216.34", "172.15.255.254", "172.32.0.1", "2606:4700::1111"]
+
 async function refusal(addresses: readonly string[]) {
   const egress = createWebhookEgress(publicEgressPolicy(async () => addresses))
   return egress.post({ url: new URL("https://hooks.example.test/events"), headers: {}, body: "{}" })
@@ -34,6 +36,10 @@ async function refusal(addresses: readonly string[]) {
 describe("webhook egress", () => {
   test.each(NON_PUBLIC_ADDRESSES)("a hostname that resolves to %s is refused before any connection", async (address) => {
     expect(await refusal([address])).toEqual({ ok: false, error: "destination_not_allowed" })
+  })
+
+  test.each(PUBLIC_ADDRESSES)("the public policy permits %s, so a public webhook is delivered", (address) => {
+    expect(publicEgressPolicy().permits("hooks.example.test", address)).toBe(true)
   })
 
   test("one non-public address among public ones refuses the whole destination", async () => {

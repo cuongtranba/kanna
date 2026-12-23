@@ -60,14 +60,17 @@ describe("buildHistoryPrimer", () => {
   })
 
   test("truncates oldest entries when over PRIMER_MAX_CHARS", () => {
-    const entries: TranscriptEntry[] = []
-    for (let i = 0; i < 200; i += 1) {
+    const entries: TranscriptEntry[] = [userEntry("OLDEST", 0)]
+    for (let i = 1; i < 200; i += 1) {
       entries.push(userEntry("u".repeat(800), i * 2))
       entries.push(assistantEntry("a".repeat(800), i * 2 + 1))
     }
+    entries.push(assistantEntry("NEWEST", 400))
     const primer = buildHistoryPrimer(entries, "tail")!
     expect(primer.length).toBeLessThanOrEqual(PRIMER_MAX_CHARS + 200)
     expect(primer).toContain("earlier conversation omitted")
+    expect(primer).toContain("NEWEST")
+    expect(primer).not.toContain("OLDEST")
   })
 })
 

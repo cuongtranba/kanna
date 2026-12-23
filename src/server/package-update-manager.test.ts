@@ -391,25 +391,30 @@ describe("PackageUpdateManager", () => {
       expect(results[0].error).toMatch(/No applier/)
     })
 
-    test("applies packages serially (one at a time)", async () => {
+    test("applies packages serially: the next one starts only after the previous one finished", async () => {
       const pkgs = [makePkg("skill:a"), makePkg("skill:b")]
       const statuses = pkgs.map((p) => makeStatus(p.id, "outdated"))
-      const order: string[] = []
+      const steps: string[] = []
+      const firstApply = Promise.withResolvers<void>()
       const deps = makeDeps({
         inventory: makeInventory(pkgs),
         checkers: [makeChecker("skill", statuses)],
         appliers: [{
           kind: "skill" as const,
           apply: async (pkg) => {
-            order.push(pkg.id)
+            steps.push(`start ${pkg.id}`)
+            if (pkg.id === "skill:a") await firstApply.promise
+            steps.push(`end ${pkg.id}`)
             return { id: pkg.id, ok: true, fromRevision: null, toRevision: null, command: [], stdout: "", stderr: "", error: null }
           },
         }],
       })
       const mgr = new PackageUpdateManager(deps)
       await mgr.checkUpdates()
-      await mgr.applyUpdates(["skill:a", "skill:b"])
-      expect(order).toEqual(["skill:a", "skill:b"])
+      const applied = mgr.applyUpdates(["skill:a", "skill:b"])
+      firstApply.resolve()
+      await applied
+      expect(steps).toEqual(["start skill:a", "end skill:a", "start skill:b", "end skill:b"])
     })
   })
 
@@ -483,7 +488,7 @@ describe("PackageUpdateManager", () => {
   })
 
   describe("auto-apply", () => {
-    test("off by default — no apply calls when autoApply is false", async () => {
+    test("applies nothing while autoApply is off, even with kinds still selected", async () => {
       const pkg = makePkg("skill:foo")
       const status = makeStatus("skill:foo", "outdated")
       let applyCalled = false
@@ -497,7 +502,7 @@ describe("PackageUpdateManager", () => {
             return { id: p.id, ok: true, fromRevision: null, toRevision: null, command: [], stdout: "", stderr: "", error: null }
           },
         }],
-        settings: makeSettings(),
+        settings: makeSettings({ autoApply: false, autoApplyKinds: ["skill"] }),
       })
       const mgr = new PackageUpdateManager(deps)
       await mgr.checkUpdates()
