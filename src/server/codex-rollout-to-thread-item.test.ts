@@ -172,63 +172,34 @@ describe("update_plan → plan variant", () => {
 })
 
 describe("collab agent tool calls → CollabAgentToolCallItem (issue #878 parity fix)", () => {
-  const COLLAB_TOOL_NAMES = [
-    "wait",
-    "wait_agent",
-    "spawn_agent",
-    "send_message",
-    "list_agents",
-    "interrupt_agent",
-  ] as const
+  const COLLAB_TOOLS: Array<[name: string, tool: CollabAgentToolCallItem["tool"]]> = [
+    ["wait", "wait"],
+    ["wait_agent", "wait"],
+    ["spawn_agent", "spawnAgent"],
+    ["send_message", "sendInput"],
+    ["list_agents", "wait"],
+    ["interrupt_agent", "closeAgent"],
+  ]
 
-  function liveCollabItem(toolName: CollabAgentToolCallItem["tool"]): CollabAgentToolCallItem {
-    return {
-      type: "collabAgentToolCall",
-      id: "call_live",
-      tool: toolName,
-      status: "inProgress",
-      senderThreadId: "thread-a",
-      receiverThreadIds: ["thread-b"],
-    }
-  }
+  test.each(COLLAB_TOOLS)("%s renders as a %s subagent_task card", (name, tool) => {
+    const mapped = rolloutToolCallToThreadItem(call({
+      callId: "call_collab",
+      name,
+      family: "function",
+      input: JSON.stringify({
+        sender_thread_id: "thread-a",
+        receiver_thread_ids: ["thread-b"],
+      }),
+    }))
+    if (mapped.kind !== "item") throw new Error(`${name}: expected kind=item, got ${mapped.kind}`)
 
-  for (const name of COLLAB_TOOL_NAMES) {
-    test(`${name} renders as subagent_task card, matching the live translator's output shape`, () => {
-      const mapped = rolloutToolCallToThreadItem(call({
-        callId: "call_collab",
-        name,
-        family: "function",
-        input: JSON.stringify({
-          sender_thread_id: "thread-a",
-          receiver_thread_ids: ["thread-b"],
-        }),
-      }))
-
-      if (mapped.kind !== "item") throw new Error(`${name}: expected kind=item, got ${mapped.kind}`)
-      const item = mapped.item
-      if (item.type !== "collabAgentToolCall") {
-        throw new Error(`${name}: expected collabAgentToolCall, got ${item.type} (was rendered as generic card)`)
-      }
-
-      const importEntries = translateItemToToolCalls(item, null)
-
-      const liveEntries = translateItemToToolCalls(liveCollabItem(item.tool), null)
-
-      expect(importEntries).toHaveLength(1)
-      expect(liveEntries).toHaveLength(1)
-
-      const importEntry = importEntries[0]
-      const liveEntry = liveEntries[0]
-
-      if (importEntry.kind !== "tool_call") throw new Error("expected tool_call")
-      if (liveEntry.kind !== "tool_call") throw new Error("expected tool_call")
-
-      expect(importEntry.tool.toolKind).toBe("subagent_task")
-      expect(importEntry.tool.toolKind).toBe(liveEntry.tool.toolKind)
-      expect(importEntry.tool.toolName).toBe(liveEntry.tool.toolName)
-      expect(importEntry.tool.input).toMatchObject({ subagentType: item.tool })
-    })
-  }
+    const entries = translateItemToToolCalls(mapped.item, null)
+    expect(entries).toHaveLength(1)
+    const entry = entries[0]
+    if (entry.kind !== "tool_call") throw new Error("expected tool_call")
+    expect(entry.tool.toolKind).toBe("subagent_task")
+    expect(entry.tool.input).toMatchObject({ subagentType: tool })
+  })
 
   test("spawn_agent maps to spawnAgent tool value", () => {
     const mapped = rolloutToolCallToThreadItem(call({
@@ -243,18 +214,6 @@ describe("collab agent tool calls → CollabAgentToolCallItem (issue #878 parity
     expect(mapped.item.prompt).toBe("do it")
   })
 
-  test("wait_agent maps to wait tool value", () => {
-    const mapped = rolloutToolCallToThreadItem(call({
-      name: "wait_agent",
-      family: "function",
-      input: JSON.stringify({}),
-    }))
-    if (mapped.kind !== "item" || mapped.item.type !== "collabAgentToolCall") {
-      throw new Error("expected collabAgentToolCall item")
-    }
-    expect(mapped.item.tool).toBe("wait")
-  })
-
   test("send_message maps to sendInput tool value", () => {
     const mapped = rolloutToolCallToThreadItem(call({
       name: "send_message",
@@ -266,18 +225,6 @@ describe("collab agent tool calls → CollabAgentToolCallItem (issue #878 parity
     }
     expect(mapped.item.tool).toBe("sendInput")
     expect(mapped.item.receiverThreadIds).toEqual(["t1"])
-  })
-
-  test("interrupt_agent maps to closeAgent tool value", () => {
-    const mapped = rolloutToolCallToThreadItem(call({
-      name: "interrupt_agent",
-      family: "function",
-      input: JSON.stringify({}),
-    }))
-    if (mapped.kind !== "item" || mapped.item.type !== "collabAgentToolCall") {
-      throw new Error("expected collabAgentToolCall item")
-    }
-    expect(mapped.item.tool).toBe("closeAgent")
   })
 
   test("collab tool output maps to completed CollabAgentToolCallItem", () => {

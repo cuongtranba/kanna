@@ -1,7 +1,6 @@
 import { z } from "zod"
 import type { TranscriptEntry } from "#shared/types.ts"
 import type { SubagentOrchestrator } from "#server/subagent-orchestrator.ts"
-import { parseChunkMarker } from "#shared/loop-progress.ts"
 import { fail, ok, type ToolResult } from "#server/kanna-mcp-tool.ts"
 import { ranFor } from "#shared/run-time.ts"
 
@@ -31,7 +30,6 @@ export interface DelegateSubagentContext {
   getParentUserMessageId: () => string | null
   getMentionedSubagentIds: () => string[]
   onEntry?: (entry: TranscriptEntry) => void
-  resolveLoopChunkLabel?: () => Promise<string | null>
 }
 
 export interface DelegateSubagentTool {
@@ -45,19 +43,6 @@ export interface DelegateSubagentTool {
 
 const DESCRIPTION =
   "Hand off focused work to a specialized subagent listed in the system prompt. By default blocks until the subagent finishes and returns its final reply as text. Pass run_in_background:true to launch it without waiting — you get {status:'async_launched', run_id} immediately and the reply arrives as a new turn when it finishes. Brief the subagent like a smart colleague who just walked in: state the goal, what was tried, what to check, any constraints. The subagent cannot see your chat history — distill the context yourself."
-
-async function resolveRunLabel(
-  prompt: string,
-  resolveLoopChunkLabel?: () => Promise<string | null>,
-): Promise<string | undefined> {
-  if (parseChunkMarker(prompt) !== null) return undefined
-  if (!resolveLoopChunkLabel) return undefined
-  try {
-    return (await resolveLoopChunkLabel()) ?? undefined
-  } catch {
-    return undefined
-  }
-}
 
 const KEEP_ALIVE_HINT = (runId: string): string =>
   `\n\n[run_id: ${runId}] — session kept alive; use send_subagent_message({run_id, prompt}) for more turns, close_subagent({run_id}) when done.`
@@ -88,7 +73,6 @@ export function createDelegateSubagentTool(deps: {
       if (input.keep_alive && subagent.provider !== "claude") {
         return fail("keep_alive is only supported for Claude subagents")
       }
-      const label = await resolveRunLabel(input.prompt, ctx.resolveLoopChunkLabel)
       const outcome = await deps.orchestrator.delegateRun({
         chatId: ctx.chatId,
         parentUserMessageId,
@@ -99,7 +83,6 @@ export function createDelegateSubagentTool(deps: {
         subagentId: input.subagent_id,
         mentionedSubagentIds,
         prompt: input.prompt,
-        label,
         onEntry: ctx.onEntry,
         keepAlive: input.keep_alive,
         background: input.run_in_background,

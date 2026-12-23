@@ -544,7 +544,7 @@ describe("AgentCoordinator codex integration", () => {
       onStateChange: () => {},
       codexManager: fakeCodexManager as never,
       generateTitle: async () => ({
-        title: "first message",
+        title: "Fallback title",
         usedFallback: true,
         failureMessage: "claude failed conversation title generation: Not authenticated",
       }),
@@ -1089,6 +1089,7 @@ describe("AgentCoordinator codex integration", () => {
     const interruptCalled = new Promise<void>((resolve) => {
       resolveInterrupt = resolve
     })
+    const interruptGate = Promise.withResolvers<void>()
     let interruptDone = false
 
     const fakeCodexManager = {
@@ -1115,12 +1116,8 @@ describe("AgentCoordinator codex integration", () => {
           stream: stream(),
           interrupt: async () => {
             resolveInterrupt()
-            await new Promise<void>((resolve) => {
-              setTimeout(() => {
-                interruptDone = true
-                resolve()
-              }, 100)
-            })
+            await interruptGate.promise
+            interruptDone = true
           },
           close: () => {},
         }
@@ -1152,6 +1149,7 @@ describe("AgentCoordinator codex integration", () => {
     expect(coordinator.getActiveStatuses().has("chat-1")).toBe(false)
     expect(interruptDone).toBe(false)
 
+    interruptGate.resolve()
     await cancelPromise
 
     const interruptedMessages = store.messages.filter((entry) => entry.kind === "interrupted")
@@ -1208,11 +1206,10 @@ describe("AgentCoordinator codex integration", () => {
 
     releaseBoot()
     await sendPromise
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await waitFor(() => turnClosed)
 
     expect(coordinator.getActiveStatuses().has("chat-1")).toBe(false)
     expect(streamStarted).toBe(false)
-    expect(turnClosed).toBe(true)
     expect(store.messages.filter((entry) => entry.kind === "interrupted")).toHaveLength(1)
   })
 
@@ -1279,6 +1276,7 @@ describe("AgentCoordinator codex integration", () => {
 
   test("runTurn stops processing events after cancel", async () => {
     let resolveStream!: () => void
+    let streamEnded = false
 
     const fakeCodexManager = {
       async startSession() {},
@@ -1299,12 +1297,16 @@ describe("AgentCoordinator codex integration", () => {
           await new Promise<void>((resolve) => {
             resolveStream = resolve
           })
-          yield {
-            type: "transcript" as const,
-            entry: timestamped({
-              kind: "assistant_text",
-              text: "this should be ignored after cancel",
-            }),
+          try {
+            yield {
+              type: "transcript" as const,
+              entry: timestamped({
+                kind: "assistant_text",
+                text: "this should be ignored after cancel",
+              }),
+            }
+          } finally {
+            streamEnded = true
           }
         }
 
@@ -1338,7 +1340,7 @@ describe("AgentCoordinator codex integration", () => {
     const messageCountBefore = store.messages.filter((entry) => entry.kind === "assistant_text").length
     await coordinator.cancel("chat-1")
 
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await waitFor(() => streamEnded)
 
     const postCancelTextMessages = store.messages.filter((entry) => entry.kind === "assistant_text")
     expect(postCancelTextMessages.length).toBe(messageCountBefore)
@@ -1445,6 +1447,7 @@ describe("AgentCoordinator codex integration", () => {
       releaseInterrupt = resolve
     })
     const startTurnCalls: string[] = []
+    let streamEnded = false
 
     const fakeCodexManager = {
       async startSession() {},
@@ -1465,6 +1468,7 @@ describe("AgentCoordinator codex integration", () => {
           }
           if (startTurnCalls.length === 1) {
             await interrupted
+            streamEnded = true
             return
           }
           yield {
@@ -1511,7 +1515,8 @@ describe("AgentCoordinator codex integration", () => {
     expect(store.queuedMessages).toHaveLength(1)
 
     await coordinator.cancel("chat-1")
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await waitFor(() => streamEnded)
+    await new Promise((resolve) => setImmediate(resolve))
 
     expect(startTurnCalls).toEqual(["first prompt"])
     expect(store.queuedMessages).toHaveLength(1)
@@ -1824,8 +1829,11 @@ describe("AgentCoordinator claude integration", () => {
         result: "",
       }),
     })
-
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    events.push({
+      type: "transcript" as const,
+      entry: timestamped({ kind: "assistant_text", text: "after the late result" }),
+    })
+    await waitFor(() => store.messages.some((entry) => entry.kind === "assistant_text"))
 
     const interruptedEntries = store.messages.filter((entry) => entry.kind === "interrupted")
     const errorResults = store.messages.filter(
@@ -1986,7 +1994,11 @@ describe("AgentCoordinator claude integration", () => {
         result: "",
       }),
     })
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    events.push({
+      type: "transcript" as const,
+      entry: timestamped({ kind: "assistant_text", text: "after the late result" }),
+    })
+    await waitFor(() => store.messages.some((entry) => entry.kind === "assistant_text"))
 
     expect(store.chat.sessionTokensByProvider.claude).toBe("good-token")
 
@@ -2135,7 +2147,7 @@ describe("AgentCoordinator claude integration", () => {
     put("chat-mid", 2)
     put("chat-new", 3)
 
-    ;(coordinator as any).enforceClaudeSessionBudget("chat-new")
+    coordinator.enforceClaudeSessionBudget("chat-new")
 
     expect(closed).toEqual(["chat-old"])
     expect([...coordinator.getClaudeSessionMap().keys()].sort()).toEqual(["chat-mid", "chat-new"])
@@ -2277,7 +2289,7 @@ describe("AgentCoordinator claude integration", () => {
     put("chat-mid", 2)
     put("chat-new", 3)
 
-    ;(coordinator as any).enforceClaudeSessionBudget("chat-new")
+    coordinator.enforceClaudeSessionBudget("chat-new")
 
     expect(closed).toEqual(["chat-mid"])
     expect([...coordinator.getClaudeSessionMap().keys()].sort()).toEqual(["chat-new", "chat-old"])
@@ -3270,6 +3282,7 @@ describe("AgentCoordinator claude integration", () => {
     const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
+      runtimeConfig: PROACTIVE_COMPACT_ON,
       startClaudeSession: async () => ({
         provider: "claude",
         stream: events,
@@ -3782,10 +3795,11 @@ describe("AgentCoordinator rate-limit detection (manual mode)", () => {
 })
 
 describe("AgentCoordinator auto-continue firing", () => {
-  test("firing enqueues a 'continue' user message carrying autoContinue metadata", async () => {
+  test("when the limit resets the chat is prompted to continue, without a 'continue' bubble in the transcript", async () => {
     const store = createFakeStore()
     const limitErr = makeLimitError()
     const events = new AsyncEventQueue<any>()
+    const prompts: string[] = []
 
     class FakeClock {
       private currentTime = 0
@@ -3838,8 +3852,9 @@ describe("AgentCoordinator auto-continue firing", () => {
                 closed: Promise.resolve(),
         setModel: async () => {},
         setPermissionMode: async () => {},
-        sendPrompt: async () => {
-          events.throw(limitErr)
+        sendPrompt: async (content: string) => {
+          prompts.push(content)
+          if (prompts.length === 1) events.throw(limitErr)
         },
       }),
     })
@@ -3860,9 +3875,8 @@ describe("AgentCoordinator auto-continue firing", () => {
 
     clock.advance(10_000)
 
-    await waitFor(
-      () => store.getAutoContinueEvents("chat-1").some((e) => e.kind === "auto_continue_fired")
-    )
+    await waitFor(() => prompts.length === 2)
+    expect(prompts[1]).toContain("continue")
 
     const acEvents = store.getAutoContinueEvents("chat-1")
     const firedEvent = acEvents.find((e) => e.kind === "auto_continue_fired")
@@ -3875,6 +3889,7 @@ describe("AgentCoordinator auto-continue firing", () => {
       (m) => m.kind === "user_prompt" && m.content === "continue"
     )
     expect(continuePrompts).toHaveLength(0)
+    events.close()
   })
 })
 
@@ -4187,6 +4202,7 @@ describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
   test("the /clear is not overwritten by a late session_token from the in-flight turn", async () => {
     const projectRoot = await mkdtemp(path.join(tmpdir(), "kanna-setup-loop-"))
     const events = new AsyncEventQueue<any>()
+    let sessionCloses = 0
     try {
       const store = createFakeStore()
       store.getProject = () => ({ id: "project-1", localPath: projectRoot }) as never
@@ -4199,7 +4215,7 @@ describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
           stream: events,
           getAccountInfo: async () => null,
           interrupt: async () => {},
-          close: () => {},
+          close: () => { sessionCloses += 1 },
                     closed: Promise.resolve(),
           setModel: async () => {},
           setPermissionMode: async () => {},
@@ -4237,8 +4253,10 @@ describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
       if (!result.ok) throw new Error(result.errors.join(", "))
       expect(store.chat.sessionTokensByProvider.claude ?? null).toBeNull()
 
+      const closesAtClear = sessionCloses
       events.push({ type: "session_token" as const, sessionToken: "pre-clear-token" })
-      await new Promise((resolve) => setTimeout(resolve, 10))
+      events.close()
+      await waitFor(() => sessionCloses > closesAtClear)
 
       expect(store.chat.sessionTokensByProvider.claude ?? null).toBeNull()
     } finally {
@@ -5257,7 +5275,7 @@ describe("AgentCoordinator.dispose — awaits session closed promises", () => {
       let disposed = false
       const disposePromise = coordinator.dispose().then(() => { disposed = true })
 
-      await new Promise((r) => setTimeout(r, 20))
+      await new Promise((resolve) => setImmediate(resolve))
       expect(disposed).toBe(false)
 
       resolveSessionClosed()
