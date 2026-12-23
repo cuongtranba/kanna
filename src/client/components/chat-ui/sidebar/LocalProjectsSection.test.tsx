@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import { createElement } from "react"
+import { act, createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import type { ClientRect } from "@dnd-kit/core"
 import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
 import type { SidebarChatRow, SidebarProjectGroup } from "#shared/types.ts"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import {
   getProjectGroupReorderPreviewTargetId,
@@ -195,6 +196,51 @@ describe("LocalProjectsSection", () => {
     const html = renderSection([], { heading: "Starred" })
 
     expect(html).not.toContain(HEADING_TESTID)
+  })
+
+  test.each([
+    { item: "Star project", starredAt: undefined, starred: true },
+    { item: "Unstar project", starredAt: 42, starred: false },
+  ])("choosing '$item' in a project's menu asks for starred=$starred", async ({ item, starredAt, starred }) => {
+    const requests: Array<[string, boolean]> = []
+    const { cleanup } = await renderForLoopCheck(createElement(
+      TooltipProvider,
+      null,
+      createElement(LocalProjectsSection, {
+        projectGroups: [{
+          groupKey: "project-a",
+          localPath: "/tmp/project-a",
+          chats: [],
+          previewChats: [],
+          olderChats: [],
+          defaultCollapsed: false,
+          starredAt,
+        }],
+        editorLabel: "Cursor",
+        collapsedSections: new Set<string>(),
+        expandedGroups: new Set<string>(),
+        onToggleSection: () => undefined,
+        onToggleExpandedGroup: () => undefined,
+        renderChatRow: () => null,
+        onToggleStar: async (projectId: string, next: boolean) => { requests.push([projectId, next]) },
+        onHideProject: async () => undefined,
+        onCopyPath: async () => undefined,
+        onOpenExternalPath: async () => undefined,
+        isConnected: true,
+      })
+    ))
+    try {
+      await act(async () => {
+        document.querySelector<HTMLElement>('[aria-label="Project options"]')?.click()
+      })
+      const choice = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((entry) => entry.textContent === item)
+      await act(async () => {
+        choice?.click()
+      })
+      expect(requests).toEqual([["project-a", starred]])
+    } finally {
+      await cleanup()
+    }
   })
 
   test("starts the downward reorder preview when dragged top plus 20px crosses the target center", () => {

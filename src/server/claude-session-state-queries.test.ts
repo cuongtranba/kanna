@@ -185,13 +185,13 @@ describe("getBackgroundTasksByChatId", () => {
     const session = makeSession({
       backgroundTasks: new Map([
         ["b2", { taskType: "local_agent", description: "Later task", startedAt: 200, outputPath: null }],
-        ["a1", { taskType: "local_bash", description: "Earlier task", startedAt: 100, outputPath: null }],
+        ["a1", { taskType: "local_bash", description: "Earlier task", startedAt: 100, outputPath: "/tmp/a1.output" }],
       ]),
     })
     const deps = makeDeps({ claudeSessions: new Map([["chat-1", session]]) })
     const tasks = getBackgroundTasksByChatId(deps).get("chat-1")
     expect(tasks).toEqual([
-      { id: "a1", taskType: "local_bash", description: "Earlier task", startedAt: 100, hasOutput: false },
+      { id: "a1", taskType: "local_bash", description: "Earlier task", startedAt: 100, hasOutput: true },
       { id: "b2", taskType: "local_agent", description: "Later task", startedAt: 200, hasOutput: false },
     ])
   })
