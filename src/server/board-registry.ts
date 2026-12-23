@@ -305,13 +305,12 @@ export function createBoardRegistry(options: CreateBoardRegistryOptions): BoardR
 
     bindSync(input: BindSyncInput): SyncBinding {
       const { detachFromBoardId, ...binding } = input
-      return mutate(
+      const foreign = store
+        .findBindingsBySource(binding.sourceRef)
+        .filter((existing) => existing.boardId !== binding.boardId)
+      const bound = mutate(
         () => binding.boardId,
         () => {
-          const foreign = store
-            .findBindingsBySource(binding.sourceRef)
-            .filter((existing) => existing.boardId !== binding.boardId)
-
           if (foreign.length > 0) {
             const holder = foreign[0]
             if (!detachFromBoardId || !foreign.some((b) => b.boardId === detachFromBoardId)) {
@@ -327,6 +326,8 @@ export function createBoardRegistry(options: CreateBoardRegistryOptions): BoardR
           return store.upsertBinding(binding)
         },
       )
+      for (const boardId of new Set(foreign.map((stale) => stale.boardId))) notify(boardId, ownerOf(boardId))
+      return bound
     },
 
     unbindSync(boardId: string, bindingId: string): void {
