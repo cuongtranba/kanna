@@ -46,23 +46,3 @@ export function resolvePaneDropIntent({
 
   return { kind: "split", position: best[0] }
 }
-
-export function resolveTabInsertionIndex({
-  pointerX,
-  strip,
-  tabCount,
-  tabWidth,
-}: {
-  pointerX: number
-  strip: { left: number; width: number }
-  tabCount: number
-  tabWidth: number
-}): number {
-  if (tabCount <= 0) return 0
-  if (tabWidth <= 0) return tabCount
-
-  const offset = pointerX - strip.left
-  const index = Math.floor(offset / tabWidth + 0.5)
-
-  return Math.min(tabCount, Math.max(0, index))
-}

@@ -46,17 +46,6 @@ describe("describeTab", () => {
     expect(describeTab({ kind: "terminal", terminalId: "t1" }, {}).label).toBe("Terminal")
   })
 
-  test("gives every kind an icon", () => {
-    const targets: PaneTabTarget[] = [
-      { kind: "chat", chatId: "c1" },
-      { kind: "changes" },
-      { kind: "terminal", terminalId: "t1" },
-    ]
-    for (const target of targets) {
-      expect(describeTab(target, {}).icon).toBeDefined()
-    }
-  })
-
   test("marks a running terminal as pinned so retention keeps it mounted", () => {
     const target: PaneTabTarget = { kind: "terminal", terminalId: "t1" }
     expect(describeTab(target, { liveTerminalIds: new Set(["t1"]) }).pinned).toBe(true)

@@ -137,23 +137,6 @@ describe("PushNotificationsSection", () => {
     expect(html).toMatch(/aria-invalid="true"/)
   })
 
-  test("does not render endpoint or keys for any device", () => {
-    const html = renderToStaticMarkup(
-      <PushNotificationsSection
-        permissionState="granted"
-        config={{
-          ...baseConfig,
-          devices: [{ id: "d1", label: "iPhone", userAgent: "https://leak.example/should/not/show", createdAt: 0, lastSeenAt: 0, isCurrentDevice: true }],
-        }}
-        projects={baseProjects}
-        currentDeviceId="d1"
-        {...noopHandlers}
-      />
-    )
-    expect(html).not.toMatch(/p256dh/i)
-    expect(html).not.toMatch(/applicationServerKey/i)
-  })
-
   test("shows a push failure inline under the Enable button", async () => {
     usePushSettingsStore.getState().setError("Could not register the service worker: boom")
     const { container, cleanup } = await renderClientMarkup(

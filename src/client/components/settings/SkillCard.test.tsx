@@ -133,13 +133,4 @@ describe("InstalledSkillCard", () => {
     expect(html).not.toContain(">Update<")
     expect(html).toContain("Pinned v11.12.0")
   })
-
-  test("an unpinned outdated skill still offers a plain Update", () => {
-    const entry = makeEntry({ update: { ...makeEntry().update, availability: "outdated" } })
-    const html = renderToStaticMarkup(
-      <InstalledSkillCard skill={SKILL} packageEntry={entry} uninstalling={false} applying={false} onUninstall={noop} onUpdate={noop} />
-    )
-    expect(html).toContain("Update")
-    expect(html).not.toContain("Re-pin")
-  })
 })

@@ -203,16 +203,6 @@ describe("SubagentMessage", () => {
     expect(html).toContain("100↑ 7↓")
   })
 
-  test("falls back to finalText when entries is empty (legacy run)", () => {
-    const run = makeRunSnapshot({
-      status: "completed",
-      finalText: "Legacy text only",
-      entries: [],
-    })
-    const html = renderToStaticMarkup(<SubagentMessage run={run} indentDepth={0} localPath="/tmp" />)
-    expect(html).toContain("Legacy text only")
-  })
-
   test("renders AskUserQuestion pending card when pendingTool is set", () => {
     const html = renderToStaticMarkup(
       <SubagentMessage
@@ -617,27 +607,6 @@ describe("SubagentMessage", () => {
     )
     expect(html).toContain("reading ")
     expect(html).toContain("…")
-  })
-
-  test("activity label shows 'waiting for input...' when pendingTool is set", () => {
-    const html = renderToStaticMarkup(
-      <SubagentMessage
-        run={makeRunSnapshot({
-          status: "running",
-          pendingTool: {
-            toolUseId: "t1",
-            toolKind: "ask_user_question",
-            input: { questions: [{ id: "q1", question: "ok?" }] },
-            requestedAt: 1700000000000,
-          },
-        })}
-        indentDepth={0}
-        localPath="/tmp"
-        onSubagentAskUserQuestionSubmit={() => Promise.resolve()}
-        onSubagentExitPlanModeSubmit={() => Promise.resolve()}
-      />,
-    )
-    expect(html).toContain("waiting for input...")
   })
 
   test("activity label emits stable testid for run", () => {

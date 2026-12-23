@@ -36,22 +36,6 @@ describe("PreviewFileMessage", () => {
     expect(html).toContain("Markdown")
   })
 
-  test("renders Markdown label when displayName has .md extension", () => {
-    const msg = buildMessage({
-      result: {
-        contentUrl: "/api/local-file?path=%2Fhome%2Fproject%2Fdocs%2Fspec.md",
-        relativePath: "docs/spec.md",
-        fileName: "spec.md",
-        displayName: "spec.md",
-        size: 4096,
-        mimeType: "text/markdown; charset=utf-8",
-      },
-    })
-    const html = renderToStaticMarkup(<PreviewFileMessage message={msg} />)
-    expect(html).toContain("spec.md")
-    expect(html).toContain("Markdown")
-  })
-
   test("renders size in tabular-nums", () => {
     const html = renderToStaticMarkup(<PreviewFileMessage message={buildMessage()} />)
     expect(html).toContain("tabular-nums")

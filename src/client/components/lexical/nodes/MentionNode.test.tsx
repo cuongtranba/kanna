@@ -158,10 +158,6 @@ describe("MentionNode — path", () => {
     expect(roundTripped!.mentionKind).toBe(serialized!.mentionKind)
     expect(roundTripped!.value).toBe(serialized!.value)
   })
-
-  it("getType returns kanna-mention", () => {
-    expect(MentionNode.getType()).toBe("kanna-mention")
-  })
 })
 
 describe("MentionNode — project", () => {

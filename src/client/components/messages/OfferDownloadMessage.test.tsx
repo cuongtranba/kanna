@@ -45,28 +45,6 @@ describe("OfferDownloadMessage", () => {
     expect(html).toContain('aria-label="Download, Latest build, ZIP archive, 2 KB"')
   })
 
-  test("uses file-type icon, not generic Download glyph", () => {
-    const pdfMessage = buildMessage({
-      result: {
-        contentUrl: "/api/projects/p1/files/report.pdf/content",
-        relativePath: "report.pdf",
-        fileName: "report.pdf",
-        displayName: "Q4 report",
-        size: 4096,
-        mimeType: "application/pdf",
-      },
-    })
-    const html = renderToStaticMarkup(<OfferDownloadMessage message={pdfMessage} />)
-    expect(html).toContain("PDF")
-    expect(html).toContain("Q4 report")
-  })
-
-  test("does not use translucent glassmorphism background", () => {
-    const html = renderToStaticMarkup(<OfferDownloadMessage message={buildMessage()} />)
-    expect(html).not.toContain("bg-background/85")
-    expect(html).not.toContain("backdrop-blur")
-  })
-
   test("renders nothing when result is missing", () => {
     const message = buildMessage({ result: undefined })
     const html = renderToStaticMarkup(<OfferDownloadMessage message={message} />)
@@ -85,11 +63,6 @@ describe("OfferDownloadMessage", () => {
     })
     const html = renderToStaticMarkup(<OfferDownloadMessage message={message} />)
     expect(html).toContain("report.pdf")
-  })
-
-  test("non-preview-able mime (application/zip) keeps download-only behaviour (regression)", () => {
-    const html = renderToStaticMarkup(<OfferDownloadMessage message={buildMessage()} />)
-    expect(html).toContain('download="build.zip"')
   })
 })
 

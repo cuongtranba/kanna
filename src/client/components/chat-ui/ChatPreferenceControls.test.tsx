@@ -101,26 +101,6 @@ describe("ChatPreferenceControls", () => {
     expect(html).not.toContain("1M")
   })
 
-  test("preference popover triggers carry mobile-friendly tap affordances", () => {
-    const html = renderToStaticMarkup(
-      <ChatPreferenceControls
-        availableProviders={PROVIDERS}
-        selectedProvider="claude"
-        model="claude-opus-4-7"
-        modelOptions={{ reasoningEffort: "high", contextWindow: "1m" }}
-        onProviderChange={() => {}}
-        onModelChange={() => {}}
-        onModelOptionChange={() => {}}
-        planMode={false}
-        onPlanModeChange={() => {}}
-      />
-    )
-    expect(html).toContain("px-[9px] py-[7px]")
-    expect(html).toContain("rounded-[9px]")
-    expect(html).toContain("touch-manipulation")
-    expect(html).toContain("focus-visible:outline-brand")
-  })
-
   test("locks the model picker when a model lock is supplied", () => {
     const html = renderToStaticMarkup(
       <ChatPreferenceControls

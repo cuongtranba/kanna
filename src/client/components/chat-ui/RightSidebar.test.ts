@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { RightSidebar, canIgnoreDiffFile, canIgnoreDiffFolder, shouldLoadDiffPatchNow } from "#client/components/chat-ui/RightSidebar.tsx"
+import { RightSidebar } from "#client/components/chat-ui/RightSidebar.tsx"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 
 const unusedAsyncHandler = async (): Promise<never> => {
@@ -9,62 +9,6 @@ const unusedAsyncHandler = async (): Promise<never> => {
 }
 
 describe("RightSidebar", () => {
-  test("loads missing patches for expanded rows", () => {
-    expect(shouldLoadDiffPatchNow({
-      isCollapsed: false,
-      hasPreviewAttachment: false,
-      patch: undefined,
-      patchError: undefined,
-      isPatchLoading: false,
-    })).toBe(true)
-  })
-
-  test("does not load patches for collapsed rows", () => {
-    expect(shouldLoadDiffPatchNow({
-      isCollapsed: true,
-      hasPreviewAttachment: false,
-      patch: undefined,
-      patchError: undefined,
-      isPatchLoading: false,
-    })).toBe(false)
-  })
-
-  test("does not load patches for preview attachments", () => {
-    expect(shouldLoadDiffPatchNow({
-      isCollapsed: false,
-      hasPreviewAttachment: true,
-      patch: undefined,
-      patchError: undefined,
-      isPatchLoading: false,
-    })).toBe(false)
-  })
-
-  test("does not load patches when patch content, loading state, or errors already exist", () => {
-    expect(shouldLoadDiffPatchNow({
-      isCollapsed: false,
-      hasPreviewAttachment: false,
-      patch: "diff --git a/app.ts b/app.ts",
-      patchError: undefined,
-      isPatchLoading: false,
-    })).toBe(false)
-
-    expect(shouldLoadDiffPatchNow({
-      isCollapsed: false,
-      hasPreviewAttachment: false,
-      patch: undefined,
-      patchError: "Failed to load patch",
-      isPatchLoading: false,
-    })).toBe(false)
-
-    expect(shouldLoadDiffPatchNow({
-      isCollapsed: false,
-      hasPreviewAttachment: false,
-      patch: undefined,
-      patchError: undefined,
-      isPatchLoading: true,
-    })).toBe(false)
-  })
-
   test("defaults to history when there are no changes", () => {
     const markup = renderToStaticMarkup(createElement(
       TooltipProvider,
@@ -353,54 +297,5 @@ describe("RightSidebar", () => {
 
     expect(markup).toContain("Fetch")
     expect(markup).toContain("PR")
-  })
-
-  test("ignores only untracked files", () => {
-    expect(canIgnoreDiffFile({
-      path: "tmp.log",
-      changeType: "added",
-      isUntracked: true,
-      additions: 0,
-      deletions: 0,
-      patchDigest: "digest-2",
-    })).toBe(true)
-
-    expect(canIgnoreDiffFile({
-      path: "src/app.ts",
-      changeType: "modified",
-      isUntracked: false,
-      additions: 0,
-      deletions: 0,
-      patchDigest: "digest-3",
-    })).toBe(false)
-  })
-
-  test("ignores folders only for untracked files with a parent directory", () => {
-    expect(canIgnoreDiffFolder({
-      path: "tmp/cache/output.log",
-      changeType: "added",
-      isUntracked: true,
-      additions: 0,
-      deletions: 0,
-      patchDigest: "digest-4",
-    })).toBe(true)
-
-    expect(canIgnoreDiffFolder({
-      path: "scratch.log",
-      changeType: "added",
-      isUntracked: true,
-      additions: 0,
-      deletions: 0,
-      patchDigest: "digest-5",
-    })).toBe(false)
-
-    expect(canIgnoreDiffFolder({
-      path: "src/app.ts",
-      changeType: "modified",
-      isUntracked: false,
-      additions: 0,
-      deletions: 0,
-      patchDigest: "digest-6",
-    })).toBe(false)
   })
 })

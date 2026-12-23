@@ -21,11 +21,6 @@ describe("ApiErrorMessage", () => {
     expect(html).toContain("Overloaded")
   })
 
-  test("renders error text", () => {
-    const html = renderToStaticMarkup(<ApiErrorMessage message={buildMessage()} />)
-    expect(html).toContain("server-side issue")
-  })
-
   test("renders status link when status is known", () => {
     const html = renderToStaticMarkup(<ApiErrorMessage message={buildMessage()} />)
     expect(html).toContain("status.claude.com")

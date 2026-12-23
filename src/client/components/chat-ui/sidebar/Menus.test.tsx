@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vite-plus/test"
+import { describe, expect, test } from "vite-plus/test"
 import { act, type ReactElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
@@ -40,38 +40,41 @@ describe("ProjectSectionMenu", () => {
       )
     ).not.toThrow()
   })
-
-  test("accepts onToggleStar callback without throwing", () => {
-    const onToggleStar = vi.fn(() => undefined)
-    expect(() =>
-      renderToStaticMarkup(
-        <ProjectSectionMenu {...defaultProps({ starred: false, onToggleStar })}>
-          <button>trigger</button>
-        </ProjectSectionMenu>
-      )
-    ).not.toThrow()
-  })
-
-  test("renders children inside trigger", () => {
-    const html = renderToStaticMarkup(
-      <ProjectSectionMenu {...defaultProps()}>
-        <button>project trigger</button>
-      </ProjectSectionMenu>
-    )
-    expect(html).toContain("project trigger")
-  })
 })
 
-async function openMenuText(menu: ReactElement) {
+async function openMenu(menu: ReactElement) {
   const { cleanup } = await renderForLoopCheck(menu)
   const trigger = document.querySelector('[data-testid="menu-trigger"]')
   await act(async () => {
     trigger?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 1, clientY: 1 }))
   })
+  return cleanup
+}
+
+async function openMenuText(menu: ReactElement) {
+  const cleanup = await openMenu(menu)
   const text = document.body.textContent ?? ""
   await cleanup()
   return text
 }
+
+test("choosing 'Star project' toggles the star once", async () => {
+  let toggles = 0
+  const cleanup = await openMenu(
+    <ProjectSectionMenu {...defaultProps({ onToggleStar: () => { toggles += 1 } })}>
+      <button data-testid="menu-trigger">trigger</button>
+    </ProjectSectionMenu>
+  )
+  try {
+    const star = [...document.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent === "Star project")
+    await act(async () => {
+      star?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+    })
+    expect(toggles).toBe(1)
+  } finally {
+    await cleanup()
+  }
+})
 
 describe("ProjectSectionMenu — Edit instructions", () => {
   function openProjectMenu(overrides: Partial<MenuProps>) {
