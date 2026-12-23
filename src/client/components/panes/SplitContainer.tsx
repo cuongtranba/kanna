@@ -4,7 +4,7 @@ import { useGroupRef, type Layout } from "react-resizable-panels"
 import {
   axisOf,
   fitPaneTree,
-  foldPanes,
+  foldPaneTree,
   isGroup,
   requiredExtent,
   toSourceSizes,
@@ -182,32 +182,29 @@ function FittedSplit({ layout, ...rest }: SplitContainerProps) {
     return () => observer.disconnect()
   }, [measureExtent])
 
-  const mobilePane = useMemo(
-    () => (isMobile ? foldPanes(layout.root, layout.focusedPaneId) : null),
-    [isMobile, layout],
+  const mobile = useMemo(
+    () => (isMobile ? foldPaneTree(layout.root, layout.focusedPaneId, anchors) : null),
+    [anchors, isMobile, layout],
   )
 
   const fitted = useMemo(
-    () => (isMobile || !extent ? null : fitPaneTree(layout.root, layout.focusedPaneId, extent, anchors)),
-    [anchors, extent, isMobile, layout],
+    () => mobile ?? (extent ? fitPaneTree(layout.root, layout.focusedPaneId, extent, anchors) : null),
+    [anchors, extent, layout, mobile],
   )
 
   useEffect(() => {
     if (fitted) rememberAnchors(fitted.anchors)
   }, [fitted, rememberAnchors])
 
-  if (mobilePane) {
-    return (
-      <div ref={containerRef} data-pane-mobile="true" className="flex h-full min-h-0 min-w-0 flex-col">
-        <NodeView {...rest} node={mobilePane} focusedPaneId={mobilePane.id} fitted={null} />
-      </div>
-    )
-  }
-
   const root = fitted?.root ?? layout.root
   return (
-    <div ref={containerRef} data-pane-folded={fitted && fitted.anchors.size > 0 ? "true" : undefined} className="flex h-full w-full min-h-0 min-w-0 flex-col">
-      <GroupView {...rest} node={asGroup(root)} focusedPaneId={layout.focusedPaneId} fitted={fitted} />
+    <div
+      ref={containerRef}
+      data-pane-mobile={mobile ? "true" : undefined}
+      data-pane-folded={!mobile && fitted && fitted.anchors.size > 0 ? "true" : undefined}
+      className="flex h-full w-full min-h-0 min-w-0 flex-col"
+    >
+      <GroupView {...rest} node={asGroup(root)} focusedPaneId={mobile ? mobile.root.id : layout.focusedPaneId} fitted={fitted} />
     </div>
   )
 }

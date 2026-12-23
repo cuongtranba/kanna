@@ -94,7 +94,7 @@ export {
   PANE_MIN_EXTENT,
   axisOf,
   fitPaneTree,
-  foldPanes,
+  foldPaneTree,
   requiredExtent,
   toSourceSizes,
   type FittedPaneTree,

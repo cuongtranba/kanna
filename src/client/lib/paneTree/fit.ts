@@ -36,8 +36,14 @@ export function requiredExtent(node: PaneNode, min: PaneExtent = PANE_MIN_EXTENT
   return measure(toFit(node), min)
 }
 
-export function foldPanes(node: PaneNode, focusedPaneId: string | null): PaneLeaf {
-  return foldLeaves(collectPanes(node), focusedPaneId)
+export function foldPaneTree(
+  root: PaneNode,
+  focusedPaneId: string | null,
+  previousAnchors: ReadonlyMap<string, string> = EMPTY_ANCHORS,
+): FittedPaneTree & { readonly root: PaneLeaf } {
+  const context = displayContext(focusedPaneId, previousAnchors)
+  const folded = toLeaf(collectPanes(root), context)
+  return { root: folded, anchors: context.anchors, renderKeys: context.renderKeys, spans: context.spans }
 }
 
 export function fitPaneTree(
@@ -59,11 +65,9 @@ export function fitPaneTree(
     excess = best.excess
   }
 
-  const anchors = new Map<string, string>()
-  const renderKeys = new Map<string, string>()
-  const spans = new Map<string, { counts: readonly number[]; sourceSizes: readonly number[] }>()
-  const display = toNode(fit, { focusedPaneId, previousAnchors, anchors, renderKeys, spans })
-  return { root: anchors.size === 0 ? root : display, anchors, renderKeys, spans }
+  const context = displayContext(focusedPaneId, previousAnchors)
+  const display = toNode(fit, context)
+  return { root: context.anchors.size === 0 ? root : display, anchors: context.anchors, renderKeys: context.renderKeys, spans: context.spans }
 }
 
 export function toSourceSizes(fitted: FittedPaneTree, groupId: string, displaySizes: readonly number[]): number[] {
@@ -155,19 +159,25 @@ interface DisplayContext {
   readonly spans: Map<string, { counts: readonly number[]; sourceSizes: readonly number[] }>
 }
 
+function displayContext(focusedPaneId: string | null, previousAnchors: ReadonlyMap<string, string>): DisplayContext {
+  return { focusedPaneId, previousAnchors, anchors: new Map(), renderKeys: new Map(), spans: new Map() }
+}
+
+function toLeaf(members: readonly PaneLeaf[], context: DisplayContext): PaneLeaf {
+  const [only] = members
+  if (only && members.length === 1) return only
+  const folded = foldLeaves(members, context.focusedPaneId)
+  const ids = members.map((pane) => pane.id)
+  const setKey = ids.join(" ")
+  const previous = context.previousAnchors.get(setKey)
+  const anchor = previous !== undefined && ids.includes(previous) ? previous : folded.id
+  context.anchors.set(setKey, anchor)
+  context.renderKeys.set(folded.id, anchor)
+  return folded
+}
+
 function toNode(fit: Fit, context: DisplayContext): PaneNode {
-  if (fit.kind === "leaf") {
-    const [only] = fit.members
-    if (only && fit.members.length === 1) return only
-    const folded = foldLeaves(fit.members, context.focusedPaneId)
-    const ids = fit.members.map((pane) => pane.id)
-    const setKey = ids.join(" ")
-    const previous = context.previousAnchors.get(setKey)
-    const anchor = previous !== undefined && ids.includes(previous) ? previous : folded.id
-    context.anchors.set(setKey, anchor)
-    context.renderKeys.set(folded.id, anchor)
-    return folded
-  }
+  if (fit.kind === "leaf") return toLeaf(fit.members, context)
 
   const children = fit.children.map((child) => toNode(child, context))
   if (fit.counts.every((count) => count === 1)) {

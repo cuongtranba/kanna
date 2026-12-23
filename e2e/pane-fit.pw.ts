@@ -210,6 +210,31 @@ test("shrinking the window folds columns into tabs keeping every tab, the draft 
   await expect(paneShowing(page, RAIL).getByRole("textbox", { name: "Chat input" })).toHaveText(DRAFT)
 })
 
+test("regression: narrowing a split window below 768px and back keeps the focused session on screen with its selected draft words, and leaves the other session's draft alone", async ({ page }) => {
+  await threeColumns(page)
+  await paneShowing(page, PALETTE).getByRole("textbox", { name: "Chat input" }).click()
+  await page.keyboard.insertText("belongs to the palette session")
+  const composer = page.getByRole("textbox", { name: "Chat input" }).filter({ visible: true })
+  await paneShowing(page, RAIL).getByRole("textbox", { name: "Chat input" }).click()
+  await page.keyboard.insertText(DRAFT)
+  for (let step = 0; step < 4; step += 1) await page.keyboard.press("Shift+ArrowLeft")
+
+  await page.setViewportSize({ width: 767, height: 900 })
+  await expect(panes(page)).toHaveCount(1)
+  await expect(page).toHaveURL(new RegExp(`/chat/${chatIds.get(RAIL)}$`))
+  await expect(composer).toHaveText(DRAFT)
+  await expect(composer).toBeFocused()
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("fold")
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(panes(page)).toHaveCount(3)
+  const rail = paneShowing(page, RAIL).getByRole("textbox", { name: "Chat input" })
+  await expect(rail).toHaveText(DRAFT)
+  await expect(rail).toBeFocused()
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("fold")
+  await expect(paneShowing(page, PALETTE).getByRole("textbox", { name: "Chat input" })).toHaveText("belongs to the palette session")
+})
+
 test("a terminal keeps its scrollback when its pane folds into tabs and unfolds again", async ({ page }) => {
   await threeColumns(page)
   const inspector = page.getByRole("region", { name: "Inspector" })

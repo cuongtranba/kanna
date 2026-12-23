@@ -4,7 +4,7 @@ import {
   createPane,
   createTab,
   fitPaneTree,
-  foldPanes,
+  foldPaneTree,
   isGroup,
   isPane,
   toSourceSizes,
@@ -81,9 +81,9 @@ describe("fitPaneTree", () => {
   })
 })
 
-describe("foldPanes", () => {
+describe("foldPaneTree", () => {
   test("passes a single pane through unchanged", () => {
-    expect(foldPanes(createPane("p1", [chat]), "p1")).toEqual(createPane("p1", [chat]))
+    expect(foldPaneTree(createPane("p1", [chat]), "p1").root).toEqual(createPane("p1", [chat]))
   })
 
   test("gathers tabs from every pane in tree order, depth first, so none is unreachable", () => {
@@ -91,30 +91,30 @@ describe("foldPanes", () => {
       createPane("pa", [chat]),
       createGroup("g2", "vertical", [createPane("pb", [t1]), createPane("pc", [t2])]),
     ])
-    expect(foldPanes(root, "pc").tabs.map((tab) => tab.tabId)).toEqual([chat.tabId, t1.tabId, t2.tabId])
+    expect(foldPaneTree(root, "pc").root.tabs.map((tab) => tab.tabId)).toEqual([chat.tabId, t1.tabId, t2.tabId])
   })
 
   test("takes the focused pane's identity and active tab so split and scoping stay coherent", () => {
     const root = createGroup("g1", "horizontal", [createPane("pa", [chat]), createPane("pb", [changes, t1])])
-    const folded = foldPanes(root, "pb")
+    const folded = foldPaneTree(root, "pb").root
     expect({ id: folded.id, active: folded.focusedTabId }).toEqual({ id: "pb", active: changes.tabId })
   })
 
   test("falls back to the first pane when nothing, or a pane that no longer exists, is focused", () => {
     const root = createGroup("g1", "horizontal", [createPane("pa", [chat]), createPane("pb", [changes])])
     for (const focused of [null, "ghost"]) {
-      const folded = foldPanes(root, focused)
+      const folded = foldPaneTree(root, focused).root
       expect({ id: folded.id, active: folded.focusedTabId }).toEqual({ id: "pa", active: chat.tabId })
     }
   })
 
   test("falls back to the first tab when the focused pane is empty", () => {
     const root = createGroup("g1", "horizontal", [createPane("pa", []), createPane("pb", [changes])])
-    expect(foldPanes(root, "pa").focusedTabId).toBe(changes.tabId)
+    expect(foldPaneTree(root, "pa").root.focusedTabId).toBe(changes.tabId)
   })
 
   test("yields an empty pane for an empty layout rather than throwing", () => {
-    const folded = foldPanes(createPane("p1", []), "p1")
+    const folded = foldPaneTree(createPane("p1", []), "p1").root
     expect({ tabs: folded.tabs, active: folded.focusedTabId }).toEqual({ tabs: [], active: null })
   })
 })

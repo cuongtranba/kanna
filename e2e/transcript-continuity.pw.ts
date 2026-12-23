@@ -117,6 +117,20 @@ async function exactRowTop(page: Page, id: string) {
   return await page.evaluate((rowId) => document.querySelector(`[data-transcript-row-id="${CSS.escape(rowId)}"]`)?.getBoundingClientRect().top ?? null, id)
 }
 
+async function stillTopRow(page: Page): Promise<string> {
+  let previous = ""
+  await expect.poll(async () => {
+    const seen = await page.evaluate(() => {
+      const row = [...document.querySelectorAll<HTMLElement>("[data-transcript-row-id]")].filter((candidate) => candidate.getBoundingClientRect().top >= 80).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]
+      return row ? `${row.dataset.transcriptRowId ?? ""}@${row.getBoundingClientRect().top}` : ""
+    })
+    const still = seen !== "" && seen === previous
+    previous = seen
+    return still
+  }, { intervals: [100] }).toBe(true)
+  return previous.slice(0, previous.lastIndexOf("@"))
+}
+
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test(`regression: at ${viewport.width}px a page of older history landing above the row being read never replays that row's arrival slide, never moves it after the page lands, and leaves the composer where it was`, async ({ page }) => {
     if (!boot) throw new Error("boot failed")
@@ -167,6 +181,32 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     expect(await composer.boundingBox()).toEqual(composerBefore)
   })
 }
+
+test("regression: crossing 768px in either direction keeps the row being read exactly in place, with the draft, the selected words in it and the focus", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 768, height: 800 })
+  await page.goto(`${boot.baseUrl}/chat/${chatIds.get(LONG_TITLE)}`)
+  await expect(page.getByText(`Answer ${TURNS}: the rail keeps its spacing.`)).toBeVisible()
+  const composer = page.getByRole("textbox", { name: "Chat input" })
+  await composer.click()
+  await page.keyboard.insertText("alpha beta gamma delta")
+  for (let step = 0; step < 6; step += 1) await page.keyboard.press("ArrowLeft")
+  for (let step = 0; step < 5; step += 1) await page.keyboard.press("Shift+ArrowLeft")
+  await page.mouse.move(500, 350)
+  await page.mouse.wheel(0, -4_000)
+  await expect(page.getByText(`Answer ${TURNS}: the rail keeps its spacing.`)).not.toBeInViewport()
+  const readingRow = await stillTopRow(page)
+  const before = await exactRowTop(page, readingRow)
+
+  for (const width of [767, 768]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(page.locator("[data-pane-mobile=true]")).toHaveCount(width < 768 ? 1 : 0)
+    await expect(composer).toHaveText("alpha beta gamma delta")
+    await expect(composer).toBeFocused()
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("gamma")
+    await expect.poll(() => exactRowTop(page, readingRow)).toBe(before)
+  }
+})
 
 test("reading old turns while the agent streams, a prepend of older history keeps the row being read and its selection in place, and two session switches never jump to the tail", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
