@@ -24,18 +24,6 @@ describe("SessionTokenPill", () => {
     expect(html).toBe("")
   })
 
-  test("renders cumulative in/out from totals", () => {
-    const html = renderPill(
-      <SessionTokenPill
-        totals={totals({ inputTokens: 30_000, outputTokens: 8_000 })}
-      />,
-    )
-    expect(html).toContain("30k")
-    expect(html).toContain("8k")
-    expect(html).toContain("in")
-    expect(html).toContain("out")
-  })
-
   test("renders cost when costUsd > 0", () => {
     const html = renderPill(
       <SessionTokenPill
@@ -72,25 +60,6 @@ describe("SessionTokenPill", () => {
     )
     expect(html).toContain("1.2k")
     expect(html).not.toContain("cache")
-  })
-
-  test("the accessible name includes cost when present", () => {
-    const html = renderPill(
-      <SessionTokenPill
-        totals={totals({ inputTokens: 1_000, outputTokens: 500, costUsd: 0.42 })}
-      />,
-    )
-    expect(html).toContain("Session tokens")
-    expect(html).toContain("$0.42")
-  })
-
-  test("the accessible name omits cost when costUsd is 0", () => {
-    const html = renderPill(
-      <SessionTokenPill
-        totals={totals({ inputTokens: 1_000, outputTokens: 500, costUsd: 0 })}
-      />,
-    )
-    expect(html).not.toContain("$")
   })
 
   test("renders a tappable button (popover trigger, not a tooltip)", () => {

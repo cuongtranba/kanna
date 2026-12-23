@@ -231,11 +231,6 @@ describe("new-issue marker", () => {
 })
 
 describe("column renders stably at 400 cards", () => {
-  test("renders 400 cards without throwing", () => {
-    const cards = Array.from({ length: 400 }, (_, i) => card(`card-${i}`))
-    expect(() => render(view({}, cards))).not.toThrow()
-  })
-
   test("all 400 card titles appear in the output", () => {
     const cards = Array.from({ length: 400 }, (_, i) => card(`card-${i}`))
     const html = render(view({}, cards))

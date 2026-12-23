@@ -1,9 +1,11 @@
-import { afterEach, describe, expect, test } from "vite-plus/test"
+import { describe, expect, test } from "vite-plus/test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import type { AgentCoordinator } from "#server/agent-coordinator.ts"
 import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
+import { hangingClaudeSession } from "#server/test-helpers/hanging-claude-session.ts"
+import { DEFAULT_AGENT_RUNTIME_CONFIG } from "#server/agent-runtime-config.ts"
 import { buildKannaMcpTools } from "#server/kanna-mcp.ts"
 import { buildClaudeEnv } from "#server/claude-spawn-helpers.ts"
 import { buildTaskNotification, buildUserMcpServers } from "#server/claude-session-config.ts"
@@ -49,9 +51,7 @@ function timestamped<T extends Omit<TranscriptEntry, "_id" | "createdAt">>(entry
   } as TranscriptEntry
 }
 
-afterEach(() => {
-  delete process.env.KANNA_PROACTIVE_COMPACT
-})
+const PROACTIVE_COMPACT_ON = { ...DEFAULT_AGENT_RUNTIME_CONFIG, proactiveCompactEnabled: true }
 
 describe("normalizeClaudeStreamMessage", () => {
   test("normalizes assistant tool calls", () => {
@@ -3011,6 +3011,7 @@ describe("AgentCoordinator claude integration", () => {
         kind: "interrupted",
       }),
     })
+    await waitFor(() => store.messages.filter((entry) => entry.kind === "interrupted").length === 2)
     expect(coordinator.getActiveStatuses().get("chat-1")).toBe("running")
 
     events.close()
@@ -3329,7 +3330,6 @@ describe("AgentCoordinator claude integration", () => {
   })
 
   test("send() injects /compact ahead of the user's message when usage crosses the auto-compact threshold", async () => {
-    process.env.KANNA_PROACTIVE_COMPACT = "enabled"
     const events = new AsyncEventQueue<any>()
     const prompts: string[] = []
 
@@ -3344,6 +3344,7 @@ describe("AgentCoordinator claude integration", () => {
 
     const coordinator = createOfflineCoordinator({
       store: store as never,
+      runtimeConfig: PROACTIVE_COMPACT_ON,
       onStateChange: () => {},
       startClaudeSession: async () => ({
         provider: "claude",
@@ -3400,6 +3401,7 @@ describe("AgentCoordinator claude integration", () => {
 
     const coordinator = createOfflineCoordinator({
       store: store as never,
+      runtimeConfig: PROACTIVE_COMPACT_ON,
       onStateChange: () => {},
       startClaudeSession: async () => ({
         provider: "claude",
@@ -3454,6 +3456,7 @@ describe("AgentCoordinator claude integration", () => {
 
     const coordinator = createOfflineCoordinator({
       store: store as never,
+      runtimeConfig: PROACTIVE_COMPACT_ON,
       onStateChange: () => {},
       startClaudeSession: async () => ({
         provider: "claude",
@@ -3548,7 +3551,6 @@ describe("AgentCoordinator claude integration", () => {
   })
 
   test("dequeue() refuses to remove queued message while proactive compact is running", async () => {
-    process.env.KANNA_PROACTIVE_COMPACT = "enabled"
     const events = new AsyncEventQueue<any>()
     const prompts: string[] = []
     let releaseCompact!: () => void
@@ -3564,6 +3566,7 @@ describe("AgentCoordinator claude integration", () => {
 
     const coordinator = createOfflineCoordinator({
       store: store as never,
+      runtimeConfig: PROACTIVE_COMPACT_ON,
       onStateChange: () => {},
       startClaudeSession: async () => ({
         provider: "claude",
@@ -5587,7 +5590,7 @@ describe("AgentCoordinator late tool request", () => {
 })
 
 describe("AgentCoordinator turn-start failure recording", () => {
-  test("records turn_failed and clears activeTurn when startClaudeSession throws", async () => {
+  test("records turn_failed when startClaudeSession throws", async () => {
     const store = createFakeStore()
     store.chat.provider = "claude"
     const coordinator = createOfflineCoordinator({
@@ -5611,6 +5614,26 @@ describe("AgentCoordinator turn-start failure recording", () => {
     expect(store.turnFailures[0]?.chatId).toBe("chat-1")
     expect(store.turnFailures[0]?.reason).toContain("simulated spawn failure")
     expect(store.messages[0]?.kind).toBe("user_prompt")
+  })
+
+  test("a turn whose prompt Claude refuses is recorded as failed and leaves the chat idle, not stuck running", async () => {
+    const store = createFakeStore()
+    store.chat.provider = "claude"
+    const startSession = hangingClaudeSession()
+    const coordinator = createOfflineCoordinator({
+      store: store as never,
+      onStateChange: () => {},
+      startClaudeSession: async () => ({
+        ...await startSession(),
+        sendPrompt: async () => { throw new Error("simulated prompt refusal") },
+      }),
+    })
+
+    const sent = coordinator.send({ type: "chat.send", chatId: "chat-1", provider: "claude", content: "hi" })
+
+    await expect(sent).rejects.toThrow(/simulated prompt refusal/)
+    expect(store.turnFailures.map((failure) => failure.reason)).toEqual(["simulated prompt refusal"])
+    expect(coordinator.getActiveStatuses().has("chat-1")).toBe(false)
   })
 })
 

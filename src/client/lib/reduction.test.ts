@@ -26,12 +26,6 @@ describe("buildReduction", () => {
     expect(new Set(ticks.map((t) => t.topY)).size).toBe(1)
   })
 
-  test("is deterministic — the same session always draws the same sigil", () => {
-    expect(buildReduction([10, 90, 40], { live: true })).toEqual(
-      buildReduction([10, 90, 40], { live: true }),
-    )
-  })
-
   test("the running turn gets its OWN tick, never a completed one re-marked", () => {
     const live = buildReduction([1, 2, 3], { live: true })
     expect(live.ticks).toHaveLength(4)

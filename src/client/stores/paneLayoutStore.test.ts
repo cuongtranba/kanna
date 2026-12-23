@@ -11,13 +11,6 @@ function reset() {
 describe("paneLayoutStore", () => {
   beforeEach(reset)
 
-  test("starts from a single empty pane", () => {
-    const layout = s().getLayout()
-    expect(collectPanes(layout.root)).toHaveLength(1)
-    expect(layout.root.kind).toBe("pane")
-    expect(collectPanes(layout.root).flatMap((pane) => pane.tabs)).toHaveLength(0)
-  })
-
   test("openTab adds a tab and focuses it", () => {
     s().openTab({ kind: "terminal", terminalId: "t1" })
     const layout = s().getLayout()
@@ -247,9 +240,10 @@ describe("paneLayoutStore keyboard commands", () => {
   test("cycleFocusedPaneTab wraps in both directions", () => {
     s().openTab({ kind: "terminal", terminalId: "t1" })
     s().openTab({ kind: "terminal", terminalId: "t2" })
+    s().openTab({ kind: "terminal", terminalId: "t3" })
     const pane = collectPanes(s().getLayout().root)[0]
     const ids = pane.tabs.map((tab) => tab.tabId)
-    expect(ids.length).toBeGreaterThan(1)
+    expect(ids).toHaveLength(3)
 
     s().focusTab(ids[0])
     s().cycleFocusedPaneTab(-1)

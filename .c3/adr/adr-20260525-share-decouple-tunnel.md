@@ -1,6 +1,6 @@
 ---
 id: adr-20260525-share-decouple-tunnel
-c3-seal: 6e0272277e62dc766b146d0dec63df8161defeb6aaab52ff585880bd76747dab
+c3-seal: dec7b55aea69716781875cded366947319dbe7d203ceb5e40de36dfe117bd519
 title: share-decouple-tunnel
 type: adr
 goal: Decouple `c3-228 session-share` mint from the per-chat Cloudflare tunnel state. Share URLs are derived from the origin of the WebSocket upgrade request. Mint never refuses for missing tunnel; the `NO_TUNNEL` error path is removed. Public reachability of the resulting URL is a deployment concern.
@@ -77,7 +77,7 @@ Public reachability is a deployment concern — solved by the operator running c
 | Client UI | Remove tunnelUp prop from ShareButton, SharePopover; always-enabled state; drop tunnel-down tooltip path | src/client/components/share/ShareButton.tsx, src/client/components/share/SharePopover.tsx |
 | ChatNavbar | Drop shareTunnelUp prop + plumbing | src/client/components/chat-ui/ChatNavbar.tsx |
 | ChatPage | Drop liveTunnelRecord / shareTunnelUp derivation | src/client/app/ChatPage/index.tsx |
-| Tests | Update session-share.test.ts to use baseUrl arg; remove no_tunnel assertions; update ShareButton.test.tsx / SharePopover.test.tsx to drop tunnelUp | colocated *.test.ts(x) |
+| Tests | Update session-share.test.ts to use baseUrl arg; remove no_tunnel assertions; update SharePopover.test.tsx, which also clicks ShareButton, to drop tunnelUp | colocated *.test.ts(x) |
 | C3 doc | Update c3-228-session-share.md: drop Precondition tunnel row, drop Alternate — NO_TUNNEL row, drop the dependency on c3-218 from the description | .c3/c3-2-server/c3-228-session-share.md |
 | Wiki | Update wiki/src/content/docs/sharing/session-share.mdx to remove tunnel-required language | wiki/src/content/docs/sharing/session-share.mdx |
 

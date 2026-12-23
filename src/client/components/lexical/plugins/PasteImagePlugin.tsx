@@ -54,10 +54,6 @@ export function getClipboardImageFiles(items: Iterable<ClipboardFileItem>, times
   return files
 }
 
-export function trimTrailingPastedNewlines(text: string): string {
-  return text.replace(/(?:\r\n|\r|\n)+$/, "")
-}
-
 export function hasClipboardTextPayload(clipboardData: DataTransfer | null | undefined): boolean {
   if (!clipboardData) return false
   return clipboardData.types.includes("text/plain") || clipboardData.types.includes("text/html")

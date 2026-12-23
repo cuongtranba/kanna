@@ -41,7 +41,7 @@ export {
   type ProjectSection,
 } from "#client/lib/paneTree/pageTabs.ts"
 
-export { buildTabId, isSingletonTabKind, normalizeTabTarget, tabTargetsEqual } from "#client/lib/paneTree/tabTarget.ts"
+export { buildTabId, normalizeTabTarget, tabTargetsEqual } from "#client/lib/paneTree/tabTarget.ts"
 
 export {
   activeTabIdOf,

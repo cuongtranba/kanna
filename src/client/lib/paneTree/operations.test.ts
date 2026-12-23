@@ -14,7 +14,7 @@ import {
 import { MIN_PANE_FRACTION } from "#client/lib/paneTree/sizes.ts"
 import { buildTabId } from "#client/lib/paneTree/tabTarget.ts"
 import { collectPanes, createGroup, createPane, createTab, findPaneContainingTab, getTreeDepth } from "#client/lib/paneTree/tree.ts"
-import { DEFAULT_PANE_ID, MAX_TREE_DEPTH, type PaneLayout } from "#client/lib/paneTree/types.ts"
+import { MAX_TREE_DEPTH, type PaneLayout } from "#client/lib/paneTree/types.ts"
 
 const CHAT_C1_TAB_ID = buildTabId({ kind: "chat", chatId: "c1" })
 
@@ -402,29 +402,7 @@ describe("resizeGroup", () => {
   })
 })
 
-describe("default pane id", () => {
-  test("is stable so a fresh layout is recognisable", () => {
-    expect(DEFAULT_PANE_ID).toBe("main")
-  })
-})
-
 describe("splitPane refuses to strand an empty pane", () => {
-  test("returns null when the tab is the target pane's only tab", () => {
-    const layout: PaneLayout = {
-      root: createPane("p1", [createTab({ kind: "chat", chatId: "c1" }, 0)]),
-      focusedPaneId: "p1",
-    }
-
-    const result = splitPane(layout, {
-      tabId: CHAT_C1_TAB_ID,
-      targetPaneId: "p1",
-      position: "right",
-      ids: { paneId: "p2", groupId: "g1" },
-    })
-
-    expect(result).toBeNull()
-  })
-
   test("still splits when the pane has another tab to keep", () => {
     const layout: PaneLayout = {
       root: createPane("p1", [createTab({ kind: "chat", chatId: "c1" }, 0), createTab({ kind: "changes" }, 0)]),

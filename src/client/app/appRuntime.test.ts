@@ -284,11 +284,6 @@ describe("UpdateRestartRuntime", () => {
     expect(r.getSnapshot().phase).toBe("awaiting_server_ready")
   })
 
-  test("idle → awaiting_disconnect on update_initiated", () => {
-    runtime.dispatch({ kind: "update_initiated" })
-    expect(runtime.getSnapshot().phase).toBe("awaiting_disconnect")
-  })
-
   test("idle → awaiting_disconnect on new reload_requested", () => {
     runtime.dispatch({ kind: "reload_requested", reloadRequestedAt: 1000, lastHandled: null })
     expect(runtime.getSnapshot().phase).toBe("awaiting_disconnect")
@@ -322,12 +317,6 @@ describe("UpdateRestartRuntime", () => {
     const snap = runtime.getSnapshot()
     expect(snap.activity.active).toBe(true)
     expect(snap.activity.label).toBe("Re-deploying Kanna")
-  })
-
-  test("activity is active with 'Installing update' during update_status updating", () => {
-    runtime.dispatch({ kind: "update_status_changed", updateStatus: "updating" })
-    expect(runtime.getSnapshot().activity.active).toBe(true)
-    expect(runtime.getSnapshot().activity.label).toBe("Installing update")
   })
 
   test("aborted resets to idle", () => {

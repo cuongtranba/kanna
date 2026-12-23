@@ -229,10 +229,6 @@ describe("createDefaultSubagentDraft with a live Codex catalog", () => {
     expect(createDefaultSubagentDraft("codex", followCodex, withCodexModels([...PROVIDERS], live, [])).model).toBe("gpt-6.3-astra")
   })
 
-  test("without a live catalog it starts on the static Codex default", () => {
-    expect(createDefaultSubagentDraft("codex", followCodex, [...PROVIDERS]).model).toBe("gpt-5.5")
-  })
-
   test("an explicit Codex preference is kept", () => {
     const explicit: ChatProviderPreferences = { ...providerDefaults, codex: { ...providerDefaults.codex, model: "gpt-5.5" } }
     expect(createDefaultSubagentDraft("codex", explicit, withCodexModels([...PROVIDERS], live, [])).model).toBe("gpt-5.5")

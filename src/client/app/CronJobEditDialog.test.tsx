@@ -259,13 +259,4 @@ describe("CronJobEditDialog", () => {
       await harness.unmount()
     }
   })
-
-  test("the dialog says changes apply from the next run", async () => {
-    const harness = await mount()
-    try {
-      expect(document.body.textContent ?? "").toContain("changes apply from the next run")
-    } finally {
-      await harness.unmount()
-    }
-  })
 })

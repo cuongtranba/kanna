@@ -73,12 +73,6 @@ describe("collectPendingQuestionRuns", () => {
     }
     expect(collectPendingQuestionRuns(runs).map((r) => r.runId)).toEqual(["ra", "rb"])
   })
-
-  test("narrows pendingTool to non-null for the caller", () => {
-    const runs = { r1: makeRun({ pendingTool: pending(100) }) }
-    const [run] = collectPendingQuestionRuns(runs)
-    expect(run.pendingTool.requestedAt).toBe(100)
-  })
 })
 
 

@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.134.2](https://github.com/cuongtranba/kanna/compare/v1.134.1...v1.134.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **packages:** stop hung plugin CLIs and keep tests off the host machine ([#1764](https://github.com/cuongtranba/kanna/issues/1764)) ([996b181](https://github.com/cuongtranba/kanna/commit/996b181ff417d4fc7e29009769f036ba0189364a))
+
 ## [1.134.1](https://github.com/cuongtranba/kanna/compare/v1.134.0...v1.134.1) (2026-12-23)
 
 

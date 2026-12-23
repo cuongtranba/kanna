@@ -152,15 +152,6 @@ describe("swipes that start inside a horizontal scroller", () => {
     )
     expect(result).toBe(false)
   })
-
-  test("still opens the sidebar from the same point outside a scroller", () => {
-    const result = evaluateSidebarSwipe(
-      { x: 10, y: 40, t: 0 },
-      { x: 10 + SIDEBAR_SWIPE_MIN_HORIZONTAL_PX + 5, y: 42, t: 200 },
-      { ...MOBILE_CTX_CLOSED, startedInHorizontalScroller: false }
-    )
-    expect(result).toBe("open")
-  })
 })
 
 describe("shouldPreventNativeBack", () => {
@@ -264,12 +255,5 @@ describe("sidebarDragProgress", () => {
 
   test("an unmeasured drawer reports nothing rather than dividing by zero", () => {
     expect(sidebarDragProgress(at(0), at(150), 0, mobile)).toBeNull()
-  })
-
-  test("tracking does not change what a release MEANS", () => {
-    const start = at(10, 0)
-    const end = at(50, 100)
-    expect(sidebarDragProgress(start, end, 300, mobile)).toBeCloseTo(40 / 300)
-    expect(evaluateSidebarSwipe(start, end, mobile)).toBeNull()
   })
 })

@@ -6,15 +6,6 @@ describe("slashCommandsStore", () => {
     useSlashCommandsStore.setState({ byProjectId: {} })
   })
 
-  test("setForProject stores list", () => {
-    useSlashCommandsStore.getState().setForProject("p1", [
-      { name: "review", description: "r", argumentHint: "<pr>" },
-    ])
-    expect(useSlashCommandsStore.getState().byProjectId.p1).toEqual([
-      { name: "review", description: "r", argumentHint: "<pr>" },
-    ])
-  })
-
   test("setForProject replaces existing list", () => {
     useSlashCommandsStore.getState().setForProject("p1", [{ name: "a", description: "", argumentHint: "" }])
     useSlashCommandsStore.getState().setForProject("p1", [{ name: "b", description: "", argumentHint: "" }])

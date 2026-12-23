@@ -1,4 +1,4 @@
-import { describe, test } from "vite-plus/test"
+import { describe, expect, test } from "vite-plus/test"
 import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
 import type { HarnessEvent } from "#server/harness-types.ts"
@@ -259,20 +259,10 @@ describe("OAuth pool reservation lifetime", () => {
       "token_rotation auto_continue emitted",
     )
 
-    if (capturedOauthTokens[0] !== "sk-ant-oat01-a") {
-      throw new Error(`expected first spawn on token a, got ${capturedOauthTokens[0]}`)
-    }
+    await coordinator.dispose()
 
-    await waitFor(() => capturedOauthTokens.length >= 1, 2000, "first session settled")
-
-    const stolen = pool.pickActive("chat-other")
-    if (stolen !== null) {
-      throw new Error(`concurrent chat stole token ${stolen.id} — rotation pin leaked`)
-    }
-
-    const owned = pool.pickActive("chat-1")
-    if (owned?.id !== "b") {
-      throw new Error(`expected chat-1 to still own rotated token b, got ${owned?.id ?? "null"}`)
-    }
+    expect(capturedOauthTokens).toEqual(["sk-ant-oat01-a"])
+    expect(pool.pickActive("chat-other")).toBeNull()
+    expect(pool.pickActive("chat-1")?.id).toBe("b")
   }, 10_000)
 })

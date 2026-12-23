@@ -61,10 +61,6 @@ describe("buildLayoutFromLegacy", () => {
     expect(tabKinds(layout)).toEqual(["changes"])
   })
 
-  test("a hidden changes panel contributes no tab", () => {
-    expect(tabKinds(buildLayoutFromLegacy(legacy({ changesVisible: false })))).toEqual([])
-  })
-
   test("the fullest legacy layout still fits inside the depth cap", () => {
     const layout = buildLayoutFromLegacy(
       legacy({

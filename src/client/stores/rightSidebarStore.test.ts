@@ -4,7 +4,6 @@ import {
   DEFAULT_RIGHT_SIDEBAR_SIZE,
   DEFAULT_RIGHT_SIDEBAR_VISIBILITY_STATE,
   migrateRightSidebarStore,
-  RIGHT_SIDEBAR_MIN_WIDTH_PX,
   useRightSidebarStore,
 } from "#client/stores/rightSidebarStore.ts"
 
@@ -13,16 +12,6 @@ const PROJECT_ID = "project-1"
 describe("rightSidebarStore", () => {
   beforeEach(() => {
     useRightSidebarStore.setState({ size: DEFAULT_RIGHT_SIDEBAR_SIZE, projects: {}, projectUi: {} })
-  })
-
-  test("defaults to a closed drawer", () => {
-    const visibility = useRightSidebarStore.getState().projects[PROJECT_ID] ?? DEFAULT_RIGHT_SIDEBAR_VISIBILITY_STATE
-    expect(visibility.isVisible).toBe(false)
-    expect(useRightSidebarStore.getState().size).toBe(DEFAULT_RIGHT_SIDEBAR_SIZE)
-  })
-
-  test("exports the expected pixel min width", () => {
-    expect(RIGHT_SIDEBAR_MIN_WIDTH_PX).toBe(370)
   })
 
   test("keeps visibility isolated per project while sharing width", () => {

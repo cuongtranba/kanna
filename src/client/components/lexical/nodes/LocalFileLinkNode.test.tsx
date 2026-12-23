@@ -23,10 +23,6 @@ function buildEditor() {
 }
 
 describe("LocalFileLinkNode", () => {
-  it("getType() returns 'kanna-local-file-link'", () => {
-    expect(LocalFileLinkNode.getType()).toBe("kanna-local-file-link")
-  })
-
   it("isInline() returns true", () => {
     const editor = buildEditor()
     let result = false

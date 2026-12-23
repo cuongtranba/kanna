@@ -105,16 +105,6 @@ export function inboxQuickCounts(
   }
 }
 
-export function hasActiveFilter(filter: InboxFilter): boolean {
-  return (
-    filter.sourceKind !== undefined
-    || filter.projectId !== undefined
-    || filter.chatId !== undefined
-    || filter.attentionOnly === true
-    || filter.sentByAgent === true
-  )
-}
-
 export function startOfDay(ts: number): number {
   const date = new Date(ts)
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
