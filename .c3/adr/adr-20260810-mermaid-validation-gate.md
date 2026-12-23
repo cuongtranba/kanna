@@ -1,6 +1,6 @@
 ---
 id: adr-20260810-mermaid-validation-gate
-c3-seal: f2c3bda0ae67989b367af8f2e3041e451086bfc7ed043998b85d47ab3d45bc7a
+c3-seal: dc07015a7ddf35815cd345162189e54a532c1bbc33fa49cf7cebb4e1da306005
 title: mermaid-validation-gate
 type: adr
 goal: 'Stop invalid Mermaid the model writes from reaching the transcript, by validating every diagram against mermaid''s real parser at creation time and feeding the parse error back so the model self-corrects. Two enforcement points: a `mcp__kanna__validate_mermaid` MCP tool the model calls before it emits a fence (in-turn, no extra turn), and a server-side end-of-turn guard that re-reads the turn''s assistant text and enqueues one bounded correction prompt when the tool was skipped. Removes the need to keep growing a hand-maintained table of mermaid spellings on the client.'
@@ -86,7 +86,7 @@ The guard's bounds are the design, not defensiveness: it fires only when the rea
 | Surface | Behavior | Evidence |
 | --- | --- | --- |
 | mermaid-parse.adapter.test.ts | Drives the REAL mermaid: the kiosk diagram must be rejected blaming line 6, its quoted form accepted, and a subprocess with no happy-dom must reach the same verdict with no leaked globals | src/server/mermaid-parse.adapter.test.ts |
-| mermaid-guard.test.ts, model-escalation.test.ts | One test per bound — once-per-diagram, client-repairable diagrams cost no turn, disabled is inert and parser failures are swallowed in the guard suite; queued user message wins and enqueue failures are swallowed in the escalation suite | src/server/mermaid-guard.test.ts, src/server/model-escalation.test.ts |
+| mermaid-guard.test.ts, model-escalation.test.ts | One test per bound — once-per-diagram, client-repairable diagrams cost no turn and parser failures are swallowed in the guard suite; disabled is inert, queued user message wins and enqueue failures are swallowed in the escalation suite | src/server/mermaid-guard.test.ts, src/server/model-escalation.test.ts |
 | claude-session-runner.test.ts | Guard runs on success only, before the queued-message drain, and text never crosses a turn boundary | src/server/claude-session-runner.test.ts |
 | mermaid-prompt-drift.test.ts | Fails CI when a repair rule exists that the system prompt does not warn about | src/shared/mermaid-prompt-drift.test.ts |
 
