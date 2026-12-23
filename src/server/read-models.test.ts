@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { canForkChat, computeChatActivity, deriveChatSnapshot, deriveLocalProjectsSnapshot, deriveSidebarData, deriveTimings, stackSummaries } from "#server/read-models.ts"
 import type { ComputeChatActivityDeps } from "#server/read-models.ts"
+import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import type { ChatRecord } from "#server/events.ts"
 import { createEmptyState } from "#server/events.ts"
 import type { AgentProvider, TranscriptEntry } from "#shared/types.ts"
@@ -1332,21 +1333,18 @@ describe("computeChatActivity", () => {
   })
 
   test("cron picks first unpaused cron job", () => {
+    const armed = (scheduleId: string): ChatAutomationEvent => ({
+      v: 3, kind: "cron_armed", chatId: "c1", scheduleId, timestamp: 100,
+      instruction: "run lint", mode: "spawn", scheduleText: "every 1h", schedule: { type: "interval", ms: 3_600_000 },
+    })
     const state = baseState()
-    state.autoContinueEventsByChatId.set("c1", [{
-      kind: "cron_armed",
-      chatId: "c1",
-      timestamp: 100,
-      jobId: "job-1",
-      instruction: "run lint",
-      mode: "spawn",
-      scheduleText: "every 1h",
-      schedule: { minute: "0", hour: "*", dayOfMonth: "*", month: "*", dayOfWeek: "*" },
-      model: null,
-    }] as never)
+    state.autoContinueEventsByChatId.set("c1", [
+      armed("job-1"),
+      armed("job-2"),
+      { v: 3, kind: "cron_paused", chatId: "c1", scheduleId: "job-1", timestamp: 150 },
+    ])
     const result = computeChatActivity("c1", baseDeps({ state, nowMs: 200 }))
-    expect(result.cron).not.toBeNull()
-    expect(result.cron?.paused).toBe(false)
+    expect(result.cron).toEqual({ nextFireAt: 3_600_100, paused: false })
   })
 
   test("awaitingAnswer is true when status is waiting_for_user", () => {

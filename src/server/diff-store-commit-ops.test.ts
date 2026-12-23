@@ -115,6 +115,27 @@ describe("commitFiles", () => {
     }
   }, 30_000)
 
+  test("commit_only leaves the remote untouched when the branch tracks one", async () => {
+    const repo = await makeRepo()
+    const remote = mkdtempSync(path.join(tmpdir(), "kanna-commit-ops-remote-"))
+    await runGit(["init", "--bare", "-b", "main"], remote)
+    await runGit(["remote", "add", "origin", remote], repo)
+    await runGit(["push", "-u", "origin", "main"], repo)
+    writeFileSync(path.join(repo, "README.md"), "modified content\n")
+
+    const result = await commitFiles(makeDeps(), {
+      projectPath: repo,
+      paths: ["README.md"],
+      summary: "keep this local",
+      mode: "commit_only",
+    })
+
+    expect(result).toMatchObject({ ok: true, mode: "commit_only", pushed: false })
+    const lastSubject = async (dir: string) => (await runGit(["log", "-1", "--pretty=%s", "main"], dir)).stdout.trim()
+    expect(await lastSubject(repo)).toBe("keep this local")
+    expect(await lastSubject(remote)).toBe("init")
+  }, 30_000)
+
   test("calls refreshSnapshot on success", async () => {
     const repo = await makeRepo()
     writeFileSync(path.join(repo, "new-file.txt"), "content\n")

@@ -82,15 +82,16 @@ describe("applyFallbackSettingsPatch", () => {
     expect(result.editor.commandTemplate).toBe("cursor {path}")
   })
 
-  test("providerDefaults.claude modelOptions are deep-merged", () => {
-    const snapshot = makeSnapshot()
+  test("patching one Claude model option keeps the others", () => {
+    const snapshot = applyFallbackSettingsPatch(makeSnapshot(), {
+      providerDefaults: { claude: { modelOptions: { reasoningEffort: "high", contextWindow: "1m" } } },
+    })
     const result = applyFallbackSettingsPatch(snapshot, {
       providerDefaults: {
-        claude: { modelOptions: { reasoningEffort: "low", contextWindow: "200k" } },
+        claude: { modelOptions: { reasoningEffort: "low" } },
       },
     })
-    expect(result.providerDefaults.claude.modelOptions.reasoningEffort).toBe("low")
-    expect(result.providerDefaults.claude.modelOptions.contextWindow).toBe("200k")
+    expect(result.providerDefaults.claude.modelOptions).toEqual({ reasoningEffort: "low", contextWindow: "1m" })
     expect(result.providerDefaults.codex.modelOptions.reasoningEffort).toBe("high")
   })
 
