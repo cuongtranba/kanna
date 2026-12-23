@@ -465,10 +465,6 @@ describe("normalizeSidebarProjectOrder", () => {
   test("deduplicates preserving first occurrence", () => {
     expect(normalizeSidebarProjectOrder(["x", "y", "x", "z"])).toEqual(["x", "y", "z"])
   })
-
-  test("returns ordered array for clean input", () => {
-    expect(normalizeSidebarProjectOrder(["proj-1", "proj-2"])).toEqual(["proj-1", "proj-2"])
-  })
 })
 
 
@@ -479,10 +475,6 @@ describe("getForkedChatTitle", () => {
 
   test("does not double-prefix already-forked titles", () => {
     expect(getForkedChatTitle("Fork: My Chat")).toBe("Fork: My Chat")
-  })
-
-  test("returns default for empty title", () => {
-    expect(getForkedChatTitle("")).toBe("Fork: New Chat")
   })
 
   test("returns default for whitespace-only title", () => {

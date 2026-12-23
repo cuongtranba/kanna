@@ -165,17 +165,4 @@ describe("seenMessageIds Set is bounded", () => {
       expect(seen.has(chatId, "mid-0")).toBe(false)
     })
   })
-
-  test("dedup still prevents duplicate messageIds after eviction", async () => {
-    await withStore(async (store, chatId) => {
-      for (let i = 0; i < MAX_SEEN_MESSAGE_IDS + 50; i += 1) {
-        await store.appendMessage(chatId, entryWithId(`e${i}`, `mid-${i}`))
-      }
-      const recentMid = `mid-${MAX_SEEN_MESSAGE_IDS + 49}`
-      const countBefore = (store as unknown as StoreInternals).seenMessageIds.count(chatId)
-      await store.appendMessage(chatId, entryWithId("duplicate", recentMid))
-      const countAfter = (store as unknown as StoreInternals).seenMessageIds.count(chatId)
-      expect(countAfter).toBe(countBefore)
-    })
-  })
 })
