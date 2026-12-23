@@ -2,7 +2,6 @@
 import { metrics, type Attributes } from "@opentelemetry/api"
 import {
   AggregationTemporality,
-  AggregationType,
   InMemoryMetricExporter,
   MeterProvider,
   PeriodicExportingMetricReader,
@@ -10,6 +9,7 @@ import {
   type Histogram,
 } from "@opentelemetry/sdk-metrics"
 import { resetMetricInstrumentCache } from "#server/observability.ts"
+import { HISTOGRAM_VIEWS } from "#server/otel.adapter.ts"
 
 export interface RecordedHistogram {
   attributes: Attributes
@@ -30,11 +30,7 @@ export interface MetricRecorder {
   dispose(): Promise<void>
 }
 
-export interface MetricRecorderOptions {
-  buckets?: Record<string, readonly number[]>
-}
-
-export function startMetricRecorder(options: MetricRecorderOptions = {}): MetricRecorder {
+export function startMetricRecorder(): MetricRecorder {
   const exporter = new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE)
   const reader = new PeriodicExportingMetricReader({
     exporter,
@@ -42,13 +38,7 @@ export function startMetricRecorder(options: MetricRecorderOptions = {}): Metric
   })
   const provider = new MeterProvider({
     readers: [reader],
-    views: Object.entries(options.buckets ?? {}).map(([instrumentName, boundaries]) => ({
-      instrumentName,
-      aggregation: {
-        type: AggregationType.EXPLICIT_BUCKET_HISTOGRAM as const,
-        options: { boundaries: [...boundaries] },
-      },
-    })),
+    views: HISTOGRAM_VIEWS,
   })
   metrics.disable()
   metrics.setGlobalMeterProvider(provider)
