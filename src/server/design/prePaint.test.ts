@@ -118,9 +118,10 @@ describe("index.html pre-paint script — --kanna-font-scale (P6)", () => {
     expect(result["--kanna-font-scale"]).toBe("1.125")
   })
 
-  const INPUT_CLASSES: readonly [label: string, value: JsonValue | undefined][] = [
-    ["valid step", "lg"],
-    ["invalid non-empty string", "not-a-real-step"],
+  type InputClass = readonly [label: string, value: JsonValue | undefined]
+  const VALID: InputClass = ["valid step", "lg"]
+  const INVALID: InputClass = ["invalid non-empty string", "not-a-real-step"]
+  const OTHER_INVALID: readonly InputClass[] = [
     ["empty string", ""],
     ["null", null],
     ["undefined", undefined],
@@ -128,15 +129,18 @@ describe("index.html pre-paint script — --kanna-font-scale (P6)", () => {
     ["array whose String() is a valid step", ["xxl"]],
   ]
 
-  const MATRIX: readonly [title: string, override: JsonValue | undefined, cache: JsonValue | undefined][] = INPUT_CLASSES.flatMap(
-    ([overrideLabel, override]) =>
-      INPUT_CLASSES.map(
-        ([cacheLabel, cache]) =>
-          [`override=${overrideLabel}, cache=${cacheLabel}`, override, cache] as [string, JsonValue | undefined, JsonValue | undefined],
-      ),
-  )
+  const PAIRS: readonly { override: InputClass; cache: InputClass }[] = [
+    { override: VALID, cache: VALID },
+    { override: VALID, cache: INVALID },
+    { override: INVALID, cache: VALID },
+    { override: INVALID, cache: INVALID },
+    ...OTHER_INVALID.flatMap((other) => [
+      { override: other, cache: VALID },
+      { override: INVALID, cache: other },
+    ]),
+  ]
 
-  test.each(MATRIX)("%s matches the pure oracle", (_title, override, cache) => {
+  test.each(PAIRS)("override=$override.0, cache=$cache.0 matches the pure oracle", ({ override: [, override], cache: [, cache] }) => {
     const result = runPrePaintScript(envelope({ typographyOverride: override, typographyServerDefaultCache: cache }))
     expect(result).toEqual(oracle(override, cache))
   })

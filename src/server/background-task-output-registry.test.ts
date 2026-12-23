@@ -83,7 +83,13 @@ describe("BackgroundTaskOutputRegistry", () => {
     const reg = createBackgroundTaskOutputRegistry(deps)
     reg.trackTask("chat1", "task1", "/tmp/t.out")
     reg.addWatcher("chat1", "task1")
+    const notified: string[] = []
+    reg.subscribe((_chatId, taskId) => notified.push(taskId))
+
     reg.untrackTask("chat1", "task1")
+    deps.advance("/tmp/t.out", "late")
+
+    expect(notified).toEqual([])
     expect(reg.getOutput("chat1", "task1")).toBeNull()
   })
 

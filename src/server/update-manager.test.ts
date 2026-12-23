@@ -66,7 +66,7 @@ describe("UpdateManager", () => {
     expect(snapshot.reloadRequestedAt).toBeNull()
   })
 
-  test("bypasses cache when force is true", async () => {
+  test("a repeat check answers from the cache until force is true", async () => {
     const checker = new FakeChecker([
       { latestVersion: "0.12.1", updateAvailable: true },
       { latestVersion: "0.13.0", updateAvailable: true },
@@ -77,6 +77,9 @@ describe("UpdateManager", () => {
       reloader: new FakeReloader(),
     })
     await manager.checkForUpdates()
+    await manager.checkForUpdates()
+    expect(checker.calls).toBe(1)
+
     await manager.checkForUpdates({ force: true })
     expect(checker.calls).toBe(2)
     expect(manager.getSnapshot().latestVersion).toBe("0.13.0")

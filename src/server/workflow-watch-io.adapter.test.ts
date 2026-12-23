@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from "node:fs"
+import { mkdtempSync, writeFileSync, rmSync, mkdirSync, utimesSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
@@ -118,12 +118,22 @@ describe("workflow-watch-io.adapter", () => {
     mkdirSync(join(liveRoot, "wf_a"), { recursive: true })
     mkdirSync(join(liveRoot, "wf_b"), { recursive: true })
     mkdirSync(join(liveRoot, "ignore"), { recursive: true })
-    writeFileSync(join(liveRoot, "wf_a", "journal.jsonl"), "{}")
-    writeFileSync(join(liveRoot, "wf_b", "agent-x.jsonl"), "{}")
+    const mtimeSeconds: Record<string, number> = {
+      "wf_a/agent-x.jsonl": 1_000,
+      "wf_a/journal.jsonl": 2_000,
+      "wf_b/agent-x.jsonl": 4_000,
+      "wf_b/journal.jsonl": 3_000,
+    }
+    for (const [file, seconds] of Object.entries(mtimeSeconds)) {
+      writeFileSync(join(liveRoot, file), "{}")
+      utimesSync(join(liveRoot, file), seconds, seconds)
+    }
 
-    const out = listWorkflowRunDirs(workflowsDir)
-    expect(out.map((r) => r.runId).sort()).toEqual(["wf_a", "wf_b"])
-    expect(out.every((r) => r.newestMtimeMs > 0)).toBe(true)
+    const out = listWorkflowRunDirs(workflowsDir).sort((a, b) => a.runId.localeCompare(b.runId))
+    expect(out).toEqual([
+      { runId: "wf_a", newestMtimeMs: 2_000_000 },
+      { runId: "wf_b", newestMtimeMs: 4_000_000 },
+    ])
   })
 
   test("listWorkflowRunDirs returns [] when the sibling dir is absent", () => {

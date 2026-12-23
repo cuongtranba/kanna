@@ -316,7 +316,7 @@ describe("CronScheduler", () => {
     expect(fires).toHaveLength(0)
   })
 
-  test("a timer callback that races shutdown does not start a new fire", async () => {
+  test("a fire still in flight at shutdown does not re-arm its job", async () => {
     const clock = new FakeClock()
     const fires: string[] = []
     let resolveFireFn!: () => void

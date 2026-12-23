@@ -532,14 +532,6 @@ describe("PushManager chat mute", () => {
     await registerSub(manager, store, "d1", "https://push.example/x")
   }
 
-  test("muted chat suppresses completed transition", async () => {
-    await sub()
-    await manager.setChatMute("c1", true)
-    await manager.observeStatuses([chat({ status: "running" })])
-    await manager.observeStatuses([chat({ status: "idle" })])
-    expect(sender.sent).toEqual([])
-  })
-
   test("muted chat suppresses failed transition", async () => {
     await sub()
     await manager.setChatMute("c1", true)

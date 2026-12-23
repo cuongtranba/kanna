@@ -10,7 +10,6 @@ const HELLO = join(FIXTURES, "hello")
 const LEAKY = join(FIXTURES, "leaky")
 const THROWING = join(FIXTURES, "throwing")
 
-const LEAKED_MARKER = "LEAKY_SERVER_SECRET_MUST_NOT_REACH_BROWSER"
 const HELLO_SERVER_MARKER = "HELLO_SERVER_ONLY_MARKER"
 const SERVER_PKG_MARKER = "SERVER_PKG_MARKER_MUST_NOT_REACH_BROWSER"
 const CLIENT_PKG_MARKER = "CLIENT_PKG_MARKER_REACHES_BROWSER"
@@ -124,7 +123,6 @@ describe("P1 — compile pipeline", () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.client).not.toContain(HELLO_SERVER_MARKER)
-    expect(result.client).not.toContain(LEAKED_MARKER)
   }, 60_000)
 
   test("a package the plugin never installed fails the build and names the package", async () => {

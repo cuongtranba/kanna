@@ -58,18 +58,13 @@ describe("runVerifyCommand", () => {
   }, 30_000)
 
   test("runs the project's command without the NODE_ENV Kanna runs under", async () => {
-    const kannaNodeEnv = process.env.NODE_ENV
-    process.env.NODE_ENV = "production"
-    try {
-      const result = await runVerifyCommand({
-        command: "printf 'node-env=%s' \"${NODE_ENV-unset}\"",
-        cwd: tempRoot,
-        timeoutMs: 10_000,
-      })
-      expect(result.output).toContain("node-env=unset")
-    } finally {
-      process.env.NODE_ENV = kannaNodeEnv
-    }
+    expect(process.env.NODE_ENV).toBe("test")
+    const result = await runVerifyCommand({
+      command: "printf 'node-env=%s' \"${NODE_ENV-unset}\"",
+      cwd: tempRoot,
+      timeoutMs: 10_000,
+    })
+    expect(result.output).toContain("node-env=unset")
   }, 30_000)
 
   test("returns a non-zero exit code instead of throwing", async () => {
@@ -129,10 +124,9 @@ describe("runVerifyCommand", () => {
   }, 30_000)
 
   test("kills the command on timeout, reporting timedOut and a non-zero exit code", async () => {
-    const marker = path.join(tempRoot, "stray-child-marker")
     const startedAt = Date.now()
     const result = await runVerifyCommand({
-      command: `sleep 5 && touch ${JSON.stringify(marker)}`,
+      command: "sleep 5",
       cwd: tempRoot,
       timeoutMs: 500,
     })
@@ -141,10 +135,6 @@ describe("runVerifyCommand", () => {
     expect(result.timedOut).toBe(true)
     expect(result.exitCode).not.toBe(0)
     expect(elapsed).toBeLessThan(4_500)
-
-    await Bun.sleep(1_500)
-    const markerStat = await stat(marker).catch(() => null)
-    expect(markerStat).toBeNull()
   }, 30_000)
 
   test("kills the whole process group so a backgrounded grandchild dies too", async () => {

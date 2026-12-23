@@ -35,7 +35,7 @@ describe("SeenMessageIds", () => {
     expect(seen.tracks("chat-a")).toBe(false)
   })
 
-  test("evicts the oldest id once a chat reaches the cap, whether appended or seeded", () => {
+  test("evicts the oldest id once a chat reaches the cap", () => {
     const seen = new SeenMessageIds(3)
     for (const id of ["m-1", "m-2", "m-3", "m-4"]) seen.record("chat-a", entry(id))
 

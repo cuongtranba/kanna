@@ -713,10 +713,13 @@ describe("PackageUpdateManager", () => {
 
     test("history records both successes and failures, newest first", async () => {
       const pkgs = [makePkg("skill:a"), makePkg("skill:b")]
-      const statuses = pkgs.map((p) => makeStatus(p.id, "outdated"))
+      let outdated = "skill:a"
       const deps = makeDeps({
         inventory: makeInventory(pkgs),
-        checkers: [makeChecker("skill", statuses)],
+        checkers: [{
+          kind: "skill" as const,
+          check: async () => pkgs.map((p) => makeStatus(p.id, p.id === outdated ? "outdated" : "up_to_date")),
+        }],
         appliers: [{
           kind: "skill" as const,
           apply: async (p) => ({
@@ -734,14 +737,14 @@ describe("PackageUpdateManager", () => {
         hasAnyChatBusy: () => false,
       })
       const mgr = new PackageUpdateManager(deps)
-      await mgr.checkUpdates()
-      const history = mgr.getSnapshot().autoApplyHistory
-      expect(history).toHaveLength(2)
-      const aEntry = history.find((e) => e.id === "skill:a")
-      const bEntry = history.find((e) => e.id === "skill:b")
-      expect(aEntry?.ok).toBe(true)
-      expect(bEntry?.ok).toBe(false)
-      expect(bEntry?.error).toBe("fail")
+      await mgr.checkUpdates({ force: true })
+      outdated = "skill:b"
+      await mgr.checkUpdates({ force: true })
+
+      expect(mgr.getSnapshot().autoApplyHistory).toMatchObject([
+        { id: "skill:b", ok: false, error: "fail" },
+        { id: "skill:a", ok: true, error: null },
+      ])
     })
   })
 })

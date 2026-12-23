@@ -2,6 +2,7 @@ import { describe, test, expect, afterEach } from "vite-plus/test"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { isSpanContextValid, trace } from "@opentelemetry/api"
 import { initObservability, type ObservabilityHandle } from "#server/otel.adapter.ts"
 
 
@@ -20,8 +21,10 @@ describe("initObservability", () => {
     process.env.KANNA_MEMLOG_MS = "0"
     process.env.KANNA_HEAP_SNAPSHOT = "disabled"
     handle = initObservability({ dataDir: os.tmpdir() })
-    await handle.shutdown()
-    handle = null
+
+    const span = trace.getTracer("kanna.test").startSpan("probe")
+    expect(isSpanContextValid(span.spanContext())).toBe(false)
+    span.end()
   })
 
   test("shutdown is safe to call twice", async () => {

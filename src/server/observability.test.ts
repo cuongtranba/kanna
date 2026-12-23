@@ -30,21 +30,20 @@ describe("withSpan", () => {
   })
 })
 
-describe("metric helpers", () => {
-  test("recordUpDown is a safe no-op without an SDK", () => {
-    expect(() => {
-      recordUpDown("kanna.test.updown", 5)
-      recordUpDown("kanna.test.updown", -5)
-    }).not.toThrow()
-  })
-})
-
-describe("recordHistogram against a real meter provider", () => {
+describe("metric helpers against a real meter provider", () => {
   let recorder: MetricRecorder | null = null
 
   afterEach(async () => {
     await recorder?.dispose()
     recorder = null
+  })
+
+  test("recordUpDown adds up increases and decreases", async () => {
+    recorder = startMetricRecorder()
+    recordUpDown("kanna.test.updown", 5)
+    recordUpDown("kanna.test.updown", -2)
+
+    expect(await recorder.counter("kanna.test.updown")).toEqual([{ attributes: {}, value: 3 }])
   })
 
   test("records the observation with its attributes", async () => {
