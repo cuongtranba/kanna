@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
 import type { HydratedOfferDownloadToolCall } from "#shared/types.ts"
 import { OfferDownloadMessage } from "#client/components/messages/OfferDownloadMessage.tsx"
+import { __seedTextBodyCacheForTests } from "#client/components/messages/file-preview/bodies/textLoader.ts"
 import { makeFakeHttpPort } from "#client/adapters/testing/makeFakePorts.ts"
 import type { HttpPort } from "#client/ports/httpPort.ts"
 
@@ -86,24 +87,13 @@ describe("OfferDownloadMessage", () => {
     expect(html).toContain("report.pdf")
   })
 
-  test("preview-able mime (text/markdown) opens FilePreviewSheet on click and exposes Download in footer", async () => {
-    const html = renderToStaticMarkup(<OfferDownloadMessage message={buildMessage({
-      result: {
-        contentUrl: "/api/projects/p1/files/notes.md/content",
-        relativePath: "notes.md", fileName: "notes.md", displayName: "Notes",
-        size: 200, mimeType: "text/markdown",
-      },
-    })} />)
-    expect(html).toContain("Preview")
-  })
-
   test("non-preview-able mime (application/zip) keeps download-only behaviour (regression)", () => {
     const html = renderToStaticMarkup(<OfferDownloadMessage message={buildMessage()} />)
     expect(html).toContain('download="build.zip"')
   })
 })
 
-describe("OfferDownloadMessage HEAD probe", () => {
+describe("OfferDownloadMessage mounted", () => {
   let root: Root | null = null
   let container: HTMLElement | null = null
 
@@ -140,6 +130,32 @@ describe("OfferDownloadMessage HEAD probe", () => {
     })
     return container
   }
+
+  test("clicking a previewable file opens its preview with a Download button", async () => {
+    const message = buildMessage({
+      result: {
+        contentUrl: "/api/projects/p1/files/notes.md/content",
+        relativePath: "notes.md", fileName: "notes.md", displayName: "Notes",
+        size: 200, mimeType: "text/markdown",
+      },
+    })
+    __seedTextBodyCacheForTests(
+      {
+        id: "offer-download-tool-1", contentUrl: "/api/projects/p1/files/notes.md/content",
+        displayName: "Notes", fileName: "Notes", mimeType: "text/markdown", size: 200, origin: "offer_download",
+      },
+      { status: "ready", content: "remember the milk", truncated: false },
+    )
+    const el = await mount(message, headReturning(200))
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+
+    await act(async () => {
+      el.querySelector<HTMLElement>('[aria-label^="Preview, Notes"]')?.click()
+    })
+    const dialog = document.querySelector('[role="dialog"]')
+    expect(dialog?.querySelector('[aria-label="File preview"]')?.textContent).toContain("remember the milk")
+    expect([...(dialog?.querySelectorAll("button") ?? [])].map((button) => button.textContent)).toContain("Download")
+  })
 
   test("404 marks the file as no longer available", async () => {
     const el = await mount(buildMessage(), headReturning(404))

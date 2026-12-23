@@ -3,6 +3,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import type { GitWorktree, StackSummary } from "#shared/types.ts"
 import { StackChatCreateRow } from "#client/components/chat-ui/sidebar/StackChatCreateRow.tsx"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 
 const noopAsync = async () => undefined
 
@@ -38,15 +39,15 @@ const PROJECTS: Array<{ id: string; title: string; worktrees: GitWorktree[] }> =
   },
 ]
 
+const ROW = createElement(StackChatCreateRow, {
+  stack: STACK,
+  projects: PROJECTS,
+  onCreate: noopAsync,
+  onCancel: () => undefined,
+})
+
 function renderRow(): string {
-  return renderToStaticMarkup(
-    createElement(StackChatCreateRow, {
-      stack: STACK,
-      projects: PROJECTS,
-      onCreate: noopAsync,
-      onCancel: () => undefined,
-    })
-  )
+  return renderToStaticMarkup(ROW)
 }
 
 describe("StackChatCreateRow", () => {
@@ -69,9 +70,14 @@ describe("StackChatCreateRow", () => {
     expect(radioCount).toBeGreaterThanOrEqual(2)
   })
 
-  test("first project is selected as primary by default", () => {
-    const html = renderRow()
-    expect(html).toContain("checked")
+  test("the first project is the primary by default", async () => {
+    const { container, cleanup } = await renderClientMarkup(ROW)
+    try {
+      const primary = [...container.querySelectorAll<HTMLInputElement>('input[type="radio"]')].filter((radio) => radio.checked)
+      expect(primary.map((radio) => radio.getAttribute("aria-label"))).toEqual(["Set Project Alpha as primary"])
+    } finally {
+      await cleanup()
+    }
   })
 
   test("cancel button has type=button", () => {

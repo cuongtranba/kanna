@@ -90,19 +90,6 @@ describe("OAuthTokenPoolCard", () => {
     expect(html).toContain("rate limit exceeded")
   })
 
-  test("Add button is present and disabled when inputs are blank", () => {
-    const html = renderToStaticMarkup(
-      <OAuthTokenPoolCard
-        concurrencyDefault={1}
-        tokens={[]}
-        onWrite={async () => {}}
-        onTest={async () => ({ ok: true, error: null })}
-      />,
-    )
-    expect(html).toContain("Add token")
-    expect(html).toContain("disabled")
-  })
-
   test("renders Test and Remove buttons for each token row", () => {
     const html = renderToStaticMarkup(
       <OAuthTokenPoolCard
@@ -292,6 +279,40 @@ function type(el: HTMLInputElement, value: string) {
   setter?.call(el, value)
   el.dispatchEvent(new Event("input", { bubbles: true }))
 }
+
+describe("OAuthTokenPoolCard add form", () => {
+  beforeEach(() => {
+    useOAuthTokenPoolCardStore.getState().resetAddForm()
+  })
+
+  test("Add token stays disabled until both a label and a token are filled in", async () => {
+    const { container, cleanup } = await renderClientMarkup(
+      <OAuthTokenPoolCard
+        concurrencyDefault={1}
+        tokens={[]}
+        onWrite={async () => {}}
+        onTest={async () => ({ ok: true, error: null })}
+      />,
+    )
+    try {
+      const label = container.querySelector<HTMLInputElement>('input[aria-label="Token label"]')!
+      const token = container.querySelector<HTMLInputElement>('input[aria-label="Token or API key"]')!
+      const add = [...container.querySelectorAll("button")].find((button) => button.textContent === "Add token")!
+      const disabledWith = async (labelText: string, tokenText: string) => {
+        await act(async () => { type(label, labelText) })
+        await act(async () => { type(token, tokenText) })
+        return add.disabled
+      }
+
+      expect(add.disabled).toBe(true)
+      expect(await disabledWith("work", "  ")).toBe(true)
+      expect(await disabledWith("  ", "sk-ant-abc")).toBe(true)
+      expect(await disabledWith("work", "sk-ant-abc")).toBe(false)
+    } finally {
+      await cleanup()
+    }
+  })
+})
 
 describe("OAuthTokenPoolCard base URL editing", () => {
   beforeEach(() => {
