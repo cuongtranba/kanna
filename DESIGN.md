@@ -172,7 +172,7 @@ Enforced by `src/server/design/raw-ink-guard.test.ts`, which scans `src/client` 
 
 Adding a new semantic tint context requires: (a) adding an entry to `TONE_PAIRINGS`, (b) choosing `-text` tokens whose contrast the test confirms, (c) adding a corresponding `STATUS_PILL_CLASS` key if it is a status pill.
 
-A row that shows a session status and fills with `hover:bg-hover` also takes `hover:status-on-hover`: the resting status colours fall below 4.5:1 on that fill in light mode, and the utility darkens them only while the row is hovered.
+A row or button that shows a session status and fills with `hover:bg-hover` also takes `hover:status-on-hover`: the resting status colours fall below 4.5:1 on that fill in light mode, and the utility darkens them only while the row is hovered.
 
 ### Neutral (warm rose family, hue ~13°)
 
