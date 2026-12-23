@@ -1,3 +1,4 @@
+import { Flower } from "lucide-react"
 import { cn } from "#client/lib/utils.ts"
 
 const WORKSPACE_ICON_PATHS = {
@@ -34,11 +35,5 @@ export function WorkspaceIcon({ name, className }: { readonly name: WorkspaceIco
 }
 
 export function KannaMark({ className }: { readonly className?: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 32 32" className={cn("size-[31px] shrink-0", className)}>
-      <path className="fill-petal-1" d="M3 3q12 0 12 13T3 29z" />
-      <path className="fill-petal-2" d="M12 16Q12 1 30 2 28 16 12 16" />
-      <path className="fill-petal-3" d="M12 15Q27 13 30 30 12 30 12 15" />
-    </svg>
-  )
+  return <Flower aria-hidden="true" className={cn("size-[31px] shrink-0 text-logo", className)} />
 }

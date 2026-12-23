@@ -147,9 +147,6 @@
     --code-bg: #f6f6f8;
     --pre-bg: #f5f5f6;
     --palette-focus: #c998a9;
-    --petal-1: #e04c79;
-    --petal-2: #fa829c;
-    --petal-3: #b32957;
     --scenery-bg: #f5edf0;
     --scrim: #10102044;
     --landscape-sky-1: #f3edf8;
@@ -450,9 +447,6 @@
   --color-code-bg: var(--code-bg);
   --color-pre-bg: var(--pre-bg);
   --color-palette-focus: var(--palette-focus);
-  --color-petal-1: var(--petal-1);
-  --color-petal-2: var(--petal-2);
-  --color-petal-3: var(--petal-3);
   --color-scenery-bg: var(--scenery-bg);
   --color-scrim: var(--scrim);
   --color-backdrop: var(--backdrop);
