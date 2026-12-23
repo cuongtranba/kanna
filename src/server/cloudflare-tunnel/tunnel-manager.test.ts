@@ -1,3 +1,6 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { describe, expect, test, vi } from "vite-plus/test"
 import { TunnelManager, type SpawnFn, type ChildHandle } from "#server/cloudflare-tunnel/tunnel-manager.adapter.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
@@ -18,6 +21,7 @@ function fakeChild(): FakeChild {
     onStdout: (l: (chunk: string) => void) => { stdoutListeners.push(l) },
     onStderr: () => {},
     onExit: (l: (code: number) => void) => { exitListeners.push(l) },
+    onSpawnError: () => {},
     isKilled: () => killed,
     emitStdout: (chunk: string) => { for (const l of stdoutListeners) l(chunk) },
     emitExit: (code: number) => { for (const l of exitListeners) l(code) },
@@ -62,23 +66,42 @@ describe("TunnelManager", () => {
     expect(spawn).toHaveBeenCalledTimes(1)
   })
 
-  test("emits tunnel_failed when spawn throws ENOENT", async () => {
-    const spawn: SpawnFn = () => {
-      const e = new Error("ENOENT")
-      ;(e as NodeJS.ErrnoException).code = "ENOENT"
-      throw e
+  test("a missing cloudflared binary fails the tunnel and frees its port", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "kanna-tunnel-missing-"))
+    const cloudflaredPath = join(dir, "cloudflared")
+    try {
+      const events: CloudflareTunnelEvent[] = []
+      const mgr = new TunnelManager({ cloudflaredPath, onEvent: (e) => events.push(e) })
+
+      const first = await mgr.start({ chatId: "c1", port: 5173, sourcePid: null })
+      await waitFor(() => events.length === 1, 2000, "failure of the first tunnel")
+      const second = await mgr.start({ chatId: "c1", port: 5173, sourcePid: null })
+      await waitFor(() => events.length === 2, 2000, "failure of the second tunnel")
+
+      expect(second).not.toBe(first)
+      expect(events).toMatchObject([
+        { kind: "tunnel_failed", chatId: "c1", tunnelId: first, error: expect.stringContaining(cloudflaredPath) },
+        { kind: "tunnel_failed", chatId: "c1", tunnelId: second, error: expect.stringContaining(cloudflaredPath) },
+      ])
+    } finally {
+      await rm(dir, { recursive: true, force: true })
     }
-    const events: CloudflareTunnelEvent[] = []
-    const mgr = new TunnelManager({
-      spawn,
-      cloudflaredPath: "cloudflared",
-      onEvent: (e: CloudflareTunnelEvent) => events.push(e),
-    })
-    await mgr.start({ chatId: "c1", port: 5173, sourcePid: 100 })
-    const failed = events.find((e) => e.kind === "tunnel_failed")
-    expect(failed).toBeDefined()
-    if (failed && failed.kind === "tunnel_failed") {
-      expect(failed.error).toContain("cloudflared")
+  })
+
+  test("a corrupt cloudflared binary fails the tunnel instead of rejecting start", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "kanna-tunnel-corrupt-"))
+    const cloudflaredPath = join(dir, "cloudflared")
+    try {
+      await writeFile(cloudflaredPath, "\u0001\u0002not a program", { mode: 0o755 })
+      const events: CloudflareTunnelEvent[] = []
+      const mgr = new TunnelManager({ cloudflaredPath, onEvent: (e) => events.push(e) })
+
+      const tunnelId = await mgr.start({ chatId: "c1", port: 5173, sourcePid: null })
+      await waitFor(() => events.length === 1, 2000, "failure of the tunnel")
+
+      expect(events).toMatchObject([{ kind: "tunnel_failed", chatId: "c1", tunnelId }])
+    } finally {
+      await rm(dir, { recursive: true, force: true })
     }
   })
 

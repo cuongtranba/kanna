@@ -6,20 +6,25 @@ const REPO_ROOT = join(import.meta.dirname, "..", "..")
 const WORKFLOW_PATH = join(REPO_ROOT, ".github", "workflows", "gitleaks.yml")
 const PINNED_IMAGE = "zricethezav/gitleaks:v8.30.1"
 
+type Workflow = {
+  on: { push?: { branches?: string[] }; pull_request?: { branches?: string[] } }
+}
+
+function readTriggers() {
+  return (Bun.YAML.parse(readFileSync(WORKFLOW_PATH, "utf8")) as Workflow).on
+}
+
 describe("gitleaks workflow", () => {
   test(".github/workflows/gitleaks.yml exists", () => {
     expect(() => readFileSync(WORKFLOW_PATH, "utf8")).not.toThrow()
   })
 
   test("triggers on push to main", () => {
-    const source = readFileSync(WORKFLOW_PATH, "utf8")
-    expect(source).toContain("push:")
-    expect(source).toContain("main")
+    expect(readTriggers().push?.branches).toContain("main")
   })
 
   test("triggers on pull_request to main", () => {
-    const source = readFileSync(WORKFLOW_PATH, "utf8")
-    expect(source).toContain("pull_request:")
+    expect(readTriggers().pull_request?.branches).toContain("main")
   })
 
   test("triggers on workflow_dispatch", () => {

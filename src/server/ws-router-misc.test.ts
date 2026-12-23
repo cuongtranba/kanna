@@ -356,15 +356,20 @@ describe("handleMiscCommand", () => {
     expect(ack.result.error).toBeDefined()
   })
 
-  test("share.revoke — revokes token, acks with ok result when service available", async () => {
-    const shareService = makeSessionShare()
+  test("share.revoke — revokes the requested share link and leaves the others live", async () => {
+    const liveTokenIds = new Set(["tok-keep", "tok-revoke"])
+    const shareService = makeSessionShare({
+      revokeToken: async ({ tokenId }) => liveTokenIds.delete(tokenId)
+        ? { ok: true, data: { tokenId } }
+        : { ok: false, error: { kind: "not_found" } },
+    })
     const deps = makeDeps({ sessionShare: shareService })
-    const cmd: ClientCommand = { type: "share.revoke", payload: { tokenId: "tok-1" } }
+    const cmd: ClientCommand = { type: "share.revoke", payload: { tokenId: "tok-revoke" } }
     const handled = await handleMiscCommand(deps, cmd, "r18")
     expect(handled).toBe(true)
-    const ack = deps.sent[0] as { type: string; result: { ok: boolean; kind?: string } }
-    expect(ack.result.ok).toBe(true)
-    expect(ack.result.kind).toBe("revoke")
+    expect([...liveTokenIds]).toEqual(["tok-keep"])
+    const ack = deps.sent[0] as { result: unknown }
+    expect(ack.result).toEqual({ ok: true, kind: "revoke", data: { tokenId: "tok-revoke" } })
   })
 
   test("share.revoke — acks with not_found error when no sessionShare", async () => {
