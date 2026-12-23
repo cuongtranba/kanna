@@ -52,13 +52,4 @@ describe("subagent-transcript-registry", () => {
     reg.unregister("chat-1")
     expect(reg.has("chat-1")).toBe(false)
   })
-
-  test("skips blank / unparseable lines without throwing", () => {
-    const reg = createSubagentTranscriptRegistry({
-      readAgentTranscriptLines: () => ["{not json", "", SIDECHAIN_LINES[0]],
-    })
-    reg.register("chat-1", "/sub")
-    const entries = reg.getAgentTranscript("chat-1", "abc")
-    expect(entries.map((e) => e.kind)).toEqual(["assistant_text"])
-  })
 })

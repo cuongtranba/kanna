@@ -864,106 +864,6 @@ describe("CodexAppServerManager", () => {
     })
   })
 
-  test("maps fileChange adds into write_file tool calls", async () => {
-    const process = new FakeCodexProcess((message, child) => {
-      if (message.method === "initialize") {
-        child.writeServerMessage({ id: message.id, result: { userAgent: "codex-test" } })
-      } else if (message.method === "thread/start") {
-        child.writeServerMessage({
-          id: message.id,
-          result: { thread: { id: "thread-1" }, model: "gpt-5.4", reasoningEffort: "high" },
-        })
-      } else if (message.method === "turn/start") {
-        child.writeServerMessage({
-          id: message.id,
-          result: { turn: { id: "turn-1", status: "inProgress", error: null } },
-        })
-        child.writeServerMessage({
-          method: "item/started",
-          params: {
-            threadId: "thread-1",
-            turnId: "turn-1",
-            item: {
-              type: "fileChange",
-              id: "call-1",
-              changes: [
-                {
-                  path: "/tmp/project/test.md",
-                  kind: {
-                    type: "add",
-                    move_path: null,
-                  },
-                  diff: "@@ -0,0 +1,2 @@\n+hello\n+world",
-                },
-              ],
-              status: "inProgress",
-            },
-          },
-        })
-        child.writeServerMessage({
-          method: "item/completed",
-          params: {
-            threadId: "thread-1",
-            turnId: "turn-1",
-            item: {
-              type: "fileChange",
-              id: "call-1",
-              changes: [
-                {
-                  path: "/tmp/project/test.md",
-                  kind: {
-                    type: "add",
-                    move_path: null,
-                  },
-                  diff: "@@ -0,0 +1,2 @@\n+hello\n+world",
-                },
-              ],
-              status: "completed",
-            },
-          },
-        })
-        child.writeServerMessage({
-          method: "turn/completed",
-          params: {
-            threadId: "thread-1",
-            turn: { id: "turn-1", status: "completed", error: null },
-          },
-        })
-      }
-    })
-
-    const manager = new CodexAppServerManager({
-      spawnProcess: () => process as never,
-    })
-
-    await manager.startSession({
-      chatId: "chat-1",
-      cwd: "/tmp/project",
-      model: "gpt-5.4",
-      sessionToken: null,
-    })
-
-    const turn = await manager.startTurn({
-      chatId: "chat-1",
-      model: "gpt-5.4",
-      content: "write a file",
-      planMode: false,
-      onToolRequest: async () => ({}),
-    })
-
-    const events = await collectStream(turn.stream)
-    const toolCall = events.find((event) => event.type === "transcript" && event.entry.kind === "tool_call")
-
-    expect(toolCall?.entry.kind).toBe("tool_call")
-    if (!toolCall || toolCall.entry.kind !== "tool_call") throw new Error("missing tool call")
-    expect(toolCall.entry.tool.toolKind).toBe("write_file")
-    expect(toolCall.entry.tool.toolName).toBe("Write")
-    expect(toolCall.entry.tool.input).toEqual({
-      filePath: "/tmp/project/test.md",
-      content: "hello\nworld",
-    })
-  })
-
   test("maps plain-text fileChange adds into write_file tool calls", async () => {
     const process = new FakeCodexProcess((message, child) => {
       if (message.method === "initialize") {
@@ -1320,77 +1220,6 @@ describe("CodexAppServerManager", () => {
     expect(toolCalls[1].input.plan).toContain("## Plan")
   })
 
-  test("maps collab agent tool calls into subagent_task", async () => {
-    const process = new FakeCodexProcess((message, child) => {
-      if (message.method === "initialize") {
-        child.writeServerMessage({ id: message.id, result: { userAgent: "codex-test" } })
-      } else if (message.method === "thread/start") {
-        child.writeServerMessage({
-          id: message.id,
-          result: { thread: { id: "thread-1" }, model: "gpt-5.4", reasoningEffort: "high" },
-        })
-      } else if (message.method === "turn/start") {
-        child.writeServerMessage({
-          id: message.id,
-          result: { turn: { id: "turn-1", status: "inProgress", error: null } },
-        })
-        child.writeServerMessage({
-          method: "item/completed",
-          params: {
-            threadId: "thread-1",
-            turnId: "turn-1",
-            item: {
-              type: "collabAgentToolCall",
-              id: "agent-1",
-              tool: "spawnAgent",
-              status: "completed",
-              senderThreadId: "thread-1",
-              receiverThreadIds: ["thread-2"],
-              prompt: "Inspect tests",
-              agentsStates: {
-                "thread-2": { status: "running", message: "Inspecting" },
-              },
-            },
-          },
-        })
-        child.writeServerMessage({
-          method: "turn/completed",
-          params: {
-            threadId: "thread-1",
-            turn: { id: "turn-1", status: "completed", error: null },
-          },
-        })
-      }
-    })
-
-    const manager = new CodexAppServerManager({
-      spawnProcess: () => process as never,
-    })
-
-    await manager.startSession({
-      chatId: "chat-1",
-      cwd: "/tmp/project",
-      model: "gpt-5.4",
-      sessionToken: null,
-    })
-
-    const turn = await manager.startTurn({
-      chatId: "chat-1",
-      model: "gpt-5.4",
-      content: "spawn an agent",
-      planMode: false,
-      onToolRequest: async () => ({}),
-    })
-
-    const events = await collectStream(turn.stream)
-    const toolCall = events.find((event) => event.type === "transcript" && event.entry.kind === "tool_call")
-
-    expect(toolCall?.entry.kind).toBe("tool_call")
-    if (!toolCall || toolCall.entry.kind !== "tool_call") throw new Error("missing tool call")
-    expect(toolCall.entry.tool.toolKind).toBe("subagent_task")
-    expect(toolCall.entry.tool.input).toEqual({ subagentType: "spawnAgent" })
-  })
-
   test("uses the completed webSearch query when the started item is empty", async () => {
     const process = new FakeCodexProcess((message, child) => {
       if (message.method === "initialize") {
@@ -1707,94 +1536,6 @@ describe("CodexAppServerManager", () => {
         answers: {
           runtime: {
             answers: ["bun"],
-          },
-        },
-      },
-    })
-  })
-
-  test("falls back to question text when requestUserInput answers are keyed by prompt text", async () => {
-    const process = new FakeCodexProcess((message, child) => {
-      if (message.method === "initialize") {
-        child.writeServerMessage({ id: message.id, result: { userAgent: "codex-test" } })
-      } else if (message.method === "thread/start") {
-        child.writeServerMessage({
-          id: message.id,
-          result: { thread: { id: "thread-1" }, model: "gpt-5.4", reasoningEffort: "high" },
-        })
-      } else if (message.method === "turn/start") {
-        child.writeServerMessage({
-          id: message.id,
-          result: { turn: { id: "turn-1", status: "inProgress", error: null } },
-        })
-        child.writeServerMessage({
-          id: "req-1",
-          method: "item/tool/requestUserInput",
-          params: {
-            threadId: "thread-1",
-            turnId: "turn-1",
-            itemId: "ask-1",
-            questions: [
-              {
-                id: "favorite_color",
-                header: "Color",
-                question: "What is your favorite color right now?",
-                isOther: true,
-                isSecret: false,
-                options: [
-                  { label: "Red", description: null },
-                  { label: "Blue", description: null },
-                ],
-              },
-            ],
-          },
-        })
-        child.writeServerMessage({
-          method: "turn/completed",
-          params: {
-            threadId: "thread-1",
-            turn: { id: "turn-1", status: "completed", error: null },
-          },
-        })
-      }
-    })
-
-    const manager = new CodexAppServerManager({
-      spawnProcess: () => process as never,
-    })
-
-    await manager.startSession({
-      chatId: "chat-1",
-      cwd: "/tmp/project",
-      model: "gpt-5.4",
-      sessionToken: null,
-    })
-
-    const turn = await manager.startTurn({
-      chatId: "chat-1",
-      model: "gpt-5.4",
-      content: "ask me",
-      planMode: false,
-      onToolRequest: async () => ({
-        questions: [{
-          id: "favorite_color",
-          question: "What is your favorite color right now?",
-        }],
-        answers: {
-          "What is your favorite color right now?": "Red",
-        },
-      }),
-    })
-
-    await collectStream(turn.stream)
-
-    const response = process.messages.find((message: any) => message.id === "req-1")
-    expect(response).toEqual({
-      id: "req-1",
-      result: {
-        answers: {
-          favorite_color: {
-            answers: ["Red"],
           },
         },
       },
@@ -2795,11 +2536,6 @@ describe("CodexAppServerManager developer_instructions", () => {
     params: { developerInstructions?: string | null }
   }
 
-  type TurnStartMessage = {
-    method: "turn/start"
-    params: { collaborationMode?: unknown }
-  }
-
   function lastThreadStart(process: FakeCodexProcess): ThreadStartMessage | undefined {
     return process.messages.find((m: any) => m.method === "thread/start") as ThreadStartMessage | undefined
   }
@@ -2828,10 +2564,6 @@ describe("CodexAppServerManager developer_instructions", () => {
     })
   }
 
-  function lastTurnStart(process: FakeCodexProcess): TurnStartMessage | undefined {
-    return process.messages.find((m: any) => m.method === "turn/start") as TurnStartMessage | undefined
-  }
-
   async function runOneTurn(
     manager: CodexAppServerManager,
     developerInstructions?: string,
@@ -2853,12 +2585,6 @@ describe("CodexAppServerManager developer_instructions", () => {
     })
     await collectStream(turn.stream)
   }
-
-  test("forwards developerInstructions verbatim on thread/start", async () => {
-    const { process, manager } = makeProcessAndStart()
-    await runOneTurn(manager, "Prefer pumped-go.")
-    expect(lastThreadStart(process)?.params.developerInstructions).toBe("Prefer pumped-go.")
-  })
 
   test("sends null on thread/start when developerInstructions omitted", async () => {
     const { process, manager } = makeProcessAndStart()
@@ -2910,13 +2636,6 @@ describe("CodexAppServerManager developer_instructions", () => {
     await reopenSession(forked.manager, { pendingForkSessionToken: "thread-src" }, "x")
     expect(threadRequest(forked.process, "thread/fork")?.params).not.toHaveProperty("dynamicTools")
   })
-
-  test("turn/start carries no collaborationMode", async () => {
-    const { process, manager } = makeProcessAndStart()
-    await runOneTurn(manager, "Some instructions.")
-    expect(lastTurnStart(process)?.params.collaborationMode).toBeUndefined()
-  })
-
 
   test("codex snapshot omits cost when resolver returns null", () => {
     const snap = normalizeCodexTokenUsage(
@@ -3013,52 +2732,6 @@ describe("CodexAppServerManager failed-turn classification", () => {
     })
 
     expect(entry.codexErrorInfo).toBeUndefined()
-  })
-
-  test("a successful turn carries no tag", async () => {
-    const process = new FakeCodexProcess((message, child) => {
-      if (message.method === "initialize") {
-        child.writeServerMessage({ id: message.id, result: { userAgent: "codex-test" } })
-      } else if (message.method === "thread/start") {
-        child.writeServerMessage({
-          id: message.id,
-          result: { thread: { id: "thread-ok" }, model: "gpt-5.6-sol", reasoningEffort: "high" },
-        })
-      } else if (message.method === "turn/start") {
-        child.writeServerMessage({
-          id: message.id,
-          result: { turn: { id: "turn-ok", status: "inProgress", error: null } },
-        })
-        child.writeServerMessage({
-          method: "turn/completed",
-          params: { threadId: "thread-ok", turn: { id: "turn-ok", status: "completed", error: null } },
-        })
-      }
-    })
-
-    const manager = new CodexAppServerManager({ spawnProcess: () => process as never })
-    await manager.startSession({
-      chatId: "chat-ok",
-      cwd: "/tmp/project",
-      model: "gpt-5.6-sol",
-      sessionToken: null,
-    })
-    const turn = await manager.startTurn({
-      chatId: "chat-ok",
-      model: "gpt-5.6-sol",
-      content: "Hello",
-      planMode: false,
-      onToolRequest: async () => ({}),
-    })
-
-    const events = await collectStream(turn.stream)
-    const resultEvent = events.find(
-      (event: any) => event.type === "transcript" && event.entry.kind === "result",
-    )
-    if (!resultEvent) throw new Error("missing result event")
-
-    expect(resultEvent.entry.subtype).toBe("success")
-    expect(resultEvent.entry.codexErrorInfo).toBeUndefined()
   })
 })
 

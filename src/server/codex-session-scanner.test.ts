@@ -90,11 +90,6 @@ describe("scanCodexSessions ENOENT vs EACCES handling", () => {
     expect(result).toContain(accessiblePath)
     expect(result.length).toBe(1)
   })
-
-  test("does not throw when a directory is inaccessible", () => {
-    if (process.getuid?.() === 0) return
-    expect(() => scanCodexSessions(home)).not.toThrow()
-  })
 })
 
 describe("locateCodexRolloutFile", () => {

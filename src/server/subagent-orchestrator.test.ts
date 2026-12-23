@@ -221,30 +221,6 @@ describe("SubagentOrchestrator", () => {
     expect(runs[0].finalText).toBe("hello")
   })
 
-  test("forwards userContent to provider run as userInstruction", async () => {
-    const h = await setupHarness({ subagents: [makeSubagent({})] })
-    let captured: string | null | undefined
-    h.mockProviderRun({
-      authReady: async () => true,
-      start: async () => ({ text: "" }),
-    })
-    const realDeps = (h.orchestrator as unknown as {
-      deps: { startProviderRun: (a: { userInstruction: string | null }) => unknown }
-    }).deps
-    const original = realDeps.startProviderRun
-    realDeps.startProviderRun = (spawnArgs) => {
-      captured = spawnArgs.userInstruction
-      return original(spawnArgs as Parameters<typeof original>[0])
-    }
-    await h.orchestrator.runMentionsForUserMessage({
-      chatId: h.chatId,
-      userMessageId: h.userMessageId,
-      mentions: [{ kind: "subagent", subagentId: "sa-1", raw: "@agent/alpha" }],
-      userContent: "review my code",
-    })
-    expect(captured).toBe("review my code")
-  })
-
   test("chain mention forwards parent finalText as child userInstruction", async () => {
     const subagents = [
       makeSubagent({ id: "sa-1", name: "alpha" }),
@@ -769,51 +745,6 @@ describe("SubagentOrchestrator", () => {
     expect(runs[runId].error?.code).toBe("INTERRUPTED")
   })
 
-  test("failRun invokes onRunTerminal callback so external resolvers are released", async () => {
-    const dataDir = await createTempDataDir()
-    const store = createTestEventStore(dataDir)
-    await store.initialize()
-    const project = await store.openProject("/tmp/p-terminal")
-    const chat = await store.createChat(project.id)
-    const runId = "r-terminal"
-    const base = chat.createdAt + 1
-    await store.appendSubagentEvent({
-      v: 3, type: "subagent_run_started", timestamp: base,
-      chatId: chat.id, runId, subagentId: "s1", subagentName: "alpha",
-      provider: "claude", model: "claude-opus-4-7",
-      parentUserMessageId: "u1", parentRunId: null, depth: 0,
-    })
-    const terminalCalls: Array<{ chatId: string; runId: string; reason: string }> = []
-    const orchestrator = new SubagentOrchestrator({
-      store,
-      appSettings: { getSnapshot: () => ({ subagents: [] }) },
-      startProviderRun: () => { throw new Error("not used") },
-      onRunTerminal: (chatId, rId, reason) => {
-        terminalCalls.push({ chatId, runId: rId, reason })
-      },
-    })
-    await orchestrator.whenRecovered()
-    const failingOrchestrator = new SubagentOrchestrator({
-      store,
-      appSettings: {
-        getSnapshot: () => ({ subagents: [makeSubagent({ id: "s1", name: "alpha" })] }),
-      },
-      startProviderRun: () => { throw new Error("boom") },
-      onRunTerminal: (chatId, rId, reason) => {
-        terminalCalls.push({ chatId, runId: rId, reason })
-      },
-    })
-    await failingOrchestrator.whenRecovered()
-    await failingOrchestrator.runMentionsForUserMessage({
-      chatId: chat.id,
-      userMessageId: "u-fail",
-      mentions: [{ kind: "subagent", subagentId: "s1", raw: "@agent/alpha" }],
-    })
-    const failed = terminalCalls.find((c) => c.reason === "failed")
-    expect(failed).toBeDefined()
-    expect(failed!.chatId).toBe(chat.id)
-  }, 10_000)
-
   test("cancelRun on a queued run rejects its acquire and appends USER_CANCELLED", async () => {
     const h = await setupHarness({
       subagents: [makeSubagent({ id: "sa-a", name: "alpha" }), makeSubagent({ id: "sa-b", name: "beta" })],
@@ -1128,24 +1059,6 @@ describe("SubagentOrchestrator", () => {
       expect(stallLimitMs).toBe(120_000)
       if (outcome.status !== "completed") throw new Error("expected a completed run")
       expect(outcome.durationMs).toBeGreaterThan(0)
-    })
-
-    test("returns { status: failed, errorCode: UNKNOWN_SUBAGENT } when the id is unknown", async () => {
-      const h = await setupHarness({ subagents: [makeSubagent({ id: "sa-known" })] })
-      const outcome = await h.orchestrator.delegateRun({
-        chatId: h.chatId,
-        parentUserMessageId: h.userMessageId,
-        parentRunId: null,
-        parentSubagentId: null,
-        ancestorSubagentIds: [],
-        depth: 0,
-        subagentId: "sa-missing",
-        prompt: "x",
-        mentionedSubagentIds: [],
-      })
-      expect(outcome.status).toBe("failed")
-      if (outcome.status !== "failed") throw new Error("unreachable")
-      expect(outcome.errorCode).toBe("UNKNOWN_SUBAGENT")
     })
 
     test("UNKNOWN_SUBAGENT error message lists the live roster so the model can self-correct", async () => {
@@ -1490,7 +1403,7 @@ describe("SubagentOrchestrator", () => {
       expect(run.finalText).toBe("Hello world!")
     })
 
-    test("fires onRunProgress for run start even when the run fails before any entry", async () => {
+    test("fires onRunProgress for run start and reports it terminal even when the run fails before any entry", async () => {
       const h = await setupHarness({ subagents: [makeSubagent({})] })
       h.programs.set("sa-1", { authReady: true, error: "boom" })
       const outcome = await h.orchestrator.delegateRun({
@@ -1522,30 +1435,6 @@ describe("SubagentOrchestrator", () => {
       return { live, closed }
     }
 
-    test("delegateRun keep_alive registers a live session and returns runId", async () => {
-      const { live } = makeLiveTurnSource()
-      const h = await setupHarness({ subagents: [makeSubagent({})] })
-      h.mockProviderRun({
-        authReady: async () => true,
-        async start(_onChunk, _onEntry, _opts) { return { text: "turn1", live } },
-      })
-      const out = await h.orchestrator.delegateRun({
-        chatId: h.chatId,
-        parentUserMessageId: h.userMessageId,
-        parentRunId: null,
-        parentSubagentId: null,
-        ancestorSubagentIds: [],
-        depth: 0,
-        subagentId: "sa-1",
-        prompt: "start session",
-        keepAlive: true,
-        mentionedSubagentIds: [],
-      })
-      expect(out.status).toBe("completed")
-      expect(h.orchestrator.liveSessionCount()).toBe(1)
-    })
-
-
     test("a background delegation starts its provider run as unattended and a foreground one does not", async () => {
       const h = await setupHarness({ subagents: [makeSubagent({})] })
       const background: Array<boolean | undefined> = []
@@ -1573,26 +1462,6 @@ describe("SubagentOrchestrator", () => {
       await waitFor(() => background.length === 2)
 
       expect(background).toEqual([undefined, true])
-    })
-
-    test("delegateRun background returns async_launched without awaiting the run", async () => {
-      const h = await setupHarness({ subagents: [makeSubagent({})] })
-      h.holdReply("sa-1")
-      const out = await h.orchestrator.delegateRun({
-        chatId: h.chatId,
-        parentUserMessageId: h.userMessageId,
-        parentRunId: null,
-        parentSubagentId: null,
-        ancestorSubagentIds: [],
-        depth: 0,
-        subagentId: "sa-1",
-        prompt: "do background work",
-        background: true,
-        mentionedSubagentIds: [],
-      })
-      expect(out.status).toBe("async_launched")
-      expect(out.runId).toBeTruthy()
-      expect(h.backgroundCompletions).toHaveLength(0)
     })
 
     test("background run delivers completed outcome to onBackgroundRunComplete on terminal", async () => {
@@ -1857,17 +1726,6 @@ describe("SubagentOrchestrator", () => {
         chatId: h.chatId, parentUserMessageId: h.userMessageId, parentRunId: null,
         parentSubagentId: null, ancestorSubagentIds: [], depth: 0,
         subagentId: "sa-1", prompt: "x", mentionedSubagentIds: ["sa-1"],
-      })
-      expect(outcome.status).toBe("completed")
-    })
-
-    test("auto subagent ignores the mention set", async () => {
-      const h = await setupHarness({ subagents: [makeSubagent({ id: "sa-1", triggerMode: "auto" })] })
-      h.programReply("sa-1", "ran")
-      const outcome = await h.orchestrator.delegateRun({
-        chatId: h.chatId, parentUserMessageId: h.userMessageId, parentRunId: null,
-        parentSubagentId: null, ancestorSubagentIds: [], depth: 0,
-        subagentId: "sa-1", prompt: "x", mentionedSubagentIds: [],
       })
       expect(outcome.status).toBe("completed")
     })

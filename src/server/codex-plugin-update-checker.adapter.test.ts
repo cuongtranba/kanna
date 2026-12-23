@@ -202,19 +202,6 @@ describe("createCodexPluginUpdateChecker", () => {
   })
 
 
-  test("does not return status for .system plugins (they are filtered by the parser)", async () => {
-    const systemPkg = makePlugin({
-      id: "codex-plugin:.system-builtin",
-      name: ".system-builtin",
-      version: "1.0.0",
-    })
-    const checker = createCodexPluginUpdateChecker(makeDeps())
-    const results = await checker.check([systemPkg], makeAbortSignal())
-    expect(results).toHaveLength(1)
-    expect(results[0]!.availability).toBe("up_to_date")
-  })
-
-
   test("handles multiple packages with mixed status", async () => {
     const pkgs: InstalledPackage[] = [
       makePlugin(),

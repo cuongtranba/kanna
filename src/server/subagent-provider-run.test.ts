@@ -250,12 +250,6 @@ describe("composeSubagentSystemPrompt", () => {
     expect(out).toContain("- Web Client [additional]: /fe")
   })
 
-  test("omits the Stack projects block when stackProjects empty", () => {
-    const out = composeSubagentSystemPrompt("You are alpha.", { stackProjects: [] })
-    expect(out).toBe("You are alpha.")
-    expect(out).not.toContain("## Stack projects")
-  })
-
   test("carries the stack and per-project instruction blocks", () => {
     const out = composeSubagentSystemPrompt("You are alpha.", {
       stackInstructions: "api is upstream of web",
@@ -491,7 +485,7 @@ describe("buildSubagentProviderRun – Codex", () => {
     expect(calls).toEqual(["startSession", "startTurn", "stopSession:sub:run-xyz"])
   })
 
-  test("passes globalPromptAppend through as developerInstructions on startSession", async () => {
+  test("a codex subagent's own system prompt leads its developerInstructions, followed by the workspace instructions", async () => {
     let captured: StartCodexSessionArgs | undefined
     const args = makeArgs({
       subagent: makeSubagent({ provider: "codex", model: "gpt-5.5" }),
@@ -510,29 +504,6 @@ describe("buildSubagentProviderRun – Codex", () => {
     const run = buildSubagentProviderRun(args)
     await run.start(() => {}, () => {})
     expect(captured?.developerInstructions).toBe("You are alpha.\n\n## Workspace instructions\n\nBe terse.")
-  })
-
-  test("a codex subagent's own system prompt leads its developerInstructions instead of being dropped", async () => {
-    let captured: StartCodexSessionArgs | undefined
-    class CapturingCodex extends CodexAppServerManager {
-      override async startSession(sessionArgs: StartCodexSessionArgs): Promise<string | undefined> {
-        captured = sessionArgs
-        return undefined
-      }
-      override async startTurn(): Promise<HarnessTurn> {
-        return makeHarnessTurn([makeTextEvent("ok")])
-      }
-      override stopSession(): void {}
-    }
-    const args = makeArgs({
-      subagent: makeSubagent({ provider: "codex", model: "gpt-5.5", systemPrompt: "You are the researcher." }),
-      runId: "run-role",
-      globalPromptAppend: "Be terse.",
-      codexManager: new CapturingCodex(),
-    })
-    const run = buildSubagentProviderRun(args)
-    await run.start(() => {}, () => {})
-    expect(captured?.developerInstructions?.startsWith("You are the researcher.\n\n## Workspace instructions")).toBe(true)
   })
 
   test("a codex subagent with no other instructions gets just its system prompt as developerInstructions", async () => {

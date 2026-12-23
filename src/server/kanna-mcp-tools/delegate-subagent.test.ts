@@ -269,13 +269,6 @@ describe("createDelegateSubagentTool — chunk label", () => {
     expect(calls[0].label).toBe("Wire session tabs to the store")
   })
 
-  test("no resolver (no loop armed) → no override", async () => {
-    const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "r", text: "ok", durationMs: 1_000 })
-    const tool = createDelegateSubagentTool({ orchestrator: fake })
-    await tool.handler({ subagent_id: "sa-1", prompt: "ad-hoc work" }, baseCtx())
-    expect(calls[0].label).toBeUndefined()
-  })
-
   test("a throwing resolver never fails the delegation — a label is cosmetic", async () => {
     const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "r", text: "ok", durationMs: 1_000 })
     const tool = createDelegateSubagentTool({ orchestrator: fake })

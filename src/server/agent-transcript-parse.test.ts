@@ -12,12 +12,12 @@ describe("parseAgentTranscriptLines", () => {
     expect(entries[0]?.kind).toBe("assistant_text")
   })
 
-  test("skips corrupt, non-object, and unparseable lines without aborting", () => {
+  test("skips blank, corrupt, non-object, and unparseable lines without aborting", () => {
     const good = JSON.stringify({
       type: "assistant",
       message: { id: "m1", content: [{ type: "text", text: "kept" }] },
     })
-    const entries = parseAgentTranscriptLines(['{"truncated', '"just a string"', "42", good])
+    const entries = parseAgentTranscriptLines(['{"truncated', "", '"just a string"', "42", good])
     expect(entries.length).toBe(1)
   })
 
