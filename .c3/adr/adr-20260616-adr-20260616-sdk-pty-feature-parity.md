@@ -1,6 +1,6 @@
 ---
 id: adr-20260616-adr-20260616-sdk-pty-feature-parity
-c3-seal: a252dd58be14a9878ff80fdd15f545a71dddeb4766708e532e7b85774107154c
+c3-seal: b2e0113342ecff27c59061eed21d0e08dd290f6be756395ab4171eee6cd3ea05
 title: adr-20260616-sdk-pty-feature-parity
 type: adr
 goal: |-
@@ -101,7 +101,7 @@ verification test.
 | --- | --- | --- |
 | subagent-provider-run.test.ts | Asserts keepAlive forwarded and turn-2 driven via pushChannelPrompt | bun test src/server/subagent-provider-run.test.ts → 29 pass |
 | agent.sdk-workflow-register.test.ts | Asserts SDK registers the correct dir once and PTY path does not | bun test → 3 pass |
-| claude-prompt-helpers.test.ts, describe backgroundTaskIdsFromToolResult (replaced the duplicate agent.background-task-sdk.test.ts on 2026-12-23) | Asserts SDK-shaped tool_result text triggers detection | bun run test src/server/claude-prompt-helpers.test.ts |
+| claude-prompt-helpers.test.ts, describe backgroundTaskLaunchesFromToolResult (replaced the duplicate agent.background-task-sdk.test.ts on 2026-12-23) | Asserts SDK-shaped tool_result text triggers detection | bun run test src/server/claude-prompt-helpers.test.ts |
 | jsonl-path.test.ts | Pins computeWorkflowsDir path shape | bun test → pass |
 | bun run lint | Side-effect seal + strong-typing enforced at error | CI gate |
 

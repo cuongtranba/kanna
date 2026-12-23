@@ -53,10 +53,8 @@ describe("elapsedProfileMs", () => {
     expect(elapsed.toString()).toMatch(/^\d+(\.\d)?$/)
   })
 
-  it("returns a larger value for an earlier startedAt", () => {
-    const earlier = performance.now() - 200
-    const later = performance.now() - 50
-    expect(elapsedProfileMs(earlier)).toBeGreaterThanOrEqual(elapsedProfileMs(later))
+  it("measures the milliseconds since startedAt", () => {
+    expect(elapsedProfileMs(performance.now() - 200)).toBeGreaterThanOrEqual(200)
   })
 })
 

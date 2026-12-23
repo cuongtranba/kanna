@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { EventStore } from "#server/event-store.ts"
+import { storeLayoutFor, type StoreLogName } from "#server/event-logs.ts"
 import { realFolderPath } from "#server/project-paths-io.adapter.ts"
 import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
 import { createTestEventStore } from "#server/storage/test-helpers.ts"
@@ -11,15 +12,17 @@ async function createTempDataDir(): Promise<string> {
   return `/virtual/stack-test-${crypto.randomUUID()}`
 }
 
-async function buildStoreWithProjects(paths: string[]): Promise<{ store: EventStore; projectIds: string[] }> {
-  const store = createTestEventStore(await createTempDataDir())
+async function buildStoreWithProjects(paths: string[]) {
+  const layout = storeLayoutFor(await createTempDataDir())
+  const storage = new InMemoryStorageBackend()
+  const store = new EventStore(layout.dataDir, storage, undefined, () => null)
   await store.initialize()
   const projectIds: string[] = []
   for (const p of paths) {
     const project = await store.openProject(p, p)
     projectIds.push(project.id)
   }
-  return { store, projectIds }
+  return { store, projectIds, readLog: (name: StoreLogName) => storage.readTextSync(layout.logPath(name)) }
 }
 
 describe("Replay determinism", () => {
@@ -340,15 +343,12 @@ describe("project + stack instructions", () => {
   })
 
   test("an unchanged write appends no event", async () => {
-    const dir = await createTempDataDir()
-    const store = createTestEventStore(dir)
-    await store.initialize()
-    const pa = await store.openProject("/tmp/a", "A")
-    await store.setProjectInstructions(pa.id, "same")
-    const before = store.getProject(pa.id)?.updatedAt
-    await new Promise((r) => setTimeout(r, 2))
-    await store.setProjectInstructions(pa.id, "  same  ")
-    expect(store.getProject(pa.id)?.updatedAt).toBe(before)
+    const { store, projectIds: [a], readLog } = await buildStoreWithProjects(["/tmp/a"])
+    await store.setProjectInstructions(a, "same")
+    const written = readLog("projects")
+    expect(written).toContain("project_instructions_set")
+    await store.setProjectInstructions(a, "  same  ")
+    expect(readLog("projects")).toBe(written)
   })
 
   test("a deleted stack refuses the write", async () => {
@@ -417,16 +417,16 @@ describe("attachChatProjects", () => {
   })
 
   test("an unchanged write appends no event", async () => {
-    const { store, projectIds: [p1] } = await buildStoreWithProjects(["/tmp/p1"])
+    const { store, projectIds: [p1], readLog } = await buildStoreWithProjects(["/tmp/p1"])
     const chat = await store.createChat(p1, {
       stackBindings: [{ projectId: p1, worktreePath: "/tmp/p1", role: "primary" }],
     })
-    const before = store.getChat(chat.id)?.updatedAt
-    await new Promise((r) => setTimeout(r, 2))
+    const written = readLog("chats")
+    expect(written).toContain("chat_created")
     await store.attachChatProjects(chat.id, [
       { projectId: p1, worktreePath: "/tmp/p1", role: "primary" },
     ])
-    expect(store.getChat(chat.id)?.updatedAt).toBe(before)
+    expect(readLog("chats")).toBe(written)
   })
 
   test("rejects a primary that is not the chat's own project", async () => {
@@ -560,13 +560,15 @@ describe("updateStack", () => {
   })
 
   test("the same rename saved by two clients is not a conflict and is written once", async () => {
-    const { store, projectIds: [a, c] } = await buildStoreWithProjects(["/tmp/a", "/tmp/c"])
+    const { store, projectIds: [a, c], readLog } = await buildStoreWithProjects(["/tmp/a", "/tmp/c"])
     const stack = await store.createStack("Rail", [a, c])
     const edit = { title: "Release", instructions: "", baseTitle: "Rail", baseInstructions: "", baseProjectIds: [a, c], projectIds: [a, c] }
 
     await store.updateStack(stack.id, edit)
+    const written = readLog("stacks")
     await store.updateStack(stack.id, edit)
 
+    expect(readLog("stacks")).toBe(written)
     expect(store.getStack(stack.id)).toMatchObject({ title: "Release", projectIds: [a, c] })
   })
 })

@@ -274,6 +274,14 @@ describe("handleProjectCommand", () => {
     expect(deps.sent[0]).toMatchObject({ type: "ack", id: "r10" })
   })
 
+  test("project.setStar on an unknown project fails instead of acking", async () => {
+    const deps = makeDeps({ storeOverrides: { setProjectStar: async () => { throw new Error("Project not found") } } })
+    await expect(
+      handleProjectCommand(deps, { type: "project.setStar", projectId: "unknown-project", starred: true }, "r10b"),
+    ).rejects.toThrow("Project not found")
+    expect(deps.sent).toEqual([])
+  })
+
 
   test("project.readDiffPatch — returns patch content", async () => {
     const deps = makeDeps({

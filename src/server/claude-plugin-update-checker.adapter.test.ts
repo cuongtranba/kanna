@@ -111,9 +111,9 @@ describe("createClaudePluginUpdateChecker", () => {
     expect(results[0]!.error).toBeNull()
   })
 
-  test("unknown when git log returns no sha (exit code non-zero)", async () => {
+  test("unknown when git log exits non-zero, whatever it printed", async () => {
     const deps = makeDeps({
-      spawnFn: async () => ({ stdout: "", exitCode: 1 }),
+      spawnFn: async () => ({ stdout: "stale-sha\n", exitCode: 1 }),
     })
     const checker = createClaudePluginUpdateChecker(deps)
     const results = await checker.check([makePlugin()], makeAbortSignal())

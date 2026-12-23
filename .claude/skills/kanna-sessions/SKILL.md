@@ -90,7 +90,7 @@ embedded terminal (`terminal-manager*`) is a different feature and is untouched.
 - **`claudeDriver.lifecycle` stayed**, because SDK sessions use it: the idle
   timeout and the resident-session limit (Settings → Providers).
 - **What looks PTY-shaped but is not dead.** The background-task launch-text
-  regex (`backgroundTaskIdsFromToolResult`) is the SDK's version-skew fallback.
+  regex (`backgroundTaskLaunchesFromToolResult`) is the SDK's version-skew fallback.
   `pushChannelPrompt` feeds keep-alive subagent sessions. `OutputRing`
   (`output-ring.ts`) backs background-task output tracking, and
   `claude-projects-path.adapter.ts` (`encodeCwd`, `computeProjectDir`,
@@ -759,7 +759,7 @@ is the real filename, a `c3x add adr` defect, not a typo here).
   design; claude-code gh-30008 excludes them from its own wait loop too).
   `system/task_notification` remains the per-task edge clear.
 - **Fallback detection.** The stream consumer parses each `tool_result`
-  (`backgroundTaskIdsFromToolResult`) for BashTool's
+  (`backgroundTaskLaunchesFromToolResult`) for BashTool's
   `Command running in background with ID: <id>` line AND AgentTool's
   `Async agent launched successfully… agentId: <id>` launch text (marker-gated
   so incidental "agentId:" strings never arm). It is the version-skew fallback

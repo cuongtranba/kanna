@@ -94,11 +94,20 @@ describe("stopDraining", () => {
 
 
 describe("closeChat", () => {
-  it("stops draining, clears auto-resume, and emits state change", async () => {
-    const deps = makeDeps()
+  it("stops draining, clears auto-resume, then emits a state change", async () => {
+    let turnClosed = false
+    const drainingStreams = new Map([["chat-1", { turn: { close: () => { turnClosed = true } } }]])
+    const autoResumeByChat = new Map([["chat-1", true]])
+    const autoResumeAtEmit: boolean[] = []
+    const deps = makeDeps({
+      drainingStreams,
+      autoResumeByChat,
+      emitStateChange: (chatId) => { autoResumeAtEmit.push(autoResumeByChat.has(chatId)) },
+    })
     await closeChat(deps, "chat-1")
-    expect(deps.autoResumeByChat.delete).toHaveBeenCalledWith("chat-1")
-    expect(deps.emitStateChange).toHaveBeenCalledWith("chat-1")
+    expect(turnClosed).toBe(true)
+    expect(drainingStreams.has("chat-1")).toBe(false)
+    expect(autoResumeAtEmit.at(-1)).toBe(false)
   })
 
   it("closes the claude session when one exists", async () => {
@@ -128,26 +137,29 @@ describe("steer", () => {
 
   it("cancels active turn then dequeues when chat is active", async () => {
     const qm = makeQueuedMessage()
-    let hasCallCount = 0
-    const cancelFn = vi.fn(async () => {})
-    const dequeueStartFn = vi.fn(async () => {})
+    const activeChats = new Set(["c1"])
+    const cancelled: Parameters<ChatManagementDeps["cancel"]>[] = []
+    const started: Parameters<ChatManagementDeps["dequeueAndStartQueuedMessage"]>[] = []
     const deps: ChatManagementDeps = {
       ...makeDeps(),
       activeTurns: {
-        has: (_chatId: string) => hasCallCount++ < 2,
+        has: (chatId) => activeChats.has(chatId),
         get: () => undefined,
       },
       store: {
         ...makeDeps().store,
         getQueuedMessage: (_chatId: string, _id: string) => qm,
       },
-      cancel: cancelFn,
-      dequeueAndStartQueuedMessage: dequeueStartFn,
+      cancel: async (...args) => {
+        cancelled.push(args)
+        activeChats.delete(args[0])
+      },
+      dequeueAndStartQueuedMessage: async (...args) => { started.push(args) },
     }
 
     await steer(deps, { type: "message.steer", chatId: "c1", queuedMessageId: "qm-1" })
-    expect(cancelFn).toHaveBeenCalledWith("c1", { hideInterrupted: true })
-    expect(dequeueStartFn).toHaveBeenCalledWith("c1", qm, { steered: true })
+    expect(cancelled).toEqual([["c1", { hideInterrupted: true }]])
+    expect(started).toEqual([["c1", qm, { steered: true }]])
   })
 
   it("throws when chat is still active after cancel", async () => {
@@ -290,6 +302,16 @@ describe("forkChat", () => {
 
 
 describe("generateTitleInBackground", () => {
+  function untouchedChatStore() {
+    const renamed: string[] = []
+    const store: ChatManagementDeps["store"] = {
+      ...makeDeps().store,
+      requireChat: () => ({ title: "original", provider: null, sessionTokensByProvider: {} }),
+      renameChat: async (_chatId, title) => { renamed.push(title) },
+    }
+    return { store, renamed }
+  }
+
   it("renames chat when title generation succeeds and title still matches", async () => {
     const deps = makeDeps({
       generateTitle: vi.fn(async () => ({ title: "AI Title", usedFallback: false, failureMessage: null })),
@@ -332,11 +354,13 @@ describe("generateTitleInBackground", () => {
   })
 
   it("skips rename when usedFallback is true", async () => {
+    const { store, renamed } = untouchedChatStore()
     const deps = makeDeps({
-      generateTitle: vi.fn(async () => ({ title: "fallback", usedFallback: true, failureMessage: null })),
+      store,
+      generateTitle: async () => ({ title: "fallback", usedFallback: true, failureMessage: null }),
     })
     await generateTitleInBackground(deps, "c1", "content", "/path", "original")
-    expect(deps.store.renameChat).not.toHaveBeenCalled()
+    expect(renamed).toEqual([])
   })
 
   it("reports error on failure without throwing", async () => {
@@ -354,14 +378,15 @@ describe("generateTitleInBackground", () => {
   })
 
   it("reports provider failure message without renaming", async () => {
-    const report = vi.fn((_msg: string) => {})
+    const { store, renamed } = untouchedChatStore()
+    const reported: string[] = []
     const deps = makeDeps({
-      generateTitle: vi.fn(async () => ({ title: "title", usedFallback: false, failureMessage: "quota exceeded" })),
-      reportBackgroundError: report,
+      store,
+      generateTitle: async () => ({ title: "fallback", usedFallback: true, failureMessage: "quota exceeded" }),
+      reportBackgroundError: (message) => { reported.push(message) },
     })
     await generateTitleInBackground(deps, "c1", "content", "/path", "original")
-    expect(report).toHaveBeenCalledWith(
-      expect.stringContaining("failed provider title generation: quota exceeded"),
-    )
+    expect(reported).toEqual([expect.stringContaining("failed provider title generation: quota exceeded")])
+    expect(renamed).toEqual([])
   })
 })

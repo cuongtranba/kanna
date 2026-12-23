@@ -1262,7 +1262,7 @@ describe("computeChatActivity", () => {
     expect(result.loop).toEqual({ done: 2, total: 3 })
   })
 
-  test("loop total includes running agents", () => {
+  test("loop total counts the chat's tasks, not its running agents", () => {
     const state = baseState()
     state.autoContinueEventsByChatId.set("c1", [{
       kind: "loop_armed", chatId: "c1", timestamp: 100,

@@ -732,8 +732,12 @@ describe("spawnClaudeTurn", () => {
   })
 
   describe("return value", () => {
-    test("returned HarnessTurn has an empty async-iterable stream", async () => {
-      const deps = makeDeps()
+    test("returned HarnessTurn has an empty stream, leaving the session's events to its own runner", async () => {
+      const deps = makeDeps({
+        startClaudeSessionFn: async () => makeFakeHandle({
+          stream: (async function* () { yield { type: "session_token" as const, sessionToken: "tok-1" } })(),
+        }),
+      })
       const turn = await spawnClaudeTurn(deps, makeArgs())
       const events: unknown[] = []
       for await (const e of turn.stream) {
