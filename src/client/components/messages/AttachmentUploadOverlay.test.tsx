@@ -12,9 +12,9 @@ describe("AttachmentUploadOverlay", () => {
 
   test("clamps progress to 0..1 range", () => {
     const high = renderToStaticMarkup(<AttachmentUploadOverlay progress={2} />)
-    expect(high).toContain("100%")
+    expect(high).toContain('aria-valuenow="100"')
     const low = renderToStaticMarkup(<AttachmentUploadOverlay progress={-1} />)
-    expect(low).toContain("0%")
+    expect(low).toContain('aria-valuenow="0"')
   })
 
   test("uses indeterminate spinner when progress is null", () => {

@@ -1,9 +1,24 @@
-import { describe, expect, test, vi } from "vite-plus/test"
+import { afterEach, describe, expect, test, vi } from "vite-plus/test"
 import { act } from "react"
-import { createRoot } from "react-dom/client"
+import { createRoot, type Root } from "react-dom/client"
 import "#client/lib/testing/setupHappyDom.ts"
 import type { AskUserQuestionAnswerMap, AskUserQuestionItem } from "#shared/types.ts"
+import { makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { AskUserQuestionInteractive } from "#client/components/messages/AskUserQuestionInteractive.tsx"
+
+const roots: Root[] = []
+
+function trackedRoot(container: HTMLElement): Root {
+  const root = createRoot(container)
+  roots.push(root)
+  return root
+}
+
+afterEach(async () => {
+  await act(async () => {
+    for (const root of roots.splice(0)) root.unmount()
+  })
+})
 
 function singleQuestion(): AskUserQuestionItem[] {
   return [{
@@ -24,7 +39,7 @@ describe("AskUserQuestionInteractive — basic render", () => {
     const onSubmit = vi.fn((_a: AskUserQuestionAnswerMap) => undefined)
 
     await act(async () => {
-      createRoot(container).render(
+      trackedRoot(container).render(
         <AskUserQuestionInteractive questions={singleQuestion()} onSubmit={onSubmit} />,
       )
     })
@@ -47,7 +62,7 @@ describe("AskUserQuestionInteractive — basic render", () => {
     }]
 
     await act(async () => {
-      createRoot(container).render(
+      trackedRoot(container).render(
         <AskUserQuestionInteractive questions={questions} onSubmit={onSubmit} />,
       )
     })
@@ -65,7 +80,7 @@ describe("AskUserQuestionInteractive — single-select submit", () => {
     const onSubmit = vi.fn((_a: AskUserQuestionAnswerMap) => undefined)
 
     await act(async () => {
-      createRoot(container).render(
+      trackedRoot(container).render(
         <AskUserQuestionInteractive questions={singleQuestion()} onSubmit={onSubmit} />,
       )
     })
@@ -97,7 +112,7 @@ describe("AskUserQuestionInteractive — single-select submit", () => {
     }]
 
     await act(async () => {
-      createRoot(container).render(
+      trackedRoot(container).render(
         <AskUserQuestionInteractive questions={questions} onSubmit={onSubmit} />,
       )
     })
@@ -122,19 +137,16 @@ function twoQuestions(): AskUserQuestionItem[] {
   ]
 }
 
-async function wait(ms: number) {
-  await new Promise<void>((r) => setTimeout(r, ms))
-}
-
 describe("AskUserQuestionInteractive — slide nav", () => {
   test("single-select pick on Q1 auto-advances to Q2 after 150 ms", async () => {
     const container = document.createElement("div")
     document.body.appendChild(container)
+    const timer = makeFakeTimerPort()
     const onSubmit = vi.fn((_a: AskUserQuestionAnswerMap) => undefined)
 
     await act(async () => {
-      createRoot(container).render(
-        <AskUserQuestionInteractive questions={twoQuestions()} onSubmit={onSubmit} />,
+      trackedRoot(container).render(
+        <AskUserQuestionInteractive questions={twoQuestions()} onSubmit={onSubmit} ports={{ timer }} />,
       )
     })
 
@@ -144,8 +156,10 @@ describe("AskUserQuestionInteractive — slide nav", () => {
     const f1Btn = Array.from(container.querySelectorAll("button"))
       .find((b) => b.textContent?.trim() === "F1")
     await act(async () => { f1Btn!.click() })
+    expect(container.textContent).toContain("First?")
+    expect(timer.callbacks.map(({ ms }) => ms)).toEqual([150])
 
-    await act(async () => { await wait(200) })
+    await act(async () => { timer.flushTimeouts() })
 
     expect(container.textContent).toContain("Second?")
     expect(container.textContent).not.toContain("First?")
@@ -155,11 +169,12 @@ describe("AskUserQuestionInteractive — slide nav", () => {
   test("Back button on Q2 returns to Q1; not rendered on Q1", async () => {
     const container = document.createElement("div")
     document.body.appendChild(container)
+    const timer = makeFakeTimerPort()
     const onSubmit = vi.fn((_a: AskUserQuestionAnswerMap) => undefined)
 
     await act(async () => {
-      createRoot(container).render(
-        <AskUserQuestionInteractive questions={twoQuestions()} onSubmit={onSubmit} />,
+      trackedRoot(container).render(
+        <AskUserQuestionInteractive questions={twoQuestions()} onSubmit={onSubmit} ports={{ timer }} />,
       )
     })
 
@@ -170,7 +185,7 @@ describe("AskUserQuestionInteractive — slide nav", () => {
     const f1 = Array.from(container.querySelectorAll("button"))
       .find((b) => b.textContent?.trim() === "F1")
     await act(async () => { f1!.click() })
-    await act(async () => { await wait(200) })
+    await act(async () => { timer.flushTimeouts() })
 
     const backBtn = Array.from(container.querySelectorAll("button"))
       .find((b) => b.querySelector("svg.lucide-chevron-left"))
@@ -184,11 +199,12 @@ describe("AskUserQuestionInteractive — slide nav", () => {
   test("Submit only renders on the last question", async () => {
     const container = document.createElement("div")
     document.body.appendChild(container)
+    const timer = makeFakeTimerPort()
     const onSubmit = vi.fn((_a: AskUserQuestionAnswerMap) => undefined)
 
     await act(async () => {
-      createRoot(container).render(
-        <AskUserQuestionInteractive questions={twoQuestions()} onSubmit={onSubmit} />,
+      trackedRoot(container).render(
+        <AskUserQuestionInteractive questions={twoQuestions()} onSubmit={onSubmit} ports={{ timer }} />,
       )
     })
 
@@ -197,7 +213,7 @@ describe("AskUserQuestionInteractive — slide nav", () => {
     const f1 = Array.from(container.querySelectorAll("button"))
       .find((b) => b.textContent?.trim() === "F1")
     await act(async () => { f1!.click() })
-    await act(async () => { await wait(200) })
+    await act(async () => { timer.flushTimeouts() })
 
     const s1 = Array.from(container.querySelectorAll("button"))
       .find((b) => b.textContent?.trim() === "S1")
@@ -229,7 +245,7 @@ describe("AskUserQuestionInteractive — multi-select", () => {
     }]
 
     await act(async () => {
-      createRoot(container).render(
+      trackedRoot(container).render(
         <AskUserQuestionInteractive questions={questions} onSubmit={onSubmit} />,
       )
     })
@@ -262,7 +278,7 @@ describe("AskUserQuestionInteractive — multi-select", () => {
       ],
     }]
 
-    const root = createRoot(container)
+    const root = trackedRoot(container)
     await act(async () => {
       root.render(<AskUserQuestionInteractive questions={questions} onSubmit={onSubmit} />)
     })
@@ -287,7 +303,6 @@ describe("AskUserQuestionInteractive — multi-select", () => {
       "Memory budget guardrail",
     ])
 
-    await act(async () => { root.unmount() })
     container.remove()
   })
 })
@@ -307,7 +322,7 @@ describe("AskUserQuestionInteractive — Other input", () => {
     const onSubmit = vi.fn((_a: AskUserQuestionAnswerMap) => undefined)
 
     await act(async () => {
-      createRoot(container).render(
+      trackedRoot(container).render(
         <AskUserQuestionInteractive questions={singleQuestion()} onSubmit={onSubmit} />,
       )
     })
@@ -336,7 +351,7 @@ describe("AskUserQuestionInteractive — Other input", () => {
     }]
 
     await act(async () => {
-      createRoot(container).render(
+      trackedRoot(container).render(
         <AskUserQuestionInteractive questions={questions} onSubmit={onSubmit} />,
       )
     })
@@ -363,7 +378,7 @@ describe("AskUserQuestionInteractive — onCancel + edges", () => {
     const onSubmit = vi.fn((_a: AskUserQuestionAnswerMap) => undefined)
 
     await act(async () => {
-      createRoot(container).render(
+      trackedRoot(container).render(
         <AskUserQuestionInteractive questions={singleQuestion()} onSubmit={onSubmit} />,
       )
     })
@@ -379,7 +394,7 @@ describe("AskUserQuestionInteractive — onCancel + edges", () => {
     const onCancel = vi.fn(() => undefined)
 
     await act(async () => {
-      createRoot(container).render(
+      trackedRoot(container).render(
         <AskUserQuestionInteractive questions={singleQuestion()} onSubmit={onSubmit} onCancel={onCancel} />,
       )
     })
@@ -400,7 +415,7 @@ describe("AskUserQuestionInteractive — onCancel + edges", () => {
     const onSubmit = vi.fn((_a: AskUserQuestionAnswerMap) => undefined)
 
     await act(async () => {
-      createRoot(container).render(
+      trackedRoot(container).render(
         <AskUserQuestionInteractive questions={[]} onSubmit={onSubmit} />,
       )
     })
