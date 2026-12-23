@@ -100,7 +100,7 @@ describe("sameChatSnapshotCore tunnel fields", () => {
     expect(sameChatSnapshotCore(a, b)).toBe(false)
   })
 
-  test("returns false when tunnel count differs", () => {
+  test("returns false when a tunnel is added", () => {
     const tunnel = {
       tunnelId: "t1",
       chatId: "chat-1",
@@ -112,8 +112,8 @@ describe("sameChatSnapshotCore tunnel fields", () => {
       activatedAt: null,
       stoppedAt: 3000,
     }
-    const a = createMinimalChatSnapshot({ tunnels: { t1: tunnel } })
-    const b = createMinimalChatSnapshot({ tunnels: {} })
+    const a = createMinimalChatSnapshot({ tunnels: {} })
+    const b = createMinimalChatSnapshot({ tunnels: { t1: tunnel } })
     expect(sameChatSnapshotCore(a, b)).toBe(false)
   })
 })

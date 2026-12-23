@@ -69,7 +69,7 @@ describe("recordHistogram against a real meter provider", () => {
   })
 
   test("turn-length durations land in distinct finite buckets", async () => {
-    recorder = startMetricRecorder({ buckets: { [TURN_DURATION_MS]: DURATION_BUCKETS_MS } })
+    recorder = startMetricRecorder()
     const durations = [5_000, 30_000, 120_000, 600_000]
     for (const ms of durations) recordHistogram(TURN_DURATION_MS, ms, { provider: "claude" })
 
@@ -88,7 +88,7 @@ describe("recordHistogram against a real meter provider", () => {
   })
 
   test("45s package apply lands in a finite bucket", async () => {
-    recorder = startMetricRecorder({ buckets: { [PACKAGE_APPLY_DURATION_MS]: DURATION_BUCKETS_MS } })
+    recorder = startMetricRecorder()
     recordHistogram(PACKAGE_APPLY_DURATION_MS, 45_000, { kind: "skill", ok: "true", trigger: "manual" })
 
     const [point] = await recorder.histogram(PACKAGE_APPLY_DURATION_MS)

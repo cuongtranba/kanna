@@ -138,9 +138,13 @@ describe("startClaudeSession", () => {
     expect(typeof handle.pushChannelPrompt).toBe("function")
   })
 
-  test("close() can be called without throwing", async () => {
+  test("close() ends the Claude process and settles closed", async () => {
+    let processEnded = false
+    mockQueryFn = () => ({ ...defaultFakeQ(), close: () => { processEnded = true } })
     const handle = await startClaudeSession(BASE_ARGS, makeFakeDeps())
-    expect(() => handle.close()).not.toThrow()
+    handle.close()
+    await handle.closed
+    expect(processEnded).toBe(true)
   })
 
   test("getAccountInfo returns null when underlying accountInfo() throws", async () => {

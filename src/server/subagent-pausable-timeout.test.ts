@@ -59,7 +59,8 @@ describe("PausableTimeout", () => {
     const t = new PausableTimeout(900, noop)
     t.start(1_000)
     t.resume(1_800)
-    expect(t.remainingMs).toBe(900)
+    t.pause(1_850)
+    expect(t.remainingMs).toBe(50)
     t.clear()
   })
 

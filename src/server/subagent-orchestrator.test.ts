@@ -86,6 +86,7 @@ async function setupHarness(opts: {
   maxChainDepth?: number
   runTimeoutMs?: number
   maxLive?: number
+  liveIdleTimeoutMs?: number
 }): Promise<OrchestratorHarness> {
   const dataDir = await createTempDataDir()
   const store = createTestEventStore(dataDir)
@@ -120,6 +121,7 @@ async function setupHarness(opts: {
     maxChainDepth: opts.maxChainDepth,
     runTimeoutMs: opts.runTimeoutMs,
     maxLive: opts.maxLive,
+    liveIdleTimeoutMs: opts.liveIdleTimeoutMs,
     onRunProgress: (chatId, runId) => { progressCalls.push({ chatId, runId }) },
     onRunTerminal: (chatId, runId, reason) => { terminalCalls.push({ chatId, runId, reason }) },
     onBackgroundRunComplete: (chatId, runId, outcome) => { backgroundCompletions.push({ chatId, runId, outcome }) },
@@ -1709,9 +1711,19 @@ describe("SubagentOrchestrator", () => {
       }
     }
 
-    test("sendToLiveRun drives a follow-up turn and resets idle timer", async () => {
-      const { live } = makeLiveTurnSource()
-      const h = await setupHarness({ subagents: [makeSubagent({})] })
+    test("an idle keep-alive session is closed once its idle timeout passes", async () => {
+      const { live, closed } = makeLiveTurnSource()
+      const h = await setupHarness({ subagents: [makeSubagent({})], liveIdleTimeoutMs: 30 })
+      const orch = makeOrchestrator(h, live)
+      await orch.delegateRun(baseArgs(h))
+      expect(orch.liveSessionCount()).toBe(1)
+      await waitFor(() => closed.value, 5000, "the idle session to close")
+      expect(orch.liveSessionCount()).toBe(0)
+    })
+
+    test("sendToLiveRun drives a follow-up turn, after which the session can idle out again", async () => {
+      const { live, closed } = makeLiveTurnSource()
+      const h = await setupHarness({ subagents: [makeSubagent({})], liveIdleTimeoutMs: 30 })
       const orch = makeOrchestrator(h, live)
       const d = await orch.delegateRun(baseArgs(h))
       expect(d.status).toBe("completed")
@@ -1719,15 +1731,17 @@ describe("SubagentOrchestrator", () => {
       expect(out.status).toBe("completed")
       expect(out.status === "completed" && out.text).toContain("second")
       expect(orch.liveSessionCount()).toBe(1)
+      await waitFor(() => closed.value, 5000, "the session to idle out after its follow-up turn")
     })
 
-    test("closeLiveRun tears down + deregisters", async () => {
-      const { live } = makeLiveTurnSource()
+    test("closeLiveRun closes the provider session and deregisters it", async () => {
+      const { live, closed } = makeLiveTurnSource()
       const h = await setupHarness({ subagents: [makeSubagent({})] })
       const orch = makeOrchestrator(h, live)
       const d = await orch.delegateRun(baseArgs(h))
       expect(d.status).toBe("completed")
       await orch.closeLiveRun(h.chatId, d.runId, "explicit")
+      expect(closed.value).toBe(true)
       expect(orch.liveSessionCount()).toBe(0)
     })
 

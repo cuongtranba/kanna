@@ -4,7 +4,6 @@ import {
   COMPACTION_POST_TOKENS,
   COMPACTION_PRE_TOKENS,
   COMPACTION_STARTED,
-  COMPACTION_TOKEN_BUCKETS,
 } from "#server/observability.ts"
 import {
   buildCompactSummaryEntry,
@@ -13,11 +12,6 @@ import {
   recordCompactionStarted,
 } from "#server/compaction.ts"
 import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
-
-const buckets = {
-  [COMPACTION_PRE_TOKENS]: COMPACTION_TOKEN_BUCKETS,
-  [COMPACTION_POST_TOKENS]: COMPACTION_TOKEN_BUCKETS,
-}
 
 describe("compaction metrics", () => {
   let recorder: MetricRecorder | null = null
@@ -28,7 +22,7 @@ describe("compaction metrics", () => {
   })
 
   test("a finished compaction records the counter and both token sizes", async () => {
-    recorder = startMetricRecorder({ buckets })
+    recorder = startMetricRecorder()
 
     recordCompactionFinished("claude", {
       trigger: "auto",
@@ -51,7 +45,7 @@ describe("compaction metrics", () => {
   })
 
   test("a real pre-token count lands in a finite bucket, not +Inf", async () => {
-    recorder = startMetricRecorder({ buckets })
+    recorder = startMetricRecorder()
 
     recordCompactionFinished("claude", { trigger: "auto", preTokens: 206978 })
 
@@ -61,7 +55,7 @@ describe("compaction metrics", () => {
   })
 
   test("partitions by provider and trigger so a rate can be derived per kind", async () => {
-    recorder = startMetricRecorder({ buckets })
+    recorder = startMetricRecorder()
 
     recordCompactionFinished("claude", { trigger: "auto", preTokens: 1 })
     recordCompactionFinished("claude", { trigger: "manual", preTokens: 1 })
@@ -79,7 +73,7 @@ describe("compaction metrics", () => {
   })
 
   test("absent metadata still counts the compaction, as trigger unknown", async () => {
-    recorder = startMetricRecorder({ buckets })
+    recorder = startMetricRecorder()
 
     recordCompactionFinished("codex", undefined)
 
@@ -89,7 +83,7 @@ describe("compaction metrics", () => {
   })
 
   test("an absent token count records no observation rather than a zero", async () => {
-    recorder = startMetricRecorder({ buckets })
+    recorder = startMetricRecorder()
 
     recordCompactionFinished("claude", { trigger: "manual" })
 
@@ -98,7 +92,7 @@ describe("compaction metrics", () => {
   })
 
   test("an unknown provider is reported as unknown, never dropped", async () => {
-    recorder = startMetricRecorder({ buckets })
+    recorder = startMetricRecorder()
 
     recordCompactionFinished(undefined, { trigger: "auto" })
 
@@ -107,7 +101,7 @@ describe("compaction metrics", () => {
   })
 
   test("a started compaction is counted separately from a finished one", async () => {
-    recorder = startMetricRecorder({ buckets })
+    recorder = startMetricRecorder()
 
     recordCompactionStarted("claude", "manual")
 

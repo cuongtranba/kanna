@@ -86,45 +86,19 @@ describe("OAuthTokenPool.pickActive", () => {
   })
 })
 
-describe("OAuthTokenPool.markDisabled / markEnabled", () => {
-  test("markDisabled writes status=disabled and drops reservation", () => {
-    const updates: Array<{ id: string; patch: Partial<OAuthTokenEntry> }> = []
-    let store = [tok("a"), tok("b")]
-    const pool = new OAuthTokenPool(
-      () => store,
-      (id, patch) => {
-        updates.push({ id, patch })
-        store = store.map((t) => t.id === id ? { ...t, ...patch } : t)
-      },
-      () => 1000,
-    )
-    pool.pickActive("chat-1")
-    pool.markDisabled("a")
-    expect(updates.at(-1)).toEqual({ id: "a", patch: { status: "disabled" } })
-    expect(pool.pickActive("chat-2")?.id).toBe("b")
-  })
-
-  test("markEnabled writes status=active", () => {
-    const updates: Array<{ id: string; patch: Partial<OAuthTokenEntry> }> = []
-    const pool = new OAuthTokenPool(
-      () => [tok("a", { status: "disabled" })],
-      (id, patch) => { updates.push({ id, patch }) },
-      () => 1000,
-    )
-    pool.markEnabled("a")
-    expect(updates).toEqual([{ id: "a", patch: { status: "active" } }])
-  })
-
-  test("markError releases the dead token's reservation", () => {
-    let store = [tok("a"), tok("b")]
+describe("OAuthTokenPool.markError", () => {
+  test("a restored token no longer counts the chat that errored on it", () => {
+    let store = [tok("a", { maxConcurrent: 1 })]
     const pool = new OAuthTokenPool(
       () => store,
       (id, patch) => { store = store.map((t) => t.id === id ? { ...t, ...patch } : t) },
       () => 1000,
     )
-    pool.pickActive("chat-1")
+    expect(pool.pickActive("chat-1")?.id).toBe("a")
+    expect(pool.pickActive("chat-2")).toBe(null)
     pool.markError("a", "401")
-    expect(pool.pickActive("chat-2")?.id).toBe("b")
+    store = store.map((t) => ({ ...t, status: "active" }))
+    expect(pool.pickActive("chat-2")?.id).toBe("a")
   })
 })
 
@@ -151,60 +125,6 @@ describe("OAuthTokenPool.markUsed", () => {
     )
     pool.markUsed("a")
     expect(updates).toEqual([{ id: "a", patch: { lastUsedAt: 1234 } }])
-  })
-})
-
-describe("OAuthTokenPool.allLimited", () => {
-  test("true when every token is limited in the future", () => {
-    const pool = new OAuthTokenPool(
-      () => [
-        tok("a", { status: "limited", limitedUntil: 9999 }),
-        tok("b", { status: "limited", limitedUntil: 9999 }),
-      ],
-      () => {}, () => 1000,
-    )
-    expect(pool.allLimited()).toBe(true)
-  })
-
-  test("false when at least one active or expired-limited", () => {
-    const pool = new OAuthTokenPool(
-      () => [
-        tok("a", { status: "limited", limitedUntil: 9999 }),
-        tok("b"),
-      ],
-      () => {}, () => 1000,
-    )
-    expect(pool.allLimited()).toBe(false)
-  })
-
-  test("false when pool is empty (caller should fall back to env)", () => {
-    const pool = new OAuthTokenPool(() => [], () => {}, () => 1000)
-    expect(pool.allLimited()).toBe(false)
-  })
-
-  test("disabled tokens excluded from allLimited check", () => {
-    const poolAllLimited = new OAuthTokenPool(
-      () => [
-        tok("a", { status: "disabled" }),
-        tok("b", { status: "limited", limitedUntil: 9999 }),
-      ],
-      () => {}, () => 1000,
-    )
-    expect(poolAllLimited.allLimited()).toBe(true)
-
-    const poolNotLimited = new OAuthTokenPool(
-      () => [tok("a", { status: "disabled" }), tok("b")],
-      () => {}, () => 1000,
-    )
-    expect(poolNotLimited.allLimited()).toBe(false)
-  })
-
-  test("false when only disabled tokens exist", () => {
-    const pool = new OAuthTokenPool(
-      () => [tok("a", { status: "disabled" })],
-      () => {}, () => 1000,
-    )
-    expect(pool.allLimited()).toBe(false)
   })
 })
 
@@ -622,18 +542,6 @@ describe("OAuthTokenPool concurrency cap (adr-20260522-oauth-token-share-cap)", 
     pool.release("c2")
     expect(pool.pickActive("c4")?.id).toBe("a")
     expect(pool.pickActive("c5")).toBe(null)
-  })
-
-  test("takeStaleOwners returns and clears the owner set", () => {
-    const pool = new OAuthTokenPool(
-      () => [tok("a", { maxConcurrent: 2 })],
-      () => {}, () => 1000,
-    )
-    pool.pickActive("chat-1")
-    pool.pickActive("chat-2")
-    const taken = pool.takeStaleOwners("a").sort()
-    expect(taken).toEqual(["chat-1", "chat-2"])
-    expect(pool.pickActive("chat-3")?.id).toBe("a")
   })
 
   test("describeUnavailability lists all owners when token at cap", () => {

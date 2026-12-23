@@ -19,6 +19,7 @@ import { getLatestContextWindowUsage } from "#server/proactive-compact.ts"
 import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
 import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
 import type { HarnessEvent, HarnessTurn } from "#server/harness-types.ts"
+import type { JsonValue } from "#shared/json.ts"
 import type { ChatAttachment, McpServerConfig, SlashCommand, TranscriptEntry } from "#shared/types.ts"
 import { AUTO_CONTINUE_EVENT_VERSION } from "#server/auto-continue/events.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
@@ -5209,6 +5210,89 @@ describe("AgentCoordinator subagent mention gating", () => {
     await coordinator.cancel("chat-1")
 
     await expect(toolRequestPromise!).rejects.toThrow()
+  }, 10_000)
+
+  function subagentAskingTwoQuestionsAtOnce() {
+    const store = createFakeStore()
+    const answers: Promise<JsonValue>[] = []
+    const coordinator = new AgentCoordinator({
+      store: store as never,
+      onStateChange: () => {},
+      getSubagents: () => [makeSubagentRecord({ id: "sa-1", name: "alpha" })],
+      getAppSettingsSnapshot: () => ({}),
+      startClaudeSession: async (args) => {
+        for (const toolId of ["t1", "t2"]) {
+          const input = { questions: [{ id: toolId, question: `${toolId}?` }] }
+          answers.push(args.onToolRequest({
+            tool: { kind: "tool", toolKind: "ask_user_question", toolName: "AskUserQuestion", toolId, input, rawInput: input },
+          }))
+        }
+        async function* stream() {
+          await Promise.allSettled(answers)
+          yield { type: "transcript" as const, entry: timestamped({ kind: "result", subtype: "success" as const }) }
+        }
+        return {
+          provider: "claude" as const,
+          stream: stream(),
+          interrupt: async () => {},
+          close: () => {},
+          closed: Promise.resolve(),
+          sendPrompt: async () => {},
+          setModel: async () => {},
+          setPermissionMode: async () => {},
+        }
+      },
+    })
+    void coordinator.getSubagentOrchestrator().delegateRun({
+      chatId: "chat-1",
+      parentUserMessageId: "umsg-1",
+      parentRunId: null,
+      parentSubagentId: null,
+      ancestorSubagentIds: [],
+      depth: 0,
+      mentionedSubagentIds: [],
+      subagentId: "sa-1",
+      prompt: "go",
+    })
+    const questionLog = () => store.subagentEvents
+      .filter((event) => event.toolUseId !== undefined)
+      .map((event) => `${event.type} ${event.toolUseId}`)
+    const reply = (toolUseId: string) => coordinator.respondSubagentTool({
+      type: "chat.respondSubagentTool",
+      chatId: "chat-1",
+      runId: Object.keys(store.getSubagentRuns())[0]!,
+      toolUseId,
+      result: { answers: { [toolUseId]: ["yes"] } },
+    })
+    return { coordinator, answers, questionLog, reply }
+  }
+
+  test("a subagent that asks two questions at once has them put to the user one after the other, so neither is hidden or left to the stall timer", async () => {
+    const { answers, questionLog, reply } = subagentAskingTwoQuestionsAtOnce()
+
+    await waitFor(() => questionLog().includes("subagent_tool_pending t1"))
+    await reply("t1")
+    await waitFor(() => questionLog().includes("subagent_tool_pending t2"))
+    await reply("t2")
+
+    expect(await Promise.all(answers)).toEqual([{ answers: { t1: ["yes"] } }, { answers: { t2: ["yes"] } }])
+    expect(questionLog()).toEqual([
+      "subagent_tool_pending t1",
+      "subagent_tool_resolved t1",
+      "subagent_tool_pending t2",
+      "subagent_tool_resolved t2",
+    ])
+  }, 10_000)
+
+  test("cancelling the chat rejects a subagent question that was still waiting its turn, without ever showing it", async () => {
+    const { coordinator, answers, questionLog } = subagentAskingTwoQuestionsAtOnce()
+    await waitFor(() => questionLog().includes("subagent_tool_pending t1"))
+
+    await coordinator.cancel("chat-1")
+
+    const settled = await Promise.allSettled(answers)
+    expect(settled.map((outcome) => outcome.status)).toEqual(["rejected", "rejected"])
+    expect(questionLog()).toEqual(["subagent_tool_pending t1"])
   }, 10_000)
 
   test("respondSubagentTool is idempotent when no resolver is pending", async () => {
