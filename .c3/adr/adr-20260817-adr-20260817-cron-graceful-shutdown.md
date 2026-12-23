@@ -1,6 +1,6 @@
 ---
 id: adr-20260817-adr-20260817-cron-graceful-shutdown
-c3-seal: 532cbe5131833f2d2cdce17b15b3b2ffafb3e75e5346771c9b82f716270a3af0
+c3-seal: 22a1a10d2eb29fc71137e30e0633bd045f2936ab71d12f4ca45872d9b38ce8d9
 title: adr-20260817-cron-graceful-shutdown
 type: adr
 goal: Update c3-233 (cron-scheduler) to document the graceful-shutdown path added in fix/672. `CronScheduler.shutdown()` is now async, tracks in-flight fires, and drains them under a bounded timeout; `AgentCoordinator.drainCronOutcomes()` awaits cancel-triggered `cron_run_outcome` writes before log truncation; `EventStore.flush()` is called before `snapshotAndTruncateLogs()`.
@@ -38,6 +38,6 @@ The c3-233 Purpose section described only the boot half of restart handling with
 | Check | Result |
 | --- | --- |
 | bun run test src/server/cron/scheduler.test.ts | 11 pass, shutdown drain tests included |
-| bun run test src/server/cron/skip-coalescer.test.ts | 12 pass, drop-behavior documentation test included |
+| bun run test src/server/cron/skip-coalescer.test.ts | passes; the documentation-only test for dropped pending counts was retired on 2026-12-23, since a new coalescer starting empty is what every other case in the file relies on |
 | bun run test | full suite green |
 | bun run lint && bun run typecheck | zero warnings, zero type errors |

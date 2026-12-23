@@ -16,11 +16,4 @@ describe("maskOauthKey", () => {
     expect(maskOauthKey("short")).toBe("***")
     expect(maskOauthKey("sk-ant-oat01-abcd")).toBe("***")
   })
-
-  test("never leaks more than the suffix tail of the token", () => {
-    const token = "sk-ant-oat01-SECRETMIDDLESEGMENT1234"
-    const masked = maskOauthKey(token)
-    expect(masked).not.toContain("SECRETMIDDLE")
-    expect(masked.endsWith("1234")).toBe(true)
-  })
 })

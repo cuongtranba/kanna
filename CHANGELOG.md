@@ -8,6 +8,16 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.134.1](https://github.com/cuongtranba/kanna/compare/v1.134.0...v1.134.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **client:** show what changed while the connection was down ([#1752](https://github.com/cuongtranba/kanna/issues/1752)) ([6ac9a30](https://github.com/cuongtranba/kanna/commit/6ac9a3077a416634b4e47420f23dbaeac8cf0c76))
+* **share:** list a chat's live share links after a page reload ([#1758](https://github.com/cuongtranba/kanna/issues/1758)) ([dc74c2a](https://github.com/cuongtranba/kanna/commit/dc74c2aba11936d316a2cf77e751d6363373fc1b))
+* six small bugs in beacon, composer, preview, loop, telemetry and subagents ([#1756](https://github.com/cuongtranba/kanna/issues/1756)) ([f5f2489](https://github.com/cuongtranba/kanna/commit/f5f248990036d17a169d2c340998de5289a664ba))
+* **tunnel:** report a missing cloudflared binary as a failed tunnel ([#1751](https://github.com/cuongtranba/kanna/issues/1751)) ([9522585](https://github.com/cuongtranba/kanna/commit/952258582ee839a36dc6fca023747c38d4d800a2))
+
 ## [1.134.0](https://github.com/cuongtranba/kanna/compare/v1.133.0...v1.134.0) (2026-12-23)
 
 

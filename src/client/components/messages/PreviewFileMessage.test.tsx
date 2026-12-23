@@ -1,6 +1,9 @@
+import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test } from "vite-plus/test"
+import { act } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import type { HydratedPreviewFileToolCall } from "#shared/types.ts"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { PreviewFileMessage } from "#client/components/messages/PreviewFileMessage.tsx"
 
 function buildMessage(overrides: Partial<HydratedPreviewFileToolCall> = {}): HydratedPreviewFileToolCall {
@@ -78,6 +81,39 @@ describe("PreviewFileMessage", () => {
     })
     const html = renderToStaticMarkup(<PreviewFileMessage message={msg} />)
     expect(html).toContain("spec.md")
+  })
+
+  test("downloading from the preview saves a labelled file under its real name, not its label", async () => {
+    const message = buildMessage({
+      result: {
+        contentUrl: "/api/local-file?path=%2Fhome%2Fproject%2Fdocs%2Fflow.png",
+        relativePath: "docs/flow.png",
+        fileName: "flow.png",
+        displayName: "Login flow",
+        size: 4096,
+        mimeType: "image/png",
+      },
+    })
+    const savedNames: string[] = []
+    const recordDownload = (event: Event) => {
+      if (event.target instanceof HTMLAnchorElement) savedNames.push(event.target.download)
+    }
+    const clickButton = async (name: string) => {
+      const button = [...document.querySelectorAll("button")]
+        .find((candidate) => (candidate.getAttribute("aria-label") ?? candidate.textContent ?? "").startsWith(name))
+      if (!button) throw new Error(`no ${name} button`)
+      await act(async () => button.click())
+    }
+    document.addEventListener("click", recordDownload)
+    const card = await renderForLoopCheck(<PreviewFileMessage message={message} />)
+    try {
+      await clickButton("Preview")
+      await clickButton("Download")
+      expect(savedNames).toEqual(["flow.png"])
+    } finally {
+      document.removeEventListener("click", recordDownload)
+      await card.cleanup()
+    }
   })
 
   test("renders data-testid=preview-file-card", () => {

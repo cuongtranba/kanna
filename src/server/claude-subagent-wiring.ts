@@ -21,6 +21,7 @@ import { resolveSubagentRoots } from "#server/paths.ts"
 import { claudeAutoCompactWindowOf, claudeCodeModeOf } from "#server/agent-app-settings-view.ts"
 import type { ClaudeAutoCompactWindow } from "#shared/settings/claude-auto-compact-window.ts"
 import { toJsonObject } from "#server/json-boundary.ts"
+import { createSerialQueue } from "#server/serial-lane.ts"
 import { subagentPendingKey } from "#server/claude-subagent-tool-response.ts"
 import { resolveChatHarness, resolveProjectInstructions, resolveSpawnPaths, resolveStackProjects } from "#server/claude-session-config.ts"
 import { confinedBoundary, workspaceBoundary } from "#server/harness-boundary.ts"
@@ -168,6 +169,8 @@ export function buildSubagentProviderRunForChat(
         additionalDirectories: spawn.additionalDirectories,
       })
 
+  const questionsToUser = createSerialQueue()
+
   const onToolRequest = async (request: HarnessToolRequest): Promise<JsonValue> => {
     if (
       request.tool.toolKind !== "ask_user_question" &&
@@ -175,27 +178,32 @@ export function buildSubagentProviderRunForChat(
     ) {
       return null
     }
-    const toolUseId = request.tool.toolId
+    const { toolId: toolUseId, toolKind, input } = request.tool
     const key = subagentPendingKey(args.chatId, args.runId, toolUseId)
-    await deps.store.appendSubagentEvent({
-      v: STORE_VERSION,
-      type: "subagent_tool_pending",
-      timestamp: Date.now(),
-      chatId: args.chatId,
-      runId: args.runId,
-      toolUseId,
-      toolKind: request.tool.toolKind,
-      input: toJsonObject(request.tool.input),
+    const answer = Promise.withResolvers<JsonValue>()
+    const isAwaited = () => deps.subagentPendingResolvers.get(key) === answer
+    deps.subagentPendingResolvers.get(key)?.reject(new Error("superseded by retry"))
+    deps.subagentPendingResolvers.set(key, answer)
+
+    const asked = questionsToUser.run(async () => {
+      if (!isAwaited()) return
+      await deps.store.appendSubagentEvent({
+        v: STORE_VERSION,
+        type: "subagent_tool_pending",
+        timestamp: Date.now(),
+        chatId: args.chatId,
+        runId: args.runId,
+        toolUseId,
+        toolKind,
+        input: toJsonObject(input),
+      })
+      if (!isAwaited()) return
+      deps.emitStateChange(args.chatId)
+      deps.subagentOrchestrator.notifySubagentToolPending(args.runId)
+      await Promise.allSettled([answer.promise])
     })
-    deps.emitStateChange(args.chatId)
-    deps.subagentOrchestrator.notifySubagentToolPending(args.runId)
-    return await new Promise<JsonValue>((resolve, reject) => {
-      const existing = deps.subagentPendingResolvers.get(key)
-      if (existing) {
-        existing.reject(new Error("superseded by retry"))
-      }
-      deps.subagentPendingResolvers.set(key, { resolve, reject })
-    })
+    const [result] = await Promise.all([answer.promise, asked])
+    return result
   }
 
   const delegationContext: KannaMcpDelegationContext = {

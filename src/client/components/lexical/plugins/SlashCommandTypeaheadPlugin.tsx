@@ -68,10 +68,7 @@ export function $applySlashCommandSelection({
     return
   }
 
-  const commandNode = $createSlashCommandNode({
-    commandName: normalizeCommandName(command.name),
-    hasArgument: Boolean(command.argumentHint),
-  })
+  const commandNode = $createSlashCommandNode({ commandName: normalizeCommandName(command.name) })
 
   if (textNodeContainingQuery !== null) {
     textNodeContainingQuery.replace(commandNode)

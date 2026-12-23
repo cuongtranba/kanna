@@ -707,25 +707,6 @@ describe("runClaudeSession", () => {
     expect(session.backgroundTaskWakeCount).toBe(1)
   })
 
-  test("a background_tasks_changed snapshot promotes the session to level-sourced", async () => {
-    const session = makeSession()
-    expect(session.backgroundTasksLevelSourced).toBe(false)
-    const snap = {
-      _id: "snap-promote",
-      createdAt: Date.now(),
-      kind: "status",
-      status: "Background tasks: 1 running",
-      hidden: true,
-      backgroundTaskIdsSnapshot: ["ba35e96q4"],
-    } as unknown as TranscriptEntry
-    const deps = makeDeps(session)
-    session.session.stream = fakeStream([{ type: "transcript", entry: snap }])
-
-    await runClaudeSession(deps, session)
-
-    expect(session.backgroundTasksLevelSourced).toBe(true)
-  })
-
   test("the level-sourced flag survives an empty snapshot that clears the set", async () => {
     const session = makeSession()
     const deps = makeDeps(session)

@@ -1,6 +1,6 @@
 ---
 id: adr-20261130-native-claude-task-authority
-c3-seal: 409a3f2925d7075c3cbddb1f47146d453625d01bbd3b6dd09372d8a1097ef03f
+c3-seal: d2af5fbbe429e31e6f6ca2e1e1a6a1907f33cb126bab1a70931685b76b37a4dd
 title: native-claude-task-authority
 type: adr
 goal: Make Claude's native task list (TaskCreate, TaskUpdate, TaskGet, TaskList in the installed Agent SDK 0.3.332) the only task authority for Claude sessions in Kanna. Kanna stops owning a writable task store, stops exposing its own task tools, and stops turning markdown files into tasks; it keeps one native list per chat by setting CLAUDE_CODE_TASK_LIST_ID on every Claude spawn and only observes successful native tool results into a read-only projection for the UI, loop wakes, history and reconnect.
@@ -35,7 +35,7 @@ claudeTaskListId(chatId) (src/shared/chat-tasks/types.ts) is the one owner of li
 | Area | Detail | Evidence |
 | --- | --- | --- |
 | Native list identity | Kanna /clear, restart and resume started a new session list and stranded tasks; now one list per chat for main and subagent sessions | claude-session-start.test.ts: every session of a chat uses that chat's own native task list |
-| Kanna task tools | task\_create, task\_update, task\_list, task\_get, task\_note, task\_claim, task\_settle, task\_integrate deleted | kanna-mcp.test.ts and claude-subagent-wiring.test.ts: no task\_ tools; agent.test.ts: subagent runs on the parent chat |
+| Kanna task tools | task\_create, task\_update, task\_list, task\_get, task\_note, task\_claim, task\_settle, task\_integrate deleted | kanna-mcp.test.ts: no task\_ tools for a chat; agent.test.ts: a subagent runs on the parent chat and gets no task\_ tools |
 | Projection | mirror fabricated tasks, mis-scoped subagent tasks and deleted completed history on TaskList; now dedup, no fabrication, missing and cleared states, list isolation | event-store-tasks.test.ts (10 tests through EventStore, including restart) |
 | System prompt | told the model to use the task\_ tools and to record finished work in a tracking document; now names only the native tools | kanna-system-prompt.test.ts |
 | Tracking documents | seeded a Completed/Remaining task skeleton; now a missing file is an error | kanna-mcp.test.ts: a missing document is never seeded |

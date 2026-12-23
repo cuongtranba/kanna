@@ -158,7 +158,7 @@ describe("serializeEditorToWire — SlashCommandNode", () => {
         root.clear()
         const para = $createParagraphNode()
         para.append(
-          $createSlashCommandNode({ commandName: "clear", hasArgument: false }),
+          $createSlashCommandNode({ commandName: "clear" }),
         )
         root.append(para)
       },
@@ -170,7 +170,7 @@ describe("serializeEditorToWire — SlashCommandNode", () => {
     expect(result.attachments).toHaveLength(0)
   })
 
-  it("serializes slash command with argument to /<name> (trailing space)", () => {
+  it("serializes a slash command followed by its typed argument", () => {
     const editor = buildEditor()
     editor.update(
       () => {
@@ -178,9 +178,9 @@ describe("serializeEditorToWire — SlashCommandNode", () => {
         root.clear()
         const para = $createParagraphNode()
         para.append(
-          $createSlashCommandNode({ commandName: "model", hasArgument: true }),
+          $createSlashCommandNode({ commandName: "model" }),
         )
-        para.append($createTextNode("claude-opus-4-5"))
+        para.append($createTextNode(" claude-opus-4-5"))
         root.append(para)
       },
       { discrete: true },
@@ -247,7 +247,7 @@ describe("serializeEditorToWire — mixed content", () => {
         )
         para.append($createTextNode(" "))
         para.append(
-          $createSlashCommandNode({ commandName: "clear", hasArgument: false }),
+          $createSlashCommandNode({ commandName: "clear" }),
         )
         root.append(para)
       },
@@ -331,7 +331,7 @@ describe("serializeEditorToWire — exact legacy string", () => {
         )
         para.append($createTextNode(" "))
         para.append(
-          $createSlashCommandNode({ commandName: "clear", hasArgument: false }),
+          $createSlashCommandNode({ commandName: "clear" }),
         )
         root.append(para)
       },

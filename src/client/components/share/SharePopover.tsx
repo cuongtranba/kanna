@@ -12,7 +12,7 @@ import { errorMessage } from "#shared/errors.ts"
 
 interface SharePopoverBaseProps {
   chatId: string
-  shares: readonly ShareSummary[]
+  shares: readonly ShareSummary[] | null
   open: boolean
   onOpenChange: (open: boolean) => void
   onMint: (chatId: string) => Promise<void>
@@ -26,7 +26,6 @@ export type SharePopoverProps = SharePopoverBaseProps & (
 
 function relativeExpiry(expiresAt: number, now: number): string {
   const ms = expiresAt - now
-  if (ms <= 0) return "Expired"
   const h = Math.round(ms / 3_600_000)
   if (h < 1) return "Expires in <1h"
   if (h < 48) return `Expires in ${h}h`
@@ -35,7 +34,7 @@ function relativeExpiry(expiresAt: number, now: number): string {
 
 export interface SharePopoverBodyProps {
   chatId: string
-  shares: readonly ShareSummary[]
+  shares: readonly ShareSummary[] | null
   now: number
   onMint: (chatId: string) => Promise<void>
   onRevoke: (tokenId: string) => Promise<void>
@@ -46,7 +45,7 @@ function SharePopoverBodyInner(props: SharePopoverBodyProps) {
   const clipboard = props.clipboard ?? clipboardAdapter
   const error = SharePopoverBodyStore.useScopedStore((s) => s.error)
   const setError = SharePopoverBodyStore.useScopedStore((s) => s.setError)
-  const activeShares = props.shares.filter((s) => !s.revoked)
+  const activeShares = props.shares?.filter((s) => !s.revoked && s.expiresAt > props.now) ?? []
 
   const { onMint, chatId } = props
   const mintKey = pendingActionKey("share.mint", chatId)
@@ -75,7 +74,9 @@ function SharePopoverBodyInner(props: SharePopoverBodyProps) {
       </Button>
       {error ? <p role="alert" className="text-xs text-destructive-text">{error}</p> : null}
       {activeShares.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No active share links for this chat.</p>
+        <p className="text-xs text-muted-foreground">
+          {props.shares ? "No active share links for this chat." : "This chat's share links have not loaded yet."}
+        </p>
       ) : (
         <ul className="space-y-2">
           {activeShares.map((s) => (

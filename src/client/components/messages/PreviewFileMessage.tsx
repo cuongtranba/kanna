@@ -26,6 +26,7 @@ export function PreviewFileMessage({ message }: Props) {
       origin="preview_file"
       testId="preview-file-card"
       previewPolicy="always"
+      downloadName={result.fileName || undefined}
     />
   )
 }
