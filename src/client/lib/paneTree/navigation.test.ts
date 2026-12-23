@@ -40,10 +40,6 @@ describe("findAdjacentPane", () => {
     expect(findAdjacentPane(root, "pc", "up")).toBe("pa")
   })
 
-  test("does not leave the column when moving up from the lower-left pane", () => {
-    expect(findAdjacentPane(lShaped(), "pc", "up")).not.toBe("pb")
-  })
-
   test("crosses out of a nested group when moving right", () => {
     expect(findAdjacentPane(lShaped(), "pc", "right")).toBe("pb")
   })

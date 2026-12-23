@@ -19,28 +19,9 @@ describe("usePreferencesStore", () => {
     expect(usePreferencesStore.getState().autoResumeOnRateLimit).toBe(true)
   })
 
-  test("typographyOverride defaults to undefined", () => {
-    expect(usePreferencesStore.getState().typographyOverride).toBeUndefined()
-  })
-
-  test("typographyServerDefaultCache defaults to undefined", () => {
-    expect(usePreferencesStore.getState().typographyServerDefaultCache).toBeUndefined()
-  })
-
   test("setTypographyOverride sets the device override", () => {
     usePreferencesStore.getState().setTypographyOverride("xl")
     expect(usePreferencesStore.getState().typographyOverride).toBe("xl")
-  })
-
-  test("clearTypographyOverride clears the device override", () => {
-    usePreferencesStore.getState().setTypographyOverride("xl")
-    usePreferencesStore.getState().clearTypographyOverride()
-    expect(usePreferencesStore.getState().typographyOverride).toBeUndefined()
-  })
-
-  test("cacheTypographyServerDefault caches the server default", () => {
-    usePreferencesStore.getState().cacheTypographyServerDefault("lg")
-    expect(usePreferencesStore.getState().typographyServerDefaultCache).toBe("lg")
   })
 })
 

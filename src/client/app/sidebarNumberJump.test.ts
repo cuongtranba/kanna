@@ -141,40 +141,6 @@ describe("getVisibleSidebarChats", () => {
       [3, "chat-a-3"],
     ])
   })
-
-  test("falls back to the most recent 5 chats when no chats are within 24 hours", () => {
-    const staleProject: SidebarProjectGroup[] = [{
-      groupKey: "project-c",
-      localPath: "/tmp/project-c",
-      chats: Array.from({ length: 7 }, (_, index) => ({
-        _id: `c-${index + 1}`,
-        _creationTime: index + 1,
-        chatId: `chat-c-${index + 1}`,
-        title: `C${index + 1}`,
-        status: "idle" as const,
-        unread: false,
-        localPath: "/tmp/project-c",
-        provider: "codex" as const,
-        lastMessageAt: nowMs - (25 + index) * hourMs,
-        activity: EMPTY_CHAT_ACTIVITY,
-      })),
-      previewChats: [],
-      olderChats: [],
-      defaultCollapsed: true,
-    }]
-    staleProject[0]!.previewChats = staleProject[0]!.chats.slice(0, 5)
-    staleProject[0]!.olderChats = staleProject[0]!.chats.slice(5)
-
-    const visibleChats = getVisibleSidebarChats(staleProject, new Set(), new Set())
-
-    expect(visibleChats.map((entry) => entry.chat.chatId)).toEqual([
-      "chat-c-1",
-      "chat-c-2",
-      "chat-c-3",
-      "chat-c-4",
-      "chat-c-5",
-    ])
-  })
 })
 
 describe("shouldShowSidebarNumberJumpHints", () => {

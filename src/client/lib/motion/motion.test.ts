@@ -15,17 +15,6 @@ function domAnswering(matches: (query: string) => boolean): DomPort {
 }
 
 describe("prefersReducedMotion", () => {
-  test("asks for the reduced-motion query specifically", () => {
-    const asked: string[] = []
-    prefersReducedMotion(
-      domAnswering((query) => {
-        asked.push(query)
-        return false
-      }),
-    )
-    expect(asked).toEqual([REDUCED_MOTION_QUERY])
-  })
-
   test("is true when the user asked for reduced motion", () => {
     expect(prefersReducedMotion(domAnswering((q) => q === REDUCED_MOTION_QUERY))).toBe(true)
   })

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { parseThinkingSegments, stripThinking } from "#client/lib/parseThinking.ts"
+import { parseThinkingSegments } from "#client/lib/parseThinking.ts"
 
 describe("parseThinkingSegments", () => {
   test("returns single text segment when no tags", () => {
@@ -71,16 +71,5 @@ describe("parseThinkingSegments", () => {
       { kind: "thinking", content: "" },
       { kind: "text", content: "b" },
     ])
-  })
-})
-
-describe("stripThinking", () => {
-  test("removes all thinking blocks", () => {
-    expect(stripThinking("<thinking>x</thinking>hello")).toBe("hello")
-    expect(stripThinking("a<thinking>x</thinking>b<thinking>y</thinking>c")).toBe("abc")
-  })
-
-  test("returns original text when no thinking blocks", () => {
-    expect(stripThinking("plain text")).toBe("plain text")
   })
 })

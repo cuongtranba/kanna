@@ -37,7 +37,6 @@ import { sameChatSnapshotCore } from "#shared/equality.ts"
 import { useAppGlobalContext } from "#client/app/AppGlobalProvider.tsx"
 
 export {
-  applySidebarProjectOrder,
   getProjectIdForChat,
   resolveComposeIntent,
 } from "#client/app/useAppGlobalState.ts"

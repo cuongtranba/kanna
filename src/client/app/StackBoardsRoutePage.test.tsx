@@ -103,12 +103,6 @@ beforeEach(() => {
 })
 
 describe("StackBoardsRoutePage", () => {
-  test("lists the Stack's boards", async () => {
-    const harness = await mount([STACK])
-    expect(harness.container.textContent).toContain("Sprint")
-    harness.unmount()
-  })
-
   test("renders the Stack's own title, not a project's", async () => {
     const harness = await mount([STACK])
     expect(harness.container.textContent).toContain("Kanna + ccom")

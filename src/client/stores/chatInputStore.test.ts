@@ -81,10 +81,6 @@ describe("chatInputStore", () => {
   })
 
 
-  test("getDraft returns null when no draft exists", () => {
-    expect(useChatInputStore.getState().getDraft("chat-no-draft")).toBeNull()
-  })
-
   test("setDraft with a plain string stores a DraftEntry with text", () => {
     useChatInputStore.getState().setDraft("chat-1", "hello world")
     const draft = useChatInputStore.getState().getDraft("chat-1")

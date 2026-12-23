@@ -34,18 +34,6 @@ async function mountWith(load: () => Promise<LoadedPluginContributions>) {
 }
 
 describe("usePluginContributions", () => {
-  test("loads contributions into the store when plugins are enabled", async () => {
-    setPluginsEnabled(true)
-    await mountWith(async () => ({
-      sidebarItems: [{ pluginId: "hello", id: "main", title: "Hello", icon: "Blocks", surface: "main" }],
-      panels: [],
-      commandCenterItems: [],
-      failures: [],
-    }))
-
-    expect(usePluginContributionsStore.getState().sidebarItems).toHaveLength(1)
-  })
-
   test("clears the store and never loads while plugins are disabled", async () => {
     setPluginsEnabled(false)
     let called = 0

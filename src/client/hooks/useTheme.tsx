@@ -17,7 +17,7 @@ const isValidTheme = (value: string | null): value is ThemePreference => {
   return value === "light" || value === "dark" || value === "system"
 }
 
-export function getAppleMobileWebAppStatusBarStyle(theme: "light" | "dark") {
+function getAppleMobileWebAppStatusBarStyle(theme: "light" | "dark") {
   return theme === "dark" ? "black-translucent" : "default"
 }
 
