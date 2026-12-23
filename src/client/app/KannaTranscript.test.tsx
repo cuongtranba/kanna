@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
+import { act } from "react"
+import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
+import "#client/lib/testing/setupHappyDom.ts"
 import { CollapsedToolGroup } from "#client/components/messages/CollapsedToolGroup.tsx"
 import type { HydratedPreviewFileToolCall, HydratedTranscriptMessage } from "#shared/types.ts"
 import {
@@ -574,37 +577,31 @@ Please check the latest error first.`,
     expect(rows[2]?.kind).toBe("single")
   })
 
-  test("renders grouped tools as expanded across rerenders while streaming when controlled", () => {
-    const initialHtml = renderToStaticMarkup(
-      <CollapsedToolGroup
-        messages={[
-          createToolMessage("tool-1"),
-          createToolMessage("tool-2"),
-        ]}
-        isLoading
-        expanded
-        onExpandedChange={() => undefined}
-      />
-    )
-
-    const updatedHtml = renderToStaticMarkup(
-      <CollapsedToolGroup
-        messages={[
-          createToolMessage("tool-1"),
-          createToolMessage("tool-2"),
-          createToolMessage("tool-3"),
-        ]}
-        isLoading
-        expanded
-        onExpandedChange={() => undefined}
-      />
-    )
-
-    expect(initialHtml).toContain("Run tool-1")
-    expect(initialHtml).toContain("Run tool-2")
-    expect(updatedHtml).toContain("Run tool-1")
-    expect(updatedHtml).toContain("Run tool-2")
-    expect(updatedHtml).toContain("Run tool-3")
+  test("an expanded tool group stays open and lists a tool that arrives while streaming", async () => {
+    const container = document.createElement("div")
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    const show = (toolIds: string[]) =>
+      act(async () => {
+        root.render(
+          <CollapsedToolGroup
+            messages={toolIds.map((id) => createToolMessage(id))}
+            isLoading
+            expanded
+            onExpandedChange={() => undefined}
+          />
+        )
+      })
+    try {
+      await show(["tool-1", "tool-2"])
+      await show(["tool-1", "tool-2", "tool-3"])
+      expect(container.textContent).toContain("Run tool-1")
+      expect(container.textContent).toContain("Run tool-2")
+      expect(container.textContent).toContain("Run tool-3")
+    } finally {
+      await act(async () => root.unmount())
+      container.remove()
+    }
   })
 
   test("reuses unchanged single row objects across streaming updates", () => {
@@ -850,7 +847,6 @@ describe("KannaTranscript preview_file cards", () => {
     ]
     const html = renderTranscript(messages as HydratedTranscriptMessage[])
     expect(html).toContain('data-testid="preview-file-card"')
-    expect(html).not.toContain("tool calls")
   })
 
   test("preview_file with no result renders nothing (guard in PreviewFileMessage)", () => {

@@ -7,7 +7,6 @@ import {
   KEYBINDING_ACTIONS,
   type KeybindingAction,
   PROVIDERS,
-  OPENROUTER_BASE_URL,
   OPENROUTER_MODELS_URL,
   DEFAULT_OPENROUTER_SDK_MODEL,
   mergeCustomModels,
@@ -91,8 +90,7 @@ describe("openrouter provider", () => {
     expect(entry?.models).toEqual([])
     expect(entry?.supportsPlanMode).toBe(true)
   })
-  test("openrouter endpoints are defined", () => {
-    expect(OPENROUTER_BASE_URL).toBe("https://openrouter.ai/api")
+  test("the model list is fetched from OpenRouter's v1 models endpoint", () => {
     expect(OPENROUTER_MODELS_URL).toBe("https://openrouter.ai/api/v1/models")
   })
 })
@@ -182,11 +180,16 @@ describe("mergeCustomModels", () => {
     expect(merged.find((p) => p.id === "claude")!.models.some((m) => m.id === "gpt-x")).toBe(false)
   })
 
-  test("empty custom list returns an equal catalog and does not mutate base", () => {
+  test("empty custom list returns an equal catalog", () => {
     const original = base()
     const merged = mergeCustomModels(original, [])
     expect(merged.find((p) => p.id === "claude")!.models.map((m) => m.id))
       .toEqual(original.find((p) => p.id === "claude")!.models.map((m) => m.id))
-    expect(original.find((p) => p.id === "claude")!.models.length).toBeGreaterThan(0)
+  })
+
+  test("merging custom models leaves the catalog it was given untouched", () => {
+    const original = base()
+    mergeCustomModels(original, [entry({ id: "claude-new", label: "New" })])
+    expect(original).toEqual(base())
   })
 })

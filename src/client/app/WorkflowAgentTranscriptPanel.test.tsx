@@ -21,8 +21,9 @@ async function mount(props: Partial<Parameters<typeof WorkflowAgentTranscriptPan
   const container = document.createElement("div")
   document.body.appendChild(container)
   const onClose = props.onClose ?? vi.fn(() => undefined)
+  const root = createRoot(container)
   await act(async () => {
-    createRoot(container).render(
+    root.render(
       <WorkflowAgentTranscriptPanel
         runId={props.runId ?? "wf_1"}
         agentId={props.agentId ?? "a1"}
@@ -35,7 +36,14 @@ async function mount(props: Partial<Parameters<typeof WorkflowAgentTranscriptPan
     )
   })
   await act(async () => {})
-  return { container, onClose, cleanup: () => container.remove() }
+  return {
+    container,
+    onClose,
+    cleanup: () => {
+      act(() => root.unmount())
+      container.remove()
+    },
+  }
 }
 
 describe("WorkflowAgentTranscriptPanel", () => {
@@ -105,22 +113,20 @@ describe("WorkflowAgentTranscriptPanel", () => {
     cleanup()
   })
 
-  test("a fetch resolving after unmount neither throws nor updates (stale-abort)", async () => {
-    let resolve!: (v: TranscriptEntry[]) => void
-    const promise = new Promise<TranscriptEntry[]>((r) => { resolve = r })
-    const getTranscript = vi.fn(() => promise)
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    await act(async () => {
-      root.render(
-        <WorkflowAgentTranscriptPanel runId="wf" agentId="a" agentLabel="x" onClose={() => undefined} getTranscript={getTranscript} />,
-      )
+  test("an older fetch that resolves after a refresh does not overwrite the newer transcript", async () => {
+    const resolvers: Array<(entries: TranscriptEntry[]) => void> = []
+    const { container, cleanup } = await mount({
+      getTranscript: () => new Promise((resolve) => { resolvers.push(resolve) }),
     })
-    await act(async () => { root.unmount() })
-    await act(async () => { resolve([assistantText("late entry")]) })
-    expect(container.textContent).not.toContain("late entry")
-    container.remove()
+    try {
+      await act(async () => { container.querySelector<HTMLButtonElement>("[aria-label='Refresh transcript']")?.click() })
+      await act(async () => { resolvers[1]?.([assistantText("new entry")]) })
+      await act(async () => { resolvers[0]?.([assistantText("late entry")]) })
+      expect(container.textContent).toContain("new entry")
+      expect(container.textContent).not.toContain("late entry")
+    } finally {
+      cleanup()
+    }
   })
 
   test("mounts without a render-loop warning", async () => {

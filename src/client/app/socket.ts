@@ -24,6 +24,7 @@ export interface KannaSocketPorts {
   dom?: DomPort
   timer?: TimerPort
   webSocket?: WebSocketPort
+  now?: () => number
   onFrame?: (frame: ServerEnvelope, receipt: FrameReceipt) => void
 }
 
@@ -68,6 +69,7 @@ export class KannaSocket implements CommandPort {
   private readonly dom: DomPort
   private readonly timer: TimerPort
   private readonly wsBridge: WebSocketPort
+  private readonly now: () => number
   private readonly onFrame: KannaSocketPorts["onFrame"]
 
   private readonly handleWindowFocus = () => {
@@ -90,6 +92,7 @@ export class KannaSocket implements CommandPort {
     this.dom = ports.dom ?? domAdapter
     this.timer = ports.timer ?? timerAdapter
     this.wsBridge = ports.webSocket ?? webSocketAdapter
+    this.now = ports.now ?? Date.now
     this.onFrame = ports.onFrame
   }
 
@@ -190,7 +193,7 @@ export class KannaSocket implements CommandPort {
     this.ws.addEventListener("open", () => {
       this.reconnectDelayMs = INITIAL_RECONNECT_DELAY_MS
       this.reconnectImmediatelyOnClose = false
-      this.lastOpenAt = Date.now()
+      this.lastOpenAt = this.now()
       this.lastMessageAt = this.lastOpenAt
       this.emitStatus("connected")
       this.startHeartbeat()
@@ -206,7 +209,7 @@ export class KannaSocket implements CommandPort {
     })
 
     this.ws.addEventListener("message", (event) => {
-      this.lastMessageAt = Date.now()
+      this.lastMessageAt = this.now()
       const receivedAt = performance.now()
       const msgData = event instanceof MessageEvent ? event.data : undefined
       const rawText = String(msgData)
@@ -300,7 +303,7 @@ export class KannaSocket implements CommandPort {
 
   private isConnectionStale() {
     const baseline = Math.max(this.lastMessageAt, this.lastOpenAt)
-    return baseline > 0 && Date.now() - baseline >= STALE_CONNECTION_MS
+    return baseline > 0 && this.now() - baseline >= STALE_CONNECTION_MS
   }
 
   private sendPing() {

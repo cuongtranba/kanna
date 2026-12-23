@@ -42,7 +42,7 @@ describe("BackgroundTasksSection", () => {
     )
     try {
       expect(result.loopWarnings).toEqual([])
-      expect(document.body.textContent ?? "").toContain("Background task")
+      expect(document.body.textContent ?? "").toMatch(/Background task(?!s)/)
     } finally {
       await result.cleanup()
     }

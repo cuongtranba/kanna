@@ -163,7 +163,7 @@ describe("buildSlashExpansion — skill", () => {
   })
 
   test("names the skill so the model knows what it was asked to run", () => {
-    expect(prompt).toContain("kanna-test")
+    expect(prompt).toContain("invoked the `kanna-test` skill")
   })
 
   test("names the skill DIRECTORY, not the file, so bundled references are reachable", () => {

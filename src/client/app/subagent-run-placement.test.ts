@@ -139,7 +139,7 @@ describe("reportOrphanRuns", () => {
     expect(() => reportOrphanRuns([orphan], true)).toThrow(/orphan/i)
   })
 
-  test("does not throw in prod; logs instead", () => {
+  test("does not throw in prod", () => {
     const orphan = makeRun({ runId: "run-x", subagentId: "sub-z" })
     expect(() => reportOrphanRuns([orphan], false)).not.toThrow()
   })

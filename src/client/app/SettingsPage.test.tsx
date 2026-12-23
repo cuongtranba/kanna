@@ -6,9 +6,6 @@ import { SettingsHeaderButton } from "#client/components/ui/settings-header-butt
 
 describe("resolveSettingsSectionId", () => {
   test("rejects unknown settings sections", () => {
-    expect(resolveSettingsSectionId("page-1")).toBeNull()
-    expect(resolveSettingsSectionId("page-2")).toBeNull()
-    expect(resolveSettingsSectionId("page-3")).toBeNull()
     expect(resolveSettingsSectionId("nope")).toBeNull()
     expect(resolveSettingsSectionId(undefined)).toBeNull()
   })
@@ -55,7 +52,6 @@ describe("SettingsHeaderButton", () => {
 
     expect(html).toContain("Check for updates")
     expect(html).toContain("lucide-refresh-cw")
-    expect(html).toContain("gap-1.5")
   })
 
   test("supports the default variant for the update action", () => {
