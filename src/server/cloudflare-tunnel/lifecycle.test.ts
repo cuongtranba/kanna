@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { TunnelLifecycle } from "#server/cloudflare-tunnel/lifecycle.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 
 describe("TunnelLifecycle", () => {
   test("polls source PID; calls onSourceExit when process gone", async () => {
@@ -12,8 +13,8 @@ describe("TunnelLifecycle", () => {
     })
     lc.watch("t1", 1234)
     alive = false
-    await new Promise((r) => setTimeout(r, 30))
-    expect(exited).toContain("t1")
+    await waitFor(() => exited.length > 0)
+    expect(exited).toEqual(["t1"])
     lc.shutdown()
   })
 
@@ -26,10 +27,11 @@ describe("TunnelLifecycle", () => {
       onSourceExit: (id: string) => exited.push(id),
     })
     lc.watch("t1", 1234)
+    lc.watch("still-watched", 5678)
     lc.unwatch("t1")
     alive = false
-    await new Promise((r) => setTimeout(r, 30))
-    expect(exited).toEqual([])
+    await waitFor(() => exited.length > 0)
+    expect(exited).toEqual(["still-watched"])
     lc.shutdown()
   })
 
@@ -41,8 +43,9 @@ describe("TunnelLifecycle", () => {
       onSourceExit: (id: string) => exited.push(id),
     })
     lc.watch("t1", null)
-    await new Promise((r) => setTimeout(r, 30))
-    expect(exited).toEqual([])
+    lc.watch("has-a-pid", 5678)
+    await waitFor(() => exited.length > 0)
+    expect(exited).toEqual(["has-a-pid"])
     lc.shutdown()
   })
 })

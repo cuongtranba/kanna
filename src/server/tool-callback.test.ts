@@ -10,7 +10,6 @@ import { createTestEventStore } from "#server/storage/test-helpers.ts"
 const tempDirs: string[] = []
 
 afterEach(async () => {
-  await new Promise<void>((r) => setTimeout(r, 50))
   await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 })
 

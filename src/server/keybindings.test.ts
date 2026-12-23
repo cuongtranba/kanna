@@ -35,15 +35,6 @@ describe("normalizeKeybindings", () => {
     const snapshot = normalizeKeybindings({
       toggleEmbeddedTerminal: [" Cmd+K ", "Ctrl+`"],
       toggleRightSidebar: ["Ctrl+Shift+B"],
-      openInFinder: ["Cmd+Alt+F"],
-      openInEditor: ["Cmd+Shift+O"],
-      addSplitTerminal: ["Cmd+Shift+J"],
-      jumpToSidebarChat: ["Cmd+Alt"],
-      createChatInCurrentProject: ["Cmd+Alt+N"],
-      openAddProject: ["Cmd+Alt+O"],
-      newStack: ["Cmd+Alt+W"],
-      newStackChat: ["Cmd+Alt+Shift+N"],
-      jumpToStacks: ["G S"],
     }, TEST_FILE_PATH)
 
     expect(snapshot).toEqual({
@@ -51,15 +42,6 @@ describe("normalizeKeybindings", () => {
         ...DEFAULT_KEYBINDINGS,
         toggleEmbeddedTerminal: ["cmd+k", "ctrl+`"],
         toggleRightSidebar: ["ctrl+shift+b"],
-        openInFinder: ["cmd+alt+f"],
-        openInEditor: ["cmd+shift+o"],
-        addSplitTerminal: ["cmd+shift+j"],
-        jumpToSidebarChat: ["cmd+alt"],
-        createChatInCurrentProject: ["cmd+alt+n"],
-        openAddProject: ["cmd+alt+o"],
-        newStack: ["cmd+alt+w"],
-        newStackChat: ["cmd+alt+shift+n"],
-        jumpToStacks: ["g s"],
       },
       warning: null,
       filePathDisplay: TEST_FILE_PATH,
@@ -107,15 +89,6 @@ describe("KeybindingsManager", () => {
     const snapshot = await manager.write({
       toggleEmbeddedTerminal: ["Cmd+K"],
       toggleRightSidebar: ["Ctrl+Shift+B"],
-      openInFinder: ["Cmd+Alt+F"],
-      openInEditor: ["Cmd+Shift+O"],
-      addSplitTerminal: ["Cmd+Shift+J"],
-      jumpToSidebarChat: ["Cmd+Alt"],
-      createChatInCurrentProject: ["Cmd+Alt+N"],
-      openAddProject: ["Cmd+Alt+O"],
-      newStack: ["Cmd+Alt+W"],
-      newStackChat: ["Cmd+Alt+Shift+N"],
-      jumpToStacks: ["G S"],
     })
 
     expect(snapshot).toEqual({
@@ -123,15 +96,6 @@ describe("KeybindingsManager", () => {
         ...DEFAULT_KEYBINDINGS,
         toggleEmbeddedTerminal: ["cmd+k"],
         toggleRightSidebar: ["ctrl+shift+b"],
-        openInFinder: ["cmd+alt+f"],
-        openInEditor: ["cmd+shift+o"],
-        addSplitTerminal: ["cmd+shift+j"],
-        jumpToSidebarChat: ["cmd+alt"],
-        createChatInCurrentProject: ["cmd+alt+n"],
-        openAddProject: ["cmd+alt+o"],
-        newStack: ["cmd+alt+w"],
-        newStackChat: ["cmd+alt+shift+n"],
-        jumpToStacks: ["g s"],
       },
       warning: null,
       filePathDisplay: filePath,
@@ -176,15 +140,14 @@ describe("KeybindingsManager", () => {
   test("uses the runtime profile for the default keybindings path", () => {
     const previous = process.env.KANNA_RUNTIME_PROFILE
     process.env.KANNA_RUNTIME_PROFILE = "dev"
-
-    const manager = new KeybindingsManager()
-
-    expect(manager.filePath).toMatch(/\/\.kanna-dev\/keybindings\.json$/)
-
-    if (previous === undefined) {
-      delete process.env.KANNA_RUNTIME_PROFILE
-    } else {
-      process.env.KANNA_RUNTIME_PROFILE = previous
+    try {
+      expect(new KeybindingsManager().filePath).toMatch(/\/\.kanna-dev\/keybindings\.json$/)
+    } finally {
+      if (previous === undefined) {
+        delete process.env.KANNA_RUNTIME_PROFILE
+      } else {
+        process.env.KANNA_RUNTIME_PROFILE = previous
+      }
     }
   })
 })

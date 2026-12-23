@@ -140,15 +140,16 @@ describe("runPluginCli", () => {
     ])
   })
 
-  test("logs defaults to the parser's tail when --tail is absent", async () => {
+  test("logs prints the default tail when --tail is absent", async () => {
     const fake = createFakeService()
-    fake.logEntries.push(entry(0, "out", "only"))
+    fake.logEntries.push(...Array.from({ length: PLUGIN_LOG_DEFAULT_TAIL + 1 }, (_, index) => entry(0, "out", `line-${String(index)}`)))
     const { out, io } = createOutput()
 
     const code = await runPluginCli(["logs", "demo"], io, fake.service)
 
     expect(code).toBe(0)
-    expect(out.lines).toEqual(["1970-01-01T00:00:00.000Z out only"])
+    expect(out.lines).toHaveLength(PLUGIN_LOG_DEFAULT_TAIL)
+    expect(out.lines[0]).toBe("1970-01-01T00:00:00.000Z out line-1")
   })
 
   test("a parse error prints the message plus usage and exits 1", async () => {

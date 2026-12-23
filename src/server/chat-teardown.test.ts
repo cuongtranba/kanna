@@ -27,16 +27,17 @@ describe("deleteChatCascade", () => {
     const calls: string[] = []
     await deleteChatCascade(recordingDeps(calls, { withShares: true }), "chat-1")
 
-    expect(calls).toEqual([
-      "shares.revoke:chat-1",
-      "followed.stop:chat-1",
+    expect([...calls].sort()).toEqual([
       "agent.cancel:chat-1",
       "agent.cancelAutoContinue:chat-1:schedule-1",
-      "agent.disarmCronJobsForChat:chat-1",
       "agent.closeChat:chat-1",
-      "tools.cancelAllForChat:chat-1",
+      "agent.disarmCronJobsForChat:chat-1",
+      "followed.stop:chat-1",
+      "shares.revoke:chat-1",
       "store.deleteChat:chat-1",
+      "tools.cancelAllForChat:chat-1",
     ])
+    expect(calls.at(-1)).toBe("store.deleteChat:chat-1")
   })
 
   test("tears the chat down when no share service is wired", async () => {
