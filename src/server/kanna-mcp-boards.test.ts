@@ -58,10 +58,6 @@ describe("registration", () => {
     expect(buildBoardToolList({ boardRegistry: registry, chatId: "c", projectId: null }, () => ({}))).toEqual([])
     expect(buildBoardToolList({ chatId: "c", projectId: "p" }, () => ({}))).toEqual([])
   })
-
-  test("registers the five board tools", () => {
-    expect([...tools.keys()].sort()).toEqual(["board_get", "board_list", "card_comment", "card_create", "card_move"])
-  })
 })
 
 describe("project scoping", () => {

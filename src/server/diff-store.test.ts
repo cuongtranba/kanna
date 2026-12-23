@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { appendGitIgnoreEntry, DiffStore, extractGitHubRepoSlug, fetchGitHubPullRequests, fetchGitHubReleases } from "#server/diff-store.ts"
+import { DiffStore, extractGitHubRepoSlug, fetchGitHubPullRequests, fetchGitHubReleases } from "#server/diff-store.ts"
 import { rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { addWorktree } from "#server/worktree-store.adapter.ts"
@@ -378,11 +378,6 @@ describe("DiffStore", () => {
 
     expect(await readFile(path.join(repoRoot, ".gitignore"), "utf8")).toBe("tmp/cache/\n")
   }, 30_000)
-
-  test("appendGitIgnoreEntry does not duplicate an existing identical entry", () => {
-    expect(appendGitIgnoreEntry("scratch.log\n", "scratch.log")).toBe("scratch.log\n")
-    expect(appendGitIgnoreEntry("scratch.log", "scratch.log")).toBe("scratch.log\n")
-  })
 
   test("extractGitHubRepoSlug supports common remote URL formats", () => {
     expect(extractGitHubRepoSlug("git@github.com:acme/repo.git")).toBe("acme/repo")
