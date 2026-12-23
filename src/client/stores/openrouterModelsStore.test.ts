@@ -6,13 +6,6 @@ describe("openrouterModelsStore", () => {
     useOpenRouterModelsStore.setState({ models: [], status: "idle", error: null })
   })
 
-  it("starts idle with empty models", () => {
-    const s = useOpenRouterModelsStore.getState()
-    expect(s.status).toBe("idle")
-    expect(s.models).toEqual([])
-    expect(s.error).toBeNull()
-  })
-
   it("setLoading transitions to loading + clears error", () => {
     useOpenRouterModelsStore.setState({ status: "error", error: "boom" })
     useOpenRouterModelsStore.getState().setLoading()

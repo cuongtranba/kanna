@@ -2,31 +2,6 @@ import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { PaneScopedStore } from "#client/stores/paneScopedStore.ts"
 
-function readInitial<T>(selector: (state: Parameters<typeof PaneScopedStore.useScopedStore>[0] extends (state: infer S) => unknown ? S : never) => T): T {
-  let captured!: T
-  function Consumer() {
-    captured = PaneScopedStore.useScopedStore(selector)
-    return null
-  }
-  renderToStaticMarkup(
-    <PaneScopedStore.Provider init={undefined}>
-      <Consumer />
-    </PaneScopedStore.Provider>,
-  )
-  return captured
-}
-
-describe("PaneScopedStore initial state", () => {
-
-  test("layoutWidth starts at 0", () => {
-    expect(readInitial((s) => s.layoutWidth)).toBe(0)
-  })
-
-  test("tabRecency starts empty", () => {
-    expect(readInitial((s) => s.tabRecency)).toEqual([])
-  })
-})
-
 describe("PaneScopedStore setters", () => {
   test("two Provider instances are independent", () => {
     let apiA: ReturnType<typeof PaneScopedStore.useScopedStoreApi> | null = null

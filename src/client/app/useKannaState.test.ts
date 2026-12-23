@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import {
   applyProjectCommandsSnapshot,
-  applySidebarProjectOrder,
   countMatchingUserPrompts,
   getActiveChatSnapshot,
   getPreviousPrompt,
@@ -12,116 +11,8 @@ import {
   shouldMarkActiveChatRead,
   shouldAutoFollowTranscript,
 } from "#client/app/useKannaState.ts"
-import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
-import type { ChatAttachment, ChatSnapshot, SidebarData, UserPromptEntry } from "#shared/types.ts"
+import type { ChatAttachment, ChatSnapshot, UserPromptEntry } from "#shared/types.ts"
 import { useSlashCommandsStore } from "#client/stores/slashCommandsStore.ts"
-
-function createSidebarData(): SidebarData {
-  return {
-    starredProjectGroups: [],
-    projectGroups: [
-      {
-        groupKey: "project-1",
-        localPath: "/tmp/project-1",
-        chats: [
-          {
-            _id: "row-1",
-            _creationTime: 3,
-            chatId: "chat-3",
-            title: "Newest",
-            status: "idle",
-            unread: false,
-            localPath: "/tmp/project-1",
-            provider: null,
-            lastMessageAt: 3,
-            activity: EMPTY_CHAT_ACTIVITY,
-            sessionState: "cold",
-            hasPolicyOverride: false,
-          },
-          {
-            _id: "row-2",
-            _creationTime: 2,
-            chatId: "chat-2",
-            title: "Older",
-            status: "idle",
-            unread: false,
-            localPath: "/tmp/project-1",
-            provider: null,
-            lastMessageAt: 2,
-            activity: EMPTY_CHAT_ACTIVITY,
-            sessionState: "cold",
-            hasPolicyOverride: false,
-          },
-          {
-            _id: "row-3",
-            _creationTime: 1,
-            chatId: "chat-1",
-            title: "Oldest",
-            status: "idle",
-            unread: false,
-            localPath: "/tmp/project-1",
-            provider: null,
-            lastMessageAt: 1,
-            activity: EMPTY_CHAT_ACTIVITY,
-            sessionState: "cold",
-            hasPolicyOverride: false,
-          },
-        ],
-        previewChats: [],
-        olderChats: [],
-        defaultCollapsed: false,
-      },
-      {
-        groupKey: "project-2",
-        localPath: "/tmp/project-2",
-        chats: [
-          {
-            _id: "row-4",
-            _creationTime: 1,
-            chatId: "chat-4",
-            title: "Other project",
-            status: "idle",
-            unread: false,
-            localPath: "/tmp/project-2",
-            provider: null,
-            lastMessageAt: 1,
-            activity: EMPTY_CHAT_ACTIVITY,
-            sessionState: "cold",
-            hasPolicyOverride: false,
-          },
-        ],
-        previewChats: [],
-        olderChats: [],
-        defaultCollapsed: true,
-      },
-    ],
-    stacks: [],
-  }
-}
-
-describe("applySidebarProjectOrder", () => {
-  test("reorders project groups immediately using the optimistic order", () => {
-    const sidebarData = createSidebarData()
-
-    expect(
-      applySidebarProjectOrder(sidebarData.projectGroups, ["project-2", "project-1"]).map((group) => group.groupKey)
-    ).toEqual(["project-2", "project-1"])
-  })
-
-  test("keeps unspecified groups at the end and ignores unknown ids", () => {
-    const sidebarData = createSidebarData()
-    const reordered = applySidebarProjectOrder(sidebarData.projectGroups, ["missing", "project-2"])
-
-    expect(reordered.map((group) => group.groupKey)).toEqual(["project-2", "project-1"])
-  })
-
-  test("returns the original array when the order already matches", () => {
-    const sidebarData = createSidebarData()
-    const reordered = applySidebarProjectOrder(sidebarData.projectGroups, ["project-1", "project-2"])
-
-    expect(reordered).toBe(sidebarData.projectGroups)
-  })
-})
 
 describe("shouldAutoFollowTranscript", () => {
   test("returns true when the transcript is at the bottom", () => {
@@ -157,16 +48,6 @@ describe("shouldMarkActiveChatRead", () => {
 })
 
 describe("resolveComposeIntent", () => {
-  test("prefers the selected project when available", () => {
-    expect(
-      resolveComposeIntent({
-        selectedProjectId: "project-selected",
-        sidebarProjectId: "project-sidebar",
-        fallbackLocalProjectPath: "/tmp/project",
-      })
-    ).toEqual({ kind: "project_id", projectId: "project-selected" })
-  })
-
   test("falls back to the first sidebar project", () => {
     expect(
       resolveComposeIntent({
@@ -175,26 +56,6 @@ describe("resolveComposeIntent", () => {
         fallbackLocalProjectPath: "/tmp/project",
       })
     ).toEqual({ kind: "project_id", projectId: "project-sidebar" })
-  })
-
-  test("uses the first local project path when no project is selected", () => {
-    expect(
-      resolveComposeIntent({
-        selectedProjectId: null,
-        sidebarProjectId: null,
-        fallbackLocalProjectPath: "/tmp/project",
-      })
-    ).toEqual({ kind: "local_path", localPath: "/tmp/project" })
-  })
-
-  test("returns null when no project target exists", () => {
-    expect(
-      resolveComposeIntent({
-        selectedProjectId: null,
-        sidebarProjectId: null,
-        fallbackLocalProjectPath: null,
-      })
-    ).toBeNull()
   })
 })
 

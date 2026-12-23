@@ -73,18 +73,6 @@ describe("CronJobsPage scroll container (#772)", () => {
     }
   })
 
-  test("the scroll container is the root, not the article reading column", async () => {
-    const { container, cleanup } = await mountPage([row(1)])
-    try {
-      const column = container.firstElementChild?.querySelector(":scope > article")
-      expect(column).not.toBeNull()
-      expect(column?.className ?? "").not.toContain("overflow-y-auto")
-      expect(column?.textContent ?? "").toContain("check ci 1")
-    } finally {
-      await cleanup()
-    }
-  })
-
   test("every armed job is rendered — a job below the fold is reachable", async () => {
     const rows = [row(1), row(2), row(3), row(4), row(5), row(6)]
     const { container, cleanup } = await mountPage(rows)

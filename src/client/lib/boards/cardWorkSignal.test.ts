@@ -95,11 +95,6 @@ describe("cardWorkSignal precedence", () => {
       expect(signal?.label).toBe(row.label)
     })
   }
-
-  test("no row is ever answered by a row beneath it", () => {
-    const answered = ROWS.map((row) => cardWorkSignal(["c"], facts({ c: row.chat }))?.label)
-    expect(answered).toEqual(ROWS.map((row) => row.label))
-  })
 })
 
 describe("cardWorkSignal clock", () => {

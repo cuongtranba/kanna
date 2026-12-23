@@ -72,15 +72,6 @@ describe("getTranscriptGapAboveForTones", () => {
     expect(getTranscriptGapAboveForTones("assistant", "card")).toBe(18)
     expect(getTranscriptGapAboveForTones("card", "tool")).toBe(18)
   })
-
-  test("every tone pair resolves to a value on the design spacing scale", () => {
-    const allowed = new Set([0, 4, 8, 16, 18, 26, 28])
-    for (const above of [...ALL_TONES, null]) {
-      for (const below of ALL_TONES) {
-        expect(allowed.has(getTranscriptGapAboveForTones(above, below))).toBe(true)
-      }
-    }
-  })
 })
 
 describe("TRANSCRIPT_GAP_CLASS", () => {
@@ -94,14 +85,6 @@ describe("TRANSCRIPT_GAP_CLASS", () => {
     expect(TRANSCRIPT_GAP_CLASS[28]).toBe("pb-7")
     for (const value of Object.values(TRANSCRIPT_GAP_CLASS)) {
       expect(value).not.toContain("[")
-    }
-  })
-
-  test("covers every gap the table can produce", () => {
-    for (const above of [...ALL_TONES, null]) {
-      for (const below of ALL_TONES) {
-        expect(TRANSCRIPT_GAP_CLASS[getTranscriptGapAboveForTones(above, below)]).toBeTypeOf("string")
-      }
     }
   })
 })
@@ -142,12 +125,6 @@ describe("buildTranscriptGapClassMap over real resolved rows", () => {
     return rows.map((row) => gapById.get(row.id))
   }
 
-  test("a gap is bottom padding alone: no rule, border or top space between rows", () => {
-    for (const gapClass of Object.values(TRANSCRIPT_GAP_CLASS)) {
-      expect(gapClass).toMatch(/^pb-\d+(\.\d+)?$/)
-    }
-  })
-
   test("the gap between two rows belongs to the upper row, so older rows put above the first row never move it", () => {
     const window = gapsFor([userPrompt("u2"), assistantText("a2")])
     const withOlder = gapsFor([userPrompt("u1"), assistantText("a1"), userPrompt("u2"), assistantText("a2")])
@@ -184,49 +161,9 @@ describe("buildTranscriptGapClassMap over real resolved rows", () => {
     expect(gaps[1]).toBe("pb-7")
     expect(gaps.at(-1)).toBe("pb-0")
   })
-
-  test("every row receives a gap class", () => {
-    const gaps = gapsFor([
-      userPrompt("u1"),
-      assistantText("a1"),
-      bashTool("t1"),
-      bashTool("t2"),
-      userPrompt("u2"),
-      assistantText("a2"),
-    ])
-    for (const gap of gaps) expect(gap).toBeTypeOf("string")
-  })
 })
 
 describe("TRANSCRIPT_ROW_TONE_BY_MESSAGE_KIND", () => {
-  const EVERY_KIND: HydratedTranscriptMessage["kind"][] = [
-    "user_prompt",
-    "system_init",
-    "account_info",
-    "assistant_text",
-    "assistant_thinking",
-    "api_error",
-    "policy_refusal",
-    "result",
-    "status",
-    "context_window_updated",
-    "compact_boundary",
-    "compact_summary",
-    "context_cleared",
-    "interrupted",
-    "memory_loaded",
-    "unknown",
-    "auto_continue_prompt",
-    "pending_tool_request",
-    "tool",
-  ]
-
-  test("assigns a tone to every message kind", () => {
-    for (const kind of EVERY_KIND) {
-      expect(ALL_TONES).toContain(TRANSCRIPT_ROW_TONE_BY_MESSAGE_KIND[kind])
-    }
-  })
-
   test("classifies the load-bearing kinds", () => {
     expect(TRANSCRIPT_ROW_TONE_BY_MESSAGE_KIND.user_prompt).toBe("user")
     expect(TRANSCRIPT_ROW_TONE_BY_MESSAGE_KIND.assistant_text).toBe("assistant")

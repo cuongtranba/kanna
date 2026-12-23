@@ -1,12 +1,6 @@
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import { resolvePageRoute } from "#client/lib/paneTree/pageTabs.ts"
-import type { PaneTabKind, PaneTabTarget } from "#client/lib/paneTree/types.ts"
-
-const SINGLETON_KINDS: ReadonlySet<PaneTabKind> = new Set<PaneTabKind>(["changes"])
-
-export function isSingletonTabKind(kind: PaneTabKind): boolean {
-  return SINGLETON_KINDS.has(kind)
-}
+import type { PaneTabTarget } from "#client/lib/paneTree/types.ts"
 
 function part(value: string): string {
   return `${value.length}_${value}`

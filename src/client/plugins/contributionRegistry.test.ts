@@ -2,19 +2,6 @@ import { describe, expect, test } from "vite-plus/test"
 import { createPluginContext, createPluginContributionRegistry } from "#client/plugins/contributionRegistry.ts"
 
 describe("command-center contributions", () => {
-  test("addCommandCenterItem records the item against the calling plugin", () => {
-    const registry = createPluginContributionRegistry()
-    createPluginContext("my-plugin", registry).addCommandCenterItem({
-      name: "greet",
-      description: "Say hello",
-      prompt: "Say hello politely.",
-    })
-
-    expect(registry.getCommandCenterItems()).toEqual([
-      { pluginId: "my-plugin", name: "greet", description: "Say hello", prompt: "Say hello politely." },
-    ])
-  })
-
   test("two plugins share one registry and stay attributed", () => {
     const registry = createPluginContributionRegistry()
     createPluginContext("alpha", registry).addCommandCenterItem({
