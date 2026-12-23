@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.134.0](https://github.com/cuongtranba/kanna/compare/v1.133.0...v1.134.0) (2026-12-23)
+
+
+### Features
+
+* **home:** find the project for a message sent without one ([#1746](https://github.com/cuongtranba/kanna/issues/1746)) ([7f41680](https://github.com/cuongtranba/kanna/commit/7f41680550cb1efecc9ba896ce4b99e4fc087190))
+
 ## [1.133.0](https://github.com/cuongtranba/kanna/compare/v1.132.2...v1.133.0) (2026-12-23)
 
 
