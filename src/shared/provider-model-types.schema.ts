@@ -104,6 +104,7 @@ export const providerModelOptionSchema = z.object({
   supportedEfforts: z.array(claudeReasoningEffortSchema).readonly().optional(),
   aliases: z.array(z.string()).readonly().optional(),
   contextWindowOptions: z.array(providerContextWindowOptionSchema).readonly().optional(),
+  nativeContextWindowTokens: z.number().optional(),
   requirementHint: z.string().optional(),
 })
 

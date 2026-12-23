@@ -342,11 +342,10 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     if (providerPrefs.provider !== "claude") {
       return contextWindowSnapshot
     }
-    const { modelOptions: claudeModelOptions } = providerPrefs
-    const stagedMaxTokens = resolveClaudeContextWindowTokens(
-      normalizeClaudeContextWindow(providerPrefs.model, claudeModelOptions.contextWindow, customModels),
+    return overrideContextWindowMaxTokens(
+      contextWindowSnapshot,
+      resolveClaudeContextWindowTokens(providerPrefs.model, providerPrefs.modelOptions.contextWindow, customModels),
     )
-    return overrideContextWindowMaxTokens(contextWindowSnapshot, stagedMaxTokens)
   }, [
     contextWindowSnapshot,
     customModels,

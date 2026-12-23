@@ -29,6 +29,7 @@ export interface ProviderModelOption {
   supportedEfforts?: readonly ClaudeReasoningEffort[]
   aliases?: readonly string[]
   contextWindowOptions?: readonly ProviderContextWindowOption[]
+  nativeContextWindowTokens?: number
   requirementHint?: string
 }
 
@@ -148,6 +149,18 @@ export function isClaudeContextWindow(value: string | null | undefined): value i
   return CLAUDE_CONTEXT_WINDOW_OPTIONS.some((option) => option.id === value)
 }
 
+const CLAUDE_STANDARD_CONTEXT_WINDOW_TOKENS = 200_000
+const CLAUDE_1M_CONTEXT_WINDOW_TOKENS = 1_000_000
+
+const CLAUDE_TOGGLED_1M_CONTEXT_WINDOW = {
+  contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+} as const satisfies Pick<ProviderModelOption, "contextWindowOptions">
+
+const CLAUDE_NATIVE_1M_CONTEXT_WINDOW = {
+  contextWindowOptions: CLAUDE_CONTEXT_WINDOW_OPTIONS.filter((option) => option.id === "1m"),
+  nativeContextWindowTokens: CLAUDE_1M_CONTEXT_WINDOW_TOKENS,
+} as const satisfies Pick<ProviderModelOption, "contextWindowOptions" | "nativeContextWindowTokens">
+
 
 export interface ProviderCatalogEntry {
   id: AgentProvider
@@ -175,84 +188,84 @@ const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderCatalogEntry>> = 
         label: "Fable 5.2",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
         aliases: ["fable", "fable-5-2"],
-        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+        ...CLAUDE_NATIVE_1M_CONTEXT_WINDOW,
       },
       {
         id: "claude-fable-5",
         label: "Fable 5",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
         aliases: ["fable-5"],
-        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+        ...CLAUDE_NATIVE_1M_CONTEXT_WINDOW,
       },
       {
         id: "claude-opus-5-6",
         label: "Opus 5.6",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
         aliases: ["opus-5-6"],
-        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+        ...CLAUDE_NATIVE_1M_CONTEXT_WINDOW,
       },
       {
         id: "claude-opus-5-5",
         label: "Opus 5.5",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
         aliases: ["opus", "opus-5-5"],
-        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+        ...CLAUDE_NATIVE_1M_CONTEXT_WINDOW,
       },
       {
         id: "claude-opus-5",
         label: "Opus 5",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
         aliases: ["opus-5"],
-        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+        ...CLAUDE_NATIVE_1M_CONTEXT_WINDOW,
       },
       {
         id: "claude-sonnet-5-6",
         label: "Sonnet 5.6",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
         aliases: ["sonnet-5-6"],
-        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+        ...CLAUDE_NATIVE_1M_CONTEXT_WINDOW,
       },
       {
         id: "claude-sonnet-5-5",
         label: "Sonnet 5.5",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
         aliases: ["sonnet", "sonnet-5-5"],
-        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+        ...CLAUDE_NATIVE_1M_CONTEXT_WINDOW,
       },
       {
         id: "claude-sonnet-5",
         label: "Sonnet 5",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
         aliases: ["sonnet-5"],
-        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+        ...CLAUDE_NATIVE_1M_CONTEXT_WINDOW,
       },
       {
         id: "claude-opus-4-8",
         label: "Opus 4.8",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
         aliases: ["opus-4-8"],
-        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+        ...CLAUDE_NATIVE_1M_CONTEXT_WINDOW,
       },
       {
         id: "claude-opus-4-7",
         label: "Opus 4.7",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
         aliases: ["opus-4-7"],
-        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+        ...CLAUDE_NATIVE_1M_CONTEXT_WINDOW,
       },
       {
         id: "claude-sonnet-4-6",
         label: "Sonnet 4.6",
         supportedEfforts: ["low", "medium", "high", "max"],
         aliases: ["sonnet-4-6"],
-        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+        ...CLAUDE_TOGGLED_1M_CONTEXT_WINDOW,
       },
       {
         id: QUICK_RESPONSE_CLAUDE_MODEL,
         label: "Haiku 5.5",
         supportedEfforts: ALL_CLAUDE_EFFORTS,
         aliases: ["haiku", "haiku-5-5"],
-        contextWindowOptions: [...CLAUDE_CONTEXT_WINDOW_OPTIONS],
+        ...CLAUDE_NATIVE_1M_CONTEXT_WINDOW,
       },
       {
         id: "claude-haiku-4-5-20251001",
@@ -579,12 +592,11 @@ export function splitClaudeApiModelId(apiModelId: string): { modelId: string; co
   return { modelId: apiModelId.slice(0, -CLAUDE_1M_API_SUFFIX.length), contextWindow: "1m" }
 }
 
-export function resolveClaudeContextWindowTokens(contextWindow: ClaudeContextWindow): number {
-  switch (contextWindow) {
-    case "1m":
-      return 1_000_000
-    case "200k":
-    default:
-      return 200_000
-  }
+export function resolveClaudeContextWindowTokens(
+  modelId: string,
+  contextWindow?: string,
+  customModels?: readonly CustomModelEntry[],
+): number {
+  if (normalizeClaudeContextWindow(modelId, contextWindow, customModels) === "1m") return CLAUDE_1M_CONTEXT_WINDOW_TOKENS
+  return getClaudeModelOption(modelId, customModels)?.nativeContextWindowTokens ?? CLAUDE_STANDARD_CONTEXT_WINDOW_TOKENS
 }
