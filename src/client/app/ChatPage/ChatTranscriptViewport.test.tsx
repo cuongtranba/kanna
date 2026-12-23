@@ -1,8 +1,15 @@
 import { describe, expect, test } from "vite-plus/test"
+import { createRef, Fragment } from "react"
+import type { LegendListProps, LegendListRef } from "@legendapp/list/react"
+import { MemoryRouter } from "react-router-dom"
 import type { HydratedTranscriptMessage, SubagentPendingTool, SubagentRunSummary } from "#shared/types.ts"
 import { buildResolvedTranscriptRows } from "#client/app/KannaTranscript.tsx"
 import { NO_LATEST_TOOL_IDS } from "#client/app/derived.ts"
-import { collectPendingQuestionRuns, collectTurnStartRowIds, selectPendingMainQuestion } from "#client/app/ChatPage/ChatTranscriptViewport.tsx"
+import { ChatTranscriptViewport, collectPendingQuestionRuns, collectTurnStartRowIds, selectPendingMainQuestion } from "#client/app/ChatPage/ChatTranscriptViewport.tsx"
+import { DEFAULT_TRANSCRIPT_ACTIONS, TranscriptActionsProvider } from "#client/app/transcriptActionsContext.tsx"
+import { makeFakeDomPort, makeFakeTimerPort } from "#client/lib/testing/fakePorts.ts"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
 
 function makeRun(over: Partial<SubagentRunSummary> = {}): SubagentRunSummary {
   return {
@@ -139,5 +146,96 @@ describe("collectTurnStartRowIds", () => {
   test("a reply right under its prompt starts the turn with the prompt's gap as tap room, and one under a chrome line needs room of its own", () => {
     expect([...turnStarts([prompt, edit])]).toEqual([["e1", false]])
     expect([...turnStarts([prompt, status, edit])]).toEqual([["e1", true]])
+  })
+})
+
+describe("subagent runs in the transcript", () => {
+  const timestamp = new Date(1700000000000).toISOString()
+  const prompt: HydratedTranscriptMessage = { id: "u1", kind: "user_prompt", content: "Review it", timestamp }
+
+  function delegateCall(toolId: string, subagentId: string): HydratedTranscriptMessage {
+    return {
+      id: toolId,
+      kind: "tool",
+      toolKind: "mcp_generic",
+      toolName: "mcp__kanna__delegate_subagent",
+      toolId,
+      input: { server: "kanna", tool: "delegate_subagent", payload: { subagent_id: subagentId, prompt: "go" } },
+      timestamp,
+    }
+  }
+
+  function UnwindowedList<ItemT>(props: LegendListProps<ItemT>) {
+    if (!("data" in props) || !props.data) return null
+    const { data, renderItem, extraData } = props
+    return <>{data.map((item, index) => <Fragment key={index}>{renderItem?.({ data, item, index, extraData, type: undefined })}</Fragment>)}</>
+  }
+
+  const PORTS = { dom: makeFakeDomPort(), timer: makeFakeTimerPort(), list: UnwindowedList }
+
+  async function runCards(messages: HydratedTranscriptMessage[], runs: SubagentRunSummary[]) {
+    const subagentRuns = Object.fromEntries(runs.map((run) => [run.runId, run]))
+    const { container, cleanup } = await renderClientMarkup(
+      <MemoryRouter>
+        <TranscriptActionsProvider value={{ ...DEFAULT_TRANSCRIPT_ACTIONS, subagentRuns }}>
+          <ChatTabScopedStore.Provider init={undefined}>
+            <ChatTranscriptViewport
+              activeChatId="c1"
+              isShown
+              listRef={createRef<LegendListRef>()}
+              messages={messages}
+              isHistoryLoading={false}
+              hasOlderHistory={false}
+              loadOlderHistory={async () => {}}
+              onIsAtEndChange={() => {}}
+              typedEmptyStateText=""
+              isEmptyStateTypingComplete
+              isPageFileDragActive={false}
+              showEmptyState={false}
+              onOpenLocalLink={async () => {}}
+              ports={PORTS}
+            />
+          </ChatTabScopedStore.Provider>
+        </TranscriptActionsProvider>
+      </MemoryRouter>,
+    )
+    try {
+      return [...container.querySelectorAll<HTMLElement>("[data-testid^='subagent-message:']")].map((card) => ({
+        card: card.dataset.testid,
+        row: card.closest("[data-transcript-row-id]")?.getAttribute("data-transcript-row-id"),
+        indent: card.style.marginLeft,
+      }))
+    } finally {
+      await cleanup()
+    }
+  }
+
+  test("each delegate call shows its own run's card in its own row", async () => {
+    const reply: HydratedTranscriptMessage = { id: "a1", kind: "assistant_text", text: "One more", timestamp }
+    const cards = await runCards(
+      [prompt, delegateCall("d1", "sa-1"), reply, delegateCall("d2", "sa-2")],
+      [
+        makeRun({ runId: "r2", subagentId: "sa-2", status: "completed", startedAt: 2 }),
+        makeRun({ runId: "r1", subagentId: "sa-1", status: "completed", startedAt: 1 }),
+      ],
+    )
+    expect(cards.map(({ card, row }) => ({ card, row }))).toEqual([
+      { card: "subagent-message:r1", row: "d1" },
+      { card: "subagent-message:r2", row: "d2" },
+    ])
+  })
+
+  test("a run started by another run sits under it, one indent deeper", async () => {
+    const cards = await runCards(
+      [prompt, delegateCall("d1", "sa-1")],
+      [
+        makeRun({ runId: "r1", subagentId: "sa-1", status: "completed" }),
+        makeRun({ runId: "r2", subagentId: "sa-2", status: "completed", parentRunId: "r1", depth: 1, startedAt: 2 }),
+      ],
+    )
+    expect(cards).toEqual([
+      { card: "subagent-message:r1", row: "d1", indent: "0px" },
+      { card: "subagent-message:r2", row: "d1", indent: "24px" },
+    ])
   })
 })

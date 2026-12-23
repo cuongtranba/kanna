@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
 import { createToolCallbackService } from "#server/tool-callback.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
 import { createTestEventStore } from "#server/storage/test-helpers.ts"
 
 const tempDirs: string[] = []
@@ -138,10 +139,11 @@ describe("tool-callback durable protocol", () => {
       store, serverSecret: "secret", now: () => nowVal,
     })
     const p = svc.submit(baseInput)
-    await new Promise<void>((r) => setTimeout(r, 0))
+    await waitFor(() => store.listPendingToolRequests("chat-1").length === 1)
     nowVal = 1_000 + 24 * 60 * 60 * 1000
-    const list = await store.listPendingToolRequests("chat-1")
+    const list = store.listPendingToolRequests("chat-1")
     expect(list).toHaveLength(1)
+    expect(list[0].expiresAt).toBe(Number.MAX_SAFE_INTEGER)
     await svc.cancel(list[0].id, "test-cleanup")
     const res = await p
     expect(res.status).toBe("canceled")
@@ -151,11 +153,15 @@ describe("tool-callback durable protocol", () => {
     const { store } = await newTestStore()
     const svc1 = createToolCallbackService({ store, serverSecret: "secret", now: () => 1_000 })
     void svc1.submit(baseInput)
-    await new Promise<void>((r) => setTimeout(r, 0))
+    await waitFor(() => store.listPendingToolRequests("chat-1").length === 1)
+    const [pending] = store.listPendingToolRequests("chat-1")
     const svc2 = createToolCallbackService({ store, serverSecret: "secret", now: () => 2_000 })
     await svc2.recoverOnStartup()
-    const list = await store.listPendingToolRequests("chat-1")
-    expect(list).toHaveLength(0)
+    expect(store.listPendingToolRequests("chat-1")).toEqual([])
+    expect(store.getToolRequest(pending.id)).toMatchObject({
+      status: "session_closed",
+      decision: { kind: "deny", reason: "server_restarted" },
+    })
   })
 
   test("onStateChange fires on submit (ask), answer, cancel, and cancelAllForChat", async () => {

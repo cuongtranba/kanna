@@ -23,15 +23,6 @@ describe("interception boundary", () => {
     expect(parseCronCommand("/cronx foo")).toBeNull()
   })
 
-  test("any /cron line is intercepted, even invalid ones", () => {
-    expect(parseCronCommand("/cron total nonsense here")).not.toBeNull()
-  })
-
-  test("a multiline /cron message is an error, not a prompt", () => {
-    const parsed = parseCronCommand("/cron check ci inline @daily\nsecond line")
-    expect(parsed?.ok).toBe(false)
-  })
-
   test("a multiline /cron message carries its own part, not subcommand", () => {
     const error = errorOf("/cron check ci inline @daily\nsecond line")
     expect(error.part).toBe("multiline")

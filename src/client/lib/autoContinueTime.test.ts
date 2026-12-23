@@ -12,9 +12,9 @@ describe("formatLocal / parseLocal", () => {
     expect(result).toBe("23/04/2026 00:00")
   })
 
-  test("formatLocal with tz=system uses runtime zone (smoke test)", () => {
-    const result = formatLocal(Date.UTC(2026, 3, 22, 12, 0), "system")
-    expect(result).toMatch(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/)
+  test("formatLocal with tz=system shows the time in the host's zone", () => {
+    expect(formatLocal(Date.UTC(2026, 3, 22, 17, 0), "system", "Asia/Saigon")).toBe("23/04/2026 00:00")
+    expect(formatLocal(new Date(2026, 3, 22, 12, 0).getTime(), "system")).toBe("22/04/2026 12:00")
   })
 
   test("parseLocal accepts well-formed dd/mm/yyyy hh:mm", () => {

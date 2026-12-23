@@ -191,9 +191,13 @@ describe("filterProjects", () => {
 })
 
 describe("filterSessions", () => {
-  test("ranks a title prefix above a mid-word match", () => {
-    const sessions = toQuickSwitcherSessions(sidebarData(), "p-alpha")
-    expect(filterSessions(sessions, "newest")[0]?.chatId).toBe("c3")
+  test("ranks an older title prefix above a newer mid-word match", () => {
+    const [session] = toQuickSwitcherSessions(sidebarData(), "p-alpha")
+    const sessions = [
+      { ...session!, chatId: "mid-word", title: "Rework parser", lastMessageAt: 900 },
+      { ...session!, chatId: "prefix", title: "Work log", lastMessageAt: 100 },
+    ]
+    expect(filterSessions(sessions, "work").map((s) => s.chatId)).toEqual(["prefix", "mid-word"])
   })
 
   test("an empty query keeps every session in recency order", () => {

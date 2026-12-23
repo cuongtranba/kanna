@@ -66,6 +66,8 @@ test("a hook's task handling survives a reload", async () => {
 test("a missing or corrupt file loads as no hooks", async () => {
   const dir = await tempDir()
   expect(await createFileWebhookStore(dir).load()).toEqual([])
+  await writeFile(join(dir, "webhooks.json"), "{oops")
+  expect(await createFileWebhookStore(dir).load()).toEqual([])
 })
 
 test("the file is owner-only after a rewrite over a looser one", async () => {

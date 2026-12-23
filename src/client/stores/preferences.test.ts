@@ -11,7 +11,7 @@ describe("usePreferencesStore", () => {
   })
 
   test("autoResumeOnRateLimit defaults to false", () => {
-    expect(usePreferencesStore.getState().autoResumeOnRateLimit).toBe(false)
+    expect(usePreferencesStore.getInitialState().autoResumeOnRateLimit).toBe(false)
   })
 
   test("setAutoResumeOnRateLimit updates state", () => {

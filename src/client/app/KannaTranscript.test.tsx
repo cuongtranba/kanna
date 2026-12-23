@@ -1,9 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import React from "react"
 import { CollapsedToolGroup } from "#client/components/messages/CollapsedToolGroup.tsx"
-import { SubagentMessage } from "#client/components/messages/SubagentMessage.tsx"
-import type { HydratedPreviewFileToolCall, HydratedTranscriptMessage, SubagentRunSummary } from "#shared/types.ts"
+import type { HydratedPreviewFileToolCall, HydratedTranscriptMessage } from "#shared/types.ts"
 import {
   buildResolvedTranscriptRows,
   computeStableResolvedTranscriptRows,
@@ -12,11 +10,6 @@ import {
 } from "#client/app/KannaTranscript.tsx"
 import { TranscriptActionsProvider, type TranscriptActionsContextValue } from "#client/app/transcriptActionsContext.tsx"
 import { getLatestToolIds, NO_LATEST_TOOL_IDS } from "#client/app/derived.ts"
-import {
-  extractDelegateCalls,
-  matchRunsToDelegateCalls,
-  DELEGATE_SUBAGENT_TOOL_NAME,
-} from "#client/app/subagent-run-placement.ts"
 
 const ROW_WRAPPER_MARKER = "data-transcript-row-id="
 
@@ -744,110 +737,6 @@ Please check the latest error first.`,
   })
 })
 
-function makeUserPrompt(id: string, content = "@agent/alpha"): HydratedTranscriptMessage {
-  return {
-    id,
-    kind: "user_prompt",
-    content,
-    timestamp: new Date().toISOString(),
-  }
-}
-
-function makeAssistantText(id: string, text: string): HydratedTranscriptMessage {
-  return {
-    id,
-    kind: "assistant_text",
-    text,
-    timestamp: new Date().toISOString(),
-  } as unknown as HydratedTranscriptMessage
-}
-
-function makeDelegateTool(toolId: string, subagentId = "sa-1"): HydratedTranscriptMessage {
-  return {
-    id: toolId,
-    kind: "tool",
-    toolKind: "mcp_generic",
-    toolName: "mcp__kanna__delegate_subagent",
-    toolId,
-    input: { server: "kanna", tool: "delegate_subagent", payload: { subagent_id: subagentId, prompt: "go" } },
-    timestamp: new Date().toISOString(),
-  } as unknown as HydratedTranscriptMessage
-}
-
-function makeRun(over: Partial<SubagentRunSummary> & { runId: string; parentUserMessageId: string }): SubagentRunSummary {
-  return {
-    chatId: "c1",
-    subagentId: "sa-1",
-    subagentName: "alpha",
-    label: null,
-    provider: "claude",
-    model: "claude-opus-4-7",
-    status: "completed",
-    parentRunId: null,
-    depth: 0,
-    startedAt: 1,
-    finishedAt: 2,
-    finalText: "done",
-    error: null,
-    usage: null,
-    entryCount: 0,
-    recentEntries: [],
-    pendingTool: null,
-    ...over,
-  }
-}
-
-function renderTranscriptWithRuns(
-  messages: HydratedTranscriptMessage[],
-  subagentRuns: Record<string, SubagentRunSummary>,
-) {
-  const delegateCalls = extractDelegateCalls(messages)
-  const topLevelRuns = Object.values(subagentRuns).filter((r) => r.parentRunId === null)
-  const { matched: runsByDelegateToolId } = matchRunsToDelegateCalls(delegateCalls, topLevelRuns)
-
-  const childrenByParentRunId = new Map<string, SubagentRunSummary[]>()
-  for (const run of Object.values(subagentRuns)) {
-    if (run.parentRunId === null) continue
-    const list = childrenByParentRunId.get(run.parentRunId) ?? []
-    list.push(run)
-    childrenByParentRunId.set(run.parentRunId, list)
-  }
-
-  function renderRunTree(run: SubagentRunSummary, depth: number): React.ReactNode {
-    const children = childrenByParentRunId.get(run.runId) ?? []
-    return (
-      <React.Fragment key={run.runId}>
-        <SubagentMessage run={run} indentDepth={depth} localPath="" suppressPendingTool />
-        {children.map((child) => renderRunTree(child, depth + 1))}
-      </React.Fragment>
-    )
-  }
-
-  const rows = buildResolvedTranscriptRows(messages, {
-    isLoading: false,
-    latestToolIds: NO_LATEST_TOOL_IDS,
-  })
-
-  return renderToStaticMarkup(
-    <TranscriptActionsProvider value={DEFAULT_ACTIONS}>
-      {rows.map((row) => {
-        const delegateToolId = row.kind === "single"
-          && row.message.kind === "tool"
-          && row.message.toolName === DELEGATE_SUBAGENT_TOOL_NAME
-          ? row.message.toolId
-          : null
-        const run = delegateToolId != null ? runsByDelegateToolId.get(delegateToolId) : null
-        return (
-          <div key={row.id} data-transcript-row-id={row.id}>
-            <KannaTranscriptRow row={row} />
-            {run ? renderRunTree(run, 0) : null}
-          </div>
-        )
-      })}
-    </TranscriptActionsProvider>
-  )
-}
-
 function renderWithOutcome(messages: HydratedTranscriptMessage[]) {
   const rows = buildResolvedTranscriptRows(messages, { isLoading: false, latestToolIds: getLatestToolIds(messages) })
   return renderToStaticMarkup(
@@ -930,76 +819,7 @@ describe("the outcome of the latest turn", () => {
   })
 })
 
-describe("KannaTranscript subagent runs", () => {
-  test("renders subagent run row anchored after the delegate tool call, not the user prompt", () => {
-    const html = renderTranscriptWithRuns(
-      [makeUserPrompt("u1"), makeAssistantText("a1", "BEFORE_DELEGATE_MARKER"), makeDelegateTool("d1", "sa-1")],
-      { r1: makeRun({ runId: "r1", parentUserMessageId: "u1", subagentId: "sa-1" }) },
-    )
-    expect(html).toContain("data-testid=\"subagent-message:r1\"")
-    expect(html.indexOf("data-testid=\"subagent-message:r1\"")).toBeGreaterThan(
-      html.indexOf("BEFORE_DELEGATE_MARKER"),
-    )
-  })
-
-  test("renders chained runs indented under parent", () => {
-    const html = renderTranscriptWithRuns(
-      [makeUserPrompt("u1"), makeDelegateTool("d1", "sa-1")],
-      {
-        r1: makeRun({ runId: "r1", parentUserMessageId: "u1", subagentId: "sa-1", finalText: "@agent/beta" }),
-        r2: makeRun({
-          runId: "r2",
-          parentUserMessageId: "u1",
-          parentRunId: "r1",
-          depth: 1,
-          subagentId: "sa-2",
-          subagentName: "beta",
-          finalText: "child",
-        }),
-      },
-    )
-    expect(html).toContain("data-testid=\"subagent-message:r2\"")
-    expect(html).toContain("margin-left:24px")
-  })
-
-  test("renders error card for failed run", () => {
-    const html = renderTranscriptWithRuns(
-      [makeUserPrompt("u1"), makeDelegateTool("d1", "sa-1")],
-      {
-        r1: makeRun({
-          runId: "r1",
-          parentUserMessageId: "u1",
-          subagentId: "sa-1",
-          status: "failed",
-          finalText: null,
-          error: { code: "TIMEOUT", message: "took too long" },
-        }),
-      },
-    )
-    expect(html).toContain("data-testid=\"subagent-error:r1\"")
-  })
-
-  test("anchors each delegate to its own run by subagent_id and sequence", () => {
-    const html = renderTranscriptWithRuns(
-      [
-        makeUserPrompt("u1"),
-        makeDelegateTool("d1", "sa-1"),
-        makeAssistantText("a1", "BETWEEN_DELEGATES_MARKER"),
-        makeDelegateTool("d2", "sa-2"),
-      ],
-      {
-        r1: makeRun({ runId: "r1", parentUserMessageId: "u1", subagentId: "sa-1", startedAt: 1 }),
-        r2: makeRun({ runId: "r2", parentUserMessageId: "u1", subagentId: "sa-2", startedAt: 2 }),
-      },
-    )
-    expect(html.indexOf("data-testid=\"subagent-message:r1\"")).toBeLessThan(
-      html.indexOf("BETWEEN_DELEGATES_MARKER"),
-    )
-    expect(html.indexOf("data-testid=\"subagent-message:r2\"")).toBeGreaterThan(
-      html.indexOf("BETWEEN_DELEGATES_MARKER"),
-    )
-  })
-
+describe("KannaTranscript preview_file cards", () => {
   function createPreviewFileMessage(id: string): HydratedPreviewFileToolCall {
     return {
       id,

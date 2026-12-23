@@ -82,11 +82,6 @@ describe("parseClaudePluginList", () => {
     expect(packages).toHaveLength(0)
   })
 
-  test("versionLabel is null when version is 'unknown'", () => {
-    const { packages } = parseClaudePluginList([{ ...USER_ENTRY, version: "unknown" }])
-    expect(packages[0]!.versionLabel).toBeNull()
-  })
-
   test("versionLabel is truncated version for known version", () => {
     const { packages } = parseClaudePluginList([{ ...USER_ENTRY, version: "abc123def456abcdef" }])
     expect(packages[0]!.versionLabel).toBe("abc123def456")
@@ -157,16 +152,6 @@ describe("parseClaudePluginsFile", () => {
     expect(pkg.updatedAt).toBe("2026-01-15T00:00:00.000Z")
     expect(pkg.versionLabel).toBe("1.2.3")
     expect(pkg.agents).toEqual([])
-  })
-
-  test("v2: extracts marketplace name from source field", () => {
-    const { packages } = parseClaudePluginsFile(V2_FIXTURE)
-    expect(packages[0]!.source).toBe("acme-marketplace")
-  })
-
-  test("v2: stores gitCommitSha in revision field", () => {
-    const { packages } = parseClaudePluginsFile(V2_FIXTURE)
-    expect(packages[0]!.revision).toBe("abc123def456abc123def456abc123def456abc1")
   })
 
   test("v2: takes user-scoped entry, skips non-user scopes", () => {

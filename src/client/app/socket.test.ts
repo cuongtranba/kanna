@@ -324,38 +324,28 @@ describe("KannaSocket", () => {
     socket.dispose()
   })
 
-  test("runs health checks on focus, visibility restore, and online", async () => {
+  test.each([
+    ["the window gains focus", (dom: FakeDomPort) => dom.dispatchWindowEvent("focus")],
+    ["the tab becomes visible again", (dom: FakeDomPort) => {
+      dom.visibilityState = "hidden"
+      dom.dispatchDocumentEvent("visibilitychange")
+      dom.visibilityState = "visible"
+      dom.dispatchDocumentEvent("visibilitychange")
+    }],
+    ["the network comes back online", (dom: FakeDomPort) => dom.dispatchWindowEvent("online")],
+  ])("pings a stale connection when %s", (_trigger, wake) => {
     const ports = makePorts()
     const socket = new KannaSocket("ws://localhost/ws", ports)
     socket.start()
     const ws = FakeWebSocket.instances[0]!
     ws.open()
-
     ;(socket as any).lastOpenAt = Date.now() - 30_000
     ;(socket as any).lastMessageAt = Date.now() - 30_000
-    ports.dom.dispatchWindowEvent("focus")
-    let ping = ws.sent.pop()
-    ws.receive({ v: 1, type: "ack", id: ping?.id })
-    await Promise.resolve()
 
-    ports.dom.visibilityState = "hidden"
-    ports.dom.dispatchDocumentEvent("visibilitychange")
-    ;(socket as any).lastOpenAt = Date.now() - 30_000
-    ;(socket as any).lastMessageAt = Date.now() - 30_000
-    ports.dom.visibilityState = "visible"
-    ports.dom.dispatchDocumentEvent("visibilitychange")
-    ping = ws.sent.pop()
-    ws.receive({ v: 1, type: "ack", id: ping?.id })
-    await Promise.resolve()
+    wake(ports.dom)
 
-    ;(socket as any).lastOpenAt = Date.now() - 30_000
-    ;(socket as any).lastMessageAt = Date.now() - 30_000
-    ports.dom.dispatchWindowEvent("online")
-    ping = ws.sent.pop()
-
-    expect(ping?.command).toEqual({ type: "system.ping" })
-    ws.receive({ v: 1, type: "ack", id: ping?.id })
-    await Promise.resolve()
+    expect(ws.sent.map((envelope) => envelope.command)).toEqual([{ type: "system.ping" }])
+    ws.receive({ v: 1, type: "ack", id: ws.sent[0]?.id })
     socket.dispose()
   })
 

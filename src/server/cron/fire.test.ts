@@ -209,14 +209,17 @@ describe("fireCronJob — inline", () => {
     expect(enqueued).toHaveLength(2)
   })
 
-  test("paused or unknown jobs and missing chats are no-ops", async () => {
-    const { deps, events } = makeDeps()
+  test("a paused job, an unknown job and a missing chat are reported unavailable and start nothing", async () => {
+    const { deps, events, enqueued } = makeDeps()
     await armJob(deps, "/cron check ci inline every 5m")
+    await runCronCommand(deps, CHAT, { ok: true, command: { sub: "pause", jobId: "cron-abc" } })
     const before = events.length
 
-    await fireCronJob(deps, CHAT, "ghost")
-    await fireCronJob(deps, "missing-chat", "cron-abc")
+    expect(await fireCronJob(deps, CHAT, "cron-abc")).toBe("unavailable")
+    expect(await fireCronJob(deps, CHAT, "ghost")).toBe("unavailable")
+    expect(await fireCronJob(deps, "missing-chat", "cron-abc")).toBe("unavailable")
     expect(events).toHaveLength(before)
+    expect(enqueued).toEqual([])
   })
 })
 
@@ -250,14 +253,6 @@ describe("fireCronJob — armed model", () => {
     expect(retried).toBe("fired")
     expect(enqueued[0]!.content).toContain("token renewed")
     expect(enqueued[1]!.content).not.toContain("token renewed")
-  })
-
-  test("a job that is gone or paused is reported as unavailable instead of fired", async () => {
-    const { deps } = makeDeps()
-    await armJob(deps, "/cron check ci inline every 5m")
-
-    expect(await fireCronJob(deps, CHAT, "ghost")).toBe("unavailable")
-    expect(await fireCronJob(deps, "missing-chat", "cron-abc")).toBe("unavailable")
   })
 
   test("a Codex run has no Kanna tools, so it is told to state the problem in its reply instead", async () => {
@@ -386,25 +381,16 @@ describe("fireCronJob — spawn", () => {
 })
 
 describe("fireCronJob — spawn card link (onChatSpawned)", () => {
-  test("links spawned chat to every card that links the origin chat", async () => {
+  test("a spawned run reports the origin and spawned chat ids to onChatSpawned", async () => {
     const { deps, enqueued } = makeDeps()
-    const cardLinks = new Map([
-      ["card-1", CHAT],
-      ["card-2", CHAT],
-    ])
-    const linked: Array<{ cardId: string; spawnedChatId: string }> = []
+    const reported: Array<[string, string]> = []
     deps.onChatSpawned = (originChatId, spawnedChatId) => {
-      for (const [cardId, origin] of cardLinks) {
-        if (origin === originChatId) linked.push({ cardId, spawnedChatId })
-      }
+      reported.push([originChatId, spawnedChatId])
     }
     await armJob(deps, "/cron nightly report spawn @daily")
     await fireCronJob(deps, CHAT, "cron-abc")
 
-    expect(linked).toEqual([
-      { cardId: "card-1", spawnedChatId: "spawned-1" },
-      { cardId: "card-2", spawnedChatId: "spawned-1" },
-    ])
+    expect(reported).toEqual([[CHAT, "spawned-1"]])
     expect(enqueued).toHaveLength(1)
   })
 

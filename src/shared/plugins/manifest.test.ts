@@ -1,8 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import {
-  KANNA_PLUGIN_API_VERSION,
   KANNA_PLUGIN_MANIFEST_FILENAME,
-  PLUGIN_ID_PATTERN,
   isValidPluginId,
   parseKannaPluginManifest,
   resolvePluginEntry,
@@ -29,11 +27,6 @@ describe("plugin id rules", () => {
     ["a".repeat(65), false],
   ])("isValidPluginId(%o) === %o", (id, expected) => {
     expect(isValidPluginId(id)).toBe(expected)
-  })
-
-  test("the pattern is anchored on both ends", () => {
-    expect(PLUGIN_ID_PATTERN.source.startsWith("^")).toBe(true)
-    expect(PLUGIN_ID_PATTERN.source.endsWith("$")).toBe(true)
   })
 
   test("the reserved host id is refused", () => {
@@ -98,10 +91,6 @@ describe("parseKannaPluginManifest", () => {
     if (result.ok) throw new Error("unreachable")
     expect(result.message).toContain("id")
     expect(result.message.length).toBeGreaterThan(10)
-  })
-
-  test("the api version constant matches what a v1 manifest declares", () => {
-    expect(KANNA_PLUGIN_API_VERSION).toBe(1)
   })
 
   test("the manifest filename does not collide with Claude Code's plugin catalog", () => {

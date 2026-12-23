@@ -1,35 +1,9 @@
-import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
+import { describe, expect, test } from "vite-plus/test"
 import { compareVersions, classifyInstallVersionFailure, parseArgs, resolveInstallCommand, runCli } from "#server/cli-runtime.ts"
-import { CLI_SUPPRESS_OPEN_ONCE_ENV_VAR } from "#server/restart.ts"
+import { CLI_DISABLE_SELF_UPDATE_ENV_VAR, CLI_SUPPRESS_OPEN_ONCE_ENV_VAR } from "#server/restart.ts"
 import { freeLoopbackPort, harnessLifecycle } from "#server/test-helpers/chatgpt-harness.ts"
 
 const chatgptHarnesses = harnessLifecycle()
-
-const originalRuntimeProfile = process.env.KANNA_RUNTIME_PROFILE
-const originalSuppressOpen = process.env[CLI_SUPPRESS_OPEN_ONCE_ENV_VAR]
-const originalDisableSelfUpdate = process.env.KANNA_DISABLE_SELF_UPDATE
-
-beforeEach(() => {
-  delete process.env.KANNA_DISABLE_SELF_UPDATE
-})
-
-afterEach(() => {
-  if (originalRuntimeProfile === undefined) {
-    delete process.env.KANNA_RUNTIME_PROFILE
-  } else {
-    process.env.KANNA_RUNTIME_PROFILE = originalRuntimeProfile
-  }
-  if (originalSuppressOpen === undefined) {
-    delete process.env[CLI_SUPPRESS_OPEN_ONCE_ENV_VAR]
-  } else {
-    process.env[CLI_SUPPRESS_OPEN_ONCE_ENV_VAR] = originalSuppressOpen
-  }
-  if (originalDisableSelfUpdate === undefined) {
-    delete process.env.KANNA_DISABLE_SELF_UPDATE
-  } else {
-    process.env.KANNA_DISABLE_SELF_UPDATE = originalDisableSelfUpdate
-  }
-})
 
 function createDeps(overrides: Partial<Parameters<typeof runCli>[1]> = {}) {
   const calls = {
@@ -60,6 +34,7 @@ function createDeps(overrides: Partial<Parameters<typeof runCli>[1]> = {}) {
   const deps: Parameters<typeof runCli>[1] = {
     version: "0.3.0",
     bunVersion: "1.3.10",
+    env: {},
     startServer: async (options) => {
       calls.startServer.push(options)
       return {
@@ -410,8 +385,6 @@ describe("runCli", () => {
 
   test("starts normally when no newer version exists", async () => {
     const { calls, deps } = createDeps()
-    process.env.KANNA_RUNTIME_PROFILE = "prod"
-    delete process.env.KANNA_DISABLE_SELF_UPDATE
 
     const result = await runCli(["--port", "4000", "--no-open"], deps)
 
@@ -438,8 +411,7 @@ describe("runCli", () => {
   })
 
   test("logs the dev data dir when the dev runtime profile is active", async () => {
-    process.env.KANNA_RUNTIME_PROFILE = "dev"
-    const { calls, deps } = createDeps()
+    const { calls, deps } = createDeps({ env: { KANNA_RUNTIME_PROFILE: "dev" } })
 
     await runCli(["--port", "4000", "--no-open"], deps)
 
@@ -459,7 +431,6 @@ describe("runCli", () => {
   })
 
   test("opens the root route in the browser", async () => {
-    delete process.env[CLI_SUPPRESS_OPEN_ONCE_ENV_VAR]
     const { calls, deps } = createDeps()
 
     await runCli(["--port", "4000"], deps)
@@ -468,7 +439,6 @@ describe("runCli", () => {
   })
 
   test("opens browser at hostname when --host <host> is given", async () => {
-    delete process.env[CLI_SUPPRESS_OPEN_ONCE_ENV_VAR]
     const { calls, deps } = createDeps()
 
     await runCli(["--host", "dev-box", "--port", "4000"], deps)
@@ -477,8 +447,7 @@ describe("runCli", () => {
   })
 
   test("suppresses browser open for a ui-triggered restarted child", async () => {
-    process.env[CLI_SUPPRESS_OPEN_ONCE_ENV_VAR] = "1"
-    const { calls, deps } = createDeps()
+    const { calls, deps } = createDeps({ env: { [CLI_SUPPRESS_OPEN_ONCE_ENV_VAR]: "1" } })
 
     await runCli(["--port", "4000"], deps)
 
@@ -486,7 +455,6 @@ describe("runCli", () => {
   })
 
   test("starts a share tunnel and prints qr/public/local urls", async () => {
-    delete process.env[CLI_SUPPRESS_OPEN_ONCE_ENV_VAR]
     const { calls, deps } = createDeps()
 
     const result = await runCli(["--share", "--port", "4000"], deps)
@@ -603,7 +571,6 @@ describe("runCli", () => {
   })
 
   test("returns restarting when a newer version is available", async () => {
-    delete process.env.KANNA_DISABLE_SELF_UPDATE
     const { calls, deps } = createDeps({
       fetchLatestVersion: async (packageName) => {
         calls.fetchLatestVersion.push(packageName)
@@ -618,8 +585,23 @@ describe("runCli", () => {
     expect(calls.startServer).toEqual([])
   })
 
+  test("a child told not to update itself starts the current version without looking for a newer one", async () => {
+    const { calls, deps } = createDeps({
+      env: { [CLI_DISABLE_SELF_UPDATE_ENV_VAR]: "1" },
+      fetchLatestVersion: async (packageName) => {
+        calls.fetchLatestVersion.push(packageName)
+        return "0.4.0"
+      },
+    })
+
+    const result = await runCli(["--port", "4000", "--no-open"], deps)
+
+    expect(result.kind).toBe("started")
+    expect(calls.fetchLatestVersion).toEqual([])
+    expect(calls.installVersion).toEqual([])
+  })
+
   test("falls back to current version when install fails", async () => {
-    delete process.env.KANNA_DISABLE_SELF_UPDATE
     const { calls, deps } = createDeps({
       fetchLatestVersion: async (packageName) => {
         calls.fetchLatestVersion.push(packageName)
@@ -644,7 +626,6 @@ describe("runCli", () => {
   })
 
   test("falls back to current version when the registry check fails", async () => {
-    delete process.env.KANNA_DISABLE_SELF_UPDATE
     const { calls, deps } = createDeps({
       fetchLatestVersion: async (packageName) => {
         calls.fetchLatestVersion.push(packageName)

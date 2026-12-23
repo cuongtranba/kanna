@@ -28,14 +28,6 @@ const SPAWN_SUMMARY: CronArmSummary = {
   cwd: null,
 }
 
-test("cronModeConsequence inline — the canonical sentence used in preview prose", () => {
-  expect(cronModeConsequence("inline")).toBe("runs in this chat, context cleared each cycle")
-})
-
-test("cronModeConsequence spawn — the canonical sentence used in preview prose", () => {
-  expect(cronModeConsequence("spawn")).toBe("a new chat per run")
-})
-
 test("formatCronArmSummary inline — byte-identical to old preview.ts prose", () => {
   const fires = INLINE_SUMMARY.upcomingFires
   const expected = [

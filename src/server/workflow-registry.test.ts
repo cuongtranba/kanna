@@ -104,10 +104,16 @@ describe("WorkflowRegistry", () => {
     const files = new Map<string, WorkflowRawFile[]>([["/d", [
       { runId: "wf_a", raw: { runId: "wf_a", status: "running" } },
     ]]])
-    const io = fakeIo(files)
-    const reg = createWorkflowRegistry({ read: io.read, watch: io.watch })
+    const openWatchers = new Set<string>()
+    const watchAs = (name: string) => () => {
+      openWatchers.add(name)
+      return () => { openWatchers.delete(name) }
+    }
+    const reg = createWorkflowRegistry({ read: fakeIo(files).read, watch: watchAs("sidecar"), watchRunDirs: watchAs("live") })
     reg.register("chat1", "/d")
+    expect([...openWatchers]).toEqual(["sidecar", "live"])
     reg.unregister("chat1")
+    expect([...openWatchers]).toEqual([])
     expect(reg.snapshot("chat1")).toEqual([])
   })
 
@@ -237,12 +243,12 @@ describe("WorkflowRegistry", () => {
         listRunDirs: () => launched ? [{ runId: "wf_live", newestMtimeMs: Date.now() }] : [],
         watchRunDirs: (_dir, cb) => { liveCb = cb; return () => { liveCb = null } },
       })
-      reg.subscribe((c) => seen.push(c))
       reg.register("chat1", "/d")
+      reg.subscribe((c) => seen.push(c))
       expect(reg.snapshot("chat1").map((r) => r.runId)).toEqual([])
       launched = true
       liveCb!()
-      expect(seen).toContain("chat1")
+      expect(seen).toEqual(["chat1"])
       expect(reg.snapshot("chat1").map((r) => r.runId)).toEqual(["wf_live"])
     })
   })
