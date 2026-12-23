@@ -26,7 +26,7 @@ const CARDS = [
 ]
 
 describe("filterCards", () => {
-  test("returns all cards when filter is empty", () => {
+  test("returns the same array when the filter is empty", () => {
     expect(filterCards(CARDS, { text: "", labels: [] })).toBe(CARDS)
   })
 
@@ -64,11 +64,5 @@ describe("filterCards", () => {
     const noLabelCard = card("5", "No labels here")
     const result = filterCards([...CARDS, noLabelCard], { text: "", labels: ["bug"] })
     expect(result.map((c) => c.id)).toEqual(["1"])
-  })
-
-  test("returns a stable reference when nothing is filtered", () => {
-    const cards = [card("1", "hello")]
-    const result = filterCards(cards, { text: "", labels: [] })
-    expect(result).toBe(cards)
   })
 })

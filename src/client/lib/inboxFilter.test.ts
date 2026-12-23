@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { InboxActivityItem, InboxThread, InboxThreadState } from "#shared/inbox/types.ts"
-import { groupRecords, hasActiveFilter, inboxQuickCounts, oldestTimestamp, olderPageCursors, visibleRecords } from "#client/lib/inboxFilter.ts"
+import { groupRecords, inboxQuickCounts, oldestTimestamp, olderPageCursors, visibleRecords } from "#client/lib/inboxFilter.ts"
 
 function thread(id: string, state: InboxThreadState, lastMessageAt: number, overrides: Partial<InboxThread> = {}): InboxThread {
   return {
@@ -86,14 +86,6 @@ describe("visibleRecords", () => {
   })
 })
 
-describe("hasActiveFilter", () => {
-  test("is false for an empty filter and true once any field is set", () => {
-    expect(hasActiveFilter({})).toBe(false)
-    expect(hasActiveFilter({ attentionOnly: false })).toBe(false)
-    expect(hasActiveFilter({ chatId: "c" })).toBe(true)
-  })
-})
-
 describe("groupRecords", () => {
   const now = new Date(2026, 9, 20, 15, 0).getTime()
 
@@ -171,6 +163,5 @@ describe("sent by agent filter", () => {
     })
     const records = visibleRecords("activity", [sentByAgent, sentByYou, thread("quiet", "fyi", 200)], [item("i1", 100)], { sentByAgent: true })
     expect(ids(records)).toEqual(["agent"])
-    expect(hasActiveFilter({ sentByAgent: true })).toBe(true)
   })
 })

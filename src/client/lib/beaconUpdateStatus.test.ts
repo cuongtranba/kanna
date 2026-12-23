@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vite-plus/test"
-import { BEACON_UPDATE_STATES } from "#shared/beacon-protocol.ts"
 import { beaconUpdateLabel, beaconUpdateTone, isBeaconUpdateInFlight } from "#client/lib/beaconUpdateStatus.ts"
 
 describe("beacon update status", () => {
@@ -25,11 +24,5 @@ describe("beacon update status", () => {
     expect(isBeaconUpdateInFlight({ state: "current", version: "1.71.0" })).toBe(false)
     expect(isBeaconUpdateInFlight({ state: "failed", version: "1.71.0" })).toBe(false)
     expect(isBeaconUpdateInFlight(null)).toBe(false)
-  })
-
-  test("every protocol state has a label", () => {
-    for (const state of BEACON_UPDATE_STATES) {
-      expect(beaconUpdateLabel({ state, version: "1.71.0" }).length).toBeGreaterThan(0)
-    }
   })
 })

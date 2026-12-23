@@ -1,6 +1,6 @@
 ---
 id: adr-20260804-port-paseo-layout-ia
-c3-seal: 60d1ceafcfbbad4988cf8f1da85d124d8008fe382d973279b2c67b0cf6f15af1
+c3-seal: f4bad354aba876c73f2ec0a776b15db31e181da4e6aa062d7e1374586f7ed5ea
 title: port-paseo-layout-ia
 type: adr
 goal: |-
@@ -115,8 +115,8 @@ unchanged, so a gap stored on a row would go stale whenever only its *neighbour*
 
 | Risk | Mitigation | Verification |
 | --- | --- | --- |
-| A stale gap survives when only a neighbour row changes | Gap held in a lookup beside the rows, never on the reused row objects | transcriptSpacing.test.ts builds real rows via buildResolvedTranscriptRows and asserts every row receives a class |
-| A new transcript kind silently falls back to default spacing | Tone map is a Record over the full HydratedTranscriptMessage["kind"] union, so an unclassified kind is a typecheck error | bun run typecheck; plus a runtime completeness test over every kind |
+| A stale gap survives when only a neighbour row changes | Gap held in a lookup beside the rows, never on the reused row objects | transcriptSpacing.test.ts builds real rows via buildResolvedTranscriptRows and asserts the exact gap of each row |
+| A new transcript kind silently falls back to default spacing | Tone map is a Record over the full HydratedTranscriptMessage["kind"] union, so an unclassified kind is a typecheck error | bun run typecheck |
 | Unmeasured (0) width classifies as mobile and flips rendered markup in every static-markup test | Both predicates and the clamp treat 0 as unmeasured and fall through | viewport.test.ts asserts isMobileViewport(0) === false; clamp test asserts SSR passthrough |
 | History load (onStartReached) jumps because the first pre-existing row's gap-above changes | One row's height changes at the top boundary only; accepted and called out for manual smoke | Manual long-chat scrollback before merge |
 
@@ -125,10 +125,10 @@ unchanged, so a gap stored on a row would go stale whenever only its *neighbour*
 | Check | Result |
 | --- | --- |
 | bun run verify:client-arch (ast-grep + lint + typecheck + test) | Passes; 4437 baseline → 4480 tests, 0 fail |
-| bun test --conditions production src/client/lib/viewport.test.ts | 9 pass |
+| bun test --conditions production src/client/lib/viewport.test.ts | passes |
 | bun test --conditions production src/client/stores/viewportStore.test.ts | 5 pass |
 | bun test --conditions production src/client/stores/kannaSidebarStore.test.ts | 27 pass, including the monotonic-in-viewport-width sweep |
-| bun test --conditions production src/client/app/transcriptSpacing.test.ts | 18 pass, including the every-kind completeness test |
+| bun test --conditions production src/client/app/transcriptSpacing.test.ts | passes, including exact gaps and the load-bearing kinds; the Record type covers every kind |
 | C3X_MODE=agent c3x check | Clean after apply |
 | Manual: narrow window to ~900px | Sidebar yields; chat column holds at or above 400px |
 | Manual: long tool run + streaming scrollback | Tool activity reads as one block; no re-measure jitter at the bottom anchor |

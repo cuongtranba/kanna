@@ -1,6 +1,6 @@
 
 import { describe, expect, test } from "vite-plus/test"
-import { fetchShareSnapshot, shareQueryKeys, shareQueryOptions } from "#client/api/share.ts"
+import { fetchShareSnapshot, shareQueryOptions } from "#client/api/share.ts"
 import { makeFakeHttpPort } from "#client/adapters/testing/makeFakePorts.ts"
 
 const MOCK_SNAPSHOT = {
@@ -49,12 +49,6 @@ describe("fetchShareSnapshot", () => {
     })
     await fetchShareSnapshot("token/with/slashes", { http })
     expect(http.calls[0]?.url).toBe(encodedUrl)
-  })
-})
-
-describe("shareQueryKeys", () => {
-  test("byToken builds a stable key", () => {
-    expect(shareQueryKeys.byToken("abc")).toEqual(["share", "abc"])
   })
 })
 

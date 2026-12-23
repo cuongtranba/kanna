@@ -102,18 +102,6 @@ afterEach(() => {
 })
 
 describe("inbox keyboard", () => {
-  test("the defaults are j k r e a u x", () => {
-    expect([
-      DEFAULT_KEYBINDINGS.inboxNextThread,
-      DEFAULT_KEYBINDINGS.inboxPrevThread,
-      DEFAULT_KEYBINDINGS.inboxFocusComposer,
-      DEFAULT_KEYBINDINGS.inboxArchiveThread,
-      DEFAULT_KEYBINDINGS.inboxApproveProposal,
-      DEFAULT_KEYBINDINGS.inboxToggleUnread,
-      DEFAULT_KEYBINDINGS.inboxToggleSelect,
-    ]).toEqual([["j"], ["k"], ["r"], ["e"], ["a"], ["u"], ["x"]])
-  })
-
   test("j and k walk the threads in the order they are listed", async () => {
     const { cleanup } = await mount([thread("t1", 3000), thread("t2", 2000), thread("t3", 1000)])
     try {

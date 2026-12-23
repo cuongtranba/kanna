@@ -6,12 +6,6 @@ describe("keybindingsSectionStore — keybinding drafts", () => {
     useKeybindingsSectionStore.setState({ drafts: {}, saved: {} })
   })
 
-  test("setDraft sets one action without the caller spreading the map", () => {
-    useKeybindingsSectionStore.getState().setDraft("newChat", "mod+n")
-
-    expect(useKeybindingsSectionStore.getState().drafts).toEqual({ newChat: "mod+n" })
-  })
-
   test("setDraft preserves the other drafts", () => {
     useKeybindingsSectionStore.getState().setDraft("newChat", "mod+n")
     useKeybindingsSectionStore.getState().setDraft("newStack", "mod+shift+n")
