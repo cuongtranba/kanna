@@ -95,6 +95,7 @@ describe("TunnelManager", () => {
     const id = await mgr.start({ chatId: "c1", port: 5173, sourcePid: 100 })
     await mgr.stop(id, "user")
 
+    expect(child.isKilled()).toBe(true)
     const stopped = events.find((e) => e.kind === "tunnel_stopped")
     expect(stopped).toBeDefined()
     if (stopped && stopped.kind === "tunnel_stopped") {
