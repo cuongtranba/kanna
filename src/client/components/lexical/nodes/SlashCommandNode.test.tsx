@@ -18,8 +18,8 @@ function buildEditor() {
   })
 }
 
-describe("SlashCommandNode — no argument", () => {
-  it("getTextContent returns /<name> without trailing space", () => {
+describe("SlashCommandNode", () => {
+  it("getTextContent returns /<name> with no space of its own", () => {
     const editor = buildEditor()
     let textContent = ""
 
@@ -30,7 +30,6 @@ describe("SlashCommandNode — no argument", () => {
         const para = $createParagraphNode()
         const node = $createSlashCommandNode({
           commandName: "clear",
-          hasArgument: false,
         })
         para.append(node)
         root.append(para)
@@ -53,7 +52,6 @@ describe("SlashCommandNode — no argument", () => {
         const para = $createParagraphNode()
         const node = $createSlashCommandNode({
           commandName: "help",
-          hasArgument: false,
         })
         para.append(node)
         root.append(para)
@@ -65,7 +63,7 @@ describe("SlashCommandNode — no argument", () => {
     expect(isCmd).toBe(true)
   })
 
-  it("exportJSON / importJSON round-trip for no-argument command", () => {
+  it("exportJSON / importJSON round-trip", () => {
     const editor = buildEditor()
     let serialized: SerializedSlashCommandNode | null = null
     let roundTripped: SerializedSlashCommandNode | null = null
@@ -77,7 +75,6 @@ describe("SlashCommandNode — no argument", () => {
         const para = $createParagraphNode()
         const node = $createSlashCommandNode({
           commandName: "exit",
-          hasArgument: false,
         })
         para.append(node)
         root.append(para)
@@ -91,65 +88,9 @@ describe("SlashCommandNode — no argument", () => {
     expect(serialized).not.toBeNull()
     expect(serialized!.type).toBe("kanna-slash-command")
     expect(serialized!.commandName).toBe("exit")
-    expect(serialized!.hasArgument).toBe(false)
     expect(serialized!.version).toBe(1)
 
     expect(roundTripped!.commandName).toBe(serialized!.commandName)
-    expect(roundTripped!.hasArgument).toBe(serialized!.hasArgument)
-  })
-})
-
-describe("SlashCommandNode — with argument", () => {
-  it("getTextContent returns /<name> with trailing space", () => {
-    const editor = buildEditor()
-    let textContent = ""
-
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        const node = $createSlashCommandNode({
-          commandName: "model",
-          hasArgument: true,
-        })
-        para.append(node)
-        root.append(para)
-        textContent = node.getTextContent()
-      },
-      { discrete: true },
-    )
-
-    expect(textContent).toBe("/model ")
-  })
-
-  it("exportJSON / importJSON round-trip for argument command", () => {
-    const editor = buildEditor()
-    let serialized: SerializedSlashCommandNode | null = null
-    let roundTripped: SerializedSlashCommandNode | null = null
-
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        const node = $createSlashCommandNode({
-          commandName: "model",
-          hasArgument: true,
-        })
-        para.append(node)
-        root.append(para)
-        serialized = node.exportJSON() as SerializedSlashCommandNode
-        const restored = SlashCommandNode.importJSON(serialized)
-        roundTripped = restored.exportJSON() as SerializedSlashCommandNode
-      },
-      { discrete: true },
-    )
-
-    expect(serialized!.commandName).toBe("model")
-    expect(serialized!.hasArgument).toBe(true)
-    expect(roundTripped!.commandName).toBe(serialized!.commandName)
-    expect(roundTripped!.hasArgument).toBe(serialized!.hasArgument)
   })
 
   it("getType returns kanna-slash-command", () => {

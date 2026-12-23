@@ -32,7 +32,10 @@ the main model then synthesizes it into its own response.
   `AgentCoordinator.getSubagentOrchestrator()` for tests.
 - **Time limits shown to the run.** `runTimeoutMs` is a stall watchdog, not a
   total deadline: `PausableTimeout` resets on every chunk or entry and pauses
-  while a tool waits for the user's answer. The orchestrator passes it to
+  while a tool waits for the user's answer. Claude Code opens parallel
+  `AskUserQuestion` calls together, so `buildSubagentProviderRunForChat` puts a run's
+  questions to the user one at a time: `run.pendingTool` and the pause each hold
+  one. The orchestrator passes the limit to
   `ProviderRunStart.start` as `stallLimitMs` and `composeInitialPrompt` states it
   (`subagentTimeLimitNotice`, `src/shared/run-time.ts`) for every provider. Every
   finished run carries `durationMs` (`BackgroundRunOutcome`), surfaced as "ran 4m

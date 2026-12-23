@@ -82,7 +82,7 @@ describe("SubmitPlugin — submit payload shape (via serializeEditorToWire)", ()
         root.clear()
         const para = $createParagraphNode()
         para.append(
-          $createSlashCommandNode({ commandName: "clear", hasArgument: false }),
+          $createSlashCommandNode({ commandName: "clear" }),
         )
         root.append(para)
       },

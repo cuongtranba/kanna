@@ -4,7 +4,7 @@ import os from "node:os"
 import path from "node:path"
 import { metrics, trace } from "@opentelemetry/api"
 import { NodeTracerProvider, BatchSpanProcessor } from "@opentelemetry/sdk-trace-node"
-import { AggregationType, MeterProvider, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics"
+import { AggregationType, MeterProvider, PeriodicExportingMetricReader, type ViewOptions } from "@opentelemetry/sdk-metrics"
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http"
 import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http"
 import { resourceFromAttributes } from "@opentelemetry/resources"
@@ -21,6 +21,7 @@ import {
   EVENT_LOOP_DELAY_P50_MS,
   EVENT_LOOP_DELAY_P99_MS,
   HOST_MEMORY_TOTAL_BYTES,
+  PACKAGE_APPLY_DURATION_MS,
   PROCESS_MEMORY_CEILING_BYTES,
   PROCESS_RSS_BYTES,
   PROCESS_RSS_RATIO,
@@ -43,10 +44,22 @@ const HISTOGRAM_BUCKETS: readonly {
   instrumentNames: readonly string[]
   boundaries: readonly number[]
 }[] = [
-  { instrumentNames: [TURN_DURATION_MS, SUBAGENT_RUN_DURATION_MS], boundaries: DURATION_BUCKETS_MS },
+  { instrumentNames: [TURN_DURATION_MS, SUBAGENT_RUN_DURATION_MS, PACKAGE_APPLY_DURATION_MS], boundaries: DURATION_BUCKETS_MS },
   { instrumentNames: [TOOL_CALL_DURATION_MS], boundaries: TOOL_CALL_DURATION_BUCKETS_MS },
   { instrumentNames: [COMPACTION_PRE_TOKENS, COMPACTION_POST_TOKENS], boundaries: COMPACTION_TOKEN_BUCKETS },
 ]
+
+export function histogramViews(): ViewOptions[] {
+  return HISTOGRAM_BUCKETS.flatMap(({ instrumentNames, boundaries }) =>
+    instrumentNames.map((instrumentName) => ({
+      instrumentName,
+      aggregation: {
+        type: AggregationType.EXPLICIT_BUCKET_HISTOGRAM,
+        options: { boundaries: [...boundaries] },
+      },
+    })),
+  )
+}
 
 export interface ObservabilityHandle {
   shutdown(): Promise<void>
@@ -91,15 +104,7 @@ function startOtel(config: ResolvedOtelConfig, vitals: ProcessVitalsSampler): ()
   tracerProvider.register()
   const meterProvider = new MeterProvider({
     resource,
-    views: HISTOGRAM_BUCKETS.flatMap(({ instrumentNames, boundaries }) =>
-      instrumentNames.map((instrumentName) => ({
-        instrumentName,
-        aggregation: {
-          type: AggregationType.EXPLICIT_BUCKET_HISTOGRAM as const,
-          options: { boundaries: [...boundaries] },
-        },
-      })),
-    ),
+    views: histogramViews(),
     readers: [
       new PeriodicExportingMetricReader({
         exporter: new OTLPMetricExporter(config.metricUrl ? { url: config.metricUrl } : {}),
