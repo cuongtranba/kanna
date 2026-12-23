@@ -96,7 +96,7 @@ describe("buildKannaSystemPromptAppend", () => {
     const out = buildKannaSystemPromptAppend(many)
     expect(out).toContain("5 more subagents omitted")
     expect(out).toContain("sub24")
-    expect(out).not.toContain("sub4]:")
+    expect(out).not.toContain("- sub4 [id=sa-4]")
   })
 
   test("includes delegation guidance mentioning the MCP tool name", () => {

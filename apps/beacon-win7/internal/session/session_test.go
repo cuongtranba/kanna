@@ -431,8 +431,12 @@ func TestAScopeChangeAndAnUnpairAreSentOnlyToAServerThatSpeaksScopeSync(t *testi
 	if !modern.session.RequestScopeChange(protocol.ScopeChange{Exec: &exec}) || !modern.session.RequestUnpair() {
 		t.Fatal("a scope-sync server must accept both requests")
 	}
-	if frames := modern.transport.frames(); len(frames) != 2 || frames[1] != (protocol.Unpair{}) {
+	frames := modern.transport.frames()
+	if len(frames) != 2 || frames[1] != (protocol.Unpair{}) {
 		t.Fatalf("sent %#v", frames)
+	}
+	if change, ok := frames[0].(protocol.SetScope); !ok || change.Change.Exec == nil || !*change.Change.Exec {
+		t.Fatalf("the scope change sent was %#v", frames[0])
 	}
 	legacy := start(t)
 	legacy.ready(readyScope(legacy.root), nil)

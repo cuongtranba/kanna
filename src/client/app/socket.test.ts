@@ -258,7 +258,8 @@ function makePorts() {
   const dom = new FakeDomPort()
   const timer = new FakeTimers()
   const webSocket = makeFakeWebSocketPort()
-  return { dom, timer, webSocket }
+  const clock = { now: 1_000_000 }
+  return { dom, timer, webSocket, clock, now: () => clock.now }
 }
 
 
@@ -290,8 +291,7 @@ describe("KannaSocket", () => {
     socket.start()
     const ws = FakeWebSocket.instances[0]!
     ws.open()
-    ;(socket as any).lastOpenAt = Date.now() - 30_000
-    ;(socket as any).lastMessageAt = Date.now() - 30_000
+    ports.clock.now += 30_000
 
     const healthCheck = socket.ensureHealthyConnection()
     const ping = ws.sent[0]
@@ -312,11 +312,11 @@ describe("KannaSocket", () => {
     socket.start()
     const firstWs = FakeWebSocket.instances[0]!
     firstWs.open()
-    ;(socket as any).lastOpenAt = Date.now() - 30_000
-    ;(socket as any).lastMessageAt = Date.now() - 30_000
+    ports.clock.now += 30_000
 
     const healthCheck = socket.ensureHealthyConnection()
-    ports.timer.runTimeout((socket as any).pingTimeoutTimer)
+    const [pingTimeout] = ports.timer.timeouts.keys()
+    ports.timer.runTimeout(pingTimeout!)
 
     await expect(healthCheck).rejects.toThrow("Disconnected")
     expect(FakeWebSocket.instances).toHaveLength(2)
@@ -339,8 +339,7 @@ describe("KannaSocket", () => {
     socket.start()
     const ws = FakeWebSocket.instances[0]!
     ws.open()
-    ;(socket as any).lastOpenAt = Date.now() - 30_000
-    ;(socket as any).lastMessageAt = Date.now() - 30_000
+    ports.clock.now += 30_000
 
     wake(ports.dom)
 
@@ -378,7 +377,6 @@ describe("KannaSocket", () => {
 
     expect(ws.sent).toHaveLength(1)
     expect(ws.sent[0]?.command).toEqual({ type: "push.setFocusedChat", chatId: "chat-1" })
-    ws.receive({ v: 1, type: "ack", id: ws.sent[0]?.id })
     socket.dispose()
   })
 
@@ -419,10 +417,10 @@ describe("KannaSocket", () => {
     socket.start()
     const ws = FakeWebSocket.instances[0]!
     ws.open()
-    ;(socket as any).lastOpenAt = Date.now() - 30_000
-    ;(socket as any).lastMessageAt = Date.now() - 30_000
+    ports.clock.now += 30_000
 
-    ports.timer.runInterval((socket as any).heartbeatTimer)
+    const [heartbeat] = ports.timer.intervals.keys()
+    ports.timer.runInterval(heartbeat!)
 
     expect(ws.sent[0]?.command).toEqual({ type: "system.ping" })
     ws.receive({ v: 1, type: "ack", id: ws.sent[0]?.id })

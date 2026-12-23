@@ -27,9 +27,6 @@ const KEYBINDINGS: KeybindingsSnapshot = {
   filePathDisplay: "~/.kanna/keybindings.json",
 }
 
-const nowMs = 1_000_000
-const hourMs = 60 * 60 * 1_000
-
 const PROJECT_GROUPS: SidebarProjectGroup[] = [
   {
     groupKey: "project-a",
@@ -44,7 +41,6 @@ const PROJECT_GROUPS: SidebarProjectGroup[] = [
         unread: false,
         localPath: "/tmp/project-a",
         provider: "codex",
-        lastMessageAt: nowMs - hourMs,
         activity: EMPTY_CHAT_ACTIVITY,
       },
       {
@@ -56,7 +52,6 @@ const PROJECT_GROUPS: SidebarProjectGroup[] = [
         unread: false,
         localPath: "/tmp/project-a",
         provider: "codex",
-        lastMessageAt: nowMs - 2 * hourMs,
         activity: EMPTY_CHAT_ACTIVITY,
       },
       {
@@ -68,7 +63,6 @@ const PROJECT_GROUPS: SidebarProjectGroup[] = [
         unread: false,
         localPath: "/tmp/project-a",
         provider: "codex",
-        lastMessageAt: nowMs - 26 * hourMs,
         activity: EMPTY_CHAT_ACTIVITY,
       },
     ],
@@ -89,7 +83,6 @@ const PROJECT_GROUPS: SidebarProjectGroup[] = [
         unread: false,
         localPath: "/tmp/project-b",
         provider: "claude",
-        lastMessageAt: nowMs - 27 * hourMs,
         activity: EMPTY_CHAT_ACTIVITY,
       },
       {
@@ -101,7 +94,6 @@ const PROJECT_GROUPS: SidebarProjectGroup[] = [
         unread: false,
         localPath: "/tmp/project-b",
         provider: "claude",
-        lastMessageAt: nowMs - 28 * hourMs,
         activity: EMPTY_CHAT_ACTIVITY,
       },
     ],
@@ -117,7 +109,7 @@ PROJECT_GROUPS[1]!.previewChats = PROJECT_GROUPS[1]!.chats
 PROJECT_GROUPS[1]!.olderChats = []
 
 describe("getVisibleSidebarChats", () => {
-  test("returns chats in visible sidebar order with 24h filtering and fallback-to-5", () => {
+  test("numbers preview chats across groups in sidebar order and leaves folded ones out", () => {
     const visibleChats = getVisibleSidebarChats(PROJECT_GROUPS, new Set(), new Set())
 
     expect(visibleChats.map((entry) => [entry.visibleIndex, entry.chat.chatId])).toEqual([

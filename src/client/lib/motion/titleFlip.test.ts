@@ -100,13 +100,16 @@ describe("flyChatTitleToTab", () => {
     document.body.appendChild(tab)
 
     let elapsed = 0
-    await flyChatTitleToTab(CHAT_ID, {
+    const carry = flyChatTitleToTab(CHAT_ID, {
       root: document,
       raf: immediateRaf,
       now: () => { elapsed += 100; return elapsed },
     })
+    await Promise.resolve()
+    await Promise.resolve()
 
-    expect(document.body.children).toHaveLength(2)
+    expect(document.querySelector("body > [aria-hidden='true']")).toBeNull()
+    await carry
   })
 
   test("a chat id with selector-special characters cannot break the lookup", async () => {
@@ -114,7 +117,11 @@ describe("flyChatTitleToTab", () => {
     document.body.appendChild(withRect(buildRow(awkward, "Odd"), 12, 300))
     document.body.appendChild(withRect(buildTab(awkward, "Odd"), 320, 40))
 
-    await flyChatTitleToTab(awkward, { root: document, raf: immediateRaf })
-    expect(document.body.children).toHaveLength(2)
+    const carry = flyChatTitleToTab(awkward, { root: document, raf: immediateRaf })
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(document.querySelector("body > [aria-hidden='true']")?.textContent).toBe("Odd")
+    await carry
   })
 })

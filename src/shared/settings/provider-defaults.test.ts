@@ -29,10 +29,12 @@ describe("normalizeProviderDefaults", () => {
     expect(normalizeCodexPreference({ effort: "low" }).modelOptions.reasoningEffort).toBe("low")
   })
 
-  test("planMode is only true for a literal true", () => {
+  test("Claude and Codex planMode is only true for a literal true", () => {
     expect(normalizeClaudePreference({ planMode: true }).planMode).toBe(true)
-    expect(normalizeCodexPreference({ planMode: false }).planMode).toBe(false)
-    expect(normalizeProviderDefaults({ openrouter: { planMode: true } }).openrouter.planMode).toBe(true)
+    expect(normalizeCodexPreference({ planMode: true }).planMode).toBe(true)
+    const normalized = normalizeProviderDefaults(JSON.parse('{"claude":{"planMode":1},"codex":{"planMode":"yes"}}'))
+    expect(normalized.claude.planMode).toBe(false)
+    expect(normalized.codex.planMode).toBe(false)
   })
 
   test("a Codex preference with no model follows Codex's default, and an explicit model is kept", () => {

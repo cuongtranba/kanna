@@ -12,12 +12,12 @@ const defect = (over: Partial<MermaidDefect> = {}): MermaidDefect => ({
 
 describe("formatMermaidDefect", () => {
   test("leads with the line, then the cause, excerpt and hint", () => {
-    const text = formatMermaidDefect(defect())
-
-    expect(text).toContain("line 6")
-    expect(text).toContain("Unrecognized text.")
-    expect(text).toContain("----------^")
-    expect(text).toContain("parallelogram")
+    expect(formatMermaidDefect(defect())).toBe([
+      "Invalid mermaid on line 6: Unrecognized text.",
+      "...Current[/opt/app/current symlink]",
+      "----------^",
+      "mermaid reads `[/` as the opener of a parallelogram.",
+    ].join("\n"))
   })
 
   test("keeps the caret excerpt on its own lines so the ruler still lines up", () => {
@@ -56,6 +56,6 @@ describe("formatMermaidCorrection", () => {
   })
 
   test("says diagram, singular, for a single failure", () => {
-    expect(formatMermaidCorrection([{ startLine: 3, defect: defect() }])).toContain("1 mermaid diagram")
+    expect(formatMermaidCorrection([{ startLine: 3, defect: defect() }])).toContain("1 mermaid diagram you just wrote")
   })
 })
