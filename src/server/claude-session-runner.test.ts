@@ -432,7 +432,7 @@ describe("runClaudeSession", () => {
     expect(active.status).toBe("waiting_for_user")
   })
 
-  test("successful result entry calls recordTurnFinished and clears activeTurns", async () => {
+  test("a finished turn is recorded and frees the chat and its OAuth token while the session stays open", async () => {
     const session = makeSession()
     session.pendingPromptSeqs = [1]
 
@@ -450,16 +450,16 @@ describe("runClaudeSession", () => {
         recordTurnFinished: async (chatId) => { finishedCalls.push(chatId) },
       },
     })
-    session.session.stream = fakeStream([
-      { type: "transcript", entry: fakeResultEntry(false, "success") },
-    ])
+    let whileSessionOpen: { activeTurns: number; releasedFor: string[] } | null = null
+    session.session.stream = (async function* (): AsyncIterable<HarnessEvent> {
+      yield { type: "transcript", entry: fakeResultEntry(false, "success") }
+      whileSessionOpen = { activeTurns: activeTurns.size, releasedFor: [...releaseCalls] }
+    })()
 
     await runClaudeSession(deps, session)
 
-    expect(finishedCalls).toHaveLength(1)
-    expect(finishedCalls[0]).toBe("chat-1")
-    expect(activeTurns.size).toBe(0)
-    expect(releaseCalls.length).toBeGreaterThan(0)
+    expect(finishedCalls).toEqual(["chat-1"])
+    expect(whileSessionOpen).toEqual({ activeTurns: 0, releasedFor: ["chat-1"] })
   })
 
   test("error result entry (unhandled) calls recordTurnFailed with result text", async () => {
@@ -1237,17 +1237,19 @@ describe("runClaudeSession — self-wake + out-of-turn parked requests", () => {
     const resolved: unknown[] = []
 
     const deps = makeDeps(session, { pendingTools })
+    let parkedWhileSessionOpen: boolean | null = null
     session.session.stream = (async function* () {
       yield { type: "transcript", entry: fakeToolCallEntry() }
       parkOutOfTurn(pendingTools, session.chatId, "toolu_q", (v) => { resolved.push(v) })
       yield { type: "transcript", entry: fakeResultEntry(false) }
+      parkedWhileSessionOpen = pendingTools.has(session.chatId)
     })() as AsyncIterable<HarnessEvent>
 
     await runClaudeSession(deps, session)
 
+    expect(parkedWhileSessionOpen).toBe(false)
     expect(resolved).toHaveLength(1)
     expect(resolved[0]).toMatchObject({ discarded: true })
-    expect(pendingTools.has(session.chatId)).toBe(false)
     expect(session.selfWakeActive).toBe(false)
   })
 
@@ -1272,21 +1274,23 @@ describe("runClaudeSession — self-wake + out-of-turn parked requests", () => {
   test("a real turn's finalize settles a parked request before dropping the turn", async () => {
     const session = makeSession({ pendingPromptSeqs: [5] })
     const pendingTools = new PendingToolSlots()
-    const resolved: unknown[] = []
-    parkOutOfTurn(pendingTools, session.chatId, "toolu_q", (v) => { resolved.push(v) })
-    const active = makeActiveTurn(session.chatId, { claudePromptSeq: 5 })
-
-    const deps = makeDeps(session, {
-      pendingTools,
-      activeTurns: new Map([[session.chatId, active]]),
+    const activeTurns = new Map([[session.chatId, makeActiveTurn(session.chatId, { claudePromptSeq: 5 })]])
+    const settled: Array<{ value: unknown; turnStillActive: boolean }> = []
+    parkOutOfTurn(pendingTools, session.chatId, "toolu_q", (value) => {
+      settled.push({ value, turnStillActive: activeTurns.has(session.chatId) })
     })
-    session.session.stream = fakeStream([{ type: "transcript", entry: fakeResultEntry(false) }])
+
+    const deps = makeDeps(session, { pendingTools, activeTurns })
+    let whileSessionOpen: { parked: boolean; activeTurns: number } | null = null
+    session.session.stream = (async function* (): AsyncIterable<HarnessEvent> {
+      yield { type: "transcript", entry: fakeResultEntry(false) }
+      whileSessionOpen = { parked: pendingTools.has(session.chatId), activeTurns: activeTurns.size }
+    })()
 
     await runClaudeSession(deps, session)
 
-    expect(resolved).toHaveLength(1)
-    expect(resolved[0]).toMatchObject({ discarded: true })
-    expect(deps.activeTurns.size).toBe(0)
+    expect(whileSessionOpen).toEqual({ parked: false, activeTurns: 0 })
+    expect(settled).toEqual([{ value: expect.objectContaining({ discarded: true }), turnStillActive: true }])
   })
 
   test("a real turn with a matching prompt-seq still finalizes", async () => {

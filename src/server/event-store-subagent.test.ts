@@ -484,16 +484,13 @@ describe("applySubagentEvent / settled-run eviction", () => {
     expect(map.has("run-0")).toBe(false)
   })
 
-  test("never evicts running runs even beyond the cap", () => {
+  test("the oldest run is kept while it is still running, and the oldest settled run goes instead", () => {
     const chatId = "chat-1"
     const outer = new Map<string, SubagentRunMap>([[chatId, new Map()]])
-    for (let i = 0; i < MAX_SUBAGENT_RUNS_PER_CHAT; i++) {
-      addAndComplete(outer, chatId, `settled-${i}`, TS + i)
-    }
     applySubagentEvent(outer, {
       v: 3,
       type: "subagent_run_started",
-      timestamp: TS + MAX_SUBAGENT_RUNS_PER_CHAT,
+      timestamp: TS,
       chatId,
       runId: "running-1",
       subagentId: "a",
@@ -504,10 +501,13 @@ describe("applySubagentEvent / settled-run eviction", () => {
       parentRunId: null,
       depth: 0,
     })
-    addAndComplete(outer, chatId, `settled-extra`, TS + MAX_SUBAGENT_RUNS_PER_CHAT + 1)
+    for (let i = 0; i <= MAX_SUBAGENT_RUNS_PER_CHAT; i++) {
+      addAndComplete(outer, chatId, `settled-${i}`, TS + 1 + i)
+    }
     const map = outer.get(chatId)!
-    expect(map.has("running-1")).toBe(true)
     expect(map.get("running-1")?.status).toBe("running")
+    expect(map.has("settled-0")).toBe(false)
+    expect(map.has("settled-1")).toBe(true)
   })
 
   test("does not evict below the cap", () => {

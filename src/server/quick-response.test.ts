@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { existsSync } from "node:fs"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fallbackTitleFromMessage, generateTitleForChat, generateTitleForChatDetailed } from "#server/generate-title.ts"
@@ -499,8 +500,26 @@ describe("envWithoutParentClaudeCode", () => {
   })
 })
 
-describe("runClaudeStructured pool guard", () => {
-  test("refuses to spawn (returns null) when pool has tokens but none usable", async () => {
+describe("runClaudeStructured", () => {
+  async function runAgainstRecorder(pool: OAuthTokenPool | null) {
+    const dir = await mkdtemp(join(tmpdir(), "quick-response-executable-"))
+    try {
+      const record = join(dir, "ran.txt")
+      const executable = join(dir, "claude")
+      await writeFile(executable, `#!/bin/sh\necho ran >> "${record}"\nexit 1\n`, { mode: 0o755 })
+      const result = await runClaudeStructured(pool, {
+        cwd: dir,
+        task: "title",
+        prompt: "hi",
+        schema: { type: "object", properties: { x: { type: "string" } }, required: ["x"], additionalProperties: false },
+      }, { PATH: process.env.PATH, HOME: dir, CLAUDE_EXECUTABLE: executable })
+      return { result, claudeStarted: existsSync(record) }
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  }
+
+  test("never starts Claude when the pool has tokens but none is usable", async () => {
     const erroredToken: OAuthTokenEntry = {
       id: "a", label: "a", token: "sk-ant-bad",
       status: "error", limitedUntil: null,
@@ -508,36 +527,11 @@ describe("runClaudeStructured pool guard", () => {
       addedAt: 0,
     }
     const pool = new OAuthTokenPool(() => [erroredToken], () => {}, () => 1000)
-    const start = Date.now()
-    const result = await runClaudeStructured(pool, {
-      cwd: "/tmp",
-      task: "test",
-      prompt: "hi",
-      schema: { type: "object", properties: { x: { type: "string" } }, required: ["x"], additionalProperties: false },
-    })
-    expect(result).toBe(null)
-    expect(Date.now() - start).toBeLessThan(500)
+    expect(await runAgainstRecorder(pool)).toEqual({ result: null, claudeStarted: false })
   })
-})
 
-describe("runClaudeStructured executable", () => {
   test("a quick response runs the Claude executable set in CLAUDE_EXECUTABLE, never the bundled one", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "quick-response-executable-"))
-    try {
-      const record = join(dir, "ran.txt")
-      const executable = join(dir, "claude")
-      await writeFile(executable, `#!/bin/sh\necho ran >> "${record}"\nexit 1\n`, { mode: 0o755 })
-      const result = await runClaudeStructured(null, {
-        cwd: dir,
-        task: "title",
-        prompt: "hi",
-        schema: { type: "object", properties: { x: { type: "string" } }, required: ["x"], additionalProperties: false },
-      }, { PATH: process.env.PATH, HOME: dir, CLAUDE_EXECUTABLE: executable })
-      expect(result).toBe(null)
-      expect(await readFile(record, "utf8").catch(() => "")).toContain("ran")
-    } finally {
-      await rm(dir, { recursive: true, force: true })
-    }
+    expect(await runAgainstRecorder(null)).toEqual({ result: null, claudeStarted: true })
   })
 })
 

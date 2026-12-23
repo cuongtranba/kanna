@@ -499,13 +499,15 @@ describe("claude session prompt-seq drain", () => {
 
 
 describe("state change", () => {
-  test("emitStateChange is called after removing activeTurn", async () => {
-    const stateChanges: string[] = []
-    const active = makeActiveTurn()
-    const activeTurns = new Map([["chat-1", active]])
-    const deps = makeDeps({ activeTurns, stateChanges })
+  test("a stopped chat is broadcast only once its turn is gone, so no client sees it as still running", async () => {
+    const activeTurns = new Map([["chat-1", makeActiveTurn()]])
+    const runningAtBroadcast: boolean[] = []
+    const deps: CancelHandlerDeps = {
+      ...makeDeps({ activeTurns }),
+      emitStateChange: (chatId) => { runningAtBroadcast.push(activeTurns.has(chatId)) },
+    }
     await cancelChat(deps, "chat-1")
-    expect(stateChanges).toContain("chat-1")
+    expect(runningAtBroadcast).toEqual([false])
   })
 })
 

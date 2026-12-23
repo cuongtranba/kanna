@@ -99,6 +99,17 @@ describe("toClaudeMessageStream", () => {
     expect(result).toHaveLength(0)
   })
 
+  test("a changed command list reaches the listener, so the slash-command picker does not go stale", async () => {
+    const commands = [{ name: "deploy", description: "Ship it", argumentHint: "" }]
+    const received: unknown[] = []
+    const q = fakeQuery([
+      { type: "system", subtype: "commands_changed", commands, uuid: "c-1", session_id: "sess-1" },
+      { type: "system", subtype: "status", uuid: "s-1", session_id: "sess-1" },
+    ])
+    await collect(toClaudeMessageStream(q as never, (changed) => { received.push(changed) }))
+    expect(received).toEqual([commands])
+  })
+
   test("yielded messages preserve their properties", async () => {
     const msg: ClaudeRawSdkMessage = {
       type: "result",

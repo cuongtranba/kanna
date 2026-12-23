@@ -250,6 +250,25 @@ describe("createClaudeHarnessStream", () => {
     expect(costs[0]?.costUsd).toBeCloseTo(0.02, 10)
   })
 
+  test("the first turn after a cleared context is charged its whole running total, even above the old one", async () => {
+    const result = (uuid: string, total: number) => ({
+      type: "result",
+      subtype: "success",
+      session_id: "sess-cleared",
+      is_error: false,
+      duration_ms: 100,
+      total_cost_usd: total,
+      uuid,
+    })
+    const events = await collect([
+      result("r-before", 0.5),
+      { type: "system", subtype: "context_cleared", session_id: "sess-cleared", uuid: "cleared" },
+      result("r-after", 0.75),
+    ])
+    const costs = events.flatMap((e) => e.type === "transcript" && e.entry?.kind === "result" ? [e.entry.costUsd] : [])
+    expect(costs).toEqual([0.5, 0.75])
+  })
+
   test("result entries carry the raw SDK running total", async () => {
     const costs = await resultCostsForRunningTotals([0.01, 0.025])
     expect(costs.map((c) => c.cumulativeCostUsd)).toEqual([0.01, 0.025])

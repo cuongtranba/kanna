@@ -1,4 +1,4 @@
-import { describe, test, expect, vi } from "vite-plus/test"
+import { describe, test, expect } from "vite-plus/test"
 import {
   buildCanUseTool,
   buildClaudeEnv,
@@ -8,8 +8,6 @@ import {
   type BuildCanUseToolArgs,
 } from "#server/claude-spawn-helpers.ts"
 import type { SdkEndpointEnv } from "#server/sdk-endpoint.ts"
-import type { JsonValue } from "#shared/json.ts"
-import type { HarnessToolRequest } from "#server/harness-types.ts"
 
 
 function makeArgs(overrides: Partial<BuildCanUseToolArgs> = {}): BuildCanUseToolArgs {
@@ -37,18 +35,14 @@ describe("buildCanUseTool", () => {
     }
   })
 
-  test("routes AskUserQuestion through legacy onToolRequest path and returns allow", async () => {
-    const onToolRequest = vi.fn(async (_req: HarnessToolRequest): Promise<JsonValue> => ({
-      answers: { q1: "yes" },
-    }))
-    const canUseTool = buildCanUseTool(makeArgs({ onToolRequest }))
+  test("hands the CLI the answers the user gave to AskUserQuestion", async () => {
+    const canUseTool = buildCanUseTool(makeArgs({ onToolRequest: async () => ({ answers: { "Continue?": "yes" } }) }))
     const result = await canUseTool(
       "AskUserQuestion",
       { questions: [{ question: "Continue?", header: "Confirm", options: [], multiSelect: false }] },
       TOOL_OPTIONS,
     )
-    expect(result.behavior).toBe("allow")
-    expect(onToolRequest).toHaveBeenCalledTimes(1)
+    expect(result.behavior === "allow" ? result.updatedInput?.answers : null).toEqual({ "Continue?": "yes" })
   })
 
   test("hands the CLI back the questions it sent, not the normalized view, when the answer carries none", async () => {
