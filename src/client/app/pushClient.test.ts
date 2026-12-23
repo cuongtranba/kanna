@@ -69,10 +69,8 @@ describe("detectPushSupport", () => {
 })
 
 describe("urlBase64ToUint8Array", () => {
-  test("decodes a known VAPID key", () => {
-    const decoded = urlBase64ToUint8Array(VAPID_KEY)
-    expect(decoded).toBeInstanceOf(Uint8Array)
-    expect(decoded.length).toBeGreaterThan(40)
+  test("decodes an unpadded URL-safe key to its exact bytes", () => {
+    expect([...urlBase64ToUint8Array("-_8")]).toEqual([251, 255])
   })
 })
 

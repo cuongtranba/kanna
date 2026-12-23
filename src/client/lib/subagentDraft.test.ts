@@ -74,7 +74,7 @@ describe("createDefaultSubagentDraft", () => {
 })
 
 describe("toSubagentInput", () => {
-  test("strips id/createdAt/updatedAt from existing subagent", () => {
+  test("keeps every editable field of an existing subagent and strips id/createdAt/updatedAt", () => {
     const subagent: Subagent = {
       id: "sa-1",
       name: "reviewer",
@@ -85,6 +85,10 @@ describe("toSubagentInput", () => {
       systemPrompt: "Review carefully.",
       contextScope: "previous-assistant-reply",
       triggerMode: "auto",
+      workingDir: "packages/api",
+      allowedPaths: ["packages/api", "docs"],
+      maxTurns: 12,
+      allowBeaconTools: true,
       createdAt: 100,
       updatedAt: 200,
     }
@@ -98,6 +102,10 @@ describe("toSubagentInput", () => {
       systemPrompt: "Review carefully.",
       contextScope: "previous-assistant-reply",
       triggerMode: "auto",
+      workingDir: "packages/api",
+      allowedPaths: ["packages/api", "docs"],
+      maxTurns: 12,
+      allowBeaconTools: true,
     })
   })
 })

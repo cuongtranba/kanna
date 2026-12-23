@@ -72,6 +72,18 @@ const defaultProviderPrefs: ChatProviderPreferences = {
   },
 }
 
+function recordingHandlers(): { handlers: SubagentsSectionHandlers; saved: SubagentInput[] } {
+  const saved: SubagentInput[] = []
+  const handlers: SubagentsSectionHandlers = {
+    ...noopHandlers(),
+    onUpdate: async (_id, input) => {
+      saved.push(input)
+      return { ok: true as const, subagent: makeSubagent() }
+    },
+  }
+  return { handlers, saved }
+}
+
 async function mountSubagentsSection(props: {
   subagents: Subagent[]
   providerDefaults?: ChatProviderPreferences
@@ -246,6 +258,22 @@ describe("SubagentsSection — edit form", () => {
     cleanup()
   })
 
+  test("switching a Claude subagent to Codex saves the Codex default model and options with it", async () => {
+    const { handlers, saved } = recordingHandlers()
+    const { container, cleanup } = await mountSubagentsSection({
+      subagents: [makeSubagent({ id: "sa-9" })],
+      editing: { kind: "edit", id: "sa-9" },
+      handlers,
+    })
+    const codex = [...container.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Codex")
+    await act(async () => { codex?.click() })
+    await act(async () => { container.querySelector<HTMLButtonElement>("[data-testid='subagent-form-save']")?.click() })
+    expect(saved.map(({ provider, model, modelOptions }) => ({ provider, model, modelOptions }))).toEqual([
+      { provider: "codex", model: "gpt-5.5", modelOptions: { reasoningEffort: "high", fastMode: false } },
+    ])
+    cleanup()
+  })
+
   test("server validation error renders under name field", async () => {
     const subagent = makeSubagent({ id: "sa-9", name: "auditor" })
     const handlers: SubagentsSectionHandlers = {
@@ -386,18 +414,6 @@ describe("SubagentsSection — list rendering", () => {
 })
 
 describe("SubagentsSection — beacon tools grant", () => {
-  function recordingHandlers(): { handlers: SubagentsSectionHandlers; saved: SubagentInput[] } {
-    const saved: SubagentInput[] = []
-    const handlers: SubagentsSectionHandlers = {
-      ...noopHandlers(),
-      onUpdate: async (_id, input) => {
-        saved.push(input)
-        return { ok: true as const, subagent: makeSubagent() }
-      },
-    }
-    return { handlers, saved }
-  }
-
   async function mountEditing(subagent: Subagent, handlers: SubagentsSectionHandlers) {
     const { container, cleanup } = await mountSubagentsSection({
       subagents: [subagent],

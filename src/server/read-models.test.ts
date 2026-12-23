@@ -538,6 +538,35 @@ describe("read models", () => {
     expect(sidebar.projectGroups[0]?.olderChats.map((chat) => chat.chatId)).toEqual([])
   })
 
+  test("a project with no chat from the last 24 hours previews only its five most recent chats", () => {
+    const state = createEmptyState()
+    state.projectsById.set("project-1", { id: "project-1", localPath: "/tmp/project", title: "Project", createdAt: 1, updatedAt: 1 })
+    state.projectIdsByPath.set("/tmp/project", "project-1")
+    const nowMs = 1_000_000
+    for (let age = 1; age <= 7; age++) {
+      const chat: ChatRecord = {
+        id: `chat-${age}`,
+        projectId: "project-1",
+        title: `Chat ${age}`,
+        createdAt: 1,
+        updatedAt: 1,
+        unread: false,
+        provider: "claude",
+        planMode: false,
+        sessionTokensByProvider: {},
+        sourceHash: null,
+        lastMessageAt: nowMs - (24 + age) * 60 * 60 * 1_000,
+        lastTurnOutcome: null,
+      }
+      state.chatsById.set(chat.id, chat)
+    }
+
+    const group = deriveSidebarData(state, { nowMs }).projectGroups[0]
+
+    expect(group?.previewChats.map((chat) => chat.chatId)).toEqual(["chat-1", "chat-2", "chat-3", "chat-4", "chat-5"])
+    expect(group?.olderChats.map((chat) => chat.chatId)).toEqual(["chat-6", "chat-7"])
+  })
+
   test("disables forking for active and draining chats, but allows pending fork chats", () => {
     const state = createEmptyState()
     state.projectsById.set("project-1", {

@@ -94,6 +94,24 @@ describe("TextSnippetsSection — list", () => {
     expect(deleted).toEqual(["pgm-id"])
     await cleanup()
   })
+
+  test("declining the confirmation keeps the snippet", async () => {
+    const dom = makeFakeDomPort()
+    dom.confirmResult = false
+    const deleted: string[] = []
+    const { container, cleanup } = await mount({
+      snippets: [snippet({})],
+      handlers: { ...noopHandlers, onDelete: async (id) => { deleted.push(id) } },
+      dom,
+    })
+    const button = container.querySelector<HTMLButtonElement>('[aria-label="Delete pgm"]')
+    expect(button).not.toBeNull()
+    await act(async () => {
+      button!.click()
+    })
+    expect(deleted).toEqual([])
+    await cleanup()
+  })
 })
 
 describe("TextSnippetsSection — editor", () => {

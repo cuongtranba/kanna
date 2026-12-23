@@ -52,17 +52,4 @@ describe("subagentsSectionStore", () => {
     expect(form.draft.systemPrompt).toBe("review it")
     expect(form.error).toEqual({ field: "name", message: "taken" })
   })
-
-  test("a provider switch rewrites model + options in one draft patch", () => {
-    useSubagentsSectionStore.getState().patchFormDraft({
-      provider: "codex",
-      model: "gpt-5.3-codex",
-      modelOptions: { reasoningEffort: "low", fastMode: false },
-    })
-
-    const { draft: next } = useSubagentsSectionStore.getState().form
-    expect(next.provider).toBe("codex")
-    expect(next.model).toBe("gpt-5.3-codex")
-    expect(next.name).toBe("reviewer")
-  })
 })

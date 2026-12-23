@@ -11,6 +11,7 @@ import type { ChatDiffSnapshot } from "#shared/types.ts"
 import type { StoragePort } from "#client/ports/storagePort.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
+import { waitFor } from "#client/lib/testing/waitFor.ts"
 
 
 function makeMinimalDiff(overrides?: Partial<ChatDiffSnapshot>): ChatDiffSnapshot {
@@ -347,6 +348,22 @@ describe("UpdateRestartRuntime", () => {
     resolveReady()
     for (let i = 0; i < 5; i++) await Promise.resolve()
     expect(dom.reloaded).toBe(1)
+    expect(r.getSnapshot().phase).toBe("idle")
+  })
+
+  test("keeps polling after the disconnect until the server is ready, then reloads", async () => {
+    const answers = [false, true]
+    const r = new UpdateRestartRuntime(
+      { storage, dom, timer, onSnapshot: () => {} },
+      { isServerReady: async () => answers.shift() ?? false },
+    )
+    r.dispatch({ kind: "reload_requested", reloadRequestedAt: 1000, lastHandled: null })
+    r.dispatch({ kind: "connection_status_changed", connectionStatus: "disconnected" })
+    await waitFor(() => timer.pendingCallbacks.size === 1, 2000, "the retry to be scheduled")
+    expect(dom.reloaded).toBe(0)
+
+    for (const retry of timer.pendingCallbacks.values()) retry()
+    await waitFor(() => dom.reloaded === 1, 2000, "the reload")
     expect(r.getSnapshot().phase).toBe("idle")
   })
 

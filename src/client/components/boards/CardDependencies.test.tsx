@@ -98,6 +98,22 @@ describe("CardDependencies", () => {
     harness.unmount()
   })
 
+  test("picking a card in Add a blocker makes this card wait on it", async () => {
+    const harness = await mount([])
+    await act(async () => {
+      harness.container.querySelector<HTMLButtonElement>('[aria-label="Add a blocker"]')?.click()
+    })
+    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (candidate) => candidate.textContent === "Update the docs",
+    )
+    await act(async () => {
+      option?.click()
+    })
+    expect(harness.commands).toEqual([{ type: "board.card.block", cardId: "card-1", blockedByCardId: "card-3" }])
+    expect(harness.changes.count).toBe(1)
+    harness.unmount()
+  })
+
   test("a refused write surfaces the server's own sentence", async () => {
     const harness = await mount([{ cardId: "card-2", title: "Ship the API schema", cleared: false }], {
       reject: 'that would make the work circular: "A" → "B" → "A"',

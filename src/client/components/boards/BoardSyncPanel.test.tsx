@@ -160,9 +160,13 @@ describe("BoardSyncPanel", () => {
   })
 
   test("each connected repo can be disconnected on its own", async () => {
-    const harness = await mount(status({ bindings: [BINDING] }))
-    const button = harness.container.querySelector<HTMLButtonElement>('[aria-label="Disconnect bind-1"]')
-    expect(button).not.toBeNull()
+    const harness = await mount(status({ bindings: [BINDING, { ...BINDING, id: "bind-2" }] }))
+    await act(async () => {
+      harness.container.querySelector<HTMLButtonElement>('[aria-label="Disconnect bind-2"]')?.click()
+    })
+    expect(harness.commands.filter((command) => command.type === "board.sync.unbind")).toEqual([
+      { type: "board.sync.unbind", boardId: "board-1", bindingId: "bind-2" },
+    ])
     harness.unmount()
   })
 

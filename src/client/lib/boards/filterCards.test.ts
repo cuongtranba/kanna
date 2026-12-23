@@ -31,7 +31,7 @@ describe("filterCards", () => {
   })
 
   test("filters by text case-insensitively", () => {
-    const result = filterCards(CARDS, { text: "auth", labels: [] })
+    const result = filterCards(CARDS, { text: "AUTH", labels: [] })
     expect(result.map((c) => c.id)).toEqual(["4"])
   })
 

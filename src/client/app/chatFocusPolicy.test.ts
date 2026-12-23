@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
+import "#client/lib/testing/setupHappyDom.ts"
 import {
   ALLOW_FOCUS_RETAIN_ATTRIBUTE,
   CHAT_INPUT_ATTRIBUTE,
@@ -11,126 +12,87 @@ import {
 } from "#client/app/chatFocusPolicy.ts"
 import { FOCUS_FALLBACK_IGNORE_ATTRIBUTE } from "#client/lib/focusOverlay.ts"
 
-class FakeElement {
-  parent: FakeElement | null
-  attributes = new Map<string, string>()
-  tagName: string
-  tabIndex: number
-  isContentEditable = false
+function element(tagName: string, attributes: Record<string, string> = {}, parent?: HTMLElement): HTMLElement {
+  const created = document.createElement(tagName)
+  for (const [name, value] of Object.entries(attributes)) created.setAttribute(name, value)
+  parent?.appendChild(created)
+  return created
+}
 
-  constructor(tagName: string, options?: { parent?: FakeElement | null; tabIndex?: number; attributes?: Record<string, string> }) {
-    this.tagName = tagName.toLowerCase()
-    this.parent = options?.parent ?? null
-    this.tabIndex = options?.tabIndex ?? -1
-    for (const [key, value] of Object.entries(options?.attributes ?? {})) {
-      this.attributes.set(key, value)
-    }
-  }
-
-  closest(selector: string): Element | null {
-    const attributeMatch = selector.match(/^\[(.+)\]$/)
-    if (!attributeMatch) return null
-    const attribute = attributeMatch[1]
-    // eslint-disable-next-line @typescript-eslint/no-this-alias
-    let current: FakeElement | null = this
-    while (current) {
-      if (current.attributes.has(attribute)) return current as unknown as Element
-      current = current.parent
-    }
-    return null
-  }
-
-  matches(selector: string) {
-    if (selector === "button, a[href], summary") {
-      if (this.tagName === "button" || this.tagName === "summary") return true
-      return this.tagName === "a" && this.attributes.has("href")
-    }
-    if (selector === "input:not([type='checkbox']):not([type='radio']):not([type='button']):not([type='submit']):not([type='reset']), textarea, select") {
-      if (this.tagName === "textarea" || this.tagName === "select") return true
-      if (this.tagName !== "input") return false
-      const type = this.attributes.get("type") ?? "text"
-      return !["checkbox", "radio", "button", "submit", "reset"].includes(type)
-    }
-    return false
-  }
-
-  getAttribute(name: string) {
-    return this.attributes.get(name) ?? null
-  }
+function chatInput(parent: HTMLElement): HTMLTextAreaElement {
+  const input = document.createElement("textarea")
+  input.setAttribute(CHAT_INPUT_ATTRIBUTE, "")
+  parent.appendChild(input)
+  return input
 }
 
 function createTree() {
-  const root = new FakeElement("div")
-  const chat = new FakeElement("textarea", { parent: root })
-  const button = new FakeElement("button", { parent: root, tabIndex: 0 })
-  const random = new FakeElement("div", { parent: root })
-  const transcript = new FakeElement("div", { parent: root, attributes: { [CHAT_SELECTION_ZONE_ATTRIBUTE]: "" } })
-  const transcriptText = new FakeElement("div", { parent: transcript })
-  const otherInput = new FakeElement("input", { parent: root })
-  const custom = new FakeElement("div", { parent: root, attributes: { [ALLOW_FOCUS_RETAIN_ATTRIBUTE]: "" } })
-  const overlay = new FakeElement("div", { attributes: { [FOCUS_FALLBACK_IGNORE_ATTRIBUTE]: "", "data-state": "open" } })
-
+  const root = element("div")
+  const transcript = element("div", { [CHAT_SELECTION_ZONE_ATTRIBUTE]: "" }, root)
   return {
-    root: {
-      contains: (other: Node | null) => [chat, button, random, transcript, transcriptText, otherInput, custom].includes(other as unknown as FakeElement),
-    },
-    chat: chat as unknown as HTMLTextAreaElement,
-    button: button as unknown as Element,
-    random: random as unknown as Element,
-    transcript: transcript as unknown as Element,
-    transcriptText: transcriptText as unknown as Element,
-    otherInput: otherInput as unknown as Element,
-    custom: custom as unknown as Element,
-    overlay,
+    root,
+    chat: chatInput(root),
+    button: element("button", {}, root),
+    random: element("div", {}, root),
+    transcriptText: element("div", {}, transcript),
+    otherInput: element("input", {}, root),
   }
 }
 
 describe("chatFocusPolicy", () => {
   test("focusNextChatInput keeps focus on the current input when it is the only chat input", () => {
-    let focusedElement: unknown = null
-    const current = {
-      disabled: false,
-      focus: () => {
-        focusedElement = current
-      },
-    } as HTMLTextAreaElement
-    const document = {
-      querySelectorAll: () => [current],
-    } as unknown as Document
+    const current = chatInput(document.body)
 
     expect(focusNextChatInput(current, document)).toBe(true)
-    expect(focusedElement).toBe(current)
+    expect(document.activeElement).toBe(current)
   })
 
   test("focusNextChatInput cycles to the next chat input", () => {
-    let focusedElement: unknown = null
-    const first = {
-      disabled: false,
-      focus: () => {
-        focusedElement = first
-      },
-    } as HTMLTextAreaElement
-    const second = {
-      disabled: false,
-      focus: () => {
-        focusedElement = second
-      },
-    } as HTMLTextAreaElement
-    const document = {
-      querySelectorAll: (selector: string) =>
-        selector === `textarea[${CHAT_INPUT_ATTRIBUTE}]` ? [first, second] : [],
-    } as unknown as Document
+    const first = chatInput(document.body)
+    element("textarea", {}, document.body)
+    const second = chatInput(document.body)
 
     expect(focusNextChatInput(first, document)).toBe(true)
-    expect(focusedElement).toBe(second)
+    expect(document.activeElement).toBe(second)
   })
 
-  test("detects text entry targets and explicit retain targets", () => {
-    const { otherInput, custom, random } = createTree()
+  test("text fields, rich-text editors and explicit retain zones hold focus for typing", () => {
+    const retained = element("span", {}, element("div", { [ALLOW_FOCUS_RETAIN_ATTRIBUTE]: "" }))
 
-    expect(isTextEntryTarget(otherInput)).toBe(true)
-    expect(isTextEntryTarget(custom)).toBe(true)
-    expect(isTextEntryTarget(random)).toBe(false)
+    for (const target of [
+      element("input"),
+      element("textarea"),
+      element("select"),
+      element("div", { contenteditable: "true" }),
+      element("div", { role: "textbox" }),
+      retained,
+    ]) {
+      expect(isTextEntryTarget(target), target.outerHTML).toBe(true)
+    }
+    for (const target of [element("div"), element("button"), element("input", { type: "checkbox" })]) {
+      expect(isTextEntryTarget(target), target.outerHTML).toBe(false)
+    }
+  })
+
+  test("does not restore when another focusable control owns focus", () => {
+    const { root, chat, random } = createTree()
+
+    for (const activeElement of [
+      element("div", { tabindex: "0" }, root),
+      element("button", { tabindex: "-1" }, root),
+      element("a", { href: "/projects", tabindex: "-1" }, root),
+    ]) {
+      expect(resolveChatFocusAction({
+        trigger: "pointer",
+        activeElement,
+        pointerStartTarget: random,
+        pointerEndTarget: random,
+        root,
+        fallback: chat,
+        hasActiveOverlay: false,
+        hasActiveSelection: false,
+      }), activeElement.outerHTML).toBe("none")
+    }
   })
 
   test("detects active text selections", () => {
@@ -200,11 +162,8 @@ describe("chatFocusPolicy", () => {
   })
 
   test("detects active overlays from the document and skips restore while open", () => {
-    const { root, chat, random, overlay } = createTree()
-    const document = {
-      querySelector: (selector: string) =>
-        selector === `[${FOCUS_FALLBACK_IGNORE_ATTRIBUTE}][data-state='open']` ? overlay : null,
-    } as Document
+    const { root, chat, random } = createTree()
+    element("div", { [FOCUS_FALLBACK_IGNORE_ATTRIBUTE]: "", "data-state": "open" }, document.body)
 
     expect(hasActiveFocusOverlay(document)).toBe(true)
     expect(resolveChatFocusAction({
@@ -234,7 +193,6 @@ describe("chatFocusPolicy", () => {
 
   test("does not focus chat input on escape when composer is already focused", () => {
     const { chat } = createTree()
-    ;(chat as unknown as FakeElement).attributes.set(CHAT_INPUT_ATTRIBUTE, "")
 
     expect(resolveChatFocusAction({
       trigger: "escape",
