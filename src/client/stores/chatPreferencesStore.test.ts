@@ -4,12 +4,12 @@ import {
   useChatPreferencesStore,
 } from "#client/stores/chatPreferencesStore.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
-import { useCodexModelsStore } from "#client/stores/codexModelsStore.ts"
+import { useLiveModelsStore } from "#client/stores/liveModelsStore.ts"
 import type { AppSettingsSnapshot, CustomModelEntry } from "#shared/types.ts"
 
 const INITIAL_STATE = useChatPreferencesStore.getInitialState()
 const APP_SETTINGS_INITIAL_STATE = useAppSettingsStore.getInitialState()
-const CODEX_MODELS_INITIAL_STATE = useCodexModelsStore.getInitialState()
+const LIVE_MODELS_INITIAL_STATE = useLiveModelsStore.getInitialState()
 const LIVE_CODEX_CATALOG = {
   models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }, { id: "gpt-5.5", label: "GPT-5.5" }],
   defaultModel: "gpt-6.3-astra",
@@ -18,7 +18,7 @@ const LIVE_CODEX_CATALOG = {
 afterEach(() => {
   useChatPreferencesStore.setState(INITIAL_STATE)
   useAppSettingsStore.setState(APP_SETTINGS_INITIAL_STATE)
-  useCodexModelsStore.setState(CODEX_MODELS_INITIAL_STATE)
+  useLiveModelsStore.setState(LIVE_MODELS_INITIAL_STATE)
 })
 
 function seedCustomModels(entries: CustomModelEntry[]) {
@@ -503,9 +503,37 @@ describe("initializeComposerForChat — provider sync (issue #65)", () => {
   })
 })
 
+describe("a new Claude composer under a Claude default that follows the account", () => {
+  const LIVE_CLAUDE_CATALOG = {
+    models: [{ id: "claude-opus-5-6", label: "Opus 5.6", aliases: ["opus"] }, { id: "claude-opus-5-7", label: "Opus 5.7" }],
+    defaultModel: "claude-opus-5-6",
+  }
+  const newChatModel = () => useChatPreferencesStore.getState().getComposerState(NEW_CHAT_COMPOSER_ID).model
+
+  test("starts on the account's default, and on Opus 5.5 until that is known", () => {
+    expect(newChatModel()).toBe("claude-opus-5-5")
+    useLiveModelsStore.getState().setCatalog("claude", LIVE_CLAUDE_CATALOG)
+    expect(newChatModel()).toBe("claude-opus-5-6")
+  })
+
+  test("a stored opus preference starts on the account's Opus, and an explicit id on itself", () => {
+    useLiveModelsStore.getState().setCatalog("claude", LIVE_CLAUDE_CATALOG)
+    useChatPreferencesStore.getState().setProviderDefaultModel("claude", "opus")
+    expect(newChatModel()).toBe("claude-opus-5-6")
+    useChatPreferencesStore.getState().setProviderDefaultModel("claude", "claude-opus-5-5")
+    expect(newChatModel()).toBe("claude-opus-5-5")
+  })
+
+  test("picking a model only the account's list knows keeps that model", () => {
+    useLiveModelsStore.getState().setCatalog("claude", LIVE_CLAUDE_CATALOG)
+    useChatPreferencesStore.getState().setChatComposerModel("chat-a", "claude-opus-5-7")
+    expect(useChatPreferencesStore.getState().getComposerState("chat-a").model).toBe("claude-opus-5-7")
+  })
+})
+
 describe("a new Codex composer under a Codex default that follows Codex", () => {
   test("starts on the default the live model/list reports", () => {
-    useCodexModelsStore.getState().setCatalog(LIVE_CODEX_CATALOG)
+    useLiveModelsStore.getState().setCatalog("codex", LIVE_CODEX_CATALOG)
     useChatPreferencesStore.getState().setDefaultProvider("codex")
 
     expect(useChatPreferencesStore.getState().getComposerState(NEW_CHAT_COMPOSER_ID).model).toBe("gpt-6.3-astra")
@@ -518,7 +546,7 @@ describe("a new Codex composer under a Codex default that follows Codex", () => 
   })
 
   test("keeps an explicit Codex default even when Codex reports another", () => {
-    useCodexModelsStore.getState().setCatalog(LIVE_CODEX_CATALOG)
+    useLiveModelsStore.getState().setCatalog("codex", LIVE_CODEX_CATALOG)
     useChatPreferencesStore.getState().setDefaultProvider("codex")
     useChatPreferencesStore.getState().setProviderDefaultModel("codex", "gpt-5.5")
 
@@ -526,7 +554,7 @@ describe("a new Codex composer under a Codex default that follows Codex", () => 
   })
 
   test("switching a chat to Codex starts it on the live default", () => {
-    useCodexModelsStore.getState().setCatalog(LIVE_CODEX_CATALOG)
+    useLiveModelsStore.getState().setCatalog("codex", LIVE_CODEX_CATALOG)
     useChatPreferencesStore.getState().resetChatComposerFromProvider("chat-a", "codex")
 
     expect(useChatPreferencesStore.getState().getComposerState("chat-a").model).toBe("gpt-6.3-astra")

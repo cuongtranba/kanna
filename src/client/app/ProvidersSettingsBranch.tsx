@@ -276,7 +276,7 @@ function ProviderDefaultRows({ state }: { state: Pick<KannaState, "handleWriteAp
             availableProviders={mergedProviders}
             selectedProvider="claude"
             showProviderPicker={false}
-            model={providerDefaults.claude.model}
+            model={resolvePreferredModel("claude", providerDefaults.claude.model, mergedProviders)}
             modelOptions={providerDefaults.claude.modelOptions}
             onModelChange={(_, model) => {
               handleModelChange("claude", model)

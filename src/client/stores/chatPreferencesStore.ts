@@ -18,7 +18,7 @@ import {
   resolvePreferredModel,
 } from "#shared/types.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
-import { useCodexModelsStore } from "#client/stores/codexModelsStore.ts"
+import { useLiveModelsStore } from "#client/stores/liveModelsStore.ts"
 import { createDefaultProviderDefaults, normalizeAntigravityPreference, normalizeClaudePreference, normalizeCodexPreference } from "#shared/settings/provider-defaults.ts"
 import { antigravityOptionsPatch, claudeOptionsPatch, codexOptionsPatch } from "#client/stores/providerOptionsPatch.ts"
 import { providerDefaultsEqual } from "#client/stores/providerDefaultsEqual.ts"
@@ -28,8 +28,14 @@ function currentCustomModels(): readonly CustomModelEntry[] {
   return useAppSettingsStore.getState().settings?.customModels ?? []
 }
 
-function codexModelFor(preferredModel: string): string {
-  return resolvePreferredModel("codex", preferredModel, mergedProviderCatalog(useCodexModelsStore.getState().catalog, currentCustomModels()))
+export function currentModelFor(provider: AgentProvider, preferredModel: string): string {
+  return resolvePreferredModel(provider, preferredModel, mergedProviderCatalog(useLiveModelsStore.getState().catalogs, currentCustomModels()))
+}
+
+function claudeComposer(preference: ProviderPreference<ClaudeModelOptions>): ComposerState {
+  const model = currentModelFor("claude", preference.model)
+  const { modelOptions } = normalizeClaudePreference({ ...preference, model }, currentCustomModels())
+  return { provider: "claude", model, modelOptions, planMode: preference.planMode }
 }
 
 export type { ChatProviderPreferences, DefaultProviderPreference, ProviderPreference }
@@ -92,15 +98,7 @@ function composerFromProviderDefaults(
   provider: AgentProvider,
   providerDefaults: ChatProviderPreferences
 ): ComposerState {
-  if (provider === "claude") {
-    const preference = providerDefaults.claude
-    return {
-      provider: "claude",
-      model: preference.model,
-      modelOptions: { ...preference.modelOptions },
-      planMode: preference.planMode,
-    }
-  }
+  if (provider === "claude") return claudeComposer(providerDefaults.claude)
 
   if (isEndpointProvider(provider)) {
     const preference = providerDefaults[provider]
@@ -125,7 +123,7 @@ function composerFromProviderDefaults(
   const preference = providerDefaults.codex
   return {
     provider: "codex",
-    model: codexModelFor(preference.model),
+    model: currentModelFor("codex", preference.model),
     modelOptions: { ...preference.modelOptions },
     planMode: preference.planMode,
   }
@@ -424,43 +422,18 @@ export const useChatPreferencesStore = create<ChatPreferencesState>()(
           }
         }),
       setComposerState: (chatId, composerState) =>
-        set((state) => {
-          const customModels = currentCustomModels()
-          const normalizedClaude = composerState.provider === "claude"
-            ? normalizeClaudePreference(composerState, customModels)
-            : null
-          return {
-            explicitComposerIds: withExplicitChoice(state.explicitComposerIds, chatId),
-            chatStates: {
-              ...state.chatStates,
-              [chatId]: normalizedClaude
-                ? {
-                  provider: "claude",
-                  model: normalizedClaude.model,
-                  modelOptions: normalizedClaude.modelOptions,
-                  planMode: composerState.planMode,
-                }
-                : cloneComposerState(composerState),
-            },
-          }
-        }),
+        set((state) => ({
+          explicitComposerIds: withExplicitChoice(state.explicitComposerIds, chatId),
+          chatStates: {
+            ...state.chatStates,
+            [chatId]: composerState.provider === "claude" ? claudeComposer(composerState) : cloneComposerState(composerState),
+          },
+        })),
       setChatComposerProvider: (chatId, provider) =>
         set((state) => withChatComposerState(state, chatId, () => composerFromProviderDefaults(provider, state.providerDefaults))),
       setChatComposerModel: (chatId, model) =>
         set((state) => ({ ...withChatComposerState(state, chatId, (composerState) => {
-          const customModels = currentCustomModels()
-          if (composerState.provider === "claude") {
-            const normalized = normalizeClaudePreference({
-              ...composerState,
-              model,
-            }, customModels)
-            return {
-              provider: "claude",
-              model: normalized.model,
-              modelOptions: normalized.modelOptions,
-              planMode: composerState.planMode,
-            }
-          }
+          if (composerState.provider === "claude") return claudeComposer({ ...composerState, model })
           if (composerState.provider === "codex") {
             return {
               provider: "codex",
@@ -468,7 +441,7 @@ export const useChatPreferencesStore = create<ChatPreferencesState>()(
               modelOptions: normalizeCodexPreference({
                 ...composerState,
                 model,
-              }, customModels).modelOptions,
+              }, currentCustomModels()).modelOptions,
               planMode: composerState.planMode,
             }
           }

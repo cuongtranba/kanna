@@ -3,7 +3,8 @@ import { EventEmitter } from "node:events"
 import { PassThrough } from "node:stream"
 import type { JsonObject, JsonValue } from "#shared/json.ts"
 import { isJsonObject, safeJsonParse } from "#shared/json.ts"
-import { CODEX_MODEL_LIST_TTL_MS, CodexModelCache, fetchCodexModels, staticCodexModelCatalog } from "#server/codex-models.ts"
+import { fetchCodexModels, staticCodexModelCatalog } from "#server/codex-models.ts"
+import { LiveModelCache, MODEL_LIST_TTL_MS } from "#server/live-model-list.ts"
 import type { StdioProcess } from "#server/stdio-process.ts"
 
 type Responder = (message: JsonObject, child: FakeAppServer) => void
@@ -85,7 +86,7 @@ test("falls back to the static catalog when the app-server exits before answerin
   const child = new FakeAppServer((message, fake) => {
     if (message.method === "initialize") fake.emit("close", 1)
   })
-  const cache = new CodexModelCache(() => fetchCodexModels(() => child, "/tmp"), () => 0)
+  const cache = new LiveModelCache(() => fetchCodexModels(() => child, "/tmp"), staticCodexModelCatalog, () => 0)
 
   expect(await cache.list()).toEqual(staticCodexModelCatalog())
   expect(cache.current()).toBeNull()
@@ -113,15 +114,15 @@ test("caches the live list for the ttl and keeps it when a refresh fails", async
   let clock = 0
   let calls = 0
   const live = { models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }], defaultModel: "gpt-6.3-astra" }
-  const cache = new CodexModelCache(async () => {
+  const cache = new LiveModelCache(async () => {
     calls += 1
     return calls === 1 ? live : null
-  }, () => clock)
+  }, staticCodexModelCatalog, () => clock)
 
   expect(await cache.list()).toEqual(live)
   expect(await cache.list()).toEqual(live)
   expect(calls).toBe(1)
-  clock = CODEX_MODEL_LIST_TTL_MS + 1
+  clock = MODEL_LIST_TTL_MS + 1
   expect(await cache.list()).toEqual(live)
   expect(calls).toBe(2)
   expect(cache.current()).toEqual(live)
@@ -129,10 +130,10 @@ test("caches the live list for the ttl and keeps it when a refresh fails", async
 
 test("shares one app-server spawn between concurrent requests", async () => {
   let calls = 0
-  const cache = new CodexModelCache(async () => {
+  const cache = new LiveModelCache(async () => {
     calls += 1
     return null
-  }, () => 0)
+  }, staticCodexModelCatalog, () => 0)
 
   await Promise.all([cache.list(), cache.list(), cache.list()])
   expect(calls).toBe(1)

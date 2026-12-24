@@ -87,7 +87,7 @@ export const providerModelOptionSchema = z.object({
   requirementHint: z.string().optional(),
 })
 
-export const codexModelCatalogSchema = z.object({
+export const liveModelCatalogSchema = z.object({
   models: z.array(providerModelOptionSchema),
   defaultModel: z.string(),
 })

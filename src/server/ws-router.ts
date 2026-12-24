@@ -25,7 +25,7 @@ import { realFolderPath } from "#server/project-paths-io.adapter.ts"
 import { requireStartableProject } from "#server/project-start-guard.ts"
 import { TerminalManager } from "#server/terminal-manager.ts"
 import type { UpdateManager } from "#server/update-manager.ts"
-import type { OpenRouterModel, CodexModelCatalog } from "#shared/types.ts"
+import type { OpenRouterModel, LiveModelCatalog } from "#shared/types.ts"
 import { importClaudeSessions, importSessionsByIds } from "#server/claude-session-importer.adapter.ts"
 import type { TunnelGateway } from "#server/cloudflare-tunnel/gateway.ts"
 import type { PushManager } from "#server/push/push-manager.ts"
@@ -100,7 +100,8 @@ interface CreateWsRouterArgs {
   tunnelGateway?: TunnelGateway
   llmProvider: SettingsCommandDeps["resolvedLlmProvider"]
   listOpenRouterModels?: () => Promise<OpenRouterModel[]>
-  listCodexModels?: () => Promise<CodexModelCatalog>
+  listCodexModels?: () => Promise<LiveModelCatalog>
+  listClaudeModels?: () => Promise<LiveModelCatalog | null>
   refreshDiscovery: () => Promise<DiscoveredProject[]>
   getDiscoveredProjects: () => DiscoveredProject[]
   machineDisplayName: string
@@ -148,6 +149,7 @@ export function createWsRouter({
   llmProvider,
   listOpenRouterModels,
   listCodexModels,
+  listClaudeModels,
   refreshDiscovery,
   getDiscoveredProjects,
   machineDisplayName,
@@ -342,6 +344,7 @@ export function createWsRouter({
           resolvedLlmProvider: llmProvider,
           listOpenRouterModels,
           listCodexModels,
+          listClaudeModels,
           packageUpdateManager,
           beaconRegistry,
           authEnabled,

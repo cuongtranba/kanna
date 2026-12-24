@@ -3,7 +3,6 @@ import type { JsonValue } from "#shared/json.ts"
 import {
   DEFAULT_ANTIGRAVITY_CHAT_MODEL,
   DEFAULT_ANTIGRAVITY_MODEL_OPTIONS,
-  DEFAULT_CLAUDE_CHAT_MODEL,
   DEFAULT_CLAUDE_MODEL_OPTIONS,
   DEFAULT_CODEX_MODEL_OPTIONS,
   DEFAULT_OPENROUTER_SDK_MODEL,
@@ -11,7 +10,7 @@ import {
   isClaudeReasoningEffort,
   isCodexReasoningEffort,
   normalizeClaudeContextWindow,
-  normalizeClaudeModelId,
+  normalizeClaudePreferredModel,
   normalizeClaudeReasoningEffort,
   normalizeCodexModelId,
   normalizeProviderModelId,
@@ -42,7 +41,7 @@ export interface RawProviderDefaults {
 export function createDefaultProviderDefaults(): ChatProviderPreferences {
   return {
     claude: {
-      model: DEFAULT_CLAUDE_CHAT_MODEL,
+      model: "",
       modelOptions: { ...DEFAULT_CLAUDE_MODEL_OPTIONS },
       planMode: false,
     },
@@ -73,7 +72,7 @@ export function normalizeClaudePreference(
   value?: RawProviderPreference<ClaudeModelOptions>,
   customModels?: readonly CustomModelEntry[],
 ): ProviderPreference<ClaudeModelOptions> {
-  const model = normalizeClaudeModelId(stringOrUndefined(value?.model), undefined, customModels)
+  const model = normalizeClaudePreferredModel(stringOrUndefined(value?.model) ?? "", customModels)
   const effort = [value?.modelOptions?.reasoningEffort, value?.effort]
     .map(stringOrUndefined)
     .find(isClaudeReasoningEffort)
@@ -133,8 +132,8 @@ export function normalizeSubagentModelSelection(
   customModels?: readonly CustomModelEntry[],
 ): { model: string; modelOptions: Subagent["modelOptions"] } {
   if (provider === "claude") {
-    const model = normalizeClaudeModelId(rawModel, undefined, customModels)
-    return { model, modelOptions: normalizeClaudePreference({ model, modelOptions: rawModelOptions }, customModels).modelOptions }
+    const { model, modelOptions } = normalizeClaudePreference({ model: rawModel, modelOptions: rawModelOptions }, customModels)
+    return { model, modelOptions }
   }
   if (provider === "codex") {
     const model = normalizeCodexModelId(rawModel, undefined, customModels)

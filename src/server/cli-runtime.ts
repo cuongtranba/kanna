@@ -55,6 +55,7 @@ export interface CliRuntimeDeps {
   startServer: (options: CliOptions & {
     update: CliUpdateOptions
     onMigrationProgress?: (message: string) => void
+    readClaudeModelsAtStartup?: boolean
     trustProxy?: boolean
   }) => Promise<{ port: number; stop: () => Promise<void> }>
   fetchLatestVersion: (packageName: string) => Promise<string>
@@ -306,6 +307,7 @@ export async function runCli(argv: string[], deps: CliRuntimeDeps): Promise<CliR
     ...parsedArgs.options,
     trustProxy: isShareEnabled(parsedArgs.options.share),
     onMigrationProgress: deps.log,
+    readClaudeModelsAtStartup: true,
     update: {
       version: deps.version,
       fetchLatestVersion: deps.fetchLatestVersion,

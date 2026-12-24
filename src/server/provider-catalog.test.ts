@@ -9,12 +9,26 @@ import {
   openrouterAuthReady,
   claudeAuthReady,
   getServerProviderCatalog,
+  withResolvedClaudeModel,
   SERVER_PROVIDERS,
   type ClaudeAuthPoolProbe,
 } from "#server/provider-catalog.ts"
+import { seedCustomModelsFromBuiltins } from "#server/app-settings.ts"
 import { resolveClaudeApiModelId, PROVIDERS } from "#shared/types.ts"
 import { log } from "#shared/log.ts"
-import type { LlmProviderSnapshot, CustomModelEntry } from "#shared/types.ts"
+import type { LlmProviderSnapshot, CustomModelEntry, Subagent } from "#shared/types.ts"
+
+const LIVE_CLAUDE = {
+  claude: {
+    models: [
+      { id: "claude-opus-5-6", label: "Opus 5.6", aliases: ["opus"] },
+      { id: "claude-sonnet-5-6", label: "Sonnet 5.6", aliases: ["sonnet"] },
+      { id: "claude-opus-5-7", label: "Opus 5.7" },
+    ],
+    defaultModel: "claude-opus-5-6",
+  },
+  codex: null,
+}
 
 describe("provider catalog normalization", () => {
   test("maps legacy Claude effort into shared model options", () => {
@@ -147,8 +161,11 @@ describe("provider catalog normalization", () => {
 
   test("keeps a Codex id from the cached live list that the static catalog lacks", () => {
     const live = {
-      models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }, { id: "gpt-5.6-sol", label: "GPT-5.6 Sol" }],
-      defaultModel: "gpt-6.3-astra",
+      claude: null,
+      codex: {
+        models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }, { id: "gpt-5.6-sol", label: "GPT-5.6 Sol" }],
+        defaultModel: "gpt-6.3-astra",
+      },
     }
     expect(normalizeServerModel("codex", "gpt-5.6-sol", [], live)).toBe("gpt-5.6-sol")
     expect(normalizeServerModel("codex", undefined, [], live)).toBe("gpt-6.3-astra")
@@ -162,9 +179,43 @@ describe("provider catalog normalization", () => {
   })
 
   test("lets custom Codex models from Settings win over the live list", () => {
-    const live = { models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }], defaultModel: "gpt-6.3-astra" }
+    const live = { claude: null, codex: { models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }], defaultModel: "gpt-6.3-astra" } }
     const custom: CustomModelEntry[] = [{ provider: "codex", id: "my-codex", label: "Mine", createdAt: 1, updatedAt: 1 }]
     expect(normalizeServerModel("codex", "my-codex", custom, live)).toBe("my-codex")
+  })
+
+  test("a bare alias and an unset model run what Claude Code runs for the account", () => {
+    expect(normalizeServerModel("claude", "opus", [], LIVE_CLAUDE)).toBe("claude-opus-5-6")
+    expect(normalizeServerModel("claude", "sonnet", [], LIVE_CLAUDE)).toBe("claude-sonnet-5-6")
+    expect(normalizeServerModel("claude", undefined, [], LIVE_CLAUDE)).toBe("claude-opus-5-6")
+  })
+
+  test("the aliases settings.json seeded from an older table do not pin a bare alias", () => {
+    expect(normalizeServerModel("claude", "opus", seedCustomModelsFromBuiltins(), LIVE_CLAUDE)).toBe("claude-opus-5-6")
+  })
+
+  test("a subagent saved as a bare alias runs the account's model, and one saved with an id keeps it", () => {
+    const subagent = (model: string): Subagent => ({
+      id: "s1", name: "worker", provider: "claude", model, modelOptions: { reasoningEffort: "high", contextWindow: "200k" },
+      systemPrompt: "", contextScope: "previous-assistant-reply", triggerMode: "auto", createdAt: 0, updatedAt: 0,
+    })
+    expect(withResolvedClaudeModel(subagent("opus"), [], LIVE_CLAUDE).model).toBe("claude-opus-5-6")
+    expect(withResolvedClaudeModel(subagent("claude-opus-5-5"), [], LIVE_CLAUDE).model).toBe("claude-opus-5-5")
+  })
+
+  test("an explicit older id stays on the model it names", () => {
+    expect(normalizeServerModel("claude", "claude-opus-5-5", [], LIVE_CLAUDE)).toBe("claude-opus-5-5")
+    expect(normalizeServerModel("claude", "opus-5-5", [], LIVE_CLAUDE)).toBe("claude-opus-5-5")
+  })
+
+  test("a model newer than Kanna's table runs instead of changing family", () => {
+    expect(normalizeServerModel("claude", "claude-opus-5-7", [], LIVE_CLAUDE)).toBe("claude-opus-5-7")
+  })
+
+  test("a built-in model the user deleted in Settings is not brought back by the account's list", () => {
+    const withoutOpus56 = seedCustomModelsFromBuiltins().filter((model) => model.id !== "claude-opus-5-6")
+    expect(normalizeServerModel("claude", "claude-opus-5-6", withoutOpus56, LIVE_CLAUDE)).not.toBe("claude-opus-5-6")
+    expect(normalizeServerModel("claude", "opus", withoutOpus56, LIVE_CLAUDE)).toBe("claude-opus-5-5")
   })
 
   test("resolves Claude API model ids for 1m context window", () => {

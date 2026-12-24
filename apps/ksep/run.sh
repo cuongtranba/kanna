@@ -15,7 +15,7 @@ docker run -d --name ksep-tokens --restart unless-stopped -v ksep-secrets:/secre
 docker network connect ksep-internal ksep-tokens
 proxy=http://ksep-egress:8888
 noproxy=localhost,127.0.0.1,ksep-tokens,ksep-egress
-docker run -d --name ksep-kanna --restart unless-stopped --network ksep-internal \
+docker run -d --init --name ksep-kanna --restart unless-stopped --network ksep-internal \
   -v ksep-kanna-home:/home/ksep/.kanna -v ksep-work:/home/ksep/work \
   -e TZ=Asia/Ho_Chi_Minh \
   -e HTTPS_PROXY=$proxy -e HTTP_PROXY=$proxy -e https_proxy=$proxy -e http_proxy=$proxy \

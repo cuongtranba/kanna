@@ -5,12 +5,12 @@ import type {
   claudeContextWindowSchema,
   claudeModelOptionsSchema,
   claudeReasoningEffortSchema,
-  codexModelCatalogSchema,
   codexModelOptionsSchema,
   codexReasoningEffortSchema,
   customModelEntrySchema,
   customModelInputSchema,
   customModelPatchSchema,
+  liveModelCatalogSchema,
   openRouterModelOptionsSchema,
   openRouterModelSchema,
   providerContextWindowOptionSchema,
@@ -176,7 +176,7 @@ const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderCatalogEntry>> = 
   claude: {
     id: "claude",
     label: "Claude Code",
-    defaultModel: "claude-sonnet-5-5",
+    defaultModel: DEFAULT_CLAUDE_CHAT_MODEL,
     defaultEffort: "high",
     supportsPlanMode: true,
     models: [
@@ -372,15 +372,63 @@ export function mergeCustomModels(
 }
 
 
-export type CodexModelCatalog = z.output<typeof codexModelCatalogSchema>
+export type LiveModelCatalog = z.output<typeof liveModelCatalogSchema>
+
+export interface LiveModelCatalogs {
+  claude: LiveModelCatalog | null
+  codex: LiveModelCatalog | null
+}
+
+export const NO_LIVE_MODELS: LiveModelCatalogs = { claude: null, codex: null }
 
 export function withCodexModels(
   providers: ProviderCatalogEntry[],
-  live: CodexModelCatalog | null,
+  live: LiveModelCatalog | null,
   customModels: readonly CustomModelEntry[],
 ): ProviderCatalogEntry[] {
   if (live === null || customModels.some((m) => m.provider === "codex")) return providers
   return providers.map((entry) => (entry.id === "codex" ? { ...entry, models: live.models, defaultModel: live.defaultModel } : entry))
+}
+
+function foldClaudeModels(entry: ProviderCatalogEntry, live: LiveModelCatalog): ProviderCatalogEntry {
+  const isListed = (id: string) => entry.models.some((model) => model.id === id)
+  const isBuiltin = (id: string) => getProviderCatalog("claude").models.some((model) => model.id === id)
+  const offered = live.models.filter((model) => isListed(model.id) || !isBuiltin(model.id))
+  const moved = new Set(offered.flatMap((model) => model.aliases ?? []))
+  const listed = entry.models.map((model) => {
+    const kept = (model.aliases ?? []).filter((alias) => !moved.has(alias))
+    const gained = offered.find((candidate) => candidate.id === model.id)?.aliases ?? []
+    return { ...model, aliases: [...gained, ...kept] }
+  })
+  return {
+    ...entry,
+    models: [...listed, ...offered.filter((model) => !isListed(model.id))],
+    defaultModel: offered.some((model) => model.id === live.defaultModel) ? live.defaultModel : entry.defaultModel,
+  }
+}
+
+export function withClaudeModels(providers: ProviderCatalogEntry[], live: LiveModelCatalog | null): ProviderCatalogEntry[] {
+  if (live === null) return providers
+  return providers.map((entry) => (entry.id === "claude" ? foldClaudeModels(entry, live) : entry))
+}
+
+export function withLiveModels(
+  mergedProviders: ProviderCatalogEntry[],
+  live: LiveModelCatalogs,
+  customModels: readonly CustomModelEntry[],
+): ProviderCatalogEntry[] {
+  return withClaudeModels(withCodexModels(mergedProviders, live.codex, customModels), live.claude)
+}
+
+export function mergedProviderCatalog(
+  live: LiveModelCatalogs,
+  customModels: readonly CustomModelEntry[],
+): ProviderCatalogEntry[] {
+  return withLiveModels(mergeCustomModels([...PROVIDERS], customModels), live, customModels)
+}
+
+function findCatalogModel(models: readonly ProviderModelOption[], name: string): ProviderModelOption | undefined {
+  return models.find((model) => model.id === name) ?? models.find((model) => model.aliases?.includes(name))
 }
 
 export function resolvePreferredModel(
@@ -388,16 +436,11 @@ export function resolvePreferredModel(
   preferredModel: string,
   providers: readonly ProviderCatalogEntry[] = PROVIDERS,
 ): string {
-  return preferredModel
-    || providers.find((entry) => entry.id === provider)?.defaultModel
-    || getProviderCatalog(provider).defaultModel
-}
-
-export function mergedProviderCatalog(
-  live: CodexModelCatalog | null,
-  customModels: readonly CustomModelEntry[],
-): ProviderCatalogEntry[] {
-  return mergeCustomModels(withCodexModels([...PROVIDERS], live, customModels), customModels)
+  const catalog = providers.find((entry) => entry.id === provider) ?? getProviderCatalog(provider)
+  const listed = findCatalogModel(catalog.models, preferredModel)
+  if (listed) return listed.id
+  if (preferredModel && provider !== "claude") return preferredModel
+  return catalog.defaultModel || getProviderCatalog(provider).defaultModel
 }
 
 export function isEndpointProvider(provider: AgentProvider): provider is "openrouter" | "custom" {
@@ -435,8 +478,7 @@ function getProviderModelMatch(
   customModels?: readonly CustomModelEntry[],
 ): ProviderModelOption | undefined {
   if (!modelId) return undefined
-  const models = catalogModelsFor(provider, customModels)
-  return models.find((c) => c.id === modelId) ?? models.find((c) => c.aliases?.includes(modelId))
+  return findCatalogModel(catalogModelsFor(provider, customModels), modelId)
 }
 
 export function normalizeProviderModelId(
@@ -460,6 +502,18 @@ export function normalizeClaudeModelId(
   customModels?: readonly CustomModelEntry[],
 ): string {
   return normalizeProviderModelId("claude", modelId, fallbackModelId, customModels)
+}
+
+const CLAUDE_FAMILY_ALIAS = /^[a-z]+$/
+
+export function isClaudeFamilyAlias(name: string): boolean {
+  return CLAUDE_FAMILY_ALIAS.test(name)
+}
+
+export function normalizeClaudePreferredModel(preferredModel: string, customModels?: readonly CustomModelEntry[]): string {
+  const name = preferredModel.trim()
+  const pinsBuiltin = !isClaudeFamilyAlias(name) && findCatalogModel(getProviderCatalog("claude").models, name) !== undefined
+  return pinsBuiltin ? normalizeClaudeModelId(name, undefined, customModels) : name
 }
 
 export function normalizeCodexModelId(
