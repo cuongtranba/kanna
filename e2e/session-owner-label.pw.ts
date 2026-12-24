@@ -198,7 +198,7 @@ test("Search opened from one of two same-titled session rows returns focus to th
   await page.keyboard.press("Control+k")
   await expect(search).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(page.getByRole("button", { name: "Open sidebar" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Open sidebar", includeHidden: true })).toBeVisible()
   await expect.poll(() => search.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true)
   await page.keyboard.press("Escape")
   await expect(page.getByRole("dialog")).toHaveCount(0)

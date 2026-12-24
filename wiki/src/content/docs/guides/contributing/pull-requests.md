@@ -30,11 +30,12 @@ explains what makes release-please drop a commit.
 ## CI gates
 
 Every push to `main` and every PR runs the `test` job (lint, the architecture
-budget, typecheck, the client build, the bundle check and the test suite), plus
+budget, typecheck, the client build, the bundle check and the test suite) and the
+`browser` job (the Playwright specs), plus
 gitleaks and semgrep as separate workflows. A PR also gets its commit messages
 checked and its beacon binaries built. For everyone but the owner, GitHub refuses the merge
 until `test` and `ksep-guard` are green; a failure anywhere else still has to be fixed first.
 
-Run `bun run check` and `bun run test` locally first; see
+Run `bun run check` and the test files your change can break locally first; see
 [Lint & Tests](/guides/contributing/lint-and-tests/) for the full list and what
 each gate is for.

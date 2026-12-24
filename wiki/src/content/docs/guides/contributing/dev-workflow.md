@@ -62,10 +62,10 @@ bun run test src/server/<file>.test.ts
 
 ```bash
 bun run check   # vp check (lint + types) → lint:comments → lint:flex-overflow → build:client → check:bundle
-bun run test
+bun run test src/server/<file>.test.ts   # the suites your change can break
 ```
 
-Those two are the minimum. The full gate list is in
+CI runs the full unit and browser suites on the push. The full gate list is in
 [Lint & Tests](/guides/contributing/lint-and-tests/).
 
 ## C3 docs

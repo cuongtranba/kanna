@@ -86,9 +86,9 @@ the change leaves the system easier to understand, not merely whether it passes.
 upgrading, or using in an unfamiliar way, rather than recalling an API that may
 have shifted.
 
-**Verify before reporting.** `bun run test`, `bun run lint`, and `bun run typecheck`
-must pass — see `.claude/skills/kanna-test/SKILL.md` for how the suite runs and
-the failures that only reproduce on CI. Report what actually happened: if a check
+**Verify before reporting.** Locally run `bun run lint`, `bun run typecheck` and the test
+files your change can break; CI runs the full unit and browser suites on the push. See
+`.claude/skills/kanna-test/SKILL.md` for the split. Report what actually happened: if a check
 failed or you skipped one, say so plainly.
 
 ## WS commands
