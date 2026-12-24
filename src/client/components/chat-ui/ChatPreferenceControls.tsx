@@ -23,7 +23,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/p
 import { HoverHint } from "#client/components/ui/truncated-text.tsx"
 import { InputPopoverStore } from "#client/components/chat-ui/InputPopover.store.ts"
 import { SearchableModelPopoverStore } from "#client/components/chat-ui/SearchableModelPopover.store.ts"
-import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 
 const NO_MODELS: ProviderCatalogEntry["models"] = []
 
@@ -35,14 +36,6 @@ const PICKER_TRIGGER_CLASS = `${PICKER_TRIGGER_BASE_CLASS} cursor-pointer touch-
 const ENDPOINT_EMPTY_MESSAGE: Record<"openrouter" | "custom", string> = {
   openrouter: "Loading models… verify OpenRouter API key in Settings.",
   custom: "No models configured. Add an endpoint in Settings → Providers.",
-}
-
-export const PROVIDER_ICON_NAME: Record<AgentProvider, WorkspaceIconName> = {
-  claude: "star",
-  codex: "code",
-  antigravity: "code",
-  openrouter: "code",
-  custom: "code",
 }
 
 const TRIGGER_ICON_CLASS = "size-[18px]"
@@ -561,7 +554,7 @@ export function ChatPreferenceControls({
           triggerClassName="bg-secondary"
           trigger={(
             <>
-              <WorkspaceIcon name={PROVIDER_ICON_NAME[activeProvider]} className="text-claude" />
+              <ProviderIcon provider={activeProvider} />
               <ProviderLabel current={providerConfig?.label ?? activeProvider} labels={availableProviders.map((provider) => provider.label)} chevron={Boolean(onProviderChange)} />
             </>
           )}
@@ -575,7 +568,7 @@ export function ChatPreferenceControls({
                   close()
                 }}
                 selected={activeProvider === provider.id}
-                icon={<WorkspaceIcon name={PROVIDER_ICON_NAME[provider.id]} className="size-4 text-claude" />}
+                icon={<ProviderIcon provider={provider.id} className="size-4" />}
                 label={provider.label}
                 description={activeProvider === provider.id
                   ? undefined
