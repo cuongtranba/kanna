@@ -41,6 +41,7 @@ import type { PushSettings } from "#shared/settings/push.ts"
 import { PUSH_DEFAULTS } from "#shared/settings/push.ts"
 import type { RemoteMcpSettings } from "#shared/settings/remote-mcp.ts"
 import { REMOTE_MCP_SETTINGS_DEFAULTS } from "#shared/settings/remote-mcp.ts"
+import type { RenderingSettings } from "#shared/settings/rendering.ts"
 import type { TelemetrySettings } from "#shared/settings/telemetry.ts"
 import { TELEMETRY_DEFAULTS } from "#shared/settings/telemetry.ts"
 import type { TypographySettings } from "#shared/settings/typography.ts"
@@ -312,6 +313,7 @@ export interface AppSettingsSnapshot {
   plugins: PluginSettings
   installedPlugins: InstalledPluginConfig[]
   remoteMcp: RemoteMcpSettings
+  rendering: RenderingSettings
 }
 
 export type SubagentRuntimeSettings = z.output<typeof subagentRuntimeSettingsSchema>
@@ -394,6 +396,7 @@ export interface AppSettingsPatch {
   packageUpdates?: Partial<PackageUpdateSettings>
   plugins?: Partial<PluginSettings>
   remoteMcp?: Partial<RemoteMcpSettings>
+  rendering?: Partial<RenderingSettings>
   installedPlugins?: CollectionPatch<{ sourceDir: string; id: string }, { enabled?: boolean }>
 }
 

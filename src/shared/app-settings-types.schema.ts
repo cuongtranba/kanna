@@ -30,6 +30,7 @@ import {
   pluginSettingsSchema,
   pushSettingsSchema,
   remoteMcpSettingsSchema,
+  renderingSettingsSchema,
   telemetrySettingsSchema,
   typographySettingsSchema,
   uploadSettingsSchema,
@@ -159,6 +160,7 @@ export const appSettingsPatchSchema = z.object({
   packageUpdates: packageUpdateSettingsSchema.partial().optional(),
   plugins: pluginSettingsSchema.partial().optional(),
   remoteMcp: remoteMcpSettingsSchema.partial().optional(),
+  rendering: renderingSettingsSchema.partial().optional(),
   installedPlugins: z
     .object(
       collectionPatchShape(
@@ -215,6 +217,7 @@ export const appSettingsSnapshotSchema = z.object({
   plugins: pluginSettingsSchema,
   installedPlugins: z.array(installedPluginConfigSchema),
   remoteMcp: remoteMcpSettingsSchema,
+  rendering: renderingSettingsSchema,
 })
 
 assertParity<z.output<typeof claudeAuthSettingsSchema>, ClaudeAuthSettings>()

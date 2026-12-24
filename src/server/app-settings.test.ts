@@ -110,6 +110,7 @@ function expectedSettingsSnapshot(filePath: string, overrides: Partial<AppSettin
     packageUpdates: { ...PACKAGE_UPDATE_SETTINGS_DEFAULTS },
     plugins: PLUGIN_SETTINGS_DEFAULTS,
     remoteMcp: REMOTE_MCP_SETTINGS_DEFAULTS,
+    rendering: { holdHiddenLiveText: false },
     installedPlugins: [],
     ...overrides,
   }

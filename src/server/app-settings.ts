@@ -92,6 +92,7 @@ import { asFiniteNumber, assertWithinBound, normalizeBounded } from "#shared/num
 import { oneOf } from "#shared/vocab.ts"
 import { normalizePeerInbound } from "#shared/peer-messaging/inbound.ts"
 import { normalizeAuthSettings } from "#shared/settings/auth.ts"
+import { normalizeRenderingSettings } from "#shared/settings/rendering.ts"
 import { normalizeUploadSettings } from "#shared/settings/uploads.ts"
 import { readSettingsSection } from "#shared/settings/read-fields.ts"
 import {
@@ -156,6 +157,7 @@ interface AppSettingsFile extends ClaudeSessionSettingsFile {
   plugins?: JsonObject
   installedPlugins?: JsonArray
   remoteMcp?: JsonObject
+  rendering?: JsonObject
 }
 
 function isAppSettingsFile<T>(value: T): value is T & AppSettingsFile {
@@ -642,7 +644,6 @@ function normalizeAppSettings<T>(
   const telemetry = normalizeTelemetrySettings(source?.telemetry, warnings)
   const auth = normalizeAuthSettings(source?.auth, warnings)
   const pluginState = normalizePluginState(source, warnings)
-  const remoteMcp = normalizeRemoteMcpSettings(source?.remoteMcp, warnings)
   const claudeAuth = normalizeClaudeAuth(source?.claudeAuth, warnings)
   const uploads = normalizeUploadSettings(source?.uploads, warnings)
   const { customModels, seededBuiltinModels } = normalizeModelCatalog(source, warnings)
@@ -701,7 +702,8 @@ function normalizeAppSettings<T>(
     subagentRuntime,
     packageUpdates,
     ...pluginState,
-    remoteMcp,
+    remoteMcp: normalizeRemoteMcpSettings(source?.remoteMcp, warnings),
+    rendering: normalizeRenderingSettings(source?.rendering, warnings),
   }
 
   const filePayload = toFilePayload(state)
