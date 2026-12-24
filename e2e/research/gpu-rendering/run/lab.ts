@@ -83,6 +83,7 @@ function readGpu(page: Page): Promise<string> {
 }
 
 const ATTEMPTS = 3
+const VALID_WAITED_SHARE = 0.15
 
 export async function runUncontended(lab: Lab, trial: Trial, save: (result: TrialResult) => void): Promise<void> {
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
@@ -137,6 +138,8 @@ export async function openLab({ engine, headed, viewport, dpr, windowPosition }:
       const traced = isChromium ? await traceWhile(browser, measured, keepTrace) : await measured().then(() => null)
       if (recording === null) throw new Error("the trial recorded nothing")
       const checks = (await check?.(page)) ?? {}
+      const waited = traced && cpuSlowdown === 1 ? traced.summary.mainWaited / traced.summary.windowMs : 0
+      host.contended ||= waited > VALID_WAITED_SHARE
       return { recording, trace: traced?.summary ?? null, heapMb: isChromium ? await usedHeapMb(page) : null, loadAverage, ...host, errors, checks }
     },
     async close() {

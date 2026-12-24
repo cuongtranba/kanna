@@ -50,7 +50,7 @@ const BLOCKS: Record<string, Block> = {
     conditions: [IDLE, ...cross(FACTORS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "stream", variant, kind }))],
   },
   scroll: {
-    engine: "chromium", display: "built_in_120hz", repeats: 6,
+    engine: "chromium", display: "built_in_120hz", repeats: 4,
     conditions: [IDLE, ...cross(["baseline", "contain", "content-visibility", "promote", "parse-cache"] as const, ["wheel", "sweep"] as const, (variant, scenario) => ({ scenario, variant, messages: 1_000 }))],
   },
   streams: {
@@ -62,28 +62,28 @@ const BLOCKS: Record<string, Block> = {
     ],
   },
   rates: {
-    engine: "chromium", display: "built_in_120hz", repeats: 5,
+    engine: "chromium", display: "built_in_120hz", repeats: 4,
     conditions: [IDLE, ...cross(SETS, [50, 200], (variant, tokensPerSecond) => ({ scenario: "stream", variant, kind: "code", tokensPerSecond }))],
   },
   sizes: {
-    engine: "chromium", display: "built_in_120hz", repeats: 4,
+    engine: "chromium", display: "built_in_120hz", repeats: 3,
     conditions: [IDLE, ...cross(["baseline", "worker-set"] as const, [10_000, 100_000], (variant, messages) => ({ scenario: "idle", variant, messages })).flatMap((condition) =>
       (["wheel", "anchored", "prepend", "append", "switch", "resize"] as const).map((scenario) => ({ ...condition, scenario, kind: "mixed" as const, background: scenario === "switch" ? 1 : 0 })))],
   },
   slow: {
-    engine: "chromium", display: "built_in_120hz", repeats: 5,
+    engine: "chromium", display: "built_in_120hz", repeats: 4,
     conditions: [{ ...IDLE, cpuSlowdown: 4 }, ...cross(SETS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "type", variant, kind, cpuSlowdown: 4 }))],
   },
   sixty: {
-    engine: "chromium", display: "dell_60hz", repeats: 5,
+    engine: "chromium", display: "dell_60hz", repeats: 3,
     conditions: [IDLE, ...cross(SETS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "stream", variant, kind }))],
   },
   firefox: {
-    engine: "firefox", display: "dell_60hz", repeats: 4,
+    engine: "firefox", display: "dell_60hz", repeats: 3,
     conditions: [IDLE, ...cross(SETS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "stream", variant, kind })), { scenario: "sweep", variant: "baseline", messages: 1_000 }],
   },
   webkit: {
-    engine: "webkit", display: "dell_60hz", repeats: 4,
+    engine: "webkit", display: "dell_60hz", repeats: 3,
     conditions: [IDLE, ...cross(SETS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "stream", variant, kind })), { scenario: "sweep", variant: "baseline", messages: 1_000 }],
   },
 }
@@ -122,6 +122,7 @@ const SCENARIOS: Record<Scenario, { warm?: (page: Page, condition: Condition) =>
 function trialOf(condition: Condition, keepTrace?: string): Trial {
   const { scenario, variant, messages = 200, active = 1, background = 0, cpuSlowdown } = condition
   const { warm, act } = SCENARIOS[scenario]
+  const isAnchored = scenario === "anchored" || scenario === "prepend"
   let anchor: { rowId: string; offsetPx: number } | null = null
   return {
     query: { surface: "chat", variant, messages, active, background },
@@ -131,12 +132,12 @@ function trialOf(condition: Condition, keepTrace?: string): Trial {
       await page.setViewportSize(VIEWPORT)
       await warm?.(page, condition)
       await page.waitForTimeout(WARM_MS)
-      anchor = await page.evaluate(() => window.kannaLab.anchor())
+      if (isAnchored) anchor = await page.evaluate(() => window.kannaLab.anchor())
     },
     act,
     check: async (page) => {
       const state = await page.evaluate(() => window.kannaLab.scrollState())
-      const offset = scenario === "anchored" || scenario === "prepend" ? await page.evaluate((rowId) => window.kannaLab.offsetOf(rowId), anchor?.rowId ?? "") : null
+      const offset = isAnchored ? await page.evaluate((rowId) => window.kannaLab.offsetOf(rowId), anchor?.rowId ?? "") : null
       return {
         fromEnd: state.height - state.client - state.top,
         anchorDrift: offset === null || anchor === null ? null : offset - anchor.offsetPx,

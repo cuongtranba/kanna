@@ -46,6 +46,7 @@ test("nested work is counted once, and layout run from script is reported as for
 test("a thread that was descheduled is charged its CPU time, not the time it waited", () => {
   const summary = summarizeTrace([...THREADS, ...WINDOW, span("FunctionCall", 110, 4, 60)])
   expect(summary.mainTotal).toBeCloseTo(4)
+  expect(summary.mainWaited).toBeCloseTo(56)
 })
 
 test("work outside the marked window and work on other threads never lands on the main thread", () => {

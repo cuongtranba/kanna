@@ -73,7 +73,9 @@ flowchart LR
 - **Trials are interleaved.** Each repeat runs every variant once in a seeded random order, so drift in host
   load spreads over the variants instead of landing on one.
 - **A trial needs a quiet host.** It waits until the host has been at least 45% idle for a second (at most
-  three minutes), and records the idle share while it measures. Below 30% the trial counts as contended: it is
+  three minutes), and records the idle share while it measures. It counts as contended when that share is
+  below 30%, or when the main thread's tasks waited for a processor for more than 15% of the window (wall time
+  less thread CPU time; not applied under CPU throttling, which pauses the thread itself). A contended trial is
   repeated, at most twice, and the tables set it aside. The raw files keep every row. The rule was fixed after
   a one-repeat pilot (`quick-*` files, not used for results) and before any result was collected, because
   stalls merge several updates into one frame and so distort even CPU per frame.

@@ -17,6 +17,7 @@ export interface TraceSummary {
   windowMs: number
   main: Record<MainWork, number>
   mainTotal: number
+  mainWaited: number
   forced: { count: number; ms: number }
   threads: Record<OtherThread, number>
   frameIntervals: number[]
@@ -155,6 +156,7 @@ export function summarizeTrace(events: readonly TraceEvent[]): TraceSummary {
     windowMs: (end.ts - start.ts) / 1_000,
     ...splitMainWork(mainSpans),
     mainTotal: mainTasks.reduce((total, task) => total + cpuMs(task), 0),
+    mainWaited: mainTasks.reduce((total, task) => total + (task.dur ?? 0) / 1_000 - cpuMs(task), 0),
     threads,
     frameIntervals: frameStarts.slice(1).map((startUs, index) => (startUs - (frameStarts[index] ?? startUs)) / 1_000),
     frameCpu,
