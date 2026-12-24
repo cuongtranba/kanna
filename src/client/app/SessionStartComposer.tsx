@@ -16,6 +16,9 @@ import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { copyWithFeedback, useCopied } from "#client/stores/copyFeedbackStore.ts"
 import { clipboardAdapter } from "#client/adapters/clipboard.adapter.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { enterSends, isCommittedEnter } from "#client/lib/enterKey.ts"
 import { withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import { cn, generateUUID } from "#client/lib/utils.ts"
 import { catalogWithProvider, useProviderCatalog } from "#client/app/useProviderCatalog.ts"
@@ -30,6 +33,7 @@ export interface SessionStartComposerProps {
   onOpen: (projectId: string, chatId: string) => void
   onAddProject?: () => void
   offline?: boolean
+  dom?: DomPort
 }
 
 export function startSessionKey(projectId: string): string {
@@ -262,7 +266,7 @@ function useIntentGeneration(owner: string) {
   return generation
 }
 
-export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocus = false, onRoute, onStart, onOpen, onAddProject, offline = false }: SessionStartComposerProps) {
+export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocus = false, onRoute, onStart, onOpen, onAddProject, offline = false, dom = domAdapter }: SessionStartComposerProps) {
   const view = useSessionScopeStore((state) => state.views[scope] ?? DEFAULT_SCOPE_VIEW)
   const projectId = fixedProjectId ?? view.projectId
   const chosen = projects.find((project) => project.projectId === projectId) ?? null
@@ -364,8 +368,8 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key !== "Enter" || event.nativeEvent.isComposing) return
-    if (!event.metaKey && !event.ctrlKey) return
+    const shortcut = (event.metaKey || event.ctrlKey) && isCommittedEnter(event.nativeEvent)
+    if (!shortcut && !(hasDraft && enterSends(event.nativeEvent, dom))) return
     event.preventDefault()
     submit()
   }

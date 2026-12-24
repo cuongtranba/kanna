@@ -9,6 +9,7 @@ import {
 import { serializeEditorToWire, type WirePayload } from "#client/components/lexical/serialize/editorToWireString.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import { enterSends } from "#client/lib/enterKey.ts"
 
 
 export type SubmitPayload = WirePayload
@@ -52,13 +53,9 @@ export function SubmitPlugin({ onSubmit, disabled, dom = domAdapter }: SubmitPlu
         if (disabled) return false
         if (!event) return false
 
-        if (isComposingRef.current || event.isComposing || event.keyCode === 229) return false
-
-        if (event.shiftKey) return false
+        if (isComposingRef.current || !enterSends(event, dom)) return false
 
         if (dom.hasTypeaheadMenuOpen()) return false
-
-        if (dom.isTouchDevice() && !dom.matchesMediaQuery("(hover: hover) and (pointer: fine)")) return false
 
         if (justSubmittedRef.current) return false
 
