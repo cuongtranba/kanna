@@ -11,6 +11,7 @@ code:
   - src/client/app/SessionList.tsx
   - src/client/app/SessionStartComposer.tsx
   - src/client/app/newSessionComposer.ts
+  - src/client/app/sendWithFiles.ts
   - src/client/app/useSessionStarter.ts
   - src/client/app/LocalProjectsPage.tsx
   - src/client/components/NewProjectModal.tsx

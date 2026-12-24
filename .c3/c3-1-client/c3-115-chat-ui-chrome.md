@@ -1,7 +1,7 @@
 ---
 id: c3-115
 c3-version: 4
-c3-seal: 159d4313595fbd53a211a6d28efc15d6052505ee7e90dc67c51cd788dc4f9beb
+c3-seal: c31dcf9ce3446ba8d6f0baea56efe523034bb7aeceaeece7012c8b0647a8ea28
 title: chat-ui-chrome
 type: component
 category: feature
@@ -68,7 +68,7 @@ Owns the composer and surrounding chrome: Lexical rich-text editor input, provid
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| Composer component | OUT | Renders input + pickers; emits send | c3-112 | src/client/components/chat-ui |
+| Composer component | OUT | The one session composer: card, Lexical editor and its plugins, attachment strip and preview, attach button, preference controls. ChatInput adds immediate uploads, held sends, stop and the cron lock; the start surface adds its project picker, drafts and files held until the send. Neither reimplements a composer part | c3-112, c3-117 | src/client/components/chat-ui/Composer.tsx |
 | Send callback | OUT | Calls socket command chat.send with provider/model | c3-101 | src/client/components/chat-ui |
 | Attachment controls | OUT | Opens file picker; pushes to upload pipeline | c3-217 | src/client/components/chat-ui |
 | Public link button | OUT | Renders one "Public link" control in the chat header (a menu item in the roomy layout); opens the share popover, which sends share.mint and share.revoke | c3-228 | src/client/components/chat-ui/ChatNavbar.tsx |

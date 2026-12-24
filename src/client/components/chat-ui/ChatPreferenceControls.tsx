@@ -145,28 +145,18 @@ function InputPopoverContent({
   )
 }
 
-export interface SearchableModel {
-  id: string
-  label: string
-  description?: string
-}
-
 interface SearchableModelPopoverProps {
-  models: readonly SearchableModel[]
+  models: ProviderCatalogEntry["models"]
   selectedModel: string
-  triggerLabel?: string
-  triggerClassName?: string
   onSelect: (id: string) => void
   emptyMessage: string
 }
 
-export const SearchableModelPopover = withScopedStore(SearchableModelPopoverStore, SearchableModelPopoverContent)
+const SearchableModelPopover = withScopedStore(SearchableModelPopoverStore, SearchableModelPopoverContent)
 
 function SearchableModelPopoverContent({
   models,
   selectedModel,
-  triggerLabel,
-  triggerClassName,
   onSelect,
   emptyMessage,
 }: SearchableModelPopoverProps) {
@@ -181,7 +171,7 @@ function SearchableModelPopoverContent({
     closeAndClearQuery()
   }, [onSelect, closeAndClearQuery])
 
-  const selectedLabel = triggerLabel ?? models.find((m) => m.id === selectedModel)?.label ?? selectedModel
+  const selectedLabel = models.find((m) => m.id === selectedModel)?.label ?? selectedModel
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return models
@@ -205,7 +195,7 @@ function SearchableModelPopoverContent({
         selected={selectedModel === candidate.id}
         icon={<ModelIcon className="size-4 text-muted-foreground" />}
         label={candidate.label}
-        description={candidate.description ?? candidate.id}
+        description={candidate.id}
       />
     ))
   }
@@ -213,7 +203,7 @@ function SearchableModelPopoverContent({
   return (
     <Popover open={open} onOpenChange={setPopoverOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={cn(PICKER_TRIGGER_CLASS, triggerClassName)}>
+        <button type="button" className={PICKER_TRIGGER_CLASS}>
           <ModelIcon className={TRIGGER_ICON_CLASS} />
           <span className="max-w-[200px] truncate">{selectedLabel}</span>
         </button>
@@ -313,7 +303,7 @@ function missingControlsHint(current: readonly ComposerControl[], next: readonly
 }
 
 interface ChatPreferenceControlsProps {
-  availableProviders: ProviderCatalogEntry[]
+  availableProviders: readonly ProviderCatalogEntry[]
   selectedProvider: AgentProvider
   showProviderPicker?: boolean
   model: string

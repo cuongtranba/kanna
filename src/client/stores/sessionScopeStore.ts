@@ -1,11 +1,13 @@
 import { create } from "zustand"
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware"
+import type { SerializedEditorState } from "lexical"
 import { sessionStorageAdapter } from "#client/adapters/storage.adapter.ts"
 import { asJsonValue } from "#client/lib/asJsonValue.ts"
 import { omitKey } from "#client/lib/recordOps.ts"
 import { SESSION_FILTERS, SESSION_ORDERS, type SessionFilter, type SessionOrder } from "#client/lib/sessionIndex.ts"
 import { isJsonObject, nonEmptyStringField, numberField, stringField, type JsonObject, type JsonValue } from "#shared/json.ts"
 import type { StoragePort } from "#client/ports/storagePort.ts"
+import { holdFile, NO_HELD_FILES, releaseDropped, type HeldFile } from "#client/stores/heldFiles.ts"
 
 export const SESSION_PAGE_SIZE = 150
 export const HOME_SCOPE = "home"
@@ -30,6 +32,7 @@ export interface SentStart {
   readonly sendId: string
   readonly projectId: string
   readonly text: string | null
+  readonly fileIds: readonly string[]
   readonly revision: number
   readonly newestChatAt: number | null
 }
@@ -43,11 +46,19 @@ export interface StartedSession {
 
 export interface AutoStart {
   readonly text: string
+  readonly files: readonly File[]
   readonly otherProjectIds: readonly string[]
+}
+
+export interface EditorSnapshot {
+  readonly text: string
+  readonly state: SerializedEditorState
 }
 
 export interface StartDraft {
   readonly text: string
+  readonly editor: EditorSnapshot | null
+  readonly files: readonly HeldFile[]
   readonly revision: number
   readonly error: string | null
   readonly started: StartedSession | null
@@ -65,7 +76,7 @@ export type StartOutcome =
 
 export const DEFAULT_SCOPE_VIEW: ScopeView = { filter: "all", visibleLimit: SESSION_PAGE_SIZE, projectId: null, order: "newest", density: "comfortable" }
 const NO_PROJECTS_OFFERED: readonly string[] = []
-export const EMPTY_START_DRAFT: StartDraft = { text: "", revision: 0, error: null, started: null, pending: null, unconfirmed: null, offeredProjectIds: NO_PROJECTS_OFFERED }
+export const EMPTY_START_DRAFT: StartDraft = { text: "", editor: null, files: NO_HELD_FILES, revision: 0, error: null, started: null, pending: null, unconfirmed: null, offeredProjectIds: NO_PROJECTS_OFFERED }
 
 interface SessionScopeState {
   views: Readonly<Record<string, ScopeView>>
@@ -80,9 +91,11 @@ interface SessionScopeState {
   requestComposerFocus: (owner: string) => void
   settleComposerFocus: (owner: string) => void
   showMore: (scope: string) => void
-  editDraft: (owner: string, text: string) => void
+  editDraft: (owner: string, text: string, editorState?: SerializedEditorState) => void
+  addFiles: (owner: string, files: readonly File[]) => void
+  removeFile: (owner: string, fileId: string) => void
   chooseProject: (scope: string, projectId: string | null) => void
-  markSent: (owner: string, sent: Omit<SentStart, "text">) => boolean
+  markSent: (owner: string, sent: Omit<SentStart, "text" | "fileIds">) => boolean
   settleStart: (owner: string, sendId: string, outcome: StartOutcome) => void
   resolveUnconfirmed: (owner: string, sendId: string, choice: UnconfirmedChoice) => void
   forgetStarted: (owner: string) => void
@@ -93,8 +106,24 @@ interface SessionScopeState {
   reset: () => void
 }
 
+export function holdsMessage(draft: Pick<StartDraft, "text" | "files">): boolean {
+  return draft.text.trim().length > 0 || draft.files.length > 0
+}
+
+function heldIn(drafts: Readonly<Record<string, StartDraft>>): HeldFile[] {
+  return Object.values(drafts).flatMap((draft) => draft.files)
+}
+
+function edited(draft: StartDraft, change: Partial<Pick<StartDraft, "text" | "editor" | "files">>): StartDraft {
+  return { ...draft, ...change, revision: draft.revision + 1, error: null, started: null, offeredProjectIds: NO_PROJECTS_OFFERED }
+}
+
 function draftOf(drafts: Readonly<Record<string, StartDraft>>, owner: string): StartDraft {
   return drafts[owner] ?? EMPTY_START_DRAFT
+}
+
+function unsentFiles(draft: StartDraft, sent: SentStart): readonly HeldFile[] {
+  return draft.files.filter((held) => !sent.fileIds.includes(held.id))
 }
 
 function settled(draft: StartDraft, sendId: string, outcome: StartOutcome): StartDraft {
@@ -105,14 +134,17 @@ function settled(draft: StartDraft, sendId: string, outcome: StartOutcome): Star
   if (outcome.kind === "unavailable") return { ...draft, error: null, pending: null }
   const text = draft.revision === sent.revision ? "" : draft.text
   const started = outcome.kind === "started" ? { chatId: outcome.chatId, projectId: sent.projectId } : null
-  return { ...draft, text, error: null, started, pending: null, offeredProjectIds: NO_PROJECTS_OFFERED }
+  return { ...draft, text, files: unsentFiles(draft, sent), error: null, started, pending: null, offeredProjectIds: NO_PROJECTS_OFFERED }
 }
 
 function resolved(draft: StartDraft, sendId: string, choice: UnconfirmedChoice): StartDraft {
   const sent = draft.unconfirmed
   if (sent === null || sent.sendId !== sendId) return draft
   const untouched = draft.revision === sent.revision
-  if (choice === "discard") return untouched ? { ...draft, text: "", revision: draft.revision + 1, error: null, unconfirmed: null } : { ...draft, unconfirmed: null }
+  if (choice === "discard") {
+    const files = unsentFiles(draft, sent)
+    return untouched ? { ...draft, text: "", files, revision: draft.revision + 1, error: null, unconfirmed: null } : { ...draft, files, unconfirmed: null }
+  }
   if (sent.text === null) return draft
   return draft.text.trim().length === 0 ? { ...draft, text: sent.text, revision: draft.revision + 1, error: null, unconfirmed: null } : { ...draft, unconfirmed: null }
 }
@@ -125,7 +157,7 @@ function restorableDrafts(drafts: Readonly<Record<string, StartDraft>>): Record<
   return Object.fromEntries(
     Object.entries(drafts)
       .filter(([, draft]) => holdsWork(draft))
-      .map(([owner, draft]) => [owner, { ...draft, error: null, started: null, pending: null, unconfirmed: draft.unconfirmed ?? draft.pending, offeredProjectIds: NO_PROJECTS_OFFERED }]),
+      .map(([owner, draft]) => [owner, { ...draft, editor: null, files: NO_HELD_FILES, error: null, started: null, pending: null, unconfirmed: draft.unconfirmed ?? draft.pending, offeredProjectIds: NO_PROJECTS_OFFERED }]),
   )
 }
 
@@ -137,7 +169,7 @@ function storedSend(raw: JsonValue | undefined, owner: string, draftText: string
   const text = stringField(raw, "text") ?? (revision === draftRevision ? draftText : null)
   const sendId = nonEmptyStringField(raw, "sendId") ?? `stored:${owner}:${revision}`
   const projectId = nonEmptyStringField(raw, "projectId") ?? owner
-  return { sendId, projectId, text, revision, newestChatAt }
+  return { sendId, projectId, text, fileIds: [], revision, newestChatAt }
 }
 
 function storedDraft(raw: JsonValue, owner: string): StartDraft | null {
@@ -204,7 +236,10 @@ function tolerantStorage(storage: StoragePort, reportWrite: (saved: boolean) => 
 
 export const createSessionScopeStore = (storage: StoragePort = sessionStorageAdapter) => {
   let reportWrite: (saved: boolean) => void = () => {}
-  return create<SessionScopeState>()(persist((set, get) => {
+  return create<SessionScopeState>()(persist((set, get, api) => {
+  api.subscribe((state, previous) => {
+    if (state.drafts !== previous.drafts) releaseDropped(heldIn(previous.drafts), heldIn(state.drafts))
+  })
   reportWrite = (saved) => {
     if (get().draftsUnsaved === !saved) return
     set({ draftsUnsaved: !saved })
@@ -227,31 +262,42 @@ export const createSessionScopeStore = (storage: StoragePort = sessionStorageAda
     requestComposerFocus: (owner) => set({ composerFocusOwner: owner }),
     settleComposerFocus: (owner) => set((state) => (state.composerFocusOwner === owner ? { composerFocusOwner: null } : state)),
     showMore: (scope) => update(scope, (view) => ({ visibleLimit: view.visibleLimit + SESSION_PAGE_SIZE })),
-    editDraft: (owner, text) =>
+    editDraft: (owner, text, editorState) =>
+      set((state) => ({
+        drafts: { ...state.drafts, [owner]: edited(draftOf(state.drafts, owner), { text, editor: editorState ? { text, state: editorState } : null }) },
+      })),
+    addFiles: (owner, files) => {
+      const added = files.map(holdFile)
       set((state) => {
         const current = draftOf(state.drafts, owner)
-        return { drafts: { ...state.drafts, [owner]: { ...current, text, revision: current.revision + 1, error: null, started: null, offeredProjectIds: NO_PROJECTS_OFFERED } } }
+        return { drafts: { ...state.drafts, [owner]: edited(current, { files: [...current.files, ...added] }) } }
+      })
+    },
+    removeFile: (owner, fileId) =>
+      set((state) => {
+        const current = draftOf(state.drafts, owner)
+        return { drafts: { ...state.drafts, [owner]: edited(current, { files: current.files.filter((held) => held.id !== fileId) }) } }
       }),
     chooseProject: (scope, projectId) =>
       set((state) => {
         const view = state.views[scope] ?? DEFAULT_SCOPE_VIEW
         const views = { ...state.views, [scope]: { ...view, projectId } }
         const loose = draftOf(state.drafts, UNASSIGNED_OWNER)
-        if (projectId === null || loose.text.trim().length === 0 || draftOf(state.drafts, projectId).text.trim().length > 0) {
+        if (projectId === null || !holdsMessage(loose) || holdsMessage(draftOf(state.drafts, projectId))) {
           return { views, startRequested: false }
         }
         const target = draftOf(state.drafts, projectId)
         const drafts = {
           ...state.drafts,
-          [projectId]: { ...target, text: loose.text, revision: target.revision + 1, error: null, started: null },
-          [UNASSIGNED_OWNER]: { ...loose, text: "", revision: loose.revision + 1, error: null, offeredProjectIds: NO_PROJECTS_OFFERED },
+          [projectId]: { ...target, text: loose.text, editor: loose.editor, files: loose.files, revision: target.revision + 1, error: null, started: null },
+          [UNASSIGNED_OWNER]: { ...loose, text: "", editor: null, files: NO_HELD_FILES, revision: loose.revision + 1, error: null, offeredProjectIds: NO_PROJECTS_OFFERED },
         }
         return { views, drafts, startRequested: false }
       }),
     markSent: (owner, sent) => {
       const current = draftOf(get().drafts, owner)
       if (current.revision !== sent.revision || current.pending !== null || current.unconfirmed !== null) return false
-      set((state) => ({ drafts: { ...state.drafts, [owner]: { ...current, error: null, pending: { ...sent, text: current.text } } } }))
+      set((state) => ({ drafts: { ...state.drafts, [owner]: { ...current, error: null, pending: { ...sent, text: current.text, fileIds: current.files.map((held) => held.id) } } } }))
       return true
     },
     settleStart: (owner, sendId, outcome) =>
@@ -267,19 +313,21 @@ export const createSessionScopeStore = (storage: StoragePort = sessionStorageAda
         return { drafts: { ...state.drafts, [UNASSIGNED_OWNER]: { ...loose, offeredProjectIds, error } } }
       }),
     noteAutoStart: (chatId, start) => set((state) => ({ autoStarts: { ...state.autoStarts, [chatId]: start } })),
-    takeBackAutoStart: (chatId) =>
+    takeBackAutoStart: (chatId) => {
+      const start = get().autoStarts[chatId]
+      if (start === undefined) return
+      const returned = start.files.map(holdFile)
       set((state) => {
-        const start = state.autoStarts[chatId]
-        if (start === undefined) return state
         const loose = draftOf(state.drafts, UNASSIGNED_OWNER)
         const text = loose.text.trim().length === 0 ? start.text : `${start.text}\n\n${loose.text}`
         const home = state.views[HOME_SCOPE] ?? DEFAULT_SCOPE_VIEW
         return {
           autoStarts: omitKey(state.autoStarts, chatId),
           views: { ...state.views, [HOME_SCOPE]: { ...home, projectId: null } },
-          drafts: { ...state.drafts, [UNASSIGNED_OWNER]: { ...loose, text, revision: loose.revision + 1, error: null, started: null, offeredProjectIds: start.otherProjectIds } },
+          drafts: { ...state.drafts, [UNASSIGNED_OWNER]: { ...loose, text, files: [...returned, ...loose.files], revision: loose.revision + 1, error: null, started: null, offeredProjectIds: start.otherProjectIds } },
         }
-      }),
+      })
+    },
     requestStart: () => set({ startRequested: true }),
     reset: () => set({ views: {}, drafts: {}, autoStarts: {}, startRequested: false, composerFocusOwner: null }),
   }

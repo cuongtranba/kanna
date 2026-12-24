@@ -2,6 +2,8 @@ import "#client/lib/testing/setupHappyDom.ts"
 import { act, type ReactElement } from "react"
 import { createRoot } from "react-dom/client"
 import { MemoryRouter } from "react-router-dom"
+import { $createParagraphNode, $createTextNode, $getRoot, getNearestEditorFromDOMNode } from "lexical"
+import { serializeEditorToWire } from "#client/components/lexical/serialize/editorToWireString.ts"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 
 export function registerTeardown(teardown: () => void): () => void {
@@ -60,8 +62,24 @@ export async function clickOn(element: Element): Promise<void> {
   })
 }
 
-export async function typeInto(field: HTMLTextAreaElement | HTMLInputElement, value: string): Promise<void> {
+export function richTextOf(field: Element): string {
+  const editor = getNearestEditorFromDOMNode(field)
+  if (!editor) throw new Error("not a rich text field")
+  return serializeEditorToWire(editor).text
+}
+
+export async function typeInto(field: Element, value: string): Promise<void> {
   await act(async () => {
+    const editor = getNearestEditorFromDOMNode(field)
+    if (editor) {
+      editor.update(() => {
+        const paragraph = $createParagraphNode()
+        if (value) paragraph.append($createTextNode(value))
+        $getRoot().clear().append(paragraph)
+        paragraph.selectEnd()
+      })
+      return
+    }
     const prototype = field instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype
     Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(field, value)
     field.dispatchEvent(new Event("input", { bubbles: true }))
