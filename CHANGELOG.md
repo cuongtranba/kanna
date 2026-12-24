@@ -8,6 +8,18 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.143.0](https://github.com/cuongtranba/kanna/compare/v1.142.5...v1.143.0) (2026-12-24)
+
+
+### Features
+
+* **home:** use the chat composer to start sessions ([#1847](https://github.com/cuongtranba/kanna/issues/1847)) ([f3e748b](https://github.com/cuongtranba/kanna/commit/f3e748b57df710e95d609f615de3bc1c9e8d6fca))
+
+
+### Bug Fixes
+
+* **settings:** align the carried-over Settings sections with the page ([#1846](https://github.com/cuongtranba/kanna/issues/1846)) ([7b87f86](https://github.com/cuongtranba/kanna/commit/7b87f86ed064f80fc9b53543b9568b7da2a3ef22))
+
 ## [1.142.5](https://github.com/cuongtranba/kanna/compare/v1.142.4...v1.142.5) (2026-12-24)
 
 
