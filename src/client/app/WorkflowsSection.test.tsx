@@ -1,17 +1,9 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import { act } from "react"
-import { createRoot, type Root } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { clickOn, mountElement } from "#client/lib/testing/mountView.tsx"
 import { formatWorkflowResult, WorkflowRunDetail, WorkflowsSection, WorkflowsSectionWithDetail } from "#client/app/WorkflowsSection.tsx"
 import type { WorkflowRun, WorkflowRunSummary } from "#shared/workflow-types.ts"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
-
-function closeRoot(root: Root, container: HTMLElement) {
-  act(() => {
-    root.unmount()
-  })
-  container.remove()
-}
 
 function makeRun(over: Partial<WorkflowRunSummary> = {}): WorkflowRunSummary {
   return {
@@ -33,33 +25,26 @@ async function mountWorkflowsSection(props: {
   runs: WorkflowRunSummary[]
   onSelectRun?: (runId: string) => void
   selectedRunId?: string | null
-}): Promise<{ container: HTMLDivElement; cleanup: () => void }> {
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  await act(async () => {
-    root.render(
-      <WorkflowsSection
-        runs={props.runs}
-        onSelectRun={props.onSelectRun ?? (() => undefined)}
-        selectedRunId={props.selectedRunId}
-      />,
-    )
-  })
-  return { container, cleanup: () => { closeRoot(root, container) } }
+}) {
+  return mountElement(
+    <WorkflowsSection
+      runs={props.runs}
+      onSelectRun={props.onSelectRun ?? (() => undefined)}
+      selectedRunId={props.selectedRunId}
+    />,
+  )
 }
 
 describe("WorkflowsSection — empty state", () => {
   test("renders empty state when runs is empty", async () => {
-    const { container, cleanup } = await mountWorkflowsSection({ runs: [] })
+    const { container } = await mountWorkflowsSection({ runs: [] })
     expect(container.textContent).toContain("No workflow runs")
-    cleanup()
   })
 })
 
 describe("WorkflowsSection — list rendering", () => {
   test("renders one row per run with workflowName visible", async () => {
-    const { container, cleanup } = await mountWorkflowsSection({
+    const { container } = await mountWorkflowsSection({
       runs: [
         makeRun({ runId: "run-1", workflowName: "build-and-test" }),
         makeRun({ runId: "run-2", workflowName: "deploy" }),
@@ -67,19 +52,17 @@ describe("WorkflowsSection — list rendering", () => {
     })
     expect(container.textContent).toContain("build-and-test")
     expect(container.textContent).toContain("deploy")
-    cleanup()
   })
 
   test("falls back to runId when workflowName is absent", async () => {
-    const { container, cleanup } = await mountWorkflowsSection({
+    const { container } = await mountWorkflowsSection({
       runs: [makeRun({ runId: "run-abc", workflowName: undefined })],
     })
     expect(container.textContent).toContain("run-abc")
-    cleanup()
   })
 
   test("renders status text for each run", async () => {
-    const { container, cleanup } = await mountWorkflowsSection({
+    const { container } = await mountWorkflowsSection({
       runs: [
         makeRun({ runId: "run-1", status: "completed" }),
         makeRun({ runId: "run-2", status: "running" }),
@@ -89,19 +72,17 @@ describe("WorkflowsSection — list rendering", () => {
     expect(container.textContent).toContain("Completed")
     expect(container.textContent).toContain("Running")
     expect(container.textContent).toContain("Failed")
-    cleanup()
   })
 
   test("renders agentCount", async () => {
-    const { container, cleanup } = await mountWorkflowsSection({
+    const { container } = await mountWorkflowsSection({
       runs: [makeRun({ runId: "run-1", agentCount: 7 })],
     })
     expect(container.textContent).toContain("7")
-    cleanup()
   })
 
   test("highlights the selected run row", async () => {
-    const { container, cleanup } = await mountWorkflowsSection({
+    const { container } = await mountWorkflowsSection({
       runs: [makeRun({ runId: "run-1" }), makeRun({ runId: "run-2" })],
       selectedRunId: "run-1",
     })
@@ -109,27 +90,15 @@ describe("WorkflowsSection — list rendering", () => {
     const other = container.querySelector("[data-testid='workflow-row:run-2']")
     expect(selected?.classList.contains("bg-muted")).toBe(true)
     expect(other?.classList.contains("bg-muted")).toBe(false)
-    cleanup()
   })
 
   test("clicking a row calls onSelectRun with the run's id", async () => {
     const onSelectRun = vi.fn((_id: string) => undefined)
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    await act(async () => {
-      root.render(
-        <WorkflowsSection
-          runs={[makeRun({ runId: "run-42" })]}
-          onSelectRun={onSelectRun}
-        />,
-      )
-    })
+    const { container } = await mountWorkflowsSection({ runs: [makeRun({ runId: "run-42" })], onSelectRun })
     const row = container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-42']")
     expect(row).toBeDefined()
-    await act(async () => { row!.click() })
+    await clickOn(row!)
     expect(onSelectRun).toHaveBeenCalledWith("run-42")
-    closeRoot(root, container)
   })
 })
 
@@ -178,14 +147,8 @@ function makeFullRun(over: Partial<WorkflowRun> = {}): WorkflowRun {
 }
 
 
-async function mountDetail(run: WorkflowRun, onSelectAgent?: (agentId: string) => void) {
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  await act(async () => {
-    root.render(<WorkflowRunDetail run={run} onSelectAgent={onSelectAgent} />)
-  })
-  return { container, cleanup: () => { closeRoot(root, container) } }
+function mountDetail(run: WorkflowRun, onSelectAgent?: (agentId: string) => void) {
+  return mountElement(<WorkflowRunDetail run={run} onSelectAgent={onSelectAgent} />)
 }
 
 describe("WorkflowRunDetail — parity rendering", () => {
@@ -197,7 +160,7 @@ describe("WorkflowRunDetail — parity rendering", () => {
         { index: 2, label: "shipper", state: "running", phaseIndex: 2 },
       ],
     })
-    const { container, cleanup } = await mountDetail(run)
+    const { container } = await mountDetail(run)
     const tree = container.querySelector("[data-testid='workflow-progress-tree']")
     expect(tree).not.toBeNull()
     expect(tree!.textContent).toContain("Compile")
@@ -205,17 +168,15 @@ describe("WorkflowRunDetail — parity rendering", () => {
     expect(tree!.textContent).toContain("Deploy")
     expect(tree!.textContent).toContain("compiler")
     expect(tree!.textContent).toContain("shipper")
-    cleanup()
   })
 
   test("renders per-agent prompt and result previews", async () => {
     const run = makeFullRun({
       agents: [{ index: 1, label: "modeler", state: "completed", promptPreview: "SYSTEM: read the code", resultPreview: "the cause is X" }],
     })
-    const { container, cleanup } = await mountDetail(run)
+    const { container } = await mountDetail(run)
     expect(container.textContent).toContain("SYSTEM: read the code")
     expect(container.textContent).toContain("the cause is X")
-    cleanup()
   })
 
   test("renders the overall result and the script", async () => {
@@ -223,10 +184,9 @@ describe("WorkflowRunDetail — parity rendering", () => {
       result: JSON.stringify({ rootCause: "deadlock" }),
       script: "export const meta = { name: 'x' }",
     })
-    const { container, cleanup } = await mountDetail(run)
+    const { container } = await mountDetail(run)
     expect(container.textContent).toContain("rootCause")
     expect(container.textContent).toContain("export const meta")
-    cleanup()
   })
 
   test("shows a Transcript button only when onSelectAgent + agentId are present; click fires it", async () => {
@@ -234,44 +194,39 @@ describe("WorkflowRunDetail — parity rendering", () => {
       agents: [{ index: 1, label: "modeler", state: "completed", agentId: "agent-xyz" }],
     })
     const onSelectAgent = vi.fn((_id: string) => undefined)
-    const { container, cleanup } = await mountDetail(run, onSelectAgent)
+    const { container } = await mountDetail(run, onSelectAgent)
     const btn = container.querySelector<HTMLButtonElement>("[data-testid='workflow-agent-transcript:agent-xyz']")
     expect(btn).not.toBeNull()
-    await act(async () => { btn!.click() })
+    await clickOn(btn!)
     expect(onSelectAgent).toHaveBeenCalledWith("agent-xyz")
-    cleanup()
   })
 
   test("no Transcript button when onSelectAgent is absent", async () => {
     const run = makeFullRun({ agents: [{ index: 1, label: "modeler", state: "completed", agentId: "agent-xyz" }] })
-    const { container, cleanup } = await mountDetail(run)
+    const { container } = await mountDetail(run)
     expect(container.querySelector("[data-testid='workflow-agent-transcript:agent-xyz']")).toBeNull()
-    cleanup()
   })
 
   test("no Transcript button when the agent has no agentId", async () => {
     const run = makeFullRun({ agents: [{ index: 1, label: "modeler", state: "completed" }] })
     const onSelectAgent = vi.fn((_id: string) => undefined)
-    const { container, cleanup } = await mountDetail(run, onSelectAgent)
+    const { container } = await mountDetail(run, onSelectAgent)
     expect(container.querySelector("[data-testid^='workflow-agent-transcript:']")).toBeNull()
-    cleanup()
   })
 
   test("renders per-agent duration when present", async () => {
     const run = makeFullRun({ agents: [{ index: 1, label: "modeler", state: "completed", durationMs: 42_000 }] })
-    const { container, cleanup } = await mountDetail(run)
+    const { container } = await mountDetail(run)
     expect(container.textContent).toContain("42s")
-    cleanup()
   })
 
   test("renders the error section for a failed run and suppresses it when completed", async () => {
     const failed = await mountDetail(makeFullRun({ status: "failed", error: "agent crashed" }))
     expect(failed.container.textContent).toContain("agent crashed")
-    failed.cleanup()
+    failed.unmount()
 
     const completed = await mountDetail(makeFullRun({ status: "completed", error: "leftover stderr" }))
     expect(completed.container.textContent).not.toContain("leftover stderr")
-    completed.cleanup()
   })
 })
 
@@ -294,49 +249,28 @@ describe("WorkflowsSectionWithDetail — drill-in", () => {
     const fullRun = makeFullRun()
     const getRunDetail = vi.fn(async (_runId: string): Promise<WorkflowRun | null> => fullRun)
 
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    await act(async () => {
-      root.render(
-        <WorkflowsSectionWithDetail
-          runs={[makeRun({ runId: "run-full", workflowName: "deploy" })]}
-          getRunDetail={getRunDetail}
-        />,
-      )
-    })
+    const { container } = await mountWithDetail({ runs: [makeRun({ runId: "run-full", workflowName: "deploy" })], getRunDetail })
 
     const row = container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-full']")
     expect(row).toBeDefined()
 
-    await act(async () => { row!.click() })
+    await clickOn(row!)
     expect(getRunDetail).toHaveBeenCalledWith("run-full")
 
     await act(async () => {})
     expect(document.body.textContent).toContain("compiler")
     expect(document.body.textContent).toContain("Build succeeded.")
     expect(document.body.textContent).toContain("fixed 1 · stale 2 · tests ✓")
-
-    closeRoot(root, container)
   })
 })
 
 async function mountWithDetail(props: {
   runs: WorkflowRunSummary[]
   getRunDetail: (runId: string) => Promise<WorkflowRun | null>
-}): Promise<{ container: HTMLDivElement; rerender: (next: WorkflowRunSummary[]) => Promise<void>; cleanup: () => void }> {
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  await act(async () => {
-    root.render(<WorkflowsSectionWithDetail runs={props.runs} getRunDetail={props.getRunDetail} />)
-  })
-  const rerender = async (next: WorkflowRunSummary[]) => {
-    await act(async () => {
-      root.render(<WorkflowsSectionWithDetail runs={next} getRunDetail={props.getRunDetail} />)
-    })
-  }
-  return { container, rerender, cleanup: () => { closeRoot(root, container) } }
+}) {
+  const section = (runs: WorkflowRunSummary[]) => <WorkflowsSectionWithDetail runs={runs} getRunDetail={props.getRunDetail} />
+  const { container, render } = await mountElement(section(props.runs))
+  return { container, rerender: (next: WorkflowRunSummary[]) => render(section(next)) }
 }
 
 function makeFullRunForPush(over: Partial<WorkflowRun> = {}): WorkflowRun {
@@ -356,13 +290,12 @@ describe("WorkflowsSectionWithDetail when the run is gone", () => {
     const runRow = makeRun({ runId: "run-1", status: "completed" })
     const getRunDetail = async () => null
 
-    const { container, cleanup } = await mountWithDetail({ runs: [runRow], getRunDetail })
+    const { container } = await mountWithDetail({ runs: [runRow], getRunDetail })
     const btn = container.querySelector<HTMLButtonElement>(`[data-testid="workflow-row:run-1"]`)!
-    await act(async () => { btn.click() })
+    await clickOn(btn)
 
     expect(document.body.textContent ?? "").toContain("Run not found or no longer available.")
 
-    cleanup()
   })
 })
 
@@ -388,11 +321,11 @@ describe("WorkflowsSectionWithDetail re-fetch on snapshot push", () => {
       return n++ === 0 ? detailV1 : detailV2
     })
 
-    const { container, rerender, cleanup } = await mountWithDetail({ runs: [runRow], getRunDetail })
+    const { container, rerender } = await mountWithDetail({ runs: [runRow], getRunDetail })
 
     const btn = container.querySelector<HTMLButtonElement>(`[data-testid="workflow-row:run-1"]`)
     expect(btn).not.toBeNull()
-    await act(async () => { btn!.click() })
+    await clickOn(btn!)
     expect(calls).toEqual(["run-1"])
     expect(document.body.textContent ?? "").toContain("pkg-alpha")
     expect(document.body.textContent ?? "").not.toContain("pkg-bravo")
@@ -401,7 +334,6 @@ describe("WorkflowsSectionWithDetail re-fetch on snapshot push", () => {
     expect(calls).toEqual(["run-1", "run-1"])
     expect(document.body.textContent ?? "").toContain("pkg-charlie")
 
-    cleanup()
   })
 
   test("terminal sidecar arriving stops further fetches", async () => {
@@ -413,9 +345,9 @@ describe("WorkflowsSectionWithDetail re-fetch on snapshot push", () => {
     const calls: string[] = []
     const getRunDetail = vi.fn(async (runId: string) => { calls.push(runId); return detail })
 
-    const { container, rerender, cleanup } = await mountWithDetail({ runs: [runRow], getRunDetail })
+    const { container, rerender } = await mountWithDetail({ runs: [runRow], getRunDetail })
     const btn = container.querySelector<HTMLButtonElement>(`[data-testid="workflow-row:run-1"]`)!
-    await act(async () => { btn.click() })
+    await clickOn(btn)
     expect(calls).toHaveLength(1)
 
     await rerender([{ ...runRow, status: "completed" }])
@@ -423,6 +355,5 @@ describe("WorkflowsSectionWithDetail re-fetch on snapshot push", () => {
     await rerender([{ ...runRow, status: "completed" }])
     expect(calls).toHaveLength(1)
 
-    cleanup()
   })
 })

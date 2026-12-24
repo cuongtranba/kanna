@@ -1,24 +1,11 @@
-import "#client/lib/testing/setupHappyDom.ts"
-import { describe, expect, test, afterEach } from "vite-plus/test"
-import { act } from "react"
-import { createRoot, type Root } from "react-dom/client"
+import { describe, expect, test } from "vite-plus/test"
+import { clickOn, mountElement, typeInto } from "#client/lib/testing/mountView.tsx"
 import { ImportSessionsDialog, type ImportSessionsDialogProps } from "#client/components/ImportSessionsDialog.tsx"
 
 const ID = "4f9c2b1e-8a31-4c7d-9b2e-1a2b3c4d5e6f"
 
-let root: Root | null = null
-let container: HTMLDivElement | null = null
-afterEach(async () => {
-  await act(async () => { root?.unmount() })
-  container?.remove()
-  root = null
-  container = null
-})
-
 async function renderDialog(overrides: Partial<ImportSessionsDialogProps> = {}) {
   const calls = { importAll: 0, importSessions: [] as string[][] }
-  container = document.createElement("div")
-  document.body.appendChild(container)
   const props: ImportSessionsDialogProps = {
     open: true,
     busy: false,
@@ -27,10 +14,7 @@ async function renderDialog(overrides: Partial<ImportSessionsDialogProps> = {}) 
     onImportSessions: async (ids) => { calls.importSessions.push(ids) },
     ...overrides,
   }
-  await act(async () => {
-    root = createRoot(container!)
-    root.render(<ImportSessionsDialog {...props} />)
-  })
+  await mountElement(<ImportSessionsDialog {...props} />)
   return { calls }
 }
 
@@ -50,16 +34,11 @@ function importAllButton(): HTMLButtonElement {
   return button as HTMLButtonElement
 }
 
-function setNativeValue(el: HTMLTextAreaElement, value: string) {
-  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set
-  setter?.call(el, value)
-}
-
 describe("ImportSessionsDialog", () => {
   test("empty input: Import session disabled, Import all fires bulk", async () => {
     const { calls } = await renderDialog()
     expect(importSessionsButton().disabled).toBe(true)
-    await act(async () => { importAllButton().click() })
+    await clickOn(importAllButton())
     expect(calls.importAll).toBe(1)
   })
 
@@ -67,21 +46,15 @@ describe("ImportSessionsDialog", () => {
     const { calls } = await renderDialog()
     const textarea = document.querySelector("textarea") as HTMLTextAreaElement
     expect(textarea).not.toBeNull()
-    await act(async () => {
-      setNativeValue(textarea, `/x/y/${ID}.jsonl\n00000000-0000-4000-8000-000000000000`)
-      textarea.dispatchEvent(new Event("input", { bubbles: true }))
-    })
-    await act(async () => { importSessionsButton().click() })
+    await typeInto(textarea, `/x/y/${ID}.jsonl\n00000000-0000-4000-8000-000000000000`)
+    await clickOn(importSessionsButton())
     expect(calls.importSessions).toEqual([[ID, "00000000-0000-4000-8000-000000000000"]])
   })
 
   test("garbage input shows inline validation, no call", async () => {
     const { calls } = await renderDialog()
     const textarea = document.querySelector("textarea") as HTMLTextAreaElement
-    await act(async () => {
-      setNativeValue(textarea, "not-a-uuid")
-      textarea.dispatchEvent(new Event("input", { bubbles: true }))
-    })
+    await typeInto(textarea, "not-a-uuid")
     expect(document.body.textContent?.toLowerCase()).toContain("no valid session id")
     expect(importSessionsButton().disabled).toBe(true)
     expect(calls.importSessions).toEqual([])

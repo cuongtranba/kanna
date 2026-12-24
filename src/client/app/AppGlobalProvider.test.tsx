@@ -5,7 +5,7 @@ import { AppDialogProvider } from "#client/components/ui/app-dialog.tsx"
 import { AppGlobalProvider, useAppGlobalContext } from "#client/app/AppGlobalProvider.tsx"
 import type { KannaSocket, SocketStatus } from "#client/app/socket.ts"
 import type { SubscriptionTopic } from "#shared/protocol.ts"
-import { makeFakeTimerPort } from "#client/lib/testing/fakePorts.ts"
+import { makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 
 

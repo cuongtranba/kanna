@@ -1,10 +1,7 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
-import { createRoot } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
-import { MemoryRouter } from "react-router-dom"
-import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import { EMPTY_CHAT_ACTIVITY, type KannaStatus, type SidebarChatRow, type SidebarData } from "#shared/types.ts"
+import { buttonNamed, clickOn, mountView, typeInto } from "#client/lib/testing/mountView.tsx"
 import { buildSessionIndex } from "#client/lib/sessionIndex.ts"
 import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 import { HomeView, type HomeViewProps } from "#client/app/HomePage.tsx"
@@ -51,11 +48,7 @@ interface Harness {
   navigations: string[]
 }
 
-let cleanup: (() => void) | null = null
-
 afterEach(() => {
-  cleanup?.()
-  cleanup = null
   useSessionScopeStore.getState().reset()
 })
 
@@ -82,29 +75,8 @@ async function mount(overrides: Partial<HomeViewProps> = {}): Promise<Harness> {
     onImportSessions: () => navigations.push("import"),
     ...overrides,
   }
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  cleanup = () => {
-    act(() => root.unmount())
-    container.remove()
-  }
-  await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(TooltipProvider, null, createElement(HomeView, props))))
-  })
+  const { container } = await mountView(createElement(HomeView, props))
   return { container, opened, created, navigations }
-}
-
-function button(container: HTMLElement, text: string): HTMLButtonElement {
-  const match = [...container.querySelectorAll("button")].find((node) => node.textContent?.includes(text))
-  if (!(match instanceof HTMLButtonElement)) throw new Error(`no button containing ${text}`)
-  return match
-}
-
-async function click(element: HTMLElement) {
-  await act(async () => {
-    element.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
-  })
 }
 
 function sessionRowIds(container: HTMLElement): string[] {
@@ -113,9 +85,9 @@ function sessionRowIds(container: HTMLElement): string[] {
 
 test("the attention link counts distinct waiting sessions and narrows the list to them", async () => {
   const harness = await mount()
-  const waiting = button(harness.container, "need your attention")
+  const waiting = buttonNamed(harness.container, "need your attention")
   expect(waiting.textContent).toBe("2 sessions need your attention")
-  await click(waiting)
+  await clickOn(waiting)
   expect(sessionRowIds(harness.container)).toEqual(["w1", "w2"])
 })
 
@@ -123,9 +95,9 @@ test("each filter shows exactly as many rows as its count, with starting counted
   const harness = await mount()
   const expectations: Array<[string, number]> = [["All", 6], ["Needs you", 2], ["Running", 2], ["Failed", 1], ["Idle", 1]]
   for (const [label, count] of expectations) {
-    const tab = button(harness.container.querySelector("[data-session-filters]") ?? harness.container, label)
+    const tab = buttonNamed(harness.container.querySelector("[data-session-filters]") ?? harness.container, label)
     expect(tab.textContent).toContain(String(count))
-    await click(tab)
+    await clickOn(tab)
     expect(sessionRowIds(harness.container).length).toBe(count)
   }
   expect(harness.container.textContent).not.toContain("Completed")
@@ -135,7 +107,7 @@ test("selecting a waiting session from another project opens that exact session"
   const harness = await mount()
   const row = harness.container.querySelector('[data-session-row="w2"]')
   if (!(row instanceof HTMLElement)) throw new Error("no w2 row")
-  await click(row)
+  await clickOn(row)
   expect(harness.opened).toEqual(["w2"])
 })
 
@@ -149,7 +121,7 @@ test("rows from same-name repositories carry owner labels that tell them apart",
 
 test("Create empty session stays disabled until a project is chosen and then creates an empty session in that project only", async () => {
   const harness = await mount()
-  const start = button(harness.container, "Create empty session")
+  const start = buttonNamed(harness.container, "Create empty session")
   expect(start.disabled).toBe(true)
   const picker = harness.container.querySelector('select[aria-label="Project for the new session"]')
   if (!(picker instanceof HTMLSelectElement)) throw new Error("no project picker")
@@ -157,16 +129,16 @@ test("Create empty session stays disabled until a project is chosen and then cre
     picker.value = "p-beta"
     picker.dispatchEvent(new Event("change", { bubbles: true }))
   })
-  expect(button(harness.container, "Create empty session").disabled).toBe(false)
-  await click(button(harness.container, "Create empty session"))
+  expect(buttonNamed(harness.container, "Create empty session").disabled).toBe(false)
+  await clickOn(buttonNamed(harness.container, "Create empty session"))
   expect(harness.created).toEqual(["p-beta"])
 })
 
 test("with no projects Home offers Open project, Create project and Import Claude sessions", async () => {
   const harness = await mount({ sessions: [], projects: [] })
-  await click(button(harness.container, "Open project"))
-  await click(button(harness.container, "Create project"))
-  await click(button(harness.container, "Import Claude sessions"))
+  await clickOn(buttonNamed(harness.container, "Open project"))
+  await clickOn(buttonNamed(harness.container, "Create project"))
+  await clickOn(buttonNamed(harness.container, "Import Claude sessions"))
   expect(harness.navigations).toEqual(["projects", "create-project", "import"])
 })
 
@@ -181,11 +153,8 @@ test("while reconnecting Home keeps the last sessions, says they may be stale an
     picker.value = "p-beta"
     picker.dispatchEvent(new Event("change", { bubbles: true }))
   })
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, "Fix the import")
-    field.dispatchEvent(new Event("input", { bubbles: true }))
-  })
-  expect(button(harness.container, "Start and send").disabled).toBe(true)
+  await typeInto(field, "Fix the import")
+  expect(buttonNamed(harness.container, "Start and send").disabled).toBe(true)
   await act(async () => {
     field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", metaKey: true, bubbles: true, cancelable: true }))
   })
@@ -204,31 +173,26 @@ function idleBacklog(): SidebarData {
 }
 
 async function chooseDisplayOption(container: HTMLElement, label: string) {
-  await click(button(container, "Display options"))
-  const match = [...document.body.querySelectorAll("button")].find((node) => node.textContent?.trim() === label)
-  if (!(match instanceof HTMLButtonElement)) throw new Error(`no display option ${label}`)
-  await click(match)
+  await clickOn(buttonNamed(container, "Display options"))
+  await clickOn(buttonNamed(document.body, label))
 }
 
 test("Oldest first orders the chosen filter by last activity before the first page is cut, and keeps the filter, the draft and each row's identity", async () => {
   const harness = await mount({ sessions: buildSessionIndex(idleBacklog()).sessions })
   const field = harness.container.querySelector("textarea")
   if (!(field instanceof HTMLTextAreaElement)) throw new Error("no composer")
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, "Keep this draft")
-    field.dispatchEvent(new Event("input", { bubbles: true }))
-  })
+  await typeInto(field, "Keep this draft")
   const filters = harness.container.querySelector("[data-session-filters]")
   if (!(filters instanceof HTMLElement)) throw new Error("no filters")
-  await click(button(filters, "Idle"))
+  await clickOn(buttonNamed(filters, "Idle"))
   expect(sessionRowIds(harness.container).slice(0, 2)).toEqual(["idle-150", "idle-149"])
   await chooseDisplayOption(harness.container, "Show oldest first")
   const oldest = sessionRowIds(harness.container)
   expect(oldest.slice(0, 3)).toEqual(["idle-001", "idle-000", "idle-002"])
   expect(oldest).toHaveLength(150)
   expect(oldest).not.toContain("idle-150")
-  expect(button(harness.container, "Show more").textContent).toContain("(1)")
-  expect(button(filters, "Idle").getAttribute("aria-pressed")).toBe("true")
+  expect(buttonNamed(harness.container, "Show more").textContent).toContain("(1)")
+  expect(buttonNamed(filters, "Idle").getAttribute("aria-pressed")).toBe("true")
   expect(field.value).toBe("Keep this draft")
   await chooseDisplayOption(harness.container, "Compact rows")
   expect(harness.container.querySelector("[data-session-density]")?.getAttribute("data-session-density")).toBe("compact")
@@ -240,5 +204,5 @@ test("Oldest first orders the chosen filter by last activity before the first pa
 
 test("with nothing waiting the attention link says everyone is caught up", async () => {
   const harness = await mount({ sessions: buildSessionIndex(idleBacklog()).sessions.filter((entry) => entry.status !== "waiting_for_user") })
-  expect(button(harness.container, "caught up").textContent).toBe("You’re all caught up")
+  expect(buttonNamed(harness.container, "caught up").textContent).toBe("You’re all caught up")
 })

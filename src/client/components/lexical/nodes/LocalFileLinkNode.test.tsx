@@ -23,68 +23,26 @@ function buildEditor() {
 }
 
 describe("LocalFileLinkNode", () => {
-  it("isInline() returns true", () => {
+  it.each([
+    ["isInline() returns true", { link: { path: "/tmp/foo.ts" }, read: (node: LocalFileLinkNode): string | boolean => node.isInline(), expected: true }],
+    ["getTextContent() returns the path", { link: { path: "/home/user/src/main.ts" }, read: (node: LocalFileLinkNode): string | boolean => node.getTextContent(), expected: "/home/user/src/main.ts" }],
+    ["$isLocalFileLinkNode returns true for LocalFileLinkNode", { link: { path: "/tmp/file.txt", line: 10 }, read: (node: LocalFileLinkNode): string | boolean => $isLocalFileLinkNode(node), expected: true }],
+  ])("%s", (_title, { link, read, expected }) => {
     const editor = buildEditor()
-    let result = false
+    let result: string | boolean = "UNSET"
     editor.update(
       () => {
         const root = $getRoot()
         root.clear()
         const paragraph = $createParagraphNode()
-        const node = $createLocalFileLinkNode({ path: "/tmp/foo.ts" })
+        const node = $createLocalFileLinkNode(link)
         paragraph.append(node)
         root.append(paragraph)
-        result = node.isInline()
+        result = read(node)
       },
       { discrete: true },
     )
-    expect(result).toBe(true)
-  })
-
-  it("getTextContent() returns the path", async () => {
-    const editor = buildEditor()
-    let textContent = ""
-
-    await new Promise<void>((resolve) => {
-      editor.update(
-        () => {
-          const root = $getRoot()
-          root.clear()
-          const paragraph = $createParagraphNode()
-          const node = $createLocalFileLinkNode({ path: "/home/user/src/main.ts" })
-          paragraph.append(node)
-          root.append(paragraph)
-          textContent = node.getTextContent()
-        },
-        { discrete: true },
-      )
-      resolve()
-    })
-
-    expect(textContent).toBe("/home/user/src/main.ts")
-  })
-
-  it("$isLocalFileLinkNode returns true for LocalFileLinkNode", async () => {
-    const editor = buildEditor()
-    let result = false
-
-    await new Promise<void>((resolve) => {
-      editor.update(
-        () => {
-          const root = $getRoot()
-          root.clear()
-          const paragraph = $createParagraphNode()
-          const node = $createLocalFileLinkNode({ path: "/tmp/file.txt", line: 10 })
-          paragraph.append(node)
-          root.append(paragraph)
-          result = $isLocalFileLinkNode(node)
-        },
-        { discrete: true },
-      )
-      resolve()
-    })
-
-    expect(result).toBe(true)
+    expect(result).toBe(expected)
   })
 
   it("$isLocalFileLinkNode returns false for non-LocalFileLinkNode", () => {
