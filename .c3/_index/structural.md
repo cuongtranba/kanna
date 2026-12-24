@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:3b81ce95695baf9e008f46a72524ecf33536bc66a5f1f6882e370ce6bece5d44 -->
+<!-- hash: sha256:d92f09df9b309a3995a56ccbe26725d6895f5ac302391c067d9301ca6ea44398 -->
 
 ## c3-0 — Kanna (system)
 
@@ -64,7 +64,7 @@ files: src/client/app/AutoResumeToggleSection.test.tsx, src/client/app/AutoResum
 ## c3-117 — local-projects-page (component)
 container: c3-1 | context: c3-0
 refs: ref-local-first-data, ref-ws-subscription
-files: src/client/app/HomePage.tsx, src/client/app/LocalProjectsPage.tsx, src/client/app/ProjectPage.tsx, src/client/app/ProjectsDirectoryPage.tsx, src/client/app/SessionList.tsx, src/client/app/SessionStartComposer.tsx, src/client/app/project/**/*.ts, src/client/app/project/**/*.tsx, src/client/app/projects/**/*.ts, src/client/app/projects/**/*.tsx, src/client/app/useSessionStarter.ts, src/client/components/ImportSessionsDialog.tsx, src/client/components/NewProjectModal.tsx
+files: src/client/app/HomePage.tsx, src/client/app/LocalProjectsPage.tsx, src/client/app/ProjectPage.tsx, src/client/app/ProjectsDirectoryPage.tsx, src/client/app/SessionList.tsx, src/client/app/SessionStartComposer.tsx, src/client/app/newSessionComposer.ts, src/client/app/project/**/*.ts, src/client/app/project/**/*.tsx, src/client/app/projects/**/*.ts, src/client/app/projects/**/*.tsx, src/client/app/useSessionStarter.ts, src/client/components/ImportSessionsDialog.tsx, src/client/components/NewProjectModal.tsx
 
 ## c3-118 — terminal-workspace (component)
 container: c3-1 | context: c3-0
@@ -652,6 +652,7 @@ src/client/app/ProjectPage.tsx → c3-117
 src/client/app/ProjectsDirectoryPage.tsx → c3-117
 src/client/app/SessionList.tsx → c3-117
 src/client/app/SessionStartComposer.tsx → c3-117
+src/client/app/newSessionComposer.ts → c3-117
 src/client/app/project/**/*.ts → c3-117
 src/client/app/project/**/*.tsx → c3-117
 src/client/app/projects/**/*.ts → c3-117

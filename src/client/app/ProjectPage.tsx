@@ -26,7 +26,7 @@ import { SessionList } from "#client/app/SessionList.tsx"
 import { SessionStartComposer } from "#client/app/SessionStartComposer.tsx"
 import type { KannaState } from "#client/app/useKannaState.ts"
 import { WorkspacePageFrame } from "#client/app/WorkspacePageFrame.tsx"
-import { useSessionStarter } from "#client/app/useSessionStarter.ts"
+import { useSessionStarter, type SessionStarter } from "#client/app/useSessionStarter.ts"
 
 export type { ProjectSection } from "#client/lib/paneTree/index.ts"
 
@@ -49,7 +49,7 @@ export interface ProjectViewProps {
   nowMs: number
   onNavigate: (path: string) => void
   onOpenChat: (chatId: string) => void
-  onStart: (projectId: string, content: string) => Promise<string>
+  onStart: SessionStarter["start"]
   onOpenStarted: (projectId: string, chatId: string) => void
   onReviewChanges: (chatId: string) => void
   onToggleStar: () => Promise<void>

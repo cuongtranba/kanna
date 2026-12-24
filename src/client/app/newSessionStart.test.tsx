@@ -101,9 +101,9 @@ function modelTrigger(container: HTMLElement): HTMLButtonElement {
   return trigger
 }
 
-async function chooseModel(container: HTMLElement, label: string) {
+async function chooseModel(container: HTMLElement, provider: AgentProvider, label: string) {
   await clickOn(modelTrigger(container))
-  await clickOn(buttonNamed(document.body, label))
+  await clickOn(buttonNamed(document.body, `${label}${getProviderCatalog(provider).label}`))
 }
 
 async function send(container: HTMLElement, text: string) {
@@ -123,7 +123,7 @@ test("on Home with Auto, a model picked before sending is the model the session 
   const own = useChatPreferencesStore.getState().providerDefaults.claude.model
   const picked = modelOf("codex", useChatPreferencesStore.getState().providerDefaults.codex.model)
   const { container, starts } = await mountHome("p-beta", own)
-  await chooseModel(container, picked.label)
+  await chooseModel(container, "codex", picked.label)
   expect(select(container, "Agent").value).toBe("codex")
   expect(modelTrigger(container).textContent).toBe(picked.label)
   await send(container, "Fix the beta importer")
@@ -148,7 +148,7 @@ test("regression: a model picked for a project that has its own default model is
   const { container, starts } = await mountHome("p-alpha", projectModel.id)
   await choose(select(container, "Project for the new session"), "p-beta")
   expect(modelTrigger(container).textContent).toBe(projectModel.label)
-  await chooseModel(container, picked.label)
+  await chooseModel(container, "claude", picked.label)
   await send(container, "Plan the release")
   expect(starts).toEqual([{ projectId: "p-beta", provider: "claude", model: picked.id }])
 })
