@@ -11,6 +11,7 @@ import { renderPaneContent, sameRenderers } from "#client/components/panes/paneC
 import { HeaderTabSwitcher, PaneTabStrip } from "#client/components/panes/PaneTabStrip.tsx"
 import { selectRetainedTabIds } from "#client/components/panes/paneRetention.ts"
 import { sameTabPresentation, type TabPresentationContext } from "#client/components/panes/tabPresentation.ts"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 
 export interface SplitArgs {
@@ -48,15 +49,7 @@ function samePaneShellProps(prev: PaneShellProps, next: PaneShellProps): boolean
     && sameTabPresentation(prev.presentation, next.presentation, targets)
 }
 
-function PaneShellScope(props: PaneShellProps) {
-  return (
-    <PaneScopedStore.Provider init={undefined}>
-      <PaneShellInner {...props} />
-    </PaneScopedStore.Provider>
-  )
-}
-
-export const PaneShell = memo(PaneShellScope, samePaneShellProps)
+export const PaneShell = memo(withScopedStore(PaneScopedStore, PaneShellInner), samePaneShellProps)
 
 function PaneShellInner({
   pane,

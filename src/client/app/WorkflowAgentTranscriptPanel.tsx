@@ -6,6 +6,7 @@ import { onRejected } from "#shared/errors.ts"
 import { SubagentEntryRow } from "#client/components/messages/SubagentEntryRow.tsx"
 import { SubagentTranscriptFetchProvider } from "#client/components/messages/subagent-fetch-context.tsx"
 import { WorkflowAgentTranscriptStore } from "#client/app/WorkflowAgentTranscriptPanel.store.ts"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 export interface WorkflowAgentTranscriptPanelProps {
   runId: string
@@ -117,10 +118,4 @@ function WorkflowAgentTranscriptPanelInner({
   )
 }
 
-export function WorkflowAgentTranscriptPanel(props: WorkflowAgentTranscriptPanelProps) {
-  return (
-    <WorkflowAgentTranscriptStore.Provider init={undefined}>
-      <WorkflowAgentTranscriptPanelInner {...props} />
-    </WorkflowAgentTranscriptStore.Provider>
-  )
-}
+export const WorkflowAgentTranscriptPanel = withScopedStore(WorkflowAgentTranscriptStore, WorkflowAgentTranscriptPanelInner)

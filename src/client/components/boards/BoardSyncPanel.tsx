@@ -15,6 +15,7 @@ import type { RepoSuggestion, SyncColumnRouting } from "#shared/boards/sync-type
 import type { SyncBinding, SyncConflict, SyncDirection } from "#shared/boards/types.ts"
 import { onRejected } from "#shared/errors.ts"
 import type { CommandPort } from "#client/ports/commandPort.ts"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 
 export type BoardSyncPanelSocket = CommandPort
@@ -169,13 +170,7 @@ function routingWarning(routing: SyncColumnRouting, direction: SyncDirection): s
   return null
 }
 
-export function BoardSyncPanel(props: BoardSyncPanelProps) {
-  return (
-    <BoardSyncPanelStore.Provider init={undefined}>
-      <BoardSyncPanelBody {...props} />
-    </BoardSyncPanelStore.Provider>
-  )
-}
+export const BoardSyncPanel = withScopedStore(BoardSyncPanelStore, BoardSyncPanelBody)
 
 function BoardSyncPanelBody({ boardId, socket, onClose }: BoardSyncPanelProps) {
   const panel = BoardSyncPanelStore.useScopedStoreApi()

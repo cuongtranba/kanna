@@ -8,6 +8,7 @@ import { toolIconByName } from "#client/lib/toolPresentation.ts"
 import { cn } from "#client/lib/utils.ts"
 import { mcpToolName, parseMcpToolName } from "#shared/tools.ts"
 import { createToggleStore } from "#client/lib/createToggleStore.ts"
+import { withScopedStoreInit } from "#client/lib/createScopedStore.tsx"
 
 const CollapsibleSectionStore = createToggleStore("CollapsibleSection")
 
@@ -38,13 +39,7 @@ function CollapsibleSectionInner({ title, count, children, badge }: { title: str
   )
 }
 
-function CollapsibleSection({ title, count, children, badge }: { title: string; count: number; children: ReactNode; badge?: ReactNode }) {
-  return (
-    <CollapsibleSectionStore.Provider init={false}>
-      <CollapsibleSectionInner title={title} count={count} badge={badge}>{children}</CollapsibleSectionInner>
-    </CollapsibleSectionStore.Provider>
-  )
-}
+const CollapsibleSection = withScopedStoreInit(CollapsibleSectionStore, CollapsibleSectionInner, () => false)
 
 interface PillSectionProps {
   title: string
@@ -135,13 +130,7 @@ function ExpandableMcpServerInner({ server }: { server: McpServerWithTools }) {
   )
 }
 
-function ExpandableMcpServer({ server }: { server: McpServerWithTools }) {
-  return (
-    <ExpandableMcpServerStore.Provider init={false}>
-      <ExpandableMcpServerInner server={server} />
-    </ExpandableMcpServerStore.Provider>
-  )
-}
+const ExpandableMcpServer = withScopedStoreInit(ExpandableMcpServerStore, ExpandableMcpServerInner, () => false)
 
 function McpServerSection({ servers }: { servers: McpServerWithTools[] }) {
   if (servers.length === 0) return null
@@ -188,13 +177,7 @@ function RawMessageSectionInner({ rawJson }: { rawJson: string }) {
   )
 }
 
-function RawMessageSection({ rawJson }: { rawJson: string }) {
-  return (
-    <RawMessageSectionStore.Provider init={false}>
-      <RawMessageSectionInner rawJson={rawJson} />
-    </RawMessageSectionStore.Provider>
-  )
-}
+const RawMessageSection = withScopedStoreInit(RawMessageSectionStore, RawMessageSectionInner, () => false)
 
 export function SystemMessage({ message, rawJson }: Props) {
   const { coreTools, mcpServersWithTools } = useMemo(() => {

@@ -1,18 +1,6 @@
-import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import { createFieldStore } from "#client/lib/createFieldStore.ts"
 
-interface TranscriptActionCardState {
-  busyId: string | null
-  actionError: string | null
-  setBusyId: (busyId: string | null) => void
-  setActionError: (error: string | null) => void
-}
-
-export const TranscriptActionCardStore = createScopedStore<void, TranscriptActionCardState>(
+export const TranscriptActionCardStore = createFieldStore<void, { busyId: string | null; actionError: string | null }>(
   "TranscriptActionCard",
-  () => (set) => ({
-    busyId: null,
-    actionError: null,
-    setBusyId: (busyId) => set({ busyId }),
-    setActionError: (actionError) => set({ actionError }),
-  }),
+  () => ({ busyId: null, actionError: null }),
 )

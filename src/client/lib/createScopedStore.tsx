@@ -42,7 +42,7 @@ export function withScopedStoreInit<TInit, TState, TProps extends object>(
   store: ScopedStore<TInit, TState>,
   Inner: ComponentType<TProps>,
   initFor: (props: TProps) => TInit,
-): ComponentType<TProps> {
+): (props: TProps) => ReactNode {
   return function Scoped(props: TProps) {
     return (
       <store.Provider init={initFor(props)}>
@@ -55,6 +55,6 @@ export function withScopedStoreInit<TInit, TState, TProps extends object>(
 export function withScopedStore<TState, TProps extends object>(
   store: ScopedStore<undefined, TState>,
   Inner: ComponentType<TProps>,
-): ComponentType<TProps> {
+): (props: TProps) => ReactNode {
   return withScopedStoreInit(store, Inner, () => undefined)
 }

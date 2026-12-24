@@ -3,6 +3,7 @@ import type { AccountInfo, TranscriptMessageOf } from "#shared/types.ts"
 import { MetaCodeBlock, MetaRow, VerticalLineContainer } from "#client/components/messages/shared.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { createToggleStore } from "#client/lib/createToggleStore.ts"
+import { withScopedStoreInit } from "#client/lib/createScopedStore.tsx"
 
 const AccountInfoMessageStore = createToggleStore("AccountInfoMessage")
 
@@ -103,10 +104,4 @@ function AccountInfoMessageInner({ message }: Props) {
   )
 }
 
-export function AccountInfoMessage({ message }: Props) {
-  return (
-    <AccountInfoMessageStore.Provider init={false}>
-      <AccountInfoMessageInner message={message} />
-    </AccountInfoMessageStore.Provider>
-  )
-}
+export const AccountInfoMessage = withScopedStoreInit(AccountInfoMessageStore, AccountInfoMessageInner, () => false)

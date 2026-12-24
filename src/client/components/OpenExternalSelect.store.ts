@@ -1,15 +1,7 @@
-import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import { createFieldStore } from "#client/lib/createFieldStore.ts"
 import type { OpenAppTarget } from "#client/components/open-external-menu.tsx"
 
-interface OpenExternalSelectState {
-  lastTarget: OpenAppTarget
-  setLastTarget: (target: OpenAppTarget) => void
-}
-
-export const OpenExternalSelectStore = createScopedStore<{ initialTarget: OpenAppTarget }, OpenExternalSelectState>(
+export const OpenExternalSelectStore = createFieldStore<OpenAppTarget, { lastTarget: OpenAppTarget }>(
   "OpenExternalSelect",
-  ({ initialTarget }) => (set) => ({
-    lastTarget: initialTarget,
-    setLastTarget: (lastTarget) => set({ lastTarget }),
-  }),
+  (lastTarget) => ({ lastTarget }),
 )

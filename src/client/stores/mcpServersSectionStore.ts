@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import type { McpServerConfig } from "#shared/types.ts"
 import { mcpServerToDraft, type McpServerDraft, type SecretLinesField } from "#client/lib/mcpServerDraft.ts"
-import { LIST_EDITING, type SectionEditing } from "#client/lib/sectionEditing.ts"
+import { sectionFormState, type SectionFormState } from "#client/lib/sectionEditing.ts"
 
 export interface EditorFormState extends McpServerDraft {
   error: string | null
@@ -36,27 +36,12 @@ function createEditorFormFromInitial(initial: McpServerConfig | null): EditorFor
   }
 }
 
-interface McpServersSectionState {
-  editing: SectionEditing
-
-  editorForm: EditorFormState
-
-  setEditing: (editing: SectionEditing) => void
-  resetEditorForm: (initial: McpServerConfig | null) => void
-  patchEditorForm: (patch: Partial<EditorFormState>) => void
+interface McpServersSectionState extends SectionFormState<EditorFormState, McpServerConfig | null> {
   revealSecretLines: (field: SecretLinesField, revealed: boolean) => void
 }
 
 export const useMcpServersSectionStore = create<McpServersSectionState>()((set) => ({
-  editing: LIST_EDITING,
-  editorForm: createEditorFormFromInitial(null),
-
-  setEditing: (editing) => set({ editing }),
-
-  resetEditorForm: (initial) => set({ editorForm: createEditorFormFromInitial(initial) }),
-
-  patchEditorForm: (patch) =>
-    set((state) => ({ editorForm: { ...state.editorForm, ...patch } })),
+  ...sectionFormState(set, createEditorFormFromInitial, null),
 
   revealSecretLines: (field, revealed) =>
     set((state) => ({ editorForm: { ...state.editorForm, revealed: { ...state.editorForm.revealed, [field]: revealed } } })),

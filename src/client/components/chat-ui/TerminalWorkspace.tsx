@@ -8,6 +8,7 @@ import type { ProjectTerminalLayout } from "#client/stores/terminalLayoutStore.t
 import { TerminalPane } from "#client/components/chat-ui/TerminalPane.tsx"
 import { getMinimumTerminalWidth, getMinimumTerminalWorkspaceWidth } from "#client/components/chat-ui/TerminalWorkspaceLayout.ts"
 import { TerminalWorkspaceStore } from "#client/components/chat-ui/TerminalWorkspace.store.ts"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 interface Props {
   projectId: string
@@ -289,12 +290,4 @@ function TerminalWorkspaceInner({
   )
 }
 
-function TerminalWorkspaceImpl(props: Props) {
-  return (
-    <TerminalWorkspaceStore.Provider init={undefined}>
-      <TerminalWorkspaceInner {...props} />
-    </TerminalWorkspaceStore.Provider>
-  )
-}
-
-export const TerminalWorkspace = memo(TerminalWorkspaceImpl)
+export const TerminalWorkspace = memo(withScopedStore(TerminalWorkspaceStore, TerminalWorkspaceInner))
