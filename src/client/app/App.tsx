@@ -86,6 +86,7 @@ const WORKSPACE_PATHS = [
   PLUGIN_PAGE_ROUTE_PATTERN,
 ] as const
 const WorkspacePage = lazy(() => import("#client/app/ChatPage/index.tsx").then((module) => ({ default: module.WorkspacePage })))
+const NotFoundPage = lazy(() => import("#client/app/MissingPage.tsx").then((module) => ({ default: module.NotFoundPage })))
 
 function DeferredRoute({ children }: { children: ReactNode }) {
   return <Suspense fallback={<AppBootstrap label="Opening workspace" />}>{children}</Suspense>
@@ -553,6 +554,7 @@ function AuthedApp() {
           {WORKSPACE_PATHS.map((path) => (
             <Route key={path} path={path} element={<DeferredRoute><WorkspacePage /></DeferredRoute>} />
           ))}
+          <Route path="*" element={<DeferredRoute><NotFoundPage /></DeferredRoute>} />
         </Route>
       </Routes>
     </KannaSocketProvider>

@@ -148,7 +148,7 @@ describe("InboxPage", () => {
     try {
       expect(container.textContent).toContain("Nothing needs you. Webhooks and MCP sources land here.")
       expect(container.querySelector("a[href='/webhooks']")).not.toBeNull()
-      expect(container.querySelector("a[href='/settings/mcp-servers']")).not.toBeNull()
+      expect(container.querySelector("a[href='/settings/mcp-sources']")).not.toBeNull()
     } finally {
       await cleanup()
     }

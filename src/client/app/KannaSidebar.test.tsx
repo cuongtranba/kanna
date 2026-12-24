@@ -262,6 +262,23 @@ describe("KannaSidebar reveals the active chat", () => {
   })
 })
 
+describe("KannaSidebar focus on load", () => {
+  test("the docked rail leaves keyboard focus where it was instead of pulling it onto its first control", () => {
+    useViewportStore.getState().syncViewport(1440, 900)
+    const { container, show } = mountSidebar({ starredProjectGroups: [], projectGroups: [] })
+    const unmountRail = unmountSidebar
+    unmountSidebar = () => {
+      unmountRail?.()
+      useViewportStore.setState(useViewportStore.getInitialState())
+    }
+
+    show(null)
+
+    expect(container.querySelector('button[aria-label="Collapse sidebar"]')).not.toBeNull()
+    expect(container.contains(document.activeElement)).toBe(false)
+  })
+})
+
 describe("KannaSidebar mobile project search", () => {
   test("in the drawer, the rail's Search item opens the project switcher and closes the drawer", () => {
     let closeCount = 0

@@ -226,11 +226,14 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
     [state.keybindings],
   )
 
+  const settingsLoaded = useAppSettingsStore((s) => s.settings !== null)
+  const kannaPluginsEnabled = useAppSettingsStore(selectPluginsEnabled)
+  const sectionOffered = visibleSettingsSidebarItems(kannaPluginsEnabled || !settingsLoaded).some((item) => item.id === sectionId)
+
   useEffect(() => {
-    if (!sectionId) return
-    if (resolveSettingsSectionId(sectionId)) return
+    if (!sectionId || sectionOffered) return
     navigate("/settings/general", { replace: true })
-  }, [navigate, sectionId])
+  }, [navigate, sectionId, sectionOffered])
 
   useEffect(() => {
     let cancelled = false
@@ -246,7 +249,6 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
   }, [setAuthEnabled])
 
   const selectedSection = sidebarItems.find((item) => item.id === selectedPage) ?? sidebarItems[0]
-  const kannaPluginsEnabled = useAppSettingsStore(selectPluginsEnabled)
   const navGroups = useMemo(() => settingsNavGroups(kannaPluginsEnabled), [kannaPluginsEnabled])
   const selectedSectionSubtitle =
     selectedPage === "keybindings"

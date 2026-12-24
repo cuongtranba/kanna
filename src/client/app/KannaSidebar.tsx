@@ -84,6 +84,10 @@ interface KannaSidebarProps {
   ports?: KannaSidebarPorts
 }
 
+function leaveFocusWhereItWas(event: Event) {
+  event.preventDefault()
+}
+
 function KannaSidebarImpl({
   data,
   activeChatId,
@@ -524,7 +528,7 @@ function KannaSidebarImpl({
     : false
   return (
     <>
-      <FocusScope key={mobileModalOpen ? "mobile-modal" : "sidebar"} asChild loop={mobileModalOpen} trapped={mobileModalOpen}>
+      <FocusScope key={mobileModalOpen ? "mobile-modal" : "sidebar"} asChild loop={mobileModalOpen} trapped={mobileModalOpen} onMountAutoFocus={mobileModalOpen ? undefined : leaveFocusWhereItWas}>
       <aside
         data-sidebar="open"
         {...{ [DRAWER_ATTRIBUTE]: "" }}
