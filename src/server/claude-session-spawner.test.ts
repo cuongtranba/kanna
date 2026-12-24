@@ -6,31 +6,16 @@ import { harnessSpawnKey, workspaceBoundary } from "#server/harness-boundary.ts"
 import { spawnClaudeTurn, type SpawnClaudeTurnArgs, type SpawnClaudeTurnDeps } from "#server/claude-session-spawner.ts"
 import { OAuthPoolUnavailableError } from "#server/oauth-errors.ts"
 import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
-import { ClaudeSessionState } from "#server/claude-session-state.ts"
+import { ClaudeSessionState, type ClaudeSessionStateInit } from "#server/claude-session-state.ts"
 import type { ActiveTurn } from "#server/claude-session-state.ts"
-import type { ClaudeSessionHandle } from "#server/harness-types.ts"
 import type { LlmProviderSnapshot } from "#shared/types.ts"
 import type { CustomProviderCredential } from "#shared/custom-providers.ts"
 import type { SdkEndpointEnv } from "#server/sdk-endpoint.ts"
 import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "#shared/inbox/autonomy.ts"
 import type { McpPollSource } from "#shared/mcp-sources/types.ts"
 import type { McpServerConfig } from "#shared/mcp-types.ts"
+import { makeFakeHandle, makeSession as makeIdleSession } from "#server/test-helpers/fake-claude-session.ts"
 
-
-function makeFakeHandle(overrides: Partial<ClaudeSessionHandle> = {}): ClaudeSessionHandle {
-  return {
-    provider: "claude",
-    stream: (async function* () {})(),
-    interrupt: async () => {},
-    close: () => {},
-    closed: Promise.resolve(),
-    sendPrompt: async () => {},
-    setModel: async () => {},
-    setPermissionMode: async () => {},
-    pushChannelPrompt: undefined,
-    ...overrides,
-  }
-}
 
 const CUSTOM_CREDENTIALS: Record<string, CustomProviderCredential> = {
   glm: { label: "GLM (Z.AI)", baseUrl: "https://api.z.ai/api/anthropic", apiKey: "glm-key-1234", contextWindow: null },
@@ -51,40 +36,8 @@ function makeOpenRouterProvider(apiKey = "or-key"): LlmProviderSnapshot {
   }
 }
 
-function makeSession(overrides: Partial<ConstructorParameters<typeof ClaudeSessionState>[0]> = {}): ClaudeSessionState {
-  return new ClaudeSessionState({
-    id: "sess-1",
-    chatId: "chat-1",
-    session: makeFakeHandle(),
-    localPath: "/tmp/project",
-    additionalDirectories: [],
-    model: "claude-opus-4",
-    effort: undefined,
-    planMode: false,
-    sessionToken: null,
-    accountInfoLoaded: false,
-    nextPromptSeq: 0,
-    pendingPromptSeqs: [],
-    activeTokenId: null,
-    oauthKeyMasked: null,
-    oauthLabel: null,
-    endpointKeyMasked: null,
-    endpointModel: null,
-    lastUsedAt: 0,
-    backgroundTasks: new Map(),
-    selfWakeActive: false,
-    recentToolDescriptions: new Map(),
-    backgroundLaunchToolIds: new Set<string>(),
-    backgroundTaskDeadlineAt: 0,
-    backgroundTaskWakeCount: 0,
-    backgroundTasksLevelSourced: false,
-    loopArmedAtSpawn: false,
-    harnessKey: harnessSpawnKey(FULL_ACCESS_HARNESS, undefined),
-    cancelledResultPending: 0,
-    suppressSessionTokenPersist: false,
-    backgroundTaskWakeSuppressed: false,
-    ...overrides,
-  })
+function makeSession(overrides: Partial<ClaudeSessionStateInit> = {}): ClaudeSessionState {
+  return makeIdleSession({ lastUsedAt: 0, harnessKey: harnessSpawnKey(FULL_ACCESS_HARNESS, undefined), ...overrides })
 }
 
 function makeArgs(overrides: Partial<SpawnClaudeTurnArgs> = {}): SpawnClaudeTurnArgs {

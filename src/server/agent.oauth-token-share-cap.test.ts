@@ -5,6 +5,7 @@ import type { OAuthTokenEntry, SlashCommand, TranscriptEntry } from "#shared/typ
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 function createMultiChatStore(chatIds: string[]) {
   const chats = new Map<string, {
@@ -219,15 +220,9 @@ describe("AgentCoordinator OAuth share-cap smoke (adr-20260522-oauth-token-share
           spawns.push({ chatId, tokenId, at: Date.now() })
           const events = new AsyncEventQueue<never>()
           eventQueues.set(chatId, events)
-          return {
-            provider: "claude",
+          return makeFakeHandle({
             stream: events,
             getAccountInfo: async () => null,
-            interrupt: async () => {},
-            close: () => {},
-            closed: Promise.resolve(),
-            setModel: async () => {},
-            setPermissionMode: async () => {},
             sendPrompt: async () => {
               if (tokenId === "a") {
                 tokens = tokens.map((t) => (
@@ -236,7 +231,7 @@ describe("AgentCoordinator OAuth share-cap smoke (adr-20260522-oauth-token-share
                 events.throw(makeRateLimitError())
               }
             },
-          }
+          })
         },
         oauthPool: pool,
       })

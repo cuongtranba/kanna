@@ -1,8 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
-import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
-import "#client/lib/testing/setupHappyDom.ts"
+import { mountElement } from "#client/lib/testing/mountView.tsx"
 import { PROVIDERS, resolvePreferredModel } from "#shared/types.ts"
 import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
 import { NEW_CHAT_COMPOSER_ID, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
@@ -71,51 +70,38 @@ describe("ChatInput", () => {
   })
 
   test("shows the previous-message hint and restores it with ArrowUp", async () => {
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
+    const { container } = await mountElement(
+      createElement(
+        ChatTabScopedStore.Provider,
+        {
+          init: undefined as void,
+          children: createElement(ChatInput, {
+            onSubmit: async () => undefined,
+            disabled: false,
+            canCancel: false,
+            activeProvider: null,
+            availableProviders: PROVIDERS,
+            previousPrompt: "Restore the previous prompt",
+          }),
+        },
+      ),
+    )
 
-    try {
-      await act(async () => {
-        root.render(
-          createElement(
-            ChatTabScopedStore.Provider,
-            {
-              init: undefined as void,
-              children: createElement(ChatInput, {
-                onSubmit: async () => undefined,
-                disabled: false,
-                canCancel: false,
-                activeProvider: null,
-                availableProviders: PROVIDERS,
-                previousPrompt: "Restore the previous prompt",
-              }),
-            },
-          ),
-        )
-      })
+    const editor = container.querySelector('[role="textbox"]') as HTMLDivElement
+    expect(container.textContent).toContain("Edit last message")
 
-      const editor = container.querySelector('[role="textbox"]') as HTMLDivElement
-      expect(container.textContent).toContain("Edit last message")
+    const event = new KeyboardEvent("keydown", {
+      bubbles: true,
+      cancelable: true,
+      key: "ArrowUp",
+    })
+    await act(async () => {
+      editor.dispatchEvent(event)
+    })
 
-      const event = new KeyboardEvent("keydown", {
-        bubbles: true,
-        cancelable: true,
-        key: "ArrowUp",
-      })
-      await act(async () => {
-        editor.dispatchEvent(event)
-      })
-
-      expect(event.defaultPrevented).toBe(true)
-      expect(editor.textContent).toBe("Restore the previous prompt")
-      expect(container.textContent).not.toContain("Edit last message")
-    } finally {
-      await act(async () => {
-        root.unmount()
-      })
-      container.remove()
-    }
+    expect(event.defaultPrevented).toBe(true)
+    expect(editor.textContent).toBe("Restore the previous prompt")
+    expect(container.textContent).not.toContain("Edit last message")
   })
 
   test("a provider re-picked away from the chat's runtime provider keeps that provider's model", async () => {

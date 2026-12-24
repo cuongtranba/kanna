@@ -2,19 +2,12 @@ import "#client/lib/testing/setupHappyDom.ts"
 import { type ReactElement } from "react"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
+import { registerTeardown } from "#client/lib/testing/mountView.tsx"
 
 const LOOP_PATTERNS = [
   /Maximum update depth exceeded/i,
   /result of getSnapshot should be cached/i,
 ]
-
-function registerTeardown(teardown: () => void): () => void {
-  const teardowns = (globalThis as { __kannaDomTeardowns?: Set<() => void> }).__kannaDomTeardowns
-  teardowns?.add(teardown)
-  return () => {
-    teardowns?.delete(teardown)
-  }
-}
 
 export interface LoopCheckResult {
   errors: string[]

@@ -1,9 +1,7 @@
 import { describe, expect, test, vi } from "vite-plus/test"
-import { act } from "react"
-import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
 import { MemoryRouter } from "react-router-dom"
-import "#client/lib/testing/setupHappyDom.ts"
+import { buttonNamed, clickOn, mountElement } from "#client/lib/testing/mountView.tsx"
 import type { TranscriptMessageOf } from "#shared/types.ts"
 import { ResultMessage } from "#client/components/messages/ResultMessage.tsx"
 
@@ -167,35 +165,25 @@ describe("ResultMessage — codex failure reasons", () => {
 
   test("clicking Retry re-sends the failed turn's prompt", async () => {
     const onRetry = vi.fn((_resultMessageId: string) => Promise.resolve())
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-
-    await act(async () => {
-      createRoot(container).render(
-        <MemoryRouter>
-          <ResultMessage
-            message={makeMessage({
-              id: "result-42",
-              result: "Selected model is at capacity.",
-              durationMs: 1200,
-              codexErrorInfo: "serverOverloaded",
-            })}
-            onRetry={onRetry}
-          />
-        </MemoryRouter>,
-      )
-    })
-
-    const retry = Array.from(container.querySelectorAll("button")).find(
-      (button) => button.textContent?.trim() === "Retry",
+    const { container } = await mountElement(
+      <MemoryRouter>
+        <ResultMessage
+          message={makeMessage({
+            id: "result-42",
+            result: "Selected model is at capacity.",
+            durationMs: 1200,
+            codexErrorInfo: "serverOverloaded",
+          })}
+          onRetry={onRetry}
+        />
+      </MemoryRouter>,
     )
+
+    const retry = buttonNamed(container, "Retry")
     expect(retry).toBeDefined()
-    await act(async () => {
-      retry!.click()
-    })
+    await clickOn(retry)
 
     expect(onRetry).toHaveBeenCalledTimes(1)
     expect(onRetry.mock.calls[0]?.[0]).toBe("result-42")
-    container.remove()
   })
 })

@@ -2,171 +2,12 @@ import { describe, expect, test } from "vite-plus/test"
 import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
 import type { HarnessEvent } from "#server/harness-types.ts"
-import type { OAuthTokenEntry, SlashCommand, TranscriptEntry } from "#shared/types.ts"
-import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import type { OAuthTokenEntry, TranscriptEntry } from "#shared/types.ts"
 import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
+import { createFakeStore } from "#server/test-helpers/fake-chat-store.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
-
-function createFakeStore() {
-  const chat = {
-    id: "chat-1",
-    projectId: "project-1",
-    title: "New Chat",
-    provider: null as "claude" | "codex" | null,
-    planMode: false,
-    sessionToken: null as string | null,
-    sessionTokensByProvider: {} as Partial<Record<"claude" | "codex", string | null>>,
-    slashCommands: undefined as SlashCommand[] | undefined,
-    pendingForkSessionToken: null as { provider: "claude" | "codex"; token: string } | null,
-  }
-  const project = {
-    id: "project-1",
-    localPath: "/tmp/project",
-  }
-  return {
-    chat,
-    turnFinishedCount: 0,
-    messages: [] as TranscriptEntry[],
-    queuedMessages: [] as Array<{
-      id: string
-      content: string
-      attachments: unknown[]
-      createdAt: number
-      provider?: string
-      model?: string
-      modelOptions?: unknown
-      planMode?: boolean
-      autoContinue?: unknown
-    }>,
-    commandsLoaded: [] as Array<{ chatId: string; commands: SlashCommand[] }>,
-    async recordSessionCommandsLoaded(chatId: string, commands: SlashCommand[]) {
-      this.commandsLoaded.push({ chatId, commands })
-      chat.slashCommands = commands
-    },
-    requireChat(chatId: string) {
-      expect(chatId).toBe("chat-1")
-      return chat
-    },
-    getChat(chatId: string) {
-      if (chatId !== "chat-1") return null
-      return chat
-    },
-    getProject(projectId: string) {
-      expect(projectId).toBe("project-1")
-      return project
-    },
-    getMessages() {
-      return this.messages
-    },
-    getLastUserMessageId(_chatId: string) {
-      const last = [...this.messages].reverse().find((e) => e.kind === "user_prompt")
-      return last?._id ?? null
-    },
-    getRecentRawEntries(_chatId: string, limit: number) {
-      return this.messages.slice(-limit)
-    },
-    getLatestClaudeCumulativeCostUsd(_chatId: string): number | undefined {
-      return undefined
-    },
-    async setChatProvider(_chatId: string, provider: "claude" | "codex") {
-      chat.provider = provider
-    },
-    async setPlanMode(_chatId: string, planMode: boolean) {
-      chat.planMode = planMode
-    },
-    async renameChat(_chatId: string, title: string) {
-      chat.title = title
-    },
-    async appendMessage(_chatId: string, entry: TranscriptEntry) {
-      this.messages.push(entry)
-    },
-    async recordTurnStarted() {},
-    async recordTurnFinished() {
-      this.turnFinishedCount += 1
-    },
-    turnFailedCount: 0,
-    turnFailures: [] as Array<{ chatId: string; reason: string }>,
-    async recordTurnFailed(chatId: string, reason: string) {
-      this.turnFailedCount += 1
-      this.turnFailures.push({ chatId, reason })
-    },
-    async recordTurnCancelled() {},
-    autoContinueEvents: [] as ChatAutomationEvent[],
-    async appendAutoContinueEvent(event: ChatAutomationEvent) {
-      this.autoContinueEvents.push(event)
-    },
-    getAutoContinueEvents(chatId: string) {
-      return this.autoContinueEvents.filter((e) => e.chatId === chatId)
-    },
-    listAutoContinueChats() {
-      return [...new Set(this.autoContinueEvents.map((e) => e.chatId))]
-    },
-    async setSessionToken(_chatId: string, sessionToken: string | null) {
-      chat.sessionToken = sessionToken
-    },
-    async setSessionTokenForProvider(_chatId: string, provider: "claude" | "codex", sessionToken: string | null) {
-      chat.sessionTokensByProvider = { ...chat.sessionTokensByProvider, [provider]: sessionToken }
-      chat.sessionToken = sessionToken
-    },
-    async setPendingForkSessionToken(_chatId: string, value: { provider: "claude" | "codex"; token: string } | null) {
-      chat.pendingForkSessionToken = value
-    },
-    async createChat() {
-      return chat
-    },
-    async forkChat() {
-      const pending = chat.provider
-        ? (chat.sessionTokensByProvider[chat.provider] ?? null)
-        : null
-      return {
-        ...chat,
-        id: "chat-fork-1",
-        title: "Fork: New Chat",
-        sessionTokensByProvider: {},
-        pendingForkSessionToken: pending && chat.provider
-          ? { provider: chat.provider, token: pending }
-          : chat.pendingForkSessionToken,
-      }
-    },
-    async enqueueMessage(_chatId: string, message: {
-      content: string
-      attachments?: unknown[]
-      provider?: string
-      model?: string
-      modelOptions?: unknown
-      planMode?: boolean
-      autoContinue?: unknown
-    }) {
-      const queuedMessage = {
-        id: crypto.randomUUID(),
-        content: message.content,
-        attachments: message.attachments ?? [],
-        createdAt: Date.now(),
-        provider: message.provider,
-        model: message.model,
-        modelOptions: message.modelOptions,
-        planMode: message.planMode,
-        autoContinue: message.autoContinue,
-      }
-      this.queuedMessages.push(queuedMessage)
-      return queuedMessage
-    },
-    async setChatModel() {},
-    getQueuedMessages() {
-      return [...this.queuedMessages]
-    },
-    getQueuedMessage(_chatId: string, queuedMessageId: string) {
-      return this.queuedMessages.find((entry) => entry.id === queuedMessageId) ?? null
-    },
-    async removeQueuedMessage(_chatId: string, queuedMessageId: string) {
-      this.queuedMessages = this.queuedMessages.filter((entry) => entry.id !== queuedMessageId)
-    },
-    subscribeTurnTerminal: () => () => {},
-    *runningSubagentRuns() {
-    },
-  }
-}
 
 function makeToken(id: string, overrides: Partial<OAuthTokenEntry> = {}): OAuthTokenEntry {
   return {
@@ -222,19 +63,13 @@ describe("AgentCoordinator OAuth rotation", () => {
         onStateChange: () => {},
         startClaudeSession: async (args) => {
           capturedOauthTokens.push(args.oauthToken)
-          return {
-            provider: "claude",
+          return makeFakeHandle({
             stream: events,
             getAccountInfo: async () => null,
-            interrupt: async () => {},
-            close: () => {},
-                        closed: Promise.resolve(),
-            setModel: async () => {},
-            setPermissionMode: async () => {},
             sendPrompt: async () => {
               events.throw(limitErr)
             },
-          }
+          })
         },
         oauthPool: pool,
       })
@@ -298,15 +133,9 @@ describe("AgentCoordinator OAuth rotation", () => {
       const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
-        startClaudeSession: async () => ({
-          provider: "claude",
+        startClaudeSession: async () => makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
-          close: () => {},
-                    closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async () => {
             events.push({
               type: "rate_limit",
@@ -378,15 +207,10 @@ describe("AgentCoordinator OAuth rotation", () => {
           capturedOauthTokens.push(args.oauthToken)
           const events = new AsyncEventQueue<HarnessEvent>()
           const sessionIndex = sessionCounter++
-          return {
-            provider: "claude",
+          return makeFakeHandle({
             stream: events,
             getAccountInfo: async () => null,
-            interrupt: async () => {},
             close: () => { closeCalls.push(sessionIndex) },
-            closed: Promise.resolve(),
-            setModel: async () => {},
-            setPermissionMode: async () => {},
             sendPrompt: async () => {
               if (sessionIndex === 0) {
                 events.push({
@@ -395,7 +219,7 @@ describe("AgentCoordinator OAuth rotation", () => {
                 })
               }
             },
-          }
+          })
         },
         oauthPool: pool,
       })
@@ -459,15 +283,9 @@ describe("AgentCoordinator OAuth rotation", () => {
           const events = new AsyncEventQueue<HarnessEvent>()
           const sessionIndex = sessionCounter++
           if (sessionIndex === 0) firstStream = events
-          return {
-            provider: "claude",
+          return makeFakeHandle({
             stream: events,
             getAccountInfo: async () => null,
-            interrupt: async () => {},
-            close: () => {},
-                        closed: Promise.resolve(),
-            setModel: async () => {},
-            setPermissionMode: async () => {},
             sendPrompt: async () => {
               if (sessionIndex === 0) {
                 events.push({
@@ -476,7 +294,7 @@ describe("AgentCoordinator OAuth rotation", () => {
                 })
               }
             },
-          }
+          })
         },
         oauthPool: pool,
       })
@@ -543,15 +361,9 @@ describe("AgentCoordinator OAuth rotation", () => {
         startClaudeSession: async () => {
           const events = new AsyncEventQueue<HarnessEvent>()
           const sessionIndex = sessionCounter++
-          return {
-            provider: "claude",
+          return makeFakeHandle({
             stream: events,
             getAccountInfo: async () => null,
-            interrupt: async () => {},
-            close: () => {},
-                        closed: Promise.resolve(),
-            setModel: async () => {},
-            setPermissionMode: async () => {},
             sendPrompt: async () => {
               if (sessionIndex === 0) {
                 events.push({ type: "rate_limit", rateLimit: { resetAt: aResetAt, tz: "system" } })
@@ -559,7 +371,7 @@ describe("AgentCoordinator OAuth rotation", () => {
                 events.push({ type: "rate_limit", rateLimit: { resetAt: bResetAt, tz: "system" } })
               }
             },
-          }
+          })
         },
         oauthPool: pool,
       })
@@ -667,15 +479,9 @@ describe("AgentCoordinator OAuth rotation", () => {
       const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
-        startClaudeSession: async () => ({
-          provider: "claude",
+        startClaudeSession: async () => makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
-          close: () => {},
-                    closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async () => {
             events.push({
               type: "transcript",
@@ -747,15 +553,9 @@ describe("AgentCoordinator OAuth rotation", () => {
       const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
-        startClaudeSession: async () => ({
-          provider: "claude",
+        startClaudeSession: async () => makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
-          close: () => {},
-                    closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async () => {
             events.push({
               type: "transcript",
@@ -828,15 +628,10 @@ describe("AgentCoordinator OAuth rotation", () => {
           const events = new AsyncEventQueue<HarnessEvent>()
           const sessionIndex = sessionCounter++
           sessionEventQueues.push(events)
-          return {
-            provider: "claude",
+          return makeFakeHandle({
             stream: events,
             getAccountInfo: async () => null,
-            interrupt: async () => {},
             close: () => { events.close() },
-            closed: Promise.resolve(),
-            setModel: async () => {},
-            setPermissionMode: async () => {},
             sendPrompt: async () => {
               if (sessionIndex === 0) {
                 events.push({ type: "rate_limit", rateLimit: { resetAt, tz: "system" } })
@@ -857,7 +652,7 @@ describe("AgentCoordinator OAuth rotation", () => {
                 }, 100)
               }
             },
-          }
+          })
         },
         oauthPool: pool,
       })
@@ -913,15 +708,9 @@ describe("AgentCoordinator OAuth rotation", () => {
         store: store as never,
         onStateChange: () => {},
         oauthPool: pool,
-        startClaudeSession: async () => ({
-          provider: "claude",
+        startClaudeSession: async () => makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
-          close: () => {},
-                    closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async () => {
             events.push({
               type: "transcript",

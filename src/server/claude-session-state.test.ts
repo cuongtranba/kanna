@@ -1,53 +1,6 @@
 
 import { describe, it, expect } from "vite-plus/test"
-import { ClaudeSessionState } from "#server/claude-session-state.ts"
-
-function makeHandle(): import("#server/harness-types.ts").ClaudeSessionHandle {
-  return {
-    provider: "claude",
-    stream: (async function* () {})(),
-    interrupt: async () => {},
-    close: () => {},
-    closed: Promise.resolve(),
-    sendPrompt: async () => {},
-    setModel: async () => {},
-    setPermissionMode: async () => {},
-  }
-}
-
-function makeSession(overrides?: Partial<ConstructorParameters<typeof ClaudeSessionState>[0]>): ClaudeSessionState {
-  return new ClaudeSessionState({
-    id: "sess-1",
-    chatId: "chat-1",
-    session: makeHandle(),
-    localPath: "/tmp",
-    additionalDirectories: [],
-    model: "claude-3-opus",
-    planMode: false,
-    sessionToken: null,
-    accountInfoLoaded: false,
-    nextPromptSeq: 0,
-    pendingPromptSeqs: [],
-    activeTokenId: null,
-    oauthKeyMasked: null,
-    oauthLabel: null,
-    endpointKeyMasked: null,
-    endpointModel: null,
-    lastUsedAt: 0,
-    backgroundTasks: new Map(),
-    backgroundTaskDeadlineAt: 0,
-    backgroundTaskWakeCount: 0,
-    backgroundTasksLevelSourced: false,
-    selfWakeActive: false,
-    recentToolDescriptions: new Map(),
-    backgroundLaunchToolIds: new Set(),
-    loopArmedAtSpawn: false,
-    cancelledResultPending: 0,
-    suppressSessionTokenPersist: false,
-    backgroundTaskWakeSuppressed: false,
-    ...overrides,
-  })
-}
+import { makeSession } from "#server/test-helpers/fake-claude-session.ts"
 
 const NOW = 1_000_000
 const MAX_MS = 30_000

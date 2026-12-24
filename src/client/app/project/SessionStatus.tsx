@@ -1,6 +1,6 @@
 import type { KannaStatus } from "#shared/types.ts"
 import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
-import { statusLabel } from "#client/lib/statusLabel.ts"
+import { statusLabel, statusMotionClass } from "#client/lib/statusLabel.ts"
 import { cn } from "#client/lib/utils.ts"
 
 interface StatusLook {
@@ -21,13 +21,14 @@ export interface SessionStatusProps {
   readonly status: KannaStatus
   readonly label?: string
   readonly iconClassName?: string
+  readonly live?: boolean
 }
 
-export function SessionStatus({ status, label = statusLabel(status), iconClassName }: SessionStatusProps) {
+export function SessionStatus({ status, label = statusLabel(status), iconClassName, live = true }: SessionStatusProps) {
   const look = STATUS_LOOKS[status]
   return (
     <span className={cn("flex shrink-0 items-center gap-1.5 whitespace-nowrap text-13 leading-[1.45] max-roomy:text-xs max-roomy:leading-[1.45]", look.text)}>
-      <WorkspaceIcon name={look.icon} className={cn("size-4", look.iconTone, iconClassName)} />
+      <WorkspaceIcon name={look.icon} className={cn("size-4", look.iconTone, live && statusMotionClass(status), iconClassName)} />
       {label}
     </span>
   )

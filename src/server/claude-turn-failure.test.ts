@@ -3,6 +3,7 @@ import type { AuthErrorDetection } from "#server/auto-continue/auth-error-detect
 import type { LimitDetection } from "#server/auto-continue/limit-detector.ts"
 import { settleFailedTurn, type FailureSettlement } from "#server/claude-turn-failure.ts"
 import { ClaudeSessionState } from "#server/claude-session-state.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 const LIMIT: LimitDetection = { chatId: "chat-1", resetAt: 1, tz: "system", raw: null }
 const AUTH: AuthErrorDetection = { chatId: "chat-1", reason: "401", raw: "401" }
@@ -40,42 +41,14 @@ function harness(options: Options = {}) {
 const session = new ClaudeSessionState({
   id: "sess-1",
   chatId: "chat-1",
-  session: {
-    provider: "claude",
-    stream: (async function* () {})(),
-    interrupt: async () => {},
-    close: () => {},
-    closed: Promise.resolve(),
-    sendPrompt: async () => {},
-    setModel: async () => {},
-    setPermissionMode: async () => {},
+  session: makeFakeHandle({
     pushChannelPrompt: async () => {},
-  },
+  }),
   localPath: "/tmp/project",
-  additionalDirectories: [],
   model: "claude-opus-4",
   planMode: false,
-  sessionToken: null,
-  accountInfoLoaded: false,
   nextPromptSeq: 1,
-  pendingPromptSeqs: [],
-  activeTokenId: null,
-  oauthKeyMasked: null,
-  oauthLabel: null,
-  endpointKeyMasked: null,
-  endpointModel: null,
   lastUsedAt: 0,
-  backgroundTasks: new Map(),
-  selfWakeActive: false,
-  recentToolDescriptions: new Map(),
-  backgroundLaunchToolIds: new Set<string>(),
-  backgroundTaskDeadlineAt: 0,
-  backgroundTaskWakeCount: 0,
-  backgroundTasksLevelSourced: false,
-  loopArmedAtSpawn: false,
-  cancelledResultPending: 0,
-  suppressSessionTokenPersist: false,
-  backgroundTaskWakeSuppressed: false,
 })
 
 describe("settleFailedTurn with a result", () => {

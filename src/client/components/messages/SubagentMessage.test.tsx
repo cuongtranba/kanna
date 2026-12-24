@@ -1,8 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { act } from "react"
-import { createRoot } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { mountElement } from "#client/lib/testing/mountView.tsx"
 import type { ChatHistoryPage, SubagentRunSummary, TranscriptEntry } from "#shared/types.ts"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { SubagentMessage } from "#client/components/messages/SubagentMessage.tsx"
@@ -356,73 +355,29 @@ describe("SubagentMessage", () => {
     expect(html).not.toContain("subagent-cancel:")
   })
 
-  test("activity label shows '$ <cmd-title>' when latest tool_call is bash with command", () => {
+  test.each([
+    ["activity label shows '$ <cmd-title>' when latest tool_call is bash with command", { toolKind: "bash", toolName: "Bash", input: { command: "ls -la" }, label: "$ ls -la" }],
+    ["activity label prefers bash description over command", { toolKind: "bash", toolName: "Bash", input: { command: "ls -la", description: "List files" }, label: "$ List files" }],
+    ["activity label falls back to 'running bash...' when command missing", { toolKind: "bash", toolName: "Bash", input: { command: "" }, label: "running bash..." }],
+    ["activity label shows 'reading <stripped-path>' for read_file tool_call", { toolKind: "read_file", toolName: "Read", input: { filePath: "/tmp/src/foo.ts" }, label: "reading src/foo.ts" }],
+    ["activity label shows 'editing <stripped-path>' for edit_file tool_call", { toolKind: "edit_file", toolName: "Edit", input: { filePath: "/tmp/src/bar.ts", oldString: "a", newString: "b" }, label: "editing src/bar.ts" }],
+    ["activity label shows 'grepping <pattern>' for grep tool_call", { toolKind: "grep", toolName: "Grep", input: { pattern: "TODO" }, label: "grepping TODO" }],
+    ["activity label shows 'globbing <pattern>' for glob tool_call", { toolKind: "glob", toolName: "Glob", input: { pattern: "**/*.ts" }, label: "globbing **/*.ts" }],
+    ["activity label shows '<server>.<tool>' for mcp_generic tool_call", { toolKind: "mcp_generic", toolName: "mcp__kanna__expose_port", input: { server: "kanna", tool: "expose_port", payload: {} }, label: "kanna.expose_port" }],
+  ])("%s", (_title, { label, ...tool }) => {
     const html = renderToStaticMarkup(
       <SubagentMessage
         run={makeRunSnapshot({
           status: "running",
           entries: [
-            {
-              _id: "e1",
-              createdAt: 1,
-              kind: "tool_call",
-              tool: { kind: "tool", toolKind: "bash", toolName: "Bash", toolId: "t1", input: { command: "ls -la" } },
-            } as TranscriptEntry,
+            { _id: "e1", createdAt: 1, kind: "tool_call", tool: { kind: "tool", toolId: "t1", ...tool } } as TranscriptEntry,
           ],
         })}
         indentDepth={0}
         localPath="/tmp"
       />,
     )
-    expect(html).toContain("$ ls -la")
-  })
-
-  test("activity label prefers bash description over command", () => {
-    const html = renderToStaticMarkup(
-      <SubagentMessage
-        run={makeRunSnapshot({
-          status: "running",
-          entries: [
-            {
-              _id: "e1",
-              createdAt: 1,
-              kind: "tool_call",
-              tool: {
-                kind: "tool",
-                toolKind: "bash",
-                toolName: "Bash",
-                toolId: "t1",
-                input: { command: "ls -la", description: "List files" },
-              },
-            } as TranscriptEntry,
-          ],
-        })}
-        indentDepth={0}
-        localPath="/tmp"
-      />,
-    )
-    expect(html).toContain("$ List files")
-  })
-
-  test("activity label falls back to 'running bash...' when command missing", () => {
-    const html = renderToStaticMarkup(
-      <SubagentMessage
-        run={makeRunSnapshot({
-          status: "running",
-          entries: [
-            {
-              _id: "e1",
-              createdAt: 1,
-              kind: "tool_call",
-              tool: { kind: "tool", toolKind: "bash", toolName: "Bash", toolId: "t1", input: { command: "" } },
-            } as TranscriptEntry,
-          ],
-        })}
-        indentDepth={0}
-        localPath="/tmp"
-      />,
-    )
-    expect(html).toContain("running bash...")
+    expect(html).toContain(label)
   })
 
   test("activity label falls back to 'streaming...' once tool_call is resolved and text streams", () => {
@@ -447,141 +402,6 @@ describe("SubagentMessage", () => {
     )
     expect(html).toContain("streaming...")
     expect(html).not.toContain("reading ")
-  })
-
-  test("activity label shows 'reading <stripped-path>' for read_file tool_call", () => {
-    const html = renderToStaticMarkup(
-      <SubagentMessage
-        run={makeRunSnapshot({
-          status: "running",
-          entries: [
-            {
-              _id: "e1",
-              createdAt: 1,
-              kind: "tool_call",
-              tool: {
-                kind: "tool",
-                toolKind: "read_file",
-                toolName: "Read",
-                toolId: "t1",
-                input: { filePath: "/tmp/src/foo.ts" },
-              },
-            } as TranscriptEntry,
-          ],
-        })}
-        indentDepth={0}
-        localPath="/tmp"
-      />,
-    )
-    expect(html).toContain("reading src/foo.ts")
-  })
-
-  test("activity label shows 'editing <stripped-path>' for edit_file tool_call", () => {
-    const html = renderToStaticMarkup(
-      <SubagentMessage
-        run={makeRunSnapshot({
-          status: "running",
-          entries: [
-            {
-              _id: "e1",
-              createdAt: 1,
-              kind: "tool_call",
-              tool: {
-                kind: "tool",
-                toolKind: "edit_file",
-                toolName: "Edit",
-                toolId: "t1",
-                input: { filePath: "/tmp/src/bar.ts", oldString: "a", newString: "b" },
-              },
-            } as TranscriptEntry,
-          ],
-        })}
-        indentDepth={0}
-        localPath="/tmp"
-      />,
-    )
-    expect(html).toContain("editing src/bar.ts")
-  })
-
-  test("activity label shows 'grepping <pattern>' for grep tool_call", () => {
-    const html = renderToStaticMarkup(
-      <SubagentMessage
-        run={makeRunSnapshot({
-          status: "running",
-          entries: [
-            {
-              _id: "e1",
-              createdAt: 1,
-              kind: "tool_call",
-              tool: {
-                kind: "tool",
-                toolKind: "grep",
-                toolName: "Grep",
-                toolId: "t1",
-                input: { pattern: "TODO" },
-              },
-            } as TranscriptEntry,
-          ],
-        })}
-        indentDepth={0}
-        localPath="/tmp"
-      />,
-    )
-    expect(html).toContain("grepping TODO")
-  })
-
-  test("activity label shows 'globbing <pattern>' for glob tool_call", () => {
-    const html = renderToStaticMarkup(
-      <SubagentMessage
-        run={makeRunSnapshot({
-          status: "running",
-          entries: [
-            {
-              _id: "e1",
-              createdAt: 1,
-              kind: "tool_call",
-              tool: {
-                kind: "tool",
-                toolKind: "glob",
-                toolName: "Glob",
-                toolId: "t1",
-                input: { pattern: "**/*.ts" },
-              },
-            } as TranscriptEntry,
-          ],
-        })}
-        indentDepth={0}
-        localPath="/tmp"
-      />,
-    )
-    expect(html).toContain("globbing **/*.ts")
-  })
-
-  test("activity label shows '<server>.<tool>' for mcp_generic tool_call", () => {
-    const html = renderToStaticMarkup(
-      <SubagentMessage
-        run={makeRunSnapshot({
-          status: "running",
-          entries: [
-            {
-              _id: "e1",
-              createdAt: 1,
-              kind: "tool_call",
-              tool: {
-                kind: "tool",
-                toolKind: "mcp_generic",
-                toolName: "mcp__kanna__expose_port",
-                toolId: "t1",
-                input: { server: "kanna", tool: "expose_port", payload: {} },
-              },
-            } as TranscriptEntry,
-          ],
-        })}
-        indentDepth={0}
-        localPath="/tmp"
-      />,
-    )
-    expect(html).toContain("kanna.expose_port")
   })
 
   test("activity label truncates long paths with ellipsis", () => {
@@ -653,41 +473,31 @@ describe("SubagentMessage", () => {
       requested.push(`${chatId}/${runId}`)
       return { messages: fullLog, hasOlder: false, olderCursor: null }
     }
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    try {
-      await act(async () => {
-        root.render(
-          <SubagentRunEntriesProvider value={fetchEntries}>
-            <SubagentMessage
-              run={makeRunSnapshot({ status: "completed", finalText: "All done", entryCount: 2 })}
-              indentDepth={0}
-              localPath="/tmp"
-            />
-          </SubagentRunEntriesProvider>,
-        )
-      })
-      expect(container.textContent).toContain("All done")
-      expect(container.textContent).not.toContain("First fetched step")
-      const toggle = container.querySelector<HTMLButtonElement>('[data-testid="subagent-log-toggle:r1"]')
-      expect(toggle?.textContent).toBe("Show full log (2 entries)")
+    const { container } = await mountElement(
+      <SubagentRunEntriesProvider value={fetchEntries}>
+        <SubagentMessage
+          run={makeRunSnapshot({ status: "completed", finalText: "All done", entryCount: 2 })}
+          indentDepth={0}
+          localPath="/tmp"
+        />
+      </SubagentRunEntriesProvider>,
+    )
+    expect(container.textContent).toContain("All done")
+    expect(container.textContent).not.toContain("First fetched step")
+    const toggle = container.querySelector<HTMLButtonElement>('[data-testid="subagent-log-toggle:r1"]')
+    expect(toggle?.textContent).toBe("Show full log (2 entries)")
 
-      await act(async () => { toggle?.click() })
+    await act(async () => { toggle?.click() })
 
-      expect(requested).toEqual(["c1/r1"])
-      expect(container.textContent).toContain("First fetched step")
-      expect(container.textContent).toContain("Second fetched step")
-      expect(toggle?.textContent).toBe("Hide full log")
+    expect(requested).toEqual(["c1/r1"])
+    expect(container.textContent).toContain("First fetched step")
+    expect(container.textContent).toContain("Second fetched step")
+    expect(toggle?.textContent).toBe("Hide full log")
 
-      await act(async () => { toggle?.click() })
+    await act(async () => { toggle?.click() })
 
-      expect(container.textContent).not.toContain("First fetched step")
-      expect(toggle?.textContent).toBe("Show full log (2 entries)")
-    } finally {
-      await act(async () => { root.unmount() })
-      container.remove()
-    }
+    expect(container.textContent).not.toContain("First fetched step")
+    expect(toggle?.textContent).toBe("Show full log (2 entries)")
   })
 
   test("a long log opens on its newest page and loads earlier entries on demand", async () => {
@@ -699,39 +509,29 @@ describe("SubagentMessage", () => {
         ? { messages: [entry("e3", "Newest step")], hasOlder: true, olderCursor: "idx:2" }
         : { messages: [entry("e1", "Oldest step"), entry("e2", "Middle step")], hasOlder: false, olderCursor: null }
     }
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    try {
-      await act(async () => {
-        root.render(
-          <SubagentRunEntriesProvider value={fetchEntries}>
-            <SubagentMessage
-              run={makeRunSnapshot({ status: "completed", finalText: "All done", entryCount: 3 })}
-              indentDepth={0}
-              localPath="/tmp"
-            />
-          </SubagentRunEntriesProvider>,
-        )
-      })
-      expect(container.querySelector('[data-testid="subagent-log-older:r1"]')).toBeNull()
+    const { container } = await mountElement(
+      <SubagentRunEntriesProvider value={fetchEntries}>
+        <SubagentMessage
+          run={makeRunSnapshot({ status: "completed", finalText: "All done", entryCount: 3 })}
+          indentDepth={0}
+          localPath="/tmp"
+        />
+      </SubagentRunEntriesProvider>,
+    )
+    expect(container.querySelector('[data-testid="subagent-log-older:r1"]')).toBeNull()
 
-      await act(async () => { container.querySelector<HTMLButtonElement>('[data-testid="subagent-log-toggle:r1"]')?.click() })
+    await act(async () => { container.querySelector<HTMLButtonElement>('[data-testid="subagent-log-toggle:r1"]')?.click() })
 
-      expect(requests).toEqual([undefined])
-      expect(container.textContent).toContain("Newest step")
-      expect(container.textContent).not.toContain("Oldest step")
+    expect(requests).toEqual([undefined])
+    expect(container.textContent).toContain("Newest step")
+    expect(container.textContent).not.toContain("Oldest step")
 
-      await act(async () => { container.querySelector<HTMLButtonElement>('[data-testid="subagent-log-older:r1"]')?.click() })
+    await act(async () => { container.querySelector<HTMLButtonElement>('[data-testid="subagent-log-older:r1"]')?.click() })
 
-      expect(requests).toEqual([undefined, "idx:2"])
-      const text = container.textContent ?? ""
-      expect(text.indexOf("Oldest step")).toBeLessThan(text.indexOf("Middle step"))
-      expect(text.indexOf("Middle step")).toBeLessThan(text.indexOf("Newest step"))
-      expect(container.querySelector('[data-testid="subagent-log-older:r1"]')).toBeNull()
-    } finally {
-      await act(async () => { root.unmount() })
-      container.remove()
-    }
+    expect(requests).toEqual([undefined, "idx:2"])
+    const text = container.textContent ?? ""
+    expect(text.indexOf("Oldest step")).toBeLessThan(text.indexOf("Middle step"))
+    expect(text.indexOf("Middle step")).toBeLessThan(text.indexOf("Newest step"))
+    expect(container.querySelector('[data-testid="subagent-log-older:r1"]')).toBeNull()
   })
 })

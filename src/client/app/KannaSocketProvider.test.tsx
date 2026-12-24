@@ -7,7 +7,7 @@ import {
   wsUrl,
 } from "#client/app/KannaSocketProvider.tsx"
 import type { KannaSocket } from "#client/app/socket.ts"
-import { makeFakeDomPort, makeFakeTimerPort } from "#client/lib/testing/fakePorts.ts"
+import { makeFakeDomPort, makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
 import type { WebSocketLike, WebSocketPort, WsEventPayload } from "#client/ports/webSocketPort.ts"
 
 

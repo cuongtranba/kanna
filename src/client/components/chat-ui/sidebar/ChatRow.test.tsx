@@ -1,15 +1,17 @@
-import { afterEach, describe, expect, test } from "vite-plus/test"
-import { act } from "react"
-import { createRoot } from "react-dom/client"
+import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import "#client/lib/testing/setupHappyDom.ts"
+import { mountElement } from "#client/lib/testing/mountView.tsx"
 import { EMPTY_CHAT_ACTIVITY, type SidebarChatRow, type SidebarData, type SidebarProjectGroup } from "#shared/types.ts"
 import { buildSessionIndex } from "#client/lib/sessionIndex.ts"
-import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { ChatRow } from "#client/components/chat-ui/sidebar/ChatRow.tsx"
 
-const RUN_ICON = renderToStaticMarkup(<WorkspaceIcon name="run" className="size-4" />)
-const DONE_ICON = renderToStaticMarkup(<WorkspaceIcon name="done" className="size-4" />)
+function iconDrawing(name: WorkspaceIconName): string {
+  return renderToStaticMarkup(<WorkspaceIcon name={name} />).replace(/^<svg[^>]*>/, "")
+}
+
+const RUN_ICON = iconDrawing("run")
+const DONE_ICON = iconDrawing("done")
 
 const baseChat = {
   _id: "chat-row-1",
@@ -294,46 +296,30 @@ function accessibleName(node: Node): string {
   return [...node.childNodes].map(accessibleName).join("")
 }
 
-let unmountRows: (() => void) | null = null
-
-afterEach(() => {
-  unmountRows?.()
-  unmountRows = null
-})
-
 async function renderRailRows(data: SidebarData): Promise<HTMLElement> {
   const index = buildSessionIndex(data)
-  const container = document.createElement("div")
-  document.body.append(container)
-  const root = createRoot(container)
-  unmountRows = () => {
-    act(() => root.unmount())
-    container.remove()
-  }
-  await act(async () => {
-    root.render(
-      <>
-        {index.sessions.map((entry) => (
-          <ChatRow
-            key={entry.chatId}
-            chat={entry.row}
-            activeChatId={null}
-            nowMs={60_000}
-            onSelectChat={() => undefined}
-            onRenameChat={async () => undefined}
-            onOpenInFinder={async () => undefined}
-            onForkChat={async () => undefined}
-            onArchiveChat={async () => undefined}
-            onTogglePin={async () => undefined}
-            onDeleteChat={async () => undefined}
-            ownerLabel={entry.owner.label}
-            ownerVisible
-          />
-        ))}
-      </>,
-    )
-  })
-  return container
+  const view = await mountElement(
+    <>
+      {index.sessions.map((entry) => (
+        <ChatRow
+          key={entry.chatId}
+          chat={entry.row}
+          activeChatId={null}
+          nowMs={60_000}
+          onSelectChat={() => undefined}
+          onRenameChat={async () => undefined}
+          onOpenInFinder={async () => undefined}
+          onForkChat={async () => undefined}
+          onArchiveChat={async () => undefined}
+          onTogglePin={async () => undefined}
+          onDeleteChat={async () => undefined}
+          ownerLabel={entry.owner.label}
+          ownerVisible
+        />
+      ))}
+    </>,
+  )
+  return view.container
 }
 
 function rowButton(container: HTMLElement, chatId: string): HTMLButtonElement {

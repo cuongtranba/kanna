@@ -60,34 +60,34 @@ export interface ClaudeSessionStateInit {
   chatId: string
   session: ClaudeSessionHandle
   localPath: string
-  additionalDirectories: string[]
   model: string
-  effort?: string
   planMode: boolean
-  sessionToken: string | null
-  accountInfoLoaded: boolean
-  nextPromptSeq: number
-  pendingPromptSeqs: number[]
-  activeTokenId: string | null
-  oauthKeyMasked: string | null
-  oauthLabel: string | null
-  endpointKeyMasked: string | null
-  endpointModel: string | null
+  lastUsedAt: number
+  additionalDirectories?: string[]
+  effort?: string
+  sessionToken?: string | null
+  accountInfoLoaded?: boolean
+  nextPromptSeq?: number
+  pendingPromptSeqs?: number[]
+  activeTokenId?: string | null
+  oauthKeyMasked?: string | null
+  oauthLabel?: string | null
+  endpointKeyMasked?: string | null
+  endpointModel?: string | null
   endpointLabel?: string | null
   endpointKey?: SessionEndpointKey
   endpointFingerprint?: string
-  lastUsedAt: number
-  backgroundTasks: Map<string, SessionBackgroundTask>
-  backgroundTaskDeadlineAt: number
-  backgroundTaskWakeCount: number
-  backgroundTasksLevelSourced: boolean
-  selfWakeActive: boolean
-  recentToolDescriptions: Map<string, string>
-  backgroundLaunchToolIds: Set<string>
-  loopArmedAtSpawn: boolean
-  cancelledResultPending: number
-  suppressSessionTokenPersist: boolean
-  backgroundTaskWakeSuppressed: boolean
+  backgroundTasks?: Map<string, SessionBackgroundTask>
+  backgroundTaskDeadlineAt?: number
+  backgroundTaskWakeCount?: number
+  backgroundTasksLevelSourced?: boolean
+  selfWakeActive?: boolean
+  recentToolDescriptions?: Map<string, string>
+  backgroundLaunchToolIds?: Set<string>
+  loopArmedAtSpawn?: boolean
+  cancelledResultPending?: number
+  suppressSessionTokenPersist?: boolean
+  backgroundTaskWakeSuppressed?: boolean
   workflowsDirRegistered?: boolean
   mcpBearersUsableUntil?: number | null
   harnessKey?: string
@@ -142,39 +142,38 @@ export class ClaudeSessionState {
     this.chatId = init.chatId
     this.session = init.session
     this.localPath = init.localPath
-    this.additionalDirectories = init.additionalDirectories
     this.model = init.model
-    this.effort = init.effort
     this.planMode = init.planMode
-    this.sessionToken = init.sessionToken
-    this.accountInfoLoaded = init.accountInfoLoaded
-    this.nextPromptSeq = init.nextPromptSeq
-    this.pendingPromptSeqs = init.pendingPromptSeqs
-    this.activeTokenId = init.activeTokenId
-    this.oauthKeyMasked = init.oauthKeyMasked
-    this.oauthLabel = init.oauthLabel
-    this.endpointKeyMasked = init.endpointKeyMasked
-    this.endpointModel = init.endpointModel
+    this.lastUsedAt = init.lastUsedAt
+    this.additionalDirectories = init.additionalDirectories ?? []
+    this.effort = init.effort
+    this.sessionToken = init.sessionToken ?? null
+    this.accountInfoLoaded = init.accountInfoLoaded ?? false
+    this.nextPromptSeq = init.nextPromptSeq ?? 0
+    this.pendingPromptSeqs = init.pendingPromptSeqs ?? []
+    this.activeTokenId = init.activeTokenId ?? null
+    this.oauthKeyMasked = init.oauthKeyMasked ?? null
+    this.oauthLabel = init.oauthLabel ?? null
+    this.endpointKeyMasked = init.endpointKeyMasked ?? null
+    this.endpointModel = init.endpointModel ?? null
     this.endpointLabel = init.endpointLabel ?? null
     this.endpointKey = init.endpointKey ?? ANTHROPIC_ENDPOINT_KEY
     this.endpointFingerprint = init.endpointFingerprint ?? ANTHROPIC_ENDPOINT_KEY
-    this.lastUsedAt = init.lastUsedAt
-    this.backgroundTasks = init.backgroundTasks
-    this.backgroundTaskDeadlineAt = init.backgroundTaskDeadlineAt
-    this.backgroundTaskWakeCount = init.backgroundTaskWakeCount
-    this.backgroundTasksLevelSourced = init.backgroundTasksLevelSourced
-    this.selfWakeActive = init.selfWakeActive
-    this.recentToolDescriptions = init.recentToolDescriptions
-    this.backgroundLaunchToolIds = init.backgroundLaunchToolIds
-    this.loopArmedAtSpawn = init.loopArmedAtSpawn
+    this.backgroundTasks = init.backgroundTasks ?? new Map()
+    this.backgroundTaskDeadlineAt = init.backgroundTaskDeadlineAt ?? 0
+    this.backgroundTaskWakeCount = init.backgroundTaskWakeCount ?? 0
+    this.backgroundTasksLevelSourced = init.backgroundTasksLevelSourced ?? false
+    this.selfWakeActive = init.selfWakeActive ?? false
+    this.recentToolDescriptions = init.recentToolDescriptions ?? new Map()
+    this.backgroundLaunchToolIds = init.backgroundLaunchToolIds ?? new Set()
+    this.loopArmedAtSpawn = init.loopArmedAtSpawn ?? false
     this.harnessKey = init.harnessKey ?? ""
     this.workflowsDirRegistered = init.workflowsDirRegistered
-    this.cancelledResultPending = init.cancelledResultPending
-    this.suppressSessionTokenPersist = init.suppressSessionTokenPersist
-    this.backgroundTaskWakeSuppressed = init.backgroundTaskWakeSuppressed
+    this.cancelledResultPending = init.cancelledResultPending ?? 0
+    this.suppressSessionTokenPersist = init.suppressSessionTokenPersist ?? false
+    this.backgroundTaskWakeSuppressed = init.backgroundTaskWakeSuppressed ?? false
     this.mcpBearersUsableUntil = init.mcpBearersUsableUntil ?? null
   }
-
 
   noteCliCapabilities(capabilities: readonly string[]): void {
     this.cliCapabilities = new Set(capabilities)
