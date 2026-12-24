@@ -5,7 +5,7 @@ import type { ChatDiffFile, ChatDiffSnapshot } from "#shared/git-diff-types.ts"
 import type { ClientCommand, SubscriptionTopic } from "#shared/protocol.ts"
 import { makeFakeCommandPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { buildSessionIndex, sessionsInProject } from "#client/lib/sessionIndex.ts"
-import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "#client/lib/testing/mountView.tsx"
+import { buttonNamed, clickOn, mountView, richTextOf, typeInto, type MountedView } from "#client/lib/testing/mountView.tsx"
 import { WORKSPACE_DATA, fixtureChat } from "#client/lib/testing/workspaceFixture.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
@@ -314,9 +314,9 @@ function LiveProject({ socket, projectId, section }: { readonly socket: ProjectC
   })
 }
 
-function composerOf(mounted: MountedView): HTMLTextAreaElement {
-  const field = mounted.container.querySelector("textarea")
-  if (!(field instanceof HTMLTextAreaElement)) throw new Error("no composer")
+function composerOf(mounted: MountedView): Element {
+  const field = mounted.container.querySelector('[role="textbox"]')
+  if (!field) throw new Error("no composer")
   return field
 }
 
@@ -335,7 +335,7 @@ test("switching the Changes view to another project mid-read drops the late resu
   expect(view.container.querySelector("[data-file-change]")).toBeNull()
   expect(useDiffExcerptStore.getState().slots[fileChangeKey("p-alpha", "wt1", AUTH_FILE)]).toBeUndefined()
   await view.render(createElement(LiveProject, { socket, projectId: "p-beta", section: "overview" }))
-  expect(composerOf(view).value).toBe("")
+  expect(richTextOf(composerOf(view))).toBe("")
 
   await view.render(createElement(LiveProject, { socket, projectId: "p-alpha", section: "changes" }))
   await settleReads()
@@ -347,7 +347,7 @@ test("switching the Changes view to another project mid-read drops the late resu
   expect(authCard(view).querySelector(".text-diff-add")?.textContent).toBe("+ Added: const TTL = 3600")
 
   await view.render(createElement(LiveProject, { socket, projectId: "p-alpha", section: "overview" }))
-  expect(composerOf(view).value).toBe("Ship the alpha auth change")
+  expect(richTextOf(composerOf(view))).toBe("Ship the alpha auth change")
 })
 
 

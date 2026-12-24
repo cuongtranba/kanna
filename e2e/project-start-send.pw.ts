@@ -61,14 +61,18 @@ test("Start and send, by keyboard and by touch, starts the session in its own sa
     await header.focus()
     await desk.keyboard.press("Enter")
     await expect(composer(desk)).toBeFocused()
-    await expect(composer(desk)).toHaveValue("Beta keyboard send")
+    await expect(composer(desk)).toHaveText("Beta keyboard send")
     expect(await createdChatProjects(sender.kannaHome)).toEqual(before)
     const region = desk.getByRole("region", { name: "Start a session" })
     await expect(region.getByRole("button", { name: "New session" })).toHaveCount(0)
     await desk.keyboard.press("Tab")
-    await expect(region.locator('button[aria-haspopup="dialog"]')).toBeFocused()
-    await desk.keyboard.press("Tab")
-    await expect(region.getByRole("combobox", { name: "Agent" })).toBeFocused()
+    await expect(region.getByRole("button", { name: "Add attachment" })).toBeFocused()
+    const settings = region.locator('button[aria-haspopup="dialog"]:visible')
+    await expect(settings).not.toHaveCount(0)
+    for (const setting of await settings.all()) {
+      await desk.keyboard.press("Tab")
+      await expect(setting).toBeFocused()
+    }
     await desk.keyboard.press("Tab")
     await expect(region.getByRole("button", { name: "Start and send", exact: true })).toBeFocused()
     await desk.keyboard.press("Enter")
@@ -131,7 +135,7 @@ test("by keyboard the rail's New session inside a project explains that nothing 
   }
 })
 
-test("on a phone at 390 and 320 px the Start composer's Add project, project, model, agent and send controls share one row and each take taps across at least 44 px inside the card without covering each other", async ({ browser }) => {
+test("on a phone at 390 and 320 px the Start composer's attach, project, settings and send controls share one row and each take taps across at least 44 px inside the card without covering each other", async ({ browser }) => {
   test.setTimeout(120_000)
   const kanna = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) }, agent: "fixture" })
   try {
@@ -150,10 +154,9 @@ test("on a phone at 390 and 320 px the Start composer's Add project, project, mo
       const project = region.getByRole("combobox", { name: "Project for the new session" })
       await project.selectOption({ index: 1 })
       const controls = [
-        region.getByRole("button", { name: "Add project" }),
+        region.getByRole("button", { name: "Add attachment" }),
         project,
-        region.locator('button[aria-haspopup="dialog"]'),
-        region.getByRole("combobox", { name: "Agent" }),
+        region.locator('button[aria-haspopup="dialog"]:visible'),
         region.getByRole("button", { name: "Create empty session", exact: true }),
       ]
       const card = await region.locator(":scope > div").first().boundingBox()

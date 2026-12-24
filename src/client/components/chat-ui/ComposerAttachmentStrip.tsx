@@ -37,9 +37,9 @@ function ComposerAttachmentChip({ attachment, onPreview, onRemove }: {
   const uploadProgress = uploading ? (attachment.uploadProgress ?? null) : undefined
   const cancelUpload = uploading ? () => onRemove(attachment) : undefined
   const remove = () => onRemove(attachment)
-  const uploaded = attachment.status === "uploaded"
-  const previewImage = uploaded ? () => onPreview(attachment) : undefined
-  const previewFile = uploaded && attachment.contentUrl ? () => onPreview(attachment) : undefined
+  const readable = attachment.status === "uploaded" || attachment.status === "held"
+  const previewImage = readable ? () => onPreview(attachment) : undefined
+  const previewFile = readable && attachment.contentUrl ? () => onPreview(attachment) : undefined
 
   return (
     <div className={cn("flex shrink-0 flex-col justify-end", attachment.status === "failed" && "text-destructive")}>

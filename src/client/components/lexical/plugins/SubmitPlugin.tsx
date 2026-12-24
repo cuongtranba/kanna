@@ -9,19 +9,21 @@ import {
 import { serializeEditorToWire, type WirePayload } from "#client/components/lexical/serialize/editorToWireString.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
-import { enterSends } from "#client/lib/enterKey.ts"
+import { enterSends, isCommittedEnter } from "#client/lib/enterKey.ts"
 
 
 export type SubmitPayload = WirePayload
 
 export interface SubmitPluginProps {
   onSubmit: (payload: SubmitPayload) => void
+  onShortcut?: () => void
+  keepsText?: boolean
   disabled: boolean
   dom?: DomPort
 }
 
 
-export function SubmitPlugin({ onSubmit, disabled, dom = domAdapter }: SubmitPluginProps): null {
+export function SubmitPlugin({ onSubmit, onShortcut, keepsText = false, disabled, dom = domAdapter }: SubmitPluginProps): null {
   const [editor] = useLexicalComposerContext()
   const isComposingRef = useRef(false)
   const justSubmittedRef = useRef(false)
@@ -53,9 +55,15 @@ export function SubmitPlugin({ onSubmit, disabled, dom = domAdapter }: SubmitPlu
         if (disabled) return false
         if (!event) return false
 
-        if (isComposingRef.current || !enterSends(event, dom)) return false
+        if (isComposingRef.current || dom.hasTypeaheadMenuOpen()) return false
 
-        if (dom.hasTypeaheadMenuOpen()) return false
+        if (onShortcut && (event.metaKey || event.ctrlKey) && isCommittedEnter(event)) {
+          event.preventDefault()
+          onShortcut()
+          return true
+        }
+
+        if (!enterSends(event, dom)) return false
 
         if (justSubmittedRef.current) return false
 
@@ -65,11 +73,13 @@ export function SubmitPlugin({ onSubmit, disabled, dom = domAdapter }: SubmitPlu
 
         event.preventDefault()
 
-        editor.update(() => {
-          const root = $getRoot()
-          root.clear()
-          root.append($createParagraphNode())
-        })
+        if (!keepsText) {
+          editor.update(() => {
+            const root = $getRoot()
+            root.clear()
+            root.append($createParagraphNode())
+          })
+        }
 
         justSubmittedRef.current = true
         queueMicrotask(() => { justSubmittedRef.current = false })
@@ -79,7 +89,7 @@ export function SubmitPlugin({ onSubmit, disabled, dom = domAdapter }: SubmitPlu
       },
       COMMAND_PRIORITY_HIGH,
     )
-  }, [editor, disabled, onSubmit, dom])
+  }, [editor, disabled, onSubmit, onShortcut, keepsText, dom])
 
   return null
 }
