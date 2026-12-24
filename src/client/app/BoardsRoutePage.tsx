@@ -1,10 +1,11 @@
-import { useCallback } from "react"
+import { useCallback, useMemo } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { BoardsPage } from "#client/components/boards/BoardsPage.tsx"
 import type { WorkspaceCrumb, WorkspaceNavigate } from "#client/components/workspace/WorkspaceHeader.tsx"
 import { projectPath } from "#client/lib/paneTree/index.ts"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
-import { PageTopBar, projectsCrumb } from "#client/app/PageHeader.tsx"
+import { projectsCrumb } from "#client/app/PageHeader.tsx"
+import { WorkspacePageFrame } from "#client/app/WorkspacePageFrame.tsx"
 import type { KannaState } from "#client/app/useKannaState.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 
@@ -22,15 +23,23 @@ export function BoardsRoutePage({ projectId }: { projectId: string }) {
     [navigate, projectId],
   )
 
-  const trail = (go: WorkspaceNavigate): readonly WorkspaceCrumb[] => [
-    projectsCrumb(go),
-    { label: projectName, onSelect: () => go(projectPath(projectId)) },
-    { label: "Boards" },
-  ]
+  const go = useCallback<WorkspaceNavigate>(
+    (path) => {
+      navigate(path)
+    },
+    [navigate],
+  )
+  const crumbs = useMemo<readonly WorkspaceCrumb[]>(
+    () => [
+      projectsCrumb(go),
+      { label: projectName, onSelect: () => go(projectPath(projectId)) },
+      { label: "Boards" },
+    ],
+    [go, projectId, projectName],
+  )
 
   return (
-    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-      <PageTopBar trail={trail} />
+    <WorkspacePageFrame crumbs={crumbs}>
       <BoardsPage
         ownerKind="project"
         ownerId={projectId}
@@ -38,6 +47,6 @@ export function BoardsRoutePage({ projectId }: { projectId: string }) {
         socket={state.socket}
         onOpenBoard={handleOpenBoard}
       />
-    </div>
+    </WorkspacePageFrame>
   )
 }

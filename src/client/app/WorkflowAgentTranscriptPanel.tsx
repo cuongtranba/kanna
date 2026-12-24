@@ -105,7 +105,7 @@ function WorkflowAgentTranscriptPanelInner({
               Loading transcript…
             </div>
           ) : null}
-          {loadState === "error" ? <div className="text-xs text-destructive">{error}</div> : null}
+          {loadState === "error" ? <div className="text-xs text-destructive-text">{error}</div> : null}
           {loadState === "loaded" && messages.length === 0 ? (
             <div className="text-xs text-muted-foreground">No transcript recorded yet.</div>
           ) : null}

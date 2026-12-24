@@ -24,7 +24,7 @@ interface Props {
 
 type CronJobActionType = "cron.pause" | "cron.resume" | "cron.remove"
 
-const ICON_BUTTON_CLASS = "rounded-md p-1.5 text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+const ICON_BUTTON_CLASS = "grid size-8 shrink-0 place-items-center rounded-[9px] text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60 pointer-coarse:size-11"
 
 const EDIT_HINT = "Edit cron job"
 const EDIT_HINT_RUN_IN_FLIGHT = "Edit cron job — changes apply from the next run"
@@ -78,7 +78,7 @@ function CronJobRowContent({ job, chatId, trailing, divider }: Props) {
   const runInFlight = hasActiveRun(job)
 
   return (
-    <div className={cn("flex items-center gap-3 bg-background px-4 py-2.5", divider && "border-b border-border")}>
+    <div className={cn("flex items-center gap-3 bg-background px-4 py-2.5 max-gallery:flex-col max-gallery:items-stretch max-gallery:gap-1", divider && "border-b border-border")}>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm text-foreground">{job.instruction}</span>
@@ -107,7 +107,7 @@ function CronJobRowContent({ job, chatId, trailing, divider }: Props) {
           {trailing}
         </div>
       </div>
-      <span className="flex shrink-0 items-center gap-1">
+      <span className="flex shrink-0 items-center gap-1 max-gallery:justify-end">
         <HoverHint label={runInFlight ? EDIT_HINT_RUN_IN_FLIGHT : EDIT_HINT} side="top">
           <button
             type="button"
@@ -115,42 +115,48 @@ function CronJobRowContent({ job, chatId, trailing, divider }: Props) {
             className={ICON_BUTTON_CLASS}
             onClick={handleEdit}
           >
-            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            <Pencil className="size-4" aria-hidden="true" />
           </button>
         </HoverHint>
         {job.paused ? (
-          <button
-            type="button"
-            aria-label={`Resume cron job ${job.jobId}`}
-            className={ICON_BUTTON_CLASS}
-            disabled={resumePending}
-            aria-busy={resumePending || undefined}
-            onClick={handleResume}
-          >
-            {resumePending ? <Spinner /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
-          </button>
+          <HoverHint label="Resume cron job" side="top">
+            <button
+              type="button"
+              aria-label={`Resume cron job ${job.jobId}`}
+              className={ICON_BUTTON_CLASS}
+              disabled={resumePending}
+              aria-busy={resumePending || undefined}
+              onClick={handleResume}
+            >
+              {resumePending ? <Spinner /> : <Play className="size-4" aria-hidden="true" />}
+            </button>
+          </HoverHint>
         ) : (
+          <HoverHint label="Pause cron job" side="top">
+            <button
+              type="button"
+              aria-label={`Pause cron job ${job.jobId}`}
+              className={ICON_BUTTON_CLASS}
+              disabled={pausePending}
+              aria-busy={pausePending || undefined}
+              onClick={handlePause}
+            >
+              {pausePending ? <Spinner /> : <Pause className="size-4" aria-hidden="true" />}
+            </button>
+          </HoverHint>
+        )}
+        <HoverHint label="Remove cron job" side="top">
           <button
             type="button"
-            aria-label={`Pause cron job ${job.jobId}`}
-            className={ICON_BUTTON_CLASS}
-            disabled={pausePending}
-            aria-busy={pausePending || undefined}
-            onClick={handlePause}
+            aria-label={`Remove cron job ${job.jobId}`}
+            className={cn(ICON_BUTTON_CLASS, "hover:text-destructive-text")}
+            disabled={removePending}
+            aria-busy={removePending || undefined}
+            onClick={handleRemove}
           >
-            {pausePending ? <Spinner /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
+            {removePending ? <Spinner /> : <X className="size-4" aria-hidden="true" />}
           </button>
-        )}
-        <button
-          type="button"
-          aria-label={`Remove cron job ${job.jobId}`}
-          className="rounded-md p-1.5 text-muted-foreground hover:bg-muted/40 hover:text-destructive"
-          disabled={removePending}
-          aria-busy={removePending || undefined}
-          onClick={handleRemove}
-        >
-          {removePending ? <Spinner /> : <X className="h-3.5 w-3.5" aria-hidden="true" />}
-        </button>
+        </HoverHint>
       </span>
       {editing ? (
         <CronJobEditDialog

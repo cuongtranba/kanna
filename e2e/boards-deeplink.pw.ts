@@ -47,6 +47,26 @@ test("a project board opens from its deep link with its columns and cards", asyn
   await expect(page.getByText("Rename the rail sections")).toBeVisible()
 })
 
+test("a board's actions show once keyboard focus reaches them", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.goto(`${boot.baseUrl}/boards/${projectId}`)
+  const actions = page.getByRole("button", { name: "Actions for Alpha roadmap" })
+  await actions.focus()
+  await expect(actions).toHaveCSS("opacity", "1")
+})
+
+test("on a touch screen a board's actions are shown without hovering and are at least 44 px", async ({ browser }) => {
+  if (!boot) throw new Error("boot failed")
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const page = await context.newPage()
+  await page.goto(`${boot.baseUrl}/boards/${projectId}`)
+  const actions = page.getByRole("button", { name: "Actions for Alpha roadmap" })
+  await expect(actions).toHaveCSS("opacity", "1")
+  const box = await actions.boundingBox()
+  expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44)
+  await context.close()
+})
+
 async function moveCardByKeyboard(page: Page, url: string, cardName: RegExp) {
   await page.goto(url)
   const card = page.getByRole("group", { name: "To do" }).getByRole("button", { name: cardName })

@@ -1,7 +1,7 @@
 import { useCallback, type ReactNode } from "react"
 import { WorkflowsPageViewStore } from "#client/app/WorkflowsPage.store.ts"
 import { useNavigate, useOutletContext } from "react-router-dom"
-import { ArrowLeft, Loader2, Workflow } from "lucide-react"
+import { ArrowLeft, Loader2 } from "lucide-react"
 import { WORKSPACE_HEADER_BUTTON_CLASS, type WorkspaceCrumb, type WorkspaceNavigate } from "#client/components/workspace/WorkspaceHeader.tsx"
 import { PAGE_NOTE_CLASS, PageTopBar, automationsCrumb } from "#client/app/PageHeader.tsx"
 import { useShallow } from "zustand/react/shallow"
@@ -108,6 +108,11 @@ function WorkflowsPageViewInner({ runs, getRunDetail, getAgentTranscript, onBack
         }
       />
       <h1 className="sr-only">Workflows</h1>
+      {runs.length === 0 ? (
+        <div className="flex min-h-0 flex-1 items-center justify-center px-6 text-center">
+          <WorkflowsSection runs={runs} selectedRunId={selectedRunId} onSelectRun={handleSelectRun} />
+        </div>
+      ) : (
       <div className="flex min-h-0 flex-1 overflow-hidden border-t border-border">
         <div
           className={cn(
@@ -141,6 +146,7 @@ function WorkflowsPageViewInner({ runs, getRunDetail, getAgentTranscript, onBack
           {detailContent}
         </div>
       </div>
+      )}
     </div>
   )
 }
@@ -153,12 +159,7 @@ export const WorkflowsPageView = withScopedStore(
 function WorkflowDetailPlaceholder({ text }: { text: string }) {
   return (
     <div className="flex h-full items-center justify-center">
-      <div className="flex flex-col items-center gap-3 rounded-[14px] border border-dashed border-card-border px-8 py-10 text-center">
-        <div className="grid size-9 place-items-center rounded-[11px] bg-chip text-muted-foreground">
-          <Workflow className="size-[18px]" strokeWidth={1.7} aria-hidden />
-        </div>
-        <p className={PAGE_NOTE_CLASS}>{text}</p>
-      </div>
+      <p className={cn(PAGE_NOTE_CLASS, "max-w-[44ch] text-center")}>{text}</p>
     </div>
   )
 }

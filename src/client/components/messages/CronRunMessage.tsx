@@ -49,10 +49,5 @@ export function CronRunStatusPill({ status }: { status: CronRunStatus }) {
 }
 
 export function CronPausedPill() {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-chip px-2 py-0.5 text-xs text-muted-foreground">
-      <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
-      Paused
-    </span>
-  )
+  return <StateMarkLabel tone="muted" label="Paused" />
 }
