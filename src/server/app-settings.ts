@@ -49,7 +49,6 @@ import {
   type AppSettingsPatch,
   type AppSettingsSnapshot,
   type AppThemePreference,
-  type AuthSettings,
   type ClaudeAuthSettings,
   type ClaudeDriverSettings,
   type ClaudeLifecycleSettings,
@@ -77,12 +76,10 @@ import {
   type SubagentPatch,
   type SubagentRuntimeSettings,
   type SubagentValidationError,
-  type UploadSettings,
 } from "#shared/types.ts"
 import { assertSafeSkillAgents } from "#shared/skill-agents.ts"
 import { createSerialQueue } from "#server/serial-lane.ts"
 import type { CustomProviderCredential, CustomProviderEntry, CustomProviderInput, CustomProviderPatch } from "#shared/custom-providers.ts"
-import { applyServiceBusPatch, normalizeServiceBusSettings, toPublicServiceBus, type ServiceBusSettingsStored } from "#server/service-bus-settings.ts"
 import { createCustomProvider, credentialOfCustomProvider, customProviderNotFound, normalizeCustomProviders, toPublicCustomProvider, updateCustomProvider } from "#server/custom-providers-settings.ts"
 import { isRecord } from "#shared/errors.ts"
 import {
@@ -96,8 +93,8 @@ import { normalizeAnthropicBaseUrl } from "#shared/anthropic-base-url.ts"
 import { assertWithinBound, normalizeBounded } from "#shared/numeric.ts"
 import { oneOf } from "#shared/vocab.ts"
 import { normalizePeerInbound } from "#shared/peer-messaging/inbound.ts"
-import { AUTH_SESSION_MAX_AGE_DAYS_BOUND, normalizeAuthSettings } from "#shared/settings/auth.ts"
-import { normalizeUploadSettings, UPLOAD_MAX_FILE_SIZE_MB_BOUND } from "#shared/settings/uploads.ts"
+import { normalizeAuthSettings } from "#shared/settings/auth.ts"
+import { normalizeUploadSettings } from "#shared/settings/uploads.ts"
 import {
   CLAUDE_IDLE_TIMEOUT_MS_BOUND,
   CLAUDE_MAX_CONCURRENT_BOUND,
@@ -161,7 +158,6 @@ interface AppSettingsFile extends ClaudeSessionSettingsFile {
   plugins?: JsonObject
   installedPlugins?: JsonArray
   remoteMcp?: JsonObject
-  serviceBus?: JsonObject
 }
 
 function isAppSettingsFile<T>(value: T): value is T & AppSettingsFile {
@@ -174,10 +170,9 @@ function isMcpOAuthState<T>(value: T): value is T & McpOAuthState {
 
 const isMcpTransport = oneOf(MCP_SERVER_TRANSPORTS)
 
-interface AppSettingsState extends Omit<AppSettingsSnapshot, "customProviders" | "serviceBus"> {
+interface AppSettingsState extends Omit<AppSettingsSnapshot, "customProviders"> {
   analyticsUserId: string
   customProviders: CustomProviderEntry[]
-  serviceBus: ServiceBusSettingsStored
   seededBuiltinModels: string[]
 }
 
@@ -656,10 +651,9 @@ function toSnapshot({
   analyticsUserId: _analyticsUserId,
   seededBuiltinModels: _seededBuiltinModels,
   customProviders,
-  serviceBus,
   ...snapshot
 }: AppSettingsState): AppSettingsSnapshot {
-  return { ...snapshot, customProviders: customProviders.map(toPublicCustomProvider), serviceBus: toPublicServiceBus(serviceBus) }
+  return { ...snapshot, customProviders: customProviders.map(toPublicCustomProvider) }
 }
 
 function normalizeAppSettings<T>(
@@ -748,7 +742,6 @@ function normalizeAppSettings<T>(
     packageUpdates,
     ...pluginState,
     remoteMcp,
-    serviceBus: normalizeServiceBusSettings(source?.serviceBus, warnings),
   }
 
   const filePayload = toFilePayload(state)
@@ -1325,7 +1318,6 @@ function applyPatch(state: AppSettingsState, patch: BeaconPairingPatch): AppSett
     customProviders: nextCustomProviders,
     textSnippets: nextTextSnippets,
     installedPlugins: mergeInstalledPluginsPatch(state, patch),
-    serviceBus: applyServiceBusPatch(state.serviceBus, patch.serviceBus),
   }, state.filePathDisplay).payload
 }
 
@@ -1393,8 +1385,6 @@ export class AppSettingsManager {
     return credentialOfCustomProvider(this.state.customProviders, id)
   }
 
-  getServiceBusCredential(): string | null { return this.state.serviceBus.token }
-
   onChange(listener: (snapshot: AppSettingsSnapshot) => void) {
     this.listeners.add(listener)
     return () => {
@@ -1416,38 +1406,6 @@ export class AppSettingsManager {
       throw new Error("Invalid cloudflareTunnel.mode")
     }
     return this.writePatch({ cloudflareTunnel: patch })
-  }
-
-  async setAuth(patch: Partial<AuthSettings>) {
-    if (patch.sessionMaxAgeDays !== undefined) {
-      assertWithinBound(AUTH_SESSION_MAX_AGE_DAYS_BOUND, patch.sessionMaxAgeDays)
-    }
-    return this.writePatch({ auth: patch })
-  }
-
-  async setUploads(patch: Partial<UploadSettings>) {
-    if (patch.maxFileSizeMb !== undefined) {
-      assertWithinBound(UPLOAD_MAX_FILE_SIZE_MB_BOUND, patch.maxFileSizeMb)
-    }
-    return this.writePatch({ uploads: patch })
-  }
-
-  async setClaudeDriver(patch: {
-    lifecycle?: Partial<ClaudeLifecycleSettings>
-  }) {
-    if (patch.lifecycle?.idleTimeoutMs !== undefined) {
-      assertWithinBound(CLAUDE_IDLE_TIMEOUT_MS_BOUND, patch.lifecycle.idleTimeoutMs)
-    }
-    if (patch.lifecycle?.maxConcurrent !== undefined) {
-      assertWithinBound(CLAUDE_MAX_CONCURRENT_BOUND, patch.lifecycle.maxConcurrent)
-    }
-    return this.writePatch({ claudeDriver: patch })
-  }
-
-  async setGlobalPromptAppend(text: string) {
-    const violation = globalPromptAppendViolation(text)
-    if (violation) throw new Error(violation)
-    return this.writePatch({ globalPromptAppend: text })
   }
 
   async setClaudeAuth(patch: Partial<ClaudeAuthSettings>) {

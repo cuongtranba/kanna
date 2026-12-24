@@ -12,6 +12,7 @@ import { buildTranscriptGapClassMap } from "#client/app/transcriptSpacing.ts"
 import { createShareGenUIHost } from "#client/app/share-view/shareGenUIHost.ts"
 import { ShareViewStore } from "#client/app/share-view/ShareView.store.ts"
 import { snapshotDatasets, snapshotTranscriptEntries } from "#client/app/share-view/snapshotEntries.ts"
+import { withScopedStoreInit } from "#client/lib/createScopedStore.tsx"
 
 export interface ShareViewPageProps {
   snapshot: ChatSnapshot
@@ -79,10 +80,4 @@ function ShareViewPageInner({ snapshot }: ShareViewPageProps) {
   )
 }
 
-export function ShareViewPage({ snapshot }: ShareViewPageProps) {
-  return (
-    <ShareViewStore.Provider init={{}}>
-      <ShareViewPageInner snapshot={snapshot} />
-    </ShareViewStore.Provider>
-  )
-}
+export const ShareViewPage = withScopedStoreInit(ShareViewStore, ShareViewPageInner, () => ({}))

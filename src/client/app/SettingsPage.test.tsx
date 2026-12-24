@@ -18,13 +18,13 @@ describe("settingsNavGroups", () => {
       ["Agents", ["providers", "models", "subagents"]],
       ["Authoring", ["skills", "snippets", "instructions"]],
       ["Extensions", ["plugins", "kanna-plugins"]],
-      ["Connections", ["mcp-servers", "mcp-sources", "remote-mcp", "service-bus", "beacons"]],
+      ["Connections", ["mcp-servers", "mcp-sources", "remote-mcp", "beacons"]],
     ])
   })
 
   test("every grouped section still resolves at its existing URL", () => {
     const ids = settingsNavGroups(true).flatMap((group) => group.items.map((item) => item.id))
-    expect(ids).toHaveLength(16)
+    expect(ids).toHaveLength(15)
     for (const id of ids) expect(resolveSettingsSectionId(id)).toBe(id)
   })
 

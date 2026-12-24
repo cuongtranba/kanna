@@ -55,6 +55,7 @@ import { runDetached } from "#client/lib/runDetached.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { createChatKey, openProjectKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 import { chatPath, CHAT_ROUTE_PATTERN, PLUGIN_PAGE_ROUTE_PATTERN } from "#client/lib/paneTree/index.ts"
+import { withScopedStoreInit } from "#client/lib/createScopedStore.tsx"
 
 const drawerVisual = createDrawerVisual()
 
@@ -178,19 +179,7 @@ function PasswordScreenInner({
   )
 }
 
-function PasswordScreen({
-  error,
-  onSubmit,
-}: {
-  error: string | null
-  onSubmit: (password: string) => Promise<void>
-}) {
-  return (
-    <PasswordScreenStore.Provider init={{}}>
-      <PasswordScreenInner error={error} onSubmit={onSubmit} />
-    </PasswordScreenStore.Provider>
-  )
-}
+const PasswordScreen = withScopedStoreInit(PasswordScreenStore, PasswordScreenInner, () => ({}))
 
 const LOGIN_FAILURE_MESSAGE: Record<Exclude<AuthLoginOutcome, "ok">, string> = {
   rejected: "Incorrect password. Try again.",

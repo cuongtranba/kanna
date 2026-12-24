@@ -43,12 +43,10 @@ export function TextSnippetsSection({ snippets, handlers, dom = domAdapter }: Te
 
   function navigate(next: SectionEditing) {
     if (next.kind === "create") {
-      resetEditorForm("", "")
+      resetEditorForm({ shortcut: "", expansion: "" })
     } else if (next.kind === "edit") {
       const initial = snippets.find((s) => s.id === next.id) ?? null
-      if (initial) {
-        resetEditorForm(initial.shortcut, initial.expansion)
-      }
+      if (initial) resetEditorForm(initial)
     }
     setEditing(next)
   }

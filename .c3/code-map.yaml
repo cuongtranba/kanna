@@ -169,6 +169,7 @@ c3-117:
   - src/client/app/projects/**/*.tsx
   - src/client/app/SessionList.tsx
   - src/client/app/SessionStartComposer.tsx
+  - src/client/app/newSessionComposer.ts
   - src/client/app/useSessionStarter.ts
   - src/client/app/LocalProjectsPage.tsx
   - src/client/components/NewProjectModal.tsx
@@ -278,7 +279,7 @@ c3-206:
   - src/server/event-store-*.ts
   - src/server/storage/backend.ts
   - src/server/storage/fs-storage.adapter.ts
-  - src/server/storage/in-memory-storage.ts
+  - src/server/test-helpers/in-memory-storage.ts
   - src/server/event-logs.ts
   - src/server/event-logs.test.ts
   - src/server/event-routes.ts
@@ -737,7 +738,6 @@ c3-302:
   - src/shared/inbound/handler.schema.ts
   - src/shared/inbox/types.schema.ts
   - src/shared/mcp-sources/types.schema.ts
-  - src/shared/service-bus/jetstream-config.schema.ts
   - src/shared/session-share/types.schema.ts
   - src/shared/settings/settings.schema.ts
   - src/shared/webhooks/types.schema.ts
@@ -901,6 +901,7 @@ c3-241:
   - src/beacon/self-update.test.ts
   - src/beacon/self-update.adapter.ts
   - src/beacon/self-update.adapter.test.ts
+  - src/shared/release-sums.ts
   - src/beacon/supervisor.ts
   - src/beacon/supervisor.test.ts
   - scripts/build-beacon.ts
@@ -1008,14 +1009,8 @@ c3-245:
 c3-246:
   - src/shared/service-bus/*.ts
   - src/server/service-bus/*.ts
-  - src/shared/release-sums.ts
-  - src/server/service-bus-settings.ts
-  - src/server/ws-router-service-bus.ts
-  - src/client/app/ServiceBus*.tsx
-  - src/client/stores/serviceBus*.ts
   - src/server/service-bus/scheduler.ts
   - src/shared/service-bus/subjects.ts
-  - src/server/service-bus/tar-gz.ts
 c3-247:
   - src/shared/inbox/*.ts
   - src/shared/inbound/*.ts

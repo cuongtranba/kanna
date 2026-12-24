@@ -56,28 +56,20 @@ function SubagentTaskMessageInner({ subagentType, model, result, isError, localP
   const loaded = SubagentTaskMessageStore.useScopedStore((s) => s.loaded)
   const children = SubagentTaskMessageStore.useScopedStore((s) => s.children)
   const error = SubagentTaskMessageStore.useScopedStore((s) => s.error)
-  const setExpanded = SubagentTaskMessageStore.useScopedStore((s) => s.setExpanded)
-  const setLoading = SubagentTaskMessageStore.useScopedStore((s) => s.setLoading)
-  const setLoaded = SubagentTaskMessageStore.useScopedStore((s) => s.setLoaded)
-  const setChildren = SubagentTaskMessageStore.useScopedStore((s) => s.setChildren)
-  const setError = SubagentTaskMessageStore.useScopedStore((s) => s.setError)
+  const patch = SubagentTaskMessageStore.useScopedStore((s) => s.patch)
 
   const onToggle = useCallback(() => {
     if (!fetchTranscript || !agentId) return
     const next = !expanded
-    setExpanded(next)
+    patch({ expanded: next })
     if (next && !loaded && !loading) {
-      setLoading(true)
-      setError(null)
+      patch({ loading: true, error: null })
       fetchTranscript(agentId)
-        .then((entries) => {
-          setChildren(processTranscriptMessages(entries))
-          setLoaded(true)
-        })
-        .catch(onRejected((error) => setError(error.message)))
-        .finally(() => setLoading(false))
+        .then((entries) => patch({ children: processTranscriptMessages(entries), loaded: true }))
+        .catch(onRejected((error) => patch({ error: error.message })))
+        .finally(() => patch({ loading: false }))
     }
-  }, [fetchTranscript, agentId, expanded, loaded, loading, setExpanded, setLoading, setError, setChildren, setLoaded])
+  }, [fetchTranscript, agentId, expanded, loaded, loading, patch])
 
   const header = (
     <div className="flex items-center gap-2 min-w-0">

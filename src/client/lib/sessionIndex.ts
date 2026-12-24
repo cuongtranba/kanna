@@ -292,10 +292,6 @@ export function projectActivityById(sessions: readonly SessionEntry[]): Map<stri
   return activity
 }
 
-export function sessionsOwnedBy(sessions: readonly SessionEntry[], projectId: string): SessionEntry[] {
-  return sessions.filter((entry) => entry.owner.projectId === projectId)
-}
-
 export function sessionsInProject(sessions: readonly SessionEntry[], projectId: string): SessionEntry[] {
   return sessions.filter((entry) => entry.owner.projectId === projectId)
 }

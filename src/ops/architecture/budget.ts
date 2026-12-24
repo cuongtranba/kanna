@@ -40,10 +40,10 @@ export const PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "deps-bundles",
     include: ["src/server/"],
     pattern: "interface [A-Za-z]*Deps\\b|type [A-Za-z]*Deps\\b *=|deps: \\{$",
-    max: 79,
+    max: 78,
     issue: 893,
     rationale:
-      "Each deps bundle is a hand-maintained slice of the coordinator's fields. Every field is optional, so a builder that omits one compiles and the consumer's fallback is indistinguishable from the feature being off — this is how getArmedLoop shipped declared-but-never-passed. Respelling a bundle as a type alias or an inline parameter object removes nothing, so all three spellings count. Re-baselined 85 → 83 when the file-based loop tracking (TaskQueueToolDeps and its adapters) was replaced by the event-sourced chat-task store, whose one bundle is ChatTaskToolDeps. Lowered 82 → 81 when that store was retired in favour of Claude's native task list, which Kanna only observes. Lowered 81 → 79 when two single-port interfaces of the subagent tool-response bundle were inlined as its field types. The coordinator now builds one session registry that satisfies every agent bundle structurally, so a bundle is no longer a hand-copied slice: the remaining agent bundles are the narrow ports each module's tests fake.",
+      "Each deps bundle is a hand-maintained slice of the coordinator's fields. Every field is optional, so a builder that omits one compiles and the consumer's fallback is indistinguishable from the feature being off — this is how getArmedLoop shipped declared-but-never-passed. Respelling a bundle as a type alias or an inline parameter object removes nothing, so all three spellings count. Re-baselined 85 → 83 when the file-based loop tracking (TaskQueueToolDeps and its adapters) was replaced by the event-sourced chat-task store, whose one bundle is ChatTaskToolDeps. Lowered 82 → 81 when that store was retired in favour of Claude's native task list, which Kanna only observes. Lowered 81 → 79 when two single-port interfaces of the subagent tool-response bundle were inlined as its field types. The coordinator now builds one session registry that satisfies every agent bundle structurally, so a bundle is no longer a hand-copied slice: the remaining agent bundles are the narrow ports each module's tests fake. Lowered 79 → 78 when EventStore stopped building a two-field ToolRequestWriteDeps for the two tool-request writes it now commits itself.",
   },
   {
     id: "coordinator-passthroughs",
@@ -103,10 +103,10 @@ export const PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "settings-bound-throws",
     include: ["src/server/app-settings.ts"],
     pattern: "throw new Error\\(",
-    max: 4,
+    max: 3,
     issue: 898,
     rationale:
-      "The numeric bounds now live once in src/shared/settings/bounds.ts, which owns each bound's message and gives the write path its single throw (assertWithinBound) while the file path keeps its clamp or fall-back policy. The throws left here are type and identity checks (cloudflare mode, unknown subagent id, globalPromptAppend, claudeAuth) that no bound table covers.",
+      "The numeric bounds now live once in src/shared/settings/bounds.ts, which owns each bound's message and gives the write path its single throw (assertWithinBound) while the file path keeps its clamp or fall-back policy. The throws left here are type and identity checks (cloudflare mode, unknown subagent id, claudeAuth) that no bound table covers.",
   },
   {
     id: "store-event-discriminator-probes",
@@ -165,7 +165,7 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "test-sleeps",
     include: TEST_SCOPE,
     pattern: "\\bBun\\.sleep\\(|new Promise.*\\bsetTimeout\\b",
-    max: 48,
+    max: 44,
     issue: 1375,
     rationale:
       "A fixed delay is either too short on a slow CI runner, which makes the test flaky, or too long everywhere else, which makes the suite slow. Wait for the public state the test actually expects, by awaiting the promise that produces it or polling for it.",
@@ -227,7 +227,7 @@ export const COUNT_BUDGETS: readonly CountBudget[] = [
   },
   {
     id: "code-clones",
-    max: 55,
+    max: 53,
     issue: 1379,
     rationale:
       "Maximal runs of duplicated 8-line windows (whitespace-normalized, structural lines skipped) across production modules. A copied block is a rule with several owners: a fix lands in one copy and the others drift. Give the rule one home and call it.",

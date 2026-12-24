@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 import {
   __resetVerifyCache,
-  clearCachedVerify,
   getCachedVerify,
   setCachedVerify,
 } from "#server/loop-verify-cache.ts"
@@ -40,14 +39,6 @@ describe("loop verify cache", () => {
   test("a null digest is never stored and never hits", () => {
     setCachedVerify("c1", "make check", null, RESULT)
     expect(getCachedVerify("c1", "make check", null)).toBeNull()
-  })
-
-  test("clearCachedVerify drops only the named chat's entries", () => {
-    setCachedVerify("c1", "make check", "digest-a", RESULT)
-    setCachedVerify("c2", "make check", "digest-a", RESULT)
-    clearCachedVerify("c1")
-    expect(getCachedVerify("c1", "make check", "digest-a")).toBeNull()
-    expect(getCachedVerify("c2", "make check", "digest-a")).toEqual(RESULT)
   })
 
   test("evicts the oldest entries past the bound", () => {

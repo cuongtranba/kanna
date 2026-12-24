@@ -1,7 +1,7 @@
 {
   "name": "@cuongtran001/kanna",
   "type": "module",
-  "version": "1.136.0",
+  "version": "1.137.0",
   "description": "A web UI for the Claude Code, Codex and Antigravity agents, built for long sessions across many projects",
   "license": "MIT",
   "keywords": [
@@ -106,8 +106,6 @@
     "@modelcontextprotocol/client": "2.6.0",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@modelcontextprotocol/server": "2.6.0",
-    "@nats-io/jetstream": "3.5.0",
-    "@nats-io/transport-node": "3.5.0",
     "@opentelemetry/api": "^1.9.1",
     "@opentelemetry/exporter-metrics-otlp-http": "^0.303.0",
     "@opentelemetry/exporter-trace-otlp-http": "^0.303.0",

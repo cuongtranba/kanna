@@ -1,8 +1,10 @@
 import { create } from "zustand"
 import type { ClaudeReasoningEffort, CustomModelProvider } from "#shared/types.ts"
-import { LIST_EDITING, type SectionEditing } from "#client/lib/sectionEditing.ts"
+import { sectionFormState, type SectionEditing, type SectionFormState } from "#client/lib/sectionEditing.ts"
 
-export type ModelsEditingState = SectionEditing<{ provider: CustomModelProvider }>
+type ModelsCreatePayload = { provider: CustomModelProvider }
+
+export type ModelsEditingState = SectionEditing<ModelsCreatePayload>
 
 export interface ModelEditorDraft {
   id: string
@@ -24,32 +26,13 @@ const EMPTY_DRAFT: ModelEditorDraft = {
   offersOneMillionContext: false,
 }
 
-function createEditorFormFromInitial(draft: ModelEditorDraft): ModelEditorFormState {
-  return { ...draft, error: null }
-}
-
-interface ModelsSectionState {
-  editing: ModelsEditingState
-  editorForm: ModelEditorFormState
-
-  setEditing: (editing: ModelsEditingState) => void
-
-  resetEditorForm: (draft: ModelEditorDraft) => void
-  patchEditorForm: (patch: Partial<ModelEditorFormState>) => void
+interface ModelsSectionState extends SectionFormState<ModelEditorFormState, ModelEditorDraft, ModelsCreatePayload> {
   toggleSupportedEffort: (effortId: ClaudeReasoningEffort) => void
   toggleOneMillionContext: () => void
 }
 
 export const useModelsSectionStore = create<ModelsSectionState>()((set) => ({
-  editing: LIST_EDITING,
-  editorForm: createEditorFormFromInitial(EMPTY_DRAFT),
-
-  setEditing: (editing) => set({ editing }),
-
-  resetEditorForm: (draft) => set({ editorForm: createEditorFormFromInitial(draft) }),
-
-  patchEditorForm: (patch) =>
-    set((state) => ({ editorForm: { ...state.editorForm, ...patch } })),
+  ...sectionFormState(set, (draft) => ({ ...draft, error: null }), EMPTY_DRAFT),
 
   toggleSupportedEffort: (effortId) =>
     set((state) => {

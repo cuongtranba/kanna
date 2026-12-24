@@ -1,21 +1,9 @@
-import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import { createFieldStore } from "#client/lib/createFieldStore.ts"
 import type { FileProbeResult } from "#client/api/files.ts"
 
 export type ProbedFileState = FileProbeResult | { kind: "loading" }
 
-interface ProbedFileCardState {
-  probe: ProbedFileState
-  previewOpen: boolean
-  setProbe: (probe: ProbedFileState) => void
-  setPreviewOpen: (previewOpen: boolean) => void
-}
-
-export const ProbedFileCardStore = createScopedStore<void, ProbedFileCardState>(
+export const ProbedFileCardStore = createFieldStore<void, { probe: ProbedFileState; previewOpen: boolean }>(
   "ProbedFileCard",
-  () => (set) => ({
-    probe: { kind: "loading" },
-    previewOpen: false,
-    setProbe: (probe) => set({ probe }),
-    setPreviewOpen: (previewOpen) => set({ previewOpen }),
-  }),
+  () => ({ probe: { kind: "loading" }, previewOpen: false }),
 )

@@ -23,7 +23,6 @@ import type { BeaconConfig } from "#shared/beacon-config.ts"
 import type { McpSourceStatus } from "#shared/mcp-sources/types.ts"
 import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
 import { createBeaconRegistry } from "#server/beacon-registry.ts"
-import { SERVICE_BUS_PUBLIC_DEFAULTS } from "#shared/service-bus/jetstream-config.ts"
 
 function withSidebarGroupDefaults(group: {
   groupKey: string
@@ -140,7 +139,6 @@ const DEFAULT_APP_SETTINGS_SNAPSHOT: AppSettingsSnapshot = {
   packageUpdates: { ...PACKAGE_UPDATE_SETTINGS_DEFAULTS },
   plugins: PLUGIN_SETTINGS_DEFAULTS,
   remoteMcp: REMOTE_MCP_SETTINGS_DEFAULTS,
-  serviceBus: SERVICE_BUS_PUBLIC_DEFAULTS,
   installedPlugins: [],
 }
 
@@ -2409,17 +2407,6 @@ describe("ws-router programmatic access", () => {
     expect(ws.sent).toHaveLength(1)
     expect(ws.sent[0]).toMatchObject({ type: "error", id: "bad-rename", message: expect.stringContaining("title") })
     expect(renamed).toEqual([])
-  })
-
-  test("a serviceBus command other than resetStore is rejected and leaves the store alone", async () => {
-    let resets = 0
-    const router = createProgrammaticRouter({}, { serviceBus: { resetStore: async () => { resets += 1 } } })
-    const ws = new RouterClient(router)
-
-    await ws.receive({ type: "command", id: "bus-other", command: { type: "serviceBus.wipeEverything" } })
-
-    expect(ws.sent[0]).toMatchObject({ type: "error", id: "bus-other" })
-    expect(resets).toBe(0)
   })
 
   test("dispatchCommand turns a throwing handler into an error envelope carrying its message", async () => {

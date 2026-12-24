@@ -65,8 +65,6 @@ import { handleInboxCommand, type InboxActions } from "#server/ws-router-inbox.t
 import { handleWebhooksCommand } from "#server/ws-router-webhooks.ts"
 import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 import type { McpSourcesTopic } from "#server/mcp-sources/mcp-sources-boot.ts"
-import { handleServiceBusCommand } from "#server/ws-router-service-bus.ts"
-import type { ServiceBusController } from "#server/service-bus/service-bus-boot.ts"
 import type { WebhookRegistry } from "#server/webhooks/webhook-registry.ts"
 import type { GenUIDatasetService } from "#server/genui/dataset-service.ts"
 import { handleChatCommand } from "#server/ws-router-chat.ts"
@@ -129,7 +127,6 @@ interface CreateWsRouterArgs {
   inbox?: InboxRegistry
   mcpSources?: McpSourcesTopic
   inboxActions?: InboxActions
-  serviceBus?: Pick<ServiceBusController, "status" | "resetStore">
   authEnabled?: boolean
   mcpOAuthCallback?: McpOAuthCallbackCatcher
   readPackageInventory?: SettingsCommandDeps["readPackageInventory"]
@@ -177,7 +174,6 @@ export function createWsRouter({
   inbox,
   mcpSources,
   inboxActions,
-  serviceBus,
   authEnabled,
   mcpOAuthCallback,
   readPackageInventory,
@@ -208,7 +204,6 @@ export function createWsRouter({
     webhooks,
     inbox,
     mcpSources,
-    serviceBus,
     machineDisplayName,
     updateManager,
     packageUpdateManager,
@@ -424,7 +419,6 @@ export function createWsRouter({
       () => command.type === "backgroundTasks.getOutput" && sendBackgroundTaskOutput(ws, command, id),
       () => handleGenUICommand(genuiDatasets, sendToClient, command, id),
       () => handleInboxCommand(inbox, inboxActions, sendToClient, command, id),
-      () => handleServiceBusCommand(serviceBus, sendToClient, command, id),
       () => handleWebhooksCommand(
         webhooks,
         sendToClient,
@@ -534,7 +528,6 @@ export function createWsRouter({
         log.warn("[ws-router] sidebar refresh after an Inbox problem change failed", { error })
       })
     },
-    pushServiceBus: () => broadcast.pushServiceBus(),
     async handleMessage(ws: ServerWebSocket<ClientState>, raw: string | Buffer | ArrayBuffer | Uint8Array) {
       const json: JsonValue | null = safeJsonParse(String(raw))
       if (json === null) {

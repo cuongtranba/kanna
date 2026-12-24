@@ -3,6 +3,7 @@ import { Brain, ChevronRight } from "lucide-react"
 import { cn } from "#client/lib/utils.ts"
 import { renderMarkdownToReact } from "#client/components/lexical/markdown/lexicalToReact.tsx"
 import { createToggleStore } from "#client/lib/createToggleStore.ts"
+import { withScopedStoreInit } from "#client/lib/createScopedStore.tsx"
 
 const ThinkingBlockStore = createToggleStore("ThinkingBlock")
 
@@ -47,8 +48,4 @@ function ThinkingBlockInner({ content }: Props) {
   )
 }
 
-export const ThinkingBlock = memo(({ content }: Props) => (
-  <ThinkingBlockStore.Provider init={false}>
-    <ThinkingBlockInner content={content} />
-  </ThinkingBlockStore.Provider>
-))
+export const ThinkingBlock = memo(withScopedStoreInit(ThinkingBlockStore, ThinkingBlockInner, () => false))

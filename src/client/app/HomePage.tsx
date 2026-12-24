@@ -18,7 +18,7 @@ import { SessionList } from "#client/app/SessionList.tsx"
 import { SessionStartComposer } from "#client/app/SessionStartComposer.tsx"
 import type { KannaState } from "#client/app/useKannaState.ts"
 import { WorkspacePageFrame } from "#client/app/WorkspacePageFrame.tsx"
-import { useSessionStarter } from "#client/app/useSessionStarter.ts"
+import { useSessionStarter, type SessionStarter } from "#client/app/useSessionStarter.ts"
 
 export interface HomeViewProps {
   sessions: readonly SessionEntry[]
@@ -28,7 +28,7 @@ export interface HomeViewProps {
   focusStart?: boolean
   onOpenChat: (chatId: string) => void
   onRoute?: (message: string) => Promise<ProjectRoute>
-  onStart: (projectId: string, content: string) => Promise<string>
+  onStart: SessionStarter["start"]
   onOpenStarted: (projectId: string, chatId: string) => void
   onOpenProjects: () => void
   onCreateProject: () => void

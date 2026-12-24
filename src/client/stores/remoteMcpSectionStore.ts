@@ -1,15 +1,11 @@
 import { create } from "zustand"
+import { fieldState, type FieldState } from "#client/lib/createFieldStore.ts"
 
-interface RemoteMcpSectionState {
+interface RemoteMcpSectionFields {
   publicUrlDraft: string | null
   error: string | null
-  setPublicUrlDraft: (draft: string | null) => void
-  setError: (error: string | null) => void
 }
 
-export const useRemoteMcpSectionStore = create<RemoteMcpSectionState>()((set) => ({
-  publicUrlDraft: null,
-  error: null,
-  setPublicUrlDraft: (publicUrlDraft) => set({ publicUrlDraft }),
-  setError: (error) => set({ error }),
-}))
+export const useRemoteMcpSectionStore = create<FieldState<RemoteMcpSectionFields>>()(
+  fieldState<RemoteMcpSectionFields>({ publicUrlDraft: null, error: null }),
+)

@@ -11,7 +11,7 @@ const PS_OUTPUT = [
   `  200   100 400000 ${EARLIER} /Users/me/.local/bin/claude`,
   `  201   200 100000 ${EARLIER} node`,
   `  202   200  50000 ${EARLIER} /Applications/Claude.app/Contents/Frameworks/Claude Helper.app/Contents/MacOS/Claude Helper`,
-  `  300   100  40000 ${EARLIER} nats-server`,
+  `  300   100  40000 ${EARLIER} cloudflared`,
   `  400   100   2000 ${EARLIER} bash`,
   `  401   400   3000 ${EARLIER} node`,
   `  900     1 700000 ${EARLIER} /usr/bin/claude`,
@@ -26,9 +26,9 @@ test("attributes each descendant to the kind Kanna launched and leaves out the r
   const { children, leftovers } = createChildProcessTracker(ROOT_PID).read(PS_OUTPUT)
   const totals = byKind(children)
 
-  expect(Object.keys(totals).sort()).toEqual(["claude", "nats-server", "shell"])
+  expect(Object.keys(totals).sort()).toEqual(["claude", "cloudflared", "shell"])
   expect(totals.claude).toEqual({ kind: "claude", rssBytes: (400_000 + 100_000 + 50_000) * 1024, count: 3 })
-  expect(totals["nats-server"]).toEqual({ kind: "nats-server", rssBytes: 40_000 * 1024, count: 1 })
+  expect(totals.cloudflared).toEqual({ kind: "cloudflared", rssBytes: 40_000 * 1024, count: 1 })
   expect(totals.shell).toEqual({ kind: "shell", rssBytes: 5_000 * 1024, count: 2 })
   expect(leftovers).toEqual([])
 })

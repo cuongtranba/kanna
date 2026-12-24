@@ -3,7 +3,7 @@ import type { CardActor } from "#shared/boards/types.ts"
 import { createBoardRegistry } from "#server/board-registry.ts"
 import { createBoardStore } from "#server/board-store.adapter.ts"
 import { EventStore } from "#server/event-store.ts"
-import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
+import { InMemoryStorageBackend } from "#server/test-helpers/in-memory-storage.ts"
 import { hangingClaudeSession } from "#server/test-helpers/hanging-claude-session.ts"
 import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 
