@@ -17,6 +17,7 @@ import { usePreferencesStore } from "#client/stores/preferences.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 import { errorMessage } from "#shared/errors.ts"
 import { TERMINAL_PANE_PADDING_STYLE } from "#client/components/chat-ui/TerminalWorkspaceLayout.ts"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 export interface TerminalPanePorts {
   dom?: DomPort
@@ -585,11 +586,5 @@ function TerminalPaneInner({
   )
 }
 
-export function TerminalPane(props: Props) {
-  return (
-    <TerminalPaneStore.Provider init={undefined}>
-      <TerminalPaneInner {...props} />
-    </TerminalPaneStore.Provider>
-  )
-}
+export const TerminalPane = withScopedStore(TerminalPaneStore, TerminalPaneInner)
 

@@ -1056,7 +1056,7 @@ function DiffFileCard({
   const canIgnore = canIgnoreDiffFile(file)
   const canIgnoreFolder = canIgnoreDiffFolder(file)
   const selectedAttachmentId = DiffFileCardStore.useScopedStore((state) => state.selectedAttachmentId)
-  const setSelectedAttachmentId = DiffFileCardStore.useScopedStore((state) => state.setSelectedAttachmentId)
+  const patchDiffFileCard = DiffFileCardStore.useScopedStore((state) => state.patch)
   const cardRef = useRef<HTMLDivElement | null>(null)
   const autoLoadPatchKeyRef = useRef<string | null>(null)
   const { sentinelRef, isStuck } = useStickyState<HTMLDivElement>({
@@ -1100,7 +1100,7 @@ function DiffFileCard({
       dom.openWindow(new URL(attachment.contentUrl, dom.getOrigin()).toString(), "_blank", "noopener,noreferrer")
       return
     }
-    setSelectedAttachmentId(attachment.id)
+    patchDiffFileCard({ selectedAttachmentId: attachment.id })
   }
 
   function handleToggleRequest() {
@@ -1256,7 +1256,7 @@ function DiffFileCard({
                 : null
             }
             open={previewAttachment !== null && selectedAttachmentId === previewAttachment.id}
-            onOpenChange={(open) => !open && setSelectedAttachmentId(null)}
+            onOpenChange={(open) => !open && patchDiffFileCard({ selectedAttachmentId: null })}
           />
         </div>
       </ContextMenuTrigger>

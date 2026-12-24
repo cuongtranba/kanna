@@ -8,5 +8,4 @@ export type BusHandler = (envelope: BusEnvelope) => void
 
 export interface ServiceBus extends BusSink {
   subscribe(pattern: string, handler: BusHandler): () => void
-  addMirror(sink: BusSink): () => void
 }

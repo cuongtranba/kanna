@@ -3,6 +3,7 @@ import { InlinePreviewCard } from "#client/components/messages/file-preview/Inli
 import { FilePreviewSheet } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
 import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 import { createToggleStore } from "#client/lib/createToggleStore.ts"
+import { withScopedStoreInit } from "#client/lib/createScopedStore.tsx"
 
 const ImageViewMessageStore = createToggleStore("ImageViewMessage")
 
@@ -44,10 +45,4 @@ function ImageViewMessageInner({ toolId, path, contentUrl, mimeType }: Props) {
   )
 }
 
-export function ImageViewMessage(props: Props) {
-  return (
-    <ImageViewMessageStore.Provider init={false}>
-      <ImageViewMessageInner {...props} />
-    </ImageViewMessageStore.Provider>
-  )
-}
+export const ImageViewMessage = withScopedStoreInit(ImageViewMessageStore, ImageViewMessageInner, () => false)

@@ -179,7 +179,6 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   const bus = createStoreBus(store)
   lifetime.defer("teardown", async () => {
     await store.flush()
-    await bus.stop()
     await store.snapshotAndTruncateLogs()
   })
   const inbox = await createInbox(store.dataDir, bus)
@@ -249,7 +248,6 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   })
   lifetime.defer("quiesce", () => observability.shutdown())
   appSettings.onChange((snapshot) => observability.applyTelemetrySettings(snapshot.telemetry))
-  bus.attachMirror(appSettings, store.dataDir)
   const pushManager = new PushManager({
     store,
     sender: realWebPushSender,
@@ -576,7 +574,6 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     inbox,
     mcpSources,
     referencedChatIds: createReferencedChatIds({ mcpSources, webhooks: webhooks.registry, inbox }),
-    serviceBus: bus,
     inboxActions,
   })
 
@@ -591,7 +588,6 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   })
   webhooks.registry.subscribe(() => { router.pushWebhooks() })
   inbox.subscribe(() => { router.pushInbox() })
-  bus.subscribeStatus(() => { router.pushServiceBus() })
   wireInboxPush(inbox, pushManager, inboxHandlerResolver(webhooks.registry, mcpSources), mcpAutopilotSourceResolver(mcpSources))
   lifetime.defer("quiesce", await startInboxSnooze(inbox))
   broadcastChatState = (chatId: string) => { router.scheduleChatStateBroadcast(chatId) }

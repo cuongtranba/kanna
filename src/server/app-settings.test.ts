@@ -8,7 +8,6 @@ import { AppSettingsManager, readAppSettingsSnapshot, seedCustomModelsFromBuilti
 import type { AppSettingsSnapshot, McpOAuthState, SubagentInput } from "#shared/types.ts"
 import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
 import { DEFAULT_TAB_MIN_WIDTH, MAX_TAB_WIDTH } from "#shared/pane-tab-width.ts"
-import { SERVICE_BUS_PUBLIC_DEFAULTS } from "#shared/service-bus/jetstream-config.ts"
 
 let tempDirs: string[] = []
 let activeManagers: AppSettingsManager[] = []
@@ -112,7 +111,6 @@ function expectedSettingsSnapshot(filePath: string, overrides: Partial<AppSettin
     packageUpdates: { ...PACKAGE_UPDATE_SETTINGS_DEFAULTS },
     plugins: PLUGIN_SETTINGS_DEFAULTS,
     remoteMcp: REMOTE_MCP_SETTINGS_DEFAULTS,
-    serviceBus: SERVICE_BUS_PUBLIC_DEFAULTS,
     installedPlugins: [],
     ...overrides,
   }
@@ -2121,47 +2119,22 @@ describe("openrouter and custom providers in persisted settings", () => {
   })
 })
 
-describe("serviceBus", () => {
-  const TOKEN = "bus-token-1234567890"
-
-  async function freshManager() {
-    const filePath = await createTempFilePath()
-    const manager = trackManager(new AppSettingsManager(filePath))
-    await manager.initialize()
-    return { manager, filePath }
-  }
-
-  test("persists the token to the settings file but exposes only its hint, and hands the server the credential", async () => {
-    const { manager, filePath } = await freshManager()
-
-    const written = await manager.writePatch({ serviceBus: { enabled: true, token: TOKEN } })
-
-    const onDisk = JSON.parse(await readFile(filePath, "utf8")) as { serviceBus: { token: string; enabled: boolean } }
-    expect(onDisk.serviceBus.token).toBe(TOKEN)
-    expect(JSON.stringify(written)).not.toContain(TOKEN)
-    expect(JSON.stringify(await readAppSettingsSnapshot(filePath))).not.toContain(TOKEN)
-    expect(manager.getSnapshot().serviceBus.tokenHint).toBe(TOKEN.slice(-4))
-    expect(manager.getServiceBusCredential()).toBe(TOKEN)
+test("a settings file that still carries the removed serviceBus section loads without a warning and drops it on the next write", async () => {
+  const filePath = await writeSettingsFile({
+    analyticsEnabled: false,
+    serviceBus: { enabled: true, mode: "embedded", url: "nats://127.0.0.1:4222", token: "bus-token-1234567890", stream: { name: "KANNA", replicas: 1 }, consumers: [], embedded: { port: "auto" } },
   })
+  const manager = trackManager(new AppSettingsManager(filePath))
 
-  test("a patch without a token keeps it, an empty token keeps it, and null clears it", async () => {
-    const { manager } = await freshManager()
-    await manager.writePatch({ serviceBus: { token: TOKEN } })
+  await manager.initialize()
 
-    await manager.writePatch({ serviceBus: { enabled: true } })
-    await manager.writePatch({ serviceBus: { token: "" } })
-    expect(manager.getServiceBusCredential()).toBe(TOKEN)
+  expect(manager.getSnapshot().warning).toBeNull()
+  expect(manager.getSnapshot().analyticsEnabled).toBe(false)
+  expect(manager.getSnapshot()).not.toHaveProperty("serviceBus")
 
-    await manager.writePatch({ serviceBus: { token: null } })
-    expect(manager.getServiceBusCredential()).toBeNull()
-    expect(manager.getSnapshot().serviceBus.tokenHint).toBeNull()
-  })
+  await manager.writePatch({ analyticsEnabled: true })
 
-  test("rejects an invalid stream value without changing the stored settings", async () => {
-    const { manager } = await freshManager()
-    await expect(manager.writePatch({ serviceBus: { stream: { replicas: 0 } } })).rejects.toThrow("Replicas")
-    expect(manager.getSnapshot().serviceBus.stream.replicas).toBe(1)
-  })
+  expect(await readFile(filePath, "utf8")).not.toContain("bus-token-1234567890")
 })
 
 test("concurrent OAuth state writes for two MCP servers both persist, so a rotated refresh token is never lost", async () => {

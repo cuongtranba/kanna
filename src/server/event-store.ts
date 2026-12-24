@@ -16,6 +16,7 @@ import {
   type StoreEvent,
   type StoreState,
   type SubagentRunEvent,
+  type ToolRequestEvent,
   type TurnRunConfig,
   createEmptyState,
   isChatAutomationEvent,
@@ -48,9 +49,7 @@ import {
   getToolRequest as getToolRequestFromMap,
   listPendingToolRequests as listPendingToolRequestsFromMap,
   scanAllToolRequests as scanAllToolRequestsFromMap,
-  putToolRequest as putToolRequestFn,
-  resolveToolRequest as resolveToolRequestFn,
-  type ToolRequestWriteDeps,
+  applyToolRequestEvent,
 } from "#server/event-store-tool-requests.ts"
 import { recordCompactionFinished } from "#server/compaction.ts"
 import { applyStoreEvent } from "#server/event-store-apply.ts"
@@ -88,6 +87,8 @@ import {
   buildOpenProjectResult,
   buildPendingForkSessionTokenEvent,
   buildPlanModeEvent,
+  buildPutToolRequestEvent,
+  buildResolveToolRequestEvent,
   buildRemoveProjectEvent,
   buildDeleteProjectEvents,
   buildRemoveProjectFromStackEvent,
@@ -139,7 +140,6 @@ export class EventStore implements PushEventStore {
   private readonly msgReadDeps: MessageRead.MessageReadDeps
   private readonly peripheralDeps: PeripheralEvents.PeripheralEventsDeps
   private readonly chatTranscriptDeps: TranscriptWrite.ChatTranscriptWriteDeps
-  private readonly toolRequestDeps: ToolRequestWriteDeps
   private readonly appendSubagentDeps: AppendSubagentDeps
 
   private readonly newProjectProfile: () => HarnessProfile
@@ -201,11 +201,6 @@ export class EventStore implements PushEventStore {
       clearChatOps: (chatId) => { this.chatOps.clear(chatId) },
     }
 
-    this.toolRequestDeps = {
-      toolRequestsById: this.state.toolRequestsById,
-      commit: (event) => this.commit(event),
-    }
-
     this.appendSubagentDeps = {
       chatsById: this.state.chatsById,
       dataDir: this.dataDir,
@@ -237,18 +232,13 @@ export class EventStore implements PushEventStore {
     }
   }
 
-  private commit(event: StoreEvent): Promise<void> {
+  private commit(event: StoreEvent | null): Promise<void> {
+    if (!event) return Promise.resolve()
     return this.writer.append(this.layout.logPath(logOfEvent(event)), event, () => { this.applyEvent(event) })
   }
 
   async openProject(localPath: string, title?: string) {
-    const result = buildOpenProjectResult(
-      { projectsById: this.state.projectsById, projectIdsByPath: this.state.projectIdsByPath },
-      localPath,
-      this.newProjectProfile(),
-      this.folderIdentity,
-      title,
-    )
+    const result = buildOpenProjectResult(this.state, localPath, this.newProjectProfile(), this.folderIdentity, title)
     if (result.kind === "existing") return result.project
     await this.commit(result.event)
     if (result.harnessEvent) await this.commit(result.harnessEvent)
@@ -269,11 +259,7 @@ export class EventStore implements PushEventStore {
   async setChatPin(chatId: string, pinned: boolean) { await this.commit(buildSetChatPinEvent(this.state.chatsById, chatId, pinned)) }
 
   async createStack(title: string, projectIds: string[]): Promise<StackRecord> {
-    const event = buildCreateStackEvent(
-      { projectsById: this.state.projectsById, stacksById: this.state.stacksById },
-      title,
-      projectIds,
-    )
+    const event = buildCreateStackEvent(this.state, title, projectIds)
     await this.commit(event)
     return this.state.stacksById.get(event.stackId)!
   }
@@ -283,45 +269,31 @@ export class EventStore implements PushEventStore {
   listStacks(): StackRecord[] { return [...this.state.stacksById.values()].filter((s) => !s.deletedAt) }
 
   async renameStack(stackId: string, title: string): Promise<void> {
-    const event = buildRenameStackEvent(this.state.stacksById, stackId, title)
-    if (event) await this.commit(event)
+    await this.commit(buildRenameStackEvent(this.state.stacksById, stackId, title))
   }
 
   async setProjectInstructions(projectId: string, instructions: string): Promise<void> {
-    const event = buildSetProjectInstructionsEvent(this.state.projectsById, projectId, instructions)
-    if (event) await this.commit(event)
+    await this.commit(buildSetProjectInstructionsEvent(this.state.projectsById, projectId, instructions))
   }
 
   async setProjectHarness(projectId: string, harness: HarnessProfile): Promise<void> {
-    const event = buildSetProjectHarnessEvent(this.state.projectsById, projectId, harness)
-    if (event) await this.commit(event)
+    await this.commit(buildSetProjectHarnessEvent(this.state.projectsById, projectId, harness))
   }
 
   async setStackInstructions(stackId: string, instructions: string): Promise<void> {
-    const event = buildSetStackInstructionsEvent(this.state.stacksById, stackId, instructions)
-    if (event) await this.commit(event)
+    await this.commit(buildSetStackInstructionsEvent(this.state.stacksById, stackId, instructions))
   }
 
   async removeStack(stackId: string): Promise<void> {
-    const event = buildRemoveStackEvent(this.state.stacksById, stackId)
-    if (event) await this.commit(event)
+    await this.commit(buildRemoveStackEvent(this.state.stacksById, stackId))
   }
 
   async addProjectToStack(stackId: string, projectId: string): Promise<void> {
-    const event = buildAddProjectToStackEvent(
-      { projectsById: this.state.projectsById, stacksById: this.state.stacksById },
-      stackId,
-      projectId,
-    )
-    if (event) await this.commit(event)
+    await this.commit(buildAddProjectToStackEvent(this.state, stackId, projectId))
   }
 
   async updateStack(stackId: string, stackEdit: StackEdit): Promise<void> {
-    const events = buildUpdateStackEvents(
-      { projectsById: this.state.projectsById, stacksById: this.state.stacksById },
-      stackId,
-      stackEdit,
-    )
+    const events = buildUpdateStackEvents(this.state, stackId, stackEdit)
     const [first] = events
     if (!first) return
     await this.writer.appendAll(this.layout.logPath(logOfEvent(first)), events, () => {
@@ -330,8 +302,7 @@ export class EventStore implements PushEventStore {
   }
 
   async removeProjectFromStack(stackId: string, projectId: string): Promise<void> {
-    const event = buildRemoveProjectFromStackEvent(this.state.stacksById, stackId, projectId)
-    if (event) await this.commit(event)
+    await this.commit(buildRemoveProjectFromStackEvent(this.state.stacksById, stackId, projectId))
   }
 
   async setSidebarProjectOrder(projectIds: string[]) {
@@ -351,11 +322,7 @@ export class EventStore implements PushEventStore {
     projectId: string,
     options?: { stackId?: string; stackBindings?: StackBinding[] },
   ): Promise<import("#server/events.ts").ChatRecord> {
-    const event = buildCreateChatEvent(
-      { projectsById: this.state.projectsById, stacksById: this.state.stacksById },
-      projectId,
-      options,
-    )
+    const event = buildCreateChatEvent(this.state, projectId, options)
     await this.commit(event)
     return this.state.chatsById.get(event.chatId)!
   }
@@ -363,17 +330,11 @@ export class EventStore implements PushEventStore {
   async forkChat(sourceChatId: string) { return TranscriptWrite.forkChat(this.chatTranscriptDeps, sourceChatId) }
 
   async renameChat(chatId: string, title: string) {
-    const event = buildRenameChatEvent(this.state.chatsById, chatId, title)
-    if (event) await this.commit(event)
+    await this.commit(buildRenameChatEvent(this.state.chatsById, chatId, title))
   }
 
   async attachChatProjects(chatId: string, stackBindings: readonly StackBinding[]) {
-    const event = buildAttachChatProjectsEvent(
-      { chatsById: this.state.chatsById, projectsById: this.state.projectsById },
-      chatId,
-      stackBindings,
-    )
-    if (event) await this.commit(event)
+    await this.commit(buildAttachChatProjectsEvent(this.state, chatId, stackBindings))
   }
 
   async deleteChat(chatId: string) { return TranscriptWrite.deleteChat(this.chatTranscriptDeps, chatId) }
@@ -393,23 +354,19 @@ export class EventStore implements PushEventStore {
   }
 
   async setChatProvider(chatId: string, provider: AgentProvider) {
-    const ev = buildChatProviderEvent(this.state.chatsById, chatId, provider)
-    if (ev) await this.commit(ev)
+    await this.commit(buildChatProviderEvent(this.state.chatsById, chatId, provider))
   }
 
   async setChatModel(chatId: string, model: string, modelOptions?: ModelOptions) {
-    const ev = buildChatModelEvent(this.state.chatsById, chatId, model, modelOptions)
-    if (ev) await this.commit(ev)
+    await this.commit(buildChatModelEvent(this.state.chatsById, chatId, model, modelOptions))
   }
 
   async setPlanMode(chatId: string, planMode: boolean) {
-    const ev = buildPlanModeEvent(this.state.chatsById, chatId, planMode)
-    if (ev) await this.commit(ev)
+    await this.commit(buildPlanModeEvent(this.state.chatsById, chatId, planMode))
   }
 
   async setCompactFailureCount(chatId: string, compactFailureCount: number) {
-    const ev = buildCompactFailuresEvent(this.state.chatsById, chatId, compactFailureCount)
-    if (ev) await this.commit(ev)
+    await this.commit(buildCompactFailuresEvent(this.state.chatsById, chatId, compactFailureCount))
   }
 
   async recordHarnessProblem(chatId: string, report: HarnessProblemReport) {
@@ -421,8 +378,7 @@ export class EventStore implements PushEventStore {
   }
 
   async setChatReadState(chatId: string, unread: boolean) {
-    const ev = buildChatReadStateEvent(this.state.chatsById, chatId, unread)
-    if (ev) await this.commit(ev)
+    await this.commit(buildChatReadStateEvent(this.state.chatsById, chatId, unread))
   }
 
   async setChatPolicyOverride(chatId: string, policyOverride: ChatPermissionPolicyOverride | null) {
@@ -452,10 +408,7 @@ export class EventStore implements PushEventStore {
   }
 
   async removeQueuedMessage(chatId: string, queuedMessageId: string) {
-    const event = buildRemoveQueuedMessageEvent(
-      this.state.chatsById, this.state.queuedMessagesByChatId, chatId, queuedMessageId,
-    )
-    await this.commit(event)
+    await this.commit(buildRemoveQueuedMessageEvent(this.state.chatsById, this.state.queuedMessagesByChatId, chatId, queuedMessageId))
   }
 
   async recordTurnStarted(chatId: string, runConfig?: TurnRunConfig) {
@@ -524,18 +477,15 @@ export class EventStore implements PushEventStore {
   *runningSubagentRuns(): Iterable<SubagentRunSnapshot> { yield* runningSubagentRunsFromMap(this.state.subagentRunsByChatId) }
 
   async setSessionTokenForProvider(chatId: string, provider: AgentProvider, sessionToken: string | null) {
-    const ev = buildSessionTokenEvent(this.state.chatsById, chatId, provider, sessionToken)
-    if (ev) await this.commit(ev)
+    await this.commit(buildSessionTokenEvent(this.state.chatsById, chatId, provider, sessionToken))
   }
 
   async setPendingForkSessionToken(chatId: string, value: { provider: AgentProvider; token: string } | null) {
-    const ev = buildPendingForkSessionTokenEvent(this.state.chatsById, chatId, value)
-    if (ev) await this.commit(ev)
+    await this.commit(buildPendingForkSessionTokenEvent(this.state.chatsById, chatId, value))
   }
 
   async setSourceHash(chatId: string, sourceHash: string | null, sourceSessionId?: string) {
-    const ev = buildChatSourceHashEvent(this.state.chatsById, chatId, sourceHash, sourceSessionId)
-    if (ev) await this.commit(ev)
+    await this.commit(buildChatSourceHashEvent(this.state.chatsById, chatId, sourceHash, sourceSessionId))
   }
 
   getProject(projectId: string) { return liveRecord(this.state.projectsById, projectId) }
@@ -659,7 +609,12 @@ export class EventStore implements PushEventStore {
 
   async loadPushEvents(): Promise<PushEvent[]> { return PeripheralEvents.loadPushEvents(this.peripheralDeps) }
 
-  async putToolRequest(req: ToolRequest): Promise<void> { return putToolRequestFn(this.toolRequestDeps, req) }
+  private async commitToolRequest(event: ToolRequestEvent): Promise<void> {
+    applyToolRequestEvent(this.state.toolRequestsById, event)
+    await this.commit(event)
+  }
+
+  async putToolRequest(req: ToolRequest): Promise<void> { await this.commitToolRequest(buildPutToolRequestEvent(req)) }
 
   getToolRequest(id: string): ToolRequest | null { return getToolRequestFromMap(this.state.toolRequestsById, id) }
 
@@ -669,7 +624,7 @@ export class EventStore implements PushEventStore {
     id: string,
     args: { status: ToolRequestStatus; decision?: ToolRequestDecision; resolvedAt: number; mismatchReason?: string },
   ): Promise<void> {
-    return resolveToolRequestFn(this.toolRequestDeps, id, args)
+    await this.commitToolRequest(buildResolveToolRequestEvent(this.state.toolRequestsById, id, args))
   }
 
   scanAllToolRequests(): ToolRequest[] { return scanAllToolRequestsFromMap(this.state.toolRequestsById) }

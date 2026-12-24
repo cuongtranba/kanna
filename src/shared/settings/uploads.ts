@@ -1,4 +1,4 @@
-import { normalizeBounded, type NumericBound } from "#shared/numeric.ts"
+import type { NumericBound } from "#shared/numeric.ts"
 import { readSettingsSection } from "#shared/settings/read-fields.ts"
 
 export interface UploadSettings {
@@ -20,14 +20,8 @@ export const UPLOAD_MAX_FILE_SIZE_MB_BOUND = {
 } as const satisfies NumericBound
 
 export function normalizeUploadSettings<T>(value: T, warnings: string[]): UploadSettings {
-  const source = readSettingsSection(value, "uploads", warnings).source
+  const section = readSettingsSection(value, "uploads", warnings)
   return {
-    maxFileSizeMb: normalizeBounded(
-      UPLOAD_MAX_FILE_SIZE_MB_BOUND,
-      source?.maxFileSizeMb,
-      UPLOAD_DEFAULTS.maxFileSizeMb,
-      "clamp",
-      warnings,
-    ),
+    maxFileSizeMb: section.bounded("maxFileSizeMb", UPLOAD_MAX_FILE_SIZE_MB_BOUND, UPLOAD_DEFAULTS.maxFileSizeMb, "clamp"),
   }
 }

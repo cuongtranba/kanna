@@ -1,14 +1,3 @@
-import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import { createToggleStore } from "#client/lib/createToggleStore.ts"
 
-interface InputPopoverState {
-  open: boolean
-  setOpen: (open: boolean) => void
-}
-
-export const InputPopoverStore = createScopedStore<void, InputPopoverState>(
-  "InputPopover",
-  () => (set) => ({
-    open: false,
-    setOpen: (open) => set({ open }),
-  }),
-)
+export const InputPopoverStore = createToggleStore("InputPopover")

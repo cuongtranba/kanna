@@ -11,7 +11,6 @@ import { DEFAULT_TERMINAL_SCROLLBACK } from "#shared/terminal-scrollback.ts"
 import type { ChatSoundId, ChatSoundPreference, EditorPreset } from "#shared/core-types.ts"
 import type { InstalledPluginConfig } from "#shared/plugins/settings.ts"
 import { REMOTE_MCP_SETTINGS_DEFAULTS, type RemoteMcpSettings } from "#shared/settings/remote-mcp.ts"
-import { SERVICE_BUS_PUBLIC_DEFAULTS, type ServiceBusSettingsPublic } from "#shared/service-bus/jetstream-config.ts"
 
 type AppSettingsHydrationStatus = "idle" | "loading" | "ready" | "error"
 
@@ -74,9 +73,6 @@ export const selectInstalledPlugins = (state: AppSettingsStoreState): readonly I
 
 export const selectRemoteMcpSettings = (state: AppSettingsStoreState): RemoteMcpSettings =>
   state.settings?.remoteMcp ?? REMOTE_MCP_SETTINGS_DEFAULTS
-
-export const selectServiceBusSettings = (state: AppSettingsStoreState): ServiceBusSettingsPublic =>
-  state.settings?.serviceBus ?? SERVICE_BUS_PUBLIC_DEFAULTS
 
 export const selectScrollbackLines = (state: AppSettingsStoreState): number =>
   state.settings?.terminal.scrollbackLines ?? DEFAULT_TERMINAL_SCROLLBACK

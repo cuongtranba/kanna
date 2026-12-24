@@ -8,7 +8,7 @@ export const MODULE_ALLOWANCES: Readonly<Record<string, number>> = {
   "src/client/components/chat-ui/ChatInput.tsx": 871,
   "src/client/components/chat-ui/RightSidebar.tsx": 1975,
   "src/server/agent-coordinator.ts": 849,
-  "src/server/app-settings.ts": 1535,
+  "src/server/app-settings.ts": 1458,
   "src/server/board-store.adapter.ts": 1294,
   "src/server/codex-app-server.ts": 957,
   "src/server/kanna-mcp.ts": 966,
@@ -41,10 +41,10 @@ export const PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "deps-bundles",
     include: ["src/server/"],
     pattern: "interface [A-Za-z]*Deps\\b|type [A-Za-z]*Deps\\b *=|deps: \\{$",
-    max: 79,
+    max: 78,
     issue: 893,
     rationale:
-      "Each deps bundle is a hand-maintained slice of the coordinator's fields. Every field is optional, so a builder that omits one compiles and the consumer's fallback is indistinguishable from the feature being off — this is how getArmedLoop shipped declared-but-never-passed. Respelling a bundle as a type alias or an inline parameter object removes nothing, so all three spellings count. Re-baselined 85 → 83 when the file-based loop tracking (TaskQueueToolDeps and its adapters) was replaced by the event-sourced chat-task store, whose one bundle is ChatTaskToolDeps. Lowered 82 → 81 when that store was retired in favour of Claude's native task list, which Kanna only observes. Lowered 81 → 79 when two single-port interfaces of the subagent tool-response bundle were inlined as its field types. The coordinator now builds one session registry that satisfies every agent bundle structurally, so a bundle is no longer a hand-copied slice: the remaining agent bundles are the narrow ports each module's tests fake.",
+      "Each deps bundle is a hand-maintained slice of the coordinator's fields. Every field is optional, so a builder that omits one compiles and the consumer's fallback is indistinguishable from the feature being off — this is how getArmedLoop shipped declared-but-never-passed. Respelling a bundle as a type alias or an inline parameter object removes nothing, so all three spellings count. Re-baselined 85 → 83 when the file-based loop tracking (TaskQueueToolDeps and its adapters) was replaced by the event-sourced chat-task store, whose one bundle is ChatTaskToolDeps. Lowered 82 → 81 when that store was retired in favour of Claude's native task list, which Kanna only observes. Lowered 81 → 79 when two single-port interfaces of the subagent tool-response bundle were inlined as its field types. The coordinator now builds one session registry that satisfies every agent bundle structurally, so a bundle is no longer a hand-copied slice: the remaining agent bundles are the narrow ports each module's tests fake. Lowered 79 → 78 when EventStore stopped building a two-field ToolRequestWriteDeps for the two tool-request writes it now commits itself.",
   },
   {
     id: "coordinator-passthroughs",
@@ -104,10 +104,10 @@ export const PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "settings-bound-throws",
     include: ["src/server/app-settings.ts"],
     pattern: "throw new Error\\(",
-    max: 3,
+    max: 2,
     issue: 898,
     rationale:
-      "The numeric bounds now live once in src/shared/settings/bounds.ts, which owns each bound's message and gives the write path its single throw (assertWithinBound) while the file path keeps its clamp or fall-back policy. The throws left here are type and identity checks (cloudflare mode, unknown subagent id, claudeAuth) that no bound table covers.",
+      "The numeric bounds now live once in src/shared/settings/bounds.ts, which owns each bound's message and gives the write path its single throw (assertWithinBound) while the file path keeps its clamp or fall-back policy. A patch's type checks belong to the command's zod schema, which rejects a bad cloudflare mode before the manager runs. The throws left here are an identity check (unknown subagent id) that needs the current state, and the claudeAuth.tokens array check.",
   },
   {
     id: "store-event-discriminator-probes",
@@ -166,7 +166,7 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "test-sleeps",
     include: TEST_SCOPE,
     pattern: "\\bBun\\.sleep\\(|new Promise.*\\bsetTimeout\\b",
-    max: 48,
+    max: 44,
     issue: 1375,
     rationale:
       "A fixed delay is either too short on a slow CI runner, which makes the test flaky, or too long everywhere else, which makes the suite slow. Wait for the public state the test actually expects, by awaiting the promise that produces it or polling for it.",

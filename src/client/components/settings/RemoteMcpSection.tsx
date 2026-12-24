@@ -69,9 +69,8 @@ export function RemoteMcpSection({ state, dom = domAdapter }: { state: Pick<Kann
   const settings = useAppSettingsStore(selectRemoteMcpSettings)
   const authEnabled = useAuthStatusStore((s) => s.authEnabled)
   const draft = useRemoteMcpSectionStore((s) => s.publicUrlDraft)
-  const setDraft = useRemoteMcpSectionStore((s) => s.setPublicUrlDraft)
   const error = useRemoteMcpSectionStore((s) => s.error)
-  const setError = useRemoteMcpSectionStore((s) => s.setError)
+  const patch = useRemoteMcpSectionStore((s) => s.patch)
   const saving = usePendingAction(PUBLIC_URL_KEY)
 
   const draftValue = draft ?? settings.publicUrl ?? ""
@@ -88,14 +87,14 @@ export function RemoteMcpSection({ state, dom = domAdapter }: { state: Pick<Kann
   )
 
   const writePublicUrl = useCallback(async (publicUrl: string | null) => {
-    setError(null)
+    patch({ error: null })
     try {
       await state.handleWriteAppSettings({ remoteMcp: { publicUrl } })
-      setDraft(null)
+      patch({ publicUrlDraft: null })
     } catch (caught) {
-      setError(errorMessage(caught))
+      patch({ error: errorMessage(caught) })
     }
-  }, [state, setDraft, setError])
+  }, [state, patch])
 
   const savePublicUrl = useCallback(() => writePublicUrl(trimmed === "" ? null : trimmed), [writePublicUrl, trimmed])
   const adoptSuggestedUrl = useCallback(() => writePublicUrl(suggestedUrl), [writePublicUrl, suggestedUrl])
@@ -133,7 +132,7 @@ export function RemoteMcpSection({ state, dom = domAdapter }: { state: Pick<Kann
           <div className="flex w-full flex-col gap-2 md:w-[420px]">
             <Input
               value={draftValue}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => patch({ publicUrlDraft: event.target.value })}
               placeholder="https://kanna.example.com"
               aria-label="Public URL"
               aria-invalid={invalid || undefined}

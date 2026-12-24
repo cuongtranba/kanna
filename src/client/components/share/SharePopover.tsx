@@ -9,6 +9,7 @@ import { clipboardAdapter } from "#client/adapters/clipboard.adapter.ts"
 import { SharePopoverBodyStore } from "#client/components/share/SharePopoverBody.store.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { errorMessage } from "#shared/errors.ts"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 interface SharePopoverBaseProps {
   chatId: string
@@ -160,13 +161,7 @@ function ShareRow({
   )
 }
 
-export function SharePopoverBody(props: SharePopoverBodyProps) {
-  return (
-    <SharePopoverBodyStore.Provider init={undefined}>
-      <SharePopoverBodyInner {...props} />
-    </SharePopoverBodyStore.Provider>
-  )
-}
+export const SharePopoverBody = withScopedStore(SharePopoverBodyStore, SharePopoverBodyInner)
 
 function AnchoredSharePopover({ anchor, ...props }: SharePopoverBaseProps & { anchor: RefObject<HTMLElement | null>; now: number }) {
   const virtualRef = useMemo(() => ({
