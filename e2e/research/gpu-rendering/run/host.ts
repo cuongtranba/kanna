@@ -1,9 +1,9 @@
-import { cpus } from "node:os"
+import { cpus, loadavg } from "node:os"
 
 const QUIET_IDLE_SHARE = 0.45
 const VALID_IDLE_SHARE = 0.3
 const SAMPLE_MS = 1_000
-const LONGEST_WAIT_MS = 180_000
+const LOAD_SAMPLE_MS = 15_000
 
 function processorTime(): { idle: number; total: number } {
   return cpus().reduce(({ idle, total }, { times }) => ({
@@ -22,8 +22,8 @@ export function watchHost(): () => { idleShare: number; contended: boolean } {
 }
 
 export async function waitForQuietHost(): Promise<void> {
-  const startedAt = performance.now()
-  while (performance.now() - startedAt < LONGEST_WAIT_MS) {
+  for (;;) {
+    while ((loadavg()[0] ?? 0) >= cpus().length) await Bun.sleep(LOAD_SAMPLE_MS)
     const read = watchHost()
     await Bun.sleep(SAMPLE_MS)
     if (read().idleShare >= QUIET_IDLE_SHARE) return

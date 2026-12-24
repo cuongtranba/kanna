@@ -84,6 +84,18 @@ function readGpu(page: Page): Promise<string> {
 
 const ATTEMPTS = 3
 const VALID_WAITED_SHARE = 0.15
+const VALID_WAIT_PER_CPU = 0.25
+
+export async function resumeRows(path: string, header: object): Promise<(repeat: number, condition: object) => boolean> {
+  if (!existsSync(path)) await Bun.write(path, `${JSON.stringify(header)}\n`)
+  const text = await Bun.file(path).text()
+  const rows: { repeat: number; condition: object; contended?: boolean }[] = text.trim().split("\n").slice(1).map((line) => JSON.parse(line))
+  const same = JSON.stringify
+  return (repeat, condition) => {
+    const tried = rows.filter((row) => row.repeat === repeat && same(row.condition) === same(condition))
+    return tried.length >= ATTEMPTS || tried.some((row) => !row.contended)
+  }
+}
 
 export async function runUncontended(lab: Lab, trial: Trial, save: (result: TrialResult) => void): Promise<void> {
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
@@ -138,8 +150,10 @@ export async function openLab({ engine, headed, viewport, dpr, windowPosition }:
       const traced = isChromium ? await traceWhile(browser, measured, keepTrace) : await measured().then(() => null)
       if (recording === null) throw new Error("the trial recorded nothing")
       const checks = (await check?.(page)) ?? {}
-      const waited = traced && cpuSlowdown === 1 ? traced.summary.mainWaited / traced.summary.windowMs : 0
-      host.contended ||= waited > VALID_WAITED_SHARE
+      if (traced && cpuSlowdown === 1) {
+        const { mainWaited, mainTotal, windowMs } = traced.summary
+        host.contended ||= mainWaited > VALID_WAITED_SHARE * windowMs && mainWaited > VALID_WAIT_PER_CPU * mainTotal
+      }
       return { recording, trace: traced?.summary ?? null, heapMb: isChromium ? await usedHeapMb(page) : null, loadAverage, ...host, errors, checks }
     },
     async close() {

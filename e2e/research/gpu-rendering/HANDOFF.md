@@ -72,13 +72,21 @@ flowchart LR
   Frame intervals are still recorded, with the load average beside every trial.
 - **Trials are interleaved.** Each repeat runs every variant once in a seeded random order, so drift in host
   load spreads over the variants instead of landing on one.
-- **A trial needs a quiet host.** It waits until the host has been at least 45% idle for a second (at most
-  three minutes), and records the idle share while it measures. It counts as contended when that share is
+- **A trial needs a quiet host.** It waits until the one-minute load is below the core count (18) and the
+  host has been at least 45% idle for a second, and records the idle share while it measures. It counts as contended when that share is
   below 30%, or when the main thread's tasks waited for a processor for more than 15% of the window (wall time
-  less thread CPU time; not applied under CPU throttling, which pauses the thread itself). A contended trial is
+  less thread CPU time; not applied under CPU throttling, which pauses the thread itself) and for more than 25%
+  of their own CPU time. The load gate and the 25% part were added after the `factors` block, when a busy spell
+  showed that a page which fills the main thread by itself passes 15% on any host. They change the class of no
+  `factors` trial. The `streams` rows taken in that spell (10 valid of 87, already seen
+  in a table) were set aside and the block was run again from the start. A contended trial is
   repeated, at most twice, and the tables set it aside. The raw files keep every row. The rule was fixed after
   a one-repeat pilot (`quick-*` files, not used for results) and before any result was collected, because
   stalls merge several updates into one frame and so distort even CPU per frame.
+- **One final run was thrown away, unread.** The first attempt at the `factors` block ended when the session
+  that ran it was closed: 40 of 210 trials failed and 78 were contended. The host had gone quiet by the time
+  work resumed (load average 4 instead of 57 to 106), so every block was run again from the start under the
+  same rules instead of mixing two hosts' worth of noise.
 - **Frame claims come from headed windows only.** Headless Chrome on this Mac draws at 60 Hz at best and an
   empty page already misses frames there; a headed window on the built-in panel reaches 120 Hz. Every block has
   an idle control, and a frame-interval target can only be judged where that control meets it. Headless runs

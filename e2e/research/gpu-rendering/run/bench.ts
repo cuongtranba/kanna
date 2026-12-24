@@ -1,11 +1,11 @@
-import { appendFileSync, mkdirSync, rmSync } from "node:fs"
+import { appendFileSync, mkdirSync } from "node:fs"
 import { join } from "node:path"
 import { parseArgs } from "node:util"
 import type { Page } from "@playwright/test"
 import { createRandom } from "#e2e/research/gpu-rendering/core/random.ts"
 import type { StreamKind } from "#e2e/research/gpu-rendering/core/workload.ts"
 import type { ChatVariantName } from "#e2e/research/gpu-rendering/lab/chat/variant.ts"
-import { openLab, runUncontended, type EngineName, type Trial } from "#e2e/research/gpu-rendering/run/lab.ts"
+import { openLab, resumeRows, runUncontended, type EngineName, type Trial } from "#e2e/research/gpu-rendering/run/lab.ts"
 
 type Scenario = "idle" | "stream" | "type" | "wheel" | "sweep" | "anchored" | "prepend" | "append" | "switch" | "resize"
 
@@ -153,13 +153,13 @@ const rounded = (values: readonly number[]) => values.map((value) => Math.round(
 async function runBlock(name: string, { engine, display, conditions, repeats }: Block, quick: boolean): Promise<void> {
   const { refreshMs, position, dpr } = DISPLAYS[display]
   const path = join(RESULTS, quick ? `quick-${name}.jsonl` : `bench-${name}.jsonl`)
-  rmSync(path, { force: true })
   const lab = await openLab({ engine, headed: true, viewport: VIEWPORT, dpr, windowPosition: position })
-  appendFileSync(path, `${JSON.stringify({ block: name, engine, version: lab.version, gpu: lab.gpu, display, refreshMs, dpr, viewport: VIEWPORT, repeats, actMs: ACT_MS })}\n`)
+  const isDone = await resumeRows(path, { block: name, engine, version: lab.version, gpu: lab.gpu, display, refreshMs, dpr, viewport: VIEWPORT, repeats, actMs: ACT_MS })
   const random = createRandom(name.length)
   for (let repeat = 0; repeat < (quick ? 1 : repeats); repeat += 1) {
     const order = conditions.map((condition) => ({ condition, rank: random() })).sort((a, b) => a.rank - b.rank)
     for (const { condition } of order) {
+      if (isDone(repeat, condition)) continue
       const label = Object.values(condition).join("-")
       const keepTrace = !quick && repeat === 0 && SETS.includes(condition.variant) && name === "factors" ? join(RESULTS, "traces", `${name}-${label}.json.gz`) : undefined
       try {
@@ -172,6 +172,7 @@ async function runBlock(name: string, { engine, display, conditions, repeats }: 
           appendFileSync(path, `${JSON.stringify(row)}\n`)
         })
       } catch (error) {
+        if (lab.page.isClosed()) throw error
         appendFileSync(path, `${JSON.stringify({ repeat, condition, failed: String(error) })}\n`)
       }
     }
