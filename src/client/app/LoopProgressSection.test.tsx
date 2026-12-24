@@ -18,7 +18,6 @@ function snapshot(overrides: Partial<LoopProgressSnapshot> = {}): LoopProgressSn
     rateLimit: null,
     completed: 1,
     total: 4,
-    legacyUnfinished: 0,
     ...overrides,
   }
 }
@@ -144,54 +143,6 @@ describe("LoopProgressSection", () => {
         button!.dispatchEvent(new MouseEvent("click", { bubbles: true }))
       })
       expect(calls).toEqual(["sched-9"])
-    } finally {
-      await result.cleanup()
-    }
-  })
-
-  test("unfinished tasks left in the retired list are shown with a deliberate way to recreate them natively", async () => {
-    let recreated = 0
-    const result = await renderForLoopCheck(
-      <LoopProgressSection
-        loopProgress={snapshot({ armed: false, rows: [], completed: 0, total: 0, legacyUnfinished: 2 })}
-        onRecreateLegacyTasks={() => {
-          recreated += 1
-          return Promise.resolve()
-        }}
-      />,
-    )
-    try {
-      expect(document.body.textContent ?? "").toContain("2 unfinished tasks in Kanna's retired task list")
-      const button = [...document.body.querySelectorAll("button")].find(
-        (b) => (b.textContent ?? "").includes("Recreate as native tasks"),
-      )
-      await act(async () => {
-        button!.dispatchEvent(new MouseEvent("click", { bubbles: true }))
-      })
-      expect(recreated).toBe(1)
-    } finally {
-      await result.cleanup()
-    }
-  })
-
-  test("retired tasks the agent skipped can be dismissed from the card", async () => {
-    let dismissed = 0
-    const result = await renderForLoopCheck(
-      <LoopProgressSection
-        loopProgress={snapshot({ armed: false, rows: [], completed: 0, total: 0, legacyUnfinished: 1 })}
-        onRecreateLegacyTasks={() => Promise.resolve()}
-        onDismissLegacyTasks={() => {
-          dismissed += 1
-          return Promise.resolve()
-        }}
-      />,
-    )
-    try {
-      const button = [...document.body.querySelectorAll("button")].find((b) => (b.textContent ?? "") === "Dismiss")
-      await act(async () => {
-        button!.dispatchEvent(new MouseEvent("click", { bubbles: true }))
-      })
-      expect(dismissed).toBe(1)
     } finally {
       await result.cleanup()
     }

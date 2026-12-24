@@ -57,20 +57,6 @@ export const chatCommands = defineCommands(
     risk: "write",
     remote: REMOTE_ALLOWED,
   }),
-  defineCommand("chat.recreateLegacyTasks", {
-    result: noResult,
-    params: chatIdParams,
-    summary: "Ask the chat's Claude agent to recreate its unfinished tasks from Kanna's retired task list as native tasks.",
-    risk: "write",
-    remote: REMOTE_ALLOWED,
-  }),
-  defineCommand("chat.dismissLegacyTasks", {
-    result: noResult,
-    params: chatIdParams,
-    summary: "Stop counting the chat's unfinished tasks from Kanna's retired task list; they stay readable as history.",
-    risk: "write",
-    remote: REMOTE_ALLOWED,
-  }),
   defineCommand("chat.rename", {
     result: noResult,
     params: z.object({ ...chatIdShape, title: z.string().describe("New title") }),

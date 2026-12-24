@@ -295,16 +295,6 @@ export function ChatTabContent({
     await surfaceCommandError(() => socket.command({ type: "autoContinue.resumeNow", chatId: activeChatId, scheduleId }))
   }, [activeChatId, socket])
 
-  const handleRecreateLegacyTasks = useCallback(async () => {
-    if (!activeChatId) return
-    await surfaceCommandError(() => socket.command({ type: "chat.recreateLegacyTasks", chatId: activeChatId }))
-  }, [activeChatId, socket])
-
-  const handleDismissLegacyTasks = useCallback(async () => {
-    if (!activeChatId) return
-    await surfaceCommandError(() => socket.command({ type: "chat.dismissLegacyTasks", chatId: activeChatId }))
-  }, [activeChatId, socket])
-
   const handleCronRemove = useCallback((jobId: string) => {
     if (!activeChatId) return
     runPendingAction(
@@ -360,8 +350,6 @@ export function ChatTabContent({
     onAutoContinueAccept: handleAutoContinueAccept,
     onAutoContinueReschedule: handleAutoContinueReschedule,
     onAutoContinueResumeNow: handleAutoContinueResumeNow,
-    onRecreateLegacyTasks: handleRecreateLegacyTasks,
-    onDismissLegacyTasks: handleDismissLegacyTasks,
     onAutoContinueCancel: handleAutoContinueCancel,
     onRetryFailedTurn: handleRetryFailedTurn,
     onViewChanges: handleViewChanges,
@@ -405,8 +393,6 @@ export function ChatTabContent({
     handleAutoContinueAccept,
     handleAutoContinueReschedule,
     handleAutoContinueResumeNow,
-    handleRecreateLegacyTasks,
-    handleDismissLegacyTasks,
     handleAutoContinueCancel,
     handleRetryFailedTurn,
     handleViewChanges,

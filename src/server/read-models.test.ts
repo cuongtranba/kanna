@@ -1108,13 +1108,12 @@ describe("deriveChatSnapshot loopProgress", () => {
 
   test("an armed loop with no tasks yet reports an empty, armed panel", () => {
     const snap = deriveChatSnapshot(seedArmedLoopChat(), "c1", { getMessages: noMessages, getTunnelEvents: () => [] })
-    expect(snap?.loopProgress).toEqual({ chatId: "c1", armed: true, rows: [], rateLimit: null, completed: 0, total: 0, legacyUnfinished: 0 })
+    expect(snap?.loopProgress).toEqual({ chatId: "c1", armed: true, rows: [], rateLimit: null, completed: 0, total: 0 })
   })
 
-  test("the chat's native tasks become rows, and retired Kanna tasks only count as unfinished history", () => {
+  test("the chat's native tasks become rows", () => {
     const state = seedArmedLoopChat()
     state.chatTasksByChatId.set("c1", [
-      { v: 3, timestamp: 90, chatId: "c1", type: "chat_task_created", taskId: "k:old", subject: "retired step", source: "kanna" },
       { v: 3, timestamp: 101, chatId: "c1", listId: "kanna-c1", sourceToolUseId: "t101", runId: null, type: "native_task_created", nativeId: "1", subject: "chunk one" },
       { v: 3, timestamp: 102, chatId: "c1", listId: "kanna-c1", sourceToolUseId: "t102", runId: null, type: "native_task_created", nativeId: "2", subject: "chunk two" },
       { v: 3, timestamp: 103, chatId: "c1", listId: "kanna-c1", sourceToolUseId: "t103", runId: null, type: "native_task_updated", nativeId: "1", patch: { status: "completed" } },
@@ -1126,7 +1125,6 @@ describe("deriveChatSnapshot loopProgress", () => {
     ])
     expect(snap?.loopProgress.completed).toBe(1)
     expect(snap?.loopProgress.total).toBe(2)
-    expect(snap?.loopProgress.legacyUnfinished).toBe(1)
   })
 })
 

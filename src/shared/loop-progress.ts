@@ -148,7 +148,6 @@ export interface BuildLoopProgressInput {
   runs: readonly SubagentRunSnapshot[]
   rateLimit: LoopRateLimitInfo | null
   tasks: readonly NativeTaskRecord[]
-  legacyUnfinished: number
 }
 
 function runRow(run: SubagentRunSnapshot): LoopRow {
@@ -208,6 +207,5 @@ export function buildLoopProgress(input: BuildLoopProgressInput): LoopProgressSn
     rateLimit: input.rateLimit,
     completed: tasks.filter((task) => task.status === "completed").length,
     total: tasks.length,
-    legacyUnfinished: input.legacyUnfinished,
   }
 }

@@ -52,7 +52,7 @@ describe("event routes", () => {
     expect(logOfEvent(makeEvent("queued_message_enqueued"))).toBe("queued-messages")
     expect(logOfEvent(makeEvent("subagent_run_started"))).toBe("turns")
     expect(logOfEvent(makeEvent("tool_request_resolved"))).toBe("tool-requests")
-    expect(logOfEvent(makeEvent("chat_task_claimed"))).toBe("chat-tasks")
+    expect(logOfEvent(makeEvent("native_task_created"))).toBe("chat-tasks")
     expect(logOfEvent({ kind: "cron_armed" } as StoreEvent)).toBe("schedules")
   })
 

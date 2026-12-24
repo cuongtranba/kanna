@@ -16,7 +16,7 @@ import {
   type StoreState,
   cloneTranscriptEntries,
 } from "#server/events.ts"
-import { getReplayEventPriority } from "#server/event-routes.ts"
+import { getReplayEventPriority, isEventOf } from "#server/event-routes.ts"
 import { REPLAYED_LOGS, replaySourceOf, type StoreLayout } from "#server/event-logs.ts"
 import { normalizeSidebarProjectOrder } from "#server/event-store-chat-lifecycle.ts"
 import { readJsonl, type JsonlCorruption } from "#server/jsonl-log.ts"
@@ -141,7 +141,10 @@ export async function loadSnapshotIntoState(
 
     if (parsed.chatTasks?.length) {
       for (const entry of parsed.chatTasks) {
-        state.chatTasksByChatId.set(entry.chatId, compactChatTaskEvents(entry.chatId, [...entry.events]))
+        state.chatTasksByChatId.set(
+          entry.chatId,
+          compactChatTaskEvents(entry.chatId, entry.events.filter((event) => isEventOf("chatTask", event))),
+        )
       }
     }
 
