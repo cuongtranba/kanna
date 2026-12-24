@@ -526,11 +526,11 @@ function normalizeTokenEntry<T>(value: T, warnings: string[]): OAuthTokenEntry |
     label,
     token: token.slice(0, OAUTH_TOKEN_VALUE_MAX),
     status: normalizeOAuthTokenStatus(src.status),
-    limitedUntil: typeof src.limitedUntil === "number" && Number.isFinite(src.limitedUntil) ? src.limitedUntil : null,
-    lastUsedAt: typeof src.lastUsedAt === "number" && Number.isFinite(src.lastUsedAt) ? src.lastUsedAt : null,
-    lastErrorAt: typeof src.lastErrorAt === "number" && Number.isFinite(src.lastErrorAt) ? src.lastErrorAt : null,
+    limitedUntil: asFiniteNumber(src.limitedUntil) ?? null,
+    lastUsedAt: asFiniteNumber(src.lastUsedAt) ?? null,
+    lastErrorAt: asFiniteNumber(src.lastErrorAt) ?? null,
     lastErrorMessage: typeof src.lastErrorMessage === "string" ? src.lastErrorMessage : null,
-    addedAt: typeof src.addedAt === "number" && Number.isFinite(src.addedAt) ? src.addedAt : Date.now(),
+    addedAt: asFiniteNumber(src.addedAt) ?? Date.now(),
     ...(maxConcurrent !== undefined ? { maxConcurrent } : {}),
     ...(baseUrl !== undefined ? { baseUrl } : {}),
   }
@@ -595,31 +595,17 @@ function normalizeSubagentRuntime<T>(
   return { runTimeoutMs, defaultLoopSubagentId }
 }
 
-
 function normalizeClaudeAuth<T>(value: T, warnings: string[]): ClaudeAuthSettings {
-  if (value === undefined) return { ...CLAUDE_AUTH_DEFAULTS }
-  const src = isRecord(value) ? value : null
-  if (!src) {
-    warnings.push("claudeAuth must be an object")
+  const section = readSettingsSection(value, "claudeAuth", warnings)
+  const rawTokens = section.source?.tokens
+  if (rawTokens !== undefined && !Array.isArray(rawTokens)) {
+    section.warn("tokens", "an array")
     return { ...CLAUDE_AUTH_DEFAULTS }
   }
-  if (src.tokens !== undefined && !Array.isArray(src.tokens)) {
-    warnings.push("claudeAuth.tokens must be an array")
-    return { ...CLAUDE_AUTH_DEFAULTS }
+  return {
+    tokens: (rawTokens ?? []).flatMap((raw) => normalizeTokenEntry(raw, warnings) ?? []),
+    concurrencyDefault: section.bounded("concurrencyDefault", OAUTH_TOKEN_CONCURRENCY_DEFAULT_BOUND, OAUTH_TOKEN_CONCURRENCY_DEFAULT, "clamp"),
   }
-  const tokens: OAuthTokenEntry[] = []
-  for (const raw of (Array.isArray(src.tokens) ? src.tokens : [])) {
-    const entry = normalizeTokenEntry(raw, warnings)
-    if (entry) tokens.push(entry)
-  }
-  const concurrencyDefault = normalizeBounded(
-    OAUTH_TOKEN_CONCURRENCY_DEFAULT_BOUND,
-    src.concurrencyDefault,
-    OAUTH_TOKEN_CONCURRENCY_DEFAULT,
-    "clamp",
-    warnings,
-  )
-  return { tokens, concurrencyDefault }
 }
 
 function toFilePayload({ warning: _warning, filePathDisplay: _filePathDisplay, ...rest }: AppSettingsState) {
@@ -1383,9 +1369,6 @@ export class AppSettingsManager {
   }
 
   async setClaudeAuth(patch: Partial<ClaudeAuthSettings>) {
-    if (patch.tokens !== undefined && !Array.isArray(patch.tokens)) {
-      throw new Error("claudeAuth.tokens must be an array")
-    }
     if (patch.concurrencyDefault !== undefined) {
       assertWithinBound(OAUTH_TOKEN_CONCURRENCY_DEFAULT_BOUND, patch.concurrencyDefault)
     }

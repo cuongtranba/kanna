@@ -8,7 +8,7 @@ export const MODULE_ALLOWANCES: Readonly<Record<string, number>> = {
   "src/client/components/chat-ui/ChatInput.tsx": 871,
   "src/client/components/chat-ui/RightSidebar.tsx": 1975,
   "src/server/agent-coordinator.ts": 849,
-  "src/server/app-settings.ts": 1466,
+  "src/server/app-settings.ts": 1449,
   "src/server/board-store.adapter.ts": 1294,
   "src/server/codex-app-server.ts": 957,
   "src/server/kanna-mcp.ts": 966,
@@ -104,10 +104,10 @@ export const PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "settings-bound-throws",
     include: ["src/server/app-settings.ts"],
     pattern: "throw new Error\\(",
-    max: 2,
+    max: 1,
     issue: 898,
     rationale:
-      "The numeric bounds now live once in src/shared/settings/bounds.ts, which owns each bound's message and gives the write path its single throw (assertWithinBound) while the file path keeps its clamp or fall-back policy. A patch's type checks belong to the command's zod schema, which rejects a bad cloudflare mode before the manager runs. The throws left here are an identity check (unknown subagent id) that needs the current state, and the claudeAuth.tokens array check.",
+      "The numeric bounds now live once in src/shared/settings/bounds.ts, which owns each bound's message and gives the write path its single throw (assertWithinBound) while the file path keeps its clamp or fall-back policy. Type checks on a patch belong to the command's zod schema, which rejects a bad cloudflare mode or a non-array claudeAuth.tokens before the manager runs. The one throw left here is an identity check (unknown subagent id) that needs the current state.",
   },
   {
     id: "store-event-discriminator-probes",
