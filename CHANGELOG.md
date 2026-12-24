@@ -8,6 +8,15 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.143.1](https://github.com/cuongtranba/kanna/compare/v1.143.0...v1.143.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **automations:** put Boards on the page frame and tidy the Cron, Workflows and Inbox leftovers ([#1850](https://github.com/cuongtranba/kanna/issues/1850)) ([8b3c5cd](https://github.com/cuongtranba/kanna/commit/8b3c5cd0fc79a5a247a52d732f7644102c3dbef1))
+* **settings:** lay out settings rows by their own width and name the number fields ([#1852](https://github.com/cuongtranba/kanna/issues/1852)) ([e720979](https://github.com/cuongtranba/kanna/commit/e720979327b8927bd373915f0064e0dc85d81376))
+* **ui:** use sentence case for labels carried over from the old UI ([#1849](https://github.com/cuongtranba/kanna/issues/1849)) ([c53815d](https://github.com/cuongtranba/kanna/commit/c53815d399cfdcc75bf6532d14d665fed69e5f7b))
+
 ## [1.143.0](https://github.com/cuongtranba/kanna/compare/v1.142.5...v1.143.0) (2026-12-24)
 
 
