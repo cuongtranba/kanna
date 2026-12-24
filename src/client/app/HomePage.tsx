@@ -48,6 +48,13 @@ function greeting(nowMs: number): string {
 
 const HOME_CRUMBS: readonly WorkspaceCrumb[] = [{ label: "Home", icon: "home" }]
 
+const HOME_ART = (
+  <div className="@container relative h-full">
+    <LandscapeCanvas seed={HOME_LANDSCAPE_SEED} scale={1} className="h-full w-full object-cover object-[73%_50%] @min-[1056px]:object-fill" />
+    <div className="absolute inset-0 bg-(image:--home-art-scrim) @min-[1056px]:hidden" />
+  </div>
+)
+
 const HELLO_LINK = "inline gap-[9px] rounded-[9px] p-0 text-15 leading-[1.45] text-hello-link hover:underline focus-visible:outline-2 focus-visible:outline-brand max-roomy:text-sm max-roomy:leading-[1.45]"
 
 function attentionLine(needsYou: number): string {
@@ -74,8 +81,8 @@ export function HomeView({
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
 
   return (
-    <WorkspacePageFrame offline={offline} crumbs={HOME_CRUMBS} art={<LandscapeCanvas seed={HOME_LANDSCAPE_SEED} scale={1} className="h-full w-full" />}>
-      <div className="pb-[33px] pt-[61px] max-wide:pt-12 max-roomy:bg-linear-to-b/srgb max-roomy:from-transparent max-roomy:to-hello-wash max-roomy:pb-[23px] max-roomy:pt-[59px]">
+    <WorkspacePageFrame offline={offline} crumbs={HOME_CRUMBS} art={HOME_ART}>
+      <div className="pb-[33px] pt-[61px] max-wide:pt-12 max-roomy:pb-[23px] max-roomy:pt-[59px]">
         <h1 className="mb-[9px] break-words font-display text-hello font-normal leading-[1.17] tracking-[-1.7px] text-foreground max-roomy:text-31">{greeting(nowMs)}</h1>
         <p className="text-sm">
           <button type="button" className={HELLO_LINK} onClick={() => setFilter(HOME_SCOPE, "needs_you")}>{attentionLine(counts.needs_you)}</button>
