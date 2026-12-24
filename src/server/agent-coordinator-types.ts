@@ -53,7 +53,6 @@ export interface AgentCoordinatorArgs {
   inboxRegistry?: import("#server/inbox/inbox-registry.ts").InboxRegistry
   beaconRegistry?: import("#server/beacon-registry.ts").BeaconRegistry
   peerMessenger?: import("#server/peer-messaging/peer-messenger.ts").PeerMessenger
-  chatgpt?: import("#server/chatgpt/chatgpt-advisor.ts").ChatGptAdvisor
   mcpSkills?: import("#server/mcp-skills/mcp-skill-access.ts").McpSkillAccess
   getBeacons?: () => readonly import("#shared/beacon-config.ts").BeaconConfig[]
   subagentTranscriptRegistry?: import("#server/subagent-transcript-registry.ts").SubagentTranscriptRegistry

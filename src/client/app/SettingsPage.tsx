@@ -17,7 +17,6 @@ import {
   Network,
   Radio,
   Settings2,
-  Sparkles,
   LogOut,
   Type,
   Antenna,
@@ -34,7 +33,6 @@ import { selectPluginsEnabled, useAppSettingsStore } from "#client/stores/appSet
 import { useAuthStatusStore } from "#client/stores/authStatusStore.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { BeaconsSettingsBranch } from "#client/app/BeaconsSection.tsx"
-import { ChatGptSettingsBranch } from "#client/app/ChatGptSection.tsx"
 import { ChangelogSettingsBranch } from "#client/app/ChangelogSettingsBranch.tsx"
 import { GeneralSettingsBranch } from "#client/app/GeneralSettingsBranch.tsx"
 import { GlobalInstructionsSection } from "#client/app/GlobalInstructionsSection.tsx"
@@ -106,12 +104,6 @@ const sidebarItems = [
     subtitle: "Define reusable agent personas. Mention them in chat with @agent/<name>.",
   },
   {
-    id: "chatgpt",
-    label: "ChatGPT",
-    icon: Sparkles,
-    subtitle: "Sign in with ChatGPT so agents can ask GPT for a second opinion on your plan.",
-  },
-  {
     id: "mcp-servers",
     label: "MCP servers",
     icon: Plug,
@@ -177,7 +169,6 @@ const SETTINGS_PAGES: Record<SidebarPageId, ComponentType<{ state: KannaState }>
   providers: ProvidersSettingsBranch,
   models: ModelsSettingsBranch,
   subagents: SubagentsSettingsBranch,
-  chatgpt: ChatGptSettingsBranch,
   "mcp-servers": McpServersSettingsBranch,
   "mcp-sources": McpSourcesSettingsBranch,
   "remote-mcp": RemoteMcpSection,
@@ -209,7 +200,7 @@ const SETTINGS_GROUPS: ReadonlyArray<{ label: string; ids: readonly SidebarPageI
   { label: "Agents", ids: ["providers", "models", "subagents"] },
   { label: "Authoring", ids: ["skills", "snippets", "instructions"] },
   { label: "Extensions", ids: ["plugins", "kanna-plugins"] },
-  { label: "Connections", ids: ["chatgpt", "mcp-servers", "mcp-sources", "remote-mcp", "service-bus", "beacons"] },
+  { label: "Connections", ids: ["mcp-servers", "mcp-sources", "remote-mcp", "service-bus", "beacons"] },
 ]
 
 export function settingsNavGroups(pluginsEnabled: boolean): readonly SettingsNavGroup[] {
