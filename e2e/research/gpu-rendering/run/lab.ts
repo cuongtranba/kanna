@@ -21,9 +21,10 @@ export interface Trial {
   query: Record<string, string | number>
   cpuSlowdown?: number
   warm?: (page: Page) => Promise<void>
-  act: (page: Page) => Promise<void>
+  act: (page: Page) => Promise<Recording | void>
   check?: (page: Page) => Promise<Checks>
   keepTrace?: string
+  recordsItself?: boolean
 }
 
 export interface TrialResult {
@@ -103,7 +104,7 @@ export async function openLab({ engine, headed, viewport, dpr, windowPosition }:
     gpu,
     page,
     open,
-    async run({ query, cpuSlowdown = 1, warm, act, check, keepTrace }) {
+    async run({ query, cpuSlowdown = 1, warm, act, check, keepTrace, recordsItself = false }) {
       errors = []
       await cdp?.send("Emulation.setCPUThrottlingRate", { rate: 1 })
       await open(query)
@@ -111,9 +112,9 @@ export async function openLab({ engine, headed, viewport, dpr, windowPosition }:
       await warm?.(page)
       let recording: Recording | null = null
       const measured = async () => {
-        await page.evaluate(() => window.kannaLab.recorder.begin())
-        await act(page)
-        recording = await page.evaluate(() => window.kannaLab.recorder.end())
+        if (!recordsItself) await page.evaluate(() => window.kannaLab.recorder.begin())
+        const own = await act(page)
+        recording = own ?? await page.evaluate(() => window.kannaLab.recorder.end())
       }
       const loadAverage = loadavg()[0] ?? 0
       const traced = isChromium ? await traceWhile(browser, measured, keepTrace) : await measured().then(() => null)
@@ -130,6 +131,6 @@ export async function openLab({ engine, headed, viewport, dpr, windowPosition }:
 
 declare global {
   interface Window {
-    kannaLab: import("#e2e/research/gpu-rendering/lab/chat/mountChatLab.tsx").ChatLabHandle & import("#e2e/research/gpu-rendering/lab/worker/mountWorkerLab.ts").WorkerLabHandle
+    kannaLab: import("#e2e/research/gpu-rendering/lab/chat/mountChatLab.tsx").ChatLabHandle & import("#e2e/research/gpu-rendering/lab/log/mountLogLab.ts").LogLab & import("#e2e/research/gpu-rendering/lab/worker/mountWorkerLab.ts").WorkerLabHandle
   }
 }

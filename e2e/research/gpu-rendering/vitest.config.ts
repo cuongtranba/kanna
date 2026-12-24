@@ -12,7 +12,7 @@ function engine(browser: "chromium" | "firefox" | "webkit") {
     plugins: [swapModules(), react()],
     resolve: { conditions: ["production", "browser"] },
     worker: { format: "es" as const },
-    optimizeDeps: { include: ["react", "react/jsx-dev-runtime", "react-dom/client", "react-dom/server", "shiki"], entries: [here + "/lab/**/*.{ts,tsx}"] },
+    optimizeDeps: { include: ["vite-plus/test/browser", "react", "react/jsx-dev-runtime", "react-dom/client", "react-dom/server", "shiki"], entries: [here + "/lab/**/*.{ts,tsx}"] },
     test: {
       name: browser,
       root,
