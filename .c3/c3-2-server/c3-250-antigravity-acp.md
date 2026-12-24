@@ -1,6 +1,6 @@
 ---
 id: c3-250
-c3-seal: 49d47c3b31ab5bfb2096d3be08fffa680d46182531c2694e52fe3b0601dedc12
+c3-seal: 390204a126e46fffe3ea902dbcdae8dd0cdb0b4fe2c008ae4fb61e7dcaf554ef
 title: antigravity-acp
 type: component
 category: feature
@@ -24,12 +24,12 @@ Drive Google's agy CLI over the Agent Client Protocol on stdio: boot, run turns,
 | Container | c3-2 (server) |
 | Parent Goal Slice | "Provide an Antigravity provider implementation behind the adapter" |
 | Category | feature |
-| Lifecycle | One agy acp child process per chat or subagent run scope, spawned on the first Antigravity turn and reused until stopSession, a cwd change or process exit |
+| Lifecycle | One agy acp child process per chat or subagent run scope, spawned on the first Antigravity turn and reused until stopSession, a cwd change, an expired custom MCP bearer or process exit |
 | Replaceability | Replaceable provided the ACP JSON-RPC contract and the adapter-shaped turn stream are preserved |
 
 ## Purpose
 
-Spawns agy acp with --dangerously-skip-permissions, speaks Agent Client Protocol over stdio, and maps session/update notifications onto the transcript entries and tool requests the coordinator already consumes for Claude and Codex. Also owns the AgentToolsBridge HTTP surface that serves list_peer_chats, send_chat_message and wait_for_chat_message to agy. Non-goals: turn orchestration, transcript persistence, queueing and the peer messaging rules themselves, which live in c3-210 and c3-249.
+Spawns agy acp with --dangerously-skip-permissions, speaks Agent Client Protocol over stdio, and maps session/update notifications onto the transcript entries and tool requests the coordinator already consumes for Claude and Codex. Also owns the AgentToolsBridge HTTP surface that serves agy the tool set Codex gets: list_peer_chats, send_chat_message and wait_for_chat_message, plus the MCP skill and ChatGPT tools when they are available. Non-goals: turn orchestration, transcript persistence, queueing and the peer messaging rules themselves, which live in c3-210 and c3-249.
 
 ## Foundational Flow
 

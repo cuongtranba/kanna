@@ -36,9 +36,8 @@ Kanna runs `cloudflared tunnel run --token <token>` for you and binds to
 from cloudflared's output it prints the QR block; otherwise it keeps the tunnel
 running and tells you to use the hostname you configured in Cloudflare.
 
-Both `--share` and `--cloudflared` need the `cloudflared` binary
-(`brew install cloudflared`, or see
-[Cloudflare's downloads](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)).
+Both `--share` and `--cloudflared` download their own copy of the `cloudflared`
+binary the first time you use them, so there is nothing to install.
 
 ## A permanent install on macOS with pm2
 

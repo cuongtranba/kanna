@@ -5,7 +5,7 @@
 <h1 align="center">Kanna</h1>
 
 <p align="center">
-  <strong>A web UI for the Claude Code and Codex agents, built for long sessions across many projects.</strong>
+  <strong>A web UI for the Claude Code, Codex and Antigravity agents, built for long sessions across many projects.</strong>
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@
 
 ## What Kanna is
 
-Kanna runs on your machine and puts a browser UI in front of the coding agents you already use: the Claude Agent SDK, the Codex app-server, OpenRouter models, and any Anthropic-compatible endpoint you register. Every chat belongs to a project, every event is saved to disk, and the UI works on a desktop, a phone, or through a tunnel.
+Kanna runs on your machine and puts a browser UI in front of the coding agents you already use: the Claude Agent SDK, the Codex app-server, Google's `agy` CLI (Antigravity), OpenRouter models, and any Anthropic-compatible endpoint you register. Every chat belongs to a project, every event is saved to disk, and the UI works on a desktop, a phone, or through a tunnel.
 
 ## Quickstart
 
@@ -43,7 +43,7 @@ bun install -g @cuongtran001/kanna
 kanna                                       # opens http://localhost:3210
 ```
 
-Add a Claude OAuth token, a Codex login, or an OpenRouter key in **Settings → Providers**, open a project folder, and start a chat. The [install guide](https://kanna-wiki.lowbit.link/getting-started/install/) covers requirements and flags.
+Add a Claude OAuth token or an OpenRouter key in **Settings → Providers**, or use the login of your `codex` or `agy` CLI, then open a project folder and start a chat. The [install guide](https://kanna-wiki.lowbit.link/getting-started/install/) covers requirements and flags.
 
 ## How it fits together
 
@@ -60,11 +60,12 @@ One Bun process owns everything. The browser sends commands over a WebSocket, th
 
 **Chat with any agent**
 
-- **Claude, Codex and OpenRouter** in one composer, with per-chat model, reasoning effort and context-window controls. [Providers & models](https://kanna-wiki.lowbit.link/features/providers-models/)
+- **Claude, Codex, Antigravity and OpenRouter** in one composer, with per-chat model, reasoning effort and context-window controls. [Providers & models](https://kanna-wiki.lowbit.link/features/providers-models/)
 - **Custom endpoints**: register any Anthropic-compatible API (GLM, Qwen, Kimi, DeepSeek, MiniMax, a local Ollama) in Settings and pick its models in the composer. [Custom endpoints](https://kanna-wiki.lowbit.link/guides/user/custom-endpoints/)
 - **OAuth token pool**: register several Claude tokens and Kanna rotates between them, failing over when one hits a rate limit. [OAuth pool](https://kanna-wiki.lowbit.link/getting-started/oauth-pool-setup/)
 - **Live output**: on chats that run on the Claude Agent SDK, thinking, text and tool input stream in as the model writes them, with the reply typed out behind a caret. Codex chats publish their plan as a live task list.
 - **Rich transcript**: grouped tool calls, inline diffs, plan-mode approval, mermaid diagrams checked before you see them, and interactive charts, reports and flow diagrams the agent composes ([generative UI](https://kanna-wiki.lowbit.link/features/generative-ui/)).
+- **ChatGPT advisor**: sign in with your ChatGPT account and every agent can ask GPT for a second opinion on your own plan. [ChatGPT advisor](https://kanna-wiki.lowbit.link/guides/user/chatgpt-advisor/)
 - **Slash commands everywhere**: `/clear`, `/compact`, `/cron`, plus your local Claude Code skills, on every provider. [Slash commands](https://kanna-wiki.lowbit.link/features/slash-commands/)
 
 **Let it work while you're away**
@@ -76,7 +77,7 @@ One Bun process owns everything. The browser sends commands over a WebSocket, th
   </picture>
 </p>
 
-- **Subagents**: named agents with their own prompts and tools. The main agent delegates, runs them in parallel or in the background, and gets the result back as a new turn. [Subagents](https://kanna-wiki.lowbit.link/guides/user/subagents/)
+- **Subagents**: named agents with their own prompt, provider and model. The main agent delegates, runs them in parallel or in the background, and gets the result back as a new turn. [Subagents](https://kanna-wiki.lowbit.link/guides/user/subagents/)
 - **Autonomous loops**: give a goal and a verify command; Kanna works through a durable task list until the check passes and stops on its own. [Loops](https://kanna-wiki.lowbit.link/features/loops/)
 - **Cron jobs**: `/cron` schedules a recurring instruction, down to the second, in the same chat or a fresh one. [Cron jobs](https://kanna-wiki.lowbit.link/features/cron-jobs/)
 - **Durable queue**: messages, wakes and scheduled runs wait in a per-chat queue that survives a server restart.
@@ -91,7 +92,7 @@ One Bun process owns everything. The browser sends commands over a WebSocket, th
   </picture>
 </p>
 
-- **Projects and session tabs**: chats grouped by project with live status, a split-pane workspace where Settings, Cron, Workflows, Boards and Webhooks open as tabs beside your chats, a project quick switcher, and one-click import of existing Claude Code sessions. [Projects & sessions](https://kanna-wiki.lowbit.link/features/projects-sessions/)
+- **Projects and session tabs**: chats grouped by project with live status, a split-pane workspace where Settings, Inbox, Cron, Workflows, Boards and Webhooks open as tabs beside your chats, a project quick switcher, and one-click import of existing Claude Code sessions. [Projects & sessions](https://kanna-wiki.lowbit.link/features/projects-sessions/)
 - **Kanban boards**: *Start work* on a card creates a branch, a git worktree and a chat, so several agents can work at once without touching each other's files. Boards sync with GitHub issues. [Boards](https://kanna-wiki.lowbit.link/features/boards/)
 - **Multi-repo stacks**: group several repositories so one chat can read and edit across all of them. [Stacks](https://kanna-wiki.lowbit.link/features/multi-repo-stacks/)
 
@@ -100,14 +101,16 @@ One Bun process owns everything. The browser sends commands over a WebSocket, th
 - **Your MCP servers** (`stdio`, `http`, `sse`, `ws`, with OAuth 2.1) are available in every chat. [Advanced](https://kanna-wiki.lowbit.link/features/advanced/)
 - **Kanna as an MCP server**: Claude Code, Codex, Claude Desktop and ChatGPT can drive Kanna itself over MCP. [Remote MCP](https://kanna-wiki.lowbit.link/guides/user/remote-mcp/)
 - **Inbound webhooks**: CI, GitHub or a `curl` call can post a card into a chat, queue a prompt, or start a new chat. [Webhooks](https://kanna-wiki.lowbit.link/guides/user/webhooks/)
+- **Inbox**: messages from webhooks and MCP sources become threads that an agent reads first and you answer in one place. [Inbox](https://kanna-wiki.lowbit.link/guides/user/inbox/)
 - **Kanna plugins** add sidebar pages, panels and `/` commands, with a server half running in its own process. [Plugins](https://kanna-wiki.lowbit.link/features/plugins/)
 - **Beacons** pair another machine you own, so the agent can read files or run commands there within limits you set. [Beacons](https://kanna-wiki.lowbit.link/guides/user/beacons/)
 - **Package updates** for installed skills, Claude Code plugins and Codex plugins, checked and applied from Settings. [Package auto-update](https://kanna-wiki.lowbit.link/features/package-auto-update/)
 
 **Run it anywhere**
 
+- **Project boundary**: choose per project whether agents may write outside its folder. [Project harness](https://kanna-wiki.lowbit.link/guides/user/harness-profile/)
 - **Password gate**, LAN or Tailscale binding, and Cloudflare tunnels (`--share`, `--cloudflared`), plus an agent tool that exposes a dev server on request. [Self-host](https://kanna-wiki.lowbit.link/guides/ops/self-host/)
-- **Read-only share links** that render a chat exactly as you see it. [Session share](https://kanna-wiki.lowbit.link/sharing/session-share/)
+- **Read-only share links** to a frozen snapshot of a chat. [Session share](https://kanna-wiki.lowbit.link/sharing/session-share/)
 - **Resumable uploads** for multi-gigabyte files, even behind a tunnel's request-size limit.
 - **Web push, PWA install, phone layout**, customizable keybindings, and **in-app self-update** under pm2, systemd, Docker or a plain shell. [Self-update](https://kanna-wiki.lowbit.link/guides/ops/self-update/)
 
@@ -121,6 +124,7 @@ kanna --password <secret>     # require a password for the app, WebSocket and AP
 kanna --share                 # temporary public trycloudflare.com URL + terminal QR
 kanna --cloudflared <token>   # run a named Cloudflare tunnel
 kanna plugin ls               # manage Kanna plugins
+kanna chatgpt login           # sign in with ChatGPT for the advisor
 ```
 
 `kanna --help` lists every flag. State lives in `~/.kanna`; back it up to keep your chat history. Deployment recipes for [pm2](https://kanna-wiki.lowbit.link/guides/ops/pm2/), [systemd](https://kanna-wiki.lowbit.link/guides/ops/systemd/), [Docker](https://kanna-wiki.lowbit.link/guides/ops/docker/) and a [Cloudflare tunnel](https://kanna-wiki.lowbit.link/guides/ops/cloudflare-tunnel/) are in the wiki.

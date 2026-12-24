@@ -1,7 +1,7 @@
 ---
 id: c3-304
 c3-version: 4
-c3-seal: 867cf0e9907bec39192aeeaa7cecb62eca2c4a1148adb04b12a3616127febdcd
+c3-seal: 8ec72e5078a0c9d25b66d77fbec2a87cded6d88a4ec2e0b34606faa9eff448c4
 title: ports
 type: component
 category: foundation
@@ -37,7 +37,7 @@ Exports the canonical default ports and dev-mode offsets used by the CLI, Bun se
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Precondition | TypeScript strict mode | c3-3 |
-| Input — branding constants | App name used in env var keys | c3-305 |
+| Input — share flags | dev-ports.ts reads the share flag helpers from share.ts; ports.ts imports nothing | c3-306 |
 | Internal state | None | c3-304 |
 | Initialization | Imported by CLI/server/client on demand | c3-201 |
 
@@ -46,9 +46,9 @@ Exports the canonical default ports and dev-mode offsets used by the CLI, Bun se
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Outcome | CLI, server, client agree on port defaults | c3-2 |
-| Primary path | Consumer reads DEFAULT_PORT/DEV_OFFSET | c3-201 |
-| Alternate — env override | Consumer respects KANNA_PORT env when set | c3-202 |
-| Alternate — dev | Vite reads dev offset for hot reload | c3-101 |
+| Primary path | Consumer reads PROD_SERVER_PORT or DEV_CLIENT_PORT | c3-201 |
+| Alternate — flag override | The --port CLI flag replaces PROD_SERVER_PORT; the server reads no port env var | c3-201 |
+| Alternate — dev | Vite serves on DEV_CLIENT_PORT and proxies to that port plus one, or to KANNA_DEV_BACKEND_PORT when set | c3-101 |
 
 ## Governance
 
@@ -61,8 +61,8 @@ Exports the canonical default ports and dev-mode offsets used by the CLI, Bun se
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| Port constants | OUT | Default port + dev offset exports | c3-202 | src/shared/ports.ts |
-| Dev URL helper | OUT | Returns ws/http URL for dev consumers | c3-101 | src/shared/ports.ts |
+| Port constants | OUT | PROD_SERVER_PORT (3210) and DEV_CLIENT_PORT (5174) | c3-202 | src/shared/ports.ts |
+| Dev arg parser | OUT | parseDevArgs resolves the client port, the server port (client port plus one), share mode, backend target host and allowed hosts | c3-101 | src/shared/dev-ports.ts |
 
 ## Change Safety
 

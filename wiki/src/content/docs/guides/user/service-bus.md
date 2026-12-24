@@ -3,7 +3,7 @@ title: Service bus (NATS)
 description: Mirror every durable event Kanna records into a NATS JetStream stream, with a server Kanna manages for you or one you run, and read it with the nats CLI.
 ---
 
-Kanna publishes every durable fact it records — chats created, messages sent,
+Kanna publishes the durable facts it records — chats created, messages sent,
 tasks changed — on an in-process **service bus**. The **Service bus** settings
 page can mirror that stream into **NATS JetStream**, so other programs can read
 it with the `nats` CLI or any NATS client.
@@ -65,8 +65,9 @@ nats --server nats://127.0.0.1:<port> --token <token> consumer next KANNA <consu
 ```
 
 The page shows the live port. Each message is one JSON envelope with the
-subject, the source, a timestamp and the event payload. Assistant text and tool
-output are not published, and neither are session tokens.
+subject, the source, a timestamp and the event payload. A chat's assistant text and
+tool output are not published, and neither are session tokens. Your own messages
+are, and so is a finished subagent's final answer.
 
 ## Security
 

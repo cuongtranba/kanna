@@ -3,7 +3,7 @@ title: Read-only session share
 description: Mint a public URL that lets anyone view a Kanna chat as a frozen snapshot.
 ---
 
-The Share button in a chat's header creates a public read-only link that anyone with the URL can open. The link uses whatever origin you used to reach your Kanna instance — `https://kanna.lowbit.link`, a Cloudflare tunnel, a custom domain, even `http://localhost:3210` for in-network sharing — Kanna does not host the snapshot anywhere else.
+The **Public link** button in a chat's header creates a public read-only link that anyone with the URL can open. The link uses whatever origin you used to reach your Kanna instance — `https://kanna.lowbit.link`, a Cloudflare tunnel, a custom domain, even `http://localhost:3210` for in-network sharing — Kanna does not host the snapshot anywhere else.
 
 ## How it works
 
@@ -18,7 +18,7 @@ The Share button in a chat's header creates a public read-only link that anyone 
 
 ## Lifecycle
 
-- Default link lifetime is 24 hours — change it in Settings → "Default share link expiry".
+- Default link lifetime is 24 hours — change it in **Settings → General → "Public share links"**.
 - Reopening the chat or reloading the page keeps its active links listed under **Public link**, so you can still copy or revoke them.
 - Click **Revoke** on any active link to invalidate it immediately. The snapshot file is deleted. A viewer who already has the page open sees "Share revoked" instead of the transcript as soon as they return to the tab.
 - Expired links return a 410 page; the snapshot disk is reclaimed by a daily sweep.
@@ -35,7 +35,7 @@ Expired snapshots are reclaimed by the daily sweep.
 
 ## Security
 
-- `/share/:token` and `/assets/share-view/*` are the only unauthenticated paths.
+- The share page and its data skip the [password gate](/features/security-sandboxing/#password-gate); a share URL opens nothing else in your Kanna instance.
 - The token is the credential — anyone with the URL can view. Treat it as a secret.
 - A link publishes the data behind every generative view in the chat, as of the moment it was created. Check a report's data before sharing a chat that contains it.
 - Viewers cannot mint, revoke, or interact. The composer is hidden client-side and the server does not accept any write commands from share-view requests.

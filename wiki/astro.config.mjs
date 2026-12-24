@@ -8,7 +8,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Kanna',
-      description: 'A web UI for the Claude Code and Codex agents, built for long sessions across many projects',
+      description: 'A web UI for the Claude Code, Codex and Antigravity agents, built for long sessions across many projects',
       logo: {
         src: './src/assets/logo.svg',
         replacesTitle: false,

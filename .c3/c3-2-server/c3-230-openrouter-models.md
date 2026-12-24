@@ -1,6 +1,6 @@
 ---
 id: c3-230
-c3-seal: 318f962d49132d75fc5dd0d5f3eeae27792967a41e9d1a972feacd8e99c2d860
+c3-seal: b0fc9d1c58c9afd14fe82da9b3e67c54cc3051c829fce09443f0da9354f9872c
 title: openrouter-models
 type: component
 category: feature
@@ -29,13 +29,13 @@ composer's openrouter model picker populates dynamically.
 | Container | c3-2 server — read-model alongside other server adapters. |
 | Slot | Feature component (foundation slots 01-09 full). |
 | Why this container | Lives next to other server-side adapters and the ws-router that exposes its RPC. |
-| Membership rule | Server-only module. Imports allowed from ws-router (c3-208); never imported by client. |
+| Membership rule | Server-only module. server.ts imports it and injects list() into ws-router (c3-208) and the agent coordinator (c3-210); never imported by client. |
 
 ## Purpose
 
 Owns: HTTP fetch of OpenRouter `/api/v1/models`, parse into `OpenRouterModel`,
 filter to entries where `supported_parameters` includes `tools`, TTL cache
-(default 1h) keyed off injected `now()`, stale-on-failure within TTL, throw on
+(1h, set in server.ts) keyed off injected `now()`, stale-on-failure at any age, throw on
 first-ever failure.
 
 Non-goals: Does NOT authenticate the request (the OpenRouter `/models` endpoint
@@ -57,7 +57,7 @@ model metadata to disk — in-memory only, repopulated on server restart.
 | --- | --- | --- |
 | Business outcome | Composer lists every tool-capable OpenRouter model and lets the user pick one for the chat. | c3-115 |
 | Primary path | list() → cache hit if fresh → return cached. Miss → fetchRaw() → parseOpenRouterModels → cache → return. | c3-2 |
-| Alternate path | fetchRaw rejects within TTL → return last cached list (stale-on-failure). | c3-2 |
+| Alternate path | fetchRaw rejects on a refetch after the TTL → return last cached list, however old (stale-on-failure). | c3-2 |
 | Failure behavior | First-ever fetch failure → throw; WS RPC surfaces error; client renders empty/loading state. | c3-208 |
 
 ## Governance
@@ -73,17 +73,17 @@ model metadata to disk — in-memory only, repopulated on server restart.
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| OpenRouterModelCache.list() | OUT | Returns Promise<OpenRouterModel[]> — fresh or cached. | Server-only API; consumed by ws-router. | c3-208 |
-| parseOpenRouterModels(raw) | IN | Accepts unknown (raw fetch payload). Filters to tool-capable entries. Returns OpenRouterModel[]. | Pure function. | c3-2 |
+| OpenRouterModelCache.list() | OUT | Returns Promise<OpenRouterModel[]> — fresh or cached. | Server-only API; consumed by ws-router and the Claude session spawner. | c3-208 |
+| parseOpenRouterModels(raw) | IN | Accepts JsonValue (raw fetch payload). Filters to tool-capable entries. Returns OpenRouterModel[]. | Pure function. | c3-2 |
 | fetchOpenRouterModelsRaw() | OUT | Single fetch() to OPENROUTER_MODELS_URL. Returns parsed JSON or throws. | Side-effect adapter leaf. | ref-side-effect-adapter |
 
 ## Change Safety
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| OpenRouter schema change breaks parse | Upstream API edit. | parseOpenRouterModels defensively filters malformed rows; downstream picker shows empty state. | bun test src/server/openrouter-models.test.ts |
-| TTL too short / too long | Hand-tuning the constant in server.ts. | Review at PR time. | bun test src/server/openrouter-models.test.ts |
-| Stale list after key rotation | OpenRouter changes catalog visibility per key. | Cache is unauthenticated, shared. | bun test src/server/openrouter-models.test.ts |
+| OpenRouter schema change breaks parse | Upstream API edit. | parseOpenRouterModels defensively filters malformed rows; downstream picker shows empty state. | bun run test src/server/openrouter-models.test.ts |
+| TTL too short / too long | Hand-tuning the constant in server.ts. | Review at PR time. | bun run test src/server/openrouter-models.test.ts |
+| Stale list after key rotation | OpenRouter changes catalog visibility per key. | Cache is unauthenticated, shared. | bun run test src/server/openrouter-models.test.ts |
 
 ## Derived Materials
 

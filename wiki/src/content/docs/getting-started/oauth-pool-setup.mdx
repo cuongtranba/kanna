@@ -5,27 +5,27 @@ description: Add Claude OAuth tokens so Kanna runs on your Claude plan.
 
 import Screenshot from '../../../components/Screenshot.astro'
 
-Kanna's OAuth pool holds one or more Claude OAuth tokens. Kanna picks one per
+Kanna's OAuth pool holds one or more Claude credentials. Kanna picks one per
 chat, spreads load across them, and falls over automatically when one hits a
-rate limit.
+rate limit. An Anthropic API key works in the same pool; see
+[OAuth Pool Admin](/guides/ops/oauth-pool-admin/#what-the-pool-accepts).
 
 ## Why a pool
 
 - **Runs on your Claude plan** — Kanna passes your OAuth token to the Claude
   Agent SDK rather than an API key.
 - **Rate-limit fallover** — a limited token is set aside with its reset time and
-  the next turn picks another.
+  Kanna continues the turn on another.
 - **Per-token labels and concurrency** — tag tokens (`personal`, `work-1`) and
   set how many chats each may serve at once.
 
 ## Add a token
 
 1. Open **Settings → Providers**
-2. Under **Claude OAuth tokens**, click **Add**
+2. Under **Claude tokens**, type a label
 3. Paste a Claude OAuth token (from `claude /login` on a machine where the CLI
    is interactive)
-4. Give it a label
-5. Save
+4. Click **Add token**, then **Test** on its row to check it
 
 <Screenshot
   light="/screenshots/light/settings-providers.png"
@@ -38,18 +38,12 @@ That is the whole setup — there is no driver flag or env var to set afterwards
 ## More than one token
 
 Adding a second token is worth it once you regularly run several chats at once,
-or hit limits mid-session. Kanna always picks the eligible token with the fewest
-current holders, so load spreads before it stacks.
-
-Each token has an optional **max concurrent chats** (default 1). Raise it when
-you have more concurrent chats than tokens and rate limits are not what is
-stopping you.
+or hit limits mid-session. A token serves one chat at a time by default; the
+**Concurrent** field on its row raises that.
 
 ## Where tokens are stored
 
-In `~/.kanna/data/settings.json`, alongside the rest of your settings. The file
-is written with your default file mode, not `0600`, and is replaced on every
-save, so protect the directory instead (`chmod 700 ~/.kanna/data`) on a shared
-machine, and treat the file as a secret in any backup. See
-[OAuth Pool Admin](/guides/ops/oauth-pool-admin/) for the on-disk shape, the
-status values, and what to do when a token stops being picked.
+In `~/.kanna/data/settings.json`, in plain text, so treat that file as a secret.
+[OAuth Pool Admin](/guides/ops/oauth-pool-admin/) covers the on-disk shape and
+its permissions, how a token is picked, the status values, and what to do when a
+token stops being picked.

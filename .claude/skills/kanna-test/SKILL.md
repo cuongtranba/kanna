@@ -39,8 +39,8 @@ from `"vite-plus/test"` (there are no globals). A bare `bun test` runs the wrong
 `bun run verify:client-arch` chains ast-grep, lint, typecheck, and test for client work.
 
 Type checking is tsgolint inside the Oxlint that `vite-plus` bundles. `typescript` 6.x
-stays installed only for its classic JS API (`scripts/comment-scan.ts` and two server
-tests), so a bare `tsc` is the wrong compiler. Lint rules live in `lint.config.ts`
+stays installed only for its classic JS API (`scripts/comment-scan.ts`,
+`scripts/flex-overflow-scan.ts` and two source-scanning tests), so a bare `tsc` is the wrong compiler. Lint rules live in `lint.config.ts`
 (pure data): bare names are native Oxlint rules, `typescript/` and `react-hooks/` are
 native plugins, and `eslint-js/` runs the real ESLint rule through
 `oxlint-plugin-eslint`, which is how the `no-restricted-syntax` AST gates and the four
@@ -174,9 +174,8 @@ so a hung credential prompt cannot eat the 30s timeout from `vite.config.ts`.
 
 **`vi.mock` and `vi.doMock` are banned.** A module mock substitutes the module for
 every importer in the file and keeps passing when the real dependency breaks. Inject the
-dependency instead (the shape above). `src/ops/testing/module-mock-guard.test.ts` fails any mock
-outside `LEGACY_MODULE_MOCKS`; that list only shrinks, so converting a file to
-injection deletes its entry in the same PR. The one sanctioned module patch is the
+dependency instead (the shape above). `src/ops/testing/module-mock-guard.test.ts` fails any mock;
+its `LEGACY_MODULE_MOCKS` list is empty and stays empty. The one sanctioned module patch is the
 `node:fs` watch shim in `scripts/test-setup.ts`, armed only by `KANNA_WATCH_LEAK=1`: it
 runs before every test file and spreads the real module, so it cannot create order
 dependence. Check it with

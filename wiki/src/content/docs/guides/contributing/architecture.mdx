@@ -13,25 +13,29 @@ import Diagram from '../../../../components/Diagram.astro'
 />
 
 - **Event sourcing.** Every state change is an event appended to a JSONL log
-  under `~/.kanna/data`. On boot the server replays the log tail after the last
-  snapshot, then compacts. Nothing is edited in place.
+  under `~/.kanna/data`. On boot the server loads the last snapshot and replays
+  the log tail after it; when the logs have grown large, or a project was
+  deleted, it writes a new snapshot and truncates them. No event is edited in
+  place.
 - **Separate read and write paths.** Commands write events; read models derive
   the views the client needs from them; subscribers are pushed a fresh snapshot
   (or a small list of operations) on every change. The client never asks the
   server to recompute anything.
 - **One process.** The WebSocket router, the agent coordinator, the event store,
   the cron scheduler and the Kanna MCP tools all live in one Bun process. Agent
-  runtimes (the Claude Agent SDK, the Codex app-server) and plugin servers are
-  child processes.
+  runtimes (the Claude Agent SDK, the Codex app-server, the Antigravity CLI) and
+  plugin servers are child processes.
 - **Shared contracts.** `src/shared/` holds the protocol and domain types both
   sides import; a type is defined there once.
 
 ### The IO seal
 
 Side effects are sealed by Oxlint (`lint.config.ts`) at `error` level across `src/shared/**`,
-`src/client/**` and `src/server/**`: `node:fs`, `node:child_process`,
-`node:http`, `bun:sqlite`, `Bun.spawn`, `Bun.file`, `process.env` and friends
-fail `bun run lint` outside the exempt files.
+`src/client/**`, `src/server/**` and `src/beacon/**`: `node:fs`, `node:child_process`,
+`node:http`, `bun:sqlite`, `Bun.spawn`, `Bun.file` and friends fail `bun run lint`
+outside the exempt files. `process.env` and `process.exit` fail lint in
+`src/shared`, `src/client` and `src/beacon` only. In `src/server` the rule is the
+same, but review enforces it, not lint.
 
 | You need IO in… | Do this |
 | --- | --- |
@@ -58,6 +62,8 @@ If a change touches component boundaries, refs, public contracts, or rules, run 
 
 ### Operations
 
+The ones you will use most; the skill lists the rest.
+
 | Op | Purpose |
 |---|---|
 | `query` | Look up component context, refs, rules for a topic |
@@ -72,7 +78,7 @@ If a change touches component boundaries, refs, public contracts, or rules, run 
 
 ### Skill
 
-`c3-skill:c3` auto-triggers on `/c3` or architecture phrases.
+The `c3` skill auto-triggers on `/c3` or architecture phrases.
 
 ### Always review what `c3x` wrote
 
