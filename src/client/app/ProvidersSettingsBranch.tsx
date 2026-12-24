@@ -371,8 +371,8 @@ export function ProvidersSettingsBranch({ state }: { state: KannaState }) {
           <OAuthTokenPoolCard
             tokens={claudeAuth?.tokens ?? []}
             concurrencyDefault={claudeAuth?.concurrencyDefault ?? 1}
-            onWrite={state.handleWriteClaudeAuth}
-            onTest={state.handleTestOAuthToken}
+            onWrite={(patch) => state.handleWriteAppSettings({ claudeAuth: patch }, { type: "appSettings.setClaudeAuth", patch })}
+            onTest={(token, baseUrl) => state.socket.command({ type: "appSettings.testOAuthToken", token, baseUrl })}
           />
         </div>
       </SettingsRow>

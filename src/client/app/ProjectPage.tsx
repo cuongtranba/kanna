@@ -24,6 +24,7 @@ import { SessionStatus } from "#client/app/project/SessionStatus.tsx"
 import { EMPTY_NOTE } from "#client/app/projects/directoryRows.tsx"
 import { SessionList } from "#client/app/SessionList.tsx"
 import { SessionStartComposer } from "#client/app/SessionStartComposer.tsx"
+import { toggleProjectStar } from "#client/app/useSidebarActions.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
 import { WorkspacePageFrame } from "#client/app/WorkspacePageFrame.tsx"
 import { useSessionStarter, type SessionStarter } from "#client/app/useSessionStarter.ts"
@@ -252,7 +253,7 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
         useRightSidebarStore.getState().show(projectId)
         navigate(chatPath(chatId))
       }}
-      onToggleStar={() => state.handleToggleProjectStar(projectId, !project.starred)}
+      onToggleStar={() => toggleProjectStar(state.socket, projectId, !project.starred)}
       homeDir={state.localProjects?.machine.homeDir ?? ""}
       offline={offline}
       fileChanges={fileChanges}
