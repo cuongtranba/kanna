@@ -58,11 +58,11 @@ the word "inline" or "spawn", wrap it in double quotes:
 
 A chat can hold **any number of jobs**, each with its own id, schedule, and mode.
 
-A job remembers the provider and model of the chat that armed it, and every
-run starts on that model: the chat itself for `inline`, the new chat for
-`spawn`. Without this, a spawned run would start on the provider default, and
-a job armed as a chat's first message could run on a different provider than
-the one its model belongs to.
+A job armed with a typed `/cron` remembers the provider and model of its chat, and
+every run starts on that model: the chat itself for `inline`, the new chat for
+`spawn`. A job the agent armed for you stores no model, so an `inline` run uses the
+chat's model and a `spawn` run the provider default until you choose one. While a
+chat has an unpaused job, its composer's model picker is locked.
 
 ## Editing a job
 
@@ -72,8 +72,7 @@ its id, its run history and its pause state.
 
 The pencil button's dialog has a **Model** section with the same model, effort
 and context-window pickers as the chat composer. It lists the models of the
-provider the job runs on, which it shows but does not let you change. A job
-armed without a model follows the chat's model until you choose one here.
+provider the job runs on, which it shows but does not let you change.
 
 `/cron update <id> model <modelId>` switches the model every later run starts
 on, and `/cron update <id> effort <low|medium|high|xhigh|max>` sets the Claude
@@ -84,18 +83,20 @@ model options, so it keeps the context window the job already has. The
 not know, at the top level or inside `modelOptions`, rather than acknowledging
 it and changing nothing.
 
-## Time budget
-
-A job can carry a wall-clock budget for each run, off by default. Set it with
-`/cron update <id> time_budget <minutes>`, the **Time budget** field in the
-pencil dialog, or the model's `update_cron` tool; `off` (or an empty field)
-removes it. A run with a budget is told so in its unattended note, and Kanna
-cancels the turn when the budget is spent. The run is recorded as failed with
-the `time_budget` reason, not a generic error.
-
 You can edit a job **while a run is in flight**. The run in progress finishes
 with the instruction and mode it started with; the change applies from the
 next fire, and a new schedule re-times that next fire straight away.
+
+## Time budget
+
+A job can carry a wall-clock budget for each run, from 1 to 10,080 whole minutes.
+Set it with `/cron update <id> time_budget <minutes>`, the **Time budget** field in
+the pencil dialog, or the model's `update_cron` tool; `off` (or an empty field)
+removes it. A job with no budget of its own uses the project's
+[unattended time budget](/guides/user/harness-profile/#the-profile), which is unset
+by default. A run with a budget is told so in its unattended note, and Kanna
+cancels the turn when the budget is spent. The run is recorded as failed with
+the `time_budget` reason, not a generic error.
 
 ## Schedules
 
@@ -155,23 +156,30 @@ ready-to-send corrected command** you can copy whenever the fix is unambiguous:
 
 Nothing arms until the command is valid.
 
+### After you arm a job, the agent confirms it
+
+When a typed `/cron` arms, the agent shows you the schedule, the instruction, the
+mode and the next runs, and asks you to **Confirm**, **Change schedule**,
+**Change instruction** or **Disarm**; describe any other change in your own words.
+The job is already live while the question waits, so an unanswered question leaves
+it armed. Set `KANNA_CRON_CONFIRM=disabled` to turn the question off.
+
 ### When Kanna can't fix it, the agent does
 
 Some mistakes have no mechanical answer. `9am every day` is English where a
-schedule belongs, and when the mode is missing entirely nothing can tell
-whether the job should run in this chat or spawn its own. Rather than leave you
-re-typing, Kanna hands those lines to the agent, which repairs and schedules
-the job — or asks what you meant:
+schedule belongs, and a line with neither a mode nor a readable schedule says too
+little to correct. Rather than leave you re-typing, Kanna hands those lines to the
+agent, which repairs and schedules the job, or asks what you meant:
 
 ```
 You     /cron check CI inline 9am every day
 
         ⚠ Invalid /cron command
           /cron check CI inline 9am every day
-          cron schedule has 3 fields, expected 5
+          cron schedule has 3 fields, expected 5 (…) or 6 with a leading second
 
 Claude  "9am every day" is `0 9 * * *` in cron. Scheduling that.
-        ✅ Cron armed — cron-a1b2, every day at 09:00, next run tomorrow 09:00
+        ✅ Cron armed — cron-a1b2c3, every day at 09:00, next run tomorrow 09:00
 ```
 
 Where your intent is genuinely ambiguous the agent asks first and schedules
@@ -187,12 +195,11 @@ February 30th — is refused at arm time and goes to the agent the same way.
 If a scheduled fire arrives while the previous run is still going, Kanna
 **skips that tick and says so** in the chat — it never queues runs up behind a
 slow one. In `inline` mode a busy chat (you're mid-turn, or a question is
-waiting) also skips.
+waiting) also skips, and so does a chat still waiting on background work.
 
 Skips are visible one-liners, so a job that keeps missing its window is obvious
-rather than silent. Consecutive skips share one line and a count, so a fast
-schedule reports about once a minute instead of once per tick — the miss is
-never hidden, only stated once.
+rather than silent. A streak shares one line and a count, reported about once a
+minute.
 
 ## Restarts and missed fires
 
@@ -213,21 +220,17 @@ Three surfaces, all doing the same thing:
   humanized schedule, mode, a live next-fire countdown, last run status, and
   pause / resume / remove buttons.
 - **`/cron list|pause|remove|resume`** — the same operations typed.
-- **The global Cron Jobs page** (`/cron` in the sidebar) — every job across
-  **all** projects and chats, grouped by project, with links into each job's
-  chat and the same controls. This is the place to answer "what do I have
-  running anywhere?"
+- **The global Cron jobs page** (**Automations** in the sidebar, then **Manage →
+  Cron jobs**, or `/cron` in the address bar): every job across **all** projects
+  and chats, grouped by project, with links into each job's chat and the same
+  controls. The **Automations** dialog itself lists the same jobs with pause and
+  resume.
 
-Chats with an armed, unpaused job are flagged in the sidebar.
+A [board card](/features/boards/) linked to a chat with an armed, unpaused job
+counts down to its next run.
 
 ## Cron jobs vs. loops
 
-Both run work repeatedly, for different reasons:
-
-- **Cron** fires on the **clock**, forever, whether or not there's progress to
-  make. Use it for polling, reports, and periodic checks.
-- **A loop** (`setup_loop`) fires on **completion** and stops when its goal is
-  met, driven by a verify command and a durable task list. Use it for finishing a
-  body of work.
-
-A cron job has no goal and no oracle; it stops when you stop it.
+Cron fires on the **clock**, whether or not there is progress to make, and stops
+when you stop it. To repeat until a goal is met, use a
+[loop](/features/loops/#loops-versus-cron).

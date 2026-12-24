@@ -1,12 +1,12 @@
 ---
 id: c3-116
 c3-version: 4
-c3-seal: eda9ce0161de88941d37b2f9d39cda44027526c07db0b6a46330390449302ad7
+c3-seal: a1dcfa30de0a755bf2d37c46457e94db3827fb26d0e7b58c32c2ba252e8cf301
 title: settings-page
 type: component
 category: feature
 parent: c3-1
-goal: 'Expose user settings: provider keys, theme, typography scale, keybindings, chat preferences, notifications, data location.'
+goal: 'Expose user settings: provider keys, theme, typography scale, keybindings, chat preferences, notifications.'
 uses:
     - ref-local-first-data
     - ref-zustand-store
@@ -17,7 +17,7 @@ uses:
 
 ## Goal
 
-Expose user settings: provider keys, theme, typography scale, keybindings, chat preferences, notifications, data location.
+Expose user settings: provider keys, theme, typography scale, keybindings, chat preferences, notifications.
 
 ## Parent Fit
 
@@ -26,22 +26,22 @@ Expose user settings: provider keys, theme, typography scale, keybindings, chat 
 | Container | c3-1 (client) |
 | Parent Goal Slice | "Accept user input: … settings" |
 | Category | feature |
-| Lifecycle | Mounts on /settings route |
+| Lifecycle | Mounts as a page tab at /settings/:sectionId |
 | Replaceability | Section composition replaceable; settings keys remain stable |
 
 ## Purpose
 
-Surfaces user-facing configuration: provider API keys, theme, typography scale, custom keybindings, chat preferences, notification toggles, data directory, cloudflare tunnel toggles. Non-goals: server-side preference enforcement, secret storage policy, multi-user identity.
+Surfaces user-facing configuration: provider API keys, theme, typography scale, custom keybindings, chat preferences, notification toggles, cloudflare tunnel toggles. Non-goals: server-side preference enforcement, secret storage policy, multi-user identity.
 
-Typography scale is a root-font-size UI zoom: the row writes `typography.scale` into app settings, `TypographyProvider` (`src/client/hooks/useTypography.tsx`) resolves the effective step and writes the CSS custom-property map onto `<html>` through `DomPort`, and `html { font-size: calc(16px * var(--kanna-font-scale, 1)) }` scales every rem-valued token — type, spacing and radius alike. Because the app ships `user-scalable=no`, this row is the only way a user can enlarge Kanna's text, which gives it accessibility weight rather than polish. Font *family* selection is deliberately not built, but the applier writes a **map** of custom properties rather than one key, so adding a family later is an additive change here and in the stylesheet only.
+Typography scale is a root-font-size UI zoom: the row writes `typography.scale` into app settings, `TypographyProvider` (`src/client/hooks/useTypography.tsx`) resolves the effective step and writes the CSS custom-property map onto `<html>` through `DomPort`, and `html { font-size: calc(16px * var(--kanna-font-scale, 1)) }` scales every rem-valued token — type, spacing and radius alike. Browser zoom stays available (the viewport sets no `user-scalable=no`), but this row is the only in-app way to enlarge Kanna's text, which gives it accessibility weight rather than polish. Font *family* selection is deliberately not built, but the applier writes a **map** of custom properties rather than one key, so adding a family later is an additive change here and in the stylesheet only.
 
 ## Foundational Flow
 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Precondition | App-shell mounted; preferences hydrated | c3-110 |
-| Input — preferences store | Theme, notifications, model defaults | c3-102 |
-| Input — primitives | Switches, dialogs, sliders | c3-103 |
+| Input — app settings store | Theme, notifications, model defaults, supplied by the server | c3-102 |
+| Input — primitives | Segmented controls, selects, inputs, dialogs | c3-103 |
 | Input — server keybinding projection | Persisted bindings from server | c3-222 |
 | Input — cloudflare tunnel settings | Toggles + setter | c3-223 |
 
@@ -52,7 +52,7 @@ Typography scale is a root-font-size UI zoom: the row writes `typography.scale` 
 | Outcome | User configures Kanna without leaving the app | c3-1 |
 | Primary path | Edit field → store/setter → optimistic update + server command | c3-208 |
 | Alternate — provider keys | Saved to local config (via server) only | ref-local-first-data |
-| Alternate — keybinding edit | Capture new chord → emit keybindings.set | c3-222 |
+| Alternate — keybinding edit | Edit the comma-separated chords in a text input → emit settings.writeKeybindings | c3-222 |
 | Failure — save reject | Revert optimistic change; show banner | c3-116 |
 
 ## Governance
@@ -67,12 +67,12 @@ Typography scale is a root-font-size UI zoom: the row writes `typography.scale` 
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| <SettingsPage> route | OUT | Mounts at /settings; sections per concern | c3-110 | src/client/app/SettingsPage.tsx |
-| Setting setters | OUT | Emit typed commands (keybindings.set, tunnel.set, ...) | c3-208 | src/client/app/SettingsPage.tsx |
-| Provider key form | IN/OUT | Reads/writes provider config via server | c3-203 | src/client/app/SettingsPage.tsx |
-| Share expiry row | IN/OUT | "Default share link expiry (hours)" input wired through settings.writeAppSettingsPatch | c3-228 | src/client/app/SettingsPage.tsx |
-| Typography Scale row | IN/OUT | Five-step UI zoom (sm/md/lg/xl/xxl). Shows the effective step, flags a device override, offers "Use account default". Writes the account default via settings.writeAppSettingsPatch ({ typography: { scale } }) | c3-102 | src/client/app/SettingsPage.tsx |
-| Plugins section | IN/OUT | Surfaces PackageUpdateSnapshot from c3-237; manual check + apply buttons; auto-update toggle + per-kind opt-in; last-50 auto-apply history | c3-237 | src/client/components/settings/CliPluginPackagesSection.tsx |
+| <SettingsPage> route | OUT | Mounts at /settings/:sectionId, one section per concern; /settings redirects to /settings/general | c3-110 | src/client/app/SettingsPage.tsx |
+| Setting setters | OUT | Emit typed commands (settings.writeAppSettingsPatch, settings.writeKeybindings, appSettings.setCloudflareTunnel, ...) | c3-208 | src/client/app/useAppGlobalState.ts, src/client/app/KeybindingsSection.tsx |
+| Provider key form | IN/OUT | Reads/writes provider config via server | c3-213 | src/client/app/QuickResponseRow.tsx, src/client/app/CustomProvidersSection.tsx |
+| Share expiry row | IN/OUT | "Public share links" row: default expiry in hours, wired through settings.writeAppSettingsPatch | c3-228 | src/client/app/GeneralShareRow.tsx |
+| Typography Scale row | IN/OUT | Five-step UI zoom (sm/md/lg/xl/xxl). Shows the effective step, flags a device override, offers "Use account default". Writes the account default via settings.writeAppSettingsPatch ({ typography: { scale } }) | c3-102 | src/client/app/GeneralAppearanceRows.tsx |
+| Plugins section | IN/OUT | Lists installed Claude Code and Codex plugins by source with update availability from c3-237; Refresh sends packages.checkUpdates and a per-plugin button sends packages.update | c3-237 | src/client/components/settings/CliPluginPackagesSection.tsx |
 
 ## Change Safety
 
@@ -80,10 +80,10 @@ Typography scale is a root-font-size UI zoom: the row writes `typography.scale` 
 | --- | --- | --- | --- |
 | Lost preferences on schema bump | Persist field rename | Settings reset after upgrade | Add migrate in src/client/stores/ + bun run check |
 | Blank settings route with a green suite | Every test mounts the page by hand; none renders the real router | Blank white page at /settings only in the real app | src/client/app/SettingsPage.route.test.tsx must mount MemoryRouter + the real outlet context |
-| Typography scale stops reaching the document | Applier, DomPort method, or --kanna-font-scale rule removed | UI type size stops responding to the setting | bun test --conditions production src/client/hooks/useTypography.test.tsx + src/server/design/typography-css.test.ts |
+| Typography scale stops reaching the document | Applier, DomPort method, or --kanna-font-scale rule removed | UI type size stops responding to the setting | bun run test src/client/hooks/useTypography.test.tsx + src/server/design/typography-css.test.ts |
 | Font-size flash on load | Pre-paint snippet in index.html drifts from the pure resolver | Whole layout reflows after hydration | src/server/design/prePaint.test.ts pins the shipped index.html snippet to resolveTypographyVars/resolveEffectiveScaleStep across the input matrix |
 | Arbitrary-px text creeps back | New text-[Npx] utility added under src/client | Type stops scaling on that element only | rules/no-arbitrary-px-text*.yml (bun run lint:usestate) + the CAP-0 ratchet in src/server/design/px-text-ratchet.test.ts |
-| Secret leakage | Provider key shown in DOM | Manual inspect of input element | bun run check + grep src/client/app/SettingsPage.tsx for plain logs |
+| Secret leakage | Provider key shown in DOM | Manual inspect of input element | bun run check + grep src/client/app/QuickResponseRow.tsx and src/client/app/CustomProvidersSection.tsx for plain logs |
 
 ## Derived Materials
 

@@ -1,12 +1,12 @@
 ---
 id: c3-113
 c3-version: 4
-c3-seal: c3d1409d2be7bd09cc6f170338276d3e14209c4ba62b7e7c5307616844a10845
+c3-seal: a88e0c15a34e61b4deeaf2b794b8cdae9eedc216cae4bb7bc90e875346352273
 title: transcript
 type: component
 category: feature
 parent: c3-1
-goal: Render a hydrated list of transcript entries (text, tool calls, plan dialogs, diffs) with virtualized scrolling and sticky focus.
+goal: Render a hydrated list of transcript entries (text, tool calls, plan dialogs, diffs) with virtualized scrolling and a bottom pin.
 uses:
     - ref-provider-adapter
     - ref-tool-hydration
@@ -16,7 +16,7 @@ uses:
 
 ## Goal
 
-Render a hydrated list of transcript entries (text, tool calls, plan dialogs, diffs) with virtualized scrolling and sticky focus.
+Render a hydrated list of transcript entries (text, tool calls, plan dialogs, diffs) with virtualized scrolling and a bottom pin.
 
 ## Parent Fit
 
@@ -36,9 +36,9 @@ Renders the virtualized list of hydrated transcript entries inside the chat page
 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
-| Precondition | Chat page provides hydrated entries from chatView snapshot | c3-112 |
+| Precondition | Chat page provides messages useKannaState hydrated from the chat snapshot | c3-112 |
 | Input — renderer map | Per-kind components from messages-renderer | c3-114 |
-| Input — primitives | Scroll-area, dividers, status indicators | c3-103 |
+| Input — primitives | Context menu, loading text | c3-103 |
 | Input — tool normalization | Hydrated tool kinds from shared/tools | c3-303 |
 | Internal state | Virtualization window indices, last-rendered length | c3-113 |
 
@@ -63,22 +63,22 @@ Renders the virtualized list of hydrated transcript entries inside the chat page
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| <KannaTranscript> | OUT | Receives entries; renders virtualized list | c3-112 | src/client/app/KannaTranscript.tsx |
+| <KannaTranscriptRow> | OUT | Renders one resolved row; ChatTranscriptViewport places the rows in the virtualized list | c3-112 | src/client/app/KannaTranscript.tsx |
 | Renderer dispatch | IN | Pulls per-kind component from c3-114 map | c3-114 | src/client/app/KannaTranscript.tsx |
-| Scroll-anchor callback | OUT | Reports bottom-pin state to parent | c3-112 | src/client/app/KannaTranscript.tsx |
-| Row rhythm lookup | OUT | Gap-above class per row id, derived from each adjacent row pair | c3-112 | src/client/app/transcriptSpacing.ts |
+| Scroll-anchor callback | OUT | Reports bottom-pin state to parent through onIsAtEndChange | c3-112 | src/client/app/ChatPage/ChatTranscriptViewport.tsx |
+| Row rhythm lookup | OUT | Bottom-padding class per row id, derived from each adjacent row pair; the gap belongs to the upper row | c3-112 | src/client/app/transcriptSpacing.ts |
 
 ## Change Safety
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| Virtualization breakage | Item-size estimator edit | Items overlap or list jitters | bun run test src/client/app/KannaTranscript.test.tsx + manual streaming smoke |
-| Autoscroll regression | Scroll-anchor heuristic edit | User loses pin to bottom unexpectedly | bun run test src/client/app/KannaTranscript.test.tsx + manual scroll smoke |
-| Row-spacing re-measure jitter | Gap moved from padding-above to padding-below, or gap stored on the reused row object | Transcript jitters at the bottom anchor while streaming, or a row keeps a stale gap after a neighbour changes kind | bun run test src/client/app/transcriptSpacing.test.ts + manual streaming scrollback |
+| Virtualization breakage | Item-size estimator edit | Items overlap or list jitters | bun run test:e2e (e2e/transcript-continuity.pw.ts) + manual streaming smoke |
+| Autoscroll regression | Scroll-anchor heuristic edit | User loses pin to bottom unexpectedly | bun run test:e2e (e2e/mobile-transcript.pw.ts) + manual scroll smoke |
+| Row-spacing re-measure jitter | Gap moved from the upper row to the row below it, or gap stored on the reused row object | Older rows put above the first row move it, or a row keeps a stale gap after a neighbour changes kind | bun run test src/client/app/transcriptSpacing.test.ts + manual streaming scrollback |
 
 ## Derived Materials
 
 | Material | Must derive from | Allowed variance | Evidence |
 | --- | --- | --- | --- |
-| src/client/app/KannaTranscript.tsx | c3-113 Contract | Virtualization library detail | src/client/app/KannaTranscript.tsx |
+| src/client/app/KannaTranscript.tsx | c3-113 Contract | Row grouping and dispatch detail | src/client/app/KannaTranscript.tsx |
 | src/client/app/transcriptSpacing.ts | c3-113 Contract | Tone buckets and gap values may be retuned | src/client/app/transcriptSpacing.test.ts |

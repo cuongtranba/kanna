@@ -1,6 +1,6 @@
 ---
 id: c3-120
-c3-seal: 251e90c860205e6354aa3b26ff9b49fc398243ed7b28f304be131f810bcecb32
+c3-seal: 4086ccb52ccdf1cf86081114e86aa3eb01545fb7f24cc86c60c172038a24cbb1
 title: cron-ui
 type: component
 category: feature
@@ -52,7 +52,7 @@ edits instruction, schedule, mode and the job's model and effort through
 ChatPreferenceControls with the server-stamped provider shown read-only, and
 sends only the changed fields as one cron.update patch. CronJobsPage at /cron consumes the
 global cron-jobs topic through cronJobsStore (stable EMPTY ref), grouped by
-project with chat links; a sidebar nav entry reaches it. Non-goals: any cron
+project with chat links; the sidebar's Automations dialog and the /automations page link to it. Non-goals: any cron
 domain logic (c3-311) or scheduling (c3-233); the client never computes
 occurrences — it renders server-computed upcomingFires (3 upcoming timestamps
 per arm; falls back to nextFireAt for older entries).
@@ -71,7 +71,7 @@ per arm; falls back to nextFireAt for older entries).
 | --- | --- | --- | --- | --- |
 | Cron entry rendering | IN | The six cron_* transcript kinds each render a dedicated card/one-liner in the KannaTranscript switch; cronJobs threads reference-stably through the row comparators | c3-311 | src/client/app/KannaTranscript.tsx, src/client/components/messages/CronRunMessage.tsx |
 | Live status join | IN | CronRunMessage and CronListMessage join live run state from ChatSnapshot.cronJobs (by runId / whole list), never from the immutable entry | c3-207 | src/client/components/messages/CronRunMessage.tsx, src/client/components/messages/CronListMessage.tsx |
-| Management commands | OUT | Footer panel and /cron page issue cron.pause / cron.resume / cron.remove WS commands (the same dispatch the typed /cron subcommands use) | c3-233 | src/client/app/CronJobsSection.tsx, src/client/app/CronJobsPage.tsx |
+| Management commands | OUT | Footer panel and /cron page issue cron.pause / cron.resume / cron.remove / cron.update WS commands (the same dispatch the typed /cron subcommands use) | c3-233 | src/client/app/CronJobRow.tsx |
 | Global topic | IN | cronJobsStore consumes the cron-jobs subscription snapshot (all projects/chats) with a stable EMPTY fallback | c3-233 | src/client/stores/cronJobsStore.ts, src/client/app/useAppGlobalState.ts |
 | Offending line display | IN | CronCommandErrorMessage renders cron_command_error.input above the message when present. /cron starts no turn, so no user_prompt bubble records the typed line and this card is the only surface it can appear on; entries without a single offending line render unchanged | c3-311 | src/client/components/messages/CronCommandErrorMessage.tsx, src/client/lib/parseTranscript.ts |
 

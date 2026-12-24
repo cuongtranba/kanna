@@ -1,7 +1,7 @@
 ---
 id: c3-218
 c3-version: 4
-c3-seal: d07aea5c2dbd40f0d0a857f17d57d7c05b9a62866cb9ccfc3783d444aa9236ef
+c3-seal: 39e0f537ee3bf87a6740b3f91ac0ff1b27003596aa98a0ae8c7f1b64d34fd11e
 title: share
 type: component
 category: feature
@@ -24,7 +24,7 @@ Create public trycloudflare URLs or named Cloudflare tunnels and emit terminal Q
 | Container | c3-2 (server) |
 | Parent Goal Slice | "Provide opt-in --share remote access via Cloudflare tunnels" |
 | Category | feature |
-| Lifecycle | Spawned only when --share is set; cleaned on shutdown |
+| Lifecycle | Spawned only when --share or --cloudflared is set; cleaned on shutdown |
 | Replaceability | Replaceable provided tunnel URL + QR output contract preserved |
 
 ## Purpose
@@ -35,9 +35,9 @@ Spawns `cloudflared` to obtain a public URL, prints the QR code in the terminal,
 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
-| Precondition | --share flag set; cloudflared installed | c3-201 |
-| Input — process utils | Spawn + signal cloudflared | c3-209 |
-| Input — share types | Public URL + QR payload shape | c3-306 |
+| Precondition | --share or --cloudflared set; ensureCloudflaredInstalled installs the binary when it is missing | c3-201 |
+| Input — cloudflared package | Tunnel.quick and Tunnel.withToken spawn cloudflared and emit url, connected, error and exit | c3-218 |
+| Input — share types | ShareMode (off, quick or token) and isTokenShareMode | c3-306 |
 | Internal state | One tunnel handle per server | c3-218 |
 
 ## Business Flow
@@ -46,29 +46,29 @@ Spawns `cloudflared` to obtain a public URL, prints the QR code in the terminal,
 | --- | --- | --- |
 | Outcome | Remote users open the local Kanna over a tunnel | c3-2 |
 | Primary path | Spawn cloudflared → parse URL → print QR | c3-201 |
-| Alternate — named tunnel | Reads named-tunnel config from settings | c3-222 |
-| Alternate — stop | Server shutdown signals tunnel kill | c3-209 |
-| Failure — cloudflared missing | Surface helpful error and continue local-only | c3-201 |
+| Alternate — named tunnel | --cloudflared passes a tunnel token to Tunnel.withToken; with no public hostname the CLI warns and prints only the local URL | c3-201 |
+| Alternate — stop | runCli's stop calls the tunnel's stop() before it stops the server | c3-201 |
+| Failure — tunnel start error | The server is stopped and the CLI exits with code 1; a missing binary is installed first | c3-201 |
 
 ## Governance
 
 | Reference | Type | Governs | Precedence | Notes |
 | --- | --- | --- | --- | --- |
-| ref-local-first-data | ref | Only runs on explicit opt-in | must follow | No tunnel without --share |
+| ref-local-first-data | ref | Only runs on explicit opt-in | must follow | No tunnel without --share or --cloudflared |
 
 ## Contract
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| startTunnel(opts) | OUT | Returns public URL + QR payload. A named tunnel hands its token to cloudflared through TUNNEL_TOKEN, set only around the spawn, so the token is never an argument that ps can show | c3-201 | src/server/share.ts, src/server/share-defaults.adapter.ts |
-| Stop hook | IN | Tears down cloudflared on shutdown | c3-209 | src/server/share.ts |
+| startShareTunnel(localUrl, shareMode, deps) | OUT | Resolves to publicUrl (null for a named tunnel with no hostname) and stop(); logShareDetails prints the QR code and URLs. A named tunnel hands its token to cloudflared through TUNNEL_TOKEN, set only around the spawn, so the token is never an argument that ps can show | c3-201 | src/server/share.ts, src/server/share-defaults.adapter.ts |
+| stop() on the started tunnel | IN | Stops cloudflared on shutdown | c3-201 | src/server/share.ts |
 
 ## Change Safety
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
 | Tunnel leak on shutdown | Stop hook skipped | cloudflared lingers after exit | bun run check against src/server/share.ts |
-| URL parse regression | cloudflared output format change | Empty URL surfaced to UI | Manual cloudflared smoke + grep src/server/share.ts for URL parser |
+| Public URL missing | The cloudflared package stops emitting url | startShareTunnel never resolves for a quick tunnel | bun run test src/server/share.test.ts |
 
 ## Derived Materials
 

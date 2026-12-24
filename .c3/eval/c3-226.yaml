@@ -1,5 +1,5 @@
 fact: c3-226
-claim: "MCP OAuth adapter and validator are at src/server/mcp-oauth.adapter.ts and mcp-validator.ts"
+claim: "the in-process Kanna MCP server is at src/server/kanna-mcp.ts with its approval gate in permission-gate.ts and tool-callback.ts, and the MCP OAuth adapter and validator are at mcp-oauth.adapter.ts and mcp-validator.ts"
 code:
   - src/server/mcp-oauth.adapter.ts
   - src/server/mcp-oauth-callback.adapter.ts
@@ -27,3 +27,4 @@ code:
   - src/server/kanna-mcp-skills.ts
   - src/server/mcp-skills/**/*.ts
   - src/shared/mcp-skills/**/*.ts
+  - src/server/kanna-mcp-harness.ts

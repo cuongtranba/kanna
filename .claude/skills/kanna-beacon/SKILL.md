@@ -5,14 +5,15 @@ description: Kanna beacons — beacon_pull / beacon_push file transfer (tickets,
 
 # Kanna beacons
 
-Any protocol change must update the Go port and its conformance fixtures in the same PR.
+User-facing behaviour is documented in `wiki/src/content/docs/features/beacons.md` and
+`guides/user/beacons.md`. A subagent gets the beacon tools only when its
+`allowBeaconTools` is on (default off).
 
 ## Beacon file transfer (`beacon_pull`, `beacon_push`)
 
 Two MCP tools copy ONE file between a chat's project and a paired beacon, over
-HTTP, disk to disk. Design and the six invariants: `docs/superpowers/specs/2026-10-09-beacon-file-transfer-design.md`;
-ADR `adr-20261009-beacon-file-transfer`. Protocol 3 adds the `upload` (beacon →
-Kanna, tool `beacon_pull`, judged by `readRoots`) and `download` (Kanna →
+HTTP, disk to disk. Design: ADR `adr-20261009-beacon-file-transfer`. Protocol 3
+adds the `upload` (beacon → Kanna, tool `beacon_pull`, judged by `readRoots`) and `download` (Kanna →
 beacon, tool `beacon_push`, judged by `writeRoots`) request ops.
 
 - **The bytes never touch the model or the WebSocket.** The request frame
@@ -79,6 +80,21 @@ ADR `adr-20261222-beacon-aot`; the workflow is `.github/workflows/beacon-build.y
   so beacons it built cannot send a file above 8 MiB. The 9 MB transfer in
   `verify:beacon` guards this; keep it larger than one chunk.
 
+## Desktop app (Electrobun)
+
+ADR `adr-20261008-beacon-desktop-app`. The app's logic is in `src/beacon/desktop/`, where
+the repo's gates cover it; `apps/beacon-desktop/` holds only the Electrobun glue.
+
+- `bun run build:beacon-desktop` builds for the host OS only. `--stage-only --out <dir>`
+  stages the project without building, to finish the build on another machine.
+- Electrobun registers URL schemes on macOS only and its Windows launcher forwards no
+  arguments, so on Windows and Linux the app registers its own `kanna-beacon://` handler and
+  passes the link to the running app over a named pipe or unix socket. The same channel
+  keeps the app single-instance.
+- Windows sign-in starts the launcher through `conhost --headless` with
+  `KANNA_BEACON_AUTOSTART=1` (`src/beacon/desktop/desktop-os.ts`), so no console flashes and
+  the app stays in the tray.
+
 ## Windows 7 beacon (apps/beacon-win7, Go 1.20)
 
 `apps/beacon-win7` is a second beacon, in Go, for Windows 7 and 8.1, where Bun
@@ -92,7 +108,7 @@ and the deliberate divergences are in `apps/beacon-win7/README.md`.
   directive above 1.20 (`curl -s https://proxy.golang.org/<module>/@v/<version>.mod`).
   Go 1.20 does not enforce that, so the `beacon-win7` CI job checks it; keep
   `golang.org/x/sys` at a version whose `go.mod` says `go 1.18` (≤ v0.30.0).
-- **The protocol has two implementations now.** Any change to
+- **The protocol has two implementations.** Any change to
   `src/shared/beacon-protocol.ts` (or `isPathInsideRoots` in
   `beacon-scope.ts`, or the signing in `key-store.adapter.ts`) must update the
   Go port and `apps/beacon-win7/testdata/conformance/` in the same PR.

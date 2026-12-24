@@ -8,3 +8,4 @@ code:
   - src/client/app/sidebarNumberJump.test.ts
   - src/client/app/sidebarNumberJump.ts
   - src/client/app/SidebarUtilityNav.tsx
+  - src/client/app/useSetProjectHarness.ts

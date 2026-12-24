@@ -1,16 +1,16 @@
 ---
 id: rule-zustand-store
-c3-seal: 5f50b988be95c632e0735957ee99698635744ff82d99550d58c706725971cb33
+c3-seal: 268964b6ff515168b43c23b609c21ace5658bbc6b23d98bbb3dc5ee8d19dcc0e
 title: zustand-store
 type: rule
-goal: All client state in Kanna lives in Zustand stores, and so does every transition of it. Singleton feature state lives under `src/client/stores/<concern>Store.ts` (one concern per file, colocated `<concern>Store.test.ts`); per-instance component state lives in a colocated `<Component>.store.ts` built with `createScopedStore` from `src/client/lib/createScopedStore.tsx`. Stores expose named intent actions (`toggleStackExpanded`, `closeStackPanel`), never updater-shaped passthrough setters. Server-derived truth lives ONLY in the WS-fed `kannaStateStore`, written exclusively by the `useKannaState` socket pipeline. Raw `useState` outside the frozen allowlist fails the `no-react-usestate` ast-grep CI gate, and state-transition logic written inline in a JSX attribute fails the `no-jsx-inline-state-logic` / `no-jsx-inline-state-updater` gates (all via `bun run lint:usestate`).
+goal: All client state in Kanna lives in Zustand stores, and so does every transition of it. Singleton feature state lives under `src/client/stores/<concern>Store.ts` (one concern per file, colocated `<concern>Store.test.ts`); per-instance component state lives in a colocated `<Component>.store.ts` built with `createScopedStore` from `src/client/lib/createScopedStore.tsx`. Stores expose named intent actions (`toggleStackExpanded`, `closeStackPanel`), never updater-shaped passthrough setters. Server-derived truth lives ONLY in the WS-fed stores (`kannaStateStore`, `chatStateStore`, `appSettingsStore` and the other topic stores), written by their socket subscriptions. Raw `useState` outside the frozen allowlist fails the `no-react-usestate` ast-grep CI gate, and state-transition logic written inline in a JSX attribute fails the `no-jsx-inline-state-logic` / `no-jsx-inline-state-updater` gates (all via `bun run lint:usestate`).
 ---
 
 # zustand-store
 
 ## Goal
 
-All client state in Kanna lives in Zustand stores, and so does every transition of it. Singleton feature state lives under `src/client/stores/<concern>Store.ts` (one concern per file, colocated `<concern>Store.test.ts`); per-instance component state lives in a colocated `<Component>.store.ts` built with `createScopedStore` from `src/client/lib/createScopedStore.tsx`. Stores expose named intent actions (`toggleStackExpanded`, `closeStackPanel`), never updater-shaped passthrough setters. Server-derived truth lives ONLY in the WS-fed `kannaStateStore`, written exclusively by the `useKannaState` socket pipeline. Raw `useState` outside the frozen allowlist fails the `no-react-usestate` ast-grep CI gate, and state-transition logic written inline in a JSX attribute fails the `no-jsx-inline-state-logic` / `no-jsx-inline-state-updater` gates (all via `bun run lint:usestate`).
+All client state in Kanna lives in Zustand stores, and so does every transition of it. Singleton feature state lives under `src/client/stores/<concern>Store.ts` (one concern per file, colocated `<concern>Store.test.ts`); per-instance component state lives in a colocated `<Component>.store.ts` built with `createScopedStore` from `src/client/lib/createScopedStore.tsx`. Stores expose named intent actions (`toggleStackExpanded`, `closeStackPanel`), never updater-shaped passthrough setters. Server-derived truth lives ONLY in the WS-fed stores (`kannaStateStore`, `chatStateStore`, `appSettingsStore` and the other topic stores), written by their socket subscriptions. Raw `useState` outside the frozen allowlist fails the `no-react-usestate` ast-grep CI gate, and state-transition logic written inline in a JSX attribute fails the `no-jsx-inline-state-logic` / `no-jsx-inline-state-updater` gates (all via `bun run lint:usestate`).
 
 ## Rule
 
@@ -22,36 +22,53 @@ Client state stores take exactly two forms. (1) Singleton feature stores: `creat
 // src/client/stores/preferences.ts
 import { create } from "zustand"                                // REQUIRED: zustand create import
 import { persist } from "zustand/middleware"                    // REQUIRED for persisted stores; OPTIONAL otherwise
+import { isFontScaleStep, type FontScaleStep } from "#shared/design/typography.ts"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { asJsonValue } from "#client/lib/asJsonValue.ts"
 
 interface PreferencesState {                                    // REQUIRED: named state interface
   autoResumeOnRateLimit: boolean
   setAutoResumeOnRateLimit: (value: boolean) => void            // REQUIRED: setters live in the state shape
+  typographyOverride?: FontScaleStep
+  typographyServerDefaultCache?: FontScaleStep
+  setTypographyOverride: (step: FontScaleStep) => void
+  clearTypographyOverride: () => void
+  cacheTypographyServerDefault: (step: FontScaleStep) => void
 }
 
-interface PersistedPreferencesState {                            // REQUIRED when persist() is used: separate shape for migrate()
-  autoResumeOnRateLimit?: boolean
-}
-
-function migratePreferencesState(                                // REQUIRED when version > 0
-  persistedState: Partial<PersistedPreferencesState> | undefined,
-): Pick<PreferencesState, "autoResumeOnRateLimit"> {
+export function migratePreferencesState(                        // REQUIRED when version > 0
+  persistedState: JsonValue,
+): Pick<PreferencesState, "autoResumeOnRateLimit" | "typographyOverride" | "typographyServerDefaultCache"> {
+  const persisted: JsonObject | null = isJsonObject(persistedState) ? persistedState : null
+  const typographyOverride = stepOrUndefined(persisted?.typographyOverride)
+  const typographyServerDefaultCache = stepOrUndefined(persisted?.typographyServerDefaultCache)
   return {
-    autoResumeOnRateLimit: Boolean(persistedState?.autoResumeOnRateLimit),
+    autoResumeOnRateLimit: Boolean(persisted?.autoResumeOnRateLimit),
+    typographyOverride,
+    typographyServerDefaultCache,
   }
 }
 
-export const usePreferencesStore = create<PreferencesState>()(   // REQUIRED: single exported hook named use<Concern>Store
+function stepOrUndefined(value: JsonValue | undefined): FontScaleStep | undefined {
+  if (typeof value !== "string") return undefined
+  return isFontScaleStep(value) ? value : undefined
+}
+
+export const usePreferencesStore = create<PreferencesState>()(  // REQUIRED: single exported hook named use<Concern>Store
   persist(
     (set) => ({
       autoResumeOnRateLimit: false,
       setAutoResumeOnRateLimit: (value) => set({ autoResumeOnRateLimit: value }),
+      typographyOverride: undefined,
+      typographyServerDefaultCache: undefined,
+      setTypographyOverride: (step) => set({ typographyOverride: step }),
+      clearTypographyOverride: () => set({ typographyOverride: undefined }),
+      cacheTypographyServerDefault: (step) => set({ typographyServerDefaultCache: step }),
     }),
     {
-      name: "kanna-preferences",                                  // REQUIRED: stable storage key
-      version: 1,
-      migrate: (persistedState) => migratePreferencesState(
-        persistedState as Partial<PersistedPreferencesState> | undefined,
-      ),
+      name: "kanna-preferences",                                // REQUIRED: stable storage key
+      version: 2,
+      migrate: (persistedState) => migratePreferencesState(asJsonValue(persistedState)),
     },
   ),
 )
@@ -65,7 +82,7 @@ File: `src/client/stores/preferences.ts` (colocated test: `src/client/stores/pre
 | --- | --- | --- |
 | React.createContext + provider for UI state | create<TState>() Zustand store | Adds provider tree, breaks selector ergonomics, makes testing harder |
 | useState lifted into App for cross-route state | Zustand store in src/client/stores/ | Re-renders entire subtree; routes lose isolation |
-| Feature store holds its own copy of a server snapshot (chats: ChatSnapshot[]) | Server snapshots live only in the WS-fed kannaStateStore, written by the useKannaState socket pipeline | Two sources of truth diverge; socket reconnect overwrites the copy mid-edit |
+| Feature store holds its own copy of a server snapshot (chats: ChatSnapshot[]) | Server snapshots live only in the WS-fed stores (kannaStateStore, chatStateStore), written by their socket subscriptions | Two sources of truth diverge; socket reconnect overwrites the copy mid-edit |
 | localStorage.setItem("foo", ...) directly in store | persist middleware with name: key | Custom writes bypass schema versioning + migrate; reload corrupts state |
 | Singleton store file at src/client/app/myStore.ts | src/client/stores/myStore.ts for singletons; colocated <Component>.store.ts via createScopedStore for per-instance state | Singleton stores outside stores/ break the directory contract; only createScopedStore stores may colocate with their component |
 | onClick={() => { setPanelOpen(false); setEditId(null) }} — two store writes composed in a JSX attribute | One named action: closeStackPanel: () => set({ stackCreatePanelOpen: false, stackEditId: null }), then onClick={closeStackPanel} | The transition is re-implemented at every call site, is unreachable from a store test, and drifts when one site is updated and the others are not |
@@ -77,11 +94,10 @@ File: `src/client/stores/preferences.ts` (colocated test: `src/client/stores/pre
 - All UI-local state for the client app: chat input, preferences, sidebar collapse, terminal layout, sound prefs, slash-command picker state, etc.
 - Both persisted (`persist`) and ephemeral (no middleware) stores
 - Where transitions are written, not only where state is stored: every inline JSX-attribute handler under `src/client/**` that mutates store state, in both singleton and scoped stores
-Where transitions are written, not only where state is stored: every inline JSX-attribute handler under `src/client/**` that mutates store state, in both singleton and scoped stores
 
 **Does NOT apply to:**
 
-- Free-form storage of server snapshots — chats/projects/messages/status arrive over WebSocket into the single WS-fed `kannaStateStore` (written only by the `useKannaState` socket pipeline); feature and scoped stores must not hold copies
+- Free-form storage of server snapshots — chats/projects/messages/status arrive over WebSocket into the WS-fed stores such as `kannaStateStore` and `chatStateStore` (written by their socket subscriptions); feature and scoped stores must not hold copies
 - The frozen `useState` allowlist — client tests (`src/client/**/*.test.ts(x)`), `src/client/components/ui/**` primitives, and the fixed hooks `useIsMobile`, `useNow`, `useStickyState`, `useTheme`, `useIsStandalone` — where `useState` remains correct; everywhere else new `useState` fails the `no-react-usestate` ast-grep gate
 
 ## Override

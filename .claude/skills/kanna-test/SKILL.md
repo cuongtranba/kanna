@@ -39,8 +39,8 @@ from `"vite-plus/test"` (there are no globals). A bare `bun test` runs the wrong
 `bun run verify:client-arch` chains ast-grep, lint, typecheck, and test for client work.
 
 Type checking is tsgolint inside the Oxlint that `vite-plus` bundles. `typescript` 6.x
-stays installed only for its classic JS API (`scripts/comment-scan.ts` and two server
-tests), so a bare `tsc` is the wrong compiler. Lint rules live in `lint.config.ts`
+stays installed only for its classic JS API (`scripts/comment-scan.ts`,
+`scripts/flex-overflow-scan.ts` and two source-scanning tests), so a bare `tsc` is the wrong compiler. Lint rules live in `lint.config.ts`
 (pure data): bare names are native Oxlint rules, `typescript/` and `react-hooks/` are
 native plugins, and `eslint-js/` runs the real ESLint rule through
 `oxlint-plugin-eslint`, which is how the `no-restricted-syntax` AST gates and the four

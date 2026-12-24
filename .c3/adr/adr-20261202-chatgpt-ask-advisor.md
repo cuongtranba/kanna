@@ -1,6 +1,6 @@
 ---
 id: adr-20261202-chatgpt-ask-advisor
-c3-seal: 0ae0a3c31745ef9bd06b44e3de7364a551d71b801930731a26da7a9940a20f1b
+c3-seal: ff5e1a0d2eb75cafabb8e64206ddf7e2a4b7fbe022264b2b9e268a558405dfae
 title: chatgpt-ask-advisor
 type: adr
 goal: Give every Kanna agent (Claude, Codex, Antigravity) an opt-in, in-process tool pair, `chatgpt_ask` and `chatgpt_list_models`, that consults GPT through OpenAI's public Responses API on the owner's ChatGPT plan via official Sign in with ChatGPT plan usage, with a `kanna chatgpt` CLI for browser consent, and no API key, no fallback and no new MCP server.
@@ -18,7 +18,7 @@ Give every Kanna agent (Claude, Codex, Antigravity) an opt-in, in-process tool p
 
 ## Context
 
-Kanna's agents had no way to ask a second model for review. OpenAI's plan usage for open-source and locally run apps (developers.openai.com/siwc/token-sharing-open-source) lets a public client sign in with PKCE on a 127.0.0.1 loopback, register via dynamic_agent_client per host, and call POST /v1/responses with store false and stream true. Kanna is a public MIT npm package run per owner, which is the eligible category; a paid or multi-user hosted Kanna is not covered without OpenAI approval. Kanna's tools reach providers through two registries: the in-process SDK MCP server (c3-226) for Claude and the Codex dynamic tools plus AgentToolsBridge (c3-249) for Codex and Antigravity. The existing MCP OAuth stores tokens in settings.json at the default umask, so it is not a fit for these credentials. Design and evidence: docs/superpowers/specs/2026-12-02-chatgpt-ask-design.md.
+Kanna's agents had no way to ask a second model for review. OpenAI's plan usage for open-source and locally run apps (developers.openai.com/siwc/token-sharing-open-source) lets a public client sign in with PKCE on a 127.0.0.1 loopback, register via dynamic_agent_client per host, and call POST /v1/responses with store false and stream true. Kanna is a public MIT npm package run per owner, which is the eligible category; a paid or multi-user hosted Kanna is not covered without OpenAI approval. Kanna's tools reach providers through two registries: the in-process SDK MCP server (c3-226) for Claude and the Codex dynamic tools plus AgentToolsBridge (c3-249) for Codex and Antigravity. The existing MCP OAuth stores tokens in settings.json at the default umask, so it is not a fit for these credentials. Design and evidence: https://github.com/cuongtranba/kanna/blob/b30773b3/docs/superpowers/specs/2026-12-02-chatgpt-ask-design.md.
 
 ## Decision
 

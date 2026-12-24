@@ -9,7 +9,7 @@ The forms are longer than most projects' because most issues here are implemente
 
 ## What makes an issue implementable
 
-Three questions have to be answerable without asking you:
+Four questions have to be answerable without asking you:
 
 | Question | Bug report | Feature request |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Both forms end with an **Implementation gates** checklist that lands in the issu
 
 - `/c3 query` before, `/c3 change` after a boundary change
 - a test written before the fix or feature
-- `bun run typecheck`, `bun run lint`, `bunx ast-grep test`, `bun run lint:usestate`, `bun run check:arch`, `bun run test` — see [Lint & Tests](/guides/contributing/lint-and-tests/)
+- `bun run typecheck`, `bun run lint`, `bunx ast-grep test`, `bun run lint:usestate`, `bun run check:arch`, `bun run lint:limits`, `bun run test` — see [Lint & Tests](/guides/contributing/lint-and-tests/)
 - `DESIGN.md` compliance for anything under `src/client/**`
 - docs updated in the same PR
 - a conventional-commit PR title, which release-please turns into the changelog
