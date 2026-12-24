@@ -115,3 +115,13 @@ test("Home lists every project's sessions and tells same-named projects apart", 
   await expect(page.locator("[data-session-row]").filter({ hasText: ALPHA_TITLE })).toContainText("kanna-app · alpha")
   await expect(page.locator("[data-session-row]").filter({ hasText: BETA_TITLE })).toContainText("kanna-app · beta")
 })
+
+test("an address that matches no page says so and leads back to Home", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.goto(`${boot.baseUrl}/nope/nothing`)
+  await expect(page.getByRole("heading", { level: 1, name: "There is no page at this address" })).toBeVisible()
+  await expect(page.locator("[data-sidebar]")).toBeVisible()
+  await page.getByRole("button", { name: "Back to Home" }).click()
+  await expect(page).toHaveURL(`${boot.baseUrl}/`)
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("There is no page at this address")
+})

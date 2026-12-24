@@ -26,6 +26,7 @@ c3-110:
   - src/client/app/AppBootstrap.tsx
   - src/client/app/AppGlobalProvider.tsx
   - src/client/app/PageHeader.tsx
+  - src/client/app/MissingPage.tsx
   - src/client/app/chatFocusPolicy.test.ts
   - src/client/app/chatFocusPolicy.ts
   - src/client/app/forgetDeletedLocally.ts

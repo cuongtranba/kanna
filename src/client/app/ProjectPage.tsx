@@ -15,7 +15,8 @@ import { runPendingAction, usePendingAction } from "#client/stores/pendingAction
 import { useRightSidebarStore } from "#client/stores/rightSidebarStore.ts"
 import { projectScope, useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 import { LocalProjectsPage } from "#client/app/LocalProjectsPage.tsx"
-import { PAGE_ENTITY_TITLE_CLASS, PAGE_NOTE_CLASS, PAGE_QUIET_CONTROL_CLASS, PAGE_TITLE_CLASS } from "#client/app/PageHeader.tsx"
+import { MissingPage } from "#client/app/MissingPage.tsx"
+import { PAGE_ENTITY_TITLE_CLASS, PAGE_QUIET_CONTROL_CLASS } from "#client/app/PageHeader.tsx"
 import { ProjectChanges } from "#client/app/project/ProjectChanges.tsx"
 import { NO_FILE_CHANGES, type ProjectFileChanges } from "#client/app/project/projectFileChanges.ts"
 import { useProjectFileChanges } from "#client/app/project/useProjectFileChanges.ts"
@@ -202,15 +203,13 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
   if (offline && !project) return <LocalProjectsPage />
   if (!project) {
     return (
-      <WorkspacePageFrame crumbs={MISSING_PROJECT_CRUMBS}>
-        <div className="mt-9 flex flex-col items-start gap-3 max-gallery:mt-5">
-          <h1 className={PAGE_TITLE_CLASS}>This project is not saved in Kanna</h1>
-          <p className={PAGE_NOTE_CLASS}>It may have been hidden or removed, or the link points at another machine. Its sessions and files were not changed.</p>
-          <Button variant="outline" onClick={() => {
-            navigate(PROJECTS_PATH)
-          }}>Back to Projects</Button>
-        </div>
-      </WorkspacePageFrame>
+      <MissingPage
+        crumbs={MISSING_PROJECT_CRUMBS}
+        title="This project is not saved in Kanna"
+        note="It may have been hidden or removed, or the link points at another machine. Its sessions and files were not changed."
+        backLabel="Back to Projects"
+        backPath={PROJECTS_PATH}
+      />
     )
   }
 

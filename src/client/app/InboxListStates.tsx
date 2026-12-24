@@ -32,7 +32,7 @@ function NoThreads() {
         <Link to="/webhooks" className="text-foreground underline-offset-4 hover:underline">
           Set up a webhook
         </Link>
-        <Link to="/settings/mcp-servers" className="text-foreground underline-offset-4 hover:underline">
+        <Link to="/settings/mcp-sources" className="text-foreground underline-offset-4 hover:underline">
           Connect an MCP source
         </Link>
       </p>
