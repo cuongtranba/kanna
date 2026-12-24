@@ -106,14 +106,14 @@ beyond the recipes below.
   `kanna.process.external_bytes`, `kanna.event_loop.delay_p50_ms`,
   `kanna.event_loop.delay_p99_ms`, `kanna.event_loop.delay_max_ms`,
   `kanna.process.children.rss_bytes{kind}`, `kanna.process.children.count{kind}`.
-  Package updates, the bus, NATS, MCP sources, remote MCP, harness problems and
+  Package updates, the bus, MCP sources, remote MCP, harness problems and
   Generative UI have instruments too.
 - Process vitals (`src/server/process-vitals-sampler.adapter.ts`, pure half in
   `process-vitals.ts`) sample once per `KANNA_OTEL_METRIC_INTERVAL_MS`, whether
   or not export is on. Event-loop delay is a per-window reading: the histogram
   is reset after each sample. Child RSS comes from `ps` over the server's
   descendants, grouped by the direct child Kanna launched (`claude`, `codex`,
-  `nats-server`, `cloudflared`, `git`, `shell`, `bun`, `node`, `other`), so an
+  `cloudflared`, `git`, `shell`, `bun`, `node`, `other`), so an
   MCP server spawned by `claude` counts as `claude`. The Agent SDK exposes no
   child pid, which is why this walks the process tree instead of tracking pids.
   RSS includes shared pages, so a sum over several `claude` processes

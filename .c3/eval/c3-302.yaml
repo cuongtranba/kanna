@@ -40,7 +40,6 @@ code:
   - src/shared/inbound/handler.schema.ts
   - src/shared/inbox/types.schema.ts
   - src/shared/mcp-sources/types.schema.ts
-  - src/shared/service-bus/jetstream-config.schema.ts
   - src/shared/session-share/types.schema.ts
   - src/shared/settings/settings.schema.ts
   - src/shared/webhooks/types.schema.ts

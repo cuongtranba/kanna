@@ -30,6 +30,7 @@ export interface SessionStartComposerProps {
   projects: readonly ProjectOption[]
   fixedProjectId?: string
   autoFocus?: boolean
+  stayAfterSend?: boolean
   onRoute?: (message: string) => Promise<ProjectRoute>
   onStart: SessionStarter["start"]
   onOpen: (projectId: string, chatId: string) => void
@@ -303,7 +304,7 @@ function useIntentGeneration(owner: string) {
   return generation
 }
 
-export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocus = false, onRoute, onStart, onOpen, onAddProject, offline = false, dom = domAdapter }: SessionStartComposerProps) {
+export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocus = false, stayAfterSend = false, onRoute, onStart, onOpen, onAddProject, offline = false, dom = domAdapter }: SessionStartComposerProps) {
   const view = useSessionScopeStore((state) => state.views[scope] ?? DEFAULT_SCOPE_VIEW)
   const projectId = fixedProjectId ?? view.projectId
   const chosen = projects.find((project) => project.projectId === projectId) ?? null
@@ -346,7 +347,8 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
       if (otherProjectIds.length > 0) store.noteAutoStart(chatId, { text, otherProjectIds })
       const current = useSessionScopeStore.getState().drafts[owner] ?? EMPTY_START_DRAFT
       const stillWanted = generationRef.current === submittedGeneration && current.revision === submitted.revision
-      if (!stillWanted) {
+      const staysHere = stayAfterSend && text.length > 0
+      if (staysHere || !stillWanted) {
         store.settleStart(owner, sendId, { kind: "started", chatId })
         return
       }
@@ -491,7 +493,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
       {draft.error ? <p role="alert" className="mt-2 break-words px-1.5 text-xs text-destructive-text">{draft.error}{hasDraft ? " Your text is still here." : ""}</p> : null}
       {draft.started && !unlisted ? (
         <p role="status" className="mt-2 flex flex-wrap items-center gap-x-2 px-1.5 text-xs text-muted-foreground">
-          <span className="min-w-0 break-words">A session started in {labelOf(draft.started.projectId)} while you were elsewhere.</span>
+          <span className="min-w-0 break-words">A session started in {labelOf(draft.started.projectId)}.</span>
           <button type="button" className="shrink-0 rounded-sm font-medium text-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-brand" onClick={openStarted}>Open session</button>
         </p>
       ) : null}

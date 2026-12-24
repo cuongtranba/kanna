@@ -4,7 +4,6 @@ import { projectIdShape } from "#shared/commands/fragments.ts"
 import { beaconMintResultSchema, beaconUpdateResultSchema } from "#shared/beacon-config.schema.ts"
 import { editorOpenSettingsSchema } from "#shared/core-types.schema.ts"
 import { updateInstallResultSchema, updateSnapshotSchema } from "#shared/types.schema.ts"
-import { okResultSchema } from "#shared/commands/results/common.ts"
 import {
   installedSkillsSnapshotSchema,
   packageApplyResultsSchema,
@@ -161,13 +160,6 @@ export const systemCommands = defineCommands(
     result: noResult,
     params: z.object({ terminalId: z.string() }),
     summary: "Close a host terminal and kill its shell.",
-    risk: "destructive",
-    remote: REMOTE_ALLOWED,
-  }),
-  defineCommand("serviceBus.resetStore", {
-    result: okResultSchema,
-    params: noParams,
-    summary: "Stop the embedded NATS server, delete its JetStream store and start it again.",
     risk: "destructive",
     remote: REMOTE_ALLOWED,
   }),

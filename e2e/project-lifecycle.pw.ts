@@ -163,6 +163,7 @@ test("on Home, a chosen project whose folder is replaced by a file keeps the dra
     await expect(missingNotice).toHaveCount(0)
 
     await composer.getByRole("button", { name: "Start and send", exact: true }).click()
+    await composer.getByRole("button", { name: "Open session" }).click()
     await expect(page).toHaveURL(/\/chat\//)
     await expect(page.getByText("Fixture agent reply: Plan the release notes")).toBeVisible()
     expect((await fixtureAgentPrompts(boot.kannaHome)).slice(promptsBefore).filter((prompt) => prompt === "Plan the release notes")).toHaveLength(1)
