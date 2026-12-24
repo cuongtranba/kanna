@@ -38,7 +38,7 @@ import {
 import { readPackageInventory as readHostPackageInventory } from "#server/package-inventory-io.adapter.ts"
 import type { PackageInventorySnapshot } from "#shared/packages/types.ts"
 import type { PackageUpdateManager } from "#server/package-update-manager.ts"
-import type { ResolvedAppSettings } from "#server/ws-router-defaults.ts"
+import type { AppSettingsManager } from "#server/app-settings.ts"
 
 export { resolveMcpBearer as resolveMcpTestBearer } from "#server/mcp-bearer.ts"
 
@@ -50,7 +50,7 @@ export interface ResolvedLlmProvider {
 
 export interface SettingsCommandDeps {
   keybindings: KeybindingsManager
-  resolvedAppSettings: Omit<ResolvedAppSettings, "onChange">
+  resolvedAppSettings: Pick<AppSettingsManager, "getSnapshot" | "write" | "writePatch" | "setCloudflareTunnel" | "setClaudeAuth" | "createSubagent" | "updateSubagent" | "deleteSubagent">
   resolvedAnalytics: Pick<AnalyticsReporter, "track">
   resolvedLlmProvider: ResolvedLlmProvider
   listOpenRouterModels: (() => Promise<OpenRouterModel[]>) | undefined
@@ -73,7 +73,7 @@ export function isSubagentValidationError(
   return "code" in value && "message" in value
 }
 
-type McpOAuthSettings = Pick<ResolvedAppSettings, "getSnapshot" | "writePatch">
+type McpOAuthSettings = Pick<AppSettingsManager, "getSnapshot" | "writePatch">
 
 async function persistingOAuthState<T>(
   settings: McpOAuthSettings,
@@ -140,7 +140,7 @@ export async function runMcpAutoTest<TWriteResult>(
 
 async function writeTrackingAnalytics<TResult>(
   nextEnabled: boolean | undefined,
-  settings: Pick<ResolvedAppSettings, "getSnapshot">,
+  settings: Pick<AppSettingsManager, "getSnapshot">,
   analytics: Pick<AnalyticsReporter, "track">,
   write: () => Promise<TResult>,
 ): Promise<TResult> {
