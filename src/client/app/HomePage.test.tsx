@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import { EMPTY_CHAT_ACTIVITY, type KannaStatus, type SidebarChatRow, type SidebarData } from "#shared/types.ts"
 import { buildSessionIndex } from "#client/lib/sessionIndex.ts"
+import { typeInto } from "#client/lib/testing/workspaceFixture.ts"
 import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 import { HomeView, type HomeViewProps } from "#client/app/HomePage.tsx"
 
@@ -160,6 +161,39 @@ test("Create empty session stays disabled until a project is chosen and then cre
   expect(button(harness.container, "Create empty session").disabled).toBe(false)
   await click(button(harness.container, "Create empty session"))
   expect(harness.created).toEqual(["p-beta"])
+})
+
+test("a message sent from Home leaves the user there with an empty composer, so the next one can be sent at once, and Open session goes to the latest", async () => {
+  const sent: string[] = []
+  const openedAfterStart: string[] = []
+  const { container } = await mount({
+    onRoute: async (message) => ({ sure: true, projectIds: [message.includes("beta") ? "p-beta" : "p-alpha"] }),
+    onStart: async (projectId, content) => {
+      sent.push(`${projectId}:${content}`)
+      return `chat-${sent.length}`
+    },
+    onOpenStarted: (projectId, chatId) => openedAfterStart.push(`${projectId}:${chatId}`),
+  })
+  const field = container.querySelector("textarea")
+  if (!(field instanceof HTMLTextAreaElement)) throw new Error("no composer")
+  for (const message of ["Fix the alpha build", "Review the beta importer"]) {
+    await typeInto(field, message)
+    await click(button(container, "Start and send"))
+    expect(field.value).toBe("")
+  }
+  expect(sent).toEqual(["p-alpha:Fix the alpha build", "p-beta:Review the beta importer"])
+  expect(openedAfterStart).toEqual([])
+  expect(container.textContent).toContain("A session started in kanna-app · beta.")
+  await click(button(container, "Open session"))
+  expect(openedAfterStart).toEqual(["p-beta:chat-2"])
+})
+
+test("an empty session created from Home opens, because it waits for its first message there", async () => {
+  const openedAfterStart: string[] = []
+  const { container } = await mount({ onOpenStarted: (_projectId, chatId) => openedAfterStart.push(chatId) })
+  await act(async () => useSessionScopeStore.getState().chooseProject("home", "p-beta"))
+  await click(button(container, "Create empty session"))
+  expect(openedAfterStart).toEqual(["chat-in-p-beta"])
 })
 
 test("with no projects Home offers Open project, Create project and Import Claude sessions", async () => {

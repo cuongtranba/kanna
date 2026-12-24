@@ -55,7 +55,7 @@ function props(overrides: Partial<SessionStartComposerProps> = {}): SessionStart
 }
 
 function homeProps(overrides: Partial<SessionStartComposerProps> = {}): SessionStartComposerProps {
-  return props({ scope: "home", fixedProjectId: undefined, ...overrides })
+  return props({ scope: "home", fixedProjectId: undefined, stayAfterSend: true, ...overrides })
 }
 
 function draftField(container: HTMLElement): HTMLTextAreaElement {
@@ -586,15 +586,17 @@ async function autoComposer(overrides: Partial<SessionStartComposerProps>) {
   return { container: view.container, starts, opened }
 }
 
-test("with Auto, a message Kanna is sure about starts in that project, opens, and leaves the project's own unsent draft alone", async () => {
+test("with Auto, a message Kanna is sure about starts in that project, stays on Home, and leaves the project's own unsent draft alone", async () => {
   useSessionScopeStore.getState().editDraft("p-beta", "Unsent beta idea")
   const { container, starts, opened } = await autoComposer({ onRoute: async () => ({ sure: true, projectIds: ["p-beta", "p-alpha"] }) })
   expect(buttonNamed(container, "Create empty session").disabled).toBe(true)
   await typeInto(draftField(container), "Fix the beta importer")
   await pressSubmitKeys(draftField(container))
   expect(starts).toEqual(["p-beta:Fix the beta importer"])
-  expect(opened).toEqual(["p-beta:chat-auto"])
+  expect(opened).toEqual([])
   expect(draftField(container).value).toBe("")
+  await clickOn(buttonNamed(container, "Open session"))
+  expect(opened).toEqual(["p-beta:chat-auto"])
   await chooseProject(container, "p-beta")
   expect(draftField(container).value).toBe("Unsent beta idea")
 })
@@ -607,6 +609,8 @@ test("with Auto, an unsure answer starts nothing until one of the offered projec
   expect(container.textContent).toContain("Which project is this for?")
   await clickOn(buttonNamed(container, "/work/alpha/kanna-app"))
   expect(starts).toEqual(["p-alpha:Make it faster"])
+  expect(container.textContent).not.toContain("Which project is this for?")
+  await clickOn(buttonNamed(container, "Open session"))
   expect(opened).toEqual(["p-alpha:chat-auto"])
 })
 
