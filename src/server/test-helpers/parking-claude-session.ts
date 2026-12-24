@@ -1,5 +1,6 @@
 import type { AgentCoordinatorArgs } from "#server/agent-coordinator-types.ts"
 import type { ClaudeSessionHandle } from "#server/harness-types.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 export const PARKED_QUESTION_ID = "question-1"
 
@@ -22,8 +23,7 @@ export function parkingClaudeSession(): ParkingClaudeSession {
     const ended = new Promise<Error | null>((resolve) => {
       release = resolve
     })
-    const handle: ClaudeSessionHandle = {
-      provider: "claude",
+    const handle: ClaudeSessionHandle = makeFakeHandle({
       stream: {
         [Symbol.asyncIterator]: () => ({
           next: async () => {
@@ -41,7 +41,6 @@ export function parkingClaudeSession(): ParkingClaudeSession {
         promptSent()
         release(null)
       },
-      closed: Promise.resolve(),
       sendPrompt: async () => {
         promptSent()
         void args.onToolRequest({
@@ -54,9 +53,7 @@ export function parkingClaudeSession(): ParkingClaudeSession {
           },
         })
       },
-      setModel: async () => {},
-      setPermissionMode: async () => {},
-    }
+    })
     return handle
   }
   return { start, crash: () => release(new Error("session crashed")) }

@@ -21,7 +21,7 @@ import type { ClaudeSessionHandle, HarnessTurn, HarnessToolRequest } from "#serv
 import { inboxToolPolicyOf } from "#server/claude-inbox-guard.ts"
 import type { PeerMessenger } from "#server/peer-messaging/peer-messenger.ts"
 import { ClaudeSessionState } from "#server/claude-session-state.ts"
-import type { ActiveTurn, SessionBackgroundTask } from "#server/claude-session-state.ts"
+import type { ActiveTurn } from "#server/claude-session-state.ts"
 import type { KannaMcpArgs, KannaMcpDelegationContext, SetupLoopHandlerResult } from "#server/kanna-mcp.ts"
 import type { LoopSetupInput } from "#server/loop-template.ts"
 import type { BoardRegistry } from "#server/board-registry.ts"
@@ -319,14 +319,11 @@ export async function spawnClaudeTurn(
       chatId: args.chatId,
       session: started,
       localPath: args.localPath,
-      additionalDirectories: args.additionalDirectories ?? [],
+      additionalDirectories: args.additionalDirectories,
       model: args.model,
       effort: args.effort,
       planMode: args.planMode,
       sessionToken: args.sessionToken,
-      accountInfoLoaded: false,
-      nextPromptSeq: 0,
-      pendingPromptSeqs: [],
       activeTokenId: picked?.id ?? null,
       oauthKeyMasked: picked ? maskOauthKey(picked.token) : null,
       oauthLabel: picked?.label ?? null,
@@ -336,18 +333,8 @@ export async function spawnClaudeTurn(
       endpointKey,
       endpointFingerprint,
       lastUsedAt: Date.now(),
-      backgroundTasks: new Map<string, SessionBackgroundTask>(),
-      backgroundTaskDeadlineAt: 0,
-      backgroundTaskWakeCount: 0,
-      backgroundTasksLevelSourced: false,
-      selfWakeActive: false,
-      recentToolDescriptions: new Map<string, string>(),
-      backgroundLaunchToolIds: new Set<string>(),
       loopArmedAtSpawn: loopArmedNow,
       harnessKey,
-      cancelledResultPending: 0,
-      suppressSessionTokenPersist: false,
-      backgroundTaskWakeSuppressed: false,
       mcpBearersUsableUntil,
     })
     deps.claudeSessions.set(args.chatId, session)
