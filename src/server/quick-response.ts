@@ -137,23 +137,29 @@ const QUICK_RESPONSE_ISOLATION_ENV = {
   ENABLE_CLAUDEAI_MCP_SERVERS: "false",
 } as const
 
-export function claudeStructuredOptions(args: { cwd: string; schema: JsonSchema; env: NodeJS.ProcessEnv }): Options {
+export function isolatedClaudeOptions(args: { cwd: string; env: NodeJS.ProcessEnv }): Options {
   return {
     cwd: args.cwd,
-    model: QUICK_RESPONSE_CLAUDE_MODEL,
     tools: [],
     systemPrompt: "",
     permissionMode: "bypassPermissions",
-    outputFormat: {
-      type: "json_schema",
-      schema: args.schema,
-    },
     env: { ...args.env, ...QUICK_RESPONSE_ISOLATION_ENV },
     strictMcpConfig: true,
     mcpServers: {},
     persistSession: false,
     settingsDelivery: "initialize",
     settings: { disableAllHooks: true, disableClaudeAiConnectors: true },
+  }
+}
+
+export function claudeStructuredOptions(args: { cwd: string; schema: JsonSchema; env: NodeJS.ProcessEnv }): Options {
+  return {
+    ...isolatedClaudeOptions(args),
+    model: QUICK_RESPONSE_CLAUDE_MODEL,
+    outputFormat: {
+      type: "json_schema",
+      schema: args.schema,
+    },
   }
 }
 

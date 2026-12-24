@@ -1,5 +1,5 @@
 import { createInterface } from "node:readline"
-import { getProviderCatalog, type CodexModelCatalog, type ProviderModelOption } from "#shared/provider-model-types.ts"
+import { getProviderCatalog, type LiveModelCatalog, type ProviderModelOption } from "#shared/provider-model-types.ts"
 import { isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
 import { toError } from "#shared/errors.ts"
 import { log } from "#shared/log.ts"
@@ -7,8 +7,8 @@ import type { SpawnCodexAppServer } from "#server/codex-app-server.ts"
 import { defaultSpawnCodexAppServer } from "#server/codex-spawn.adapter.ts"
 import { isJsonRpcResponse, type InitializeParams, type ModelListParams } from "#server/codex-app-server-protocol.ts"
 import type { StdioProcess } from "#server/stdio-process.ts"
+import { ModelListCache, timeoutAfter } from "#server/model-list-cache.ts"
 
-export const CODEX_MODEL_LIST_TTL_MS = 60 * 60 * 1000
 const CODEX_MODEL_LIST_TIMEOUT_MS = 20_000
 const MAX_MODEL_LIST_PAGES = 20
 
@@ -17,7 +17,7 @@ const MODEL_LIST_CLIENT: InitializeParams = {
   capabilities: { experimentalApi: true },
 }
 
-export function staticCodexModelCatalog(): CodexModelCatalog {
+export function staticCodexModelCatalog(): LiveModelCatalog {
   const entry = getProviderCatalog("codex")
   return { models: [...entry.models], defaultModel: entry.defaultModel }
 }
@@ -38,7 +38,7 @@ function listedModelOf(entry: JsonValue): ListedModel | null {
   return { option: { id, label: nonEmptyString(entry.displayName) ?? id }, isDefault: entry.isDefault === true }
 }
 
-export function codexModelCatalogOf(entries: readonly JsonValue[]): CodexModelCatalog | null {
+export function codexModelCatalogOf(entries: readonly JsonValue[]): LiveModelCatalog | null {
   const byId = new Map<string, ListedModel>()
   for (const listed of entries.map(listedModelOf)) {
     if (listed && !byId.has(listed.option.id)) byId.set(listed.option.id, listed)
@@ -123,21 +123,13 @@ async function readModelPages(rpc: OneShotRpc): Promise<JsonValue[]> {
   return entries
 }
 
-function timeoutAfter(ms: number): { promise: Promise<never>; cancel: () => void } {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const promise = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`Codex model/list timed out after ${ms} ms`)), ms)
-  })
-  return { promise, cancel: () => clearTimeout(timer) }
-}
-
 export async function fetchCodexModels(
   spawnProcess: SpawnCodexAppServer,
   cwd: string,
   timeoutMs = CODEX_MODEL_LIST_TIMEOUT_MS,
-): Promise<CodexModelCatalog | null> {
+): Promise<LiveModelCatalog | null> {
   let rpc: OneShotRpc | null = null
-  const timeout = timeoutAfter(timeoutMs)
+  const timeout = timeoutAfter(timeoutMs, `Codex model/list timed out after ${timeoutMs} ms`)
   try {
     rpc = new OneShotRpc(spawnProcess(cwd))
     return codexModelCatalogOf(await Promise.race([readModelPages(rpc), timeout.promise]))
@@ -150,36 +142,9 @@ export async function fetchCodexModels(
   }
 }
 
-export class CodexModelCache {
-  private live: CodexModelCatalog | null = null
-  private fetchedAt: number | null = null
-  private inflight: Promise<CodexModelCatalog | null> | null = null
-
-  constructor(
-    private readonly fetch: () => Promise<CodexModelCatalog | null>,
-    private readonly now: () => number = Date.now,
-  ) {}
-
-  current(): CodexModelCatalog | null {
-    return this.live
-  }
-
-  async list(): Promise<CodexModelCatalog> {
-    const fresh = this.fetchedAt !== null && this.now() - this.fetchedAt < CODEX_MODEL_LIST_TTL_MS
-    if (!fresh) await this.refresh()
-    return this.live ?? staticCodexModelCatalog()
-  }
-
-  private async refresh() {
-    this.inflight ??= this.fetch().finally(() => {
-      this.inflight = null
-    })
-    const fetched = await this.inflight
-    this.live = fetched ?? this.live
-    this.fetchedAt = this.now()
-  }
-}
-
-export function createCodexModelCache(cwd: string, spawnProcess: SpawnCodexAppServer = defaultSpawnCodexAppServer): CodexModelCache {
-  return new CodexModelCache(() => fetchCodexModels(spawnProcess, cwd))
+export function createCodexModelCache(
+  cwd: string,
+  spawnProcess: SpawnCodexAppServer = defaultSpawnCodexAppServer,
+): ModelListCache<LiveModelCatalog> {
+  return new ModelListCache(() => fetchCodexModels(spawnProcess, cwd), staticCodexModelCatalog)
 }

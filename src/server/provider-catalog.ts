@@ -2,13 +2,13 @@ import type {
   AgentProvider,
   AntigravityModelOptions,
   ClaudeModelOptions,
-  CodexModelCatalog,
   CodexModelOptions,
   ModelOptions,
   ProviderCatalogEntry,
   ServiceTier,
   LlmProviderSnapshot,
   CustomModelEntry,
+  LiveModelCatalogs,
 } from "#shared/types.ts"
 import {
   DEFAULT_ANTIGRAVITY_MODEL_OPTIONS,
@@ -22,7 +22,8 @@ import {
   isCodexReasoningEffort,
   isEndpointProvider,
   mergeCustomModels,
-  withCodexModels,
+  NO_LIVE_MODELS,
+  withLiveModels,
 } from "#shared/types.ts"
 import { log } from "#shared/log.ts"
 
@@ -40,16 +41,16 @@ export function normalizeServerModel(
   provider: AgentProvider,
   model?: string,
   customModels: readonly CustomModelEntry[] = [],
-  liveCodexModels: CodexModelCatalog | null = null,
+  liveModels: LiveModelCatalogs = NO_LIVE_MODELS,
 ): string {
-  const merged = mergeCustomModels(withCodexModels([...SERVER_PROVIDERS], liveCodexModels, customModels), customModels)
+  const merged = mergeCustomModels(withLiveModels([...SERVER_PROVIDERS], liveModels, customModels), customModels)
   const catalog = merged.find((candidate) => candidate.id === provider) ?? getServerProviderCatalog(provider)
   const requested = model?.trim()
   const match = requested
     ? catalog.models.find((candidate) => candidate.id === requested || candidate.aliases?.includes(requested))
     : undefined
   if (match) return match.id
-  if (provider === "codex" && requested && liveCodexModels === null) return requested
+  if (provider === "codex" && requested && liveModels.codex === null) return requested
   if (provider === "codex") return catalog.defaultModel
   const normalizedModel = normalizeProviderModelId(provider, model, catalog.defaultModel)
   if (catalog.models.some((candidate) => candidate.id === normalizedModel)) {

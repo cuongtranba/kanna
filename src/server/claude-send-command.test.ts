@@ -257,8 +257,15 @@ describe("getProviderSettings", () => {
 
   test("codex provider runs a model from the live app-server list instead of the static default", () => {
     const live = { models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }], defaultModel: "gpt-6.3-astra" }
-    expect(getProviderSettings("codex", { model: "gpt-6.3-astra" }, [], [], live).model).toBe("gpt-6.3-astra")
-    expect(getProviderSettings("codex", {}, [], [], live).model).toBe("gpt-6.3-astra")
+    expect(getProviderSettings("codex", { model: "gpt-6.3-astra" }, [], [], { claude: null, codex: live }).model).toBe("gpt-6.3-astra")
+    expect(getProviderSettings("codex", {}, [], [], { claude: null, codex: live }).model).toBe("gpt-6.3-astra")
+  })
+
+  test("claude provider resolves a bare alias through the live supportedModels() list", () => {
+    const opus56 = { id: "claude-opus-5-6", label: "Opus 5.6", aliases: ["opus", "opus-5-6"] }
+    const live = { models: [opus56, { id: "claude-opus-5-5", label: "Opus 5.5", aliases: ["opus-5-5"] }], defaultModel: "claude-opus-5-6" }
+    expect(getProviderSettings("claude", { model: "opus" }, [], [], { claude: live, codex: null }).model).toBe("claude-opus-5-6")
+    expect(getProviderSettings("claude", { model: "opus" }, []).model).toBe("claude-opus-5-5")
   })
 })
 

@@ -158,7 +158,7 @@ describe("buildAgentAppSettingsView", () => {
       "customModels",
       "customProviders",
       "globalPromptAppend",
-      "liveCodexModels",
+      "liveModels",
       "mcpSources",
       "providerDefaults",
       "subagentRuntime",
@@ -167,7 +167,7 @@ describe("buildAgentAppSettingsView", () => {
 
   test("forwards the cached live Codex model list so a Codex turn can run a model the static catalog lacks", () => {
     const live = { models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }], defaultModel: "gpt-6.3-astra" }
-    expect(buildAgentAppSettingsView(makeSnapshot(), live).liveCodexModels).toEqual(live)
-    expect(buildAgentAppSettingsView(makeSnapshot()).liveCodexModels).toBeNull()
+    expect(buildAgentAppSettingsView(makeSnapshot(), { claude: null, codex: live }).liveModels.codex).toEqual(live)
+    expect(buildAgentAppSettingsView(makeSnapshot()).liveModels).toEqual({ claude: null, codex: null })
   })
 })

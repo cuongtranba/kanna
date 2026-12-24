@@ -43,6 +43,16 @@ when one hits a rate limit — see [OAuth Pool Setup](/getting-started/oauth-poo
 | Haiku 5.5 | low / medium / high / xhigh / max | 1M |
 | Haiku 4.5 | low / medium / high | 200k |
 
+**The bare aliases follow Claude Code.** `opus`, `sonnet`, `haiku` and `fable` in an
+agent file, a subagent call or a cron job resolve the way Claude Code resolves them for
+your accounts: Kanna asks the Agent SDK's `supportedModels()` at most once an hour, with each
+Claude token in the pool (or your own login when the pool is empty). An alias moves only
+when every token agrees, so a pool that mixes an Enterprise account with Opus 5.6 still
+off and a Pro account keeps `opus` on Opus 5.5. A model Claude Code reports that is
+not in the table above, such as a newer Opus, shows up in the picker and runs as asked.
+An explicit id such as `claude-opus-5-5` always runs that model. When Claude Code cannot
+answer, the table above and its aliases apply.
+
 **Every 5.x model and Opus 4.8 and 4.7 run a 1M window natively**, so they show
 no window toggle and the composer's context meter counts against 1M (or against
 the Auto-compact window when you set one). **Sonnet 4.6 keeps a per-chat toggle**:

@@ -15,6 +15,17 @@ import {
 import { resolveClaudeApiModelId, PROVIDERS } from "#shared/types.ts"
 import { log } from "#shared/log.ts"
 import type { LlmProviderSnapshot, CustomModelEntry } from "#shared/types.ts"
+import type { ModelInfo } from "@anthropic-ai/claude-agent-sdk"
+import { claudeModelCatalogOf } from "#server/claude-models.ts"
+
+const LIVE_CLAUDE_ROWS: ModelInfo[] = [
+  { value: "default", resolvedModel: "claude-opus-5-6", displayName: "Default (recommended)", description: "Use the default model (currently Opus 5.6)" },
+  { value: "opus", resolvedModel: "claude-opus-5-6", displayName: "Opus", description: "Opus 5.6 · For complex work and everyday tasks" },
+  { value: "fable", resolvedModel: "claude-fable-5-2", displayName: "Fable", description: "Fable 5.2 · For your toughest challenges" },
+  { value: "sonnet", resolvedModel: "claude-sonnet-5-6", displayName: "Sonnet", description: "Sonnet 5.6 · Most efficient for simpler tasks" },
+  { value: "haiku", resolvedModel: "claude-haiku-5-5", displayName: "Haiku", description: "Haiku 5.5 · Fastest for quick answers" },
+  { value: "claude-opus-5-7", resolvedModel: "claude-opus-5-7", displayName: "Opus 5.7", description: "Opus 5.7 · Research preview" },
+]
 
 describe("provider catalog normalization", () => {
   test("maps legacy Claude effort into shared model options", () => {
@@ -150,9 +161,9 @@ describe("provider catalog normalization", () => {
       models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }, { id: "gpt-5.6-sol", label: "GPT-5.6 Sol" }],
       defaultModel: "gpt-6.3-astra",
     }
-    expect(normalizeServerModel("codex", "gpt-5.6-sol", [], live)).toBe("gpt-5.6-sol")
-    expect(normalizeServerModel("codex", undefined, [], live)).toBe("gpt-6.3-astra")
-    expect(normalizeServerModel("codex", "gpt-4.1-retired", [], live)).toBe("gpt-6.3-astra")
+    expect(normalizeServerModel("codex", "gpt-5.6-sol", [], { claude: null, codex: live })).toBe("gpt-5.6-sol")
+    expect(normalizeServerModel("codex", undefined, [], { claude: null, codex: live })).toBe("gpt-6.3-astra")
+    expect(normalizeServerModel("codex", "gpt-4.1-retired", [], { claude: null, codex: live })).toBe("gpt-6.3-astra")
   })
 
   test("passes an unlisted Codex id through to app-server when no live list is cached", () => {
@@ -164,7 +175,30 @@ describe("provider catalog normalization", () => {
   test("lets custom Codex models from Settings win over the live list", () => {
     const live = { models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }], defaultModel: "gpt-6.3-astra" }
     const custom: CustomModelEntry[] = [{ provider: "codex", id: "my-codex", label: "Mine", createdAt: 1, updatedAt: 1 }]
-    expect(normalizeServerModel("codex", "my-codex", custom, live)).toBe("my-codex")
+    expect(normalizeServerModel("codex", "my-codex", custom, { claude: null, codex: live })).toBe("my-codex")
+  })
+
+  test("resolves a bare Claude alias, the default and a newer id through the live supportedModels() list", () => {
+    const live = { claude: claudeModelCatalogOf([LIVE_CLAUDE_ROWS]), codex: null }
+    expect(normalizeServerModel("claude", "opus", [], live)).toBe("claude-opus-5-6")
+    expect(normalizeServerModel("claude", "sonnet", [], live)).toBe("claude-sonnet-5-6")
+    expect(normalizeServerModel("claude", "claude-opus-5-5", [], live)).toBe("claude-opus-5-5")
+    expect(normalizeServerModel("claude", "claude-opus-5-7", [], live)).toBe("claude-opus-5-7")
+    expect(normalizeServerModel("claude", undefined, [], live)).toBe("claude-opus-5-6")
+    expect(normalizeServerModel("claude", "claude-retired-1", [], live)).toBe("claude-opus-5-6")
+  })
+
+  test("keeps the static Claude aliases and default when no live list is cached", () => {
+    expect(normalizeServerModel("claude", "opus")).toBe("claude-opus-5-5")
+    expect(normalizeServerModel("claude", "sonnet")).toBe("claude-sonnet-5-5")
+    expect(normalizeServerModel("claude", undefined)).toBe("claude-sonnet-5-5")
+    expect(normalizeServerModel("claude", "claude-opus-5-7")).toBe("claude-sonnet-5-5")
+  })
+
+  test("lets custom Claude models from Settings win over the live list", () => {
+    const custom: CustomModelEntry[] = [{ provider: "claude", id: "claude-opus-5-5", label: "Pinned", aliases: ["opus"], createdAt: 1, updatedAt: 1 }]
+    const live = { claude: claudeModelCatalogOf([LIVE_CLAUDE_ROWS]), codex: null }
+    expect(normalizeServerModel("claude", "opus", custom, live)).toBe("claude-opus-5-5")
   })
 
   test("resolves Claude API model ids for 1m context window", () => {

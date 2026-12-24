@@ -8,7 +8,8 @@ import {
   resolveClaudeContextWindowTokens,
   providerUsesSdkSession,
   resolvePreferredModel,
-  withCodexModels,
+  NO_LIVE_MODELS,
+  withLiveModels,
   type CustomModelEntry,
 } from "#shared/provider-model-types.ts"
 
@@ -37,25 +38,45 @@ describe("model requirement hints", () => {
   })
 })
 
-describe("withCodexModels", () => {
+describe("withLiveModels for Codex", () => {
   const live = { models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }], defaultModel: "gpt-6.3-astra" }
-  const codexOf = (providers: ReturnType<typeof withCodexModels>) => providers.find((entry) => entry.id === "codex")
+  const codexOf = (providers: ReturnType<typeof withLiveModels>) => providers.find((entry) => entry.id === "codex")
 
   test("replaces the Codex models and default with the live app-server list", () => {
-    const codex = codexOf(withCodexModels([...PROVIDERS], live, []))
+    const codex = codexOf(withLiveModels([...PROVIDERS], { ...NO_LIVE_MODELS, codex: live }, []))
     expect(codex?.models).toEqual(live.models)
     expect(codex?.defaultModel).toBe("gpt-6.3-astra")
   })
 
   test("leaves the static catalog alone when no live list is known", () => {
-    expect(withCodexModels([...PROVIDERS], null, [])).toEqual([...PROVIDERS])
+    expect(withLiveModels([...PROVIDERS], NO_LIVE_MODELS, [])).toEqual([...PROVIDERS])
   })
 
   test("keeps custom Codex models from Settings on top, before or after the merge", () => {
     const custom: CustomModelEntry[] = [{ provider: "codex", id: "my-codex", label: "Mine", createdAt: 1, updatedAt: 1 }]
-    const merged = mergeCustomModels(withCodexModels([...PROVIDERS], live, custom), custom)
+    const merged = mergeCustomModels(withLiveModels([...PROVIDERS], { ...NO_LIVE_MODELS, codex: live }, custom), custom)
     expect(codexOf(merged)?.models.map((m) => m.id)).toEqual(["my-codex"])
-    expect(withCodexModels(merged, live, custom)).toEqual(merged)
+    expect(withLiveModels(merged, { ...NO_LIVE_MODELS, codex: live }, custom)).toEqual(merged)
+  })
+})
+
+describe("withLiveModels for Claude", () => {
+  const live = {
+    models: [{ id: "claude-opus-5-6", label: "Opus 5.6", aliases: ["opus"] }, { id: "claude-opus-5-5", label: "Opus 5.5" }],
+    defaultModel: "claude-opus-5-6",
+  }
+  const claudeOf = (providers: ReturnType<typeof withLiveModels>) => providers.find((entry) => entry.id === "claude")
+
+  test("replaces the Claude models and default with the folded supportedModels() list and leaves Codex alone", () => {
+    const providers = withLiveModels([...PROVIDERS], { ...NO_LIVE_MODELS, claude: live }, [])
+    expect(claudeOf(providers)?.models).toEqual(live.models)
+    expect(claudeOf(providers)?.defaultModel).toBe("claude-opus-5-6")
+    expect(providers.find((entry) => entry.id === "codex")).toEqual(getProviderCatalog("codex"))
+  })
+
+  test("yields to custom Claude models from Settings", () => {
+    const custom: CustomModelEntry[] = [{ provider: "claude", id: "claude-opus-5-5", label: "Mine", createdAt: 1, updatedAt: 1 }]
+    expect(claudeOf(withLiveModels([...PROVIDERS], { ...NO_LIVE_MODELS, claude: live }, custom))).toEqual(getProviderCatalog("claude"))
   })
 })
 
@@ -63,7 +84,7 @@ describe("resolvePreferredModel", () => {
   const live = { models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }, { id: "gpt-5.5", label: "GPT-5.5" }], defaultModel: "gpt-6.3-astra" }
 
   test("an empty Codex preference follows the default Codex reports in model/list", () => {
-    expect(resolvePreferredModel("codex", "", withCodexModels([...PROVIDERS], live, []))).toBe("gpt-6.3-astra")
+    expect(resolvePreferredModel("codex", "", withLiveModels([...PROVIDERS], { ...NO_LIVE_MODELS, codex: live }, []))).toBe("gpt-6.3-astra")
   })
 
   test("an empty Codex preference falls back to the static default when no live list is known", () => {
@@ -72,7 +93,7 @@ describe("resolvePreferredModel", () => {
   })
 
   test("an explicit model is kept even when Codex defaults to another", () => {
-    expect(resolvePreferredModel("codex", "gpt-5.5", withCodexModels([...PROVIDERS], live, []))).toBe("gpt-5.5")
+    expect(resolvePreferredModel("codex", "gpt-5.5", withLiveModels([...PROVIDERS], { ...NO_LIVE_MODELS, codex: live }, []))).toBe("gpt-5.5")
   })
 })
 

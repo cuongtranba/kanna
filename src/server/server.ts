@@ -35,6 +35,7 @@ import { llmProviderFileAt } from "#server/llm-provider.ts"
 import { OpenRouterModelCache } from "#server/openrouter-models.ts"
 import { fetchOpenRouterModelsRaw } from "#server/openrouter-models-io.adapter.ts"
 import { createCodexModelCache } from "#server/codex-models.ts"
+import { createClaudeModelCache } from "#server/claude-models.ts"
 import { getMachineDisplayName } from "#server/machine-name.adapter.ts"
 import { TerminalManager } from "#server/terminal-manager.ts"
 import { TerminalPidRegistry } from "#server/terminal-pid-registry.adapter.ts"
@@ -359,6 +360,11 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     () => appSettings.getSnapshot().claudeAuth.concurrencyDefault,
   )
   const diffStore = new DiffStore(undefined, oauthPool)
+  const claudeModelCache = createClaudeModelCache({
+    cwd: store.dataDir,
+    readTokens: () => appSettings.getSnapshot().claudeAuth.tokens,
+    processEnv: process.env,
+  })
   const { localCatalog, cliCommands } = await createSlashCommandSources(store.dataDir, () => router.scheduleBroadcast(), homeDir)
 
   const scheduleManager = new ScheduleManager({
@@ -374,7 +380,10 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   })
   let cronDrain: Promise<void> = Promise.resolve()
   lifetime.defer("quiesce", () => { cronDrain = cronScheduler.shutdown() })
-  const getAppSettingsSnapshot = () => buildAgentAppSettingsView(appSettings.getSnapshot(), codexModelCache.current())
+  const getAppSettingsSnapshot = () => buildAgentAppSettingsView(appSettings.getSnapshot(), {
+    claude: claudeModelCache.current(),
+    codex: codexModelCache.current(),
+  })
   const persistOAuthState = async (id: string, oauth: McpOAuthState) => {
     await appSettings.writePatch({ customMcpServers: { setOAuthState: { id, oauth } } })
   }
@@ -536,6 +545,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     readPackageInventory,
     listOpenRouterModels: () => openrouterModelCache.list(),
     listCodexModels: () => codexModelCache.list(),
+    listClaudeModels: () => claudeModelCache.list(),
     refreshDiscovery,
     getDiscoveredProjects: () => discoveredProjects,
     machineDisplayName,

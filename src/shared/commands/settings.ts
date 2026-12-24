@@ -10,7 +10,7 @@ import {
 } from "#shared/app-settings-types.schema.ts"
 import { llmProviderKindSchema } from "#shared/core-types.schema.ts"
 import { mcpOAuthCompleteResultSchema, mcpOAuthStartResultSchema, mcpServerTestCommandResultSchema } from "#shared/mcp-types.schema.ts"
-import { codexModelCatalogSchema, openRouterModelSchema } from "#shared/provider-model-types.schema.ts"
+import { liveModelCatalogSchema, openRouterModelSchema } from "#shared/provider-model-types.schema.ts"
 import { cloudflareTunnelSettingsSchema } from "#shared/settings/settings.schema.ts"
 import {
   subagentCommandResultSchema,
@@ -105,8 +105,15 @@ export const settingsCommands = defineCommands(
   }),
   defineCommand("settings.listCodexModels", {
     params: noParams,
-    result: codexModelCatalogSchema,
+    result: liveModelCatalogSchema,
     summary: "List the Codex models the installed Codex CLI offers, or the built-in list when it cannot answer.",
+    risk: "read",
+    remote: REMOTE_ALLOWED,
+  }),
+  defineCommand("settings.listClaudeModels", {
+    params: noParams,
+    result: liveModelCatalogSchema,
+    summary: "List the Claude models with each alias and the default resolved as Claude Code resolves them for the signed-in accounts, or the built-in list when it cannot answer.",
     risk: "read",
     remote: REMOTE_ALLOWED,
   }),

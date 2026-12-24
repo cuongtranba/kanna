@@ -7,7 +7,7 @@ import type { JsonObject } from "#shared/json.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
 import { providerUsesSdkSession } from "#shared/provider-model-types.ts"
 import type { AgentProvider, AskUserQuestionItem, ChatAttachment, ContextWindowUsageSnapshot, CustomModelEntry, QueuedChatMessage, TranscriptEntry } from "#shared/types.ts"
-import { FALLBACK_AGENT_PROVIDER, resolveClaudeApiModelId } from "#shared/types.ts"
+import { FALLBACK_AGENT_PROVIDER, NO_LIVE_MODELS, resolveClaudeApiModelId } from "#shared/types.ts"
 import type { ClientCommand } from "#shared/protocol.ts"
 import {
   logSendToStartingProfile,
@@ -37,7 +37,7 @@ import {
 import type { SlashCommandExpansion } from "#shared/slash-expansion.ts"
 import { providerExpandsSlashCommands } from "#shared/types.ts"
 import { firstCustomModelId, isConfiguredCustomModel, type CustomProviderPublic } from "#shared/custom-providers.ts"
-import type { ChatProviderPreferences, CodexModelCatalog, ModelOptions } from "#shared/provider-model-types.ts"
+import type { ChatProviderPreferences, LiveModelCatalogs, ModelOptions } from "#shared/provider-model-types.ts"
 import {
   providerDefaultSelection,
   resolveTurnModelSelection,
@@ -116,7 +116,7 @@ export interface SendCommandDeps {
     customModels?: readonly CustomModelEntry[]
     customProviders?: readonly CustomProviderPublic[]
     providerDefaults?: ChatProviderPreferences
-    liveCodexModels?: CodexModelCatalog | null
+    liveModels?: LiveModelCatalogs
   }
 
   stopLoop(chatId: string, reason: "goal_met" | "user_send" | "chat_deleted"): Promise<void>
@@ -154,12 +154,12 @@ export function getProviderSettings(
   options: SendMessageOptions,
   customModels: readonly CustomModelEntry[],
   customProviders: readonly CustomProviderPublic[] = [],
-  liveCodexModels: CodexModelCatalog | null = null,
+  liveModels: LiveModelCatalogs = NO_LIVE_MODELS,
 ): ProviderSettings {
   const catalog = getServerProviderCatalog(provider)
 
   if (provider === "claude") {
-    const model = normalizeServerModel(provider, options.model, customModels)
+    const model = normalizeServerModel(provider, options.model, customModels, liveModels)
     const modelOptions = normalizeClaudeModelOptions(model, options.modelOptions, options.effort, customModels)
     return {
       model: resolveClaudeApiModelId(model, modelOptions.contextWindow),
@@ -202,7 +202,7 @@ export function getProviderSettings(
 
   const modelOptions = normalizeCodexModelOptions(options.modelOptions, options.effort)
   return {
-    model: normalizeServerModel(provider, options.model, customModels, liveCodexModels),
+    model: normalizeServerModel(provider, options.model, customModels, liveModels),
     effort: modelOptions.reasoningEffort,
     serviceTier: codexServiceTierFromModelOptions(modelOptions),
     planMode: catalog.supportsPlanMode ? Boolean(options.planMode) : false,
@@ -229,7 +229,7 @@ export function resolveTurnProviderSettings(
     { ...options, model: selection.model, modelOptions: selection.modelOptions },
     snapshot.customModels ?? [],
     snapshot.customProviders ?? [],
-    snapshot.liveCodexModels ?? null,
+    snapshot.liveModels ?? NO_LIVE_MODELS,
   )
 }
 

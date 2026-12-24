@@ -12,7 +12,8 @@ import {
   DEFAULT_CODEX_MODEL_OPTIONS,
   DEFAULT_OPENROUTER_SDK_MODEL,
   PROVIDERS,
-  withCodexModels,
+  NO_LIVE_MODELS,
+  withLiveModels,
   type ChatProviderPreferences,
   type Subagent,
   type SubagentInput,
@@ -226,11 +227,11 @@ describe("createDefaultSubagentDraft with a live Codex catalog", () => {
   const followCodex: ChatProviderPreferences = { ...providerDefaults, codex: { ...providerDefaults.codex, model: "" } }
 
   test("a Codex preference that follows Codex starts on the default model/list reports", () => {
-    expect(createDefaultSubagentDraft("codex", followCodex, withCodexModels([...PROVIDERS], live, [])).model).toBe("gpt-6.3-astra")
+    expect(createDefaultSubagentDraft("codex", followCodex, withLiveModels([...PROVIDERS], { ...NO_LIVE_MODELS, codex: live }, [])).model).toBe("gpt-6.3-astra")
   })
 
   test("an explicit Codex preference is kept", () => {
     const explicit: ChatProviderPreferences = { ...providerDefaults, codex: { ...providerDefaults.codex, model: "gpt-5.5" } }
-    expect(createDefaultSubagentDraft("codex", explicit, withCodexModels([...PROVIDERS], live, [])).model).toBe("gpt-5.5")
+    expect(createDefaultSubagentDraft("codex", explicit, withLiveModels([...PROVIDERS], { ...NO_LIVE_MODELS, codex: live }, [])).model).toBe("gpt-5.5")
   })
 })

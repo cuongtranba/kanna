@@ -3,7 +3,7 @@ import { describe, expect, test } from "vite-plus/test"
 import { buttonNamed, clickOn, mountElement, typeInto } from "#client/lib/testing/mountView.tsx"
 import type { CronJobPatch, CronJobSnapshot } from "#shared/cron/types.ts"
 import { CronJobEditDialog } from "#client/app/CronJobEditDialog.tsx"
-import { useCodexModelsStore } from "#client/stores/codexModelsStore.ts"
+import { useLiveModelsStore } from "#client/stores/liveModelsStore.ts"
 
 function job(overrides: Partial<CronJobSnapshot> = {}): CronJobSnapshot {
   return {
@@ -93,7 +93,7 @@ describe("CronJobEditDialog", () => {
   })
 
   test("a Codex job with no model shows the default Codex reports, and leaves it unsent", async () => {
-    useCodexModelsStore.getState().setCatalog({
+    useLiveModelsStore.getState().setCatalog("codex", {
       models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }, { id: "gpt-5.5", label: "GPT-5.5" }],
       defaultModel: "gpt-6.3-astra",
     })
@@ -103,7 +103,7 @@ describe("CronJobEditDialog", () => {
       expect(buttonNamed(document.body, "Save").disabled).toBe(true)
     } finally {
       harness.unmount()
-      useCodexModelsStore.setState(useCodexModelsStore.getInitialState())
+      useLiveModelsStore.setState(useLiveModelsStore.getInitialState())
     }
   })
 

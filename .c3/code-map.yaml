@@ -470,6 +470,10 @@ c3-211:
   - src/server/codex-models.test.ts
 c3-212:
   - src/server/provider-catalog.test.ts
+  - src/server/claude-models.ts
+  - src/server/claude-models.test.ts
+  - src/server/model-list-cache.ts
+  - src/server/model-list-cache.test.ts
   - src/server/provider-catalog.ts
   - src/server/sdk-endpoint.ts
   - src/shared/custom-providers.ts

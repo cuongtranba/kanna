@@ -9,3 +9,7 @@ code:
   - src/shared/custom-provider-presets.ts
   - src/shared/anthropic-base-url.ts
   - src/shared/anthropic-base-url.test.ts
+  - src/server/claude-models.ts
+  - src/server/claude-models.test.ts
+  - src/server/model-list-cache.ts
+  - src/server/model-list-cache.test.ts

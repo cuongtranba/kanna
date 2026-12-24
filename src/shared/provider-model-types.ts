@@ -5,7 +5,7 @@ import type {
   claudeContextWindowSchema,
   claudeModelOptionsSchema,
   claudeReasoningEffortSchema,
-  codexModelCatalogSchema,
+  liveModelCatalogSchema,
   codexModelOptionsSchema,
   codexReasoningEffortSchema,
   customModelEntrySchema,
@@ -372,15 +372,23 @@ export function mergeCustomModels(
 }
 
 
-export type CodexModelCatalog = z.output<typeof codexModelCatalogSchema>
+export type LiveModelCatalog = z.output<typeof liveModelCatalogSchema>
 
-export function withCodexModels(
+export type LiveModelCatalogs = Readonly<Record<CustomModelProvider, LiveModelCatalog | null>>
+
+export const NO_LIVE_MODELS: LiveModelCatalogs = { claude: null, codex: null }
+
+export function withLiveModels(
   providers: ProviderCatalogEntry[],
-  live: CodexModelCatalog | null,
+  live: LiveModelCatalogs,
   customModels: readonly CustomModelEntry[],
 ): ProviderCatalogEntry[] {
-  if (live === null || customModels.some((m) => m.provider === "codex")) return providers
-  return providers.map((entry) => (entry.id === "codex" ? { ...entry, models: live.models, defaultModel: live.defaultModel } : entry))
+  return providers.map((entry) => {
+    if (!isCustomModelProvider(entry.id)) return entry
+    const catalog = live[entry.id]
+    if (catalog === null || customModels.some((m) => m.provider === entry.id)) return entry
+    return { ...entry, models: catalog.models, defaultModel: catalog.defaultModel }
+  })
 }
 
 export function resolvePreferredModel(
@@ -394,10 +402,10 @@ export function resolvePreferredModel(
 }
 
 export function mergedProviderCatalog(
-  live: CodexModelCatalog | null,
+  live: LiveModelCatalogs,
   customModels: readonly CustomModelEntry[],
 ): ProviderCatalogEntry[] {
-  return mergeCustomModels(withCodexModels([...PROVIDERS], live, customModels), customModels)
+  return mergeCustomModels(withLiveModels([...PROVIDERS], live, customModels), customModels)
 }
 
 export function isEndpointProvider(provider: AgentProvider): provider is "openrouter" | "custom" {

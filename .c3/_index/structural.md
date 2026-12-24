@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:50aa8b897a252f41c6a83463113dc38489ad9b58466541cd00021a35e8ee0822 -->
+<!-- hash: sha256:bcdac00b51ef4577c6bcacf6b1fabd7dddc96bab47daad453ce910a04615c8b4 -->
 
 ## c3-0 — Kanna (system)
 
@@ -168,7 +168,7 @@ files: src/server/async-queue.ts, src/server/codex-app-server-decode.ts, src/ser
 ## c3-212 — provider-catalog (component)
 container: c3-2 | context: c3-0
 refs: ref-provider-adapter
-files: src/server/provider-catalog.test.ts, src/server/provider-catalog.ts, src/server/sdk-endpoint.ts, src/shared/anthropic-base-url.test.ts, src/shared/anthropic-base-url.ts, src/shared/custom-provider-presets.ts, src/shared/custom-providers.test.ts, src/shared/custom-providers.ts
+files: src/server/claude-models.test.ts, src/server/claude-models.ts, src/server/model-list-cache.test.ts, src/server/model-list-cache.ts, src/server/provider-catalog.test.ts, src/server/provider-catalog.ts, src/server/sdk-endpoint.ts, src/shared/anthropic-base-url.test.ts, src/shared/anthropic-base-url.ts, src/shared/custom-provider-presets.ts, src/shared/custom-providers.test.ts, src/shared/custom-providers.ts
 
 ## c3-213 — quick-response (component)
 container: c3-2 | context: c3-0
@@ -1032,6 +1032,10 @@ src/server/codex-session-types.ts → c3-211
 src/server/codex-spawn.adapter.ts → c3-211
 src/server/codex-tool-payloads.ts → c3-211
 src/server/codex-transcript-translator.ts → c3-211
+src/server/claude-models.test.ts → c3-212
+src/server/claude-models.ts → c3-212
+src/server/model-list-cache.test.ts → c3-212
+src/server/model-list-cache.ts → c3-212
 src/server/provider-catalog.test.ts → c3-212
 src/server/provider-catalog.ts → c3-212
 src/server/sdk-endpoint.ts → c3-212

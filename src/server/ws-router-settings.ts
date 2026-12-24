@@ -7,7 +7,7 @@ import type {
   LlmProviderSnapshot,
   LlmProviderValidationResult,
   OpenRouterModel,
-  CodexModelCatalog,
+  LiveModelCatalog,
   Subagent,
   SubagentValidationError,
 } from "#shared/types.ts"
@@ -20,6 +20,7 @@ import { getBeaconPairingStore } from "#server/beacon-pairing-host.ts"
 import type { BeaconRegistry } from "#server/beacon-registry.ts"
 import { validateMcpServer } from "#server/mcp-validator.ts"
 import { staticCodexModelCatalog } from "#server/codex-models.ts"
+import { staticClaudeModelCatalog } from "#server/claude-models.ts"
 import { testMcpServer } from "#server/mcp-server-test.ts"
 import { testOAuthToken } from "#server/claude-oauth-probe.adapter.ts"
 import { startMcpOAuth, completeMcpOAuth } from "#server/mcp-oauth.adapter.ts"
@@ -54,7 +55,8 @@ export interface SettingsCommandDeps {
   resolvedAnalytics: Pick<AnalyticsReporter, "track">
   resolvedLlmProvider: ResolvedLlmProvider
   listOpenRouterModels: (() => Promise<OpenRouterModel[]>) | undefined
-  listCodexModels?: () => Promise<CodexModelCatalog>
+  listCodexModels?: () => Promise<LiveModelCatalog>
+  listClaudeModels?: () => Promise<LiveModelCatalog>
   packageUpdateManager?: PackageUpdateManager
   beaconRegistry?: Pick<BeaconRegistry, "requestUpdate">
   authEnabled?: boolean
@@ -299,6 +301,9 @@ export const handleSettingsCommand = commandHandler<SettingsCommandDeps>({
   },
   "settings.listCodexModels": async ({ listCodexModels, send }, command, id) => {
     send(ackResult(id, command, listCodexModels ? await listCodexModels() : staticCodexModelCatalog()))
+  },
+  "settings.listClaudeModels": async ({ listClaudeModels, send }, command, id) => {
+    send(ackResult(id, command, listClaudeModels ? await listClaudeModels() : staticClaudeModelCatalog()))
   },
   "settings.getChangelog": async ({ send }, command, id) => {
     const releases = await fetchGitHubReleases("cuongtranba/kanna")
