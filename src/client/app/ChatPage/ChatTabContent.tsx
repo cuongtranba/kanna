@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type DragEvent } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type DragEvent, type RefObject } from "react"
 import { turnDurationsFromMessages } from "#client/lib/reduction.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
@@ -31,6 +31,7 @@ import {
   EMPTY_STATE_TEXT,
   EMPTY_STATE_TYPING_INTERVAL_MS,
   PANEL_TOGGLE_SETTLE_MS,
+  PINNED_HEADER_MIN_PANE_HEIGHT_PX,
   CHAT_NAVBAR_OFFSET_PX,
   TRANSCRIPT_COLUMN_CLASS,
   TRANSCRIPT_COLUMN_CONTAINER_CLASS,
@@ -48,6 +49,7 @@ import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
+import { cn } from "#client/lib/utils.ts"
 import { surfaceCommandError, withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import type { ClientCommand, EditorOpenSettings, OpenExternalAction } from "#shared/protocol.ts"
 import { isUntitledChat } from "#shared/core-types.ts"
@@ -86,6 +88,26 @@ function useEmptyStateTyping(showEmptyState: boolean, activeChatId: string | nul
   }, [showEmptyState, activeChatId, resetEmptyStateTyping, setTypedEmptyStateText, setIsEmptyStateTypingComplete, timer])
 
   return { typedEmptyStateText, isEmptyStateTypingComplete }
+}
+
+function useHeaderPinned(paneRef: RefObject<HTMLElement | null>): boolean {
+  const headerPinned = ChatTabScopedStore.useScopedStore((s) => s.headerPinned)
+  const setHeaderPinned = ChatTabScopedStore.useScopedStore((s) => s.setHeaderPinned)
+
+  useLayoutEffect(() => {
+    const pane = paneRef.current
+    if (!pane) return
+    const update = () => {
+      const hidden = pane.clientHeight === 0
+      if (!hidden) setHeaderPinned(pane.clientHeight >= PINNED_HEADER_MIN_PANE_HEIGHT_PX)
+    }
+    const observer = new ResizeObserver(update)
+    observer.observe(pane)
+    update()
+    return () => observer.disconnect()
+  }, [paneRef, setHeaderPinned])
+
+  return headerPinned
 }
 
 function usePageFileDrop(args: {
@@ -176,6 +198,8 @@ export function ChatTabContent({
   const setDetailView = ChatTabScopedStore.useScopedStore((s) => s.setDetailView)
   const showDetailView = ChatTabScopedStore.useScopedStore((s) => s.showDetailView)
   const showingDetail = detailView !== "conversation"
+  const headerPinned = useHeaderPinned(chatCardRef)
+  const scrollerTopInsetPx = headerPinned ? 0 : CHAT_NAVBAR_OFFSET_PX
 
   const handleToolGroupExpandedChange = useCallback((groupId: string, next: boolean) => {
     setToolGroupExpanded((current) => (
@@ -575,7 +599,13 @@ export function ChatTabContent({
           silentPending={silentPending}
           onToggleSilent={handleToggleSilent}
         />
+        {headerPinned ? (
+          <div className={cn("shrink-0", TRANSCRIPT_COLUMN_CLASS)} style={{ paddingTop: `${CHAT_NAVBAR_OFFSET_PX}px` }}>
+            {detailHeader}
+          </div>
+        ) : null}
         <TranscriptActionsProvider value={transcriptActionsValue}>
+          <div className={cn("flex min-h-0 flex-col", showEmptyState || isPageFileDragActive ? "flex-1" : "flex-initial", showingDetail && "relative")}>
           <div className={showingDetail ? "invisible absolute inset-0 flex flex-col" : "contents"} inert={showingDetail} aria-hidden={showingDetail || undefined}>
           <ChatTranscriptViewport
             activeChatId={state.activeChatId}
@@ -591,18 +621,20 @@ export function ChatTabContent({
             isEmptyStateTypingComplete={isEmptyStateTypingComplete}
             isPageFileDragActive={isPageFileDragActive}
             showEmptyState={showEmptyState}
-            detailHeader={detailHeader}
+            headerOffsetPx={scrollerTopInsetPx}
+            detailHeader={headerPinned ? null : detailHeader}
             assistant={assistant}
           />
           </div>
           {showingDetail ? (
             <div className={`min-h-0 flex-initial overflow-y-auto ${TRANSCRIPT_SCROLLER_GUTTER_CLASS}`}>
-              <div className={TRANSCRIPT_COLUMN_CLASS} style={{ paddingTop: `${CHAT_NAVBAR_OFFSET_PX}px` }}>
-                {detailHeader}
+              <div className={TRANSCRIPT_COLUMN_CLASS} style={{ paddingTop: `${scrollerTopInsetPx}px` }}>
+                {headerPinned ? null : detailHeader}
                 {detailView === "changes" ? <SessionChanges onOpenRequest={handleOpenRequest} /> : <SessionActivity onOpenRequest={handleOpenRequest} />}
               </div>
             </div>
           ) : null}
+          </div>
         </TranscriptActionsProvider>
       </CardContent>
 

@@ -401,7 +401,7 @@ export const ChatTranscriptViewport = memo(({
   )
 
   const listHeader = (
-    <div className={cn("relative", TRANSCRIPT_COLUMN_CLASS)} style={{ paddingTop: `${headerOffsetPx}px` }}>
+    <div className={cn("relative pb-7", TRANSCRIPT_COLUMN_CLASS)} style={{ paddingTop: `${headerOffsetPx}px` }}>
       {detailHeader}
       {isHistoryLoading ? (
         <div role="status" className="pointer-events-none absolute inset-x-0 top-full z-10 flex justify-center pt-2">
@@ -591,7 +591,7 @@ export const ChatTranscriptViewport = memo(({
         <div
           className="pointer-events-none absolute inset-x-4 animate-fade-in"
           style={{
-            top: headerOffsetPx,
+            top: CHAT_NAVBAR_OFFSET_PX,
             bottom: 0,
           }}
         >
