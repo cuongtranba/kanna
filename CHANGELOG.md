@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.142.3](https://github.com/cuongtranba/kanna/compare/v1.142.2...v1.142.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* **home:** keep the start composer's controls on one row on phones ([#1839](https://github.com/cuongtranba/kanna/issues/1839)) ([b9a4903](https://github.com/cuongtranba/kanna/commit/b9a490331aa24a5e421cc36929f1c366a4f5a242))
+
 ## [1.142.2](https://github.com/cuongtranba/kanna/compare/v1.142.1...v1.142.2) (2026-12-24)
 
 
