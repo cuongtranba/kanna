@@ -69,30 +69,32 @@ flowchart LR
 - **Thread CPU time is the primary metric.** This host runs other agents, a VM and an ML job (load average
   54 on 18 cores when the work started), so wall-clock frame intervals measure the neighbours as much as
   the page. Chrome traces carry `tdur`, the CPU time of the thread, which preemption does not inflate.
-  Frame intervals are still recorded, with the load average beside every trial.
+  Frame intervals are still recorded.
 - **Trials are interleaved.** Each repeat runs every variant once in a seeded random order, so drift in host
   load spreads over the variants instead of landing on one.
-- **A trial needs a quiet host.** It waits until the one-minute load is below the core count (18) and the
-  host has been at least 45% idle for a second, and records the idle share while it measures. It counts as contended when that share is
-  below 30%, or when the main thread's tasks waited for a processor for more than 15% of the window (wall time
-  less thread CPU time; not applied under CPU throttling, which pauses the thread itself) and for more than 25%
-  of their own CPU time. The load gate and the 25% part were added after the `factors` block, when a busy spell
-  showed that a page which fills the main thread by itself passes 15% on any host. They change the class of no
-  `factors` trial. The `streams` rows taken in that spell (10 valid of 87, already seen
-  in a table) were set aside and the block was run again from the start. A contended trial is
-  repeated, at most twice, and the tables set it aside. The raw files keep every row. The rule was fixed after
-  a one-repeat pilot (`quick-*` files, not used for results) and before any result was collected, because
-  stalls merge several updates into one frame and so distort even CPU per frame.
-- **One final run was thrown away, unread.** The first attempt at the `factors` block ended when the session
-  that ran it was closed: 40 of 210 trials failed and 78 were contended. The host had gone quiet by the time
-  work resumed (load average 4 instead of 57 to 106), so every block was run again from the start under the
-  same rules instead of mixing two hosts' worth of noise.
+- **A trial needs a quiet host, judged without looking at the page.** A probe thread in the runner spins for
+  2.5 ms forty times a second and compares wall time with its own CPU time. A trial waits until the probe gets
+  95% of a processor and the host is 45% idle for a second; only then does the page's workload start, so every
+  trial measures the same stretch of the same replay. It counts as contended when the probe got under 90% or the
+  host was under 30% idle while it measured. A contended trial is repeated once; a later `--fill` pass
+  replaces the ones that stayed contended. Raw files keep every row and the tables give the count per condition.
+- **Contended trials support CPU ratios only.** On this host contention raised CPU per frame by 20 to 30%, the
+  same way for every variant. Their tables are separate and say nothing about frame intervals.
+- **What was collected before the first Codex review does not count.** The review found that the replay kept
+  running while the runner waited for a quiet host, that the first validity rule (the main thread's own waiting)
+  depended on the variant, and that hidden-hold lost its place on reopening. Everything was measured again after
+  the fixes. Those earlier runs, one of them cut off when its session closed, had already been read in part.
+- **No significance claims.** With four or five trials a condition, the tables give the ratio of medians and the
+  range, and call two conditions separated when their ranges do not touch. If nothing had changed, that would
+  still happen by chance about 1 time in 126 with five trials a side and 1 in 35 with four, for each comparison.
 - **Frame claims come from headed windows only.** Headless Chrome on this Mac draws at 60 Hz at best and an
   empty page already misses frames there; a headed window on the built-in panel reaches 120 Hz. Every block has
   an idle control, and a frame-interval target can only be judged where that control meets it. Headless runs
   are used for functional and picture tests.
-- **180 Hz is a CPU budget here, not a measurement.** The share of frames above 5.56 ms of main-thread CPU says
-  what could not reach 180 Hz; nothing here says what would.
+- **180 Hz is not measured.** CPU per observed frame interval is reported, but work seen in one 120 Hz interval
+  could be spread over two shorter ones, so it neither proves nor rules out 180 Hz.
+- **The GPU is judged by the device, not by a thread.** `CrGpuMain` is a CPU thread. macOS reports the
+  utilisation of the GPU device for the whole machine once a second; it is an upper bound for the page.
 - **Variants replace modules at build time inside the lab.** The lab bundles the real transcript and swaps
   one module for a variant, so production source stays untouched and the baseline is the shipped code.
 - **Host:** Apple M5 Pro (18 CPU cores, 20 GPU cores), 48 GB, macOS 26.5; a 60 Hz 2560x1440 display and a

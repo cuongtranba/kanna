@@ -10,7 +10,7 @@ export type Scenario = "append" | "scroll" | "resize" | "idle"
 export interface RunOptions {
   durationMs: number
   linesPerSecond?: number
-  pxPerFrame?: number
+  pxPerSecond?: number
 }
 
 export interface LogLab {
@@ -23,7 +23,7 @@ export interface LogLab {
   dispose(): void
 }
 
-type Step = (elapsedMs: number, frame: number) => void
+type Step = (elapsedMs: number) => void
 type DrivenSurface = Omit<XtermSurface, "backend" | "append"> & { readonly backend: LogLabBackend }
 
 const BACKENDS: readonly LogLabBackend[] = ["dom", "canvas2d", "offscreen", "webgl", "webgpu", "xterm-dom", "xterm-webgl"]
@@ -47,10 +47,9 @@ function bounce(distance: number, span: number): number {
 function animate(durationMs: number, step: Step): Promise<void> {
   return new Promise((resolve) => {
     const startedAt = performance.now()
-    let frame = 0
     const onFrame = (now: number) => {
       const elapsed = Math.min(durationMs, Math.max(0, now - startedAt))
-      step(elapsed, (frame += 1))
+      step(elapsed)
       if (elapsed < durationMs) requestAnimationFrame(onFrame)
       else resolve()
     }
@@ -81,15 +80,15 @@ export async function mount(root: HTMLElement, params: URLSearchParams, recorder
         sent = due
       }
     },
-    scroll({ pxPerFrame = 48 }) {
+    scroll({ pxPerSecond = 5_760 }) {
       const span = surface.contentHeight - root.clientHeight
       const from = Math.floor(span / 2)
-      return (_, frame) => surface.scrollTo(bounce(from + frame * pxPerFrame, span))
+      return (elapsedMs) => surface.scrollTo(bounce(from + (elapsedMs * pxPerSecond) / 1_000, span))
     },
-    resize({ pxPerFrame = 8 }) {
+    resize({ pxPerSecond = 960 }) {
       const span = (root.clientWidth * (100 - NARROWEST_PERCENT)) / 100
-      return (_, frame) => {
-        root.style.right = `${bounce(frame * pxPerFrame, span)}px`
+      return (elapsedMs) => {
+        root.style.right = `${bounce((elapsedMs * pxPerSecond) / 1_000, span)}px`
         surface.resize()
       }
     },

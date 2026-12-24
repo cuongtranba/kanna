@@ -20,14 +20,14 @@ test("no frames is reported as no data, never as a perfect score", () => {
   expect(summarizeFrames([], 16.67)).toMatchObject({ frames: 0, p95: null, droppedShare: null })
 })
 
-test("a real halving is resolved, and the same noisy distribution is not", () => {
-  const baseline = [100, 104, 98, 102, 101, 99, 103, 97]
-  const halved = compareTrials(baseline, baseline.map((value) => value / 2))
-  expect(halved.ratio).toBeCloseTo(0.5, 1)
-  expect(halved.high).toBeLessThan(1)
-  expect(halved.resolved).toBe(true)
-  const same = compareTrials(baseline, [101, 103, 99, 100, 102, 98, 104, 97])
-  expect(same.low).toBeLessThan(1)
-  expect(same.high).toBeGreaterThan(1)
-  expect(same.resolved).toBe(false)
+test("a variant counts as separated only when every one of its trials falls outside the baseline's trials", () => {
+  const baseline = [100, 104, 98, 102, 101]
+  expect(compareTrials(baseline, baseline.map((value) => value / 2))).toEqual({ ratio: 0.5, low: 49 / 101, high: 52 / 101, separated: true })
+  expect(compareTrials(baseline, [90, 91, 92, 93, 99]).separated).toBe(false)
 })
+
+test("too few trials never count as separated, however far apart they are", () => {
+  expect(compareTrials([100, 101, 102], [10, 11, 12]).separated).toBe(false)
+  expect(compareTrials([100], [10])).toMatchObject({ ratio: 0.1, separated: false })
+})
+

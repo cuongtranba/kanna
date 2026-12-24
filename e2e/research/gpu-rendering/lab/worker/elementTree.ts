@@ -1,4 +1,6 @@
 import { createElement, Fragment, isValidElement, type ComponentType, type ReactNode } from "react"
+import { KannaUiBlock } from "#client/components/genui/KannaUiBlock.tsx"
+import { KannaUiIntentChip } from "#client/components/genui/KannaUiIntentChip.tsx"
 import { LocalFileLinkCard } from "#client/components/messages/LocalFileLinkCard.tsx"
 import { MermaidDiagram } from "#client/components/messages/MermaidDiagram.tsx"
 import { ThinkingBlock } from "#client/components/messages/ThinkingBlock.tsx"
@@ -17,6 +19,8 @@ type ElementType = ComponentType<never> | typeof Fragment
 
 const COMPONENTS: ReadonlyMap<string, ElementType> = new Map<string, ElementType>([
   ["Fragment", Fragment],
+  ["KannaUiBlock", KannaUiBlock],
+  ["KannaUiIntentChip", KannaUiIntentChip],
   ["LocalFileLinkCard", LocalFileLinkCard],
   ["MermaidDiagram", MermaidDiagram],
   ["MessageCodeBlock", MessageCodeBlock],

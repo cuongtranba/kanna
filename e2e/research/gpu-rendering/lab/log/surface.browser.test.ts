@@ -3,6 +3,7 @@ import { server, userEvent } from "vite-plus/test/browser"
 import { logLines, type LogLine } from "#e2e/research/gpu-rendering/core/workload.ts"
 import { createHost, largestDifference, mountSurface, pictureOf, unmountAll } from "#e2e/research/gpu-rendering/lab/log/fixtures.ts"
 import { plainText } from "#e2e/research/gpu-rendering/lab/log/layout.ts"
+import { DARK_THEME } from "#e2e/research/gpu-rendering/lab/log/theme.ts"
 import type { Backend, LogSurface } from "#e2e/research/gpu-rendering/lab/log/surface.ts"
 
 const BACKENDS: readonly Backend[] = ["dom", "canvas2d", "offscreen", "webgl", "webgpu"]
@@ -257,6 +258,36 @@ test("typed and composed text reaches the input once, with the field at the curs
   expect(typed).toEqual(["l", "s"])
   field.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "ti\u1ebfng" }))
   expect(typed).toEqual(["l", "s", "ti\u1ebfng"])
+})
+
+test("composing after a line that fills the row happens at the start of the next one, with room to see it", async () => {
+  const { surface, host } = await mountSurface({ backend: "canvas2d", onInput: () => {} })
+  const field = host.querySelector("textarea")
+  if (!field) throw new Error("no input field")
+  surface.append([[{ text: "$", color: 7 }]])
+  await surface.settled()
+  const cell = field.getBoundingClientRect().x
+  surface.append([[{ text: "x".repeat(Math.floor(host.clientWidth / cell)), color: 7 }]])
+  await surface.settled()
+  const box = field.getBoundingClientRect()
+  expect(box.x).toBe(0)
+  expect(box.width).toBeGreaterThanOrEqual(cell)
+  expect(box.y).toBeGreaterThan(cell)
+})
+
+test("a back end that throws while painting is replaced, and the lines are still shown", async () => {
+  let fails = false
+  const theme = { ...DARK_THEME, get background() {
+    if (!fails) return DARK_THEME.background
+    fails = false
+    throw new Error("the canvas gave up")
+  } }
+  const { surface, host } = await mountSurface({ backend: "canvas2d", mirror: false, theme })
+  fails = true
+  surface.append(logLines(5, SEED))
+  await surface.settled()
+  expect(surface.backend).toBe("dom")
+  expect(visibleText(host)).toContain(plainText(logLines(5, SEED)[4] ?? []))
 })
 
 test("the surface follows its host's size by itself", async () => {

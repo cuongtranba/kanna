@@ -1,10 +1,9 @@
 import { existsSync } from "node:fs"
-import { loadavg } from "node:os"
 import { join, normalize } from "node:path"
 import { chromium, firefox, webkit, type CDPSession, type Page } from "@playwright/test"
 import type { TraceSummary } from "#e2e/research/gpu-rendering/core/trace.ts"
 import type { Recording } from "#e2e/research/gpu-rendering/lab/recorder.ts"
-import { waitForQuietHost, watchHost } from "#e2e/research/gpu-rendering/run/host.ts"
+import { openHostProbe, type HostReading } from "#e2e/research/gpu-rendering/run/host.ts"
 import { traceWhile, usedHeapMb } from "#e2e/research/gpu-rendering/run/tracing.ts"
 
 export type EngineName = "chromium" | "firefox" | "webkit"
@@ -16,6 +15,7 @@ export interface LabOptions {
   viewport: { width: number; height: number }
   dpr: number
   windowPosition?: string
+  patienceMs: number
 }
 
 export interface Trial {
@@ -28,13 +28,10 @@ export interface Trial {
   recordsItself?: boolean
 }
 
-export interface TrialResult {
+export interface TrialResult extends HostReading {
   recording: Recording
   trace: TraceSummary | null
   heapMb: number | null
-  loadAverage: number
-  idleShare: number
-  contended: boolean
   errors: string[]
   checks: Checks
 }
@@ -82,18 +79,16 @@ function readGpu(page: Page): Promise<string> {
   })
 }
 
-const ATTEMPTS = 3
-const VALID_WAITED_SHARE = 0.15
-const VALID_WAIT_PER_CPU = 0.25
+const ATTEMPTS = 2
 
-export async function resumeRows(path: string, header: object): Promise<(repeat: number, condition: object) => boolean> {
+export async function resumeRows(path: string, header: object, isFilling: boolean): Promise<(repeat: number, condition: object) => boolean> {
   if (!existsSync(path)) await Bun.write(path, `${JSON.stringify(header)}\n`)
   const text = await Bun.file(path).text()
-  const rows: { repeat: number; condition: object; contended?: boolean }[] = text.trim().split("\n").slice(1).map((line) => JSON.parse(line))
+  const rows: { repeat: number; condition: object; contended?: boolean; failed?: string }[] = text.trim().split("\n").slice(1).map((line) => JSON.parse(line))
   const same = JSON.stringify
   return (repeat, condition) => {
-    const tried = rows.filter((row) => row.repeat === repeat && same(row.condition) === same(condition))
-    return tried.length >= ATTEMPTS || tried.some((row) => !row.contended)
+    const tried = rows.filter((row) => !row.failed && row.repeat === repeat && same(row.condition) === same(condition))
+    return tried.some((row) => !row.contended) || (!isFilling && tried.length >= ATTEMPTS)
   }
 }
 
@@ -105,8 +100,9 @@ export async function runUncontended(lab: Lab, trial: Trial, save: (result: Tria
   }
 }
 
-export async function openLab({ engine, headed, viewport, dpr, windowPosition }: LabOptions): Promise<Lab> {
+export async function openLab({ engine, headed, viewport, dpr, windowPosition, patienceMs }: LabOptions): Promise<Lab> {
   const server = serveLab()
+  const host = openHostProbe()
   const isChromium = engine === "chromium"
   const browser = await ENGINES[engine].launch({
     headless: !headed,
@@ -134,29 +130,25 @@ export async function openLab({ engine, headed, viewport, dpr, windowPosition }:
       errors = []
       await cdp?.send("Emulation.setCPUThrottlingRate", { rate: 1 })
       await open(query)
+      await host.waitForQuiet(patienceMs)
       await cdp?.send("Emulation.setCPUThrottlingRate", { rate: cpuSlowdown })
       await warm?.(page)
-      let recording: Recording | null = null
+      const taken: { recording?: Recording; reading?: HostReading } = {}
       const measured = async () => {
         if (!recordsItself) await page.evaluate(() => window.kannaLab.recorder.begin())
-        const readHost = watchHost()
+        const readHost = host.watch()
         const own = await act(page)
-        recording = own ?? await page.evaluate(() => window.kannaLab.recorder.end())
-        host = readHost()
+        taken.recording = own ?? await page.evaluate(() => window.kannaLab.recorder.end())
+        taken.reading = readHost()
       }
-      await waitForQuietHost()
-      const loadAverage = loadavg()[0] ?? 0
-      let host = { idleShare: 0, contended: true }
       const traced = isChromium ? await traceWhile(browser, measured, keepTrace) : await measured().then(() => null)
-      if (recording === null) throw new Error("the trial recorded nothing")
+      const { recording, reading } = taken
+      if (!recording || !reading) throw new Error("the trial recorded nothing")
       const checks = (await check?.(page)) ?? {}
-      if (traced && cpuSlowdown === 1) {
-        const { mainWaited, mainTotal, windowMs } = traced.summary
-        host.contended ||= mainWaited > VALID_WAITED_SHARE * windowMs && mainWaited > VALID_WAIT_PER_CPU * mainTotal
-      }
-      return { recording, trace: traced?.summary ?? null, heapMb: isChromium ? await usedHeapMb(page) : null, loadAverage, ...host, errors, checks }
+      return { recording, trace: traced?.summary ?? null, heapMb: isChromium ? await usedHeapMb(page) : null, ...reading, errors, checks }
     },
     async close() {
+      host.close()
       await browser.close()
       await server.stop(true)
     },

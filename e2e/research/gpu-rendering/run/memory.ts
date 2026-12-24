@@ -35,7 +35,7 @@ const conditions = [
 ]
 const rows: object[] = []
 for (const query of conditions) {
-  const lab = await openLab({ engine: "chromium", headed: true, viewport: { width: 1440, height: 900 }, dpr: 2, windowPosition: "2600,100" })
+  const lab = await openLab({ engine: "chromium", headed: true, viewport: { width: 1440, height: 900 }, dpr: 2, windowPosition: "2600,100", patienceMs: 0 })
   await lab.open(query)
   await lab.page.waitForTimeout(3_000)
   const browser = lab.page.context().browser()

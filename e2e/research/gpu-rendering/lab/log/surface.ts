@@ -83,7 +83,13 @@ export async function createLogSurface(host: HTMLElement, options: LogSurfaceOpt
     if (disposed || !painter) return
     const hadFocus = root.contains(document.activeElement)
     const frame = model.frame()
-    painter.paint(frame)
+    try {
+      painter.paint(frame)
+    } catch (error) {
+      if (backend === "dom") throw error
+      replace(painter)
+      return
+    }
     mirror?.paint(frame)
     input.place()
     if (hadFocus && !root.contains(document.activeElement)) input.focus()
@@ -92,8 +98,11 @@ export async function createLogSurface(host: HTMLElement, options: LogSurfaceOpt
   const request = () => {
     pending ??= new Promise((resolve) => requestAnimationFrame(() => {
       pending = null
-      draw()
-      resolve()
+      try {
+        draw()
+      } finally {
+        resolve()
+      }
     }))
   }
 
@@ -105,6 +114,13 @@ export async function createLogSurface(host: HTMLElement, options: LogSurfaceOpt
   const input = bindInput(root, { model, change, onLink, ...(onInput ? { onInput } : {}) })
   const stage = document.createElement("div")
   root.append(stage)
+
+  const replace = (failed: Painter) => {
+    if (disposed || painter !== failed) return
+    painter = null
+    failed.dispose()
+    starting = start(FALLBACK[backend])
+  }
 
   const start = async (wanted: Backend) => {
     const started = await startPainter(wanted, stage)
@@ -118,12 +134,7 @@ export async function createLogSurface(host: HTMLElement, options: LogSurfaceOpt
       mirror?.dispose()
       mirror = null
     } else if (options.mirror) mirror ??= createDomPainter(root, { mirror: true })
-    void started.painter.lost.then(() => {
-      if (disposed || painter !== started.painter) return
-      painter = null
-      started.painter.dispose()
-      starting = start(FALLBACK[started.backend])
-    })
+    void started.painter.lost.then(() => replace(started.painter))
     request()
   }
 

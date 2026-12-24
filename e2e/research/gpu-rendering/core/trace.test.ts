@@ -99,6 +99,17 @@ test("only frames the compositor wanted to change count as presented or dropped"
   expect(summary.compositorFrames).toEqual({ presented: 2, dropped: 1 })
 })
 
+test("layout nested inside a forced layout is charged once", () => {
+  const summary = summarizeTrace([...THREADS, ...WINDOW, span("FunctionCall", 110, 20), span("Layout", 111, 8), span("Helper", 112, 6), span("Layout", 113, 4)])
+  expect(summary.forced).toEqual({ count: 1, ms: 8 })
+})
+
+test("a task that crosses the edge of the window is left out whole, with everything inside it", () => {
+  const summary = summarizeTrace([...THREADS, ...WINDOW, span("RunTask", 90, 20), span("FunctionCall", 105, 4), span("RunTask", 130, 7), span("RunTask", 195, 30), span("Layout", 196, 2)])
+  expect(summary.mainTotal).toBeCloseTo(7)
+  expect(summary.main).toMatchObject({ script: 0, layout: 0, other: 7 })
+})
+
 test("a trace without the marks is refused instead of being summed whole", () => {
   expect(() => summarizeTrace([...THREADS, span("FunctionCall", 1, 1)])).toThrow("lab:start")
 })

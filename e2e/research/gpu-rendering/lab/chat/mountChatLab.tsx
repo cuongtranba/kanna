@@ -6,6 +6,7 @@ import { boundLiveText } from "#shared/live-block.ts"
 import { createReplay } from "#e2e/research/gpu-rendering/core/replay.ts"
 import { streamMarkdown, transcriptMessages, type StreamKind } from "#e2e/research/gpu-rendering/core/workload.ts"
 import { ChatLab, useChatLab } from "#e2e/research/gpu-rendering/lab/chat/ChatLab.tsx"
+import { disposeHighlighter } from "#e2e/research/gpu-rendering/lab/chat/LabHighlightedCode.tsx"
 import { activateChatVariant, isChatVariantName } from "#e2e/research/gpu-rendering/lab/chat/variant.ts"
 import type { Recorder } from "#e2e/research/gpu-rendering/lab/recorder.ts"
 
@@ -19,6 +20,7 @@ export interface Anchor {
 export interface StreamOptions {
   kind: StreamKind
   tokensPerSecond: number
+  lanes?: number
 }
 
 export async function mount(root: HTMLElement, params: URLSearchParams, recorder: Recorder) {
@@ -81,9 +83,13 @@ export async function mount(root: HTMLElement, params: URLSearchParams, recorder
     recorder,
     shown: () => useChatLab.getState().shown,
     settled: () => settled,
+    streamed(chatId: string): number {
+      const block = useLiveBlockStore.getState().byChat[chatId]
+      return block?.kind === "text" ? block.text.length : 0
+    },
     stream(options: StreamOptions) {
       useChatLab.setState({ streaming: true })
-      const stops = chatIds.map((chatId, lane) => startStream(chatId, lane, options))
+      const stops = chatIds.slice(0, options.lanes).map((chatId, lane) => startStream(chatId, lane, options))
       stopStreams = () => stops.forEach((stop) => stop())
     },
     stop() {
@@ -93,6 +99,7 @@ export async function mount(root: HTMLElement, params: URLSearchParams, recorder
     dispose() {
       stopStreams?.()
       reactRoot.unmount()
+      disposeHighlighter()
       useChatLab.setState({ chats: {}, shown: [], mounted: [], streaming: false })
     },
     show(chatId: string) {
@@ -118,10 +125,12 @@ export async function mount(root: HTMLElement, params: URLSearchParams, recorder
     scrollTo(top: number) {
       scroller().scrollTop = top
     },
-    async sweep(pxPerFrame: number, frames: number) {
+    async sweep(pxPerSecond: number, durationMs: number) {
       const element = scroller()
-      for (let frame = 0; frame < frames; frame += 1) {
-        element.scrollTop += pxPerFrame
+      const from = element.scrollTop
+      const startedAt = performance.now()
+      for (let elapsed = 0; elapsed < durationMs; elapsed = performance.now() - startedAt) {
+        element.scrollTop = from + (pxPerSecond * elapsed) / 1_000
         await new Promise(requestAnimationFrame)
       }
     },

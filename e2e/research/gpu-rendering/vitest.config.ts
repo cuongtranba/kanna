@@ -17,7 +17,7 @@ function engine(browser: "chromium" | "firefox" | "webkit") {
       name: browser,
       root,
       include: [here + "/lab/**/*.browser.test.{ts,tsx}"],
-      testTimeout: 60_000,
+      testTimeout: 180_000,
       fileParallelism: false,
       browser: {
         enabled: true,

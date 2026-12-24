@@ -2,7 +2,7 @@ import "/src/index.css"
 import { afterEach, beforeEach, expect, test } from "vite-plus/test"
 import { page } from "vite-plus/test/browser"
 import { CHAT_VARIANTS, type ChatVariantName } from "#e2e/research/gpu-rendering/lab/chat/variant.ts"
-import { mount, type ChatLabHandle } from "#e2e/research/gpu-rendering/lab/chat/mountChatLab.tsx"
+import type { ChatLabHandle } from "#e2e/research/gpu-rendering/lab/chat/mountChatLab.tsx"
 import { createRecorder } from "#e2e/research/gpu-rendering/lab/recorder.ts"
 
 const BLANKET = ["contain", "content-visibility", "promote"] as const satisfies readonly ChatVariantName[]
@@ -12,6 +12,7 @@ const FAST = { kind: "mixed", tokensPerSecond: 2_000 } as const
 const WAIT = { timeout: 20_000 }
 
 const recorder = createRecorder()
+const { mount } = await import("#e2e/research/gpu-rendering/lab/chat/mountChatLab.tsx")
 let mounted: { lab: ChatLabHandle; host: HTMLElement } | null = null
 
 async function open(variant: ChatVariantName, params: Record<string, string> = {}): Promise<ChatLabHandle> {
@@ -71,13 +72,62 @@ afterEach(() => {
   mounted = null
 })
 
-test("a hidden session that is still streaming costs no React commits under hidden-hold, and shows the current text when it is opened", async () => {
-  const lab = await open("hidden-hold", { background: "1" })
-  lab.stream({ kind: "prose", tokensPerSecond: 150 })
-  await expect.poll(() => document.querySelectorAll('[data-testid="live-block-text"]').length, WAIT).toBe(1)
+const liveText = (chatId: string) => document.querySelector(`[data-lab-chat="${chatId}"] [data-testid="live-block-text"]`)?.textContent ?? ""
+
+async function hideWhileStreaming(variant: ChatVariantName): Promise<{ lab: ChatLabHandle; commits: number; seen: string }> {
+  const lab = await open(variant, { background: "1" })
+  lab.stream({ kind: "prose", tokensPerSecond: 40, lanes: 1 })
+  await expect.poll(() => liveText("chat-0").length, WAIT).toBeGreaterThan(80)
+  const seen = liveText("chat-0")
   lab.show("chat-1")
-  await expect.poll(() => document.querySelector('[data-lab-chat="chat-1"] [data-testid="live-block-text"]')?.textContent?.length ?? 0, WAIT).toBeGreaterThan(20)
-  expect(document.querySelector('[data-lab-chat="chat-0"] [data-testid="live-block-text"]')).toBeNull()
+  await (variant === "baseline" ? expect.poll(() => lab.shown(), WAIT).toEqual(["chat-1"]) : untilStill(() => liveText("chat-0")))
+  const streamed = lab.streamed("chat-0")
+  recorder.begin()
+  await expect.poll(() => lab.streamed("chat-0") - streamed, WAIT).toBeGreaterThan(200)
+  return { lab, commits: recorder.end().commits, seen }
+}
+
+test("the shipped client keeps committing for a hidden session that is still streaming", async () => {
+  expect((await hideWhileStreaming("baseline")).commits).toBeGreaterThan(5)
+})
+
+test("under hidden-hold a hidden session costs no commits, and reopening it carries on from what was on screen", async () => {
+  const { lab, commits, seen } = await hideWhileStreaming("hidden-hold")
+  expect(commits).toBe(0)
+  lab.show("chat-0")
+  const shown: string[] = []
+  await expect.poll(() => {
+    shown.push(liveText("chat-0"))
+    return (shown.at(-1) ?? "").length
+  }, { ...WAIT, interval: 16 }).toBeGreaterThan(seen.length + 200)
+  for (const text of shown) expect(text.startsWith(seen.slice(0, 60))).toBe(true)
+  expect(Math.min(...shown.map((text) => text.length))).toBeGreaterThanOrEqual(seen.length)
+})
+
+test("while code streams, the worker keeps it highlighted and the deferred variant shows it plain", async () => {
+  const highlighted: Record<string, number> = {}
+  for (const variant of ["highlight-worker", "highlight-deferred"] as const) {
+    const lab = await open(variant)
+    lab.stream({ kind: "code", tokensPerSecond: 100 })
+    const firstBlocks = () => document.querySelectorAll('[data-testid="live-block-text"] pre code.shiki-highlighted').length
+    if (variant === "highlight-worker") await expect.poll(firstBlocks, WAIT).toBeGreaterThan(0)
+    let samples = 0
+    let coloured = 0
+    await expect.poll(() => {
+      const live = document.querySelector('[data-testid="live-block-text"] pre code')
+      if (live && (live.textContent?.length ?? 0) > 300) {
+        samples += 1
+        if (live.classList.contains("shiki-highlighted")) coloured += 1
+      }
+      return samples
+    }, { ...WAIT, interval: 50 }).toBeGreaterThan(40)
+    highlighted[variant] = coloured / samples
+    lab.dispose()
+    mounted?.host.remove()
+    mounted = null
+  }
+  expect(highlighted["highlight-worker"]).toBeGreaterThan(0.9)
+  expect(highlighted["highlight-deferred"]).toBeLessThan(0.1)
 })
 
 test("content-visibility on every row misreports the length of the transcript, so it cannot sit under the virtualised list", async () => {
@@ -121,9 +171,11 @@ for (const variant of [...CANDIDATES, ...BLANKET]) {
 
   test(`${variant}: a reader at the exact end follows the reply, and the page goes quiet when it stops`, async () => {
     const lab = await open(variant)
+    recorder.begin()
     lab.stream(FAST)
     await expect.poll(() => lab.settled(), WAIT).toBeGreaterThanOrEqual(1)
     lab.stop()
+    expect(recorder.end().commits).toBeGreaterThan(0)
     const height = await untilStill(() => lab.scrollState().height)
     await expect.poll(() => distanceFromEnd(lab), WAIT).toBeLessThanOrEqual(1)
     recorder.begin()

@@ -52,6 +52,7 @@ interface OpenSpan {
   endUs: number
   work: MainWork
   inScript: boolean
+  inForced: boolean
 }
 
 function workOf(name: string): MainWork {
@@ -69,12 +70,12 @@ function cpuMs(event: TraceEvent): number {
 function spansByThread(events: readonly TraceEvent[], startUs: number, endUs: number): Map<string, TraceEvent[]> {
   const byThread = new Map<string, TraceEvent[]>()
   for (const event of events) {
-    if (event.ph !== "X" || event.ts < startUs || event.ts >= endUs) continue
+    if (event.ph !== "X" || event.ts >= endUs) continue
     const spans = byThread.get(threadKey(event)) ?? []
     spans.push(event)
     byThread.set(threadKey(event), spans)
   }
-  for (const spans of byThread.values()) spans.sort((a, b) => a.ts - b.ts || (b.dur ?? 0) - (a.dur ?? 0))
+  for (const [key, spans] of byThread) byThread.set(key, wholeTasks(spans, startUs, endUs))
   return byThread
 }
 
@@ -84,6 +85,18 @@ function topLevel(spans: readonly TraceEvent[]): TraceEvent[] {
     if (span.ts < endUs) return false
     endUs = span.ts + (span.dur ?? 0)
     return true
+  })
+}
+
+function wholeTasks(spans: TraceEvent[], startUs: number, endUs: number): TraceEvent[] {
+  spans.sort((a, b) => a.ts - b.ts || (b.dur ?? 0) - (a.dur ?? 0))
+  const crossing = topLevel(spans)
+    .map((task) => ({ from: task.ts, to: task.ts + (task.dur ?? 0) }))
+    .filter(({ from, to }) => from < startUs || to > endUs)
+  let next = 0
+  return spans.filter((span) => {
+    while (next < crossing.length && (crossing[next]?.to ?? 0) <= span.ts) next += 1
+    return span.ts >= startUs && span.ts < (crossing[next]?.from ?? Number.POSITIVE_INFINITY)
   })
 }
 
@@ -108,11 +121,12 @@ function splitMainWork(spans: readonly TraceEvent[]): Pick<TraceSummary, "main" 
     const spent = cpuMs(span)
     main[work] += spent
     if (parent) main[parent.work] -= spent
-    if (FORCEABLE.has(work) && parent?.inScript && !FORCEABLE.has(parent.work)) {
+    const isForced = FORCEABLE.has(work) && (parent?.inScript ?? false)
+    if (isForced && !parent?.inForced) {
       forced.count += 1
       forced.ms += spent
     }
-    open.push({ endUs: span.ts + (span.dur ?? 0), work, inScript: work === "script" || (parent?.inScript ?? false) })
+    open.push({ endUs: span.ts + (span.dur ?? 0), work, inScript: work === "script" || (parent?.inScript ?? false), inForced: isForced || (parent?.inForced ?? false) })
   }
   return { main, forced }
 }

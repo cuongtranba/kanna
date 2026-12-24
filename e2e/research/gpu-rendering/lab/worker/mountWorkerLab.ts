@@ -10,12 +10,11 @@ import { createRenderWorker } from "#e2e/research/gpu-rendering/lab/worker/rende
 const THEME = "github-light"
 const SNAPSHOT_MS = 100
 
-export type Task = "highlight" | "markdown" | "log"
+export type Task = "none" | "highlight" | "markdown" | "log"
 export type Place = "main" | "worker" | "worker-transfer"
 export type Policy = "every" | "latest"
 
 export interface TaskSample {
-  mainMs: number
   roundTripMs: number
   workMs: number
 }
@@ -38,21 +37,19 @@ export async function mount(_root: HTMLElement, _params: URLSearchParams, record
     const startedAt = performance.now()
     await work()
     const elapsed = performance.now() - startedAt
-    return { mainMs: elapsed, roundTripMs: elapsed, workMs: elapsed }
+    return { roundTripMs: elapsed, workMs: elapsed }
   }
 
   async function offMain<Output>(post: () => Promise<{ output: Output; workMs: number }>, use: (output: Output) => object | string | null): Promise<TaskSample> {
     const startedAt = performance.now()
-    const reply = post()
-    const postedAt = performance.now()
-    const { output, workMs } = await reply
-    const receivedAt = performance.now()
+    const { output, workMs } = await post()
     use(output)
-    const usedAt = performance.now()
-    return { mainMs: postedAt - startedAt + usedAt - receivedAt, roundTripMs: usedAt - startedAt, workMs }
+    return { roundTripMs: performance.now() - startedAt, workMs }
   }
 
+  const nothing = () => onMain(() => null)
   const TASKS: Record<Task, (chars: number, seed: number) => Record<Place, () => Promise<TaskSample>>> = {
+    none: () => ({ main: nothing, worker: nothing, "worker-transfer": nothing }),
     highlight(chars, seed) {
       const input = { source: codeOf(chars, seed), lang: "typescript", theme: THEME } as const
       const place = () => offMain(() => worker.run("highlight", input), (html) => html)
@@ -68,19 +65,15 @@ export async function mount(_root: HTMLElement, _params: URLSearchParams, record
       return {
         main: () => onMain(() => parseAnsi(text)),
         worker: () => offMain(() => worker.run("ansi", text), (lines) => lines),
-        "worker-transfer": () => {
-          const bytes = new TextEncoder().encode(text)
-          return offMain(() => worker.run("ansiBytes", bytes), (lines) => lines)
-        },
+        "worker-transfer": () => offMain(() => worker.run("ansiBytes", new TextEncoder().encode(text)), (lines) => lines),
       }
     },
   }
 
   return {
     recorder,
+    dispose: () => worker.dispose(),
     async sample(task: Task, place: Place, chars: number, repeats: number): Promise<TaskSample[]> {
-      const warm = TASKS[task](chars, 0)[place]
-      for (let run = 0; run < 3; run += 1) await warm()
       const samples: TaskSample[] = []
       for (let run = 0; run < repeats; run += 1) {
         const once = TASKS[task](chars, run + 1)[place]

@@ -124,7 +124,9 @@ export function bindInput(root: HTMLElement, { model, change, onLink, onInput }:
   return {
     place() {
       const { font, dpr, theme, height } = model.frame().viewport
-      const cursor = model.tail()
+      const tail = model.tail()
+      const isRowFull = tail.x + (model.frame().viewport.cellWidth / dpr) > root.clientWidth
+      const cursor = isRowFull ? { x: 0, y: tail.y + lineHeight() } : tail
       field.style.font = font
       field.style.color = theme.foreground
       field.style.lineHeight = field.style.height = `${lineHeight()}px`

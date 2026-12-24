@@ -5,9 +5,10 @@ import type { Page } from "@playwright/test"
 import { createRandom } from "#e2e/research/gpu-rendering/core/random.ts"
 import type { StreamKind } from "#e2e/research/gpu-rendering/core/workload.ts"
 import type { ChatVariantName } from "#e2e/research/gpu-rendering/lab/chat/variant.ts"
+import { HASTY, PATIENT } from "#e2e/research/gpu-rendering/run/host.ts"
 import { openLab, resumeRows, runUncontended, type EngineName, type Trial } from "#e2e/research/gpu-rendering/run/lab.ts"
 
-type Scenario = "idle" | "stream" | "type" | "wheel" | "sweep" | "anchored" | "prepend" | "append" | "switch" | "resize"
+type Scenario = "idle" | "stream" | "key" | "wheel" | "sweep" | "anchored" | "prepend" | "append" | "switch" | "resize"
 
 interface Condition {
   scenario: Scenario
@@ -46,44 +47,44 @@ function cross<A, B>(left: readonly A[], right: readonly B[], join: (a: A, b: B)
 
 const BLOCKS: Record<string, Block> = {
   factors: {
-    engine: "chromium", display: "built_in_120hz", repeats: 6,
+    engine: "chromium", display: "built_in_120hz", repeats: 5,
     conditions: [IDLE, ...cross(FACTORS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "stream", variant, kind }))],
   },
   scroll: {
-    engine: "chromium", display: "built_in_120hz", repeats: 4,
+    engine: "chromium", display: "built_in_120hz", repeats: 5,
     conditions: [IDLE, ...cross(["baseline", "contain", "content-visibility", "promote", "parse-cache"] as const, ["wheel", "sweep"] as const, (variant, scenario) => ({ scenario, variant, messages: 1_000 }))],
   },
   streams: {
     engine: "chromium", display: "built_in_120hz", repeats: 5,
     conditions: [
       IDLE,
-      ...cross(SETS, [1, 5, 10, 20], (variant, active) => ({ scenario: "type", variant, kind: "mixed", active })),
-      ...cross([...SETS, "hidden-hold"] as const, [4, 9, 19], (variant, background) => ({ scenario: "type", variant, kind: "mixed", background })),
+      ...cross(SETS, [1, 5, 10, 20], (variant, active) => ({ scenario: "key", variant, kind: "mixed", active })),
+      ...cross([...SETS, "hidden-hold"] as const, [4, 9, 19], (variant, background) => ({ scenario: "key", variant, kind: "mixed", background })),
     ],
   },
   rates: {
-    engine: "chromium", display: "built_in_120hz", repeats: 4,
+    engine: "chromium", display: "built_in_120hz", repeats: 5,
     conditions: [IDLE, ...cross(SETS, [50, 200], (variant, tokensPerSecond) => ({ scenario: "stream", variant, kind: "code", tokensPerSecond }))],
   },
   sizes: {
-    engine: "chromium", display: "built_in_120hz", repeats: 3,
+    engine: "chromium", display: "built_in_120hz", repeats: 4,
     conditions: [IDLE, ...cross(["baseline", "worker-set"] as const, [10_000, 100_000], (variant, messages) => ({ scenario: "idle", variant, messages })).flatMap((condition) =>
       (["wheel", "anchored", "prepend", "append", "switch", "resize"] as const).map((scenario) => ({ ...condition, scenario, kind: "mixed" as const, background: scenario === "switch" ? 1 : 0 })))],
   },
   slow: {
-    engine: "chromium", display: "built_in_120hz", repeats: 4,
-    conditions: [{ ...IDLE, cpuSlowdown: 4 }, ...cross(SETS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "type", variant, kind, cpuSlowdown: 4 }))],
+    engine: "chromium", display: "built_in_120hz", repeats: 5,
+    conditions: [{ ...IDLE, cpuSlowdown: 4 }, ...cross(SETS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "key", variant, kind, cpuSlowdown: 4 }))],
   },
   sixty: {
-    engine: "chromium", display: "dell_60hz", repeats: 3,
+    engine: "chromium", display: "dell_60hz", repeats: 5,
     conditions: [IDLE, ...cross(SETS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "stream", variant, kind }))],
   },
   firefox: {
-    engine: "firefox", display: "dell_60hz", repeats: 3,
+    engine: "firefox", display: "dell_60hz", repeats: 4,
     conditions: [IDLE, ...cross(SETS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "stream", variant, kind })), { scenario: "sweep", variant: "baseline", messages: 1_000 }],
   },
   webkit: {
-    engine: "webkit", display: "dell_60hz", repeats: 3,
+    engine: "webkit", display: "dell_60hz", repeats: 4,
     conditions: [IDLE, ...cross(SETS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "stream", variant, kind })), { scenario: "sweep", variant: "baseline", messages: 1_000 }],
   },
 }
@@ -109,9 +110,9 @@ const rest = (page: Page) => page.waitForTimeout(ACT_MS)
 const SCENARIOS: Record<Scenario, { warm?: (page: Page, condition: Condition) => Promise<void>; act: (page: Page) => Promise<void> }> = {
   idle: { act: rest },
   stream: { warm: stream, act: rest },
-  type: { warm: stream, act: (page) => every(page, 40, () => page.keyboard.press("a")) },
+  key: { warm: stream, act: (page) => every(page, 40, () => page.keyboard.press("a")) },
   wheel: { warm: scrollBack, act: (page) => every(page, 60, (index) => page.mouse.wheel(0, index < 45 ? -400 : 400)) },
-  sweep: { warm: scrollBack, act: (page) => page.evaluate(() => window.kannaLab.sweep(-24, 400)) },
+  sweep: { warm: scrollBack, act: (page) => page.evaluate(() => window.kannaLab.sweep(-2_880, 4_000)) },
   anchored: { warm: async (page, condition) => { await scrollBack(page); await stream(page, condition) }, act: rest },
   prepend: { warm: scrollBack, act: (page) => every(page, 5, () => page.evaluate(() => window.kannaLab.prepend(200))) },
   append: { act: (page) => every(page, 20, () => page.evaluate(() => window.kannaLab.append(1))) },
@@ -137,10 +138,11 @@ function trialOf(condition: Condition, keepTrace?: string): Trial {
     act,
     check: async (page) => {
       const state = await page.evaluate(() => window.kannaLab.scrollState())
-      const offset = isAnchored ? await page.evaluate((rowId) => window.kannaLab.offsetOf(rowId), anchor?.rowId ?? "") : null
+      const offset = anchor && await page.evaluate((rowId) => window.kannaLab.offsetOf(rowId), anchor.rowId)
       return {
         fromEnd: state.height - state.client - state.top,
-        anchorDrift: offset === null || anchor === null ? null : offset - anchor.offsetPx,
+        anchorDrift: anchor && offset !== null ? offset - anchor.offsetPx : null,
+        anchorLost: anchor !== null && offset === null,
         rows: await page.evaluate(() => document.querySelectorAll("[data-transcript-row-id]").length),
         elements: await page.evaluate(() => document.querySelectorAll("*").length),
       }
@@ -150,11 +152,11 @@ function trialOf(condition: Condition, keepTrace?: string): Trial {
 
 const rounded = (values: readonly number[]) => values.map((value) => Math.round(value * 100) / 100)
 
-async function runBlock(name: string, { engine, display, conditions, repeats }: Block, quick: boolean): Promise<void> {
+async function runBlock(name: string, { engine, display, conditions, repeats }: Block, { quick, fill }: { quick: boolean; fill: boolean }): Promise<void> {
   const { refreshMs, position, dpr } = DISPLAYS[display]
   const path = join(RESULTS, quick ? `quick-${name}.jsonl` : `bench-${name}.jsonl`)
-  const lab = await openLab({ engine, headed: true, viewport: VIEWPORT, dpr, windowPosition: position })
-  const isDone = await resumeRows(path, { block: name, engine, version: lab.version, gpu: lab.gpu, display, refreshMs, dpr, viewport: VIEWPORT, repeats, actMs: ACT_MS })
+  const lab = await openLab({ engine, headed: true, viewport: VIEWPORT, dpr, windowPosition: position, patienceMs: fill ? PATIENT : HASTY })
+  const isDone = await resumeRows(path, { block: name, engine, version: lab.version, gpu: lab.gpu, display, refreshMs, dpr, viewport: VIEWPORT, repeats, actMs: ACT_MS }, fill)
   const random = createRandom(name.length)
   for (let repeat = 0; repeat < (quick ? 1 : repeats); repeat += 1) {
     const order = conditions.map((condition) => ({ condition, rank: random() })).sort((a, b) => a.rank - b.rank)
@@ -181,10 +183,10 @@ async function runBlock(name: string, { engine, display, conditions, repeats }: 
   await lab.close()
 }
 
-const { values, positionals } = parseArgs({ args: Bun.argv.slice(2), options: { quick: { type: "boolean", default: false } }, allowPositionals: true })
+const { values, positionals } = parseArgs({ args: Bun.argv.slice(2), options: { quick: { type: "boolean", default: false }, fill: { type: "boolean", default: false } }, allowPositionals: true })
 mkdirSync(join(RESULTS, "traces"), { recursive: true })
 for (const name of positionals.length ? positionals : Object.keys(BLOCKS)) {
   const block = BLOCKS[name]
   if (!block) throw new Error(`no block ${name}; there are ${Object.keys(BLOCKS).join(", ")}`)
-  await runBlock(name, block, values.quick)
+  await runBlock(name, block, values)
 }

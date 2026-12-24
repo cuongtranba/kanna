@@ -3,17 +3,19 @@ import { join } from "node:path"
 import { parseArgs } from "node:util"
 import { createRandom } from "#e2e/research/gpu-rendering/core/random.ts"
 import type { LogLabBackend, Scenario } from "#e2e/research/gpu-rendering/lab/log/mountLogLab.ts"
-import type { Place, Policy, Task } from "#e2e/research/gpu-rendering/lab/worker/mountWorkerLab.ts"
-import { waitForQuietHost } from "#e2e/research/gpu-rendering/run/host.ts"
+import type { Place, Policy, PressureResult, Task, TaskSample } from "#e2e/research/gpu-rendering/lab/worker/mountWorkerLab.ts"
+import { HASTY, PATIENT } from "#e2e/research/gpu-rendering/run/host.ts"
 import { openLab, resumeRows, runUncontended, type EngineName, type Lab } from "#e2e/research/gpu-rendering/run/lab.ts"
 
 const RESULTS = join(import.meta.dirname, "..", "results")
 const VIEWPORT = { width: 1440, height: 900 }
 const BACKENDS: LogLabBackend[] = ["dom", "canvas2d", "offscreen", "webgl", "webgpu", "xterm-dom", "xterm-webgl"]
 const SCENARIOS: Scenario[] = ["append", "scroll", "resize"]
-const TASKS: Task[] = ["highlight", "markdown", "log"]
+const TASKS: Exclude<Task, "none">[] = ["highlight", "markdown", "log"]
 const PLACES: Place[] = ["main", "worker", "worker-transfer"]
 const DURATION_MS = 4_000
+const OPERATIONS = 20
+const PRESSURE_MS = 6_000
 
 type Save = (row: object) => void
 type IsDone = Awaited<ReturnType<typeof resumeRows>>
@@ -50,24 +52,24 @@ async function logs(lab: Lab, isDone: IsDone, save: Save, repeats: number): Prom
 }
 
 async function worker(lab: Lab, isDone: IsDone, save: Save, repeats: number): Promise<void> {
-  await lab.open({ surface: "worker" })
+  const conditions = [
+    { task: "none" as const, place: "main" as const, chars: 0 },
+    ...TASKS.flatMap((task) => PLACES.flatMap((place) => [1_000, 6_000, 32_000].map((chars) => ({ task, place, chars })))).filter(({ task, place }) => place !== "worker-transfer" || task === "log"),
+    ...(["every", "latest"] as const satisfies readonly Policy[]).flatMap((policy) => [1, 5, 20].map((streams) => ({ policy, streams }))),
+  ]
   const random = createRandom(6)
-  const samples = TASKS.flatMap((task) => PLACES.flatMap((place) => [1_000, 6_000, 32_000].map((chars) => ({ task, place, chars }))))
-    .filter(({ task, place }) => place !== "worker-transfer" || task === "log")
   for (let repeat = 0; repeat < repeats; repeat += 1) {
-    for (const condition of shuffled(samples, random)) {
+    for (const condition of shuffled(conditions, random)) {
       if (isDone(repeat, condition)) continue
-      await waitForQuietHost()
-      const result = await lab.page.evaluate(({ task, place, chars }) => window.kannaLab.sample(task, place, chars, 10), condition)
-      save({ repeat, condition, samples: result.map(({ mainMs, roundTripMs, workMs }) => rounded([mainMs, roundTripMs, workMs])) })
-    }
-    for (const policy of ["every", "latest"] as const satisfies readonly Policy[]) {
-      for (const streams of [1, 5, 20]) {
-        if (isDone(repeat, { policy, streams })) continue
-        await waitForQuietHost()
-        const { staleness, ...rest } = await lab.page.evaluate(([how, count]) => window.kannaLab.pressure(how, count, 200, 6_000), [policy, streams] as const)
-        save({ repeat, condition: { policy, streams }, ...rest, staleness: rounded(staleness) })
-      }
+      const measured: { samples?: TaskSample[]; pressure?: PressureResult } = {}
+      await runUncontended(lab, {
+        query: { surface: "worker" },
+        warm: async (page) => { if ("task" in condition) await page.evaluate(({ task, place, chars }) => window.kannaLab.sample(task, place, chars, 3), condition) },
+        act: async (page) => {
+          if ("task" in condition) measured.samples = await page.evaluate(({ task, place, chars, times }) => window.kannaLab.sample(task, place, chars, times), { ...condition, times: OPERATIONS })
+          else measured.pressure = await page.evaluate(({ policy, streams, durationMs }) => window.kannaLab.pressure(policy, streams, 200, durationMs), { ...condition, durationMs: PRESSURE_MS })
+        },
+      }, ({ recording, trace, ...rest }) => save({ repeat, condition, operations: OPERATIONS, ...rest, measured, recording: { ...recording, frameIntervals: rounded(recording.frameIntervals) }, trace: trace && { ...trace, frameIntervals: [], frameCpu: [] } }))
     }
     console.log(new Date().toISOString(), "worker repeat", repeat + 1, "of", repeats)
   }
@@ -76,7 +78,7 @@ async function worker(lab: Lab, isDone: IsDone, save: Save, repeats: number): Pr
 const BLOCKS = { logs, worker }
 const { values, positionals } = parseArgs({
   args: Bun.argv.slice(2),
-  options: { engine: { type: "string", default: "chromium" }, repeats: { type: "string", default: "5" } },
+  options: { engine: { type: "string", default: "chromium" }, repeats: { type: "string", default: "5" }, fill: { type: "boolean", default: false } },
   allowPositionals: true,
 })
 const engine = (["chromium", "firefox", "webkit"] as const satisfies readonly EngineName[]).find((name) => name === values.engine)
@@ -85,8 +87,8 @@ mkdirSync(RESULTS, { recursive: true })
 for (const name of positionals.length ? positionals : Object.keys(BLOCKS)) {
   if (name !== "logs" && name !== "worker") throw new Error(`no block ${name}`)
   const path = join(RESULTS, `bench-${name}-${engine}.jsonl`)
-  const lab = await openLab({ engine, headed: true, viewport: VIEWPORT, dpr: 2, windowPosition: "2600,100" })
-  const isDone = await resumeRows(path, { block: name, engine, version: lab.version, gpu: lab.gpu, viewport: VIEWPORT, dpr: 2, durationMs: DURATION_MS })
+  const lab = await openLab({ engine, headed: true, viewport: VIEWPORT, dpr: 2, windowPosition: "2600,100", patienceMs: values.fill ? PATIENT : HASTY })
+  const isDone = await resumeRows(path, { block: name, engine, version: lab.version, gpu: lab.gpu, viewport: VIEWPORT, dpr: 2, durationMs: DURATION_MS }, values.fill)
   await BLOCKS[name](lab, isDone, (row) => appendFileSync(path, `${JSON.stringify(row)}\n`), Number(values.repeats))
   await lab.close()
 }

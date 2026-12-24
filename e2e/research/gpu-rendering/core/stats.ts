@@ -1,5 +1,3 @@
-import { createRandom } from "#e2e/research/gpu-rendering/core/random.ts"
-
 export interface FrameSummary {
   frames: number
   p50: number | null
@@ -14,11 +12,10 @@ export interface TrialComparison {
   ratio: number
   low: number
   high: number
-  resolved: boolean
+  separated: boolean
 }
 
-const RESAMPLES = 4_000
-const RESAMPLE_SEED = 20_261_224
+const FEWEST_TRIALS = 4
 
 export function percentile(values: readonly number[], percent: number): number | null {
   if (values.length === 0) return null
@@ -46,10 +43,12 @@ export function summarizeFrames(intervalsMs: readonly number[], refreshMs: numbe
 }
 
 export function compareTrials(baseline: readonly number[], variant: readonly number[]): TrialComparison {
-  const random = createRandom(RESAMPLE_SEED)
-  const resample = (values: readonly number[]) => values.map(() => values[Math.floor(random() * values.length)] ?? 0)
-  const ratios = Array.from({ length: RESAMPLES }, () => median(resample(variant)) / median(resample(baseline)))
-  const low = percentile(ratios, 2.5) ?? Number.NaN
-  const high = percentile(ratios, 97.5) ?? Number.NaN
-  return { ratio: median(variant) / median(baseline), low, high, resolved: high < 1 || low > 1 }
+  const middle = median(baseline)
+  const enough = Math.min(baseline.length, variant.length) >= FEWEST_TRIALS
+  return {
+    ratio: median(variant) / middle,
+    low: Math.min(...variant) / middle,
+    high: Math.max(...variant) / middle,
+    separated: enough && (Math.max(...variant) < Math.min(...baseline) || Math.min(...variant) > Math.max(...baseline)),
+  }
 }

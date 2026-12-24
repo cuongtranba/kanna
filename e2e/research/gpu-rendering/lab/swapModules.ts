@@ -1,10 +1,11 @@
 import { resolve } from "node:path"
 
 const LAB = import.meta.dirname
-const SWAPPED: Record<string, string> = {
-  "#client/components/messages/LiveTurnIndicator.tsx": "chat/LabLiveTurnIndicator.tsx",
-  "#client/components/messages/HighlightedCode.tsx": "chat/LabHighlightedCode.tsx",
-  "#client/components/lexical/markdown/renderMessage.tsx": "chat/labRenderMessage.tsx",
+const SWAPPED: Record<string, { replacement: string; onlyFor?: string }> = {
+  "#client/components/messages/LiveTurnIndicator.tsx": { replacement: "chat/LabLiveTurnIndicator.tsx" },
+  "#client/components/messages/HighlightedCode.tsx": { replacement: "chat/LabHighlightedCode.tsx" },
+  "#client/components/lexical/markdown/renderMessage.tsx": { replacement: "chat/labRenderMessage.tsx" },
+  "#client/stores/liveBlockStore.ts": { replacement: "chat/labLiveBlockStore.ts", onlyFor: "/LiveTurnIndicator.tsx" },
 }
 
 export function swapModules() {
@@ -12,8 +13,9 @@ export function swapModules() {
     name: "kanna-lab-swap",
     enforce: "pre" as const,
     resolveId(source: string, importer: string | undefined) {
-      const replacement = SWAPPED[source]
-      return replacement && importer && !importer.startsWith(LAB) ? resolve(LAB, replacement) : null
+      const swap = SWAPPED[source]
+      if (!swap || !importer || importer.startsWith(LAB)) return null
+      return importer.split("?")[0]?.endsWith(swap.onlyFor ?? "") ? resolve(LAB, swap.replacement) : null
     },
   }
 }

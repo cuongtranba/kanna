@@ -8,6 +8,7 @@ import type { HighlightInput } from "#e2e/research/gpu-rendering/lab/worker/prot
 import { createRenderWorker, type RenderWorker } from "#e2e/research/gpu-rendering/lab/worker/renderWorker.ts"
 
 const SETTLE_MS = 250
+const SHIPPED_SIZE_CEILING = 200 * 1024
 const LINE = /^<span class="line">([\s\S]*)<\/span>$/
 
 interface CodeProps {
@@ -16,7 +17,7 @@ interface CodeProps {
 }
 
 interface Highlighted {
-  source: string
+  input: HighlightInput
   lines: string[]
 }
 
@@ -25,8 +26,13 @@ let worker: RenderWorker | null = null
 
 const highlighter = createLatestWins(
   async (input: HighlightInput) => (await (worker ??= createRenderWorker()).run("highlight", input)).output,
-  (key, input, html) => listeners.get(key)?.({ source: input.source, lines: stripShikiWrappers(html).split("\n") }),
+  (key, input, html) => listeners.get(key)?.({ input, lines: stripShikiWrappers(html).split("\n") }),
 )
+
+export function disposeHighlighter(): void {
+  worker?.dispose()
+  worker = null
+}
 
 function codeClass(lang: string): string {
   return `block text-xs whitespace-pre language-${resolveShikiLang(lang) ?? lang.toLowerCase()}`
@@ -52,7 +58,7 @@ const CodeLine = memo(({ html }: { html: string }) => (
 function WorkerCode({ source, lang }: CodeProps) {
   const key = useId()
   const theme = useOptionalResolvedTheme() === "dark" ? "github-dark" : "github-light"
-  const resolvedLang = resolveShikiLang(lang)
+  const resolvedLang = source.length <= SHIPPED_SIZE_CEILING ? resolveShikiLang(lang) : null
   const [highlighted, setHighlighted] = useState<Highlighted | null>(null)
 
   useEffect(() => {
@@ -66,11 +72,12 @@ function WorkerCode({ source, lang }: CodeProps) {
     if (resolvedLang !== null) highlighter.submit(key, { source, lang: resolvedLang, theme })
   }, [key, resolvedLang, source, theme])
 
-  if (highlighted === null || !source.startsWith(highlighted.source)) return <PlainCode source={source} lang={lang} />
+  const isCurrent = highlighted !== null && highlighted.input.lang === resolvedLang && highlighted.input.theme === theme && source.startsWith(highlighted.input.source)
+  if (!isCurrent) return <PlainCode source={source} lang={lang} />
   return (
     <code className={`${codeClass(lang)} shiki-highlighted`}>
       {highlighted.lines.flatMap((html, index) => index === 0 ? [<CodeLine key={index} html={html} />] : ["\n", <CodeLine key={index} html={html} />])}
-      {source.slice(highlighted.source.length)}
+      {source.slice(highlighted.input.source.length)}
     </code>
   )
 }

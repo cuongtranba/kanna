@@ -7,7 +7,7 @@ import { DEFAULT_TRANSCRIPT_ACTIONS, TranscriptActionsProvider } from "#client/a
 import { ThemeProvider } from "#client/hooks/useTheme.tsx"
 import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
 import type { HydratedTranscriptMessage } from "#shared/types.ts"
-import { ShownContext } from "#e2e/research/gpu-rendering/lab/chat/LabLiveTurnIndicator.tsx"
+import { ShownContext, useHeldSelector } from "#e2e/research/gpu-rendering/lab/chat/shownContext.ts"
 
 export interface ChatLabState {
   chats: Record<string, HydratedTranscriptMessage[]>
@@ -23,9 +23,9 @@ const noop = () => {}
 const asyncNoop = async () => {}
 
 const LabTranscript = memo(({ chatId }: { chatId: string }) => {
-  const messages = useChatLab((state) => state.chats[chatId] ?? NO_MESSAGES)
-  const streaming = useChatLab((state) => state.streaming)
   const shown = useChatLab((state) => state.shown.includes(chatId))
+  const messages = useChatLab(useHeldSelector((state: ChatLabState) => state.chats[chatId] ?? NO_MESSAGES, shown))
+  const streaming = useChatLab((state) => state.streaming)
   const listRef = useMemo(() => createRef<LegendListRef>(), [])
   const actions = useMemo(() => ({ ...DEFAULT_TRANSCRIPT_ACTIONS, chatId, isProcessing: streaming, runtimeStatus: streaming ? "running" : null }), [chatId, streaming])
   return (

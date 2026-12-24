@@ -19,7 +19,7 @@ test.each(BACKENDS)("%s runs every scenario over the same data and reports its f
   const lab = track(await mount(host, new URLSearchParams({ backend, lines: "600", seed: "3" }), recorder), host)
   expect(lab.backend()).toBe(server.browser === "firefox" && backend === "webgpu" ? "webgl" : backend)
   for (const scenario of ["append", "scroll", "resize", "idle"] as const) {
-    const recording = await lab.run(scenario, { durationMs: RUN_MS, linesPerSecond: 400, pxPerFrame: 32 })
+    const recording = await lab.run(scenario, { durationMs: RUN_MS, linesPerSecond: 400, pxPerSecond: 2_000 })
     expect(recording.durationMs).toBeGreaterThanOrEqual(RUN_MS - CLOCK_GRAIN_MS)
     expect(recording.frameIntervals.length).toBeGreaterThan(0)
   }
