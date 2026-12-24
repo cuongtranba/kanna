@@ -104,7 +104,7 @@ function EmptyProjectChatButton({
   const disabled = !isConnected || pending
 
   return (
-    <HoverHint label={!isConnected ? `Start ${APP_NAME} to connect` : "New Chat"}>
+    <HoverHint label={!isConnected ? `Start ${APP_NAME} to connect` : "New chat"}>
     <button
       type="button"
       disabled={disabled}
@@ -116,7 +116,7 @@ function EmptyProjectChatButton({
         {pending ? <Spinner /> : <WorkspaceIcon name="plus" className="size-4" />}
       </span>
       <span className="min-w-0 flex-1 truncate">
-        New Chat
+        New chat
       </span>
     </button>
     </HoverHint>
@@ -352,7 +352,7 @@ const SortableProjectGroup = memo(({
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="right" sideOffset={4}>
-                {!isConnected ? `Start ${APP_NAME} to connect` : "New Chat"}
+                {!isConnected ? `Start ${APP_NAME} to connect` : "New chat"}
               </TooltipContent>
             </Tooltip>
           ) : null}

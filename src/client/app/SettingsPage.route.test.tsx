@@ -79,7 +79,7 @@ describe("SettingsPage typography row (real router)", () => {
       }),
     )
 
-    expect(harness.container.textContent).toContain("Typography Scale")
+    expect(harness.container.textContent).toContain("Typography scale")
     await clickOn(findTrigger(harness.container, "Default"))
     await clickOn(findOption("Large"))
 
@@ -91,7 +91,7 @@ describe("SettingsPage typography row (real router)", () => {
     const harness = await mount(fakeState())
 
     expect(harness.container.textContent).toContain("This device uses its own text size")
-    findTrigger(harness.container, "XX-Large")
+    findTrigger(harness.container, "XX-large")
     await clickOn(buttonNamed(harness.container, "Use account default"))
 
     expect(usePreferencesStore.getState().typographyOverride).toBeUndefined()

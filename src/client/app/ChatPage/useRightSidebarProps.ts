@@ -199,7 +199,7 @@ export function useRightSidebarProps({
     const where = `${target.repoLabel} (${checkoutPlace(target)})`
     const scope = currentOwnerScope()
     const confirmed = await dialog.confirm({
-      title: "Discard Changes",
+      title: "Discard changes",
       description: `Discard changes for "${filePath}" in ${where}? This cannot be undone.`,
       confirmLabel: "Discard",
       confirmVariant: "destructive",
@@ -220,7 +220,7 @@ export function useRightSidebarProps({
 
     const scope = currentOwnerScope()
     const confirmed = await dialog.confirm({
-      title: "Ignore File",
+      title: "Ignore file",
       description: `Add "${filePath}" to .gitignore?`,
       confirmLabel: "Ignore",
       confirmVariant: "destructive",
@@ -244,7 +244,7 @@ export function useRightSidebarProps({
 
     const scope = currentOwnerScope()
     const ignorePath = await dialog.prompt({
-      title: "Ignore Folder",
+      title: "Ignore folder",
       description: "Edit the folder pattern to add to .gitignore.",
       initialValue,
       confirmLabel: "Ignore",
@@ -404,10 +404,10 @@ export function useRightSidebarProps({
     if ((state.chatDiffSnapshot?.files.length ?? 0) > 0) {
       const scope = currentOwnerScope()
       const confirmed = await dialog.confirm({
-        title: "Bring Changes?",
+        title: "Bring changes?",
         description: `You have uncommitted changes. Bring them to ${branch.name}?`,
-        confirmLabel: "Bring Changes",
-        cancelLabel: "Stay Here",
+        confirmLabel: "Bring changes",
+        cancelLabel: "Stay here",
         signal: scope,
       })
       if (!confirmed || scope.aborted) {
@@ -465,7 +465,7 @@ export function useRightSidebarProps({
     }
 
     const name = await dialog.prompt({
-      title: "New Branch",
+      title: "New branch",
       description: "Enter a branch name.",
       placeholder: "feature/my-branch",
       confirmLabel: "Create",
@@ -481,7 +481,7 @@ export function useRightSidebarProps({
     let baseBranchName = defaultBranchName
     if (defaultBranchName && currentBranchName && defaultBranchName !== currentBranchName) {
       const createFromCurrent = await dialog.confirm({
-        title: "Branch Base",
+        title: "Branch base",
         description: `Create "${name}" from ${currentBranchName} instead of ${defaultBranchName}?`,
         confirmLabel: `From ${currentBranchName}`,
         cancelLabel: `From ${defaultBranchName}`,

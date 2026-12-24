@@ -35,7 +35,7 @@ async function waitForShell(page: Page): Promise<void> {
 }
 
 function typographyRowTitle(page: Page): Locator {
-  return page.getByText("Typography Scale", { exact: true })
+  return page.getByText("Typography scale", { exact: true })
 }
 
 function typographyRowDescription(page: Page): Locator {
@@ -57,8 +57,8 @@ const TYPOGRAPHY_SCALE_OPTION_LABELS: Record<FontScaleStep, string> = {
   sm: "Small",
   md: "Default",
   lg: "Large",
-  xl: "Extra Large",
-  xxl: "XX-Large",
+  xl: "Extra large",
+  xxl: "XX-large",
 }
 
 async function selectTypographyScale(page: Page, step: FontScaleStep): Promise<void> {

@@ -341,7 +341,7 @@ test("at 1024 px a session with token totals keeps every composer footer control
   await page.goto(`${boot.baseUrl}/chat/${chatOf(MAIN_TITLE)}`)
   const footerControls = [
     page.getByRole("button", { name: "Add attachment" }),
-    page.getByRole("button", { name: "Full Access", exact: true }).filter({ visible: true }),
+    page.getByRole("button", { name: "Full access", exact: true }).filter({ visible: true }),
     page.getByRole("button", { name: /^Session tokens/ }),
     page.getByRole("button", { name: /^(Send message|Stop)$/ }),
   ]

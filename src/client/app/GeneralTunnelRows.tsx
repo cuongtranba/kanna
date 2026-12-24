@@ -50,7 +50,7 @@ export function GeneralTunnelRows({ state }: { state: Pick<KannaState, "handleWr
         </div>
       ) : null}
       <SettingsRow
-        title="Cloudflare Tunnel"
+        title="Cloudflare tunnel"
         description={(
           <>
             <span>

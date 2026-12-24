@@ -82,7 +82,7 @@ test("with no remote the Changes toolbar offers no Publish, Pull, Push or Fetch,
   const inspector = page.getByRole("region", { name: "Inspector" })
   await inspector.getByRole("tab", { name: "Changes" }).click()
   await expect(inspector.getByRole("button", { name: "Push to GitHub" })).toBeVisible()
-  for (const name of ["Publish Branch", "Pull", "Push", "Fetch"]) {
+  for (const name of ["Publish branch", "Pull", "Push", "Fetch"]) {
     await expect(inspector.getByRole("button", { name, exact: true })).toHaveCount(0)
   }
 

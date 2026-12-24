@@ -58,7 +58,7 @@ function ScrollbackRow({ state }: { state: Pick<KannaState, "handleWriteAppSetti
 
   return (
     <SettingsNumberRow
-      title="Terminal Scrollback"
+      title="Terminal scrollback"
       description="Lines retained for embedded terminal history"
       min={MIN_TERMINAL_SCROLLBACK}
       max={MAX_TERMINAL_SCROLLBACK}
@@ -94,7 +94,7 @@ function MinColumnWidthRow({ state }: { state: Pick<KannaState, "handleWriteAppS
 
   return (
     <SettingsNumberRow
-      title="Terminal Min Column Width"
+      title="Terminal min column width"
       description="Minimum width for each terminal pane"
       min={MIN_TERMINAL_MIN_COLUMN_WIDTH}
       max={MAX_TERMINAL_MIN_COLUMN_WIDTH}
@@ -128,7 +128,7 @@ function TabMinWidthRow({ state }: { state: Pick<KannaState, "handleWriteAppSett
 
   return (
     <SettingsNumberRow
-      title="Tab Minimum Width"
+      title="Tab minimum width"
       description="How narrow a pane tab may get before the strip scrolls instead of shrinking"
       min={MIN_TAB_WIDTH}
       max={MAX_TAB_WIDTH}

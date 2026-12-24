@@ -136,7 +136,7 @@ export function toolTitle(tool: ToolLike, localPath: string | null | undefined):
     case "bash":
       return tool.input.description || (tool.input.command ? formatBashCommandTitle(tool.input.command) : "Bash")
     case "web_search":
-      return tool.input.query || "Web Search"
+      return tool.input.query || "Web search"
     case "read_file":
       return `Read ${stripWorkspacePath(tool.input.filePath, localPath)}`
     case "image_view":

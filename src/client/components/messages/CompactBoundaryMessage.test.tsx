@@ -8,7 +8,7 @@ function patternIds(html: string): string[] {
 
 describe("transcript boundary rules", () => {
   test("names the boundary", () => {
-    expect(renderToStaticMarkup(<ContextClearedMessage />)).toContain("Context Cleared")
+    expect(renderToStaticMarkup(<ContextClearedMessage />)).toContain("Context cleared")
     expect(renderToStaticMarkup(<CompactBoundaryMessage />)).toContain("Compacted")
   })
 

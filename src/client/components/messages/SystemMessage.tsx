@@ -146,7 +146,7 @@ function McpServerSection({ servers }: { servers: McpServerWithTools[] }) {
   ) : null
 
   return (
-    <CollapsibleSection title="MCP Servers" count={servers.length} badge={badge}>
+    <CollapsibleSection title="MCP servers" count={servers.length} badge={badge}>
       <div className="flex flex-col gap-2">
         {connected.map((server) => (
           <ExpandableMcpServer key={server.name} server={server} />
@@ -166,7 +166,7 @@ function RawMessageSectionInner({ rawJson }: { rawJson: string }) {
     <div className="flex flex-col gap-1.5">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={SECTION_TOGGLE_CLASS}>
         <ChevronRight aria-hidden strokeWidth={1.7} className={cn("size-3.5 text-chevron transition-transform duration-200 motion-reduce:transition-none", open && "rotate-90")} />
-        <span>Raw Message</span>
+        <span>Raw message</span>
       </button>
       {open && (
         <pre className={cn(TRANSCRIPT_CODE_CLASS, "ml-5 max-h-96 overflow-auto whitespace-pre-wrap break-all text-xs")}>

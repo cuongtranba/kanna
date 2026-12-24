@@ -37,5 +37,5 @@ export function CompactBoundaryMessage() {
 }
 
 export function ContextClearedMessage() {
-  return <BoundaryRule label="Context Cleared" />
+  return <BoundaryRule label="Context cleared" />
 }

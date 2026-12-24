@@ -96,7 +96,7 @@ function AnalyticsRows({ state }: { state: Pick<KannaState, "handleWriteAppSetti
   return (
     <>
       <SettingsRow
-        title="Anonymous Analytics"
+        title="Anonymous analytics"
         description={(
           <>
             <span>
@@ -128,7 +128,7 @@ function AnalyticsRows({ state }: { state: Pick<KannaState, "handleWriteAppSetti
         />
       </SettingsRow>
       <SettingsRow
-        title="Telemetry Tracing"
+        title="Telemetry tracing"
         description={(
           <>
             <span>
@@ -159,13 +159,13 @@ function TrackedEventsDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent size="lg">
         <DialogBody className="space-y-4">
-          <DialogTitle>Tracked Events</DialogTitle>
+          <DialogTitle>Tracked events</DialogTitle>
           <div className="text-sm text-muted-foreground">
             Kanna sends these event names plus the limited property keys below, depending on the event type.
           </div>
           <div className="max-h-[60vh] overflow-auto rounded-lg border border-border bg-muted/40 p-3">
             <div className="text-xs font-medium tracking-wide text-muted-foreground">
-              Event Names
+              Event names
             </div>
             <ul className="mt-3 space-y-2 text-sm">
               {ANALYTICS_STATIC_EVENT_NAMES.map((eventName) => (
@@ -175,7 +175,7 @@ function TrackedEventsDialog() {
               ))}
             </ul>
             <div className="mt-6 text-xs font-medium tracking-wide text-muted-foreground">
-              Property Keys
+              Property keys
             </div>
             <ul className="mt-3 space-y-2 text-sm">
               {ANALYTICS_STATIC_PROPERTY_NAMES.map((propertyName) => (
