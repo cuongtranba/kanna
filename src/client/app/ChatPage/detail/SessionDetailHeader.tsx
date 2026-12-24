@@ -48,7 +48,8 @@ export function SessionDetailHeader() {
   const row = useMemo(() => findChatRow(groups, chatId), [groups, chatId])
   const detailView = ChatTabScopedStore.useScopedStore((store) => store.detailView)
   const showDetailView = ChatTabScopedStore.useScopedStore((store) => store.showDetailView)
-  const focusRequest = ChatTabScopedStore.useScopedStore((store) => store.detailFocusRequest)
+  const focusPending = ChatTabScopedStore.useScopedStore((store) => store.detailFocusPending)
+  const settleDetailFocus = ChatTabScopedStore.useScopedStore((store) => store.settleDetailFocus)
   const navRef = useRef<HTMLElement>(null)
   const pinKey = chatRowActionKey("chat.setPin", chatId ?? "")
   const pinPending = usePendingAction(pinKey)
@@ -65,10 +66,11 @@ export function SessionDetailHeader() {
 
   useEffect(() => {
     const nav = navRef.current
-    if (focusRequest === 0 || !nav || nav.closest("[inert]")) return
+    if (!focusPending || !nav || nav.closest("[inert]")) return
     const current = nav.querySelector('[aria-current="page"]')
     if (current instanceof HTMLElement) current.focus({ preventScroll: true })
-  }, [focusRequest])
+    settleDetailFocus()
+  }, [focusPending, settleDetailFocus])
 
   if (!chatId || !projectId) return null
 
@@ -83,7 +85,7 @@ export function SessionDetailHeader() {
   const showsOwner = inspectorSection !== null && (place !== null || branch !== null)
 
   return (
-    <header aria-labelledby={titleId} className={cn("@container", detailView === "conversation" ? "pb-7 pt-[26px]" : "pt-[26px]")}>
+    <header aria-labelledby={titleId} className="@container pt-[26px]">
       <div className="flex items-center gap-[9px]">
         <ProjectBadge projectId={projectId} className="max-roomy:size-[31px]" />
         <div className="flex min-w-0 flex-col">

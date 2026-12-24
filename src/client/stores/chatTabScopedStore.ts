@@ -45,9 +45,13 @@ export type SessionDetailView = "conversation" | "changes" | "activity"
 
 export interface ChatTabScopedState {
   detailView: SessionDetailView
-  detailFocusRequest: number
+  detailFocusPending: boolean
   setDetailView: (view: SessionDetailView) => void
   showDetailView: (view: SessionDetailView) => void
+  settleDetailFocus: () => void
+
+  headerPinned: boolean
+  setHeaderPinned: (pinned: boolean) => void
 
   toolGroupExpanded: Record<string, boolean>
   setToolGroupExpanded: (
@@ -93,9 +97,13 @@ export const ChatTabScopedStore = createScopedStore<void, ChatTabScopedState>(
   "ChatTabScoped",
   () => (set) => ({
     detailView: "conversation",
-    detailFocusRequest: 0,
+    detailFocusPending: false,
     setDetailView: (view) => set({ detailView: view }),
-    showDetailView: (view) => set((state) => ({ detailView: view, detailFocusRequest: state.detailFocusRequest + 1 })),
+    showDetailView: (view) => set({ detailView: view, detailFocusPending: true }),
+    settleDetailFocus: () => set({ detailFocusPending: false }),
+
+    headerPinned: true,
+    setHeaderPinned: (pinned) => set({ headerPinned: pinned }),
 
     toolGroupExpanded: EMPTY_TOOL_GROUP_EXPANDED,
     setToolGroupExpanded: (updater) =>
