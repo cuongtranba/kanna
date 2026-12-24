@@ -194,6 +194,16 @@ c3-201:
   - src/server/cli-runtime.ts
   - src/server/cli-supervisor.adapter.ts
   - src/server/cli.ts
+  - src/server/executable.adapter.ts
+  - src/server/executable.adapter.test.ts
+  - src/server/main.adapter.ts
+  - scripts/aot-build.ts
+  - scripts/build-server.ts
+  - scripts/npm-packages.ts
+  - scripts/publish-npm.ts
+  - scripts/npm-registry-fixture.ts
+  - scripts/verify-server-executable.ts
+  - .github/workflows/server-build.yml
   - src/types/bun-process-signals.d.ts
 c3-202:
   - src/server/app-settings.ts

@@ -55,6 +55,9 @@ scripts/pm2.secrets/
 # Per-machine c3x command log — local noise, like the cache above.
 .c3/activity.jsonl
 
+# npm tarballs of the server (scripts/npm-packages.ts)
+dist-npm/
+
 # kanna-beacon release binaries (scripts/build-beacon.ts)
 dist-beacon/
 

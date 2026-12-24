@@ -47,7 +47,7 @@ describe("plugin-build.adapter — process isolation", () => {
     const result = await buildPluginBundles({
       sourceDir: import.meta.dirname,
       entry: "index.ts",
-      childPath: join(import.meta.dirname, "__fixtures__", "stalling-build-child.ts"),
+      childCommand: [process.execPath, join(import.meta.dirname, "__fixtures__", "stalling-build-child.ts")],
       deadlineMs: 400,
     })
 
