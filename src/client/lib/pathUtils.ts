@@ -158,12 +158,3 @@ export function stripWorkspacePath(path: string | undefined, localPath: string |
   }
   return path.replace(/^\/home\/user\/workspace\//, "")
 }
-
-export function stripOutputsPath(path: string | undefined, localPath: string | undefined | null): string | undefined {
-  if (!path) return undefined
-  if (localPath) {
-    const outputsPrefix = `${localPath}/outputs`
-    if (path.startsWith(outputsPrefix)) return path.slice(outputsPrefix.length)
-  }
-  return path.replace(/^\/home\/user\/workspace\/outputs/, "") || undefined
-}

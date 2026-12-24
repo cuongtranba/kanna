@@ -28,11 +28,6 @@ export function formatBashCommandTitle(command: string): string {
   return trimmed
 }
 
-export function formatModelLabel(modelId: string): string {
-  const shortModelName = modelId.split("/")[1]?.split(":")[0] ?? modelId
-  return toTitleCase(shortModelName).replace(/^Claude\s+/i, "")
-}
-
 export const SIDEBAR_RECENT_WINDOW_MS = 24 * 60 * 60_000
 
 export function formatStartedClock(startedAt: number): string {

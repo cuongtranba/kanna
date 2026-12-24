@@ -1,6 +1,6 @@
 import { type ReactNode, memo } from "react"
 import { AnimatePresence, motion } from "motion/react"
-import { MOTION_DURATION, MOTION_EASE_CSS, staggerDelay } from "#client/lib/motion/index.ts"
+import { MOTION_DURATION, staggerDelay } from "#client/lib/motion/index.ts"
 
 
 const ARRIVING: [number, number, number, number] = [0.22, 0.61, 0.36, 1]
@@ -58,5 +58,3 @@ function MotionRevealImpl({
 export const MotionReveal = memo(MotionRevealImpl)
 
 export { AnimatePresence }
-
-export const REVEAL_EASE_CSS = MOTION_EASE_CSS.arriving
