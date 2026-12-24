@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.142.5](https://github.com/cuongtranba/kanna/compare/v1.142.4...v1.142.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* **workspace:** close the dead ends left by the workspace migration ([#1844](https://github.com/cuongtranba/kanna/issues/1844)) ([99e3de4](https://github.com/cuongtranba/kanna/commit/99e3de47b4b1aa461373067ee1675a6f7d1a8bc7))
+
 ## [1.142.4](https://github.com/cuongtranba/kanna/compare/v1.142.3...v1.142.4) (2026-12-24)
 
 
