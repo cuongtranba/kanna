@@ -3,13 +3,13 @@ import { useTextSnippetsSectionStore } from "#client/stores/textSnippetsSectionS
 
 beforeEach(() => {
   useTextSnippetsSectionStore.getState().setEditing({ kind: "list" })
-  useTextSnippetsSectionStore.getState().resetEditorForm("", "")
+  useTextSnippetsSectionStore.getState().resetEditorForm({ shortcut: "", expansion: "" })
 })
 
 describe("textSnippetsSectionStore", () => {
   test("resetEditorForm seeds the draft and clears submit state", () => {
     useTextSnippetsSectionStore.getState().patchEditorForm({ shortcut: "stale", error: "stale" })
-    useTextSnippetsSectionStore.getState().resetEditorForm("pgm", "pull request green then merge")
+    useTextSnippetsSectionStore.getState().resetEditorForm({ shortcut: "pgm", expansion: "pull request green then merge" })
 
     expect(useTextSnippetsSectionStore.getState().editorForm).toEqual({
       shortcut: "pgm",
@@ -19,7 +19,7 @@ describe("textSnippetsSectionStore", () => {
   })
 
   test("patchEditorForm merges without disturbing untouched fields", () => {
-    useTextSnippetsSectionStore.getState().resetEditorForm("pgm", "expand me")
+    useTextSnippetsSectionStore.getState().resetEditorForm({ shortcut: "pgm", expansion: "expand me" })
     useTextSnippetsSectionStore.getState().patchEditorForm({ expansion: "expanded" })
 
     const form = useTextSnippetsSectionStore.getState().editorForm
@@ -33,7 +33,7 @@ describe("textSnippetsSectionStore", () => {
     useTextSnippetsSectionStore.getState().patchEditorForm({ expansion: "edited" })
     expect(useTextSnippetsSectionStore.getState().editorForm.error).toBe("disk full")
 
-    useTextSnippetsSectionStore.getState().resetEditorForm("", "")
+    useTextSnippetsSectionStore.getState().resetEditorForm({ shortcut: "", expansion: "" })
     expect(useTextSnippetsSectionStore.getState().editorForm.error).toBeNull()
   })
 })

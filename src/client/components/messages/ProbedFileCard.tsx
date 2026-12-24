@@ -40,18 +40,17 @@ function ProbedFileCardInner({
   const contentUrl = attachment.contentUrl
   const probe = ProbedFileCardStore.useScopedStore((s) => s.probe)
   const previewOpen = ProbedFileCardStore.useScopedStore((s) => s.previewOpen)
-  const setProbe = ProbedFileCardStore.useScopedStore((s) => s.setProbe)
-  const setPreviewOpen = ProbedFileCardStore.useScopedStore((s) => s.setPreviewOpen)
+  const patch = ProbedFileCardStore.useScopedStore((s) => s.patch)
 
   useEffect(() => {
     if (!contentUrl) return
     const controller = new AbortController()
     runDetached("probe file card", probeFileUrl(contentUrl, { signal: controller.signal, http }).then((result) => {
       if (controller.signal.aborted) return
-      setProbe(result)
+      patch({ probe: result })
     }))
     return () => controller.abort()
-  }, [contentUrl, http, setProbe])
+  }, [contentUrl, http, patch])
 
   const Wrapper = inline ? "span" : "div"
   const wrapperClassName = inline ? "inline-flex align-bottom" : "flex"
@@ -84,7 +83,7 @@ function ProbedFileCardInner({
         {opensSheet ? (
           <AttachmentFileCard
             attachment={effective}
-            onClick={() => setPreviewOpen(true)}
+            onClick={() => patch({ previewOpen: true })}
             meta={meta}
             ariaLabel={ariaLabel}
           />
@@ -102,7 +101,7 @@ function ProbedFileCardInner({
         <FilePreviewSheet
           source={previewOpen ? toPreviewSourceFromAttachment(effective, origin, downloadName) : null}
           open={previewOpen}
-          onOpenChange={setPreviewOpen}
+          onOpenChange={(previewOpen) => patch({ previewOpen })}
         />
       ) : null}
     </>

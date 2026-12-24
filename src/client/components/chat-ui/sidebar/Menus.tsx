@@ -10,6 +10,7 @@ import {
   type MenuAction,
   type StackActionHandlers,
 } from "#client/components/chat-ui/sidebar/menuActions.tsx"
+import { withScopedStoreInit } from "#client/lib/createScopedStore.tsx"
 
 function ActionContextMenu({ actions, children }: { actions: MenuAction[]; children: ReactNode }) {
   return (
@@ -141,8 +142,8 @@ type StackMenuProps = StackActionHandlers & {
 }
 
 function StackActionsPopoverInner({ stackTitle, children, ...handlers }: StackMenuProps) {
-  const open = InputPopoverStore.useScopedStore((s) => s.open)
-  const setOpen = InputPopoverStore.useScopedStore((s) => s.setOpen)
+  const open = InputPopoverStore.useScopedStore((s) => s.value)
+  const setOpen = InputPopoverStore.useScopedStore((s) => s.set)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -163,13 +164,7 @@ function StackActionsPopoverInner({ stackTitle, children, ...handlers }: StackMe
   )
 }
 
-export function StackActionsPopover(props: StackMenuProps) {
-  return (
-    <InputPopoverStore.Provider init={undefined}>
-      <StackActionsPopoverInner {...props} />
-    </InputPopoverStore.Provider>
-  )
-}
+export const StackActionsPopover = withScopedStoreInit(InputPopoverStore, StackActionsPopoverInner, () => false)
 
 export function StackSectionMenu({ stackTitle, children, ...handlers }: StackMenuProps) {
   return (

@@ -200,11 +200,11 @@ function OpenExternalSelectInner({
     [keybindings],
   )
   const lastTarget = OpenExternalSelectStore.useScopedStore((s) => s.lastTarget)
-  const setLastTarget = OpenExternalSelectStore.useScopedStore((s) => s.setLastTarget)
+  const patch = OpenExternalSelectStore.useScopedStore((s) => s.patch)
 
   useEffect(() => {
-    setLastTarget(parseOpenAppValue(storage.getItem(OPEN_SELECT_STORAGE_KEY)) ?? editorTarget(editorPreset))
-  }, [editorPreset, setLastTarget, storage])
+    patch({ lastTarget: parseOpenAppValue(storage.getItem(OPEN_SELECT_STORAGE_KEY)) ?? editorTarget(editorPreset) })
+  }, [editorPreset, patch, storage])
 
   const items = useMemo(() => getOpenAppItems({
     editorPreset,
@@ -215,7 +215,7 @@ function OpenExternalSelectInner({
   }), [editorPreset, isMac])
 
   function handleOpenTarget(target: OpenAppTarget) {
-    setLastTarget(target)
+    patch({ lastTarget: target })
     storage.setItem(OPEN_SELECT_STORAGE_KEY, formatOpenAppValue(target))
     openAppTarget({ target, editorCommandTemplate, onOpenExternal })
   }
@@ -278,7 +278,7 @@ function OpenExternalSelectInner({
 const OpenExternalSelectScope = withScopedStoreInit(
   OpenExternalSelectStore,
   OpenExternalSelectInner,
-  ({ editorPreset }): { initialTarget: OpenAppTarget } => ({ initialTarget: editorTarget(editorPreset) }),
+  ({ editorPreset }) => editorTarget(editorPreset),
 )
 
 export function OpenExternalSelect({

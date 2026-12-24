@@ -22,6 +22,7 @@ import { useViewportStore } from "#client/stores/viewportStore.ts"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "#client/components/ui/resizable.tsx"
 import { SplitFitStore } from "#client/components/panes/SplitContainer.store.ts"
 import type { PaneDropIntent } from "#client/components/panes/paneDropGeometry.ts"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 
 export interface SplitContainerProps {
@@ -155,13 +156,7 @@ function NodeView(props: NodeViewProps) {
   )
 }
 
-export function SplitContainer(props: SplitContainerProps) {
-  return (
-    <SplitFitStore.Provider init={undefined}>
-      <FittedSplit {...props} />
-    </SplitFitStore.Provider>
-  )
-}
+export const SplitContainer = withScopedStore(SplitFitStore, FittedSplit)
 
 function FittedSplit({ layout, ...rest }: SplitContainerProps) {
   const viewportWidth = useViewportStore((state) => state.width)

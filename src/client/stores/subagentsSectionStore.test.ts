@@ -17,37 +17,37 @@ function draft(over: Partial<SubagentInput> = {}): SubagentInput {
 
 beforeEach(() => {
   useSubagentsSectionStore.getState().setEditing({ kind: "list" })
-  useSubagentsSectionStore.getState().resetForm(draft())
+  useSubagentsSectionStore.getState().resetEditorForm(draft())
 })
 
 describe("subagentsSectionStore", () => {
-  test("resetForm seeds the draft and clears error/confirm", () => {
+  test("resetEditorForm seeds the draft and clears error/confirm", () => {
     useSubagentsSectionStore
       .getState()
-      .patchForm({ confirmDelete: true, error: { field: "name", message: "taken" } })
+      .patchEditorForm({ confirmDelete: true, error: { field: "name", message: "taken" } })
 
-    useSubagentsSectionStore.getState().resetForm(draft({ name: "planner" }))
+    useSubagentsSectionStore.getState().resetEditorForm(draft({ name: "planner" }))
 
-    const form = useSubagentsSectionStore.getState().form
+    const form = useSubagentsSectionStore.getState().editorForm
     expect(form.draft.name).toBe("planner")
     expect(form.error).toBeNull()
     expect(form.confirmDelete).toBe(false)
   })
 
-  test("patchForm merges top-level fields and leaves the draft alone", () => {
-    useSubagentsSectionStore.getState().patchForm({ confirmDelete: true })
+  test("patchEditorForm merges top-level fields and leaves the draft alone", () => {
+    useSubagentsSectionStore.getState().patchEditorForm({ confirmDelete: true })
 
-    const form = useSubagentsSectionStore.getState().form
+    const form = useSubagentsSectionStore.getState().editorForm
     expect(form.confirmDelete).toBe(true)
     expect(form.draft.name).toBe("reviewer")
     expect(form.error).toBeNull()
   })
 
-  test("patchFormDraft reaches the nested draft that patchForm cannot", () => {
-    useSubagentsSectionStore.getState().patchForm({ error: { field: "name", message: "taken" } })
+  test("patchFormDraft reaches the nested draft that patchEditorForm cannot", () => {
+    useSubagentsSectionStore.getState().patchEditorForm({ error: { field: "name", message: "taken" } })
     useSubagentsSectionStore.getState().patchFormDraft({ name: "renamed" })
 
-    const form = useSubagentsSectionStore.getState().form
+    const form = useSubagentsSectionStore.getState().editorForm
     expect(form.draft.name).toBe("renamed")
     expect(form.draft.systemPrompt).toBe("review it")
     expect(form.error).toEqual({ field: "name", message: "taken" })

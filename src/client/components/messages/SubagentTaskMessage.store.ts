@@ -1,33 +1,17 @@
-import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import { createFieldStore } from "#client/lib/createFieldStore.ts"
 import type { HydratedTranscriptMessage } from "#shared/types.ts"
 
 const EMPTY_CHILDREN: HydratedTranscriptMessage[] = []
 
-interface SubagentTaskMessageState {
+interface SubagentTaskMessageFields {
   expanded: boolean
   loading: boolean
   loaded: boolean
   children: HydratedTranscriptMessage[]
   error: string | null
-  setExpanded: (expanded: boolean) => void
-  setLoading: (loading: boolean) => void
-  setLoaded: (loaded: boolean) => void
-  setChildren: (children: HydratedTranscriptMessage[]) => void
-  setError: (error: string | null) => void
 }
 
-export const SubagentTaskMessageStore = createScopedStore<void, SubagentTaskMessageState>(
+export const SubagentTaskMessageStore = createFieldStore<void, SubagentTaskMessageFields>(
   "SubagentTaskMessage",
-  () => (set) => ({
-    expanded: false,
-    loading: false,
-    loaded: false,
-    children: EMPTY_CHILDREN,
-    error: null,
-    setExpanded: (expanded) => set({ expanded }),
-    setLoading: (loading) => set({ loading }),
-    setLoaded: (loaded) => set({ loaded }),
-    setChildren: (children) => set({ children }),
-    setError: (error) => set({ error }),
-  }),
+  () => ({ expanded: false, loading: false, loaded: false, children: EMPTY_CHILDREN, error: null }),
 )
