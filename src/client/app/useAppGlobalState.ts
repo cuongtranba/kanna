@@ -185,6 +185,46 @@ export function applySidebarProjectOrder(
     : nextProjectGroups
 }
 
+function subscribeAppTopics(socket: KannaSocket): () => void {
+  const unsubscribes = [
+    socket.subscribe<SidebarData>({ type: "sidebar" }, (snapshot) => {
+      const store = useKannaStateStore.getState()
+      store.setSidebarData(snapshot)
+      store.setOptimisticSidebarProjectOrder((current) => (
+        current && applySidebarProjectOrder(snapshot.projectGroups, current) === snapshot.projectGroups
+          ? null
+          : current
+      ))
+      store.setSidebarReady(true)
+      clearCommandError()
+    }),
+    socket.subscribe<LocalProjectsSnapshot>({ type: "local-projects" }, (snapshot) => {
+      const store = useKannaStateStore.getState()
+      store.setLocalProjects(snapshot)
+      store.setLocalProjectsReady(true)
+      clearCommandError()
+    }),
+    socket.subscribe<UpdateSnapshot>({ type: "update" }, (snapshot) => {
+      useKannaStateStore.getState().setUpdateSnapshot(snapshot)
+      clearCommandError()
+    }),
+    socket.subscribe<KeybindingsSnapshot>({ type: "keybindings" }, (snapshot) => {
+      useKannaStateStore.getState().setKeybindings(snapshot)
+      clearCommandError()
+    }),
+    socket.subscribe<AppSettingsSnapshot>({ type: "app-settings" }, applyAppSettingsSnapshot),
+    socket.subscribe<PushConfigSnapshot>({ type: "push-config" }, (snapshot) => { useKannaStateStore.getState().setPushConfig(snapshot) }),
+    socket.subscribe<FollowedSessionsSnapshot>({ type: "followed-sessions" }, (snapshot) => { useFollowedSessionsStore.getState().setFollowed(snapshot.chatIds) }),
+    socket.subscribe<CronJobsGlobalSnapshot>({ type: "cron-jobs" }, (snapshot) => { useCronJobsStore.getState().setRows(snapshot.rows) }),
+    socket.subscribe<WebhooksSnapshot>({ type: "webhooks" }, (snapshot) => { useWebhooksStore.getState().setHooks(snapshot.hooks) }),
+    socket.subscribe<InboxSnapshot>({ type: "inbox" }, (snapshot) => { useInboxStore.getState().applySnapshot(snapshot) }),
+    socket.subscribe<McpSourcesSnapshot>({ type: "mcp-sources" }, (snapshot) => { useMcpSourcesStore.getState().setStatuses(snapshot.sources) }),
+    socket.subscribe<BeaconsSnapshot>({ type: "beacons" }, (snapshot) => { useBeaconsStore.getState().setRows(snapshot.beacons) }),
+    socket.subscribe<PackageUpdateSnapshot>({ type: "package-updates" }, (snapshot) => { usePackageInventoryStore.getState().setUpdateSnapshot(snapshot) }),
+  ]
+  return () => { for (const unsubscribe of unsubscribes) unsubscribe() }
+}
+
 export function getProjectIdForChat(
   projectGroups: SidebarData["projectGroups"],
   chatId: string | null,
@@ -425,94 +465,7 @@ export function useAppGlobalState(
   useEffect(() => socket.onStatus((status) => { if (status !== "connected") useCronJobsStore.getState().markUnconfirmed() }), [socket])
   useEffect(() => bindNotificationNavigation(dom), [dom])
 
-  useEffect(() => {
-    return socket.subscribe<SidebarData>({ type: "sidebar" }, (snapshot) => {
-      const store = useKannaStateStore.getState()
-      store.setSidebarData(snapshot)
-      store.setOptimisticSidebarProjectOrder((current) => (
-        current && applySidebarProjectOrder(snapshot.projectGroups, current) === snapshot.projectGroups
-          ? null
-          : current
-      ))
-      store.setSidebarReady(true)
-      clearCommandError()
-    })
-  }, [socket])
-
-  useEffect(() => {
-    return socket.subscribe<LocalProjectsSnapshot>({ type: "local-projects" }, (snapshot) => {
-      const store = useKannaStateStore.getState()
-      store.setLocalProjects(snapshot)
-      store.setLocalProjectsReady(true)
-      clearCommandError()
-    })
-  }, [socket])
-
-  useEffect(() => {
-    return socket.subscribe<UpdateSnapshot>({ type: "update" }, (snapshot) => {
-      const store = useKannaStateStore.getState()
-      store.setUpdateSnapshot(snapshot)
-      clearCommandError()
-    })
-  }, [socket])
-
-  useEffect(() => {
-    return socket.subscribe<KeybindingsSnapshot>({ type: "keybindings" }, (snapshot) => {
-      const store = useKannaStateStore.getState()
-      store.setKeybindings(snapshot)
-      clearCommandError()
-    })
-  }, [socket])
-
-  useEffect(() => {
-    return socket.subscribe<AppSettingsSnapshot>({ type: "app-settings" }, (snapshot) => {
-      applyAppSettingsSnapshot(snapshot)
-    })
-  }, [socket])
-
-  useEffect(() => {
-    return socket.subscribe<PushConfigSnapshot>({ type: "push-config" }, (snapshot) => {
-      useKannaStateStore.getState().setPushConfig(snapshot)
-    })
-  }, [socket])
-
-  useEffect(() => {
-    return socket.subscribe<FollowedSessionsSnapshot>({ type: "followed-sessions" }, (snapshot) => {
-      useFollowedSessionsStore.getState().setFollowed(snapshot.chatIds)
-    })
-  }, [socket])
-
-  useEffect(() => {
-    return socket.subscribe<CronJobsGlobalSnapshot>({ type: "cron-jobs" }, (snapshot) => {
-      useCronJobsStore.getState().setRows(snapshot.rows)
-    })
-  }, [socket])
-
-  useEffect(() => {
-    return socket.subscribe<WebhooksSnapshot>({ type: "webhooks" }, (snapshot) => {
-      useWebhooksStore.getState().setHooks(snapshot.hooks)
-    })
-  }, [socket])
-
-  useEffect(() => {
-    const unsubscribes = [
-      socket.subscribe<InboxSnapshot>({ type: "inbox" }, (snapshot) => { useInboxStore.getState().applySnapshot(snapshot) }),
-      socket.subscribe<McpSourcesSnapshot>({ type: "mcp-sources" }, (snapshot) => { useMcpSourcesStore.getState().setStatuses(snapshot.sources) }),
-    ]
-    return () => { for (const unsubscribe of unsubscribes) unsubscribe() }
-  }, [socket])
-
-  useEffect(() => {
-    return socket.subscribe<BeaconsSnapshot>({ type: "beacons" }, (snapshot) => {
-      useBeaconsStore.getState().setRows(snapshot.beacons)
-    })
-  }, [socket])
-
-  useEffect(() => {
-    return socket.subscribe<PackageUpdateSnapshot>({ type: "package-updates" }, (snapshot) => {
-      usePackageInventoryStore.getState().setUpdateSnapshot(snapshot)
-    })
-  }, [socket])
+  useEffect(() => subscribeAppTopics(socket), [socket])
 
 
   useEffect(() => {
