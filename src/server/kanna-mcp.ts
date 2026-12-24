@@ -195,7 +195,7 @@ const OFFER_DOWNLOAD_DESCRIPTION = `Offer a file from the user's project workspa
 Use this when you have created or generated a file the user is likely to want to download (build artifact, exported report, generated document, etc.).
 
 Args:
-- path: path to the file, relative to the project root or absolute; it must be inside a project root bound to this chat (the primary project or a stack project)
+- path: path to the file, relative to the project root or absolute; it must be inside a project root bound to this chat (the primary project or another project the chat can edit)
 - label: optional human-readable label shown next to the download link
 `
 
@@ -223,7 +223,7 @@ Call this proactively whenever the user should read a file:
 The card shows the content, so don't paste the file into your reply as well; give a 1–2 sentence summary instead. Only text, image, audio, video, JSON and PDF files can be previewed — anything else is refused; use offer_download for those and whenever the user needs the bytes (archives, binaries, exports).
 
 Args:
-- path: path to the file, relative to the project root or absolute; it must be inside a project root bound to this chat (the primary project or a stack project)
+- path: path to the file, relative to the project root or absolute; it must be inside a project root bound to this chat (the primary project or another project the chat can edit)
 - label: optional human-readable title shown on the card
 `
 

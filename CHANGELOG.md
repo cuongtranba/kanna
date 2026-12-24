@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.139.0](https://github.com/cuongtranba/kanna/compare/v1.138.0...v1.139.0) (2026-12-24)
+
+
+### Features
+
+* remove the Stacks feature ([#1790](https://github.com/cuongtranba/kanna/issues/1790)) ([ab171c1](https://github.com/cuongtranba/kanna/commit/ab171c1c86860b52a299c84d9b31c02fab8f8ec0))
+
 ## [1.138.0](https://github.com/cuongtranba/kanna/compare/v1.137.0...v1.138.0) (2026-12-24)
 
 

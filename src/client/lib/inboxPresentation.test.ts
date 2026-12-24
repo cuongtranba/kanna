@@ -89,7 +89,7 @@ describe("activitySubtitle", () => {
   })
 
   test("keeps the source and the event family when they differ", () => {
-    expect(activitySubtitle({ subject: "kanna.stack.added", source: { kind: "store", log: "stacks" } })).toBe("Kanna · Stack")
+    expect(activitySubtitle({ subject: "kanna.turn.finished", source: { kind: "store", log: "turns" } })).toBe("Kanna · Turn")
   })
 })
 

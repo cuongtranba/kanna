@@ -15,7 +15,6 @@ const DATA: SidebarData = {
     olderChats: [],
     defaultCollapsed: false,
   }],
-  stacks: [],
 }
 
 test("Automations reaches Cron jobs, Webhooks and a session's workflow runs", async () => {

@@ -2,7 +2,6 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import type {
   MiscAgentDep,
-  MiscAnalyticsDep,
   MiscCommandDeps,
   MiscSessionShareDep,
   MiscStoreDep,
@@ -15,13 +14,6 @@ import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 function makeStore(overrides: Partial<MiscStoreDep> = {}): MiscStoreDep {
   return {
     getProject: vi.fn(() => null),
-    createStack: vi.fn(async () => ({ id: "stack-1" })),
-    renameStack: vi.fn(async () => {}),
-    setStackInstructions: vi.fn(async () => {}),
-    removeStack: vi.fn(async () => {}),
-    addProjectToStack: vi.fn(async () => {}),
-    removeProjectFromStack: vi.fn(async () => {}),
-    updateStack: async () => {},
     ...overrides,
   }
 }
@@ -79,10 +71,8 @@ function makeSessionShare(overrides: Partial<MiscSessionShareDep> = {}): MiscSes
 
 interface TestDeps extends MiscCommandDeps {
   sent: unknown[]
-  sideBroadcasts: number
   chatBroadcasts: string[]
   pushSnapshots: string[]
-  worktreeCallPaths: string[]
 }
 
 function makeDeps(opts: {
@@ -90,36 +80,24 @@ function makeDeps(opts: {
   terminalsOverrides?: Partial<MiscTerminalsDep>
   agentOverrides?: Partial<MiscAgentDep>
   sessionShare?: MiscSessionShareDep | null
-  analyticsOverrides?: Partial<MiscAnalyticsDep>
-  worktreeResult?: unknown[]
   originHost?: string
 } = {}): TestDeps {
   const sent: unknown[] = []
-  const sideBroadcasts: number[] = []
   const chatBroadcasts: string[] = []
   const pushSnapshots: string[] = []
-  const worktreeCallPaths: string[] = []
 
   return {
     store: makeStore(opts.storeOverrides),
     terminals: makeTerminals(opts.terminalsOverrides),
     agent: makeAgent(opts.agentOverrides),
     sessionShare: opts.sessionShare !== undefined ? opts.sessionShare : null,
-    analytics: { track: vi.fn(() => {}) },
-    listWorktrees: async (path) => {
-      worktreeCallPaths.push(path)
-      return (opts.worktreeResult ?? []) as import("#shared/types.ts").GitWorktree[]
-    },
     getOriginHost: () => opts.originHost ?? "http://localhost:3000",
     send: (envelope: ServerEnvelope) => { sent.push(envelope) },
-    broadcastSidebar: async () => { sideBroadcasts.push(1) },
     broadcastChatAndSidebar: async (chatId) => { chatBroadcasts.push(chatId) },
     pushTerminalSnapshot: (terminalId) => { pushSnapshots.push(terminalId) },
     sent,
-    get sideBroadcasts() { return sideBroadcasts.length },
     chatBroadcasts,
     pushSnapshots,
-    worktreeCallPaths,
   }
 }
 
@@ -253,80 +231,6 @@ describe("handleMiscCommand", () => {
     expect(deps.pushSnapshots).toContain("term-2")
   })
 
-
-  test("stack.create — creates stack, acks with stackId, tracks analytics, broadcasts sidebar", async () => {
-    const deps = makeDeps({
-      storeOverrides: { createStack: vi.fn(async () => ({ id: "stack-99" })) },
-    })
-    const cmd: ClientCommand = { type: "stack.create", title: "My Stack", projectIds: ["p1", "p2"] }
-    const handled = await handleMiscCommand(deps, cmd, "r9")
-    expect(handled).toBe(true)
-    expect(deps.store.createStack as ReturnType<typeof vi.fn>).toHaveBeenCalledWith("My Stack", ["p1", "p2"])
-    const ack = deps.sent[0] as { type: string; result: { stackId: string } }
-    expect(ack.result).toEqual({ stackId: "stack-99" })
-    expect(deps.analytics.track as ReturnType<typeof vi.fn>).toHaveBeenCalledWith("stack_created")
-    expect(deps.sideBroadcasts).toBeGreaterThan(0)
-  })
-
-  test("stack.rename — renames, acks, broadcasts sidebar", async () => {
-    const deps = makeDeps()
-    const cmd: ClientCommand = { type: "stack.rename", stackId: "s-1", title: "New Title" }
-    const handled = await handleMiscCommand(deps, cmd, "r10")
-    expect(handled).toBe(true)
-    expect(deps.store.renameStack as ReturnType<typeof vi.fn>).toHaveBeenCalledWith("s-1", "New Title")
-    expect((deps.sent[0] as { type: string }).type).toBe("ack")
-    expect(deps.sideBroadcasts).toBeGreaterThan(0)
-  })
-
-  test("stack.remove — removes, acks, broadcasts sidebar", async () => {
-    const deps = makeDeps()
-    const cmd: ClientCommand = { type: "stack.remove", stackId: "s-2" }
-    const handled = await handleMiscCommand(deps, cmd, "r11")
-    expect(handled).toBe(true)
-    expect(deps.store.removeStack as ReturnType<typeof vi.fn>).toHaveBeenCalledWith("s-2")
-    expect((deps.sent[0] as { type: string }).type).toBe("ack")
-    expect(deps.sideBroadcasts).toBeGreaterThan(0)
-  })
-
-  test("stack.addProject — adds project, acks, broadcasts sidebar", async () => {
-    const deps = makeDeps()
-    const cmd: ClientCommand = { type: "stack.addProject", stackId: "s-3", projectId: "proj-5" }
-    const handled = await handleMiscCommand(deps, cmd, "r12")
-    expect(handled).toBe(true)
-    expect(deps.store.addProjectToStack as ReturnType<typeof vi.fn>).toHaveBeenCalledWith("s-3", "proj-5")
-    expect((deps.sent[0] as { type: string }).type).toBe("ack")
-    expect(deps.sideBroadcasts).toBeGreaterThan(0)
-  })
-
-  test("stack.removeProject — removes project, acks, broadcasts sidebar", async () => {
-    const deps = makeDeps()
-    const cmd: ClientCommand = { type: "stack.removeProject", stackId: "s-4", projectId: "proj-6" }
-    const handled = await handleMiscCommand(deps, cmd, "r13")
-    expect(handled).toBe(true)
-    expect(deps.store.removeProjectFromStack as ReturnType<typeof vi.fn>).toHaveBeenCalledWith("s-4", "proj-6")
-    expect((deps.sent[0] as { type: string }).type).toBe("ack")
-    expect(deps.sideBroadcasts).toBeGreaterThan(0)
-  })
-
-  test("stack.listWorktrees — lists worktrees for project path, acks with result", async () => {
-    const fakeWorktrees = [{ branch: "main", path: "/repo" }]
-    const deps = makeDeps({
-      storeOverrides: { getProject: vi.fn(() => ({ localPath: "/my/repo" })) },
-      worktreeResult: fakeWorktrees,
-    })
-    const cmd: ClientCommand = { type: "stack.listWorktrees", projectId: "proj-w" }
-    const handled = await handleMiscCommand(deps, cmd, "r14")
-    expect(handled).toBe(true)
-    expect(deps.worktreeCallPaths).toContain("/my/repo")
-    const ack = deps.sent[0] as { type: string; result: { worktrees: unknown[] } }
-    expect(ack.result.worktrees).toEqual(fakeWorktrees)
-  })
-
-  test("stack.listWorktrees — throws when project not found", async () => {
-    const deps = makeDeps({ storeOverrides: { getProject: vi.fn(() => null) } })
-    const cmd: ClientCommand = { type: "stack.listWorktrees", projectId: "missing" }
-    await expect(handleMiscCommand(deps, cmd, "r15")).rejects.toThrow("Project not found")
-  })
 
 
   test("share.mint — mints token, acks with ok result when service available", async () => {

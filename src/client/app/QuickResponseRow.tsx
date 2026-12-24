@@ -14,7 +14,9 @@ import { cn } from "#client/lib/utils.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useProvidersSectionStore } from "#client/stores/providersSectionStore.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
-import { LLM_PROVIDER_READ_KEY } from "#client/app/useAppGlobalState.ts"
+import { LLM_PROVIDER_READ_KEY, readLlmProvider } from "#client/app/useAppGlobalState.ts"
+import { withCommandFeedback } from "#client/lib/commandFeedback.ts"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 
 const LLM_PROVIDER_WRITE_KEY = "settings.writeLlmProvider"
 
@@ -24,10 +26,6 @@ const QUICK_RESPONSE_PROVIDER_OPTIONS: Array<{ value: LlmProviderKind; label: st
   { value: "custom", label: "Custom" },
 ]
 
-type QuickResponseState = Pick<
-  KannaState,
-  "llmProvider" | "handleReadLlmProvider" | "handleWriteLlmProvider" | "handleValidateLlmProvider"
->
 
 function ValidationStatus({ saving, busy }: { saving: boolean; busy: boolean }) {
   const status = useProvidersSectionStore((s) => s.llmValidationStatus)
@@ -92,8 +90,9 @@ function ValidationErrorDialog() {
   )
 }
 
-export function QuickResponseRow({ state }: { state: QuickResponseState }) {
-  const { llmProvider, handleReadLlmProvider, handleWriteLlmProvider, handleValidateLlmProvider } = state
+export function QuickResponseRow({ state }: { state: Pick<KannaState, "socket"> }) {
+  const { socket } = state
+  const llmProvider = useKannaStateStore((s) => s.llmProvider)
   const draft = useProvidersSectionStore((s) => s.llmProviderDraft)
   const setDraft = useProvidersSectionStore((s) => s.setLlmProviderDraft)
   const error = useProvidersSectionStore((s) => s.llmProviderError)
@@ -105,8 +104,8 @@ export function QuickResponseRow({ state }: { state: QuickResponseState }) {
   const busy = saving || loading
 
   useEffect(() => {
-    runPendingAction(LLM_PROVIDER_READ_KEY, handleReadLlmProvider)
-  }, [handleReadLlmProvider])
+    runPendingAction(LLM_PROVIDER_READ_KEY, () => readLlmProvider(socket))
+  }, [socket])
 
   useEffect(() => {
     if (!llmProvider) return
@@ -126,8 +125,10 @@ export function QuickResponseRow({ state }: { state: QuickResponseState }) {
     async (value: typeof draft) => {
       try {
         setError(null)
-        await handleWriteLlmProvider(value)
-        const validation = await handleValidateLlmProvider(value)
+        const provider = { provider: value.provider, apiKey: value.apiKey, model: value.model, baseUrl: value.baseUrl }
+        const snapshot = await withCommandFeedback(() => socket.command({ type: "settings.writeLlmProvider", ...provider }))
+        useKannaStateStore.getState().setLlmProvider(snapshot)
+        const validation = await socket.command({ type: "settings.validateLlmProvider", ...provider })
         llmValidated(validation.ok ? "valid" : "invalid", validation.error)
       } catch (cause) {
         const fallbackError = cause instanceof Error
@@ -137,7 +138,7 @@ export function QuickResponseRow({ state }: { state: QuickResponseState }) {
         setError(errorMessage(cause))
       }
     },
-    [handleWriteLlmProvider, handleValidateLlmProvider, setError, llmValidated],
+    [socket, setError, llmValidated],
   )
 
   function save(value = draft) {

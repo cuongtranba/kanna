@@ -1,8 +1,8 @@
-import type { AgentProvider, ResolvedStackBinding } from "#shared/types.ts"
+import type { AgentProvider, ResolvedProjectBinding } from "#shared/types.ts"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 
 interface PeerWorktreeStripProps {
-  bindings: ResolvedStackBinding[]
+  bindings: ResolvedProjectBinding[]
   provider: AgentProvider | null
   onOpenPath: (path: string) => void
 }

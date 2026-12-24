@@ -113,7 +113,6 @@ type StatusPatch = Partial<Pick<OAuthTokenEntry,
 interface AppSettingsFile extends ClaudeSessionSettingsFile {
   analyticsEnabled?: boolean
   analyticsUserId?: string
-  browserSettingsMigrated?: boolean
   theme?: string
   typography?: { scale?: string }
   chatSoundPreference?: string
@@ -662,7 +661,6 @@ function normalizeAppSettings<T>(
     analyticsEnabled: normalizeBooleanSetting("analyticsEnabled", source?.analyticsEnabled, true, warnings),
     ...normalizeClaudeSessionSettings(source, warnings),
     analyticsUserId,
-    browserSettingsMigrated: source?.browserSettingsMigrated === true,
     theme: normalizeTheme(source?.theme),
     typography: normalizeTypographySettings(source?.typography, warnings),
     chatSoundPreference: normalizeChatSoundPreference(source?.chatSoundPreference),

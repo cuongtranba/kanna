@@ -8,7 +8,7 @@ import type {
   LlmProviderSnapshot,
   McpServerConfig,
   OpenRouterModel,
-  ResolvedStackBinding,
+  ResolvedProjectBinding,
   Subagent,
 } from "#shared/types.ts"
 import { buildKannaSystemPromptAppend, type KannaSystemPromptOptions } from "#shared/kanna-system-prompt.ts"
@@ -59,8 +59,8 @@ export interface SpawnClaudeTurnArgs {
   projectId: string
   localPath: string
   additionalDirectories?: string[]
-  stackProjects?: ResolvedStackBinding[]
-  instructions?: Omit<KannaSystemPromptOptions, "stackProjects">
+  boundProjects?: ResolvedProjectBinding[]
+  instructions?: Omit<KannaSystemPromptOptions, "boundProjects">
   boundary?: HarnessBoundary
   model: string
   effort?: string
@@ -224,7 +224,7 @@ export async function spawnClaudeTurn(
     const systemPromptAppend = buildKannaSystemPromptAppend(deps.getSubagents(), {
       globalPromptAppend: deps.getAppSettingsSnapshot().globalPromptAppend,
       ...args.instructions,
-      stackProjects: args.stackProjects,
+      boundProjects: args.boundProjects,
       genui: isGenUIEnabled(),
       peerMessaging: deps.peerMessenger !== undefined,
       mcpSkills: await deps.mcpSkills?.roster(args.chatId),

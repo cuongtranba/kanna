@@ -1,6 +1,6 @@
 ---
 id: c3-232
-c3-seal: 7206a1f534080eaa9c4e6dc5fb79734b89b772998afffb8fdd72399322fc3578
+c3-seal: 7945bf4d36a4372634bca59dc1a20ef0a776b2a8ed6651954de73855e57b1ff3
 title: boards
 type: component
 category: feature
@@ -53,7 +53,7 @@ Owns board persistence (`board-store.ts` port + `board-store.adapter.ts` over `b
 | board.* WS commands | IN | board.create / update / duplicate / saveAsTemplate / archive, board.column.*, board.card.create / move / archive / detail / comment / block / unblock / update / startWork / resolveWorktree, board.cards.page, board.templates.list, board.sync.bind / unbind / pull / push / status | c3-208 | src/server/ws-router-boards.ts |
 | Start work | IN/OUT | One card becomes one worktree, one branch, one chat; idempotent — a live chat is reused, a surviving worktree is reattached | c3-210 | src/server/board-start-work.ts |
 | Worktree cleanup | IN/OUT | On done, offers merge / discard / leave; discard refuses while the worktree is dirty and says what would be lost | c3-215 | src/server/board-worktree-cleanup.ts |
-| Tracker sync | IN/OUT | One board holds one binding per repo and a repo binds to one board; pull and push loop over listBindings, each binding reconciling per field watermark against its own cursor, and a failing binding is reported on BindingPullResult rather than stopping the others; a created card is stamped with its binding's projectId, which on a Stack board is the only thing that can tell Start work which checkout the issue came from; an agent-origin change is held with heldReason: "agent_push_disabled" unless the binding allows it | c3-232 | src/server/board-sync.ts |
+| Tracker sync | IN/OUT | One board holds one binding per repo and a repo binds to one board; pull and push loop over listBindings, each binding reconciling per field watermark against its own cursor, and a failing binding is reported on BindingPullResult rather than stopping the others; a created card is stamped with its binding's projectId, which on a board that syncs several repos is the only thing that can tell Start work which checkout the issue came from; an agent-origin change is held with heldReason: "agent_push_disabled" unless the binding allows it | c3-232 | src/server/board-sync.ts |
 | Agent board tools | OUT | board_list, board_get, card_move, card_create, card_comment — every id resolved against the chat's project, writes attributed {kind:"agent", chatId} | c3-226 | src/server/kanna-mcp-boards.ts |
 
 ## Derived Materials

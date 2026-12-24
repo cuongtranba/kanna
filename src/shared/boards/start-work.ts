@@ -68,9 +68,8 @@ export function startWorkLabel(status: StartWorkStatus): string {
   }
 }
 
-export function resolveStartWorkProjectId(card: Card, board: Board): string | null {
-  if (card.projectId) return card.projectId
-  return board.ownerKind === "project" ? board.ownerId : null
+export function resolveStartWorkProjectId(card: Card, board: Board): string {
+  return card.projectId ?? board.ownerId
 }
 
 function promptText(card: Card, field: WellKnownField): string | null {

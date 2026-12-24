@@ -56,7 +56,6 @@ export function buildTabPresentationContext(
       ),
     ]),
     projectTitles: Object.fromEntries(projectTitles),
-    stackTitles: Object.fromEntries(sources.sidebarData.stacks.map((stack) => [stack.id, stack.title] as const)),
     pluginPageTitles: Object.fromEntries(
       (sources.pluginSidebarItems ?? []).map((item) => [pluginPagePath(item.pluginId, item.surface), item.title] as const),
     ),

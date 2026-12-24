@@ -28,7 +28,6 @@ describe("UI source contract", () => {
     const sharedFiles = [
       "src/client/components/ui/button.tsx",
       "src/client/components/ui/dialog.tsx",
-      "src/client/components/chat-ui/sidebar/StackChatCreateRow.tsx",
     ]
     const source = (await Promise.all(sharedFiles.map((file) => Bun.file(join(repoRoot, file)).text()))).join("\n")
     expect(source).not.toMatch(/\b(?:bg-black|text-white|dark:text-white)\b/)

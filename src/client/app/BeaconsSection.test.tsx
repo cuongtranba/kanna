@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act } from "react"
 import "#client/lib/testing/setupHappyDom.ts"
-import { makeFakeClipboardPort, makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
+import { makeFakeClipboardPort, makeFakeCommandPort, makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
 import { BEACON_DOWNLOAD_PAGE, buildBeaconPairLink } from "#shared/beacon-pair-link.ts"
@@ -63,8 +63,7 @@ test("the settings branch renders live rows from the store without a render loop
     <BeaconsSettingsBranch
       state={{
         handleWriteAppSettings: async () => {},
-        handleMintBeaconPairingCode: HANDLERS.onMint,
-        handleUpdateBeacon: HANDLERS.onUpdate,
+        socket: makeFakeCommandPort(() => undefined),
       }}
     />,
   )
