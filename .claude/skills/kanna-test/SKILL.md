@@ -1,6 +1,6 @@
 ---
 name: kanna-test
-description: Writes tests the Kanna way and verifies a change against the merge gates: Vitest through vp test under Bun, Oxlint through vp lint, ast-grep, the design gate and the defect-count ratchets. Use when writing or changing a test, when about to run tests or report work as done, when a test passes locally but fails on CI, when a test reaches for vi.fn, vi.mock, a Date.now / fetch / console / process.env patch, a sleep, .skip or `as unknown as`, when lint rejects node:fs / process.env / a raw hex color / backdrop-blur / a native title / no-floating-promises / no-misused-promises / an empty .catch, when ast-grep rejects a hook argument, a store selector, useState, raw fetch or WebSocket, or a raw timer/DOM global, when happy-dom throws "removeChild: The node to be removed is not a child of this node", when a test file reports "(0 test)" with "Spread syntax requires ...iterable", when Vitest says "Invalid Chai property: toStartWith", or when React error #185 "Maximum update depth exceeded" appears.
+description: Writes tests the Kanna way and verifies a change against the merge gates: Vitest, Oxlint, ast-grep, the design gate, the defect-count ratchets and Playwright browser specs. Use when writing or changing a test, when about to run tests, bun run test:e2e or playwright, or report work as done, when a test passes locally but fails on CI, when a test reaches for vi.fn, vi.mock, a Date.now / fetch / console / process.env patch, a sleep, .skip or `as unknown as`, when lint rejects node:fs / process.env / a raw hex color / backdrop-blur / a native title / no-floating-promises / no-misused-promises / an empty .catch, when ast-grep rejects a hook argument, a store selector, useState, raw fetch or WebSocket, or a raw timer/DOM global, when happy-dom throws "removeChild: The node to be removed is not a child of this node", when a test file reports "(0 test)" with "Spread syntax requires ...iterable", when Vitest says "Invalid Chai property: toStartWith", or when React error #185 "Maximum update depth exceeded" appears.
 user-invocable: false
 ---
 
@@ -12,6 +12,7 @@ Several gates fail in ways that point at the wrong file, or only on CI.
 ## Contents
 
 - Commands
+- Browser specs (Playwright)
 - Verification workflow
 - Writing a test
 - Vitest under Bun facts
@@ -54,6 +55,34 @@ spawn real shells, PTYs or MCP stubs (`terminal-manager`, `mcp-validator`,
 `workflow-watch-io.adapter`) time out on a saturated host: try `VITEST_MAX_WORKERS=3`,
 which mirrors a 4-vCPU CI runner, before suspecting a test.
 
+## Browser specs (Playwright)
+
+`bun run test:e2e` drives about 70 spec files one test at a time and takes 30 to 60
+minutes on a host other agents share. CI does not run it, so green CI says nothing
+about it. One session ran it in the foreground through `| tail`, showed the user
+nothing for 28 minutes after its other work was done, and then reported "no results"
+although 17 failures were already on disk.
+
+- **Run the affected specs, not the suite.** Name the files your change can break:
+  `bunx playwright test -c e2e/playwright.config.ts --reporter=line <spec> <spec>`, after
+  `bun run build`. Run the whole suite only when the user asks or the change reaches every
+  screen (the server build, the harness, the app shell).
+- **Any run over about two minutes goes in the background, into a log file, with a
+  limit.** Start it with `run_in_background`, append
+  `--global-timeout=1500000 > /tmp/<task>-e2e.log 2>&1` (25 minutes; `3600000` for the
+  whole suite), and give the background task a longer timeout than that. Playwright then stops itself and still prints its summary.
+  Never pipe it through `tail` or `grep`: a pipe prints nothing until the run ends.
+- **Never wait in silence.** When the run is the only thing left, tell the user the PR
+  state, what is still running, how far it is (the log's `[n/total]`) and when it
+  stops. Then end the turn; the background task wakes the session when it exits.
+- **Read failures while it runs.** Each failed test already has a folder with
+  `error-context.md` in `e2e/.output/test-results/`. Read it before saying a stopped run
+  has no results.
+- **Compare before blaming the change.** Rerun only the failed specs on the base commit
+  too. Decide the merge on failures the base does not have.
+- **Port 3299 is shared by every checkout.** `Port 3299 is already in use` means another
+  agent's run holds it, not that the spec failed. Wait for it, then rerun those specs.
+
 ## Verification workflow
 
 Copy this checklist and tick it off:
@@ -64,6 +93,7 @@ Copy this checklist and tick it off:
 - [ ] bun run lint, lint:comments, lint:flex-overflow, lint:usestate pass
 - [ ] bun run check:arch passes (pins lowered for every population that shrank)
 - [ ] bun run test (full suite) passes once, from the main agent
+- [ ] Browser specs for the affected screens pass, or fail the same way on the base commit
 - [ ] .c3/ facts and docs updated if a contract or rule changed; c3x check passes
 ```
 
