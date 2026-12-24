@@ -1,7 +1,7 @@
 ---
 id: c3-214
 c3-version: 4
-c3-seal: fa509f8c7dbd31f627a440d8b33f74552e405962cd9a7db8675ed2a949f26d4f
+c3-seal: fc2c60387830b806da6e2f2d9519dd150ef990dfb5e8c0f9343a2eaf1adcdf96
 title: discovery
 type: component
 category: feature
@@ -24,7 +24,7 @@ Scan Claude Code and Codex local history directories to surface candidate projec
 | Container | c3-2 (server) |
 | Parent Goal Slice | "Surface existing local Claude/Codex projects with zero config" |
 | Category | feature |
-| Lifecycle | Background scanner started at server boot |
+| Lifecycle | Synchronous scan at server boot, repeated on demand; no background scanner |
 | Replaceability | Replaceable provided projection shape preserved |
 
 ## Purpose
@@ -36,8 +36,8 @@ Walks Claude Code and Codex history directories on disk, identifies candidate pr
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Precondition | Data dir + history paths resolvable | c3-204 |
-| Input — paths | Per-tool history locations | c3-204 |
-| Internal state | Cached scan results with mtime | c3-214 |
+| Input — paths | Claude projects folder and Codex home from the session scanner adapters; resolveLocalPath normalizes results | c3-204 |
+| Internal state | Codex session metadata cached per file by mtime and size; Claude folders are read every scan | c3-214 |
 | Initialization | Initial scan on server boot | c3-214 |
 
 ## Business Flow
@@ -46,7 +46,7 @@ Walks Claude Code and Codex history directories on disk, identifies candidate pr
 | --- | --- | --- |
 | Outcome | Users see existing work without manual setup | c3-117 |
 | Primary path | Scan → derive projection → push via read-models | c3-207 |
-| Alternate — rescan | Manual full rescan triggered by user re-click (no filesystem watch exists) | c3-214 |
+| Alternate — rescan | Runs on each local-projects subscription, on project open or create, and after a session import adds a project (no filesystem watch exists) | c3-208 |
 | Alternate — open | project.open command consumes projection rows | c3-208 |
 
 ## Governance
@@ -59,15 +59,15 @@ Walks Claude Code and Codex history directories on disk, identifies candidate pr
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| Discovery projection | OUT | DiscoveredProject[] with localPath, title, modifiedAt, discoveredByProviders (AgentProvider[] of all adapters that found the path) | c3-207 | src/server/discovery.adapter.ts |
-| Rescan trigger | IN | Manual full rescan on user request (no filesystem watch exists) | c3-214 | src/server/discovery.adapter.ts |
+| Discovery projection | OUT | DiscoveredProject[] with localPath, title, modifiedAt, discoveredByProviders (AgentProvider[] of all adapters that found the path). A session file or project directory that vanishes during the scan is skipped, because Codex compresses its session files while Kanna reads them | c3-207 | src/server/discovery.adapter.ts |
+| Rescan trigger | IN | refreshDiscovery calls discoverProjects on subscription, project open or create, and session import (no filesystem watch exists) | c3-208 | src/server/ws-router.ts, src/server/ws-router-project.ts |
 
 ## Change Safety
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
 | Scan stalls | Walker error not surfaced | Discovery list empty | bun run check against src/server/discovery.adapter.ts |
-| Stale entries | User does not manually re-trigger a rescan | UI lists outdated/deleted projects until the user re-imports | Manual rescan smoke; grep -rn "fs.watch\|chokidar" src/server/discovery.adapter.ts confirms no filesystem watch exists |
+| Stale entries | A caller that adds a project skips refreshDiscovery | UI lists outdated projects until the next local-projects subscription | Reopen the local-projects page; grep -rn "fs.watch" src/server/discovery.adapter.ts confirms no filesystem watch exists |
 
 ## Derived Materials
 

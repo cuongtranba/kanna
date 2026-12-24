@@ -12,7 +12,8 @@ start with **Health check** if the task is "the telemetry is broken".
 ## Instrumenting code
 
 Domain code imports `src/server/observability.ts` and nothing else — a pure facade
-over `@opentelemetry/api` exposing `withSpan`, `addCounter`, and `recordUpDown`.
+over `@opentelemetry/api` exposing `withSpan`, `addCounter`, `recordUpDown` and
+`recordHistogram`.
 The SDK itself loads only in `src/server/otel.adapter.ts`, the one file permitted
 to import it. That split is what makes instrumentation free to add: with no SDK
 registered every facade call is the api package's no-op, so instrumented code needs
@@ -36,10 +37,15 @@ For "RSS is climbing" or an OOM kill, two tools answer different questions and b
 are already wired:
 
 - `KANNA_MEMLOG_MS` (default 60000, `0` disables) prints one `[kanna/mem] rss=…`
-  line per interval. This is the correlation record — three OOM kills went
-  undiagnosed for want of exactly this. It ends with the latest process-vitals
+  line per interval. This is the correlation record — three OOM kills
+  (1.06–2.43 GB) went undiagnosed for want of exactly this. It ends with the latest process-vitals
   reading: `loopP99=…ms loopMax=…ms children=…MB (claude=…MB×N …)`, so the
   RAM of the per-turn `claude` processes is visible even with export off.
+  `leftovers=…MB×N` follows when a process outlived the agent that started it.
+  That figure is the footprint, not RSS: on macOS `ps` leaves out compressed
+  pages, and a 2.6 GB process has been seen at 44 MB RSS. Over
+  `KANNA_LEFTOVER_MEMORY_LIMIT_MB` (default 25% of host memory) Kanna stops the
+  largest leftovers (`src/server/leftover-process-guard.ts`).
 - `kill -USR2 <pid>` writes a Chrome-DevTools-loadable `.heapsnapshot` under
   `<dataDir>/heap-snapshots` (`KANNA_HEAP_SNAPSHOT=disabled` opts out). It is the
   only way to answer *what holds the bytes* on a live process.
@@ -75,7 +81,7 @@ beyond the recipes below.
 ## Kanna side: how an install reports
 
 - Settings group `telemetry: {enabled, endpoint}` in `~/.kanna/data/settings.json`
-  (Settings page → "Telemetry Tracing" row). Defaults: `enabled: true`,
+  (Settings → General → "Telemetry Tracing" row). Defaults: `enabled: true`,
   `endpoint: https://kanna-otel.lowbit.link`. The toggle applies at runtime —
   no server restart.
 - Service name: `kanna-<sanitized machine display name>` (macOS `scutil --get
@@ -86,17 +92,22 @@ beyond the recipes below.
   `KANNA_OTEL_METRIC_INTERVAL_MS` (default 15000).
 - Precedence logic: `src/server/otel-config.ts` (`resolveOtelConfig`); adapter:
   `src/server/otel.adapter.ts`; ADR `adr-20260814-telemetry-settings-gate`.
-- What arrives: spans `kanna.turn.start`, `kanna.subagent.run`,
+- What arrives, mainly: spans `kanna.turn.start`, `kanna.subagent.run`,
   `kanna.loop.wake.deliver`; counters `kanna.subagent.run.finished`,
   `kanna.autocontinue.fired`, `kanna.queued_message.recovered`,
   `kanna.loop.wake.recovered`, `kanna.turn.tokens`, `kanna.turn.cost_usd`,
   `kanna.subagent.tokens`; histograms `kanna.turn.duration_ms` (failed turns
   add `failure_kind`), `kanna.subagent.run.duration_ms`,
-  `kanna.tool_call.duration_ms{provider,scope,tool,outcome}`; gauges `kanna.process.rss_bytes`,
+  `kanna.tool_call.duration_ms{provider,scope,tool,outcome}`; compaction counters and
+  token histograms (**Compaction observability** in the `kanna-sessions` skill);
+  gauges `kanna.process.rss_bytes`, `kanna.process.rss_ratio`,
+  `kanna.process.memory_ceiling_bytes`, `kanna.host.memory_total_bytes`,
   `kanna.process.heap_used_bytes`, `kanna.process.heap_total_bytes`,
   `kanna.process.external_bytes`, `kanna.event_loop.delay_p50_ms`,
   `kanna.event_loop.delay_p99_ms`, `kanna.event_loop.delay_max_ms`,
   `kanna.process.children.rss_bytes{kind}`, `kanna.process.children.count{kind}`.
+  Package updates, the bus, NATS, MCP sources, remote MCP, harness problems and
+  Generative UI have instruments too.
 - Process vitals (`src/server/process-vitals-sampler.adapter.ts`, pure half in
   `process-vitals.ts`) sample once per `KANNA_OTEL_METRIC_INTERVAL_MS`, whether
   or not export is on. Event-loop delay is a per-window reading: the histogram
@@ -183,7 +194,7 @@ password only reaches the container because the compose file declares
 | Symptom | Likely cause → check |
 |---|---|
 | 526 on either host | Missing Traefik router/cert, not a dead panel — first deploy's Let's Encrypt takes ~20 s; check a known-good lowbit host, then `domain.byComposeId` |
-| Ingest 200 but no data in Grafana | The POST `{}` probe proves routing only. Check the INSTALL: Settings → Telemetry Tracing on? `KANNA_OTEL=disabled` set? Server log should show `[kanna/otel] tracing + metrics enabled` with the serviceName |
+| Ingest 200 but no data in Grafana | The POST `{}` probe proves routing only. Check the INSTALL: Settings → General → Telemetry Tracing on? `KANNA_OTEL=disabled` set? Server log should show `[kanna/otel] tracing + metrics enabled` with the serviceName |
 | One machine missing from service list | That install toggled off, or its machine name changed (new service name). `[kanna/mem]` lines in its server log confirm the process; the enabled line confirms export |
 | Container restart loop | `compose.readLogs`; volumes persist Grafana/Prometheus/Loki state across restarts, so a wipe means volumes were removed, not restarted |
 | All data gone after redeploy | Named volumes survive redeploys. If truly gone, someone removed the volumes — check `docker volume ls` on the host, and say so rather than guessing |
@@ -197,62 +208,25 @@ password only reaches the container because the compose file declares
 
 ## Server-side observability and perf alerts
 
-### Observability (OTel traces + metrics, memlog, SIGUSR2 heap snapshot)
+### Observability (OTel traces + metrics)
 
-Three independent concerns, one adapter (`src/server/otel.adapter.ts` — the
-ONLY file that may import the OTel SDK/exporters), initialized from
-`server.ts` boot right after `appSettings.initialize()` (the telemetry
-setting gates OTel export) and shut down in the server stop path:
+`src/server/otel.adapter.ts` is initialized from `server.ts` boot right after
+`appSettings.initialize()` (the telemetry setting gates OTel export) and shut down
+in the server stop path. Enabled, it registers a `NodeTracerProvider`
+(BatchSpanProcessor → OTLP http) and a `MeterProvider` (periodic reader). The
+memory log and the heap snapshot start from the same adapter but do not depend on
+the setting.
 
-- **OTel traces + metrics** — gated by the user-facing telemetry setting
-  (Settings page → "Telemetry Tracing"; `telemetry: {enabled, endpoint}` in
-  `settings.json`, default ON with endpoint `https://kanna-otel.lowbit.link`,
-  the grafana/otel-lgtm compose on the lowbit Dokploy). Enabled, it registers
-  a `NodeTracerProvider` (BatchSpanProcessor → OTLP http) and a
-  `MeterProvider` (periodic reader, `KANNA_OTEL_METRIC_INTERVAL_MS`, default
-  15000). Precedence lives in the pure `src/server/otel-config.ts`
-  (`resolveOtelConfig`): `KANNA_OTEL=disabled` hard-disables,
-  `KANNA_OTEL=enabled` enables even when the setting is off, else the setting
-  decides; `OTEL_EXPORTER_OTLP_ENDPOINT` beats the settings endpoint;
-  `KANNA_OTEL_SERVICE_NAME` beats the derived name. Service name defaults to
-  `kanna-<machine name>` (sanitized `getMachineDisplayName()` — each install
-  reports under its computer name; the raw name rides the `host.name`
-  resource attribute). The `service.version` attribute is always set to
-  `APP_VERSION` (`package.json` version, bumped by release-please on every
-  release) so every span and metric is version-tagged — TraceQL
-  `{resource.service.version="1.37.0"}` selects and
-  `by (service_version)` groups in Prometheus. The toggle applies at RUNTIME:
-  `AppSettingsManager.onChange` → `ObservabilityHandle.applyTelemetrySettings`
-  restarts/stops the providers, and the facade's instrument cache is cleared
-  on each transition (`resetMetricInstrumentCache`) so cached counters never
-  record into a shut-down provider. Init never throws: a broken collector
-  must not take the server down.
-- **Memory log** — `KANNA_MEMLOG_MS` (default 60000, `0` disables) prints one
-  `[kanna/mem] rss=…` line per interval. This is the correlation record for
-  the next OOM kill; three OOMs (1.06–2.43 GB) went undiagnosed for lack of
-  exactly this.
-- **Heap snapshot** — `kill -USR2 <pid>` writes a Chrome-DevTools-loadable
-  v8 `.heapsnapshot` under `<dataDir>/heap-snapshots`
-  (`KANNA_HEAP_SNAPSHOT=disabled` opts out). The only way to answer "WHAT
-  holds the bytes" on a live process.
-
-**Domain code imports `src/server/observability.ts` ONLY** — a pure facade
-over `@opentelemetry/api` (`withSpan`, `addCounter`, `recordUpDown`). With no
-SDK registered every call is the api package's no-op, so instrumentation
-needs no test doubles and costs nothing when disabled. Never import the
-adapter from domain code; never import SDK packages outside the adapter.
-
-Instrumented so far: `kanna.turn.start` (spawn pipeline), `kanna.subagent.run`
-(whole run, the loop's unit of work), `kanna.loop.wake.deliver`, counters
-`kanna.subagent.run.finished`, `kanna.autocontinue.fired`,
-`kanna.queued_message.recovered`, `kanna.loop.wake.recovered`,
-`kanna.turn.tokens`, `kanna.turn.cost_usd`, `kanna.subagent.tokens`,
-`kanna.tool_call.duration_ms`,
-`kanna.compaction.started` / `kanna.compaction.finished` with the
-`kanna.compaction.pre_tokens` / `.post_tokens` histograms (see **Compaction
-observability** in the `kanna-sessions` skill), and process-memory gauges. Spans nest via
-AsyncLocalStorage — add depth with a one-line `withSpan` at the call site, no
-handle threading.
+- **`service.version` is always set** to `APP_VERSION` (the `package.json` version,
+  bumped by release-please on every release), so every span and metric is
+  version-tagged — TraceQL `{resource.service.version="1.37.0"}` selects and
+  `by (service_version)` groups in Prometheus.
+- **The toggle applies at RUNTIME**: `AppSettingsManager.onChange` →
+  `ObservabilityHandle.applyTelemetrySettings` restarts/stops the providers, and
+  the facade's instrument cache is cleared on each transition
+  (`resetMetricInstrumentCache`) so cached counters never record into a shut-down
+  provider.
+- **Init never throws**: a broken collector must not take the server down.
 
 **Token spend — `kanna.turn.tokens`, `kanna.turn.cost_usd`,
 `kanna.subagent.tokens`.** Turn and run COUNTS cannot answer "what is this
@@ -344,8 +318,8 @@ Grafana's rule model. Apply with `bun run scripts/grafana-alerts.ts`
 (`--dry-run` prints redacted payloads); it is idempotent — rules keyed by uid,
 contact point by name, route merged.
 
-- **Instance-level rules, version-level grouping.** Rules query per install so
-  the ticket can name every affected host; the notification policy groups by
+- **Instance-level rules, version-level grouping.** Rules should query per install so
+  the ticket can name every affected host (two still do not, see below); the notification policy groups by
   `alertname` + `service_version`, so ten breaching installs are ONE ticket. A
   fix targets a release, not a laptop. Installs older than 1.38.0 report no
   `service_version` at all — queries must never require the label; those group
@@ -376,10 +350,10 @@ contact point by name, route merged.
   genuine workload growth, which is why its description says to confirm the
   version changed.
 
-  `KannaMemoryPressure` no longer reads a hardcoded 1.8 GiB. Each install
+  `KannaMemoryPressure` reads a ratio, not a byte count. Each install
   exports `kanna.process.rss_ratio` — RSS over `resolveMemoryCeiling`
-  (`src/server/memory-ceiling.ts`), the lower of pm2's 2 GiB clamp and 80% of
-  `os.totalmem()` — plus the raw ceiling and host total for triage. **Keeping the
+  (`src/server/memory-ceiling.ts`): 80% of `os.totalmem()`, or pm2's 2 GiB clamp
+  when the server runs under pm2 and that is lower — plus the raw ceiling and host total for triage. **Keeping the
   pm2 clamp in that formula is load-bearing:** a pure fraction-of-RAM rule makes
   1.9 GB on a 64 GB machine a 3% ratio, missing the one genuinely actionable
   ticket this rule ever produced (#1105). **The division happens in-process, not
@@ -394,9 +368,9 @@ contact point by name, route merged.
 - **Minimum-volume guards are not defensive trimming.** At current fleet volumes
   one failed subagent run out of five is a 20% failure rate. The failure-rate
   and latency rules `and` themselves against an `increase(...) >= N` clause.
-- **Unarmed rules ship paused, with a `baselineNote`.** `kanna.turn.duration_ms`
-  has no history, so both latency rules are applied paused until a threshold can
-  be set from observed p95 rather than guessed. `rules.test.ts` requires the note
+- **Unarmed rules ship paused, with a `baselineNote`.** Both latency rules and
+  `KannaMemoryGrowthPerInstall` are applied paused until a threshold can be set
+  from an observed baseline rather than guessed. `rules.test.ts` requires the note
   on any unarmed rule; arming is one flag plus a re-apply.
 - **Ticket noise is bounded on purpose.** Dedup by a readable
   `<!-- kanna-alert:… -->` marker (not a hash — a mis-grouped ticket is

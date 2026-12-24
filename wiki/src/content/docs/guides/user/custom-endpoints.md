@@ -53,10 +53,6 @@ can drive the same agent.
    with. The preset starts at 65536. A coding agent needs at least 64k tokens to
    hold its tool definitions and a working conversation.
 
-Kanna maps the agent's Claude model names (Haiku, Sonnet, Opus, and the model
-used for subagents and background tasks) to the model you chose, so those calls
-do not ask Ollama for a Claude model it does not have.
-
 ## Context window
 
 Leave **Context window** empty and the agent assumes 200,000 tokens for any
@@ -94,7 +90,8 @@ and type a new key; leaving the field blank keeps the current one.
   offers it. The window is a per-endpoint setting (see above).
 - **Claude model names are mapped to your model.** For a custom endpoint Kanna
   points the agent's Haiku, Sonnet, Opus and subagent model names at the model
-  you picked. Switching to another model mid-chat restarts the agent session
+  you picked, so background calls do not ask the endpoint for a Claude model it
+  does not have. Switching to another model mid-chat restarts the agent session
   so background tasks follow the new model too; the conversation is kept. On
   Ollama this also means only one model needs to be loaded at a time.
 - **A stalled endpoint is failed after a timeout.** If the endpoint accepts the

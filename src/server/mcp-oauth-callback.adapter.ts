@@ -7,31 +7,9 @@ import { renderMcpOAuthCallbackPage, type McpOAuthCallbackOutcome } from "#serve
 
 export const MCP_OAUTH_CALLBACK_WAIT_MS = 10 * 60_000
 
-export interface LoopbackCallbackCatcher {
+export interface McpOAuthCallbackCatcher {
   arm(port: number): boolean
   dispose(): void
-}
-
-export type McpOAuthCallbackCatcher = LoopbackCallbackCatcher
-
-export interface LoopbackCallbackReply {
-  html: string
-  ok: boolean
-  stillWaiting: boolean
-}
-
-export interface LoopbackCallbackSpec<Outcome> {
-  path: string
-  reply(outcome: Outcome): LoopbackCallbackReply
-}
-
-const MCP_OAUTH_CALLBACK_SPEC: LoopbackCallbackSpec<McpOAuthCallbackOutcome> = {
-  path: MCP_OAUTH_CALLBACK_PATH,
-  reply: (outcome) => ({
-    html: renderMcpOAuthCallbackPage(outcome),
-    ok: outcome.kind === "connected",
-    stillWaiting: outcome.kind === "expired",
-  }),
 }
 
 interface Listener {
@@ -46,14 +24,6 @@ export function createMcpOAuthCallbackCatcher(
   complete: (callbackUrl: string) => Promise<McpOAuthCallbackOutcome>,
   waitMs = MCP_OAUTH_CALLBACK_WAIT_MS,
 ): McpOAuthCallbackCatcher {
-  return createLoopbackCallbackCatcher(complete, MCP_OAUTH_CALLBACK_SPEC, waitMs)
-}
-
-export function createLoopbackCallbackCatcher<Outcome>(
-  complete: (callbackUrl: string) => Promise<Outcome>,
-  spec: LoopbackCallbackSpec<Outcome>,
-  waitMs = MCP_OAUTH_CALLBACK_WAIT_MS,
-): LoopbackCallbackCatcher {
   const listeners = new Map<number, Listener>()
 
   function close(port: number): void {
@@ -68,7 +38,7 @@ export function createLoopbackCallbackCatcher<Outcome>(
     try {
       return Bun.serve({ hostname, port, fetch: (req) => handle(port, req) })
     } catch (err) {
-      log.warn("[kanna/oauth-callback] cannot listen for the OAuth redirect", { hostname, port, message: toError(err).message })
+      log.warn("[kanna/mcp-oauth] cannot listen for the OAuth redirect", { hostname, port, message: toError(err).message })
       return null
     }
   }
@@ -80,12 +50,15 @@ export function createLoopbackCallbackCatcher<Outcome>(
   }
 
   async function handle(port: number, req: Request): Promise<Response> {
-    if (req.method !== "GET" || new URL(req.url).pathname !== spec.path) {
+    if (req.method !== "GET" || new URL(req.url).pathname !== MCP_OAUTH_CALLBACK_PATH) {
       return new Response("Not found", { status: 404 })
     }
-    const reply = spec.reply(await complete(req.url))
-    if (!reply.stillWaiting) close(port)
-    return new Response(reply.html, { status: reply.ok ? 200 : 400, headers: OAUTH_PAGE_HEADERS })
+    const outcome = await complete(req.url)
+    if (outcome.kind !== "expired") close(port)
+    return new Response(renderMcpOAuthCallbackPage(outcome), {
+      status: outcome.kind === "connected" ? 200 : 400,
+      headers: OAUTH_PAGE_HEADERS,
+    })
   }
 
   return {

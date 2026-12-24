@@ -4,6 +4,8 @@ c3-101:
   - src/client/api/**/*.ts
   - src/client/query/**/*.ts
   - src/client/app/sendToStartingProfiler.ts
+  - src/client/app/KannaSocketProvider.tsx
+  - src/client/app/pushClient.ts
 c3-102:
   - src/client/stores/**/*.ts
   - src/client/lib/createScopedStore.tsx
@@ -59,6 +61,7 @@ c3-110:
   - src/client/app/useSidebarActions.ts
   - src/client/lib/testing/TestThemeProvider.tsx
   - src/client/lib/testing/renderThemed.tsx
+  - src/client/app/usePushFocus.ts
 c3-111:
   - src/client/app/RailPrimaryNav.tsx
   - src/client/app/rail/**/*.ts
@@ -67,6 +70,7 @@ c3-111:
   - src/client/app/sidebarNumberJump.test.ts
   - src/client/app/sidebarNumberJump.ts
   - src/client/app/SidebarUtilityNav.tsx
+  - src/client/app/useSetProjectHarness.ts
 c3-112:
   - src/client/app/ChatPage.test.ts
   - src/client/app/ChatPage/**/*.ts
@@ -76,6 +80,8 @@ c3-112:
   - src/client/components/messages/LoopDisarmedMessage.tsx
   - src/client/components/panes/PageTabContent.tsx
   - src/client/app/BackgroundTasksSection.store.ts
+  - src/client/app/LoopProgressSection.tsx
+  - src/client/app/chatNavigator.ts
 c3-113:
   - src/client/app/KannaTranscript.test.tsx
   - src/client/app/KannaTranscript.tsx
@@ -103,8 +109,6 @@ c3-115:
 c3-116:
   - src/client/app/McpServersSection.test.tsx
   - src/client/app/McpServersSection.tsx
-  - src/client/app/ChatGptSection.test.tsx
-  - src/client/app/ChatGptSection.tsx
   - src/client/app/McpServerRow.tsx
   - src/client/app/McpOAuthSignInPanel.tsx
   - src/client/app/PendingSegmentedControl.tsx
@@ -242,6 +246,7 @@ c3-203:
   - src/server/auth-backend.ts
   - src/server/better-auth.adapter.ts
   - src/server/better-auth-oauth.adapter.ts
+  - src/client/app/PasswordScreen.store.ts
 c3-204:
   - src/server/machine-name.adapter.ts
   - src/server/paths.ts
@@ -303,14 +308,12 @@ c3-208:
   - src/server/ws-router-chat.ts
   - src/server/project-start-guard.ts
   - src/server/ws-router.session-start.test.ts
-  - src/server/ws-router-defaults.ts
+  - src/server/test-helpers/ws-router-harness.ts
   - src/server/ws-router-diff.ts
   - src/server/ws-router-envelope.ts
   - src/server/ws-router-misc.ts
   - src/server/ws-router-project.ts
   - src/server/ws-router-settings.ts
-  - src/server/ws-router-chatgpt.test.ts
-  - src/server/ws-router-chatgpt.ts
   - src/server/ws-router-skills.ts
   - src/server/ws-router-utils.ts
   - src/server/ws-router-plugins.ts
@@ -428,6 +431,8 @@ c3-210:
   - src/server/test-helpers/parking-claude-session.ts
   - src/server/chat-tool-events.test.ts
   - src/server/test-helpers/sdk-tool.ts
+  - src/server/harness-problem-reporter.ts
+  - src/server/harness-problem-reporter.test.ts
 c3-211:
   - src/server/codex-dynamic-tool-call.ts
   - src/server/codex-approval-request.ts
@@ -511,6 +516,7 @@ c3-217:
   - src/client/lib/uploadFile.adapter.ts
   - src/client/lib/uploadFile.adapter.test.ts
 c3-218:
+  - src/server/share-defaults.adapter.ts
   - src/server/share.test.ts
   - src/server/share.ts
 c3-219:
@@ -534,15 +540,12 @@ c3-223:
 c3-224:
   - src/server/oauth-pool/**/*.ts
   - src/server/claude-oauth-probe.adapter.ts
+  - src/shared/claude-credential.ts
 c3-226:
   - src/server/mcp-oauth.adapter.ts
   - src/server/mcp-oauth-callback.adapter.ts
   - src/server/mcp-oauth-callback.test.ts
   - src/server/mcp-oauth-callback-page.ts
-  - src/server/chatgpt/**/*.ts
-  - src/shared/chatgpt/**/*.ts
-  - src/server/test-helpers/fake-openai.ts
-  - src/server/test-helpers/chatgpt-harness.ts
   - src/server/mcp-validator.ts
   - src/server/mcp-bearer.ts
   - src/server/kanna-mcp-beacon.ts
@@ -565,11 +568,11 @@ c3-226:
   - src/server/kanna-mcp-skills.ts
   - src/server/mcp-skills/**/*.ts
   - src/shared/mcp-skills/**/*.ts
+  - src/server/kanna-mcp-harness.ts
 c3-227:
   - src/server/auto-continue/**/*.ts
 c3-228:
   - src/server/session-share/**/*.ts
-  - src/server/share-defaults.adapter.ts
 c3-229:
   - src/server/agent-transcript-parse.test.ts
   - src/server/agent-transcript-parse.ts
@@ -604,6 +607,8 @@ c3-229:
   - src/shared/workflow-types.ts
   - src/client/app/WorkflowRunSelection.store.ts
   - src/client/app/useWorkflowRunSelection.ts
+  - src/client/app/WorkflowAgentTranscriptPanel.store.ts
+  - src/client/app/WorkflowsPage.store.ts
 c3-231:
   - src/server/local-catalog.ts
   - src/server/local-catalog.test.ts
@@ -688,6 +693,8 @@ c3-301:
   - src/shared/transcript-entry.ts
   - src/shared/transcript-retraction.ts
   - src/shared/vocab.ts
+  - src/shared/harness-problem.ts
+  - src/shared/run-time.ts
 c3-302:
   - src/shared/chat-ops.test.ts
   - src/shared/chat-ops.ts
@@ -796,6 +803,10 @@ c3-234:
   - src/server/process-vitals.test.ts
   - src/server/process-vitals-sampler.adapter.ts
   - src/server/process-vitals-sampler.adapter.test.ts
+  - src/server/process-footprint.adapter.ts
+  - src/server/leftover-process-guard.ts
+  - src/server/leftover-process-guard.test.ts
+  - src/server/leftover-process-stopper.adapter.ts
   - src/server/memory-ceiling.ts
   - src/server/memory-ceiling.test.ts
   - src/server/ws-router-observability.ts
@@ -993,6 +1004,7 @@ c3-244:
 c3-104:
   - src/client/components/panes/**/*.ts
   - src/client/components/panes/**/*.tsx
+  - src/client/lib/paneTree/**/*.ts
 c3-245:
   - wiki/astro.config.mjs
   - wiki/package.json
@@ -1011,6 +1023,7 @@ c3-246:
   - src/client/stores/serviceBus*.ts
   - src/server/service-bus/scheduler.ts
   - src/shared/service-bus/subjects.ts
+  - src/server/service-bus/tar-gz.ts
 c3-247:
   - src/shared/inbox/*.ts
   - src/shared/inbound/*.ts
@@ -1043,6 +1056,17 @@ c3-126:
   - src/client/app/InboxSnoozedNotice.tsx
   - src/client/lib/inboxSnooze.ts
   - src/client/app/useInboxKeyboard.ts
+  - src/client/app/InboxAgentReadCard.tsx
+  - src/client/app/InboxAvatar.tsx
+  - src/client/app/InboxConversation.tsx
+  - src/client/app/InboxDetailHeader.tsx
+  - src/client/app/InboxListStates.tsx
+  - src/client/app/InboxQuickFilters.tsx
+  - src/client/app/InboxRowShell.tsx
+  - src/client/app/InboxSearchBox.tsx
+  - src/client/app/InboxShortcutHint.tsx
+  - src/client/app/InboxShortcutsDialog.tsx
+  - src/client/app/useInboxShortcutKeys.ts
 c3-248:
   - src/shared/mcp-sources/*.ts
   - src/server/mcp-sources/*.ts

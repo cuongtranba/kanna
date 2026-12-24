@@ -1,6 +1,6 @@
 ---
 id: c3-313
-c3-seal: 9751696f870a238a7711cfedb7d4d3c55194bd7c67312adb19d043646e29d5fe
+c3-seal: 8b08830dfe07af5c4f427b91e27675255e2bafa0e8da58be3dbd48f2253a4a81
 title: plugins-shared
 type: component
 category: feature
@@ -44,7 +44,7 @@ The server compiles and runs a plugin while the client evaluates and renders it,
 | Manifest | OUT | parseKannaPluginManifest + isValidPluginId; the id pattern rejects anything URL-encoding could produce, so a traversal-shaped id cannot reach a path join | c3-238 | src/shared/plugins/manifest.ts |
 | Path layout | OUT | Plugins live under the data ROOT, not data/; the RPC socket lives in the system temp dir because a build-dir-rooted path overflows the 104-byte sun_path cap | c3-238 | src/shared/plugins/paths.ts |
 | Settings record | OUT | InstalledPluginConfig = {id, sourceDir, enabled} and PluginSettings = {enabled}, defaulting OFF | c3-206 | src/shared/plugins/settings.ts |
-| Log ring | OUT | Bounded entry count and per-line byte cap, truncating on UTF-8 boundaries | c3-238 | src/shared/plugins/log-ring.ts |
+| Log ring | OUT | Bounded entry count and per-line UTF-8 byte cap; a character cut by the cap decodes to U+FFFD | c3-238 | src/shared/plugins/log-ring.ts |
 | Authoring API | OUT | Ambient @kanna/plugin / @kanna/plugin/server declarations mirroring the host's runtime shapes; plugin source imports them TYPE-only | c3-121 | src/shared/plugins/kanna-plugin.d.ts |
 
 ## Derived Materials

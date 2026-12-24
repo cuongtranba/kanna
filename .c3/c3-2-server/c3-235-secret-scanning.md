@@ -1,6 +1,6 @@
 ---
 id: c3-235
-c3-seal: 3a7cf20ba688b0a3758f1198106731d76931c57d274ac3ccb269465fb7c5bb76
+c3-seal: 7e26fbd58f5fcf3d14953d13db10696e7200dbce6875578c7c2a10f51419ec6d
 title: secret-scanning
 type: component
 category: feature
@@ -25,7 +25,7 @@ Block a credential from reaching the repository, at the commit and again at the 
 
 ## Purpose
 
-Owns secret detection for the repository: the pinned gitleaks version, the single .gitleaks.toml that both entry points read, the allowlist that keeps a local directory scan usable, and the rule for exempting a synthetic test credential. It exists so a scan run by a developer and a scan run by CI reach the same verdict from the same configuration. Non-goals: it does not rotate credentials, does not rewrite history, and does not decide whether a finding is exploitable. Those are operator judgements recorded in the wiki runbook.
+Owns secret detection for the repository: the pinned gitleaks version, the single .gitleaks.toml that both entry points read, the allowlist of synthetic test credentials, and the rule for exempting a synthetic test credential. It exists so a scan run by a developer and a scan run by CI reach the same verdict from the same configuration. Non-goals: it does not rotate credentials, does not rewrite history, and does not decide whether a finding is exploitable. Those are operator judgements recorded in the wiki runbook.
 
 ## Governance
 
@@ -38,7 +38,7 @@ Owns secret detection for the repository: the pinned gitleaks version, the singl
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| .gitleaks.toml | IN | The single configuration both the hook and the workflow read, including the paths allowlist and every exemption | Deleting the paths allowlist takes a local directory scan from 11 findings to 112, because gitleaks dir does not honour gitignore and no flag on v8.30.1 enables it | .gitleaks.toml |
+| .gitleaks.toml | IN | The single configuration both the hook and the workflow read, including every exemption | It holds regexes and stopwords only, no paths allowlist, so a local gitleaks dir scan also reads ignored files: gitleaks dir does not honour gitignore and no flag on v8.30.1 enables it | .gitleaks.toml |
 | .github/workflows/gitleaks.yml | OUT | Runs on every push to main and every pull request; any finding blocks the merge | Uses image zricethezav/gitleaks:v8.30.1, pinned exactly and deliberately not floated | .github/workflows/gitleaks.yml |
 | .githooks/pre-commit | OUT | Runs the same scan locally over staged changes | The staged-scan command is gitleaks git --staged. The command gitleaks protect does not exist in v8.x, so a tutorial-driven change to it would break the hook silently | .githooks/pre-commit |
 | Exemption mechanism | IN | A synthetic fixture credential gets one narrow regexes entry anchored to the literal value, added in the same pull request that introduces the fixture | Never a paths entry over src or over test files. Short dummy values use stopwords instead | .gitleaks.toml |
@@ -49,16 +49,16 @@ Owns secret detection for the repository: the pinned gitleaks version, the singl
 | --- | --- | --- | --- |
 | .github/workflows/gitleaks.yml | c3-235 Contract | Runner image tag may change only when the pin is deliberately revised | .github/workflows/gitleaks.yml |
 | .githooks/pre-commit | c3-235 Contract | Shell style is free; the scan command and its exit handling are not | .githooks/pre-commit |
-| CLAUDE.md Secret Scanning section | c3-235 Contract | Wording is free; the two v8 command facts and the allowlist rationale must survive | CLAUDE.md |
+| CLAUDE.md Secrets rule | c3-235 Contract | Wording is free; the narrow regexes rule, the v8.30.1 pin and the missing protect command must survive | CLAUDE.md |
 
 ## Foundational Flow
 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Precondition | The hook is installed by bun run setup:hooks, which points core.hooksPath at .githooks | N.A - no governing entity |
-| Input | Staged changes locally; the full checkout in CI | N.A - no governing entity |
+| Input | Staged changes locally; the full git history in CI | N.A - no governing entity |
 | State | None beyond the committed configuration. The scanner keeps no baseline file | N.A - no governing entity |
-| Shared dependency | gitleaks pinned at v8.30.1, obtained locally from the developer path and in CI from the pinned image | N.A - no governing entity |
+| Shared dependency | gitleaks pinned at v8.30.1, in CI from the pinned image; locally the hook uses gitleaks from PATH, else the same pinned image through docker, else skips with a notice | N.A - no governing entity |
 
 ## Business Flow
 
@@ -73,7 +73,6 @@ Owns secret detection for the repository: the pinned gitleaks version, the singl
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| The hook is rewritten to use gitleaks protect, which v8.x does not provide, and silently stops scanning | Following an older gitleaks tutorial | The hook reports no findings on a file that CI then rejects | bun test --conditions production src/server/gitleaks-hook.test.ts |
-| The paths allowlist is deleted as apparent noise | Cleaning up .gitleaks.toml | A local directory scan jumps from 11 findings to 112 | bun test --conditions production src/server/gitleaks-hook.test.ts |
-| An exemption is written broadly over a directory and hides a future real leak | Adding a fixture that trips the scanner | Review of the .gitleaks.toml diff shows a paths entry rather than an anchored regexes entry | bun test --conditions production src/server/gitleaks-hook.test.ts |
-| The pinned version is floated during a routine dependency sweep | Automated or habitual version bumps | The image tag or local version no longer reads v8.30.1 | .gitleaks.toml |
+| The hook is rewritten to use gitleaks protect, which v8.x does not provide, and silently stops scanning | Following an older gitleaks tutorial | The hook reports no findings on a file that CI then rejects | bun run test src/server/gitleaks-hook.test.ts |
+| An exemption is written broadly over a directory and hides a future real leak | Adding a fixture that trips the scanner | Review of the .gitleaks.toml diff shows a paths entry rather than an anchored regexes entry | .gitleaks.toml |
+| The pinned version is floated during a routine dependency sweep | Automated or habitual version bumps | The image tag or local version no longer reads v8.30.1 | bun run test src/server/gitleaks-workflow.test.ts |

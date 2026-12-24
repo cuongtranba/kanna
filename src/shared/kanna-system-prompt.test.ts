@@ -279,14 +279,6 @@ describe("buildKannaSystemPromptAppend", () => {
 })
 
 
-describe("buildKannaSystemPromptAppend — ChatGPT", () => {
-  test("a chat with ChatGPT connected sends a ChatGPT request to chatgpt_ask, not to Codex", () => {
-    const prompt = buildKannaSystemPromptAppend([], { chatgpt: true })
-    expect(prompt).toContain("mcp__kanna__chatgpt_ask")
-    expect(prompt).toContain("ChatGPT is not Codex")
-  })
-})
-
 describe("buildCodexDeveloperInstructions", () => {
   test("returns undefined when there is nothing to say", () => {
     expect(buildCodexDeveloperInstructions({})).toBeUndefined()

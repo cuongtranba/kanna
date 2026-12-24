@@ -22,7 +22,7 @@ import { inboxToolPolicyOf } from "#server/claude-inbox-guard.ts"
 import type { PeerMessenger } from "#server/peer-messaging/peer-messenger.ts"
 import { ClaudeSessionState } from "#server/claude-session-state.ts"
 import type { ActiveTurn, SessionBackgroundTask } from "#server/claude-session-state.ts"
-import type { KannaMcpArgs, KannaMcpDelegationContext, SetupLoopHandlerResult } from "#server/kanna-mcp.ts"
+import type { KannaMcpDelegationContext, SetupLoopHandlerResult } from "#server/kanna-mcp.ts"
 import type { LoopSetupInput } from "#server/loop-template.ts"
 import type { BoardRegistry } from "#server/board-registry.ts"
 import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
@@ -92,7 +92,6 @@ export interface SpawnClaudeTurnDeps {
   inboxRegistry?: InboxRegistry
   beaconRegistry?: BeaconRegistry
   peerMessenger?: PeerMessenger
-  chatgpt?: KannaMcpArgs["chatgpt"]
   mcpSkills?: McpSkillAccess
   getBeacons?: () => readonly BeaconConfig[]
   closeClaudeSession: (chatId: string, session: ClaudeSessionState) => void
@@ -228,7 +227,6 @@ export async function spawnClaudeTurn(
       stackProjects: args.stackProjects,
       genui: isGenUIEnabled(),
       peerMessaging: deps.peerMessenger !== undefined,
-      chatgpt: deps.chatgpt?.toolsVisible() === true,
       mcpSkills: await deps.mcpSkills?.roster(args.chatId),
     })
     const chatIdForCtx = args.chatId
@@ -296,7 +294,6 @@ export async function spawnClaudeTurn(
           beaconRegistry: deps.beaconRegistry,
           getBeacons: deps.getBeacons,
           peerMessenger: deps.peerMessenger,
-          chatgpt: deps.chatgpt,
           mcpSkills: deps.mcpSkills?.host,
         },
         toolCallback: deps.toolCallback ?? undefined,

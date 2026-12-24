@@ -65,6 +65,12 @@ const DEV_FLAGS: Readonly<Record<string, DevFlag>> = {
       return true
     },
   },
+  "--cloudflared-token-file": {
+    forwarded: false,
+    apply() {
+      throw new Error("--cloudflared-token-file is not supported by the dev server. Use --cloudflared")
+    },
+  },
   "--remote": {
     forwarded: true,
     apply(state) {

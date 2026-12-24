@@ -1,6 +1,6 @@
 ---
 id: c3-245
-c3-seal: f1172c4e9b5f41f08609c49c1503507785bd307497a6ab8267e077971a15a455
+c3-seal: d380f18bfe6bb55476949c55843911f257e433df7c70b6569e73a93f85f359c8
 title: docs-site
 type: component
 category: feature
@@ -23,7 +23,7 @@ Keep wiki/src/content/docs as the single place Kanna's user and operator docs ar
 
 ## Purpose
 
-Owns the docs pipeline. Pages are written once as Starlight markdown or MDX under wiki/src/content/docs; the sidebar is defined once in wiki/src/sidebar.mjs and read by both the Astro config and the GitHub Wiki export. The wiki-deploy workflow builds the site to GitHub Pages and, in a second job, converts the same pages to flat GitHub Wiki markdown and pushes them to the repository wiki. Non-goals: the GitHub Wiki is never edited by hand, and the CHANGELOG is linked rather than copied.
+Owns the docs pipeline. Pages are written once as Starlight markdown or MDX under wiki/src/content/docs; the sidebar is defined once in wiki/src/sidebar.mjs and read by both the Astro config and the GitHub Wiki export. The wiki-deploy workflow builds the site to GitHub Pages and, in a second job, converts the same pages to flat GitHub Wiki markdown and pushes them to the repository wiki. Non-goals: the GitHub Wiki is never edited by hand, and the GitHub Wiki links to the CHANGELOG rather than copying it.
 
 ## Governance
 

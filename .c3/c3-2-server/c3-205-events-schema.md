@@ -1,7 +1,7 @@
 ---
 id: c3-205
 c3-version: 4
-c3-seal: 77705ade135323a25c8c189c8a3e80b886602453d384445ca93f4f898122c963
+c3-seal: 089efef7f57755efca995634c0ccdf04c8e5f1f06ebc47267478cdbe6eb76077
 title: events-schema
 type: component
 category: foundation
@@ -31,7 +31,7 @@ Define the typed event union (project/chat/message/turn) appended to JSONL logs.
 
 ## Purpose
 
-Owns the discriminated union of every event written to the JSONL log: project events, chat events, message events, turn events, tunnel events. Non-goals: I/O, replay, persistence — those live in c3-206.
+Owns StoreEvent, the discriminated union of every event replayed from the JSONL logs: project, chat, message, queued message, turn, subagent, tool request, chat tool, chat task and auto-continue events, among others. Tunnel, share and push events are declared by their own features. Non-goals: I/O, replay, persistence — those live in c3-206.
 
 ## Foundational Flow
 
@@ -63,18 +63,18 @@ Owns the discriminated union of every event written to the JSONL log: project ev
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| Event union | OUT | Discriminated union of every persisted kind | c3-206 | src/server/events.ts |
-| Event constructors | OUT | Helpers returning typed events with timestamps | c3-210 | src/server/events.ts |
-| share.token_minted event | OUT | { tokenId, chatId, expiresAt, createdAt, createdBy } — appended to shares.jsonl (owned by c3-206) when a share link is created | c3-228 | src/server/events.ts |
-| share.token_revoked event | OUT | { tokenId, revokedAt } — appended to shares.jsonl when a link is revoked or expires | c3-228 | src/server/events.ts |
-| turn_started.runConfig | OUT | Optional { provider, model, effort?, serviceTier?, planMode, driver } capturing the model + run config active when a turn starts; appended to turns.jsonl (owned by c3-206). Optional so historical events replay unchanged | c3-206 | src/server/events.ts |
+| Event union | OUT | Discriminated union of every replayed kind; tunnel, share and push events have their own types | c3-206 | src/server/events.ts |
+| Event constructors | OUT | build\*Event helpers check the state and return a typed event with a timestamp | c3-206 | src/server/event-store-write-ops.ts |
+| share.token_minted event | OUT | { tokenId, chatId, expiresAt, createdAt, createdBy } — appended to shares.jsonl (owned by c3-206) when a share link is created | c3-228 | src/server/session-share/share-projection.ts |
+| share.token_revoked event | OUT | { tokenId, revokedAt } — appended to shares.jsonl when a link is revoked; expiry appends nothing, the sweep only deletes the snapshot | c3-228 | src/server/session-share/share-projection.ts |
+| turn_started.runConfig | OUT | Optional { provider, model, effort?, serviceTier?, planMode, driver? } capturing the model + run config active when a turn starts; appended to turns.jsonl (owned by c3-206). Optional so historical events replay unchanged | c3-206 | src/server/events.ts |
 
 ## Change Safety
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
 | Schema drift | New kind added without read-model handler | Replay errors or missing data on UI | bun run check against src/server/events.ts |
-| Untyped payload | Writer escapes to any | tsc fails or runtime decode error | bun run check plus grep src/server/ for as any regressions |
+| Untyped payload | Writer escapes to any | bun run typecheck fails or runtime decode error | bun run check plus grep src/server/ for as any regressions |
 
 ## Derived Materials
 

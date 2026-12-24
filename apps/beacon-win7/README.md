@@ -77,7 +77,7 @@ in that table is a load-time dependency that may not exist on Windows 7.
 ## File transfer (`upload` and `download`)
 
 Protocol 3 adds two request ops that copy one file between this machine and
-Kanna (`docs/superpowers/specs/2026-10-09-beacon-file-transfer-design.md`). The
+Kanna (ADR `adr-20261009-beacon-file-transfer`). The
 bytes travel over HTTP to the paired Kanna URL, authorized by the request's
 one-file `ticket` as a bearer token; the WebSocket carries only the request and
 the `{path, bytes, sha256}` result.
@@ -92,8 +92,8 @@ the `{path, bytes, sha256}` result.
 
 Transfers run through the normal request queue, so they count toward
 `maxConcurrent`, but they ignore `perCallTimeoutMs` and `outputByteCap`: each
-chunk request has its own 10 minute deadline and a chunk is retried up to five
-times with a 1 s to 16 s backoff. A dropped connection cancels the transfer.
+chunk request has its own 10 minute deadline and a chunk is tried up to five
+times, waiting 1, 2, 4 and 8 s in between. A dropped connection cancels the transfer.
 Memory use is a fixed 256 KiB copy buffer regardless of file size.
 
 A beacon refuses to write outside `writeRoots` (empty by default), and
@@ -125,9 +125,10 @@ beacon takes the version from the handshake and downloads only from
 - Progress (`checking`, `downloading`, `installing`, `restarting`, `current`,
   `failed`) is reported to Kanna only when the server speaks protocol 4; an
   older server closes the connection on a frame it does not know.
-- A failed update is reported and the beacon stays online. An automatic retry
-  of the same version waits 30 minutes, since a release's Windows 7 assets can
-  be uploaded after Kanna itself is published; **Update now** retries at once.
+- A failed update is reported and the beacon stays online. No timer retries it:
+  the beacon tries the same version again when it next connects, if at least 30
+  minutes have passed, since a release's Windows 7 assets can be uploaded after
+  Kanna itself is published. **Update now** retries at once.
 - Downloads follow GitHub's redirect from `github.com` to
   `release-assets.githubusercontent.com`. Each hop's certificate is checked
   under its own host name, against the Windows store first and then the
@@ -208,8 +209,9 @@ The tray takes the place of the Electrobun window on Windows 7:
 
 ## Where it differs from the Bun beacon
 
-- **Pairing code.** `kanna-beacon pair` normalises the code (whitespace and `-`
-  removed, upper-cased) before sending it; the Bun CLI sends it verbatim.
+- **Pairing code.** Both CLIs normalise the code (whitespace and `-` removed,
+  upper-cased). The Bun CLI then refuses one that is not a valid 8-character
+  code; this one sends it and lets Kanna refuse it.
 - **No-argument hint.** Run with no arguments, the CLI points at the Windows 7
   tray exe rather than the Electrobun app, which cannot start on Windows 7.
 - **Command lookup.** `exec` resolves a bare command name with Go's
@@ -222,8 +224,9 @@ The tray takes the place of the Electrobun window on Windows 7:
   carries regexp2's, and other filesystem errors use Go's `open <path>: ...`
   form instead of Node's `ENOENT: ..., open '<path>'`. The messages the beacon
   writes itself (`path is outside the permitted read roots: ...`,
-  `no such file or directory: ...`, `exec not permitted`, the CLI's lines) are
-  identical.
+  `no such file or directory: ...`, `exec not permitted`) are identical. The
+  CLI's lines for a refused argument, an incompatible server and an update in
+  progress are worded differently, and only this CLI prints a failed update.
 - **Regular expressions** are ECMAScript syntax through `regexp2`, matched over
   Unicode code points; JavaScript without the `u` flag matches UTF-16 code
   units, so `.` against an astral character can differ.

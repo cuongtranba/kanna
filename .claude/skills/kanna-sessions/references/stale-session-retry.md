@@ -2,15 +2,16 @@
 
 Claude Code deletes its session files after `cleanupPeriodDays` (30 by default),
 so a chat idle longer than that holds a token for a conversation that no longer
-exists. Resuming it ends at once with `error_during_execution` and
-`No conversation found with session ID`, before the model runs. A peer message is
+exists. Resuming it ends at once with `error_during_execution` and the SDK's
+`startup_failure_reason: "resume_target_not_found"`, before the model runs. Match that
+field, never the CLI's English text (`adr-20261209-claude-resume-target-startup-failure-reason`). A peer message is
 the usual trigger, because it lands on chats nobody has opened in weeks.
 
 A session started in Code Mode that is resumed without it (the setting turned off, or
 a model Code Mode does not support) fails with a message containing
 `This session was started in Code Mode` and ends `so it can't be resumed`. It takes
-the same path. `isUnresumableSessionMessage` owns both patterns, and the turn failure
-field is `sessionUnresumable`.
+the same path; the SDK gives it no reason value, so `isUnresumableSessionMessage`
+matches the text. Either sets `sessionUnresumable` in `claude-turn-failure.ts`.
 
 `startTurnForChat` gives a Claude SDK turn that resumes a token a
 `retryOnFreshSession` closure on its `ActiveTurn`. When `settleFailedTurn` sees the

@@ -49,7 +49,7 @@ URL) or to open a page a release note points to.
 | Internal | Open `performance` and `agent-fix` issues, KSEP issues, red CI runs on `main` from the last day, recent pull requests | `ksep-gh research` issue, run and pull request lists |
 | Claude | Agent SDK and Claude Code releases | releases of `anthropics/claude-agent-sdk-typescript` newer than the `package.json` pin, and of `anthropics/claude-code` |
 | Codex | Codex CLI releases | releases of `openai/codex` |
-| Antigravity | `agy` release notes | one attempt at `antigravity.google/changelog`; no public repository is known |
+| Antigravity | `agy` release notes | `antigravity.google/changelog`; no public repository is known |
 | OpenRouter | API changes | dated entries of `openrouter.ai/docs/changelog.md` and models added to `/api/v1/models` |
 | Runtime and build | Bun, Vite+, React, the MCP SDKs | releases of `oven-sh/bun`, `voidzero-dev/vite-plus`, `facebook/react`; pin against latest from `registry.npmjs.org` |
 | MCP | Specification changes | releases of `modelcontextprotocol/modelcontextprotocol` |

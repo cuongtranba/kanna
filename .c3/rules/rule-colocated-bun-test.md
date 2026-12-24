@@ -1,6 +1,6 @@
 ---
 id: rule-colocated-bun-test
-c3-seal: a4eca2b8bab51bfe1aa8c83dada61b96ff73e6ef8e3e493e6c7916395abd630a
+c3-seal: b59a7ace1b3b226ff9499bc1dcd34d5dcc6c62532917b94e89de849b9a387483
 title: colocated-bun-test
 type: rule
 goal: Every Kanna test must sit next to the file under test, share its basename, import from "vite-plus/test", and run on the single runner, Vitest through `vp test` under the Bun runtime. No `__tests__/` directories, no separate test packages, no second runner. Live-API tests use `.live.test.ts` and are gated by environment.
@@ -24,8 +24,8 @@ import { afterEach, describe, expect, test } from "vite-plus/test"   // REQUIRED
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { persistProjectUpload } from "./uploads"               // REQUIRED: relative import — test sits beside impl
-import { startKannaServer } from "./server"
+import { persistProjectUpload } from "#server/uploads.ts"      // REQUIRED: package.json imports alias, never a relative path
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 
 const tempDirs: string[] = []
 
@@ -37,12 +37,13 @@ async function startPasswordServer(options: {                   // OPTIONAL: loc
   trustProxy?: boolean
   port?: number
   dataDir?: string
+  password?: string
 } = {}) {
   // ...
 }
 
-describe("auth", () => {                                        // REQUIRED: describe block scoping
-  test("rejects request without cookie", async () => {          // REQUIRED: test() not it()
+describe("password auth", () => {                               // REQUIRED: describe block scoping
+  test("serves the app shell to unauthenticated browser requests", async () => {  // REQUIRED: test() not it()
     // ...
   })
 })
@@ -59,7 +60,7 @@ File: `src/server/auth.test.ts` lives next to `src/server/auth.ts`.
 | import { describe, test } from "bun:test" | import { describe, test } from "vite-plus/test" | bun:test is no longer the runner and Vitest does not load it |
 | import from "vitest" or "jest" in any test | vite-plus/test only | vite-plus pins the Vitest build and a direct import can resolve a second copy; two runners cause framework churn |
 | auth.test.ts calls a live HTTP API unconditionally | rename to auth.live.test.ts and gate it with describe.skipIf | Live tests must be gated by .live.test.ts so CI runners skip them |
-| vi.mock or vi.doMock in a new test | inject the dependency as a parameter with the production default | src/ops/testing/module-mock-guard.test.ts fails any module mock outside its shrinking legacy list |
+| vi.mock or vi.doMock in a new test | inject the dependency as a parameter with the production default | src/ops/testing/module-mock-guard.test.ts fails any module mock under src |
 
 ## Scope
 

@@ -38,9 +38,9 @@ if (slack.length === 0) {
 for (const pin of slack) {
   console.error(
     `"${pin.rule}" is pinned at ${pin.max} but nothing in production reaches ${pin.max - 1}.\n`
-    + `  The ceiling has gone slack — lower it in lint.config.ts AND in LINT_LIMIT_PINS\n`
+    + `  The ceiling has gone slack — lower its max in LINT_LIMIT_PINS\n`
     + `  (src/ops/architecture/budget.ts) so the gain is locked in. Bisect by lowering\n`
-    + `  COMPLEXITY_CEILINGS["${pin.rule}"] and running \`bun run lint\`.\n`,
+    + `  it and running \`bun run lint\`.\n`,
   )
 }
 process.exit(1)

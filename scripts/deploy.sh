@@ -7,6 +7,7 @@ PM2_NAME="${KANNA_PM2_PROCESS_NAME:-kanna}"
 PM2_TEMPLATE="$REPO_DIR/scripts/pm2.config.cjs.tmpl"
 PM2_CONFIG="$REPO_DIR/scripts/pm2.config.cjs"
 PM2_ENV_FILE="$REPO_DIR/scripts/pm2.env"
+PM2_SECRETS_DIR="$REPO_DIR/scripts/pm2.secrets"
 
 cd "$REPO_DIR"
 
@@ -16,15 +17,24 @@ if [[ -f "$PM2_ENV_FILE" ]]; then
   set -a; source "$PM2_ENV_FILE"; set +a
 fi
 
-# Compose args passed to ./bin/kanna. Tokens/password sourced from env.
+write_secret() {
+  (umask 077 && mkdir -p "$PM2_SECRETS_DIR" && printf '%s\n' "$2" > "$PM2_SECRETS_DIR/$1")
+}
+
+# Compose args passed to ./bin/kanna. Secrets go through files that only this user
+# can read, so they never show up in the process list or the rendered pm2 config.
+# Paths are relative to the pm2 cwd because pm2 splits args on spaces.
 KANNA_ARGS="--no-open"
 if [[ -n "${KANNA_CLOUDFLARED_TOKEN:-}" ]]; then
-  KANNA_ARGS="$KANNA_ARGS --cloudflared $KANNA_CLOUDFLARED_TOKEN"
+  write_secret cloudflared-token "$KANNA_CLOUDFLARED_TOKEN"
+  KANNA_ARGS="$KANNA_ARGS --cloudflared-token-file scripts/pm2.secrets/cloudflared-token"
 fi
 if [[ -n "${KANNA_PASSWORD:-}" ]]; then
-  KANNA_ARGS="$KANNA_ARGS --password $KANNA_PASSWORD"
+  write_secret password "$KANNA_PASSWORD"
+  KANNA_ARGS="$KANNA_ARGS --password-file scripts/pm2.secrets/password"
 fi
 export KANNA_ARGS
+unset KANNA_CLOUDFLARED_TOKEN KANNA_PASSWORD
 
 if [[ ! -L "$GLOBAL_LINK" ]]; then
   echo "→ Linking $GLOBAL_LINK → $REPO_DIR"

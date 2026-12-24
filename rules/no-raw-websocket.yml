@@ -9,6 +9,7 @@ note: |
 files:
   - src/client/**
 ignores:
+  - src/client/**/*.adapter.ts
   - src/client/**/*.test.ts
   - src/client/**/*.test.tsx
   - src/client/lib/testing/**

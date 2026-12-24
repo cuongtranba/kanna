@@ -15,7 +15,8 @@ commands to the agent and are managed under **Settings → Plugins**; see
 ## Turn plugins on
 
 Plugins are **off by default**. While they are off, every plugin route, tool and
-UI surface stays dark. Turn them on in `~/.kanna/data/settings.json`:
+UI surface stays dark. Stop Kanna, turn them on in `~/.kanna/data/settings.json`, and
+start it again:
 
 ```json
 {
@@ -64,7 +65,7 @@ export function Panel({ theme }: PluginSurfaceProps) {
 ```
 
 The `id` is lowercase letters, digits and hyphens, starts with a letter, and
-`kanna` is reserved. `entry` in the manifest defaults to `index.ts`.
+`kanna` is reserved. It is 2 to 64 characters long. `entry` in the manifest defaults to `index.ts`.
 
 What a plugin can contribute:
 
@@ -183,20 +184,34 @@ next to itself at run time cannot be bundled and is not supported.
 
 ## Install and manage
 
-Enabled plugins start when the server boots, so a restart does not leave them
-answering "not running" until someone reloads them. A plugin that fails to start
-is logged and skipped; it does not stop the others or the server. Starting at boot
-only happens while plugins are switched on globally.
-
 Kanna compiles the directory into a browser bundle and a server bundle, stores
-them under `~/.kanna/plugins/<id>/`, and remembers the install across restarts.
+them under `~/.kanna/plugins/<id>/build/`, and remembers the install across restarts.
+Installing again rebuilds the bundles.
+
+A newly installed plugin is **disabled**: nothing it contributes appears and its
+process does not run. To enable it, stop Kanna, set `"enabled": true` on its entry in
+`installedPlugins` in `~/.kanna/data/settings.json`, and start Kanna again. There is no
+switch for this in Settings, the CLI or the agent's plugin tools. Reinstalling keeps
+the setting.
+
+Enabled plugins start when the server boots, while plugins are switched on globally.
+A plugin that fails to start is logged and skipped; it does not stop the others or
+the server.
 
 ```bash
 kanna plugin install ./my-plugin   # compile and install from a directory
-kanna plugin ls                    # list installed plugins and their state
-kanna plugin reload hello          # restart it, picking up a rebuilt bundle
+kanna plugin ls                    # list installed plugins
+kanna plugin reload hello          # stop and start it
 kanna plugin logs hello --tail 50  # the plugin's most recent log lines
 ```
+
+These commands run in their own process, not in the running server. Install from the
+CLI while Kanna is stopped: a running server does not read the change, and overwrites
+it the next time it saves its settings. `reload`, `logs` and the state that `ls`
+prints describe only the CLI's process. To restart a plugin in the running
+server, use **Reload** in **Settings → Kanna plugins** or ask the agent; to read its
+logs there, ask the agent. A reload starts the bundles that are already built; it does
+not compile them again.
 
 The agent has the same verbs as tools (`plugin_scaffold`, `plugin_validate`,
 `plugin_install`, `plugin_list`, `plugin_reload`, `plugin_logs`), so you can ask a
