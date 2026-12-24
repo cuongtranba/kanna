@@ -145,19 +145,31 @@ function InputPopoverContent({
   )
 }
 
-const SearchableModelPopover = withScopedStore(SearchableModelPopoverStore, SearchableModelPopoverContent)
+export interface SearchableModel {
+  id: string
+  label: string
+  description?: string
+}
+
+interface SearchableModelPopoverProps {
+  models: readonly SearchableModel[]
+  selectedModel: string
+  triggerLabel?: string
+  triggerClassName?: string
+  onSelect: (id: string) => void
+  emptyMessage: string
+}
+
+export const SearchableModelPopover = withScopedStore(SearchableModelPopoverStore, SearchableModelPopoverContent)
 
 function SearchableModelPopoverContent({
   models,
   selectedModel,
+  triggerLabel,
+  triggerClassName,
   onSelect,
   emptyMessage,
-}: {
-  models: readonly { id: string; label: string }[]
-  selectedModel: string
-  onSelect: (id: string) => void
-  emptyMessage: string
-}) {
+}: SearchableModelPopoverProps) {
   const open = SearchableModelPopoverStore.useScopedStore((state) => state.open)
   const query = SearchableModelPopoverStore.useScopedStore((state) => state.query)
   const setPopoverOpen = SearchableModelPopoverStore.useScopedStore((state) => state.setPopoverOpen)
@@ -169,7 +181,7 @@ function SearchableModelPopoverContent({
     closeAndClearQuery()
   }, [onSelect, closeAndClearQuery])
 
-  const selectedLabel = models.find((m) => m.id === selectedModel)?.label ?? selectedModel
+  const selectedLabel = triggerLabel ?? models.find((m) => m.id === selectedModel)?.label ?? selectedModel
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return models
@@ -193,7 +205,7 @@ function SearchableModelPopoverContent({
         selected={selectedModel === candidate.id}
         icon={<ModelIcon className="size-4 text-muted-foreground" />}
         label={candidate.label}
-        description={candidate.id}
+        description={candidate.description ?? candidate.id}
       />
     ))
   }
@@ -201,7 +213,7 @@ function SearchableModelPopoverContent({
   return (
     <Popover open={open} onOpenChange={setPopoverOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={PICKER_TRIGGER_CLASS}>
+        <button type="button" className={cn(PICKER_TRIGGER_CLASS, triggerClassName)}>
           <ModelIcon className={TRIGGER_ICON_CLASS} />
           <span className="max-w-[200px] truncate">{selectedLabel}</span>
         </button>
