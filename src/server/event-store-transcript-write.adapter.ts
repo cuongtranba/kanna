@@ -79,7 +79,6 @@ export async function forkChat(
     chatId,
     projectId: sourceChat.projectId,
     title: getForkedChatTitle(sourceChat.title),
-    ...(sourceChat.stackId !== undefined ? { stackId: sourceChat.stackId } : {}),
     ...(sourceChat.stackBindings !== undefined
       ? { stackBindings: sourceChat.stackBindings.map((b) => ({ ...b })) }
       : {}),

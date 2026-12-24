@@ -533,26 +533,26 @@ describe("multiple bindings", () => {
   })
 
   test("a pulled card carries its binding's project, so Start work finds the right checkout", async () => {
-    const stackStore = createBoardStore({
+    const homeStore = createBoardStore({
       filePath: ":memory:",
       now: () => clock,
       newId: (() => {
         let counter = 0
-        return () => `stack-${(counter += 1).toString().padStart(4, "0")}`
+        return () => `home-${(counter += 1).toString().padStart(4, "0")}`
       })(),
     })
-    const stackRegistry = createBoardRegistry({ store: stackStore })
-    const stackFake = smartFake()
-    const board = stackRegistry.createBoard({
-      owner: { kind: "stack", id: "s1" },
-      title: "Stack",
+    const homeRegistry = createBoardRegistry({ store: homeStore })
+    const homeFake = smartFake()
+    const board = homeRegistry.createBoard({
+      owner: { kind: "project", id: "proj-home" },
+      title: "Home",
       definition: DEFINITION,
     })
     for (const [owner, repo, projectId] of [
       ["o1", "r1", "proj-api"],
       ["o2", "r2", "proj-web"],
     ] as const) {
-      stackStore.upsertBinding({
+      homeStore.upsertBinding({
         boardId: board.id,
         projectId,
         sourceRef: { provider: "github-issues", owner, repo },
@@ -560,21 +560,21 @@ describe("multiple bindings", () => {
         allowAgentPush: false,
       })
     }
-    const stackSync = createBoardSync({
-      registry: stackRegistry,
-      store: stackStore,
-      providers: new Map<ProviderId, BoardSyncProvider>([["github-issues", stackFake.provider]]),
+    const homeSync = createBoardSync({
+      registry: homeRegistry,
+      store: homeStore,
+      providers: new Map<ProviderId, BoardSyncProvider>([["github-issues", homeFake.provider]]),
       readToken: () => Promise.resolve({ token: "t", reason: "ok", detail: null }),
       now: () => clock,
     })
 
-    stackFake.serveFor("o1", "r1", [issue({ externalId: "101", title: "API item" })])
-    stackFake.serveFor("o2", "r2", [issue({ externalId: "201", title: "Web item" })])
-    await stackSync.pull(board.id)
+    homeFake.serveFor("o1", "r1", [issue({ externalId: "101", title: "API item" })])
+    homeFake.serveFor("o2", "r2", [issue({ externalId: "201", title: "Web item" })])
+    await homeSync.pull(board.id)
 
-    const open = stackStore.listColumns(board.id).find((column) => column.title === "Open")!
+    const open = homeStore.listColumns(board.id).find((column) => column.title === "Open")!
     const byTitle = new Map(
-      stackStore
+      homeStore
         .listCardPage({ columnId: open.id, limit: 50 })
         .cards.map((card) => [card.title, card.projectId]),
     )
@@ -582,10 +582,10 @@ describe("multiple bindings", () => {
     expect(byTitle.get("Web item")).toBe("proj-web")
   })
 
-  test("a binding with no project leaves the card unattributed rather than guessing one", async () => {
+  test("a card pulled through a binding with no project belongs to the board's own project", async () => {
     const board = multiRegistry.createBoard({
-      owner: { kind: "stack", id: "s2" },
-      title: "Legacy stack",
+      owner: { kind: "project", id: "proj-home" },
+      title: "Home",
       definition: DEFINITION,
     })
     multiStore.upsertBinding({
@@ -603,7 +603,7 @@ describe("multiple bindings", () => {
     const card = multiStore.listCardPage({ columnId: open.id, limit: 50 }).cards[0]
     expect(card?.title).toBe("Orphan")
     expect(card?.projectId).toBeNull()
-    expect(resolveStartWorkProjectId(card!, multiStore.getBoard(board.id)!)).toBeNull()
+    expect(resolveStartWorkProjectId(card!, multiStore.getBoard(board.id)!)).toBe("proj-home")
   })
 
   test("held entries are counted on the drain summary rather than reported as zero", async () => {

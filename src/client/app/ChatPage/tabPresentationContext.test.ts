@@ -23,7 +23,7 @@ function group(groupKey: string, rows: Partial<SidebarProjectGroup>): SidebarPro
 }
 
 function sidebar(groups: Partial<SidebarData>): SidebarData {
-  return { starredProjectGroups: [], projectGroups: [], stacks: [], ...groups } as SidebarData
+  return { starredProjectGroups: [], projectGroups: [], ...groups } as SidebarData
 }
 
 function terminals(ids: [string, string][]): ProjectTerminalLayout {
@@ -101,7 +101,7 @@ describe("buildTabPresentationContext", () => {
       sidebarData: sidebar({}),
       boardsByOwner: {
         "project:proj-1": [board("board-1", "Sprint")],
-        "stack:stack-9": [board("board-2", "Bug triage")],
+        "project:proj-9": [board("board-2", "Bug triage")],
       },
     })
 

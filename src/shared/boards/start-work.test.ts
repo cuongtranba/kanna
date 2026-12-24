@@ -137,10 +137,6 @@ describe("resolveStartWorkProjectId", () => {
   test("the card's own project wins", () => {
     expect(resolveStartWorkProjectId(card({ projectId: "proj-9" }), board())).toBe("proj-9")
   })
-
-  test("a stack board with no card project resolves to nothing", () => {
-    expect(resolveStartWorkProjectId(card(), board({ ownerKind: "stack", ownerId: "stack-1" }))).toBeNull()
-  })
 })
 
 describe("findAdvanceColumn", () => {

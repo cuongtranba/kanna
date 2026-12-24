@@ -64,7 +64,7 @@ function createChatRow(chatId: string, overrides: Partial<SidebarChatRow> = {}):
 }
 
 function createSidebarData(chats: SidebarChatRow[]): SidebarData {
-  return { starredProjectGroups: [], projectGroups: [createProjectGroup(chats)], stacks: [] }
+  return { starredProjectGroups: [], projectGroups: [createProjectGroup(chats)] }
 }
 
 describe("getNotificationTitle", () => {
@@ -77,7 +77,6 @@ describe("getNotificationTitle", () => {
     const data: SidebarData = {
       starredProjectGroups: [createProjectGroup([createChatRow("a", { title: "Starred work", status: "waiting_for_user" })])],
       projectGroups: [],
-      stacks: [],
     }
     expect(getNotificationTitle(data)).toBe("[1] Needs input: Starred work · Kanna")
   })
@@ -138,7 +137,6 @@ describe("chat sound helpers", () => {
         provider: null,
         activity: EMPTY_CHAT_ACTIVITY,
       }])],
-    stacks: [],
   }
 
   test("extracts unread and waiting notification state", () => {
@@ -168,7 +166,6 @@ describe("chat sound helpers", () => {
             activity: EMPTY_CHAT_ACTIVITY,
           },
         ])],
-      stacks: [],
     })
 
     expect(snapshot.unreadCount).toBe(1)
@@ -206,7 +203,6 @@ describe("chat sound helpers", () => {
             activity: EMPTY_CHAT_ACTIVITY,
           },
         ])],
-      stacks: [],
     })).toBe(3)
   })
 
@@ -224,7 +220,6 @@ describe("chat sound helpers", () => {
           provider: null,
           activity: EMPTY_CHAT_ACTIVITY,
         }])],
-      stacks: [],
     }
 
     expect(getChatSoundBurstCount(current, current)).toBe(0)

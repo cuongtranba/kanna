@@ -4,7 +4,6 @@ import { describeWebhookTarget, listInboundTargets } from "#client/lib/webhookTa
 
 const SIDEBAR: SidebarData = {
   starredProjectGroups: [],
-  stacks: [],
   projectGroups: [
     {
       groupKey: "project-1",

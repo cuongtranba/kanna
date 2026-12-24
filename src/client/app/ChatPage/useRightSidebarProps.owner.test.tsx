@@ -69,7 +69,7 @@ afterEach(() => {
 })
 
 async function mount(): Promise<Mounted> {
-  useKannaStateStore.setState({ sidebarData: { starredProjectGroups: [], projectGroups: [APP_GROUP], stacks: [] } })
+  useKannaStateStore.setState({ sidebarData: { starredProjectGroups: [], projectGroups: [APP_GROUP] } })
   const { socket, sent } = recordingSocket()
   const emptyPane = createElement(AppDialogProvider, null, createElement(TooltipProvider, null))
   const { container, render, unmount } = await mountElement(emptyPane)

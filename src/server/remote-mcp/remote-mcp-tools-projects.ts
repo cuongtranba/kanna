@@ -1,6 +1,5 @@
 import { z } from "zod"
 import type { JsonObject } from "#shared/json.ts"
-import { toJsonValue } from "#server/json-boundary.ts"
 import { fail } from "#server/kanna-mcp-tool.ts"
 import type { RemoteMcpHost } from "#server/remote-mcp/remote-mcp-server.ts"
 import { commandTool, mcpOnlyTool, topicTool, type RemoteTool } from "#server/remote-mcp/remote-mcp-tool-spec.ts"
@@ -49,14 +48,14 @@ export const projectTools: readonly RemoteTool[] = [
   topicTool({
     name: "list_projects",
     title: "List projects",
-    description: "List the projects in the Kanna sidebar with their ids, paths and chat counts, plus any stacks.",
+    description: "List the projects in the Kanna sidebar with their ids, paths and chat counts.",
     annotations: { readOnlyHint: true },
     topic: "sidebar",
     input: z.object({}),
     handle: (_args, { host }) => {
       const sidebar = readSidebar(host)
       if (!sidebar) return fail("The sidebar snapshot is unavailable.")
-      return jsonResult({ projects: projectRows(sidebar, readProjectTitles(host)), stacks: toJsonValue(sidebar.stacks) })
+      return jsonResult({ projects: projectRows(sidebar, readProjectTitles(host)) })
     },
   }),
   commandTool({
