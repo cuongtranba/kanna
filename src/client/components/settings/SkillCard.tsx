@@ -41,7 +41,7 @@ export function InstalledSkillCard({
             <ExternalLink className="h-4 w-4" />
           </a>
         ) : null}
-        <button type="button" aria-label={`Uninstall ${skill.name}`} disabled={uninstalling} onClick={onUninstall} className="touch-manipulation inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:pointer-events-none disabled:opacity-50">
+        <button type="button" aria-label={`Uninstall ${skill.name}`} disabled={uninstalling} onClick={onUninstall} className="touch-manipulation inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive-text disabled:pointer-events-none disabled:opacity-50">
           {uninstalling ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
         </button>
       </div>

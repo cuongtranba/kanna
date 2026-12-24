@@ -1,5 +1,5 @@
 import { useCallback, useMemo, type ChangeEvent } from "react"
-import { ArrowUpCircle, Check, ChevronDown, Copy, ExternalLink, Plus, Radio, Trash2 } from "lucide-react"
+import { ArrowUpCircle, Check, ChevronDown, Copy, ExternalLink, Plus, Trash2 } from "lucide-react"
 import { Button, buttonVariants } from "#client/components/ui/button.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 import { StateMarkLabel } from "#client/components/ui/state-mark.tsx"
@@ -91,13 +91,10 @@ export function BeaconsSection({
   const configsById = useMemo(() => new Map(configs.map((config) => [config.id, config])), [configs])
 
   return (
-    <div className="flex flex-col gap-4 px-6 py-6">
+    <div className="flex flex-col gap-4">
       <PairingPanel now={now} handlers={handlers} dom={dom} clipboard={clipboard} timer={timer} />
       {merged.length === 0 ? (
-        <SettingsEmptyState
-          icon={Radio}
-          message="No machines paired yet. Pair a machine to let the agent read files and run approved commands there."
-        />
+        <SettingsEmptyState message="No machines paired yet. Pair a machine to let the agent read files and run approved commands there." />
       ) : (
         <SettingsList>
           {merged.map((row) => (
@@ -141,15 +138,9 @@ function PairingPanel({
   }, [handlers, setPairing])
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-base font-medium">Beacons</h2>
-          <p className="mt-1 text-13 text-muted-foreground">
-            A beacon is a small program on your own machine. Once paired, the agent can read files and run
-            commands there, only within the scope you grant below.
-          </p>
-        </div>
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="min-w-0 truncate text-base font-medium">Paired machines</h2>
         <Button size="sm" variant={pairing?.ok === true ? "secondary" : "default"} onClick={onMint} pending={minting}>
           <Plus className="mr-1 h-4 w-4" />
           Pair a machine
@@ -202,7 +193,7 @@ function PairingCode({
   }, [clipboard, command, copyKey, timer])
 
   return (
-    <div className="flex flex-col gap-2 border-t border-border pt-3">
+    <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
       <div className="flex items-baseline gap-3">
         <span className="font-mono text-2xl font-medium tabular-nums tracking-widest">{code}</span>
         <span className="text-xs text-muted-foreground tabular-nums">

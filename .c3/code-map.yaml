@@ -26,6 +26,7 @@ c3-110:
   - src/client/app/AppBootstrap.tsx
   - src/client/app/AppGlobalProvider.tsx
   - src/client/app/PageHeader.tsx
+  - src/client/app/MissingPage.tsx
   - src/client/app/chatFocusPolicy.test.ts
   - src/client/app/chatFocusPolicy.ts
   - src/client/app/forgetDeletedLocally.ts
@@ -129,6 +130,7 @@ c3-116:
   - src/client/lib/llmProviderDraft.ts
   - src/client/app/settingsEditorForm.ts
   - src/client/components/settings/SettingsList.tsx
+  - src/client/components/settings/SettingsList.test.tsx
   - src/client/components/settings/CliPluginPackagesSection.tsx
   - src/client/components/settings/CliPluginPackagesSection.test.tsx
   - src/client/app/BeaconsSection.tsx

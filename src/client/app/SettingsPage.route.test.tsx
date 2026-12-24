@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { buttonNamed, clickOn, mountElement } from "#client/lib/testing/mountView.tsx"
-import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom"
+import { MemoryRouter, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom"
 import { SettingsPage } from "#client/app/SettingsPage.tsx"
 import { ThemeProvider } from "#client/hooks/useTheme.tsx"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { usePreferencesStore } from "#client/stores/preferences.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
 import type { AppSettingsPatch } from "#shared/types.ts"
+import { defaultAppSettingsSnapshot } from "#server/app-settings.ts"
 
 
 function fakeState(overrides: Partial<KannaState> = {}): KannaState {
@@ -42,6 +43,40 @@ function mount(state: KannaState) {
       </MemoryRouter>
     </ThemeProvider>,
   )
+}
+
+function AddressedSettings() {
+  const { sectionId } = useParams()
+  const location = useLocation()
+  return (
+    <>
+      <output data-address>{location.pathname}</output>
+      <SettingsPage sectionId={sectionId} />
+    </>
+  )
+}
+
+function mountAt(address: string) {
+  return mountElement(
+    <ThemeProvider>
+      <MemoryRouter initialEntries={[address]}>
+        <Routes>
+          <Route path="/" element={<Outlet context={fakeState()} />}>
+            <Route path="settings/:sectionId" element={<AddressedSettings />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </ThemeProvider>,
+  )
+}
+
+function addressOf(container: HTMLElement): string {
+  return container.querySelector("[data-address]")?.textContent ?? ""
+}
+
+function loadSettings(pluginsEnabled: boolean) {
+  const snapshot = defaultAppSettingsSnapshot()
+  useAppSettingsStore.getState().setFromServer({ ...snapshot, plugins: { ...snapshot.plugins, enabled: pluginsEnabled } })
 }
 
 function findTrigger(container: HTMLElement, textFragment: string): HTMLElement {
@@ -95,5 +130,27 @@ describe("SettingsPage typography row (real router)", () => {
     await clickOn(buttonNamed(harness.container, "Use account default"))
 
     expect(usePreferencesStore.getState().typographyOverride).toBeUndefined()
+  })
+})
+
+describe("SettingsPage section address", () => {
+  test("the address of a section this workspace does not offer opens General instead of an empty page", async () => {
+    loadSettings(false)
+    const harness = await mountAt("/settings/kanna-plugins")
+
+    expect(addressOf(harness.container)).toBe("/settings/general")
+    expect(harness.container.querySelector("h1")?.textContent).toBe("General")
+  })
+
+  test("the address of an offered section stays put, also before the settings have loaded", async () => {
+    const loading = await mountAt("/settings/kanna-plugins")
+    expect(addressOf(loading.container)).toBe("/settings/kanna-plugins")
+    loading.unmount()
+
+    loadSettings(true)
+    const harness = await mountAt("/settings/kanna-plugins")
+
+    expect(addressOf(harness.container)).toBe("/settings/kanna-plugins")
+    expect(harness.container.querySelector("h1")?.textContent).toBe("Kanna plugins")
   })
 })

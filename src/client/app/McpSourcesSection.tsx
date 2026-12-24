@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react"
-import { Antenna, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 import type { McpSource, McpSourceInput, McpSourcePatch, McpSourceStatus } from "#shared/mcp-sources/types.ts"
 import type { McpServerConfig, SidebarData } from "#shared/types.ts"
 import { Button } from "#client/components/ui/button.tsx"
@@ -101,15 +101,9 @@ export function McpSourcesSection({ sources, statuses, servers, sidebarData, han
   }
 
   return (
-    <div className="flex flex-col gap-4 px-6 py-6">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-base font-medium">MCP sources</h2>
-          <p className="max-w-[65ch] text-sm text-muted-foreground">
-            Let Kanna listen to an MCP server you already added, such as a Zalo or mail server, and put what arrives
-            into the Inbox. Replies go back out through the same server.
-          </p>
-        </div>
+        <h2 className="text-base font-medium">Sources</h2>
         <Button size="sm" onClick={startCreate}>
           <Plus className="mr-1 h-4 w-4" />
           Add source
@@ -117,7 +111,7 @@ export function McpSourcesSection({ sources, statuses, servers, sidebarData, han
       </div>
 
       {sources.length === 0 ? (
-        <SettingsEmptyState icon={Antenna} message="No MCP sources yet. Add one to bring a server's messages into the Inbox." />
+        <SettingsEmptyState message="No MCP sources yet. Add one to bring a server's messages into the Inbox." />
       ) : (
         <SettingsList>
           {sources.map((source) => (

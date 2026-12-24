@@ -101,13 +101,6 @@ export function RemoteMcpSection({ state, dom = domAdapter }: { state: Pick<Kann
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-col gap-1 pb-2">
-        <h2 className="text-base font-medium">Remote MCP</h2>
-        <p className="max-w-[65ch] text-sm text-muted-foreground">
-          Let other agents and apps drive Kanna over the Model Context Protocol: Claude Code, Codex, Claude Desktop and ChatGPT can list projects, run chats, move board cards and more.
-        </p>
-      </div>
-
       {authEnabled ? null : (
         <div className="rounded-lg border border-border bg-card/30 px-4 py-3 text-sm text-muted-foreground">
           Set --password when starting Kanna to enable the remote MCP server

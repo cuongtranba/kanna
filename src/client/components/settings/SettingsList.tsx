@@ -1,5 +1,5 @@
-import type { ReactNode } from "react"
-import { Pencil, Trash2, type LucideIcon } from "lucide-react"
+import { useId, type ReactNode } from "react"
+import { Pencil, Trash2 } from "lucide-react"
 import { Button } from "#client/components/ui/button.tsx"
 import { cn } from "#client/lib/utils.ts"
 
@@ -16,8 +16,10 @@ export function SettingsRow({
   bordered?: boolean
   alignStart?: boolean
 }) {
+  const titleId = useId()
+  const descriptionId = useId()
   return (
-    <div className={bordered ? "border-t border-border" : undefined}>
+    <div role="group" aria-labelledby={titleId} aria-describedby={descriptionId} className={bordered ? "border-t border-border" : undefined}>
       <div
         className={cn(
           "flex flex-col gap-4 py-5 md:flex-row md:justify-between md:gap-8",
@@ -25,8 +27,8 @@ export function SettingsRow({
         )}
       >
         <div className="min-w-0 max-w-xl">
-          <div className="text-sm font-medium text-foreground">{title}</div>
-          <div className="mt-1 text-13 text-muted-foreground">{description}</div>
+          <div id={titleId} className="text-sm font-medium text-foreground">{title}</div>
+          <div id={descriptionId} className="mt-1 text-13 text-muted-foreground">{description}</div>
         </div>
         <div className="flex items-center justify-start md:shrink-0 md:justify-end">{children}</div>
       </div>
@@ -34,11 +36,11 @@ export function SettingsRow({
   )
 }
 
-export function SettingsEmptyState({ icon: Icon, message }: { icon: LucideIcon; message: string }) {
+export function SettingsEmptyState({ message, children }: { message: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-md border border-dashed px-6 py-10 text-center">
-      <Icon className="mb-3 h-8 w-8 text-muted-foreground" aria-hidden />
-      <p className="text-sm text-muted-foreground">{message}</p>
+    <div className="flex flex-col items-start gap-3 py-2">
+      <p className="text-sm leading-[1.65] text-muted-foreground">{message}</p>
+      {children}
     </div>
   )
 }

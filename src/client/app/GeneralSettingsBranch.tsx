@@ -14,7 +14,7 @@ export function GeneralSettingsBranch({ state, dom = domAdapter }: { state: Kann
   return (
     <>
       {appSettingsError ? (
-        <div className="mb-4 rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+        <div className="mb-4 rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive-text">
           {appSettingsError}
         </div>
       ) : null}
