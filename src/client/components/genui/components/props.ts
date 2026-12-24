@@ -1,5 +1,5 @@
 import type { ComponentRenderProps } from "@json-render/react"
-import { jsonObjectSchema, type CompareMode, type DatasetFilter, type DatasetQuery, type PeriodSpec } from "#shared/genui/index.ts"
+import { jsonObjectSchema, type CompareMode, type DatasetFilter, type DatasetQuery } from "#shared/genui/index.ts"
 import { isJsonArray, isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { ELEMENT_KEY_PROP } from "#client/components/genui/useElementUiState.ts"
 
@@ -66,9 +66,4 @@ export function datasetQuery({ metrics, groupBy, period, compare, scenario, filt
     ...(sort ? { sort } : {}),
     ...(limit !== undefined ? { limit } : {}),
   }
-}
-
-export function periodKey(period: PeriodSpec | undefined): string {
-  if (period === undefined) return "all"
-  return typeof period === "string" ? period : `${period.from}..${period.to}`
 }

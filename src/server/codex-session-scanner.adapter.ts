@@ -35,10 +35,3 @@ export function codexDir(homeDir: string): string {
 export function scanCodexSessions(homeDir: string = homedir()): string[] {
   return collectFiles(path.join(codexDir(homeDir), "sessions"))
 }
-
-export function locateCodexRolloutFile(homeDir: string, sessionId: string): string | null {
-  for (const filePath of scanCodexSessions(homeDir)) {
-    if (path.basename(filePath).includes(sessionId)) return filePath
-  }
-  return null
-}

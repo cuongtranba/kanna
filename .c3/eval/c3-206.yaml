@@ -14,7 +14,7 @@ code:
   - src/server/event-store-*.ts
   - src/server/storage/backend.ts
   - src/server/storage/fs-storage.adapter.ts
-  - src/server/storage/in-memory-storage.ts
+  - src/server/test-helpers/in-memory-storage.ts
   - src/server/event-logs.ts
   - src/server/event-logs.test.ts
   - src/server/event-routes.ts

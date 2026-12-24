@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test"
 import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
 import { EventStore } from "#server/event-store.ts"
-import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
+import { InMemoryStorageBackend } from "#server/test-helpers/in-memory-storage.ts"
 import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
 import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
