@@ -1,43 +1,10 @@
+import type { z } from "zod"
+import type { workflowRunSchema } from "#shared/workflow-types.schema.ts"
 export const WORKFLOW_STATUSES = ["running", "completed", "failed", "killed", "unknown"] as const
 export type WorkflowStatus = (typeof WORKFLOW_STATUSES)[number]
-export interface WorkflowPhase { title: string; detail?: string }
-export interface WorkflowAgentProgress {
-  index: number
-  label: string
-  phaseIndex?: number
-  phaseTitle?: string
-  agentId?: string
-  model?: string
-  state: string
-  lastToolName?: string
-  lastToolSummary?: string
-  promptPreview?: string
-  resultPreview?: string
-  tokens?: number
-  toolCalls?: number
-  durationMs?: number
-  startedAt?: number
-  lastProgressAt?: number
-}
-export interface WorkflowRun {
-  runId: string
-  taskId?: string
-  workflowName?: string
-  status: WorkflowStatus
-  startTime?: number
-  durationMs?: number
-  agentCount?: number
-  totalTokens?: number
-  totalToolCalls?: number
-  phases: WorkflowPhase[]
-  agents: WorkflowAgentProgress[]
-  result?: string | null
-  error?: string | null
-  summary?: string | null
-  script?: string
-  scriptPath?: string
-  args?: string
-}
+export type WorkflowPhase = WorkflowRun["phases"][number]
+export type WorkflowAgentProgress = WorkflowRun["agents"][number]
+export type WorkflowRun = z.output<typeof workflowRunSchema>
 export type WorkflowAgentSummary = Omit<WorkflowAgentProgress, "promptPreview" | "resultPreview" | "lastToolSummary">
 export interface WorkflowRunSummary {
   runId: string

@@ -1,6 +1,11 @@
-import type { InboundHandler } from "#shared/inbound/handler.ts"
-import type { McpSourceAutonomy } from "#shared/inbox/autonomy.ts"
-import type { JsonObject, JsonValue } from "#shared/json.ts"
+import type { z } from "zod"
+import type {
+  mcpSourceInputSchema,
+  mcpSourcePatchSchema,
+  mcpSourceReplySchema,
+  mcpSourceSchema,
+} from "#shared/mcp-sources/types.schema.ts"
+import type { JsonValue } from "#shared/json.ts"
 import { clampRounded } from "#shared/numeric.ts"
 import { oneOf } from "#shared/vocab.ts"
 
@@ -11,108 +16,21 @@ export const MCP_SOURCE_INTERVAL_MIN_MS = 5000
 export const MCP_SOURCE_INTERVAL_MAX_MS = 3_600_000
 export const MCP_SOURCE_DEDUPE_KEYS = 256
 
-export interface McpReplyValueMap {
-  from: string
-  map: JsonObject
-  default?: JsonValue
-}
+export type McpReplyValueMap = Exclude<McpReplyArg, string>
 
-export type McpReplyArg = string | McpReplyValueMap
+export type McpReplyArg = McpSourceReply["args"][string]
 
-export interface McpSourceReply {
-  tool: string
-  args: Record<string, McpReplyArg>
-  resultIdPath: string
-}
+export type McpSourceReply = z.output<typeof mcpSourceReplySchema>
 
-export interface McpSourceBase {
-  id: string
-  name: string
-  serverId: string
-  enabled: boolean
-  threadKeyPath: string
-  senderPath: string
-  textPath: string
-  handler: InboundHandler
-  reply: McpSourceReply | null
-  autonomy: McpSourceAutonomy
-  createdAt: number
-  updatedAt: number
-}
+export type McpSubscribeSource = Extract<McpSource, { mode: "subscribe" }>
 
-export interface McpSubscribeSource extends McpSourceBase {
-  mode: "subscribe"
-  resourceUris: string[]
-  itemsPath: string
-  itemKeyPath: string | null
-  resyncIntervalMs: number | null
-}
+export type McpPollSource = Extract<McpSource, { mode: "poll" }>
 
-export interface McpPollSource extends McpSourceBase {
-  mode: "poll"
-  tool: string
-  args: JsonObject
-  cursorArg: string
-  cursorPath: string
-  itemsPath: string
-  itemKeyPath: string | null
-  intervalMs: number
-}
+export type McpSource = z.output<typeof mcpSourceSchema>
 
-export type McpSource = McpSubscribeSource | McpPollSource
+export type McpSourceInput = z.output<typeof mcpSourceInputSchema>
 
-interface McpSourceInputBase {
-  name: string
-  serverId: string
-  enabled?: boolean
-  threadKeyPath: string
-  senderPath: string
-  textPath?: string
-  handler: InboundHandler
-  reply?: McpSourceReply | null
-  autonomy?: Partial<McpSourceAutonomy>
-}
-
-export type McpSourceInput =
-  | (McpSourceInputBase & {
-      mode: "subscribe"
-      resourceUris: string[]
-      itemsPath?: string
-      itemKeyPath?: string | null
-      resyncIntervalMs?: number | null
-    })
-  | (McpSourceInputBase & {
-      mode: "poll"
-      tool: string
-      args: JsonObject
-      cursorArg: string
-      cursorPath: string
-      itemsPath: string
-      itemKeyPath: string | null
-      intervalMs: number
-    })
-
-export type McpSourcePatch = Partial<{
-  name: string
-  serverId: string
-  enabled: boolean
-  mode: McpSourceMode
-  threadKeyPath: string
-  senderPath: string
-  textPath: string
-  handler: InboundHandler
-  reply: McpSourceReply | null
-  autonomy: Partial<McpSourceAutonomy>
-  resourceUris: string[]
-  tool: string
-  args: JsonObject
-  cursorArg: string
-  cursorPath: string
-  itemsPath: string
-  itemKeyPath: string | null
-  intervalMs: number
-  resyncIntervalMs: number | null
-}>
+export type McpSourcePatch = z.output<typeof mcpSourcePatchSchema>
 
 export type McpSourceState = "disabled" | "connecting" | "listening" | "polling" | "backoff" | "error"
 

@@ -1,26 +1,5 @@
 import { z } from "zod"
-import type {
-  AntigravityModelOptions,
-  AntigravityReasoningEffort,
-  ClaudeContextWindow,
-  ClaudeModelOptions,
-  ClaudeReasoningEffort,
-  CodexModelCatalog,
-  CodexModelOptions,
-  ChatProviderPreferences,
-  CodexReasoningEffort,
-  CustomModelEntry,
-  CustomModelInput,
-  CustomModelPatch,
-  ModelOptions,
-  OpenRouterModel,
-  OpenRouterModelOptions,
-  ProviderContextWindowOption,
-  ProviderModelOption,
-  TextSnippet,
-  TextSnippetInput,
-  TextSnippetPatch,
-} from "#shared/provider-model-types.ts"
+import type { ChatProviderPreferences, ModelOptions } from "#shared/provider-model-types.ts"
 import { assertParity } from "#shared/type-parity.ts"
 
 export const claudeReasoningEffortSchema = z.enum(["low", "medium", "high", "xhigh", "max"])
@@ -145,24 +124,6 @@ export const textSnippetSchema = textSnippetInputSchema.extend({
 
 export const textSnippetPatchSchema = textSnippetInputSchema.partial()
 
-assertParity<z.output<typeof claudeReasoningEffortSchema>, ClaudeReasoningEffort>()
-assertParity<z.output<typeof codexReasoningEffortSchema>, CodexReasoningEffort>()
-assertParity<z.output<typeof antigravityReasoningEffortSchema>, AntigravityReasoningEffort>()
-assertParity<z.output<typeof antigravityModelOptionsSchema>, AntigravityModelOptions>()
-assertParity<z.output<typeof claudeContextWindowSchema>, ClaudeContextWindow>()
-assertParity<z.output<typeof claudeModelOptionsSchema>, ClaudeModelOptions>()
-assertParity<z.output<typeof codexModelOptionsSchema>, CodexModelOptions>()
-assertParity<z.output<typeof openRouterModelOptionsSchema>, OpenRouterModelOptions>()
 assertParity<z.output<typeof modelOptionsSchema>, ModelOptions>()
 assertParity<z.output<typeof strictModelOptionsSchema>, ModelOptions>()
-assertParity<z.output<typeof providerContextWindowOptionSchema>, ProviderContextWindowOption>()
-assertParity<z.output<typeof customModelInputSchema>, CustomModelInput>()
-assertParity<z.output<typeof customModelPatchSchema>, CustomModelPatch>()
-assertParity<z.output<typeof textSnippetInputSchema>, TextSnippetInput>()
-assertParity<z.output<typeof textSnippetPatchSchema>, TextSnippetPatch>()
-assertParity<z.output<typeof customModelEntrySchema>, CustomModelEntry>()
-assertParity<z.output<typeof openRouterModelSchema>, OpenRouterModel>()
-assertParity<z.output<typeof providerModelOptionSchema>, ProviderModelOption>()
-assertParity<z.output<typeof codexModelCatalogSchema>, CodexModelCatalog>()
 assertParity<z.output<typeof chatProviderPreferencesSchema>, ChatProviderPreferences>()
-assertParity<z.output<typeof textSnippetSchema>, TextSnippet>()

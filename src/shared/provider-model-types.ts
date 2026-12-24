@@ -1,3 +1,24 @@
+import type { z } from "zod"
+import type {
+  antigravityModelOptionsSchema,
+  antigravityReasoningEffortSchema,
+  claudeContextWindowSchema,
+  claudeModelOptionsSchema,
+  claudeReasoningEffortSchema,
+  codexModelCatalogSchema,
+  codexModelOptionsSchema,
+  codexReasoningEffortSchema,
+  customModelEntrySchema,
+  customModelInputSchema,
+  customModelPatchSchema,
+  openRouterModelOptionsSchema,
+  openRouterModelSchema,
+  providerContextWindowOptionSchema,
+  providerModelOptionSchema,
+  textSnippetInputSchema,
+  textSnippetPatchSchema,
+  textSnippetSchema,
+} from "#shared/provider-model-types.schema.ts"
 import { AGENT_PROVIDERS, type AgentProvider } from "#shared/core-types.ts"
 import { oneOf } from "#shared/vocab.ts"
 
@@ -15,33 +36,17 @@ export const QUICK_RESPONSE_CODEX_MODEL = "gpt-6-luna"
 export const OPENROUTER_BASE_URL = "https://openrouter.ai/api"
 export const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
 
-export interface OpenRouterModel {
-  id: string
-  label: string
-  contextLength: number
-  pricing?: { promptPerTok: number; completionPerTok: number }
-}
+export type OpenRouterModel = z.output<typeof openRouterModelSchema>
 
 
-export interface ProviderModelOption {
-  id: string
-  label: string
-  supportedEfforts?: readonly ClaudeReasoningEffort[]
-  aliases?: readonly string[]
-  contextWindowOptions?: readonly ProviderContextWindowOption[]
-  nativeContextWindowTokens?: number
-  requirementHint?: string
-}
+export type ProviderModelOption = z.output<typeof providerModelOptionSchema>
 
 export interface ProviderEffortOption {
   id: string
   label: string
 }
 
-export interface ProviderContextWindowOption {
-  id: ClaudeContextWindow
-  label: string
-}
+export type ProviderContextWindowOption = z.output<typeof providerContextWindowOptionSchema>
 
 export const CLAUDE_REASONING_OPTIONS = [
   { id: "low", label: "Low" },
@@ -65,27 +70,19 @@ export const ANTIGRAVITY_REASONING_OPTIONS = [
   { id: "high", label: "High" },
 ] as const satisfies readonly ProviderEffortOption[]
 
-export type ClaudeReasoningEffort = (typeof CLAUDE_REASONING_OPTIONS)[number]["id"]
-export type CodexReasoningEffort = (typeof CODEX_REASONING_OPTIONS)[number]["id"]
-export type AntigravityReasoningEffort = (typeof ANTIGRAVITY_REASONING_OPTIONS)[number]["id"]
-export type ClaudeContextWindow = "200k" | "1m"
+export type ClaudeReasoningEffort = z.output<typeof claudeReasoningEffortSchema>
+export type CodexReasoningEffort = z.output<typeof codexReasoningEffortSchema>
+export type AntigravityReasoningEffort = z.output<typeof antigravityReasoningEffortSchema>
+export type ClaudeContextWindow = z.output<typeof claudeContextWindowSchema>
 export type ServiceTier = "fast"
 
-export interface ClaudeModelOptions {
-  reasoningEffort: ClaudeReasoningEffort
-  contextWindow: ClaudeContextWindow
-}
+export type ClaudeModelOptions = z.output<typeof claudeModelOptionsSchema>
 
-export interface CodexModelOptions {
-  reasoningEffort: CodexReasoningEffort
-  fastMode: boolean
-}
+export type CodexModelOptions = z.output<typeof codexModelOptionsSchema>
 
-export interface AntigravityModelOptions {
-  reasoningEffort: AntigravityReasoningEffort
-}
+export type AntigravityModelOptions = z.output<typeof antigravityModelOptionsSchema>
 
-export type OpenRouterModelOptions = Record<string, never>
+export type OpenRouterModelOptions = z.output<typeof openRouterModelOptionsSchema>
 
 export interface ProviderModelOptionsByProvider {
   claude: ClaudeModelOptions
@@ -330,51 +327,18 @@ export function getProviderCatalog(provider: AgentProvider): ProviderCatalogEntr
 }
 
 
-export interface CustomModelEntry {
-  id: string
-  label: string
-  provider: CustomModelProvider
-  supportedEfforts?: readonly ClaudeReasoningEffort[]
-  aliases?: readonly string[]
-  contextWindowOptions?: readonly ProviderContextWindowOption[]
-  createdAt: number
-  updatedAt: number
-}
+export type CustomModelEntry = z.output<typeof customModelEntrySchema>
 
-export interface CustomModelInput {
-  id: string
-  label: string
-  provider: CustomModelProvider
-  supportedEfforts?: readonly ClaudeReasoningEffort[]
-  aliases?: readonly string[]
-  contextWindowOptions?: readonly ProviderContextWindowOption[]
-}
+export type CustomModelInput = z.output<typeof customModelInputSchema>
 
-export interface CustomModelPatch {
-  label?: string
-  supportedEfforts?: readonly ClaudeReasoningEffort[] | null
-  aliases?: readonly string[] | null
-  contextWindowOptions?: readonly ProviderContextWindowOption[] | null
-}
+export type CustomModelPatch = z.output<typeof customModelPatchSchema>
 
 
-export interface TextSnippet {
-  id: string
-  shortcut: string
-  expansion: string
-  createdAt: number
-  updatedAt: number
-}
+export type TextSnippet = z.output<typeof textSnippetSchema>
 
-export interface TextSnippetInput {
-  shortcut: string
-  expansion: string
-}
+export type TextSnippetInput = z.output<typeof textSnippetInputSchema>
 
-export interface TextSnippetPatch {
-  shortcut?: string
-  expansion?: string
-}
+export type TextSnippetPatch = z.output<typeof textSnippetPatchSchema>
 
 
 function customEntryToModelOption(entry: CustomModelEntry): ProviderModelOption {
@@ -408,10 +372,7 @@ export function mergeCustomModels(
 }
 
 
-export interface CodexModelCatalog {
-  models: ProviderModelOption[]
-  defaultModel: string
-}
+export type CodexModelCatalog = z.output<typeof codexModelCatalogSchema>
 
 export function withCodexModels(
   providers: ProviderCatalogEntry[],

@@ -1,3 +1,5 @@
+import type { z } from "zod"
+import type { cronFieldSchema, cronJobPatchSchema, cronScheduleSchema } from "#shared/cron/types.schema.ts"
 import { FALLBACK_AGENT_PROVIDER, type AgentProvider } from "#shared/core-types.ts"
 import type { ModelOptions } from "#shared/provider-model-types.ts"
 import { oneOf } from "#shared/vocab.ts"
@@ -9,20 +11,9 @@ export const isCronMode = oneOf(CRON_MODES)
 export const CRON_UPDATE_FIELDS = ["schedule", "mode", "instruction", "model", "effort", "time_budget"] as const
 export type CronUpdateField = (typeof CRON_UPDATE_FIELDS)[number]
 
-export type CronField = { kind: "any" } | { kind: "values"; values: readonly number[] }
+export type CronField = z.output<typeof cronFieldSchema>
 
-export type CronSchedule =
-  | {
-      type: "cron"
-      expression: string
-      second?: CronField
-      minute: CronField
-      hour: CronField
-      dom: CronField
-      month: CronField
-      dow: CronField
-    }
-  | { type: "interval"; ms: number }
+export type CronSchedule = z.output<typeof cronScheduleSchema>
 
 export type CronParsePart =
   | "subcommand"
@@ -39,16 +30,7 @@ export interface CronParseError {
   suggestion?: string
 }
 
-export interface CronJobPatch {
-  instruction?: string
-  mode?: CronMode
-  schedule?: CronSchedule
-  scheduleText?: string
-  provider?: AgentProvider
-  model?: string
-  modelOptions?: ModelOptions
-  timeBudgetMinutes?: number | null
-}
+export type CronJobPatch = z.output<typeof cronJobPatchSchema>
 
 export type CronCommand =
   | { sub: "help" }

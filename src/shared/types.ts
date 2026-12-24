@@ -1,12 +1,21 @@
 import type { z } from "zod"
 import type {
+  chatAttachmentSchema,
+  githubReleaseSchema,
+  llmProviderSnapshotSchema,
+  llmProviderValidationResultSchema,
+  pushSubscribeRequestPayloadSchema,
+  updateInstallResultSchema,
+  updateSnapshotSchema,
+} from "#shared/types.schema.ts"
+import type { chatHistoryPageSchema } from "#shared/transcript-types.schema.ts"
+import type {
   installedSkillsSnapshotSchema,
   skillInstallResultSchema,
   skillSearchSnapshotSchema,
   skillUninstallResultSchema,
 } from "#shared/commands/results/packages.ts"
 import type { CommandOrigin } from "#shared/command-origin.ts"
-import type { JsonValue } from "#shared/json.ts"
 import type { ChatPermissionPolicyOverride } from "#shared/permission-policy.ts"
 import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
 import type { HarnessProfile } from "#shared/harness-profile.ts"
@@ -20,7 +29,7 @@ export * from "#shared/subagent-types.ts"
 export * from "#shared/app-settings-types.ts"
 export * from "#shared/git-diff-types.ts"
 
-import type { AgentProvider, KannaStatus, AttachmentKind, LlmProviderKind } from "#shared/core-types.ts"
+import type { AgentProvider, KannaStatus, LlmProviderKind } from "#shared/core-types.ts"
 import type {
   ModelOptions,
   ProviderCatalogEntry,
@@ -44,27 +53,9 @@ export type InstalledSkillSummary = InstalledSkillsSnapshot["skills"][number]
 
 export type InstalledSkillsSnapshot = z.output<typeof installedSkillsSnapshotSchema>
 
-export interface GithubRelease {
-  id: number
-  name: string | null
-  tag_name: string
-  html_url: string
-  published_at: string | null
-  body: string | null
-  prerelease: boolean
-  draft: boolean
-}
+export type GithubRelease = z.output<typeof githubReleaseSchema>
 
-export interface ChatAttachment {
-  id: string
-  kind: AttachmentKind
-  displayName: string
-  absolutePath: string
-  relativePath: string
-  contentUrl: string
-  mimeType: string
-  size: number
-}
+export type ChatAttachment = z.output<typeof chatAttachmentSchema>
 
 export interface UploadedAttachment extends ChatAttachment {
   reused?: boolean
@@ -144,10 +135,7 @@ export interface PushConfigSnapshot {
   devices: PushDeviceSummary[]
 }
 
-export interface PushSubscribeRequestPayload {
-  endpoint: string
-  keys: { p256dh: string; auth: string }
-}
+export type PushSubscribeRequestPayload = z.output<typeof pushSubscribeRequestPayloadSchema>
 
 export interface ProjectSummary {
   id: string
@@ -251,54 +239,17 @@ export interface LlmProviderFile {
   baseUrl?: string | null
 }
 
-export interface LlmProviderSnapshot {
-  provider: LlmProviderKind
-  apiKey: string
-  model: string
-  baseUrl: string
-  resolvedBaseUrl: string
-  enabled: boolean
-  warning: string | null
-  filePathDisplay: string
-}
+export type LlmProviderSnapshot = z.output<typeof llmProviderSnapshotSchema>
 
-export interface LlmProviderValidationResult {
-  ok: boolean
-  error: JsonValue | null
-}
+export type LlmProviderValidationResult = z.output<typeof llmProviderValidationResultSchema>
 
-export type UpdateStatus =
-  | "idle"
-  | "checking"
-  | "available"
-  | "up_to_date"
-  | "updating"
-  | "restart_pending"
-  | "error"
+export type UpdateStatus = UpdateSnapshot["status"]
 
-export interface UpdateSnapshot {
-  currentVersion: string
-  latestVersion: string | null
-  status: UpdateStatus
-  updateAvailable: boolean
-  lastCheckedAt: number | null
-  error: string | null
-  installAction: "restart" | "reload"
-  reloadRequestedAt: number | null
-}
+export type UpdateSnapshot = z.output<typeof updateSnapshotSchema>
 
-export type UpdateInstallErrorCode =
-  | "version_not_live_yet"
-  | "install_failed"
-  | "command_missing"
+export type UpdateInstallErrorCode = NonNullable<UpdateInstallResult["errorCode"]>
 
-export interface UpdateInstallResult {
-  ok: boolean
-  action: "restart" | "reload"
-  errorCode: UpdateInstallErrorCode | null
-  userTitle: string | null
-  userMessage: string | null
-}
+export type UpdateInstallResult = z.output<typeof updateInstallResultSchema>
 
 export interface ChatTimingCumulativeMs {
   idle: number
@@ -396,11 +347,7 @@ export interface ChatSnapshot {
   seq?: number
 }
 
-export interface ChatHistoryPage {
-  messages: TranscriptEntry[]
-  hasOlder: boolean
-  olderCursor: string | null
-}
+export type ChatHistoryPage = z.output<typeof chatHistoryPageSchema>
 
 export interface KannaSnapshot {
   sidebar: SidebarData

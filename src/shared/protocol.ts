@@ -1,4 +1,8 @@
 import type { z } from "zod"
+import type {
+  subagentCommandResultSchema,
+  subagentDeleteResultSchema,
+} from "#shared/subagent-types.schema.ts"
 import type { ClientCommand, CommandResult, NoResultClientCommand } from "#shared/commands/index.ts"
 import type { backgroundTaskOutputReplySchema } from "#shared/commands/results/chat.ts"
 import type {
@@ -18,8 +22,6 @@ import type {
   ProjectCommandsSnapshot,
   PushConfigSnapshot,
   SidebarData,
-  Subagent,
-  SubagentValidationError,
   UpdateSnapshot,
   EditorPreset,
 } from "#shared/types.ts"
@@ -64,11 +66,9 @@ export type TerminalEvent =
   | { type: "terminal.output"; terminalId: string; data: string }
   | { type: "terminal.exit"; terminalId: string; exitCode: number; signal?: number }
 
-export type SubagentCommandResult =
-  | { ok: true; subagent: Subagent }
-  | { ok: false; error: SubagentValidationError }
+export type SubagentCommandResult = z.output<typeof subagentCommandResultSchema>
 
-export type SubagentDeleteResult = { ok: true }
+export type SubagentDeleteResult = z.output<typeof subagentDeleteResultSchema>
 
 export interface WorkflowsSnapshot {
   chatId: string
