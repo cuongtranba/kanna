@@ -20,7 +20,7 @@ import {
   type WebhookFilterInput,
   type WebhookFilterVerdict,
 } from "#server/webhooks/webhook-filter.ts"
-import { RateLimiter, type RateDecision } from "#server/rate-limiter.ts"
+import { RateLimiter } from "#server/rate-limiter.ts"
 
 export interface StoredWebhook extends WebhookConfig {
   secret: string
@@ -79,16 +79,6 @@ export function optionalHookFields(source: OptionalHookSource): OptionalHookFiel
     fields.model = model
   }
   return fields
-}
-
-function inputOf(hook: StoredWebhook): WebhookInput {
-  return {
-    name: hook.name,
-    mode: hook.mode,
-    template: hook.template,
-    kind: hook.kind,
-    ...optionalHookFields(hook),
-  }
 }
 
 function configOf(hook: StoredWebhook): WebhookConfig {
@@ -185,7 +175,7 @@ export class WebhookRegistry {
     const existing = this.hooks.get(hookId)
     if (!existing) return { ok: false, errors: ["Webhook not found"] }
     const merged = this.applyPatch(existing, patch)
-    const errors = validateWebhookInput(inputOf(merged))
+    const errors = validateWebhookInput(merged)
     if (errors.length > 0) return { ok: false, errors }
     const filter = patch.filter === undefined ? null : this.compileFilter(merged.filter)
     if (filter && !filter.ok) return { ok: false, errors: filter.errors }
@@ -222,7 +212,7 @@ export class WebhookRegistry {
 
   admit(hookId: string, deliveryId: string): Admission {
     if (!this.claimDelivery(hookId, deliveryId)) return { kind: "duplicate" }
-    const decision = this.takeToken(hookId)
+    const decision = this.limiter.take(hookId)
     if (decision.allowed) return { kind: "admitted" }
     this.releaseDelivery(hookId, deliveryId)
     return { kind: "rate_limited", retryAfterSeconds: decision.retryAfterSeconds }
@@ -243,10 +233,6 @@ export class WebhookRegistry {
     this.recentDeliveryIds.set(hookId, recent.filter((id) => id !== deliveryId))
   }
 
-  private takeToken(hookId: string): RateDecision {
-    return this.limiter.take(hookId)
-  }
-
   private applyPatch(existing: StoredWebhook, patch: WebhookPatch): StoredWebhook {
     const next: StoredWebhook = { ...existing, updatedAt: this.now() }
     if (patch.name !== undefined) next.name = patch.name.trim()
@@ -257,12 +243,11 @@ export class WebhookRegistry {
       if (patch.handling === "task") next.handling = patch.handling
       else delete next.handling
     }
-    if (patch.chatId !== undefined) setOrClear(next, "chatId", patch.chatId)
-    if (patch.projectId !== undefined) setOrClear(next, "projectId", patch.projectId)
-    if (patch.threadKeyPath !== undefined) setOrClear(next, "threadKeyPath", patch.threadKeyPath)
-    if (patch.senderPath !== undefined) setOrClear(next, "senderPath", patch.senderPath)
-    if (patch.replyHint !== undefined) setOrClear(next, "replyHint", patch.replyHint)
-    if (patch.filter !== undefined) setOrClear(next, "filter", patch.filter)
+    for (const key of OPTIONAL_HOOK_TEXT_FIELDS) {
+      const trimmed = patch[key]?.trim()
+      if (trimmed) next[key] = trimmed
+      else if (patch[key] !== undefined) delete next[key]
+    }
     if (patch.provider !== undefined || patch.model !== undefined) {
       const { provider, model } = mergeWebhookModel(existing, patch)
       delete next.provider
@@ -305,10 +290,4 @@ export class WebhookRegistry {
   private notify(): void {
     for (const listener of this.listeners) listener()
   }
-}
-
-function setOrClear(target: StoredWebhook, key: OptionalHookTextField, value: string | null): void {
-  const trimmed = value?.trim()
-  if (!trimmed) delete target[key]
-  else target[key] = trimmed
 }

@@ -1,6 +1,5 @@
 import { WEBHOOK_BODY_MAX_BYTES, WEBHOOK_ROUTE_PATTERN } from "#shared/webhooks/types.ts"
-import type { WebhookService } from "#server/webhooks/webhook-service.ts"
-import { jsonReject } from "#server/webhooks/webhook-response.ts"
+import { jsonReject, type WebhookService } from "#server/webhooks/webhook-service.ts"
 
 function notFound(): Response {
   return new Response("Not Found", { status: 404 })

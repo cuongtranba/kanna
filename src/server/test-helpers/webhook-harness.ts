@@ -5,7 +5,7 @@ import { createInMemoryServiceBus } from "#server/service-bus/in-memory-service-
 import { createMemoryInboxLog } from "#server/test-helpers/inbox-harness.ts"
 import { WebhookRegistry, type StoredWebhook, type WebhookStorePort } from "#server/webhooks/webhook-registry.ts"
 import { WebhookService } from "#server/webhooks/webhook-service.ts"
-import type { WebhookDeliveryAgent } from "#server/webhooks/webhook-delivery.ts"
+import type { InboundDeliveryAgent } from "#server/inbound/deliver-inbound.ts"
 import { createBusTap } from "#server/service-bus/event-store-tap.ts"
 
 export function createMemoryWebhookStore(): WebhookStorePort & { saved: StoredWebhook[] } {
@@ -27,7 +27,7 @@ export async function createWebhookHarness(options: { enabled?: boolean; now?: (
   const project = await store.openProject("/tmp/webhook-project", "Webhook Project")
   const chat = await store.createChat(project.id)
   const startedChats: string[] = []
-  const agent: WebhookDeliveryAgent = {
+  const agent: InboundDeliveryAgent = {
     enqueueMessage: async (chatId, content, attachments, sendOptions) =>
       store.enqueueMessage(chatId, {
         content,
