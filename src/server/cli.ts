@@ -1,7 +1,6 @@
 import process from "node:process"
-import { LOG_PREFIX } from "#shared/branding.ts"
+import { APP_VERSION, LOG_PREFIX } from "#shared/branding.ts"
 import { log } from "#shared/log.ts"
-import { getBunVersion, loadPackageVersion } from "#server/cli-bootstrap.adapter.ts"
 import {
   fetchLatestPackageVersion,
   installPackageVersion,
@@ -11,14 +10,11 @@ import {
 import { CLI_STARTUP_UPDATE_RESTART_EXIT_CODE, CLI_UI_UPDATE_RESTART_EXIT_CODE } from "#server/restart.ts"
 import { startKannaServer } from "#server/server.ts"
 
-const VERSION: string = await loadPackageVersion()
-
 const argv = process.argv.slice(2)
 const exitRequested = Promise.withResolvers<"ui_restart" | "exit">()
 
 const result = await runCli(argv, {
-  version: VERSION,
-  bunVersion: getBunVersion(),
+  version: APP_VERSION,
   startServer: async (options) => {
     const started = await startKannaServer(options)
     if (started.updateManager && options.update) {

@@ -50,8 +50,13 @@ const dispatchEvent = (tag: string) => ({
   success: () => true,
 })
 
-const publishRuns = (context: Record<string, unknown>) =>
-  Boolean(evaluate(workflow.jobs.publish.if ?? "true", context))
+const releaseRuns = (context: Record<string, unknown>) =>
+  Boolean(evaluate(workflow.jobs["server-build"].if ?? "true", context))
+
+const afterBuild = (event: ReturnType<typeof pushEvent> | ReturnType<typeof dispatchEvent>, build: string, result: string) => ({
+  ...event,
+  needs: { "release-please": event.needs["release-please"], [build]: { result } },
+})
 
 describe("release-please workflow", () => {
   it("exposes a manual trigger that takes the tag to publish", () => {
@@ -60,16 +65,25 @@ describe("release-please workflow", () => {
     expect(tag?.required).toBe(true)
   })
 
-  it("publishes when a push actually cut a release", () => {
-    expect(publishRuns(pushEvent(true))).toBe(true)
+  it("releases when a push actually cut a release", () => {
+    expect(releaseRuns(pushEvent(true))).toBe(true)
   })
 
   it("stays idle on a push that cut no release", () => {
-    expect(publishRuns(pushEvent(false))).toBe(false)
+    expect(releaseRuns(pushEvent(false))).toBe(false)
   })
 
-  it("publishes on manual dispatch even though release-please was skipped", () => {
-    expect(publishRuns(dispatchEvent("v1.32.0"))).toBe(true)
+  it("releases on manual dispatch even though release-please was skipped", () => {
+    expect(releaseRuns(dispatchEvent("v1.32.0"))).toBe(true)
+  })
+
+  it("publishes to npm only after every platform's server was built and verified", () => {
+    const { needs, if: gate = "true" } = workflow.jobs.publish
+    expect(needs).toEqual(["release-please", "server-build"])
+    expect(Boolean(evaluate(gate, afterBuild(pushEvent(true), "server-build", "success")))).toBe(true)
+    expect(Boolean(evaluate(gate, afterBuild(dispatchEvent("v1.32.0"), "server-build", "success")))).toBe(true)
+    expect(Boolean(evaluate(gate, afterBuild(pushEvent(true), "server-build", "failure")))).toBe(false)
+    expect(Boolean(evaluate(gate, afterBuild(pushEvent(false), "server-build", "skipped")))).toBe(false)
   })
 
   it("never re-cuts a release on manual dispatch", () => {
@@ -99,23 +113,18 @@ describe("release-please workflow", () => {
 
   it("uploads the beacon binaries only after every platform built and verified its own", () => {
     const job = workflow.jobs["beacon-binaries"]
-    expect(workflow.jobs.publish.needs).toBe("release-please")
     expect(job.permissions).toEqual({ contents: "write" })
 
     const gate = job.if ?? "true"
-    const after = (event: ReturnType<typeof pushEvent> | ReturnType<typeof dispatchEvent>, result: string) => ({
-      ...event,
-      needs: { "release-please": event.needs["release-please"], "beacon-build": { result } },
-    })
-    expect(Boolean(evaluate(gate, after(pushEvent(true), "success")))).toBe(true)
-    expect(Boolean(evaluate(gate, after(dispatchEvent("v1.32.0"), "success")))).toBe(true)
-    expect(Boolean(evaluate(gate, after(pushEvent(true), "failure")))).toBe(false)
-    expect(Boolean(evaluate(gate, after(pushEvent(false), "skipped")))).toBe(false)
+    expect(Boolean(evaluate(gate, afterBuild(pushEvent(true), "beacon-build", "success")))).toBe(true)
+    expect(Boolean(evaluate(gate, afterBuild(dispatchEvent("v1.32.0"), "beacon-build", "success")))).toBe(true)
+    expect(Boolean(evaluate(gate, afterBuild(pushEvent(true), "beacon-build", "failure")))).toBe(false)
+    expect(Boolean(evaluate(gate, afterBuild(pushEvent(false), "beacon-build", "skipped")))).toBe(false)
   })
 
-  it("builds the released beacons from the released commit, on the same gate as publish", () => {
-    const job = workflow.jobs["beacon-build"]
-    expect(job.if).toBe(workflow.jobs.publish.if)
+  it.each(["server-build", "beacon-build"])("runs %s from the released commit, on the release gate", (name) => {
+    const job = workflow.jobs[name]
+    expect(job.if).toBe(workflow.jobs["server-build"].if)
     const ref = String(job.with?.ref ?? "")
     expect(evaluate(ref, dispatchEvent("v1.32.0"))).toBe("v1.32.0")
     expect(evaluate(ref, pushEvent(true))).toBe("deadbeef")
@@ -131,13 +140,12 @@ describe("release-please workflow", () => {
     expect(upload?.env?.GH_TOKEN).toBe("${{ secrets.GITHUB_TOKEN }}")
   })
 
-  it("builds the Windows 7 beacon in its own job, on the same gate as publish, with Go 1.20", () => {
+  it("builds the Windows 7 beacon in its own job, on the release gate, with Go 1.20", () => {
     const job = workflow.jobs["beacon-win7"]
     expect(job).toBeDefined()
     expect(job.needs).toBe("release-please")
     expect(job.permissions).toEqual({ contents: "write" })
-    expect(job.if).toBe(workflow.jobs.publish.if)
-    expect(workflow.jobs.publish.needs).toBe("release-please")
+    expect(job.if).toBe(workflow.jobs["server-build"].if)
 
     const gate = job.if ?? "true"
     expect(Boolean(evaluate(gate, pushEvent(true)))).toBe(true)

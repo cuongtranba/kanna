@@ -260,7 +260,6 @@ describe("runCli plugin arm", () => {
   function createRuntimeDeps(log: string[], warn: string[]): Parameters<typeof runCli>[1] {
     return {
       version: "0.0.0",
-      bunVersion: "1.3.11",
       startServer: async () => {
         throw new Error("plugin subcommand must not start the server")
       },
@@ -304,17 +303,5 @@ describe("runCli plugin arm", () => {
 
     expect(result).toEqual({ kind: "exited", code: 1 })
     expect(warn[0]).toBe("Unknown plugin subcommand: wat")
-  })
-
-  test("an old Bun does not block a plugin subcommand", async () => {
-    setPluginServiceForTest(createFakeService().service)
-    const log: string[] = []
-    const warn: string[] = []
-    const deps = { ...createRuntimeDeps(log, warn), bunVersion: "1.0.0" }
-
-    const result = await runCli(["plugin", "ls"], deps)
-
-    expect(result).toEqual({ kind: "exited", code: 0 })
-    expect(warn).toEqual([])
   })
 })
