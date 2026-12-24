@@ -8,6 +8,14 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.138.0](https://github.com/cuongtranba/kanna/compare/v1.137.0...v1.138.0) (2026-12-24)
+
+
+### Features
+
+* **home:** stay on Home after sending a message ([#1806](https://github.com/cuongtranba/kanna/issues/1806)) ([a221feb](https://github.com/cuongtranba/kanna/commit/a221feb5820095ac85a2e43272286f5e0ed997a4))
+* **service-bus:** remove the NATS JetStream mirror ([#1807](https://github.com/cuongtranba/kanna/issues/1807)) ([5865411](https://github.com/cuongtranba/kanna/commit/5865411be9cd5d5cc1c2b6993b4ac8a5748f3768))
+
 ## [1.137.0](https://github.com/cuongtranba/kanna/compare/v1.136.0...v1.137.0) (2026-12-24)
 
 
