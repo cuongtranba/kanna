@@ -10,7 +10,7 @@ import { BUILTIN_SLASH_COMMANDS } from "#shared/builtin-commands.ts"
 import type { ClientCommand, TerminalSnapshot } from "#shared/protocol.ts"
 import type { AppSettingsSnapshot, ChatActivity, KeybindingsSnapshot, LlmProviderSnapshot, McpServerConfig, McpServerTestResult, OpenRouterModel, UpdateSnapshot } from "#shared/types.ts"
 import { createEmptyState } from "#server/events.ts"
-import { createWsRouter } from "#server/ws-router.ts"
+import { createTestWsRouter, fakeAppSettings, idleAgent, RouterClient, routerStore } from "#server/test-helpers/ws-router-harness.ts"
 import { resolveMcpTestBearer } from "#server/ws-router-settings.ts"
 import { createToolCallbackService } from "#server/tool-callback.ts"
 import { createTestEventStore } from "#server/storage/test-helpers.ts"
@@ -24,12 +24,6 @@ import type { McpSourceStatus } from "#shared/mcp-sources/types.ts"
 import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
 import { createBeaconRegistry } from "#server/beacon-registry.ts"
 import { SERVICE_BUS_PUBLIC_DEFAULTS } from "#shared/service-bus/jetstream-config.ts"
-
-function routerStore<Fields extends object>(fields: Fields): Fields {
-  if (!("getSidebarProjectOrder" in fields)) Object.assign(fields, { getSidebarProjectOrder: (): string[] => [] })
-  if (!("chatOps" in fields)) Object.assign(fields, { chatOps: { currentSeq: () => undefined, record: () => {} } })
-  return fields
-}
 
 function withSidebarGroupDefaults(group: {
   groupKey: string
@@ -55,18 +49,6 @@ function withSidebarGroupDefaults(group: {
     previewChats: chatsWithDefaults,
     olderChats: [],
     defaultCollapsed: true,
-  }
-}
-
-class FakeWebSocket {
-  readonly sent: unknown[] = []
-  readonly data = {
-    subscriptions: new Map(),
-    protectedDraftChatIds: new Set<string>(),
-  }
-
-  send(message: string) {
-    this.sent.push(JSON.parse(message))
   }
 }
 
@@ -187,77 +169,13 @@ const DEFAULT_LLM_PROVIDER_SNAPSHOT: LlmProviderSnapshot = {
   filePathDisplay: "~/.kanna/llm-provider.json",
 }
 
-const NOOP_PUSH_MANAGER = {
-  initialize: async () => {},
-  observeStatuses: async () => {},
-  getConfigSnapshot: () => ({
-    vapidPublicKey: "test-key",
-    preferences: { globalEnabled: true, mutedProjectPaths: [] },
-    devices: [],
-  }),
-  addSubscription: async () => ({ id: "test-device-id" }),
-  removeSubscription: async () => {},
-  recordDeviceSeen: async () => {},
-  setProjectMute: async () => {},
-  setFocusedChat: () => {},
-  clearFocus: () => {},
-  sendTest: async () => {},
-} as never
-
-function baseRouterDeps(state: ReturnType<typeof createEmptyState>) {
-  return {
-    store: routerStore({
-      state,
-      getProject: (id: string) => state.projectsById.get(id) ?? null,
-    }) as never,
-    terminals: {
-      getSnapshot: () => null,
-      onEvent: () => () => {},
-    } as never,
-    keybindings: {
-      getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-      onChange: () => () => {},
-    } as never,
-    refreshDiscovery: async () => [],
-    getDiscoveredProjects: () => [],
-    machineDisplayName: "Local Machine",
-    updateManager: null,
-    pushManager: NOOP_PUSH_MANAGER,
-  }
-}
-
 describe("ws-router", () => {
   test("acks system.ping without broadcasting snapshots", async () => {
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
-    })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const router = createTestWsRouter()
+    const ws = new RouterClient(router).open()
 
     ws.data.subscriptions.set("sub-1", { type: "sidebar" })
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "ping-1",
-        command: { type: "system.ping" },
-      })
-    )
+    await ws.command("ping-1", { type: "system.ping" })
 
     expect(ws.sent).toEqual([
       {
@@ -270,17 +188,7 @@ describe("ws-router", () => {
 
   test("reads and writes llm provider settings via commands", async () => {
     const writes: Array<Pick<LlmProviderSnapshot, "provider" | "apiKey" | "model" | "baseUrl">> = []
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
+    const router = createTestWsRouter({
       llmProvider: {
         read: async () => DEFAULT_LLM_PROVIDER_SNAPSHOT,
         write: async (value) => {
@@ -297,40 +205,18 @@ describe("ws-router", () => {
           error: null,
         }),
       },
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "llm-read-1",
-        command: { type: "settings.readLlmProvider" },
-      })
-    )
+    await ws.command("llm-read-1", { type: "settings.readLlmProvider" })
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "llm-write-1",
-        command: {
-          type: "settings.writeLlmProvider",
-          provider: "custom",
-          apiKey: "test-key",
-          model: "gpt-test",
-          baseUrl: "https://example.com/v1",
-        },
-      })
-    )
+    await ws.command("llm-write-1", {
+      type: "settings.writeLlmProvider",
+      provider: "custom",
+      apiKey: "test-key",
+      model: "gpt-test",
+      baseUrl: "https://example.com/v1",
+    })
 
     expect(ws.sent).toEqual([
       {
@@ -365,18 +251,8 @@ describe("ws-router", () => {
   test("reads and writes app settings via commands", async () => {
     const writes: Array<{ analyticsEnabled: boolean }> = []
     let analyticsEnabled = DEFAULT_APP_SETTINGS_SNAPSHOT.analyticsEnabled
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      appSettings: {
+    const router = createTestWsRouter({
+      appSettings: fakeAppSettings({
         getSnapshot: () => ({
           ...DEFAULT_APP_SETTINGS_SNAPSHOT,
           analyticsEnabled,
@@ -390,38 +266,16 @@ describe("ws-router", () => {
           }
         },
         setCloudflareTunnel: async (_patch) => ({ ...DEFAULT_APP_SETTINGS_SNAPSHOT }),
-      },
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
+      }),
     })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "settings-read-1",
-        command: { type: "settings.readAppSettings" },
-      })
-    )
+    await ws.command("settings-read-1", { type: "settings.readAppSettings" })
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "settings-write-1",
-        command: {
-          type: "settings.writeAppSettings",
-          analyticsEnabled: false,
-        },
-      })
-    )
+    await ws.command("settings-write-1", {
+      type: "settings.writeAppSettings",
+      analyticsEnabled: false,
+    })
 
     expect(ws.sent).toEqual([
       {
@@ -446,18 +300,8 @@ describe("ws-router", () => {
   test("subscribes to app settings and writes patches through the router", async () => {
     let snapshot: AppSettingsSnapshot = DEFAULT_APP_SETTINGS_SNAPSHOT
     let listener: ((nextSnapshot: AppSettingsSnapshot) => void) | null = null
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      appSettings: {
+    const router = createTestWsRouter({
+      appSettings: fakeAppSettings({
         getSnapshot: () => snapshot,
         write: async (value) => {
           snapshot = { ...snapshot, analyticsEnabled: value.analyticsEnabled }
@@ -486,41 +330,19 @@ describe("ws-router", () => {
             listener = null
           }
         },
-      },
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
+      }),
     })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "subscribe",
-        id: "app-settings-sub-1",
-        topic: { type: "app-settings" },
-      })
-    )
+    await ws.subscribe("app-settings-sub-1", { type: "app-settings" })
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "settings-patch-1",
-        command: {
-          type: "settings.writeAppSettingsPatch",
-          patch: {
-            theme: "dark",
-            terminal: { scrollbackLines: 2_000 },
-          },
-        },
-      })
-    )
+    await ws.command("settings-patch-1", {
+      type: "settings.writeAppSettingsPatch",
+      patch: {
+        theme: "dark",
+        terminal: { scrollbackLines: 2_000 },
+      },
+    })
 
     expect(ws.sent).toEqual([
       {
@@ -578,12 +400,8 @@ describe("ws-router", () => {
     })
     let snapshot: AppSettingsSnapshot = { ...DEFAULT_APP_SETTINGS_SNAPSHOT, customBeacons: [beacon("b1"), beacon("b2")] }
     let listener: ((nextSnapshot: AppSettingsSnapshot) => void) | null = null
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: { getSnapshot: () => null, onEvent: () => () => {} } as never,
-      keybindings: { getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT, onChange: () => () => {} } as never,
-      appSettings: {
+    const router = createTestWsRouter({
+      appSettings: fakeAppSettings({
         getSnapshot: () => snapshot,
         write: async () => snapshot,
         writePatch: async (patch) => {
@@ -598,29 +416,12 @@ describe("ws-router", () => {
             listener = null
           }
         },
-      },
+      }),
       beaconRegistry: createBeaconRegistry(),
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({ v: 1, type: "subscribe", id: "beacons-sub-1", topic: { type: "beacons" } })
-    )
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "beacon-delete-1",
-        command: { type: "settings.writeAppSettingsPatch", patch: { customBeacons: { delete: { id: "b2" } } } },
-      })
-    )
+    const ws = new RouterClient(router).open()
+    await ws.subscribe("beacons-sub-1", { type: "beacons" })
+    await ws.command("beacon-delete-1", { type: "settings.writeAppSettingsPatch", patch: { customBeacons: { delete: { id: "b2" } } } })
 
     const beaconIdsPushed = ws.sent.flatMap((envelope) => {
       const pushed = envelope as { id?: string; snapshot?: { type?: string; data?: { beacons?: Array<{ id: string }> } } }
@@ -632,12 +433,8 @@ describe("ws-router", () => {
   test("pushes MCP source status changes to subscribers", async () => {
     const statuses: McpSourceStatus[] = [{ id: "s1", state: "connecting", lastError: null, lastItemAt: null, itemCount: 0 }]
     let notify: () => void = () => {}
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: { getSnapshot: () => null, onEvent: () => () => {} } as never,
-      keybindings: { getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT, onChange: () => () => {} } as never,
-      appSettings: { getSnapshot: () => DEFAULT_APP_SETTINGS_SNAPSHOT, write: async () => DEFAULT_APP_SETTINGS_SNAPSHOT, writePatch: async () => DEFAULT_APP_SETTINGS_SNAPSHOT, onChange: () => () => {} },
+    const router = createTestWsRouter({
+      appSettings: fakeAppSettings({ getSnapshot: () => DEFAULT_APP_SETTINGS_SNAPSHOT, write: async () => DEFAULT_APP_SETTINGS_SNAPSHOT, writePatch: async () => DEFAULT_APP_SETTINGS_SNAPSHOT, onChange: () => () => {} }),
       mcpSources: {
         snapshot: () => ({ sources: statuses }),
         onStatus: (listener) => {
@@ -647,15 +444,9 @@ describe("ws-router", () => {
           }
         },
       },
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
-    await router.handleMessage(ws as never, JSON.stringify({ v: 1, type: "subscribe", id: "src-1", topic: { type: "mcp-sources" } }))
+    const ws = new RouterClient(router).open()
+    await ws.subscribe("src-1", { type: "mcp-sources" })
     statuses[0] = { ...statuses[0]!, state: "listening" }
     notify()
     router.dispose()
@@ -670,18 +461,8 @@ describe("ws-router", () => {
   test("tracks analytics preference transitions in the correct order", async () => {
     const analyticsEvents: string[] = []
     let analyticsEnabled = true
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      appSettings: {
+    const router = createTestWsRouter({
+      appSettings: fakeAppSettings({
         getSnapshot: () => ({
           ...DEFAULT_APP_SETTINGS_SNAPSHOT,
           analyticsEnabled,
@@ -694,59 +475,30 @@ describe("ws-router", () => {
           }
         },
         setCloudflareTunnel: async (_patch) => ({ ...DEFAULT_APP_SETTINGS_SNAPSHOT }),
-      },
+      }),
       analytics: {
         track: (eventName: string) => {
           analyticsEvents.push(eventName)
         },
         trackLaunch: () => {},
       },
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
-    const ws = new FakeWebSocket()
+    const ws = new RouterClient(router)
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "settings-disable-1",
-        command: {
-          type: "settings.writeAppSettings",
-          analyticsEnabled: false,
-        },
-      })
-    )
+    await ws.command("settings-disable-1", {
+      type: "settings.writeAppSettings",
+      analyticsEnabled: false,
+    })
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "settings-enable-1",
-        command: {
-          type: "settings.writeAppSettings",
-          analyticsEnabled: true,
-        },
-      })
-    )
+    await ws.command("settings-enable-1", {
+      type: "settings.writeAppSettings",
+      analyticsEnabled: true,
+    })
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "settings-enable-2",
-        command: {
-          type: "settings.writeAppSettings",
-          analyticsEnabled: true,
-        },
-      })
-    )
+    await ws.command("settings-enable-2", {
+      type: "settings.writeAppSettings",
+      analyticsEnabled: true,
+    })
 
     expect(analyticsEvents).toEqual([
       "analytics_disabled",
@@ -766,45 +518,26 @@ describe("ws-router", () => {
     const boardRegistry = createBoardRegistry({ store: createBoardStore({ filePath: ":memory:" }) })
     const doomedBoard = boardRegistry.createBoard({ owner: { kind: "project", id: doomed.id }, title: "Doomed" })
     const keptBoard = boardRegistry.createBoard({ owner: { kind: "project", id: kept.id }, title: "Kept" })
-    const router = createWsRouter({
+    const router = createTestWsRouter({
       store,
       boardRegistry,
       agent: {
+        ...idleAgent,
         cancel: async () => {},
         listLiveSchedules: () => [],
         cancelAutoContinue: async () => {},
         disarmCronJobsForChat: async () => {},
         closeChat: async () => {},
-        getActiveStatuses: () => new Map(),
-        getDrainingChatIds: () => new Set(),
-        getWaitStartedAtByChatId: () => new Map(),
       } as never,
       terminals: {
         closeByCwd: () => {},
         getSnapshot: () => null,
         onEvent: () => () => {},
       } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: { getPreferences: () => ({ globalEnabled: true, mutedProjectPaths: [], mutedChatIds: [] }) } as never,
     })
-    const ws = new FakeWebSocket()
+    const ws = new RouterClient(router)
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "project-delete-1",
-        command: { type: "project.delete", projectId: doomed.id },
-      })
-    )
+    await ws.command("project-delete-1", { type: "project.delete", projectId: doomed.id })
 
     expect(ws.sent[0]).toMatchObject({ type: "ack", id: "project-delete-1", result: { deletedBoardIds: [doomedBoard.id], failures: [] } })
     expect(boardRegistry.getBoard(doomedBoard.id)).toBeNull()
@@ -828,41 +561,21 @@ describe("ws-router", () => {
       status: "running",
       exitCode: null,
     }
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
+    const router = createTestWsRouter({
       terminals: {
         getSnapshot: () => terminalSnapshot,
         onEvent: () => () => {},
         write: () => {},
       } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
     ws.data.subscriptions.set("sub-terminal", { type: "terminal", terminalId: "terminal-1" })
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "terminal-input-1",
-        command: {
-          type: "terminal.input",
-          terminalId: "terminal-1",
-          data: "ls\r",
-        },
-      })
-    )
+    await ws.command("terminal-input-1", {
+      type: "terminal.input",
+      terminalId: "terminal-1",
+      data: "ls\r",
+    })
 
     expect(ws.sent).toEqual([
       {
@@ -874,35 +587,10 @@ describe("ws-router", () => {
   })
 
   test("subscribes and unsubscribes chat topics", async () => {
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
-    })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const router = createTestWsRouter()
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "subscribe",
-        id: "chat-sub-1",
-        topic: { type: "chat", chatId: "chat-1" },
-      })
-    )
+    await ws.subscribe("chat-sub-1", { type: "chat", chatId: "chat-1" })
 
     expect(ws.sent[0]).toEqual({
       v: PROTOCOL_VERSION,
@@ -914,14 +602,7 @@ describe("ws-router", () => {
       },
     })
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "unsubscribe",
-        id: "chat-sub-1",
-      })
-    )
+    await ws.unsubscribe("chat-sub-1")
 
     expect(ws.sent[1]).toEqual({
       v: PROTOCOL_VERSION,
@@ -941,35 +622,19 @@ describe("ws-router", () => {
     })
 
     let activeStatusCalls = 0
-    const router = createWsRouter({
+    const router = createTestWsRouter({
       store: routerStore({ state }) as never,
       agent: {
+        ...idleAgent,
         getActiveStatuses: () => {
           activeStatusCalls += 1
           return new Map()
         },
-        getDrainingChatIds: () => new Set(),
-                getWaitStartedAtByChatId: () => new Map(),
-              } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
       } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
 
-    const wsA = new FakeWebSocket()
-    const wsB = new FakeWebSocket()
-    router.handleOpen(wsA as never)
-    router.handleOpen(wsB as never)
+    const wsA = new RouterClient(router).open()
+    const wsB = new RouterClient(router).open()
     wsA.data.subscriptions.set("sidebar-a", { type: "sidebar" })
     wsB.data.subscriptions.set("sidebar-b", { type: "sidebar" })
 
@@ -990,7 +655,7 @@ describe("ws-router", () => {
       updatedAt: 1,
     })
 
-    const router = createWsRouter({
+    const router = createTestWsRouter({
       store: routerStore({
         state,
         getProject: () => state.projectsById.get("project-1") ?? null,
@@ -1015,33 +680,10 @@ describe("ws-router", () => {
         ignoreFile: async () => ({ snapshotChanged: false }),
         readPatch: async () => ({ patch: "" }),
       } as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "subscribe",
-        id: "project-git-sub-1",
-        topic: { type: "project-git", projectId: "project-1" },
-      })
-    )
+    await ws.subscribe("project-git-sub-1", { type: "project-git", projectId: "project-1" })
 
     expect(ws.sent[0]).toEqual({
       v: PROTOCOL_VERSION,
@@ -1069,12 +711,10 @@ describe("ws-router", () => {
       updatedAt: 1,
     })
 
-    const router = createWsRouter({
-      ...baseRouterDeps(state),
+    const router = createTestWsRouter({
+      store: routerStore({ state, getProject: (id: string) => state.projectsById.get(id) ?? null }) as never,
       agent: {
-        getActiveStatuses: () => new Map(),
-        getDrainingChatIds: () => new Set(),
-        getWaitStartedAtByChatId: () => new Map(),
+        ...idleAgent,
         localCatalog: {
           list: (cwd: string) => [
             { name: "deploy", description: `from ${cwd}`, argumentHint: "", kind: "skill", scope: "project" },
@@ -1083,18 +723,9 @@ describe("ws-router", () => {
         },
       } as never,
     })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "subscribe",
-        id: "project-commands-sub-1",
-        topic: { type: "project-commands", projectId: "project-1" },
-      })
-    )
+    await ws.subscribe("project-commands-sub-1", { type: "project-commands", projectId: "project-1" })
 
     expect(ws.sent[0]).toEqual({
       v: PROTOCOL_VERSION,
@@ -1115,27 +746,16 @@ describe("ws-router", () => {
   })
 
   test("project-commands for an unknown project is an empty list, not a throw", async () => {
-    const router = createWsRouter({
-      ...baseRouterDeps(createEmptyState()),
+    const router = createTestWsRouter({
+      store: routerStore({ state: createEmptyState(), getProject: () => null }) as never,
       agent: {
-        getActiveStatuses: () => new Map(),
-        getDrainingChatIds: () => new Set(),
-        getWaitStartedAtByChatId: () => new Map(),
+        ...idleAgent,
         localCatalog: { list: () => [{ name: "x", description: "", argumentHint: "" }] },
       } as never,
     })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "subscribe",
-        id: "project-commands-sub-2",
-        topic: { type: "project-commands", projectId: "ghost" },
-      })
-    )
+    await ws.subscribe("project-commands-sub-2", { type: "project-commands", projectId: "ghost" })
 
     expect(ws.sent[0]).toEqual({
       v: PROTOCOL_VERSION,
@@ -1168,7 +788,7 @@ describe("ws-router", () => {
       lastTurnOutcome: null,
     })
 
-    const router = createWsRouter({
+    const router = createTestWsRouter({
       store: routerStore({
         state,
         getProject: (projectId: string) => state.projectsById.get(projectId) ?? null,
@@ -1189,51 +809,20 @@ describe("ws-router", () => {
         ignoreFile: async () => ({ snapshotChanged: false }),
         readPatch: async () => ({ patch: "" }),
       } as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "preview-merge-1",
-        command: {
-          type: "chat.previewMergeBranch",
-          chatId: "chat-1",
-          branch: { kind: "local", name: "feature/test" },
-        },
-      })
-    )
+    await ws.command("preview-merge-1", {
+      type: "chat.previewMergeBranch",
+      chatId: "chat-1",
+      branch: { kind: "local", name: "feature/test" },
+    })
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "merge-1",
-        command: {
-          type: "chat.mergeBranch",
-          chatId: "chat-1",
-          branch: { kind: "local", name: "feature/test" },
-        },
-      })
-    )
+    await ws.command("merge-1", {
+      type: "chat.mergeBranch",
+      chatId: "chat-1",
+      branch: { kind: "local", name: "feature/test" },
+    })
 
     expect(ws.sent[0]).toEqual({
       v: PROTOCOL_VERSION,
@@ -1272,39 +861,15 @@ describe("ws-router", () => {
     const newestPage = store.getRecentMessagesPage(chat.id, 2)
     expect(newestPage.messages.map((entry) => entry._id)).toEqual(["msg-4", "msg-5"])
 
-    const router = createWsRouter({
-      store: store as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
-    })
-    const ws = new FakeWebSocket()
+    const router = createTestWsRouter({ store: store as never })
+    const ws = new RouterClient(router)
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "history-1",
-        command: {
-          type: "chat.loadHistory",
-          chatId: chat.id,
-          beforeCursor: newestPage.olderCursor,
-          limit: 2,
-        },
-      })
-    )
+    await ws.command("history-1", {
+      type: "chat.loadHistory",
+      chatId: chat.id,
+      beforeCursor: newestPage.olderCursor ?? "",
+      limit: 2,
+    })
 
     expect(ws.sent).toMatchObject([{
       type: "ack",
@@ -1347,61 +912,14 @@ describe("ws-router", () => {
       },
     })
 
-    const router = createWsRouter({
-      store: routerStore(store) as never,
-      agent: {
-        getActiveStatuses: () => new Map(),
-        getDrainingChatIds: () => new Set(),
-        getWaitStartedAtByChatId: () => new Map(),
-      } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
-    })
-    const wsA = new FakeWebSocket()
-    const wsB = new FakeWebSocket()
+    const router = createTestWsRouter({ store: routerStore(store) as never })
+    const wsA = new RouterClient(router).open()
+    const wsB = new RouterClient(router).open()
 
-    router.handleOpen(wsA as never)
-    router.handleOpen(wsB as never)
+    await wsA.subscribe("sidebar-a", { type: "sidebar" })
+    await wsB.subscribe("sidebar-b", { type: "sidebar" })
 
-    await router.handleMessage(
-      wsA as never,
-      JSON.stringify({
-        v: 1,
-        type: "subscribe",
-        id: "sidebar-a",
-        topic: { type: "sidebar" },
-      })
-    )
-    await router.handleMessage(
-      wsB as never,
-      JSON.stringify({
-        v: 1,
-        type: "subscribe",
-        id: "sidebar-b",
-        topic: { type: "sidebar" },
-      })
-    )
-
-    await router.handleMessage(
-      wsA as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "mark-read-1",
-        command: { type: "chat.markRead", chatId: "chat-1" },
-      })
-    )
+    await wsA.command("mark-read-1", { type: "chat.markRead", chatId: "chat-1" })
 
     expect(wsA.sent.at(-2)).toEqual({
       v: PROTOCOL_VERSION,
@@ -1483,7 +1001,7 @@ describe("ws-router", () => {
 
     const setSidebarProjectOrderCalls: string[][] = []
     let sidebarProjectOrder: string[] = []
-    const router = createWsRouter({
+    const router = createTestWsRouter({
       store: routerStore({
         state,
         getSidebarProjectOrder() {
@@ -1494,43 +1012,12 @@ describe("ws-router", () => {
           sidebarProjectOrder = [...projectIds]
         },
       }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "subscribe",
-        id: "sidebar-sub-1",
-        topic: { type: "sidebar" },
-      })
-    )
+    await ws.subscribe("sidebar-sub-1", { type: "sidebar" })
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "sidebar-reorder-1",
-        command: { type: "sidebar.reorderProjectGroups", projectIds: ["project-1", "project-2"] },
-      })
-    )
+    await ws.command("sidebar-reorder-1", { type: "sidebar.reorderProjectGroups", projectIds: ["project-1", "project-2"] })
 
     expect(setSidebarProjectOrderCalls).toEqual([["project-1", "project-2"]])
     expect(ws.sent.at(-2)).toEqual({
@@ -1589,13 +1076,11 @@ describe("ws-router", () => {
     })
 
     const forkChatCalls: string[] = []
-    const router = createWsRouter({
+    const router = createTestWsRouter({
       store: routerStore({ state }) as never,
       agent: {
-        getActiveStatuses: () => new Map(),
-        getDrainingChatIds: () => new Set(),
-        getWaitStartedAtByChatId: () => new Map(),
-          forkChat: async (chatId: string) => {
+        ...idleAgent,
+        forkChat: async (chatId: string) => {
           forkChatCalls.push(chatId)
           state.chatsById.set("chat-fork-1", {
             id: "chat-fork-1",
@@ -1614,42 +1099,12 @@ describe("ws-router", () => {
           return { chatId: "chat-fork-1" }
         },
       } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "subscribe",
-        id: "sidebar-sub-1",
-        topic: { type: "sidebar" },
-      })
-    )
+    await ws.subscribe("sidebar-sub-1", { type: "sidebar" })
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "fork-1",
-        command: { type: "chat.fork", chatId: "chat-1" },
-      })
-    )
+    await ws.command("fork-1", { type: "chat.fork", chatId: "chat-1" })
 
     expect(forkChatCalls).toEqual(["chat-1"])
     expect(ws.sent.at(-2)).toEqual({
@@ -1727,7 +1182,7 @@ describe("ws-router", () => {
     })
 
     let pruneCalls = 0
-    const router = createWsRouter({
+    const router = createTestWsRouter({
       store: routerStore({
         state,
         async pruneStaleEmptyChats() {
@@ -1736,33 +1191,11 @@ describe("ws-router", () => {
           return ["chat-stale"]
         },
       }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
-    const ws = new FakeWebSocket()
+    const ws = new RouterClient(router)
 
     await router.pruneStaleEmptyChats()
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "subscribe",
-        id: "sidebar-sub-1",
-        topic: { type: "sidebar" },
-      })
-    )
+    await ws.subscribe("sidebar-sub-1", { type: "sidebar" })
 
     expect(pruneCalls).toBe(1)
     expect(ws.sent[0]).toEqual({
@@ -1811,7 +1244,7 @@ describe("ws-router", () => {
     })
 
     let capturedProtectedChatIds: string[] = []
-    const router = createWsRouter({
+    const router = createTestWsRouter({
       store: routerStore({
         state,
         async pruneStaleEmptyChats(args?: { protectedChatIds?: Iterable<string> }) {
@@ -1819,47 +1252,16 @@ describe("ws-router", () => {
           return []
         },
       }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "draft-protection-1",
-        command: {
-          type: "chat.setDraftProtection",
-          chatIds: ["chat-stale"],
-        },
-      })
-    )
+    await ws.command("draft-protection-1", {
+      type: "chat.setDraftProtection",
+      chatIds: ["chat-stale"],
+    })
 
     await router.pruneStaleEmptyChats()
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "subscribe",
-        id: "sidebar-sub-1",
-        topic: { type: "sidebar" },
-      })
-    )
+    await ws.subscribe("sidebar-sub-1", { type: "sidebar" })
 
     expect(capturedProtectedChatIds).toEqual(["chat-stale"])
     expect(ws.sent[0]).toEqual({
@@ -1871,8 +1273,7 @@ describe("ws-router", () => {
 
   test("broadcasts background title-generation errors to connected clients", () => {
     let reportBackgroundError: ((message: string) => void) | null | undefined
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
+    const router = createTestWsRouter({
       agent: {
         getActiveStatuses: () => new Map(),
         getWaitStartedAtByChatId: () => new Map(),
@@ -1880,22 +1281,8 @@ describe("ws-router", () => {
           reportBackgroundError = reporter
         },
       } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
     reportBackgroundError?.("[title-generation] chat chat-1 failed")
 
@@ -1922,31 +1309,10 @@ describe("ws-router", () => {
       },
     }
 
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: keybindings as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
-    })
-    const ws = new FakeWebSocket()
+    const router = createTestWsRouter({ keybindings: keybindings as never })
+    const ws = new RouterClient(router)
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "subscribe",
-        id: "keybindings-sub-1",
-        topic: { type: "keybindings" },
-      })
-    )
+    await ws.subscribe("keybindings-sub-1", { type: "keybindings" })
 
     expect(ws.sent[0]).toEqual({
       v: PROTOCOL_VERSION,
@@ -1958,28 +1324,20 @@ describe("ws-router", () => {
       },
     })
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "keybindings-write-1",
-        command: {
-          type: "settings.writeKeybindings",
-          bindings: {
-            ...DEFAULT_KEYBINDINGS,
-            toggleEmbeddedTerminal: ["cmd+k"],
-            toggleRightSidebar: ["ctrl+shift+b"],
-            openInFinder: ["cmd+shift+g"],
-            openInEditor: ["cmd+shift+p"],
-            addSplitTerminal: ["cmd+alt+j"],
-            jumpToSidebarChat: ["cmd+alt"],
-            createChatInCurrentProject: ["cmd+alt+n"],
-            openAddProject: ["cmd+alt+o"],
-          },
-        },
-      })
-    )
+    await ws.command("keybindings-write-1", {
+      type: "settings.writeKeybindings",
+      bindings: {
+        ...DEFAULT_KEYBINDINGS,
+        toggleEmbeddedTerminal: ["cmd+k"],
+        toggleRightSidebar: ["ctrl+shift+b"],
+        openInFinder: ["cmd+shift+g"],
+        openInEditor: ["cmd+shift+p"],
+        addSplitTerminal: ["cmd+alt+j"],
+        jumpToSidebarChat: ["cmd+alt"],
+        createChatInCurrentProject: ["cmd+alt+n"],
+        openAddProject: ["cmd+alt+o"],
+      },
+    })
 
     await Promise.resolve()
     expect(ws.sent[1]).toEqual({
@@ -2032,34 +1390,10 @@ describe("ws-router", () => {
       },
     }
 
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: updateManager as never,
-      pushManager: NOOP_PUSH_MANAGER,
-    })
-    const ws = new FakeWebSocket()
+    const router = createTestWsRouter({ updateManager: updateManager as never })
+    const ws = new RouterClient(router)
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "subscribe",
-        id: "update-sub-1",
-        topic: { type: "update" },
-      })
-    )
+    await ws.subscribe("update-sub-1", { type: "update" })
 
     expect(ws.sent[0]).toEqual({
       v: PROTOCOL_VERSION,
@@ -2071,18 +1405,10 @@ describe("ws-router", () => {
       },
     })
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "update-check-1",
-        command: {
-          type: "update.check",
-          force: true,
-        },
-      })
-    )
+    await ws.command("update-check-1", {
+      type: "update.check",
+      force: true,
+    })
 
     await Promise.resolve()
     expect(ws.sent[1]).toEqual({
@@ -2101,17 +1427,9 @@ describe("ws-router", () => {
       },
     })
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "update-install-1",
-        command: {
-          type: "update.install",
-        },
-      })
-    )
+    await ws.command("update-install-1", {
+      type: "update.install",
+    })
 
     await Promise.resolve()
     expect(ws.sent[2]).toEqual({
@@ -2153,7 +1471,7 @@ describe("ws-router", () => {
     })
 
     const ignoreCalls: Array<{ projectPath: string; path: string }> = []
-    const router = createWsRouter({
+    const router = createTestWsRouter({
       store: routerStore({
         state,
         getChat: (chatId: string) => state.chatsById.get(chatId) ?? null,
@@ -2171,36 +1489,14 @@ describe("ws-router", () => {
           return { snapshotChanged: false }
         },
       } as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
-    const ws = new FakeWebSocket()
+    const ws = new RouterClient(router)
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "ignore-1",
-        command: {
-          type: "chat.ignoreDiffFile",
-          chatId: "chat-1",
-          path: "scratch.log",
-        },
-      })
-    )
+    await ws.command("ignore-1", {
+      type: "chat.ignoreDiffFile",
+      chatId: "chat-1",
+      path: "scratch.log",
+    })
 
     expect(ignoreCalls).toEqual([{
       projectPath: "/tmp/project",
@@ -2250,32 +1546,17 @@ describe("ws-router", () => {
       },
     })
 
-    const router = createWsRouter({
+    const router = createTestWsRouter({
       store: routerStore(makeAutoContinueStore(createEmptyState())) as never,
       agent: agent as never,
-      terminals: { getSnapshot: () => null, onEvent: () => () => {} } as never,
-      keybindings: { getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT, onChange: () => () => {} } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
-    const ws = new FakeWebSocket()
+    const ws = new RouterClient(router)
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "cancel-subagent-1",
-        command: {
-          type: "chat.cancelSubagentRun",
-          chatId: "chat-1",
-          runId: "run-42",
-        },
-      })
-    )
+    await ws.command("cancel-subagent-1", {
+      type: "chat.cancelSubagentRun",
+      chatId: "chat-1",
+      runId: "run-42",
+    })
 
     expect(calls).toHaveLength(1)
     expect(calls[0]!.chatId).toBe("chat-1")
@@ -2291,7 +1572,7 @@ describe("ws-router project.setStar", () => {
     let starredAt: number | undefined = Date.now()
 
     try {
-      const router = createWsRouter({
+      const router = createTestWsRouter({
         store: routerStore({
           state,
           getProject: () => ({
@@ -2304,11 +1585,9 @@ describe("ws-router project.setStar", () => {
           },
         }) as never,
         agent: {
+          ...idleAgent,
           cancel: async () => {},
           closeChat: async () => {},
-          getActiveStatuses: () => new Map(),
-          getDrainingChatIds: () => new Set(),
-          getWaitStartedAtByChatId: () => new Map(),
         } as never,
         analytics: {
           track: () => {},
@@ -2319,27 +1598,10 @@ describe("ws-router project.setStar", () => {
           getSnapshot: () => null,
           onEvent: () => () => {},
         } as never,
-        keybindings: {
-          getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-          onChange: () => () => {},
-        } as never,
-        refreshDiscovery: async () => [],
-        getDiscoveredProjects: () => [],
-        machineDisplayName: "Local Machine",
-        updateManager: null,
-        pushManager: NOOP_PUSH_MANAGER,
       })
-      const ws = new FakeWebSocket()
+      const ws = new RouterClient(router)
 
-      await router.handleMessage(
-        ws as never,
-        JSON.stringify({
-          v: 1,
-          type: "command",
-          id: "set-star-2",
-          command: { type: "project.setStar", projectId: "project-star-2", starred: false },
-        })
-      )
+      await ws.command("set-star-2", { type: "project.setStar", projectId: "project-star-2", starred: false })
 
       expect(starredAt).toBeUndefined()
       expect(ws.sent[0]).toMatchObject({ type: "ack", id: "set-star-2" })
@@ -2378,47 +1640,20 @@ test("ws-router: chat.toolRequestAnswer broadcasts chat snapshot after answering
     expect(pending).toHaveLength(1)
     const toolRequestId = pending[0].id
 
-    const router = createWsRouter({
+    const router = createTestWsRouter({
       store: routerStore(store) as never,
-      agent: {
-        getActiveStatuses: () => new Map(),
-        getDrainingChatIds: () => new Set(),
-                getWaitStartedAtByChatId: () => new Map(),
-                toolCallbackService: toolCallbackSvc,
-      } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
+      agent: { ...idleAgent, toolCallbackService: toolCallbackSvc } as never,
     })
 
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
     ws.data.subscriptions.set("chat-sub-1", { type: "chat", chatId: chat.id })
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "tool-answer-broadcast",
-        command: {
-          type: "chat.toolRequestAnswer",
-          chatId: chat.id,
-          toolRequestId,
-          decision: { kind: "answer", payload: { ok: true } },
-        },
-      })
-    )
+    await ws.command("tool-answer-broadcast", {
+      type: "chat.toolRequestAnswer",
+      chatId: chat.id,
+      toolRequestId,
+      decision: { kind: "answer", payload: { ok: true } },
+    })
 
     expect(ws.sent).toHaveLength(2)
     const ack = ws.sent[0] as { type: string; id: string }
@@ -2460,46 +1695,18 @@ test("ws-router: chat.toolRequestAnswer throws on invalid decision.kind", async 
     expect(pending).toHaveLength(1)
     const toolRequestId = pending[0].id
 
-    const router = createWsRouter({
+    const router = createTestWsRouter({
       store: routerStore(store) as never,
-      agent: {
-        getActiveStatuses: () => new Map(),
-        getDrainingChatIds: () => new Set(),
-                getWaitStartedAtByChatId: () => new Map(),
-                toolCallbackService: toolCallbackSvc,
-      } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
+      agent: { ...idleAgent, toolCallbackService: toolCallbackSvc } as never,
     })
 
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "tool-answer-bad-kind",
-        command: {
-          type: "chat.toolRequestAnswer",
-          chatId: "chat-kind",
-          toolRequestId,
-          decision: { kind: "hack" },
-        },
-      })
-    )
+    await ws.receive({
+      type: "command",
+      id: "tool-answer-bad-kind",
+      command: { type: "chat.toolRequestAnswer", chatId: "chat-kind", toolRequestId, decision: { kind: "hack" } },
+    })
 
     expect(ws.sent[0]).toMatchObject({ type: "error", id: "tool-answer-bad-kind" })
     const errMsg = (ws.sent[0] as { message: string }).message
@@ -2538,46 +1745,19 @@ test("ws-router: chat.toolRequestAnswer resolves a pending tool request", async 
     expect(pending).toHaveLength(1)
     const toolRequestId = pending[0].id
 
-    const router = createWsRouter({
+    const router = createTestWsRouter({
       store: routerStore(store) as never,
-      agent: {
-        getActiveStatuses: () => new Map(),
-        getDrainingChatIds: () => new Set(),
-                getWaitStartedAtByChatId: () => new Map(),
-                toolCallbackService: toolCallbackSvc,
-      } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
+      agent: { ...idleAgent, toolCallbackService: toolCallbackSvc } as never,
     })
 
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "tool-answer-1",
-        command: {
-          type: "chat.toolRequestAnswer",
-          chatId: "chat-1",
-          toolRequestId,
-          decision: { kind: "answer", payload: { ok: true } },
-        },
-      })
-    )
+    await ws.command("tool-answer-1", {
+      type: "chat.toolRequestAnswer",
+      chatId: "chat-1",
+      toolRequestId,
+      decision: { kind: "answer", payload: { ok: true } },
+    })
 
     expect(ws.sent).toEqual([
       { v: PROTOCOL_VERSION, type: "ack", id: "tool-answer-1" },
@@ -2610,30 +1790,13 @@ test("ws-router: a permission request another client already answered refuses th
       cwd: "/tmp/project",
     })
     const toolRequestId = store.listPendingToolRequests("chat-1")[0].id
-    const router = createWsRouter({
+    const router = createTestWsRouter({
       store: routerStore(store) as never,
-      agent: {
-        getActiveStatuses: () => new Map(),
-        getDrainingChatIds: () => new Set(),
-        getWaitStartedAtByChatId: () => new Map(),
-        toolCallbackService: toolCallbackSvc,
-      } as never,
-      terminals: { getSnapshot: () => null, onEvent: () => () => {} } as never,
-      keybindings: { getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT, onChange: () => () => {} } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
+      agent: { ...idleAgent, toolCallbackService: toolCallbackSvc } as never,
     })
-    const first = new FakeWebSocket()
-    const second = new FakeWebSocket()
-    router.handleOpen(first as never)
-    router.handleOpen(second as never)
-    const answer = (ws: FakeWebSocket, id: string, decision: { kind: "deny"; reason: string } | { kind: "allow" }) => router.handleMessage(
-      ws as never,
-      JSON.stringify({ v: 1, type: "command", id, command: { type: "chat.toolRequestAnswer", chatId: "chat-1", toolRequestId, decision } }),
-    )
+    const first = new RouterClient(router).open()
+    const second = new RouterClient(router).open()
+    const answer = (ws: RouterClient, id: string, decision: { kind: "deny"; reason: string } | { kind: "allow" }) => ws.command(id, { type: "chat.toolRequestAnswer", chatId: "chat-1", toolRequestId, decision })
 
     await answer(first, "deny-1", { kind: "deny", reason: "user_canceled" })
     await answer(second, "allow-2", { kind: "allow" })
@@ -2656,7 +1819,7 @@ function makeAppSettingsStub(initial?: Partial<AppSettingsSnapshot>) {
     for (const l of listeners) l(snapshot)
   }
 
-  return {
+  return fakeAppSettings({
     getSnapshot: () => snapshot,
     write: async (value: { analyticsEnabled: boolean }) => {
       snapshot = { ...snapshot, analyticsEnabled: value.analyticsEnabled }
@@ -2732,35 +1895,6 @@ function makeAppSettingsStub(initial?: Partial<AppSettingsSnapshot>) {
         if (idx >= 0) listeners.splice(idx, 1)
       }
     },
-  }
-}
-
-function makeTestRouter(
-  appSettings: ReturnType<typeof makeAppSettingsStub>,
-  mcpOAuthCallback?: Parameters<typeof createWsRouter>[0]["mcpOAuthCallback"],
-) {
-  return createWsRouter({
-    store: routerStore({ state: createEmptyState() }) as never,
-    agent: {
-      getActiveStatuses: () => new Map(),
-      getDrainingChatIds: () => new Set(),
-            getWaitStartedAtByChatId: () => new Map(),
-          } as never,
-    terminals: {
-      getSnapshot: () => null,
-      onEvent: () => () => {},
-    } as never,
-    keybindings: {
-      getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-      onChange: () => () => {},
-    } as never,
-    appSettings,
-    mcpOAuthCallback,
-    refreshDiscovery: async () => [],
-    getDiscoveredProjects: () => [],
-    machineDisplayName: "Local Machine",
-    updateManager: null,
-    pushManager: NOOP_PUSH_MANAGER,
   })
 }
 
@@ -2799,19 +1933,10 @@ function serveMcpBehindOAuth() {
 describe("settings.testMcpServer", () => {
   test("returns ok:false with not-found message for unknown id", async () => {
     const appSettings = makeAppSettingsStub()
-    const router = makeTestRouter(appSettings)
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const router = createTestWsRouter({ appSettings })
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "test-mcp-1",
-        command: { type: "settings.testMcpServer", id: "nope" },
-      }),
-    )
+    await ws.command("test-mcp-1", { type: "settings.testMcpServer", id: "nope" })
 
     const ack = ws.sent[0] as { type: string; id: string; result: { ok: boolean; message: string; lastTest: McpServerTestResult } }
     expect(ack.type).toBe("ack")
@@ -2822,32 +1947,23 @@ describe("settings.testMcpServer", () => {
 
   test("runs validator on existing entry and persists error result", async () => {
     const appSettings = makeAppSettingsStub()
-    const router = makeTestRouter(appSettings)
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const router = createTestWsRouter({ appSettings })
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "create-mcp-1",
-        command: {
-          type: "settings.writeAppSettingsPatch",
-          patch: {
-            customMcpServers: {
-              create: {
-                name: "bad-server",
-                transport: "stdio",
-                command: "/does/not/exist",
-                args: [],
-                env: {},
-              },
-            },
+    await ws.command("create-mcp-1", {
+      type: "settings.writeAppSettingsPatch",
+      patch: {
+        customMcpServers: {
+          create: {
+            name: "bad-server",
+            transport: "stdio",
+            command: "/does/not/exist",
+            args: [],
+            env: {},
           },
         },
-      }),
-    )
+      },
+    })
 
     const createdEntry = appSettings.getSnapshot().customMcpServers[0]
     expect(createdEntry).toBeDefined()
@@ -2855,15 +1971,7 @@ describe("settings.testMcpServer", () => {
 
     ws.sent.length = 0
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "test-mcp-2",
-        command: { type: "settings.testMcpServer", id: entryId },
-      }),
-    )
+    await ws.command("test-mcp-2", { type: "settings.testMcpServer", id: entryId })
 
     const ack = ws.sent[ws.sent.length - 1] as {
       type: string
@@ -2907,19 +2015,10 @@ describe("settings.testMcpServer", () => {
         },
       }
       const appSettings = makeAppSettingsStub({ customMcpServers: [entry] })
-      const router = makeTestRouter(appSettings)
-      const ws = new FakeWebSocket()
-      router.handleOpen(ws as never)
+      const router = createTestWsRouter({ appSettings })
+      const ws = new RouterClient(router).open()
 
-      await router.handleMessage(
-        ws as never,
-        JSON.stringify({
-          v: 1,
-          type: "command",
-          id: "test-oauth-1",
-          command: { type: "settings.testMcpServer", id: "oauth-1" },
-        }),
-      )
+      await ws.command("test-oauth-1", { type: "settings.testMcpServer", id: "oauth-1" })
 
       expect(received).toBe("Bearer tok-123")
     } finally {
@@ -2988,13 +2087,9 @@ describe("settings.startMcpOAuth + settings.completeMcpOAuth", () => {
 
   test("startMcpOAuth returns ok:false for unknown id", async () => {
     const appSettings = makeAppSettingsStub()
-    const router = makeTestRouter(appSettings)
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
-    await router.handleMessage(ws as never, JSON.stringify({
-      v: 1, type: "command", id: "oauth-start-1",
-      command: { type: "settings.startMcpOAuth", id: "does-not-exist" },
-    }))
+    const router = createTestWsRouter({ appSettings })
+    const ws = new RouterClient(router).open()
+    await ws.command("oauth-start-1", { type: "settings.startMcpOAuth", id: "does-not-exist" })
     const ack = ws.sent[0] as { result: { ok: boolean; error: string } }
     expect(ack.result.ok).toBe(false)
     expect(ack.result.error).toMatch(/not found/)
@@ -3008,26 +2103,18 @@ describe("settings.startMcpOAuth + settings.completeMcpOAuth", () => {
         transport: "stdio", command: "node", args: [], env: {},
       }],
     })
-    const router = makeTestRouter(appSettings)
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
-    await router.handleMessage(ws as never, JSON.stringify({
-      v: 1, type: "command", id: "oauth-start-2",
-      command: { type: "settings.startMcpOAuth", id: "stdio-1" },
-    }))
+    const router = createTestWsRouter({ appSettings })
+    const ws = new RouterClient(router).open()
+    await ws.command("oauth-start-2", { type: "settings.startMcpOAuth", id: "stdio-1" })
     const ack = ws.sent[0] as { result: { ok: boolean } }
     expect(ack.result.ok).toBe(false)
   })
 
   test("completeMcpOAuth returns ok:false for unknown id", async () => {
     const appSettings = makeAppSettingsStub()
-    const router = makeTestRouter(appSettings)
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
-    await router.handleMessage(ws as never, JSON.stringify({
-      v: 1, type: "command", id: "oauth-complete-1",
-      command: { type: "settings.completeMcpOAuth", id: "does-not-exist", callbackUrl: "http://localhost/callback?code=X&state=Y" },
-    }))
+    const router = createTestWsRouter({ appSettings })
+    const ws = new RouterClient(router).open()
+    await ws.command("oauth-complete-1", { type: "settings.completeMcpOAuth", id: "does-not-exist", callbackUrl: "http://localhost/callback?code=X&state=Y" })
     const ack = ws.sent[0] as { result: { ok: boolean } }
     expect(ack.result.ok).toBe(false)
   })
@@ -3036,7 +2123,7 @@ describe("settings.startMcpOAuth + settings.completeMcpOAuth", () => {
     const mcp = serveMcpBehindOAuth()
     try {
       const appSettings = makeAppSettingsStub({ customMcpServers: [httpEntry("http-1", `${mcp.origin}/mcp`)] })
-      const router = makeTestRouter(appSettings, { arm: () => true, dispose: () => {} })
+      const router = createTestWsRouter({ appSettings, mcpOAuthCallback: { arm: () => true, dispose: () => {} } })
 
       const envelope = await router.dispatchCommand({ type: "settings.startMcpOAuth", id: "http-1" })
 
@@ -3074,32 +2161,23 @@ async function waitForLastTest(
 describe("settings.writeAppSettingsPatch auto-test", () => {
   test("auto-test fires after create: lastTest transitions from untested → pending → error", async () => {
     const appSettings = makeAppSettingsStub()
-    const router = makeTestRouter(appSettings)
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const router = createTestWsRouter({ appSettings })
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "auto-create-1",
-        command: {
-          type: "settings.writeAppSettingsPatch",
-          patch: {
-            customMcpServers: {
-              create: {
-                name: "auto-test-server",
-                transport: "stdio",
-                command: "/does/not/exist",
-                args: [],
-                env: {},
-              },
-            },
+    await ws.command("auto-create-1", {
+      type: "settings.writeAppSettingsPatch",
+      patch: {
+        customMcpServers: {
+          create: {
+            name: "auto-test-server",
+            transport: "stdio",
+            command: "/does/not/exist",
+            args: [],
+            env: {},
           },
         },
-      }),
-    )
+      },
+    })
 
     const ack = ws.sent[ws.sent.length - 1] as { type: string; id: string }
     expect(ack.type).toBe("ack")
@@ -3120,56 +2198,39 @@ describe("settings.writeAppSettingsPatch auto-test", () => {
 
   test("auto-test fires after update: lastTest is updated to new validator result", async () => {
     const appSettings = makeAppSettingsStub()
-    const router = makeTestRouter(appSettings)
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const router = createTestWsRouter({ appSettings })
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "auto-update-create",
-        command: {
-          type: "settings.writeAppSettingsPatch",
-          patch: {
-            customMcpServers: {
-              create: {
-                name: "updatable-server",
-                transport: "stdio",
-                command: "/does/not/exist",
-                args: [],
-                env: {},
-              },
-            },
+    await ws.command("auto-update-create", {
+      type: "settings.writeAppSettingsPatch",
+      patch: {
+        customMcpServers: {
+          create: {
+            name: "updatable-server",
+            transport: "stdio",
+            command: "/does/not/exist",
+            args: [],
+            env: {},
           },
         },
-      }),
-    )
+      },
+    })
 
     const entryId = appSettings.getSnapshot().customMcpServers[0]!.id
 
     await waitForLastTest(appSettings, entryId, (lt) => lt.status !== "untested" && lt.status !== "pending", 5_000)
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "auto-update-patch",
-        command: {
-          type: "settings.writeAppSettingsPatch",
-          patch: {
-            customMcpServers: {
-              update: {
-                id: entryId,
-                patch: { command: "/also/does/not/exist" },
-              },
-            },
+    await ws.command("auto-update-patch", {
+      type: "settings.writeAppSettingsPatch",
+      patch: {
+        customMcpServers: {
+          update: {
+            id: entryId,
+            patch: { command: "/also/does/not/exist" },
           },
         },
-      }),
-    )
+      },
+    })
 
     const lastTest = await waitForLastTest(
       appSettings,
@@ -3189,7 +2250,7 @@ describe("settings.writeAppSettingsPatch auto-test", () => {
         transport: "stdio", command: "/does/not/exist", args: [], env: {},
       }],
     })
-    const router = makeTestRouter(appSettings)
+    const router = createTestWsRouter({ appSettings })
     const lastTest = () => appSettings.getSnapshot().customMcpServers[0]!.lastTest
 
     await router.dispatchCommand({
@@ -3212,25 +2273,10 @@ describe("settings.writeAppSettingsPatch auto-test", () => {
     const mintToken = async (_req: unknown) => mintResult
     const fakeSessionShare = { mintToken, revokeToken: async () => ({ ok: true as const, data: { tokenId: "tok-1" } }), listSharesForChat: () => [] } as never
 
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: { getSnapshot: () => null, onEvent: () => () => {} } as never,
-      keybindings: { getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT, onChange: () => () => {} } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
-      sessionShare: fakeSessionShare,
-    })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const router = createTestWsRouter({ sessionShare: fakeSessionShare })
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({ v: 1, type: "command", id: "mint-1", command: { type: "share.mint", payload: { chatId: "chat-1" } } }),
-    )
+    await ws.command("mint-1", { type: "share.mint", payload: { chatId: "chat-1" } })
 
     expect(ws.sent).toEqual([{ v: PROTOCOL_VERSION, type: "ack", id: "mint-1", result: { ok: true, kind: "mint", data: mintResult.data } }])
   })
@@ -3240,25 +2286,10 @@ describe("settings.writeAppSettingsPatch auto-test", () => {
     const revokeToken = async (_req: unknown) => revokeResult
     const fakeSessionShare = { mintToken: async () => revokeResult, revokeToken, listSharesForChat: () => [] } as never
 
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: { getSnapshot: () => null, onEvent: () => () => {} } as never,
-      keybindings: { getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT, onChange: () => () => {} } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
-      sessionShare: fakeSessionShare,
-    })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const router = createTestWsRouter({ sessionShare: fakeSessionShare })
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({ v: 1, type: "command", id: "revoke-1", command: { type: "share.revoke", payload: { tokenId: "tok-2" } } }),
-    )
+    await ws.command("revoke-1", { type: "share.revoke", payload: { tokenId: "tok-2" } })
 
     expect(ws.sent).toEqual([{ v: PROTOCOL_VERSION, type: "ack", id: "revoke-1", result: { ok: true, kind: "revoke", data: revokeResult.data } }])
   })
@@ -3267,48 +2298,19 @@ describe("settings.writeAppSettingsPatch auto-test", () => {
 describe("settings.listOpenRouterModels", () => {
   test("returns the model list from injected listOpenRouterModels dep", async () => {
     const MODELS: OpenRouterModel[] = [{ id: "a/b", label: "A B", contextLength: 100 }]
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: { getSnapshot: () => null, onEvent: () => () => {} } as never,
-      keybindings: { getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT, onChange: () => () => {} } as never,
-      listOpenRouterModels: async () => MODELS,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
-    })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const router = createTestWsRouter({ listOpenRouterModels: async () => MODELS })
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({ v: 1, type: "command", id: "or-models-1", command: { type: "settings.listOpenRouterModels" } }),
-    )
+    await ws.command("or-models-1", { type: "settings.listOpenRouterModels" })
 
     expect(ws.sent).toEqual([{ v: PROTOCOL_VERSION, type: "ack", id: "or-models-1", result: MODELS }])
   })
 
   test("returns empty array when listOpenRouterModels dep is not provided", async () => {
-    const router = createWsRouter({
-      store: routerStore({ state: createEmptyState() }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: { getSnapshot: () => null, onEvent: () => () => {} } as never,
-      keybindings: { getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT, onChange: () => () => {} } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
-    })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const router = createTestWsRouter()
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({ v: 1, type: "command", id: "or-models-2", command: { type: "settings.listOpenRouterModels" } }),
-    )
+    await ws.command("or-models-2", { type: "settings.listOpenRouterModels" })
 
     expect(ws.sent).toEqual([{ v: PROTOCOL_VERSION, type: "ack", id: "or-models-2", result: [] }])
   })
@@ -3320,27 +2322,9 @@ describe("chat.ops delta broadcast", () => {
     await store.initialize()
     const project = await store.openProject("/tmp/ops-project")
     const chat = await store.createChat(project.id)
-    const router = createWsRouter({
-      store: routerStore(store) as never,
-      agent: {
-        getActiveStatuses: () => new Map(),
-        getDrainingChatIds: () => new Set(),
-                getWaitStartedAtByChatId: () => new Map(),
-              } as never,
-      terminals: { getSnapshot: () => null, onEvent: () => () => {} } as never,
-      keybindings: { getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT, onChange: () => () => {} } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
-    })
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({ v: 1, type: "subscribe", id: "chat-sub-ops", topic: { type: "chat", chatId: chat.id } })
-    )
+    const router = createTestWsRouter({ store: routerStore(store) as never })
+    const ws = new RouterClient(router).open()
+    await ws.subscribe("chat-sub-ops", { type: "chat", chatId: chat.id })
     return { store, chat, router, ws }
   }
 
@@ -3404,23 +2388,9 @@ describe("chat.ops delta broadcast", () => {
 
 describe("ws-router programmatic access", () => {
   function createProgrammaticRouter(storeOverrides: object = {}, routerOptions: object = {}) {
-    return createWsRouter({
+    return createTestWsRouter({
       ...routerOptions,
       store: routerStore({ state: createEmptyState(), ...storeOverrides }) as never,
-      agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-      terminals: {
-        getSnapshot: () => null,
-        onEvent: () => () => {},
-      } as never,
-      keybindings: {
-        getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-        onChange: () => () => {},
-      } as never,
-      refreshDiscovery: async () => [],
-      getDiscoveredProjects: () => [],
-      machineDisplayName: "Local Machine",
-      updateManager: null,
-      pushManager: NOOP_PUSH_MANAGER,
     })
   }
 
@@ -3440,17 +2410,9 @@ describe("ws-router programmatic access", () => {
         renamed.push(title)
       },
     })
-    const ws = new FakeWebSocket()
+    const ws = new RouterClient(router)
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "bad-rename",
-        command: { type: "chat.rename", chatId: "chat-1", title: 42 },
-      }),
-    )
+    await ws.receive({ type: "command", id: "bad-rename", command: { type: "chat.rename", chatId: "chat-1", title: 42 } })
 
     expect(ws.sent).toHaveLength(1)
     expect(ws.sent[0]).toMatchObject({ type: "error", id: "bad-rename", message: expect.stringContaining("title") })
@@ -3460,12 +2422,9 @@ describe("ws-router programmatic access", () => {
   test("a serviceBus command other than resetStore is rejected and leaves the store alone", async () => {
     let resets = 0
     const router = createProgrammaticRouter({}, { serviceBus: { resetStore: async () => { resets += 1 } } })
-    const ws = new FakeWebSocket()
+    const ws = new RouterClient(router)
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({ v: 1, type: "command", id: "bus-other", command: { type: "serviceBus.wipeEverything" } }),
-    )
+    await ws.receive({ type: "command", id: "bus-other", command: { type: "serviceBus.wipeEverything" } })
 
     expect(ws.sent[0]).toMatchObject({ type: "error", id: "bus-other" })
     expect(resets).toBe(0)
@@ -3491,12 +2450,9 @@ describe("ws-router programmatic access", () => {
 
     function routerRecordingSends() {
       const sent: ClientCommand[] = []
-      const router = createWsRouter({
-        store: routerStore({ state: createEmptyState() }) as never,
+      const router = createTestWsRouter({
         agent: {
-          getActiveStatuses: () => new Map(),
-          getDrainingChatIds: () => new Set(),
-          getWaitStartedAtByChatId: () => new Map(),
+          ...idleAgent,
           send: async (command: ClientCommand) => {
             sent.push(command)
             return { chatId: "chat-1" }
@@ -3506,13 +2462,6 @@ describe("ws-router programmatic access", () => {
             return { queuedMessageId: "queued-1" }
           },
         } as never,
-        terminals: { getSnapshot: () => null, onEvent: () => () => {} } as never,
-        keybindings: { getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT, onChange: () => () => {} } as never,
-        refreshDiscovery: async () => [],
-        getDiscoveredProjects: () => [],
-        machineDisplayName: "Local Machine",
-        updateManager: null,
-        pushManager: NOOP_PUSH_MANAGER,
       })
       return { router, sent }
     }
@@ -3543,17 +2492,10 @@ describe("ws-router programmatic access", () => {
 
     test("a browser socket cannot label its own message as coming from MCP", async () => {
       const { router, sent } = routerRecordingSends()
-      const ws = new FakeWebSocket()
-      router.handleOpen(ws as never)
+      const ws = new RouterClient(router).open()
 
-      await router.handleMessage(
-        ws as never,
-        JSON.stringify({ v: 1, type: "command", id: "send-1", command: { type: "chat.send", chatId: "chat-1", content: "hi", origin: FORGED_ORIGIN } }),
-      )
-      await router.handleMessage(
-        ws as never,
-        JSON.stringify({ v: 1, type: "command", id: "enqueue-1", command: { type: "message.enqueue", chatId: "chat-1", content: "later", origin: FORGED_ORIGIN } }),
-      )
+      await ws.command("send-1", { type: "chat.send", chatId: "chat-1", content: "hi", origin: FORGED_ORIGIN })
+      await ws.command("enqueue-1", { type: "message.enqueue", chatId: "chat-1", content: "later", origin: FORGED_ORIGIN })
 
       expect(sent).toEqual([
         { type: "chat.send", chatId: "chat-1", content: "hi" },

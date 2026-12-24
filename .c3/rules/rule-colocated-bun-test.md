@@ -1,6 +1,6 @@
 ---
 id: rule-colocated-bun-test
-c3-seal: 3e9ebc738d2cac8fe6eafbad9b62c72db3ab767781daf06444327869785c4971
+c3-seal: b59a7ace1b3b226ff9499bc1dcd34d5dcc6c62532917b94e89de849b9a387483
 title: colocated-bun-test
 type: rule
 goal: Every Kanna test must sit next to the file under test, share its basename, import from "vite-plus/test", and run on the single runner, Vitest through `vp test` under the Bun runtime. No `__tests__/` directories, no separate test packages, no second runner. Live-API tests use `.live.test.ts` and are gated by environment.
@@ -24,8 +24,8 @@ import { afterEach, describe, expect, test } from "vite-plus/test"   // REQUIRED
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { persistProjectUpload } from "./uploads"               // REQUIRED: relative import — test sits beside impl
-import { startKannaServer } from "./server"
+import { persistProjectUpload } from "#server/uploads.ts"      // REQUIRED: package.json imports alias, never a relative path
+import { startOfflineServer } from "#server/test-helpers/offline-server.ts"
 
 const tempDirs: string[] = []
 
@@ -37,12 +37,13 @@ async function startPasswordServer(options: {                   // OPTIONAL: loc
   trustProxy?: boolean
   port?: number
   dataDir?: string
+  password?: string
 } = {}) {
   // ...
 }
 
-describe("auth", () => {                                        // REQUIRED: describe block scoping
-  test("rejects request without cookie", async () => {          // REQUIRED: test() not it()
+describe("password auth", () => {                               // REQUIRED: describe block scoping
+  test("serves the app shell to unauthenticated browser requests", async () => {  // REQUIRED: test() not it()
     // ...
   })
 })

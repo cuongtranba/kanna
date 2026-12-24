@@ -12,7 +12,7 @@ Solo developers run Claude Code or Codex CLIs on their own machines for focused,
 
 ## Product Purpose
 
-Kanna is a web UI for the Claude Code and Codex CLIs that makes long agent sessions tractable. It surfaces project structure, chat status, transcripts, tool calls, plan-mode prompts, and background work as one calm, navigable workspace. Success is a developer running three agents across two projects who can tell what each is doing, steer any of them, avoid losing work to a forgotten background process, and trust the transcript.
+Kanna is a web UI for the Claude Code, Codex and Antigravity CLIs that makes long agent sessions tractable. It surfaces project structure, chat status, transcripts, tool calls, plan-mode prompts, and background work as one calm, navigable workspace. Success is a developer running three agents across two projects who can tell what each is doing, steer any of them, avoid losing work to a forgotten background process, and trust the transcript.
 
 ## Positioning
 
@@ -26,7 +26,7 @@ The product is used during real software work, often across several local reposi
 
 The following implementation facts are inferred from the repository and README and should be confirmed before they become a new product commitment:
 
-- The app supports Claude, Codex, and OpenRouter-backed chats, real-time WebSocket updates, local project discovery, transcript export, worktree isolation, and responsive PWA use.
+- The app supports Claude, Codex, Antigravity, OpenRouter, and custom Anthropic-compatible chats, real-time WebSocket updates, local project discovery, read-only share links, worktree isolation, and responsive PWA use.
 - It provides agent steering, plan-mode prompts, background-task visibility, subagent orchestration, OAuth token pooling, custom MCP servers, and configurable notifications.
 - The app is local-first and may be password-protected.
 

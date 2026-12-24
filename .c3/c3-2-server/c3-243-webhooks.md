@@ -1,6 +1,6 @@
 ---
 id: c3-243
-c3-seal: c84433288249053c1c849638a1da86edabef0c20c145387ddd9469b28e216776
+c3-seal: ff411460f17c2ecfecec67713153d7fc8101dfbe4a4eaf98b532b68736479e44
 title: webhooks
 type: component
 category: feature
@@ -33,7 +33,7 @@ Owns the inbound webhook feature: the hook registry with its 0600 secret file, b
 
 | Reference | Type | Governs | Precedence | Notes |
 | --- | --- | --- | --- | --- |
-| ref-side-effect-adapter | ref | The one filesystem write path, webhook-store.adapter.ts, which is the only file in the feature allowed to touch node:fs | Mandatory | The registry depends on the WebhookStorePort interface so tests use an in-memory port. |
+| ref-side-effect-adapter | ref | The one filesystem write path, webhook-store.adapter.ts, which writes through secret-json-store.adapter.ts, the only file in the feature that touches node:fs | Mandatory | The registry depends on the WebhookStorePort interface so tests use an in-memory port. |
 | ref-strong-typing | ref | Parsed webhook bodies are JsonValue and are narrowed with isJsonObject, never cast | Mandatory | webhooks.json is parsed field by field in parseStoredWebhook. |
 | ref-local-first-data | ref | Secrets stay on the machine in a file readable only by the owner | Mandatory | Raw secrets are required for HMAC, so they cannot be stored hashed. |
 
@@ -80,8 +80,8 @@ Owns the inbound webhook feature: the hook registry with its 0600 secret file, b
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| The route moves after the session auth gate and external callers get 401 from the cookie check | Reordering handlers in createHttpDispatcher | webhook-http-routes tests pass while a real caller fails, so the dispatcher order is the only guard | bun test --conditions production src/server/webhooks/webhook-http-routes.test.ts |
-| Secrets reach a snapshot, log or transcript | Adding a field to WebhookSummary or logging a request | Review of the summarize function; the snapshot type has only secretHint | bun test --conditions production src/server/webhooks/webhook-store.adapter.test.ts |
-| webhooks.json is created world-readable | Replacing the temp-file and chmod write with a plain writeFile | The mode assertion after a rewrite over a looser file | bun test --conditions production src/server/webhooks/webhook-store.adapter.test.ts |
-| A looping caller spawns unbounded chats | Raising or removing the per-hook token bucket | The twenty-first delivery inside a minute stops answering 429 | bun test --conditions production src/server/webhooks/webhook-http-routes.test.ts |
-| A filtered delivery burns its delivery id or a rate-limit token, so Redeliver after a filter fix answers duplicate and noise starves matching events | Moving the filter check after claimDelivery or takeToken in handleWebhookRequest | The redelivery-after-filter-change and the filtered-noise rate-limit route tests fail | bun test --conditions production src/server/webhooks/webhook-http-routes.test.ts |
+| The route moves after the session auth gate and external callers get 401 from the cookie check | Reordering handlers in createHttpDispatcher | webhook-http-routes tests pass while a real caller fails, so the dispatcher order is the only guard | bun run test src/server/webhooks/webhook-http-routes.test.ts |
+| Secrets reach a snapshot, log or transcript | Adding a field to WebhookSummary or logging a request | Review of the summarize function; the snapshot type has only secretHint | bun run test src/server/webhooks/webhook-store.adapter.test.ts |
+| webhooks.json is created world-readable | Replacing the temp-file and chmod write with a plain writeFile | The mode assertion after a rewrite over a looser file | bun run test src/server/webhooks/webhook-store.adapter.test.ts |
+| A looping caller spawns unbounded chats | Raising or removing the per-hook token bucket | The twenty-first delivery inside a minute stops answering 429 | bun run test src/server/webhooks/webhook-http-routes.test.ts |
+| A filtered delivery burns its delivery id or a rate-limit token, so Redeliver after a filter fix answers duplicate and noise starves matching events | Moving the filter check after registry.admit in WebhookService.handle | The redelivery-after-filter-change and the filtered-noise rate-limit route tests fail | bun run test src/server/webhooks/webhook-http-routes.test.ts |

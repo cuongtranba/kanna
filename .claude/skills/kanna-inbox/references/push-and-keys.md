@@ -1,14 +1,14 @@
 # Inbox push preview, Send-from-notification and keyboard
 
-User docs: the Notifications and Keyboard sections of the Inbox wiki page, the Inbox notifications section of the Push notifications page.
+User docs: the Inbox notifications section of the Push notifications page, the Keyboard shortcuts section of the Inbox page.
 
 - **Two opt-ins, both default false.** `InboundHandler.pushPreview` (optional,
   stored only when true, read with `=== true`) puts the latest inbound `preview`,
   or the proposal text, in `PushPayload.body`, cut to `INBOX_PUSH_PREVIEW_MAX_CHARS`
   (140) by `inboxPushPreview` in `src/shared/inbox/push.ts`. `McpSourceAutonomy.
   sendFromNotification` adds `actions: [INBOX_PUSH_SEND_ACTION]` to the proposal
-  push. Webhook hooks have no push switch, so `webhookHandler` never sets
-  `pushPreview`. The handler and autonomy readers (`mcp-sources-settings.ts`),
+  push. Webhook hooks have no push switch: `webhookHandler` always
+  sets `pushEnabled: true` and never sets `pushPreview`. The handler and autonomy readers (`mcp-sources-settings.ts`),
   the zod schemas and the source form are four places a new flag must reach.
 - **A proposal pushes when it becomes an OPEN card, and only then.**
   `InboxRegistry.addProposal` fires `onProposalOpened` for `status: "open"` after
@@ -40,11 +40,11 @@ User docs: the Notifications and Keyboard sections of the Inbox wiki page, the I
   thread and never retries. The route path is duplicated in the worker and pinned
   to `HTTP_ROUTES.inboxProposalApprove` by that test. A new action must be added
   in both the worker allowlist and the test.
-- **Keys are keybinding actions.** `inboxNextThread`, `inboxPrevThread`,
-  `inboxFocusComposer`, `inboxArchiveThread`, `inboxApproveProposal` with defaults
-  `j k r e a` in `app-settings-types.ts`, labels in `lib/keybindings.ts`.
-  `resolveBoundCommand` is the one place a bare-key binding is suppressed while
-  typing (the pane commands use it too). `useInboxKeyboard` is mounted in
+- **Keys are keybinding actions.** `INBOX_KEY_COMMANDS` (`lib/inboxKeyboard.ts`)
+  lists the eleven, with defaults in `app-settings-types.ts` and labels in
+  `lib/keybindings.ts`. `resolveBoundCommand` is the one place a bare-key binding is
+  suppressed while typing (the pane commands use it too); `isInboxTypingTarget` says
+  whether the target is a text field. `useInboxKeyboard` is mounted in
   `InboxPage`; archive and approve go through `lib/inboxActions.ts`, shared with
   the composer and the approval card. The composer registers its focus callback
   with `inboxStore.registerComposerFocus`.

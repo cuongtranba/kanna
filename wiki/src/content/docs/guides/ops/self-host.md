@@ -28,6 +28,10 @@ kanna [options]
   --help                 Show help
 ```
 
+If the port is taken, Kanna tries the next one unless `--strict-port` is set.
+`kanna plugin …` is a separate command that manages [plugins](/features/plugins/)
+without starting the server.
+
 A typical exposed deployment:
 
 ```bash
@@ -39,7 +43,7 @@ is visible to every program on the machine that can list processes, such as `ps`
 Put the secret alone in a file that only you can read (`chmod 600`); a trailing
 newline is ignored. Kanna refuses to start when the file is missing or empty.
 
-`kanna --help` is the authoritative list; the table above mirrors it.
+`kanna --help` is the authoritative list.
 
 ## Persistence
 
@@ -50,8 +54,7 @@ All state lives under `~/.kanna`, resolved from the process's `HOME`:
 | `~/.kanna/data/` | chats, transcripts, event logs, project metadata |
 | `~/.kanna/data/settings.json` | every setting, including Claude OAuth tokens, custom MCP servers, and custom models |
 | `~/.kanna/keybindings.json` | keybinding overrides |
-| `~/.kanna/llm-provider.json` | quick-response LLM provider config |
-| `~/.kanna/terminals.json` | embedded-terminal registry |
+| `~/.kanna/llm-provider.json` | quick-response LLM provider config, including the OpenRouter key |
 
 Back up `~/.kanna`. Losing it loses chat history.
 
@@ -73,8 +76,18 @@ development run cannot touch real chats. `bun run dev` sets it for you.
 
 ## Reverse proxy
 
-Kanna does not terminate TLS itself. Front it with Caddy / nginx / Cloudflare
-Tunnel. Use `--password` if exposing it publicly.
+Kanna does not terminate TLS itself. The simplest front is a
+[Cloudflare tunnel](/guides/ops/cloudflare-tunnel/) that Kanna starts for you:
+`--share` and `--cloudflared` also make Kanna trust the proxy's
+`X-Forwarded-Proto` header.
+
+Nothing else turns that trust on. Behind your own TLS proxy (Caddy, nginx), the
+browser's `https://` origin does not match the `http://` address Kanna sees, so
+login and the WebSocket answer 403. Do not make the proxy rewrite `Origin` to get
+around this: Kanna compares that header to refuse requests from other sites.
+
+Use `--password` for any instance reachable from outside your machine; see
+[Security](/features/security-sandboxing/#password-gate).
 
 ## Telemetry (OTel)
 
@@ -126,7 +139,10 @@ Two knobs worth knowing before you need them:
   processes, counting pages the system has compressed or swapped out.
 - `kill -USR2 <pid>` writes a Chrome-DevTools-loadable heap snapshot under the
   data dir — the only way to answer *what* is holding the bytes on a live
-  process. `KANNA_HEAP_SNAPSHOT=disabled` opts out.
+  process. Signal the server, not its parent: the `kanna` you started is a
+  supervisor that does not handle the signal and would exit, so use the pid of
+  its child (`pgrep -P <pid>`). The git-checkout pm2 recipe has no supervisor, so
+  there the pm2 pid is the server. `KANNA_HEAP_SNAPSHOT=disabled` opts out.
 
 ### Processes an agent leaves behind
 

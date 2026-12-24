@@ -1,6 +1,6 @@
 ---
 id: c3-223
-c3-seal: 62be330a6c11e030f8b8d3fe5dfa10795c7366ae94f0c88b2dc95162974744cf
+c3-seal: f7562f43bd64205de251c9a7b36d02a97d69839dba11f5ed8c5c33c9984f1916
 title: cloudflare-tunnel
 type: component
 category: feature
@@ -26,22 +26,22 @@ Let the agent proactively propose Cloudflare quick tunnels for local ports via t
 | Container | c3-2 (server) |
 | Parent Goal Slice | "Expose agent-started local services through opt-in cloudflared quick tunnels via an agent-callable tool" |
 | Category | feature |
-| Lifecycle | Per-chat lifecycle; tunnels disposed on chat close or source exit |
+| Lifecycle | Per-chat records; a tunnel ends on a user stop, when cloudflared exits, or at server shutdown |
 | Replaceability | Replaceable provided event union + WS command surface preserved |
 
 ## Purpose
 
-Exposes a Kanna MCP tool (`mcp__kanna__expose_port`) that the agent calls proactively after starting a local server. Each call records a `tunnel_proposed` event the UI renders as an accept/dismiss card. Acceptance spawns `cloudflared --url` and projects state over WS. Non-goals: named tunnels, port allowlists, auto-installing cloudflared, bash-output port detection, automatic acceptance.
+Exposes a Kanna MCP tool (`mcp__kanna__expose_port`) that the agent calls proactively after starting a local server. Each call records a `tunnel_proposed` event the UI renders as an accept/dismiss card. Acceptance spawns `cloudflared --url` and projects state over WS. Non-goals: named tunnels, port allowlists, auto-installing cloudflared, bash-output port detection.
 
 ## Foundational Flow
 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
-| Precondition | cloudflareTunnel.enabled set true in settings | c3-222 |
-| Input — agent MCP tool | expose_port calls into TunnelGateway | c3-210 |
-| Input — process utils | Spawn cloudflared | c3-209 |
-| Input — settings store | Reads enabled + mode + cloudflaredPath | c3-222 |
-| Internal state | In-memory tunnel records (port, URL, lifecycle) | c3-223 |
+| Precondition | cloudflareTunnel.enabled set true in settings | c3-202 |
+| Input — agent MCP tool | expose_port calls into TunnelGateway | c3-226 |
+| Input — child process | tunnel-manager.adapter.ts spawns cloudflared | c3-223 |
+| Input — settings store | Reads enabled + mode + cloudflaredPath | c3-202 |
+| Internal state | Tunnel records derived from the durable tunnel events, plus the running child processes in memory | c3-223 |
 
 ## Business Flow
 
@@ -49,10 +49,10 @@ Exposes a Kanna MCP tool (`mcp__kanna__expose_port`) that the agent calls proact
 | --- | --- | --- |
 | Outcome | Users expose agent-started services without leaving Kanna | c3-2 |
 | Primary path | Agent calls expose_port → propose → user accepts → spawn tunnel | c3-208 |
-| Alternate — auto-expose | mode=auto-expose: propose + accept (source: "auto_setting") + spawn in one step; tool returns auto_exposed | c3-222 |
+| Alternate — auto-expose | mode=auto-expose: propose + accept (source: "auto_setting") + spawn in one step; tool returns auto_exposed | c3-202 |
 | Alternate — already live | Duplicate proposal for same port returns already_live | c3-223 |
-| Alternate — disabled | Settings disabled returns disabled, no event | c3-222 |
-| Alternate — stop | User stop, source exit, chat close, server shutdown | c3-216 |
+| Alternate — disabled | Settings disabled returns disabled, no event | c3-202 |
+| Alternate — stop | User stop, cloudflared exit, server shutdown; tunnels left live by a previous run are marked stopped at boot | c3-223 |
 
 ## Governance
 
@@ -69,15 +69,15 @@ Exposes a Kanna MCP tool (`mcp__kanna__expose_port`) that the agent calls proact
 | --- | --- | --- | --- | --- |
 | Tunnel projection | OUT | Adds tunnels + liveTunnelId to chat snapshot | c3-207 | src/server/cloudflare-tunnel/read-model.ts |
 | tunnel.accept/tunnel.stop/tunnel.retry | IN | Typed WS commands | c3-208 | src/server/cloudflare-tunnel/gateway.ts |
-| expose_port MCP tool | IN | Agent-callable tool that calls TunnelGateway.proposeFromTool | c3-210 | src/server/kanna-mcp.ts |
+| expose_port MCP tool | IN | Agent-callable tool that calls TunnelGateway.proposeFromTool | c3-226 | src/server/kanna-mcp.ts |
 
 ## Change Safety
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| Always-on regression | Default flips to enabled | Tunnels spawn without user consent | bun test src/server/cloudflare-tunnel/e2e.test.ts |
-| Tunnel leak after chat close | Lifecycle hook skipped | cloudflared lingers post-session | Manual chat-close smoke + grep src/server/cloudflare-tunnel/lifecycle.ts for cleanup |
-| Silent auto-accept regression | accept triggered without user action | tunnel_accepted with non-"user" source | grep source: "user" in src/server/cloudflare-tunnel/gateway.ts |
+| Always-on regression | Default flips to enabled | Tunnels spawn without user consent | bun run test src/server/app-settings.test.ts |
+| Tunnel leak after chat close | No production code calls TunnelGateway.closeChat | cloudflared runs until a user stop or server shutdown | grep closeChat in src/server for a caller outside src/server/cloudflare-tunnel/gateway.ts |
+| Silent auto-accept regression | accept triggered without user action | tunnel_accepted with source auto_setting while mode is always-ask | grep source: "user" in src/server/cloudflare-tunnel/gateway.ts |
 
 ## Derived Materials
 

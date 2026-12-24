@@ -1,6 +1,6 @@
 ---
 title: Lint & Tests
-description: Every gate that blocks a merge, and why each one exists.
+description: Every gate CI runs, and why each one exists.
 ---
 
 ## Run the tests
@@ -14,19 +14,18 @@ bun run test src/server/agent.test.ts # one suite
 `bun run test` is `bun --bun vp test run`: Vitest 5 through Vite+, executed inside
 the Bun runtime. The `--bun` matters — server code uses `bun:sqlite`, `Bun.serve`
 and `Bun.Terminal`, which do not exist under Node. Test files import from
-`"vite-plus/test"`; `bun:test` is no longer available, so a bare `bun test` is not
-the runner.
+`"vite-plus/test"`, never `bun:test`, so a bare `bun test` is not the runner.
 
-`vite.config.ts` carries the settings the old flags used to: the `production`
-export condition in test mode only (Lexical 0.45's dev ESM build has a
-circular-dependency TDZ), and a 30 s `testTimeout` because 5 s is too tight for CI
+`vite.config.ts` carries the runner settings: the `production` export condition in
+test mode only (Lexical's dev ESM build has a circular-dependency TDZ), and a 30 s `testTimeout` because 5 s is too tight for CI
 runners. Use `import.meta.dirname`, never `import.meta.dir`, which is undefined
 under Vitest.
 :::
 
 ## The gate list
 
-CI runs these in order, and each covers something the others do not:
+The `test` job in `.github/workflows/test.yml` runs these in order, and each covers
+something the others do not:
 
 | Command | Catches |
 | --- | --- |
@@ -34,11 +33,11 @@ CI runs these in order, and each covers something the others do not:
 | `bun run lint:usestate` | ast-grep: the React #185 rules, inline tint pairings, and any relative `./` or `../` import (imports use the `#shared/x.ts`-style aliases in `package.json` `imports`) |
 | `bun run lint:comments` | The no-code-comments rule across `src/`, `scripts/`, `e2e/` |
 | `bun run lint:flex-overflow` | A non-wrapping flex row in `src/client` whose data text neither truncates, breaks nor holds beside a `shrink-0` sibling, so it overlaps when narrow, or text that breaks anywhere beside a `whitespace-nowrap` phrase, which squeezes it to one letter per line |
-| `bun run check:arch` | The architecture budget ratchet |
+| `bun run check:arch` | The architecture budget ratchet, and a CommonJS import that would break in the client bundle |
 | `bun run lint:limits` | Proves the complexity ceilings are still *tight* |
 | `bun run typecheck` | tsgolint through `vp check --no-lint`, over the whole `tsconfig.json` program |
 | `bun run build` | The client build |
-| `bun run check:bundle` | Bundle size and CJS interop |
+| `bun run check:bundle` | First-load JavaScript over 700,000 bytes gzipped |
 | `bun run test` | The suite |
 
 `bun run check` chains `vp check` (lint and type diagnostics) → lint:comments →
@@ -47,8 +46,11 @@ lint:flex-overflow → build:client → check:bundle, which is the fastest singl
 `bun run scan:secrets` runs gitleaks over the working tree — wire the pre-commit
 hook once with `bun run setup:hooks`.
 
-Two more workflows gate a PR: **gitleaks** (any finding blocks the merge) and
-**semgrep**.
+The `test` job then does a dry-run `npm pack`. Beside it, a PR gets its commit
+messages checked (`commit-messages`), its command-line beacon built and verified on
+five platforms, the Windows 7 beacon tested, and the **gitleaks** and **semgrep**
+workflows. The branch ruleset requires two checks: `test`, and `ksep-guard`, which
+passes at once for a PR that is not from [KSEP](/reference/ksep/).
 
 ## Why `lint:comments` exists
 
@@ -103,6 +105,8 @@ spelling rather than the defect, and the pattern is what needs fixing.
 - Native `title` on intrinsic elements — use the project Tooltip
 
 There is no escape valve; do not add `eslint-disable` or `oxlint-disable` comments.
+`lint.config.ts` exempts one file from the hex rule, `TerminalPane.tsx`, because
+xterm takes hex strings.
 
 Contrast is gated twice: `lint:usestate` bans inline tinted-pill pairings, and
 `bun run test src/server/design/tone-pairings.test.ts` asserts WCAG AA for every
@@ -129,22 +133,15 @@ Components with effects that write stores should be covered by
 
 This one is enforced, and the failure it prevents is genuinely baffling.
 
-happy-dom gives the whole test worker **one** document, and the test setup file
-(`scripts/test-setup.ts`) wipes `document.body` after each test. That wipe cannot reach a React root the
+Each test file runs in its own worker with **one** happy-dom document, and the test
+setup file (`scripts/test-setup.ts`) wipes `document.body` after each test. That wipe cannot reach a React root the
 test left alive — and any portal that root opened (Radix Dialog, Popover,
 Select, `createPortal`) had `document.body` itself as its container. The next
 time that root commits, React tries to remove a node the wipe already took, and
 happy-dom throws `removeChild: The node to be removed is not a child of this
-node` — blaming **whichever test happens to be running at that moment**, in a
-different file.
+node` — blaming **whichever test in the file happens to be running at that moment**.
 
-Under the old `bun test` runner every file shared one process, so the blame landed
-in a different file and the order was the filesystem's: in PR #646 a leaked
-`SharePopover` root crashed `CardDrawer` two files later, on CI's ext4 and not on
-APFS. Vitest gives each file its own worker, so the blame now lands inside the
-leaking file, but the rule is unchanged.
-
-The `afterEach` sweep now fails the test that actually leaked, naming the nodes.
+The `afterEach` sweep fails the test that actually leaked, naming the nodes.
 Call `root.unmount()` — `container.remove()` is not enough.
 
 ## Test subprocess discipline
@@ -203,7 +200,8 @@ KANNA_REFERENCE_HTML=/path/to/reference.html bun run test:visual:parity
   animation to finish and for the drawer spring to settle.
 - **What it checks.** The matrix in `matrix.ts` covers 390×844, both sides of the 580, 650,
   768, 800 and 1000 px breakpoints, 1024×768, 1440×900 and 1920×1080, for Home, session detail, the
-  drawer (≤ 800 px) and the Inspector (> 800 px). Each case asserts the viewport size and DPR,
+  drawer (≤ 800 px) and the Inspector (> 800 px). The project pages, the other detail tabs,
+  the dialogs and the project checkouts run at 390×844 and 1440×900 only. Each case asserts the viewport size and DPR,
   that there is no horizontal overflow, that no control is off-screen, clipped or covered, and
   that no text or icon overlaps another.
   It then compares pixels with `threshold: 0`, `includeAA: true` and zero allowed mismatched

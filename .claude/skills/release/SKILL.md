@@ -11,7 +11,8 @@ Nobody bumps `package.json` or runs `npm publish` by hand.
    release PR open (`chore(main): release X.Y.Z`) holding the next version and the
    `CHANGELOG.md` entry.
 2. Merging that PR tags `vX.Y.Z`, creates the GitHub release, and runs `publish`
-   (`npm publish --provenance` of `@cuongtran001/kanna`) plus the beacon binary jobs.
+   (`npm publish --provenance` of `@cuongtran001/kanna`) plus the beacon jobs
+   (command line, Windows 7, desktop app).
 
 So "cut a release" means: confirm the release PR's version and notes, then merge it
 (`gh pr list --repo cuongtranba/kanna --search "chore(main): release"`).

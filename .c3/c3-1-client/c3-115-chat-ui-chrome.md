@@ -1,7 +1,7 @@
 ---
 id: c3-115
 c3-version: 4
-c3-seal: e18c147c7dc447c3ea8b31ddda7a0b53a284784b818800ec8a4b4575d538ae7a
+c3-seal: 159d4313595fbd53a211a6d28efc15d6052505ee7e90dc67c51cd788dc4f9beb
 title: chat-ui-chrome
 type: component
 category: feature
@@ -42,7 +42,7 @@ Owns the composer and surrounding chrome: Lexical rich-text editor input, provid
 | Input — preferences | Theme, provider/model defaults | c3-102 |
 | Input — primitives | Lexical contenteditable editor, popover, select, tooltip | c3-103 |
 | Input — provider catalog types | Provider/model/effort options | c3-301 |
-| Composer editor | Lexical 0.45 (nodes + plugins + serialize) under src/client/components/lexical | c3-1 |
+| Composer editor | Lexical 0.54 (nodes + plugins + serialize) under src/client/components/lexical | c3-1 |
 
 ## Business Flow
 
@@ -50,10 +50,10 @@ Owns the composer and surrounding chrome: Lexical rich-text editor input, provid
 | --- | --- | --- |
 | Outcome | User sends a message to the agent with chosen provider/model | c3-1 |
 | Primary path | Type → choose model → click Send → emit chat.send command | c3-208 |
-| Alternate — mention/slash picker | @ and / typeahead open at start OR after whitespace (not only line start); Arrow keys navigate with scroll-into-view; Enter or click inserts a chip node, never submits; the slash list is project-keyed so a new chat renders it with no fetch. The list is NOT scoped by provider: it was, hiding every disk-scanned entry on codex, until c3-210 began expanding those entries itself — so every entry offered now works on every provider | c3-231 |
+| Alternate — mention/slash picker | @ and / typeahead open at start OR after whitespace (not only line start); Arrow keys navigate with scroll-into-view; Enter or click inserts a chip node, never submits; the slash list is project-keyed so a new chat renders it with no fetch. Disk-scanned entries show on every provider, since c3-210 expands them itself; entries of scope cli show only where the provider expands slash commands | c3-231 |
 | Alternate — drag-attach | Drop file → upload → reference inserted in payload | c3-217 |
 | Alternate — provider switch | Picker writes to preferences store; persists across sessions | ref-zustand-store |
-| Failure — send rejected | Show inline banner; retain text in store | c3-115 |
+| Failure — send rejected | Composer clears; the message is kept in the store as a held send with its reason, Restore and Discard | c3-115 |
 
 ## Governance
 
@@ -71,7 +71,7 @@ Owns the composer and surrounding chrome: Lexical rich-text editor input, provid
 | Composer component | OUT | Renders input + pickers; emits send | c3-112 | src/client/components/chat-ui |
 | Send callback | OUT | Calls socket command chat.send with provider/model | c3-101 | src/client/components/chat-ui |
 | Attachment controls | OUT | Opens file picker; pushes to upload pipeline | c3-217 | src/client/components/chat-ui |
-| Public link button | OUT | Renders "Public link" button in chat header toolbar, next to existing Share button; triggers share.mint command | c3-228 | src/client/components/chat-ui |
+| Public link button | OUT | Renders one "Public link" control in the chat header (a menu item in the roomy layout); opens the share popover, which sends share.mint and share.revoke | c3-228 | src/client/components/chat-ui/ChatNavbar.tsx |
 
 ## Change Safety
 

@@ -146,7 +146,7 @@ how the cards, Undo and takeover behave.
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| **Level** | Suggest | **Off** ignores proposals, **Suggest** saves them as a draft, **Approve** shows an approval card, **Auto** sends after the delay when every guardrail passes. A thread can override it from its header. |
+| **Level** | Suggest | **Off**, **Suggest**, **Approve** or **Auto**: see [what each level does](/guides/user/inbox/#autonomy-what-the-agent-may-do). A thread can override it from its header. |
 | **Confidence threshold** | 0.8 | Auto only when the agent's confidence, from 0 to 1, is at least this. |
 | **Send delay** | 30 s | How long an auto-send waits so you can press Undo, from 10 to 300 seconds. |
 | **Auto-sends per thread per hour** | 3 | Further proposals become approval cards. |
@@ -155,11 +155,10 @@ how the cards, Undo and takeover behave.
 | **Auto allowlist** | empty | One thread key per line (the value the **Thread key path** reads, such as a Zalo `threadId`). Auto only applies to these contacts; the thread header can add one with **Allow auto for this contact**. |
 | **Allow links** | off | Whether an auto-sent reply may contain links. Markdown links and images and HTML are never auto-sent. |
 | **Max characters** | 1000 | A longer reply needs your approval. |
-| **Add a Send button to the notification of an approval card** | off | An approval card's [push notification](/guides/user/push-notifications/#inbox-notifications) gets a **Send** action that sends the proposed text without opening Kanna. Needs **Send a push notification** on. |
+| **Add a Send button to the notification of an approval card** | off | An approval card's [push notification](/guides/user/push-notifications/#inbox-notifications) gets a **Send** action that sends the proposed text without opening Kanna. Needs **Send a push notification for new messages** on. |
 
 Approve and Auto need a **Reply tool**, because Kanna sends the approved or
 auto-sent text itself, and saving a source that sets either without one is
-refused. Auto also needs a **Claude** handler model: Kanna can stop a Claude
-handler turn from sending through the server's own tools or a shell, but it
-cannot do that for Codex, so a Codex source is capped at Approve. A handler with
-no model chosen uses the Claude default.
+refused. Auto also needs a **Claude** or custom endpoint handler model; with a
+Codex or Antigravity model every proposal becomes an approval card instead. A
+handler with no model chosen counts as Claude.

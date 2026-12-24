@@ -3,7 +3,11 @@ title: Secret Scanning
 description: How gitleaks works, local setup, and the leak-response runbook.
 ---
 
-Kanna scans every commit for secrets using [gitleaks](https://github.com/gitleaks/gitleaks) v8.30.1. The scan runs in CI on every push to `main` and every PR; it also runs locally as a pre-commit hook so findings are caught before they leave your machine.
+Kanna scans every commit for secrets using [gitleaks](https://github.com/gitleaks/gitleaks) v8.30.1. The scan runs in CI on every push to `main` and every PR; it also runs locally as a pre-commit hook.
+
+:::caution[The scan currently matches nothing]
+`.gitleaks.toml` holds only an allowlist. Without an `[extend]` table with `useDefault = true`, gitleaks loads no rules from it, so the hook, `bun run scan:secrets` and the CI check all pass whatever the diff contains. Until the config extends the default rules, read your own diff for credentials before you push. The rest of this page describes the scan once the rules are loaded.
+:::
 
 ## Local setup
 
@@ -25,7 +29,7 @@ Wire the pre-commit hook:
 bun run setup:hooks
 ```
 
-This copies `.githooks/pre-commit` into your local `.git/hooks/`. Without Docker or a native binary the hook exits 0 with a warning — CI still enforces the scan.
+This points git's `core.hooksPath` at `.githooks/`, which turns on the gitleaks `pre-commit` hook and the `commit-msg` hook that checks the [commit message](/guides/contributing/releasing/#commit-messages-decide-the-version). Without Docker or a native binary the `pre-commit` hook exits 0 with a warning — CI still runs the scan.
 
 ## Run a scan by hand
 
@@ -57,9 +61,9 @@ A finding prints the rule that fired (`generic-api-key`, `aws-access-token`, …
 
 ## Two non-obvious v8.x facts
 
-**`gitleaks protect` does not exist in v8.x.** Older tutorials use it; it was removed. The staged-scan command is `gitleaks git --staged`.
+**`gitleaks protect` is hidden.** Older tutorials use it. v8.30.1 still accepts it but leaves it out of `gitleaks --help`. The staged-scan command is `gitleaks git --staged`.
 
-**`gitleaks dir` does not respect `.gitignore`.** There is no flag to enable that. `.gitleaks.toml` carries a `paths` allowlist that keeps local scans from drowning in noise.
+**`gitleaks dir` does not respect `.gitignore`.** There is no flag to enable that. `.gitleaks.toml` allows known synthetic values through `regexes` and `stopwords`, never by path, so expect a local scan to read ignored files too.
 
 ## Adding a test fixture with a synthetic credential
 
@@ -73,7 +77,7 @@ Short dummy values (anything under ~16 chars that gitleaks extracts as the secre
 git commit --no-verify
 ```
 
-This skips the local hook. CI is **not** bypassable — a finding in a PR blocks merge regardless of how the commit was made.
+This skips the local hook. CI still scans the commit, and a finding fails the pull request's gitleaks check however the commit was made. Do not merge over it.
 
 Use `--no-verify` only when you are certain the finding is a false positive and you have already added the allowlist entry to `.gitleaks.toml`.
 
@@ -93,13 +97,13 @@ Open a normal PR that deletes or replaces the credential in the source. Land it 
 
 ### 3. Decide on history
 
-A rotated credential in history is **inert**. `git filter-repo` and BFG rewrite every SHA — breaking every open PR, every worktree, and every local clone. For this repo (1 300+ commits, multiple active worktrees) that cost is real.
+A rotated credential in history is **inert**. `git filter-repo` and BFG rewrite every SHA — breaking every open PR, every worktree, and every local clone. For this repo (over 1,900 commits, multiple active worktrees) that cost is real.
 
 Rewrite history only when the credential **cannot** be rotated (e.g. a hard-coded internal key with no revocation path). Otherwise: document the finding and move on.
 
 ### 4. Suppress the finding so CI goes green
 
-For a history finding, add the commit-pinned fingerprint to `.gitleaksignore`:
+For a history finding, add the commit-pinned fingerprint to `.gitleaksignore` at the repo root (create the file if it does not exist):
 
 ```bash
 gitleaks git --no-banner --report-format json --report-path /tmp/findings.json

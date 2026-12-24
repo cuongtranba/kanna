@@ -2,62 +2,12 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterAll, describe, expect, test } from "vite-plus/test"
-import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
-import type { KeybindingsSnapshot } from "#shared/types.ts"
-import { createWsRouter } from "#server/ws-router.ts"
+import { createTestWsRouter, RouterClient } from "#server/test-helpers/ws-router-harness.ts"
 import { createTestEventStore } from "#server/storage/test-helpers.ts"
 
 async function createTempDataDir(): Promise<string> {
   return `/virtual/stack-ws-test-${crypto.randomUUID()}`
 }
-
-class FakeWebSocket {
-  readonly sent: unknown[] = []
-  readonly data = {
-    subscriptions: new Map(),
-    protectedDraftChatIds: new Set<string>(),
-  }
-
-  send(message: string) {
-    this.sent.push(JSON.parse(message))
-  }
-}
-
-const DEFAULT_KEYBINDINGS_SNAPSHOT: KeybindingsSnapshot = {
-  bindings: {
-    ...DEFAULT_KEYBINDINGS,
-    toggleEmbeddedTerminal: ["cmd+j", "ctrl+`"],
-    toggleRightSidebar: ["ctrl+b"],
-    openInFinder: ["cmd+alt+f"],
-    openInEditor: ["cmd+shift+o"],
-    addSplitTerminal: ["cmd+shift+j"],
-    jumpToSidebarChat: ["cmd+alt"],
-    createChatInCurrentProject: ["cmd+alt+n"],
-    openAddProject: ["cmd+alt+o"],
-    newStack: ["cmd+alt+w"],
-    newStackChat: ["cmd+alt+shift+n"],
-    jumpToStacks: ["g s"],
-  },
-  warning: null,
-  filePathDisplay: "~/.kanna/keybindings.json",
-}
-
-const NOOP_PUSH_MANAGER = {
-  initialize: async () => {},
-  observeStatuses: async () => {},
-  getConfigSnapshot: () => ({
-    vapidPublicKey: "test-key",
-    preferences: { globalEnabled: true, mutedProjectPaths: [] },
-    devices: [],
-  }),
-  addSubscription: async () => ({ id: "test-device-id" }),
-  removeSubscription: async () => {},
-  recordDeviceSeen: async () => {},
-  setProjectMute: async () => {},
-  setFocusedChat: () => {},
-  clearFocus: () => {},
-  sendTest: async () => {},
-} as never
 
 const projectRoots: string[] = []
 
@@ -76,27 +26,7 @@ async function buildRouterWithStore() {
   const p2 = await store.openProject(projectPaths[1] ?? "", "Project 2")
   const p3 = await store.openProject(projectPaths[2] ?? "", "Project 3")
 
-  const router = createWsRouter({
-    store,
-    agent: {
-      getActiveStatuses: () => new Map(),
-      getDrainingChatIds: () => new Set(),
-            getWaitStartedAtByChatId: () => new Map(),
-          } as never,
-    terminals: {
-      getSnapshot: () => null,
-      onEvent: () => () => {},
-    } as never,
-    keybindings: {
-      getSnapshot: () => DEFAULT_KEYBINDINGS_SNAPSHOT,
-      onChange: () => () => {},
-    } as never,
-    refreshDiscovery: async () => [],
-    getDiscoveredProjects: () => [],
-    machineDisplayName: "Local Machine",
-    updateManager: null,
-    pushManager: NOOP_PUSH_MANAGER,
-  })
+  const router = createTestWsRouter({ store })
 
   return { store, router, p1, p2, p3 }
 }
@@ -104,18 +34,9 @@ async function buildRouterWithStore() {
 describe("ws-router stack commands", () => {
   test("stack.create routes to store.createStack and acks with stackId", async () => {
     const { store, router, p1, p2 } = await buildRouterWithStore()
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "cmd-1",
-        command: { type: "stack.create", title: "My Stack", projectIds: [p1.id, p2.id] },
-      })
-    )
+    await ws.command("cmd-1", { type: "stack.create", title: "My Stack", projectIds: [p1.id, p2.id] })
 
     const ack = ws.sent[0] as { v: number; type: string; id: string; result: { stackId: string } }
     expect(ack.type).toBe("ack")
@@ -127,18 +48,9 @@ describe("ws-router stack commands", () => {
 
   test("stack.create with <2 projects sends an error ack", async () => {
     const { router, p1 } = await buildRouterWithStore()
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "cmd-err",
-        command: { type: "stack.create", title: "Solo", projectIds: [p1.id] },
-      })
-    )
+    await ws.command("cmd-err", { type: "stack.create", title: "Solo", projectIds: [p1.id] })
 
     const response = ws.sent[0] as { type: string; id: string }
     expect(response.type).toBe("error")
@@ -147,20 +59,11 @@ describe("ws-router stack commands", () => {
 
   test("stack.rename routes to store.renameStack and acks", async () => {
     const { store, router, p1, p2 } = await buildRouterWithStore()
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
     const stack = await store.createStack("Original", [p1.id, p2.id])
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "cmd-rename",
-        command: { type: "stack.rename", stackId: stack.id, title: "Renamed" },
-      })
-    )
+    await ws.command("cmd-rename", { type: "stack.rename", stackId: stack.id, title: "Renamed" })
 
     const ack = ws.sent[0] as { type: string; id: string }
     expect(ack.type).toBe("ack")
@@ -170,20 +73,11 @@ describe("ws-router stack commands", () => {
 
   test("stack.remove routes to store.removeStack and acks", async () => {
     const { store, router, p1, p2 } = await buildRouterWithStore()
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
     const stack = await store.createStack("ToRemove", [p1.id, p2.id])
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "cmd-remove",
-        command: { type: "stack.remove", stackId: stack.id },
-      })
-    )
+    await ws.command("cmd-remove", { type: "stack.remove", stackId: stack.id })
 
     const ack = ws.sent[0] as { type: string; id: string }
     expect(ack.type).toBe("ack")
@@ -193,20 +87,11 @@ describe("ws-router stack commands", () => {
 
   test("stack.addProject routes to store.addProjectToStack and acks", async () => {
     const { store, router, p1, p2, p3 } = await buildRouterWithStore()
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
     const stack = await store.createStack("AddTest", [p1.id, p2.id])
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "cmd-addproject",
-        command: { type: "stack.addProject", stackId: stack.id, projectId: p3.id },
-      })
-    )
+    await ws.command("cmd-addproject", { type: "stack.addProject", stackId: stack.id, projectId: p3.id })
 
     const ack = ws.sent[0] as { type: string; id: string }
     expect(ack.type).toBe("ack")
@@ -218,20 +103,11 @@ describe("ws-router stack commands", () => {
 
   test("stack.removeProject routes to store.removeProjectFromStack and acks", async () => {
     const { store, router, p1, p2, p3 } = await buildRouterWithStore()
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
     const stack = await store.createStack("RemoveTest", [p1.id, p2.id, p3.id])
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "cmd-removeproject",
-        command: { type: "stack.removeProject", stackId: stack.id, projectId: p1.id },
-      })
-    )
+    await ws.command("cmd-removeproject", { type: "stack.removeProject", stackId: stack.id, projectId: p1.id })
 
     const ack = ws.sent[0] as { type: string; id: string }
     expect(ack.type).toBe("ack")
@@ -243,28 +119,19 @@ describe("ws-router stack commands", () => {
 
   test("chat.create with stack args persists bindings on the chat", async () => {
     const { store, router, p1, p2 } = await buildRouterWithStore()
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
     const stack = await store.createStack("BindingStack", [p1.id, p2.id])
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "cmd-chatcreate",
-        command: {
-          type: "chat.create",
-          projectId: p1.id,
-          stackId: stack.id,
-          stackBindings: [
-            { projectId: p1.id, worktreePath: p1.localPath, role: "primary" },
-            { projectId: p2.id, worktreePath: p2.localPath, role: "additional" },
-          ],
-        },
-      })
-    )
+    await ws.command("cmd-chatcreate", {
+      type: "chat.create",
+      projectId: p1.id,
+      stackId: stack.id,
+      stackBindings: [
+        { projectId: p1.id, worktreePath: p1.localPath, role: "primary" },
+        { projectId: p2.id, worktreePath: p2.localPath, role: "additional" },
+      ],
+    })
 
     const ack = ws.sent[0] as { v: number; type: string; id: string; result: { chatId: string } }
     expect(ack.type).toBe("ack")
@@ -281,28 +148,19 @@ describe("ws-router stack commands", () => {
 
   test("chat.create rejects bindings violating invariants (e.g. no primary)", async () => {
     const { store, router, p1, p2 } = await buildRouterWithStore()
-    const ws = new FakeWebSocket()
-    router.handleOpen(ws as never)
+    const ws = new RouterClient(router).open()
 
     const stack = await store.createStack("NoPrimaryStack", [p1.id, p2.id])
 
-    await router.handleMessage(
-      ws as never,
-      JSON.stringify({
-        v: 1,
-        type: "command",
-        id: "cmd-chatcreate-err",
-        command: {
-          type: "chat.create",
-          projectId: p1.id,
-          stackId: stack.id,
-          stackBindings: [
-            { projectId: p1.id, worktreePath: p1.localPath, role: "additional" },
-            { projectId: p2.id, worktreePath: p2.localPath, role: "additional" },
-          ],
-        },
-      })
-    )
+    await ws.command("cmd-chatcreate-err", {
+      type: "chat.create",
+      projectId: p1.id,
+      stackId: stack.id,
+      stackBindings: [
+        { projectId: p1.id, worktreePath: p1.localPath, role: "additional" },
+        { projectId: p2.id, worktreePath: p2.localPath, role: "additional" },
+      ],
+    })
 
     const response = ws.sent[0] as { type: string; id: string }
     expect(response.type).toBe("error")

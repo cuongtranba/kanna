@@ -17,7 +17,7 @@ updates:
       # typescript must stay on 6.x: scripts/comment-scan.ts and two server
       # tests use the classic JS API (createScanner, createProgram), which
       # TS7 removed from require('typescript'). Type checking itself runs in
-      # Oxlint's bundled tsgolint. See CLAUDE.md "TypeScript".
+      # Oxlint's bundled tsgolint. See .claude/skills/kanna-test/SKILL.md.
       - dependency-name: "typescript"
         versions: [">=6.1.0"]
 
