@@ -1,5 +1,6 @@
 {
   "name": "@cuongtran001/kanna",
+  "private": true,
   "type": "module",
   "version": "1.139.0",
   "description": "A web UI for the Claude Code, Codex and Antigravity agents, built for long sessions across many projects",
@@ -35,18 +36,14 @@
     "#package.json": "./package.json"
   },
   "packageManager": "bun@1.5.0",
-  "files": [
-    "bin/",
-    "src/server/",
-    "src/shared/",
-    "dist/client/"
-  ],
   "engines": {
-    "bun": ">=1.3.11"
+    "bun": ">=1.5.0"
   },
   "scripts": {
-    "build": "bun run build:client",
+    "build": "bun run build:client && bun run build:server",
     "build:client": "vp build",
+    "build:server": "bun run ./scripts/build-server.ts",
+    "verify:server": "bun run ./scripts/verify-server-executable.ts",
     "build:beacon-desktop": "bun run ./scripts/build-beacon-desktop.ts",
     "verify:beacon": "bun run ./scripts/verify-beacon-executable.ts",
     "verify:native-tasks": "bun run ./scripts/verify-native-task-list.ts",
@@ -65,18 +62,17 @@
     "dev:client": "vp dev --host 0.0.0.0 --port 5174",
     "dev:server": "bun run ./scripts/dev-server.ts --no-open --port 5175",
     "install:dev": "bun install && bun run build && bun install -g .",
-    "start": "bun run ./src/server/cli.ts",
+    "start": "KANNA_CLI_MODE=child ./bin/kanna",
     "test": "bun --bun vp test run",
-    "test:e2e": "bun run build && playwright test -c e2e/playwright.config.ts",
+    "test:e2e": "bun run build:client && playwright test -c e2e/playwright.config.ts",
     "test:smoke": "playwright test -c e2e/playwright.config.ts e2e/smoke.pw.ts",
-    "test:visual": "bun run build && vp test run -c e2e/visual/vitest.config.ts --project layout --project regression --update=none",
-    "test:visual:update": "bun run build && vp test run -c e2e/visual/vitest.config.ts --project regression --update=all",
-    "test:visual:parity": "bun run build && vp test run -c e2e/visual/vitest.config.ts --project parity --update=none",
+    "test:visual": "bun run build:client && vp test run -c e2e/visual/vitest.config.ts --project layout --project regression --update=none",
+    "test:visual:update": "bun run build:client && vp test run -c e2e/visual/vitest.config.ts --project regression --update=all",
+    "test:visual:parity": "bun run build:client && vp test run -c e2e/visual/vitest.config.ts --project parity --update=none",
     "verify:client-arch": "bunx ast-grep scan && bun run lint && bun run typecheck && bun run test",
     "scan:secrets": "gitleaks dir --no-banner --redact",
     "check:commits": "bun run ./scripts/check-commit-messages.ts",
-    "setup:hooks": "git config core.hooksPath .githooks",
-    "prepublishOnly": "bun run build"
+    "setup:hooks": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.354",

@@ -91,8 +91,7 @@ async function handleCall(
   send({ type: "result", id: call.id, ok: true, output: parsedOutput.data })
 }
 
-async function main(): Promise<void> {
-  const [bundlePath, socketPath] = process.argv.slice(2)
+async function host([bundlePath, socketPath]: readonly string[]): Promise<void> {
   if (!bundlePath || !socketPath) {
     throw new Error("plugin-child-entry: expected <bundlePath> <socketPath> arguments")
   }
@@ -123,7 +122,9 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error) => {
-  process.stderr.write(`plugin-child-entry: fatal: ${errorMessage(error)}\n`)
-  process.exit(1)
-})
+export function runPluginHostChild(args: readonly string[]): Promise<void> {
+  return host(args).catch((error) => {
+    process.stderr.write(`plugin-child-entry: fatal: ${errorMessage(error)}\n`)
+    process.exit(1)
+  })
+}

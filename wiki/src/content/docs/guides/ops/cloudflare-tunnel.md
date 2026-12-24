@@ -41,7 +41,8 @@ from cloudflared's output it prints the QR block; otherwise it keeps the tunnel
 running and tells you to use the hostname you configured in Cloudflare.
 
 Both `--share` and `--cloudflared` download their own copy of the `cloudflared`
-binary the first time you use them, so there is nothing to install.
+binary to `~/.kanna/bin` the first time you use them, so there is nothing to install.
+Set `CLOUDFLARED_BIN` to use one you already have.
 
 ## A permanent install on macOS with pm2
 

@@ -11,9 +11,7 @@ function writeVerdict(result: BuildPluginBundlesResult): Promise<void> {
   })
 }
 
-async function main(): Promise<void> {
-  const sourceDir = process.argv[2]
-  const entry = process.argv[3]
+async function build([sourceDir, entry]: readonly string[]): Promise<void> {
   const result =
     sourceDir !== undefined && entry !== undefined
       ? await buildPluginBundlesInProcess({ sourceDir, entry })
@@ -22,7 +20,9 @@ async function main(): Promise<void> {
   process.exit(0)
 }
 
-void main().catch(async (error) => {
-  await writeVerdict({ ok: false, errors: [errorMessage(toError(error))] })
-  process.exit(0)
-})
+export function runPluginBuildChild(args: readonly string[]): Promise<void> {
+  return build(args).catch(async (error) => {
+    await writeVerdict({ ok: false, errors: [errorMessage(toError(error))] })
+    process.exit(0)
+  })
+}

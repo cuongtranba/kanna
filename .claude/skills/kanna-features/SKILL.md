@@ -286,9 +286,11 @@ the running server's children. Tests swap it with `setPluginServiceForTest` and 
 the bundle in place at the same url, so a cached copy would keep running the old code.
 `reload` is stop plus start and compiles nothing.
 
-**The compile runs in its OWN bun process, never in-process.**
-`buildPluginBundles` spawns `plugin-build-child.adapter.ts` (same
-`process.execPath` + script-path pattern as the plugin server child) with a
+**The compile runs in its OWN process, never in-process.**
+`buildPluginBundles` starts this same program again in the `__plugin-build` role
+(`roleCommand` in `executable.adapter.ts`; the plugin server child is `__plugin-host`).
+The shipped executable has no `bun` command line and no script paths, so never spawn
+`process.execPath` with a file. The child runs with a
 20 s deadline, one fresh-process retry, and a marker-line JSON verdict on
 stdout; `buildPluginBundlesInProcess` stays exported ONLY for the child.
 In-process `Bun.build` with JS plugin callbacks can wedge the whole process:
