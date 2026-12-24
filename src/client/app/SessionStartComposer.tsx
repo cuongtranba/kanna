@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, useRef, type FocusEvent, type KeyboardEvent } from "react"
-import { SearchableModelPopover } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
+import { useEffect, useId, useMemo, useRef, type FocusEvent, type KeyboardEvent, type ReactNode } from "react"
+import { PICKER_CHEVRON_CLASS, SearchableModelPopover } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 import { HoverHint } from "#client/components/ui/truncated-text.tsx"
 import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
@@ -65,13 +65,58 @@ function unavailableNotice(chosen: ProjectOption | null, unlisted: boolean, canC
 }
 
 
-const FOOTER_LABEL = "flex min-w-0 items-center gap-1.5 px-[9px] py-[7px] text-sm leading-[1.45] text-footer-text has-focus-visible:outline-2 has-focus-visible:outline-brand max-roomy:p-1.5 max-roomy:text-13"
+const FOOTER_LABEL = "flex min-w-0 items-center gap-1.5 px-[9px] py-[7px] text-sm leading-[1.45] text-footer-text has-focus-visible:outline-2 has-focus-visible:outline-brand max-roomy:min-w-11 max-roomy:px-[5px] max-roomy:py-1.5 max-roomy:text-13"
 
-const FOOTER_CHIP = `${FOOTER_LABEL} rounded-[9px] bg-secondary`
+const FOOTER_CHIP = `${FOOTER_LABEL} rounded-[9px] bg-secondary max-roomy:shrink-0`
 
-const PROJECT_SELECT = "max-w-[135px] cursor-pointer text-sm leading-[1.45] max-md:text-16 appearance-none border-0 bg-transparent pr-[17px] text-footer-text outline-none max-md:-my-[11.85px] max-md:h-11 max-md:leading-[20.3px] max-roomy:-my-[12.575px] max-roomy:leading-[18.85px] [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_5px_center,right_0_center] [background-repeat:no-repeat] [background-size:5px_5px] disabled:cursor-not-allowed max-roomy:max-w-[97px]"
+const FOOTER_SELECT = cn(
+  "max-w-[135px] cursor-pointer appearance-none border-0 bg-transparent text-sm leading-[1.45] text-footer-text outline-none disabled:cursor-not-allowed max-md:-my-[11.85px] max-md:h-11 max-md:text-16 max-md:leading-[20.3px]",
+  PICKER_CHEVRON_CLASS,
+  "max-roomy:absolute max-roomy:inset-x-0 max-roomy:top-1/2 max-roomy:my-0 max-roomy:w-full max-roomy:max-w-none max-roomy:-translate-y-1/2 max-roomy:opacity-0",
+)
 
-const AGENT_SELECT = cn(PROJECT_SELECT, "max-roomy:max-w-[116px]")
+interface FooterOption {
+  value: string
+  label: string
+}
+
+interface FooterPickerProps {
+  name: string
+  value: string
+  options: readonly FooterOption[]
+  onChange: (value: string) => void
+  className: string
+  icon: ReactNode
+  description?: string
+}
+
+function FooterPicker({ name, value, options, onChange, className, icon, description }: FooterPickerProps) {
+  const descriptionId = useId()
+  return (
+    <label className={cn(className, "relative")}>
+      {icon}
+      <span aria-hidden="true" className={cn("min-w-0 max-w-[min(97px,26vw)] truncate roomy:hidden", PICKER_CHEVRON_CLASS, "pr-3.5")}>{options.find((option) => option.value === value)?.label}</span>
+      <select
+        aria-label={name}
+        aria-describedby={description === undefined ? undefined : descriptionId}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={FOOTER_SELECT}
+      >
+        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+      {description === undefined ? null : <span id={descriptionId} className="sr-only">{description}</span>}
+    </label>
+  )
+}
+
+function projectOptions(projects: readonly ProjectOption[], hiddenProjectId: string | null): FooterOption[] {
+  return [
+    { value: "", label: "Auto" },
+    ...(hiddenProjectId === null ? [] : [{ value: hiddenProjectId, label: "Hidden project" }]),
+    ...projects.map((project) => ({ value: project.projectId, label: project.folderMissing ? `${project.label} (folder missing)` : project.label })),
+  ]
+}
 
 interface ModelChoice {
   id: string
@@ -98,7 +143,7 @@ function modelChoicesOf(entry: ProviderCatalogEntry): ModelChoice[] {
 function AgentAndModelPickers({ owner }: { owner: string }) {
   const catalog = useLiveProviderCatalog(useProviderCatalog())
   const { composer, chooseAgent, chooseModel } = useNewSessionComposer(owner)
-  const reasonId = useId()
+  const unassigned = owner === UNASSIGNED_OWNER
   const provider = composer?.provider ?? null
   const agents = useMemo(() => (provider === null ? catalog : catalogWithProvider(catalog, provider)), [catalog, provider])
   const models = useMemo(
@@ -118,24 +163,19 @@ function AgentAndModelPickers({ owner }: { owner: string }) {
         models={models}
         selectedModel={selectedModel}
         triggerLabel={modelLabel}
-        triggerClassName={cn(TOUCH_HIT_AREA, "max-md:text-16 max-roomy:p-1.5 max-roomy:[&>svg]:hidden")}
+        triggerClassName={cn(TOUCH_HIT_AREA, "max-md:text-16 max-roomy:min-w-11 max-roomy:px-[5px] max-roomy:py-1.5 max-roomy:text-13 max-roomy:[&>svg]:hidden")}
         onSelect={pickModel}
         emptyMessage="No models for this agent. Check its setup in Settings → Providers."
       />
-      <label className={FOOTER_LABEL}>
-        {provider === null ? null : <ProviderIcon provider={provider} className="max-roomy:hidden" />}
-        <select
-          aria-label="Agent"
-          aria-describedby={owner === UNASSIGNED_OWNER ? reasonId : undefined}
-          value={provider ?? ""}
-          onChange={(event) => chooseAgent(isAgentProvider(event.target.value) ? event.target.value : null)}
-          className={AGENT_SELECT}
-        >
-          {owner === UNASSIGNED_OWNER ? <option value="">Auto agent</option> : null}
-          {agents.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
-        </select>
-        {owner === UNASSIGNED_OWNER ? <span id={reasonId} className="sr-only">Auto uses the agent and model of the project Kanna finds.</span> : null}
-      </label>
+      <FooterPicker
+        name="Agent"
+        value={provider ?? ""}
+        options={[...(unassigned ? [{ value: "", label: "Auto agent" }] : []), ...agents.map((entry) => ({ value: entry.id, label: entry.label }))]}
+        onChange={(value) => chooseAgent(isAgentProvider(value) ? value : null)}
+        className={FOOTER_LABEL}
+        icon={provider === null ? null : <ProviderIcon provider={provider} className="max-roomy:hidden" />}
+        description={unassigned ? "Auto uses the agent and model of the project Kanna finds." : undefined}
+      />
     </div>
   )
 }
@@ -430,7 +470,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
           onKeyDown={handleKeyDown}
           className="inline-block h-[69px] w-full resize-none border-0 bg-transparent px-1.5 py-[5px] text-16 leading-[1.45] text-foreground outline-none placeholder:text-placeholder"
         />
-        <div className="flex items-center gap-[5px] max-md:gap-y-2.5 max-roomy:flex-wrap max-roomy:gap-x-0.5">
+        <div className="flex items-center gap-[5px] max-roomy:gap-x-0.5">
           {onAddProject ? (
             <HoverHint label="Add project">
               <button type="button" aria-label="Add project" onClick={onAddProject} className={cn(TOUCH_HIT_AREA, "flex h-8 w-9 shrink-0 items-center justify-center gap-1.5 px-[9px] py-[7px] text-sm leading-[1.45] rounded-[9px] bg-secondary text-footer-text focus-visible:outline-2 focus-visible:outline-brand max-md:after:left-auto max-md:after:right-0 max-md:after:translate-x-0")}>
@@ -439,25 +479,18 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
             </HoverHint>
           ) : null}
           {fixedProjectId === undefined ? (
-            <label className={FOOTER_CHIP}>
-              <WorkspaceIcon name="folder" className="max-roomy:hidden" />
-              <select
-                aria-label="Project for the new session"
-                value={projectId ?? ""}
-                onChange={(event) => chooseProject(scope, event.target.value === "" ? null : event.target.value)}
-                className={PROJECT_SELECT}
-              >
-                <option value="">Auto</option>
-                {unlisted ? <option value={projectId}>Hidden project</option> : null}
-                {projects.map((project) => (
-                  <option key={project.projectId} value={project.projectId}>{project.folderMissing ? `${project.label} (folder missing)` : project.label}</option>
-                ))}
-              </select>
-            </label>
+            <FooterPicker
+              name="Project for the new session"
+              value={projectId ?? ""}
+              options={projectOptions(projects, unlisted ? projectId : null)}
+              onChange={(value) => chooseProject(scope, value === "" ? null : value)}
+              className={FOOTER_CHIP}
+              icon={<WorkspaceIcon name="folder" className="max-roomy:hidden" />}
+            />
           ) : (
             <span className={FOOTER_CHIP}>
               <WorkspaceIcon name="folder" className="max-roomy:hidden" />
-              <span className="truncate">{chosen?.label ?? "Hidden project"}</span>
+              <span className="truncate max-roomy:max-w-[min(130px,35vw)]">{chosen?.label ?? "Hidden project"}</span>
             </span>
           )}
           <AgentAndModelPickers owner={owner} />

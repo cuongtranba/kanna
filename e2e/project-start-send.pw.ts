@@ -131,7 +131,7 @@ test("by keyboard the rail's New session inside a project explains that nothing 
   }
 })
 
-test("on a phone at 390 and 320 px the Start composer's Add project, project, model, agent and send controls each take taps across at least 44 px inside the card without covering each other", async ({ browser }) => {
+test("on a phone at 390 and 320 px the Start composer's Add project, project, model, agent and send controls share one row and each take taps across at least 44 px inside the card without covering each other", async ({ browser }) => {
   test.setTimeout(120_000)
   const kanna = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) }, agent: "fixture" })
   try {
@@ -166,6 +166,8 @@ test("on a phone at 390 and 320 px the Start composer's Add project, project, mo
         expect(area.right, `${width} px right edge`).toBeLessThanOrEqual(card.x + card.width)
         areas.push(area)
       }
+      const middles = areas.map((area) => (area.top + area.bottom) / 2)
+      expect(Math.max(...middles) - Math.min(...middles), `${width} px controls leave their row`).toBeLessThanOrEqual(2)
       for (const [index, area] of areas.entries()) {
         for (const other of areas.slice(index + 1)) {
           const overlapX = Math.min(area.right, other.right) - Math.max(area.left, other.left)
