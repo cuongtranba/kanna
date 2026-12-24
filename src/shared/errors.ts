@@ -25,6 +25,10 @@ export function asRecord<T>(value: T) {
   return isRecord(value) ? value : null
 }
 
+export function failureResult(reason: unknown): { ok: false; error: string } {
+  return { ok: false, error: errorMessage(reason) }
+}
+
 export function onRejected(handle: (error: Error) => void): (reason: unknown) => void {
   return (reason) => {
     handle(toError(reason))

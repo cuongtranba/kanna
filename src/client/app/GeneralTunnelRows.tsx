@@ -22,7 +22,7 @@ const cloudflareTunnelModeOptions: { value: CloudflareTunnelMode; label: string 
 const TUNNEL_WRITE_SCOPE = "appSettings.setCloudflareTunnel"
 const CLOUDFLARED_PATH_KEY = pendingActionKey(TUNNEL_WRITE_SCOPE, "cloudflaredPath")
 
-export function GeneralTunnelRows({ state }: { state: Pick<KannaState, "handleWriteCloudflareTunnel"> }) {
+export function GeneralTunnelRows({ state }: { state: Pick<KannaState, "handleWriteAppSettings"> }) {
   const appSettings = useAppSettingsStore((s) => s.settings)
   const tunnelError = useGeneralSettingsStore((s) => s.tunnelError)
   const setTunnelError = useGeneralSettingsStore((s) => s.setTunnelError)
@@ -39,7 +39,7 @@ export function GeneralTunnelRows({ state }: { state: Pick<KannaState, "handleWr
   }, [persistedCloudflaredPath, patchDrafts])
 
   async function handleTunnelPatch(patch: Partial<CloudflareTunnelSettings>) {
-    await surfaceErrorIn(setTunnelError, () => state.handleWriteCloudflareTunnel(patch))
+    await surfaceErrorIn(setTunnelError, () => state.handleWriteAppSettings({ cloudflareTunnel: patch }, { type: "appSettings.setCloudflareTunnel", patch }))
   }
 
   return (
