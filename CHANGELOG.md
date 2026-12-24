@@ -8,6 +8,14 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.134.5](https://github.com/cuongtranba/kanna/compare/v1.134.4...v1.134.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* **home:** send the message on Enter, as the chat composer does ([#1788](https://github.com/cuongtranba/kanna/issues/1788)) ([98b0166](https://github.com/cuongtranba/kanna/commit/98b0166c3abc03cf5f178dc78b2b0b99c625edbd))
+* **transcript:** show the chat's provider icon beside each reply ([#1787](https://github.com/cuongtranba/kanna/issues/1787)) ([2203b11](https://github.com/cuongtranba/kanna/commit/2203b11c470f207ef0b87f44b9d37efdc1e7ab09))
+
 ## [1.134.4](https://github.com/cuongtranba/kanna/compare/v1.134.3...v1.134.4) (2026-12-23)
 
 
