@@ -8,6 +8,18 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.141.0](https://github.com/cuongtranba/kanna/compare/v1.140.0...v1.141.0) (2026-12-24)
+
+
+### Features
+
+* **tasks:** remove the retired task-list migration row and its legacy readers ([#1814](https://github.com/cuongtranba/kanna/issues/1814)) ([5874c20](https://github.com/cuongtranba/kanna/commit/5874c20578173c184f76194210323a2665fbe647))
+
+
+### Bug Fixes
+
+* **codex:** ask the user, not Codex's auto reviewer, before a bounded chat leaves its sandbox ([#1783](https://github.com/cuongtranba/kanna/issues/1783)) ([7fe5e32](https://github.com/cuongtranba/kanna/commit/7fe5e32bb7f262b8e0c0bb378a6cb16b5a235cbe)), refs [#1743](https://github.com/cuongtranba/kanna/issues/1743)
+
 ## [1.140.0](https://github.com/cuongtranba/kanna/compare/v1.139.0...v1.140.0) (2026-12-24)
 
 
