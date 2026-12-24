@@ -7,15 +7,11 @@ import {
   INBOX_SOURCE_KINDS,
   INBOX_THREAD_STATES,
   INBOX_VERDICTS,
-  type InboxActivityItem,
-  type InboxFilter,
-  type InboxThread,
 } from "#shared/inbox/types.ts"
 import { INBOX_AUTONOMY_LEVELS } from "#shared/inbox/autonomy.ts"
 import { HARNESS_PROBLEM_RETRY_ROUTES } from "#shared/harness-problem.ts"
-import { BUS_SOURCE_KINDS, type BusSource } from "#shared/service-bus/envelope.ts"
+import { BUS_SOURCE_KINDS } from "#shared/service-bus/envelope.ts"
 import { jsonValueSchema } from "#shared/genui/json-schema.ts"
-import { assertParity } from "#shared/type-parity.ts"
 
 export const inboxFilterSchema = z.object({
   sourceKind: z.enum(BUS_SOURCE_KINDS).optional(),
@@ -96,7 +92,7 @@ export const inboxProposalSchema = z.object({
   blockedBy: z.string().optional(),
 })
 
-const inboxThreadSchema = z.object({
+export const inboxThreadSchema = z.object({
   id: z.string(),
   sourceKind: z.enum(INBOX_SOURCE_KINDS),
   sourceId: z.string(),
@@ -151,7 +147,3 @@ export const inboxPageSchema = z.object({
 
 export type InboxPage = z.output<typeof inboxPageSchema>
 
-assertParity<z.output<typeof busSourceSchema>, BusSource>()
-assertParity<z.output<typeof inboxThreadSchema>, InboxThread>()
-assertParity<z.output<typeof inboxActivityItemSchema>, InboxActivityItem>()
-assertParity<z.output<typeof inboxFilterSchema>, InboxFilter>()

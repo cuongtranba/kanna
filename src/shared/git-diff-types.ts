@@ -1,3 +1,18 @@
+import type { z } from "zod"
+import type {
+  branchActionFailureSchema,
+  branchActionSuccessSchema,
+  chatBranchListEntrySchema,
+  chatBranchListResultSchema,
+  chatCreateBranchResultSchema,
+  chatMergePreviewResultSchema,
+  chatSyncResultSchema,
+  diffCommitModeSchema,
+  diffCommitResultSchema,
+  gitHubPublishInfoSchema,
+  gitHubRepoAvailabilityResultSchema,
+  gitWorktreeSchema,
+} from "#shared/git-diff-types.schema.ts"
 
 export interface ChatDiffFile {
   path: string
@@ -24,47 +39,15 @@ export interface ChatBranchHistorySnapshot {
   entries: ChatBranchHistoryEntry[]
 }
 
-export type ChatBranchListEntryKind = "local" | "remote" | "pull_request"
+export type ChatBranchListEntryKind = ChatBranchListEntry["kind"]
 
-export interface ChatBranchListEntry {
-  id: string
-  kind: ChatBranchListEntryKind
-  name: string
-  displayName: string
-  updatedAt?: string
-  description?: string
-  remoteRef?: string
-  prNumber?: number
-  prTitle?: string
-  headRefName?: string
-  headLabel?: string
-  headRepoCloneUrl?: string
-  isCrossRepository?: boolean
-}
+export type ChatBranchListEntry = z.output<typeof chatBranchListEntrySchema>
 
-export interface ChatBranchListResult {
-  currentBranchName?: string
-  defaultBranchName?: string
-  recent: ChatBranchListEntry[]
-  local: ChatBranchListEntry[]
-  remote: ChatBranchListEntry[]
-  pullRequests: ChatBranchListEntry[]
-  pullRequestsStatus: "available" | "unavailable" | "error"
-  pullRequestsError?: string
-}
+export type ChatBranchListResult = z.output<typeof chatBranchListResultSchema>
 
-export interface GitHubPublishInfo {
-  ghInstalled: boolean
-  authenticated: boolean
-  activeAccountLogin?: string
-  owners: string[]
-  suggestedRepoName: string
-}
+export type GitHubPublishInfo = z.output<typeof gitHubPublishInfoSchema>
 
-export interface GitHubRepoAvailabilityResult {
-  available: boolean
-  message: string
-}
+export type GitHubRepoAvailabilityResult = z.output<typeof gitHubRepoAvailabilityResultSchema>
 
 export interface BranchMetadata {
   branchName?: string
@@ -86,20 +69,9 @@ export interface ChatDiffSnapshot extends BranchMetadata, UpstreamStatus {
   branchHistory?: ChatBranchHistorySnapshot
 }
 
-export interface BranchActionSuccess {
-  ok: true
-  branchName?: string
-  snapshotChanged: boolean
-}
+export type BranchActionSuccess = z.output<typeof branchActionSuccessSchema>
 
-export interface BranchActionFailure {
-  ok: false
-  title: string
-  message: string
-  detail?: string
-  cancelled?: boolean
-  snapshotChanged?: boolean
-}
+export type BranchActionFailure = z.output<typeof branchActionFailureSchema>
 
 export const GIT_SYNC_ACTIONS = ["fetch", "pull", "push", "publish"] as const
 export type GitSyncAction = (typeof GIT_SYNC_ACTIONS)[number]
@@ -107,64 +79,36 @@ export type GitSyncAction = (typeof GIT_SYNC_ACTIONS)[number]
 export const GIT_REPO_VISIBILITIES = ["public", "private"] as const
 export type GitRepoVisibility = (typeof GIT_REPO_VISIBILITIES)[number]
 
-export type ChatSyncSuccess = BranchActionSuccess & {
-  action: GitSyncAction
-  aheadCount?: number
-  behindCount?: number
-}
+export type ChatSyncSuccess = Extract<ChatSyncResult, { ok: true }>
 
-export type ChatSyncFailure = BranchActionFailure & {
-  action: GitSyncAction
-}
+export type ChatSyncFailure = Extract<ChatSyncResult, { ok: false }>
 
-export type ChatSyncResult = ChatSyncSuccess | ChatSyncFailure
+export type ChatSyncResult = z.output<typeof chatSyncResultSchema>
 
-export type DiffCommitMode = "commit_and_push" | "commit_only"
+export type DiffCommitMode = z.output<typeof diffCommitModeSchema>
 
 export type ChatCheckoutBranchSuccess = BranchActionSuccess
 export type ChatCheckoutBranchFailure = BranchActionFailure
 export type ChatCheckoutBranchResult = ChatCheckoutBranchSuccess | ChatCheckoutBranchFailure
 
-export type ChatCreateBranchSuccess = BranchActionSuccess & { branchName: string }
+export type ChatCreateBranchSuccess = Extract<ChatCreateBranchResult, { ok: true }>
 export type ChatCreateBranchFailure = BranchActionFailure
-export type ChatCreateBranchResult = ChatCreateBranchSuccess | ChatCreateBranchFailure
+export type ChatCreateBranchResult = z.output<typeof chatCreateBranchResultSchema>
 
-export type ChatMergePreviewStatus = "up_to_date" | "mergeable" | "conflicts" | "error"
+export type ChatMergePreviewStatus = ChatMergePreviewResult["status"]
 
-export interface ChatMergePreviewResult {
-  currentBranchName?: string
-  targetBranchName: string
-  targetDisplayName: string
-  status: ChatMergePreviewStatus
-  commitCount: number
-  hasConflicts: boolean
-  message: string
-  detail?: string
-}
+export type ChatMergePreviewResult = z.output<typeof chatMergePreviewResultSchema>
 
 export type ChatMergeBranchSuccess = BranchActionSuccess
 export type ChatMergeBranchFailure = BranchActionFailure
 export type ChatMergeBranchResult = ChatMergeBranchSuccess | ChatMergeBranchFailure
 
-export type DiffCommitSuccess = BranchActionSuccess & {
-  mode: DiffCommitMode
-  pushed: boolean
-}
+export type DiffCommitSuccess = Extract<DiffCommitResult, { ok: true }>
 
-export type DiffCommitFailure = BranchActionFailure & {
-  mode: DiffCommitMode
-  phase: "commit" | "push"
-  localCommitCreated?: boolean
-}
+export type DiffCommitFailure = Extract<DiffCommitResult, { ok: false }>
 
-export type DiffCommitResult = DiffCommitSuccess | DiffCommitFailure
+export type DiffCommitResult = z.output<typeof diffCommitResultSchema>
 
 export const DETACHED_BRANCH = "(detached)"
 
-export interface GitWorktree {
-  path: string
-  branch: string
-  sha: string
-  isPrimary: boolean
-  isLocked: boolean
-}
+export type GitWorktree = z.output<typeof gitWorktreeSchema>

@@ -1,3 +1,5 @@
+import type { z } from "zod"
+import type { busSourceSchema } from "#shared/inbox/types.schema.ts"
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import { oneOf } from "#shared/vocab.ts"
 
@@ -9,12 +11,7 @@ export const BUS_SOURCE_KINDS = ["store", "transcript", "webhook", "mcp", "inbox
 export type BusSourceKind = (typeof BUS_SOURCE_KINDS)[number]
 const isBusSourceKind = oneOf(BUS_SOURCE_KINDS)
 
-export type BusSource =
-  | { kind: "store"; log: string }
-  | { kind: "transcript"; chatId: string }
-  | { kind: "webhook"; hookId: string; hookName: string }
-  | { kind: "mcp"; sourceId: string; sourceName: string; serverId: string; serverName: string }
-  | { kind: "inbox" }
+export type BusSource = z.output<typeof busSourceSchema>
 
 export interface BusEnvelope {
   v: 1

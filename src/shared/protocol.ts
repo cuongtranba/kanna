@@ -1,4 +1,9 @@
 import type { z } from "zod"
+import type {
+  subagentCommandResultSchema,
+  subagentDeleteResultSchema,
+} from "#shared/subagent-types.schema.ts"
+import type { subscriptionTopicSchema } from "#shared/protocol.schema.ts"
 import type { ClientCommand, CommandResult, NoResultClientCommand } from "#shared/commands/index.ts"
 import type { backgroundTaskOutputReplySchema } from "#shared/commands/results/chat.ts"
 import type {
@@ -18,8 +23,6 @@ import type {
   ProjectCommandsSnapshot,
   PushConfigSnapshot,
   SidebarData,
-  Subagent,
-  SubagentValidationError,
   UpdateSnapshot,
   EditorPreset,
 } from "#shared/types.ts"
@@ -35,28 +38,7 @@ export type { EditorPreset }
 
 export type EditorOpenSettings = z.output<typeof editorOpenSettingsSchema>
 
-export type SubscriptionTopic =
-  | { type: "sidebar" }
-  | { type: "local-projects" }
-  | { type: "update" }
-  | { type: "keybindings" }
-  | { type: "app-settings" }
-  | { type: "push-config" }
-  | { type: "chat"; chatId: string; recentLimit?: number; since?: number }
-  | { type: "project-git"; projectId: string; chatId?: string }
-  | { type: "project-commands"; projectId: string }
-  | { type: "terminal"; terminalId: string }
-  | { type: "workflows"; chatId: string }
-  | { type: "boards"; ownerKind: BoardOwnerKind; ownerId: string }
-  | { type: "board"; boardId: string; pageSize?: number }
-  | { type: "followed-sessions" }
-  | { type: "cron-jobs" }
-  | { type: "beacons" }
-  | { type: "background-task-output"; chatId: string; taskId: string }
-  | { type: "package-updates" }
-  | { type: "webhooks" }
-  | { type: "inbox" }
-  | { type: "mcp-sources" }
+export type SubscriptionTopic = z.output<typeof subscriptionTopicSchema>
 
 export type TerminalSnapshot = z.output<typeof terminalSnapshotSchema>
 
@@ -64,11 +46,9 @@ export type TerminalEvent =
   | { type: "terminal.output"; terminalId: string; data: string }
   | { type: "terminal.exit"; terminalId: string; exitCode: number; signal?: number }
 
-export type SubagentCommandResult =
-  | { ok: true; subagent: Subagent }
-  | { ok: false; error: SubagentValidationError }
+export type SubagentCommandResult = z.output<typeof subagentCommandResultSchema>
 
-export type SubagentDeleteResult = { ok: true }
+export type SubagentDeleteResult = z.output<typeof subagentDeleteResultSchema>
 
 export interface WorkflowsSnapshot {
   chatId: string

@@ -1,25 +1,14 @@
-export interface RemoteMcpOrigin {
-  kind: "remote_mcp"
-  clientId: string
-  clientName?: string
-  via: "oauth" | "password"
-  tool: string
-  callId: string
-}
+import type { z } from "zod"
+import type {
+  commandOriginSchema,
+  peerChatOriginSchema,
+  remoteMcpOriginSchema,
+} from "#shared/command-origin.schema.ts"
+export type RemoteMcpOrigin = z.output<typeof remoteMcpOriginSchema>
 
-export interface PeerChatOrigin {
-  kind: "peer_chat"
-  fromChatId: string
-  fromTitle: string
-  fromProjectId: string
-  fromProjectTitle: string
-  messageId: string
-  fromRunId?: string
-  fromSubagentName?: string
-  inReplyTo?: string
-}
+export type PeerChatOrigin = z.output<typeof peerChatOriginSchema>
 
-export type CommandOrigin = RemoteMcpOrigin | PeerChatOrigin
+export type CommandOrigin = z.output<typeof commandOriginSchema>
 
 export const PASSWORD_CLIENT_ID = "password"
 

@@ -1,16 +1,8 @@
+import type { z } from "zod"
+import type { beaconScopeSchema } from "#shared/beacon-config.schema.ts"
 import type { BeaconRequest, BeaconScopeChange } from "#shared/beacon-protocol.ts"
 
-export type BeaconScope = {
-  exec: boolean
-  execAllowlist: readonly string[]
-  autoRunScripts: boolean
-  trustedScriptHashes: readonly string[]
-  readRoots: readonly string[]
-  writeRoots: readonly string[]
-  perCallTimeoutMs: number
-  outputByteCap: number
-  maxConcurrent: number
-}
+export type BeaconScope = z.output<typeof beaconScopeSchema>
 
 export const DEFAULT_BEACON_SCOPE: BeaconScope = {
   exec: false,

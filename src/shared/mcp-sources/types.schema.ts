@@ -1,9 +1,8 @@
 import { z } from "zod"
-import { MCP_SOURCE_MODES, type McpSource, type McpSourceInput, type McpSourcePatch } from "#shared/mcp-sources/types.ts"
+import { MCP_SOURCE_MODES } from "#shared/mcp-sources/types.ts"
 import { jsonObjectSchema, jsonValueSchema } from "#shared/genui/json-schema.ts"
 import { inboundHandlerSchema } from "#shared/inbound/handler.schema.ts"
 import { INBOX_AUTONOMY_LEVELS } from "#shared/inbox/autonomy.ts"
-import { assertParity } from "#shared/type-parity.ts"
 
 export const mcpSourceModeSchema = z.enum(MCP_SOURCE_MODES)
 
@@ -119,6 +118,3 @@ export const mcpSourcePatchSchema = z.object({
   resyncIntervalMs: z.number().nullable().optional(),
 })
 
-assertParity<z.output<typeof mcpSourceInputSchema>, McpSourceInput>()
-assertParity<z.output<typeof mcpSourcePatchSchema>, McpSourcePatch>()
-assertParity<z.output<typeof mcpSourceSchema>, McpSource>()

@@ -1,3 +1,5 @@
+import type { z } from "zod"
+import type { mcpSourceAutonomySchema } from "#shared/mcp-sources/types.schema.ts"
 import type { AgentProvider } from "#shared/core-types.ts"
 import { clampRounded } from "#shared/numeric.ts"
 import { providerUsesSdkSession } from "#shared/provider-model-types.ts"
@@ -8,23 +10,9 @@ export const INBOX_AUTONOMY_LEVELS = ["off", "suggest", "approve", "auto"] as co
 export type InboxAutonomyLevel = (typeof INBOX_AUTONOMY_LEVELS)[number]
 export const isInboxAutonomyLevel = oneOf(INBOX_AUTONOMY_LEVELS)
 
-export interface McpSourceQuietHours {
-  start: string
-  end: string
-}
+export type McpSourceQuietHours = NonNullable<McpSourceAutonomy["quietHours"]>
 
-export interface McpSourceAutonomy {
-  level: InboxAutonomyLevel
-  threshold: number
-  perThreadPerHour: number
-  perSourcePerDay: number
-  quietHours: McpSourceQuietHours | null
-  allowlist: string[]
-  allowUrls: boolean
-  maxChars: number
-  sendDelaySeconds: number
-  sendFromNotification: boolean
-}
+export type McpSourceAutonomy = z.output<typeof mcpSourceAutonomySchema>
 
 export const MCP_SOURCE_AUTONOMY_DEFAULTS: McpSourceAutonomy = {
   level: "suggest",

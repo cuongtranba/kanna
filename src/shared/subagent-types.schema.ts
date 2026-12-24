@@ -1,13 +1,5 @@
 import { z } from "zod"
-import {
-  SUBAGENT_CONTEXT_SCOPES,
-  SUBAGENT_TRIGGER_MODES,
-  type Subagent,
-  type SubagentInput,
-  type SubagentPatch,
-  type SubagentValidationError,
-} from "#shared/subagent-types.ts"
-import type { SubagentCommandResult, SubagentDeleteResult } from "#shared/protocol.ts"
+import { SUBAGENT_CONTEXT_SCOPES, SUBAGENT_TRIGGER_MODES } from "#shared/subagent-types.ts"
 import { agentProviderSchema } from "#shared/core-types.schema.ts"
 import {
   antigravityModelOptionsSchema,
@@ -18,7 +10,6 @@ import {
   strictPartialClaudeModelOptionsSchema,
   strictPartialCodexModelOptionsSchema,
 } from "#shared/provider-model-types.schema.ts"
-import { assertParity } from "#shared/type-parity.ts"
 
 export const subagentContextScopeSchema = z.enum(SUBAGENT_CONTEXT_SCOPES)
 export const subagentTriggerModeSchema = z.enum(SUBAGENT_TRIGGER_MODES)
@@ -103,9 +94,3 @@ export const subagentCommandResultSchema = z.discriminatedUnion("ok", [
 
 export const subagentDeleteResultSchema = z.object({ ok: z.literal(true) })
 
-assertParity<z.output<typeof subagentInputSchema>, SubagentInput>()
-assertParity<z.output<typeof subagentPatchSchema>, SubagentPatch>()
-assertParity<z.output<typeof subagentSchema>, Subagent>()
-assertParity<z.output<typeof subagentValidationErrorSchema>, SubagentValidationError>()
-assertParity<z.output<typeof subagentCommandResultSchema>, SubagentCommandResult>()
-assertParity<z.output<typeof subagentDeleteResultSchema>, SubagentDeleteResult>()

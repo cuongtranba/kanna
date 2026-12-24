@@ -1,21 +1,5 @@
 import { z } from "zod"
 import { GIT_REPO_VISIBILITIES, GIT_SYNC_ACTIONS } from "#shared/git-diff-types.ts"
-import type {
-  BranchActionFailure,
-  BranchActionSuccess,
-  ChatBranchListResult,
-  ChatCheckoutBranchResult,
-  ChatCreateBranchResult,
-  ChatMergeBranchResult,
-  ChatMergePreviewResult,
-  ChatSyncResult,
-  DiffCommitMode,
-  DiffCommitResult,
-  GitHubPublishInfo,
-  GitHubRepoAvailabilityResult,
-  GitWorktree,
-} from "#shared/git-diff-types.ts"
-import { assertParity } from "#shared/type-parity.ts"
 
 export const diffCommitModeSchema = z.enum(["commit_and_push", "commit_only"])
 
@@ -36,7 +20,6 @@ export const chatBranchRefSchema = z.discriminatedUnion("kind", [
 export const gitSyncActionSchema = z.enum(GIT_SYNC_ACTIONS)
 export const gitRepoVisibilitySchema = z.enum(GIT_REPO_VISIBILITIES)
 
-assertParity<z.output<typeof diffCommitModeSchema>, DiffCommitMode>()
 
 const branchActionSuccessShape = {
   ok: z.literal(true),
@@ -53,8 +36,8 @@ const branchActionFailureShape = {
   snapshotChanged: z.boolean().optional(),
 }
 
-const branchActionSuccessSchema = z.object(branchActionSuccessShape)
-const branchActionFailureSchema = z.object(branchActionFailureShape)
+export const branchActionSuccessSchema = z.object(branchActionSuccessShape)
+export const branchActionFailureSchema = z.object(branchActionFailureShape)
 
 export const branchActionResultSchema = z.discriminatedUnion("ok", [branchActionSuccessSchema, branchActionFailureSchema])
 
@@ -98,7 +81,7 @@ export const chatMergePreviewResultSchema = z.object({
   detail: z.string().optional(),
 })
 
-const chatBranchListEntrySchema = z.object({
+export const chatBranchListEntrySchema = z.object({
   id: z.string(),
   kind: z.enum(["local", "remote", "pull_request"]),
   name: z.string(),
@@ -153,13 +136,3 @@ export const gitWorktreeSchema = z.object({
   isLocked: z.boolean(),
 })
 
-assertParity<z.output<typeof gitWorktreeSchema>, GitWorktree>()
-assertParity<z.output<typeof branchActionResultSchema>, BranchActionSuccess | BranchActionFailure>()
-assertParity<z.output<typeof chatSyncResultSchema>, ChatSyncResult>()
-assertParity<z.output<typeof diffCommitResultSchema>, DiffCommitResult>()
-assertParity<z.output<typeof chatCreateBranchResultSchema>, ChatCreateBranchResult>()
-assertParity<z.output<typeof chatMergePreviewResultSchema>, ChatMergePreviewResult>()
-assertParity<z.output<typeof chatBranchListResultSchema>, ChatBranchListResult>()
-assertParity<z.output<typeof gitHubPublishInfoSchema>, GitHubPublishInfo>()
-assertParity<z.output<typeof gitHubRepoAvailabilityResultSchema>, GitHubRepoAvailabilityResult>()
-assertParity<z.output<typeof branchActionResultSchema>, ChatCheckoutBranchResult | ChatMergeBranchResult>()
