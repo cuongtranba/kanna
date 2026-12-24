@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs"
 import { join } from "node:path"
 import { compareTrials, median, percentile, summarizeFrames } from "#e2e/research/gpu-rendering/core/stats.ts"
 import type { TraceSummary } from "#e2e/research/gpu-rendering/core/trace.ts"
+import { CHAT_VARIANTS } from "#e2e/research/gpu-rendering/lab/chat/variant.ts"
 import type { PressureResult, TaskSample } from "#e2e/research/gpu-rendering/lab/worker/mountWorkerLab.ts"
 import type { Recording } from "#e2e/research/gpu-rendering/lab/recorder.ts"
 
@@ -126,5 +127,7 @@ async function analyzeWorker(name: string): Promise<string> {
 }
 
 const sections = (await Promise.all(names.map((name) => (name.includes("worker") ? [analyzeWorker(name)] : [analyze(name, false), analyze(name, true)])).flat())).filter((section) => !section.includes(" 0 trials here"))
-await Bun.write(join(RESULTS, `${prefix}tables.md`), `# Benchmark tables\n\nMedians over trials. CPU is thread time from the Chrome trace; "GPU-process CPU" is a CPU thread, not the GPU. "Separated" means that at least four trials a side exist and their ranges do not touch; it is a description of these trials, not a significance test.\n\n${sections.join("\n\n")}\n`)
+const variantLines = Object.entries(CHAT_VARIANTS).map(([name, { givesUp }]) => line([name, givesUp]))
+const legend = ["## What each chat variant gives up", "", line(["variant", "gives up"]), line(["---", "---"]), ...variantLines].join("\n")
+await Bun.write(join(RESULTS, `${prefix}tables.md`), `# Benchmark tables\n\nMedians over trials. CPU is thread time from the Chrome trace; "GPU-process CPU" is a CPU thread, not the GPU. "Separated" means that at least four trials a side exist and their ranges do not touch; it is a description of these trials, not a significance test.\n\n${legend}\n\n${sections.join("\n\n")}\n`)
 console.log(sections.join("\n\n"))
