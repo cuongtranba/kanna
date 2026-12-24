@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:0c4d0e97b1fe9a96ad3da68ca8717922056cbc1e2b4bfd8d831f4d5a06040a99 -->
+<!-- hash: sha256:72ff1c69491eda5c870cb36505ed55bf27baadbc27325ad7287a083a6e8f1262 -->
 
 ## c3-0 — Kanna (system)
 
@@ -117,7 +117,7 @@ context: c3-0
 ## c3-201 — cli-entry (component)
 container: c3-2 | context: c3-0
 refs: ref-local-first-data
-files: src/server/cli-bootstrap.adapter.ts, src/server/cli-runtime.test.ts, src/server/cli-runtime.ts, src/server/cli-supervisor.adapter.ts, src/server/cli.ts, src/types/bun-process-signals.d.ts
+files: .github/workflows/server-build.yml, scripts/aot-build.ts, scripts/build-server.ts, scripts/npm-packages.ts, scripts/npm-registry-fixture.ts, scripts/publish-npm.ts, scripts/verify-server-executable.ts, src/server/cli-bootstrap.adapter.ts, src/server/cli-runtime.test.ts, src/server/cli-runtime.ts, src/server/cli-supervisor.adapter.ts, src/server/cli.ts, src/server/executable.adapter.test.ts, src/server/executable.adapter.ts, src/server/main.adapter.ts, src/types/bun-process-signals.d.ts
 
 ## c3-202 — http-ws-server (component)
 container: c3-2 | context: c3-0
@@ -779,11 +779,21 @@ src/client/lib/inboxSnooze.ts → c3-126
 src/client/lib/inboxToast.ts → c3-126
 src/client/stores/inboxStore.test.ts → c3-126
 src/client/stores/inboxStore.ts → c3-126
+.github/workflows/server-build.yml → c3-201
+scripts/aot-build.ts → c3-201
+scripts/build-server.ts → c3-201
+scripts/npm-packages.ts → c3-201
+scripts/npm-registry-fixture.ts → c3-201
+scripts/publish-npm.ts → c3-201
+scripts/verify-server-executable.ts → c3-201
 src/server/cli-bootstrap.adapter.ts → c3-201
 src/server/cli-runtime.test.ts → c3-201
 src/server/cli-runtime.ts → c3-201
 src/server/cli-supervisor.adapter.ts → c3-201
 src/server/cli.ts → c3-201
+src/server/executable.adapter.test.ts → c3-201
+src/server/executable.adapter.ts → c3-201
+src/server/main.adapter.ts → c3-201
 src/types/bun-process-signals.d.ts → c3-201
 src/server/analytics.ts → c3-202
 src/server/app-settings-boolean.ts → c3-202

@@ -47,9 +47,10 @@ first of bun, npm, pnpm and yarn that is.
 
 ### Versions that run from source
 
-Releases up to 1.137.0 were TypeScript run by Bun. Every later release is a native
-executable compiled ahead of time, and there is no source build beside it. An older
-install moves over through a normal update, and **Rollback** to one of those releases
+Older releases were TypeScript run by Bun, under a `bin/kanna` that starts with
+`#!/usr/bin/env bun`. Now every release is a native executable compiled ahead of time,
+and there is no source build beside it. An older install moves over through a normal
+update, and **Rollback** to one of those releases
 still works as long as Bun is on your `PATH`.
 
 A wrapper that started `bun …/src/server/cli.ts` itself must start the package's
