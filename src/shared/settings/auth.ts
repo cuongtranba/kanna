@@ -1,4 +1,4 @@
-import type { NumericBound } from "#shared/numeric.ts"
+import { normalizeBounded, type NumericBound } from "#shared/numeric.ts"
 import { readSettingsSection } from "#shared/settings/read-fields.ts"
 
 export interface AuthSettings {
@@ -20,8 +20,14 @@ export const AUTH_SESSION_MAX_AGE_DAYS_BOUND = {
 } as const satisfies NumericBound
 
 export function normalizeAuthSettings<T>(value: T, warnings: string[]): AuthSettings {
-  const section = readSettingsSection(value, "auth", warnings)
+  const source = readSettingsSection(value, "auth", warnings).source
   return {
-    sessionMaxAgeDays: section.bounded("sessionMaxAgeDays", AUTH_SESSION_MAX_AGE_DAYS_BOUND, AUTH_DEFAULTS.sessionMaxAgeDays, "clamp"),
+    sessionMaxAgeDays: normalizeBounded(
+      AUTH_SESSION_MAX_AGE_DAYS_BOUND,
+      source?.sessionMaxAgeDays,
+      AUTH_DEFAULTS.sessionMaxAgeDays,
+      "clamp",
+      warnings,
+    ),
   }
 }

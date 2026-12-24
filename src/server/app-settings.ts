@@ -526,11 +526,11 @@ function normalizeTokenEntry<T>(value: T, warnings: string[]): OAuthTokenEntry |
     label,
     token: token.slice(0, OAUTH_TOKEN_VALUE_MAX),
     status: normalizeOAuthTokenStatus(src.status),
-    limitedUntil: asFiniteNumber(src.limitedUntil) ?? null,
-    lastUsedAt: asFiniteNumber(src.lastUsedAt) ?? null,
-    lastErrorAt: asFiniteNumber(src.lastErrorAt) ?? null,
+    limitedUntil: typeof src.limitedUntil === "number" && Number.isFinite(src.limitedUntil) ? src.limitedUntil : null,
+    lastUsedAt: typeof src.lastUsedAt === "number" && Number.isFinite(src.lastUsedAt) ? src.lastUsedAt : null,
+    lastErrorAt: typeof src.lastErrorAt === "number" && Number.isFinite(src.lastErrorAt) ? src.lastErrorAt : null,
     lastErrorMessage: typeof src.lastErrorMessage === "string" ? src.lastErrorMessage : null,
-    addedAt: asFiniteNumber(src.addedAt) ?? Date.now(),
+    addedAt: typeof src.addedAt === "number" && Number.isFinite(src.addedAt) ? src.addedAt : Date.now(),
     ...(maxConcurrent !== undefined ? { maxConcurrent } : {}),
     ...(baseUrl !== undefined ? { baseUrl } : {}),
   }
@@ -595,17 +595,31 @@ function normalizeSubagentRuntime<T>(
   return { runTimeoutMs, defaultLoopSubagentId }
 }
 
+
 function normalizeClaudeAuth<T>(value: T, warnings: string[]): ClaudeAuthSettings {
-  const section = readSettingsSection(value, "claudeAuth", warnings)
-  const rawTokens = section.source?.tokens
-  if (rawTokens !== undefined && !Array.isArray(rawTokens)) {
-    section.warn("tokens", "an array")
+  if (value === undefined) return { ...CLAUDE_AUTH_DEFAULTS }
+  const src = isRecord(value) ? value : null
+  if (!src) {
+    warnings.push("claudeAuth must be an object")
     return { ...CLAUDE_AUTH_DEFAULTS }
   }
-  return {
-    tokens: (rawTokens ?? []).flatMap((raw) => normalizeTokenEntry(raw, warnings) ?? []),
-    concurrencyDefault: section.bounded("concurrencyDefault", OAUTH_TOKEN_CONCURRENCY_DEFAULT_BOUND, OAUTH_TOKEN_CONCURRENCY_DEFAULT, "clamp"),
+  if (src.tokens !== undefined && !Array.isArray(src.tokens)) {
+    warnings.push("claudeAuth.tokens must be an array")
+    return { ...CLAUDE_AUTH_DEFAULTS }
   }
+  const tokens: OAuthTokenEntry[] = []
+  for (const raw of (Array.isArray(src.tokens) ? src.tokens : [])) {
+    const entry = normalizeTokenEntry(raw, warnings)
+    if (entry) tokens.push(entry)
+  }
+  const concurrencyDefault = normalizeBounded(
+    OAUTH_TOKEN_CONCURRENCY_DEFAULT_BOUND,
+    src.concurrencyDefault,
+    OAUTH_TOKEN_CONCURRENCY_DEFAULT,
+    "clamp",
+    warnings,
+  )
+  return { tokens, concurrencyDefault }
 }
 
 function toFilePayload({ warning: _warning, filePathDisplay: _filePathDisplay, ...rest }: AppSettingsState) {
@@ -829,7 +843,6 @@ function applyMcpPatch(existing: McpServerConfig, patch: McpServerPatch): McpSer
     lastTest: existing.lastTest,
   }
   const stdio = existing.transport === "stdio" ? existing : undefined
-  const remote = existing.transport === "stdio" ? undefined : existing
   if (transport === "stdio") {
     return {
       ...shared,
@@ -840,13 +853,20 @@ function applyMcpPatch(existing: McpServerConfig, patch: McpServerPatch): McpSer
       cwd: patch.cwd ?? stdio?.cwd,
     }
   }
-  const oauth = patch.oauth ?? remote?.oauth
+  let oauthSpread: { oauth?: McpOAuthState }
+  if (patch.oauth !== undefined) {
+    oauthSpread = { oauth: patch.oauth }
+  } else if (existing.transport !== "stdio" && existing.oauth !== undefined) {
+    oauthSpread = { oauth: existing.oauth }
+  } else {
+    oauthSpread = {}
+  }
   return {
     ...shared,
     transport,
-    url: patch.url ?? remote?.url ?? "",
-    headers: patch.headers ?? remote?.headers ?? {},
-    ...(oauth !== undefined ? { oauth } : {}),
+    url: patch.url ?? (existing.transport !== "stdio" ? existing.url : ""),
+    headers: patch.headers ?? (existing.transport !== "stdio" ? existing.headers : {}),
+    ...oauthSpread,
   }
 }
 
@@ -1363,6 +1383,9 @@ export class AppSettingsManager {
   }
 
   async setClaudeAuth(patch: Partial<ClaudeAuthSettings>) {
+    if (patch.tokens !== undefined && !Array.isArray(patch.tokens)) {
+      throw new Error("claudeAuth.tokens must be an array")
+    }
     if (patch.concurrencyDefault !== undefined) {
       assertWithinBound(OAUTH_TOKEN_CONCURRENCY_DEFAULT_BOUND, patch.concurrencyDefault)
     }
