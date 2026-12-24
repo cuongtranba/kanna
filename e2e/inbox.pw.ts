@@ -96,3 +96,27 @@ test("a deep-linked thread keeps its own reply draft across thread switches, ret
   await expect(quickFilter(page, "Unread")).toHaveText("Unread 2")
   await expect(railInbox(page)).toHaveAccessibleName(/2 unread/)
 })
+
+test("on a phone, the five quick filters fit the screen in one row, each count beside its label", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`${boot.baseUrl}/inbox`)
+  const filters = page.getByRole("group", { name: "Quick filter" }).getByRole("button")
+  await expect(filters).toHaveCount(5)
+  const lineCounts = await filters.evaluateAll((buttons) => buttons.map((button) => {
+    const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT)
+    const lines: DOMRect[] = []
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      for (const rect of range.getClientRects()) {
+        const middle = rect.top + rect.height / 2
+        if (!lines.some((line) => middle > line.top && middle < line.bottom)) lines.push(rect)
+      }
+    }
+    return lines.length
+  }))
+  expect(lineCounts).toEqual([1, 1, 1, 1, 1])
+  const rightEdges = await filters.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().right))
+  expect(Math.max(...rightEdges)).toBeLessThanOrEqual(390)
+})

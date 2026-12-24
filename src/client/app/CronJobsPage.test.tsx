@@ -87,6 +87,18 @@ describe("CronJobsPage scroll container (#772)", () => {
   })
 })
 
+describe("CronJobsPage heading", () => {
+  test("a paused job is counted as paused, not as armed", async () => {
+    const paused = row(2)
+    const { container, cleanup } = await mountPage([row(1), { ...paused, job: { ...paused.job, paused: true, nextFireAt: null } }])
+    try {
+      expect(container.querySelector("h1")?.parentElement?.textContent).toBe("Cron jobs1 armed · 1 paused")
+    } finally {
+      await cleanup()
+    }
+  })
+})
+
 describe("CronJobsPage row controls", () => {
   async function clickLabelled(container: HTMLElement, label: string): Promise<void> {
     const button = container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)

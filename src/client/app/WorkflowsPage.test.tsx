@@ -63,6 +63,12 @@ describe("WorkflowsPageView", () => {
     expect(container.textContent).toContain("Select a run")
   })
 
+  test("a session with no workflow runs says so once and does not ask to select a run", async () => {
+    const { container } = await mount({ runs: [], getRunDetail: async () => null })
+    expect(container.textContent).toContain("No workflow runs")
+    expect(container.textContent).not.toContain("Select a run")
+  })
+
   test("clicking a run fetches its detail and renders the progress tree", async () => {
     const getRunDetail = vi.fn(async (_id: string): Promise<WorkflowRun | null> => fullRun())
     const { container } = await mount({ runs: [summary({ runId: "run-1" })], getRunDetail })

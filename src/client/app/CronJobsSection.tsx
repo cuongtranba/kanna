@@ -1,6 +1,7 @@
 import { CalendarClock } from "lucide-react"
 import type { CronJobSnapshot } from "#shared/cron/types.ts"
 import { CronJobRow } from "#client/app/CronJobRow.tsx"
+import { cronJobCountLabel } from "#client/lib/statusLabel.ts"
 
 interface Props {
   jobs: readonly CronJobSnapshot[]
@@ -17,7 +18,7 @@ export function CronJobsSection({ jobs, chatId }: Props) {
           <CalendarClock className="h-4 w-4 text-muted-foreground" />
           Cron jobs
           <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">
-            {jobs.length} armed
+            {cronJobCountLabel(jobs)}
           </span>
         </h3>
         <div>

@@ -1,5 +1,5 @@
 import { useCallback } from "react"
-import { Activity, FileText } from "lucide-react"
+import { FileText } from "lucide-react"
 import { cn } from "#client/lib/utils.ts"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 import { formatCompactDuration } from "#client/lib/formatDuration.ts"
@@ -59,16 +59,9 @@ export function WorkflowsSection({ runs, onSelectRun, selectedRunId }: Workflows
 
 function WorkflowEmptyState() {
   return (
-    <div
-      className="flex w-full flex-col items-center gap-4 rounded-lg border border-dashed border-border px-6 py-14 text-center"
-      data-testid="workflow-empty"
-    >
-      <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-        <Activity className="size-5" aria-hidden />
-      </div>
-      <p className="text-sm font-medium text-foreground">No workflow runs</p>
-      <p className="text-xs text-muted-foreground">Workflow runs will appear here when triggered.</p>
-    </div>
+    <p data-testid="workflow-empty" className="max-w-[44ch] px-2 py-2 text-sm leading-[1.65] text-muted-foreground">
+      No workflow runs in this session yet. A run appears here when the agent starts a workflow.
+    </p>
   )
 }
 
@@ -354,7 +347,7 @@ export function WorkflowRunDetail({ run, onSelectAgent, title }: WorkflowRunDeta
           <h4 className={cn("text-xs font-medium tracking-wide", statusToneClass(tone))}>
             Error
           </h4>
-          <p className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive whitespace-pre-wrap">
+          <p className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive-text whitespace-pre-wrap">
             {run.error}
           </p>
         </section>

@@ -14,9 +14,9 @@ export function InboxQuickFilters({ value, counts }: Props) {
       INBOX_QUICK_FILTERS.map((entry) => ({
         value: entry.id,
         label: (
-          <>
-            {entry.label} <span className="font-mono tabular-nums text-muted-foreground">{counts[entry.id]}</span>
-          </>
+          <span className="whitespace-nowrap">
+            {entry.label} <span className="tabular-nums text-muted-foreground">{counts[entry.id]}</span>
+          </span>
         ),
       })),
     [counts],
@@ -24,7 +24,7 @@ export function InboxQuickFilters({ value, counts }: Props) {
   const handleChange = useCallback((next: InboxQuickFilter) => useInboxStore.getState().setQuickFilter(next), [])
   return (
     <div role="group" aria-label="Quick filter" className="max-w-full overflow-x-auto">
-      <SegmentedControl value={value} onValueChange={handleChange} options={options} size="sm" />
+      <SegmentedControl value={value} onValueChange={handleChange} options={options} size="sm" optionClassName="max-rail:px-1.5" />
     </div>
   )
 }

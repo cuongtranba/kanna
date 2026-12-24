@@ -5,6 +5,7 @@ import { useCronJobsStore } from "#client/stores/cronJobsStore.ts"
 import type { CronJobsGlobalRow } from "#shared/cron/types.ts"
 import { WorkspaceNavigation, type WorkspaceNavigate, type WorkspaceCrumb } from "#client/components/workspace/WorkspaceHeader.tsx"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
+import { cronJobCountLabel } from "#client/lib/statusLabel.ts"
 import { CronJobRow } from "#client/app/CronJobRow.tsx"
 import { chatPath } from "#client/lib/paneTree/index.ts"
 import { PAGE_BOX_CLASS, PageTitleRow, automationsCrumb } from "#client/app/PageHeader.tsx"
@@ -28,11 +29,13 @@ export function CronJobsPage() {
     return [...byProject.values()]
   }, [rows])
 
+  const countLabel = useMemo(() => cronJobCountLabel(rows.map((row) => row.job)), [rows])
+
   return (
     <WorkspaceNavigation>
       {(navigate) => (
         <WorkspacePageFrame crumbs={cronCrumbs(navigate)}>
-          <PageTitleRow title="Cron jobs" meta={`${String(rows.length)} armed`} />
+          <PageTitleRow title="Cron jobs" meta={countLabel} />
           {rows.length === 0 ? (
             <p className={EMPTY_NOTE}>
               No cron jobs armed anywhere. Arm one from any chat with{" "}
