@@ -25,6 +25,7 @@ code:
   - src/client/lib/llmProviderDraft.ts
   - src/client/app/settingsEditorForm.ts
   - src/client/components/settings/SettingsList.tsx
+  - src/client/components/settings/SettingsList.test.tsx
   - src/client/app/BeaconsSection.tsx
   - src/client/app/BeaconsSection.test.tsx
   - src/client/app/BeaconScopeEditor.tsx

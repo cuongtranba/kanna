@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
 import { EMPTY_CHAT_ACTIVITY, type KannaStatus, type SidebarChatRow, type SidebarData } from "#shared/types.ts"
-import { buttonNamed, clickOn, mountView, typeInto } from "#client/lib/testing/mountView.tsx"
+import { buttonNamed, clickOn, mountView, richTextOf, typeInto } from "#client/lib/testing/mountView.tsx"
 import { buildSessionIndex } from "#client/lib/sessionIndex.ts"
 import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 import { HomeView, type HomeViewProps } from "#client/app/HomePage.tsx"
@@ -144,12 +144,12 @@ test("a message sent from Home leaves the user there with an empty composer, so 
     },
     onOpenStarted: (projectId, chatId) => openedAfterStart.push(`${projectId}:${chatId}`),
   })
-  const field = container.querySelector("textarea")
-  if (!(field instanceof HTMLTextAreaElement)) throw new Error("no composer")
+  const field = container.querySelector('[role="textbox"]')
+  if (!(field instanceof HTMLElement)) throw new Error("no composer")
   for (const message of ["Fix the alpha build", "Review the beta importer"]) {
     await typeInto(field, message)
     await clickOn(buttonNamed(container, "Start and send"))
-    expect(field.value).toBe("")
+    expect(richTextOf(field)).toBe("")
   }
   expect(sent).toEqual(["p-alpha:Fix the alpha build", "p-beta:Review the beta importer"])
   expect(openedAfterStart).toEqual([])
@@ -179,8 +179,8 @@ test("while reconnecting Home keeps the last sessions, says they may be stale an
   expect(sessionRowIds(harness.container)).toHaveLength(6)
   expect(harness.container.querySelector('[role="status"]')?.textContent).toContain("Reconnecting")
   const picker = harness.container.querySelector('select[aria-label="Project for the new session"]')
-  const field = harness.container.querySelector('textarea[aria-label="What should the session do?"]')
-  if (!(picker instanceof HTMLSelectElement) || !(field instanceof HTMLTextAreaElement)) throw new Error("no composer")
+  const field = harness.container.querySelector('[role="textbox"][aria-label="What should the session do?"]')
+  if (!(picker instanceof HTMLSelectElement) || !(field instanceof HTMLElement)) throw new Error("no composer")
   await act(async () => {
     picker.value = "p-beta"
     picker.dispatchEvent(new Event("change", { bubbles: true }))
@@ -191,7 +191,7 @@ test("while reconnecting Home keeps the last sessions, says they may be stale an
     field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", metaKey: true, bubbles: true, cancelable: true }))
   })
   expect(harness.created).toEqual([])
-  expect(field.value).toBe("Fix the import")
+  expect(richTextOf(field)).toBe("Fix the import")
 })
 
 function idleBacklog(): SidebarData {
@@ -210,8 +210,8 @@ async function chooseDisplayOption(container: HTMLElement, label: string) {
 
 test("Oldest first orders the chosen filter by last activity before the first page is cut, and keeps the filter, the draft and each row's identity", async () => {
   const harness = await mount({ sessions: buildSessionIndex(idleBacklog()).sessions })
-  const field = harness.container.querySelector("textarea")
-  if (!(field instanceof HTMLTextAreaElement)) throw new Error("no composer")
+  const field = harness.container.querySelector('[role="textbox"]')
+  if (!(field instanceof HTMLElement)) throw new Error("no composer")
   await typeInto(field, "Keep this draft")
   const filters = harness.container.querySelector("[data-session-filters]")
   if (!(filters instanceof HTMLElement)) throw new Error("no filters")
@@ -224,7 +224,7 @@ test("Oldest first orders the chosen filter by last activity before the first pa
   expect(oldest).not.toContain("idle-150")
   expect(buttonNamed(harness.container, "Show more").textContent).toContain("(1)")
   expect(buttonNamed(filters, "Idle").getAttribute("aria-pressed")).toBe("true")
-  expect(field.value).toBe("Keep this draft")
+  expect(richTextOf(field)).toBe("Keep this draft")
   await chooseDisplayOption(harness.container, "Compact rows")
   expect(harness.container.querySelector("[data-session-density]")?.getAttribute("data-session-density")).toBe("compact")
   expect(sessionRowIds(harness.container)).toEqual(oldest)

@@ -37,6 +37,7 @@ export function getDroppedFiles(event: DragEvent): File[] {
 export interface DropAttachmentPluginProps {
   projectId: string | null
   uploadOwnerId: string
+  onFiles?: (files: File[]) => void
   onUploadError?: (msg: string) => void
   uploadFileFn?: UploadFileFn
 }
@@ -45,6 +46,7 @@ export interface DropAttachmentPluginProps {
 export function DropAttachmentPlugin({
   projectId,
   uploadOwnerId,
+  onFiles,
   onUploadError,
   uploadFileFn = uploadFile,
 }: DropAttachmentPluginProps): null {
@@ -70,7 +72,9 @@ export function DropAttachmentPlugin({
 
         event.preventDefault()
 
-        if (projectId) {
+        if (onFiles) {
+          onFiles(files)
+        } else if (projectId) {
           runInlineUpload(uploadOwnerId, () => uploadFilesIntoEditor(files, editor, projectId, uploadFileFn, onUploadError))
         }
         return true
@@ -82,7 +86,7 @@ export function DropAttachmentPlugin({
       unregisterDragover()
       unregisterDrop()
     }
-  }, [editor, projectId, uploadOwnerId, onUploadError, uploadFileFn])
+  }, [editor, projectId, uploadOwnerId, onFiles, onUploadError, uploadFileFn])
 
   return null
 }

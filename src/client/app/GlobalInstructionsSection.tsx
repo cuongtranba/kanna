@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react"
 import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "#shared/types.ts"
 import { Button } from "#client/components/ui/button.tsx"
+import { Textarea } from "#client/components/ui/textarea.tsx"
 import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
 import { surfaceErrorIn } from "#client/lib/commandFeedback.ts"
 import { cn } from "#client/lib/utils.ts"
@@ -47,26 +48,24 @@ export function GlobalInstructionsSection({ state }: { state: Pick<KannaState, "
   return (
     <div className="border-b border-border">
       <SettingsRow
-        title="Global Instructions"
+        title="Global instructions"
         description="Appended to every Claude and Codex turn — including subagent turns — as “Workspace instructions”. Agents already load each project's CLAUDE.md and AGENTS.md themselves, so use this box only for rules that apply across projects and are not in those files. For rules that apply to one project only, use “Edit instructions” in that project's sidebar menu. Leave blank to disable."
         bordered={false}
         alignStart
       >
         <div className="flex w-full flex-col gap-2 md:w-[420px]">
-          <textarea
+          <Textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             placeholder="e.g. Always write tests before implementation. Prefer Tailwind classes over inline styles."
             rows={8}
             aria-label="Global instructions"
-            className={cn(
-              "min-h-[160px] w-full resize-y rounded-md border bg-background px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
-              overCap ? "border-destructive" : "border-input",
-            )}
+            aria-invalid={overCap || undefined}
+            className={cn("min-h-[160px] resize-y", overCap && "border-destructive")}
             disabled={saving}
           />
           <div className="flex items-center justify-between text-xs">
-            <span className={overCap ? "text-destructive" : "text-muted-foreground"}>
+            <span className={cn("tabular-nums", overCap ? "text-destructive-text" : "text-muted-foreground")}>
               {trimmed.length} / {GLOBAL_PROMPT_APPEND_MAX_CHARS} characters
               {overCap ? " — over limit" : ""}
             </span>
@@ -81,7 +80,7 @@ export function GlobalInstructionsSection({ state }: { state: Pick<KannaState, "
             </Button>
           </div>
           {error ? (
-            <div className="text-xs text-destructive">{error}</div>
+            <div className="text-xs text-destructive-text">{error}</div>
           ) : null}
         </div>
       </SettingsRow>

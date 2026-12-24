@@ -11,6 +11,10 @@ export interface FilePreviewActionsPorts {
   clipboard?: ClipboardPort
 }
 
+export function hasShareableLink(source: PreviewSource): boolean {
+  return !source.contentUrl.startsWith("blob:")
+}
+
 export async function shareViaWebShare(
   source: PreviewSource,
   ports: FilePreviewActionsPorts = {},

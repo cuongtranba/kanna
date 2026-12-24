@@ -3,14 +3,14 @@ import type { ChatAttachment, UploadedAttachment } from "#shared/types.ts"
 
 
 export interface ComposerAttachment extends UploadedAttachment {
-  status: "uploading" | "uploaded" | "failed"
+  status: "held" | "uploading" | "uploaded" | "failed"
   previewUrl?: string
   uploadProgress?: number
   cancelUpload?: () => void
   retryUpload?: () => void
 }
 
-export function toWireAttachment(attachment: ComposerAttachment): ChatAttachment {
+export function toWireAttachment(attachment: UploadedAttachment): ChatAttachment {
   return {
     id: attachment.id,
     kind: attachment.kind,

@@ -2,10 +2,11 @@ import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
 import "#client/lib/testing/setupHappyDom.ts"
 import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
-import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "#client/lib/testing/mountView.tsx"
+import { buttonNamed, clickOn, mountView, richTextOf, typeInto, type MountedView } from "#client/lib/testing/mountView.tsx"
+import { chooseSetting, openSetting, shownSettings } from "#client/lib/testing/composerSettings.ts"
 import { newSessionComposerId, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
-import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
+import { EMPTY_START_DRAFT, useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 import { fixtureChat } from "#client/lib/testing/workspaceFixture.ts"
 import type { SidebarData } from "#shared/types.ts"
 import { SessionStartComposer, type SessionStartComposerProps } from "#client/app/SessionStartComposer.tsx"
@@ -58,9 +59,9 @@ function homeProps(overrides: Partial<SessionStartComposerProps> = {}): SessionS
   return props({ scope: "home", fixedProjectId: undefined, stayAfterSend: true, ...overrides })
 }
 
-function draftField(container: HTMLElement): HTMLTextAreaElement {
-  const field = container.querySelector('textarea[aria-label="What should the session do?"]')
-  if (!(field instanceof HTMLTextAreaElement)) throw new Error("no draft field")
+function draftField(container: HTMLElement): HTMLElement {
+  const field = container.querySelector('[role="textbox"][aria-label="What should the session do?"]')
+  if (!(field instanceof HTMLElement)) throw new Error("no draft field")
   return field
 }
 
@@ -77,31 +78,26 @@ async function chooseProject(container: HTMLElement, projectId: string): Promise
   })
 }
 
-function agentPicker(container: HTMLElement): HTMLSelectElement {
-  const picker = container.querySelector('select[aria-label="Agent"]')
-  if (!(picker instanceof HTMLSelectElement)) throw new Error("no agent picker")
-  return picker
-}
-
-async function chooseAgent(container: HTMLElement, provider: string): Promise<void> {
-  const picker = agentPicker(container)
-  await act(async () => {
-    picker.value = provider
-    picker.dispatchEvent(new Event("change", { bubbles: true }))
-  })
-}
-
 function newSessionProvider(projectId: string): string {
   return useChatPreferencesStore.getState().getComposerState(newSessionComposerId(projectId)).provider
 }
 
-async function pressEnter(field: HTMLTextAreaElement, init: KeyboardEventInit = {}): Promise<void> {
+async function attach(container: HTMLElement, name: string): Promise<void> {
+  const input = container.querySelector('input[type="file"]')
+  if (!(input instanceof HTMLInputElement)) throw new Error("no file input")
+  Object.defineProperty(input, "files", { configurable: true, value: [new File([name], name, { type: "text/plain" })] })
+  await act(async () => {
+    input.dispatchEvent(new Event("change", { bubbles: true }))
+  })
+}
+
+async function pressEnter(field: HTMLElement, init: KeyboardEventInit = {}): Promise<void> {
   await act(async () => {
     field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ...init }))
   })
 }
 
-function pressSubmitKeys(field: HTMLTextAreaElement, isComposing = false): Promise<void> {
+function pressSubmitKeys(field: HTMLElement, isComposing = false): Promise<void> {
   return pressEnter(field, { metaKey: true, isComposing })
 }
 
@@ -142,7 +138,7 @@ test("a start that fails keeps the typed draft and says why", async () => {
   view = await mountView(createElement(SessionStartComposer, props({ onStart: async () => { throw new Error("socket closed") } })))
   await typeInto(draftField(view.container), "Keep this text")
   await clickOn(buttonNamed(view.container, "Start and send"))
-  expect(draftField(view.container).value).toBe("Keep this text")
+  expect(richTextOf(draftField(view.container))).toBe("Keep this text")
   expect(alertText(view.container)).toContain("socket closed")
   expect(buttonNamed(view.container, "Start and send").disabled).toBe(false)
 })
@@ -159,9 +155,9 @@ test("a successful start clears that project's draft and leaves another project'
   await view.render(createElement(SessionStartComposer, props()))
   await typeInto(draftField(view.container), "Alpha plan")
   await clickOn(buttonNamed(view.container, "Start and send"))
-  expect(draftField(view.container).value).toBe("")
+  expect(richTextOf(draftField(view.container))).toBe("")
   await view.render(createElement(SessionStartComposer, props({ scope: "project:p-beta", fixedProjectId: "p-beta" })))
-  expect(draftField(view.container).value).toBe("Beta plan")
+  expect(richTextOf(draftField(view.container))).toBe("Beta plan")
 })
 
 test("an empty draft starts a blank session in the chosen project", async () => {
@@ -232,10 +228,10 @@ test("text typed for one project stays with it when Home switches to a same-name
   await chooseProject(view.container, "p-alpha")
   await typeInto(draftField(view.container), "Alpha only")
   await chooseProject(view.container, "p-beta")
-  expect(draftField(view.container).value).toBe("")
+  expect(richTextOf(draftField(view.container))).toBe("")
   await typeInto(draftField(view.container), "Beta only")
   await chooseProject(view.container, "p-alpha")
-  expect(draftField(view.container).value).toBe("Alpha only")
+  expect(richTextOf(draftField(view.container))).toBe("Alpha only")
 })
 
 test("text typed before choosing a project goes to the first project chosen without overwriting that project's own draft", async () => {
@@ -245,14 +241,14 @@ test("text typed before choosing a project goes to the first project chosen with
   await chooseProject(view.container, "")
   await typeInto(draftField(view.container), "Loose idea")
   await chooseProject(view.container, "p-alpha")
-  expect(draftField(view.container).value).toBe("Loose idea")
+  expect(richTextOf(draftField(view.container))).toBe("Loose idea")
   await chooseProject(view.container, "")
-  expect(draftField(view.container).value).toBe("")
+  expect(richTextOf(draftField(view.container))).toBe("")
   await typeInto(draftField(view.container), "Second idea")
   await chooseProject(view.container, "p-beta")
-  expect(draftField(view.container).value).toBe("Beta draft")
+  expect(richTextOf(draftField(view.container))).toBe("Beta draft")
   await chooseProject(view.container, "")
-  expect(draftField(view.container).value).toBe("Second idea")
+  expect(richTextOf(draftField(view.container))).toBe("Second idea")
 })
 
 test("a start that is still on screen when it is acknowledged opens the new session", async () => {
@@ -277,10 +273,10 @@ test("a start acknowledged after Home moved to another project neither navigates
   await typeInto(draftField(view.container), "Beta words")
   await act(async () => pending.resolve("chat-alpha"))
   expect(opened).toEqual([])
-  expect(draftField(view.container).value).toBe("Beta words")
+  expect(richTextOf(draftField(view.container))).toBe("Beta words")
   expect(alertText(view.container)).toBeNull()
   await chooseProject(view.container, "p-alpha")
-  expect(draftField(view.container).value).toBe("")
+  expect(richTextOf(draftField(view.container))).toBe("")
   await clickOn(buttonNamed(view.container, "Open session"))
   expect(opened).toEqual(["p-alpha:chat-alpha"])
 })
@@ -296,7 +292,7 @@ test("a start that fails after Home moved to another project shows its error onl
   expect(alertText(view.container)).toBeNull()
   await chooseProject(view.container, "p-alpha")
   expect(alertText(view.container)).toContain("rate limited")
-  expect(draftField(view.container).value).toBe("Alpha task")
+  expect(richTextOf(draftField(view.container))).toBe("Alpha task")
 })
 
 test("editing the draft while its start is in flight keeps the page, keeps the text and offers Open session instead of navigating", async () => {
@@ -308,7 +304,7 @@ test("editing the draft while its start is in flight keeps the page, keeps the t
   await typeInto(draftField(view.container), "First thought, then a follow-up")
   await act(async () => pending.resolve("chat-1"))
   expect(opened).toEqual([])
-  expect(draftField(view.container).value).toBe("First thought, then a follow-up")
+  expect(richTextOf(draftField(view.container))).toBe("First thought, then a follow-up")
   await clickOn(buttonNamed(view.container, "Open session"))
   expect(opened).toEqual(["p-alpha:chat-1"])
 })
@@ -322,7 +318,7 @@ test("a start whose draft was edited and then failed keeps the newer text and sa
   await typeInto(draftField(view.container), "Draft two")
   await act(async () => pending.reject(new Error("rate limited")))
   expect(opened).toEqual([])
-  expect(draftField(view.container).value).toBe("Draft two")
+  expect(richTextOf(draftField(view.container))).toBe("Draft two")
   expect(alertText(view.container)).toContain("rate limited")
 })
 
@@ -415,7 +411,7 @@ test("a chosen project whose folder disappears keeps the draft and the target, s
   await typeInto(draftField(view.container), "Plan the release")
   await view.render(createElement(SessionStartComposer, homeProps({ onStart, projects: withAlphaFolder(true) })))
   expect(view.container.querySelector('[role="status"]')?.textContent).toBe("/work/alpha/kanna-app is missing or is not a folder. Your text is kept. Restore the folder and try again, or choose another project.")
-  expect(draftField(view.container).value).toBe("Plan the release")
+  expect(richTextOf(draftField(view.container))).toBe("Plan the release")
   const picker = view.container.querySelector('select[aria-label="Project for the new session"]')
   if (!(picker instanceof HTMLSelectElement)) throw new Error("no project picker")
   expect(picker.value).toBe("p-alpha")
@@ -434,7 +430,7 @@ test("a start the server refuses because the folder is gone shows one recovery n
   await clickOn(buttonNamed(view.container, "Start and send"))
   expect(alertText(view.container)).toBeNull()
   expect([...view.container.querySelectorAll('[role="status"]')].map((node) => node.textContent)).toEqual(["/work/alpha/kanna-app is missing or is not a folder. Your text is kept. Restore the folder and try again, or choose another project."])
-  expect(draftField(view.container).value).toBe("Keep me")
+  expect(richTextOf(draftField(view.container))).toBe("Keep me")
   await view.render(createElement(SessionStartComposer, homeProps({ projects: withAlphaFolder(false), onStart })))
   expect(view.container.querySelector('[role="status"]')).toBeNull()
   expect(alertText(view.container)).toBeNull()
@@ -458,7 +454,7 @@ test("a chosen project that gets hidden keeps the draft and the target, cannot s
   await typeInto(draftField(view.container), "Hidden then back")
   await view.render(createElement(SessionStartComposer, homeProps({ onStart, projects: PROJECTS.filter((project) => project.projectId !== "p-alpha") })))
   expect(view.container.querySelector('[role="status"]')?.textContent).toBe("This project is hidden or no longer saved. Your text is kept. Reopen its folder from Projects, or choose another project.")
-  expect(draftField(view.container).value).toBe("Hidden then back")
+  expect(richTextOf(draftField(view.container))).toBe("Hidden then back")
   expect(buttonNamed(view.container, "Start and send").disabled).toBe(true)
   await clickOn(buttonNamed(view.container, "Start and send"))
   expect(starts).toEqual([])
@@ -467,7 +463,7 @@ test("a chosen project that gets hidden keeps the draft and the target, cannot s
   expect(starts).toEqual(["p-alpha:Hidden then back"])
 })
 
-test("the Agent picker offers the provider catalogue and choosing one sets this project's new-session agent without starting a session", async () => {
+test("the agent picker offers the provider catalogue and choosing one sets this project's new-session agent without starting a session", async () => {
   const starts: string[] = []
   view = await mountView(createElement(SessionStartComposer, props({
     onStart: async (projectId) => {
@@ -475,11 +471,10 @@ test("the Agent picker offers the provider catalogue and choosing one sets this 
       return "chat-new"
     },
   })))
-  const picker = agentPicker(view.container)
-  expect([...picker.options].map((option) => option.textContent)).toEqual(["Claude Code", "Codex", "Antigravity", "OpenRouter"])
-  expect(picker.value).toBe("claude")
-  await chooseAgent(view.container, "codex")
-  expect(agentPicker(view.container).value).toBe("codex")
+  const agents = await openSetting(view.container, "Claude Code")
+  expect([...agents.querySelectorAll(".font-medium")].map((option) => option.textContent)).toEqual(["Claude Code", "Codex", "Antigravity", "OpenRouter"])
+  await clickOn(buttonNamed(agents, "Codex"))
+  expect(shownSettings(view.container).at(-1)).toBe("Codex")
   expect(newSessionProvider("p-alpha")).toBe("codex")
   expect(newSessionProvider("p-beta")).toBe("claude")
   expect(starts).toEqual([])
@@ -489,15 +484,45 @@ test("the Agent picker offers the provider catalogue and choosing one sets this 
 test("on Home an agent picked with Auto stays with Auto, and choosing a project shows that project's own agent", async () => {
   useChatPreferencesStore.getState().resetChatComposerFromProvider(newSessionComposerId("p-beta"), "codex")
   view = await mountView(createElement(SessionStartComposer, homeProps()))
-  expect(agentPicker(view.container).value).toBe("")
-  await chooseAgent(view.container, "antigravity")
+  const agent = () => shownSettings(view?.container ?? document.body).at(-1)
+  expect(agent()).toBe("Claude Code")
+  await chooseSetting(view.container, "Claude Code", "Antigravity")
   await chooseProject(view.container, "p-beta")
-  expect(agentPicker(view.container).value).toBe("codex")
+  expect(agent()).toBe("Codex")
   await chooseProject(view.container, "")
-  expect(agentPicker(view.container).value).toBe("antigravity")
+  expect(agent()).toBe("Antigravity")
   await chooseProject(view.container, "p-alpha")
-  expect(agentPicker(view.container).value).toBe("claude")
+  expect(agent()).toBe("Claude Code")
   expect(useSessionScopeStore.getState().views.home?.projectId).toBe("p-alpha")
+})
+
+test("Add project in the project picker opens it and leaves the chosen project and the draft alone", async () => {
+  let asked = 0
+  view = await mountView(createElement(SessionStartComposer, homeProps({ onAddProject: () => { asked += 1 } })))
+  await chooseProject(view.container, "p-beta")
+  await typeInto(draftField(view.container), "Keep me")
+  await chooseProject(view.container, "+add-project")
+  expect(asked).toBe(1)
+  expect(useSessionScopeStore.getState().views.home?.projectId).toBe("p-beta")
+  expect(richTextOf(draftField(view.container))).toBe("Keep me")
+})
+
+test("files attached on Auto follow the message to the project chosen for it, and a sent message takes only its own files", async () => {
+  const sent: Array<{ projectId: string; names: string[] }> = []
+  const pending = deferred()
+  view = await mountView(createElement(SessionStartComposer, homeProps({
+    onStart: (projectId, _content, _owner, files) => {
+      sent.push({ projectId, names: files.map((file) => file.name) })
+      return pending.promise
+    },
+  })))
+  await attach(view.container, "crash.log")
+  await chooseProject(view.container, "p-beta")
+  await clickOn(buttonNamed(view.container, "Start and send"))
+  await attach(view.container, "next.log")
+  await act(async () => pending.resolve("chat-1"))
+  expect(sent).toEqual([{ projectId: "p-beta", names: ["crash.log"] }])
+  expect(useSessionScopeStore.getState().drafts["p-beta"]?.files.map((held) => held.file.name)).toEqual(["next.log"])
 })
 
 const SENT_AT = 5_000
@@ -511,7 +536,7 @@ function sidebarWith(chats: ReturnType<typeof startedChat>[]): SidebarData {
 }
 
 function seedUnconfirmed(text: string, sent: { sendId: string; text: string | null; revision: number }) {
-  useSessionScopeStore.setState({ drafts: { "p-alpha": { text, revision: sent.revision + (sent.text === text ? 0 : 1), error: null, started: null, pending: null, unconfirmed: { ...sent, projectId: "p-alpha", newestChatAt: SENT_AT }, offeredProjectIds: [] } } })
+  useSessionScopeStore.setState({ drafts: { "p-alpha": { ...EMPTY_START_DRAFT, text, revision: sent.revision + (sent.text === text ? 0 : 1), unconfirmed: { ...sent, fileIds: [], projectId: "p-alpha", newestChatAt: SENT_AT } } } })
 }
 
 function openButtons(container: HTMLElement): HTMLButtonElement[] {
@@ -544,7 +569,7 @@ test("an Open pressed after its start was resolved elsewhere does not open anyth
   view = await mountView(createElement(SessionStartComposer, props({ onOpen: (_projectId, chatId) => opened.push(chatId) })))
   const [stale] = openButtons(view.container)
   if (!stale) throw new Error("no Open button")
-  useSessionScopeStore.setState({ drafts: { "p-alpha": { text: "Held start", revision: 3, error: null, started: null, pending: null, offeredProjectIds: [], unconfirmed: { sendId: "send-b", projectId: "p-alpha", text: "Held start", revision: 3, newestChatAt: SENT_AT + 5 } } } })
+  useSessionScopeStore.setState({ drafts: { "p-alpha": { ...EMPTY_START_DRAFT, text: "Held start", revision: 3, unconfirmed: { sendId: "send-b", fileIds: [], projectId: "p-alpha", text: "Held start", revision: 3, newestChatAt: SENT_AT + 5 } } } })
   stale.dispatchEvent(new MouseEvent("click", { bubbles: true }))
   expect(opened).toEqual([])
 })
@@ -558,7 +583,7 @@ test("regression: a draft stored by R14f whose sent text was not kept renders, n
   expect([...view.container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain("Put the sent text back")
   expect(buttonNamed(view.container, "Create empty session").disabled).toBe(true)
   await clickOn(buttonNamed(view.container, "Dismiss this notice"))
-  expect(draftField(view.container).value).toBe("")
+  expect(richTextOf(draftField(view.container))).toBe("")
   expect(buttonNamed(view.container, "Create empty session").disabled).toBe(false)
 })
 
@@ -567,7 +592,7 @@ test("regression: a draft stored by R14e is not locked: it renders with its text
   await useSessionScopeStore.persist.rehydrate()
   const starts: string[] = []
   view = await mountView(createElement(SessionStartComposer, props({ onStart: async (_projectId, content) => { starts.push(content); return "chat-new" } })))
-  expect(draftField(view.container).value).toBe("typed in R14e")
+  expect(richTextOf(draftField(view.container))).toBe("typed in R14e")
   await clickOn(buttonNamed(view.container, "Start and send"))
   expect(starts).toEqual(["typed in R14e"])
 })
@@ -594,11 +619,11 @@ test("with Auto, a message Kanna is sure about starts in that project, stays on 
   await pressSubmitKeys(draftField(container))
   expect(starts).toEqual(["p-beta:Fix the beta importer"])
   expect(opened).toEqual([])
-  expect(draftField(container).value).toBe("")
+  expect(richTextOf(draftField(container))).toBe("")
   await clickOn(buttonNamed(container, "Open session"))
   expect(opened).toEqual(["p-beta:chat-auto"])
   await chooseProject(container, "p-beta")
-  expect(draftField(container).value).toBe("Unsent beta idea")
+  expect(richTextOf(draftField(container))).toBe("Unsent beta idea")
 })
 
 test("with Auto, an unsure answer starts nothing until one of the offered projects is clicked", async () => {
@@ -644,7 +669,7 @@ test("with Auto, a failed project lookup keeps the text and says why", async () 
   await typeInto(draftField(container), "Keep this text")
   await clickOn(buttonNamed(container, "Start and send"))
   expect(starts).toEqual([])
-  expect(draftField(container).value).toBe("Keep this text")
+  expect(richTextOf(draftField(container))).toBe("Keep this text")
   expect(alertText(container)).toContain("socket closed")
 })
 
