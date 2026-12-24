@@ -116,6 +116,21 @@ test("every settings section says its name once, in the page heading, and its co
   }
 })
 
+test("in a narrow window with both rails docked, a keybinding keeps its name readable and its field inside the page", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  for (const width of [801, 1024]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(`${boot.baseUrl}/settings/keybindings`)
+    const field = page.getByRole("textbox", { name: "Toggle right sidebar", exact: true })
+    await expect(field).toBeVisible()
+    const name = page.getByRole("group", { name: "Toggle right sidebar", exact: true }).getByText("Toggle right sidebar", { exact: true })
+    const nameBox = await name.boundingBox()
+    const fieldBox = await field.boundingBox()
+    expect(nameBox?.width ?? 0, `name width at ${width} px`).toBeGreaterThanOrEqual(160)
+    expect((fieldBox?.x ?? 0) + (fieldBox?.width ?? width + 1), `field right edge at ${width} px`).toBeLessThanOrEqual(width)
+  }
+})
+
 test("the Skills search field shows a focus outline when the keyboard reaches it", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.goto(`${boot.baseUrl}/settings/skills`)
