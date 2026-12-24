@@ -3,11 +3,6 @@ import { useCallback, useEffect, useMemo, useRef } from "react"
 import { useShallow } from "zustand/react/shallow"
 import { type ChatNavigatorPort } from "#client/app/chatNavigator.ts"
 import {
-  isAppThemePreference,
-  isChatSoundId,
-  isChatSoundPreference,
-  isDefaultProviderPreference,
-  isEditorPreset,
   type AppSettingsPatch,
   type AppSettingsSnapshot, type KeybindingsSnapshot, type PushConfigSnapshot, type UpdateInstallResult, type UpdateSnapshot } from "#shared/types.ts"
 import type { AgentProvider, ChatDiffSnapshot, ChatSnapshot, LocalProjectsSnapshot, ProjectCommandsSnapshot, SidebarData } from "#shared/types.ts"
@@ -44,7 +39,6 @@ import type { ProjectRequest } from "#client/lib/projectRequest.ts"
 import { adoptNewChat } from "#client/app/chatLifecycle.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 import { runPendingAction } from "#client/stores/pendingActionsStore.ts"
-import { decodeLegacyProviderDefaults, readPersistedZustandState } from "#client/app/legacyProviderDefaults.ts"
 import type { StoragePort } from "#client/ports/storagePort.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
@@ -58,11 +52,6 @@ import type { OpenLocalLinkTarget } from "#client/components/messages/shared.tsx
 
 export const LLM_PROVIDER_READ_KEY = "settings.readLlmProvider"
 export const COMPOSE_CHAT_KEY = "chat.compose"
-const LEGACY_THEME_STORAGE_KEY = "lever-theme"
-const LEGACY_CHAT_SOUND_STORAGE_KEY = "chat-sound-preferences"
-const LEGACY_TERMINAL_STORAGE_KEY = "terminal-preferences"
-const LEGACY_CHAT_PREFERENCES_STORAGE_KEY = "chat-preferences"
-
 
 function applyAppSettingsSnapshot(snapshot: AppSettingsSnapshot) {
   useAppSettingsStore.getState().setFromServer(snapshot)
@@ -104,70 +93,6 @@ export async function readLlmProvider(socket: KannaSocket): Promise<void> {
   const snapshot = await surfaceCommandError(() => socket.command({ type: "settings.readLlmProvider" }))
   if (snapshot) useKannaStateStore.getState().setLlmProvider(snapshot)
 }
-
-function readLegacyBrowserSettingsPatch(storage: StoragePort): AppSettingsPatch | null {
-  const patch: AppSettingsPatch = {}
-  const theme = storage.getItem(LEGACY_THEME_STORAGE_KEY)
-  if (isAppThemePreference(theme)) {
-    patch.theme = theme
-  }
-
-  const chatSoundState = readPersistedZustandState(LEGACY_CHAT_SOUND_STORAGE_KEY, storage)
-  const chatSoundPreference = chatSoundState?.chatSoundPreference
-  if (isChatSoundPreference(chatSoundPreference)) {
-    patch.chatSoundPreference = chatSoundPreference
-  }
-  const chatSoundId = chatSoundState?.chatSoundId
-  if (isChatSoundId(chatSoundId)) {
-    patch.chatSoundId = chatSoundId
-  }
-
-  const terminalState = readPersistedZustandState(LEGACY_TERMINAL_STORAGE_KEY, storage)
-  if (terminalState) {
-    patch.terminal = {}
-    if (typeof terminalState.scrollbackLines === "number") {
-      patch.terminal.scrollbackLines = terminalState.scrollbackLines
-    }
-    if (typeof terminalState.minColumnWidth === "number") {
-      patch.terminal.minColumnWidth = terminalState.minColumnWidth
-    }
-    const editorPatch: NonNullable<AppSettingsPatch["editor"]> = {}
-    const editorPreset = terminalState.editorPreset
-    if (isEditorPreset(editorPreset)) {
-      editorPatch.preset = editorPreset
-    }
-    if (typeof terminalState.editorCommandTemplate === "string") {
-      editorPatch.commandTemplate = terminalState.editorCommandTemplate
-    }
-    if (Object.keys(editorPatch).length > 0) {
-      patch.editor = editorPatch
-    }
-  }
-
-  const chatPreferencesState = readPersistedZustandState(LEGACY_CHAT_PREFERENCES_STORAGE_KEY, storage)
-  const defaultProvider = chatPreferencesState?.defaultProvider
-  if (isDefaultProviderPreference(defaultProvider)) {
-    patch.defaultProvider = defaultProvider
-  }
-  const legacyProviderDefaults = chatPreferencesState
-    ? decodeLegacyProviderDefaults(chatPreferencesState.providerDefaults)
-    : null
-  if (legacyProviderDefaults) {
-    patch.providerDefaults = legacyProviderDefaults
-  }
-
-  patch.browserSettingsMigrated = true
-  return Object.keys(patch).length > 1 ? patch : null
-}
-
-function clearLegacyBrowserSettings(storage: StoragePort) {
-  storage.removeItem(LEGACY_THEME_STORAGE_KEY)
-  storage.removeItem(LEGACY_CHAT_SOUND_STORAGE_KEY)
-  storage.removeItem(LEGACY_TERMINAL_STORAGE_KEY)
-  storage.removeItem(LEGACY_CHAT_PREFERENCES_STORAGE_KEY)
-}
-
-
 
 export function applySidebarProjectOrder(
   projectGroups: SidebarData["projectGroups"],
@@ -361,7 +286,6 @@ export function useAppGlobalState(
   const updateSnapshot = useKannaStateStore((state) => state.updateSnapshot)
   const uiRestartPhase = useKannaStateStore((state) => state.uiRestartPhase)
   const keybindings = useKannaStateStore((state) => state.keybindings)
-  const appSettings = useAppSettingsStore((state) => state.settings)
   const pushConfig = useKannaStateStore((state) => state.pushConfig)
   const connectionStatus = useKannaStateStore((state) => state.connectionStatus)
   const sidebarReady = useKannaStateStore((state) => state.sidebarReady)
@@ -569,17 +493,6 @@ export function useAppGlobalState(
     (patch: AppSettingsPatch, command?: AppSettingsWriteCommand) => writeAppSettings(socket, patch, command),
     [socket],
   )
-
-  useEffect(() => {
-    if (connectionStatus !== "connected") return
-    if (appSettings?.browserSettingsMigrated !== false) return
-    const patch = readLegacyBrowserSettingsPatch(localStore)
-    if (!patch) return
-    runDetached(
-      "migrate legacy browser settings",
-      handleWriteAppSettings(patch).then(() => clearLegacyBrowserSettings(localStore)),
-    )
-  }, [appSettings?.browserSettingsMigrated, connectionStatus, handleWriteAppSettings, localStore])
 
   useEffect(() => {
     if (connectionStatus !== "connected") return

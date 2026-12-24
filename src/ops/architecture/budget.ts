@@ -3,7 +3,6 @@ export const MODULE_LINE_THRESHOLD = 700
 
 export const MODULE_ALLOWANCES: Readonly<Record<string, number>> = {
   "src/client/app/KannaSidebar.tsx": 906,
-  "src/client/app/useAppGlobalState.ts": 740,
   "src/client/app/useKannaState.ts": 790,
   "src/client/components/chat-ui/ChatInput.tsx": 871,
   "src/client/components/chat-ui/RightSidebar.tsx": 1975,
