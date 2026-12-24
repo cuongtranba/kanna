@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
 import { errorMessage } from "#shared/errors.ts"
+import { PLUGIN_HOST_ROLE, roleCommand } from "#server/executable.adapter.ts"
 import { KANNA_PLUGIN_MANIFEST_FILENAME } from "#shared/plugins/manifest.ts"
 import { pluginSocketPathFits } from "#shared/plugins/paths.ts"
 import {
@@ -106,8 +107,6 @@ export interface SpawnedPluginChild {
   kill(): void
 }
 
-const CHILD_ENTRY_PATH = join(import.meta.dirname, "plugin-child-entry.adapter.ts")
-
 function pipeLines(
   stream: NodeJS.ReadableStream | null,
   streamName: "out" | "err",
@@ -122,7 +121,8 @@ export function spawnPluginChild(args: {
   readonly socketPath: string
   readonly onLog: (entry: PluginChildLogEntry) => void
 }): SpawnedPluginChild {
-  const child = spawn(process.execPath, [CHILD_ENTRY_PATH, args.bundlePath, args.socketPath], {
+  const [command, ...commandArgs] = roleCommand(PLUGIN_HOST_ROLE)
+  const child = spawn(command, [...commandArgs, args.bundlePath, args.socketPath], {
     stdio: ["ignore", "pipe", "pipe"],
     env: process.env,
   })

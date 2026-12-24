@@ -1,7 +1,7 @@
 ---
 id: c3-218
 c3-version: 4
-c3-seal: 39e0f537ee3bf87a6740b3f91ac0ff1b27003596aa98a0ae8c7f1b64d34fd11e
+c3-seal: bd79433e9722a6ecf7c021a5a5994bfcdf21fd97149f13d5097d95db7be8f05f
 title: share
 type: component
 category: feature
@@ -35,7 +35,7 @@ Spawns `cloudflared` to obtain a public URL, prints the QR code in the terminal,
 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
-| Precondition | --share or --cloudflared set; ensureCloudflaredInstalled installs the binary when it is missing | c3-201 |
+| Precondition | --share or --cloudflared set; ensureCloudflaredInstalled installs the binary to bin/cloudflared under the Kanna root when it is missing, unless CLOUDFLARED\_BIN names one | c3-201 |
 | Input — cloudflared package | Tunnel.quick and Tunnel.withToken spawn cloudflared and emit url, connected, error and exit | c3-218 |
 | Input — share types | ShareMode (off, quick or token) and isTokenShareMode | c3-306 |
 | Internal state | One tunnel handle per server | c3-218 |

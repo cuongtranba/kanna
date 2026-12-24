@@ -33,7 +33,6 @@ function createDeps(overrides: Partial<Parameters<typeof runCli>[1]> = {}) {
 
   const deps: Parameters<typeof runCli>[1] = {
     version: "0.3.0",
-    bunVersion: "1.3.10",
     env: {},
     startServer: async (options) => {
       calls.startServer.push(options)
@@ -402,18 +401,6 @@ describe("runCli", () => {
     await runCli(["--port", "4000", "--no-open"], deps)
 
     expect(calls.log).toContain("[kanna] data dir: ~/.kanna-dev/data")
-  })
-
-  test("fails fast on unsupported Bun versions", async () => {
-    const { calls, deps } = createDeps({
-      bunVersion: "1.3.1",
-    })
-
-    const result = await runCli(["--no-open"], deps)
-
-    expect(result).toEqual({ kind: "exited", code: 1 })
-    expect(calls.startServer).toEqual([])
-    expect(calls.warn).toContain("[kanna] Bun 1.3.5+ is required for the embedded terminal. Current Bun: 1.3.1")
   })
 
   test("opens the root route in the browser", async () => {
