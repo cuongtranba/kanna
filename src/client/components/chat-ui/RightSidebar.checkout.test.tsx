@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement, type ComponentProps, type ReactElement } from "react"
-import { createRoot, type Root } from "react-dom/client"
+import { clickOn, mountElement, typeInto } from "#client/lib/testing/mountView.tsx"
 import { renderClientMarkup, type ClientRenderResult } from "#client/lib/testing/renderClientMarkup.tsx"
 import { useDiffCommitStore } from "#client/stores/diffCommitStore.ts"
 import { useRightSidebarStore } from "#client/stores/rightSidebarStore.ts"
@@ -70,15 +70,15 @@ function sidebarProps(ownerKey: string | null): ComponentProps<typeof RightSideb
   }
 }
 
+async function openChangesTab(container: HTMLElement): Promise<void> {
+  const changesTab = [...container.querySelectorAll("button")].find((node) => node.textContent === "Changes")
+  if (changesTab) await clickOn(changesTab)
+}
+
 async function show(ownerKey: string): Promise<HTMLElement> {
   await rendered?.cleanup()
   rendered = await renderClientMarkup(createElement(TooltipProvider, null, createElement(RightSidebar, sidebarProps(ownerKey))))
-  const changesTab = [...rendered.container.querySelectorAll("button")].find((node) => node.textContent === "Changes")
-  if (changesTab) {
-    await act(async () => {
-      changesTab.dispatchEvent(new MouseEvent("click", { bubbles: true }))
-    })
-  }
+  await openChangesTab(rendered.container)
   return rendered.container
 }
 
@@ -94,20 +94,9 @@ function commitMessage(container: HTMLElement): HTMLInputElement | HTMLTextAreaE
   return field
 }
 
-async function typeCommitMessage(container: HTMLElement, value: string): Promise<void> {
-  const field = commitMessage(container)
-  await act(async () => {
-    const prototype = field instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype
-    Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(field, value)
-    field.dispatchEvent(new Event("input", { bubbles: true }))
-  })
-}
-
 test("excluding a file from a commit in one checkout leaves it included in another checkout of the same project", async () => {
   const main = await show(MAIN_CHECKOUT)
-  await act(async () => {
-    stageToggle(main).dispatchEvent(new MouseEvent("click", { bubbles: true }))
-  })
+  await clickOn(stageToggle(main))
   expect(stageToggle(main).getAttribute("aria-checked")).toBe("false")
 
   const worktree = await show(WORKTREE)
@@ -119,7 +108,7 @@ test("excluding a file from a commit in one checkout leaves it included in anoth
 
 test("a commit message typed for one checkout is not offered in another checkout", async () => {
   const main = await show(MAIN_CHECKOUT)
-  await typeCommitMessage(main, "fix: main checkout only")
+  await typeInto(commitMessage(main), "fix: main checkout only")
 
   const worktree = await show(WORKTREE)
   expect(commitMessage(worktree).value).toBe("")
@@ -134,16 +123,7 @@ interface DeferredCommit {
   resolve: (ok: boolean) => void
 }
 
-interface LiveSidebar {
-  container: HTMLElement
-  show: (ownerKey: string) => Promise<void>
-  unmount: () => Promise<void>
-}
-
-async function mountLive(commits: DeferredCommit[]): Promise<LiveSidebar> {
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  let root: Root | null = null
+async function mountLive(commits: DeferredCommit[], firstOwnerKey: string) {
   const element = (ownerKey: string): ReactElement => createElement(TooltipProvider, null, createElement(RightSidebar, {
     ...sidebarProps(ownerKey),
     onCommit: (args) => new Promise((resolve) => {
@@ -152,24 +132,13 @@ async function mountLive(commits: DeferredCommit[]): Promise<LiveSidebar> {
         : { ok: false, title: "Commit failed", message: "hook rejected the commit", mode: args.mode, phase: "commit" }) })
     }),
   }))
-  const show = async (ownerKey: string) => {
-    await act(async () => {
-      root ??= createRoot(container)
-      root.render(element(ownerKey))
-    })
-    const changesTab = [...container.querySelectorAll("button")].find((node) => node.textContent === "Changes")
-    if (changesTab) {
-      await act(async () => {
-        changesTab.dispatchEvent(new MouseEvent("click", { bubbles: true }))
-      })
-    }
-  }
+  const { container, render } = await mountElement(element(firstOwnerKey))
+  await openChangesTab(container)
   return {
     container,
-    show,
-    unmount: async () => {
-      await act(async () => root?.unmount())
-      container.remove()
+    show: async (ownerKey: string) => {
+      await render(element(ownerKey))
+      await openChangesTab(container)
     },
   }
 }
@@ -182,47 +151,33 @@ function commitButton(container: HTMLElement): HTMLButtonElement {
 
 test("a commit still running in checkout A lands on A only, after the panel moved to checkout B with the same file names", async () => {
   const commits: DeferredCommit[] = []
-  const live = await mountLive(commits)
-  try {
-    await live.show(MAIN_CHECKOUT)
-    await typeCommitMessage(live.container, "fix: main checkout")
-    await act(async () => {
-      commitButton(live.container).dispatchEvent(new MouseEvent("click", { bubbles: true }))
-    })
-    expect(commits.map((commit) => [commit.checkout, commit.args.summary, commit.args.paths])).toEqual([[MAIN_CHECKOUT, "fix: main checkout", ["src/app.ts"]]])
+  const live = await mountLive(commits, MAIN_CHECKOUT)
+  await typeInto(commitMessage(live.container), "fix: main checkout")
+  await clickOn(commitButton(live.container))
+  expect(commits.map((commit) => [commit.checkout, commit.args.summary, commit.args.paths])).toEqual([[MAIN_CHECKOUT, "fix: main checkout", ["src/app.ts"]]])
 
-    await live.show(WORKTREE)
-    await typeCommitMessage(live.container, "fix: worktree")
-    expect(commitButton(live.container).disabled).toBe(false)
+  await live.show(WORKTREE)
+  await typeInto(commitMessage(live.container), "fix: worktree")
+  expect(commitButton(live.container).disabled).toBe(false)
 
-    await act(async () => commits[0]?.resolve(true))
-    expect(commitMessage(live.container).value).toBe("fix: worktree")
-    expect(stageToggle(live.container).getAttribute("aria-checked")).toBe("true")
+  await act(async () => commits[0]?.resolve(true))
+  expect(commitMessage(live.container).value).toBe("fix: worktree")
+  expect(stageToggle(live.container).getAttribute("aria-checked")).toBe("true")
 
-    await live.show(MAIN_CHECKOUT)
-    expect(commitMessage(live.container).value).toBe("")
-  } finally {
-    await live.unmount()
-  }
+  await live.show(MAIN_CHECKOUT)
+  expect(commitMessage(live.container).value).toBe("")
 })
 
 test("a commit that fails in checkout A after switching to B keeps A's message and leaves B untouched", async () => {
   const commits: DeferredCommit[] = []
-  const live = await mountLive(commits)
-  try {
-    await live.show(MAIN_CHECKOUT)
-    await typeCommitMessage(live.container, "fix: main checkout")
-    await act(async () => {
-      commitButton(live.container).dispatchEvent(new MouseEvent("click", { bubbles: true }))
-    })
-    await live.show(WORKTREE)
-    await act(async () => commits[0]?.resolve(false))
-    expect(commitMessage(live.container).value).toBe("")
-    await live.show(MAIN_CHECKOUT)
-    expect(commitMessage(live.container).value).toBe("fix: main checkout")
-  } finally {
-    await live.unmount()
-  }
+  const live = await mountLive(commits, MAIN_CHECKOUT)
+  await typeInto(commitMessage(live.container), "fix: main checkout")
+  await clickOn(commitButton(live.container))
+  await live.show(WORKTREE)
+  await act(async () => commits[0]?.resolve(false))
+  expect(commitMessage(live.container).value).toBe("")
+  await live.show(MAIN_CHECKOUT)
+  expect(commitMessage(live.container).value).toBe("fix: main checkout")
 })
 
 test("the panel names the repository and checkout a commit will land in, beside the branch", async () => {

@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, test } from "vite-plus/test"
 import { createElement } from "react"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
+import { mountElement } from "#client/lib/testing/mountView.tsx"
 import { MemoryRouter, Routes, Route, useNavigate, type NavigateFunction } from "react-router-dom"
 import { useEffect } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import "#client/lib/testing/setupHappyDom.ts"
 import { SharePage } from "#client/app/share-view/SharePage.tsx"
 import { makeFakeHttpPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { waitFor } from "#client/lib/testing/waitFor.ts"
@@ -33,29 +33,17 @@ async function settled(container: HTMLElement) {
   })
 }
 
-async function mount(token: string, http: HttpPort): Promise<{ container: HTMLDivElement; cleanup: () => void }> {
-  const container = document.createElement("div")
-  document.body.appendChild(container)
+function mount(token: string, http: HttpPort) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const root = createRoot(container)
-  await act(async () => {
-    root.render(
-      createElement(QueryClientProvider, { client: queryClient },
-        createElement(MemoryRouter, { initialEntries: [`/share/${token}`] },
-          createElement(Routes, null,
-            createElement(Route, { path: "/share/:token", element: createElement(SharePage, { http }) }),
-          ),
+  return mountElement(
+    createElement(QueryClientProvider, { client: queryClient },
+      createElement(MemoryRouter, { initialEntries: [`/share/${token}`] },
+        createElement(Routes, null,
+          createElement(Route, { path: "/share/:token", element: createElement(SharePage, { http }) }),
         ),
       ),
-    )
-  })
-  return {
-    container,
-    cleanup: () => {
-      act(() => root.unmount())
-      container.remove()
-    },
-  }
+    ),
+  )
 }
 
 describe("SharePage", () => {
@@ -65,26 +53,18 @@ describe("SharePage", () => {
 
   test("fetches /api/share/:token and renders snapshot", async () => {
     const http = shareHttp(200, { ok: true, snapshot: snap })
-    const { container, cleanup } = await mount("tok-1", http)
-    try {
-      await settled(container)
-      expect(http.calls).toEqual([{ method: "GET", url: "/api/share/tok-1" }])
-      expect(container.innerHTML).toContain("Hello world")
-      expect(container.innerHTML).toContain("ping")
-    } finally {
-      cleanup()
-    }
+    const { container } = await mount("tok-1", http)
+    await settled(container)
+    expect(http.calls).toEqual([{ method: "GET", url: "/api/share/tok-1" }])
+    expect(container.innerHTML).toContain("Hello world")
+    expect(container.innerHTML).toContain("ping")
   })
 
   test("renders not_found error for 404", async () => {
-    const { container, cleanup } = await mount("tok-2", shareHttp(404, { ok: false, error: { kind: "not_found" } }))
-    try {
-      await settled(container)
-      expect(container.innerHTML).toContain("Share not found")
-      expect(container.querySelector("[data-state='error']")).not.toBeNull()
-    } finally {
-      cleanup()
-    }
+    const { container } = await mount("tok-2", shareHttp(404, { ok: false, error: { kind: "not_found" } }))
+    await settled(container)
+    expect(container.innerHTML).toContain("Share not found")
+    expect(container.querySelector("[data-state='error']")).not.toBeNull()
   })
 
   test("a page remounted in the same tab after the owner revoked the share says Share revoked and never shows the cached transcript", async () => {
@@ -144,49 +124,35 @@ describe("SharePage", () => {
       useEffect(() => { navigation.go = navigate }, [navigate])
       return null
     }
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    await act(async () => {
-      root.render(
-        createElement(QueryClientProvider, { client: queryClient },
-          createElement(MemoryRouter, { initialEntries: ["/share/tok-5"] },
-            createElement(CaptureNavigate),
-            createElement(Routes, null, createElement(Route, { path: "/share/:token", element: createElement(SharePage, { http }) })),
-          ),
+    const { container } = await mountElement(
+      createElement(QueryClientProvider, { client: queryClient },
+        createElement(MemoryRouter, { initialEntries: ["/share/tok-5"] },
+          createElement(CaptureNavigate),
+          createElement(Routes, null, createElement(Route, { path: "/share/:token", element: createElement(SharePage, { http }) })),
         ),
-      )
+      ),
+    )
+    await settled(container)
+    expect(container.innerHTML).toContain("ping")
+    await act(async () => { navigation.go?.("/share/tok-other") })
+    await act(async () => {
+      await waitFor(() => container.innerHTML.includes("detour"), 2000, "detour share")
     })
-    try {
-      await settled(container)
-      expect(container.innerHTML).toContain("ping")
-      await act(async () => { navigation.go?.("/share/tok-other") })
-      await act(async () => {
-        await waitFor(() => container.innerHTML.includes("detour"), 2000, "detour share")
-      })
-      http.routes.splice(1, 1, { method: "GET", url: "/api/share/tok-5", response: { ok: false, status: 410, body: { ok: false, error: { kind: "revoked" } } } })
-      const shown: string[] = []
-      const observer = new MutationObserver(() => shown.push(container.innerHTML))
-      observer.observe(container, { childList: true, subtree: true, characterData: true })
-      await act(async () => { navigation.go?.(-1) })
-      await act(async () => {
-        await waitFor(() => container.innerHTML.includes("Share revoked"), 2000, "revoked page")
-      })
-      observer.disconnect()
-      expect(shown.some((html) => html.includes("ping"))).toBe(false)
-    } finally {
-      act(() => root.unmount())
-      container.remove()
-    }
+    http.routes.splice(1, 1, { method: "GET", url: "/api/share/tok-5", response: { ok: false, status: 410, body: { ok: false, error: { kind: "revoked" } } } })
+    const shown: string[] = []
+    const observer = new MutationObserver(() => shown.push(container.innerHTML))
+    observer.observe(container, { childList: true, subtree: true, characterData: true })
+    await act(async () => { navigation.go?.(-1) })
+    await act(async () => {
+      await waitFor(() => container.innerHTML.includes("Share revoked"), 2000, "revoked page")
+    })
+    observer.disconnect()
+    expect(shown.some((html) => html.includes("ping"))).toBe(false)
   })
 
   test("renders revoked error for 410", async () => {
-    const { container, cleanup } = await mount("tok-3", shareHttp(410, { ok: false, error: { kind: "revoked" } }))
-    try {
-      await settled(container)
-      expect(container.innerHTML).toContain("Share revoked")
-    } finally {
-      cleanup()
-    }
+    const { container } = await mount("tok-3", shareHttp(410, { ok: false, error: { kind: "revoked" } }))
+    await settled(container)
+    expect(container.innerHTML).toContain("Share revoked")
   })
 })

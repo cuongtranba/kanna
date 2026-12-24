@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
-import { createRoot } from "react-dom/client"
+import { mountElement } from "#client/lib/testing/mountView.tsx"
 import type { DomPort } from "#client/ports/domPort.ts"
-import { makeFakeDomPort } from "#client/lib/testing/fakePorts.ts"
+import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
 import type { DrawerVisual } from "#client/app/drawerVisual.ts"
 import { useSidebarSwipeGesture } from "#client/app/sidebarSwipeGesture.ts"
 import { RAIL_DRAWER_WIDTH_PX } from "#client/lib/shellChrome.ts"
@@ -21,10 +21,9 @@ interface Harness {
   touch(points: Array<{ x: number; t: number }>): void
   cancelAfter(points: Array<{ x: number; t: number }>): void
   finishSettle(): Promise<void>
-  cleanup(): Promise<void>
 }
 
-function mountGesture(sidebarOpen: boolean): Harness {
+async function mountGesture(sidebarOpen: boolean): Promise<Harness> {
   const calls: string[] = []
   const handlers: TouchHandlers = {}
   let resolveSettle: (() => void) | null = null
@@ -48,10 +47,6 @@ function mountGesture(sidebarOpen: boolean): Harness {
     release: () => { calls.push("release") },
   }
 
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-
   function Probe() {
     useSidebarSwipeGesture({
       sidebarOpen,
@@ -63,7 +58,7 @@ function mountGesture(sidebarOpen: boolean): Harness {
     return null
   }
 
-  act(() => { root.render(<Probe />) })
+  await mountElement(<Probe />)
 
   const fire = (type: string, x: number, t: number, changed = false) => {
     const point = { clientX: x, clientY: 0 }
@@ -99,16 +94,12 @@ function mountGesture(sidebarOpen: boolean): Harness {
       await Promise.resolve()
       await Promise.resolve()
     },
-    async cleanup() {
-      await act(async () => { root.unmount() })
-      container.remove()
-    },
   }
 }
 
 describe("the drawer under a finger", () => {
   test("a committed open hands over to React BEFORE the settle releases the class", async () => {
-    const harness = mountGesture(false)
+    const harness = await mountGesture(false)
     harness.touch([{ x: 10, t: 0 }, { x: 120, t: 60 }, { x: 200, t: 120 }])
 
     expect(harness.calls).toContain(trackAfter(190))
@@ -117,11 +108,10 @@ describe("the drawer under a finger", () => {
     const settleIndex = harness.calls.indexOf("settle:1")
     expect(openIndex).toBeGreaterThanOrEqual(0)
     expect(settleIndex).toBeGreaterThan(openIndex)
-    await harness.cleanup()
   })
 
   test("a committed close hands the closed state to React before the drawer slides out, so it takes no tap or focus on the way", async () => {
-    const harness = mountGesture(true)
+    const harness = await mountGesture(true)
     harness.touch([{ x: 300, t: 0 }, { x: 200, t: 60 }, { x: 100, t: 120 }])
 
     const closeIndex = harness.calls.indexOf("onClose")
@@ -131,27 +121,24 @@ describe("the drawer under a finger", () => {
 
     await harness.finishSettle()
     expect(harness.calls.filter((call) => call === "onClose")).toHaveLength(1)
-    await harness.cleanup()
   })
 
   test("a drag too short to commit springs back to where it was", async () => {
-    const harness = mountGesture(false)
+    const harness = await mountGesture(false)
     harness.touch([{ x: 10, t: 0 }, { x: 50, t: 80 }])
 
     expect(harness.calls).toContain(trackAfter(40))
     expect(harness.calls).toContain("track:0.16")
     expect(harness.calls).toContain("settle:0")
     expect(harness.calls).not.toContain("onOpen")
-    await harness.cleanup()
   })
 
   test("a cancelled gesture releases the visual and opens nothing", async () => {
-    const harness = mountGesture(false)
+    const harness = await mountGesture(false)
     harness.cancelAfter([{ x: 10, t: 0 }, { x: 200, t: 60 }])
 
     expect(harness.calls).toContain("release")
     expect(harness.calls).not.toContain("onOpen")
     expect(harness.calls.some((call) => call.startsWith("settle"))).toBe(false)
-    await harness.cleanup()
   })
 })

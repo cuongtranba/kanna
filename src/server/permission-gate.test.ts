@@ -1,201 +1,58 @@
 import { describe, expect, test } from "vite-plus/test"
 import { policy } from "#server/permission-gate.ts"
-import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
+import { POLICY_DEFAULT, type ChatPermissionPolicy } from "#shared/permission-policy.ts"
 import type { BeaconConfig } from "#shared/beacon-config.ts"
 import { beaconScriptHash } from "#server/beacon-crypto.ts"
 import { DEFAULT_BEACON_SCOPE, type BeaconScope } from "#shared/beacon-scope.ts"
 import type { JsonObject } from "#shared/json.ts"
 
+const AUTO_ALLOW_POLICY: ChatPermissionPolicy = { ...POLICY_DEFAULT, defaultAction: "auto-allow" }
+const CAT_ALLOWED_POLICY: ChatPermissionPolicy = { ...AUTO_ALLOW_POLICY, bash: { autoAllowVerbs: ["cat"] } }
+const WEBFETCH = { toolName: "mcp__kanna__webfetch", args: { url: "https://example.com" } }
+const BASH_RM = { toolName: "mcp__kanna__bash", args: { command: "rm -rf /" } }
+
 describe("policy.evaluate basics", () => {
-  test("defaultAction 'ask' → ask verdict", () => {
-    const verdict = policy.evaluate({
-      toolName: "mcp__kanna__webfetch",
-      args: { url: "https://example.com" },
-      chatPolicy: POLICY_DEFAULT,
-      cwd: "/tmp",
-    })
-    expect(verdict.verdict).toBe("ask")
-  })
-
-  test("defaultAction 'auto-allow' → auto-allow verdict", () => {
-    const verdict = policy.evaluate({
-      toolName: "mcp__kanna__webfetch",
-      args: { url: "https://example.com" },
-      chatPolicy: { ...POLICY_DEFAULT, defaultAction: "auto-allow" },
-      cwd: "/tmp",
-    })
-    expect(verdict.verdict).toBe("auto-allow")
-  })
-
-  test("toolDenyList regex match → auto-deny with reason", () => {
-    const verdict = policy.evaluate({
-      toolName: "mcp__kanna__bash",
-      args: { command: "rm -rf /" },
-      chatPolicy: POLICY_DEFAULT,
-      cwd: "/tmp",
-    })
-    expect(verdict.verdict).toBe("auto-deny")
-    expect(verdict.reason).toContain("denylist")
-  })
-
-  test("deny-list overrides defaultAction auto-allow", () => {
-    const verdict = policy.evaluate({
-      toolName: "mcp__kanna__bash",
-      args: { command: "rm -rf /" },
-      chatPolicy: { ...POLICY_DEFAULT, defaultAction: "auto-allow" },
-      cwd: "/tmp",
-    })
-    expect(verdict.verdict).toBe("auto-deny")
+  test.each([
+    ["defaultAction 'ask' → ask verdict", { ...WEBFETCH, chatPolicy: POLICY_DEFAULT, verdict: "ask", reason: "" }],
+    ["defaultAction 'auto-allow' → auto-allow verdict", { ...WEBFETCH, chatPolicy: AUTO_ALLOW_POLICY, verdict: "auto-allow", reason: "" }],
+    ["toolDenyList regex match → auto-deny with reason", { ...BASH_RM, chatPolicy: POLICY_DEFAULT, verdict: "auto-deny", reason: "denylist" }],
+    ["deny-list overrides defaultAction auto-allow", { ...BASH_RM, chatPolicy: AUTO_ALLOW_POLICY, verdict: "auto-deny", reason: "" }],
+  ])("%s", (_title, { toolName, args, chatPolicy, verdict, reason }) => {
+    const result = policy.evaluate({ toolName, args, chatPolicy, cwd: "/tmp" })
+    expect(result.verdict).toBe(verdict)
+    expect(result.reason ?? "").toContain(reason)
   })
 })
 
 describe("bash arg parsing", () => {
-  const policyWithDefaults = POLICY_DEFAULT
-
-  test("plain `ls` → auto-allow", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__bash",
-      args: { command: "ls" },
-      chatPolicy: policyWithDefaults,
-      cwd: "/tmp/project",
-    })
-    expect(v.verdict).toBe("auto-allow")
-  })
-
-  test("`cat ~/.ssh/id_rsa` → auto-deny (readPathDeny)", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__bash",
-      args: { command: "cat ~/.ssh/id_rsa" },
-      chatPolicy: policyWithDefaults,
-      cwd: "/tmp/project",
-    })
-    expect(v.verdict).toBe("auto-deny")
-    expect(v.reason).toContain("readPathDeny")
-  })
-
-  test("`cat ~/.claude/.credentials.json` → auto-deny", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__bash",
-      args: { command: "cat ~/.claude/.credentials.json" },
-      chatPolicy: policyWithDefaults,
-      cwd: "/tmp/project",
-    })
-    expect(v.verdict).toBe("auto-deny")
-  })
-
-  test("pipe `ls | grep foo` → ask (downgrades)", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__bash",
-      args: { command: "ls | grep foo" },
-      chatPolicy: policyWithDefaults,
-      cwd: "/tmp/project",
-    })
-    expect(v.verdict).toBe("ask")
-  })
-
-  test("subshell `cat $(echo ~/.ssh/id_rsa)` → ask", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__bash",
-      args: { command: "cat $(echo ~/.ssh/id_rsa)" },
-      chatPolicy: policyWithDefaults,
-      cwd: "/tmp/project",
-    })
-    expect(v.verdict).toBe("ask")
-  })
-
-  test("env-prefix `FOO=bar ls` → ask", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__bash",
-      args: { command: "FOO=bar ls" },
-      chatPolicy: policyWithDefaults,
-      cwd: "/tmp/project",
-    })
-    expect(v.verdict).toBe("ask")
-  })
-
-  test("chain `ls && rm file` → ask", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__bash",
-      args: { command: "ls && rm file" },
-      chatPolicy: policyWithDefaults,
-      cwd: "/tmp/project",
-    })
-    expect(v.verdict).toBe("ask")
-  })
-
-  test("`git status` (multi-word verb in autoAllowVerbs) → auto-allow", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__bash",
-      args: { command: "git status" },
-      chatPolicy: policyWithDefaults,
-      cwd: "/tmp/project",
-    })
-    expect(v.verdict).toBe("auto-allow")
-  })
-
-  test("unrecognized verb → ask", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__bash",
-      args: { command: "curl https://example.com" },
-      chatPolicy: policyWithDefaults,
-      cwd: "/tmp/project",
-    })
-    expect(v.verdict).toBe("ask")
+  test.each([
+    ["plain `ls` → auto-allow", { command: "ls", verdict: "auto-allow", reason: "" }],
+    ["`cat ~/.ssh/id_rsa` → auto-deny (readPathDeny)", { command: "cat ~/.ssh/id_rsa", verdict: "auto-deny", reason: "readPathDeny" }],
+    ["`cat ~/.claude/.credentials.json` → auto-deny", { command: "cat ~/.claude/.credentials.json", verdict: "auto-deny", reason: "" }],
+    ["pipe `ls | grep foo` → ask (downgrades)", { command: "ls | grep foo", verdict: "ask", reason: "" }],
+    ["subshell `cat $(echo ~/.ssh/id_rsa)` → ask", { command: "cat $(echo ~/.ssh/id_rsa)", verdict: "ask", reason: "" }],
+    ["env-prefix `FOO=bar ls` → ask", { command: "FOO=bar ls", verdict: "ask", reason: "" }],
+    ["chain `ls && rm file` → ask", { command: "ls && rm file", verdict: "ask", reason: "" }],
+    ["`git status` (multi-word verb in autoAllowVerbs) → auto-allow", { command: "git status", verdict: "auto-allow", reason: "" }],
+    ["unrecognized verb → ask", { command: "curl https://example.com", verdict: "ask", reason: "" }],
+  ])("%s", (_title, { command, verdict, reason }) => {
+    const v = policy.evaluate({ toolName: "mcp__kanna__bash", args: { command }, chatPolicy: POLICY_DEFAULT, cwd: "/tmp/project" })
+    expect(v.verdict).toBe(verdict)
+    expect(v.reason ?? "").toContain(reason)
   })
 })
 
 describe("path-deny for read/edit/write tools", () => {
-  test("mcp__kanna__read path in readPathDeny → auto-deny", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__read",
-      args: { path: "~/.ssh/id_rsa" },
-      chatPolicy: POLICY_DEFAULT,
-      cwd: "/tmp/project",
-    })
-    expect(v.verdict).toBe("auto-deny")
-    expect(v.reason).toContain("readPathDeny")
-  })
-
-  test("mcp__kanna__read non-sensitive path → falls through to default", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__read",
-      args: { path: "/tmp/project/src/foo.ts" },
-      chatPolicy: POLICY_DEFAULT,
-      cwd: "/tmp/project",
-    })
-    expect(v.verdict).toBe("ask")
-  })
-
-  test("mcp__kanna__write path in writePathDeny → auto-deny", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__write",
-      args: { path: "/etc/passwd", content: "x" },
-      chatPolicy: POLICY_DEFAULT,
-      cwd: "/tmp/project",
-    })
-    expect(v.verdict).toBe("auto-deny")
-    expect(v.reason).toContain("writePathDeny")
-  })
-
-  test("mcp__kanna__edit path in writePathDeny → auto-deny", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__edit",
-      args: { path: "~/.aws/credentials", oldString: "a", newString: "b" },
-      chatPolicy: POLICY_DEFAULT,
-      cwd: "/tmp/project",
-    })
-    expect(v.verdict).toBe("auto-deny")
-    expect(v.reason).toContain("writePathDeny")
-  })
-
-  test("mcp__kanna__glob with deny-matching path → auto-deny", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__glob",
-      args: { path: "~/.ssh/" },
-      chatPolicy: POLICY_DEFAULT,
-      cwd: "/tmp/project",
-    })
-    expect(v.verdict).toBe("auto-deny")
+  test.each([
+    ["mcp__kanna__read path in readPathDeny → auto-deny", { toolName: "mcp__kanna__read", args: { path: "~/.ssh/id_rsa" }, verdict: "auto-deny", reason: "readPathDeny" }],
+    ["mcp__kanna__read non-sensitive path → falls through to default", { toolName: "mcp__kanna__read", args: { path: "/tmp/project/src/foo.ts" }, verdict: "ask", reason: "" }],
+    ["mcp__kanna__write path in writePathDeny → auto-deny", { toolName: "mcp__kanna__write", args: { path: "/etc/passwd", content: "x" }, verdict: "auto-deny", reason: "writePathDeny" }],
+    ["mcp__kanna__edit path in writePathDeny → auto-deny", { toolName: "mcp__kanna__edit", args: { path: "~/.aws/credentials", oldString: "a", newString: "b" }, verdict: "auto-deny", reason: "writePathDeny" }],
+    ["mcp__kanna__glob with deny-matching path → auto-deny", { toolName: "mcp__kanna__glob", args: { path: "~/.ssh/" }, verdict: "auto-deny", reason: "" }],
+  ])("%s", (_title, { toolName, args, verdict, reason }) => {
+    const v = policy.evaluate({ toolName, args, chatPolicy: POLICY_DEFAULT, cwd: "/tmp/project" })
+    expect(v.verdict).toBe(verdict)
+    expect(v.reason ?? "").toContain(reason)
   })
 })
 
@@ -249,83 +106,20 @@ describe("regex try/catch guard", () => {
 })
 
 describe("policy.evaluate restrictedAllowedPaths", () => {
-  test("read inside root passes", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__read",
-      args: { path: "docs/foo.md" },
-      chatPolicy: { ...POLICY_DEFAULT, defaultAction: "auto-allow" },
-      cwd: "/repo/kanna",
-      restrictedAllowedPaths: ["/repo/kanna/docs"],
-    })
-    expect(v.verdict).toBe("auto-allow")
-  })
+  const docsOnly = ["/repo/kanna/docs"]
 
-  test("read outside root → auto-deny restrictedAllowedPaths", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__read",
-      args: { path: "../other/secret.txt" },
-      chatPolicy: { ...POLICY_DEFAULT, defaultAction: "auto-allow" },
-      cwd: "/repo/kanna",
-      restrictedAllowedPaths: ["/repo/kanna/docs"],
-    })
-    expect(v.verdict).toBe("auto-deny")
-    expect(v.reason).toMatch(/restrictedAllowedPaths/)
-  })
-
-  test("write outside root → auto-deny", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__edit",
-      args: { path: "/etc/passwd" },
-      chatPolicy: { ...POLICY_DEFAULT, defaultAction: "auto-allow" },
-      cwd: "/repo/kanna",
-      restrictedAllowedPaths: ["/repo/kanna/docs"],
-    })
-    expect(v.verdict).toBe("auto-deny")
-    expect(v.reason).toMatch(/restrictedAllowedPaths/)
-  })
-
-  test("bash path arg outside root → auto-deny", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__bash",
-      args: { command: "cat /etc/passwd" },
-      chatPolicy: { ...POLICY_DEFAULT, defaultAction: "auto-allow", bash: { autoAllowVerbs: ["cat"] } },
-      cwd: "/repo/kanna",
-      restrictedAllowedPaths: ["/repo/kanna/docs"],
-    })
-    expect(v.verdict).toBe("auto-deny")
-    expect(v.reason).toMatch(/restrictedAllowedPaths/)
-  })
-
-  test("bash path arg inside root passes", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__bash",
-      args: { command: "cat docs/readme.md" },
-      chatPolicy: { ...POLICY_DEFAULT, defaultAction: "auto-allow", bash: { autoAllowVerbs: ["cat"] } },
-      cwd: "/repo/kanna",
-      restrictedAllowedPaths: ["/repo/kanna/docs"],
-    })
-    expect(v.verdict).toBe("auto-allow")
-  })
-
-  test("multiple roots: pass when path matches any root", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__read",
-      args: { path: "wiki/guide.md" },
-      chatPolicy: { ...POLICY_DEFAULT, defaultAction: "auto-allow" },
-      cwd: "/repo/kanna",
-      restrictedAllowedPaths: ["/repo/kanna/docs", "/repo/kanna/wiki"],
-    })
-    expect(v.verdict).toBe("auto-allow")
-  })
-
-  test("no restriction (undefined) falls back to legacy chat-level deny", () => {
-    const v = policy.evaluate({
-      toolName: "mcp__kanna__read",
-      args: { path: "../other/secret.txt" },
-      chatPolicy: { ...POLICY_DEFAULT, defaultAction: "auto-allow" },
-      cwd: "/repo/kanna",
-    })
-    expect(v.verdict).toBe("auto-allow")
+  test.each([
+    ["read inside root passes", { toolName: "mcp__kanna__read", args: { path: "docs/foo.md" }, chatPolicy: AUTO_ALLOW_POLICY, restrictedAllowedPaths: docsOnly, verdict: "auto-allow", reason: "" }],
+    ["read outside root → auto-deny restrictedAllowedPaths", { toolName: "mcp__kanna__read", args: { path: "../other/secret.txt" }, chatPolicy: AUTO_ALLOW_POLICY, restrictedAllowedPaths: docsOnly, verdict: "auto-deny", reason: "restrictedAllowedPaths" }],
+    ["write outside root → auto-deny", { toolName: "mcp__kanna__edit", args: { path: "/etc/passwd" }, chatPolicy: AUTO_ALLOW_POLICY, restrictedAllowedPaths: docsOnly, verdict: "auto-deny", reason: "restrictedAllowedPaths" }],
+    ["bash path arg outside root → auto-deny", { toolName: "mcp__kanna__bash", args: { command: "cat /etc/passwd" }, chatPolicy: CAT_ALLOWED_POLICY, restrictedAllowedPaths: docsOnly, verdict: "auto-deny", reason: "restrictedAllowedPaths" }],
+    ["bash path arg inside root passes", { toolName: "mcp__kanna__bash", args: { command: "cat docs/readme.md" }, chatPolicy: CAT_ALLOWED_POLICY, restrictedAllowedPaths: docsOnly, verdict: "auto-allow", reason: "" }],
+    ["multiple roots: pass when path matches any root", { toolName: "mcp__kanna__read", args: { path: "wiki/guide.md" }, chatPolicy: AUTO_ALLOW_POLICY, restrictedAllowedPaths: ["/repo/kanna/docs", "/repo/kanna/wiki"], verdict: "auto-allow", reason: "" }],
+    ["no restriction (undefined) falls back to legacy chat-level deny", { toolName: "mcp__kanna__read", args: { path: "../other/secret.txt" }, chatPolicy: AUTO_ALLOW_POLICY, restrictedAllowedPaths: undefined, verdict: "auto-allow", reason: "" }],
+  ])("%s", (_title, { toolName, args, chatPolicy, restrictedAllowedPaths, verdict, reason }) => {
+    const v = policy.evaluate({ toolName, args, chatPolicy, cwd: "/repo/kanna", restrictedAllowedPaths })
+    expect(v.verdict).toBe(verdict)
+    expect(v.reason ?? "").toMatch(reason)
   })
 })
 

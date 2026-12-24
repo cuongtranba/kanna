@@ -1,15 +1,12 @@
-import { afterEach, beforeEach, expect, test } from "vite-plus/test"
-import { act } from "react"
-import { createRoot, type Root } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { beforeEach, expect, test } from "vite-plus/test"
+import { mountElement, type MountedView } from "#client/lib/testing/mountView.tsx"
 import type { KannaStatus, SidebarData } from "#shared/types.ts"
 import { buildTabId, collectPanes, createDefaultLayout } from "#client/lib/paneTree/index.ts"
 import { fixtureChat } from "#client/lib/testing/workspaceFixture.ts"
 import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
 import { useWaitingChatTabs } from "#client/app/useWaitingChatTabs.ts"
 
-let root: Root | null = null
-let container: HTMLElement | null = null
+let view: MountedView | null = null
 
 function Probe({ data, ready }: { data: SidebarData; ready: boolean }) {
   useWaitingChatTabs(data, ready)
@@ -35,7 +32,7 @@ function workspace(statusB: KannaStatus, typedInA: number): SidebarData {
 }
 
 async function render(data: SidebarData, ready = true) {
-  await act(async () => { root?.render(<Probe data={data} ready={ready} />) })
+  await view?.render(<Probe data={data} ready={ready} />)
 }
 
 function tabs() {
@@ -43,19 +40,10 @@ function tabs() {
   return { ids: pane?.tabs.map((tab) => tab.tabId) ?? [], focused: pane?.focusedTabId ?? null }
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   usePaneLayoutStore.setState({ layout: createDefaultLayout(), nodeSequence: 0 })
   usePaneLayoutStore.getState().openTab({ kind: "chat", chatId: "chat-a" })
-  container = document.createElement("div")
-  document.body.appendChild(container)
-  root = createRoot(container)
-})
-
-afterEach(() => {
-  act(() => root?.unmount())
-  container?.remove()
-  root = null
-  container = null
+  view = await mountElement(<></>)
 })
 
 test("a chat that starts waiting while another is being typed in opens one background tab and leaves focus where it was", async () => {

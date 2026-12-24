@@ -23,68 +23,26 @@ function buildEditor() {
 }
 
 describe("MermaidNode", () => {
-  it("isInline() returns false (block-level)", () => {
+  it.each([
+    ["isInline() returns false (block-level)", { source: "graph LR\nA-->B", read: (node: MermaidNode): string | boolean => node.isInline(), expected: false }],
+    ["getTextContent() returns the source string", { source: "graph TD\nA --> B", read: (node: MermaidNode): string | boolean => node.getTextContent(), expected: "graph TD\nA --> B" }],
+    ["$isMermaidNode returns true for MermaidNode", { source: "pie\n title Example\n \"A\": 30", read: (node: MermaidNode): string | boolean => $isMermaidNode(node), expected: true }],
+  ])("%s", (_title, { source, read, expected }) => {
     const editor = buildEditor()
-    let result = true
+    let result: string | boolean = "UNSET"
     editor.update(
       () => {
         const root = $getRoot()
         root.clear()
         const paragraph = $createParagraphNode()
-        const node = $createMermaidNode("graph LR\nA-->B")
+        const node = $createMermaidNode(source)
         paragraph.append(node)
         root.append(paragraph)
-        result = node.isInline()
+        result = read(node)
       },
       { discrete: true },
     )
-    expect(result).toBe(false)
-  })
-
-  it("getTextContent() returns the source string", async () => {
-    const editor = buildEditor()
-    let textContent = ""
-
-    await new Promise<void>((resolve) => {
-      editor.update(
-        () => {
-          const root = $getRoot()
-          root.clear()
-          const paragraph = $createParagraphNode()
-          const node = $createMermaidNode("graph TD\nA --> B")
-          paragraph.append(node)
-          root.append(paragraph)
-          textContent = node.getTextContent()
-        },
-        { discrete: true },
-      )
-      resolve()
-    })
-
-    expect(textContent).toBe("graph TD\nA --> B")
-  })
-
-  it("$isMermaidNode returns true for MermaidNode", async () => {
-    const editor = buildEditor()
-    let result = false
-
-    await new Promise<void>((resolve) => {
-      editor.update(
-        () => {
-          const root = $getRoot()
-          root.clear()
-          const paragraph = $createParagraphNode()
-          const node = $createMermaidNode("pie\n title Example\n \"A\": 30")
-          paragraph.append(node)
-          root.append(paragraph)
-          result = $isMermaidNode(node)
-        },
-        { discrete: true },
-      )
-      resolve()
-    })
-
-    expect(result).toBe(true)
+    expect(result).toBe(expected)
   })
 
   it("$isMermaidNode returns false for non-MermaidNode", () => {

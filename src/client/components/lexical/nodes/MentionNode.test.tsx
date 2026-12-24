@@ -19,9 +19,12 @@ function buildEditor() {
 }
 
 describe("MentionNode — agent", () => {
-  it("getTextContent returns wire form @agent/<name>", () => {
+  it.each([
+    ["getTextContent returns wire form @agent/<name>", { read: (node: MentionNode): string | boolean => node.getTextContent(), expected: "@agent/my-agent" }],
+    ["$isMentionNode returns true for agent node", { read: (node: MentionNode): string | boolean => $isMentionNode(node), expected: true }],
+  ])("%s", (_title, { read, expected }) => {
     const editor = buildEditor()
-    let textContent = ""
+    let result: string | boolean = "UNSET"
 
     editor.update(
       () => {
@@ -35,36 +38,12 @@ describe("MentionNode — agent", () => {
         })
         para.append(node)
         root.append(para)
-        textContent = node.getTextContent()
+        result = read(node)
       },
       { discrete: true },
     )
 
-    expect(textContent).toBe("@agent/my-agent")
-  })
-
-  it("$isMentionNode returns true for agent node", () => {
-    const editor = buildEditor()
-    let isMention = false
-
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        const node = $createMentionNode({
-          mentionKind: "agent",
-          value: "my-agent",
-          label: "My Agent",
-        })
-        para.append(node)
-        root.append(para)
-        isMention = $isMentionNode(node)
-      },
-      { discrete: true },
-    )
-
-    expect(isMention).toBe(true)
+    expect(result).toBe(expected)
   })
 
   it("exportJSON / importJSON round-trip for agent", () => {
