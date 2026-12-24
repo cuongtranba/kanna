@@ -3,6 +3,7 @@ import { Check, ChevronDown, Search } from "lucide-react"
 import { cn } from "#client/lib/utils.ts"
 import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
 import { SearchableSelectStore } from "#client/components/ui/searchable-select.store.ts"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 export interface SearchableOption {
   value: string
@@ -184,10 +185,4 @@ function SearchableSelectContent({
   )
 }
 
-export function SearchableSelect(props: Props) {
-  return (
-    <SearchableSelectStore.Provider init={undefined}>
-      <SearchableSelectContent {...props} />
-    </SearchableSelectStore.Provider>
-  )
-}
+export const SearchableSelect = withScopedStore(SearchableSelectStore, SearchableSelectContent)

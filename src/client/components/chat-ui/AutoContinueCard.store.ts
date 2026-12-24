@@ -1,18 +1,6 @@
-import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import { createFieldStore } from "#client/lib/createFieldStore.ts"
 
-interface AutoContinueCardState {
-  draft: string
-  editing: boolean
-  setDraft: (draft: string) => void
-  setEditing: (editing: boolean) => void
-}
-
-export const AutoContinueCardStore = createScopedStore<{ initialDraft: string }, AutoContinueCardState>(
+export const AutoContinueCardStore = createFieldStore<string, { draft: string; editing: boolean }>(
   "AutoContinueCard",
-  ({ initialDraft }) => (set) => ({
-    draft: initialDraft,
-    editing: false,
-    setDraft: (draft) => set({ draft }),
-    setEditing: (editing) => set({ editing }),
-  }),
+  (draft) => ({ draft, editing: false }),
 )

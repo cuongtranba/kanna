@@ -25,6 +25,7 @@ import { InputPopoverStore } from "#client/components/chat-ui/InputPopover.store
 import { SearchableModelPopoverStore } from "#client/components/chat-ui/SearchableModelPopover.store.ts"
 import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 const NO_MODELS: ProviderCatalogEntry["models"] = []
 
@@ -110,7 +111,7 @@ export function InputPopover({
   }
 
   return (
-    <InputPopoverStore.Provider init={undefined}>
+    <InputPopoverStore.Provider init={false}>
       <InputPopoverContent trigger={trigger} triggerClassName={triggerClassName}>
         {children}
       </InputPopoverContent>
@@ -127,8 +128,8 @@ function InputPopoverContent({
   triggerClassName?: string
   children: React.ReactNode | ((close: () => void) => React.ReactNode)
 }) {
-  const open = InputPopoverStore.useScopedStore((state) => state.open)
-  const setOpen = InputPopoverStore.useScopedStore((state) => state.setOpen)
+  const open = InputPopoverStore.useScopedStore((state) => state.value)
+  const setOpen = InputPopoverStore.useScopedStore((state) => state.set)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -159,13 +160,7 @@ interface SearchableModelPopoverProps {
   emptyMessage: string
 }
 
-export function SearchableModelPopover(props: SearchableModelPopoverProps) {
-  return (
-    <SearchableModelPopoverStore.Provider init={undefined}>
-      <SearchableModelPopoverContent {...props} />
-    </SearchableModelPopoverStore.Provider>
-  )
-}
+export const SearchableModelPopover = withScopedStore(SearchableModelPopoverStore, SearchableModelPopoverContent)
 
 function SearchableModelPopoverContent({
   models,

@@ -1,9 +1,9 @@
-import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
+import type { ServerEnvelope } from "#shared/protocol.ts"
 import type { WorkflowRegistry } from "#server/workflow-registry.ts"
 import type { SubagentTranscriptRegistry } from "#server/subagent-transcript-registry.ts"
 import type { EventStore } from "#server/event-store.ts"
 import { deriveImportedSubagentsDir } from "#server/imported-subagents-dir.ts"
-import { ackResult } from "#server/ws-router-ack.ts"
+import { ackResult, commandHandler } from "#server/ws-router-ack.ts"
 
 
 export interface ObservabilityCommandDeps {
@@ -29,35 +29,22 @@ function ensureSubagentDirRegistered(
 }
 
 
-export async function handleObservabilityCommand(
-  deps: ObservabilityCommandDeps,
-  command: ClientCommand,
-  id: string,
-): Promise<boolean> {
-  const { workflowRegistry, subagentTranscriptRegistry, store, send } = deps
-
-  switch (command.type) {
-    case "workflows.getRun": {
-      const run = workflowRegistry?.getRun(command.chatId, command.runId) ?? null
-      send(ackResult(id, command, run))
-      return true
-    }
-    case "workflows.getAgentTranscript": {
-      const entries = workflowRegistry?.getAgentTranscript(command.chatId, command.runId, command.agentId) ?? []
-      send(ackResult(id, command, entries))
-      return true
-    }
-    case "subagents.getRun": {
-      if (subagentTranscriptRegistry) ensureSubagentDirRegistered(subagentTranscriptRegistry, deps, command.chatId)
-      const entries = subagentTranscriptRegistry?.getAgentTranscript(command.chatId, command.agentId) ?? []
-      send(ackResult(id, command, entries))
-      return true
-    }
-    case "subagentRun.getEntries": {
-      send(ackResult(id, command, store.getSubagentRunEntriesPage(command.chatId, command.runId, command)))
-      return true
-    }
-    default:
-      return false
-  }
-}
+export const handleObservabilityCommand = commandHandler<ObservabilityCommandDeps>({
+  "workflows.getRun": ({ workflowRegistry, send }, command, id) => {
+    const run = workflowRegistry?.getRun(command.chatId, command.runId) ?? null
+    send(ackResult(id, command, run))
+  },
+  "workflows.getAgentTranscript": ({ workflowRegistry, send }, command, id) => {
+    const entries = workflowRegistry?.getAgentTranscript(command.chatId, command.runId, command.agentId) ?? []
+    send(ackResult(id, command, entries))
+  },
+  "subagents.getRun": (deps, command, id) => {
+    const { subagentTranscriptRegistry } = deps
+    if (subagentTranscriptRegistry) ensureSubagentDirRegistered(subagentTranscriptRegistry, deps, command.chatId)
+    const entries = subagentTranscriptRegistry?.getAgentTranscript(command.chatId, command.agentId) ?? []
+    deps.send(ackResult(id, command, entries))
+  },
+  "subagentRun.getEntries": ({ store, send }, command, id) => {
+    send(ackResult(id, command, store.getSubagentRunEntriesPage(command.chatId, command.runId, command)))
+  },
+})

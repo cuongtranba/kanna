@@ -16,6 +16,7 @@ import { GenUIViewContextProvider } from "#client/components/genui/view-context.
 import { viewStateStore } from "#client/components/genui/view-state-registry.ts"
 import { ELEMENT_KEY_PROP } from "#client/components/genui/useElementUiState.ts"
 import { GenUIViewStore } from "#client/components/genui/view-store.ts"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 function toRenderSpec(spec: GenUISpec): Spec {
   return {
@@ -164,10 +165,4 @@ function GenUIViewContent({ spec, viewKey }: { spec: GenUISpec; viewKey: string 
   )
 }
 
-export function GenUIView({ spec, viewKey }: { spec: GenUISpec; viewKey: string }) {
-  return (
-    <GenUIViewStore.Provider init={undefined}>
-      <GenUIViewContent spec={spec} viewKey={viewKey} />
-    </GenUIViewStore.Provider>
-  )
-}
+export const GenUIView = withScopedStore(GenUIViewStore, GenUIViewContent)

@@ -1,4 +1,4 @@
-import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import { createFieldStore } from "#client/lib/createFieldStore.ts"
 import type { MermaidRepair } from "#shared/mermaidRepair.ts"
 
 type RenderState =
@@ -6,23 +6,7 @@ type RenderState =
   | { status: "ready"; svg: string; repairs: readonly MermaidRepair[] }
   | { status: "error"; message?: string; kind?: "stale-chunk" }
 
-interface MermaidDiagramState {
-  renderState: RenderState
-  showSource: boolean
-  zoomOpen: boolean
-  setRenderState: (renderState: RenderState) => void
-  setShowSource: (showSource: boolean) => void
-  setZoomOpen: (zoomOpen: boolean) => void
-}
-
-export const MermaidDiagramStore = createScopedStore<void, MermaidDiagramState>(
+export const MermaidDiagramStore = createFieldStore<void, { renderState: RenderState; showSource: boolean; zoomOpen: boolean }>(
   "MermaidDiagram",
-  () => (set) => ({
-    renderState: { status: "loading" },
-    showSource: false,
-    zoomOpen: false,
-    setRenderState: (renderState) => set({ renderState }),
-    setShowSource: (showSource) => set({ showSource }),
-    setZoomOpen: (zoomOpen) => set({ zoomOpen }),
-  }),
+  () => ({ renderState: { status: "loading" }, showSource: false, zoomOpen: false }),
 )

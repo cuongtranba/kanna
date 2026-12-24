@@ -4,6 +4,7 @@ import { cn } from "#client/lib/utils.ts"
 import { log } from "#shared/log.ts"
 import { errorMessage as describeError, onRejected } from "#shared/errors.ts"
 import { TranscriptActionCardStore } from "#client/components/chat-ui/TranscriptActionCard.store.ts"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 export type CardActionVariant = "primary" | "secondary" | "ghost" | "destructive"
 
@@ -42,14 +43,6 @@ const VARIANT_TO_BUTTON: Record<CardActionVariant, "default" | "secondary" | "gh
   destructive: "destructive",
 }
 
-export function TranscriptActionCard(props: TranscriptActionCardProps) {
-  return (
-    <TranscriptActionCardStore.Provider init={undefined}>
-      <TranscriptActionCardContent {...props} />
-    </TranscriptActionCardStore.Provider>
-  )
-}
-
 function TranscriptActionCardContent({
   title,
   description,
@@ -66,23 +59,22 @@ function TranscriptActionCardContent({
     (action: CardAction) => {
       const state = storeApi.getState()
       if (state.busyId) return
-      state.setActionError(null)
+      state.patch({ actionError: null })
       let result: void | Promise<void>
       try {
         result = action.onClick()
       } catch (error) {
         log.error("[transcript-action-card] sync click threw", String(error))
-        storeApi.getState().setActionError(describeError(error))
+        state.patch({ actionError: describeError(error) })
         return
       }
       if (!(result instanceof Promise)) return
-      state.setBusyId(action.id)
+      state.patch({ busyId: action.id })
       result.then(
-        () => storeApi.getState().setBusyId(null),
+        () => state.patch({ busyId: null }),
         onRejected((error) => {
           log.error("[transcript-action-card] async click rejected", error.message)
-          storeApi.getState().setActionError(error.message)
-          storeApi.getState().setBusyId(null)
+          state.patch({ actionError: error.message, busyId: null })
         }),
       )
     },
@@ -143,3 +135,5 @@ function TranscriptActionCardContent({
     </div>
   )
 }
+
+export const TranscriptActionCard = withScopedStore(TranscriptActionCardStore, TranscriptActionCardContent)

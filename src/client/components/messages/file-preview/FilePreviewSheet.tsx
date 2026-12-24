@@ -66,7 +66,7 @@ export function shouldCloseFromDragEnd({ startY, lastY, lastT, endY, now }: Drag
 function SheetBodyInner({ source, onClose }: { source: PreviewSource; onClose: () => void }) {
   const meta = describeMeta(source)
   const dy = SheetBodyStore.useScopedStore((s) => s.dy)
-  const setDy = SheetBodyStore.useScopedStore((s) => s.setDy)
+  const patch = SheetBodyStore.useScopedStore((s) => s.patch)
   const startRef = useRef<{ y: number; lastY: number; lastT: number } | null>(null)
 
   const onPointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
@@ -80,8 +80,8 @@ function SheetBodyInner({ source, onClose }: { source: PreviewSource; onClose: (
     if (delta < 0) return
     startRef.current.lastY = event.clientY
     startRef.current.lastT = Date.now()
-    setDy(delta)
-  }, [setDy])
+    patch({ dy: delta })
+  }, [patch])
 
   const onPointerUp = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     const start = startRef.current
@@ -91,19 +91,18 @@ function SheetBodyInner({ source, onClose }: { source: PreviewSource; onClose: (
     if (shouldCloseFromDragEnd({ startY: start.y, lastY: start.lastY, lastT: start.lastT, endY: event.clientY, now: Date.now() })) {
       onClose()
     } else {
-      setDy(0)
+      patch({ dy: 0 })
     }
-  }, [onClose, setDy])
+  }, [onClose, patch])
 
   const shareKey = pendingActionKey("file.share", source.id)
   const sharing = usePendingAction(shareKey)
   const shareOutcome = SheetBodyStore.useScopedStore((s) => s.shareOutcome)
-  const setShareOutcome = SheetBodyStore.useScopedStore((s) => s.setShareOutcome)
   const handleShare = useCallback(() => {
     runPendingAction(shareKey, async () => {
-      setShareOutcome(await shareViaWebShare(source))
+      patch({ shareOutcome: await shareViaWebShare(source) })
     })
-  }, [setShareOutcome, shareKey, source])
+  }, [patch, shareKey, source])
   const handleDownload = useCallback(() => downloadFile(source), [source])
 
   return (

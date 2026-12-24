@@ -55,7 +55,7 @@ function UserBubble({ body, origin }: { body: string; origin?: CommandOrigin }) 
 function UserMessageInner({ content, attachments = [], steered = false, autoContinue, expandedCommand, origin, ports }: Props) {
   const dom = ports?.dom ?? domAdapter
   const selectedAttachmentId = UserMessageStore.useScopedStore((s) => s.selectedAttachmentId)
-  const setSelectedAttachmentId = UserMessageStore.useScopedStore((s) => s.setSelectedAttachmentId)
+  const patch = UserMessageStore.useScopedStore((s) => s.patch)
   const renderOptions = useTranscriptRenderOptions()
   const parsedContent = useMemo(() => unwrapSteeredMessage(content), [content])
   const canInteractWithAttachments = !renderOptions.readonly
@@ -83,7 +83,7 @@ function UserMessageInner({ content, attachments = [], steered = false, autoCont
       return
     }
 
-    setSelectedAttachmentId(attachment.id)
+    patch({ selectedAttachmentId: attachment.id })
   }
 
   return (
@@ -128,7 +128,7 @@ function UserMessageInner({ content, attachments = [], steered = false, autoCont
       <FilePreviewSheet
         source={selectedSource}
         open={selectedSource !== null}
-        onOpenChange={(open) => !open && setSelectedAttachmentId(null)}
+        onOpenChange={(open) => !open && patch({ selectedAttachmentId: null })}
       />
     </>
   )

@@ -41,10 +41,10 @@ export const PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "deps-bundles",
     include: ["src/server/"],
     pattern: "interface [A-Za-z]*Deps\\b|type [A-Za-z]*Deps\\b *=|deps: \\{$",
-    max: 79,
+    max: 78,
     issue: 893,
     rationale:
-      "Each deps bundle is a hand-maintained slice of the coordinator's fields. Every field is optional, so a builder that omits one compiles and the consumer's fallback is indistinguishable from the feature being off — this is how getArmedLoop shipped declared-but-never-passed. Respelling a bundle as a type alias or an inline parameter object removes nothing, so all three spellings count. Re-baselined 85 → 83 when the file-based loop tracking (TaskQueueToolDeps and its adapters) was replaced by the event-sourced chat-task store, whose one bundle is ChatTaskToolDeps. Lowered 82 → 81 when that store was retired in favour of Claude's native task list, which Kanna only observes. Lowered 81 → 79 when two single-port interfaces of the subagent tool-response bundle were inlined as its field types. The coordinator now builds one session registry that satisfies every agent bundle structurally, so a bundle is no longer a hand-copied slice: the remaining agent bundles are the narrow ports each module's tests fake.",
+      "Each deps bundle is a hand-maintained slice of the coordinator's fields. Every field is optional, so a builder that omits one compiles and the consumer's fallback is indistinguishable from the feature being off — this is how getArmedLoop shipped declared-but-never-passed. Respelling a bundle as a type alias or an inline parameter object removes nothing, so all three spellings count. Re-baselined 85 → 83 when the file-based loop tracking (TaskQueueToolDeps and its adapters) was replaced by the event-sourced chat-task store, whose one bundle is ChatTaskToolDeps. Lowered 82 → 81 when that store was retired in favour of Claude's native task list, which Kanna only observes. Lowered 81 → 79 when two single-port interfaces of the subagent tool-response bundle were inlined as its field types. The coordinator now builds one session registry that satisfies every agent bundle structurally, so a bundle is no longer a hand-copied slice: the remaining agent bundles are the narrow ports each module's tests fake. Lowered 79 → 78 when EventStore stopped building a two-field ToolRequestWriteDeps for the two tool-request writes it now commits itself.",
   },
   {
     id: "coordinator-passthroughs",

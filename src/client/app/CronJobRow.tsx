@@ -13,6 +13,7 @@ import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
 import { CronJobEditDialog } from "#client/app/CronJobEditDialog.tsx"
 import { CronJobRowStore } from "#client/app/CronJobRow.store.ts"
 import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 interface Props {
   job: CronJobSnapshot
@@ -164,10 +165,4 @@ function CronJobRowContent({ job, chatId, trailing, divider }: Props) {
   )
 }
 
-export function CronJobRow(props: Props) {
-  return (
-    <CronJobRowStore.Provider init={undefined}>
-      <CronJobRowContent {...props} />
-    </CronJobRowStore.Provider>
-  )
-}
+export const CronJobRow = withScopedStore(CronJobRowStore, CronJobRowContent)
