@@ -1,5 +1,4 @@
-import type { z } from "zod"
-import type { periodWindowSchema } from "#shared/genui/protocol.ts"
+import type { QueryResult } from "#shared/genui/query.ts"
 import type { JsonValue } from "#shared/json.ts"
 import type { TimeGrain } from "#shared/genui/datasets.ts"
 import { oneOf } from "#shared/vocab.ts"
@@ -12,7 +11,7 @@ export interface TimePoint {
 
 export type PeriodSpec = string | { from: string; to: string }
 
-export type PeriodWindow = z.output<typeof periodWindowSchema>
+export type PeriodWindow = NonNullable<QueryResult["period"]["window"]>
 
 export const COMPARE_MODES = ["previous-period", "previous-year", "budget", "forecast"] as const
 export type CompareMode = (typeof COMPARE_MODES)[number]

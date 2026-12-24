@@ -18,8 +18,6 @@ export type DatasetQueryOutcome = z.output<typeof datasetQueryOutcomeSchema>
 
 const metricValues = z.record(z.string(), z.number().nullable())
 
-export const periodWindowSchema = z.object({ unit: z.enum(["month", "day"]), from: z.number(), to: z.number() })
-
 export const queryResultSchema = z.object({
   rows: z.array(z.object({
     key: z.string(),
@@ -30,7 +28,7 @@ export const queryResultSchema = z.object({
   totals: z.object({ values: metricValues, compare: metricValues.optional() }),
   period: z.object({
     label: z.string(),
-    window: periodWindowSchema.nullable(),
+    window: z.object({ unit: z.enum(["month", "day"]), from: z.number(), to: z.number() }).nullable(),
   }),
   comparison: z.object({ mode: z.enum(COMPARE_MODES), label: z.string() }).optional(),
   timeDimension: z.string().nullable(),
