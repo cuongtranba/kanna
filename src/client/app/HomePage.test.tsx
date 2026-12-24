@@ -134,6 +134,39 @@ test("Create empty session stays disabled until a project is chosen and then cre
   expect(harness.created).toEqual(["p-beta"])
 })
 
+test("a message sent from Home leaves the user there with an empty composer, so the next one can be sent at once, and Open session goes to the latest", async () => {
+  const sent: string[] = []
+  const openedAfterStart: string[] = []
+  const { container } = await mount({
+    onRoute: async (message) => ({ sure: true, projectIds: [message.includes("beta") ? "p-beta" : "p-alpha"] }),
+    onStart: async (projectId, content) => {
+      sent.push(`${projectId}:${content}`)
+      return `chat-${sent.length}`
+    },
+    onOpenStarted: (projectId, chatId) => openedAfterStart.push(`${projectId}:${chatId}`),
+  })
+  const field = container.querySelector("textarea")
+  if (!(field instanceof HTMLTextAreaElement)) throw new Error("no composer")
+  for (const message of ["Fix the alpha build", "Review the beta importer"]) {
+    await typeInto(field, message)
+    await clickOn(buttonNamed(container, "Start and send"))
+    expect(field.value).toBe("")
+  }
+  expect(sent).toEqual(["p-alpha:Fix the alpha build", "p-beta:Review the beta importer"])
+  expect(openedAfterStart).toEqual([])
+  expect(container.textContent).toContain("A session started in kanna-app · beta.")
+  await clickOn(buttonNamed(container, "Open session"))
+  expect(openedAfterStart).toEqual(["p-beta:chat-2"])
+})
+
+test("an empty session created from Home opens, because it waits for its first message there", async () => {
+  const openedAfterStart: string[] = []
+  const { container } = await mount({ onOpenStarted: (_projectId, chatId) => openedAfterStart.push(chatId) })
+  await act(async () => useSessionScopeStore.getState().chooseProject("home", "p-beta"))
+  await clickOn(buttonNamed(container, "Create empty session"))
+  expect(openedAfterStart).toEqual(["chat-in-p-beta"])
+})
+
 test("with no projects Home offers Open project, Create project and Import Claude sessions", async () => {
   const harness = await mount({ sessions: [], projects: [] })
   await clickOn(buttonNamed(harness.container, "Open project"))

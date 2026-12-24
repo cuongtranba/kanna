@@ -95,7 +95,7 @@ export function HomeView({
           </div>
         </section>
       ) : (
-        <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={focusStart} onRoute={onRoute} onStart={onStart} onOpen={onOpenStarted} onAddProject={onCreateProject} offline={offline} />
+        <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={focusStart} stayAfterSend onRoute={onRoute} onStart={onStart} onOpen={onOpenStarted} onAddProject={onCreateProject} offline={offline} />
       )}
 
       <SessionList scope={HOME_SCOPE} title="Sessions" sessions={sessions} nowMs={nowMs} mutedChatIds={mutedChatIds} onOpenChat={onOpenChat} />
