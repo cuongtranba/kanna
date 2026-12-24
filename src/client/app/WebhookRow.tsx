@@ -71,7 +71,7 @@ export function WebhookRow({ hook, targets, catalog, origin, divider }: Props) {
   }, [deleteKey, dialog, hook.id, hook.name, socket])
 
   return (
-    <div className={cn("flex items-start gap-3 bg-background px-4 py-3", divider && "border-b border-border")}>
+    <div className={cn("flex items-start gap-3 bg-background px-4 py-3 max-gallery:flex-col max-gallery:items-stretch max-gallery:gap-2", divider && "border-b border-border")}>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm font-medium text-foreground">{hook.name}</span>
@@ -87,7 +87,7 @@ export function WebhookRow({ hook, targets, catalog, origin, divider }: Props) {
           secret ending <span className="font-mono">{hook.secretHint}</span> · {describeLastDelivery(hook.lastDelivery)}
         </div>
       </div>
-      <span className="flex shrink-0 items-center gap-1">
+      <span className="flex shrink-0 items-center gap-1 max-gallery:justify-end">
         <Button variant="secondary" size="sm" pending={togglePending} onClick={handleToggle}>
           {hook.enabled ? "Disable" : "Enable"}
         </Button>

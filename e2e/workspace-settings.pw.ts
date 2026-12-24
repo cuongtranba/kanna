@@ -103,7 +103,7 @@ test("every settings section says its name once, in the page heading, and its co
     const heading = page.getByRole("heading", { level: 1, name: label, exact: true })
     await expect(heading).toBeVisible()
     await expect(page.getByRole("heading", { name: label, exact: true }), `${label} is named twice`).toHaveCount(1)
-    const offset = await heading.evaluate((title) => {
+    const offset = () => heading.evaluate((title) => {
       const section = title.closest(".kanna-settings-section-in")
       const body = section?.children[1]
       const first = body?.querySelector("h2, p, button, input, li, [role='group']")
@@ -112,7 +112,7 @@ test("every settings section says its name once, in the page heading, and its co
       for (let node = first.parentElement; node && node !== section; node = node.parentElement) left = Math.min(left, node.getBoundingClientRect().left)
       return Math.round(left - title.getBoundingClientRect().left)
     })
-    expect(offset, `${label} content is inset from its heading`).toBe(0)
+    await expect.poll(offset, `${label} content is inset from its heading`).toBe(0)
   }
 })
 

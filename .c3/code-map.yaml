@@ -159,6 +159,7 @@ c3-116:
   - src/client/app/ProvidersSettingsBranch.tsx
   - src/client/app/QuickResponseRow.tsx
   - src/client/app/SettingsNumberRow.tsx
+  - src/client/app/SettingsNumberRow.test.tsx
   - src/client/app/useAppSettingsWriter.ts
   - src/client/app/useChangelog.ts
   - src/client/components/settings/PackageUpdateBadge.tsx

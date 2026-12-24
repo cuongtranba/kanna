@@ -19,18 +19,18 @@ export function SettingsRow({
   const titleId = useId()
   const descriptionId = useId()
   return (
-    <div role="group" aria-labelledby={titleId} aria-describedby={descriptionId} className={bordered ? "border-t border-border" : undefined}>
+    <div role="group" aria-labelledby={titleId} aria-describedby={descriptionId} className={cn("@container", bordered && "border-t border-border")}>
       <div
         className={cn(
-          "flex flex-col gap-4 py-5 md:flex-row md:justify-between md:gap-8",
-          alignStart ? "md:items-start" : "md:items-center"
+          "flex flex-col gap-4 py-5 @xl:flex-row @xl:justify-between @xl:gap-8",
+          alignStart ? "@xl:items-start" : "@xl:items-center"
         )}
       >
         <div className="min-w-0 max-w-xl">
           <div id={titleId} className="text-sm font-medium text-foreground">{title}</div>
           <div id={descriptionId} className="mt-1 text-13 text-muted-foreground">{description}</div>
         </div>
-        <div className="flex items-center justify-start md:shrink-0 md:justify-end">{children}</div>
+        <div className="flex min-w-0 items-center justify-start @xl:shrink-0 @xl:justify-end">{children}</div>
       </div>
     </div>
   )
