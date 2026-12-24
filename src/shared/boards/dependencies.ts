@@ -1,4 +1,5 @@
-
+import type { z } from "zod"
+import type { cardBlockerSchema } from "#shared/commands/results/board.ts"
 import type { CardLink } from "#shared/boards/types.ts"
 
 export const BLOCKED_BY = "blocked_by" as const
@@ -31,11 +32,7 @@ export interface BlockerCard {
   archivedAt: number | null
 }
 
-export interface CardBlocker {
-  cardId: string
-  title: string
-  cleared: boolean
-}
+export type CardBlocker = z.output<typeof cardBlockerSchema>
 
 export function resolveBlockers(
   blockerIds: readonly string[],

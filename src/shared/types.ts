@@ -1,3 +1,10 @@
+import type { z } from "zod"
+import type {
+  installedSkillsSnapshotSchema,
+  skillInstallResultSchema,
+  skillSearchSnapshotSchema,
+  skillUninstallResultSchema,
+} from "#shared/commands/results/packages.ts"
 import type { CommandOrigin } from "#shared/command-origin.ts"
 import type { JsonValue } from "#shared/json.ts"
 import type { ChatPermissionPolicyOverride } from "#shared/permission-policy.ts"
@@ -26,54 +33,17 @@ import type {
 } from "#shared/app-settings-types.ts"
 import type { SubagentErrorCode, SubagentRunSummary, LoopProgressSnapshot } from "#shared/subagent-types.ts"
 
-export interface SkillSearchResult {
-  id: string
-  skillId: string
-  name: string
-  installs: number
-  source: string
-}
+export type SkillSearchResult = SkillSearchSnapshot["skills"][number]
 
-export interface SkillSearchSnapshot {
-  query: string
-  searchType: string
-  skills: SkillSearchResult[]
-  count: number
-  duration_ms: number
-}
+export type SkillSearchSnapshot = z.output<typeof skillSearchSnapshotSchema>
 
-export interface SkillInstallResult {
-  source: string
-  skillId: string
-  command: string[]
-  cwd: string
-  stdout: string
-  stderr: string
-}
+export type SkillInstallResult = z.output<typeof skillInstallResultSchema>
 
-export interface SkillUninstallResult {
-  skillId: string
-  command: string[]
-  cwd: string
-  stdout: string
-  stderr: string
-}
+export type SkillUninstallResult = z.output<typeof skillUninstallResultSchema>
 
-export interface InstalledSkillSummary {
-  name: string
-  source: string
-  sourceType: string
-  sourceUrl: string
-  skillPath?: string
-  installedAt: string
-  updatedAt: string
-  pluginName?: string
-}
+export type InstalledSkillSummary = InstalledSkillsSnapshot["skills"][number]
 
-export interface InstalledSkillsSnapshot {
-  lockFilePath: string
-  skills: InstalledSkillSummary[]
-}
+export type InstalledSkillsSnapshot = z.output<typeof installedSkillsSnapshotSchema>
 
 export interface GithubRelease {
   id: number

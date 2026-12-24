@@ -75,6 +75,8 @@ string. The rules every change follows:
 - **Types:** no `any`, no `as` or `<T>` casts, no `unknown` in any position in production.
   JSON is `JsonValue`/`JsonObject` from `src/shared/json.ts`, narrowed with `isJsonObject`;
   caught errors go through `toError()`. A predicate is written `v is JsonValue & Foo`.
+  A contract with a zod schema derives its type (`z.output<typeof schema>`, via `import type`);
+  never hand-write an interface beside its schema.
 - **No comments** in first-party TypeScript (`src/`, `scripts/`, `e2e/`); only tool
   directives survive, and an `oxlint-disable` or `eslint-disable` gives its reason after `--`
   (`bun run lint:comments`). Facts go in names, `.c3/`, an ADR or the wiki.

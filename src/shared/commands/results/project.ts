@@ -1,7 +1,5 @@
 import { z } from "zod"
 import { gitWorktreeSchema } from "#shared/git-diff-types.schema.ts"
-import type { ImportSessionsByIdsResult, ProjectDeleteResult, TerminalSnapshot } from "#shared/protocol.ts"
-import { assertParity } from "#shared/type-parity.ts"
 
 export const projectIdResultSchema = z.object({ projectId: z.string() })
 
@@ -67,6 +65,3 @@ export const terminalSnapshotSchema = z.object({
   signal: z.number().optional(),
 })
 
-assertParity<z.output<typeof projectDeleteResultSchema>, ProjectDeleteResult>()
-assertParity<z.output<typeof importSessionsByIdsResultSchema>, ImportSessionsByIdsResult>()
-assertParity<z.output<typeof terminalSnapshotSchema>, TerminalSnapshot>()

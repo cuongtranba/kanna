@@ -1,13 +1,10 @@
-
-import type { Board, BoardColumn, Card, CardDetail, CardLink } from "#shared/boards/types.ts"
-import type { WorktreeCleanupView } from "#shared/boards/worktree-cleanup.ts"
+import type { z } from "zod"
+import type { cardDetailViewSchema, startWorkResultSchema } from "#shared/commands/results/board.ts"
+import type { Board, BoardColumn, Card, CardLink } from "#shared/boards/types.ts"
 import { CARD_MOVE_TOOL_NAME } from "#shared/tools.ts"
 import { cardLabels, cardText, type WellKnownField } from "#shared/boards/well-known-fields.ts"
 
-export type StartWorkStatus =
-  | { kind: "idle" }
-  | { kind: "worktree"; worktreePath: string }
-  | { kind: "chat"; chatId: string; worktreePath: string | null }
+export type StartWorkStatus = StartWorkView["status"]
 
 export interface StartWorkFacts {
   links: readonly CardLink[]
@@ -37,25 +34,11 @@ export function deriveStartWorkStatus(facts: StartWorkFacts): StartWorkStatus {
   return { kind: "idle" }
 }
 
-export interface StartWorkView {
-  status: StartWorkStatus
-  branch: string
-  blockedReason: string | null
-}
+export type StartWorkView = NonNullable<CardDetailView["startWork"]>
 
-export interface StartWorkResult {
-  cardId: string
-  chatId: string
-  branch: string
-  worktreePath: string | null
-  movedToColumnId: string | null
-  reused: boolean
-}
+export type StartWorkResult = z.output<typeof startWorkResultSchema>
 
-export interface CardDetailView extends CardDetail {
-  startWork: StartWorkView | null
-  cleanup: WorktreeCleanupView | null
-}
+export type CardDetailView = z.output<typeof cardDetailViewSchema>
 
 export function startWorkLabel(status: StartWorkStatus): string {
   switch (status.kind) {

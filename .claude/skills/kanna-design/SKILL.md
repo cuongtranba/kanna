@@ -41,6 +41,7 @@ watch for first.
 | Pass-through variable | 38 handlers threaded through `KannaSidebar` props it never reads | A context or store read where the value is used |
 | Errors not defined away | A WS setter throws on a bound that the file loader clamps | One bound definition; each boundary derives its policy from it |
 | Restated vocabulary | A closed set spelled as type, runtime list, zod enum and hand guard | One `as const` tuple; derive the type, schema and guard from it |
+| Restated contract | An interface written beside the zod schema it mirrors, tied by `assertParity` | The schema owns the shape; the type is `z.output<typeof schema>` |
 | Temporal decomposition | One settings section split across type, normalize and merge phases | Group by knowledge (one module per section), not by phase |
 | Shallow module | A wrapper whose interface is as wide as what it wraps | Delete it, or give it a decision to own |
 | Special-general mixture | Generic Dialog/Popover hard-coding chat-input focus restoration | Inject the special case at the call site |
@@ -56,7 +57,10 @@ Split a module when it owns two decisions, not when it is long.
 ## Where things belong in Kanna
 
 - **A shared contract** (type, vocabulary, schema, command result) lives once in
-  `src/shared/`. Server and client import it; neither restates it.
+  `src/shared/`. Server and client import it; neither restates it. A contract with a zod
+  schema derives its type from the schema (`z.output<typeof schema>`), and a types module
+  reaches the schema with `import type` so no schema enters a bundle through it.
+  `assertParity` is only for a type the schema cannot express exactly.
 - **IO** lives in `*.adapter.ts` behind a typed port. Domain modules take the operation as
   a parameter, which is also what makes them testable without mocks.
 - **A WS command** declares its `result` schema in `src/shared/commands/`; the handler
