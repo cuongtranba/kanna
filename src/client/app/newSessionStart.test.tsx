@@ -150,7 +150,7 @@ test("on Home with Auto, the agent, model, effort and mode set in the composer a
   await chooseSetting(container, "Claude Code", "Codex")
   await chooseSetting(container, modelLabel("codex", codexModel), picked.label)
   await chooseSetting(container, shownSettings(container)[1] ?? "", effort.label)
-  await chooseSetting(container, "Full Access", "Plan Mode")
+  await chooseSetting(container, "Full access", "Plan mode")
   await send(container, "Fix the beta importer")
   expect(starts).toEqual([{ projectId: "p-beta", provider: "codex", model: picked.id }])
   expect(details[0]?.modelOptions?.codex?.reasoningEffort).toBe(effort.id)
