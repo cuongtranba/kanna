@@ -1,7 +1,7 @@
 ---
 id: c3-110
 c3-version: 4
-c3-seal: 84489bd9506fcf9a5133be09b6ece67d510ada18f9199eb5acc42cf003bf3721
+c3-seal: f246d6707e3d238c397c28c2c47b3d7040fb2b77dc75ffc715d6d2b6bd887ce3
 title: app-shell
 type: component
 category: feature
@@ -41,10 +41,10 @@ Composes the React tree at boot: react-router, the central `useKannaState` hook,
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Precondition | Browser DOM ready and auth cookie or anonymous mode resolved | c3-203 |
-| Input — socket | Single socketClient instance opened at mount | c3-101 |
+| Input — socket | One KannaSocket created by KannaSocketProvider and started at mount | c3-101 |
 | Input — stores | Preference + layout stores hydrated from localStorage | c3-102 |
 | Input — primitives | UI primitives composed throughout chrome | c3-103 |
-| Internal state | useKannaState hook holds projections from snapshot pushes | c3-110 |
+| Internal state | Snapshots live in kannaStateStore and chatStateStore, fed by useAppGlobalState and useKannaState | c3-102 |
 
 ## Business Flow
 
@@ -52,9 +52,9 @@ Composes the React tree at boot: react-router, the central `useKannaState` hook,
 | --- | --- | --- |
 | Outcome | Every feature page sees a hydrated, route-aware app shell | c3-1 |
 | Primary path | Boot → connect socket → subscribe → render <Routes> | ref-ws-subscription |
-| Alternate — auth required | Render login overlay until cookie present | c3-203 |
-| Alternate — disconnected | Show degraded banner; route still mounts | c3-101 |
-| Failure — snapshot decode error | Log and surface error toast; keep last good state | ref-cqrs-read-models |
+| Alternate — auth required | Render the full-page password screen until auth status is ready; the socket provider mounts only then | c3-203 |
+| Alternate — disconnected | Sidebar shows the Disconnected or Connecting status; route stays mounted | c3-101 |
+| Failure — snapshot decode error | The socket drops a frame that is not valid JSON; last good state stays | ref-cqrs-read-models |
 
 ## Governance
 
@@ -67,11 +67,11 @@ Composes the React tree at boot: react-router, the central `useKannaState` hook,
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| Mounted <Routes> | OUT | Every workspace route mounts WorkspacePage: chat, board, and each top-level page (projects, settings, cron, workflows, boards), so opening a page adds or focuses a workspace tab instead of unmounting the workspace. Page params reach the page as props from its tab, never from the URL | c3-104, c3-112, c3-116, c3-117 | src/client/app/App.tsx |
+| Mounted <Routes> | OUT | Every workspace route mounts WorkspacePage: chat, board, and each top-level page (home, projects, one project, automations, settings, cron, webhooks, inbox, workflows, boards, plugin pages), so opening a page adds or focuses a workspace tab instead of unmounting the workspace. Page params reach the page as props from its tab, never from the URL | c3-104, c3-112, c3-116, c3-117 | src/client/app/App.tsx |
 | useKannaState() hook | OUT | Returns snapshot-derived view models | c3-112, c3-115 | src/client/app/useKannaState.ts |
-| Global keybinding handlers | OUT | Dispatches commands like number-jump, toggle terminal | c3-111, c3-118 | src/client/hooks |
-| Viewport measurement | OUT | Mounts the single window-resize subscription and owns BREAKPOINT_MD, the one responsive pivot | c3-102, c3-111, c3-112 | src/client/lib/viewport.ts |
-| Sidebar swipe gesture | OUT | Window-level swipes open and close the sidebar below BREAKPOINT_MD, except when the gesture starts inside a surface marked data-swipe-scroll-x — that surface owns its own horizontal scroll, and it advertises the attribute only while it overflows | c3-104 | src/client/app/sidebarSwipeGesture.ts |
+| Global keybinding handlers | OUT | Mounts the quick-switcher hotkey; the sidebar listens for number jump itself, and WorkspacePage for the terminal toggle | c3-111, c3-118 | src/client/hooks |
+| Viewport measurement | OUT | Mounts the single window-resize subscription and owns the responsive widths: BREAKPOINT_MD (768), RAIL_DRAWER_MAX_WIDTH (800), COMPACT_RAIL_MAX_WIDTH (1000), ROOMY_MAX_WIDTH (580) | c3-102, c3-111, c3-112 | src/client/lib/viewport.ts |
+| Sidebar swipe gesture | OUT | Window-level swipes open and close the sidebar at RAIL_DRAWER_MAX_WIDTH (800 px) and below, except when the gesture starts inside a surface marked data-swipe-scroll-x — that surface owns its own horizontal scroll, and it advertises the attribute only while it overflows | c3-104 | src/client/app/sidebarSwipeGesture.ts |
 | Command feedback | OUT | withCommandFeedback and surfaceCommandError settle an async call and clear or set kannaStateStore commandError, and sendCommandWithFeedback does so for a socket command (failing with a not-connected error when the socket is null); surfaceErrorIn does the same for a component-local error state | c3-102 | src/client/lib/commandFeedback.ts |
 
 ## Change Safety
@@ -80,7 +80,7 @@ Composes the React tree at boot: react-router, the central `useKannaState` hook,
 | --- | --- | --- | --- |
 | Snapshot/projection desync | Hook subscribing to wrong topic | Stale page after server change | bun run test src/client/app/useKannaState.test.ts and manual chat smoke |
 | Route regression | Router config edit drops route | 404 on previously-working URL | Manual nav across /chat, /settings, /projects |
-| Global keybinding leak | Event listener not cleaned up | Listener fires after unmount | Component unmount test in chatFocusPolicy.test.ts |
+| Global keybinding leak | Event listener not cleaned up | Listener fires after unmount | Review that each effect returns the remover from dom.addWindowListener |
 | Scrollback permanently dead | Any mount-time write that clears a chat slice field only adoptServerHistory sets | Scrolling a long chat to the top shows no loader and loads no older messages | bun run test src/client/app/useKannaState.scrollback.test.tsx |
 
 ## Derived Materials

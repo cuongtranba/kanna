@@ -1,5 +1,6 @@
 fact: c3-104
-claim: "undefined"
+claim: "the pane tree renderer is under src/client/components/panes/ and the tree algebra under src/client/lib/paneTree/"
 code:
   - src/client/components/panes/**/*.ts
   - src/client/components/panes/**/*.tsx
+  - src/client/lib/paneTree/**/*.ts

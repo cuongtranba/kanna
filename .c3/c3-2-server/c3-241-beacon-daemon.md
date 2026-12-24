@@ -1,6 +1,6 @@
 ---
 id: c3-241
-c3-seal: 1522e92340c6daa825eb882c458b8162c4dc7a90156fe8d0b90c8f6a81359600
+c3-seal: 045af0a5e5c8aa1aad7a33864026b1979f9a5690d3f50ca7caa1164b3142a526
 title: beacon-daemon
 type: component
 category: feature
@@ -43,13 +43,13 @@ Owns the beacon daemon: pairing client, key and state storage, the authenticated
 | --- | --- | --- | --- | --- |
 | Session loop | IN/OUT | Handles server requests through injected ports and answers only within the granted scope | c3-302 | src/beacon/session.ts |
 | Ports | OUT | Abstract filesystem, shell, transport, key and state operations so the session is testable without IO | c3-302 | src/beacon/ports.ts |
-| Pair client | OUT | Redeems a one-time pairing code against the server and stores the resulting key | c3-202 | src/beacon/pair-client.adapter.ts |
+| Pair client | OUT | Redeems a one-time pairing code by sending the beacon's own public key and returns the beacon id; pairing.ts saves that id with the Kanna URL | c3-202 | src/beacon/pair-client.adapter.ts |
 | Desktop app | IN/OUT | Pairs from a kanna-beacon link, edits the grant, records served requests, pauses and unpairs; the view and Electrobun glue only call this service | c3-302 | src/beacon/desktop/desktop-app.ts |
 | Runner | IN/OUT | Owns the reconnect loop for the CLI and the desktop app: pause, resume, stop, unpair, typed status snapshots, and the update decision on ready, incompatible or an update frame, ending the run with exit update once the new build is in place | c3-202 | src/beacon/runner.ts |
 | Windows 7 beacon | IN/OUT | Go 1.20 port of the CLI plus a Win32 tray, speaking protocol 4 and updating itself against SHA256SUMS-win7 by the same rule as the Bun beacon; its frame, path and signature behaviour is pinned by fixtures both suites assert | c3-302 | apps/beacon-win7/internal/session/session.go |
 | File transfer | IN/OUT | Serves the upload and download ops by streaming one file in 8 MiB chunks over HTTP with a bearer ticket, resuming after a 409 and verifying SHA-256 before an atomic rename; bounded by idle time, never by perCallTimeoutMs or outputByteCap | c3-202 | src/beacon/transfer.adapter.ts |
 | Self-update | IN/OUT | Installs the handshake serverVersion only when it is newer and in strict release form, from the fixed GitHub release download URL; checks SHA256SUMS and the new binary's version command, waits for in-flight requests, swaps by rename, and restarts through exit code 75 under a self-spawned supervisor; the desktop app uses the Electrobun updater gated on the same version | c3-202 | src/beacon/self-update.adapter.ts |
-| Executable build | OUT | Compiles ahead of time on each platform's own runner, rejects an executable that is not native code, and drives the real binary through pairing, every request, transfers, crash recovery and self-update before a release may upload it | c3-202 | scripts/build-beacon.ts |
+| Executable build | OUT | Compiles ahead of time on each platform's own runner, rejects an executable that is not native code, and drives the real binary through pairing, every request, transfers, crash recovery and self-update before a release may upload it | c3-202 | scripts/build-beacon.ts, scripts/verify-beacon-executable.ts |
 
 ## Derived Materials
 

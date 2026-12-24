@@ -1,12 +1,12 @@
 ---
 id: c3-302
 c3-version: 4
-c3-seal: 4c8dcb2e4962671445d2ed645931e9ec94127833f177af2398fe4ff15a609ba0
+c3-seal: 65b78fa217999c8d0b25b4e043a9df042df31069624899bbb71d123bb7fb7e38
 title: protocol
 type: component
 category: foundation
 parent: c3-3
-goal: Define WebSocket wire envelopes (WsInbound, WsOutbound, subscribe/command kinds, correlation ids).
+goal: Define WebSocket wire envelopes (ClientEnvelope, ServerEnvelope, subscribe/command kinds, correlation ids).
 uses:
     - ref-strong-typing
     - ref-ws-subscription
@@ -17,7 +17,7 @@ uses:
 
 ## Goal
 
-Define WebSocket wire envelopes (WsInbound, WsOutbound, subscribe/command kinds, correlation ids).
+Define WebSocket wire envelopes (ClientEnvelope, ServerEnvelope, subscribe/command kinds, correlation ids).
 
 ## Parent Fit
 
@@ -48,7 +48,7 @@ Holds the WS envelope discriminated unions: subscribe/unsubscribe/command kinds,
 | --- | --- | --- |
 | Outcome | Both sides decode and emit envelopes safely | c3-101 |
 | Primary path | Client encodes → server decodes → reply encoded | c3-208 |
-| Alternate — push | Server pushes typed snapshot envelope without correlation | c3-208 |
+| Alternate — push | Server pushes typed snapshot and event envelopes that carry the subscription id | c3-208 |
 | Alternate — error | Both sides handle typed error envelope | c3-101 |
 | Command registry | src/shared/commands holds one defineCommand entry per command with its zod params, summary, risk and remote policy plus a required result schema (noResult for an ack with nothing); ClientCommand is derived from it, CommandResult of a command is the output type of its result schema, and parseClientCommand validates a command at the WS router and at remote MCP | c3-208 |
 
@@ -64,8 +64,8 @@ Holds the WS envelope discriminated unions: subscribe/unsubscribe/command kinds,
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| WsInbound union | OUT | Client-to-server envelope kinds | c3-208 | src/shared/protocol.ts |
-| WsOutbound union | OUT | Server-to-client envelope kinds | c3-101 | src/shared/protocol.ts |
+| ClientEnvelope union | OUT | Client-to-server envelope kinds | c3-208 | src/shared/protocol.ts |
+| ServerEnvelope union | OUT | Server-to-client envelope kinds | c3-101 | src/shared/protocol.ts |
 | HTTP route inventory | OUT | HTTP_ROUTES lists every route the web client calls with its methods, path pattern, purpose and remote policy: an MCP tool, a registry command or an exclusion with a reason; the client and the server build those paths with buildRoutePath and matchRoutePath instead of spelling them, so a route renamed in the inventory moves with its callers | c3-242 | src/shared/http-routes.ts |
 | Beacon pairing link | OUT | kanna-beacon://pair with url and code; the parser also accepts the pasted CLI command and owns the pairing code alphabet | c3-241 | src/shared/beacon-pair-link.ts |
 | Beacon frames | IN/OUT | Protocol 2: ready carries the server's protocol version; refused, scope, set-scope and unpair frames; a beacon sends set-scope or unpair only to a server at SCOPE_SYNC_PROTOCOL or later. Protocol 3 adds file transfer. Protocol 4 adds the field-less update frame, the update_status frame and an optional serverVersion on ready and incompatible; a beacon sends update_status only to a server at UPDATE_PROTOCOL or later, because an older server closes the socket on a frame it cannot parse | c3-241 | src/shared/beacon-protocol.ts |
@@ -77,7 +77,7 @@ Holds the WS envelope discriminated unions: subscribe/unsubscribe/command kinds,
 | --- | --- | --- | --- |
 | Backward-incompat bump | New kind added without bump version | Old client breaks at runtime | bun run check against src/shared/protocol.ts |
 | Web route without an MCP path | A client file spells a route path itself, an inventory entry has no caller, or the dispatcher stops serving an inventory route | The inventory scan, the unused-entry check and the dispatcher conformance test fail | bun run test src/ops/parity src/shared/http-routes.test.ts src/server/http-route-inventory.test.ts |
-| Type drift | Payload shape change without consumer update | tsc fails on either side | bun run check plus replay envelope fixtures from src/client/app/socket.test.ts |
+| Type drift | Payload shape change without consumer update | bun run typecheck fails on either side | bun run check plus replay envelope fixtures from src/client/app/socket.test.ts |
 
 ## Derived Materials
 

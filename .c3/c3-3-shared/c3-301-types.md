@@ -1,7 +1,7 @@
 ---
 id: c3-301
 c3-version: 4
-c3-seal: 6040c8495858c34213f53143dc370f2fee8b8526b2637c3fe59baabbc8c6cc77
+c3-seal: dfc5722dd3a20204d154ce056786e4b1e526c9032cc38581c2e9de622518f95d
 title: types
 type: component
 category: foundation
@@ -63,16 +63,16 @@ Defines the discriminated unions and structural types that cross the wire: proje
 | --- | --- | --- | --- | --- |
 | Domain type exports | OUT | Project/chat/turn/transcript types | c3-1 | src/shared/types.ts |
 | Catalog re-exports | OUT | Provider catalog types via shared module | c3-115 | src/shared/types.ts |
-| Subagent restriction fields | OUT | workingDir + allowedPaths on Subagent / SubagentInput / SubagentPatch; SubagentValidationErrorCode includes RESTRICTION_NOT_SUPPORTED, INVALID_PATH, PATH_ESCAPE, EMPTY_ALLOWED_PATHS | c3-210 | src/shared/types.ts |
+| Subagent restriction fields | OUT | workingDir + allowedPaths on Subagent / SubagentInput / SubagentPatch; SubagentValidationErrorCode includes RESTRICTION_NOT_SUPPORTED, INVALID_PATH, PATH_ESCAPE, EMPTY_ALLOWED_PATHS | c3-210 | src/shared/subagent-types.ts |
 | SidebarProjectGroup.sourceProvider | OUT | Optional AgentProvider inferred from chat history or unambiguous single-provider discovery; absent when ambiguous; consumed by getMostRecentProjectProvider as provider hint for new chats | c3-110 | src/shared/types.ts |
-| ChatActivity / EMPTY_CHAT_ACTIVITY | OUT | Compact live-state for a sidebar chat row (agents, workflow, loop, backgroundTasks, cron, awaitingAnswer); EMPTY_CHAT_ACTIVITY is the zero value; replaces hasAutomation on SidebarChatRow | c3-208 | src/shared/types.ts |
+| ChatActivity / EMPTY_CHAT_ACTIVITY | OUT | Compact live-state for a sidebar chat row (agents, workflow, loop, backgroundTasks, cron, awaitingAnswer, lastRunFailure); EMPTY_CHAT_ACTIVITY is the zero value; carried as activity on SidebarChatRow | c3-208 | src/shared/types.ts |
 
 ## Change Safety
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| Cross-wire drift | Type renamed only on one side | tsc fails on consumer | bun run check against src/shared/types.ts |
-| Re-export break | Catalog re-export missing | tsc fails on UI picker | bun run check plus grep src/client/ for missing catalog imports |
+| Cross-wire drift | Type renamed only on one side | bun run typecheck fails on consumer | bun run check against src/shared/types.ts |
+| Re-export break | Catalog re-export missing | bun run typecheck fails on UI picker | bun run check plus grep src/client/ for missing catalog imports |
 
 ## Derived Materials
 

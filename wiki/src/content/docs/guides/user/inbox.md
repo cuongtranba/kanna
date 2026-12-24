@@ -39,6 +39,9 @@ handler mode skips the agent and goes straight to **needs you**.
 | **Inbox** | Threads that are new, need you, or are FYI, unread first, grouped by day — plus attention items: a failed turn, a tool call waiting for your approval (until it is answered), a failed cron, subagent or loop run, and a problem an unattended run reported (a missing file, a credential that does not work, a tool that fails without an error). The chat it came from shows "Needs you" in the sidebar until you open it, or until you press **Retry** on the item. Tool calls your permission policy approves or denies on its own never appear here. |
 | **Activity** | Every event the server records — chats, turns, queue, tasks, cron, loops, subagents, webhooks, MCP messages — newest first, with filters by source, project, chat and *needs attention*, and **Load older** for history. |
 
+The search box filters either tab. On the **Inbox** tab, quick filters narrow the list
+to **All**, **Needs you**, **FYI**, **Unread** or **Snoozed**.
+
 Opening a thread marks it read. **Mark all read** clears the whole Inbox tab.
 
 ### Retry a reported problem
@@ -170,7 +173,7 @@ overridable per thread:
 | Level | What a proposal becomes |
 | --- | --- |
 | **Off** | A draft in the reply box, like any other draft. |
-| **Suggest** (default) | A draft, labelled `proposal` in the draft chips. |
+| **Suggest** (default) | The same as **Off**: a draft in the reply box. |
 | **Approve** | An **approval card** above the reply box: **Send**, **Edit** or **Reject**. Nothing goes out until you press Send. |
 | **Auto** | The reply is sent by the agent after a short delay (30 seconds by default), unless a guardrail stops it. Until then the card reads **Sending in 0:24** with **Undo**. |
 
@@ -178,8 +181,8 @@ Pick the level for one thread with the **Autonomy** menu in its header: **Source
 default (…)**, Off, Suggest, Approve or Auto. Approve and Auto are greyed out,
 with the reason beside the menu, when the source has no **Reply tool**. Auto is
 also greyed out when the source's handler runs a Codex or Antigravity model:
-only Claude handler turns can be stopped from sending on their own, so Codex and
-Antigravity are capped at Approve.
+Kanna can stop only Claude handler turns, and those of a custom endpoint, from
+sending on their own, so Codex and Antigravity are capped at Approve.
 
 ### Guardrails for Auto
 
@@ -187,7 +190,8 @@ Auto sends only when every guardrail passes. Otherwise the proposal becomes an
 approval card that says why, naming the first rule that failed, checked in this
 order:
 
-1. the handler is a Claude model;
+1. the handler runs a Claude model or a custom endpoint, not Codex or
+   Antigravity;
 2. the contact is on the source's **Auto allowlist** (the thread header offers
    **Allow auto for this contact** when Auto applies and the contact is not on
    it);
@@ -215,10 +219,11 @@ the sender expires a waiting proposal, because it answered an older message.
 - If Kanna restarts while an auto-send is counting down, it is **never** sent
   afterwards: the card comes back as an approval card saying Kanna restarted
   before the auto-send.
-- In a triage or ask turn the agent cannot run shell commands or call the reply
-  tool's server at all; it can only report and propose. That is enforced for
-  Claude turns. Codex and Antigravity have no such guard, which is why Auto is
-  not offered for them.
+- In a triage or ask turn the agent cannot run shell commands, message other
+  chats or call any tool of a server that backs a source's reply tool; to answer
+  the sender it can only propose. That is enforced for Claude and custom endpoint
+  turns. Codex and Antigravity have no such guard, which is why Auto is not
+  offered for them.
 
 ### Who sent what
 
@@ -243,27 +248,11 @@ target, the reason appears under that message and nothing is sent.
 
 The thread becomes **Replied** only after a message reaches **Sent**.
 
-## Notifications and the Send button
+## Notifications
 
-A thread that needs you, and an agent proposal waiting for your approval, send a
-[push notification](/guides/user/push-notifications/#inbox-notifications) when the
-source's **Send a push notification** switch is on. Two more switches per source
-are off until you turn them on, because a notification travels through your
-browser vendor's push service and shows on your lock screen:
-
-- **Show a preview of the message in the notification** (the source's form) puts
-  the latest message, or the proposed reply, in the notification body, cut to 140
-  characters. Without it the notification names only the sender and the source,
-  and an approval card reads "Agent wants to reply".
-- **Add a Send button to the notification of an approval card** (the source's
-  Autonomy section) lets you send the proposed text from the notification without
-  opening Kanna.
-
-The Send button posts to Kanna with your signed-in browser session. If anything
-goes wrong, such as no connection, a session that has expired or a proposal that
-is no longer waiting, Kanna does not retry: tapping Send opens the thread so you
-can decide there. Only the thread and proposal ids are in the notification, never
-a token or a password.
+A thread that needs you, and a proposal waiting for your approval, can send a push
+notification. [Inbox notifications](/guides/user/push-notifications/#inbox-notifications)
+covers when one is sent, the message preview and the **Send** button.
 
 ## Keyboard shortcuts
 
