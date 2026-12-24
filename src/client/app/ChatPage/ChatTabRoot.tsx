@@ -26,6 +26,7 @@ export function useChatTabState(): KannaState {
 
 export interface ChatTabRootProps {
   chatId: string | null
+  isShown: boolean
   paneId?: string | null
   onActivatePane?: (paneId: string) => void
   timer?: TimerPort
@@ -33,8 +34,8 @@ export interface ChatTabRootProps {
   children: ReactNode
 }
 
-export function ChatTabRoot({ chatId, paneId = null, onActivatePane, timer, dom, children }: ChatTabRootProps) {
-  const state = useKannaState(chatId, { timer, dom })
+export function ChatTabRoot({ chatId, isShown, paneId = null, onActivatePane, timer, dom, children }: ChatTabRootProps) {
+  const state = useKannaState(chatId, { timer, dom, isShown })
   const activate = useMemo(() => (paneId === null || !onActivatePane ? null : () => onActivatePane(paneId)), [onActivatePane, paneId])
 
   return (

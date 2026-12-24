@@ -1,6 +1,5 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react"
-import { useShallow } from "zustand/react/shallow"
 import { type ChatNavigatorPort } from "#client/app/chatNavigator.ts"
 import {
   isAppThemePreference,
@@ -10,7 +9,7 @@ import {
   isEditorPreset,
   type AppSettingsPatch,
   type AppSettingsSnapshot, type ClaudeAuthSettings, type KeybindingsSnapshot, type LlmProviderSnapshot, type LlmProviderValidationResult, type PushConfigSnapshot, type UpdateInstallResult, type UpdateSnapshot } from "#shared/types.ts"
-import type { AgentProvider, ChatDiffSnapshot, ChatSnapshot, CloudflareTunnelSettings, GitWorktree, LocalProjectsSnapshot, ProjectCommandsSnapshot, SidebarChatRow, SidebarData, StackSummary } from "#shared/types.ts"
+import type { AgentProvider, ChatSnapshot, CloudflareTunnelSettings, GitWorktree, LocalProjectsSnapshot, SidebarChatRow, SidebarData, StackSummary } from "#shared/types.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 import { NEW_CHAT_COMPOSER_ID, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useNewSessionStore } from "#client/stores/newSessionStore.ts"
@@ -38,10 +37,7 @@ import { useBeaconsStore } from "#client/stores/beaconsStore.ts"
 import { usePackageInventoryStore } from "#client/stores/packageInventoryStore.ts"
 import { useOpenRouterModelsStore } from "#client/stores/openrouterModelsStore.ts"
 import { useCodexModelsStore } from "#client/stores/codexModelsStore.ts"
-import { gitSnapshotKey, useKannaStateStore } from "#client/stores/kannaStateStore.ts"
-import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
-import { collectPanes } from "#client/lib/paneTree/index.ts"
-import { useSlashCommandsStore } from "#client/stores/slashCommandsStore.ts"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { errorMessage, onRejected } from "#shared/errors.ts"
 import { clearCommandError, reportCommandFailure, surfaceCommandError, withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
@@ -59,7 +55,8 @@ import { postAuthLogout, fetchAuthStatus } from "#client/api/auth.ts"
 import { bindNotificationNavigation, bindPushDeviceIdentity } from "#client/app/pushClient.ts"
 import type { KannaSocket, SocketStatus } from "#client/app/socket.ts"
 import { useStackCommands, type StackCommands } from "#client/app/useStackCommands.ts"
-import { deriveUpdateRestartActivity, sameDiffs, shouldPreserveExistingProjectDiffs, UpdateRestartRuntime } from "#client/app/appRuntime.ts"
+import { useWorkspaceTopics } from "#client/app/useWorkspaceTopics.ts"
+import { deriveUpdateRestartActivity, UpdateRestartRuntime } from "#client/app/appRuntime.ts"
 import type { OpenLocalLinkTarget } from "#client/components/messages/shared.tsx"
 import type { McpOAuthCompleteResult, McpOAuthStartResult } from "#shared/mcp-types.schema.ts"
 
@@ -76,14 +73,6 @@ function applyAppSettingsSnapshot(snapshot: AppSettingsSnapshot) {
   useAppSettingsStore.getState().setFromServer(snapshot)
   useChatPreferencesStore.getState().applyServerDefaults(snapshot.defaultProvider, snapshot.providerDefaults)
   clearCommandError()
-}
-
-export function applyProjectCommandsSnapshot(
-  subscribedProjectId: string,
-  snapshot: ProjectCommandsSnapshot | null,
-): void {
-  if (!snapshot || snapshot.projectId !== subscribedProjectId) return
-  useSlashCommandsStore.getState().setForProject(snapshot.projectId, snapshot.commands)
 }
 
 function readLegacyBrowserSettingsPatch(storage: StoragePort): AppSettingsPatch | null {
@@ -183,14 +172,6 @@ export function applySidebarProjectOrder(
   return nextProjectGroups.every((group, index) => group === projectGroups[index])
     ? projectGroups
     : nextProjectGroups
-}
-
-export function getProjectIdForChat(
-  projectGroups: SidebarData["projectGroups"],
-  chatId: string | null,
-): string | null {
-  if (!chatId) return null
-  return projectGroups.find((group) => group.chats.some((chat) => chat.chatId === chatId))?.groupKey ?? null
 }
 
 export function getMostRecentProjectProvider(
@@ -329,13 +310,6 @@ export function useAppGlobalState(
   const commandError = useKannaStateStore((state) => state.commandError)
   const startingLocalPath = useKannaStateStore((state) => state.startingLocalPath)
   const selectedProjectId = useKannaStateStore((state) => state.selectedProjectId)
-  const openChatTabIds = usePaneLayoutStore(
-    useShallow((state) =>
-      collectPanes(state.layout.root)
-        .flatMap((pane) => pane.tabs)
-        .flatMap((tab) => (tab.target.kind === "chat" ? [tab.target.chatId] : [])),
-    ),
-  )
   const runtimeProjectId = runtime?.projectId ?? null
 
 
@@ -515,53 +489,9 @@ export function useAppGlobalState(
   }, [socket])
 
 
-  useEffect(() => {
-    const ids = new Set<string>()
-    const gitTargets = new Map<string, { projectId: string; chatId?: string }>()
-    for (const chatId of openChatTabIds) {
-      const chatProjectId = getProjectIdForChat(sidebarProjectGroups, chatId)
-      if (!chatProjectId) continue
-      ids.add(chatProjectId)
-      gitTargets.set(gitSnapshotKey(chatProjectId, chatId), { projectId: chatProjectId, chatId })
-    }
-    if (selectedProjectId) ids.add(selectedProjectId)
-    if (runtimeProjectId) ids.add(runtimeProjectId)
-    for (const projectId of ids) {
-      if (!gitTargets.has(projectId)) gitTargets.set(projectId, { projectId })
-    }
+  useWorkspaceTopics({ socket, projectGroups: sidebarProjectGroups, selectedProjectId, runtimeProjectId })
 
-    if (ids.size === 0) return
-
-    const cleanups: (() => void)[] = []
-
-    gitTargets.forEach(({ projectId, chatId }, key) => {
-      cleanups.push(
-        socket.subscribe<ChatDiffSnapshot | null>(
-          { type: "project-git", projectId, ...(chatId === undefined ? {} : { chatId }) },
-          (snapshot) => {
-            useKannaStateStore.getState().setDiffSnapshotsByKey((current) => {
-              const nextDiffs = snapshot ?? null
-              if (shouldPreserveExistingProjectDiffs(current[key] ?? null, nextDiffs)) return current
-              if (sameDiffs(current[key] ?? null, nextDiffs)) return current
-              return { ...current, [key]: nextDiffs }
-            })
-            clearCommandError()
-          },
-        ),
-      )
-    })
-
-    ids.forEach((projectId) => {
-      cleanups.push(
-        socket.subscribe<ProjectCommandsSnapshot>(
-          { type: "project-commands", projectId },
-          (snapshot) => { applyProjectCommandsSnapshot(projectId, snapshot) },
-        ),
-      )
-    })
-
-    return () => { cleanups.forEach((fn) => fn()) }
-  }, [openChatTabIds, sidebarProjectGroups, runtimeProjectId, selectedProjectId, socket])
+  useEffect(() => { clearCommandError() }, [activeChatId])
 
 
   useEffect(() => {

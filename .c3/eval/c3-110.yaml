@@ -24,6 +24,8 @@ code:
   - src/client/lib/beaconMentionChips.ts
   - src/client/app/useAppGlobalState.test.ts
   - src/client/app/useAppGlobalState.ts
+  - src/client/app/useWorkspaceTopics.test.tsx
+  - src/client/app/useWorkspaceTopics.ts
   - src/client/app/useKannaState.scrollback.test.tsx
   - src/client/app/useKannaState.test.ts
   - src/client/app/useKannaState.ts

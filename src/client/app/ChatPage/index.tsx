@@ -440,20 +440,20 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   )
 
 
-  const renderBoard = useCallback<PaneContentRegistry["board"]>((target, _pane, _isFocused, isActiveTab) =>
-    isActiveTab ? (
+  const renderBoard = useCallback<PaneContentRegistry["board"]>((target) => (
       <BoardPane
         boardId={target.boardId}
         socket={state.socket}
         chatFacts={boardChatFacts}
         onOpenBoards={handleOpenBoards}
       />
-    ) : null, [boardChatFacts, handleOpenBoards, state.socket])
+    ), [boardChatFacts, handleOpenBoards, state.socket])
 
   const layoutRoot = paneLayout.root
   const renderChat = useCallback<PaneContentRegistry["chat"]>((target, pane, isFocused, isActiveTab) => (
     <ChatTabRoot
       chatId={target.chatId}
+      isShown={isActiveTab}
       paneId={findPaneContainingTab(layoutRoot, buildTabId(target))?.pane.id ?? pane.id}
       onActivatePane={handleFocusPane}
       timer={timer}
@@ -482,8 +482,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
     />
   ), [handleCloseInspector, handleNewTerminal, handleShowTerminal, inspectorTerminals, rightSidebarProps, state])
 
-  const renderPage = useCallback<PaneContentRegistry["page"]>((target, _pane, _isFocused, isActiveTab) =>
-    isActiveTab ? <PageTabContent target={target} /> : null, [])
+  const renderPage = useCallback<PaneContentRegistry["page"]>((target) => <PageTabContent target={target} />, [])
 
   const addSplitTerminalShortcut = resolvedKeybindings.bindings.addSplitTerminal
   const renderTerminal = useCallback<PaneContentRegistry["terminal"]>((target, _pane, isFocused) => {
@@ -523,7 +522,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   const emptyWorkspace = routePage ? (
     <PageTabContent target={routePage} />
   ) : (
-    <ChatTabRoot chatId={state.activeChatId} timer={timer} dom={dom}>
+    <ChatTabRoot chatId={state.activeChatId} isShown timer={timer} dom={dom}>
       <ChatTabContent
         timer={timer}
         dom={dom}

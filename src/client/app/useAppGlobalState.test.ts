@@ -2,9 +2,9 @@ import { describe, expect, test } from "vite-plus/test"
 import {
   applySidebarProjectOrder,
   getMostRecentProjectProvider,
-  getProjectIdForChat,
   resolveComposeIntent,
 } from "#client/app/useAppGlobalState.ts"
+import { getProjectIdForChat } from "#shared/sidebar-data.ts"
 import type { SidebarData } from "#shared/types.ts"
 
 type SidebarGroup = SidebarData["projectGroups"][number]

@@ -130,7 +130,14 @@ describe("selectRetainedTabIds", () => {
     const sessions = Array.from({ length: 8 }, (_, i) => tab(`s${i}`, "chat"))
     const tabs = [tab("home", "page"), ...sessions]
 
-    expect(selectRetainedTabIds({ tabs, activeTabId: "home", recency: [] })).toEqual(tabs.map(({ tabId }) => tabId))
+    expect(selectRetainedTabIds({ tabs, activeTabId: "home", recency: tabs.map(({ tabId }) => tabId) })).toEqual(tabs.map(({ tabId }) => tabId))
+  })
+
+  test("opening a workspace loads a few unvisited sessions ahead, not all of them", () => {
+    const tabs = Array.from({ length: 8 }, (_, i) => tab(`s${i}`, "chat"))
+
+    expect(selectRetainedTabIds({ tabs, activeTabId: "s0", recency: ["s0"], preloadCap: 2 })).toEqual(["s0", "s1", "s2"])
+    expect(selectRetainedTabIds({ tabs, activeTabId: "s1", recency: ["s1", "s0"], preloadCap: 2 })).toEqual(["s0", "s1", "s2", "s3"])
   })
 
   test("still unloads the least recent sessions once a workspace outgrows the cap", () => {
