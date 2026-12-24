@@ -12,6 +12,16 @@ export function statusLabel(status: KannaStatus): string {
   }
 }
 
+export function statusMotionClass(status: KannaStatus): string {
+  switch (status) {
+    case "starting":
+    case "running": return "motion-safe:animate-kanna-working"
+    case "waiting_for_user": return "motion-safe:animate-kanna-heartbeat"
+    case "idle":
+    case "failed": return ""
+  }
+}
+
 export type StatusTone = "muted" | "active" | "attention" | "destructive"
 
 export function statusTone(status: KannaStatus): StatusTone {
