@@ -103,6 +103,8 @@ code:
   - src/server/test-helpers/failing-claude-session.ts
   - src/server/test-helpers/offline-coordinator.ts
   - src/server/test-helpers/parking-claude-session.ts
+  - src/server/test-helpers/fake-claude-session.ts
+  - src/server/test-helpers/fake-chat-store.ts
   - src/server/chat-tool-events.test.ts
   - src/server/test-helpers/sdk-tool.ts
   - src/server/harness-problem-reporter.ts
