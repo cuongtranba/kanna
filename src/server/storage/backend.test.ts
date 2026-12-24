@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import type { StorageBackend } from "#server/storage/backend.ts"
 import { FsStorageBackend } from "#server/storage/fs-storage.adapter.ts"
-import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
+import { InMemoryStorageBackend } from "#server/test-helpers/in-memory-storage.ts"
 
 interface Harness {
   backend: StorageBackend

@@ -73,10 +73,6 @@ export function MetaContent({ children, className }: { children: ReactNode; clas
   )
 }
 
-export function MetaSeparator() {
-  return <span className="text-muted-foreground">|</span>
-}
-
 export function MetaLabel({ children, className }: { children: ReactNode; className?: string }) {
   return <span className={cn("min-w-0", className)}>{children}</span>
 }

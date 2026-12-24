@@ -80,7 +80,7 @@ function applyAppSettingsSnapshot(snapshot: AppSettingsSnapshot) {
   clearCommandError()
 }
 
-function applyProjectCommandsSnapshotLocal(
+export function applyProjectCommandsSnapshot(
   subscribedProjectId: string,
   snapshot: ProjectCommandsSnapshot | null,
 ): void {
@@ -558,7 +558,7 @@ export function useAppGlobalState(
       cleanups.push(
         socket.subscribe<ProjectCommandsSnapshot>(
           { type: "project-commands", projectId },
-          (snapshot) => { applyProjectCommandsSnapshotLocal(projectId, snapshot) },
+          (snapshot) => { applyProjectCommandsSnapshot(projectId, snapshot) },
         ),
       )
     })

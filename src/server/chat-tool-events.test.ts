@@ -3,7 +3,7 @@ import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinat
 import { EventStore } from "#server/event-store.ts"
 import { createBusTap } from "#server/service-bus/event-store-tap.ts"
 import { createInMemoryServiceBus } from "#server/service-bus/in-memory-service-bus.ts"
-import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
+import { InMemoryStorageBackend } from "#server/test-helpers/in-memory-storage.ts"
 import { parkingClaudeSession, PARKED_QUESTION_ID, PARKED_QUESTIONS } from "#server/test-helpers/parking-claude-session.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
 import { isJsonObject, type JsonObject } from "#shared/json.ts"

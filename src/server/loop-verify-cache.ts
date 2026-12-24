@@ -40,13 +40,6 @@ export function setCachedVerify(
   }
 }
 
-export function clearCachedVerify(chatId: string): void {
-  const prefix = `${chatId}\u0000`
-  for (const key of [...cache.keys()]) {
-    if (key.startsWith(prefix)) cache.delete(key)
-  }
-}
-
 export function __resetVerifyCache(): void {
   cache.clear()
 }
