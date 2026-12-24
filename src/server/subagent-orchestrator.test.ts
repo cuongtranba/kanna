@@ -19,6 +19,7 @@ import { buildSubagentProviderRun } from "#server/subagent-provider-run.ts"
 import { SUBAGENT_RUN_DURATION_MS } from "#server/observability.ts"
 import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 const tempDirs: string[] = []
 
@@ -520,17 +521,10 @@ describe("SubagentOrchestrator", () => {
       }
     })()
 
-    const fakeSession = {
-      provider: "claude" as const,
+    const fakeSession = makeFakeHandle({
       stream,
-      interrupt: async () => {},
-      close: () => {},
-      closed: Promise.resolve(),
-      sendPrompt: async () => {},
-      setModel: async () => {},
-      setPermissionMode: async () => {},
       getAccountInfo: async () => null,
-    }
+    })
 
     let nowCounter = 1000
     const orchestrator = new SubagentOrchestrator({

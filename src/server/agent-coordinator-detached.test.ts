@@ -4,6 +4,7 @@ import { EventStore } from "#server/event-store.ts"
 import { InMemoryStorageBackend } from "#server/test-helpers/in-memory-storage.ts"
 import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 class FlakyDiskStorage extends InMemoryStorageBackend {
   diskGone = false
@@ -24,16 +25,10 @@ test("a disk failure while a closed Claude session settles its turn is contained
   const coordinator = createOfflineCoordinator({
     store,
     onStateChange: () => {},
-    startClaudeSession: async () => ({
-      provider: "claude" as const,
+    startClaudeSession: async () => makeFakeHandle({
       stream: events,
       getAccountInfo: async () => null,
-      interrupt: async () => {},
       close: () => events.close(),
-      closed: Promise.resolve(),
-      setModel: async () => {},
-      setPermissionMode: async () => {},
-      sendPrompt: async () => {},
     }),
   })
 

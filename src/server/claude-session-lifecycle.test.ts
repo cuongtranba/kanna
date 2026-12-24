@@ -12,55 +12,8 @@ import {
 } from "#server/claude-session-lifecycle.ts"
 import { ClaudeSessionState } from "#server/claude-session-state.ts"
 import type { TokenUnavailability } from "#server/oauth-pool/oauth-token-pool.ts"
+import { makeSession } from "#server/test-helpers/fake-claude-session.ts"
 
-
-function makeFakeHandle() {
-  return {
-    provider: "claude" as const,
-    stream: (async function* () {})() as AsyncIterable<never>,
-    interrupt: async () => {},
-    close: () => {},
-    closed: Promise.resolve(),
-    sendPrompt: async () => {},
-    setModel: async () => {},
-    setPermissionMode: async () => {},
-  }
-}
-
-function makeSession(overrides: Partial<ConstructorParameters<typeof ClaudeSessionState>[0]> = {}): ClaudeSessionState {
-  return new ClaudeSessionState({
-    id: "sess-1",
-    chatId: "chat-1",
-    session: makeFakeHandle(),
-    localPath: "/home/user/project",
-    additionalDirectories: [],
-    model: "claude-opus-4",
-    planMode: false,
-    sessionToken: null,
-    accountInfoLoaded: false,
-    nextPromptSeq: 1,
-    pendingPromptSeqs: [],
-    activeTokenId: null,
-    oauthKeyMasked: null,
-    oauthLabel: null,
-    endpointKeyMasked: null,
-    endpointModel: null,
-    lastUsedAt: Date.now(),
-    backgroundTasks: new Map(),
-    selfWakeActive: false,
-    recentToolDescriptions: new Map(),
-    backgroundLaunchToolIds: new Set<string>(),
-    backgroundTaskDeadlineAt: 0,
-    backgroundTaskWakeCount: 0,
-    backgroundTasksLevelSourced: false,
-    loopArmedAtSpawn: false,
-    workflowsDirRegistered: false,
-    cancelledResultPending: 0,
-    suppressSessionTokenPersist: false,
-    backgroundTaskWakeSuppressed: false,
-    ...overrides,
-  })
-}
 
 function makeDeps(overrides: Partial<SessionLifecycleDeps> = {}): SessionLifecycleDeps {
   return {

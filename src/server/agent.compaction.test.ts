@@ -3,21 +3,8 @@ import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinat
 import { COMPACTION_STARTED } from "#server/observability.ts"
 import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
 import type { CompactionEvent } from "#server/claude-session-start.ts"
-import type { ClaudeSessionHandle } from "#server/harness-types.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
-
-function fakeHandle(): ClaudeSessionHandle {
-  return {
-    provider: "claude",
-    stream: (async function* () {})(),
-    interrupt: async () => {},
-    close: () => {},
-    closed: Promise.resolve(),
-    sendPrompt: async () => {},
-    setModel: async () => {},
-    setPermissionMode: async () => {},
-  }
-}
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 interface CapturedCompaction {
   appended: { chatId: string; entry: TranscriptEntry }[]
@@ -46,7 +33,7 @@ async function captureCompactionObserver(
     onStateChange: () => {},
     startClaudeSession: async (args: { onCompaction?: (event: CompactionEvent) => void }) => {
       observe = args.onCompaction
-      return fakeHandle()
+      return makeFakeHandle()
     },
   } as never)
 
