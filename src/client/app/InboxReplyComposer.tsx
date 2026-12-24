@@ -5,6 +5,7 @@ import { HoverHint } from "#client/components/ui/truncated-text.tsx"
 import type { InboxQuickPrompt } from "#shared/inbox/quick-prompts.ts"
 import { INBOX_REPLY_MAX_CHARS, type InboxThread } from "#shared/inbox/types.ts"
 import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
+import { isCommittedEnter } from "#client/lib/enterKey.ts"
 import { muteInboxSender } from "#client/lib/inboxActions.ts"
 import { inboxAskBlockedReason, inboxReplyMode, NO_CHAT_REPLY_REASON, type InboxReplyMode } from "#client/lib/inboxPresentation.ts"
 import { selectMcpSources, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
@@ -42,15 +43,8 @@ function instructionOf(draft: string): string {
   return text.trim()
 }
 
-const IME_COMPOSITION_KEY_CODE = 229
-
 function isEnter(event: React.KeyboardEvent<HTMLTextAreaElement>): boolean {
-  return (
-    event.key === "Enter" &&
-    !event.shiftKey &&
-    !event.nativeEvent.isComposing &&
-    event.nativeEvent.keyCode !== IME_COMPOSITION_KEY_CODE
-  )
+  return isCommittedEnter(event.nativeEvent) && !event.shiftKey
 }
 
 function isModifiedEnter(event: React.KeyboardEvent<HTMLTextAreaElement>): boolean {

@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
 import "#client/lib/testing/setupHappyDom.ts"
+import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "#client/lib/testing/workspaceFixture.ts"
 import { newSessionComposerId, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
@@ -205,6 +206,18 @@ test("Enter sends the message typed on Home, but Shift+Enter and an Enter that e
   expect(starts).toEqual([])
   await pressEnter(field)
   expect(starts).toEqual(["p-beta:Xin chào"])
+})
+
+test("Enter on a touch keyboard does not send, so a phone can type a newline", async () => {
+  const starts: string[] = []
+  view = await mountView(createElement(SessionStartComposer, props({
+    dom: makeFakeDomPort({ touchDevice: true }),
+    onStart: async (_projectId, content) => { starts.push(content); return "chat-1" },
+  })))
+  const field = draftField(view.container)
+  await typeInto(field, "First line")
+  await pressEnter(field)
+  expect(starts).toEqual([])
 })
 
 test("Enter in a blank field does not create an empty session", async () => {
