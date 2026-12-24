@@ -8,14 +8,13 @@ import {
   chatGptSelectResultSchema,
 } from "#shared/chatgpt/types.schema.ts"
 import type { ClientCommand } from "#shared/protocol.ts"
-import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
 import { createTestEventStore } from "#server/storage/test-helpers.ts"
 import { freeLoopbackPort, harnessLifecycle, type ChatGptHarness } from "#server/test-helpers/chatgpt-harness.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
-import { createWsRouter } from "#server/ws-router.ts"
+import { createTestWsRouter, idleAgent, RouterClient } from "#server/test-helpers/ws-router-harness.ts"
 
 const harnesses = harnessLifecycle()
-const routers: ReturnType<typeof createWsRouter>[] = []
+const routers: ReturnType<typeof createTestWsRouter>[] = []
 
 afterEach(() => {
   for (const router of routers.splice(0)) router.dispose()
@@ -26,28 +25,12 @@ const pushedOverview = z.object({
   snapshot: z.object({ type: z.literal("chatgpt"), data: chatGptOverviewSchema }),
 })
 
-class FakeWebSocket {
-  readonly sent: unknown[] = []
-  readonly data = { subscriptions: new Map(), protectedDraftChatIds: new Set<string>() }
-
-  send(message: string) {
-    this.sent.push(JSON.parse(message))
-  }
-}
-
 async function startSettings(h: ChatGptHarness) {
   const store = createTestEventStore(`/chatgpt-settings-${crypto.randomUUID()}`)
   await store.initialize()
-  const router = createWsRouter({
+  const router = createTestWsRouter({
     store,
-    agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map(), chatgpt: h.advisor } as never,
-    terminals: { getSnapshot: () => null, onEvent: () => () => {} } as never,
-    keybindings: { getSnapshot: () => ({ bindings: DEFAULT_KEYBINDINGS, warning: null, filePathDisplay: "" }), onChange: () => () => {} } as never,
-    refreshDiscovery: async () => [],
-    getDiscoveredProjects: () => [],
-    machineDisplayName: "Local Machine",
-    updateManager: null,
-    pushManager: { getPreferences: () => ({ globalEnabled: true, mutedProjectPaths: [], mutedChatIds: [] }) } as never,
+    agent: { ...idleAgent, chatgpt: h.advisor } as never,
     chatgptLoginPort: await freeLoopbackPort(),
   })
   routers.push(router)
@@ -99,9 +82,8 @@ test("a redirect address pasted into Settings connects the account and no comman
 test("when the browser reaches the server's loopback listener the open Settings page is pushed the connected account", async () => {
   const h = await harnesses.start()
   const settings = await startSettings(h)
-  const page = new FakeWebSocket()
-  settings.router.handleOpen(page as never)
-  await settings.router.handleMessage(page as never, JSON.stringify({ v: 1, type: "subscribe", id: "chatgpt-sub", topic: { type: "chatgpt" } }))
+  const page = new RouterClient(settings.router).open()
+  await page.subscribe("chatgpt-sub", { type: "chatgpt" })
 
   const started = await settings.start()
   await fetch(started.authorizeUrl)

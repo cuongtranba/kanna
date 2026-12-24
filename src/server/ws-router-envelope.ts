@@ -36,7 +36,7 @@ import type { DiffStore } from "#server/diff-store.ts"
 import type { DiscoveredProject } from "#server/discovery.adapter.ts"
 import { isSendToStartingProfilingEnabled } from "#server/ws-router-utils.ts"
 import type { ClientState, SnapshotComputationCache } from "#server/ws-router-utils.ts"
-import type { ResolvedAppSettings } from "#server/ws-router-defaults.ts"
+import type { AppSettingsManager } from "#server/app-settings.ts"
 
 const DEFAULT_CHAT_RECENT_LIMIT = 200
 
@@ -63,7 +63,7 @@ export function resolveBoardPageSize(requested: number | undefined): number | un
 export interface EnvelopeDeps {
   store: EventStore
   agent: AgentCoordinator
-  resolvedAppSettings: ResolvedAppSettings
+  resolvedAppSettings: Pick<AppSettingsManager, "getSnapshot">
   keybindings: KeybindingsManager
   resolvedDiffStore: Pick<DiffStore, "getSnapshot">
   workflowRegistry?: WorkflowRegistry

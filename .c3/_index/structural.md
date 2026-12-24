@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:3b81ce95695baf9e008f46a72524ecf33536bc66a5f1f6882e370ce6bece5d44 -->
+<!-- hash: sha256:9ab63d86bd404b66bf4e247a9ae95e03354bea8c25acb83f58d5e9d4daa0e17f -->
 
 ## c3-0 — Kanna (system)
 
@@ -152,7 +152,7 @@ files: src/server/read-models.test.ts, src/server/read-models.ts
 ## c3-208 — ws-router (component)
 container: c3-2 | context: c3-0
 refs: ref-colocated-bun-test, ref-cqrs-read-models, ref-ws-subscription, rule-colocated-bun-test
-files: src/server/chat-ops-diff.test.ts, src/server/chat-ops-diff.ts, src/server/live-block-throttle.test.ts, src/server/live-block-throttle.ts, src/server/project-kanna-files.adapter.test.ts, src/server/project-kanna-files.adapter.ts, src/server/project-start-guard.ts, src/server/ws-router-ack.ts, src/server/ws-router-agent-ctrl.ts, src/server/ws-router-broadcast.ts, src/server/ws-router-chat.ts, src/server/ws-router-chatgpt.test.ts, src/server/ws-router-chatgpt.ts, src/server/ws-router-command-results.test.ts, src/server/ws-router-coverage.test.ts, src/server/ws-router-defaults.ts, src/server/ws-router-diff.ts, src/server/ws-router-envelope.ts, src/server/ws-router-misc.ts, src/server/ws-router-plugins.test.ts, src/server/ws-router-plugins.ts, src/server/ws-router-project-files.test.ts, src/server/ws-router-project-files.ts, src/server/ws-router-project-route.ts, src/server/ws-router-project.ts, src/server/ws-router-settings.ts, src/server/ws-router-skills.ts, src/server/ws-router-utils.ts, src/server/ws-router.session-start.test.ts, src/server/ws-router.test.ts, src/server/ws-router.ts
+files: src/server/chat-ops-diff.test.ts, src/server/chat-ops-diff.ts, src/server/live-block-throttle.test.ts, src/server/live-block-throttle.ts, src/server/project-kanna-files.adapter.test.ts, src/server/project-kanna-files.adapter.ts, src/server/project-start-guard.ts, src/server/test-helpers/ws-router-harness.ts, src/server/ws-router-ack.ts, src/server/ws-router-agent-ctrl.ts, src/server/ws-router-broadcast.ts, src/server/ws-router-chat.ts, src/server/ws-router-chatgpt.test.ts, src/server/ws-router-chatgpt.ts, src/server/ws-router-command-results.test.ts, src/server/ws-router-coverage.test.ts, src/server/ws-router-diff.ts, src/server/ws-router-envelope.ts, src/server/ws-router-misc.ts, src/server/ws-router-plugins.test.ts, src/server/ws-router-plugins.ts, src/server/ws-router-project-files.test.ts, src/server/ws-router-project-files.ts, src/server/ws-router-project-route.ts, src/server/ws-router-project.ts, src/server/ws-router-settings.ts, src/server/ws-router-skills.ts, src/server/ws-router-utils.ts, src/server/ws-router.session-start.test.ts, src/server/ws-router.test.ts, src/server/ws-router.ts
 
 ## c3-209 — process-utils (component)
 container: c3-2 | context: c3-0
@@ -871,6 +871,7 @@ src/server/live-block-throttle.ts → c3-208
 src/server/project-kanna-files.adapter.test.ts → c3-208
 src/server/project-kanna-files.adapter.ts → c3-208
 src/server/project-start-guard.ts → c3-208
+src/server/test-helpers/ws-router-harness.ts → c3-208
 src/server/ws-router-ack.ts → c3-208
 src/server/ws-router-agent-ctrl.ts → c3-208
 src/server/ws-router-broadcast.ts → c3-208
@@ -879,7 +880,6 @@ src/server/ws-router-chatgpt.test.ts → c3-208
 src/server/ws-router-chatgpt.ts → c3-208
 src/server/ws-router-command-results.test.ts → c3-208
 src/server/ws-router-coverage.test.ts → c3-208
-src/server/ws-router-defaults.ts → c3-208
 src/server/ws-router-diff.ts → c3-208
 src/server/ws-router-envelope.ts → c3-208
 src/server/ws-router-misc.ts → c3-208

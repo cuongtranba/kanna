@@ -303,7 +303,7 @@ c3-208:
   - src/server/ws-router-chat.ts
   - src/server/project-start-guard.ts
   - src/server/ws-router.session-start.test.ts
-  - src/server/ws-router-defaults.ts
+  - src/server/test-helpers/ws-router-harness.ts
   - src/server/ws-router-diff.ts
   - src/server/ws-router-envelope.ts
   - src/server/ws-router-misc.ts
