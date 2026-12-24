@@ -30,7 +30,7 @@ to the repo root, so `Read` works even if the skill does not auto-trigger.
 | `/cron`, `arm_cron`, a cron job that never fired or stayed running | `.claude/skills/kanna-cron/SKILL.md` |
 | Model catalog, custom Anthropic-compatible endpoints, a wrong context window, a Codex turn failure, Antigravity (`agy`) | `.claude/skills/kanna-providers/SKILL.md` |
 | Custom MCP servers, MCP OAuth, Kanna's remote `/mcp` endpoint | `.claude/skills/kanna-mcp/SKILL.md` |
-| Service bus, NATS, the Inbox, MCP sources, inbound webhooks | `.claude/skills/kanna-inbox/SKILL.md` |
+| Service bus, the Inbox, MCP sources, inbound webhooks | `.claude/skills/kanna-inbox/SKILL.md` |
 | Mermaid validation, Generative UI (`kanna-ui`), charts, share links | `.claude/skills/kanna-genui/SKILL.md` |
 | Beacons — file transfer, self-update, the Windows 7 Go port | `.claude/skills/kanna-beacon/SKILL.md` |
 | Boards, project delete, tus uploads, package auto-update, the plugin system, import live-tail | `.claude/skills/kanna-features/SKILL.md` |

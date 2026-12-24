@@ -20,7 +20,6 @@ import {
   LogOut,
   Type,
   Antenna,
-  Waypoints,
 } from "lucide-react"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { APP_VERSION, getKeybindingsFilePathDisplay } from "#shared/branding.ts"
@@ -42,7 +41,6 @@ import { McpServersSettingsBranch } from "#client/app/McpServersSection.tsx"
 import { McpSourcesSettingsBranch } from "#client/app/McpSourcesSection.tsx"
 import { ModelsSettingsBranch } from "#client/app/ModelsSection.tsx"
 import { ProvidersSettingsBranch } from "#client/app/ProvidersSettingsBranch.tsx"
-import { ServiceBusSection } from "#client/app/ServiceBusSection.tsx"
 import { SkillsSection } from "#client/app/SkillsSection.tsx"
 import { SubagentsSettingsBranch } from "#client/app/SubagentsSection.tsx"
 import { TextSnippetsSettingsBranch } from "#client/app/TextSnippetsSection.tsx"
@@ -122,12 +120,6 @@ const sidebarItems = [
     subtitle: "Let Claude, Codex and ChatGPT drive Kanna over MCP, with setup snippets for each client.",
   },
   {
-    id: "service-bus",
-    label: "Service bus",
-    icon: Waypoints,
-    subtitle: "Mirror Kanna's events into NATS JetStream, with an embedded or your own server.",
-  },
-  {
     id: "beacons",
     label: "Beacons",
     icon: Radio,
@@ -172,7 +164,6 @@ const SETTINGS_PAGES: Record<SidebarPageId, ComponentType<{ state: KannaState }>
   "mcp-servers": McpServersSettingsBranch,
   "mcp-sources": McpSourcesSettingsBranch,
   "remote-mcp": RemoteMcpSection,
-  "service-bus": ServiceBusSection,
   beacons: BeaconsSettingsBranch,
   snippets: TextSnippetsSettingsBranch,
   instructions: GlobalInstructionsSection,
@@ -200,7 +191,7 @@ const SETTINGS_GROUPS: ReadonlyArray<{ label: string; ids: readonly SidebarPageI
   { label: "Agents", ids: ["providers", "models", "subagents"] },
   { label: "Authoring", ids: ["skills", "snippets", "instructions"] },
   { label: "Extensions", ids: ["plugins", "kanna-plugins"] },
-  { label: "Connections", ids: ["mcp-servers", "mcp-sources", "remote-mcp", "service-bus", "beacons"] },
+  { label: "Connections", ids: ["mcp-servers", "mcp-sources", "remote-mcp", "beacons"] },
 ]
 
 export function settingsNavGroups(pluginsEnabled: boolean): readonly SettingsNavGroup[] {
