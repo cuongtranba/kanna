@@ -33,7 +33,7 @@ const BOUNDARY_OPTIONS: SegmentedOption<HarnessBoundary>[] = [
 ]
 
 const BOUNDARY_EXPLANATION: Record<HarnessBoundary, string> = {
-  workspace: "Agents write only inside this project, its worktrees and its stack folders, and shell commands run in a sandbox. Codex asks you before it steps outside.",
+  workspace: "Agents write only inside this project, its worktrees and the other projects bound to the chat, and shell commands run in a sandbox. Codex asks you before it steps outside.",
   full: "Agents can write anywhere on this machine and run any command, with no sandbox and no questions asked.",
 }
 

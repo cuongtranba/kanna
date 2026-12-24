@@ -1,4 +1,5 @@
 import { isRecord } from "#shared/errors.ts"
+import { normalizeBounded, type BoundPolicy, type NumericBound } from "#shared/numeric.ts"
 
 export function readSettingsSection<T>(value: T, section: string, warnings: string[]) {
   const source = isRecord(value) ? value : null
@@ -19,6 +20,9 @@ export function readSettingsSection<T>(value: T, section: string, warnings: stri
       if (typeof raw === "boolean") return raw
       warn(key, "a boolean")
       return fallback
+    },
+    bounded(key: string, bound: NumericBound, fallback: number, policy: BoundPolicy): number {
+      return normalizeBounded(bound, source?.[key], fallback, policy, warnings)
     },
     trimmedString(key: string, fallback: string): string {
       const raw = source?.[key]

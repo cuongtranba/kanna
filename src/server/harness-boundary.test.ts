@@ -8,7 +8,7 @@ describe("harness boundary", () => {
     expect(workspaceBoundary(FULL_ACCESS_HARNESS, { projectRoot: "/work/app", cwd: "/work/app", additionalDirectories: [] })).toBeNull()
   })
 
-  test("a workspace boundary can write the project, its Kanna worktrees, the chat's checkout and its stack roots, and nothing else", () => {
+  test("a workspace boundary can write the project, its Kanna worktrees, the chat's checkout and its bound projects, and nothing else", () => {
     const boundary = workspaceBoundary(WORKSPACE_HARNESS, {
       projectRoot: "/work/app",
       cwd: "/work/.kanna-worktrees/app/card-1",

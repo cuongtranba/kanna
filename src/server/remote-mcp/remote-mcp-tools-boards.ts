@@ -17,13 +17,13 @@ export const boardTools: readonly RemoteTool[] = [
   topicTool({
     name: "list_boards",
     title: "List boards",
-    description: "List the kanban boards owned by a project or a stack.",
+    description: "List the kanban boards owned by a project.",
     annotations: { readOnlyHint: true },
     topic: "boards",
     input: z
       .object({
-        ownerId: z.string().optional().describe("Id of the project or stack that owns the boards. Give this or the legacy projectId"),
-        ownerKind: boardOwnerKindSchema.optional().describe("project (default) or stack"),
+        ownerId: z.string().optional().describe("Id of the project that owns the boards. Give this or the legacy projectId"),
+        ownerKind: boardOwnerKindSchema.optional().describe("project, the only owner kind"),
         projectId: z.string().optional().describe("Legacy, accepted for compatibility: the id of the project that owns the boards, the same as ownerId with ownerKind project"),
       })
       .superRefine(oneOwner),

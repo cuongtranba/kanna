@@ -8,12 +8,12 @@ describe("keybindingsSectionStore — keybinding drafts", () => {
 
   test("setDraft preserves the other drafts", () => {
     useKeybindingsSectionStore.getState().setDraft("newChat", "mod+n")
-    useKeybindingsSectionStore.getState().setDraft("newStack", "mod+shift+n")
+    useKeybindingsSectionStore.getState().setDraft("openAddProject", "mod+shift+n")
     useKeybindingsSectionStore.getState().setDraft("newChat", "mod+t")
 
     expect(useKeybindingsSectionStore.getState().drafts).toEqual({
       newChat: "mod+t",
-      newStack: "mod+shift+n",
+      openAddProject: "mod+shift+n",
     })
   })
 

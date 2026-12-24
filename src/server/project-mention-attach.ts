@@ -1,4 +1,4 @@
-import type { StackBinding } from "#shared/types.ts"
+import type { ProjectBinding } from "#shared/types.ts"
 import {
   parseProjectMentionSlugs,
   resolveProjectMentionSlugs,
@@ -9,14 +9,14 @@ export interface MentionedProjectAttachArgs {
   text: string
   chatProjectId: string
   chatLocalPath: string
-  currentBindings: readonly StackBinding[] | undefined
+  currentBindings: readonly ProjectBinding[] | undefined
   listProjects: () => readonly MentionableProject[]
   pathExists: (path: string) => boolean
 }
 
 export function decideMentionedProjectBindings(
   args: MentionedProjectAttachArgs,
-): StackBinding[] | null {
+): ProjectBinding[] | null {
   const slugs = parseProjectMentionSlugs(args.text)
   if (slugs.length === 0) return null
 
@@ -25,7 +25,7 @@ export function decideMentionedProjectBindings(
   if (projectIds.length === 0) return null
 
   const existing = args.currentBindings ?? []
-  const bindings: StackBinding[] = existing.length > 0
+  const bindings: ProjectBinding[] = existing.length > 0
     ? existing.map((binding) => ({ ...binding }))
     : [{ projectId: args.chatProjectId, worktreePath: args.chatLocalPath, role: "primary" }]
 

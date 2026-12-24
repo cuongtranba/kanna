@@ -55,11 +55,10 @@ function scheduleToggleLabel(paused: boolean, pending: boolean): string {
 
 function jobOwnerLabels(rows: readonly CronJobsGlobalRow[], index: SessionIndex): Map<string, string> {
   const paths = new Set(rows.map((row) => row.projectPath))
-  for (const entry of index.byId.values()) if (entry.owner.kind === "project") paths.add(entry.owner.localPath)
+  for (const entry of index.byId.values()) paths.add(entry.owner.localPath)
   const byPath = projectOwnerLabels([...paths].map((localPath) => ({ groupKey: localPath, localPath })))
   return new Map(rows.map((row) => {
-    const owner = index.byId.get(row.chatId)?.owner
-    return [row.chatId, owner?.kind === "stack" ? owner.label : byPath.get(row.projectPath) ?? row.projectPath]
+    return [row.chatId, byPath.get(row.projectPath) ?? row.projectPath]
   }))
 }
 

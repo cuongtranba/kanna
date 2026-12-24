@@ -29,6 +29,8 @@ import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { timerAdapter } from "#client/adapters/timer.adapter.ts"
 import { BeaconAliasEditButton, BeaconAliasForm } from "#client/app/BeaconAliasEditor.tsx"
 import { BeaconScopeEditor } from "#client/app/BeaconScopeEditor.tsx"
+import { failureResult } from "#shared/errors.ts"
+import type { CommandPort } from "#client/ports/commandPort.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
 
 
@@ -407,15 +409,15 @@ function BeaconRow({
 }
 
 export function BeaconsSettingsBranch(props: {
-  state: Pick<KannaState, "handleWriteAppSettings" | "handleMintBeaconPairingCode" | "handleUpdateBeacon">
+  state: Pick<KannaState, "handleWriteAppSettings"> & { socket: CommandPort }
 }) {
   const rows = useBeaconsStore(selectBeaconRows)
   const configs = useAppSettingsStore(selectCustomBeacons)
-  const { handleWriteAppSettings, handleMintBeaconPairingCode, handleUpdateBeacon } = props.state
+  const { handleWriteAppSettings, socket } = props.state
 
   const handlers = useMemo<BeaconsSectionHandlers>(
     () => ({
-      onMint: handleMintBeaconPairingCode,
+      onMint: () => socket.command({ type: "beacons.mintPairingCode" }).catch(failureResult),
       onSetEnabled: async (id, enabled) => {
         await handleWriteAppSettings({ customBeacons: { setEnabled: { id, enabled } } })
       },
@@ -428,9 +430,9 @@ export function BeaconsSettingsBranch(props: {
       onDelete: async (id) => {
         await handleWriteAppSettings({ customBeacons: { delete: { id } } })
       },
-      onUpdate: handleUpdateBeacon,
+      onUpdate: (beaconId) => socket.command({ type: "beacons.update", beaconId }).catch(failureResult),
     }),
-    [handleWriteAppSettings, handleMintBeaconPairingCode, handleUpdateBeacon],
+    [handleWriteAppSettings, socket],
   )
 
   return <BeaconsSection rows={rows} configs={configs} handlers={handlers} serverVersion={APP_VERSION} />

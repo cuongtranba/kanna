@@ -32,7 +32,6 @@ function projectProps(projectId: "p-alpha" | "p-beta", section: ProjectSection, 
     project: { projectId, label, localPath, starred: false, folderMissing: false, displayPath: localPath },
     section,
     sessions,
-    stacks: [{ stackId: "s1", title: "Platform stack" }],
     nowMs: 1_000,
     onNavigate: (path) => recorded.navigations.push(path),
     onOpenChat: (chatId) => recorded.opened.push(chatId),
@@ -91,14 +90,6 @@ test("Changes groups sessions by checkout and reviews the session chosen for tha
   expect(recorded.reviewed).toEqual(["wt1"])
 })
 
-test("Overview links to the project's boards and to the stacks it belongs to", async () => {
-  const recorded = recorder()
-  view = await mountView(createElement(ProjectView, projectProps("p-alpha", "overview", recorded)))
-  await clickOn(buttonNamed(view.container, "Boards"))
-  await clickOn(buttonNamed(view.container, "Platform stack"))
-  expect(recorded.navigations).toEqual(["/boards/p-alpha", "/stacks/s1"])
-})
-
 test("while reconnecting the project page keeps its sessions and holds the start", async () => {
   const recorded = recorder()
   view = await mountView(createElement(ProjectView, { ...projectProps("p-alpha", "overview", recorded), offline: true }))
@@ -139,7 +130,6 @@ const BUSY_ALPHA: SidebarData = {
       defaultCollapsed: false,
     },
   ],
-  stacks: [],
 }
 const BUSY_INDEX = buildSessionIndex(BUSY_ALPHA)
 

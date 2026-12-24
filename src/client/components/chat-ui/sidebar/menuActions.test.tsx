@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { Trash2 } from "lucide-react"
-import { runContextMenuAction, stackActions, type MenuAction } from "#client/components/chat-ui/sidebar/menuActions.tsx"
+import { runContextMenuAction, type MenuAction } from "#client/components/chat-ui/sidebar/menuActions.tsx"
 
 function fakeSelectEvent() {
   const flags = { prevented: false, stopped: false }
@@ -43,26 +43,5 @@ describe("runContextMenuAction", () => {
     const { event } = fakeSelectEvent()
     runContextMenuAction(action({ disabled: true, keepsMenuOpen: true }, ran), event)
     expect(ran).toEqual([])
-  })
-})
-
-describe("stackActions", () => {
-  const handlers = {
-    onRename: () => undefined,
-    onEditMembers: () => undefined,
-    onDelete: () => undefined,
-  }
-
-  test("lists rename, edit members and a destructive delete named after the stack", () => {
-    const actions = stackActions("Web", handlers, { keepsMenuOpen: true })
-    expect(actions.map((a) => a.label)).toEqual(["Rename", "Edit members", "Delete Web"])
-    expect(actions.at(-1)?.destructive).toBe(true)
-  })
-
-  test("leads with a Boards entry that always closes the menu when a handler is supplied", () => {
-    const actions = stackActions("Web", { ...handlers, onOpenBoards: () => undefined }, { keepsMenuOpen: true })
-    expect(actions[0]).toMatchObject({ id: "boards", separatorAfter: true })
-    expect(actions[0]?.keepsMenuOpen).toBeUndefined()
-    expect(actions.slice(1).every((a) => a.keepsMenuOpen === true)).toBe(true)
   })
 })

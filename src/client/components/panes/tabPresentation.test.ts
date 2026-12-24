@@ -36,10 +36,9 @@ describe("describeTab", () => {
     expect(describeTab(target, {}).label).toBe("Plugin")
   })
 
-  test("titles a project page and a stack page with their owner's name", () => {
-    const context = { projectTitles: { p1: "kanna-app · alpha" }, stackTitles: { s1: "Platform stack" } }
+  test("titles a project page with its project's name", () => {
+    const context = { projectTitles: { p1: "kanna-app · alpha" } }
     expect(describeTab({ kind: "page", page: "project", path: "/projects/p1/sessions" }, context).label).toBe("kanna-app · alpha")
-    expect(describeTab({ kind: "page", page: "stack", path: "/stacks/s1" }, context).label).toBe("Platform stack")
   })
 
   test("falls back to a generic terminal label", () => {

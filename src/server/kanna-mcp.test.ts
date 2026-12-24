@@ -664,29 +664,29 @@ describe("resolveWorkspaceFile", () => {
   })
 })
 
-describe("offer_download and preview_file in a stack chat", () => {
-  let stackDir: string
+describe("offer_download and preview_file in a chat bound to several projects", () => {
+  let rootsDir: string
   let primary: string
   let additional: string
 
   beforeAll(async () => {
-    stackDir = await mkdtemp(path.join(os.tmpdir(), "kanna-mcp-stack-"))
-    primary = path.join(stackDir, "kanna")
-    additional = path.join(stackDir, "vk")
+    rootsDir = await mkdtemp(path.join(os.tmpdir(), "kanna-mcp-bound-"))
+    primary = path.join(rootsDir, "kanna")
+    additional = path.join(rootsDir, "vk")
     await mkdir(path.join(additional, ".kanna", "exports"), { recursive: true })
     await mkdir(primary, { recursive: true })
-    await mkdir(path.join(stackDir, "outside"), { recursive: true })
-    await mkdir(path.join(stackDir, "unbound"), { recursive: true })
+    await mkdir(path.join(rootsDir, "outside"), { recursive: true })
+    await mkdir(path.join(rootsDir, "unbound"), { recursive: true })
     await writeFile(path.join(additional, ".kanna", "exports", "chart.png"), "PNG-BYTES")
-    await writeFile(path.join(stackDir, "outside", "secret.txt"), "secret")
-    await writeFile(path.join(stackDir, "unbound", "notes.md"), "# unbound")
+    await writeFile(path.join(rootsDir, "outside", "secret.txt"), "secret")
+    await writeFile(path.join(rootsDir, "unbound", "notes.md"), "# unbound")
   })
 
   afterAll(async () => {
-    if (stackDir) await rm(stackDir, { recursive: true, force: true })
+    if (rootsDir) await rm(rootsDir, { recursive: true, force: true })
   })
 
-  function stackTools() {
+  function boundTools() {
     return buildKannaMcpForTest({
       withDelegation: false,
       extraArgs: { projectId: "kanna", localPath: primary, additionalRoots: [additional] },
@@ -694,7 +694,7 @@ describe("offer_download and preview_file in a stack chat", () => {
   }
 
   async function call(name: "offer_download" | "preview_file", filePath: string) {
-    const result = await stackTools().get(name)!.handler({ path: filePath })
+    const result = await boundTools().get(name)!.handler({ path: filePath })
     return { isError: result.isError === true, text: result.content[0]?.text ?? "" }
   }
 
@@ -718,7 +718,7 @@ describe("offer_download and preview_file in a stack chat", () => {
   test.each(["OUTSIDE_ABS", "../outside/secret.txt", "../unbound/notes.md"])(
     "refuses %s, which is outside every bound root",
     async (given) => {
-      const filePath = given === "OUTSIDE_ABS" ? path.join(stackDir, "outside", "secret.txt") : given
+      const filePath = given === "OUTSIDE_ABS" ? path.join(rootsDir, "outside", "secret.txt") : given
       for (const name of ["offer_download", "preview_file"] as const) {
         const result = await call(name, filePath)
         expect(result.isError).toBe(true)
