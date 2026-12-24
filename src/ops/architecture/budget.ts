@@ -2,13 +2,11 @@
 export const MODULE_LINE_THRESHOLD = 700
 
 export const MODULE_ALLOWANCES: Readonly<Record<string, number>> = {
-  "src/client/app/KannaSidebar.tsx": 906,
-  "src/client/app/useAppGlobalState.ts": 1174,
   "src/client/app/useKannaState.ts": 790,
   "src/client/components/chat-ui/ChatInput.tsx": 871,
   "src/client/components/chat-ui/RightSidebar.tsx": 1975,
   "src/server/agent-coordinator.ts": 849,
-  "src/server/app-settings.ts": 1535,
+  "src/server/app-settings.ts": 1458,
   "src/server/board-store.adapter.ts": 1294,
   "src/server/codex-app-server.ts": 957,
   "src/server/kanna-mcp.ts": 966,
@@ -104,10 +102,10 @@ export const PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "settings-bound-throws",
     include: ["src/server/app-settings.ts"],
     pattern: "throw new Error\\(",
-    max: 3,
+    max: 2,
     issue: 898,
     rationale:
-      "The numeric bounds now live once in src/shared/settings/bounds.ts, which owns each bound's message and gives the write path its single throw (assertWithinBound) while the file path keeps its clamp or fall-back policy. The throws left here are type and identity checks (cloudflare mode, unknown subagent id, claudeAuth) that no bound table covers.",
+      "The numeric bounds now live once in src/shared/settings/bounds.ts, which owns each bound's message and gives the write path its single throw (assertWithinBound) while the file path keeps its clamp or fall-back policy. A patch's type checks belong to the command's zod schema, which rejects a bad cloudflare mode before the manager runs. The throws left here are an identity check (unknown subagent id) that needs the current state, and the claudeAuth.tokens array check.",
   },
   {
     id: "store-event-discriminator-probes",
@@ -147,7 +145,7 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "test-mock-functions",
     include: TEST_SCOPE,
     pattern: "(^|[^.\\w])mock\\(|\\bjest\\.fn\\b|(?<!typeof )\\bvi\\.(fn|spyOn)\\b(?!\\s*[>,)\\]])",
-    max: 468,
+    max: 458,
     issue: 1375,
     rationale:
       "A mock function or spy asserts that a call happened, not that the user-visible result did, so it keeps passing when the real collaborator breaks and fails when an equivalent refactor reorders calls. Hand the code a real, in-memory, or deterministic fake through a parameter and assert the public outcome; a callback recorder is a plain array the fake pushes into. Re-baselined 516 → 519 when the suite moved to Vitest: the pattern now counts generic vi.fn<T>( and vi.spyOn( mocks that the bun spelling never matched.",
@@ -202,7 +200,7 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "test-double-casts",
     include: TEST_SCOPE,
     pattern: "\\bas unknown as\\b",
-    max: 243,
+    max: 242,
     issue: 1375,
     rationale:
       "A double cast builds a value the type system says cannot exist, so the test exercises a state production never reaches and keeps compiling when the real type changes underneath it. Build the fixture through the public constructor or a complete literal.",
@@ -211,7 +209,7 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "test-nested-describes",
     include: TEST_SCOPE,
     pattern: "^\\s+describe(\\.[a-zA-Z]+)?\\(",
-    max: 46,
+    max: 45,
     issue: 1375,
     rationale:
       "Tests stay flat, with at most one describe per file. A nested describe spreads a test's setup across scopes the reader has to assemble by hand, and usually marks a file that tests several public seams at once and should be split.",

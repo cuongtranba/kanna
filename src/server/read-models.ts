@@ -14,7 +14,6 @@ import type {
   SidebarChatRow,
   SidebarData,
   SidebarProjectGroup,
-  StackSummary,
   SubagentRunSnapshot,
   SubagentRunSummary,
 } from "#shared/types.ts"
@@ -25,8 +24,7 @@ import { buildLoopProgress } from "#shared/loop-progress.ts"
 import { currentNativeTasks, deriveChatTasks, type ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
 import type { ChatRecord, ChatTimingState, StoreState } from "#server/events.ts"
 import { resolveLocalPath } from "#server/paths.ts"
-import { resolveSpawnPaths, resolveStackProjects } from "#server/claude-session-config.ts"
-import { aggregateStackActivity } from "#shared/stack-activity.ts"
+import { resolveSpawnPaths, resolveBoundProjects } from "#server/claude-session-config.ts"
 import { SERVER_PROVIDERS } from "#server/provider-catalog.ts"
 import { deriveChatSchedules, deriveLoopState } from "#server/auto-continue/read-model.ts"
 import { deriveCronJobs } from "#server/cron/read-model.ts"
@@ -262,7 +260,6 @@ export function deriveSidebarData(
         activity: computeChatActivity(chat.id, activityDeps),
         canFork: canForkChat(chat, activeStatuses, drainingChatIds) || undefined,
         stateEnteredAt: state.chatTimingsByChatId.get(chat.id)?.stateEnteredAt,
-        stackId: chat.stackId,
         sessionState: claudeSessionStates.get(chat.id) ?? "cold",
         hasPolicyOverride: chat.policyOverride != null,
         ...(chat.peerInbound != null ? { peerInbound: chat.peerInbound } : {}),
@@ -302,20 +299,9 @@ export function deriveSidebarData(
     })
   const projectGroups = allGroups.filter((g) => g.starredAt == null)
 
-  const activityByStackId = new Map<string, ChatActivity[]>()
-  for (const group of allGroups) {
-    for (const chat of group.chats) {
-      if (!chat.stackId) continue
-      const bucket = activityByStackId.get(chat.stackId)
-      if (bucket) bucket.push(chat.activity)
-      else activityByStackId.set(chat.stackId, [chat.activity])
-    }
-  }
-
   return {
     starredProjectGroups,
     projectGroups,
-    stacks: stackSummaries(state, activityByStackId),
   }
 }
 
@@ -531,7 +517,7 @@ export function deriveChatSnapshot(
   const { tunnels, liveTunnelId } = deriveChatTunnels(getTunnelEvents(chat.id), chat.id)
 
   const resolvedBindings = chat.stackBindings && chat.stackBindings.length > 0
-    ? resolveStackProjects(chat, (id) => {
+    ? resolveBoundProjects(chat, (id) => {
         const project = state.projectsById.get(id)
         return project ? { title: project.title, active: !project.deletedAt } : undefined
       })
@@ -590,25 +576,4 @@ export function deriveChatSnapshot(
     cronJobs,
     ...(resolvedBindings !== undefined ? { resolvedBindings } : {}),
   }
-}
-
-export function stackSummaries(
-  state: StoreState,
-  activityByStackId: ReadonlyMap<string, ChatActivity[]> = new Map(),
-): StackSummary[] {
-  return [...state.stacksById.values()]
-    .filter((s) => !s.deletedAt)
-    .map((s) => {
-      const activity = aggregateStackActivity(activityByStackId.get(s.id) ?? [])
-      return {
-        id: s.id,
-        title: s.title,
-        projectIds: [...s.projectIds],
-        memberCount: s.projectIds.length,
-        createdAt: s.createdAt,
-        updatedAt: s.updatedAt,
-        ...(s.instructions ? { instructions: s.instructions } : {}),
-        ...(activity.activeChats > 0 ? { activity } : {}),
-      }
-    })
 }

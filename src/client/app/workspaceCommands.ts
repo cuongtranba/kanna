@@ -31,7 +31,7 @@ export function displayedProject(pathname: string, data: SidebarData): Displayed
 
 const NAVIGATION_COMMANDS: readonly QuickSwitcherCommand[] = [
   { id: "go-home", label: "Go to Home", keywords: "home sessions waiting running", target: { kind: "path", path: "/" }, unavailableReason: null, keybindingAction: null },
-  { id: "go-projects", label: "Go to Projects", keywords: "projects repositories stacks directory discovered", target: { kind: "path", path: PROJECTS_PATH }, unavailableReason: null, keybindingAction: null },
+  { id: "go-projects", label: "Go to Projects", keywords: "projects repositories directory discovered", target: { kind: "path", path: PROJECTS_PATH }, unavailableReason: null, keybindingAction: null },
   { id: "go-inbox", label: "Open Inbox", keywords: "inbox notifications needs you unread", target: { kind: "path", path: "/inbox" }, unavailableReason: null, keybindingAction: null },
   { id: "go-automations", label: "Go to Automations", keywords: "automations schedules webhooks workflows", target: { kind: "path", path: AUTOMATIONS_PATH }, unavailableReason: null, keybindingAction: null },
   { id: "go-cron", label: "Open Cron jobs", keywords: "automations schedule cron loop", target: { kind: "path", path: "/cron" }, unavailableReason: null, keybindingAction: null },

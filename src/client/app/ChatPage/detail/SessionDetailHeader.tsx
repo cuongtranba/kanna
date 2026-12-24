@@ -1,3 +1,4 @@
+import { toggleChatPin } from "#client/app/useSidebarActions.ts"
 import { useCallback, useEffect, useId, useMemo, useRef } from "react"
 import type { KannaStatus, SidebarChatRow, SidebarProjectGroup } from "#shared/types.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
@@ -52,15 +53,15 @@ export function SessionDetailHeader() {
   const pinKey = chatRowActionKey("chat.setPin", chatId ?? "")
   const pinPending = usePendingAction(pinKey)
   const pinned = row?.pinnedAt !== undefined
-  const toggleChatPin = state.handleToggleChatPin
+  const { socket } = state
   const titleId = useId()
   const ownerId = useId()
   const openInspectorSection = useOpenInspectorSection()
 
   const handleTogglePin = useCallback(() => {
     if (!chatId) return
-    runPendingAction(pinKey, () => toggleChatPin(chatId, !pinned))
-  }, [chatId, pinKey, pinned, toggleChatPin])
+    runPendingAction(pinKey, () => toggleChatPin(socket, chatId, !pinned))
+  }, [chatId, pinKey, pinned, socket])
 
   useEffect(() => {
     const nav = navRef.current

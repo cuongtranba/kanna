@@ -101,8 +101,8 @@ describe("change broadcasting", () => {
   })
 
   test("creating a board emits for the new board and its owner", () => {
-    const board = registry.createBoard({ owner: { kind: "stack", id: "stack-1" }, title: "Stack board" })
-    expect(changes).toEqual([{ boardId: board.id, owner: { kind: "stack", id: "stack-1" } }])
+    const board = registry.createBoard({ owner: { kind: "project", id: "project-2" }, title: "Second board" })
+    expect(changes).toEqual([{ boardId: board.id, owner: { kind: "project", id: "project-2" } }])
   })
 
   test("reads never emit", () => {
@@ -326,12 +326,12 @@ describe("one repo, one board", () => {
       title: "Widgets",
       definition: DEFINITION,
     })
-    const stack = registry.createBoard({
-      owner: { kind: "stack", id: "stack-1" },
+    const other = registry.createBoard({
+      owner: { kind: "project", id: "project-2" },
       title: "Q3",
       definition: DEFINITION,
     })
-    return { project, stack }
+    return { project, other }
   }
 
   function bind(boardId: string, extra: { detachFromBoardId?: string | null } = {}) {
@@ -346,29 +346,29 @@ describe("one repo, one board", () => {
   }
 
   test("connecting a repo another board holds is refused without the explicit move", () => {
-    const { project, stack } = boards()
+    const { project, other } = boards()
     bind(project.id)
 
-    expect(() => bind(stack.id)).toThrow(BoardStoreError)
+    expect(() => bind(other.id)).toThrow(BoardStoreError)
     expect(registry.listBindings(project.id)).toHaveLength(1)
-    expect(registry.listBindings(stack.id)).toHaveLength(0)
+    expect(registry.listBindings(other.id)).toHaveLength(0)
   })
 
   test("the refusal names the repo, because a board id is not something a reader can act on", () => {
-    const { project, stack } = boards()
+    const { project, other } = boards()
     bind(project.id)
-    expect(() => bind(stack.id)).toThrow(/acme\/widgets/)
+    expect(() => bind(other.id)).toThrow(/acme\/widgets/)
   })
 
   test("naming the WRONG board is refused too — a stale screen must not detach a board nobody saw", () => {
-    const { project, stack } = boards()
+    const { project, other } = boards()
     bind(project.id)
-    expect(() => bind(stack.id, { detachFromBoardId: "some-other-board" })).toThrow(BoardStoreError)
+    expect(() => bind(other.id, { detachFromBoardId: "some-other-board" })).toThrow(BoardStoreError)
     expect(registry.listBindings(project.id)).toHaveLength(1)
   })
 
   test("a confirmed move takes the old binding and its sync links, and orphans no card", () => {
-    const { project, stack } = boards()
+    const { project, other } = boards()
     const original = bind(project.id)
     const column = store.listColumns(project.id)[0]
     if (!column) throw new Error("seeded board has no columns")
@@ -387,11 +387,11 @@ describe("one repo, one board", () => {
       lastSyncedAt: 0,
     })
 
-    const moved = bind(stack.id, { detachFromBoardId: project.id })
+    const moved = bind(other.id, { detachFromBoardId: project.id })
 
-    expect(moved.boardId).toBe(stack.id)
+    expect(moved.boardId).toBe(other.id)
     expect(registry.listBindings(project.id)).toHaveLength(0)
-    expect(registry.listBindings(stack.id).map((b) => b.sourceRef)).toEqual([REPO])
+    expect(registry.listBindings(other.id).map((b) => b.sourceRef)).toEqual([REPO])
     expect(store.getSyncLinkByExternal(original.id, "412")).toBeNull()
     expect(store.getCard(card.id)?.title).toBe("Issue 412")
   })
@@ -411,14 +411,14 @@ describe("one repo, one board", () => {
   })
 
   test("repoBindingOwner names the holder and its card count, and ignores the board asking", () => {
-    const { project, stack } = boards()
+    const { project, other } = boards()
     bind(project.id)
     const column = store.listColumns(project.id)[0]
     if (!column) throw new Error("seeded board has no columns")
     registry.createCard({ boardId: project.id, columnId: column.id, title: "one", actor: USER })
     registry.createCard({ boardId: project.id, columnId: column.id, title: "two", actor: USER })
 
-    expect(registry.repoBindingOwner(REPO, stack.id)).toEqual({
+    expect(registry.repoBindingOwner(REPO, other.id)).toEqual({
       boardId: project.id,
       boardTitle: "Widgets",
       cardCount: 2,
@@ -427,20 +427,20 @@ describe("one repo, one board", () => {
   })
 
   test("an unheld repo has no owner, so the screen offers a plain Connect", () => {
-    const { stack } = boards()
-    expect(registry.repoBindingOwner(REPO, stack.id)).toBeNull()
+    const { other } = boards()
+    expect(registry.repoBindingOwner(REPO, other.id)).toBeNull()
   })
 
   test("a move broadcasts once per board, after both changed, so neither board's viewers keep a stale view", () => {
-    const { project, stack } = boards()
+    const { project, other } = boards()
     bind(project.id)
     const seen: { change: BoardChange; repos: number }[] = []
     registry.subscribe((change) => seen.push({ change, repos: registry.listBindings(change.boardId).length }))
 
-    bind(stack.id, { detachFromBoardId: project.id })
+    bind(other.id, { detachFromBoardId: project.id })
 
     expect(seen).toHaveLength(2)
-    expect(seen).toContainEqual({ change: { boardId: stack.id, owner: { kind: "stack", id: "stack-1" } }, repos: 1 })
+    expect(seen).toContainEqual({ change: { boardId: other.id, owner: { kind: "project", id: "project-2" } }, repos: 1 })
     expect(seen).toContainEqual({ change: { boardId: project.id, owner: { kind: "project", id: "project-1" } }, repos: 0 })
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { liveRecord, requireLiveChat, requireLiveProject, requireLiveStack } from "#server/event-store-lookup.ts"
+import { liveRecord, requireLiveChat, requireLiveProject } from "#server/event-store-lookup.ts"
 
 const records = new Map<string, { id: string; deletedAt?: number }>([
   ["live", { id: "live" }],
@@ -21,13 +21,11 @@ describe("requireLive*", () => {
   test("return the live record", () => {
     expect(requireLiveChat(records, "live").id).toBe("live")
     expect(requireLiveProject(records, "live").id).toBe("live")
-    expect(requireLiveStack(records, "live").id).toBe("live")
   })
 
   test("throw a kind-specific message for a missing or soft-deleted record", () => {
     expect(() => requireLiveChat(records, "gone")).toThrow("Chat not found")
     expect(() => requireLiveProject(records, "missing")).toThrow("Project not found")
-    expect(() => requireLiveStack(records, "gone")).toThrow("Stack not found")
   })
 
   test("a project lookup can name the missing id in the message", () => {

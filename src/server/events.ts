@@ -7,7 +7,7 @@ import type {
   ProjectSummary,
   ProviderUsage,
   QueuedChatMessage,
-  StackBinding,
+  ProjectBinding,
   SubagentErrorCode,
   SubagentRunSnapshot,
   TranscriptEntry,
@@ -50,8 +50,7 @@ export interface ChatRecord {
   hasMessages?: boolean
   lastMessageAt?: number
   lastTurnOutcome: "success" | "failed" | "cancelled" | null
-  stackId?: string
-  stackBindings?: StackBinding[]
+  stackBindings?: ProjectBinding[]
   policyOverride?: ChatPermissionPolicyOverride | null
   peerInbound?: PeerInboundMode | null
   compactFailureCount?: number
@@ -86,7 +85,6 @@ export interface StoreState {
   sidebarProjectOrder: string[]
   autoContinueEventsByChatId: Map<string, ChatAutomationEvent[]>
   chatTimingsByChatId: Map<string, ChatTimingState>
-  stacksById: Map<string, StackRecord>
   subagentRunsByChatId: Map<string, Map<string, SubagentRunSnapshot>>
   chatTasksByChatId: Map<string, NativeTaskEvent[]>
   toolRequestsById: Map<string, ToolRequest>
@@ -103,7 +101,6 @@ export interface SnapshotFile {
   messages?: Array<{ chatId: string; entries: TranscriptEntry[] }>
   autoContinueEvents?: Array<{ chatId: string; events: ChatAutomationEvent[] }>
   chatTasks?: Array<{ chatId: string; events: NativeTaskEvent[] }>
-  stacks?: StackRecord[]
 }
 
 export type ProjectEvent = {
@@ -156,15 +153,14 @@ export type ChatEvent =
       chatId: string
       projectId: string
       title: string
-      stackId?: string
-      stackBindings?: StackBinding[]
+      stackBindings?: ProjectBinding[]
     }
   | {
       v: StoreVersion
       type: "chat_projects_attached"
       timestamp: number
       chatId: string
-      stackBindings: StackBinding[]
+      stackBindings: ProjectBinding[]
     }
   | {
       v: StoreVersion
@@ -356,50 +352,6 @@ export type TurnEvent =
       provider?: AgentProvider
     }
 
-export type StackEvent =
-  | {
-      v: StoreVersion
-      type: "stack_added"
-      timestamp: number
-      stackId: string
-      title: string
-      projectIds: string[]
-    }
-  | {
-      v: StoreVersion
-      type: "stack_removed"
-      timestamp: number
-      stackId: string
-    }
-  | {
-      v: StoreVersion
-      type: "stack_renamed"
-      timestamp: number
-      stackId: string
-      title: string
-    }
-  | {
-      v: StoreVersion
-      type: "stack_project_added"
-      timestamp: number
-      stackId: string
-      projectId: string
-    }
-  | {
-      v: StoreVersion
-      type: "stack_project_removed"
-      timestamp: number
-      stackId: string
-      projectId: string
-    }
-  | {
-      v: StoreVersion
-      type: "stack_instructions_set"
-      timestamp: number
-      stackId: string
-      instructions: string
-    }
-
 export type SubagentRunEvent =
   | {
       v: StoreVersion
@@ -514,7 +466,7 @@ export type ChatToolEvent =
       resolution: PendingToolResolution
     }
 
-export type StoreEvent = ProjectEvent | ChatEvent | MessageEvent | QueuedMessageEvent | TurnEvent | StackEvent | ChatAutomationEvent | SubagentRunEvent | ToolRequestEvent | NativeTaskEvent | ChatToolEvent
+export type StoreEvent = ProjectEvent | ChatEvent | MessageEvent | QueuedMessageEvent | TurnEvent | ChatAutomationEvent | SubagentRunEvent | ToolRequestEvent | NativeTaskEvent | ChatToolEvent
 
 export type StoreEventKind =
   | Exclude<StoreEvent, ChatAutomationEvent>["type"]
@@ -528,16 +480,6 @@ export function storeEventKind(event: StoreEvent): StoreEventKind {
   return isChatAutomationEvent(event) ? event.kind : event.type
 }
 
-export interface StackRecord {
-  id: string
-  title: string
-  projectIds: string[]
-  createdAt: number
-  updatedAt: number
-  deletedAt?: number
-  instructions?: string
-}
-
 export function createEmptyState(): StoreState {
   return {
     projectsById: new Map(),
@@ -547,7 +489,6 @@ export function createEmptyState(): StoreState {
     sidebarProjectOrder: [],
     autoContinueEventsByChatId: new Map(),
     chatTimingsByChatId: new Map(),
-    stacksById: new Map(),
     subagentRunsByChatId: new Map(),
     chatTasksByChatId: new Map<string, NativeTaskEvent[]>(),
     toolRequestsById: new Map<string, ToolRequest>(),

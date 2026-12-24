@@ -1,7 +1,7 @@
 import { UserRound } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { cn } from "#client/lib/utils.ts"
-import { AUTOMATION_PATH_PREFIXES, HOME_PATH, PROJECTS_PATH, STACKS_PATH } from "#client/lib/paneTree/index.ts"
+import { AUTOMATION_PATH_PREFIXES, HOME_PATH, PROJECTS_PATH } from "#client/lib/paneTree/index.ts"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { railButtonClass } from "#client/app/rail/railButton.ts"
 import type { SocketStatus } from "#client/app/socket.ts"
@@ -10,7 +10,7 @@ const INBOX_PREFIX = "/inbox"
 const SETTINGS_PREFIX = "/settings"
 const PLUGINS_PREFIX = "/plugins/"
 
-const UTILITY_PREFIXES = [...AUTOMATION_PATH_PREFIXES, PROJECTS_PATH, STACKS_PATH, INBOX_PREFIX, SETTINGS_PREFIX, PLUGINS_PREFIX]
+const UTILITY_PREFIXES = [...AUTOMATION_PATH_PREFIXES, PROJECTS_PATH, INBOX_PREFIX, SETTINGS_PREFIX, PLUGINS_PREFIX]
 
 export function isUtilityRoute(pathname: string): boolean {
   return pathname === HOME_PATH || UTILITY_PREFIXES.some((prefix) => pathname.startsWith(prefix))

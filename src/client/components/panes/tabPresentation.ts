@@ -4,7 +4,6 @@ import {
   FolderOpen,
   PanelRight,
   House,
-  Layers,
   Inbox,
   MessageSquare,
   Settings,
@@ -40,7 +39,6 @@ export interface TabPresentationContext {
   boardTitles?: Record<string, string>
   pluginPageTitles?: Record<string, string>
   projectTitles?: Record<string, string>
-  stackTitles?: Record<string, string>
 }
 
 export interface TabPresentation {
@@ -56,7 +54,6 @@ const PAGE_PRESENTATION: Readonly<Record<PageKind, { label: string; icon: Lucide
   projects: { label: "Home", icon: House },
   directory: { label: "Projects", icon: FolderOpen },
   project: { label: "Project", icon: FolderOpen },
-  stack: { label: "Stack", icon: Layers },
   automations: { label: "Automations", icon: Zap },
   settings: { label: "Settings", icon: Settings },
   cron: { label: "Cron jobs", icon: CalendarClock },
@@ -72,7 +69,6 @@ function pageTitleOverride(target: PageTabTarget, context: TabPresentationContex
   let label: string | undefined
   if (target.page === "plugin") label = context.pluginPageTitles?.[target.path]
   if (target.page === "project" && params.projectId) label = context.projectTitles?.[params.projectId]
-  if (target.page === "stack" && params.stackId) label = context.stackTitles?.[params.stackId]
   return label ? { label } : {}
 }
 

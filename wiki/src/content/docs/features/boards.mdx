@@ -42,10 +42,6 @@ It is one button, and its label carries the state rather than opening a form:
 | **Resume** | The worktree is there but the chat is gone; this makes a new one in it |
 | **Open chat** | Both exist — jump straight to the chat |
 
-A card on a **stack** board has to say which project it belongs to. A stack spans
-several repositories, so there is no sensible default, and Kanna declines to pick
-an arbitrary member — the card explains what is blocking it rather than guessing.
-
 ### Cards that wait on another card
 
 Open a card and pick the card it depends on under **Blocked by**. Until that card
@@ -183,10 +179,3 @@ usable rather than defensive trimming:
   consume an entire turn's context in one call.
 - **Every id is resolved against the chat's own project before any write**, so
   an agent cannot reach another project's board by guessing an id.
-
-## Stack boards
-
-A [multi-repo stack](/features/multi-repo-stacks/) gets its own boards too, at
-`/boards/stack/<stack>` — for work that spans several repositories rather than
-sitting in one. As above, a stack card must name the project it will be worked
-in before it can start.

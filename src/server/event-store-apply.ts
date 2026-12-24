@@ -6,7 +6,6 @@ import {
   applyChatMessageMetadata,
   applyAutoContinueToState,
   applyProjectEvent,
-  applyStackEvent,
 } from "#server/event-store-chat-lifecycle.ts"
 import { applyChatToolEvent } from "#server/event-store-chat-tools.ts"
 import { applySubagentEvent } from "#server/event-store-subagent.ts"
@@ -30,8 +29,6 @@ export function applyStoreEvent(
     const existing = legacyMessagesByChatId.get(event.chatId) ?? []
     existing.push({ ...event.entry })
     legacyMessagesByChatId.set(event.chatId, existing)
-  } else if (isEventOf("stack", event)) {
-    applyStackEvent(state.stacksById, event)
   } else if (isEventOf("subagent", event)) {
     applySubagentEvent(state.subagentRunsByChatId, event)
   } else if (isEventOf("chatTool", event)) {

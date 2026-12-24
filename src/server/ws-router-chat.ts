@@ -1,6 +1,6 @@
 import { chatNotFound, decisionNoLongerPending } from "#shared/errors.ts"
 import type { JsonObject } from "#shared/json.ts"
-import type { StackBinding } from "#shared/types.ts"
+import type { ProjectBinding } from "#shared/types.ts"
 import type { ServerEnvelope } from "#shared/protocol.ts"
 import { POLICY_TERMINAL_STATUSES, type ToolRequestDecision, type ToolRequestStatus } from "#shared/permission-policy.ts"
 import { ackResult, commandHandler } from "#server/ws-router-ack.ts"
@@ -16,7 +16,7 @@ export type ChatStoreDep = Pick<
 > & {
   createChat(
     projectId: string,
-    opts?: { stackId?: string | null; stackBindings?: StackBinding[] },
+    opts?: { stackBindings?: ProjectBinding[] },
   ): Promise<{ id: string }>
   getChat(chatId: string): { id: string } | null | undefined
   getToolRequest(toolRequestId: string): { chatId: string; status: ToolRequestStatus } | undefined | null
@@ -68,7 +68,6 @@ export const handleChatCommand = commandHandler<ChatCommandDeps>({
   "chat.create": async ({ store, analytics, send, broadcastChatAndSidebar, requireStartableProject }, command, id) => {
     await requireStartableProject(command.projectId)
     const chat = await store.createChat(command.projectId, {
-      stackId: command.stackId,
       stackBindings: command.stackBindings,
     })
     send(ackResult(id, command, { chatId: chat.id }))

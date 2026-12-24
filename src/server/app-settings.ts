@@ -33,7 +33,6 @@ import {
 } from "#shared/settings/provider-defaults.ts"
 import {
   CLAUDE_AUTH_DEFAULTS,
-  CLAUDE_DRIVER_DEFAULTS,
   CLAUDE_LIFECYCLE_DEFAULTS,
   isAppThemePreference,
   GLOBAL_PROMPT_APPEND_MAX_CHARS,
@@ -51,7 +50,6 @@ import {
   type AppThemePreference,
   type ClaudeAuthSettings,
   type ClaudeDriverSettings,
-  type ClaudeLifecycleSettings,
   type CloudflareTunnelSettings,
   type ClaudeReasoningEffort,
   type CustomModelEntry,
@@ -90,11 +88,12 @@ import {
   mcpServerNameIssue,
 } from "#shared/settings/validation.ts"
 import { normalizeAnthropicBaseUrl } from "#shared/anthropic-base-url.ts"
-import { assertWithinBound, normalizeBounded } from "#shared/numeric.ts"
+import { asFiniteNumber, assertWithinBound, normalizeBounded } from "#shared/numeric.ts"
 import { oneOf } from "#shared/vocab.ts"
 import { normalizePeerInbound } from "#shared/peer-messaging/inbound.ts"
 import { normalizeAuthSettings } from "#shared/settings/auth.ts"
 import { normalizeUploadSettings } from "#shared/settings/uploads.ts"
+import { readSettingsSection } from "#shared/settings/read-fields.ts"
 import {
   CLAUDE_IDLE_TIMEOUT_MS_BOUND,
   CLAUDE_MAX_CONCURRENT_BOUND,
@@ -114,7 +113,6 @@ type StatusPatch = Partial<Pick<OAuthTokenEntry,
 interface AppSettingsFile extends ClaudeSessionSettingsFile {
   analyticsEnabled?: boolean
   analyticsUserId?: string
-  browserSettingsMigrated?: boolean
   theme?: string
   typography?: { scale?: string }
   chatSoundPreference?: string
@@ -273,7 +271,7 @@ function validateSubagentRestriction(
 
 function validateSubagentName(
   rawName: string,
-  existingIds: { id: string; name: string }[],
+  existingIds: readonly { id: string; name: string }[],
   ignoreId?: string,
 ): SubagentValidationError | null {
   const name = rawName.trim()
@@ -340,8 +338,8 @@ function normalizeSubagentEntry<T>(
     allowedPaths: allowedPaths && allowedPaths.length > 0 ? allowedPaths : undefined,
     maxTurns,
     allowBeaconTools: source.allowBeaconTools === true ? true : undefined,
-    createdAt: typeof source.createdAt === "number" && Number.isFinite(source.createdAt) ? source.createdAt : Date.now(),
-    updatedAt: typeof source.updatedAt === "number" && Number.isFinite(source.updatedAt) ? source.updatedAt : Date.now(),
+    createdAt: asFiniteNumber(source.createdAt) ?? Date.now(),
+    updatedAt: asFiniteNumber(source.updatedAt) ?? Date.now(),
   }
 }
 
@@ -363,7 +361,7 @@ function normalizeSubagents<T>(
   for (const entry of value) {
     const normalized = normalizeSubagentEntry(entry, warnings, customModels)
     if (!normalized) continue
-    const error = validateSubagentName(normalized.name, out.map((s) => ({ id: s.id, name: s.name })))
+    const error = validateSubagentName(normalized.name, out)
     if (error) {
       warnings.push(`Subagent '${normalized.id}' rejected: ${error.message}`)
       continue
@@ -534,38 +532,15 @@ function normalizeTokenEntry<T>(value: T, warnings: string[]): OAuthTokenEntry |
   }
 }
 
-function normalizeClaudeLifecycle<T>(value: T, warnings: string[]): ClaudeLifecycleSettings {
-  const source = isRecord(value) ? value : null
-  if (value !== undefined && !source) {
-    warnings.push("claudeDriver.lifecycle must be an object")
-  }
-  const idleTimeoutMs = normalizeBounded(
-    CLAUDE_IDLE_TIMEOUT_MS_BOUND,
-    source?.idleTimeoutMs,
-    CLAUDE_LIFECYCLE_DEFAULTS.idleTimeoutMs,
-    "clamp",
-    warnings,
-  )
-  const maxConcurrent = normalizeBounded(
-    CLAUDE_MAX_CONCURRENT_BOUND,
-    source?.maxConcurrent,
-    CLAUDE_LIFECYCLE_DEFAULTS.maxConcurrent,
-    "clamp",
-    warnings,
-  )
-  return { idleTimeoutMs, maxConcurrent }
-}
-
 function normalizeClaudeDriverSettings<T>(value: T, warnings: string[]): ClaudeDriverSettings {
-  const source = isRecord(value) ? value : null
-  if (value !== undefined && !source) {
-    warnings.push("claudeDriver must be an object")
-    return {
-      ...CLAUDE_DRIVER_DEFAULTS,
-      lifecycle: { ...CLAUDE_LIFECYCLE_DEFAULTS },
-    }
+  const driver = readSettingsSection(value, "claudeDriver", warnings)
+  const lifecycle = readSettingsSection(driver.source?.lifecycle, "claudeDriver.lifecycle", warnings)
+  return {
+    lifecycle: {
+      idleTimeoutMs: lifecycle.bounded("idleTimeoutMs", CLAUDE_IDLE_TIMEOUT_MS_BOUND, CLAUDE_LIFECYCLE_DEFAULTS.idleTimeoutMs, "clamp"),
+      maxConcurrent: lifecycle.bounded("maxConcurrent", CLAUDE_MAX_CONCURRENT_BOUND, CLAUDE_LIFECYCLE_DEFAULTS.maxConcurrent, "clamp"),
+    },
   }
-  return { lifecycle: normalizeClaudeLifecycle(source?.lifecycle, warnings) }
 }
 
 function normalizeGlobalPromptAppend<T>(value: T, warnings: string[]): string {
@@ -700,7 +675,6 @@ function normalizeAppSettings<T>(
     analyticsEnabled: normalizeBooleanSetting("analyticsEnabled", source?.analyticsEnabled, true, warnings),
     ...normalizeClaudeSessionSettings(source, warnings),
     analyticsUserId,
-    browserSettingsMigrated: source?.browserSettingsMigrated === true,
     theme: normalizeTheme(source?.theme),
     typography: normalizeTypographySettings(source?.typography, warnings),
     chatSoundPreference: normalizeChatSoundPreference(source?.chatSoundPreference),
@@ -761,7 +735,7 @@ function normalizeAppSettings<T>(
 
 function validateMcpName(
   name: string,
-  others: Array<{ id: string; name: string }>,
+  others: readonly { id: string; name: string }[],
   ignoreId?: string,
 ): McpValidationError | null {
   const issue = mcpServerNameIssue(name)
@@ -794,7 +768,7 @@ function validateMcpUrl(url: string, transport: "http" | "sse" | "ws"): McpValid
 
 function validateMcpShape(
   entry: McpServerConfig,
-  others: Array<{ id: string; name: string }>,
+  others: readonly { id: string; name: string }[],
 ): McpValidationError | null {
   const nameErr = validateMcpName(entry.name, others, entry.id)
   if (nameErr) return nameErr
@@ -861,22 +835,15 @@ function applyMcpPatch(existing: McpServerConfig, patch: McpServerPatch): McpSer
     updatedAt: now,
     lastTest: existing.lastTest,
   }
+  const stdio = existing.transport === "stdio" ? existing : undefined
   if (transport === "stdio") {
-    let cwd: string | undefined
-    if (patch.cwd !== undefined) {
-      cwd = patch.cwd
-    } else if (existing.transport === "stdio") {
-      cwd = existing.cwd
-    } else {
-      cwd = undefined
-    }
     return {
       ...shared,
       transport: "stdio",
-      command: patch.command ?? (existing.transport === "stdio" ? existing.command : ""),
-      args: patch.args ?? (existing.transport === "stdio" ? existing.args : []),
-      env: patch.env ?? (existing.transport === "stdio" ? existing.env : {}),
-      cwd,
+      command: patch.command ?? stdio?.command ?? "",
+      args: patch.args ?? stdio?.args ?? [],
+      env: patch.env ?? stdio?.env ?? {},
+      cwd: patch.cwd ?? stdio?.cwd,
     }
   }
   let oauthSpread: { oauth?: McpOAuthState }
@@ -898,7 +865,7 @@ function applyMcpPatch(existing: McpServerConfig, patch: McpServerPatch): McpSer
 
 function validateCustomModelShape(
   entry: CustomModelEntry,
-  others: Array<{ id: string; provider: string }>,
+  others: readonly { id: string; provider: string }[],
 ): CustomModelValidationError | null {
   if (!MODEL_ID_REGEX.test(entry.id)) return { code: "INVALID_ID", field: "id", message: `id must match ${MODEL_ID_REGEX}` }
   if (entry.label.trim().length === 0 || entry.label.length > MODEL_LABEL_MAX) return { code: "EMPTY_LABEL", field: "label", message: "label must be non-empty and <= 64 chars" }
@@ -936,7 +903,7 @@ function applyCustomModelPatch(existing: CustomModelEntry, patch: CustomModelPat
 
 function validateTextSnippetShape(
   entry: TextSnippet,
-  others: Array<{ id: string; shortcut: string }>,
+  others: readonly { id: string; shortcut: string }[],
 ): TextSnippetValidationError | null {
   if (!SNIPPET_SHORTCUT_PATTERN.test(entry.shortcut)) {
     return { code: "INVALID_SHORTCUT", field: "shortcut", message: "shortcut must be 1-32 characters with no whitespace" }
@@ -988,7 +955,7 @@ function normalizeTextSnippets<T>(value: T, warnings: string[]): TextSnippet[] {
       createdAt: typeof raw.createdAt === "number" ? raw.createdAt : 0,
       updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : 0,
     }
-    const err = validateTextSnippetShape(entry, out.map((s) => ({ id: s.id, shortcut: s.shortcut })))
+    const err = validateTextSnippetShape(entry, out)
     if (err) { warnings.push(`textSnippets: dropped ${entry.shortcut || "entry"} (${err.message})`); continue }
     out.push(entry)
   }
@@ -1077,7 +1044,7 @@ function normalizeCustomModels<T>(value: T, warnings: string[]): CustomModelEntr
       createdAt: typeof raw.createdAt === "number" ? raw.createdAt : 0,
       updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : 0,
     }
-    const err = validateCustomModelShape(entry, out.map((m) => ({ id: m.id, provider: m.provider })))
+    const err = validateCustomModelShape(entry, out)
     if (err) { warnings.push(`customModels: dropped ${entry.id || "entry"} (${err.message})`); continue }
     out.push(entry)
   }
@@ -1147,7 +1114,7 @@ function applyCollectionPatch<Entry extends { id: string }, CreateInput, EntryPa
 
 const SUBAGENT_CRUD: CollectionCrud<Subagent, SubagentInput, SubagentPatch> = {
   create(input, current) {
-    const nameError = validateSubagentName(input.name, current.map((s) => ({ id: s.id, name: s.name })))
+    const nameError = validateSubagentName(input.name, current)
     if (nameError) throw new SubagentValidationException(nameError)
     const restrictionError = validateSubagentRestriction(input.provider, input.workingDir, input.allowedPaths)
     if (restrictionError) throw new SubagentValidationException(restrictionError)
@@ -1173,7 +1140,7 @@ const SUBAGENT_CRUD: CollectionCrud<Subagent, SubagentInput, SubagentPatch> = {
   update(existing, patch, current) {
     const nextName = patch.name !== undefined ? patch.name.trim() : existing.name
     if (patch.name !== undefined) {
-      const nameError = validateSubagentName(nextName, current.map((s) => ({ id: s.id, name: s.name })), existing.id)
+      const nameError = validateSubagentName(nextName, current, existing.id)
       if (nameError) throw new SubagentValidationException(nameError)
     }
     const nextWorkingDir = patch.workingDir === null ? undefined : patch.workingDir ?? existing.workingDir
@@ -1219,7 +1186,7 @@ const MCP_CRUD: CollectionCrud<McpServerConfig, McpServerInput, McpServerPatch> 
 }
 
 function validatedMcpEntry(entry: McpServerConfig, current: readonly McpServerConfig[]): McpServerConfig {
-  const error = validateMcpShape(entry, current.map((s) => ({ id: s.id, name: s.name })))
+  const error = validateMcpShape(entry, current)
   if (error) throw new McpValidationException(error)
   return entry
 }
@@ -1251,7 +1218,7 @@ function applyMcpSetterPatch(
 const CUSTOM_MODEL_CRUD: CollectionCrud<CustomModelEntry, CustomModelInput, CustomModelPatch> = {
   create(input, current) {
     const entry = buildCustomModelFromInput(input)
-    const error = validateCustomModelShape(entry, current.map((m) => ({ id: m.id, provider: m.provider })))
+    const error = validateCustomModelShape(entry, current)
     if (error) throw new CustomModelValidationException(error)
     return entry
   },
@@ -1268,7 +1235,7 @@ const TEXT_SNIPPET_CRUD: CollectionCrud<TextSnippet, TextSnippetInput, TextSnipp
 }
 
 function validatedTextSnippet(entry: TextSnippet, current: readonly TextSnippet[]): TextSnippet {
-  const error = validateTextSnippetShape(entry, current.map((s) => ({ id: s.id, shortcut: s.shortcut })))
+  const error = validateTextSnippetShape(entry, current)
   if (error) throw new TextSnippetValidationException(error)
   return entry
 }
@@ -1402,9 +1369,6 @@ export class AppSettingsManager {
   }
 
   async setCloudflareTunnel(patch: Partial<CloudflareTunnelSettings>) {
-    if (patch.mode !== undefined && patch.mode !== "always-ask" && patch.mode !== "auto-expose") {
-      throw new Error("Invalid cloudflareTunnel.mode")
-    }
     return this.writePatch({ cloudflareTunnel: patch })
   }
 

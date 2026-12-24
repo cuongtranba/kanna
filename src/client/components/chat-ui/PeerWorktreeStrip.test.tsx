@@ -2,9 +2,9 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, test } from "vite-plus/test"
 import { PeerWorktreeStrip } from "#client/components/chat-ui/PeerWorktreeStrip.tsx"
-import type { ResolvedStackBinding } from "#shared/types.ts"
+import type { ResolvedProjectBinding } from "#shared/types.ts"
 
-const makeBinding = (overrides: Partial<ResolvedStackBinding> = {}): ResolvedStackBinding => ({
+const makeBinding = (overrides: Partial<ResolvedProjectBinding> = {}): ResolvedProjectBinding => ({
   projectId: "proj-1",
   projectTitle: "My Project",
   worktreePath: "/home/user/project",
@@ -33,7 +33,7 @@ describe("PeerWorktreeStrip", () => {
   })
 
   test("renders basename labels for each binding when 2+ entries", () => {
-    const bindings: ResolvedStackBinding[] = [
+    const bindings: ResolvedProjectBinding[] = [
       makeBinding({ worktreePath: "/home/user/backend", role: "primary" }),
       makeBinding({ worktreePath: "/home/user/frontend", role: "additional" }),
     ]
@@ -45,7 +45,7 @@ describe("PeerWorktreeStrip", () => {
   })
 
   test("primary binding shows filled dot (●), additional shows open circle (○)", () => {
-    const bindings: ResolvedStackBinding[] = [
+    const bindings: ResolvedProjectBinding[] = [
       makeBinding({ worktreePath: "/home/user/backend", role: "primary" }),
       makeBinding({ worktreePath: "/home/user/frontend", role: "additional" }),
     ]
@@ -57,7 +57,7 @@ describe("PeerWorktreeStrip", () => {
   })
 
   test("missing peer binding renders with line-through class", () => {
-    const bindings: ResolvedStackBinding[] = [
+    const bindings: ResolvedProjectBinding[] = [
       makeBinding({ worktreePath: "/home/user/backend", role: "primary" }),
       makeBinding({ worktreePath: "/home/user/missing-proj", role: "additional", projectStatus: "missing" }),
     ]
@@ -68,7 +68,7 @@ describe("PeerWorktreeStrip", () => {
   })
 
   test("codex provider shows 'codex: cwd-only' label", () => {
-    const bindings: ResolvedStackBinding[] = [
+    const bindings: ResolvedProjectBinding[] = [
       makeBinding({ worktreePath: "/home/user/backend", role: "primary" }),
       makeBinding({ worktreePath: "/home/user/frontend", role: "additional" }),
     ]

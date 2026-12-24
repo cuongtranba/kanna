@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { canForkChat, computeChatActivity, deriveChatSnapshot, deriveLocalProjectsSnapshot, deriveSidebarData, deriveTimings, stackSummaries } from "#server/read-models.ts"
+import { canForkChat, computeChatActivity, deriveChatSnapshot, deriveLocalProjectsSnapshot, deriveSidebarData, deriveTimings } from "#server/read-models.ts"
 import type { ComputeChatActivityDeps } from "#server/read-models.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import type { ChatRecord } from "#server/events.ts"
@@ -680,20 +680,6 @@ describe("read models", () => {
     expect(sidebar.starredProjectGroups.map((g) => g.groupKey)).toEqual(["p1", "p2"])
   })
 
-  test("deriveSidebarData includes stack summaries", () => {
-    const state = createEmptyState()
-    state.stacksById.set("s1", {
-      id: "s1",
-      title: "Integration",
-      projectIds: ["p1", "p2"],
-      createdAt: 1,
-      updatedAt: 1,
-    })
-    const sidebar = deriveSidebarData(state)
-    expect(sidebar.stacks).toHaveLength(1)
-    expect(sidebar.stacks[0]?.title).toBe("Integration")
-  })
-
   test("sourceProvider comes from chat history when chats have a provider", () => {
     const state = createEmptyState()
     state.projectsById.set("p1", { id: "p1", localPath: "/tmp/p1", title: "P1", createdAt: 1, updatedAt: 1 })
@@ -917,51 +903,12 @@ describe("deriveTimings", () => {
   })
 })
 
-describe("stackSummaries", () => {
-  test("returns active stacks with member counts in insertion order", () => {
-    const state = createEmptyState()
-    state.stacksById.set("s1", {
-      id: "s1",
-      title: "A",
-      projectIds: ["p1", "p2"],
-      createdAt: 1,
-      updatedAt: 1,
-    })
-    state.stacksById.set("s2", {
-      id: "s2",
-      title: "B",
-      projectIds: ["p2", "p3"],
-      createdAt: 2,
-      updatedAt: 2,
-    })
-    const summaries = stackSummaries(state)
-    expect(summaries).toHaveLength(2)
-    expect(summaries[0]?.title).toBe("A")
-    expect(summaries[0]?.memberCount).toBe(2)
-    expect(summaries[1]?.title).toBe("B")
-    expect(summaries[1]?.memberCount).toBe(2)
-  })
-
-  test("excludes deleted stacks", () => {
-    const state = createEmptyState()
-    state.stacksById.set("s1", {
-      id: "s1",
-      title: "Gone",
-      projectIds: ["p1", "p2"],
-      createdAt: 1,
-      updatedAt: 2,
-      deletedAt: 2,
-    })
-    expect(stackSummaries(state)).toEqual([])
-  })
-})
-
 describe("deriveChatSnapshot resolvedBindings", () => {
   function buildSnapshot(state: ReturnType<typeof createEmptyState>, chatId: string) {
     return deriveChatSnapshot(state, chatId, { getMessages: () => ({ messages: [], history: { hasOlder: false, olderCursor: null, recentLimit: 200 } }), getTunnelEvents: () => [] })
   }
 
-  function seedStackChat(opts: { p2Deleted?: boolean } = {}) {
+  function seedBoundChat(opts: { p2Deleted?: boolean } = {}) {
     const state = createEmptyState()
     state.projectsById.set("p1", { id: "p1", localPath: "/p1", title: "Backend", createdAt: 1, updatedAt: 1 })
     state.projectsById.set("p2", {
@@ -984,7 +931,6 @@ describe("deriveChatSnapshot resolvedBindings", () => {
       sessionTokensByProvider: {},
       sourceHash: null,
       lastTurnOutcome: null,
-      stackId: "s1",
       stackBindings: [
         { projectId: "p1", worktreePath: "/p1", role: "primary" },
         { projectId: "p2", worktreePath: "/p2", role: "additional" },
@@ -994,7 +940,7 @@ describe("deriveChatSnapshot resolvedBindings", () => {
   }
 
   test("includes resolvedBindings when chat has stackBindings", () => {
-    const state = seedStackChat()
+    const state = seedBoundChat()
     const snapshot = buildSnapshot(state, "c1")
     expect(snapshot?.resolvedBindings).toEqual([
       { projectId: "p1", projectTitle: "Backend", worktreePath: "/p1", role: "primary", projectStatus: "active" },
@@ -1003,7 +949,7 @@ describe("deriveChatSnapshot resolvedBindings", () => {
   })
 
   test("marks deleted peer projects as projectStatus: missing", () => {
-    const state = seedStackChat({ p2Deleted: true })
+    const state = seedBoundChat({ p2Deleted: true })
     const snapshot = buildSnapshot(state, "c1")
     expect(snapshot?.resolvedBindings?.[1]).toEqual({
       projectId: "p2",

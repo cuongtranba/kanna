@@ -36,12 +36,6 @@ export const STORE_EVENT_SUBJECT = {
   turn_cancelled: BUS_SUBJECT_SUFFIX.turnCancelled,
   session_token_set: null,
   pending_fork_session_token_set: null,
-  stack_added: BUS_SUBJECT_SUFFIX.stackAdded,
-  stack_removed: BUS_SUBJECT_SUFFIX.stackRemoved,
-  stack_renamed: BUS_SUBJECT_SUFFIX.stackRenamed,
-  stack_project_added: BUS_SUBJECT_SUFFIX.stackProjectAdded,
-  stack_project_removed: BUS_SUBJECT_SUFFIX.stackProjectRemoved,
-  stack_instructions_set: BUS_SUBJECT_SUFFIX.stackInstructions,
   subagent_run_started: BUS_SUBJECT_SUFFIX.subagentStarted,
   subagent_run_completed: BUS_SUBJECT_SUFFIX.subagentCompleted,
   subagent_run_failed: BUS_SUBJECT_SUFFIX.subagentFailed,
@@ -109,13 +103,6 @@ export function storeEventEntityId(event: StoreEvent): string {
     case "project_instructions_set":
     case "project_harness_set":
       return event.projectId
-    case "stack_added":
-    case "stack_removed":
-    case "stack_renamed":
-    case "stack_project_added":
-    case "stack_project_removed":
-    case "stack_instructions_set":
-      return event.stackId
     case "tool_request_put":
       return event.request.id
     case "tool_request_resolved":

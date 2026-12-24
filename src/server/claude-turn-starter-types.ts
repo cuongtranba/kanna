@@ -2,7 +2,7 @@ import type {
   AgentProvider,
   ChatAttachment,
   ModelOptions,
-  ResolvedStackBinding,
+  ResolvedProjectBinding,
   SlashCommandKind,
   Subagent,
   TranscriptEntry,
@@ -41,8 +41,8 @@ export interface StartClaudeTurnArgs {
   projectId: string
   localPath: string
   additionalDirectories?: string[]
-  stackProjects?: ResolvedStackBinding[]
-  instructions?: Omit<KannaSystemPromptOptions, "stackProjects">
+  boundProjects?: ResolvedProjectBinding[]
+  instructions?: Omit<KannaSystemPromptOptions, "boundProjects">
   boundary?: HarnessBoundary
   model: string
   effort?: string

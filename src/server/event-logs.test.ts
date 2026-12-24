@@ -13,7 +13,6 @@ describe("event log catalogue", () => {
   test("keeps the on-disk file names existing data was written under", () => {
     expect(ALL_LOGS.map((name) => layout.logPath(name))).toEqual([
       "/data/projects.jsonl",
-      "/data/stacks.jsonl",
       "/data/chats.jsonl",
       "/data/messages.jsonl",
       "/data/queued-messages.jsonl",
@@ -32,9 +31,9 @@ describe("event log catalogue", () => {
   })
 
   test("replay source follows the order replay has always read the logs in", () => {
-    expect(REPLAYED_LOGS.map((name) => replaySourceOf(name))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8])
-    expect(replaySourceOf("stacks")).toBe(1)
-    expect(replaySourceOf("chat-tasks")).toBe(8)
+    expect(REPLAYED_LOGS.map((name) => replaySourceOf(name))).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+    expect(replaySourceOf("chats")).toBe(1)
+    expect(replaySourceOf("chat-tasks")).toBe(7)
   })
 
   test("a storage reset empties every log except the push log", () => {

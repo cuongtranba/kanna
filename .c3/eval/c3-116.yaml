@@ -33,7 +33,6 @@ code:
   - src/client/stores/beaconsStore.test.ts
   - src/client/app/KeybindingsSection.tsx
   - src/client/app/SkillsSection.tsx
-  - src/client/app/legacyProviderDefaults.ts
   - src/client/components/settings/CliPluginPackagesSection.tsx
   - src/client/components/settings/SkillCard.tsx
   - src/client/components/settings/PushNotificationsSection.tsx
