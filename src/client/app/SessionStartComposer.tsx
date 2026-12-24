@@ -1,13 +1,13 @@
 import { useEffect, useId, useMemo, useRef, type FocusEvent, type KeyboardEvent } from "react"
+import { SearchableModelPopover } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 import { HoverHint } from "#client/components/ui/truncated-text.tsx"
 import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import type { ProjectOption } from "#client/lib/sessionIndex.ts"
 import { isCommandOutcomeUnknown, isProjectFolderUnavailable, toError } from "#shared/errors.ts"
-import { allProjectGroups } from "#shared/sidebar-data.ts"
-import { isAgentProvider, type SidebarChatRow, type SidebarData } from "#shared/types.ts"
-import { newSessionComposerId, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
+import { projectGroupIn } from "#shared/sidebar-data.ts"
+import { isAgentProvider, type AgentProvider, type ProviderCatalogEntry, type SidebarChatRow, type SidebarData } from "#shared/types.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { DEFAULT_SCOPE_VIEW, EMPTY_START_DRAFT, UNASSIGNED_OWNER, useSessionScopeStore, type SentStart, type StartDraft, type StartOutcome, type UnconfirmedChoice } from "#client/stores/sessionScopeStore.ts"
 import type { ProjectRoute } from "#shared/commands/results/project.ts"
@@ -21,7 +21,9 @@ import type { DomPort } from "#client/ports/domPort.ts"
 import { enterSends, isCommittedEnter } from "#client/lib/enterKey.ts"
 import { withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import { cn, generateUUID } from "#client/lib/utils.ts"
-import { catalogWithProvider, useProviderCatalog } from "#client/app/useProviderCatalog.ts"
+import { useNewSessionComposer } from "#client/app/newSessionComposer.ts"
+import { catalogWithProvider, useLiveProviderCatalog, useProviderCatalog } from "#client/app/useProviderCatalog.ts"
+import type { SessionStarter } from "#client/app/useSessionStarter.ts"
 
 export interface SessionStartComposerProps {
   scope: string
@@ -29,7 +31,7 @@ export interface SessionStartComposerProps {
   fixedProjectId?: string
   autoFocus?: boolean
   onRoute?: (message: string) => Promise<ProjectRoute>
-  onStart: (projectId: string, content: string) => Promise<string>
+  onStart: SessionStarter["start"]
   onOpen: (projectId: string, chatId: string) => void
   onAddProject?: () => void
   offline?: boolean
@@ -66,44 +68,79 @@ const FOOTER_LABEL = "flex min-w-0 items-center gap-1.5 px-[9px] py-[7px] text-s
 
 const FOOTER_CHIP = `${FOOTER_LABEL} rounded-[9px] bg-secondary`
 
-const AGENT_LABEL = `${FOOTER_LABEL} ml-auto has-disabled:opacity-60`
-
 const PROJECT_SELECT = "max-w-[135px] cursor-pointer text-sm leading-[1.45] max-md:text-16 appearance-none border-0 bg-transparent pr-[17px] text-footer-text outline-none max-md:-my-[11.85px] max-md:h-11 max-md:leading-[20.3px] max-roomy:-my-[12.575px] max-roomy:leading-[18.85px] [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_5px_center,right_0_center] [background-repeat:no-repeat] [background-size:5px_5px] disabled:cursor-not-allowed max-roomy:max-w-[97px]"
 
 const AGENT_SELECT = cn(PROJECT_SELECT, "max-roomy:max-w-[116px]")
 
-function AgentPicker({ projectId }: { projectId: string | null }) {
-  const catalog = useProviderCatalog()
-  const provider = useChatPreferencesStore((state) => projectId === null ? null : state.getComposerState(newSessionComposerId(projectId)).provider)
-  const resetChatComposerFromProvider = useChatPreferencesStore((state) => state.resetChatComposerFromProvider)
+interface ModelChoice {
+  id: string
+  label: string
+  description: string
+  provider: AgentProvider
+  model: string
+}
+
+function modelChoiceId(provider: AgentProvider, model: string): string {
+  return `${provider}:${model}`
+}
+
+function modelChoicesOf(entry: ProviderCatalogEntry): ModelChoice[] {
+  return entry.models.map(({ id: model, label, requirementHint }) => ({
+    id: modelChoiceId(entry.id, model),
+    label,
+    description: requirementHint === undefined ? entry.label : `${entry.label} · ${requirementHint}`,
+    provider: entry.id,
+    model,
+  }))
+}
+
+function AgentAndModelPickers({ owner }: { owner: string }) {
+  const catalog = useLiveProviderCatalog(useProviderCatalog())
+  const { composer, chooseAgent, chooseModel } = useNewSessionComposer(owner)
   const reasonId = useId()
-  const chooseAgent = (next: string) => {
-    if (projectId === null || !isAgentProvider(next)) return
-    resetChatComposerFromProvider(newSessionComposerId(projectId), next)
+  const provider = composer?.provider ?? null
+  const agents = useMemo(() => (provider === null ? catalog : catalogWithProvider(catalog, provider)), [catalog, provider])
+  const models = useMemo(
+    () => agents.filter((entry) => provider === null || entry.id === provider).flatMap(modelChoicesOf),
+    [agents, provider],
+  )
+  const selectedModel = composer === null ? "" : modelChoiceId(composer.provider, composer.model)
+  const modelLabel = composer === null ? "Auto model" : models.find((choice) => choice.id === selectedModel)?.label ?? composer.model
+  const pickModel = (id: string) => {
+    const choice = models.find((candidate) => candidate.id === id)
+    if (choice) chooseModel(choice.provider, choice.model)
   }
 
   return (
-    <label className={AGENT_LABEL}>
-      {provider === null ? null : <ProviderIcon provider={provider} className="max-roomy:hidden" />}
-      <select
-        aria-label="Agent"
-        aria-describedby={provider === null ? reasonId : undefined}
-        disabled={provider === null}
-        value={provider ?? ""}
-        onChange={(event) => chooseAgent(event.target.value)}
-        className={AGENT_SELECT}
-      >
-        {provider === null
-          ? <option value="">Agent</option>
-          : catalogWithProvider(catalog, provider).map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
-      </select>
-      {provider === null ? <span id={reasonId} className="sr-only">Choose a project first. Each project keeps its own agent.</span> : null}
-    </label>
+    <div className="ml-auto flex min-w-0 items-center gap-[5px] max-roomy:gap-x-0.5">
+      <SearchableModelPopover
+        models={models}
+        selectedModel={selectedModel}
+        triggerLabel={modelLabel}
+        triggerClassName={cn(TOUCH_HIT_AREA, "max-md:text-16 max-roomy:p-1.5 max-roomy:[&>svg]:hidden")}
+        onSelect={pickModel}
+        emptyMessage="No models for this agent. Check its setup in Settings → Providers."
+      />
+      <label className={FOOTER_LABEL}>
+        {provider === null ? null : <ProviderIcon provider={provider} className="max-roomy:hidden" />}
+        <select
+          aria-label="Agent"
+          aria-describedby={owner === UNASSIGNED_OWNER ? reasonId : undefined}
+          value={provider ?? ""}
+          onChange={(event) => chooseAgent(isAgentProvider(event.target.value) ? event.target.value : null)}
+          className={AGENT_SELECT}
+        >
+          {owner === UNASSIGNED_OWNER ? <option value="">Auto agent</option> : null}
+          {agents.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+        </select>
+        {owner === UNASSIGNED_OWNER ? <span id={reasonId} className="sr-only">Auto uses the agent and model of the project Kanna finds.</span> : null}
+      </label>
+    </div>
   )
 }
 
 function projectChats(sidebarData: SidebarData, projectId: string): SidebarChatRow[] {
-  const group = allProjectGroups(sidebarData).find((candidate) => candidate.groupKey === projectId)
+  const group = projectGroupIn(sidebarData, projectId)
   if (!group) return []
   return [...new Map([...group.chats, ...group.previewChats, ...group.olderChats].map((chat) => [chat.chatId, chat])).values()]
 }
@@ -305,7 +342,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
     if (!store.markSent(owner, { sendId, projectId: target, revision: submitted.revision, newestChatAt: newestChatAt(target) })) return
     try {
       const text = submitted.text.trim()
-      const chatId = await onStart(target, text)
+      const chatId = await onStart(target, text, owner)
       if (otherProjectIds.length > 0) store.noteAutoStart(chatId, { text, otherProjectIds })
       const current = useSessionScopeStore.getState().drafts[owner] ?? EMPTY_START_DRAFT
       const stillWanted = generationRef.current === submittedGeneration && current.revision === submitted.revision
@@ -421,7 +458,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
               <span className="truncate">{chosen?.label ?? "Hidden project"}</span>
             </span>
           )}
-          <AgentPicker projectId={projectId} />
+          <AgentAndModelPickers owner={owner} />
           <button
             type="button"
             disabled={!(chosen || (automatic && hasDraft)) || offline || pending || draft.unconfirmed !== null}
