@@ -133,7 +133,7 @@ Two knobs worth knowing before you need them:
   `kanna_event_loop_delay_p50_ms`, `kanna_event_loop_delay_p99_ms`,
   `kanna_event_loop_delay_max_ms`, and `kanna_process_children_rss_bytes` /
   `kanna_process_children_count` broken down by `kind` (`claude`, `codex`,
-  `nats-server`, `cloudflared`, `git`, `shell`, `bun`, `node`, `other`).
+  `cloudflared`, `git`, `shell`, `bun`, `node`, `other`).
   Child memory is read with `ps`, includes shared pages, and is not reported on
   Windows. `kanna_process_leftovers_memory_bytes` is the memory of the leftover
   processes, counting pages the system has compressed or swapped out.

@@ -15,7 +15,6 @@ const SECTIONS: ReadonlyArray<[group: string, id: string, label: string]> = [
   ["Connections", "mcp-servers", "MCP servers"],
   ["Connections", "mcp-sources", "MCP sources"],
   ["Connections", "remote-mcp", "Remote MCP"],
-  ["Connections", "service-bus", "Service bus"],
   ["Connections", "beacons", "Beacons"],
 ]
 

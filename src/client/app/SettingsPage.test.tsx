@@ -18,7 +18,7 @@ describe("settingsNavGroups", () => {
       ["Agents", ["providers", "models", "subagents"]],
       ["Authoring", ["skills", "snippets", "instructions"]],
       ["Extensions", ["plugins", "kanna-plugins"]],
-      ["Connections", ["mcp-servers", "mcp-sources", "remote-mcp", "service-bus", "beacons"]],
+      ["Connections", ["mcp-servers", "mcp-sources", "remote-mcp", "beacons"]],
     ])
   })
 

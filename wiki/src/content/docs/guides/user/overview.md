@@ -15,7 +15,6 @@ explains what each part of Kanna is.
 - [MCP sources](/guides/user/mcp-sources/) — bring an MCP server's messages into the Inbox
 - [Inbound webhooks](/guides/user/webhooks/) — let CI, GitHub or a script reach Kanna
 - [Remote MCP server](/guides/user/remote-mcp/) — drive Kanna from other agents and apps
-- [Service bus](/guides/user/service-bus/) — mirror Kanna's events into NATS
 - [Push notifications](/guides/user/push-notifications/) — get told when a chat finishes or needs you
 - [Beacons](/guides/user/beacons/) — pair another machine so the agent can work on its files
 - [Troubleshooting](/guides/user/troubleshooting/) — when things go wrong

@@ -25,8 +25,6 @@ import type { FollowedSessionRegistry } from "#server/followed-session-registry.
 import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 import type { McpSourcesTopic } from "#server/mcp-sources/mcp-sources-boot.ts"
 import type { WebhookRegistry } from "#server/webhooks/webhook-registry.ts"
-import type { ServiceBusController } from "#server/service-bus/service-bus-boot.ts"
-import { DISABLED_SERVICE_BUS_STATUS } from "#shared/service-bus/jetstream-config.ts"
 import { idleUpdateSnapshot, type UpdateManager } from "#server/update-manager.ts"
 import type { PackageUpdateManager } from "#server/package-update-manager.ts"
 import type { PushManager } from "#server/push/push-manager.ts"
@@ -72,7 +70,6 @@ export interface EnvelopeDeps {
   webhooks?: WebhookRegistry
   inbox?: InboxRegistry
   mcpSources?: McpSourcesTopic
-  serviceBus?: Pick<ServiceBusController, "status">
   machineDisplayName: string
   updateManager: UpdateManager | null
   packageUpdateManager?: PackageUpdateManager
@@ -268,8 +265,6 @@ export function createEnvelopeBuilder(deps: EnvelopeDeps): EnvelopeBuilder {
         return { type: "inbox", data: deps.inbox?.snapshot() ?? { threads: [], items: [], unreadCount: 0, total: 0 } }
       case "mcp-sources":
         return { type: "mcp-sources", data: deps.mcpSources?.snapshot() ?? { sources: [] } }
-      case "service-bus":
-        return { type: "service-bus", data: deps.serviceBus?.status() ?? DISABLED_SERVICE_BUS_STATUS }
       case "beacons":
         return {
           type: "beacons",

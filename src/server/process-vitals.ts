@@ -1,7 +1,6 @@
 export type ChildProcessKind =
   | "claude"
   | "codex"
-  | "nats-server"
   | "cloudflared"
   | "git"
   | "shell"
@@ -64,7 +63,6 @@ const SHELL_NAMES: ReadonlySet<string> = new Set(["sh", "bash", "zsh", "dash"])
 const NAMED_KINDS: ReadonlyMap<string, ChildProcessKind> = new Map([
   ["claude", "claude"],
   ["codex", "codex"],
-  ["nats-server", "nats-server"],
   ["cloudflared", "cloudflared"],
   ["git", "git"],
   ["bun", "bun"],

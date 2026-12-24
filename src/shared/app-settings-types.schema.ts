@@ -54,7 +54,6 @@ import {
   mcpServerTestResultSchema,
 } from "#shared/mcp-types.schema.ts"
 import { mcpSourceInputSchema, mcpSourcePatchSchema, mcpSourceSchema } from "#shared/mcp-sources/types.schema.ts"
-import { serviceBusSettingsPatchSchema, serviceBusSettingsPublicSchema } from "#shared/service-bus/jetstream-config.schema.ts"
 import { subagentInputSchema, subagentPatchSchema, subagentSchema } from "#shared/subagent-types.schema.ts"
 import { peerInboundModeSchema } from "#shared/peer-messaging/inbound.schema.ts"
 import { assertParity } from "#shared/type-parity.ts"
@@ -171,7 +170,6 @@ export const appSettingsPatchSchema = z.object({
   packageUpdates: packageUpdateSettingsSchema.partial().optional(),
   plugins: pluginSettingsSchema.partial().optional(),
   remoteMcp: remoteMcpSettingsSchema.partial().optional(),
-  serviceBus: serviceBusSettingsPatchSchema.optional(),
   installedPlugins: z
     .object(
       collectionPatchShape(
@@ -229,7 +227,6 @@ export const appSettingsSnapshotSchema = z.object({
   plugins: pluginSettingsSchema,
   installedPlugins: z.array(installedPluginConfigSchema),
   remoteMcp: remoteMcpSettingsSchema,
-  serviceBus: serviceBusSettingsPublicSchema,
 })
 
 assertParity<z.output<typeof claudeAuthSettingsSchema>, ClaudeAuthSettings>()

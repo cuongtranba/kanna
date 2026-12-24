@@ -32,18 +32,17 @@ describe("in-memory service bus", () => {
     expect(turnSubjects).toEqual([])
   })
 
-  test("a throwing handler does not stop later handlers or mirrors", () => {
+  test("a throwing handler does not stop later handlers", () => {
     const bus = createInMemoryServiceBus()
     const received: string[] = []
     bus.subscribe("kanna.>", () => {
       throw new Error("boom")
     })
     bus.subscribe("kanna.>", () => received.push("handler"))
-    bus.addMirror({ publish: () => received.push("mirror") })
 
     expect(() => bus.publish(envelopeFor("kanna.chat.created"))).not.toThrow()
 
-    expect(received).toEqual(["handler", "mirror"])
+    expect(received).toEqual(["handler"])
   })
 
   test("unsubscribing from inside a handler is safe and takes effect for the next publish", () => {
@@ -61,24 +60,11 @@ describe("in-memory service bus", () => {
     expect(received).toEqual(["first", "second", "second"])
   })
 
-  test("mirrors receive an envelope after every subscriber has seen it", () => {
-    const bus = createInMemoryServiceBus()
-    const order: string[] = []
-    bus.addMirror({ publish: () => order.push("mirror") })
-    bus.subscribe("kanna.>", () => order.push("subscriber"))
-
-    bus.publish(envelopeFor("kanna.chat.created"))
-
-    expect(order).toEqual(["subscriber", "mirror"])
-  })
-
-  test("an unsubscribed handler and a removed mirror receive nothing", () => {
+  test("an unsubscribed handler receives nothing", () => {
     const bus = createInMemoryServiceBus()
     const received: string[] = []
     const stopHandler = bus.subscribe("kanna.>", () => received.push("handler"))
-    const stopMirror = bus.addMirror({ publish: () => received.push("mirror") })
     stopHandler()
-    stopMirror()
 
     bus.publish(envelopeFor("kanna.chat.created"))
 

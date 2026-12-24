@@ -373,7 +373,7 @@ test("the Show values toggle is reached and pressed with the keyboard, keeps foc
   await page.getByRole("button", { name: "Cancel" }).click()
 })
 
-const EXPLICIT_SAVE_SECTIONS = ["subagents", "instructions", "remote-mcp", "service-bus"]
+const EXPLICIT_SAVE_SECTIONS = ["subagents", "instructions", "remote-mcp"]
 
 async function markEditableFields(page: Page): Promise<number> {
   return await page.evaluate(() => {
