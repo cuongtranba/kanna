@@ -8,7 +8,7 @@ Status: research, not approved for production. Nothing under `src/` changed. Bas
 chat trial, and Chrome already rasterises and composites the page on it. Three changes are worth making, each small
 and separate:
 
-1. **Hidden tabs should stop drawing live text.** With nine hidden streaming tabs, main-thread CPU per frame at p95 falls
+1. **Hidden tabs should stop drawing live text.** With eight hidden streaming tabs, main-thread CPU per frame at p95 falls
    from 18.0 to 5.3 ms.
 2. **Highlight streaming code in a worker.** p95 falls from 8.7 to 2.7 ms, and code keeps its colours.
 3. **Use xterm's own WebGL renderer for the terminal that is shown.** p95 falls from 9.1 to 2.9 ms while output streams
@@ -65,7 +65,7 @@ significance test. All tables are in `results/bench-tables.md`.
 
 | Change | Workload | CPU per frame p95 | Main-thread time | What it gives up |
 | --- | --- | --- | --- | --- |
-| Hidden tabs hold live text | 9 hidden streams | 0.30 [0.29, 0.30], 3 trials | 0.70 [0.57, 0.90] | A hidden tab catches up when shown |
+| Hidden tabs hold live text | 8 hidden tabs | 0.30 [0.29, 0.30], 3 trials | 0.70 [0.57, 0.90] | A hidden tab catches up when shown |
 | Highlight in a worker | code | 0.31 [0.29, 0.33], 3 trials | 0.73 [0.70, 0.77] | The newest characters are plain for a moment, and a token that was cut off can briefly have the wrong colour |
 | Highlight 250 ms after the last change | code | 0.22 [0.20, 0.28] | 0.62 [0.59, 0.64] | Code is plain while it streams |
 | Text at 30 steps a second | mixed | 0.80 [0.73, 0.91], separated | 0.80 [0.71, 0.88] | Visibly coarser text |
@@ -73,7 +73,7 @@ significance test. All tables are in `results/bench-tables.md`.
 | Status label pulses by opacity | code | 0.83 [0.63, 0.93] | 0.93 [0.73, 1.01] | A slightly different dim colour |
 | `contain` on every row | wheel | 0.96 [0.84, 0.98] | 0.98 [0.97, 1.00] | Clips overflow; text moves by under 1 px on a phone width |
 | `will-change` on every row | wheel | 0.98 [0.87, 1.09] | 1.03 [0.96, 1.17] | A layer for every row |
-| Hold, worker, 30 steps, opacity pulse | 9 hidden streams | 0.19 [0.14, 0.25], separated | 0.46 [0.43, 0.58], separated | All of the above |
+| Hold, worker, 30 steps, opacity pulse | 8 hidden tabs | 0.19 [0.14, 0.25], separated | 0.46 [0.43, 0.58], separated | All of the above |
 | The same four | code, CPU slowed 4x | 0.36 [0.31, 0.38], separated | 0.65 [0.65, 0.67] | All of the above |
 | The same four | mixed, CPU slowed 4x | 1.07 [0.72, 2.09] | 0.50 [0.33, 0.70] | All of the above |
 | The same four | 5 streams in view | 0.58 [0.50, 0.71], 3 trials | 0.92 [0.84, 0.95] | All of the above |
@@ -211,7 +211,8 @@ added after the measurements, in answer to the second review, and adds one check
   Chrome's throttling, not a slow computer.
 - **Firefox and WebKit** have no CPU numbers here. Firefox drew only about seven frames a second, even on the empty page, so its frame data
   says nothing. WebKit held 60 Hz equally with and without the changes.
-- **Nine hidden tabs is one more** than Kanna keeps (eight).
+- **"8 hidden tabs" is `background 9` in the raw data:** one tab in view, eight mounted and hidden, which is Kanna's cap, and a ninth
+  background session that streams without being mounted.
 - **The lab's log view scrolls from JavaScript**, so the DOM's native scrolling was not credited.
 - **An earlier dataset was discarded** after an independent review found flaws in the method. It pointed the same way.
 
