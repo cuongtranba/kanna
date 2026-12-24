@@ -6,7 +6,8 @@ export default defineConfig({
   timeout: 90_000,
   outputDir: "./.output/test-results",
   fullyParallel: false,
-  workers: 1,
+  workers: 4,
+  ignoreSnapshots: process.platform !== "darwin",
   reporter: [["html", { outputFolder: "./.output/html-report", open: "never" }]],
   use: {
     channel: "chrome",

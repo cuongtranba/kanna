@@ -3,9 +3,9 @@ import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { basename, delimiter, dirname, join } from "node:path"
 import { chromium, type Page } from "playwright"
-import { kannaCliInvocation } from "#e2e/boot.ts"
+import { kannaCliInvocation, readyPort, serverUrl } from "#e2e/boot.ts"
 import { type FixtureScenario, writeFixtureScenarios } from "#e2e/fixture-agent/index.ts"
-import { FIXTURE_CLOCK, VISUAL_LOCALE, VISUAL_PORT, type VisualFixture } from "#e2e/visual/matrix.ts"
+import { FIXTURE_CLOCK, VISUAL_LOCALE, type VisualFixture } from "#e2e/visual/matrix.ts"
 
 const HOME_PREFIX = "kanna-visual-home-"
 const CLOCK_SHIM = join(import.meta.dirname, "server-clock.mjs")
@@ -204,7 +204,7 @@ export async function startVisualFixture(): Promise<RunningFixture> {
   await seedFiles(kannaHome)
   await setServerClock(serverClockFor(REFINE[3] + 5))
   await writeFixtureScenarios(kannaHome, Object.fromEntries([...LIVE.map(([, , scenario, q]) => [q, scenario] as const), [REVIEW[1], REVIEW[2]] as const, [REFINE[1], REFINE[2]] as const, [CODEX_COMPLETED[2], CODEX_COMPLETED[3]] as const]))
-  const invocation = kannaCliInvocation(kannaHome, ["--port", String(VISUAL_PORT), "--no-open", "--strict-port"])
+  const invocation = kannaCliInvocation(kannaHome, ["--port", "0", "--no-open", "--strict-port"])
   const child = spawn(invocation.command, ["--preload", CLOCK_SHIM, ...invocation.args], {
     cwd: invocation.cwd,
     env: { ...invocation.env, PATH: [FIXTURE_CODEX_BIN, invocation.env.PATH].join(delimiter), CLAUDE_EXECUTABLE: FIXTURE_CLAUDE, KANNA_VISUAL_CLOCK_FILE: clockFile, KANNA_CLAUDE_SESSION_SWEEP_INTERVAL_MS: "200" },
@@ -224,11 +224,9 @@ export async function startVisualFixture(): Promise<RunningFixture> {
     }
     await removeHome()
   }
-  const baseUrl = "http://localhost:" + String(VISUAL_PORT)
   try {
-    await until(async () => await fetch(baseUrl + "/health").then((r) => r.ok, () => false) || child.exitCode !== null, 60_000, "the fixture server")
-    if (child.exitCode !== null) throw new Error("the fixture server exited\n" + output)
-    return { fixture: await seedThroughApp(baseUrl, kannaHome, freezeServerClock), stop }
+    const port = await readyPort(child).catch((error: Error) => { throw new Error(error.message + "\n" + output) })
+    return { fixture: await seedThroughApp(serverUrl(port), kannaHome, freezeServerClock), stop }
   } catch (error) {
     await stop()
     throw error

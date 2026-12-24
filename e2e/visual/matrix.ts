@@ -1,5 +1,3 @@
-export const VISUAL_PORT = 3297
-export const REFERENCE_PORT = 3296
 export const FIXTURE_CLOCK = Date.parse("2026-12-17T14:00:00.000Z")
 export const VISUAL_LOCALE = { locale: "en-US", timezoneId: "UTC" } as const
 export const REFERENCE_SHA256 = "0d3757d139e4a91ece42429e5670c0a81488b110e66ea44243f287f835d0b760"

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import type { TestProject } from "vite-plus/test/node"
-import { REFERENCE_PORT, REFERENCE_SHA256 } from "#e2e/visual/matrix.ts"
+import { REFERENCE_SHA256 } from "#e2e/visual/matrix.ts"
 
 export default async function setup(project: TestProject) {
   const path = process.env.KANNA_REFERENCE_HTML
@@ -17,7 +17,9 @@ export default async function setup(project: TestProject) {
     }
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html)
   })
-  await new Promise<void>((resolve) => server.listen(REFERENCE_PORT, "127.0.0.1", resolve))
-  project.provide("kannaReferenceUrl", "http://127.0.0.1:" + String(REFERENCE_PORT) + "/")
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+  const address = server.address()
+  if (address === null || typeof address === "string") throw new Error("the reference server has no port")
+  project.provide("kannaReferenceUrl", "http://127.0.0.1:" + String(address.port) + "/")
   return async () => { await new Promise<void>((resolve) => server.close(() => resolve())) }
 }
