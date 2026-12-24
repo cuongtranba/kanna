@@ -96,3 +96,17 @@ test("a deep-linked thread keeps its own reply draft across thread switches, ret
   await expect(quickFilter(page, "Unread")).toHaveText("Unread 2")
   await expect(railInbox(page)).toHaveAccessibleName(/2 unread/)
 })
+
+test("on a phone, every quick filter keeps its count on the same line as its label", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`${boot.baseUrl}/inbox`)
+  const filters = page.getByRole("group", { name: "Quick filter" }).getByRole("button")
+  await expect(filters).toHaveCount(5)
+  const lineCounts = await filters.evaluateAll((buttons) => buttons.map((button) => {
+    const range = document.createRange()
+    range.selectNodeContents(button)
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size
+  }))
+  expect(lineCounts).toEqual([1, 1, 1, 1, 1])
+})

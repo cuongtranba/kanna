@@ -4,19 +4,21 @@ import { BoardsPage, type BoardsPageSocket } from "#client/components/boards/Boa
 import { useBoardsStore } from "#client/stores/boardsStore.ts"
 import { useBoardsPageStore } from "#client/components/boards/BoardsPage.store.ts"
 import type { BoardsSnapshot, ClientCommand, SubscriptionTopic } from "#shared/protocol.ts"
+import type { BoardSummary } from "#shared/boards/types.ts"
 
 
 async function mount(props: {
   ownerKind: "project"
   ownerId: string
   ownerName: string
+  boards?: BoardSummary[]
   onSubscribe?: (topic: SubscriptionTopic) => void
 }) {
   const commands: ClientCommand[] = []
   const socket: BoardsPageSocket = {
     subscribe: (topic: SubscriptionTopic, onSnapshot: (snapshot: BoardsSnapshot) => void) => {
       props.onSubscribe?.(topic)
-      onSnapshot({ ownerKind: props.ownerKind, ownerId: props.ownerId, boards: [] })
+      onSnapshot({ ownerKind: props.ownerKind, ownerId: props.ownerId, boards: props.boards ?? [] })
       return () => undefined
     },
     command: <TResult,>(command: ClientCommand) => {
@@ -70,5 +72,21 @@ describe("BoardsPage owner routing", () => {
       title: "Untitled board",
       templateId: null,
     })
+  })
+})
+
+describe("BoardsPage heading", () => {
+  test("one board is counted beside its project instead of reading \"1 boards\"", async () => {
+    const harness = await mount({
+      ownerKind: "project",
+      ownerId: "proj-1",
+      ownerName: "Project A",
+      boards: [{ id: "board-1", title: "Dev pipeline", description: null, columnCount: 6, cardCount: 2, updatedAt: 1 }],
+    })
+
+    const heading = harness.container.querySelector("h1")
+    expect(heading?.textContent).toBe("Boards")
+    expect(heading?.parentElement?.textContent).toBe("BoardsProject A · 1")
+    expect(harness.container.textContent).not.toContain("1 boards")
   })
 })
