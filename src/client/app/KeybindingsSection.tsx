@@ -72,7 +72,7 @@ function KeybindingRow({ action, currentValue, bordered, onDraftChange, onCommit
       )}
       bordered={bordered}
     >
-      <div className="flex w-full min-w-0 items-center gap-2 md:w-[420px]">
+      <div className="flex w-full min-w-0 max-w-full items-center gap-2 md:w-[420px]">
         <Input
           type="text"
           value={currentValue}
