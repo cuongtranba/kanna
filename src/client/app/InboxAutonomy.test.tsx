@@ -5,7 +5,7 @@ import { MCP_SOURCE_AUTONOMY_DEFAULTS, type McpSourceAutonomy } from "#shared/in
 import type { InboxOutboundMessage, InboxProposal, InboxThread } from "#shared/inbox/types.ts"
 import type { McpSource } from "#shared/mcp-sources/types.ts"
 import { defaultAppSettingsSnapshot } from "#server/app-settings.ts"
-import { makeFakeDomPort, makeFakeTimerPort } from "#client/lib/testing/fakePorts.ts"
+import { makeFakeDomPort, makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { waitFor } from "#client/lib/testing/waitFor.ts"
 import type { WebSocketLike, WebSocketPort } from "#client/ports/webSocketPort.ts"

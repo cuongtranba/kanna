@@ -346,8 +346,8 @@ export function makeFakeDomPort(overrides: Partial<{
     hasFocus(): boolean { return overrides.focused ?? true },
 
     getHref(): string { return overrides.href ?? "http://localhost/" },
-    getPathname(): string { return overrides.pathname ?? "/" },
-    getSearch(): string { return overrides.search ?? "" },
+    getPathname(): string { return overrides.pathname ?? new URL(fake.getHref()).pathname },
+    getSearch(): string { return overrides.search ?? new URL(fake.getHref()).search },
     reload(): void { reloaded = true },
 
     getUserAgent(): string { return overrides.userAgent ?? "FakeBrowser/1.0" },
@@ -490,7 +490,7 @@ export function makeFakeDomPort(overrides: Partial<{
     },
 
     resolveUrl(path: string): string {
-      return new URL(path, fake.baseURI || fake.href).toString()
+      return new URL(path, overrides.baseURI ?? fake.getHref()).toString()
     },
 
     triggerDownload(url: string, filename: string): void {
@@ -514,7 +514,7 @@ export function makeFakeDomPort(overrides: Partial<{
     },
 
     getOrigin(): string {
-      return fake.origin
+      return overrides.origin ?? new URL(fake.getHref()).origin
     },
 
     openWindow(url: string, target: string, features: string): void {

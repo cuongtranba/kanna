@@ -1,18 +1,8 @@
-import { afterEach, expect, test } from "vite-plus/test"
+import { expect, test } from "vite-plus/test"
 import { act } from "react"
-import { createRoot, type Root } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { mountElement } from "#client/lib/testing/mountView.tsx"
 import type { TranscriptMessageOf } from "#shared/types.ts"
 import { AccountInfoMessage } from "#client/components/messages/AccountInfoMessage.tsx"
-
-const mounted: Array<{ root: Root; container: HTMLElement }> = []
-
-afterEach(() => {
-  for (const { root, container } of mounted.splice(0)) {
-    act(() => root.unmount())
-    container.remove()
-  }
-})
 
 function accountMessage(): TranscriptMessageOf<"account_info"> {
   return {
@@ -24,14 +14,7 @@ function accountMessage(): TranscriptMessageOf<"account_info"> {
 }
 
 async function mount() {
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  mounted.push({ root, container })
-  await act(async () => {
-    root.render(<AccountInfoMessage message={accountMessage()} />)
-  })
-  return container
+  return (await mountElement(<AccountInfoMessage message={accountMessage()} />)).container
 }
 
 test("the compact account line is one focusable disclosure that names the account and its source", async () => {

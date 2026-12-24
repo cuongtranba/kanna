@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vite-plus/test"
-import { act } from "react"
-import { createRoot } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { buttonNamed, clickOn, mountElement } from "#client/lib/testing/mountView.tsx"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import type { BeaconStatusRow } from "#shared/beacon-status.ts"
 import { useBeaconsStore } from "#client/stores/beaconsStore.ts"
@@ -28,19 +26,11 @@ describe("PendingToolRequestMessage — generic fallback", () => {
       arguments: { port: 3000 },
     })
     const onAnswer = vi.fn((_id: string, _decision: ToolRequestDecision) => Promise.resolve())
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-
-    await act(async () => {
-      createRoot(container).render(
-        <PendingToolRequestMessage entry={entry} onAnswer={onAnswer} />,
-      )
-    })
+    const { container } = await mountElement(<PendingToolRequestMessage entry={entry} onAnswer={onAnswer} />)
 
     expect(container.textContent).toContain("mcp__kanna__expose_port")
     expect(container.textContent).toContain("Allow")
     expect(container.textContent).toContain("Deny")
-    container.remove()
   })
 
   test("Allow button resolves with kind:allow", async () => {
@@ -49,24 +39,13 @@ describe("PendingToolRequestMessage — generic fallback", () => {
       arguments: { command: "echo hi" },
     })
     const onAnswer = vi.fn((_id: string, _decision: ToolRequestDecision) => Promise.resolve())
-    const container = document.createElement("div")
-    document.body.appendChild(container)
+    const { container } = await mountElement(<PendingToolRequestMessage entry={entry} onAnswer={onAnswer} />)
 
-    await act(async () => {
-      createRoot(container).render(
-        <PendingToolRequestMessage entry={entry} onAnswer={onAnswer} />,
-      )
-    })
-
-    const allowBtn = Array.from(container.querySelectorAll("button"))
-      .find((b) => b.textContent?.trim() === "Allow")
+    const allowBtn = buttonNamed(container, "Allow")
     expect(allowBtn).toBeDefined()
-    await act(async () => {
-      allowBtn?.click()
-    })
+    await clickOn(allowBtn)
     expect(onAnswer).toHaveBeenCalledTimes(1)
     expect(onAnswer.mock.calls[0]?.[1]).toEqual({ kind: "allow" })
-    container.remove()
   })
 
   test("Deny button resolves with kind:deny + user_canceled reason", async () => {
@@ -75,23 +54,12 @@ describe("PendingToolRequestMessage — generic fallback", () => {
       arguments: { command: "echo hi" },
     })
     const onAnswer = vi.fn((_id: string, _decision: ToolRequestDecision) => Promise.resolve())
-    const container = document.createElement("div")
-    document.body.appendChild(container)
+    const { container } = await mountElement(<PendingToolRequestMessage entry={entry} onAnswer={onAnswer} />)
 
-    await act(async () => {
-      createRoot(container).render(
-        <PendingToolRequestMessage entry={entry} onAnswer={onAnswer} />,
-      )
-    })
-
-    const denyBtn = Array.from(container.querySelectorAll("button"))
-      .find((b) => b.textContent?.trim() === "Deny")
+    const denyBtn = buttonNamed(container, "Deny")
     expect(denyBtn).toBeDefined()
-    await act(async () => {
-      denyBtn?.click()
-    })
+    await clickOn(denyBtn)
     expect(onAnswer.mock.calls[0]?.[1]).toEqual({ kind: "deny", reason: "user_canceled" })
-    container.remove()
   })
 })
 

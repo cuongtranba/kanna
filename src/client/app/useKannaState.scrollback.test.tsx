@@ -9,7 +9,7 @@ import { selectChatSlice, useChatStateStore } from "#client/stores/chatStateStor
 import type { KannaSocket, SocketStatus } from "#client/app/socket.ts"
 import type { ChatSnapshot } from "#shared/types.ts"
 import type { SubscriptionTopic } from "#shared/protocol.ts"
-import { makeFakeTimerPort } from "#client/lib/testing/fakePorts.ts"
+import { makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 
 const CHAT_ID = "chat-scrollback"

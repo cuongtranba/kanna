@@ -19,48 +19,27 @@ function buildEditor() {
 }
 
 describe("SlashCommandNode", () => {
-  it("getTextContent returns /<name> with no space of its own", () => {
+  it.each([
+    ["getTextContent returns /<name> with no space of its own", { commandName: "clear", read: (node: SlashCommandNode): string | boolean => node.getTextContent(), expected: "/clear" }],
+    ["$isSlashCommandNode returns true", { commandName: "help", read: (node: SlashCommandNode): string | boolean => $isSlashCommandNode(node), expected: true }],
+  ])("%s", (_title, { commandName, read, expected }) => {
     const editor = buildEditor()
-    let textContent = ""
+    let result: string | boolean = "UNSET"
 
     editor.update(
       () => {
         const root = $getRoot()
         root.clear()
         const para = $createParagraphNode()
-        const node = $createSlashCommandNode({
-          commandName: "clear",
-        })
+        const node = $createSlashCommandNode({ commandName })
         para.append(node)
         root.append(para)
-        textContent = node.getTextContent()
+        result = read(node)
       },
       { discrete: true },
     )
 
-    expect(textContent).toBe("/clear")
-  })
-
-  it("$isSlashCommandNode returns true", () => {
-    const editor = buildEditor()
-    let isCmd = false
-
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        const node = $createSlashCommandNode({
-          commandName: "help",
-        })
-        para.append(node)
-        root.append(para)
-        isCmd = $isSlashCommandNode(node)
-      },
-      { discrete: true },
-    )
-
-    expect(isCmd).toBe(true)
+    expect(result).toBe(expected)
   })
 
   it("exportJSON / importJSON round-trip", () => {
