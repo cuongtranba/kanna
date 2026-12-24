@@ -47,7 +47,7 @@ import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 import { surfaceCommandError, withCommandFeedback } from "#client/lib/commandFeedback.ts"
-import type { EditorOpenSettings, OpenExternalAction } from "#shared/protocol.ts"
+import type { ClientCommand, EditorOpenSettings, OpenExternalAction } from "#shared/protocol.ts"
 import { isUntitledChat } from "#shared/core-types.ts"
 import { harnessOf } from "#shared/harness-profile.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
@@ -138,6 +138,8 @@ function usePageFileDrop(args: {
   }
 }
 
+
+type ChatBoundCommand = ClientCommand extends infer C ? (C extends { chatId: string } ? Omit<C, "chatId"> : never) : never
 
 export interface ChatTabContentProps {
   timer: TimerPort
@@ -280,43 +282,28 @@ export function ChatTabContent({
   useHeldSendReconciliation(activeChatId, state.messages, state.queuedMessages)
   const socket = state.socket
 
-  const handleAutoContinueAccept = useCallback(async (scheduleId: string, scheduledAt: number) => {
+  const sendChatCommand = useCallback(async (command: ChatBoundCommand) => {
     if (!activeChatId) return
-    await surfaceCommandError(() => socket.command({ type: "autoContinue.accept", chatId: activeChatId, scheduleId, scheduledAt }))
+    await surfaceCommandError(() => socket.command({ ...command, chatId: activeChatId }))
   }, [activeChatId, socket])
 
-  const handleAutoContinueReschedule = useCallback(async (scheduleId: string, scheduledAt: number) => {
-    if (!activeChatId) return
-    await surfaceCommandError(() => socket.command({ type: "autoContinue.reschedule", chatId: activeChatId, scheduleId, scheduledAt }))
-  }, [activeChatId, socket])
-
-  const handleAutoContinueResumeNow = useCallback(async (scheduleId: string) => {
-    if (!activeChatId) return
-    await surfaceCommandError(() => socket.command({ type: "autoContinue.resumeNow", chatId: activeChatId, scheduleId }))
-  }, [activeChatId, socket])
-
-  const handleRecreateLegacyTasks = useCallback(async () => {
-    if (!activeChatId) return
-    await surfaceCommandError(() => socket.command({ type: "chat.recreateLegacyTasks", chatId: activeChatId }))
-  }, [activeChatId, socket])
-
-  const handleDismissLegacyTasks = useCallback(async () => {
-    if (!activeChatId) return
-    await surfaceCommandError(() => socket.command({ type: "chat.dismissLegacyTasks", chatId: activeChatId }))
-  }, [activeChatId, socket])
+  const handleAutoContinueAccept = useCallback(
+    (scheduleId: string, scheduledAt: number) => sendChatCommand({ type: "autoContinue.accept", scheduleId, scheduledAt }),
+    [sendChatCommand],
+  )
+  const handleAutoContinueReschedule = useCallback(
+    (scheduleId: string, scheduledAt: number) => sendChatCommand({ type: "autoContinue.reschedule", scheduleId, scheduledAt }),
+    [sendChatCommand],
+  )
+  const handleAutoContinueResumeNow = useCallback((scheduleId: string) => sendChatCommand({ type: "autoContinue.resumeNow", scheduleId }), [sendChatCommand])
+  const handleAutoContinueCancel = useCallback((scheduleId: string) => sendChatCommand({ type: "autoContinue.cancel", scheduleId }), [sendChatCommand])
+  const handleRecreateLegacyTasks = useCallback(() => sendChatCommand({ type: "chat.recreateLegacyTasks" }), [sendChatCommand])
+  const handleDismissLegacyTasks = useCallback(() => sendChatCommand({ type: "chat.dismissLegacyTasks" }), [sendChatCommand])
 
   const handleCronRemove = useCallback((jobId: string) => {
     if (!activeChatId) return
-    runPendingAction(
-      pendingActionKey("cron.remove", activeChatId, jobId),
-      () => surfaceCommandError(() => socket.command({ type: "cron.remove", chatId: activeChatId, jobId })),
-    )
-  }, [activeChatId, socket])
-
-  const handleAutoContinueCancel = useCallback(async (scheduleId: string) => {
-    if (!activeChatId) return
-    await surfaceCommandError(() => socket.command({ type: "autoContinue.cancel", chatId: activeChatId, scheduleId }))
-  }, [activeChatId, socket])
+    runPendingAction(pendingActionKey("cron.remove", activeChatId, jobId), () => sendChatCommand({ type: "cron.remove", jobId }))
+  }, [activeChatId, sendChatCommand])
 
 
   const sendTunnelAccept = useCallback(async (tunnelId: string): Promise<void> => {

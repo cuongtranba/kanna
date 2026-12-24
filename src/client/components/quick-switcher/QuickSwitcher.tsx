@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef } from "react"
-import { stackPath } from "#client/lib/paneTree/index.ts"
 import { Dialog, DialogContent, DialogTitle, DialogTitleRow } from "#client/components/ui/dialog.tsx"
 import { Input } from "#client/components/ui/input.tsx"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
@@ -19,7 +18,6 @@ import {
   type QuickSwitcherProject,
   type QuickSwitcherResult,
   type QuickSwitcherSession,
-  type QuickSwitcherStack,
 } from "#client/lib/quickSwitcher.ts"
 import {
   ArchivedScopeToggle,
@@ -90,15 +88,11 @@ export function QuickSwitcher({
   const isMac = isMacUserAgent(dom.getUserAgent())
 
   const projects = useMemo(() => toQuickSwitcherProjects(sidebarData, localProjects), [sidebarData, localProjects])
-  const stacks = useMemo<QuickSwitcherStack[]>(
-    () => sidebarData.stacks.map((stack) => ({ stackId: stack.id, title: stack.title, memberCount: stack.memberCount })),
-    [sidebarData.stacks],
-  )
   const results = useMemo<QuickSwitcherResult[]>(() => {
     if (step !== "projects") return []
     if (scope === "archived") return searchArchivedSessions(sessionIndex.archived, query)
-    return buildSwitcherResults({ sessions: sessionIndex.sessions, projects, stacks, commands, query })
-  }, [commands, projects, query, scope, sessionIndex, stacks, step])
+    return buildSwitcherResults({ sessions: sessionIndex.sessions, projects, commands, query })
+  }, [commands, projects, query, scope, sessionIndex, step])
   const sessions = useMemo(() => {
     if (step !== "sessions" || projectId === null) return []
     return filterSessions(toQuickSwitcherSessions(sidebarData, projectId), query)
@@ -192,13 +186,10 @@ export function QuickSwitcher({
         if (newSession) startProjectChat(result.project)
         else commitProject(result.project)
         return
-      case "stack":
-        navigateTo(stackPath(result.stack.stackId))
-        return
       case "command":
         runCommand(result.command)
     }
-  }, [commitProject, navigateTo, openArchivedSession, openSession, runCommand, startProjectChat])
+  }, [commitProject, openArchivedSession, openSession, runCommand, startProjectChat])
 
   const activeId = activeOptionId(step, activeIndex, results, sessions)
 

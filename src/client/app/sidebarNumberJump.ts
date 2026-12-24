@@ -62,7 +62,7 @@ export function shouldShowSidebarNumberJumpHints(
 
 export function isSidebarModifierShortcut(
   snapshot: KeybindingsSnapshot | null,
-  action: "createChatInCurrentProject" | "openAddProject" | "newStack" | "newStackChat",
+  action: "createChatInCurrentProject" | "openAddProject",
   event: KeyboardEvent
 ): boolean {
   return findMatchingActionBinding(snapshot, action, event) !== null

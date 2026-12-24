@@ -25,7 +25,7 @@ test("a cron outcome names whether the run succeeded", () => {
 })
 
 test("an event without a fixed title reads as words from its subject, and an event with nothing to say has no preview", () => {
-  expect(describeEnvelope(envelope("kanna.stack.added", {}))).toEqual({ title: "Stack added", preview: "" })
+  expect(describeEnvelope(envelope("kanna.widget.added", {}))).toEqual({ title: "Widget added", preview: "" })
   expect(describeEnvelope(envelope("kanna.chat.planMode", {})).title).toBe("Chat plan mode")
   expect(describeEnvelope(envelope("kanna.transcript.user_prompt", {})).title).toBe("Transcript user prompt")
   expect(describeEnvelope(envelope("kanna.queue.enqueued", {})).title).toBe("Message queued")

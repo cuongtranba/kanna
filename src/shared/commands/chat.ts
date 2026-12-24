@@ -16,7 +16,7 @@ import { workflowRunSchema } from "#shared/workflow-types.schema.ts"
 import { backgroundTaskOutputReplySchema, chatIdResultSchema, chatSendResultSchema, queuedMessageResultSchema } from "#shared/commands/results/chat.ts"
 import { okResultSchema } from "#shared/commands/results/common.ts"
 
-const stackBindingSchema = z.object({
+const projectBindingSchema = z.object({
   projectId: z.string(),
   worktreePath: z.string(),
   role: z.enum(["primary", "additional"]),
@@ -43,8 +43,7 @@ export const chatCommands = defineCommands(
     result: chatIdResultSchema,
     params: z.object({
       ...projectIdShape,
-      stackId: z.string().optional().describe("Stack to start the chat in"),
-      stackBindings: z.array(stackBindingSchema).optional().describe("Worktree bindings of the stack's projects"),
+      stackBindings: z.array(projectBindingSchema).optional().describe("The chat's checkouts: one primary project worktree and any additional projects it can also edit"),
     }),
     summary: "Create an empty chat in a project.",
     risk: "write",

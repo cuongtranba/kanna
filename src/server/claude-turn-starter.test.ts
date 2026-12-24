@@ -324,7 +324,7 @@ describe("startTurnForChat", () => {
     expect(renameCalls[0][1]).not.toBe("New Chat")
   })
 
-  describe("9b. Codex developer_instructions carry the stack", () => {
+  describe("9b. Codex developer_instructions carry the bound projects", () => {
     function depsForBindings(stackBindings?: unknown) {
       const deps = makeDeps()
       const chat = makeFakeChatRecord(stackBindings ? { stackBindings } : {})
@@ -337,19 +337,19 @@ describe("startTurnForChat", () => {
       return (call?.[0] as { developerInstructions?: string }).developerInstructions
     }
 
-    test("names each bound project for a stack chat", async () => {
+    test("names each bound project for a chat bound to several projects", async () => {
       const deps = depsForBindings([
         { projectId: "proj-1", worktreePath: "/work/be", role: "primary" },
         { projectId: "proj-1b", worktreePath: "/work/fe", role: "additional" },
       ])
       await startTurnForChat(deps, makeArgs({ provider: "codex" }))
       const instructions = instructionsOfSession(deps) ?? ""
-      expect(instructions).toContain("## Stack projects")
+      expect(instructions).toContain("## Projects in this chat")
       expect(instructions).toContain("/work/be")
       expect(instructions).toContain("/work/fe")
     })
 
-    test("a solo chat gets the workspace block, the plan progress section, the generative UI section, and no stack block", async () => {
+    test("a solo chat gets the workspace block, the plan progress section, the generative UI section, and no bound projects block", async () => {
       const deps = depsForBindings()
       deps.getAppSettingsSnapshot = vi.fn(() => ({ globalPromptAppend: "Always TDD." })) as never
       await startTurnForChat(deps, makeArgs({ provider: "codex" }))
@@ -815,7 +815,7 @@ describe("@project mentions", () => {
     const spawnArgs = startClaudeTurn.mock.calls[0]![0]
     expect(spawnArgs.localPath).toBe("/tmp/project")
     expect(spawnArgs.additionalDirectories).toEqual(["/tmp"])
-    expect(spawnArgs.stackProjects).toEqual([
+    expect(spawnArgs.boundProjects).toEqual([
       { projectId: "proj-1", projectTitle: "Test Project", worktreePath: "/tmp/project", role: "primary", projectStatus: "active" },
       { projectId: "proj-2", projectTitle: "Peer", worktreePath: "/tmp", role: "additional", projectStatus: "active" },
     ])

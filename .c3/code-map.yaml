@@ -139,7 +139,6 @@ c3-116:
   - src/client/stores/beaconsStore.test.ts
   - src/client/app/KeybindingsSection.tsx
   - src/client/app/SkillsSection.tsx
-  - src/client/app/legacyProviderDefaults.ts
   - src/client/components/settings/SkillCard.tsx
   - src/client/components/settings/PushNotificationsSection.tsx
   - src/client/app/AutoResumeToggleSection.tsx
@@ -765,21 +764,11 @@ c3-307:
   - src/shared/token-pricing.ts
 c3-310:
   - src/shared/boards/**/*.ts
-c3-314:
-  - src/shared/stack-activity.ts
-  - src/shared/stack-activity.test.ts
-  - src/shared/stacks.ts
 c3-239:
   - src/server/claude-session-config.ts
-  - src/server/event-store.stack-methods.test.ts
-  - src/server/ws-router.stack.test.ts
-  - src/server/agent.stack-spawn.test.ts
-c3-122:
-  - src/client/app/StackPage.tsx
-  - src/client/components/chat-ui/sidebar/Stack*.tsx
-  - src/client/components/chat-ui/sidebar/StackChatCreateRow.store.ts
-  - src/client/app/useStackCommands.ts
-  - src/client/app/StackBoardsRoutePage.tsx
+  - src/server/event-store.chat-bindings.test.ts
+  - src/server/ws-router.chat-bindings.test.ts
+  - src/server/agent.bound-projects-spawn.test.ts
 c3-120:
   - src/client/app/AutomationsPage.tsx
   - src/client/app/CronJobsPage.tsx

@@ -2,7 +2,6 @@ import {
   APP_THEME_PREFERENCES,
   CHAT_SOUND_IDS,
   CHAT_SOUND_PREFERENCES,
-  DEFAULT_PROVIDER_PREFERENCES,
   EDITOR_PRESETS,
   LLM_PROVIDER_KINDS,
   type AppThemePreference,
@@ -195,9 +194,6 @@ export const KEYBINDING_ACTIONS = [
   "jumpToPaneTab",
   "createChatInCurrentProject",
   "openAddProject",
-  "newStack",
-  "newStackChat",
-  "jumpToStacks",
   "focusPaneLeft",
   "focusPaneRight",
   "focusPaneUp",
@@ -238,9 +234,6 @@ export const DEFAULT_KEYBINDINGS: Record<KeybindingAction, string[]> = {
   jumpToPaneTab: ["cmd+ctrl", "ctrl+alt"],
   createChatInCurrentProject: ["cmd+alt+n"],
   openAddProject: ["cmd+alt+o"],
-  newStack: ["cmd+alt+w"],
-  newStackChat: ["cmd+alt+shift+n"],
-  jumpToStacks: ["g s"],
   focusPaneLeft: ["cmd+ctrl+arrowleft", "ctrl+alt+arrowleft"],
   focusPaneRight: ["cmd+ctrl+arrowright", "ctrl+alt+arrowright"],
   focusPaneUp: ["cmd+ctrl+arrowup", "ctrl+alt+arrowup"],
@@ -280,7 +273,6 @@ export interface AppSettingsSnapshot {
   claudeCodeMode: boolean
   workspaceBoundaryForNewProjects: boolean
   claudeAutoCompactWindow: ClaudeAutoCompactWindow
-  browserSettingsMigrated: boolean
   theme: AppThemePreference
   typography: TypographySettings
   chatSoundPreference: ChatSoundPreference
@@ -367,7 +359,6 @@ export interface AppSettingsPatch {
   claudeCodeMode?: boolean
   workspaceBoundaryForNewProjects?: boolean
   claudeAutoCompactWindow?: ClaudeAutoCompactWindow
-  browserSettingsMigrated?: boolean
   theme?: AppThemePreference
   typography?: Partial<TypographySettings>
   chatSoundPreference?: ChatSoundPreference
@@ -423,4 +414,3 @@ export const isChatSoundPreference = oneOf(CHAT_SOUND_PREFERENCES)
 export const isChatSoundId = oneOf(CHAT_SOUND_IDS)
 export const isLlmProviderKind = oneOf(LLM_PROVIDER_KINDS)
 export const isAppThemePreference = oneOf(APP_THEME_PREFERENCES)
-export const isDefaultProviderPreference = oneOf(DEFAULT_PROVIDER_PREFERENCES)

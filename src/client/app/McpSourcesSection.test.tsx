@@ -43,7 +43,7 @@ const SOURCE: McpPollSource = {
 }
 
 const STATUS: McpSourceStatus = { id: "s1", state: "polling", lastError: null, lastItemAt: null, itemCount: 4 }
-const SIDEBAR = { starredProjectGroups: [], projectGroups: [], stacks: [] }
+const SIDEBAR = { starredProjectGroups: [], projectGroups: [] }
 
 beforeEach(() => {
   useMcpSourcesSectionStore.setState({ editing: { kind: "list" }, confirmingDeleteId: null, error: null })

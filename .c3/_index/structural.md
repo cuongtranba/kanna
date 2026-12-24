@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:f677e407b20795ea76acd647dab01362cc912ae4ebc99a04dac916ca4d6f1782 -->
+<!-- hash: sha256:a82db74fcb770f8c47988436339b1d8dab18724bf42448c421e2a58945a2af39 -->
 
 ## c3-0 — Kanna (system)
 
@@ -59,7 +59,7 @@ files: src/client/components/chat-ui/**/*.ts, src/client/components/chat-ui/**/*
 ## c3-116 — settings-page (component)
 container: c3-1 | context: c3-0
 refs: ref-local-first-data, ref-zustand-store, rule-zustand-store
-files: src/client/app/AutoResumeToggleSection.test.tsx, src/client/app/AutoResumeToggleSection.tsx, src/client/app/BeaconAliasEditor.tsx, src/client/app/BeaconScopeEditor.tsx, src/client/app/BeaconsSection.test.tsx, src/client/app/BeaconsSection.tsx, src/client/app/ChangelogSection.test.tsx, src/client/app/ChangelogSection.tsx, src/client/app/ChangelogSettingsBranch.tsx, src/client/app/CustomProvidersSection.test.tsx, src/client/app/CustomProvidersSection.tsx, src/client/app/GeneralAppearanceRows.test.tsx, src/client/app/GeneralAppearanceRows.tsx, src/client/app/GeneralPrivacyRows.tsx, src/client/app/GeneralSettingsBranch.tsx, src/client/app/GeneralShareRow.tsx, src/client/app/GeneralTerminalRows.tsx, src/client/app/GeneralTunnelRows.tsx, src/client/app/GlobalInstructionsSection.tsx, src/client/app/KeybindingsSection.tsx, src/client/app/McpOAuthSignInPanel.tsx, src/client/app/McpServerRow.tsx, src/client/app/McpServersSection.test.tsx, src/client/app/McpServersSection.tsx, src/client/app/ModelsSection.test.tsx, src/client/app/ModelsSection.tsx, src/client/app/PendingSegmentedControl.tsx, src/client/app/ProvidersSettingsBranch.tsx, src/client/app/QuickResponseRow.tsx, src/client/app/SettingsNumberRow.tsx, src/client/app/SettingsPage.tsx, src/client/app/SkillsSection.tsx, src/client/app/SubagentFormRow.tsx, src/client/app/SubagentScopeFields.tsx, src/client/app/SubagentsSection.test.tsx, src/client/app/SubagentsSection.tsx, src/client/app/TextSnippetsSection.test.tsx, src/client/app/TextSnippetsSection.tsx, src/client/app/appSettingsCrud.ts, src/client/app/legacyProviderDefaults.ts, src/client/app/settingsEditorForm.ts, src/client/app/useAppSettingsWriter.ts, src/client/app/useChangelog.ts, src/client/app/useProviderCatalog.ts, src/client/app/usePushDeviceActions.ts, src/client/components/settings/CliPluginPackagesSection.tsx, src/client/components/settings/PackageUpdateBadge.tsx, src/client/components/settings/PushNotificationsSection.tsx, src/client/components/settings/SettingsList.tsx, src/client/components/settings/SkillCard.tsx, src/client/lib/customProviderDraft.ts, src/client/lib/llmProviderDraft.ts, src/client/stores/beaconsStore.test.ts, src/client/stores/beaconsStore.ts, src/client/stores/customProvidersSectionStore.ts
+files: src/client/app/AutoResumeToggleSection.test.tsx, src/client/app/AutoResumeToggleSection.tsx, src/client/app/BeaconAliasEditor.tsx, src/client/app/BeaconScopeEditor.tsx, src/client/app/BeaconsSection.test.tsx, src/client/app/BeaconsSection.tsx, src/client/app/ChangelogSection.test.tsx, src/client/app/ChangelogSection.tsx, src/client/app/ChangelogSettingsBranch.tsx, src/client/app/CustomProvidersSection.test.tsx, src/client/app/CustomProvidersSection.tsx, src/client/app/GeneralAppearanceRows.test.tsx, src/client/app/GeneralAppearanceRows.tsx, src/client/app/GeneralPrivacyRows.tsx, src/client/app/GeneralSettingsBranch.tsx, src/client/app/GeneralShareRow.tsx, src/client/app/GeneralTerminalRows.tsx, src/client/app/GeneralTunnelRows.tsx, src/client/app/GlobalInstructionsSection.tsx, src/client/app/KeybindingsSection.tsx, src/client/app/McpOAuthSignInPanel.tsx, src/client/app/McpServerRow.tsx, src/client/app/McpServersSection.test.tsx, src/client/app/McpServersSection.tsx, src/client/app/ModelsSection.test.tsx, src/client/app/ModelsSection.tsx, src/client/app/PendingSegmentedControl.tsx, src/client/app/ProvidersSettingsBranch.tsx, src/client/app/QuickResponseRow.tsx, src/client/app/SettingsNumberRow.tsx, src/client/app/SettingsPage.tsx, src/client/app/SkillsSection.tsx, src/client/app/SubagentFormRow.tsx, src/client/app/SubagentScopeFields.tsx, src/client/app/SubagentsSection.test.tsx, src/client/app/SubagentsSection.tsx, src/client/app/TextSnippetsSection.test.tsx, src/client/app/TextSnippetsSection.tsx, src/client/app/appSettingsCrud.ts, src/client/app/settingsEditorForm.ts, src/client/app/useAppSettingsWriter.ts, src/client/app/useChangelog.ts, src/client/app/useProviderCatalog.ts, src/client/app/usePushDeviceActions.ts, src/client/components/settings/CliPluginPackagesSection.tsx, src/client/components/settings/PackageUpdateBadge.tsx, src/client/components/settings/PushNotificationsSection.tsx, src/client/components/settings/SettingsList.tsx, src/client/components/settings/SkillCard.tsx, src/client/lib/customProviderDraft.ts, src/client/lib/llmProviderDraft.ts, src/client/stores/beaconsStore.test.ts, src/client/stores/beaconsStore.ts, src/client/stores/customProvidersSectionStore.ts
 
 ## c3-117 — local-projects-page (component)
 container: c3-1 | context: c3-0
@@ -85,11 +85,6 @@ files: src/client/app/AutomationsPage.tsx, src/client/app/CronJobEditDialog.stor
 container: c3-1 | context: c3-0
 refs: ref-strong-typing, rule-colocated-bun-test, rule-zustand-store
 files: src/client/app/KannaPluginsSection.tsx, src/client/app/KannaPluginsSettingsBranch.tsx, src/client/app/PluginPage.tsx, src/client/app/PluginSidebarItems.tsx, src/client/app/PluginsFooterSection.tsx, src/client/app/PluginsFooterSlot.test.tsx, src/client/app/PluginsFooterSlot.tsx, src/client/plugins/**/*.ts, src/client/plugins/**/*.tsx, src/client/stores/pluginContributionsStore.ts
-
-## c3-122 — stacks-ui (component)
-container: c3-1 | context: c3-0
-refs: rule-colocated-bun-test, rule-strong-typing, rule-zustand-store
-files: src/client/app/StackBoardsRoutePage.tsx, src/client/app/StackPage.tsx, src/client/app/useStackCommands.ts, src/client/components/chat-ui/sidebar/Stack*.tsx, src/client/components/chat-ui/sidebar/StackChatCreateRow.store.ts
 
 ## c3-123 — genui-ui (component)
 container: c3-1 | context: c3-0
@@ -301,10 +296,10 @@ container: c3-2 | context: c3-0
 refs: ref-event-sourcing, ref-side-effect-adapter, ref-strong-typing, rule-colocated-bun-test
 files: src/server/__fixtures__/plugins/**, src/server/kanna-mcp-plugins.test.ts, src/server/kanna-mcp-plugins.ts, src/server/plugin-cli-dispatch.test.ts, src/server/plugin-cli-dispatch.ts, src/server/plugin-cli.ts, src/server/plugin-http-routes.ts, src/server/plugin-system-acceptance.test.tsx, src/server/plugins/**/*.ts
 
-## c3-239 — stacks (component)
+## c3-239 — chat-project-bindings (component)
 container: c3-2 | context: c3-0
 refs: ref-strong-typing, rule-colocated-bun-test
-files: src/server/agent.stack-spawn.test.ts, src/server/claude-session-config.ts, src/server/event-store.stack-methods.test.ts, src/server/ws-router.stack.test.ts
+files: src/server/agent.bound-projects-spawn.test.ts, src/server/claude-session-config.ts, src/server/event-store.chat-bindings.test.ts, src/server/ws-router.chat-bindings.test.ts
 
 ## c3-240 — genui (component)
 container: c3-2 | context: c3-0
@@ -418,11 +413,6 @@ container: c3-3 | context: c3-0
 refs: ref-side-effect-adapter, ref-strong-typing, rule-colocated-bun-test
 files: src/shared/plugins/**/*.ts, src/shared/plugins/kanna-plugin.d.ts
 
-## c3-314 — stacks-domain (component)
-container: c3-3 | context: c3-0
-refs: rule-colocated-bun-test, rule-strong-typing
-files: src/shared/stack-activity.test.ts, src/shared/stack-activity.ts, src/shared/stacks.ts
-
 ## c3-315 — genui-contract (component)
 container: c3-3 | context: c3-0
 refs: rule-colocated-bun-test, rule-strong-typing
@@ -469,20 +459,20 @@ reverse deps: c3-102, c3-104, c3-111, c3-115, c3-116, c3-118, c3-119, c3-124, c3
 citers: c3-102, c3-104, c3-111, c3-115, c3-116, c3-118, c3-119, c3-124, c3-125, c3-126, c3-229
 
 ## rule-colocated-bun-test — colocated-bun-test (rule)
-reverse deps: c3-102, c3-119, c3-120, c3-121, c3-122, c3-123, c3-124, c3-206, c3-208, c3-210, c3-224, c3-226, c3-227, c3-229, c3-230, c3-232, c3-233, c3-234, c3-236, c3-238, c3-239, c3-240, c3-242, c3-303, c3-310, c3-311, c3-312, c3-313, c3-314, c3-315
-citers: c3-102, c3-119, c3-120, c3-121, c3-122, c3-123, c3-124, c3-206, c3-208, c3-210, c3-224, c3-226, c3-227, c3-229, c3-230, c3-232, c3-233, c3-234, c3-236, c3-238, c3-239, c3-240, c3-242, c3-303, c3-310, c3-311, c3-312, c3-313, c3-314, c3-315
+reverse deps: c3-102, c3-119, c3-120, c3-121, c3-123, c3-124, c3-206, c3-208, c3-210, c3-224, c3-226, c3-227, c3-229, c3-230, c3-232, c3-233, c3-234, c3-236, c3-238, c3-239, c3-240, c3-242, c3-303, c3-310, c3-311, c3-312, c3-313, c3-315
+citers: c3-102, c3-119, c3-120, c3-121, c3-123, c3-124, c3-206, c3-208, c3-210, c3-224, c3-226, c3-227, c3-229, c3-230, c3-232, c3-233, c3-234, c3-236, c3-238, c3-239, c3-240, c3-242, c3-303, c3-310, c3-311, c3-312, c3-313, c3-315
 
 ## rule-mcp-name-reserved — mcp-name-reserved (rule)
 reverse deps: c3-232
 citers: c3-232
 
 ## rule-strong-typing — strong-typing (rule)
-reverse deps: c3-101, c3-102, c3-103, c3-114, c3-120, c3-122, c3-123, c3-124, c3-205, c3-207, c3-209, c3-211, c3-219, c3-223, c3-224, c3-226, c3-227, c3-229, c3-233, c3-242, c3-250, c3-301, c3-302, c3-303, c3-304, c3-306, c3-310, c3-311, c3-314, c3-315
-citers: c3-101, c3-102, c3-103, c3-114, c3-120, c3-122, c3-123, c3-124, c3-205, c3-207, c3-209, c3-211, c3-219, c3-223, c3-224, c3-226, c3-227, c3-229, c3-233, c3-242, c3-250, c3-301, c3-302, c3-303, c3-304, c3-306, c3-310, c3-311, c3-314, c3-315
+reverse deps: c3-101, c3-102, c3-103, c3-114, c3-120, c3-123, c3-124, c3-205, c3-207, c3-209, c3-211, c3-219, c3-223, c3-224, c3-226, c3-227, c3-229, c3-233, c3-242, c3-250, c3-301, c3-302, c3-303, c3-304, c3-306, c3-310, c3-311, c3-315
+citers: c3-101, c3-102, c3-103, c3-114, c3-120, c3-123, c3-124, c3-205, c3-207, c3-209, c3-211, c3-219, c3-223, c3-224, c3-226, c3-227, c3-229, c3-233, c3-242, c3-250, c3-301, c3-302, c3-303, c3-304, c3-306, c3-310, c3-311, c3-315
 
 ## rule-zustand-store — zustand-store (rule)
-reverse deps: c3-102, c3-111, c3-115, c3-116, c3-118, c3-119, c3-120, c3-121, c3-122, c3-123, c3-124, c3-125, c3-126, c3-229
-citers: c3-102, c3-111, c3-115, c3-116, c3-118, c3-119, c3-120, c3-121, c3-122, c3-123, c3-124, c3-125, c3-126, c3-229
+reverse deps: c3-102, c3-111, c3-115, c3-116, c3-118, c3-119, c3-120, c3-121, c3-123, c3-124, c3-125, c3-126, c3-229
+citers: c3-102, c3-111, c3-115, c3-116, c3-118, c3-119, c3-120, c3-121, c3-123, c3-124, c3-125, c3-126, c3-229
 
 ## File Map
 src/client/api/**/*.ts → c3-101
@@ -632,7 +622,6 @@ src/client/app/SubagentsSection.tsx → c3-116
 src/client/app/TextSnippetsSection.test.tsx → c3-116
 src/client/app/TextSnippetsSection.tsx → c3-116
 src/client/app/appSettingsCrud.ts → c3-116
-src/client/app/legacyProviderDefaults.ts → c3-116
 src/client/app/settingsEditorForm.ts → c3-116
 src/client/app/useAppSettingsWriter.ts → c3-116
 src/client/app/useChangelog.ts → c3-116
@@ -700,11 +689,6 @@ src/client/app/PluginsFooterSlot.tsx → c3-121
 src/client/plugins/**/*.ts → c3-121
 src/client/plugins/**/*.tsx → c3-121
 src/client/stores/pluginContributionsStore.ts → c3-121
-src/client/app/StackBoardsRoutePage.tsx → c3-122
-src/client/app/StackPage.tsx → c3-122
-src/client/app/useStackCommands.ts → c3-122
-src/client/components/chat-ui/sidebar/Stack*.tsx → c3-122
-src/client/components/chat-ui/sidebar/StackChatCreateRow.store.ts → c3-122
 e2e/genui-fixture.ts → c3-123
 e2e/genui.pw.ts → c3-123
 src/client/components/genui/**/*.css → c3-123
@@ -1253,10 +1237,10 @@ src/server/plugin-cli.ts → c3-238
 src/server/plugin-http-routes.ts → c3-238
 src/server/plugin-system-acceptance.test.tsx → c3-238
 src/server/plugins/**/*.ts → c3-238
-src/server/agent.stack-spawn.test.ts → c3-239
+src/server/agent.bound-projects-spawn.test.ts → c3-239
 src/server/claude-session-config.ts → c3-239
-src/server/event-store.stack-methods.test.ts → c3-239
-src/server/ws-router.stack.test.ts → c3-239
+src/server/event-store.chat-bindings.test.ts → c3-239
+src/server/ws-router.chat-bindings.test.ts → c3-239
 src/server/genui/*.ts → c3-240
 src/server/turn-end-guard.ts → c3-240
 src/server/ws-router-genui.ts → c3-240
@@ -1595,7 +1579,4 @@ src/shared/packages/tag-order.ts → c3-312
 src/shared/packages/types.ts → c3-312
 src/shared/plugins/**/*.ts → c3-313
 src/shared/plugins/kanna-plugin.d.ts → c3-313
-src/shared/stack-activity.test.ts → c3-314
-src/shared/stack-activity.ts → c3-314
-src/shared/stacks.ts → c3-314
 src/shared/genui/*.ts → c3-315

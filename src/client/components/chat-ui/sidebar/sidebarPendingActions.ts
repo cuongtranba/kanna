@@ -44,22 +44,6 @@ export function openProjectKey(localPath: string): string {
   return pendingActionKey("project.open", localPath)
 }
 
-export function stackPanelSaveKey(stackId: string | null): string {
-  return pendingActionKey("stack.save", stackId ?? "new")
-}
-
-export function removeStackKey(stackId: string): string {
-  return pendingActionKey("stack.remove", stackId)
-}
-
-export function startStackChatKey(stackId: string): string {
-  return pendingActionKey("stack.listWorktrees", stackId)
-}
-
-export function createStackChatKey(stackId: string): string {
-  return pendingActionKey("chat.create", "stack", stackId)
-}
-
 export function useChatRowPending(chatId: string): boolean {
   return usePendingActionsStore((state) => CHAT_ROW_ACTIONS.some((action) => state.inFlight[chatRowActionKey(action, chatId)] === true))
 }

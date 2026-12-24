@@ -239,25 +239,12 @@ describe("command results", () => {
     expect(duplicate.type === "ack" && duplicate.result).toMatchObject({ ok: false })
   }, 30_000)
 
-  test("the ack of a project, stack, skill and package command's real handler parses with the result schema in the command registry", async () => {
+  test("the ack of a project, skill and package command's real handler parses with the result schema in the command registry", async () => {
     const { router, store, projectId } = await createRouterOverRepo()
     const created = mkdtempSync(join(tmpdir(), "kanna-project-results-"))
     settingsDirs.push(created)
     const sibling = await store.openProject(created)
-    const third = await store.openProject(mkdtempSync(join(created, "third-")))
-    const stackProjectIds = [projectId, sibling.id, third.id]
-    const stack = await router.dispatchCommand({ type: "stack.create", title: "trio", projectIds: stackProjectIds })
-    const stackId = stack.type === "ack" && stack.result && typeof stack.result === "object" && "stackId" in stack.result ? String(stack.result.stackId) : ""
-
-    expect(stackId).not.toBe("")
     await expectAcksToMatchRegistry(router, [
-      { type: "stack.create", title: "trio", projectIds: stackProjectIds },
-      { type: "stack.listWorktrees", projectId },
-      { type: "stack.rename", stackId, title: "renamed" },
-      { type: "stack.setInstructions", stackId, instructions: "be brief" },
-      { type: "stack.removeProject", stackId, projectId: third.id },
-      { type: "stack.addProject", stackId, projectId: third.id },
-      { type: "stack.remove", stackId },
       { type: "project.open", localPath: created },
       { type: "project.create", localPath: join(created, "fresh"), title: "Fresh" },
       { type: "project.setStar", projectId, starred: true },

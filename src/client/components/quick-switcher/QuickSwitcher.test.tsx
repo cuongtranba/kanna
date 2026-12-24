@@ -6,7 +6,7 @@ import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { useQuickSwitcherStore } from "#client/stores/quickSwitcherStore.ts"
 import { QuickSwitcher } from "#client/components/quick-switcher/QuickSwitcher.tsx"
 
-function chat(chatId: string, title: string, lastMessageAt: number, stackId?: string): SidebarChatRow {
+function chat(chatId: string, title: string, lastMessageAt: number): SidebarChatRow {
   return {
     _id: chatId,
     _creationTime: 0,
@@ -17,7 +17,6 @@ function chat(chatId: string, title: string, lastMessageAt: number, stackId?: st
     localPath: "/home/dev/kanna",
     provider: null,
     lastMessageAt,
-    stackId,
     activity: {
       agents: 0,
       workflow: null,
@@ -40,7 +39,6 @@ const SIDEBAR: SidebarData = {
       chats: [
         chat("c-new", "Newest session", 900),
         chat("c-old", "Older session", 100),
-        chat("c-stack", "Stack worker", 950, "s1"),
       ],
       previewChats: [],
       olderChats: [],
@@ -53,8 +51,15 @@ const SIDEBAR: SidebarData = {
       previewChats: [],
       olderChats: [],
     },
+    {
+      groupKey: "p-docs",
+      localPath: "/home/dev/docs",
+      defaultCollapsed: false,
+      chats: [chat("c-docs", "Docs deploy", 950)],
+      previewChats: [],
+      olderChats: [],
+    },
   ],
-  stacks: [{ id: "s1", title: "Platform stack", projectIds: ["p-kanna", "p-website"], memberCount: 2, createdAt: 0, updatedAt: 0 }],
 }
 
 const LOCAL_PROJECTS: LocalProjectSummary[] = [
@@ -149,17 +154,6 @@ describe("QuickSwitcher", () => {
       const labels = optionLabels()
       expect(labels.some((label) => label.includes("Newest session"))).toBe(true)
       expect(labels.some((label) => label.includes("New session in kanna"))).toBe(true)
-    } finally {
-      await harness.cleanup()
-    }
-  })
-
-  test("a project's session list leaves out sessions that belong to a stack", async () => {
-    const harness = await mount()
-    try {
-      type("kanna")
-      press("Enter")
-      expect(optionLabels().some((label) => label.includes("Stack worker"))).toBe(false)
     } finally {
       await harness.cleanup()
     }
@@ -274,39 +268,11 @@ describe("QuickSwitcher", () => {
     }
   })
 
-  test("a stack session is found by its title and labelled with its stack rather than a project", async () => {
-    const harness = await mount()
-    try {
-      type("stack worker")
-      const first = optionLabels()[0] ?? ""
-      expect(first).toContain("Stack worker")
-      expect(first).toContain("Platform stack")
-      press("Enter")
-      expect(harness.opened).toEqual(["c-stack"])
-    } finally {
-      await harness.cleanup()
-    }
-  })
-
-  test("choosing a stack by name opens the stack's own page", async () => {
-    const harness = await mount()
-    try {
-      type("platform stack")
-      const index = optionLabels().findIndex((label) => label.includes("Platform stack") && !label.includes("Stack worker"))
-      expect(index).toBeGreaterThan(-1)
-      for (let step = 0; step < index; step += 1) press("ArrowDown")
-      press("Enter")
-      expect(harness.navigations).toEqual(["/stacks/s1"])
-    } finally {
-      await harness.cleanup()
-    }
-  })
-
   test("an empty query lists recent sessions newest first, ahead of projects", async () => {
     const harness = await mount()
     try {
       const labels = optionLabels()
-      expect(labels[0]).toContain("Stack worker")
+      expect(labels[0]).toContain("Docs deploy")
       expect(labels[1]).toContain("Newest session")
       expect(labels[2]).toContain("Older session")
     } finally {
@@ -338,9 +304,9 @@ describe("QuickSwitcher", () => {
 })
 
 function sidebarWith(chats: SidebarChatRow[], archivedChats: SidebarChatRow[] = []): SidebarData {
-  const [kanna, website] = SIDEBAR.projectGroups
-  if (!kanna || !website) throw new Error("fixture needs both projects")
-  return { ...SIDEBAR, projectGroups: [{ ...kanna, chats, archivedChats }, website] }
+  const [kanna, ...others] = SIDEBAR.projectGroups
+  if (!kanna) throw new Error("fixture needs the kanna project")
+  return { ...SIDEBAR, projectGroups: [{ ...kanna, chats, archivedChats }, ...others] }
 }
 
 function updateSidebar(data: SidebarData) {
@@ -360,7 +326,6 @@ function failed(row: SidebarChatRow, lastMessageAt: number): SidebarChatRow {
 
 const NEWEST = chat("c-new", "Newest session", 900)
 const OLDER = chat("c-old", "Older session", 100)
-const STACK = chat("c-stack", "Stack worker", 950, "s1")
 
 describe("QuickSwitcher keeps the highlighted result through live updates", () => {
   test("a session that streams to the top keeps the highlight on the session that was chosen", async () => {
@@ -368,7 +333,7 @@ describe("QuickSwitcher keeps the highlighted result through live updates", () =
     try {
       press("ArrowDown")
       expect(activeLabel()).toContain("Newest session")
-      updateSidebar(sidebarWith([NEWEST, { ...OLDER, lastMessageAt: 2_000 }, STACK]))
+      updateSidebar(sidebarWith([NEWEST, { ...OLDER, lastMessageAt: 2_000 }]))
       expect(activeLabel()).toContain("Newest session")
       press("Enter")
       expect(harness.opened).toEqual(["c-new"])
@@ -381,7 +346,7 @@ describe("QuickSwitcher keeps the highlighted result through live updates", () =
     const harness = await mount()
     try {
       press("ArrowDown")
-      updateSidebar(sidebarWith([OLDER, STACK]))
+      updateSidebar(sidebarWith([OLDER]))
       expect(input().getAttribute("aria-activedescendant")).toBeNull()
       press("Enter")
       expect(harness.opened).toEqual([])
@@ -400,7 +365,7 @@ describe("QuickSwitcher keeps the highlighted result through live updates", () =
       type("session")
       expect(activeLabel()).toContain("Older session")
       press("Enter", { isComposing: true })
-      updateSidebar(sidebarWith([{ ...NEWEST, title: "Session plan", lastMessageAt: 3_000 }, OLDER, STACK]))
+      updateSidebar(sidebarWith([{ ...NEWEST, title: "Session plan", lastMessageAt: 3_000 }, OLDER]))
       expect(optionLabels()[0]).toContain("Session plan")
       press("Enter")
       expect(harness.opened).toEqual(["c-old"])
@@ -415,7 +380,7 @@ describe("QuickSwitcher keeps the highlighted result through live updates", () =
       press("ArrowDown")
       press("ArrowDown")
       expect(activeLabel()).toContain("Older session")
-      updateSidebar(sidebarWith([NEWEST, failed(OLDER, 5_000), STACK]))
+      updateSidebar(sidebarWith([NEWEST, failed(OLDER, 5_000)]))
       expect(activeLabel()).toContain("Older session")
       press("Enter")
       expect(harness.opened).toEqual(["c-old"])
@@ -427,16 +392,16 @@ describe("QuickSwitcher keeps the highlighted result through live updates", () =
   test("an archived result keeps its highlight when another session is archived ahead of it", async () => {
     const archivedA = chat("c-arch-a", "Archived alpha", 500)
     const archivedB = chat("c-arch-b", "Archived beta", 400)
-    updateSidebar(sidebarWith([NEWEST, OLDER, STACK], [archivedA, archivedB]))
+    updateSidebar(sidebarWith([NEWEST, OLDER], [archivedA, archivedB]))
     const harness = await mount()
     try {
-      updateSidebar(sidebarWith([NEWEST, OLDER, STACK], [archivedA, archivedB]))
+      updateSidebar(sidebarWith([NEWEST, OLDER], [archivedA, archivedB]))
       act(() => {
         useQuickSwitcherStore.getState().toggleArchivedScope()
       })
       press("ArrowDown")
       expect(activeLabel()).toContain("Archived beta")
-      updateSidebar(sidebarWith([OLDER, STACK], [{ ...NEWEST, lastMessageAt: 9_000 }, archivedA, archivedB]))
+      updateSidebar(sidebarWith([OLDER], [{ ...NEWEST, lastMessageAt: 9_000 }, archivedA, archivedB]))
       expect(activeLabel()).toContain("Archived beta")
     } finally {
       await harness.cleanup()
@@ -450,7 +415,7 @@ describe("QuickSwitcher keeps the highlighted result through live updates", () =
       press("Enter")
       press("ArrowDown")
       expect(activeLabel()).toContain("Older session")
-      updateSidebar(sidebarWith([NEWEST, { ...OLDER, lastMessageAt: 4_000 }, STACK]))
+      updateSidebar(sidebarWith([NEWEST, { ...OLDER, lastMessageAt: 4_000 }]))
       expect(activeLabel()).toContain("Older session")
       press("Enter")
       expect(harness.opened).toEqual(["c-old"])

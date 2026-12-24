@@ -62,9 +62,6 @@ const DEFAULT_KEYBINDINGS_SNAPSHOT: KeybindingsSnapshot = {
     jumpToSidebarChat: ["cmd+alt"],
     createChatInCurrentProject: ["cmd+alt+n"],
     openAddProject: ["cmd+alt+o"],
-    newStack: ["cmd+alt+w"],
-    newStackChat: ["cmd+alt+shift+n"],
-    jumpToStacks: ["g s"],
   },
   warning: null,
   filePathDisplay: "~/.kanna/keybindings.json",
@@ -80,7 +77,6 @@ const DEFAULT_APP_SETTINGS_SNAPSHOT: AppSettingsSnapshot = {
   telemetry: TELEMETRY_DEFAULTS,
   auth: AUTH_DEFAULTS,
   claudeAuth: CLAUDE_AUTH_DEFAULTS,
-  browserSettingsMigrated: false,
   theme: "system",
   typography: TYPOGRAPHY_DEFAULTS,
   chatSoundPreference: "always",
@@ -309,7 +305,6 @@ describe("ws-router", () => {
           snapshot = {
             ...snapshot,
             analyticsEnabled: patch.analyticsEnabled ?? snapshot.analyticsEnabled,
-            browserSettingsMigrated: patch.browserSettingsMigrated ?? snapshot.browserSettingsMigrated,
             theme: patch.theme ?? snapshot.theme,
             typography: { ...snapshot.typography, ...patch.typography },
             chatSoundPreference: patch.chatSoundPreference ?? snapshot.chatSoundPreference,
@@ -947,7 +942,6 @@ describe("ws-router", () => {
               activity: EMPTY_CHAT_ACTIVITY,
             }],
           })],
-          stacks: [],
         },
       },
     })
@@ -974,7 +968,6 @@ describe("ws-router", () => {
               activity: EMPTY_CHAT_ACTIVITY,
             }],
           })],
-          stacks: [],
         },
       },
     })
@@ -1043,7 +1036,6 @@ describe("ws-router", () => {
               chats: [],
             }),
           ],
-          stacks: [],
         },
       },
     })
@@ -1149,7 +1141,6 @@ describe("ws-router", () => {
             }),
             sourceProvider: "claude",
           }],
-          stacks: [],
         },
       },
     })
@@ -1211,7 +1202,6 @@ describe("ws-router", () => {
               chats: [],
             }),
           }],
-          stacks: [],
         },
       },
     })

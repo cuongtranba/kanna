@@ -145,12 +145,6 @@ export async function loadSnapshotIntoState(
       }
     }
 
-    if (parsed.stacks?.length) {
-      for (const stack of parsed.stacks) {
-        state.stacksById.set(stack.id, { ...stack, projectIds: [...stack.projectIds] })
-      }
-    }
-
     return { snapshotHasLegacyMessages, legacySidebarProjectOrder }
   } catch (error) {
     log.warn(`${LOG_PREFIX} Failed to load snapshot, resetting local history:`, String(error))
@@ -184,9 +178,6 @@ export function buildSnapshotFile(
     chatTasks: [...state.chatTasksByChatId.entries()].map(
       ([chatId, events]) => ({ chatId, events: [...events] }),
     ),
-    stacks: [...state.stacksById.values()]
-      .filter((stack) => !stack.deletedAt)
-      .map((stack) => ({ ...stack, projectIds: [...stack.projectIds] })),
   }
 }
 

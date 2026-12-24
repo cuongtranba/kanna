@@ -2,7 +2,6 @@ import path from "node:path"
 
 export const REPLAYED_LOGS = [
   "projects",
-  "stacks",
   "chats",
   "messages",
   "queued-messages",
@@ -22,7 +21,6 @@ export type StoreLogName = LogName | PeripheralLogName
 
 const LOG_FILES = {
   projects: "projects.jsonl",
-  stacks: "stacks.jsonl",
   chats: "chats.jsonl",
   messages: "messages.jsonl",
   "queued-messages": "queued-messages.jsonl",
