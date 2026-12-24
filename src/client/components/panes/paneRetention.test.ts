@@ -1,18 +1,20 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { PaneTab } from "#client/lib/paneTree/index.ts"
 import {
-  DEFAULT_RETENTION_CAP,
   noteTabActivated,
   selectRetainedTabIds,
 } from "#client/components/panes/paneRetention.ts"
 
-function targetFor(tabId: string, kind: "chat" | "changes" | "terminal"): PaneTab["target"] {
+type FixtureKind = "chat" | "changes" | "terminal" | "page"
+
+function targetFor(tabId: string, kind: FixtureKind): PaneTab["target"] {
   if (kind === "terminal") return { kind, terminalId: tabId }
+  if (kind === "page") return { kind, page: "projects", path: "/" }
   if (kind === "chat") return { kind, chatId: tabId }
   return { kind }
 }
 
-function tab(tabId: string, kind: "chat" | "changes" | "terminal"): PaneTab {
+function tab(tabId: string, kind: FixtureKind): PaneTab {
   return { tabId, target: targetFor(tabId, kind), createdAt: 0 }
 }
 
@@ -124,13 +126,32 @@ describe("selectRetainedTabIds", () => {
     expect(retained).toEqual(["a", "b"])
   })
 
-  test("defaults to the documented cap", () => {
-    expect(DEFAULT_RETENTION_CAP).toBe(3)
+  test("keeps every session of a busy workspace loaded, so cycling through them reloads none", () => {
+    const sessions = Array.from({ length: 8 }, (_, i) => tab(`s${i}`, "chat"))
+    const tabs = [tab("home", "page"), ...sessions]
 
-    const tabs = Array.from({ length: 6 }, (_, i) => tab(`t${i}`, "chat"))
-    const retained = selectRetainedTabIds({ tabs, activeTabId: null, recency: [] })
+    expect(selectRetainedTabIds({ tabs, activeTabId: "home", recency: [] })).toEqual(tabs.map(({ tabId }) => tabId))
+  })
 
-    expect(retained).toHaveLength(DEFAULT_RETENTION_CAP)
+  test("still unloads the least recent sessions once a workspace outgrows the cap", () => {
+    const tabs = Array.from({ length: 30 }, (_, i) => tab(`s${i}`, "chat"))
+    const retained = selectRetainedTabIds({ tabs, activeTabId: "s0", recency: ["s0", "s29"] })
+
+    expect(retained).toContain("s29")
+    expect(retained.length).toBeLessThan(tabs.length)
+  })
+
+  test("a backgrounded page takes no slot from a session", () => {
+    const tabs = [tab("home", "page"), tab("settings", "page"), tab("a", "chat"), tab("b", "chat")]
+
+    const retained = selectRetainedTabIds({
+      tabs,
+      activeTabId: "b",
+      recency: ["b", "home", "settings", "a"],
+      cap: 1,
+    })
+
+    expect(retained).toEqual(["a", "b"])
   })
 })
 
