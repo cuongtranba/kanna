@@ -1,5 +1,20 @@
-
-import type { CardBlocker } from "#shared/boards/dependencies.ts"
+import type { z } from "zod"
+import type { fieldDefSchema, fieldOptionSchema } from "#shared/boards/types.schema.ts"
+import type {
+  boardColumnSchema,
+  boardSchema,
+  boardTemplateSchema,
+  cardActorSchema,
+  cardCommentSchema,
+  cardDetailSchema,
+  cardLinkSchema,
+  cardSchema,
+  fieldValueSchema,
+  remoteSourceRefSchema,
+  syncBindingSchema,
+  syncConflictSchema,
+  templateColumnSchema,
+} from "#shared/commands/results/board.ts"
 import { oneOf } from "#shared/vocab.ts"
 
 
@@ -9,28 +24,9 @@ export type BoardOwnerKind = (typeof BOARD_OWNER_KINDS)[number]
 export const COLUMN_SEMANTICS = ["start", "active", "review", "done"] as const
 export type ColumnSemantic = (typeof COLUMN_SEMANTICS)[number]
 
-export interface Board {
-  id: string
-  ownerKind: BoardOwnerKind
-  ownerId: string
-  title: string
-  description: string | null
-  templateId: string | null
-  cardFields: readonly FieldDef[]
-  createdAt: number
-  updatedAt: number
-  archivedAt: number | null
-}
+export type Board = z.output<typeof boardSchema>
 
-export interface BoardColumn {
-  id: string
-  boardId: string
-  title: string
-  rank: string
-  semantic: ColumnSemantic | null
-  colorToken: ColumnColorToken | null
-  wipLimit: number | null
-}
+export type BoardColumn = z.output<typeof boardColumnSchema>
 
 export const COLUMN_COLOR_TOKENS = ["muted-icon", "info", "success", "warning", "destructive"] as const
 
@@ -42,100 +38,34 @@ export const isColumnColorToken = oneOf(COLUMN_COLOR_TOKENS)
 export const FIELD_KINDS = ["text", "longtext", "url", "number", "date", "select", "multiselect", "label"] as const
 export type FieldKind = (typeof FIELD_KINDS)[number]
 
-export interface FieldOption {
-  id: string
-  label: string
-  colorToken: ColumnColorToken | null
-}
+export type FieldOption = z.output<typeof fieldOptionSchema>
 
-export interface FieldDef {
-  id: string
-  label: string
-  kind: FieldKind
-  options: readonly FieldOption[] | null
-  required: boolean
-}
+export type FieldDef = z.output<typeof fieldDefSchema>
 
-export type FieldValue =
-  | { kind: "text"; value: string }
-  | { kind: "longtext"; value: string }
-  | { kind: "url"; value: string }
-  | { kind: "number"; value: number }
-  | { kind: "date"; value: number }
-  | { kind: "select"; optionId: string | null }
-  | { kind: "multiselect"; optionIds: readonly string[] }
-  | { kind: "label"; values: readonly string[] }
+export type FieldValue = z.output<typeof fieldValueSchema>
 
 export type CardContent = Readonly<Record<string, FieldValue>>
 
 
-export type CardActor =
-  | { kind: "user" }
-  | { kind: "agent"; chatId: string }
-  | { kind: "sync"; providerId: string }
-  | { kind: "remote_mcp"; clientId: string; clientName?: string }
+export type CardActor = z.output<typeof cardActorSchema>
 
-export interface Card {
-  id: string
-  boardId: string
-  columnId: string
-  projectId: string | null
-  title: string
-  rank: string
-  content: CardContent
-  updatedBy: CardActor
-  createdAt: number
-  updatedAt: number
-  archivedAt: number | null
-}
+export type Card = z.output<typeof cardSchema>
 
 export const CARD_LINK_KINDS = ["chat", "worktree", "pr", "card", "cleanup_declined", "blocked_by"] as const
 export type CardLinkKind = (typeof CARD_LINK_KINDS)[number]
 
-export interface CardLink {
-  cardId: string
-  kind: CardLinkKind
-  targetId: string
-  createdAt: number
-}
+export type CardLink = z.output<typeof cardLinkSchema>
 
-export interface CardComment {
-  id: string
-  cardId: string
-  author: CardActor
-  body: string
-  createdAt: number
-}
+export type CardComment = z.output<typeof cardCommentSchema>
 
 
-export interface BoardTemplateColumn {
-  title: string
-  semantic: ColumnSemantic | null
-  colorToken: ColumnColorToken | null
-  wipLimit: number | null
-}
+export type BoardTemplateColumn = z.output<typeof templateColumnSchema>
 
-export interface BoardTemplateMapping {
-  columnTitle: string
-  remoteKind: RemoteKind
-  remoteValue: string
-}
+export type BoardTemplateMapping = BoardTemplateDefinition["mappingDefaults"][number]
 
-export interface BoardTemplateDefinition {
-  columns: readonly BoardTemplateColumn[]
-  cardFields: readonly FieldDef[]
-  mappingDefaults: readonly BoardTemplateMapping[]
-}
+export type BoardTemplateDefinition = BoardTemplate["definition"]
 
-export interface BoardTemplate {
-  id: string
-  name: string
-  description: string | null
-  builtin: boolean
-  definition: BoardTemplateDefinition
-  createdAt: number
-  updatedAt: number
-}
+export type BoardTemplate = z.output<typeof boardTemplateSchema>
 
 
 export const REMOTE_KINDS = ["state", "label", "projectField"] as const
@@ -144,23 +74,11 @@ export type RemoteKind = (typeof REMOTE_KINDS)[number]
 export const SYNC_DIRECTIONS = ["pull", "push", "both"] as const
 export type SyncDirection = (typeof SYNC_DIRECTIONS)[number]
 
-export type RemoteSourceRef =
-  | { provider: "github-issues"; owner: string; repo: string }
-  | { provider: "github-projectv2"; owner: string; projectNumber: number; projectId: string }
+export type RemoteSourceRef = z.output<typeof remoteSourceRefSchema>
 
 export type ProviderId = RemoteSourceRef["provider"]
 
-export interface SyncBinding {
-  id: string
-  boardId: string
-  projectId: string | null
-  providerId: ProviderId
-  sourceRef: RemoteSourceRef
-  direction: SyncDirection
-  allowAgentPush: boolean
-  cursor: string | null
-  lastPulledAt: number | null
-}
+export type SyncBinding = z.output<typeof syncBindingSchema>
 
 export interface ColumnMapping {
   bindingId: string
@@ -197,16 +115,7 @@ export interface SyncOutboxEntry {
 export const CONFLICT_RESOLUTIONS = ["local", "remote"] as const
 export type ConflictResolution = (typeof CONFLICT_RESOLUTIONS)[number]
 
-export interface SyncConflict {
-  id: string
-  cardId: string
-  bindingId: string
-  field: string
-  localValue: FieldValue | null
-  remoteValue: FieldValue | null
-  resolvedAs: ConflictResolution
-  detectedAt: number
-}
+export type SyncConflict = z.output<typeof syncConflictSchema>
 
 
 export const isColumnSemantic = oneOf(COLUMN_SEMANTICS)
@@ -263,10 +172,4 @@ export interface BoardViewSnapshot {
   newSince: number | null
 }
 
-export interface CardDetail {
-  card: Card
-  links: CardLink[]
-  comments: CardComment[]
-  blockers: readonly CardBlocker[]
-  externalRef: string | null
-}
+export type CardDetail = z.output<typeof cardDetailSchema>
