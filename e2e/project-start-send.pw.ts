@@ -66,6 +66,8 @@ test("Start and send, by keyboard and by touch, starts the session in its own sa
     const region = desk.getByRole("region", { name: "Start a session" })
     await expect(region.getByRole("button", { name: "New session" })).toHaveCount(0)
     await desk.keyboard.press("Tab")
+    await expect(region.locator('button[aria-haspopup="dialog"]')).toBeFocused()
+    await desk.keyboard.press("Tab")
     await expect(region.getByRole("combobox", { name: "Agent" })).toBeFocused()
     await desk.keyboard.press("Tab")
     await expect(region.getByRole("button", { name: "Start and send", exact: true })).toBeFocused()
@@ -129,7 +131,7 @@ test("by keyboard the rail's New session inside a project explains that nothing 
   }
 })
 
-test("on a phone at 390 and 320 px the Start composer's Add project, project, agent and send controls each take taps across at least 44 px inside the card without covering each other", async ({ browser }) => {
+test("on a phone at 390 and 320 px the Start composer's Add project, project, model, agent and send controls each take taps across at least 44 px inside the card without covering each other", async ({ browser }) => {
   test.setTimeout(120_000)
   const kanna = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) }, agent: "fixture" })
   try {
@@ -150,6 +152,7 @@ test("on a phone at 390 and 320 px the Start composer's Add project, project, ag
       const controls = [
         region.getByRole("button", { name: "Add project" }),
         project,
+        region.locator('button[aria-haspopup="dialog"]'),
         region.getByRole("combobox", { name: "Agent" }),
         region.getByRole("button", { name: "Create empty session", exact: true }),
       ]
