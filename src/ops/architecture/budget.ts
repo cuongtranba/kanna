@@ -7,7 +7,7 @@ export const MODULE_ALLOWANCES: Readonly<Record<string, number>> = {
   "src/client/app/useKannaState.ts": 790,
   "src/client/components/chat-ui/ChatInput.tsx": 871,
   "src/client/components/chat-ui/RightSidebar.tsx": 1975,
-  "src/server/agent-coordinator.ts": 1188,
+  "src/server/agent-coordinator.ts": 849,
   "src/server/app-settings.ts": 1535,
   "src/server/board-store.adapter.ts": 1294,
   "src/server/codex-app-server.ts": 957,
@@ -41,19 +41,19 @@ export const PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "deps-bundles",
     include: ["src/server/"],
     pattern: "interface [A-Za-z]*Deps\\b|type [A-Za-z]*Deps\\b *=|deps: \\{$",
-    max: 81,
+    max: 79,
     issue: 893,
     rationale:
-      "Each deps bundle is a hand-maintained slice of the coordinator's fields. Every field is optional, so a builder that omits one compiles and the consumer's fallback is indistinguishable from the feature being off — this is how getArmedLoop shipped declared-but-never-passed. Respelling a bundle as a type alias or an inline parameter object removes nothing, so all three spellings count. Re-baselined 85 → 83 when the file-based loop tracking (TaskQueueToolDeps and its adapters) was replaced by the event-sourced chat-task store, whose one bundle is ChatTaskToolDeps. Lowered 82 → 81 when that store was retired in favour of Claude's native task list, which Kanna only observes.",
+      "Each deps bundle is a hand-maintained slice of the coordinator's fields. Every field is optional, so a builder that omits one compiles and the consumer's fallback is indistinguishable from the feature being off — this is how getArmedLoop shipped declared-but-never-passed. Respelling a bundle as a type alias or an inline parameter object removes nothing, so all three spellings count. Re-baselined 85 → 83 when the file-based loop tracking (TaskQueueToolDeps and its adapters) was replaced by the event-sourced chat-task store, whose one bundle is ChatTaskToolDeps. Lowered 82 → 81 when that store was retired in favour of Claude's native task list, which Kanna only observes. Lowered 81 → 79 when two single-port interfaces of the subagent tool-response bundle were inlined as its field types. The coordinator now builds one session registry that satisfies every agent bundle structurally, so a bundle is no longer a hand-copied slice: the remaining agent bundles are the narrow ports each module's tests fake.",
   },
   {
     id: "coordinator-passthroughs",
     include: ["src/server/agent-coordinator.ts"],
     pattern: "^\\s+return [A-Za-z]+Fn\\(",
-    max: 36,
+    max: 31,
     issue: 893,
     rationale:
-      "A method whose whole body is `return xFn(this.yDeps(), ...)` adds interface without adding implementation, and costs three hops through two files to reach one line of logic. The first pattern, `Fn\\(this\\.build`, went blind when #928 renamed buildXDeps() to xDeps() and still read 0; this one counts the forwarding method itself in every spelling. Each remaining one is a facade method that only supplies private wiring, which #1379 should collapse; the two that took no deps at all (hasPendingBackgroundTask, subagentPendingKey) and fourteen internal-only forwarders were deleted outright (49 → 36).",
+      "A method whose whole body is `return xFn(this.yDeps(), ...)` adds interface without adding implementation, and costs three hops through two files to reach one line of logic. The first pattern, `Fn\\(this\\.build`, went blind when #928 renamed buildXDeps() to xDeps() and still read 0; this one counts the forwarding method itself in every spelling. Each remaining one is a facade method that only supplies private wiring, which #1379 should collapse; the two that took no deps at all (hasPendingBackgroundTask, subagentPendingKey) and fourteen internal-only forwarders were deleted outright (49 → 36). The nineteen xDeps() builders were replaced by one session registry built once in the constructor; the five forwarders that only served those builders (startTurnForChat, clearChatContext, dequeueAndStartQueuedMessage, deliverPrompt, stopLoop) became registry members (36 → 31). Every one left is called from outside the coordinator.",
   },
   {
     id: "event-store-passthroughs",
@@ -104,10 +104,10 @@ export const PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "settings-bound-throws",
     include: ["src/server/app-settings.ts"],
     pattern: "throw new Error\\(",
-    max: 4,
+    max: 3,
     issue: 898,
     rationale:
-      "The numeric bounds now live once in src/shared/settings/bounds.ts, which owns each bound's message and gives the write path its single throw (assertWithinBound) while the file path keeps its clamp or fall-back policy. The throws left here are type and identity checks (cloudflare mode, unknown subagent id, globalPromptAppend, claudeAuth) that no bound table covers.",
+      "The numeric bounds now live once in src/shared/settings/bounds.ts, which owns each bound's message and gives the write path its single throw (assertWithinBound) while the file path keeps its clamp or fall-back policy. The throws left here are type and identity checks (cloudflare mode, unknown subagent id, claudeAuth) that no bound table covers.",
   },
   {
     id: "store-event-discriminator-probes",
