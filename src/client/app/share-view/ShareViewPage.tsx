@@ -5,6 +5,7 @@ import { GenUIHostProvider } from "#client/components/genui/host.tsx"
 import { TranscriptRenderOptionsProvider } from "#client/components/messages/render-context.tsx"
 import { processTranscriptMessages } from "#client/lib/parseTranscript.ts"
 import { TranscriptRowFrame } from "#client/app/ChatPage/TranscriptRowFrame.tsx"
+import { TRANSCRIPT_COLUMN_CONTAINER_CLASS } from "#client/app/ChatPage/transcriptViewport.ts"
 import { getLatestToolIds } from "#client/app/derived.ts"
 import { buildResolvedTranscriptRows } from "#client/app/KannaTranscript.tsx"
 import { DEFAULT_TRANSCRIPT_ACTIONS, TranscriptActionsProvider } from "#client/app/transcriptActionsContext.tsx"
@@ -55,7 +56,7 @@ function ShareViewPageInner({ snapshot }: ShareViewPageProps) {
                 </span>
               </div>
             </header>
-            <div className="px-3 pb-12 pt-4 sm:px-6">
+            <div className={`${TRANSCRIPT_COLUMN_CONTAINER_CLASS} px-3 pb-12 pt-4 sm:px-6`}>
               {rows.map((row) => (
                 <div key={row.id} className="[content-visibility:auto] [contain-intrinsic-size:auto_120px]">
                   <TranscriptRowFrame

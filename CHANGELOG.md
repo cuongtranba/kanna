@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.142.0](https://github.com/cuongtranba/kanna/compare/v1.141.0...v1.142.0) (2026-12-24)
+
+
+### Features
+
+* follow each account's Claude models, bump vite-plus, reap KSEP orphans ([#1830](https://github.com/cuongtranba/kanna/issues/1830)) ([c795fc5](https://github.com/cuongtranba/kanna/commit/c795fc5390cefb613adb66ba7595061726d9f68c))
+
 ## [1.141.0](https://github.com/cuongtranba/kanna/compare/v1.140.0...v1.141.0) (2026-12-24)
 
 

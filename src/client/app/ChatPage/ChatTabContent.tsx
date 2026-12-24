@@ -34,6 +34,8 @@ import {
   PINNED_HEADER_MIN_PANE_HEIGHT_PX,
   CHAT_NAVBAR_OFFSET_PX,
   TRANSCRIPT_COLUMN_CLASS,
+  TRANSCRIPT_COLUMN_CONTAINER_CLASS,
+  TRANSCRIPT_SCROLLER_GUTTER_CLASS,
   isTranscriptPinnedToEnd,
 } from "#client/app/ChatPage/transcriptViewport.ts"
 import { gitInitializeKey, projectOpenExternalKey } from "#client/app/ChatPage/projectActionKeys.ts"
@@ -567,7 +569,7 @@ export function ChatTabContent({
       onDragLeave={handleTranscriptDragLeave}
       onDrop={handleTranscriptDrop}
     >
-      <div className={`flex max-h-full min-h-0 shrink-0 flex-col ${showEmptyState || isPageFileDragActive ? "flex-1" : ""}`}>
+      <div className={`${TRANSCRIPT_COLUMN_CONTAINER_CLASS} flex max-h-full min-h-0 shrink-0 flex-col ${showEmptyState || isPageFileDragActive ? "flex-1" : ""}`}>
       <CardContent className={`flex min-h-0 flex-col overflow-hidden p-0 relative ${showEmptyState || isPageFileDragActive ? "flex-1" : "flex-initial"}`}>
         <ChatNavbar
           turnDurationsMs={turnDurationsMs}
@@ -625,7 +627,7 @@ export function ChatTabContent({
           />
           </div>
           {showingDetail ? (
-            <div className="min-h-0 flex-initial overflow-y-auto">
+            <div className={`min-h-0 flex-initial overflow-y-auto ${TRANSCRIPT_SCROLLER_GUTTER_CLASS}`}>
               <div className={TRANSCRIPT_COLUMN_CLASS} style={{ paddingTop: `${scrollerTopInsetPx}px` }}>
                 {headerPinned ? null : detailHeader}
                 {detailView === "changes" ? <SessionChanges onOpenRequest={handleOpenRequest} /> : <SessionActivity onOpenRequest={handleOpenRequest} />}
