@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect } from "react"
 import { ExternalLink, Loader2, RefreshCw } from "lucide-react"
 import { Button } from "#client/components/ui/button.tsx"
 import { AvailabilityPill, UpdateActionButton, updateActionLabel } from "#client/components/settings/PackageUpdateBadge.tsx"
+import { SettingsEmptyState } from "#client/components/settings/SettingsList.tsx"
 import { errorMessage } from "#shared/errors.ts"
 import type { InstalledPackage, PackageKind, PackageUpdateEntry } from "#shared/packages/types.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
@@ -150,15 +151,11 @@ export function PluginKindSection({
   let body: ReactNode
   if (kindError) {
     body = (
-      <div className="rounded-lg border border-border bg-card/30 p-3 text-sm text-muted-foreground">
-        {cliName} not found — install it to manage {label} plugins.
-      </div>
+      <SettingsEmptyState message={`${cliName} not found. Install it to manage ${label} plugins.`} />
     )
   } else if (kindPackages.length === 0) {
     body = (
-      <div className="rounded-lg border border-border bg-card/30 p-3 text-sm text-muted-foreground">
-        No {label} plugins installed.
-      </div>
+      <SettingsEmptyState message={`No ${label} plugins installed.`} />
     )
   } else {
     body = (
@@ -245,7 +242,7 @@ export function CliPluginPackagesSection({
 
   if (pluginInventoryError) {
     return (
-      <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+      <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive-text">
         {pluginInventoryError}
       </div>
     )

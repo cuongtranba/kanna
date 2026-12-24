@@ -1,5 +1,4 @@
 import { useCallback } from "react"
-import { Blocks } from "lucide-react"
 import { Button } from "#client/components/ui/button.tsx"
 import { StateMarkLabel } from "#client/components/ui/state-mark.tsx"
 import { SettingsEmptyState, SettingsList } from "#client/components/settings/SettingsList.tsx"
@@ -27,7 +26,7 @@ export interface KannaPluginsSectionProps {
 
 export function KannaPluginsSection({ plugins, handlers }: KannaPluginsSectionProps) {
   if (plugins.length === 0) {
-    return <SettingsEmptyState icon={Blocks} message="No plugins installed yet." />
+    return <SettingsEmptyState message="No plugins installed yet." />
   }
 
   return (
