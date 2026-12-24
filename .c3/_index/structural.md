@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:c410773113294900fe0ed818abea0bd4d30505fe1b105424be609b7f0f08950e -->
+<!-- hash: sha256:399dc68f3e1364234fe53f720684813457793007ba9e3dfbeed03ec262e40d83 -->
 
 ## c3-0 — Kanna (system)
 
@@ -152,7 +152,7 @@ files: src/server/read-models.test.ts, src/server/read-models.ts
 ## c3-208 — ws-router (component)
 container: c3-2 | context: c3-0
 refs: ref-colocated-bun-test, ref-cqrs-read-models, ref-ws-subscription, rule-colocated-bun-test
-files: src/server/chat-ops-diff.test.ts, src/server/chat-ops-diff.ts, src/server/live-block-throttle.test.ts, src/server/live-block-throttle.ts, src/server/project-kanna-files.adapter.test.ts, src/server/project-kanna-files.adapter.ts, src/server/project-start-guard.ts, src/server/ws-router-ack.ts, src/server/ws-router-agent-ctrl.ts, src/server/ws-router-broadcast.ts, src/server/ws-router-chat.ts, src/server/ws-router-command-results.test.ts, src/server/ws-router-coverage.test.ts, src/server/ws-router-defaults.ts, src/server/ws-router-diff.ts, src/server/ws-router-envelope.ts, src/server/ws-router-misc.ts, src/server/ws-router-plugins.test.ts, src/server/ws-router-plugins.ts, src/server/ws-router-project-files.test.ts, src/server/ws-router-project-files.ts, src/server/ws-router-project-route.ts, src/server/ws-router-project.ts, src/server/ws-router-settings.ts, src/server/ws-router-skills.ts, src/server/ws-router-utils.ts, src/server/ws-router.session-start.test.ts, src/server/ws-router.test.ts, src/server/ws-router.ts
+files: src/server/chat-ops-diff.test.ts, src/server/chat-ops-diff.ts, src/server/live-block-throttle.test.ts, src/server/live-block-throttle.ts, src/server/project-kanna-files.adapter.test.ts, src/server/project-kanna-files.adapter.ts, src/server/project-start-guard.ts, src/server/test-helpers/ws-router-harness.ts, src/server/ws-router-ack.ts, src/server/ws-router-agent-ctrl.ts, src/server/ws-router-broadcast.ts, src/server/ws-router-chat.ts, src/server/ws-router-command-results.test.ts, src/server/ws-router-coverage.test.ts, src/server/ws-router-diff.ts, src/server/ws-router-envelope.ts, src/server/ws-router-misc.ts, src/server/ws-router-plugins.test.ts, src/server/ws-router-plugins.ts, src/server/ws-router-project-files.test.ts, src/server/ws-router-project-files.ts, src/server/ws-router-project-route.ts, src/server/ws-router-project.ts, src/server/ws-router-settings.ts, src/server/ws-router-skills.ts, src/server/ws-router-utils.ts, src/server/ws-router.session-start.test.ts, src/server/ws-router.test.ts, src/server/ws-router.ts
 
 ## c3-209 — process-utils (component)
 container: c3-2 | context: c3-0
@@ -279,7 +279,7 @@ files: src/server/cron/**/*.ts
 ## c3-234 — observability (component)
 container: c3-2 | context: c3-0
 refs: ref-local-first-data, rule-colocated-bun-test
-files: scripts/grafana-alerts.ts, scripts/perf-alert-issue.ts, src/ops/alerting/**/*.ts, src/server/memory-ceiling.test.ts, src/server/memory-ceiling.ts, src/server/observability.ts, src/server/otel-config.ts, src/server/otel.adapter.ts, src/server/process-vitals-sampler.adapter.test.ts, src/server/process-vitals-sampler.adapter.ts, src/server/process-vitals.test.ts, src/server/process-vitals.ts, src/server/test-helpers/metric-recorder.ts, src/server/tool-call-meter.ts, src/server/ws-router-observability.ts
+files: scripts/grafana-alerts.ts, scripts/perf-alert-issue.ts, src/ops/alerting/**/*.ts, src/server/leftover-process-guard.test.ts, src/server/leftover-process-guard.ts, src/server/leftover-process-stopper.adapter.ts, src/server/memory-ceiling.test.ts, src/server/memory-ceiling.ts, src/server/observability.ts, src/server/otel-config.ts, src/server/otel.adapter.ts, src/server/process-footprint.adapter.ts, src/server/process-vitals-sampler.adapter.test.ts, src/server/process-vitals-sampler.adapter.ts, src/server/process-vitals.test.ts, src/server/process-vitals.ts, src/server/test-helpers/metric-recorder.ts, src/server/tool-call-meter.ts, src/server/ws-router-observability.ts
 
 ## c3-235 — secret-scanning (component)
 container: c3-2 | context: c3-0
@@ -869,13 +869,13 @@ src/server/live-block-throttle.ts → c3-208
 src/server/project-kanna-files.adapter.test.ts → c3-208
 src/server/project-kanna-files.adapter.ts → c3-208
 src/server/project-start-guard.ts → c3-208
+src/server/test-helpers/ws-router-harness.ts → c3-208
 src/server/ws-router-ack.ts → c3-208
 src/server/ws-router-agent-ctrl.ts → c3-208
 src/server/ws-router-broadcast.ts → c3-208
 src/server/ws-router-chat.ts → c3-208
 src/server/ws-router-command-results.test.ts → c3-208
 src/server/ws-router-coverage.test.ts → c3-208
-src/server/ws-router-defaults.ts → c3-208
 src/server/ws-router-diff.ts → c3-208
 src/server/ws-router-envelope.ts → c3-208
 src/server/ws-router-misc.ts → c3-208
@@ -1176,11 +1176,15 @@ src/server/cron/**/*.ts → c3-233
 scripts/grafana-alerts.ts → c3-234
 scripts/perf-alert-issue.ts → c3-234
 src/ops/alerting/**/*.ts → c3-234
+src/server/leftover-process-guard.test.ts → c3-234
+src/server/leftover-process-guard.ts → c3-234
+src/server/leftover-process-stopper.adapter.ts → c3-234
 src/server/memory-ceiling.test.ts → c3-234
 src/server/memory-ceiling.ts → c3-234
 src/server/observability.ts → c3-234
 src/server/otel-config.ts → c3-234
 src/server/otel.adapter.ts → c3-234
+src/server/process-footprint.adapter.ts → c3-234
 src/server/process-vitals-sampler.adapter.test.ts → c3-234
 src/server/process-vitals-sampler.adapter.ts → c3-234
 src/server/process-vitals.test.ts → c3-234
