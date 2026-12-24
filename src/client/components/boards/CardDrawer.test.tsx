@@ -1,8 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
-import { createRoot } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
 import { CardDrawer, type CardDrawerSocket } from "#client/components/boards/CardDrawer.tsx"
+import { buttonNamed, clickOn, mountElement, typeInto, type MountedView } from "#client/lib/testing/mountView.tsx"
 import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
 import { collectPanes, createDefaultLayout } from "#client/lib/paneTree/index.ts"
 import { EMPTY_CHAT_ACTIVITY } from "#shared/types.ts"
@@ -37,10 +36,8 @@ function detailWith(status: StartWorkStatus, blockedReason: string | null = null
   }
 }
 
-interface Harness {
-  container: HTMLDivElement
+interface Harness extends MountedView {
   commands: ClientCommand[]
-  unmount: () => void
 }
 
 async function mount(
@@ -60,28 +57,16 @@ async function mount(
     },
   }
 
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  await act(async () => {
-    root.render(
-      <CardDrawer
-        cardId="card-1"
-        socket={socket}
-        chatFacts={chatFacts}
-        cardFields={cardFields}
-        onClose={() => undefined}
-      />,
-    )
-  })
-  return {
-    container,
-    commands,
-    unmount: () => {
-      act(() => root.unmount())
-      container.remove()
-    },
-  }
+  const view = await mountElement(
+    <CardDrawer
+      cardId="card-1"
+      socket={socket}
+      chatFacts={chatFacts}
+      cardFields={cardFields}
+      onClose={() => undefined}
+    />,
+  )
+  return { ...view, commands }
 }
 
 function startWorkButton(container: HTMLElement): HTMLButtonElement {
@@ -118,33 +103,26 @@ describe("CardDrawer start work", () => {
       Promise.resolve(RESULT),
     )
     expect(startWorkButton(open.container).textContent).toBe("Open chat")
-    open.unmount()
   })
 
   test("opens the card's chat as a tab", async () => {
     usePaneLayoutStore.setState({ layout: createDefaultLayout(), nodeSequence: 0 })
     const harness = await mount(detailWith({ kind: "idle" }), () => Promise.resolve(RESULT))
 
-    await act(async () => {
-      startWorkButton(harness.container).click()
-    })
+    await clickOn(startWorkButton(harness.container))
 
     expect(harness.commands).toContainEqual({ type: "board.card.startWork", cardId: "card-1" })
     const layout = usePaneLayoutStore.getState().getLayout()
     const targets = collectPanes(layout.root).flatMap((pane) => pane.tabs.map((tab) => tab.target))
     expect(targets).toContainEqual({ kind: "chat", chatId: "chat-77" })
-    harness.unmount()
   })
 
   test("reports a board with no active column", async () => {
     const harness = await mount(detailWith({ kind: "idle" }), () =>
       Promise.resolve({ ...RESULT, movedToColumnId: null }),
     )
-    await act(async () => {
-      startWorkButton(harness.container).click()
-    })
+    await clickOn(startWorkButton(harness.container))
     expect(harness.container.textContent).toContain("no column marked active")
-    harness.unmount()
   })
 
   test("a card that cannot start says why, and the button does not offer to", async () => {
@@ -154,26 +132,21 @@ describe("CardDrawer start work", () => {
     )
     expect(startWorkButton(harness.container).disabled).toBe(true)
     expect(harness.container.textContent).toContain("no project")
-    harness.unmount()
   })
 
   test("a failure is reported and the button becomes usable again", async () => {
     const harness = await mount(detailWith({ kind: "idle" }), () =>
       Promise.reject(new Error("fatal: 'card/412' is already checked out")),
     )
-    await act(async () => {
-      startWorkButton(harness.container).click()
-    })
+    await clickOn(startWorkButton(harness.container))
     expect(harness.container.textContent).toContain("already checked out")
     expect(startWorkButton(harness.container).disabled).toBe(false)
-    harness.unmount()
   })
 
   test("renders no button when the server sent no status", async () => {
     const detail = { ...detailWith({ kind: "idle" }), startWork: null }
     const harness = await mount(detail, () => Promise.resolve(RESULT))
     expect(() => startWorkButton(harness.container)).toThrow()
-    harness.unmount()
   })
 })
 
@@ -205,7 +178,6 @@ describe("CardDrawer issue identity", () => {
     expect(harness.container.textContent).toContain("#412")
     const identityLink = harness.container.querySelector<HTMLAnchorElement>('header a[aria-label="Open on GitHub"]')
     expect(identityLink?.getAttribute("href")).toBe("https://github.com/cuongtranba/kanna/issues/412")
-    harness.unmount()
   })
 
   test("a card from nowhere renders no identity row", async () => {
@@ -221,7 +193,6 @@ describe("CardDrawer issue identity", () => {
     const harness = await mount(detail, () => Promise.resolve(RESULT))
     expect(harness.container.querySelector("header")?.textContent).toBe("Fix: login redirect loop")
     expect(harness.container.querySelector('header a[aria-label="Open on GitHub"]')).toBeNull()
-    harness.unmount()
   })
 })
 
@@ -236,7 +207,6 @@ describe("CardDrawer linked chats", () => {
     expect(harness.container.textContent).toContain("Fix login redirect")
     expect(harness.container.textContent).toContain("Running")
     expect(harness.container.textContent).not.toContain("/wt/card-412")
-    harness.unmount()
   })
 
   test("clicking a linked chat opens that chat's tab", async () => {
@@ -247,14 +217,11 @@ describe("CardDrawer linked chats", () => {
       { "chat-77": { title: "Fix login redirect", status: "idle", unread: false, activity: EMPTY_CHAT_ACTIVITY } },
     )
 
-    await act(async () => {
-      chatButton(harness.container, "Fix login redirect")?.click()
-    })
+    await clickOn(buttonNamed(harness.container, "Fix login redirect"))
 
     const layout = usePaneLayoutStore.getState().getLayout()
     const targets = collectPanes(layout.root).flatMap((pane) => pane.tabs.map((tab) => tab.target))
     expect(targets).toContainEqual({ kind: "chat", chatId: "chat-77" })
-    harness.unmount()
   })
 
   test("a link whose chat no longer exists is not clickable", async () => {
@@ -264,13 +231,11 @@ describe("CardDrawer linked chats", () => {
 
     expect(chatButton(harness.container, "chat-gone")).toBeUndefined()
     expect(harness.container.textContent).toContain("no longer exists")
-    harness.unmount()
   })
 
   test("a card with no chat links shows no section", async () => {
     const harness = await mount(linkedDetail([]), () => Promise.resolve(RESULT))
     expect(harness.container.textContent).not.toContain("Linked chat")
-    harness.unmount()
   })
 })
 
@@ -288,59 +253,43 @@ function cleanupDetail(cleanup: Partial<WorktreeCleanupView>): CardDetailView {
   }
 }
 
-function buttonNamed(container: HTMLElement, label: string): HTMLButtonElement {
-  const button = [...container.querySelectorAll("button")].find(
-    (candidate) => candidate.textContent === label,
-  )
-  if (!button) throw new Error(`no "${label}" button in: ${container.textContent ?? ""}`)
-  return button
-}
-
 describe("CardDrawer worktree cleanup", () => {
   test("asks, with the numbers in view", async () => {
     const harness = await mount(cleanupDetail({ dirtyFileCount: 3 }), () => Promise.resolve(RESULT))
     expect(harness.container.textContent).toContain("This card is done.")
     expect(harness.container.textContent).toContain("2 commits to merge · 3 uncommitted files")
-    harness.unmount()
   })
 
   test("no question when the card is not done", async () => {
     const harness = await mount(detailWith({ kind: "idle" }), () => Promise.resolve(RESULT))
     expect(harness.container.textContent).not.toContain("This card is done.")
-    harness.unmount()
   })
 
   test("discard is refused, with the reason, while the worktree holds work", async () => {
     const harness = await mount(cleanupDetail({ dirtyFileCount: 1 }), () => Promise.resolve(RESULT))
     expect(buttonNamed(harness.container, "Discard worktree").disabled).toBe(true)
     expect(harness.container.textContent).toContain("still holds")
-    harness.unmount()
   })
 
   test("discard is offered once the worktree holds nothing", async () => {
     const harness = await mount(cleanupDetail({ unmergedCommitCount: 0 }), () => Promise.resolve(RESULT))
     expect(buttonNamed(harness.container, "Discard worktree").disabled).toBe(false)
-    harness.unmount()
   })
 
   test("merge is refused on a conflict, and says so", async () => {
     const harness = await mount(cleanupDetail({ hasConflicts: true }), () => Promise.resolve(RESULT))
     expect(buttonNamed(harness.container, "Merge").disabled).toBe(true)
     expect(harness.container.textContent).toContain("conflicts")
-    harness.unmount()
   })
 
   test("leaving it is always available and is sent as a decision", async () => {
     const harness = await mount(cleanupDetail({ dirtyFileCount: 5 }), () => Promise.resolve(RESULT))
-    await act(async () => {
-      buttonNamed(harness.container, "Leave it").click()
-    })
+    await clickOn(buttonNamed(harness.container, "Leave it"))
     expect(harness.commands).toContainEqual({
       type: "board.card.resolveWorktree",
       cardId: "card-1",
       decision: "leave",
     })
-    harness.unmount()
   })
 })
 
@@ -398,13 +347,6 @@ function fieldInput(container: HTMLElement, label: string): HTMLInputElement | H
   return input
 }
 
-function typeInto(input: HTMLInputElement | HTMLTextAreaElement, value: string) {
-  const prototype = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement
-  const setter = Object.getOwnPropertyDescriptor(prototype.prototype, "value")?.set
-  setter?.call(input, value)
-  input.dispatchEvent(new Event("input", { bubbles: true }))
-}
-
 function blur(input: HTMLInputElement | HTMLTextAreaElement) {
   input.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))
 }
@@ -433,7 +375,6 @@ describe("CardDrawer card schema", () => {
     for (const field of SCHEMA) expect(text).toContain(field.label)
     expect(text.indexOf("Description")).toBeLessThan(text.indexOf("Assignee"))
     expect(text.indexOf("Assignee")).toBeLessThan(text.indexOf("Priority"))
-    harness.unmount()
   })
 
   test("shows each kind's value, options by their label rather than their id", async () => {
@@ -444,42 +385,33 @@ describe("CardDrawer card schema", () => {
     expect(text).toContain("2026-03-01")
     expect(text).toContain("High")
     expect(text).toContain("bug, auth")
-    harness.unmount()
   })
 
   test("a value the schema does not declare is not rendered", async () => {
     const harness = await mountSchema({ ...FULL, retired: { kind: "text", value: "ghost-value" } })
     expect(harness.container.textContent).not.toContain("ghost-value")
-    harness.unmount()
   })
 
   test("a board with no schema renders no fields and still draws", async () => {
     const harness = await mount(schemaDetail(FULL), () => Promise.resolve(RESULT))
     expect(harness.container.textContent).not.toContain("Assignee")
     expect(harness.container.textContent).toContain("Fix: login redirect loop")
-    harness.unmount()
   })
 
   test("an empty required field says so, and saving is never refused", async () => {
     const harness = await mountSchema({})
     expect(harness.container.textContent).toContain("Required")
-    await act(async () => {
-      fieldButton(harness.container, "Assignee").click()
-    })
-    await act(async () => {
-      const input = fieldInput(harness.container, "Assignee")
-      typeInto(input, "Ada")
-      blur(input)
-    })
+    await clickOn(fieldButton(harness.container, "Assignee"))
+    const input = fieldInput(harness.container, "Assignee")
+    await typeInto(input, "Ada")
+    await act(async () => blur(input))
     expect(updates(harness)).toHaveLength(1)
-    harness.unmount()
   })
 
   test("a number and a date carry tabular-nums so a value cannot reflow the row", async () => {
     const harness = await mountSchema(FULL)
     expect(fieldButton(harness.container, "Estimate").className).toContain("tabular-nums")
     expect(fieldButton(harness.container, "Due").className).toContain("tabular-nums")
-    harness.unmount()
   })
 
   test("a url still opens in a new tab, with the scheme stripped from what is read", async () => {
@@ -487,7 +419,6 @@ describe("CardDrawer card schema", () => {
     const link = harness.container.querySelector<HTMLAnchorElement>('dl a[target="_blank"]')
     expect(link?.getAttribute("href")).toBe("https://github.com/o/r/issues/412")
     expect(link?.textContent).toBe("github.com/o/r/issues/412")
-    harness.unmount()
   })
 
   test("an option's colour is a dot, not a fill", async () => {
@@ -495,21 +426,16 @@ describe("CardDrawer card schema", () => {
     const dot = harness.container.querySelector(".bg-destructive")
     expect(dot).not.toBeNull()
     expect(dot?.className).toContain("rounded-full")
-    harness.unmount()
   })
 })
 
 describe("CardDrawer field editing", () => {
   test("commits on blur, and carries the fields the edit did not touch", async () => {
     const harness = await mountSchema(FULL)
-    await act(async () => {
-      fieldButton(harness.container, "Assignee").click()
-    })
-    await act(async () => {
-      const input = fieldInput(harness.container, "Assignee")
-      typeInto(input, "Grace")
-      blur(input)
-    })
+    await clickOn(fieldButton(harness.container, "Assignee"))
+    const input = fieldInput(harness.container, "Assignee")
+    await typeInto(input, "Grace")
+    await act(async () => blur(input))
 
     expect(updates(harness)).toEqual([
       {
@@ -518,76 +444,56 @@ describe("CardDrawer field editing", () => {
         content: { ...FULL, assignee: { kind: "text", value: "Grace" } },
       },
     ])
-    harness.unmount()
   })
 
   test("Enter commits", async () => {
     const harness = await mountSchema(FULL)
+    await clickOn(fieldButton(harness.container, "Assignee"))
+    const input = fieldInput(harness.container, "Assignee")
+    await typeInto(input, "Grace")
     await act(async () => {
-      fieldButton(harness.container, "Assignee").click()
-    })
-    await act(async () => {
-      const input = fieldInput(harness.container, "Assignee")
-      typeInto(input, "Grace")
       input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
     })
     expect(updates(harness)).toHaveLength(1)
-    harness.unmount()
   })
 
   test("Escape reverts and sends nothing", async () => {
     const harness = await mountSchema(FULL)
+    await clickOn(fieldButton(harness.container, "Assignee"))
+    const input = fieldInput(harness.container, "Assignee")
+    await typeInto(input, "Grace")
     await act(async () => {
-      fieldButton(harness.container, "Assignee").click()
-    })
-    await act(async () => {
-      const input = fieldInput(harness.container, "Assignee")
-      typeInto(input, "Grace")
       input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
       blur(input)
     })
     expect(updates(harness)).toEqual([])
     expect(harness.container.textContent).toContain("Ada")
-    harness.unmount()
   })
 
   test("emptying a field removes it rather than storing an empty one", async () => {
     const harness = await mountSchema(FULL)
-    await act(async () => {
-      fieldButton(harness.container, "Assignee").click()
-    })
-    await act(async () => {
-      const input = fieldInput(harness.container, "Assignee")
-      typeInto(input, "  ")
-      blur(input)
-    })
+    await clickOn(fieldButton(harness.container, "Assignee"))
+    const input = fieldInput(harness.container, "Assignee")
+    await typeInto(input, "  ")
+    await act(async () => blur(input))
     const [update] = updates(harness)
     if (!update) throw new Error("expected a board.card.update command")
     expect(update.content).not.toHaveProperty("assignee")
     expect(update.content).toHaveProperty("description")
-    harness.unmount()
   })
 
   test("only one field is open at a time", async () => {
     const harness = await mountSchema(FULL)
-    await act(async () => {
-      fieldButton(harness.container, "Assignee").click()
-    })
-    await act(async () => {
-      fieldButton(harness.container, "Estimate").click()
-    })
+    await clickOn(fieldButton(harness.container, "Assignee"))
+    await clickOn(fieldButton(harness.container, "Estimate"))
     expect(harness.container.querySelectorAll("dl input, dl textarea")).toHaveLength(1)
     expect(fieldInput(harness.container, "Estimate")).toBeDefined()
-    harness.unmount()
   })
 
   test("a longtext edits as a textarea, so a body keeps its lines", async () => {
     const harness = await mountSchema(FULL)
-    await act(async () => {
-      fieldButton(harness.container, "Description").click()
-    })
+    await clickOn(fieldButton(harness.container, "Description"))
     expect(fieldInput(harness.container, "Description").tagName).toBe("TEXTAREA")
-    harness.unmount()
   })
 
   test("toggling a multiselect chip commits that option", async () => {
@@ -601,7 +507,6 @@ describe("CardDrawer field editing", () => {
     const content = update?.content
     if (content === undefined || !isJsonObject(content)) throw new Error("expected a board.card.update command")
     expect(content.areas).toEqual({ kind: "multiselect", optionIds: ["ui", "api"] })
-    harness.unmount()
   })
 
   test("a rejected write is reported and the value is not left changed", async () => {
@@ -617,26 +522,15 @@ describe("CardDrawer field editing", () => {
         return Promise.resolve(undefined as TResult)
       },
     }
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    await act(async () => {
-      root.render(
-        <CardDrawer cardId="card-1" socket={socket} cardFields={SCHEMA} onClose={() => undefined} />,
-      )
-    })
-    await act(async () => {
-      fieldButton(container, "Assignee").click()
-    })
-    await act(async () => {
-      const input = fieldInput(container, "Assignee")
-      typeInto(input, "Grace")
-      blur(input)
-    })
+    const { container } = await mountElement(
+      <CardDrawer cardId="card-1" socket={socket} cardFields={SCHEMA} onClose={() => undefined} />,
+    )
+    await clickOn(fieldButton(container, "Assignee"))
+    const input = fieldInput(container, "Assignee")
+    await typeInto(input, "Grace")
+    await act(async () => blur(input))
     expect(container.textContent).toContain("does not match this board's card fields")
     expect(container.textContent).toContain("Ada")
-    act(() => root.unmount())
-    container.remove()
   })
 })
 
@@ -648,7 +542,6 @@ describe("CardDrawer Work section", () => {
       { "chat-77": { title: "Fix login redirect", status: "running", unread: false, activity: { ...EMPTY_CHAT_ACTIVITY, agents: 2 } } },
     )
     expect(harness.container.textContent).toContain("2 agents")
-    harness.unmount()
   })
 
   test("Work section shows workflow name under its chat", async () => {
@@ -658,7 +551,6 @@ describe("CardDrawer Work section", () => {
       { "chat-77": { title: "Review changes", status: "running", unread: false, activity: { ...EMPTY_CHAT_ACTIVITY, workflow: { name: "deep-research", agentCount: 4 } } } },
     )
     expect(harness.container.textContent).toContain("deep-research")
-    harness.unmount()
   })
 
   test("a chat with no active work shows its status only, not a work row", async () => {
@@ -670,7 +562,6 @@ describe("CardDrawer Work section", () => {
     expect(harness.container.textContent).toContain("Idle")
     const workRows = harness.container.querySelectorAll("[data-work-row]")
     expect(workRows).toHaveLength(0)
-    harness.unmount()
   })
 })
 
@@ -698,7 +589,6 @@ describe("CardDrawer From GitHub fields", () => {
     const editAssignee = harness.container.querySelector('button[aria-label="Edit Assignee"]')
     expect(editLabels).toBeNull()
     expect(editAssignee).toBeNull()
-    harness.unmount()
   })
 
   test("labels and assignee remain editable when the card has no GitHub ref", async () => {
@@ -719,6 +609,5 @@ describe("CardDrawer From GitHub fields", () => {
     }
     const harness = await mount(detail, () => Promise.resolve(RESULT), undefined, fromGitHubSchema)
     expect(harness.container.querySelector('button[aria-label="Edit Assignee"]')).not.toBeNull()
-    harness.unmount()
   })
 })

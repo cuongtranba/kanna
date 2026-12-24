@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { type ComponentProps, act, createElement } from "react"
 import { createRoot } from "react-dom/client"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
-import "#client/lib/testing/setupHappyDom.ts"
+import { clickOn, mountView } from "#client/lib/testing/mountView.tsx"
 import { MemoryRouter } from "react-router-dom"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import { EMPTY_CHAT_ACTIVITY, type SidebarChatRow, type SidebarData, type SidebarProjectGroup, type StackSummary } from "#shared/types.ts"
@@ -194,28 +194,15 @@ describe("KannaSidebar modifier multi-select", () => {
       projectGroups: [groupWithChats(["A", "B", "C", "D"])],
       stacks: [],
     }
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    unmountSidebar = () => {
-      act(() => root.unmount())
-      container.remove()
-    }
-    await act(async () => {
-      root.render(createElement(
-        MemoryRouter,
-        null,
-        createElement(TooltipProvider, null, createElement(KannaSidebar, sidebarProps(data, {
-          activeChatId: "A",
-          actions: {
-            ...sidebarProps(data).actions,
-            onArchiveBulkChats: async (chatIds) => {
-              archived.push(chatIds)
-            },
-          },
-        })))
-      ))
-    })
+    const { container } = await mountView(createElement(KannaSidebar, sidebarProps(data, {
+      activeChatId: "A",
+      actions: {
+        ...sidebarProps(data).actions,
+        onArchiveBulkChats: async (chatIds) => {
+          archived.push(chatIds)
+        },
+      },
+    })))
 
     clickRow(container, "C", { shiftKey: true })
     expect(container.textContent).toContain("3 selected")
@@ -225,9 +212,7 @@ describe("KannaSidebar modifier multi-select", () => {
 
     const archive = [...container.querySelectorAll("button")].find((node) => node.textContent?.includes("Archive") && !node.closest("[data-chat-id]"))
     if (!archive) throw new Error("no bulk Archive button")
-    await act(async () => {
-      archive.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
-    })
+    await clickOn(archive)
 
     expect(archived).toEqual([["A", "B", "C", "D"]])
   })
@@ -428,25 +413,12 @@ function stackData(stacks: StackSummary[] = [stackS1, stackS2]): SidebarData {
   return { starredProjectGroups: [], projectGroups: [createGroup("alpha"), createGroup("beta"), createGroup("gamma")], stacks }
 }
 
-function mountStackSidebar(onEditStack: SidebarProps["actions"]["onEditStack"]) {
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  unmountSidebar = () => {
-    act(() => root.unmount())
-    container.remove()
-  }
-  const show = (data: SidebarData) => act(() => {
-    root.render(createElement(
-      MemoryRouter,
-      null,
-      createElement(TooltipProvider, null, createElement(KannaSidebar, sidebarProps(data, {
-        actions: { ...sidebarProps(data).actions, onEditStack },
-      }))),
-    ))
-  })
-  show(stackData())
-  return { container, show }
+async function mountStackSidebar(onEditStack: SidebarProps["actions"]["onEditStack"]) {
+  const sidebar = (data: SidebarData) => createElement(KannaSidebar, sidebarProps(data, {
+    actions: { ...sidebarProps(data).actions, onEditStack },
+  }))
+  const view = await mountView(sidebar(stackData()))
+  return { container: view.container, show: (data: SidebarData) => view.render(sidebar(data)) }
 }
 
 function stackForm(container: HTMLElement): HTMLFormElement | null {
@@ -477,7 +449,7 @@ describe("KannaSidebar stack edit saves", () => {
   test("a save the server refuses keeps the form open with the chosen members and the reason, and Save retries the same edit", async () => {
     const calls: Array<{ stackId: string; projectIds: readonly string[]; baseProjectIds: readonly string[] }> = []
     const replies = [deferred(), deferred()]
-    const { container } = mountStackSidebar(async (stackId, draft) => {
+    const { container } = await mountStackSidebar(async (stackId, draft) => {
       calls.push({ stackId, projectIds: draft.projectIds, baseProjectIds: draft.baseProjectIds })
       await replies[calls.length - 1]?.promise
     })
@@ -503,7 +475,7 @@ describe("KannaSidebar stack edit saves", () => {
   test("Save pressed twice while the first save is in flight sends one edit", async () => {
     let sent = 0
     const reply = deferred()
-    const { container } = mountStackSidebar(async () => {
+    const { container } = await mountStackSidebar(async () => {
       sent += 1
       await reply.promise
     })
@@ -519,13 +491,13 @@ describe("KannaSidebar stack edit saves", () => {
 
   test("a sidebar refresh while the form is open keeps the draft and the name, instructions and members it was opened with", async () => {
     const bases: Array<{ title: string; instructions: string; projectIds: readonly string[] }> = []
-    const { container, show } = mountStackSidebar(async (_stackId, draft) => {
+    const { container, show } = await mountStackSidebar(async (_stackId, draft) => {
       bases.push({ title: draft.baseTitle, instructions: draft.baseInstructions, projectIds: draft.baseProjectIds })
     })
     act(() => useKannaSidebarStore.getState().openStackEditPanel("s1"))
     replaceAlphaWithBeta(container)
 
-    show(stackData([{ ...stackS1, title: "Rail (renamed elsewhere)", instructions: "api first", projectIds: ["alpha", "gamma", "beta"], memberCount: 3 }, stackS2]))
+    await show(stackData([{ ...stackS1, title: "Rail (renamed elsewhere)", instructions: "api first", projectIds: ["alpha", "gamma", "beta"], memberCount: 3 }, stackS2]))
 
     expect(chipPressed(container)).toMatchObject({ alpha: "false", beta: "true", gamma: "true" })
     expect(container.querySelector<HTMLInputElement>('input[aria-label="Stack name"]')?.value).toBe("Rail")
@@ -536,7 +508,7 @@ describe("KannaSidebar stack edit saves", () => {
 
   test("switching to another stack while a save is in flight shows that stack's own members, and the late failure neither closes it nor lands in it", async () => {
     const reply = deferred()
-    const { container } = mountStackSidebar(async () => {
+    const { container } = await mountStackSidebar(async () => {
       await reply.promise
     })
     act(() => useKannaSidebarStore.getState().openStackEditPanel("s1"))

@@ -2,8 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import { renderThemed } from "#client/lib/testing/renderThemed.tsx"
 import { TestThemeProvider } from "#client/lib/testing/TestThemeProvider.tsx"
 import { act } from "react"
-import { createRoot } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { mountElement } from "#client/lib/testing/mountView.tsx"
 import { SubagentTaskMessage } from "#client/components/messages/SubagentTaskMessage.tsx"
 import { SubagentTranscriptFetchProvider } from "#client/components/messages/subagent-fetch-context.tsx"
 import type { SubagentTaskResult, TranscriptEntry } from "#shared/types.ts"
@@ -67,18 +66,13 @@ describe("SubagentTaskMessage — expandable drill-in", () => {
       return childEntries
     }
 
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    await act(async () => {
-      root.render(
-        <TestThemeProvider>
-          <SubagentTranscriptFetchProvider value={fetchFn}>
-            <SubagentTaskMessage subagentType="general-purpose" result={RESULT} localPath="/repo" />
-          </SubagentTranscriptFetchProvider>
-        </TestThemeProvider>,
-      )
-    })
+    const { container } = await mountElement(
+      <TestThemeProvider>
+        <SubagentTranscriptFetchProvider value={fetchFn}>
+          <SubagentTaskMessage subagentType="general-purpose" result={RESULT} localPath="/repo" />
+        </SubagentTranscriptFetchProvider>
+      </TestThemeProvider>,
+    )
 
     const button = container.querySelector("button[aria-expanded]")
     expect(button).not.toBeNull()
@@ -89,8 +83,5 @@ describe("SubagentTaskMessage — expandable drill-in", () => {
 
     expect(requestedAgentIds).toEqual(["a1"])
     expect(container.textContent).toContain("child step output")
-
-    root.unmount()
-    container.remove()
   })
 })

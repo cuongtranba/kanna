@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { act } from "react"
-import { createRoot } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { buttonNamed, clickOn, mountElement } from "#client/lib/testing/mountView.tsx"
 import { MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router-dom"
 import { StackBoardsRoutePage } from "#client/app/StackBoardsRoutePage.tsx"
 import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
@@ -30,13 +28,7 @@ const STACK: StackSummary = {
   updatedAt: 0,
 }
 
-interface Harness {
-  container: HTMLDivElement
-  path: () => string
-  unmount: () => void
-}
-
-async function mount(stacks: StackSummary[], entry = "/boards/stack/stack-1"): Promise<Harness> {
+async function mount(stacks: StackSummary[], entry = "/boards/stack/stack-1") {
   let path = entry
 
   const state = {
@@ -54,42 +46,22 @@ async function mount(stacks: StackSummary[], entry = "/boards/stack/stack-1"): P
     sidebarData: { stacks, starredProjectGroups: [], projectGroups: [] },
   } as unknown as KannaState
 
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  await act(async () => {
-    root.render(
-      <MemoryRouter initialEntries={[entry]}>
-        <Routes>
-          <Route path="/" element={<Outlet context={state} />}>
-            <Route path="boards/stack/:stackId" element={<StackBoardsRoutePage stackId="stack-1" />} />
-          </Route>
-        </Routes>
-        <PathSpy onPath={(next) => { path = next }} />
-      </MemoryRouter>,
-    )
-  })
-  return {
-    container,
-    path: () => path,
-    unmount: () => {
-      act(() => root.unmount())
-      container.remove()
-    },
-  }
+  const { container } = await mountElement(
+    <MemoryRouter initialEntries={[entry]}>
+      <Routes>
+        <Route path="/" element={<Outlet context={state} />}>
+          <Route path="boards/stack/:stackId" element={<StackBoardsRoutePage stackId="stack-1" />} />
+        </Route>
+      </Routes>
+      <PathSpy onPath={(next) => { path = next }} />
+    </MemoryRouter>,
+  )
+  return { container, path: () => path }
 }
 
 function PathSpy({ onPath }: { onPath: (path: string) => void }) {
   onPath(useLocation().pathname)
   return null
-}
-
-function byText(container: HTMLElement, text: string): HTMLElement {
-  const found = [...container.querySelectorAll("button")].find((node) =>
-    (node.textContent ?? "").includes(text),
-  )
-  if (!found) throw new Error(`no "${text}" button in: ${container.textContent ?? ""}`)
-  return found
 }
 
 function openTabTargets(): JsonValue[] {
@@ -106,17 +78,13 @@ describe("StackBoardsRoutePage", () => {
   test("renders the Stack's own title, not a project's", async () => {
     const harness = await mount([STACK])
     expect(harness.container.textContent).toContain("Kanna + ccom")
-    harness.unmount()
   })
 
   test("opening a board navigates to /boards/stack/:stackId/:boardId and creates nothing", async () => {
     const harness = await mount([STACK])
-    await act(async () => {
-      byText(harness.container, "Sprint").click()
-    })
+    await clickOn(buttonNamed(harness.container, "Sprint"))
 
     expect(harness.path()).toBe("/boards/stack/stack-1/board-1")
     expect(openTabTargets()).toEqual([])
-    harness.unmount()
   })
 })

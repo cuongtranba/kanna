@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import { sessionIndexOf, sessionsInFilter, type SessionEntry } from "#client/lib/sessionIndex.ts"
-import { statusLabel } from "#client/lib/statusLabel.ts"
+import { statusLabel, statusMotionClass } from "#client/lib/statusLabel.ts"
+import { cn } from "#client/lib/utils.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTitleRow, DialogTrigger } from "#client/components/ui/dialog.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
@@ -27,7 +28,7 @@ function AttentionRow({ entry, onOpenChat }: { entry: SessionEntry; onOpenChat: 
           <small className="block truncate text-13 text-muted-foreground">{entry.owner.label}</small>
         </span>
         <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-13 text-status-waiting max-roomy:text-xs">
-          <WorkspaceIcon name="wait" className="size-4" />
+          <WorkspaceIcon name="wait" className={cn("size-4", statusMotionClass(entry.status))} />
           {statusLabel(entry.status)}
         </span>
       </button>
