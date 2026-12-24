@@ -93,7 +93,7 @@ Use `--password` for any instance reachable from outside your machine; see
 
 Kanna exports traces and metrics via OTLP (default endpoint:
 `https://kanna-otel.lowbit.link`). Toggle it under **Settings → General →
-Telemetry Tracing**; the toggle applies immediately, with no restart.
+Telemetry tracing**; the toggle applies immediately, with no restart.
 
 Every exported span and metric carries these OTel resource attributes:
 

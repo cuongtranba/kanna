@@ -32,8 +32,8 @@ describe("ChatPreferenceControls", () => {
     expect(html).toContain("Codex")
     expect(html).toContain("GPT-5.3 Codex")
     expect(html).toContain("XHigh")
-    expect(html).toContain("Fast Mode")
-    expect(html).not.toContain("Plan Mode")
+    expect(html).toContain("Fast mode")
+    expect(html).not.toContain("Plan mode")
   })
 
   test("antigravity shows its effort and plan mode but no fast mode or context window", () => {
@@ -54,8 +54,8 @@ describe("ChatPreferenceControls", () => {
     expect(html).toContain("Antigravity")
     expect(html).toContain("Gemini 4 Carbon")
     expect(html).toContain("Medium")
-    expect(html).toContain("Plan Mode")
-    expect(html).not.toContain("Fast Mode")
+    expect(html).toContain("Plan mode")
+    expect(html).not.toContain("Fast mode")
     expect(html).not.toContain("Standard")
     expect(html).not.toContain("1M")
   })
@@ -80,7 +80,7 @@ describe("ChatPreferenceControls", () => {
     expect(html).toContain("Sonnet 4.6")
     expect(html).toContain("Max")
     expect(html).toContain("1M")
-    expect(html).toContain("Plan Mode")
+    expect(html).toContain("Plan mode")
   })
 
   test("a Claude model that runs 1M natively offers no context window toggle", () => {
@@ -134,7 +134,7 @@ describe("ChatPreferenceControls", () => {
 
     expect(html).toContain("Custom endpoints")
     expect(html).toContain("GLM · GLM-5.3")
-    expect(html).not.toContain("Fast Mode")
+    expect(html).not.toContain("Fast mode")
     expect(html).not.toContain("High")
   })
 

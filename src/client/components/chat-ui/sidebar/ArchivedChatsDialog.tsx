@@ -51,7 +51,7 @@ export function ArchivedChatsDialog({
     <Dialog open={Boolean(project)} onOpenChange={onOpenChange}>
       <DialogContent size="md">
         <DialogHeader>
-          <DialogTitle>Archived Chats</DialogTitle>
+          <DialogTitle>Archived chats</DialogTitle>
           <DialogDescription className="truncate font-mono text-13">
             {project?.localPath ?? ""}
           </DialogDescription>

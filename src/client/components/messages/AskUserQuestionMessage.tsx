@@ -147,7 +147,7 @@ function AskUserQuestionMessageInner({ message, onSubmit, isLatest }: Props) {
                     </>
                   ) : (
                     <div className="text-sm font-medium italic">
-                      {isDiscarded ? "Discarded" : "No Response"}
+                      {isDiscarded ? "Discarded" : "No response"}
                     </div>
                   )}
                 </div>

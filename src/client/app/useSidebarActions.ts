@@ -56,7 +56,7 @@ function sidebarActions({ socket, chatNavigator, dialog, activeChatId, runtimePr
     },
 
     onRenameChat: async (chat: SidebarChatRow) => {
-      const title = await dialog.prompt({ title: "Rename Chat", initialValue: chat.title, confirmLabel: "Rename" })
+      const title = await dialog.prompt({ title: "Rename chat", initialValue: chat.title, confirmLabel: "Rename" })
       if (!title || title === chat.title) return
       await surfaceCommandError(() => socket.command({ type: "chat.rename", chatId: chat.chatId, title }))
     },
@@ -90,7 +90,7 @@ function sidebarActions({ socket, chatNavigator, dialog, activeChatId, runtimePr
 
     onDeleteChat: async (chat: SidebarChatRow) => {
       const confirmed = await dialog.confirm({
-        title: "Delete Chat",
+        title: "Delete chat",
         description: `Delete "${chat.title}"? This cannot be undone.`,
         confirmLabel: "Delete",
         confirmVariant: "destructive",
@@ -106,7 +106,7 @@ function sidebarActions({ socket, chatNavigator, dialog, activeChatId, runtimePr
     onDeleteBulkChats: async (chatIds: string[]) => {
       if (!chatIds.length) return false
       const n = chatIds.length
-      const ok = await dialog.confirm({ title: "Delete Chats", description: `Delete ${n} chat${n === 1 ? "" : "s"}? This cannot be undone.`, confirmLabel: "Delete", confirmVariant: "destructive" })
+      const ok = await dialog.confirm({ title: "Delete chats", description: `Delete ${n} chat${n === 1 ? "" : "s"}? This cannot be undone.`, confirmLabel: "Delete", confirmVariant: "destructive" })
       if (!ok) return false
       await surfaceCommandError(async () => {
         for (const chatId of chatIds) {
@@ -130,7 +130,7 @@ function sidebarActions({ socket, chatNavigator, dialog, activeChatId, runtimePr
       const name = group ? fileNameOfPath(group.localPath) : "this project"
       const chatIds = [...(group?.chats ?? []), ...(group?.archivedChats ?? [])].map((chat) => chat.chatId)
       const confirmed = await dialog.confirm({
-        title: "Delete Project",
+        title: "Delete project",
         description: `Delete "${name}" and everything Kanna stored for it: ${chatIds.length} chat${chatIds.length === 1 ? "" : "s"} (archived included), boards and their worktrees, share links, and the attachments in .kanna inside the folder. Your own files in the folder are not touched. This cannot be undone.`,
         confirmLabel: "Delete",
         confirmVariant: "destructive",

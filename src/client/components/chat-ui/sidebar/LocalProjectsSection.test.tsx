@@ -137,7 +137,7 @@ describe("LocalProjectsSection", () => {
       onNewLocalChat: async () => undefined,
     })
 
-    expect(html).toContain("New Chat")
+    expect(html).toContain(">New chat</span>")
     expect(html).not.toContain("Show more")
   })
 
@@ -156,7 +156,7 @@ describe("LocalProjectsSection", () => {
       onNewLocalChat: async () => undefined,
     })
 
-    expect(html).not.toContain("New Chat")
+    expect(html).not.toContain(">New chat</span>")
   })
 
   test("labels the list with its own heading so it is not read as part of the section above", () => {

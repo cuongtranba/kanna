@@ -75,7 +75,7 @@ function ValidationErrorDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent size="lg">
         <DialogBody className="space-y-4">
-          <DialogTitle>Validation Error</DialogTitle>
+          <DialogTitle>Validation error</DialogTitle>
           <pre className="max-h-[60vh] overflow-auto rounded-lg border border-border bg-muted p-3 text-xs font-mono whitespace-pre-wrap break-words">
             {text}
           </pre>
@@ -154,7 +154,7 @@ export function QuickResponseRow({ state }: { state: Pick<KannaState, "socket"> 
   return (
     <>
       <SettingsRow
-        title="Quick Response SDK"
+        title="Quick response SDK"
         description={(
           <>
             <span>

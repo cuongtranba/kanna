@@ -290,7 +290,7 @@ Please check the latest error first.`,
     ])
 
     expect(countRowWrappers(html)).toBe(1)
-    expect(html).toContain("Context Cleared")
+    expect(html).toContain("Context cleared")
     expect(html).not.toContain("Completed")
   })
 
