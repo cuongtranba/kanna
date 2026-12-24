@@ -10,12 +10,12 @@ note: |
     1. PURE state transition (only store state) -> one named store action.
          onClick={() => { setPanelOpen(false); setEditId(null) }}
        becomes
-         closeStackPanel: () => set({ stackCreatePanelOpen: false, stackEditId: null })
-         onClick={closeStackPanel}
+         closeProjectPanel: () => set({ projectPanelOpen: false, editingProjectId: null })
+         onClick={closeProjectPanel}
     2. Orchestration over PROPS, refs, or async I/O -> extract a useCallback
        handler in the component. Props, refs and I/O must NOT be absorbed into
        a store; a ref stays a ref.
-         onClick={() => { onRemoveStack(id); clearDeleteConfirm() }}
+         onClick={() => { onRemoveProject(id); clearDeleteConfirm() }}
        becomes
          const handleDelete = useCallback(() => { ... }, [...])
          onClick={handleDelete}

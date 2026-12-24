@@ -1,5 +1,4 @@
 import { z } from "zod"
-import { gitWorktreeSchema } from "#shared/git-diff-types.schema.ts"
 
 export const projectIdResultSchema = z.object({ projectId: z.string() })
 
@@ -46,10 +45,6 @@ export const importSessionsByIdsResultSchema = z.object({
   })),
   newProjects: z.number(),
 })
-
-export const stackIdResultSchema = z.object({ stackId: z.string() })
-
-export const stackWorktreesResultSchema = z.object({ worktrees: z.array(gitWorktreeSchema) })
 
 export const terminalSnapshotSchema = z.object({
   terminalId: z.string(),

@@ -1,16 +1,10 @@
 import { type ReactNode } from "react"
 import { Archive, Code, Copy, EyeOff, FolderOpen, MessageSquare, MessageSquareOff, Pencil, Pin, PinOff, ScrollText, ShieldAlert, ShieldCheck, Split, SquareKanban, Star, StarOff, Trash2 } from "lucide-react"
 import { ContextMenu, ContextMenuTrigger } from "#client/components/ui/context-menu.tsx"
-import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
-import { InputPopoverStore } from "#client/components/chat-ui/InputPopover.store.ts"
 import {
   ContextMenuActions,
-  PopoverMenuActions,
-  stackActions,
   type MenuAction,
-  type StackActionHandlers,
 } from "#client/components/chat-ui/sidebar/menuActions.tsx"
-import { withScopedStoreInit } from "#client/lib/createScopedStore.tsx"
 
 function ActionContextMenu({ actions, children }: { actions: MenuAction[]; children: ReactNode }) {
   return (
@@ -134,42 +128,4 @@ export function ChatRowMenu({
     { id: "delete", label: "Delete", icon: Trash2, run: onDelete, destructive: true, keepsMenuOpen: true },
   ]
   return <ActionContextMenu actions={actions}>{children}</ActionContextMenu>
-}
-
-type StackMenuProps = StackActionHandlers & {
-  stackTitle: string
-  children: ReactNode
-}
-
-function StackActionsPopoverInner({ stackTitle, children, ...handlers }: StackMenuProps) {
-  const open = InputPopoverStore.useScopedStore((s) => s.value)
-  const setOpen = InputPopoverStore.useScopedStore((s) => s.set)
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent
-        align="end"
-        sideOffset={4}
-        className="w-48 p-1.5"
-        role="menu"
-        aria-label={`Actions for ${stackTitle}`}
-      >
-        <PopoverMenuActions
-          actions={stackActions(stackTitle, handlers, { keepsMenuOpen: false })}
-          onSelected={() => setOpen(false)}
-        />
-      </PopoverContent>
-    </Popover>
-  )
-}
-
-export const StackActionsPopover = withScopedStoreInit(InputPopoverStore, StackActionsPopoverInner, () => false)
-
-export function StackSectionMenu({ stackTitle, children, ...handlers }: StackMenuProps) {
-  return (
-    <ActionContextMenu actions={stackActions(stackTitle, handlers, { keepsMenuOpen: true })}>
-      {children}
-    </ActionContextMenu>
-  )
 }

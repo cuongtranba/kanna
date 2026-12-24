@@ -226,7 +226,7 @@ Sizes come from the named `--text-N` steps in `src/index.css`, which are rem so 
 
 - **Greeting** (Georgia, 400, `--text-hello`: `clamp(2.125rem, 3.2vw, 3.0625rem)`): the home page only.
 - **Page title** (`PAGE_TITLE_CLASS`: Georgia, 400, 39px, 33px when narrow, line-height 1.17).
-- **Entity title** (`PAGE_ENTITY_TITLE_CLASS`: 600, 29px, line-height 1.35): one project or stack.
+- **Entity title** (`PAGE_ENTITY_TITLE_CLASS`: 600, 29px, line-height 1.35): one project.
 - **Section and dialog title** (600, 21px, line-height 1.45). Sentence case, no icon prefix on dialog titles.
 - **User prompt** (400, 16px, line-height 1.65).
 - **Body** (`text-sm`, 14px): controls, rows, descriptive text.

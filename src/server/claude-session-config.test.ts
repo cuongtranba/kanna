@@ -5,7 +5,7 @@ import {
   buildTaskNotification,
   resolveChatHarness,
   resolveSpawnPaths,
-  resolveStackProjects,
+  resolveBoundProjects,
   claudeToolOptions,
 } from "#server/claude-session-config.ts"
 import type { McpServerConfig } from "#shared/types.ts"
@@ -111,7 +111,7 @@ describe("resolveSpawnPaths", () => {
     expect(result).toEqual({ cwd: "/projects/myrepo", additionalDirectories: [] })
   })
 
-  test("returns primary worktree + additionalDirectories for stacked chat", () => {
+  test("returns primary worktree + additionalDirectories for a chat bound to several projects", () => {
     const chat = {
       id: "chat-2",
       stackBindings: [
@@ -135,16 +135,16 @@ describe("resolveSpawnPaths", () => {
 })
 
 
-describe("resolveStackProjects", () => {
+describe("resolveBoundProjects", () => {
   test("returns empty list for solo chat (no stackBindings)", () => {
     const chat = { stackBindings: undefined }
-    const result = resolveStackProjects(chat, () => undefined)
+    const result = resolveBoundProjects(chat, () => undefined)
     expect(result).toEqual([])
   })
 
   test("returns empty list when stackBindings is empty array", () => {
     const chat = { stackBindings: [] }
-    const result = resolveStackProjects(chat, () => undefined)
+    const result = resolveBoundProjects(chat, () => undefined)
     expect(result).toEqual([])
   })
 
@@ -154,7 +154,7 @@ describe("resolveStackProjects", () => {
         { role: "primary" as const, worktreePath: "/wt/main", projectId: "p1" },
       ],
     }
-    const result = resolveStackProjects(chat, (id) => (id === "p1" ? { title: "My Project", active: true } : undefined))
+    const result = resolveBoundProjects(chat, (id) => (id === "p1" ? { title: "My Project", active: true } : undefined))
     expect(result).toEqual([
       { projectId: "p1", projectTitle: "My Project", worktreePath: "/wt/main", role: "primary", projectStatus: "active" },
     ])
@@ -166,7 +166,7 @@ describe("resolveStackProjects", () => {
         { role: "primary" as const, worktreePath: "/wt/main", projectId: "gone" },
       ],
     }
-    const result = resolveStackProjects(chat, () => undefined)
+    const result = resolveBoundProjects(chat, () => undefined)
     expect(result[0]).toMatchObject({ projectTitle: "(missing)", projectStatus: "missing" })
   })
 })
@@ -288,7 +288,7 @@ describe("resolveChatHarness", () => {
     expect(resolveChatHarness({ projectId: "legacy" }, lookup)).toEqual(FULL_ACCESS_HARNESS)
   })
 
-  test("a stack chat in a full-access project is still confined when any project in the stack is, so the stricter boundary wins", () => {
+  test("a full-access project's chat is still confined when any project bound to it is, so the stricter boundary wins", () => {
     const bindings = [
       { projectId: "full", worktreePath: "/w/full", role: "primary" as const },
       { projectId: "locked", worktreePath: "/w/locked", role: "additional" as const },

@@ -25,7 +25,6 @@ describe("projectRowsFromSidebar", () => {
     const sidebarData: SidebarData = {
       starredProjectGroups: [group({ groupKey: "s1", localPath: "/a" })],
       projectGroups: [group({ groupKey: "g1", localPath: "/b" })],
-      stacks: [],
     }
     expect(projectRowsFromSidebar(sidebarData)).toEqual([
       { id: "s1", localPath: "/a" },

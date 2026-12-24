@@ -1,4 +1,4 @@
-import type { AgentProvider, KannaStatus, LocalProjectsSnapshot, SidebarChatRow, SidebarData, SidebarProjectGroup, StackSummary } from "#shared/types.ts"
+import type { AgentProvider, KannaStatus, LocalProjectsSnapshot, SidebarChatRow, SidebarData, SidebarProjectGroup } from "#shared/types.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 import { shortenHomePath } from "#client/lib/pathUtils.ts"
 
@@ -17,9 +17,12 @@ export function sessionFilterLabel(filter: SessionFilter): string {
   return SESSION_FILTER_LABELS[filter]
 }
 
-export type SessionOwner =
-  | { kind: "project"; projectId: string; name: string; localPath: string; label: string }
-  | { kind: "stack"; stackId: string; projectId: string; name: string; label: string }
+export interface SessionOwner {
+  projectId: string
+  name: string
+  localPath: string
+  label: string
+}
 
 export interface SessionEntry {
   chatId: string
@@ -112,17 +115,10 @@ export function projectOptions(data: SidebarData, localProjects: LocalProjectsSn
 }
 
 function ownerOf(
-  row: SidebarChatRow,
   group: SidebarProjectGroup,
   projectLabel: string,
-  stacksById: ReadonlyMap<string, StackSummary>,
 ): SessionOwner {
-  const stack = row.stackId ? stacksById.get(row.stackId) : undefined
-  if (stack) {
-    return { kind: "stack", stackId: stack.id, projectId: group.groupKey, name: stack.title, label: stack.title }
-  }
   return {
-    kind: "project",
     projectId: group.groupKey,
     name: folderName(group.localPath),
     localPath: group.localPath,
@@ -140,7 +136,6 @@ function compareSessions(left: SessionEntry, right: SessionEntry): number {
 export function buildSessionIndex(data: SidebarData): SessionIndex {
   const groups = allProjectGroups(data)
   const labels = projectOwnerLabels(groups)
-  const stacksById = new Map(data.stacks.map((stack) => [stack.id, stack]))
   const byId = new Map<string, SessionEntry>()
   const sessions: SessionEntry[] = []
   const archived: SessionEntry[] = []
@@ -156,7 +151,7 @@ export function buildSessionIndex(data: SidebarData): SessionIndex {
       activityAt: row.lastMessageAt ?? row._creationTime,
       pinnedAt: row.pinnedAt ?? null,
       archived: isArchived,
-      owner: ownerOf(row, group, labels.get(group.groupKey) ?? folderName(group.localPath), stacksById),
+      owner: ownerOf(group, labels.get(group.groupKey) ?? folderName(group.localPath)),
       duplicateTag: null,
       row,
     }
@@ -299,8 +294,4 @@ export function projectActivityById(sessions: readonly SessionEntry[]): Map<stri
 
 export function sessionsInProject(sessions: readonly SessionEntry[], projectId: string): SessionEntry[] {
   return sessions.filter((entry) => entry.owner.projectId === projectId)
-}
-
-export function sessionsInStack(sessions: readonly SessionEntry[], stackId: string): SessionEntry[] {
-  return sessions.filter((entry) => entry.owner.kind === "stack" && entry.owner.stackId === stackId)
 }

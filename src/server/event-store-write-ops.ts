@@ -1,7 +1,7 @@
 
-import { projectNotFound, queuedMessageNotFound, StaleStateError } from "#shared/errors.ts"
+import { projectNotFound, queuedMessageNotFound } from "#shared/errors.ts"
 import path from "node:path"
-import type { AgentProvider, ModelOptions, QueuedChatMessage, StackBinding } from "#shared/types.ts"
+import type { AgentProvider, ModelOptions, QueuedChatMessage, ProjectBinding } from "#shared/types.ts"
 import { STORE_VERSION, DEFAULT_CHAT_TITLE } from "#shared/types.ts"
 import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "#shared/app-settings-types.ts"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "#shared/permission-policy.ts"
@@ -14,16 +14,13 @@ import type {
   ProjectEvent,
   ProjectRecord,
   QueuedMessageEvent,
-  StackEvent,
-  StackRecord,
   StoreState,
   ToolRequestEvent,
   TurnEvent,
   TurnRunConfig,
 } from "#server/events.ts"
-import { canFormStack, STACK_MIN_PROJECTS } from "#shared/stacks.ts"
 import { resolveLocalPath } from "#server/paths.ts"
-import { liveRecord, requireLiveChat, requireLiveProject, requireLiveStack } from "#server/event-store-lookup.ts"
+import { liveRecord, requireLiveChat, requireLiveProject } from "#server/event-store-lookup.ts"
 
 
 export type OpenProjectResult =
@@ -83,18 +80,12 @@ export function buildRemoveProjectEvent(
   return { v: STORE_VERSION, type: "project_removed", timestamp: Date.now(), projectId }
 }
 
-export function buildDeleteProjectEvents(
-  state: Pick<StoreState, "projectsById" | "stacksById">,
+export function buildDeleteProjectEvent(
+  projectsById: ReadonlyMap<string, ProjectRecord>,
   projectId: string,
-): Array<ProjectEvent | StackEvent> {
-  if (!state.projectsById.has(projectId)) throw projectNotFound()
-  const timestamp = Date.now()
-  const stackEvents: StackEvent[] = [...state.stacksById.values()]
-    .filter((stack) => !stack.deletedAt && stack.projectIds.includes(projectId))
-    .map((stack) => stack.projectIds.length <= 2
-      ? { v: STORE_VERSION, type: "stack_removed", timestamp, stackId: stack.id }
-      : { v: STORE_VERSION, type: "stack_project_removed", timestamp, stackId: stack.id, projectId })
-  return [...stackEvents, { v: STORE_VERSION, type: "project_deleted", timestamp, projectId }]
+): ProjectEvent {
+  if (!projectsById.has(projectId)) throw projectNotFound()
+  return { v: STORE_VERSION, type: "project_deleted", timestamp: Date.now(), projectId }
 }
 
 export function buildSetProjectStarEvent(
@@ -113,41 +104,6 @@ export function buildSetProjectStarEvent(
   }
 }
 
-
-export function buildCreateStackEvent(
-  state: Pick<StoreState, "projectsById" | "stacksById">,
-  title: string,
-  projectIds: string[],
-): StackEvent & { stackId: string } {
-  const trimmed = title.trim()
-  if (trimmed === "") throw new Error("Stack title cannot be empty")
-  if (!canFormStack(projectIds.length)) throw new Error(`Stack requires at least ${STACK_MIN_PROJECTS} projects`)
-  if (new Set(projectIds).size !== projectIds.length) throw new Error("Stack projectIds contain duplicates")
-  for (const id of projectIds) {
-    requireLiveProject(state.projectsById, id, { namedInError: true })
-  }
-  const stackId = crypto.randomUUID()
-  return {
-    v: STORE_VERSION,
-    type: "stack_added",
-    timestamp: Date.now(),
-    stackId,
-    title: trimmed,
-    projectIds: [...projectIds],
-  }
-}
-
-export function buildRenameStackEvent(
-  stacksById: Map<string, StackRecord>,
-  stackId: string,
-  title: string,
-): StackEvent | null {
-  const stack = requireLiveStack(stacksById, stackId)
-  const trimmed = title.trim()
-  if (trimmed === "") throw new Error("Stack title cannot be empty")
-  if (trimmed === stack.title) return null
-  return { v: STORE_VERSION, type: "stack_renamed", timestamp: Date.now(), stackId, title: trimmed }
-}
 
 function normalizeInstructionsEdit(current: string | undefined, next: string): string | null {
   const trimmed = next.trim()
@@ -179,106 +135,6 @@ export function buildSetProjectHarnessEvent(
   return { v: STORE_VERSION, type: "project_harness_set", timestamp: Date.now(), projectId, harness }
 }
 
-export function buildSetStackInstructionsEvent(
-  stacksById: Map<string, StackRecord>,
-  stackId: string,
-  instructions: string,
-): StackEvent | null {
-  const stack = requireLiveStack(stacksById, stackId)
-  const next = normalizeInstructionsEdit(stack.instructions, instructions)
-  if (next === null) return null
-  return { v: STORE_VERSION, type: "stack_instructions_set", timestamp: Date.now(), stackId, instructions: next }
-}
-
-export function buildRemoveStackEvent(
-  stacksById: Map<string, StackRecord>,
-  stackId: string,
-): StackEvent | null {
-  const stack = stacksById.get(stackId)
-  if (!stack) throw new Error("Stack not found")
-  if (stack.deletedAt) return null
-  return { v: STORE_VERSION, type: "stack_removed", timestamp: Date.now(), stackId }
-}
-
-export function buildAddProjectToStackEvent(
-  state: Pick<StoreState, "projectsById" | "stacksById">,
-  stackId: string,
-  projectId: string,
-): StackEvent | null {
-  const stack = requireLiveStack(state.stacksById, stackId)
-  requireLiveProject(state.projectsById, projectId)
-  if (stack.projectIds.includes(projectId)) return null
-  return { v: STORE_VERSION, type: "stack_project_added", timestamp: Date.now(), stackId, projectId }
-}
-
-export interface StackEdit {
-  title: string
-  instructions: string
-  baseTitle: string
-  baseInstructions: string
-  baseProjectIds: readonly string[]
-  projectIds: readonly string[]
-}
-
-function requireAddableProject(projectsById: Map<string, ProjectRecord>, projectId: string): void {
-  const project = projectsById.get(projectId)
-  if (project && !project.deletedAt) return
-  throw new StaleStateError(project
-    ? `${project.title} (${project.localPath}) was hidden after this form opened. Deselect it, or reopen its folder, and save again.`
-    : `A chosen project no longer exists. Deselect it and save again.`)
-}
-
-function mergedStackText(base: string, current: string, edited: string, conflict: (current: string) => string): string | null {
-  if (edited === base || edited === current) return null
-  if (current !== base) throw new StaleStateError(conflict(current))
-  return edited
-}
-
-const STACK_TEXT_CONFLICT_FIX = "Nothing was saved and your changes are still in the form. Cancel and edit the stack again to start from the latest version."
-
-export function buildUpdateStackEvents(
-  state: Pick<StoreState, "projectsById" | "stacksById">,
-  stackId: string,
-  edit: StackEdit,
-): StackEvent[] {
-  const stack = state.stacksById.get(stackId)
-  if (!stack || stack.deletedAt) throw new StaleStateError("This stack was deleted after this form opened. Cancel to close the form.")
-  const editedTitle = edit.title.trim()
-  if (editedTitle === "") throw new Error("Stack title cannot be empty")
-  const editedInstructions = normalizeInstructionsEdit(undefined, edit.instructions) ?? ""
-  const title = mergedStackText(edit.baseTitle.trim(), stack.title, editedTitle, (current) =>
-    `This stack was renamed to “${current}” after this form opened. ${STACK_TEXT_CONFLICT_FIX}`)
-  const instructions = mergedStackText(edit.baseInstructions.trim(), stack.instructions ?? "", editedInstructions, () =>
-    `This stack's instructions were changed after this form opened. ${STACK_TEXT_CONFLICT_FIX}`)
-  const toAdd = [...new Set(edit.projectIds)].filter((id) => !edit.baseProjectIds.includes(id) && !stack.projectIds.includes(id))
-  for (const id of toAdd) requireAddableProject(state.projectsById, id)
-  const toRemove = stack.projectIds.filter((id) => edit.baseProjectIds.includes(id) && !edit.projectIds.includes(id))
-  if (!canFormStack(stack.projectIds.length + toAdd.length - toRemove.length)) {
-    throw new Error(`Stack must keep at least ${STACK_MIN_PROJECTS} projects. Delete the stack instead.`)
-  }
-  const timestamp = Date.now()
-  const events: StackEvent[] = []
-  if (title !== null) events.push({ v: STORE_VERSION, type: "stack_renamed", timestamp, stackId, title })
-  if (instructions !== null) events.push({ v: STORE_VERSION, type: "stack_instructions_set", timestamp, stackId, instructions })
-  for (const projectId of toAdd) events.push({ v: STORE_VERSION, type: "stack_project_added", timestamp, stackId, projectId })
-  for (const projectId of toRemove) events.push({ v: STORE_VERSION, type: "stack_project_removed", timestamp, stackId, projectId })
-  return events
-}
-
-export function buildRemoveProjectFromStackEvent(
-  stacksById: Map<string, StackRecord>,
-  stackId: string,
-  projectId: string,
-): StackEvent | null {
-  const stack = requireLiveStack(stacksById, stackId)
-  if (!stack.projectIds.includes(projectId)) return null
-  if (!canFormStack(stack.projectIds.length - 1)) {
-    throw new Error(`Stack must keep at least ${STACK_MIN_PROJECTS} projects. Delete the stack instead.`)
-  }
-  return { v: STORE_VERSION, type: "stack_project_removed", timestamp: Date.now(), stackId, projectId }
-}
-
-
 export function computeNewSidebarOrder(
   projectsById: Map<string, { deletedAt?: number }>,
   currentOrder: string[],
@@ -296,11 +152,10 @@ export function computeNewSidebarOrder(
 }
 
 
-function validateStackBindings(
+function validateProjectBindings(
   projectsById: Pick<StoreState, "projectsById">["projectsById"],
-  bindings: readonly StackBinding[],
+  bindings: readonly ProjectBinding[],
   primaryProjectId: string,
-  stack: StackRecord | null,
 ): void {
   if (bindings.length === 0) throw new Error("stackBindings cannot be empty")
   const primaries = bindings.filter((b) => b.role === "primary")
@@ -309,9 +164,6 @@ function validateStackBindings(
   for (const binding of bindings) {
     if (seenProjects.has(binding.projectId)) throw new Error("Duplicate projectId in stackBindings")
     seenProjects.add(binding.projectId)
-    if (stack && !stack.projectIds.includes(binding.projectId)) {
-      throw new Error(`Binding projectId not a member of stack: ${binding.projectId}`)
-    }
     requireLiveProject(projectsById, binding.projectId, { namedInError: true })
     if (typeof binding.worktreePath !== "string" || binding.worktreePath.trim() === "") {
       throw new Error("worktreePath must be a non-empty string")
@@ -325,10 +177,10 @@ function validateStackBindings(
 export function buildAttachChatProjectsEvent(
   state: Pick<StoreState, "chatsById" | "projectsById">,
   chatId: string,
-  stackBindings: readonly StackBinding[],
+  stackBindings: readonly ProjectBinding[],
 ): ChatEvent | null {
   const chat = requireLiveChat(state.chatsById, chatId)
-  validateStackBindings(state.projectsById, stackBindings, chat.projectId, null)
+  validateProjectBindings(state.projectsById, stackBindings, chat.projectId)
   const current = chat.stackBindings ?? []
   const unchanged = current.length === stackBindings.length
     && current.every((binding, i) => {
@@ -349,19 +201,14 @@ export function buildAttachChatProjectsEvent(
 }
 
 export function buildCreateChatEvent(
-  state: Pick<StoreState, "projectsById" | "stacksById">,
+  projectsById: Map<string, ProjectRecord>,
   projectId: string,
-  options?: { stackId?: string; stackBindings?: StackBinding[] },
+  options?: { stackBindings?: ProjectBinding[] },
 ): ChatEvent & { chatId: string } {
-  requireLiveProject(state.projectsById, projectId)
-
-  if (options?.stackId !== undefined && options.stackBindings === undefined) {
-    throw new Error("stackId requires stackBindings")
-  }
+  requireLiveProject(projectsById, projectId)
 
   if (options?.stackBindings !== undefined) {
-    const stack = options.stackId === undefined ? null : requireLiveStack(state.stacksById, options.stackId)
-    validateStackBindings(state.projectsById, options.stackBindings, projectId, stack)
+    validateProjectBindings(projectsById, options.stackBindings, projectId)
   }
 
   const chatId = crypto.randomUUID()
@@ -372,7 +219,6 @@ export function buildCreateChatEvent(
     chatId,
     projectId,
     title: DEFAULT_CHAT_TITLE,
-    ...(options?.stackId !== undefined ? { stackId: options.stackId } : {}),
     ...(options?.stackBindings !== undefined
       ? { stackBindings: options.stackBindings.map((b) => ({ ...b })) }
       : {}),

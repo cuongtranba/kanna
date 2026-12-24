@@ -325,7 +325,6 @@ describe("RailPrimaryNav Automations dialog", () => {
       connectionStatus: "connected",
       sidebarData: {
         starredProjectGroups: [],
-        stacks: [],
         projectGroups: [
           { groupKey: "p-alpha", localPath: "/work/alpha/kanna-app", chats: [sidebarChat("c-alpha", "/work/alpha/kanna-app")], previewChats: [], olderChats: [], defaultCollapsed: false },
           { groupKey: "p-beta", localPath: "/work/beta/kanna-app", chats: [sidebarChat("c-beta", "/work/beta/kanna-app")], previewChats: [], olderChats: [], defaultCollapsed: false },
@@ -375,7 +374,6 @@ describe("RailPrimaryNav Automations dialog", () => {
         useKannaStateStore.setState({
           sidebarData: {
             starredProjectGroups: [],
-            stacks: [],
             projectGroups: [
               { groupKey: "p-alpha", localPath: "/work/alpha/kanna-app", chats: [sidebarChat("c-alpha", "/work/alpha/kanna-app")], previewChats: [], olderChats: [], defaultCollapsed: false },
             ],

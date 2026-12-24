@@ -4,7 +4,7 @@ import { ShareButton } from "#client/components/share/ShareButton.tsx"
 import { SharePopover } from "#client/components/share/SharePopover.tsx"
 import type { ShareSummary } from "#shared/session-share/types.ts"
 import type { EditorOpenSettings, OpenExternalAction } from "#shared/protocol.ts"
-import type { AgentProvider, ChatStateTimings, KannaStatus, ResolvedStackBinding, SidebarData } from "#shared/types.ts"
+import type { AgentProvider, ChatStateTimings, KannaStatus, ResolvedProjectBinding, SidebarData } from "#shared/types.ts"
 import { PeerWorktreeStrip } from "#client/components/chat-ui/PeerWorktreeStrip.tsx"
 import { Button } from "#client/components/ui/button.tsx"
 import { HotkeyTooltip, HotkeyTooltipContent, HotkeyTooltipTrigger, Tooltip, TooltipContent, TooltipTrigger } from "#client/components/ui/tooltip.tsx"
@@ -14,7 +14,7 @@ import { statusLabel, statusTone, statusToneClass } from "#client/lib/statusLabe
 import { StateMark } from "#client/components/ui/state-mark.tsx"
 import { Reduction } from "#client/components/ui/reduction.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
-import { HOME_PATH, projectPath, stackPath } from "#client/lib/paneTree/index.ts"
+import { HOME_PATH, projectPath } from "#client/lib/paneTree/index.ts"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 import { sessionIndexOf, type SessionOwner } from "#client/lib/sessionIndex.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
@@ -185,7 +185,6 @@ function FollowingPill({ chatId }: { chatId?: string }) {
 }
 
 function chatPlaceCrumb(owner: SessionOwner | null, localPath: string | undefined, navigate: WorkspaceNavigate): WorkspaceCrumb | null {
-  if (owner?.kind === "stack") return { label: owner.label, icon: "layers", onSelect: () => navigate(stackPath(owner.stackId)) }
   if (owner) return { label: owner.label, icon: "folder", onSelect: () => navigate(projectPath(owner.projectId)) }
   if (localPath) return { label: fileNameOfPath(localPath), icon: "folder" }
   return null
@@ -274,7 +273,7 @@ interface Props {
   gitStatus?: "unknown" | "ready" | "no_repo"
   timings?: ChatStateTimings
   status?: KannaStatus
-  resolvedBindings?: ResolvedStackBinding[]
+  resolvedBindings?: ResolvedProjectBinding[]
   provider?: AgentProvider | null
   onOpenPath?: (path: string) => void
   currentChatId?: string

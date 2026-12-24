@@ -35,7 +35,6 @@ import type {
   ProviderCatalogEntry,
 } from "#shared/provider-model-types.ts"
 import type { TranscriptEntry } from "#shared/transcript-types.ts"
-import type { StackActivity } from "#shared/stack-activity.ts"
 import type {
   ClaudeSessionLifecycleStatus,
   CloudflareTunnelRecord,
@@ -148,27 +147,7 @@ export interface ProjectSummary {
   harness?: HarnessProfile
 }
 
-export interface Stack {
-  id: string
-  title: string
-  projectIds: string[]
-  createdAt: number
-  updatedAt: number
-  instructions?: string
-}
-
-export interface StackSummary {
-  id: string
-  title: string
-  projectIds: string[]
-  memberCount: number
-  createdAt: number
-  updatedAt: number
-  instructions?: string
-  activity?: StackActivity
-}
-
-export interface StackBinding {
+export interface ProjectBinding {
   projectId: string
   worktreePath: string
   role: "primary" | "additional"
@@ -208,7 +187,6 @@ export interface SidebarChatRow {
   activity: ChatActivity
   canFork?: boolean
   stateEnteredAt?: number
-  stackId?: string
   sessionState?: ClaudeSessionLifecycleStatus
   hasPolicyOverride?: boolean
   peerInbound?: PeerInboundMode
@@ -233,7 +211,6 @@ export interface SidebarProjectGroup {
 export interface SidebarData {
   starredProjectGroups: SidebarProjectGroup[]
   projectGroups: SidebarProjectGroup[]
-  stacks: StackSummary[]
 }
 
 export interface LocalProjectSummary {
@@ -339,7 +316,7 @@ export interface ProjectCommandsSnapshot {
   commands: SlashCommand[]
 }
 
-export interface ResolvedStackBinding {
+export interface ResolvedProjectBinding {
   projectId: string
   projectTitle: string
   worktreePath: string
@@ -363,7 +340,7 @@ export interface ChatSnapshot {
   liveScheduleId: string | null
   tunnels: Record<string, CloudflareTunnelRecord>
   liveTunnelId: string | null
-  resolvedBindings?: ResolvedStackBinding[]
+  resolvedBindings?: ResolvedProjectBinding[]
   subagentRuns: Record<string, SubagentRunSummary>
   loopProgress: LoopProgressSnapshot
   cronJobs: readonly import("#shared/cron/types.ts").CronJobSnapshot[]

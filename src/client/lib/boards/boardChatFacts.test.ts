@@ -31,7 +31,7 @@ function group(partial: Partial<SidebarProjectGroup>): SidebarProjectGroup {
 }
 
 function sidebar(partial: Partial<SidebarData>): SidebarData {
-  return { starredProjectGroups: [], projectGroups: [], stacks: [], ...partial }
+  return { starredProjectGroups: [], projectGroups: [], ...partial }
 }
 
 describe("buildBoardChatFacts", () => {

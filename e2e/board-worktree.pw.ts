@@ -14,9 +14,8 @@ const DONE_CARD = "Close out the rail rename"
 let boot: KannaBoot | undefined
 let alphaId = ""
 let betaId = ""
-let stackId = ""
 let alphaBoard = ""
-let stackBoard = ""
+let betaBoard = ""
 let alphaDone = ""
 let doneCard = ""
 
@@ -30,8 +29,8 @@ async function command(page: Page, id: string, body: object): Promise<Record<str
   return envelope.result ?? {}
 }
 
-async function seedBoard(page: Page, ownerKind: "project" | "stack", ownerId: string, title: string) {
-  const boardId = String((await command(page, `board-${title}`, { type: "board.create", ownerKind, ownerId, title })).id ?? "")
+async function seedBoard(page: Page, ownerId: string, title: string) {
+  const boardId = String((await command(page, `board-${title}`, { type: "board.create", ownerKind: "project", ownerId, title })).id ?? "")
   const todo = String((await command(page, `todo-${title}`, { type: "board.column.create", boardId, title: "To do" })).id ?? "")
   const doing = String((await command(page, `doing-${title}`, { type: "board.column.create", boardId, title: "In progress", afterColumnId: todo })).id ?? "")
   const done = String((await command(page, `done-${title}`, { type: "board.column.create", boardId, title: "Done", afterColumnId: doing })).id ?? "")
@@ -62,15 +61,14 @@ test.beforeAll(async ({ browser }) => {
   const open = async (relative: string) => String((await command(page, `open-${relative}`, { type: "project.open", localPath: join(boot?.kannaHome ?? "", relative) })).projectId ?? "")
   alphaId = await open("work/alpha/kanna-app")
   betaId = await open("work/beta/kanna-app")
-  stackId = String((await command(page, "stack", { type: "stack.create", title: "Same-name worktree stack", projectIds: [alphaId, betaId] })).stackId ?? "")
-  const alpha = await seedBoard(page, "project", alphaId, "Alpha roadmap")
+  const alpha = await seedBoard(page, alphaId, "Alpha roadmap")
   alphaBoard = alpha.boardId
   alphaDone = alpha.done
   await command(page, "alpha-card", { type: "board.card.create", boardId: alpha.boardId, columnId: alpha.todo, title: ALPHA_CARD })
   doneCard = String((await command(page, "done-card", { type: "board.card.create", boardId: alpha.boardId, columnId: alpha.todo, title: DONE_CARD })).id ?? "")
-  const stack = await seedBoard(page, "stack", stackId, "Platform release")
-  stackBoard = stack.boardId
-  await command(page, "beta-card", { type: "board.card.create", boardId: stack.boardId, columnId: stack.todo, title: BETA_CARD, projectId: betaId })
+  const beta = await seedBoard(page, betaId, "Beta roadmap")
+  betaBoard = beta.boardId
+  await command(page, "beta-card", { type: "board.card.create", boardId: beta.boardId, columnId: beta.todo, title: BETA_CARD })
   await page.close()
 })
 
@@ -101,7 +99,7 @@ test("Start work makes each card's worktree beside its own checkout, even when t
   const recent = page.getByRole("region", { name: "Recent sessions" })
   await expect(recent.getByRole("button", { name: /^(?!(Fork|Archive) chat: ).*Work on this card: Rename the rail .*kanna-app · alpha/ })).toHaveCount(1)
 
-  await startWork(page, `${boot.baseUrl}/boards/stack/${stackId}/${stackBoard}`, BETA_CARD)
+  await startWork(page, `${boot.baseUrl}/boards/${betaId}/${betaBoard}`, BETA_CARD)
   await expect.poll(() => worktrees(betaRepo).length).toBe(2)
   const betaWorktree = worktrees(betaRepo).find((path) => path !== betaRepo) ?? ""
   expect(betaWorktree.startsWith(join(home, "work/beta/.kanna-worktrees/kanna-app/"))).toBe(true)

@@ -13,7 +13,6 @@ import type {
   QuickSwitcherProject,
   QuickSwitcherResult,
   QuickSwitcherSession,
-  QuickSwitcherStack,
 } from "#client/lib/quickSwitcher.ts"
 import type { QuickSwitcherStep } from "#client/stores/quickSwitcherStore.ts"
 import type { KeybindingsSnapshot } from "#shared/types.ts"
@@ -89,7 +88,6 @@ export function ResultOption({ result, homeDir, nowMs, isMac, keybindings, activ
     >
       {result.kind === "session" ? <SessionResultBody entry={result.entry} nowMs={nowMs} /> : null}
       {result.kind === "project" ? <ProjectResultBody project={result.project} homeDir={homeDir} /> : null}
-      {result.kind === "stack" ? <StackResultBody stack={result.stack} /> : null}
       {result.kind === "command" ? <CommandResultBody command={result.command} isMac={isMac} keybindings={keybindings} /> : null}
     </li>
   )
@@ -120,15 +118,6 @@ function ProjectResultBody({ project, homeDir }: { project: QuickSwitcherProject
       {project.sessionCount > 0 ? (
         <span className="shrink-0 text-13 tabular-nums text-muted-foreground">{project.sessionCount}</span>
       ) : null}
-    </>
-  )
-}
-
-function StackResultBody({ stack }: { stack: QuickSwitcherStack }) {
-  return (
-    <>
-      <WorkspaceIcon name="layers" className={KIND_ICON_CLASS} />
-      <OptionText title={stack.title} detail={`Stack · ${stack.memberCount} ${stack.memberCount === 1 ? "project" : "projects"}`} />
     </>
   )
 }

@@ -27,7 +27,6 @@ import { TerminalManager } from "#server/terminal-manager.ts"
 import type { UpdateManager } from "#server/update-manager.ts"
 import type { OpenRouterModel, CodexModelCatalog } from "#shared/types.ts"
 import { importClaudeSessions, importSessionsByIds } from "#server/claude-session-importer.adapter.ts"
-import { listWorktrees } from "#server/worktree-store.adapter.ts"
 import type { TunnelGateway } from "#server/cloudflare-tunnel/gateway.ts"
 import type { PushManager } from "#server/push/push-manager.ts"
 import type { SessionShareService } from "#server/session-share/index.ts"
@@ -275,11 +274,8 @@ export function createWsRouter({
       terminals,
       agent,
       sessionShare,
-      analytics: resolvedAnalytics,
-      listWorktrees,
       getOriginHost: () => ws.data.originHost ?? "",
       send: (envelope) => send(ws, envelope),
-      broadcastSidebar: () => broadcast.broadcastFilteredSnapshots({ includeSidebar: true }),
       broadcastChatAndSidebar: (chatId) => broadcast.broadcastChatAndSidebar(chatId),
       pushTerminalSnapshot: (terminalId) => broadcast.pushTerminalSnapshot(terminalId),
     }
