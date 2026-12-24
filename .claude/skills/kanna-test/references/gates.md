@@ -53,29 +53,28 @@ before touching a component.
 ## ast-grep: every rule in rules/
 
 `bun run lint:usestate` (`ast-grep scan`, run by CI) applies every rule below at
-`error`. Each has a `tsx` file and a `-ts` twin unless noted; the rule's `note:`
-field names the fix and the ADR. All scope to `src/client/**` minus tests unless
-noted.
+`error`. Each rule is one `tsx` file that also covers `.ts`: `sgconfig.yml` parses
+`.ts` as TSX through `languageGlobs`. The rule's `note:` field names the fix and the
+ADR. All scope to `src/client/**` minus tests unless noted.
 
 - **`no-unstable-hook-fn-arg`**: an inline arrow passed directly to a custom `use*`
   hook. A hook that keys an effect on it re-runs every render (React #185). Bind
   with `useCallback`/`useMemo` or hoist. Safe-listed: React built-ins that
   ref-stash or read the argument once, `useShallow`, and `use*Store` selectors;
   `useSyncExternalStore` stays flagged. Safe-list a new hook only with proof it
-  ref-stashes its callbacks, editing the regex in both variants in the same PR.
+  ref-stashes its callbacks.
 - **`no-unstable-selector-fallback`**: a `use*Store` selector returning inline
   `?? []` / `?? {}` / `|| []` / `|| {}` without `useShallow`. Use a module-level
   `EMPTY` constant or `useShallow`.
-- **`no-jsx-inline-state-updater`** (tsx only): a functional updater
+- **`no-jsx-inline-state-updater`**: a functional updater
   `setX((prev) => …)` inside a JSX attribute. Replace it with a named store action
   that derives the previous value itself.
-- **`no-jsx-inline-state-logic`** (tsx only): an inline JSX-attribute arrow calling a
+- **`no-jsx-inline-state-logic`**: an inline JSX-attribute arrow calling a
   mutation verb with more than one statement or a lone `if`. A pure transition
   becomes one store action; orchestration over props, refs, or async IO becomes an
   extracted `useCallback`. A new action verb outside
   `set|toggle|clear|reset|open|close|select|begin|finish|mark|dismiss|apply` means
-  extending the regex and adding a `rule-tests/` case in the same PR. Both jsx
-  rules are tsx-only because the typescript grammar has no `jsx_attribute`.
+  extending the regex and adding a `rule-tests/` case in the same PR.
 - **`no-react-usestate`**: `useState` for application state. Singleton state goes in
   `src/client/stores/<feature>Store.ts`; per-instance state in a colocated
   `<Component>.store.ts` via `createScopedStore`.
@@ -90,7 +89,7 @@ noted.
   the storage, timer, and dom adapters in `src/client/adapters/`.
 - **`no-arbitrary-px-text`**: `text-[14px]`-style utilities. Use a `--text-N` scale
   token from `src/index.css`.
-- **`no-inline-tint-pairing`** (tsx only, no test exemption): a semantic
+- **`no-inline-tint-pairing`** (no test exemption): a semantic
   `text-{color}` paired inline with `bg-{color}/`. Derive the classes from
   `TONE_PAIRINGS` or `STATUS_PILL_CLASS`.
 - **`no-await-in-promise-all`** (all of `src/**`): `await` inside a `Promise.all([...])`
@@ -98,10 +97,9 @@ noted.
   async `.map()` callback is fine.
 
 Never silence a false positive with an `ignores` entry: extract the handler, or add
-a `not:` clause together with a pinning fixture. A new rule ships with both variants
-(where the grammar allows) and `rule-tests/` coverage in the same PR, checked
-locally with `bunx ast-grep test` (CI does not run the fixtures). A note in a doc is
-not a gate.
+a `not:` clause together with a pinning fixture. A new rule ships with `rule-tests/`
+coverage in the same PR, checked locally with `bunx ast-grep test` (CI does not run
+the fixtures). A note in a doc is not a gate.
 
 ## Pending-state gate: a client promise must be settled by someone
 

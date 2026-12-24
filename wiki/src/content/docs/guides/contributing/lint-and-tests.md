@@ -73,7 +73,8 @@ offending tree with `bun run strip:comments`; `wiki/`, `rules/`, `rule-tests/`,
 
 ## Why `lint:limits` exists
 
-`lint.config.ts` pins four complexity ceilings at today's maxima. A ceiling
+`LINT_LIMIT_PINS` in `src/ops/architecture/budget.ts` pins four complexity ceilings at
+today's maxima, and `lint.config.ts` derives its rules from them. A ceiling
 nothing reaches gates nothing — pinned at 141 while the worst function is 90
 leaves 50 points of free regression. `lint:limits` runs Oxlint on a generated
 config with every ceiling lowered by one and requires each rule to report at least one violation,

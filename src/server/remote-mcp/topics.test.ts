@@ -42,7 +42,6 @@ const MINIMAL_TOPICS: Readonly<Record<string, JsonObject>> = {
   inbox: {},
   "mcp-sources": {},
   "service-bus": {},
-  chatgpt: {},
 }
 
 describe("subscription topic schema", () => {

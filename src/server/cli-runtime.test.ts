@@ -1,9 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { compareVersions, classifyInstallVersionFailure, parseArgs, resolveInstallCommand, runCli } from "#server/cli-runtime.ts"
 import { CLI_DISABLE_SELF_UPDATE_ENV_VAR, CLI_SUPPRESS_OPEN_ONCE_ENV_VAR } from "#server/restart.ts"
-import { freeLoopbackPort, harnessLifecycle } from "#server/test-helpers/chatgpt-harness.ts"
-
-const chatgptHarnesses = harnessLifecycle()
 
 function createDeps(overrides: Partial<Parameters<typeof runCli>[1]> = {}) {
   const calls = {
@@ -603,18 +600,4 @@ describe("runCli", () => {
     expect(calls.installVersion).toEqual([])
     expect(calls.warn).toContain("[kanna] update check failed, continuing current version")
   })
-})
-
-test("kanna chatgpt login signs in through the loopback catcher without starting the server", async () => {
-  const h = await chatgptHarnesses.start()
-  const visits: Promise<Response>[] = []
-  const { calls, deps } = createDeps({ chatgptAdvisor: h.advisor, openUrl: (url) => { visits.push(fetch(url)) } })
-
-  const result = await runCli(["chatgpt", "login", "--port", String(await freeLoopbackPort())], deps)
-  await Promise.all(visits)
-
-  expect(result).toEqual({ kind: "exited", code: 0 })
-  expect(calls.startServer).toEqual([])
-  expect(h.advisor.toolsVisible()).toBe(true)
-  expect(calls.log.join("\n")).toContain("Signed in as owner@example.test")
 })
