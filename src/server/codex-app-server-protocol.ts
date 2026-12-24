@@ -34,6 +34,8 @@ export type CodexApprovalPolicy = "never" | "on-request" | "on-failure" | "untru
 
 export type CodexSandboxMode = "read-only" | "workspace-write" | "danger-full-access"
 
+export type CodexApprovalsReviewer = "user" | "auto_review"
+
 export type CodexSandboxPolicy = {
   type: "workspaceWrite"
   writableRoots: string[]
@@ -47,6 +49,7 @@ export interface ThreadPolicyParams {
   cwd?: string | null
   serviceTier?: ServiceTier | null
   approvalPolicy?: CodexApprovalPolicy | null
+  approvalsReviewer?: CodexApprovalsReviewer | null
   sandbox?: CodexSandboxMode | null
   persistExtendedHistory: boolean
   config?: JsonObject | null
@@ -89,6 +92,7 @@ export interface TurnStartParams {
   threadId: string
   input: CodexUserInput[]
   approvalPolicy?: CodexApprovalPolicy | null
+  approvalsReviewer?: CodexApprovalsReviewer | null
   sandboxPolicy?: CodexSandboxPolicy | null
   model?: string | null
   effort?: ReasoningEffort | null

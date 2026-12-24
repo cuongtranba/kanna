@@ -1732,6 +1732,8 @@ describe("CodexAppServerManager boundary", () => {
     expect(sentParams(process, "thread/start")).toMatchObject({ sandbox: "danger-full-access", approvalPolicy: "never" })
     expect(sentParams(process, "turn/start")).toMatchObject({ approvalPolicy: "never" })
     expect(sentParams(process, "turn/start").sandboxPolicy).toBeUndefined()
+    expect(sentParams(process, "thread/start")).not.toHaveProperty("approvalsReviewer")
+    expect(sentParams(process, "turn/start")).not.toHaveProperty("approvalsReviewer")
   })
 
   test("a workspace boundary starts a workspace-write thread that asks before it steps outside, writing only to the boundary's roots", async () => {
@@ -1742,6 +1744,17 @@ describe("CodexAppServerManager boundary", () => {
       approvalPolicy: "on-request",
       sandboxPolicy: { type: "workspaceWrite", writableRoots: ["/tmp/project", "/tmp/peer-root"], networkAccess: true },
     })
+  })
+
+  test("a workspace boundary routes approvals to the user rather than Codex's auto reviewer on every thread and turn request", async () => {
+    const started = await runTurn(WORKSPACE)
+    expect(sentParams(started, "thread/start")).toMatchObject({ approvalsReviewer: "user" })
+    expect(sentParams(started, "turn/start")).toMatchObject({ approvalsReviewer: "user" })
+
+    for (const [method, reopen] of [["thread/resume", { sessionToken: "thread-old" }], ["thread/fork", { pendingForkSessionToken: "thread-src" }]] as const) {
+      const { process } = await startCodexSession({}, { ...reopen, boundary: WORKSPACE })
+      expect(sentParams(process, method)).toMatchObject({ sandbox: "workspace-write", approvalPolicy: "on-request", approvalsReviewer: "user" })
+    }
   })
 
   test("a network allowlist leaves the Codex sandbox with no network, since Codex cannot filter by domain", async () => {
