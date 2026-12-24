@@ -17,8 +17,9 @@ last tag: `feat` is a minor bump, `fix` a patch, and a breaking change a major.
 
 A commit release-please **cannot parse is dropped**, from the changelog and from
 the version calculation, and the workflow still passes. The common trigger is a
-body line that starts with `word(`, which the parser reads as a new header, for
-example a line beginning with `calc(2 * var(--x))`. Indent it with a bullet or
+body line that starts with `word(` and opens another `(` before closing the
+first, which the parser reads as a new header, for example a line beginning with
+`calc(2 * var(--x))`. Indent it with a bullet or
 put a word in front of it.
 
 The `commit-msg` hook (`bun run setup:hooks`) and the `commit-messages` CI job
@@ -63,6 +64,10 @@ To reproduce locally, for the platform you are on:
 bun run scripts/build-beacon.ts
 bun run verify:beacon
 ```
+
+Two more jobs in `release-please.yml` attach beacons to the release: the Windows 7
+beacon, built with Go 1.20 from `apps/beacon-win7/`, and the desktop beacon app
+for Windows and macOS.
 
 **When a release ships a bad beacon.** Delete its `kanna-beacon-*` files from the
 GitHub release so no more beacons pick it up, then fix the problem and release

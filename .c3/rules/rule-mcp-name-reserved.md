@@ -1,6 +1,6 @@
 ---
 id: rule-mcp-name-reserved
-c3-seal: 3d0e7f0da6a97bd7ccf91bbe86d5c06f02e95579a3472dcb1c5f78348b728a94
+c3-seal: 92c96b35ef15ee19a1c8398c92af4ab3d4362ce6e631aee30bafd0883f4c028e
 title: mcp-name-reserved
 type: rule
 goal: |-
@@ -40,12 +40,31 @@ export function mcpServerNameIssue(name: string): McpServerNameIssue | null {
 
 ```ts
 // src/server/claude-session-config.ts
-export function buildUserMcpServers(servers: readonly McpServerConfig[], oauthBearers = new Map()) {
+export function buildUserMcpServers(
+  servers: readonly McpServerConfig[],
+  oauthBearers: ReadonlyMap<string, string> = new Map(),
+): Record<string, SdkMcpEntry> {
   const out: Record<string, SdkMcpEntry> = {}
   for (const s of servers) {
     if (!s.enabled) continue
     if (s.name === KANNA_MCP_SERVER_NAME) continue
-    out[s.name] = toSdkEntry(s, oauthBearers)
+    if (s.transport === "stdio") {
+      out[s.name] = {
+        type: "stdio",
+        command: s.command,
+        args: s.args,
+        env: s.env,
+        ...(s.cwd ? { cwd: s.cwd } : {}),
+      }
+    } else {
+      const bearer = oauthBearers.get(s.id)
+      const headers = bearer ? { ...s.headers, Authorization: `Bearer ${bearer}` } : s.headers
+      out[s.name] = {
+        type: s.transport,
+        url: s.url,
+        headers,
+      }
+    }
   }
   return out
 }
@@ -55,9 +74,9 @@ export function buildUserMcpServers(servers: readonly McpServerConfig[], oauthBe
 
 | Anti-Pattern | Correct | Why Wrong Here |
 | --- | --- | --- |
-| Skip name check in buildUserMcpServers because validateMcpShape already rejects it | Keep the filter at both sites | Defense-in-depth: storage validation can be bypassed by direct DB writes or migration gaps |
+| Skip name check in buildUserMcpServers because validateMcpShape already rejects it | Keep the filter at both sites | Defense-in-depth: storage validation can be bypassed by direct edits to settings.json or migration gaps |
 | Allow kanna name and rely on merge-order to win | Reject at each boundary | If user server wins the merge, mcp__kanna__* shims disappear from Claude's tool list |
-| Only enforce at the API route level | Enforce at storage + the SDK build function | The build function receives a deserialized AppSettingsSnapshot; it must not trust that storage already validated |
+| Only enforce at the API route level | Enforce at storage + the SDK build function | The build function receives McpServerConfig rows read from settings; it must not trust that storage already validated |
 
 ## Scope
 
@@ -76,4 +95,4 @@ To deviate:
 
 1. Document in an ADR `Compliance Rules` row with action `override` and a repo-specific reason
 2. Cite rule-mcp-name-reserved
-3. Name the exact call site and provide an alternative guard that prevents the `kanna` name from being injected into either driver's server map
+3. Name the exact call site and provide an alternative guard that prevents the `kanna` name from being injected into the SDK session's server map

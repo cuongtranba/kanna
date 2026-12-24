@@ -3,8 +3,9 @@ title: Slash commands
 description: /clear, /compact and /cron are Kanna's own — plus how the picker merges them with the skills and commands on disk.
 ---
 
-The composer's `/` picker lists three kinds of thing: Kanna's own built-in
-commands, and the Claude Code skills and slash commands it finds on disk.
+The composer's `/` picker lists Kanna's own built-in commands, Claude Code's
+built-in commands, the skills and slash commands found on disk, and
+[skills served by your MCP servers](/features/advanced/#skills-served-by-mcp-servers).
 
 ## The three built-ins
 
@@ -49,10 +50,9 @@ say what to keep:
 /compact focus on the auth refactor, drop the CSS debugging
 ```
 
-On Claude, OpenRouter and Antigravity the command goes to the CLI as-is, and
-`agy` compacts natively. **Codex has no
-compaction request of its own**, so Kanna runs the summarisation itself and
-writes the result into the transcript in the same shape.
+On Claude, OpenRouter, custom endpoints and Antigravity the command goes to the CLI
+as-is. **Codex has no compaction request of its own**, so Kanna runs the
+summarisation itself and writes the result into the transcript in the same shape.
 
 If the compaction errors, is cancelled, or comes back empty, **nothing is
 committed** — you keep the conversation you had.
@@ -90,7 +90,8 @@ picker. Before the very first Claude session the list is empty. Codex and
 Antigravity chats do not show these commands, because those CLIs cannot run them.
 
 When a skill on disk shares a name with a built-in command, Claude runs the
-built-in. The picker shows the built-in first.
+built-in. The picker shows each name once, and for a project or personal skill
+the entry it shows is the skill's, so rename a skill that clashes.
 
 A built-in command such as `/doctor` only runs when it is the **first thing in
 your message**. Written mid-sentence ("run /doctor …"), it is plain text, and
@@ -102,8 +103,8 @@ The picker also lists Claude Code skills and slash commands found on disk,
 including ones installed by plugins, so they are one keystroke away. They work
 on **every provider**:
 
-- **Claude and OpenRouter** resolve `/name` themselves, as the Claude Code CLI
-  does.
+- **Claude, OpenRouter and custom endpoints** resolve `/name` themselves, as the
+  Claude Code CLI does.
 - **Codex and Antigravity** do not, so Kanna expands the command before sending it. A command
   file becomes its body with `$ARGUMENTS` and `$1`–`$9` filled in; a skill is
   sent as a pointer to its `SKILL.md` with your arguments. The transcript still

@@ -78,7 +78,7 @@ quietly given back.
 | `TEST_PATTERN_BUDGETS` | Exact pin per test-policy defect: mocks, global patches, sleeps, `.only`/`.skip`, double casts, nested describes |
 | `COUNT_BUDGETS` | Exact pin per counted population: `leaked-protocol-literals` (env names, routes, bus subjects, storage keys hard-coded in two or more modules) and `code-clones` (duplicated 8-line windows across production modules, measured by `src/ops/architecture/duplication.ts`) |
 | `MODULE_ALLOWANCES` | Ceiling per module over 700 lines; delist once under |
-| `LINT_LIMIT_PINS` | Equals the configured complexity, max-params, max-depth and nesting ceilings; `bun run lint:limits` proves each is tight |
+| `LINT_LIMIT_PINS` | The complexity, max-params, max-depth and nesting ceilings, defined once; `lint.config.ts` derives its rules from them and `bun run lint:limits` proves each is tight |
 
 Reading a breach:
 

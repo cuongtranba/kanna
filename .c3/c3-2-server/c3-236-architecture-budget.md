@@ -1,6 +1,6 @@
 ---
 id: c3-236
-c3-seal: b6e4c32fc0d697fccda40c8b324325da863a390fbe8484a6cb0f65d135fb4c83
+c3-seal: e69639ca7db59aa4b39dd7c39a7d6a2a2d58e6a606844090e5759989ab21ec64
 title: architecture-budget
 type: component
 category: feature
@@ -23,7 +23,7 @@ Hold every structural-defect population in the codebase at or below a recorded p
 | Container | c3-2 Server |
 | Runtime | None. The budget runs only under vp test (Vitest under Bun) and never ships in the server binary. |
 | Consumers | CI (Architecture budget step) and developers via bun run check:arch |
-| Boundary | Reads repository source as text. Imports no application module, so it cannot drift with the code it measures. |
+| Boundary | Reads repository source as text. Imports only small type-narrowing helpers from src/shared and lint.config.ts, never a module it measures for its behaviour, so it cannot drift with that code. |
 
 ## Purpose
 
@@ -33,9 +33,9 @@ Owns the machine-checkable record of how much structural debt the repository cur
 
 | Reference | Type | Governs | Precedence | Notes |
 | --- | --- | --- | --- | --- |
-| rule-colocated-bun-test | rule | Test placement and naming for budget.test.ts and budget-scan.adapter.test.ts | Binding | The gate is a colocated bun test, so CI runs it with no extra wiring. |
+| rule-colocated-bun-test | rule | Test placement and naming for budget.test.ts and budget-scan.adapter.test.ts | Binding | The gate is a colocated Vitest test, so CI runs it with no extra wiring. |
 | ref-side-effect-adapter | ref | Separation of the pure manifest from the filesystem scan | Advisory | src/ops is outside the enforced seal; the split is kept anyway so the checker stays unit-testable. |
-| ref-strong-typing | ref | BudgetBreach as a discriminated union over the six breach kinds | Binding | formatBreach switches exhaustively, so a new breach kind cannot ship without a message. |
+| ref-strong-typing | ref | BudgetBreach as a discriminated union over the eleven breach kinds | Binding | formatBreach switches exhaustively, so a new breach kind cannot ship without a message. |
 
 ## Contract
 
@@ -43,19 +43,19 @@ Owns the machine-checkable record of how much structural debt the repository cur
 | --- | --- | --- | --- | --- |
 | MODULE_ALLOWANCES | IN | Per-file ceiling for every module above MODULE_LINE_THRESHOLD. A module may shrink freely, may never exceed its pin, and must be delisted once it falls under the threshold. | Production TypeScript under src only. Tests, fixtures, test-helpers and testing directories are excluded. | src/ops/architecture/budget.ts |
 | PATTERN_BUDGETS | IN | Exact ratchet per counted population. Growth and shrinkage both fail, so a pin can never sit above the real count. | Each entry names the issue it regresses and a rationale explaining why the count is a defect. | src/ops/architecture/budget.ts |
-| TEST_PATTERN_BUDGETS | IN | Exact ratchet with PATTERN_BUDGETS semantics over test-policy defects in test files: function mocks and spies, global patches, sleeps, focused and skipped tests, double casts, and nested describes. | Test files under src/beacon, src/client, src/server and src/shared only. src/ops is excluded because its gates quote every pattern as a literal. | src/ops/architecture/budget.ts |
+| TEST_PATTERN_BUDGETS | IN | Exact ratchet with PATTERN_BUDGETS semantics over test-policy defects in test files: function mocks and spies, global patches, sleeps, real host construction, focused and skipped tests, double casts, and nested describes. | Test files under src/beacon, src/client, src/server and src/shared only. src/ops is excluded because its gates quote every pattern as a literal. | src/ops/architecture/budget.ts |
 | COUNT\_BUDGETS | IN | Exact ratchet with PATTERN_BUDGETS semantics over two concept-level populations a line regex cannot count: leaked-protocol-literals (an env-var name, HTTP route, bus subject or storage key hard-coded in two or more production modules) and code-clones (maximal runs of duplicated 8-line windows, whitespace-normalized, structural lines skipped). | Production sources only; src/ops/architecture is excluded from the literal scan because it quotes the families. Measured by the pure duplication.ts with no dependency. | src/ops/architecture/duplication.ts |
 | checkModuleBudget and checkPatternBudget | OUT | Pure functions returning every BudgetBreach rather than stopping at the first, so one run reports the whole regression. | No IO. Measurements are supplied by the caller. | src/ops/architecture/budget.test.ts |
-| measureModules, measureTestSources and measurePatterns | OUT | Module lines match wc -l as a newline count; pattern counts match grep -c as matching lines, so any pin is checkable by hand. | The only filesystem reader in the component. | src/ops/architecture/budget-scan.adapter.ts |
+| measureModules, measureTestSources and measurePatterns | OUT | Module lines match wc -l as a newline count; pattern counts match grep -c as matching lines, so any pin is checkable by hand. | The only filesystem reader behind the budgets; cjs-interop-scan.adapter.ts reads source for the separate CJS interop gate. | src/ops/architecture/budget-scan.adapter.ts |
 | filesScanned | OUT | A budget whose include paths reach zero files reports pattern_unmeasured, never a shrink. | Prevents a renamed target from reading as a vanished population and being pinned at zero. | src/ops/architecture/budget.test.ts |
-| LINT\_LIMIT\_PINS | IN | Each pin must equal the ceiling lint.config.ts configures for that rule. Raising it is limit_raised; lowering the ceiling without lowering the pin is limit_slack; a pin whose rule the config no longer sets is limit_unconfigured rather than a vacuous pass. | Oxlint owns the per-function measurement a regex cannot make; the budget owns only the direction. | src/ops/architecture/budget.ts |
+| LINT\_LIMIT\_PINS | IN | The single definition of the four complexity ceilings. lint.config.ts derives its eslint-js rules from the pins, so a ceiling and its pin cannot disagree; bun run lint:limits proves each is tight. A pin may only be lowered. | Oxlint owns the per-function measurement a regex cannot make; the budget owns the number and its direction. | src/ops/architecture/budget.ts |
 
 ## Derived Materials
 
 | Material | Must derive from | Allowed variance | Evidence |
 | --- | --- | --- | --- |
 | CI Architecture budget step | c3-236 Contract | Step name and placement may change; the command may not be dropped or made non-blocking. | .github/workflows/test.yml |
-| CLAUDE.md Architecture Budget section | c3-236 Contract | Wording is free; the ceiling-versus-ratchet distinction and the filesScanned rule must both survive. | CLAUDE.md |
+| CLAUDE.md Never raise a pin rule | c3-236 Contract | Wording is free; it must still say that a grown population fails and that a shrunk one fails until its pin is lowered in the same PR. | CLAUDE.md |
 | Pattern rationale text | c3-236 Contract | Wording is free; it must state why the count is a defect rather than what the regex matches. | src/ops/architecture/budget.ts |
 
 ## Foundational Flow
@@ -63,7 +63,7 @@ Owns the machine-checkable record of how much structural debt the repository cur
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Precondition | The repository root is resolved from the test file location, so the gate works from any worktree. | N.A - no governing entity |
-| Input | Every production TypeScript and TSX file under src, read as text. | N.A - no governing entity |
+| Input | Every production and test TypeScript and TSX file under src, read as text, plus the ceilings in lint.config.ts. | N.A - no governing entity |
 | State | None. The manifest is the only persisted state and it lives in version control. | N.A - no governing entity |
 | Shared dependency | node fs and path, reached only through the adapter. | ref-side-effect-adapter |
 

@@ -61,8 +61,6 @@ export interface McpOAuthSignInPanelProps {
   onShowPaste: () => void
   onCallbackInputChange: (value: string) => void
   onComplete: () => void
-  redirectHint?: ReactNode
-  redirectPlaceholder?: string
 }
 
 export function McpOAuthSignInPanel(props: McpOAuthSignInPanelProps) {
@@ -110,13 +108,12 @@ export function McpOAuthSignInPanel(props: McpOAuthSignInPanelProps) {
             browser&apos;s address bar and paste it here.
           </p>
         )}
-        {props.redirectHint}
         {pasteVisible ? (
           <div className="flex flex-col gap-2">
             <Input
               value={props.callbackInput}
               onChange={(e) => props.onCallbackInputChange(e.target.value)}
-              placeholder={props.redirectPlaceholder ?? "http://localhost:…/callback?code=…"}
+              placeholder="http://localhost:…/callback?code=…"
               aria-label="Redirect URL"
               className="font-mono text-xs"
             />

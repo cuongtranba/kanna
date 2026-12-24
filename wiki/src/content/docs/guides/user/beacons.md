@@ -3,17 +3,11 @@ title: Beacons — pair a machine
 description: Install the kanna-beacon daemon, pair it with Kanna, grant it scope, keep it updated, and revoke it.
 ---
 
-A **beacon** is a small companion daemon you install on a machine **you own**.
-It dials out to your Kanna server, and lets the agent read files, and
-optionally run commands, on that machine — inside limits you set. This replaces
-the manual browser upload step when you reach Kanna over a Cloudflare tunnel
-and your files live on another computer.
-
-A beacon is **not remote control**. It does nothing until you pair it, it can
-touch nothing you have not granted, and you can revoke it at any time.
-
-This guide is the setup. For the tools a beacon gives the agent and how each
-call is checked, see the [Beacons feature page](/features/beacons/).
+A **beacon** is a small companion program you install on a machine **you own**,
+so the agent can work on that machine's files, and optionally run commands
+there, inside limits you set. This guide is the setup. For what a beacon gives
+the agent and how each call is checked, see the
+[Beacons feature page](/features/beacons/).
 
 ## Prerequisite: set a Kanna password
 
@@ -22,7 +16,9 @@ pairing is refused and the server rejects every beacon connection. A beacon can
 run commands on your machine, so whoever can sign into Kanna is trusted with
 that power; a password is the minimum bar for that.
 
-Set the password in Settings before you begin.
+The password is a start option, not a setting: start Kanna with
+`--password <secret>` before you begin (see
+[Self-host](/guides/ops/self-host/)).
 
 ## Install
 
@@ -30,8 +26,13 @@ Set the password in Settings before you begin.
 
 Download **Kanna Beacon** for your computer from the
 [latest release](https://github.com/cuongtranba/kanna/releases/latest)
-(`win-x64-KannaBeacon-Setup.zip` on Windows: unzip it and run
-`Kanna Beacon-Setup.exe`), then open it.
+and open it:
+
+- **Windows 10 or later, 64-bit:** `win-x64-KannaBeacon-Setup.zip`. Unzip it and
+  run `Kanna Beacon-Setup.exe`.
+- **Mac with Apple silicon:** `macos-arm64-KannaBeacon.dmg`. An Intel Mac needs
+  the command-line beacon below.
+
 It is a small window plus a tray icon (menu bar on macOS); there is nothing to
 type into a terminal. The window follows your system language (English or
 Vietnamese) and your light or dark theme.
@@ -43,7 +44,8 @@ you downloaded from the official release.
 
 ### The command-line beacon
 
-For servers and scripts, the same beacon ships as a single binary:
+For Linux, Intel Macs, servers and scripts, the same beacon ships as a single
+binary:
 
 - **Installer script** (macOS and Linux):
 
@@ -132,7 +134,7 @@ Things to know:
 
 ### macOS first run (Gatekeeper)
 
-Phase 1 binaries are **not code-signed or notarized**, so macOS may refuse to
+The beacon is **not code-signed or notarized**, so macOS may refuse to
 open a downloaded copy ("cannot be opened because the developer cannot be
 verified"). The installer script downloads with `curl`, which normally avoids
 the quarantine flag. If you downloaded the file in a browser, either:
@@ -163,10 +165,11 @@ checked against `SHA256SUMS`.
      then start the daemon with `kanna-beacon run`.
 3. The machine appears under Beacons as **Online**.
 
-The code works once and expires after five minutes; if it lapses, mint a new
-one. Pairing stores a private key on that machine. From then on the beacon
-proves who it is by signing a challenge from the server, so there is no shared
-password to leak.
+The code works once and expires after five minutes; if it lapses, mint a new one.
+
+The **Enabled** checkbox on a machine's row switches it off without unpairing
+it: while it reads **Disabled**, Kanna refuses every call to that machine, and
+its scope is kept for when you switch it back on.
 
 ## Naming a machine
 
@@ -188,19 +191,18 @@ under the new name.
 
 ## Grant scope
 
-A freshly paired beacon can do **nothing**. Scope is default-deny, and you
-widen it per machine, either in the app (right after pairing, or later with
-**Change**) or in Kanna under **Settings → Beacons → Scope**. Both edit the same
-grant: Kanna stores it, and a change made in either place reaches a connected
-beacon at once.
+A freshly paired beacon can do **nothing**. You widen its scope per machine,
+either in the app (right after pairing, or later with **Change**) or in Kanna
+under **Settings → Beacons → Scope**. Both edit the same grant: Kanna stores it,
+and a change made in either place reaches a connected beacon at once.
 
 | Setting | Effect |
 | --- | --- |
-| Folders the agent may read (`readRoots`) | The only directories the agent can read, list, search or fetch from. Anything outside is denied. Empty means no file access at all. In the app, **Add folder** opens the system folder picker. |
+| Folders the agent may read (`readRoots`) | The only directories the agent can read, list, search or fetch from. Anything outside is denied. Empty means no file access at all. In the app, **Add folder** opens the system folder picker. On a Windows beacon, `\\server` on its own covers every share on that server. |
 | Folders the agent may write to (`writeRoots`) | The only directories `beacon_push` may put files into. Empty means the agent cannot write to this machine. Set this in Kanna; a beacon cannot widen it. |
-| Allow running commands (`exec`) | Off by default. Until it is on, the agent cannot run commands or scripts on this machine. |
+| Allow running commands (`exec`) | Off by default. Until it is on, the agent cannot run commands or scripts on this machine. Once it is on, they run with your account's permissions and are not confined to the folders above. |
 | Commands that always run without asking (`execAllowlist`) | With exec on, a command whose name is listed here runs immediately. Any other command asks you first. Set this in Kanna. |
-| Run commands and scripts from this chat without asking each time (`autoRunScripts`) | Removes the per-call approval prompt: reads inside your folders and any command you have enabled run immediately. In the app this is the **Ask me in Kanna before each read or command** box, turned off. |
+| Run commands and scripts from this chat without asking each time (`autoRunScripts`) | Off by default. Removes the per-call approval prompt: reads and pushes inside your folders, and commands and scripts if they are allowed, run immediately. In the app this is the **Ask me in Kanna before each read or command** box, turned off. |
 
 In **Settings → Beacons → Scope**, each setting has an **ⓘ** button beside its
 title. Press it to read what the setting does; press it again to hide the text.
@@ -213,11 +215,11 @@ the chat, so you see what is about to run before it does.
 
 `autoRunScripts` is the one setting that takes the human out of the loop, so
 treat turning it on as a one-time, informed consent: you are telling Kanna that
-the agent may read inside your folders and run enabled commands and scripts on
-**that machine** without asking each time, and that anyone who can sign into
-your Kanna can do the same there (which is why a password is required). The
-flag is **off by default** and **per machine**, so a beacon paired through the
-bare CLI asks before every run until you turn it on. The transcript still
+the agent may read and write inside your folders, and run commands and scripts
+if you allowed them, on **that machine** without asking each time, and that
+anyone who can sign into your Kanna can do the same there (which is why a
+password is required). The flag is **per machine**, so a beacon paired through
+the bare CLI asks before every run until you turn it on. The transcript still
 records every run, and turning the setting off withdraws the consent.
 
 ## Moving files
@@ -229,7 +231,8 @@ the file passing through the model:
   inside the beacon's read folders. By default it lands in
   `.kanna/uploads/<name>` (a taken name becomes `name (1).ext`); the agent can
   name another project-relative destination, and replacing an existing file
-  needs `overwrite`.
+  needs `overwrite`. A file larger than **Max upload file size** in
+  **Settings → General** (2048 MB by default) is refused.
 - **`beacon_push`** copies a project file to a path on the beacon. The path
   must be inside a **write folder** you added under **Settings → Beacons →
   Scope**; without one the push is refused. An existing file is only replaced
@@ -248,8 +251,8 @@ older ones answer that they are too old to transfer files.
 
 The app's main window shows what Kanna may use and, below it, a **record** of
 what Kanna read and ran on this computer: time, target, action and outcome.
-The record is kept on this machine (the last 500 entries) and is cleared when
-you unpair.
+The window shows the latest 200 entries. The record is kept on this machine, is
+trimmed to the last 500 entries as it grows, and is cleared when you unpair.
 
 - **Pause** disconnects the beacon without unpairing; Kanna cannot reach the
   machine until you **Resume**. A pause survives a restart.
@@ -288,8 +291,9 @@ it waits for any read or command in progress to finish.
 
 **Right after a release.** Kanna is published a few minutes before the release
 finishes uploading the beacon files. In that window a beacon may report that the
-release has no file for it yet. It tries again on its own after 30 minutes, and
-**Update now** tries again at once.
+release has no file for it yet. **Update now** tries again at once. On its own,
+the beacon tries that version again only when it next connects to Kanna, and not
+within 30 minutes of the failure.
 
 **Restarting.** `kanna-beacon run` stays in the foreground across updates. The
 first process watches the beacon and starts the new version whenever it exits
@@ -302,8 +306,9 @@ the environment of the command-line or Windows 7 beacon. The beacon then no
 longer updates on connect, but **Update now** still works. The app reads the
 same variable, but an app opened from Finder, the Start menu or at sign-in does
 not see variables set in a shell profile. `KANNA_BEACON_RELEASE_BASE` replaces
-the download location, for testing against a local copy of a release; leave it
-unset. Both are read only on the machine, and Kanna cannot change them.
+the download location of the command-line and Windows 7 beacons, for testing
+against a local copy of a release; leave it unset. Both are read only on the
+machine, and Kanna cannot change them.
 
 **Beacons from 1.70 and older need one manual reinstall.** They predate
 self-update, so their **Update available** badge links to the download page
@@ -335,7 +340,12 @@ stored state (`~/.kanna-beacon`).
   command-line beacons cannot send a file larger than 8 MiB. Update the beacon.
 - **"too old to transfer files"** — update the beacon on that machine and
   reconnect it.
-- **Pairing is refused** — no Kanna password is set. Set one first.
+- **Pairing is refused** — no Kanna password is set. Restart Kanna with
+  `--password <secret>`.
+- **Pairing fails with a fresh code** — a machine with the same hostname may
+  already be listed. **Revoke** the old row, then pair with a new code.
+- **The app says "Switched off in Kanna"** — tick **Enabled** on the machine's row
+  in **Settings → Beacons**.
 - **Code expired** — mint a new one; codes are single-use and short-lived.
 - **Machine shows Offline** — check that `kanna-beacon run` is running and the
   Kanna URL is reachable from that machine.

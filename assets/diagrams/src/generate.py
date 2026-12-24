@@ -310,7 +310,7 @@ def loop(s):
     N, R = 6, 230
     sw, sh, hw, hh = 176, 64, 184, 88
     cx, cy = 480, 310
-    stations = [("Wake", "fresh context", None), ("Read the plan", "task_list", None),
+    stations = [("Wake", "fresh context", None), ("Read the plan", "TaskList", None),
                 ("Run the oracle", "exit 0 → goal met", "focal"), ("Pick a task", "pending → in progress", "CLAIM"),
                 ("Delegate", "background worker", None), ("Worker settles", "status + notes", "SETTLE")]
     centers = []

@@ -1,6 +1,6 @@
 ---
 id: c3-311
-c3-seal: 457ecc3bf1aa4504a4ddc9bb29e9aa4695cb9bd101211e766d73a710933bb44c
+c3-seal: d7087f8035b7640972486872ee50532eaebb2f9e9ca50a5ceadf3ef12de762f1
 title: cron-domain
 type: component
 category: feature
@@ -8,7 +8,7 @@ parent: c3-3
 goal: |-
     Own the pure `/cron` command domain: grammar parsing with field-level
     validation errors and re-parse-guaranteed corrected suggestions, schedule
-    parsing (5-field cron, @shortcuts, every-interval sugar), schedule
+    parsing (5- or 6-field cron, @shortcuts, every-interval sugar), schedule
     humanization, and the snapshot/tag types both client and server consume.
 uses:
     - rule-colocated-bun-test
@@ -21,7 +21,7 @@ uses:
 
 Own the pure `/cron` command domain: grammar parsing with field-level
 validation errors and re-parse-guaranteed corrected suggestions, schedule
-parsing (5-field cron, @shortcuts, every-interval sugar), schedule
+parsing (5- or 6-field cron, @shortcuts, every-interval sugar), schedule
 humanization, and the snapshot/tag types both client and server consume.
 
 ## Parent Fit
@@ -42,9 +42,9 @@ no quoting; every failure names the failing part, records the offending line,
 and, when unambiguous, carries a complete corrected line that is
 drift-guard-tested to re-parse; the `update` subcommand is disambiguated from
 arm by the field-name token — `mode` claims only when the line is exactly five
-tokens long, `schedule`/`instruction`/`model`/`effort` claim only when no mode word follows
+tokens long, `schedule`/`instruction`/`model`/`effort`/`time_budget` claim only when no mode word follows
 position 3, `model` and `effort` take exactly one value and `effort` only a
-Claude reasoning-effort level, and unknown field tokens fall through to `parseArm`; `CronJobPatch`
+Claude reasoning-effort level, `time_budget` takes whole minutes or `off`, and an unknown field token falls through to `parseArm` only when a mode word follows, otherwise it is a subcommand error; `CronJobPatch`
 is the typed partial that carries only the mutated field), `parseSchedule` (cron with 5 fields or 6
 with a LEADING second — node-cron's own sub-minute shape — with per-field
 range diagnostics, @shortcut expansion, validated wildcard padding for a
@@ -82,7 +82,7 @@ and any IO — the side-effect seal holds this module pure.
 | --- | --- | --- | --- | --- |
 | /cron interception | OUT | parseCronCommand returns null for non-/cron text and ALWAYS a result (ok or structured error) for any line whose first token is /cron — an invalid arm line never falls through as prompt text | c3-301 | src/shared/cron/parse-command.ts |
 | Suggestion re-parse guarantee | OUT | Every CronParseError.suggestion is a complete /cron line validated to re-parse cleanly before it is attached | c3-1 | src/shared/cron/parse-command.ts, src/shared/cron/parse-command.test.ts |
-| CronSchedule shape | OUT | Cron schedules carry the canonical 5- or 6-field expression (the occurrence engine's input) plus parsed CronFields for validation and humanize; the 6-field form's leading second lands on an OPTIONAL second field, so a job armed before sub-minute support replays from the durable log unchanged; intervals carry ms (down to 1000) and anchor at arm time | c3-233 | src/shared/cron/types.ts, src/shared/cron/parse-schedule.ts |
+| CronSchedule shape | OUT | Cron schedules carry the canonical 5- or 6-field expression (the occurrence engine's input) plus one parsed CronField per position for validation and humanize; the 6-field form's leading second lands on an OPTIONAL second field, so a job armed before sub-minute support replays from the durable log unchanged; intervals carry ms (down to 1000) and anchor at arm time | c3-233 | src/shared/cron/types.ts, src/shared/cron/parse-schedule.ts |
 | Snapshot types | OUT | CronJobSnapshot/CronRunSnapshot/CronJobsGlobalSnapshot are the server-to-client cron read-model shapes on ChatSnapshot.cronJobs and the cron-jobs topic | c3-207 | src/shared/cron/types.ts |
 | Offending line recorded | OUT | Every CronParseError carries the trimmed line it rejected, and its suggestion being absent is the signal c3-233 escalates on. parseCronCommand stamps the line once over an internal Outcome type whose error omits it, so a failure path cannot record a defect without its line — /cron starts no turn, so nothing else in the transcript does | c3-233 | src/shared/cron/parse-command.ts, src/shared/cron/types.ts |
 | CronArmSummary payload | OUT | CronArmSummary is the structured description of one armed/previewed cron job; cronModeConsequence is its single authoring site for the mode description strings; formatCronArmSummary projects it to prose byte-identically, so every surface derives from one type | c3-233 | src/shared/cron/types.ts, src/shared/cron/arm-summary.ts |

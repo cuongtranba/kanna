@@ -584,7 +584,7 @@
 
   /* Prevent iOS zoom on input focus. Scales UP with the typography
      preference but never below 16px — dropping this floor would reintroduce
-     iOS zoom-on-focus (Mobile-Input-16 Rule, DESIGN.md:207). */
+     iOS zoom-on-focus (Mobile-Input-16 Rule, DESIGN.md). */
   input,
   textarea,
   select {

@@ -1,6 +1,6 @@
 ---
 id: c3-248
-c3-seal: 1cf374cc4e8e4b5cdc3c33cd07993f74aa5243640d2bf0f44a5f39b35803900e
+c3-seal: f536181200f57e0f35273f85479be96f21985a19546b8e6eb030800f6c2873d0
 title: mcp-sources
 type: component
 category: feature
@@ -34,7 +34,7 @@ Owns the MCP sources feature: the McpSource contract with its subscribe and poll
 | Reference | Type | Governs | Precedence | Notes |
 | --- | --- | --- | --- | --- |
 | ref-side-effect-adapter | ref | The MCP client and its transports live in mcp-source-client.adapter.ts and the cursor file in mcp-source-cursor-store.adapter.ts; the runner is pure over injected ports | Mandatory | Tests drive the runner with a fake connector, an in-memory cursor port and a fake clock. |
-| ref-strong-typing | ref | Tool results and resource contents are JsonValue; poll args are a JsonObject validated with isJsonObject; sources are parsed field by field from settings | Mandatory | The 2.x client is confined to one adapter; the validator and GenUI stay on the 1.x SDK. |
+| ref-strong-typing | ref | Tool results and resource contents are JsonValue; poll args are a JsonObject validated with isJsonObject; sources are parsed field by field from settings | Mandatory | In this feature the 2.x client is confined to one adapter; the validator and GenUI stay on the 1.x SDK. |
 | ref-provider-adapter | ref | One connector port with one adapter per protocol era: subscriptions/listen on 2026-07-28 servers, resources/subscribe on 2025-era servers, both behind McpSourceConnection | Mandatory | The fallback is chosen by the typed MethodNotSupportedByProtocolVersion error, never by sniffing. |
 
 ## Contract
@@ -46,14 +46,14 @@ Owns the MCP sources feature: the McpSource contract with its subscribe and poll
 | Poll loop | IN | call the tool with the persisted cursor (fetched by the tool fetcher in mcp-source-fetch.ts), read the items at itemsPath, dedupe on the item key or the item hash, deliver, persist the new cursor; polls never overlap and errors back off up to five intervals | The first poll of a cursorless source delivers everything the tool returns; a 401 refreshes the bearer and reconnects once | src/server/mcp-sources/mcp-source-runner.ts |
 | Delivery | OUT | Every item becomes an InboundDelivery with source kind mcp, the thread key and sender resolved from the item, and the source handler, through deliverInbound | The inbox thread, card and handler prompt follow the inbox contract unchanged | src/server/mcp-sources/mcp-sources-boot.ts |
 | Reply target | IN/OUT | An optional reply on the source names a tool, arguments that are templates over message and reply.text or value maps, and a result id path; McpSourceRunner.callTool uses the live connection when there is one and otherwise opens a one-shot connection and closes it, and wraps a tool rejection as McpToolRejectedError and an unusable source as McpSourceUnavailableError | Calling a reply tool never reconciles or restarts the source; the Zalo preset carries zalo_send_message with a dm and group map for threadType | src/server/mcp-sources/mcp-source-runner.ts |
-| Autonomy config | IN | An optional autonomy on the source holds the level (off, suggest, approve, auto; default suggest), confidence threshold, per-thread hourly and per-source daily caps, quiet hours, a thread-key allowlist, allowUrls, maxChars and sendDelaySeconds; readSource fills defaults and clamps, and a level above suggest without a reply target is refused by validation | Auto also needs a Claude handler: providerAllowsAuto is false for Codex, so the effective ceiling there is approve; a patch merges over the stored autonomy | src/shared/inbox/autonomy.ts, src/server/mcp-sources-settings.ts |
+| Autonomy config | IN | An optional autonomy on the source holds the level (off, suggest, approve, auto; default suggest), confidence threshold, per-thread hourly and per-source daily caps, quiet hours, a thread-key allowlist, allowUrls, maxChars, sendDelaySeconds and sendFromNotification; readSource fills defaults and clamps, and a level above suggest without a reply target is refused by validation | Auto also needs a handler on an SDK-session provider (Claude, OpenRouter or custom): providerAllowsAuto is false for Codex and Antigravity, so the effective ceiling there is approve; a patch merges over the stored autonomy | src/shared/inbox/autonomy.ts, src/server/mcp-sources-settings.ts |
 | mcp-sources topic | OUT | McpSourcesSnapshot with one status per source: state, last error, last item time, item count, honored URIs and cursor | Item counts are runtime only and reset at boot; the cursor survives | src/server/mcp-sources/mcp-sources-boot.ts |
 
 ## Derived Materials
 
 | Material | Must derive from | Allowed variance | Evidence |
 | --- | --- | --- | --- |
-| CLAUDE.md MCP sources section | c3-248 Contract | Wording is free; the legacy fallback, the first-poll and the separate-process caveats must survive | CLAUDE.md |
+| kanna-inbox skill MCP sources section | c3-248 Contract | Wording is free; the legacy fallback, the first-poll and the separate-process caveats must survive | .claude/skills/kanna-inbox/SKILL.md |
 | wiki/src/content/docs/guides/user/mcp-sources.md | c3-248 Contract | Wording and examples are free; the two modes and the Zalo preset shape must match | wiki/src/content/docs/guides/user/mcp-sources.md |
 
 ## Change Safety

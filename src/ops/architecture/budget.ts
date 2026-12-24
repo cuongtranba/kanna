@@ -228,7 +228,7 @@ export const COUNT_BUDGETS: readonly CountBudget[] = [
   },
   {
     id: "code-clones",
-    max: 63,
+    max: 59,
     issue: 1379,
     rationale:
       "Maximal runs of duplicated 8-line windows (whitespace-normalized, structural lines skipped) across production modules. A copied block is a rule with several owners: a fix lands in one copy and the others drift. Give the rule one home and call it.",
@@ -301,34 +301,6 @@ export type BudgetBreach =
   | { readonly kind: "pattern_shrank"; readonly id: string; readonly max: number; readonly actual: number; readonly issue: number }
   | { readonly kind: "pattern_unknown"; readonly id: string }
   | { readonly kind: "pattern_unmeasured"; readonly id: string }
-  | { readonly kind: "limit_raised"; readonly rule: string; readonly max: number; readonly actual: number; readonly issue: number }
-  | { readonly kind: "limit_slack"; readonly rule: string; readonly max: number; readonly actual: number; readonly issue: number }
-  | { readonly kind: "limit_unpinned"; readonly rule: string; readonly actual: number }
-  | { readonly kind: "limit_unconfigured"; readonly rule: string }
-
-export function checkLintLimits(
-  configured: ReadonlyMap<string, number>,
-  pins: readonly LintLimitPin[] = LINT_LIMIT_PINS,
-): BudgetBreach[] {
-  const breaches: BudgetBreach[] = []
-  const byRule = new Map(pins.map((p) => [p.rule, p]))
-
-  for (const [rule, actual] of configured) {
-    const pin = byRule.get(rule)
-    if (!pin) {
-      breaches.push({ kind: "limit_unpinned", rule, actual })
-      continue
-    }
-    if (actual > pin.max) breaches.push({ kind: "limit_raised", rule, max: pin.max, actual, issue: pin.issue })
-    else if (actual < pin.max) breaches.push({ kind: "limit_slack", rule, max: pin.max, actual, issue: pin.issue })
-  }
-
-  for (const pin of pins) {
-    if (!configured.has(pin.rule)) breaches.push({ kind: "limit_unconfigured", rule: pin.rule })
-  }
-
-  return breaches
-}
 
 export function checkModuleBudget(
   measured: readonly ModuleMeasurement[],
@@ -400,18 +372,6 @@ export function formatBreach(breach: BudgetBreach): string {
         + `  Set max: ${breach.actual} in ${manifestOf(breach.id)} so the population cannot creep back up.`
     case "pattern_unknown":
       return `Measured "${breach.id}" has no PATTERN_BUDGETS, TEST_PATTERN_BUDGETS or COUNT_BUDGETS entry.`
-    case "limit_raised":
-      return `lint.config.ts raised "${breach.rule}" to ${breach.actual} (pinned at ${breach.max}) — this PR regresses #${breach.issue}.\n`
-        + `  ${lintRationaleOf(breach.rule)}`
-    case "limit_slack":
-      return `lint.config.ts sets "${breach.rule}" to ${breach.actual} but the pin is still ${breach.max} — lower the pin in this PR.\n`
-        + `  Set max: ${breach.actual} in LINT_LIMIT_PINS so the ceiling cannot drift back up.`
-    case "limit_unpinned":
-      return `lint.config.ts configures "${breach.rule}" at ${breach.actual} with no LINT_LIMIT_PINS entry.\n`
-        + `  Add one naming the issue it bounds, or the ceiling can be raised with nothing objecting.`
-    case "limit_unconfigured":
-      return `LINT_LIMIT_PINS pins "${breach.rule}" but lint.config.ts configures no such rule — this gate is currently inert.\n`
-        + `  Restore the rule, or drop the pin deliberately. Do NOT leave a pin with no enforcement behind it.`
     case "pattern_unmeasured":
       return `"${breach.id}" scanned no files — its include paths are stale, so this gate is currently inert.\n`
         + `  Repoint include in ${manifestOf(breach.id)}. Do NOT pin it at 0: a renamed target reads as a population\n`
@@ -426,8 +386,4 @@ function rationaleOf(id: string): string {
 function manifestOf(id: string): string {
   if (COUNT_BUDGETS.some((b) => b.id === id)) return "COUNT_BUDGETS"
   return TEST_PATTERN_BUDGETS.some((b) => b.id === id) ? "TEST_PATTERN_BUDGETS" : "PATTERN_BUDGETS"
-}
-
-function lintRationaleOf(rule: string): string {
-  return LINT_LIMIT_PINS.find((p) => p.rule === rule)?.rationale ?? ""
 }

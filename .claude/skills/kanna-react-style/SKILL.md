@@ -1,12 +1,12 @@
 ---
 name: kanna-react-style
-description: React + TypeScript coding style for Kanna's client (src/client/**). Apply when creating or editing any .tsx/.ts file under src/client, src/shared, or src/server that ships UI behavior. Covers component shape, props typing, state-aware label and tone helpers, pure format helpers, snapshot-stable rendering, mobile/desktop CSS variants, flex rows that never overlap (truncate, break or hold, enforced by lint:flex-overflow), tabular numerics, project-Tooltip-over-native-title, reusing existing primitives before writing new markup, co-located tests, and commit cadence. Trigger on phrases like "add a component", "render X in the navbar", "put this in the sidebar", "format a duration", "show the status", "fix this UI bug", "the number jitters on every tick", "extract a shared component", "make it work on mobile", "the row overlaps", "the badge covers the input", or whenever editing anything under src/client/components, src/client/app, or src/client/lib. Read it before writing the component, not after.
+description: React + TypeScript coding style for Kanna's client (src/client/**). Apply when creating or editing any .tsx/.ts file under src/client, src/shared, or src/server that ships UI behavior. Covers component shape, props typing, state-aware label and tone helpers, pure format helpers, snapshot-stable rendering, mobile/desktop CSS variants, flex rows that never overlap (truncate, break or hold, enforced by lint:flex-overflow), tabular numerics, project-Tooltip-over-native-title, reusing existing primitives before writing new markup, co-located tests, and pending state on side effects. Trigger on phrases like "add a component", "render X in the navbar", "put this in the sidebar", "format a duration", "show the status", "fix this UI bug", "the number jitters on every tick", "extract a shared component", "make it work on mobile", "the row overlaps", "the badge covers the input", or whenever editing anything under src/client/components, src/client/app, or src/client/lib. Read it before writing the component.
 user-invocable: false
 ---
 
 # Kanna React style
 
-Patterns the Kanna client follows. Match them when adding or editing UI code so the codebase stays coherent. Read `DESIGN.md` (repo root) before any UI work; live tokens are in `src/index.css`.
+Patterns the Kanna client follows. Match them when adding or editing UI code so the codebase stays coherent. `DESIGN.md` (repo root) owns the visual rules: colour, type, elevation, radii, motion, status marks. Read it before any UI work; live tokens are in `src/index.css`. This skill owns the code.
 
 ## File layout
 
@@ -43,7 +43,7 @@ function ResultMessage({ message }: { message: any }) { ... }
 Format, label, and tone logic belongs in `src/client/lib/*.ts`, not inline in components. Helpers must be pure (no DOM, no `Date.now()`, no globals — take inputs as args).
 
 Examples from this codebase:
-- `formatDuration.ts` — `formatCompactDuration(ms)`, `formatLiveDuration(ms)`
+- `formatDuration.ts` — `formatCompactDuration(ms)`, `formatLiveDuration(ms)`, `formatCountdown(ms)`
 - `statusLabel.ts` — `statusLabel(status)`, `statusTone(status)`, `statusToneClass(tone)`
 
 Why pure: helpers are deterministic given args, so tests are trivial and rerenders are stable.
@@ -68,7 +68,7 @@ When the server pushes timing/state via WS snapshots, format using the **server'
 <span>{formatCompactDuration(Date.now() - timings.stateEnteredAt)}</span>
 ```
 
-Where Date.now is unavoidable (e.g. sidebar rows that don't carry derivedAtMs), accept it but use `tabular-nums` to mask jitter.
+A row that has no `derivedAtMs` (sidebar, cron and background-task rows) takes one shared clock as a `now` value, from its store or from `useNow` (`src/client/hooks/useNow.ts`), and never calls `Date.now()` itself.
 
 ## State-aware label + tone helpers
 
@@ -81,7 +81,7 @@ export function statusTone(status: KannaStatus): StatusTone { /* enum -> tone en
 export function statusToneClass(tone: StatusTone): string { /* tone -> Tailwind class */ }
 ```
 
-Components compose: `statusToneClass(statusTone(status))`. Adding a new status touches one file. Never ship raw enum identifiers to UI (`waiting_for_user` should never render as text).
+Components compose: `<StateMarkLabel tone={statusTone(status)}>` (`components/ui/state-mark.tsx`) draws the mark beside the word, and `statusToneClass(tone)` gives the ink where there is no mark. Adding a new status touches one file. Never ship raw enum identifiers to UI (`waiting_for_user` should never render as text).
 
 ## Centralize repeated markup
 
@@ -91,16 +91,6 @@ Signs you should extract:
 - Same wrapper markup in two `if/else` arms of one component
 - Same markup repeated across sibling components
 - Format helper invoked from JSX in three places
-
-```tsx
-// Yes — one source of truth, branches differ only by prop
-{success ? <TurnDurationFooter durationMs={d} /> : <TurnDurationFooter durationMs={d} prefix="Failed after" />}
-
-// No — copy-paste markup with different label string
-{success
-  ? <MetaRow><MetaLabel>Worked for {fmt(d)}</MetaLabel></MetaRow>
-  : <MetaRow><MetaLabel>Failed after {fmt(d)}</MetaLabel></MetaRow>}
-```
 
 ## Check existing primitives before creating new ones
 
@@ -113,7 +103,7 @@ Two-tier rule:
 1. **If a primitive already fits**, use it directly. No new file.
 2. **If you find yourself reaching for new ad-hoc markup that resembles a generic shape** (rule lines + label, dot + text + duration, icon + collapsible block, etc.), the right move is to add the **primitive** to the appropriate `shared.tsx` and have your specific component compose it. Don't bake the generic shape into a domain-specific file — it'll get re-invented next time.
 
-Real example from this codebase: `TurnDurationFooter` first inlined the `<line><MetaLabel>X</MetaLabel><line>` sandwich. That sandwich is generic ("centered label flanked by horizontal rules"), so it was hoisted to `messages/shared.tsx` as `RuledLabel`. `TurnDurationFooter` shrank to a one-liner that composes `RuledLabel`. Future ruled footers (e.g. compact-summary boundaries, divider headers) can now use `RuledLabel` without copying the divider markup.
+Example: `RuledLabel` owns the "centered label flanked by horizontal rules" shape, and `TurnDurationFooter` composes it.
 
 ```tsx
 // Yes — domain component composes shared primitive
@@ -161,7 +151,7 @@ The fallback `<div className="flex-1 min-w-0" />` matters: without it, the sibli
 
 ## Mobile vs desktop: CSS variants, not JS branches
 
-Use Tailwind's `hidden md:flex` / `flex md:hidden` to render two markups one of which the browser shows. Don't compute the breakpoint in React.
+Use Tailwind's `hidden md:flex` / `flex md:hidden` to render two markups one of which the browser shows, and a container query (`@xl/composer:`) when the width that matters is the component's own. Don't compute the breakpoint in React for a difference CSS can draw.
 
 ```tsx
 // Yes — both render, CSS picks one
@@ -170,9 +160,11 @@ Use Tailwind's `hidden md:flex` / `flex md:hidden` to render two markups one of 
   <span className="flex md:hidden ...">{compact}</span>
 </>
 
-// No — re-renders on every resize and reads window, which no-clientside-effects routes through the dom adapter
+// No — a second source for a width CSS already knows
 {useIsMobile() ? <CompactPill /> : <FullPill />}
 ```
+
+When behavior differs, not only looks (a modal drawer, a dialog instead of a popover), read `useViewportStore` with a predicate from `src/client/lib/viewport.ts`, which owns the breakpoints. Never write a width in a component.
 
 ## `tabular-nums` for live numerics
 
@@ -184,12 +176,11 @@ Any element where digits change in place (timers, counters, durations, ages, pid
 
 ## Flex rows never overlap
 
-A row of label, value, badges and controls gets narrow: the settings column is a fixed 420px,
-the sidebar is resizable, phones are 360px. In a non-wrapping flex row every item keeps its
+A row of label, value, badges and controls gets narrow: many settings controls sit in
+a 420px column, split panes are resizable, phones are 360px. In a non-wrapping flex row every item keeps its
 `min-content` width, so a `shrink-0` badge or control cluster beside an unbreakable value
 (`api_key_cuong`, a tool name, a job id) pushes the row past its box and the items paint
-over each other. The token pool row overlapped its Concurrent control exactly this way once
-an API key badge joined the label line.
+over each other.
 
 Decide, for every piece of data text in a row, whether it **yields** or **holds**:
 
@@ -236,16 +227,9 @@ narrowest width the row lives at before you ship.
 </div>
 ```
 
-## Design rules no linter checks
-
-- No pulse or glow on a status dot (`animate-pulse` is fine on skeletons).
-- Kanna Coral covers at most 10% of a screen, and only for the brand mark and destructive intent.
-- Flat by default: depth comes from contrast and a 1px soft edge, not shadow.
-- Color never communicates alone; pair it with an icon, a label, or weight.
-
 ## Project Tooltip over native `title`
 
-Native `title=""` is laggy (~700ms hover delay), unstyled, and renders as one line joined by `·` or `\n`. Use the project's `Tooltip` / `TooltipTrigger` / `TooltipContent` from `src/client/components/ui/tooltip` for any breakdown longer than a few words.
+Native `title=""` is slow, unstyled and one flat string, and the design gate rejects it. Use the project's `Tooltip` / `TooltipTrigger` / `TooltipContent` from `src/client/components/ui/tooltip.tsx` for a breakdown, and `HoverHint` (`components/ui/truncated-text.tsx`) for a one-line hint.
 
 ```tsx
 // Yes
@@ -261,19 +245,6 @@ Native `title=""` is laggy (~700ms hover delay), unstyled, and renders as one li
 // No
 <span title={`Chat created ${ago} · Idle ${idle} · Running ${running}`}>{stateLabel}</span>
 ```
-
-## TDD commit cadence
-
-Bug fixes and small additions can ship as a single commit. New behavior is two commits:
-
-1. `test(scope): add <thing> tests (failing)` — the failing test file alone
-2. `feat(scope): implement <thing>` — minimal code to pass
-
-Why split: the first commit alone proves the test is meaningful (it can fail). A green test added alongside the implementation can be a tautology.
-
-## Conventional commit prefixes
-
-Conventional Commits, as `git log` on `main` shows (`feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `ci`); the type decides the release bump, so `.claude/skills/release/SKILL.md` and `bun run check:commits` own the rules. Scope is the most specific subdir or component name (`chat-navbar`, `read-models`, `event-store`).
 
 ## Every side effect shows it is in flight
 
@@ -325,18 +296,9 @@ on `.catch(() => {})` / `() => undefined` / `() => null`. Never silence them wit
 `eslint-disable` or `oxlint-disable`. Whether the flag is actually rendered is on you
 (`adr-20260925-client-pending-action-state`).
 
-## Live state vs idle state styling
-
-When a row or pill represents a live process, give the live variant a **different visual weight** than the idle one:
-- Idle: `text-muted-foreground`, default opacity
-- Live (running/waiting/failed): full opacity, `font-medium`, tone-colored dot
-- Use `tabular-nums` on the live duration so it ticks without re-laying-out the row
-
-The sidebar `ChatRow` widens its trailing slot (`w-6 → w-20`) when the chat is live so a longer `Running 0:12` label fits without colliding with the hover-only action buttons. Apply the same trick anywhere a live label needs more horizontal space than its idle counterpart.
-
 ## Server boundary contract
 
-Anything that crosses the WS boundary lives in `src/shared/types.ts`. `ChatRuntime`, `SidebarChatRow`, `ChatStateTimings` — all defined once and imported on both sides. Never duplicate a shape on the client. Never let a server-only type leak into the client (server types live in `src/server/events.ts` etc.).
+Anything that crosses the WS boundary lives in `src/shared/`: `types.ts`, or the domain's own file there. `ChatRuntime`, `SidebarChatRow`, `ChatStateTimings` are defined once and imported on both sides. Never duplicate a shape on the client. Never let a server-only type leak into the client (server types live in `src/server/events.ts` etc.).
 
 When extending a shared type, keep new fields:
 - Required if every snapshot will populate them (e.g. `timings: ChatStateTimings` on `ChatRuntime`)

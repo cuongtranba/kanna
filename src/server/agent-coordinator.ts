@@ -241,7 +241,6 @@ export class AgentCoordinator {
   readonly inboxRegistry: import("#server/inbox/inbox-registry.ts").InboxRegistry | null
   readonly beaconRegistry: import("#server/beacon-registry.ts").BeaconRegistry | null
   readonly peerMessenger: import("#server/peer-messaging/peer-messenger.ts").PeerMessenger | null
-  readonly chatgpt: import("#server/chatgpt/chatgpt-advisor.ts").ChatGptAdvisor | null
   readonly mcpSkills: import("#server/mcp-skills/mcp-skill-access.ts").McpSkillAccess | null
   readonly getBeacons: () => readonly import("#shared/beacon-config.ts").BeaconConfig[]
   readonly backgroundTaskOutputRegistry: import("#server/background-task-output-registry.ts").BackgroundTaskOutputRegistry | null
@@ -364,7 +363,6 @@ export class AgentCoordinator {
     this.inboxRegistry = args.inboxRegistry ?? null
     this.beaconRegistry = args.beaconRegistry ?? null
     this.peerMessenger = args.peerMessenger ?? null
-    this.chatgpt = args.chatgpt ?? null
     this.mcpSkills = args.mcpSkills ?? null
     this.getBeacons = args.getBeacons ?? (() => [])
     this.backgroundTaskOutputRegistry = args.backgroundTaskOutputRegistry ?? null
@@ -665,7 +663,6 @@ export class AgentCoordinator {
       getCustomProviderCredential: (id) => this.getCustomProviderCredential(id),
       getArmedLoop: (chatId) => toArmedLoopInfo(this.isLoopArmed(chatId)),
       peerMessenger: this.peerMessenger ?? undefined,
-      chatgpt: this.chatgpt ?? undefined,
       beaconRegistry: this.beaconRegistry ?? undefined,
       getBeacons: this.getBeacons,
       toolCallback: this.toolCallback,
@@ -896,7 +893,6 @@ export class AgentCoordinator {
       inboxRegistry: this.inboxRegistry ?? undefined,
       beaconRegistry: this.beaconRegistry ?? undefined,
       peerMessenger: this.peerMessenger ?? undefined,
-      chatgpt: this.chatgpt ?? undefined,
       getBeacons: this.getBeacons,
       closeClaudeSession: (chatId, session) => this.closeClaudeSession(chatId, session),
       enforceClaudeSessionBudget: (protectedChatId?) => this.enforceClaudeSessionBudget(protectedChatId),

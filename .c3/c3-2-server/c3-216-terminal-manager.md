@@ -1,7 +1,7 @@
 ---
 id: c3-216
 c3-version: 4
-c3-seal: d30101f432e8f8c7b69c9888b12b9b615620f2336442961844ef94ee305821c4
+c3-seal: 5ecd7dd8136f9436c3d3cd74f71179c6c04df1369b13a7562c50f15115e7e8ef
 title: terminal-manager
 type: component
 category: feature
@@ -24,19 +24,19 @@ Spawn and manage PTY sessions for the embedded xterm terminal; stream I/O over W
 | Container | c3-2 (server) |
 | Parent Goal Slice | "Back the embedded xterm panel with managed PTY sessions" |
 | Category | feature |
-| Lifecycle | One PTY per active terminal panel; cleaned on disconnect |
+| Lifecycle | One PTY per terminal id; survives a socket disconnect, ends on terminal.close, project removal or server shutdown |
 | Replaceability | Replaceable provided PTY stream contract preserved |
 
 ## Purpose
 
-Spawns PTY child processes via process-utils, streams stdin/stdout over the WS socket, accepts resize/cancel commands, and tears down on disconnect. Non-goals: client-side rendering, scrollback persistence.
+Spawns PTY child processes through `Bun.Terminal`, streams stdin/stdout over the WS socket, accepts resize and close commands, and keeps an in-memory screen so a reconnecting client gets a snapshot. Non-goals: client-side rendering, scrollback persistence on disk.
 
 ## Foundational Flow
 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Precondition | OS PTY support available | c3-2 |
-| Input — process utils | Spawn + signal helpers | c3-209 |
+| Input — process utils | signalProcessGroup only; the PTY is spawned by terminal-manager-io.adapter.ts | c3-209 |
 | Input — ws-router | Routes terminal envelopes | c3-208 |
 | Internal state | Map of session id → PTY handle | c3-216 |
 
@@ -47,7 +47,7 @@ Spawns PTY child processes via process-utils, streams stdin/stdout over the WS s
 | Outcome | User runs a shell next to the agent without leaving Kanna | c3-118 |
 | Primary path | Open → spawn PTY → stream bytes | c3-208 |
 | Alternate — resize | Resize envelope updates rows/cols | c3-118 |
-| Alternate — cancel | Disconnect triggers PTY kill | c3-209 |
+| Alternate — close | terminal.close, project removal or shutdown kills the process group with SIGKILL | c3-209 |
 | Failure — spawn fail | Surface typed error envelope | c3-208 |
 
 ## Governance
@@ -60,15 +60,15 @@ Spawns PTY child processes via process-utils, streams stdin/stdout over the WS s
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| openPty(opts) | OUT | Returns session id + I/O streams | c3-208 | src/server/terminal-manager.ts |
+| createTerminal(args) | OUT | Starts the shell, or resizes the one already running for that terminalId, and returns a TerminalSnapshot; output arrives through onEvent | c3-208 | src/server/terminal-manager.ts |
 | Resize handler | IN | Adjusts PTY rows/cols | c3-118 | src/server/terminal-manager.ts |
-| Close handler | IN | Kills PTY on disconnect | c3-209 | src/server/terminal-manager.ts |
+| Close handler | IN | close, closeByCwd and closeAll kill the PTY process group and drop the session | c3-209 | src/server/terminal-manager.ts |
 
 ## Change Safety
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| PTY leak on disconnect | Cleanup hook skipped | Process count grows | bun run check against src/server/terminal-manager.ts |
+| PTY leak | A close path is skipped, or the server crashes with shells running | Process count grows | bun run test src/server/terminal-manager.test.ts src/server/terminal-pid-registry.test.ts |
 | Resize drift | Wrong rows/cols on update | Wrapping artifacts in client | Manual resize smoke pairing client src/client/components/chat-ui/TerminalPane.tsx and server src/server/terminal-manager.ts |
 
 ## Derived Materials

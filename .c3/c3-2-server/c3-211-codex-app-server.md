@@ -1,7 +1,7 @@
 ---
 id: c3-211
 c3-version: 4
-c3-seal: c4110b309332f64acbfb101157735283034788c1dfb66f712519bc6a44fd7a58
+c3-seal: 841d962def5aa74c384a5724db458d22cad7282999e673f5ea6885bbab999d86
 title: codex-app-server
 type: component
 category: feature
@@ -38,7 +38,7 @@ Spawns the Codex App Server child process, speaks JSON-RPC, maps its event strea
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Precondition | Codex CLI installed and resolvable | c3-2 |
-| Input — process utils | Spawn + signal helpers | c3-209 |
+| Input — spawn | codex app-server started by its own adapter, StdioProcess handle type from process-utils | c3-209 |
 | Input — protocol | Typed JSON-RPC envelopes | c3-301 |
 | Initialization | Lazy spawn on first Codex turn | c3-211 |
 
@@ -47,12 +47,12 @@ Spawns the Codex App Server child process, speaks JSON-RPC, maps its event strea
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Outcome | Codex turns flow through the same coordinator path as Claude | c3-210 |
-| Primary path | RPC runTurn → stream events → translate to adapter | c3-210 |
+| Primary path | startTurn sends turn/start → stream notifications → translate to HarnessEvents | c3-210 |
 | Alternate — fallback | Quick-response uses Codex when Claude Haiku fails | c3-213 |
-| Alternate — cancel | RPC cancel propagates to running turn | c3-210 |
-| Failure — child crash | Restart child; surface error event | c3-209 |
-| Alternate — compaction | The protocol is initialize, initialized, thread/{fork,resume,start}, turn/{start,interrupt} — there is no compaction request, so Kanna can observe thread/compacted but never ask for it. A user /compact is therefore a Kanna-driven summarize turn plus a session-token wipe plus stopSession; the stop is required because startSession reuses a live session on a cwd match and never consults the token | c3-210 |
-| Alternate — tool declaration | The protocol has no tool declaration: ThreadStartParams carries no mcpServers field, TurnStartParams no tools, and an unrecognised item/tool/call is answered Unsupported dynamic tool call. Two channels exist. developerInstructions carries per-session text, and it is how c3-210 delivers the local skill roster, naming each absolute SKILL.md path, which the thread can read because it runs approvalPolicy: "never" with sandbox: "danger-full-access" (see adr-20260905-provider-agnostic-slash-commands). ThreadStartParams.config is a free-form override map on thread/start, thread/resume and thread/fork: it carries tools.update\_plan, and one dotted mcp\_servers.NAME key per enabled custom MCP server from the injected ResolveCustomMcpServers port, stdio and http only, so the keys merge with the user's own Codex servers (see adr-20261119-custom-mcp-for-codex-and-antigravity) | c3-210 |
+| Alternate — cancel | HarnessTurn.interrupt ends the turn locally, then sends turn/interrupt | c3-210 |
+| Failure — child crash | Pending turn ends with an error result and the session is marked closed; the next startSession spawns a new child | c3-210 |
+| Alternate — compaction | Kanna sends initialize, initialized, thread/{fork,resume,start}, turn/{start,steer,interrupt} and account/rateLimits/read — it has no compaction request, so Kanna can observe thread/compacted but never ask for it. A user /compact is therefore a Kanna-driven summarize turn plus a session-token wipe plus stopSession; the stop is required because startSession reuses a live session when cwd, boundary and MCP token validity match and never consults the token | c3-210 |
+| Alternate — tool declaration | ThreadStartParams carries no mcpServers field and TurnStartParams no tools, and an unrecognised item/tool/call is answered Unsupported dynamic tool call. Three channels exist. ThreadStartParams.dynamicTools declares Kanna's own tools, the peer-messaging tools among them, on thread/start of the main session only. developerInstructions carries per-session text, and it is how c3-210 delivers the local skill roster, naming each absolute SKILL.md path, which the thread can read because a session without a workspace boundary runs approvalPolicy: "never" with sandbox: "danger-full-access", and one with a boundary runs "on-request" with "workspace-write" (see adr-20260905-provider-agnostic-slash-commands). ThreadStartParams.config is a free-form override map on thread/start, thread/resume and thread/fork: it carries tools.update\_plan, and one dotted mcp\_servers.NAME key per enabled custom MCP server from the injected ResolveCustomMcpServers port, stdio and http only, so the keys merge with the user's own Codex servers (see adr-20261119-custom-mcp-for-codex-and-antigravity) | c3-210 |
 
 ## Governance
 
@@ -66,9 +66,9 @@ Spawns the Codex App Server child process, speaks JSON-RPC, maps its event strea
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| runTurn(spec) | OUT | Streams adapter-shaped events | c3-210 | src/server/codex-app-server.ts |
-| cancel(turnId) | OUT | Aborts running turn | c3-210 | src/server/codex-app-server.ts |
-| update_plan tool | IN | Every thread starts with tools.update_plan enabled; an item/tool/call for update_plan and each turn/plan/updated notification become one plan entry of steps and an explanation | The plan is display only; Kanna answers the tool call itself and never forwards it to another tool | src/server/codex-app-server.ts |
+| startTurn(args) | OUT | Returns a HarnessTurn whose stream yields HarnessEvents | c3-210 | src/server/codex-app-server.ts |
+| HarnessTurn.interrupt() | OUT | Aborts the running turn; stopSession kills the child | c3-210 | src/server/codex-app-server.ts |
+| update_plan tool | IN | Every thread starts with tools.update_plan enabled; an item/tool/call for update_plan and each turn/plan/updated notification with steps become one TodoWrite plan entry; the explanation is kept as the plan summary | The plan is display only; Kanna answers the tool call itself and never forwards it to another tool | src/server/codex-app-server.ts |
 | Usage-limit reset | OUT | Each session keeps the latest account/rateLimits/updated snapshot, observed before the thread and pending-turn filters because it is account-scoped. A turn ending in usageLimitExceeded yields rate\_limit at the later exhausted window's resetsAt (Unix seconds, times 1000) before its result, asking account/rateLimits/read once with a timeout when no snapshot arrived. sessionBudgetExceeded, depleted credits and a null resetsAt yield none. See adr-20261213-codex-usage-limit-auto-continue | c3-210 | src/server/codex-rate-limits.ts, src/server/codex-app-server.ts |
 
 ## Change Safety
@@ -76,7 +76,7 @@ Spawns the Codex App Server child process, speaks JSON-RPC, maps its event strea
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
 | RPC envelope drift | Codex CLI upgrade | Decode errors at runtime | bun run check against src/server/codex-app-server.ts |
-| Child leak | Cancel skips kill path | Codex children accumulate | Long-session smoke + child-count assertion against src/server/codex-app-server.ts |
+| Child leak | stopSession skips the kill | Codex children accumulate | Long-session smoke + bun run test src/server/codex-app-server.test.ts |
 
 ## Derived Materials
 

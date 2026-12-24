@@ -1,7 +1,7 @@
 ---
 id: c3-217
 c3-version: 4
-c3-seal: c30d684e3a1a2c218ef236bd8cebbc01a320f207b0d05fe8f032cd83f5e46515
+c3-seal: 5d88678b6cb0023947cd6bb5459b48b43b082c81868e6fdff6e32130d9a03bb8
 title: uploads
 type: component
 category: feature
@@ -22,10 +22,10 @@ Accept resumable file uploads (drag-drop attachments) over the tus protocol, sto
 | Field | Value |
 | --- | --- |
 | Container | c3-2 (server) |
-| Parent Goal Slice | "Accept attachment uploads and persist them under the local data dir" |
+| Parent Goal Slice | "Accept attachment uploads and persist them under the project's .kanna/uploads" |
 | Category | feature |
 | Lifecycle | HTTP routes bound at server boot; one tus server per project built on first use |
-| Replaceability | Replaceable provided upload endpoint + event contract preserved |
+| Replaceability | Replaceable provided upload endpoint + attachment record contract preserved |
 
 ## Purpose
 
@@ -36,8 +36,8 @@ Hosts the resumable upload endpoint (the tus protocol), stores finished files un
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Precondition | HTTP server bound | c3-202 |
-| Input — paths | Uploads dir under data dir | c3-204 |
-| Input — event store | Writes upload events | c3-206 |
+| Input — paths | getProjectUploadDir returns .kanna/uploads under the project's localPath | c3-204 |
+| Input — event store | Looks the project up by id; no upload events are written | c3-206 |
 | Initialization | The dispatcher routes /api/projects/:projectId/uploads/tus to a per-project tus server created on first use, with its partial store at .kanna/uploads/.partial | c3-202 |
 
 ## Business Flow
@@ -55,7 +55,7 @@ Hosts the resumable upload endpoint (the tus protocol), stores finished files un
 
 | Reference | Type | Governs | Precedence | Notes |
 | --- | --- | --- | --- | --- |
-| ref-local-first-data | ref | All uploads under ~/.kanna/data | must follow | No remote upload service |
+| ref-local-first-data | ref | Uploads stay on the local disk under the project's .kanna/uploads | must follow | No remote upload service |
 
 ## Contract
 
@@ -63,7 +63,7 @@ Hosts the resumable upload endpoint (the tus protocol), stores finished files un
 | --- | --- | --- | --- | --- |
 | /api/projects/:projectId/uploads/tus | IN | tus 1.0.0 creation, HEAD, PATCH and DELETE; metadata filename required; size capped by uploads.maxFileSizeMb read live | c3-202 | src/server/tus-uploads.adapter.ts |
 | Finish response | OUT | JSON with an attachments array holding one UploadedAttachment | c3-115 | src/server/uploads.adapter.ts |
-| GET and HEAD on the content routes | OUT | Accept-Ranges, a weak ETag, Last-Modified, 206 with Content-Range, 416, 304 and an If-Range guard | c3-202 | src/server/http-file-response.ts |
+| GET and HEAD on the content routes | OUT | Accept-Ranges, an ETag built from size and mtime, Last-Modified, 206 with Content-Range, 416, 304 and an If-Range guard | c3-202 | src/server/http-file-response.ts |
 
 ## Change Safety
 
@@ -72,8 +72,8 @@ Hosts the resumable upload endpoint (the tus protocol), stores finished files un
 | Path traversal | Filename not sanitized | Files written outside the uploads folder | bun run test src/server/uploads.test.ts |
 | Chunk larger than a proxy cap | chunkSize raised above 100 MB in uploadFile.adapter.ts | Uploads fail only behind a proxy such as Cloudflare | bun run test src/client/lib/uploadFile.adapter.test.ts |
 | Reuse lost | finalizeUploadFromFile stops comparing bytes on a name clash | A second attachment deleted on cleanup removes a file the first one owns | bun run test src/server/uploads.test.ts |
-| Partial on another filesystem | The partial store moves out of the project folder | The hard link fails and every finish copies the whole file | bun run test src/server/uploads.test.ts |
-| Orphaned partials | The client disappears mid-upload | Files stay in .kanna/uploads/.partial until the 24 hour sweep | bun run test src/server/uploads.test.ts |
+| Partial on another filesystem | The partial store moves out of the project folder | The hard link fails and every finish copies the whole file | Review linkNewFile in src/server/uploads.adapter.ts; no test covers the copy fallback |
+| Orphaned partials | The client disappears mid-upload | Files stay in .kanna/uploads/.partial until the 24 hour sweep | Review sweepExpired in src/server/tus-uploads.adapter.ts; no test covers the sweep |
 
 ## Derived Materials
 

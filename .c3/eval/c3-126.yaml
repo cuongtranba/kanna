@@ -36,3 +36,14 @@ code:
   - src/client/lib/inboxSnooze.test.ts
   - src/client/app/useInboxKeyboard.ts
   - src/client/app/InboxKeyboard.test.tsx
+  - src/client/app/InboxAgentReadCard.tsx
+  - src/client/app/InboxAvatar.tsx
+  - src/client/app/InboxConversation.tsx
+  - src/client/app/InboxDetailHeader.tsx
+  - src/client/app/InboxListStates.tsx
+  - src/client/app/InboxQuickFilters.tsx
+  - src/client/app/InboxRowShell.tsx
+  - src/client/app/InboxSearchBox.tsx
+  - src/client/app/InboxShortcutHint.tsx
+  - src/client/app/InboxShortcutsDialog.tsx
+  - src/client/app/useInboxShortcutKeys.ts

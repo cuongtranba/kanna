@@ -72,34 +72,41 @@ Only `limited` heals by itself. **`error` is as inert as `disabled`** — the po
 skips it permanently, so a token that failed once (a revoked or mistyped
 credential, most often) never returns to service until you re-enable it. If your
 pool has quietly shrunk to one working token, this is the first thing to check:
-read `lastErrorMessage`, fix the cause, then set the token back to `active`.
+hover the **Error** status to read the message, fix the cause, then click
+**Disable** and **Enable** on the row, which sets it back to `active`.
 
 ## Concurrency
 
 A token is not a single-chat resource. Each entry has an optional
 `maxConcurrent` — how many chats may hold it at once — and `concurrencyDefault`
-applies to any entry that omits it. The default is `1`, which preserves the
-original one-chat-per-token behaviour.
+applies to any entry that omits it. The default is `1`.
 
 Raise it when you have more concurrent chats than tokens and rate limits are not
-the constraint. Both values are editable from the UI.
+the constraint. In Settings these are **Concurrent** on each row
+and **Default concurrency per token**.
 
 ## Rotation behaviour
 
 A chat holds at most one token at a time. Selection spreads load before it
 stacks: the eligible token with the **fewest current holders** wins, ties broken
-by least-recently-used. On a rate limit the token is marked `limited` with the
-upstream reset time, and the next turn picks a different one.
+by least-recently-used.
 
-Subagent runs, chat-title generation and other short-lived work take an
-*ephemeral* lease rather than binding the chat's token, so they cannot all pile
-onto the same credential at once.
+On a rate limit the token is marked `limited` with the upstream reset time, and
+Kanna continues the turn on another eligible token by itself. With none left, the
+chat shows a card that offers to continue at the earliest reset. Loops, and chats
+with **Settings → General → Auto-resume on rate limit** on, schedule that without
+asking.
+
+A chat's subagent runs use the chat's own token. Chat titles and other quick
+responses take a short lease of their own, which counts toward the token's
+concurrency while it lasts.
 
 ## Managing tokens from the UI
 
-**Settings → Providers → "Claude tokens"**: add, label, set per-token
-concurrency, disable, and remove. The list shows each token's kind, live status
-and when it was last used. **Test** sends a one-token request: an OAuth token
+**Settings → Providers → "Claude tokens"**: add a labelled token, set its
+concurrency and an optional **Base URL** (for a proxy), disable, and remove. The
+list shows each token's kind and live status, and marks the most recently used
+one **In use**. **Test** sends a one-token request: an OAuth token
 as a Bearer header, an API key as `x-api-key`.
 
 API keys are rotated on authentication failures exactly like OAuth tokens. A

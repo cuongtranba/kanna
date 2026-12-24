@@ -84,13 +84,14 @@ is refused with a reason the agent can read.
 - A chat holds at most 20 queued messages from other chats.
 - Archived and deleted chats cannot be messaged, and a chat cannot message itself.
 - The main agent of a chat and its Claude subagents can send. Codex and
-  Antigravity subagents cannot, and neither can an [Inbox](/guides/user/inbox/) triage turn.
+  Antigravity subagents cannot, and neither can a Claude turn started by an
+  [Inbox](/guides/user/inbox/) message, a webhook or **Ask agent**.
 
 ## Codex chats
 
-Codex receives the tools when its thread is created, so a Codex chat that
-started before you updated Kanna keeps working without them. Start a new Codex
-chat to use messaging from Codex. Claude chats get the tools when their session next starts, so a chat that is already open picks them up after it goes idle and restarts or after you /clear it.
+Codex receives the tools when its thread is created, so a Codex chat whose thread
+predates them keeps working without them. Start a new Codex chat to use messaging
+from Codex. Claude chats get the tools when their session next starts, so a chat that is already open picks them up after it goes idle and restarts or after you /clear it.
 
 ## Antigravity chats
 

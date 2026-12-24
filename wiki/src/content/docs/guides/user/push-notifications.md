@@ -23,13 +23,15 @@ still working. It is also not sent after a turn you stopped yourself.
 
 A device that is **currently looking at** that chat is skipped — you can already
 see it. This is per device, so your phone still buzzes while your laptop has the
-chat open. Repeats of the same transition are suppressed too, so a flapping chat
-cannot spam you.
+chat open. A repeat of the same transition within two seconds is suppressed too, so a
+flapping chat cannot spam you.
 
 ## Inbox notifications
 
-The [Inbox](/guides/user/inbox/) sends two more notifications, one per source and
-only when that source's **Send a push notification** switch is on:
+The [Inbox](/guides/user/inbox/) sends two more notifications. An
+[MCP source](/guides/user/mcp-sources/) sends them only when its **Send a push
+notification for new messages** switch is on. A [webhook](/guides/user/webhooks/) has
+no switch: a delivery that needs you always sends the first one.
 
 | Notification | Sent when | Body |
 | --- | --- | --- |
@@ -39,12 +41,13 @@ only when that source's **Send a push notification** switch is on:
 Both are never skipped because you are looking at a chat, and a thread whose agent
 is paused after you replied raises no approval card, so it raises no notification.
 
-Two opt-in switches change what they carry, both off by default:
+Two switches on an MCP source change what they carry, both off by default:
 
 - **Show a preview of the message in the notification** adds the latest message,
   or the proposed reply, cut to 140 characters. The text then passes through your
   browser vendor's push service and appears on your lock screen.
-- **Add a Send button to the notification of an approval card** adds a **Send**
+- **Add a Send button to the notification of an approval card**, in the source's
+  **Autonomy** section, adds a **Send**
   action to the "Agent wants to reply" notification. It sends the proposed text
   with your signed-in browser session, with no password or token in the
   notification. If you are signed out, offline or the proposal is no longer
@@ -61,7 +64,7 @@ A chat waiting for you is also marked in two places that need no setup:
 
 - **The browser tab title.** With one chat waiting it reads
   `[N] Needs input: <chat title> · Kanna`; with several, `[N] 3 chats need input · Kanna`.
-  `N` counts every chat that needs attention, unread ones included.
+  `N` counts waiting chats, unread chats and unread Inbox items.
 - **The workspace tab strip.** When a chat starts waiting and has no tab, Kanna opens
   one in the background without taking focus from what you are reading. A tab you close
   while the chat is still waiting stays closed.
