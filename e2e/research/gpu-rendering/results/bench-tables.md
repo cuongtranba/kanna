@@ -15,7 +15,7 @@ Medians over trials. CPU is thread time from the Chrome trace; "GPU-process CPU"
 | reveal-30 | text appears in 30 steps a second instead of one per frame |
 | hidden-hold | a hidden tab stops drawing its live text and catches up when shown |
 | highlight-deferred | a growing code block stays uncoloured until 250 ms after its last change |
-| highlight-worker | code is coloured a moment after it appears |
+| highlight-worker | the newest characters are plain for a moment, and a token cut off by the last request can briefly have the wrong colour |
 | parse-cache | nothing visible; keeps parsed blocks in memory |
 | small-set | reveal-30, hidden-hold, highlight-deferred and composited-pulse together |
 | worker-set | reveal-30, hidden-hold, highlight-worker and composited-pulse together |

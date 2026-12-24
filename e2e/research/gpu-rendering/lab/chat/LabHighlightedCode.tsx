@@ -21,17 +21,37 @@ interface Highlighted {
   lines: string[]
 }
 
-const listeners = new Map<string, (result: Highlighted) => void>()
-let worker: RenderWorker | null = null
+type HighlightResult = Highlighted | "failed"
 
-const highlighter = createLatestWins(
-  async (input: HighlightInput) => (await (worker ??= createRenderWorker()).run("highlight", input)).output,
-  (key, input, html) => listeners.get(key)?.({ input, lines: stripShikiWrappers(html).split("\n") }),
+const listeners = new Map<string, (result: HighlightResult) => void>()
+let worker: RenderWorker | null = null
+let hasFailed = false
+let startWorker: (() => Worker) | undefined
+
+async function highlight(input: HighlightInput): Promise<string | null> {
+  if (hasFailed) return null
+  let used: RenderWorker | null = null
+  try {
+    used = worker ??= createRenderWorker(startWorker)
+    return (await used.run("highlight", input)).output
+  } catch {
+    hasFailed ||= used === worker
+    return null
+  }
+}
+
+const highlighter = createLatestWins(highlight, (key, input, html) =>
+  listeners.get(key)?.(html === null ? "failed" : { input, lines: stripShikiWrappers(html).split("\n") }),
 )
+
+export function startHighlighterWith(start: (() => Worker) | undefined): void {
+  startWorker = start
+}
 
 export function disposeHighlighter(): void {
   worker?.dispose()
   worker = null
+  hasFailed = false
 }
 
 function codeClass(lang: string): string {
@@ -59,7 +79,7 @@ function WorkerCode({ source, lang }: CodeProps) {
   const key = useId()
   const theme = useOptionalResolvedTheme() === "dark" ? "github-dark" : "github-light"
   const resolvedLang = source.length <= SHIPPED_SIZE_CEILING ? resolveShikiLang(lang) : null
-  const [highlighted, setHighlighted] = useState<Highlighted | null>(null)
+  const [highlighted, setHighlighted] = useState<HighlightResult | null>(null)
 
   useEffect(() => {
     listeners.set(key, setHighlighted)
@@ -72,6 +92,7 @@ function WorkerCode({ source, lang }: CodeProps) {
     if (resolvedLang !== null) highlighter.submit(key, { source, lang: resolvedLang, theme })
   }, [key, resolvedLang, source, theme])
 
+  if (highlighted === "failed") return <ShippedHighlightedCode source={source} lang={lang} />
   const isCurrent = highlighted !== null && highlighted.input.lang === resolvedLang && highlighted.input.theme === theme && source.startsWith(highlighted.input.source)
   if (!isCurrent) return <PlainCode source={source} lang={lang} />
   return (

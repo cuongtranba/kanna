@@ -6,7 +6,7 @@ import { boundLiveText } from "#shared/live-block.ts"
 import { createReplay } from "#e2e/research/gpu-rendering/core/replay.ts"
 import { streamMarkdown, transcriptMessages, type StreamKind } from "#e2e/research/gpu-rendering/core/workload.ts"
 import { ChatLab, useChatLab } from "#e2e/research/gpu-rendering/lab/chat/ChatLab.tsx"
-import { disposeHighlighter } from "#e2e/research/gpu-rendering/lab/chat/LabHighlightedCode.tsx"
+import { disposeHighlighter, startHighlighterWith } from "#e2e/research/gpu-rendering/lab/chat/LabHighlightedCode.tsx"
 import { activateChatVariant, isChatVariantName } from "#e2e/research/gpu-rendering/lab/chat/variant.ts"
 import type { Recorder } from "#e2e/research/gpu-rendering/lab/recorder.ts"
 
@@ -23,11 +23,12 @@ export interface StreamOptions {
   lanes?: number
 }
 
-export async function mount(root: HTMLElement, params: URLSearchParams, recorder: Recorder) {
+export async function mount(root: HTMLElement, params: URLSearchParams, recorder: Recorder, startWorker?: () => Worker) {
   const count = (name: string, fallback: number) => Number(params.get(name) ?? fallback)
   const name = params.get("variant") ?? "baseline"
   if (!isChatVariantName(name)) throw new Error(`no chat variant ${name}`)
   const { css } = activateChatVariant(name)
+  startHighlighterWith(startWorker)
   const seed = count("seed", 1)
   const active = count("active", 1)
   const chatIds = Array.from({ length: active + count("background", 0) }, (_, index) => `chat-${index}`)

@@ -84,8 +84,9 @@ flowchart LR
   the final data: token rates other than 100 a second, small-set beyond the factors block, content-visibility
   and parse-cache timing, the elapsed-time sweep, a 60 Hz Chromium block, and the log renderers without their
   accessible mirror or while resizing.
-- **Contended trials support CPU ratios only.** On this host contention raised CPU per frame by 20 to 30%, the
-  same way for every variant. Their tables are separate and say nothing about frame intervals.
+- **Contended trials support CPU ratios only.** Contention raises CPU per frame, and not evenly: in the
+  factors block the p95 rose by 2% for highlight-worker, 8% for the code baseline and 57% for worker-set. So their
+  tables are separate, say nothing about frame intervals, and only show whether a large ratio appears again.
 - **What was collected before the first Codex review does not count.** The review found that the replay kept
   running while the runner waited for a quiet host, that the first validity rule (the main thread's own waiting)
   depended on the variant, and that hidden-hold lost its place on reopening. Everything was measured again after

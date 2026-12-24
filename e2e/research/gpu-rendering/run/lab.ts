@@ -82,6 +82,7 @@ function readGpu(page: Page): Promise<string> {
 export async function resumeRows(path: string, header: object, isFilling: boolean): Promise<(repeat: number, condition: object) => boolean> {
   if (!existsSync(path)) await Bun.write(path, `${JSON.stringify(header)}\n`)
   const text = await Bun.file(path).text()
+  if (text.split("\n", 1)[0] !== JSON.stringify(header)) throw new Error(`${path} holds trials of another browser or setup; move it away before measuring`)
   const rows: { repeat: number; condition: object; contended?: boolean; failed?: string }[] = text.trim().split("\n").slice(1).map((line) => JSON.parse(line))
   const same = JSON.stringify
   return (repeat, condition) => {

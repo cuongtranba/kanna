@@ -66,7 +66,7 @@ significance test. All tables are in `results/bench-tables.md`.
 | Change | Workload | CPU per frame p95 | Main-thread time | What it gives up |
 | --- | --- | --- | --- | --- |
 | Hidden tabs hold live text | 9 hidden streams | 0.30 [0.29, 0.30], 3 trials | 0.70 [0.57, 0.90] | A hidden tab catches up when shown |
-| Highlight in a worker | code | 0.31 [0.29, 0.33], 3 trials | 0.73 [0.70, 0.77] | Colours arrive a moment later |
+| Highlight in a worker | code | 0.31 [0.29, 0.33], 3 trials | 0.73 [0.70, 0.77] | The newest characters are plain for a moment, and a token that was cut off can briefly have the wrong colour |
 | Highlight 250 ms after the last change | code | 0.22 [0.20, 0.28] | 0.62 [0.59, 0.64] | Code is plain while it streams |
 | Text at 30 steps a second | mixed | 0.80 [0.73, 0.91], separated | 0.80 [0.71, 0.88] | Visibly coarser text |
 | Text at 30 steps a second | code | 0.99 [0.83, 1.12] | 1.11 [0.71, 1.17] | The same |
@@ -80,7 +80,8 @@ significance test. All tables are in `results/bench-tables.md`.
 | The same four | 20 streams in view | 0.96 [0.67, 1.01] | 0.70 [0.44, 1.41] | All of the above |
 
 - **The code baseline has only two quiet trials**, so no code ratio there can be called separated. The nine contended trials
-  agree: worker 0.30 [0.26, 0.33] and delayed 0.22 [0.20, 0.34], both separated.
+  point the same way: worker 0.30 [0.26, 0.33] and delayed 0.22 [0.20, 0.34], both separated. Contention does not hit every variant
+  equally, so they support the direction and rough size, not the exact ratio.
 - **Plain text gains nothing from the highlight changes**, as expected.
 - **Twenty streams in view stay slow** (p95 about 40 ms a frame) whatever was tried.
 - **`content-visibility: auto` was rejected by a test, not by timing.** The scroll height came out 27% short (9,755 of 13,390
@@ -185,18 +186,20 @@ The details, flag and rollback are in `ADR-PROPOSAL.md`.
 | Suite | Result on the final code |
 | --- | --- |
 | Statistics, trace, workload and replay (Node) | 25 of 25 |
-| Lab in Chromium, headless | 135 of 135 |
-| Lab in Firefox, headless | 135 of 135 |
-| Lab in WebKit, headless | 135 of 135 |
+| Lab in Chromium, headless | 137 of 137 |
+| Lab in Firefox, headless | 137 of 137 |
+| Lab in WebKit, headless | 137 of 137 |
 
 Earlier full runs on the busy host failed one test in Firefox twice (a different one each time) and two in WebKit. The causes were in the tests: they
 counted React commits too soon after a change, or gave up on a fading WebKit scrollbar after ten screenshots. They now wait for the state they
-check, with the same assertions.
+check, with the same assertions. In the last full run Firefox failed one comparison for the same reason (code not yet coloured). That wait was
+added and the whole chat file, 52 tests, passed again in all three engines; the other 85 browser tests had not changed.
 
 They cover identical markup and pixels against the shipped client at 390x844, 1440x900 and 2560x1440, the exact end of the scroll
 range, stable anchors, a page that goes quiet after streaming, worker output and ordering, and for the log
 renderers selection, clipboard, links, keyboard, input method, context loss, device loss, fallback and disposal. Input method and
-Canvas 2D context loss were simulated.
+Canvas 2D context loss were simulated. Highlighting falls back to the main thread when the worker cannot start or fails on a job; that fallback was
+added after the measurements, in answer to the second review, and adds one check to the path that was measured.
 
 ## Limits
 
@@ -214,10 +217,14 @@ Canvas 2D context loss were simulated.
 
 ## Reproduce
 
-Needs Node 22.18+, Bun 1.5 and Chrome. From the repository root:
+Needs Node 22.18+, Bun 1.5 and Google Chrome. A run continues whatever rows it finds, so move the committed ones away first; it refuses rows
+from another browser version or setup. From the repository root:
 
 ```bash
 bun install
+bunx playwright install chromium firefox webkit
+bun run build:client            # needed by app-baseline.ts
+mkdir -p /tmp/gpu-results && mv e2e/research/gpu-rendering/results/*.json* /tmp/gpu-results/
 bunx vp build -c e2e/research/gpu-rendering/lab/vite.config.ts
 bunx vp test run -c e2e/research/gpu-rendering/vitest.config.ts --project chromium
 B=e2e/research/gpu-rendering/run

@@ -23,7 +23,7 @@ export const CHAT_VARIANTS = {
   "reveal-30": { ...SHIPPED, revealHz: 30, givesUp: "text appears in 30 steps a second instead of one per frame" },
   "hidden-hold": { ...SHIPPED, hiddenFollows: false, givesUp: "a hidden tab stops drawing its live text and catches up when shown" },
   "highlight-deferred": { ...SHIPPED, highlight: "deferred", givesUp: "a growing code block stays uncoloured until 250 ms after its last change" },
-  "highlight-worker": { ...SHIPPED, highlight: "worker", givesUp: "code is coloured a moment after it appears" },
+  "highlight-worker": { ...SHIPPED, highlight: "worker", givesUp: "the newest characters are plain for a moment, and a token cut off by the last request can briefly have the wrong colour" },
   "parse-cache": { ...SHIPPED, parseCache: true, givesUp: "nothing visible; keeps parsed blocks in memory" },
   "small-set": { ...SHIPPED, revealHz: 30, hiddenFollows: false, highlight: "deferred", css: COMPOSITED_PULSE, givesUp: "reveal-30, hidden-hold, highlight-deferred and composited-pulse together" },
   "worker-set": { ...SHIPPED, revealHz: 30, hiddenFollows: false, highlight: "worker", css: COMPOSITED_PULSE, givesUp: "reveal-30, hidden-hold, highlight-worker and composited-pulse together" },

@@ -15,9 +15,9 @@ const recorder = createRecorder()
 const { mount } = await import("#e2e/research/gpu-rendering/lab/chat/mountChatLab.tsx")
 let mounted: { lab: ChatLabHandle; host: HTMLElement } | null = null
 
-async function open(variant: ChatVariantName, params: Record<string, string> = {}): Promise<ChatLabHandle> {
+async function open(variant: ChatVariantName, params: Record<string, string> = {}, startWorker?: () => Worker): Promise<ChatLabHandle> {
   const host = document.body.appendChild(document.createElement("div"))
-  const lab = await mount(host, new URLSearchParams({ variant, messages: "120", ...params }), recorder)
+  const lab = await mount(host, new URLSearchParams({ variant, messages: "120", ...params }), recorder, startWorker)
   mounted = { lab, host }
   await expect.poll(() => distanceFromEnd(lab), WAIT).toBeLessThanOrEqual(1)
   await untilStill(() => `${lab.scrollState().height}:${document.querySelectorAll(".shiki-highlighted").length}`)
@@ -41,6 +41,8 @@ async function untilStill<Value>(read: () => Value): Promise<Value> {
   }, { ...WAIT, interval: 50 }).toBeGreaterThanOrEqual(8)
   return previous
 }
+
+const codeWithoutColour = () => document.querySelectorAll('pre code[class*="language-"]:not(.shiki-highlighted)').length
 
 async function steadyPicture(): Promise<string> {
   let previous = ""
@@ -134,6 +136,28 @@ test("while code streams, the worker keeps it highlighted and the deferred varia
   expect(highlighted["highlight-deferred"]).toBeLessThan(0.1)
 })
 
+const FAILING_WORKERS = {
+  "fails to start": "throw new Error('no start')",
+  "fails on its first job": "onmessage = () => { throw new Error('no work') }",
+}
+
+for (const [failure, script] of Object.entries(FAILING_WORKERS)) {
+  test(`when the highlight worker ${failure}, settled and streaming code are still highlighted as in the shipped client`, async () => {
+    await page.viewport(1440, 4000)
+    await open("baseline")
+    await expect.poll(visibleHtml, WAIT).toContain("shiki-highlighted")
+    const shipped = visibleHtml()
+    mounted?.lab.dispose()
+    mounted?.host.remove()
+    const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }))
+    const lab = await open("highlight-worker", {}, () => new Worker(url))
+    await expect.poll(visibleHtml, WAIT).toBe(shipped)
+    lab.stream({ kind: "code", tokensPerSecond: 100 })
+    await expect.poll(() => document.querySelectorAll('[data-testid="live-block-text"] pre code.shiki-highlighted').length, WAIT).toBeGreaterThan(0)
+    URL.revokeObjectURL(url)
+  })
+}
+
 test("content-visibility on every row misreports the length of the transcript, so it cannot sit under the virtualised list", async () => {
   const heights: number[] = []
   for (const name of ["baseline", "content-visibility"] as const) {
@@ -206,6 +230,7 @@ for (const variant of CANDIDATES) {
         await untilStill(() => document.querySelectorAll(".shiki-highlighted").length)
         lab.scrollTo(lab.scrollState().height)
         await untilStill(() => lab.scrollState().top)
+        await expect.poll(codeWithoutColour, WAIT).toBe(0)
         byViewport[`${width}x${height}`] = await steadyPicture()
       }
       shots.push(byViewport)
