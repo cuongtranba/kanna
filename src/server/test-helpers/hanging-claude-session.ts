@@ -1,4 +1,5 @@
 import type { ClaudeSessionHandle } from "#server/harness-types.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 export function hangingClaudeSession(): () => Promise<ClaudeSessionHandle> {
   return async () => {
@@ -10,8 +11,7 @@ export function hangingClaudeSession(): () => Promise<ClaudeSessionHandle> {
     const ended = new Promise<void>((resolve) => {
       release = resolve
     })
-    return {
-      provider: "claude",
+    return makeFakeHandle({
       stream: {
         [Symbol.asyncIterator]: () => ({
           next: async () => {
@@ -26,10 +26,7 @@ export function hangingClaudeSession(): () => Promise<ClaudeSessionHandle> {
         promptSent()
         release()
       },
-      closed: Promise.resolve(),
       sendPrompt: async () => promptSent(),
-      setModel: async () => {},
-      setPermissionMode: async () => {},
-    }
+    })
   }
 }

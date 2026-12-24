@@ -12,77 +12,15 @@ import {
   type SessionErrorHandlerDeps,
   type TokenRotationDedupeEntry,
 } from "#server/claude-session-error-handler.ts"
-import { ClaudeSessionState } from "#server/claude-session-state.ts"
-import type { ActiveTurn } from "#server/claude-session-state.ts"
+import { ClaudeSessionState, type ClaudeSessionStateInit } from "#server/claude-session-state.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import type { LimitDetection } from "#server/auto-continue/limit-detector.ts"
 import type { AuthErrorDetection } from "#server/auto-continue/auth-error-detector.ts"
+import { makeFakeHandle, makeSession as makeIdleSession, makeActiveTurn } from "#server/test-helpers/fake-claude-session.ts"
 
 
-function makeHandle() {
-  return {
-    provider: "claude" as const,
-    stream: (async function* () {})() as AsyncIterable<never>,
-    interrupt: async () => {},
-    close: () => {},
-    closed: Promise.resolve(),
-    sendPrompt: async () => {},
-    setModel: async () => {},
-    setPermissionMode: async () => {},
-    pushChannelPrompt: async () => {},
-  }
-}
-
-function makeSession(overrides: Partial<ConstructorParameters<typeof ClaudeSessionState>[0]> = {}): ClaudeSessionState {
-  return new ClaudeSessionState({
-    id: "sess-1",
-    chatId: "chat-1",
-    session: makeHandle(),
-    localPath: "/tmp/project",
-    additionalDirectories: [],
-    model: "claude-opus-4",
-    planMode: false,
-    sessionToken: null,
-    accountInfoLoaded: false,
-    nextPromptSeq: 1,
-    pendingPromptSeqs: [],
-    activeTokenId: null,
-    oauthKeyMasked: null,
-    oauthLabel: null,
-    endpointKeyMasked: null,
-    endpointModel: null,
-    lastUsedAt: Date.now(),
-    backgroundTasks: new Map(),
-    selfWakeActive: false,
-    recentToolDescriptions: new Map(),
-    backgroundLaunchToolIds: new Set<string>(),
-    backgroundTaskDeadlineAt: 0,
-    backgroundTaskWakeCount: 0,
-    backgroundTasksLevelSourced: false,
-    loopArmedAtSpawn: false,
-    cancelledResultPending: 0,
-    suppressSessionTokenPersist: false,
-    backgroundTaskWakeSuppressed: false,
-    ...overrides,
-  })
-}
-
-function makeActiveTurn(chatId = "chat-1"): ActiveTurn {
-  return {
-    chatId,
-    provider: "claude",
-    turn: null as never,
-    startedAt: Date.now(),
-    model: "claude-opus-4",
-    planMode: false,
-    status: "running",
-    postToolFollowUp: null,
-    hasFinalResult: false,
-    cancelRequested: false,
-    cancelRecorded: false,
-    waitStartedAt: null,
-    userMessageId: null,
-  }
+function makeSession(overrides: Partial<ClaudeSessionStateInit> = {}): ClaudeSessionState {
+  return makeIdleSession({ session: makeFakeHandle({ pushChannelPrompt: async () => {} }), ...overrides })
 }
 
 function makeLimitDetection(resetAt = Date.now() + 60_000): LimitDetection {

@@ -12,10 +12,10 @@ of being hardcoded. Entries persist in `settings.json` under `customModels`
 (seeded on first load from the built-in `PROVIDERS` list) and merge into the
 effective catalog at read time.
 
-- **Single source of truth.** `PROVIDERS` in `src/shared/types.ts` is the only
+- **Single source of truth.** `PROVIDERS` in `src/shared/provider-model-types.ts` is the only
   built-in catalog. `src/server/provider-catalog.ts` `SERVER_PROVIDERS` is
   `[...PROVIDERS]`; a second hardcoded list drifts from it.
-- **Merge.** `mergeCustomModels(base, customModels)` (pure, in `types.ts`)
+- **Merge.** `mergeCustomModels(base, customModels)` (pure, in the same file)
   makes the Settings list **the** catalog for a provider that has entries: the
   chat offers exactly the listed models, in list order, and a built-in the list
   omits is not offered. Each listed id that ships as a built-in inherits that
@@ -54,6 +54,15 @@ effective catalog at read time.
   built-in, because its missing built-ins are deletions the user already made.
   The cost: a built-in shipped after such a file was seeded stays hidden until
   the user adds its id, which restores its built-in fields.
+- **Codex also has a live list, and the seeded rows hide it.** `codex-models.ts`
+  reads the installed CLI's app-server `model/list` (cached 1 h, the built-in list
+  when Codex is missing or errors) and `settings.listCodexModels` carries it to the
+  client. `withCodexModels` yields to any Codex row in `customModels`, and seeding
+  puts the built-in Codex rows there, so the live list and its `isDefault` model
+  apply only once every Codex row is deleted in Settings.
+  `mergedProviderCatalog(live, customModels)` is the one composition; an empty Codex
+  preference means "follow the catalog default" (`resolvePreferredModel`). ADRs
+  `adr-20261213-codex-live-model-list`, `adr-20261220-codex-default-follows-live`.
 - **CRUD.** `AppSettingsPatch.customModels` carries `create | update | delete`,
   handled by the settings reducer (mirrors `customMcpServers`), validated by
   `validateCustomModelShape` (id regex, non-empty label, provider ∈
@@ -62,11 +71,12 @@ effective catalog at read time.
 - **Transport.** `deriveChatSnapshot` (`read-models.ts`) emits
   `availableProviders: mergeCustomModels([...SERVER_PROVIDERS], customModels)`
   (customModels threaded from `AppSettingsManager` at the `ws-router.ts` call
-  site) — the per-chat snapshot is the single server→client catalog transport.
-  `normalizeServerModel(provider, model, customModels)` accepts custom ids at
-  turn time. Client: `selectCustomModels` selector (stable `EMPTY` ref) +
-  `ModelsSection.tsx` CRUD UI; the Settings-page default-model pickers derive
-  `mergeCustomModels([...PROVIDERS], customModels)`. Both `mergeAppSettingsPatch`
+  site); `useLiveProviderCatalog` then lays the live Codex and OpenRouter lists over
+  it. `normalizeServerModel(provider, model, customModels, liveCodexModels)` accepts
+  custom ids at turn time, and passes an unknown Codex id through when no live list is
+  cached, so app-server rejects a bad model visibly. Client: `selectCustomModels` selector (stable `EMPTY` ref) +
+  `ModelsSection.tsx` CRUD UI; the Settings-page default-model pickers use
+  `useProviderCatalog`. Both `mergeAppSettingsPatch`
   copies (client store + `ws-router` fallback) pin `customModels` so the CRUD
   patch shape never leaks over the array.
 - **Scope.** OpenRouter untouched (already dynamic via API). Built-in
@@ -198,16 +208,17 @@ Trade-off accepted: a `willRetry: true` never followed by a terminal event
 leaves the turn hanging where it previously failed fast; Codex bounds its own
 retries and Stop still works.
 
-Not wired: `quota` (`usageLimitExceeded`) does not arm auto-continue —
-`CodexErrorInfo` carries no reset timestamp, so that needs Codex's separate
-`rate_limits` event. `CodexLimitDetector` still only fires on a THROWN stream
-error (`claude-turn-runner.ts` catch branch); a `turn/completed` failure never
-reaches it, which is why c3-227's documented precondition ("a Claude or Codex
-turn emits a result event with subtype: error") is still only half true.
+**A usage limit arms auto-continue through the rate-limit snapshot, not the error.**
+`CodexErrorInfo` carries no reset timestamp, so on `usageLimitExceeded`
+`CodexRateLimits` (`codex-rate-limits.ts`) takes the reset time from the last
+`account/rateLimits/updated`, or reads `account/rateLimits/read` with a 5 s limit,
+and pushes a `rate_limit` harness event that `claude-turn-runner.ts` hands to
+`handleLimitDetection`. Depleted credits and an unread snapshot give no reset time,
+so nothing is scheduled. ADR `adr-20261213-codex-usage-limit-auto-continue`.
 
 ## Antigravity (`agy` over ACP)
 
-The fifth provider runs Google's `agy` CLI (v1.5.9+) as an Agent Client Protocol
+This provider runs Google's `agy` CLI (v1.5.9+) as an Agent Client Protocol
 server on stdio. c3 component `c3-250`, ADR `adr-20261117-antigravity-acp-provider`
 (why ACP, why auto-approve, why an HTTP MCP bridge). User docs:
 `wiki/src/content/docs/features/providers-models.mdx`.
@@ -237,7 +248,9 @@ server on stdio. c3 component `c3-250`, ADR `adr-20261117-antigravity-acp-provid
   `session/set_mode`. The plan document is the `write_file` artifact whose
   `ArtifactMetadata.RequestFeedback` is true, proposed through `ExitPlanMode`.
 - Cancel is `session/cancel`. `/compact` is passed through (agy compacts natively).
-- No fork (a fork starts a new session), no steering (peer and queued messages wait
+- A fork uses `session/fork` when `agy` advertises it (`agentForks`); otherwise it is a
+  new session primed with the history (`adr-20261207-antigravity-native-fork`).
+- No steering (peer and queued messages wait
   for the turn to end, `mid-turn-delivery.ts` returns false), no custom models,
   no fast mode, no context-window picker, no `keep_alive` subagents.
 - Approvals are auto-granted by the spawn flag, parity with Codex `approvalPolicy: "never"`.
@@ -254,8 +267,8 @@ server on stdio. c3 component `c3-250`, ADR `adr-20261117-antigravity-acp-provid
 remote MCP. Invariants a change must keep:
 
 - A random 32 byte bearer per main session maps to its chat id; the manager passes
-  it in `mcpServers` headers on `session/new` and `session/resume`, and revokes it
-  on `stopSession` and on failure. Subagent scopes get no grant. This is about the
+  it in `mcpServers` headers on `session/new`, `session/resume` and `session/fork`, and
+  revokes it on `stopSession` and on failure. Subagent scopes get no grant. This is about the
   bridge only: the user's custom MCP servers reach every scope, listed ahead of the
   grant (`kanna-mcp` skill).
 - Only direct loopback POSTs: no `Origin`, `Forwarded`, `X-Forwarded-*`, `X-Real-IP`

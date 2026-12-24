@@ -1,21 +1,12 @@
-import type { PushSubscribeRequestPayload } from "#shared/types.ts"
-import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
-import { ackResult } from "#server/ws-router-ack.ts"
+import type { PushManager } from "#server/push/push-manager.ts"
+import type { ServerEnvelope } from "#shared/protocol.ts"
+import { ackResult, commandHandler } from "#server/ws-router-ack.ts"
 
 
-export interface PushManagerDep {
-  recordDeviceSeen(id: string): Promise<void>
-  addSubscription(args: {
-    subscription: PushSubscribeRequestPayload
-    label: string
-    userAgent: string
-  }): Promise<{ id: string }>
-  removeSubscription(id: string, reason: "user_revoked" | "expired" | "replaced"): Promise<void>
-  sendTest(id: string): Promise<void>
-  setProjectMute(localPath: string, muted: boolean): Promise<void>
-  setChatMute(chatId: string, muted: boolean): Promise<void>
-  setFocusedChat(deviceId: string, chatId: string | null): void
-}
+export type PushManagerDep = Pick<
+  PushManager,
+  "recordDeviceSeen" | "addSubscription" | "removeSubscription" | "sendTest" | "setProjectMute" | "setChatMute" | "setFocusedChat"
+>
 
 export interface PushCommandDeps {
   pushManager: PushManagerDep
@@ -26,72 +17,55 @@ export interface PushCommandDeps {
 }
 
 
-export async function handlePushCommand(
-  deps: PushCommandDeps,
-  command: ClientCommand,
-  id: string,
-): Promise<boolean> {
-  const { pushManager, getPushDeviceId, setPushDeviceId, send, broadcastPushConfig } = deps
-
-  switch (command.type) {
-    case "push.identifyDevice": {
-      setPushDeviceId(command.pushDeviceId)
-      if (command.pushDeviceId) {
-        await pushManager.recordDeviceSeen(command.pushDeviceId)
-        await broadcastPushConfig()
-      }
-      send(ackResult(id, command))
-      return true
-    }
-    case "push.subscribe": {
-      const result = await pushManager.addSubscription({
-        subscription: command.subscription,
-        label: command.label,
-        userAgent: command.userAgent,
-      })
-      setPushDeviceId(result.id)
+export const handlePushCommand = commandHandler<PushCommandDeps>({
+  "push.identifyDevice": async ({ pushManager, setPushDeviceId, send, broadcastPushConfig }, command, id) => {
+    setPushDeviceId(command.pushDeviceId)
+    if (command.pushDeviceId) {
+      await pushManager.recordDeviceSeen(command.pushDeviceId)
       await broadcastPushConfig()
-      send(ackResult(id, command, result))
-      return true
     }
-    case "push.unsubscribe": {
-      await pushManager.removeSubscription(command.pushDeviceId, "user_revoked")
-      if (getPushDeviceId() === command.pushDeviceId) {
-        setPushDeviceId(null)
-      }
-      await broadcastPushConfig()
-      send(ackResult(id, command))
-      return true
+    send(ackResult(id, command))
+  },
+  "push.subscribe": async ({ pushManager, setPushDeviceId, send, broadcastPushConfig }, command, id) => {
+    const result = await pushManager.addSubscription({
+      subscription: command.subscription,
+      label: command.label,
+      userAgent: command.userAgent,
+    })
+    setPushDeviceId(result.id)
+    await broadcastPushConfig()
+    send(ackResult(id, command, result))
+  },
+  "push.unsubscribe": async ({ pushManager, getPushDeviceId, setPushDeviceId, send, broadcastPushConfig }, command, id) => {
+    await pushManager.removeSubscription(command.pushDeviceId, "user_revoked")
+    if (getPushDeviceId() === command.pushDeviceId) {
+      setPushDeviceId(null)
     }
-    case "push.test": {
-      const deviceId = getPushDeviceId()
-      if (deviceId) {
-        await pushManager.sendTest(deviceId)
-      }
-      send(ackResult(id, command))
-      return true
+    await broadcastPushConfig()
+    send(ackResult(id, command))
+  },
+  "push.test": async ({ pushManager, getPushDeviceId, send }, command, id) => {
+    const deviceId = getPushDeviceId()
+    if (deviceId) {
+      await pushManager.sendTest(deviceId)
     }
-    case "push.setProjectMute": {
-      await pushManager.setProjectMute(command.localPath, command.muted)
-      await broadcastPushConfig()
-      send(ackResult(id, command))
-      return true
+    send(ackResult(id, command))
+  },
+  "push.setProjectMute": async ({ pushManager, send, broadcastPushConfig }, command, id) => {
+    await pushManager.setProjectMute(command.localPath, command.muted)
+    await broadcastPushConfig()
+    send(ackResult(id, command))
+  },
+  "push.setChatMute": async ({ pushManager, send, broadcastPushConfig }, command, id) => {
+    await pushManager.setChatMute(command.chatId, command.muted)
+    await broadcastPushConfig()
+    send(ackResult(id, command))
+  },
+  "push.setFocusedChat": ({ pushManager, getPushDeviceId, send }, command, id) => {
+    const deviceId = getPushDeviceId()
+    if (deviceId) {
+      pushManager.setFocusedChat(deviceId, command.chatId)
     }
-    case "push.setChatMute": {
-      await pushManager.setChatMute(command.chatId, command.muted)
-      await broadcastPushConfig()
-      send(ackResult(id, command))
-      return true
-    }
-    case "push.setFocusedChat": {
-      const deviceId = getPushDeviceId()
-      if (deviceId) {
-        pushManager.setFocusedChat(deviceId, command.chatId)
-      }
-      send(ackResult(id, command))
-      return true
-    }
-    default:
-      return false
-  }
-}
+    send(ackResult(id, command))
+  },
+})

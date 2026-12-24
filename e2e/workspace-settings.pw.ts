@@ -12,11 +12,9 @@ const SECTIONS: ReadonlyArray<[group: string, id: string, label: string]> = [
   ["Authoring", "snippets", "Text snippets"],
   ["Authoring", "instructions", "Instructions"],
   ["Extensions", "plugins", "Plugins"],
-  ["Connections", "chatgpt", "ChatGPT"],
   ["Connections", "mcp-servers", "MCP servers"],
   ["Connections", "mcp-sources", "MCP sources"],
   ["Connections", "remote-mcp", "Remote MCP"],
-  ["Connections", "service-bus", "Service bus"],
   ["Connections", "beacons", "Beacons"],
 ]
 

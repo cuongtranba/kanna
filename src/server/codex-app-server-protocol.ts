@@ -86,15 +86,6 @@ export interface TextUserInput {
 
 export type CodexUserInput = TextUserInput
 
-export interface CollaborationMode {
-  mode: "default" | "plan"
-  settings: {
-    model: string | null
-    reasoning_effort: ReasoningEffort | null
-    developer_instructions: string | null
-  }
-}
-
 export type ReasoningEffort = CodexReasoningEffort
 
 export interface TurnStartParams {
@@ -121,22 +112,9 @@ export interface TurnSteerParams {
   clientUserMessageId?: string
 }
 
-export interface TurnSteerResponse {
-  turnId: string
-}
-
 export interface ThreadSummary {
   id: string
 }
-
-export interface ThreadStartResponse {
-  thread: ThreadSummary
-  model: string
-  reasoningEffort: ReasoningEffort | null
-}
-
-export type ThreadResumeResponse = ThreadStartResponse
-export type ThreadForkResponse = ThreadStartResponse
 
 export interface TurnError {
   message?: string
@@ -148,10 +126,6 @@ export interface TurnSummary {
   id: string
   status: "inProgress" | "completed" | "failed" | "interrupted"
   error: TurnError | null
-}
-
-export interface TurnStartResponse {
-  turn: TurnSummary
 }
 
 export interface ThreadStartedNotification {

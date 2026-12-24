@@ -10,7 +10,8 @@ the end of this file auto-trigger on their own.
 ```bash
 bun install
 bun run dev            # Vite+ client (`vp dev`) :5174 + server :5175; needs Node 22.18+ on PATH
-bun run start          # single-process server, production shape
+bun run build          # client, then the ahead-of-time executable dist/server/kanna
+bun run start          # runs that executable as a single process (dev and tests run source)
 bun run check          # vp check (lint + types) → lint:comments → lint:flex-overflow → build:client → check:bundle
 bun run test [file]    # bun --bun vp test run (Vitest under Bun); never bare `bun test`
 bun run lint           # vp lint --deny-warnings (Oxlint, rules in lint.config.ts)
@@ -18,8 +19,8 @@ bun run typecheck      # vp check --no-lint (tsgolint); never bare tsc
 bun run check:arch     # architecture and test-style ratchets
 ```
 
-CI (`.github/workflows/test.yml`) also runs `lint:usestate` (ast-grep), `lint:limits`,
-`check:commits` and gitleaks. Local only: `bunx ast-grep test` (rule fixtures),
+CI also runs `lint:usestate` (ast-grep), `lint:limits`, `check:commits`, the server and
+beacon builds (`verify:server`, `verify:beacon`), gitleaks and semgrep. Local only: `bunx ast-grep test` (rule fixtures),
 `bun run test:e2e` (Playwright, real Chrome), `bun run setup:hooks` (once per clone).
 
 # Repo layout
@@ -32,7 +33,7 @@ src/beacon/      beacon agent (own IO seal); apps/beacon-win7/ is its Go port
 src/ops/         ratchets, alerting specs, test-suite and skill guards
 rules/           ast-grep rules; rule-tests/ holds their fixtures
 scripts/  e2e/   dev and CI scripts; Playwright specs
-wiki/            docs site, its own package; root lint and test skip it
+wiki/            docs site, its own package; root lint skips it, root test runs wiki/scripts only
 .c3/             architecture facts, ADRs, eval bindings
 ```
 
@@ -64,7 +65,8 @@ string. The rules every change follows:
 
 - **IO seal:** fs, sqlite/pg, child_process, http, `Bun.spawn`/`$`/`file`, `process.env`
   and `process.exit` only in `*.adapter.ts`, tests, `__fixtures__`, `test-helpers` and
-  `adapters/`. Anything else takes the operation as an injected port (`bun run lint`).
+  `adapters/`. Anything else takes the operation as an injected port (`bun run lint`, which
+  does not catch `process.env` or `process.exit` in `src/server`).
 - **Imports:** every import of a repo file goes through a `package.json` `imports` alias that
   names the file with its extension (`#shared/json.ts`, `#server/…`, `#client/…`, `#beacon/…`,
   `#ops/…`, `#scripts/…`, `#e2e/…`), never a relative `./` or `../` path (except `src/main.tsx`'s CSS and the standalone plugin
@@ -97,8 +99,8 @@ string. The rules every change follows:
   absolute `idx:` cursor). Transcript memory is bounded by bytes (`kanna-sessions`) for the
   same reason.
 - **Secrets:** a synthetic credential in a fixture gets one narrow `regexes` entry in
-  `.gitleaks.toml`, never a `paths` glob. gitleaks is pinned at v8.30.1, which has no
-  `protect` command.
+  `.gitleaks.toml`, never a `paths` glob. gitleaks is pinned at v8.30.1; scan
+  staged files with `gitleaks git --staged`, not the hidden `protect` command.
 - **Skills:** a SKILL.md description stays on one line in the third person, at most 1,024
   characters; Kanna's `/` picker parses it line by line (`src/ops/skills/`).
 
@@ -106,8 +108,8 @@ string. The rules every change follows:
 
 - `c3x` can rewrite files you never touched. Run `git status .c3/` after every c3x write
   and revert what you did not intend.
-- In table cells, escape `*` and `_` as `\*` and `\_`. A literal `|` cannot survive in a
-  cell: reword instead.
+- In table cells, escape `*` and `_` as `\*` and `\_`, and a literal `|` as `\|`. A `\ |` is
+  damage.
 - An ADR needs YAML frontmatter (`c3x add adr` writes it), or `repair` deletes it.
 - Keep list items on one line; a wrapped item loses its indent.
 - Run `c3x check` after editing `.c3/`; CI does not, and one unsealed fact breaks every
@@ -134,7 +136,7 @@ are generated from it, so never edit the GitHub Wiki. A new MDX construct needs 
 | `/cron` | `kanna-cron` |
 | Models, providers, custom endpoints, Codex failures | `kanna-providers` |
 | Custom MCP servers, OAuth, the remote `/mcp` server | `kanna-mcp` |
-| Service bus, NATS, Inbox, webhooks | `kanna-inbox` |
+| Service bus, Inbox, webhooks | `kanna-inbox` |
 | Mermaid, Generative UI, share links | `kanna-genui` |
 | Beacon transfer, self-update, the Go port | `kanna-beacon` |
 | Boards, uploads, package auto-update, plugins | `kanna-features` |

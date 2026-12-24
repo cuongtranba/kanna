@@ -1,8 +1,9 @@
 import { renderANSI } from "uqr"
-import { ConfigHandler, Tunnel } from "cloudflared"
+import { Tunnel } from "cloudflared"
 import type { ShareMode } from "#shared/share.ts"
 import { isTokenShareMode } from "#shared/share.ts"
 import {
+  createNamedTunnel,
   defaultCloudflaredBin,
   defaultExistsSync,
   defaultInstallCloudflared,
@@ -59,12 +60,6 @@ export async function ensureCloudflaredInstalled(
 
 function normalizePublicUrl(url: string) {
   return /^https?:\/\//.test(url) ? url : `https://${url}`
-}
-
-function createNamedTunnel(token: string, localUrl: string) {
-  const tunnel = Tunnel.withToken(token, { "--url": localUrl })
-  new ConfigHandler(tunnel)
-  return tunnel
 }
 
 async function awaitTunnelReady(

@@ -1,6 +1,6 @@
 import { type MouseEvent, type ReactNode, memo } from "react"
 import { Archive, BellOff, Check, ShieldAlert, Split } from "lucide-react"
-import type { SidebarChatRow } from "#shared/types.ts"
+import type { KannaStatus, SidebarChatRow } from "#shared/types.ts"
 import { Button } from "#client/components/ui/button.tsx"
 import { Kbd } from "#client/components/ui/kbd.tsx"
 import { HoverHint } from "#client/components/ui/truncated-text.tsx"
@@ -8,8 +8,8 @@ import { SessionMark } from "#client/components/ui/session-mark.tsx"
 import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { formatCompactDuration, formatLiveDuration } from "#client/lib/formatDuration.ts"
-import { statusLabel } from "#client/lib/statusLabel.ts"
-import { formatBackgroundWork } from "#shared/stack-activity.ts"
+import { statusLabel, statusMotionClass } from "#client/lib/statusLabel.ts"
+import { formatBackgroundWork } from "#shared/background-work.ts"
 import { chatStatusIndicator, sessionStateBadge } from "#client/lib/chatStatusIndicator.ts"
 import { selectIsSpawning, useNewSessionStore } from "#client/stores/newSessionStore.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
@@ -47,11 +47,18 @@ interface Props {
   duplicateTag?: string
 }
 
-function railStateIcon(chat: SidebarChatRow, backgroundWork: string | null): WorkspaceIconName {
-  if (chat.pinnedAt !== undefined) return "pin"
-  if (chat.status === "running" || chat.status === "starting") return "run"
-  if (chat.status === "waiting_for_user" || chat.status === "failed" || chat.hasProblem) return "wait"
-  return backgroundWork ? "run" : "done"
+const RAIL_STATE_ICONS: Readonly<Record<KannaStatus, WorkspaceIconName>> = {
+  starting: "run",
+  running: "run",
+  waiting_for_user: "wait",
+  failed: "wait",
+  idle: "done",
+}
+
+function railStatus(chat: SidebarChatRow, backgroundWork: string | null): KannaStatus {
+  if (chat.status !== "idle") return chat.status
+  if (chat.hasProblem) return "waiting_for_user"
+  return backgroundWork ? "running" : "idle"
 }
 
 function ChatRowImpl({
@@ -97,7 +104,7 @@ function ChatRowImpl({
   const rowName = ownerLabel ? `${taggedTitle} (${ownerLabel})` : taggedTitle
   const statusHint = isLiveState || backgroundLabel ? stampLabel : [indicator?.label, stampLabel].filter(Boolean).join(" · ")
   const hint = [ownerLabel, statusHint].filter(Boolean).join(" · ")
-  const stateIcon = railStateIcon(chat, backgroundWork)
+  const shownStatus = railStatus(chat, backgroundWork)
 
   const isSpawning = useNewSessionStore(selectIsSpawning(chat.chatId))
   const rowPending = useChatRowPending(chat.chatId)
@@ -157,7 +164,9 @@ function ChatRowImpl({
           role={chat.pinnedAt !== undefined ? "img" : undefined}
           aria-label={chat.pinnedAt !== undefined ? "Pinned" : undefined}
         >
-          <WorkspaceIcon name={stateIcon} className="size-4" />
+          {chat.pinnedAt !== undefined
+            ? <WorkspaceIcon name="pin" className="size-4" />
+            : <WorkspaceIcon name={RAIL_STATE_ICONS[shownStatus]} className={cn("size-4", statusMotionClass(shownStatus))} />}
         </span>
       </HoverHint>
     )

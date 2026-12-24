@@ -7,6 +7,7 @@ import { isChatBusy } from "#server/claude-session-state-queries.ts"
 import type { ClaudeSessionHandle } from "#server/harness-types.ts"
 import type { TurnRunConfig } from "#server/events.ts"
 import { createMidTurnDelivery } from "#server/peer-messaging/mid-turn-delivery.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 const CHAT = "chat-1"
 const ORIGIN: PeerChatOrigin = {
@@ -25,50 +26,21 @@ function queued(id: string, overrides: Partial<QueuedChatMessage> = {}): QueuedC
 function createWorld(options: { provider?: "claude" | "codex"; steer?: boolean; acceptPrompts?: boolean } = {}) {
   const provider = options.provider ?? "claude"
   const injectedPrompts: { id: string; content: string }[] = []
-  const handle: ClaudeSessionHandle = {
-    provider: "claude",
-    stream: (async function* () {})(),
-    interrupt: async () => {},
-    close: () => {},
-    closed: Promise.resolve(),
-    sendPrompt: async () => {},
+  const handle: ClaudeSessionHandle = makeFakeHandle({
     injectPrompt: (id, content) => {
       if (options.acceptPrompts === false) return false
       injectedPrompts.push({ id, content })
       return true
     },
-    setModel: async () => {},
-    setPermissionMode: async () => {},
-  }
+  })
   const session = new ClaudeSessionState({
     id: "session-1",
     chatId: CHAT,
     session: handle,
     localPath: "/project",
-    additionalDirectories: [],
     model: "claude-opus-4",
     planMode: false,
-    sessionToken: null,
-    accountInfoLoaded: false,
-    nextPromptSeq: 0,
-    pendingPromptSeqs: [],
-    activeTokenId: null,
-    oauthKeyMasked: null,
-    oauthLabel: null,
-    endpointKeyMasked: null,
-    endpointModel: null,
     lastUsedAt: 0,
-    backgroundTasks: new Map(),
-    backgroundTaskDeadlineAt: 0,
-    backgroundTaskWakeCount: 0,
-    backgroundTasksLevelSourced: false,
-    selfWakeActive: false,
-    recentToolDescriptions: new Map(),
-    backgroundLaunchToolIds: new Set(),
-    loopArmedAtSpawn: false,
-    cancelledResultPending: 0,
-    suppressSessionTokenPersist: false,
-    backgroundTaskWakeSuppressed: false,
   })
   const queue: QueuedChatMessage[] = []
   const transcript: TranscriptEntry[] = []

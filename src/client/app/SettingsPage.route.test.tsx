@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
-import { act } from "react"
-import { createRoot } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { buttonNamed, clickOn, mountElement } from "#client/lib/testing/mountView.tsx"
 import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom"
 import { SettingsPage } from "#client/app/SettingsPage.tsx"
 import { ThemeProvider } from "#client/hooks/useTheme.tsx"
@@ -10,11 +8,6 @@ import { usePreferencesStore } from "#client/stores/preferences.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
 import type { AppSettingsPatch } from "#shared/types.ts"
 
-
-interface Harness {
-  container: HTMLDivElement
-  unmount: () => void
-}
 
 function fakeState(overrides: Partial<KannaState> = {}): KannaState {
   return {
@@ -28,47 +21,27 @@ function fakeState(overrides: Partial<KannaState> = {}): KannaState {
     updateSnapshot: null,
     keybindings: null,
     appSettings: null,
-    llmProvider: null,
     pushConfig: null,
     editorLabel: "VS Code",
-    openSidebar: () => undefined,
     handleOpenExternalPath: async () => undefined,
     handleWriteAppSettings: async () => undefined,
-    handleWriteCloudflareTunnel: async () => undefined,
-    handleWriteClaudeAuth: async () => undefined,
-    handleTestOAuthToken: async () => ({ ok: true, error: null }),
-    handleReadLlmProvider: async () => undefined,
-    handleWriteLlmProvider: async () => undefined,
-    handleValidateLlmProvider: async () => ({ ok: true }),
     handleSignOut: async () => undefined,
     ...overrides,
   } as unknown as KannaState
 }
 
-async function mount(state: KannaState): Promise<Harness> {
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  await act(async () => {
-    root.render(
-      <ThemeProvider>
-        <MemoryRouter initialEntries={["/settings/general"]}>
-          <Routes>
-            <Route path="/" element={<Outlet context={state} />}>
-              <Route path="settings/:sectionId" element={<SettingsPage sectionId="general" />} />
-            </Route>
-          </Routes>
-        </MemoryRouter>
-      </ThemeProvider>,
-    )
-  })
-  return {
-    container,
-    unmount: () => {
-      act(() => root.unmount())
-      container.remove()
-    },
-  }
+function mount(state: KannaState) {
+  return mountElement(
+    <ThemeProvider>
+      <MemoryRouter initialEntries={["/settings/general"]}>
+        <Routes>
+          <Route path="/" element={<Outlet context={state} />}>
+            <Route path="settings/:sectionId" element={<SettingsPage sectionId="general" />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </ThemeProvider>,
+  )
 }
 
 function findTrigger(container: HTMLElement, textFragment: string): HTMLElement {
@@ -82,12 +55,6 @@ function findTrigger(container: HTMLElement, textFragment: string): HTMLElement 
 function findOption(text: string): HTMLElement {
   const found = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((node) => node.textContent === text)
   if (!found) throw new Error(`no "${text}" option rendered`)
-  return found
-}
-
-function findButton(container: HTMLElement, text: string): HTMLElement {
-  const found = [...container.querySelectorAll("button")].find((node) => (node.textContent ?? "").includes(text))
-  if (!found) throw new Error(`no "${text}" button in: ${container.textContent ?? ""}`)
   return found
 }
 
@@ -113,18 +80,10 @@ describe("SettingsPage typography row (real router)", () => {
     )
 
     expect(harness.container.textContent).toContain("Typography Scale")
-    const trigger = findTrigger(harness.container, "Default")
-    await act(async () => {
-      trigger.click()
-    })
-    const option = findOption("Large")
-    await act(async () => {
-      option.click()
-    })
+    await clickOn(findTrigger(harness.container, "Default"))
+    await clickOn(findOption("Large"))
 
     expect(writes).toEqual([{ typography: { scale: "lg" } }])
-
-    harness.unmount()
   })
 
   test("indicates a device override and offers a reset to the account default", async () => {
@@ -133,14 +92,8 @@ describe("SettingsPage typography row (real router)", () => {
 
     expect(harness.container.textContent).toContain("This device uses its own text size")
     findTrigger(harness.container, "XX-Large")
-    const resetButton = findButton(harness.container, "Use account default")
-
-    await act(async () => {
-      resetButton.click()
-    })
+    await clickOn(buttonNamed(harness.container, "Use account default"))
 
     expect(usePreferencesStore.getState().typographyOverride).toBeUndefined()
-
-    harness.unmount()
   })
 })

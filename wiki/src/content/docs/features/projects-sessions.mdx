@@ -1,53 +1,53 @@
 ---
 title: Projects & Sessions
-description: The session rail, Home, the Projects directory, project and stack pages, project ordering, discovery, bulk import, worktrees, resumption, auto-titles.
+description: The session rail, Home, the Projects directory, project pages, project ordering, discovery, bulk import, worktrees, resumption, auto-titles.
 ---
 
 import Screenshot from '../../../components/Screenshot.astro'
 
 ## The session rail
 
-The sidebar is one workspace across every project and stack. From the top:
+The sidebar is one workspace across every project. From the top:
 
 - **New session** in the sidebar (`Cmd+Option+N` by default) opens a new, empty chat in the current project at once; nothing is sent, as its tooltip says. With no project open the same entry takes you to Home, where you pick one.
-- **Search** (`Cmd+K` / `Ctrl+K`) finds any session, project or stack by name, without choosing a project first. Archived sessions are a separate scope inside the switcher. **Escape** closes it and returns focus to wherever you opened it from; while a terminal has focus the terminal keeps the shortcut, so open Search from the rail instead.
+- **Search** (`Cmd+K` / `Ctrl+K`) finds any session or project by name, without choosing a project first. Archived sessions are a separate scope inside the switcher. **Escape** closes it and returns focus to wherever you opened it from; while a terminal has focus the terminal keeps the shortcut, so open Search from the rail instead.
 - **Home**, **Inbox** (with its unread count), **Projects** and **Automations**, then any plugin pages.
-- **Pinned**, **Recent** and **All sessions**, each row labelled with the project or stack it belongs to, so two checkouts with the same folder name stay distinguishable. **Archived** opens the archived list. **Select** turns the rows into checkboxes for a bulk archive or delete; the bar counts, and the actions take, only the selected sessions still shown, so collapsing **All sessions** back to **Recent** leaves the hidden ones alone. Cancelling the delete keeps the selection.
+- **Pinned**, **Recent** and **All sessions**, each row labelled with the project it belongs to, so two checkouts with the same folder name stay distinguishable. **Archived** opens the archived list. **Select** turns the rows into checkboxes for a bulk archive or delete; the bar counts, and the actions take, only the selected sessions still shown, so collapsing **All sessions** back to **Recent** leaves the hidden ones alone. Cancelling the delete keeps the selection.
 - **Settings** and the connection state at the bottom.
 
 The **Sessions / By project** toggle switches the list back to chats grouped under their projects with live status indicators. A session waiting on you reads **Needs you**; one with nothing to do reads **Idle**.
 
 ## Home
 
-Home lists every session across projects with filters (all, needs you, running, failed, idle), paged by **Show more**. **Display options** orders the list by last activity, newest or oldest first, before it is paged, and on a wide screen switches between comfortable and compact rows; phones keep the full-size rows. The chosen filter and any draft stay as they are. Its composer starts a session in any saved project: describe the work and press the composer's button (`Cmd+Enter`). The project picker starts on **Auto**, where Kanna finds the project for you (see below); pick a project yourself to skip that. With a project picked and nothing typed the button reads **Create empty session** and opens an empty chat that runs nothing; with a description it reads **Start and send** and sends the description as the new session's first message. The hint under the composer says the same. A draft stays in place while you go elsewhere and come back, and if the start fails the error is shown and the draft is kept. If the chosen project's folder disappears, or the project is hidden, the composer keeps both the draft and the chosen project and says why no session can start; it never switches to another project on its own. Restore the folder, or reopen it from **Projects**, and the next start goes there.
+Home lists every session across projects with filters (all, needs you, running, failed, idle), paged by **Show more**. **Display options** orders the list by last activity, newest or oldest first, before it is paged, and on a wide screen switches between comfortable and compact rows; phones keep the full-size rows. The chosen filter and any draft stay as they are. Its composer starts a session in any saved project: describe the work and press `Enter` or the composer's button. `Shift+Enter` adds a line; on a phone's touch keyboard `Enter` adds a line too, so use the button there. `Cmd+Enter` (`Ctrl+Enter`) presses the button, even with nothing typed. The project picker starts on **Auto**, where Kanna finds the project for you (see below); pick a project yourself to skip that. Beside it, the model and agent pickers choose what runs the session. The model list can be searched by model or agent name; before an agent is chosen it covers every agent, and picking a model picks its agent too. Each project remembers its own choice. With a project picked and nothing typed the button reads **Create empty session** and opens an empty chat that runs nothing; with a description it reads **Start and send** and sends the description as the new session's first message. The hint under the composer says the same. Home stays open after it sends, with an empty composer, so you can start several sessions in a row; each one appears in the list, and **Open session** under the composer opens the latest. A project page opens the session it starts. A draft stays in place while you go elsewhere and come back, and if the start fails the error is shown and the draft is kept. If the chosen project's folder disappears, or the project is hidden, the composer keeps both the draft and the chosen project and says why no session can start; it never switches to another project on its own. Restore the folder, or reopen it from **Projects**, and the next start goes there.
 
 ### Auto: Kanna finds the project
 
 With **Auto**, Kanna compares your message with the names of your projects and with the title and first message of your past sessions, and also considers which projects you used lately. It keeps that index in the background from what it already stores; it does not scan your project folders.
 
-- **Sure:** the session starts at once in that project, with that project's own agent settings.
+- **Sure:** the session starts at once in that project. With **Auto model** and **Auto agent** it uses that project's own agent settings; a model or agent you picked on Home is used instead, whichever project is found, until you switch the agent back to **Auto agent**.
 - **Not sure:** Kanna asks the small model that also writes session titles. Its request holds your message, your project names and folder paths, recent session titles and short extracts of similar past messages. If that model is confident, the session starts.
 - **Still not sure**, or the model fails or takes longer than 20 seconds: nothing starts. **Which project is this for?** lists up to three likely projects under the composer, and one click starts the session there.
 
 Changing the message or picking a project while Kanna is looking cancels the search. Projects whose folder is missing are never chosen.
 
-A session that Kanna placed shows **Wrong project?** under the project's name until you reload the page. It stops the session, archives it, and brings you back to Home with the message and the other likely projects, so one click restarts it. Files the agent already changed stay changed. Archived sessions no longer count in the index.
+A session that Kanna placed shows **Wrong project?** under the project's name, once you open it, until you reload the page. It stops the session, archives it, and brings you back to Home with the message and the other likely projects, so one click restarts it. Files the agent already changed stay changed. Archived sessions no longer count in the index.
 
 ## Projects directory and project pages
 
-**Projects** (`/projects`) lists saved projects, your stacks, and projects discovered on this machine that are not saved yet. Opening a discovered one saves it. Each saved project shows how many of its own sessions wait for you or are running, its session total and when it was last active; one without sessions says **No sessions yet**. A stack session counts once, in the project that owns it. The search field at the top narrows all three by name, folder path or member project, so two repositories with the same folder name are told apart by typing part of their path. The arrow keys move through the matches, **Enter** opens the first one and **Escape** clears the search.
+**Projects** (`/projects`) lists saved projects, and projects discovered on this machine that are not saved yet. Opening a discovered one saves it. Each saved project shows how many of its own sessions wait for you or are running, its session total and when it was last active; one without sessions says **No sessions yet**. The search field at the top narrows both by name or folder path, so two repositories with the same folder name are told apart by typing part of their path. The arrow keys move through the matches, **Enter** opens the first one and **Escape** clears the search.
 
 A saved project whose folder no longer exists, or whose path now holds a file instead of a folder, is marked **Folder missing** in the directory, on its page and in the Home project picker, and keeps listing its sessions. The server checks the folder again right before every session start, so a start is refused while it is missing: the composer shows one notice with the short path, keeps the draft and the chosen project, and never switches to another one. Restore the folder and the next start goes to that same project. A folder reached through a symlink, such as `/tmp` and `/private/tmp` on macOS, is one project: opening it by either path returns the saved project, and the directory lists it once, while a different checkout with the same folder name stays separate.
 
-While Kanna is reconnecting, the directory and stack pages keep showing what the server last reported under a reconnect notice. Adding or importing projects, creating stacks and opening discovered folders wait until the connection is back.
+While Kanna is reconnecting, the directory keeps showing what the server last reported under a reconnect notice. Adding or importing projects and opening discovered folders wait until the connection is back.
 
 Each project has its own page at `/projects/<id>`:
 
-- **Overview** — a composer fixed to this project; a count of its sessions per status (Needs you, Running, Failed, Idle), each opening **Sessions** with that filter; **Waiting for you**, every session in the project that needs an answer, however old; **Recent sessions**, the five most recent of the rest, with **View all**; and the stacks it belongs to. No session is listed twice.
-- **Sessions** (`/projects/<id>/sessions`) — the project's sessions with the same filters and **Display options** as Home, stack sessions included.
+- **Overview** — a composer fixed to this project; a count of its sessions per status (Needs you, Running, Failed, Idle), each opening **Sessions** with that filter; **Waiting for you**, every session in the project that needs an answer, however old; **Recent sessions**, the five most recent of the rest, with **View all**. No session is listed twice.
+- **Sessions** (`/projects/<id>/sessions`) — the project's sessions with the same filters and **Display options** as Home.
 - **Changes** (`/projects/<id>/changes`) — sessions grouped by checkout, main checkout first, then each worktree, with **Review changes** to open a session beside its Inspector.
 
-The header starts with a breadcrumb, **Projects** followed by the project's name; **Projects** goes back to the directory. **New session** in the header, on any of the three tabs, returns to this project's **Overview** and puts the cursor in its composer with your draft as you left it; it does not start a session or send anything; only the composer's **Create empty session** or **Start and send** does. The composer's hint names the project and its main checkout. The header also stars the project and opens its boards. A stack has the same kind of page at `/stacks/<id>`, listing its members and its sessions. Every one of these pages is an ordinary URL: it opens in a pane tab, survives a reload and works with Back.
+The header starts with a breadcrumb, **Projects** followed by the project's name; **Projects** goes back to the directory. **New session** in the header, on any of the three tabs, returns to this project's **Overview** and puts the cursor in its composer with your draft as you left it; it does not start a session or send anything; only the composer's **Create empty session** or **Start and send** does. The composer's hint names the project and its main checkout. The header also stars the project and opens its boards. Every one of these pages is an ordinary URL: it opens in a pane tab, survives a reload and works with Back.
 
 <Screenshot
   light="/screenshots/light/sidebar-projects.png"
@@ -61,11 +61,11 @@ Reorder project groups in the sidebar's **By project** view — order persists a
 
 ## Local discovery
 
-Kanna auto-discovers projects from both Claude (`~/.claude/projects/`) and Codex local history. New projects appear in the sidebar without manual import.
+Kanna finds project folders in your local Claude (`~/.claude/projects/`) and Codex history. Folders you have not saved yet are listed under **Discovered on this machine** in the [Projects directory](#projects-directory-and-project-pages); opening one saves it and puts it in the sidebar.
 
 ## Import Claude Code sessions
 
-From the sidebar, **Import Claude sessions** pulls existing `~/.claude/projects/` sessions in with their full transcript — **Import all**, or paste specific session ids. Imported chats resume like any other.
+From Home or the Projects directory, **Import Claude sessions** pulls existing `~/.claude/projects/` sessions in with their full transcript — **Import all**, or paste specific session ids. Imported chats resume like any other.
 
 A session that is *still being written to* by Claude Code keeps catching up: Kanna follows the source file and imports the delta as it grows. Following arms only when the source was modified recently (within 10 minutes by default) and stops after it goes quiet for the same window, so importing an old session does not leave a poller running. Tune with `KANNA_IMPORT_FOLLOW_*` ([env vars](/reference/env-vars/)).
 
@@ -83,10 +83,10 @@ A chat gets its own checkout by starting work from a **[board card](/features/bo
 
 Worktrees live *beside* the repo, at `../.kanna-worktrees/<repo-name>/<branch>`, not inside it. A nested worktree would be an untracked directory to the parent and would dirty every `git status`, including the Changes pane.
 
-You can also point Kanna at a worktree you made yourself: add it as a project, or bind it to a [multi-repo stack chat](/features/multi-repo-stacks/).
+You can also point Kanna at a worktree you made yourself: add it as a project.
 
 :::note
-There is no per-chat "Run in worktree" action. A chat's working directory comes from its project (or its stack bindings); the card flow above is what creates one for you.
+There is no per-chat "Run in worktree" action. A chat's working directory comes from its project; the card flow above is what creates one for you.
 :::
 
 ## Session resumption
@@ -95,12 +95,12 @@ Resume agent sessions with full context preservation. Pick up where you left off
 
 ## Auto-generated titles
 
-Chat titles generated in the background via Claude Haiku 4.5 after the first turn completes.
+A chat gets its title in the background when its first turn starts. Kanna asks the provider set in **Settings → Providers → "Quick Response SDK"** if it has an API key, then Claude Haiku 5.5, then Codex.
 
 ## Star projects
 
-Star a project from its sidebar menu or from the star on its project page to pin it to the top of the sidebar.
+Star a project from its sidebar menu or from the star on its project page to keep it above the other projects in the sidebar's **By project** view.
 
-## Grouping projects into a stack
+## Working across projects
 
-Two or more projects can be grouped into a **stack**, so one chat can work across several repositories at once — see [Multi-repo stacks](/features/multi-repo-stacks/).
+Mention another project as `@project/<name>` in a message, and that chat can read and edit it too — see [Chats across projects](/features/multi-project-chats/).

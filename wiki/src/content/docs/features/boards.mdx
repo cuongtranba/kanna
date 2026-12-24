@@ -31,6 +31,9 @@ agent runs.
 
 Start work needs the card's project to be a git checkout. In any other folder the card still opens with its fields and links, and the drawer says why Start work is unavailable instead of offering it.
 
+The opening prompt also carries the card's description, acceptance criteria, labels
+and source, when they are filled in.
+
 It is one button, and its label carries the state rather than opening a form:
 
 | Label | Means |
@@ -39,9 +42,13 @@ It is one button, and its label carries the state rather than opening a form:
 | **Resume** | The worktree is there but the chat is gone; this makes a new one in it |
 | **Open chat** | Both exist — jump straight to the chat |
 
-A card on a **stack** board has to say which project it belongs to. A stack spans
-several repositories, so there is no sensible default, and Kanna declines to pick
-an arbitrary member — the card explains what is blocking it rather than guessing.
+### Cards that wait on another card
+
+Open a card and pick the card it depends on under **Blocked by**. Until that card
+reaches the `done` column or is archived, **Start work** on the waiting card is
+refused and names the card it is waiting on. On a board with no `done` column,
+nothing is blocked. A card can wait only on cards of the same board, and a link that
+would make a loop is refused. Dependencies are never pushed to a tracker.
 
 ## Columns carry meaning, not just a name
 
@@ -110,13 +117,16 @@ for instance — and columns can carry a WIP limit.
 ## Card fields
 
 A board defines its own card schema: description, priority, assignee, labels,
-external URL, and any select or text fields you add. Edit it from the board's
-card-schema panel; existing cards keep the values they have.
+source link, and any field you add. A field is one of eight kinds: Text, Long text,
+Link, Number, Date, Single choice, Multiple choice or Tags. Edit the schema from the **Card fields**
+button in the board's header; existing cards keep the values they have.
 
 ## GitHub Issues sync
 
-A board can be bound to an issue tracker and kept in step with it. The mapping
-is deliberately small, because it is the only part every tracker agrees on:
+A board can be bound to one or more GitHub repositories. Open **Sync settings** in the
+board's header to connect a repository and choose its direction (**Pull**, **Push** or
+**Both**). The **Sync** button then pulls issues into the board; Kanna does not pull on
+its own. The mapping is deliberately small:
 
 | Remote | Card |
 | --- | --- |
@@ -124,22 +134,29 @@ is deliberately small, because it is the only part every tracker agrees on:
 | body | the description field |
 | labels | the labels field |
 | assignee | the assignee field |
+| issue link | the source field |
 | **state** | **which column the card is in** |
 
-State is the interesting one. Open/closed is the only status every tracker has,
-and your columns are your own, so it maps through the column semantics —
+State is the interesting one. An issue is only open or closed, and your columns are
+your own, so it maps through the column semantics —
 `start` for open, `done` for closed. A board that marks neither does not move
 cards between columns at all.
 
-### Agent writes are held back
+### Sending board changes to GitHub
 
-Every board change records who made it. A change made by an **agent** is held
-rather than pushed to the tracker, marked `agent_push_disabled`, unless you
-explicitly allowed agent pushes on that binding.
+A pull compares each issue with its card. A title, description or state that you
+changed on the card is queued for GitHub, and a field changed on both sides takes the
+newer edit and is listed under **Conflicts** in the sync settings. Labels and assignee
+are only ever pulled, and a card with no issue behind it stays on the board.
 
-An agent advancing its own card must not silently close a real issue in your
-tracker. Held changes are visible in the sync panel, so you can review and
-release them.
+No button in the app sends the queue. It goes out when a [Remote MCP](/guides/user/remote-mcp/)
+client runs the `board.sync.push` command, for a repository whose direction is **Push**
+or **Both**.
+
+A change made by an **agent**, or by a Remote MCP client, is held in the queue with the
+reason `agent_push_disabled` unless **Let agent changes reach GitHub** was ticked when
+you connected the repository. It is off by default, because an agent advancing its own
+card must not silently close a real issue.
 
 ## What the agent can do
 
@@ -149,7 +166,7 @@ boards:
 | Tool | Does |
 | --- | --- |
 | `board_list` | Lists the project's boards |
-| `board_get` | Reads a board: columns, per-column card **counts**, and the first 20 cards |
+| `board_get` | Reads a board: columns, per-column card **counts**, and the first 20 cards of each column |
 | `card_create` | Adds a card |
 | `card_move` | Moves a card to another column |
 | `card_comment` | Comments on a card — what it did, what it found, why it moved it |
@@ -157,15 +174,8 @@ boards:
 Two limits are worth knowing about, because they are what keeps the feature
 usable rather than defensive trimming:
 
-- **`board_get` never returns a whole board.** It returns counts plus a
-  20-card window. A board imported from a 5,000-issue tracker would otherwise
+- **`board_get` never returns a whole board.** It returns counts plus at most
+  20 cards per column. A board imported from a 5,000-issue tracker would otherwise
   consume an entire turn's context in one call.
 - **Every id is resolved against the chat's own project before any write**, so
   an agent cannot reach another project's board by guessing an id.
-
-## Stack boards
-
-A [multi-repo stack](/features/multi-repo-stacks/) gets its own boards too, at
-`/boards/stack/<stack>` — for work that spans several repositories rather than
-sitting in one. As above, a stack card must name the project it will be worked
-in before it can start.

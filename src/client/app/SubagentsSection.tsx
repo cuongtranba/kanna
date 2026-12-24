@@ -244,10 +244,10 @@ function SubagentForm(props: SubagentFormProps) {
     return createDefaultSubagentDraft("claude", props.providerDefaults, props.availableProviders)
   }, [props.mode, props.subject, props.providerDefaults, props.availableProviders])
 
-  const resetForm = useSubagentsSectionStore((state) => state.resetForm)
-  const form = useSubagentsSectionStore((state) => state.form)
+  const resetForm = useSubagentsSectionStore((state) => state.resetEditorForm)
+  const form = useSubagentsSectionStore((state) => state.editorForm)
   const patchFormDraft = useSubagentsSectionStore((state) => state.patchFormDraft)
-  const patchForm = useSubagentsSectionStore((state) => state.patchForm)
+  const patchForm = useSubagentsSectionStore((state) => state.patchEditorForm)
 
   useEffect(() => {
     resetForm(baseline)

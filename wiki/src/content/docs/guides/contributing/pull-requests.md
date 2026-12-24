@@ -12,11 +12,7 @@ prompts or guesses. Always pass:
 
 ```bash
 gh pr create --repo cuongtranba/kanna ...
-# or
-gh pr create --base main --head <branch> ...
 ```
-
-to make the target explicit.
 
 ## Branch naming
 
@@ -27,14 +23,17 @@ to make the target explicit.
 
 ## Commit messages
 
-Conventional Commits style. Short subject, body if non-obvious.
+Conventional Commits style. Short subject, body if non-obvious. The pull request
+title is checked too; [Releasing](/guides/contributing/releasing/#commit-messages-decide-the-version)
+explains what makes release-please drop a commit.
 
 ## CI gates
 
-Every push to `main` and every PR runs lint, the ast-grep useState gate, the
-architecture budget, the complexity-ceiling check, typecheck, the client build,
-the bundle check, and the test suite — plus gitleaks and semgrep as separate
-workflows. Merges are blocked on any failure.
+Every push to `main` and every PR runs the `test` job (lint, the architecture
+budget, typecheck, the client build, the bundle check and the test suite), plus
+gitleaks and semgrep as separate workflows. A PR also gets its commit messages
+checked and its beacon binaries built. For everyone but the owner, GitHub refuses the merge
+until `test` and `ksep-guard` are green; a failure anywhere else still has to be fixed first.
 
 Run `bun run check` and `bun run test` locally first; see
 [Lint & Tests](/guides/contributing/lint-and-tests/) for the full list and what

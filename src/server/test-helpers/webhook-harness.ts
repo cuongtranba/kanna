@@ -1,5 +1,5 @@
 import { EventStore } from "#server/event-store.ts"
-import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
+import { InMemoryStorageBackend } from "#server/test-helpers/in-memory-storage.ts"
 import { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 import { createInMemoryServiceBus } from "#server/service-bus/in-memory-service-bus.ts"
 import { createMemoryInboxLog } from "#server/test-helpers/inbox-harness.ts"

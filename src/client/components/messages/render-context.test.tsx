@@ -1,7 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { act } from "react"
-import { createRoot } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { mountElement } from "#client/lib/testing/mountView.tsx"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { TranscriptRenderOptionsProvider, useTranscriptRenderOptions } from "#client/components/messages/render-context.tsx"
 
@@ -16,35 +14,24 @@ function Probe({ seen }: { seen: unknown[] }) {
 describe("TranscriptRenderOptionsProvider", () => {
   test("defaults askUserQuestionSurface to inline", async () => {
     const seen: unknown[] = []
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-
-    await act(async () => {
-      createRoot(container).render(<Probe seen={seen} />)
-    })
+    const { container } = await mountElement(<Probe seen={seen} />)
 
     expect(container.textContent).toBe("inline")
-    container.remove()
   })
 
   test("publishes a referentially stable value when `value` is stable", async () => {
     const seen: unknown[] = []
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-
     const tree = () => (
       <TranscriptRenderOptionsProvider value={STABLE_OPTIONS}>
         <Probe seen={seen} />
       </TranscriptRenderOptionsProvider>
     )
 
-    await act(async () => { root.render(tree()) })
-    await act(async () => { root.render(tree()) })
+    const { render } = await mountElement(tree())
+    await render(tree())
 
     expect(seen.length).toBeGreaterThanOrEqual(2)
     expect(seen[seen.length - 1]).toBe(seen[0])
-    container.remove()
   })
 
   test("mounts without triggering a render loop", async () => {

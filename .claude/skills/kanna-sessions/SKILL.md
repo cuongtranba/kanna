@@ -1,6 +1,6 @@
 ---
 name: kanna-sessions
-description: Claude session and turn lifecycle in Kanna — the Agent SDK driver, builtin /clear and /compact, compaction and the history primer, PendingToolSlots and the AskUserQuestion/ExitPlanMode answer path, the durable approval protocol for beacon tools, the LSP tool allowlist, background-task keep-alive, self-wake, live blocks (chat.live), isSessionInUse and session teardown, queued messages and their recovery, transcript memory budgets, the workflow status panel, projectProcessEnv, and /name skill expansion on Codex. Use whenever a change touches claude-session-*, claude-send-command, claude-turn-*, agent-coordinator, event-store queue or transcript code, the idle reaper or budget enforcer, CLAUDE_TOOLSET, compaction, or a chat that is stuck busy, lost a queued message, or got torn down mid-turn.
+description: Claude session and turn lifecycle in Kanna — the Agent SDK driver, builtin /clear and /compact, compaction and the history primer, PendingToolSlots and the AskUserQuestion/ExitPlanMode answer path, the durable approval protocol for beacon tools, claudeToolOptions and the LSP tool, background-task keep-alive, self-wake, live blocks (chat.live), isSessionInUse and session teardown, queued messages and their recovery, transcript memory budgets, the workflow status panel, projectProcessEnv, and /name skill expansion on Codex. Use whenever a change touches claude-session-*, claude-send-command, claude-turn-*, agent-coordinator, event-store queue or transcript code, the idle reaper or budget enforcer, which built-in tools a session gets, compaction, or a chat that is stuck busy, lost a queued message, or got torn down mid-turn.
 ---
 
 # Kanna sessions — turns, compaction, queue, keep-alive
@@ -13,18 +13,24 @@ The model's native `AskUserQuestion` / `ExitPlanMode` reach the UI through
 `buildCanUseTool` (`claude-spawn-helpers.ts`) → `onToolRequest` →
 `PendingToolSlots`, and the answer comes back through `chat.respondTool` →
 `respondTool` (`claude-tool-respond.ts`). Codex and Antigravity park in the same
-slots. The `KANNA_MCP_TOOL_CALLBACKS` flag that once sent these answers through
-the durable approval protocol, and registered seven `mcp__kanna__*` file and
-shell shims, was removed in `adr-20261118-remove-tool-callbacks-flag`: the two
-paths had drifted (the durable plan card had no clear-context option and no
-feedback text). Do not add a second answer path for these tools.
+slots. Do not route these answers through the durable approval protocol as well: a
+second path existed and drifted (its plan card had no clear-context option and no
+feedback text), see `adr-20261118-remove-tool-callbacks-flag`.
+
+**A typed reply can settle a parked question.** On an SDK chat, a plain-text
+`chat.send` while `AskUserQuestion` is parked goes to `replyAnswersParkedQuestion`
+(`claude-send-command.ts`) instead of the queue: it injects the message into the
+running turn, takes the slot as `replied_in_chat` and resolves the question as
+unanswered. It needs the CLI capability `ask_user_question_unanswered_v1`, and it
+declines (the message queues) for a slash command, an attachment, a peer message or a
+non-empty queue. ADR `adr-20261216-chat-reply-answers-pending-question`.
 
 ### Pending-tool lifecycle (PendingToolSlots)
 
 The parked request is nothing but an in-memory promise:
 the parked `resolve` IS the SDK worker's `canUseTool` continuation. Drop it
-and that worker blocks forever, `respondTool` throws `"No pending tool
-request"`, and the chat is wedged with no way back — under the SDK driver
+and that worker blocks forever, `respondTool` throws `decisionNoLongerPending()`,
+and the chat is wedged with no way back — under the SDK driver
 `interrupt()` is in-band, so the session survives and nothing else frees it.
 
 **The parked continuation lives in `PendingToolSlots`
@@ -32,20 +38,19 @@ request"`, and the chat is wedged with no way back — under the SDK driver
 `ActiveTurn`** (adr-20260807-pending-tool-slot). There is no
 `ActiveTurn.pendingTool` field and no ghost turn: when the SDK self-resumes
 after a background-task notification and calls `canUseTool` outside any
-Kanna turn, the request simply parks in the slot. The predecessor design
-fabricated a ghost `ActiveTurn` (`rebuiltFromSession`) to hold the resolve;
-every consumer of `activeTurns` then had to special-case it, and the one
-that didn't leaked the ghost forever — chat stuck "running", sends queued
-with no drain, `selfWakeActive` wedged, idle reaper blocked (session
-04fb43c9). Do NOT reintroduce a turn-attached pending tool.
+Kanna turn, the request simply parks in the slot. Do NOT attach the
+pending tool to a fabricated `ActiveTurn`: every consumer of `activeTurns` then
+has to special-case it, and one that did not left a chat stuck "running" with
+undrained sends, a wedged `selfWakeActive` and a blocked reaper (session
+04fb43c9).
 
 Slot transitions: `park` (dedup — an occupied slot is discarded first),
 `take`/`takeAny` (caller settles, used by `respondTool`/`cancelChat` so the
 transcript append precedes the worker resuming), `discard` (settle-now, used
 at terminal results and session death). Settling uses `discardedToolResult`
 → `{discarded: true}`, and `buildCanUseTool` short-circuits that to
-`behavior: "deny"` — without the short-circuit its legacy branch maps *any*
-result to `behavior: "allow"`, so the SDK would actually execute
+`behavior: "deny"` — without the short-circuit `permissionResultFor` would map it
+to `behavior: "allow"`, so the SDK would actually execute
 `AskUserQuestion` with empty answers and overwrite the "Discarded" marker.
 
 Settle sites: `cancelChat` (FIRST, turn-independent — one Stop frees a
@@ -58,7 +63,7 @@ has a parked slot — the worker is blocked inside `canUseTool`, so
 
 **Busy derivation is single-sourced:** `isChatBusy`
 (`claude-session-state-queries.ts`) = live turn ∨ booting turn ∨ parked
-slot ∨ streaming self-wake. The send gate and `maybeStartNextQueuedMessage`
+slot ∨ streaming self-wake ∨ an injected prompt not yet echoed. The send gate and `maybeStartNextQueuedMessage`
 both consume it; never combine the underlying maps ad-hoc.
 
 ### The durable approval protocol is for beacon tools
@@ -89,8 +94,12 @@ embedded terminal (`terminal-manager*`) is a different feature and is untouched.
   describe themselves; new turns do not write it.
 - **`claudeDriver.lifecycle` stayed**, because SDK sessions use it: the idle
   timeout and the resident-session limit (Settings → Providers).
+- **A live session is reused, retuned or respawned** (`claude-session-spawner.ts`).
+  Model, effort, plan mode and MCP bearers change in place (`retuneReusedSession`,
+  `setMcpBearers`). Endpoint, cwd, extra directories, harness or boundary, loop-armed
+  state, a fork, or `contextClearPending` respawn it.
 - **What looks PTY-shaped but is not dead.** The background-task launch-text
-  regex (`backgroundTaskIdsFromToolResult`) is the SDK's version-skew fallback.
+  regex (`backgroundTaskLaunchesFromToolResult`) is the SDK's version-skew fallback.
   `pushChannelPrompt` feeds keep-alive subagent sessions. `OutputRing`
   (`output-ring.ts`) backs background-task output tracking, and
   `claude-projects-path.adapter.ts` (`encodeCwd`, `computeProjectDir`,
@@ -99,7 +108,8 @@ embedded terminal (`terminal-manager*`) is a different feature and is untouched.
 
 ## Builtin slash commands — `/clear` and `/compact [instructions]`
 
-Two commands Kanna implements itself rather than forwarding as prompt text.
+Commands Kanna implements itself rather than forwarding as prompt text (`/cron` is
+the third; see `kanna-cron`).
 `src/shared/builtin-commands.ts` is the single source for both the parser and
 the picker catalog (`BUILTIN_SLASH_COMMANDS`, `scope: "builtin"`); a colocated
 drift guard asserts every catalog entry parses, so the picker can never
@@ -115,15 +125,16 @@ the busy check.
 
 - **`/clear`** starts no turn. `clearChatContext`
   (`claude-context-commands.ts`) nulls every provider's token, applies the
-  claude suppress-persist + idle-session teardown, **stops the codex process**,
-  and appends `context_cleared`. The codex stop is load-bearing:
+  claude suppress-persist + idle-session teardown, **stops the codex and agy
+  processes**, and appends `context_cleared`. The codex stop is load-bearing:
   `CodexAppServerManager.startSession` reuses a live session on a cwd match and
   never consults the session token, so a token wipe alone is a no-op on the next
-  turn. `clearClaudeSessionContext` lives here too (moved from
-  `claude-loop-commands.ts`, re-exported) so the loop `/clear` and the user
-  `/clear` cannot drift.
-- **`/compact`** is a turn everywhere. claude + openrouter get the CLI command
-  verbatim (`appendUserPrompt: false`). Codex's app-server exposes **no**
+  turn. `clearClaudeSessionContext` lives here too, and `claude-loop-commands.ts`
+  imports it, so the loop `/clear` and the user `/clear` cannot drift. A session in
+  use is not closed: it is marked `contextClearPending` and the next turn respawns it.
+- **`/compact`** is a turn everywhere. Where `providerCompactsNatively` (every
+  provider except Codex) the harness gets the command verbatim
+  (`appendUserPrompt: false`). Codex's app-server exposes **no**
   compaction request, so Kanna runs the summarization itself and
   `claude-turn-runner.ts` reshapes the reply into `compact_boundary` **then**
   `compact_summary`. That order is load-bearing — the history primer resumes at
@@ -132,8 +143,8 @@ the busy check.
 
 ### `CompactionTurnKind` — one field, two questions
 
-`ActiveTurn.compactionTurn` is `"proactive" | "user" | "codex_summary"` (it
-replaced the boolean `proactiveCompactInjection`). One predicate reads it:
+`ActiveTurn.compactionTurn` is `"proactive" | "user" | "codex_summary"`. One
+predicate reads it:
 
 - `isProactiveCompactTurn` — gates the `compactFailureCount` circuit breaker and
   the `message.dequeue` refusal. `proactive` only. Both exist to bound Kanna's
@@ -141,9 +152,7 @@ replaced the boolean `proactiveCompactInjection`). One predicate reads it:
   and must not consume that budget.
 
 A `compact_boundary` entry never finalizes a turn; the turn ends on its `result`
-entry. The PTY driver finalized on the boundary because the CLI wrote no result
-row for a compaction, which is why `isCliCompactTurn` existed — both went away in
-`adr-20261008-remove-pty-driver`.
+entry.
 
 ### History primer is scoped to the last context reset
 
@@ -155,8 +164,8 @@ returning true on a null token means a cleared chat re-sends up to
 `PRIMER_MAX_CHARS` (60k) of the conversation it just dropped — which silently
 defeated the loop `/clear` path (`setup_loop`, `deliverSubagentToMain`,
 `disarmFailingLoop`) too, despite that design resting on main being
-stateless-in-context. `shouldInjectPrimer` itself is unchanged: "token null ⇒
-prime" was always right; the bug was *what* got primed.
+stateless-in-context. `shouldInjectPrimer` primes when the token is null, except
+for a native fork, where the provider already holds the history.
 
 The picker merges the builtins in `localCommandsForCwd`, not in
 `LocalCatalogService.list` (whose contract stays the disk catalog). The catalog
@@ -257,9 +266,8 @@ see kanna-loop, "Native task projection", for what Kanna observes.
 repo-resident, git-diffable, human-readable document surface: a file the user
 reads, commits, and travels with a worktree, holding prose (decisions, failed
 approaches, validation results). They edit an EXISTING file; a missing path is an
-error ("create it with Write first"). The old task-state skeleton
-(`renderTaskDocSkeleton`, with Completed and Remaining sections) was a second,
-hand-written task list beside the native one and was removed
+error ("create it with Write first"). Do not give it Completed and Remaining
+sections: that is a second, hand-written task list beside the native one
 (adr-20261130-native-claude-task-authority).
 
 **Work items live only in the native task list.** Use `TaskCreate` / `TaskUpdate`
@@ -271,15 +279,15 @@ The default filename is `PROGRESS.md`.
 ## Local skills on every provider — `/name` expansion + the Codex roster
 
 The claude CLI resolves `/name` against `.claude/skills` + `.claude/commands`
-itself, so `claude` and `openrouter` (same SDK, `settingSources: ["user",
-"project", "local"]`) have always worked. Codex received the literal line and
-answered it as prose, and `commandsForProvider` hid every non-builtin from its
-picker to stop that — which left the whole local skill catalog unreachable
-there. Kanna now expands the command itself, on two fronts.
+itself for every provider that runs on the Agent SDK (`settingSources: ["user",
+"project", "local"]`). Codex and Antigravity would receive the literal line and
+answer it as prose, so Kanna expands the command itself, on two fronts. A skill served
+by an MCP server is expanded by Kanna for every provider, first
+(`expandMcpSkillCommand`, `src/server/mcp-skills/`).
 
 **`providerExpandsSlashCommands` (`provider-model-types.ts`) is the gate, and
 its DEFAULT direction is load-bearing.** It lists the providers whose harness
-does the expansion (claude, openrouter); everything else gets Kanna's. A
+does the expansion (claude, openrouter, custom); everything else gets Kanna's. A
 provider added later and forgotten by the list therefore gets WORKING slash
 commands, where a default of "the harness handles it" would silently give it
 none. Its membership equals `providerUsesSdkSession` today and the two are
@@ -307,11 +315,8 @@ indistinguishable, and they behave completely differently.
 **Model-invoked (Codex)** — `renderSkillRosterBlock` (`kanna-system-prompt.ts`)
 lists each skill's name, description and absolute `SKILL.md` path into
 `buildCodexDeveloperInstructions`, capped at `KANNA_SKILL_ROSTER_LIMIT` (60) and
-truncating long descriptions. **Reading the named file IS the invocation:**
-Codex's app-server protocol has no way to declare a tool — `ThreadStartParams`
-carries no `mcpServers`, `TurnStartParams` no `tools`, and an unknown dynamic
-tool call is answered `Unsupported dynamic tool call` — so `developerInstructions`
-is the only injection point there. It works because a Full-access project's thread runs
+truncating long descriptions. **Reading the named file IS the invocation:** Codex
+gets no Skill tool, only this list in `developerInstructions`. It works because a Full-access project's thread runs
 `sandbox: "danger-full-access"` (a workspace-boundary thread is `workspace-write`, see `codex-boundary.ts`), which makes a personal or plugin skill outside
 the project cwd reachable by absolute path. The roster is the ONE consumer of
 `KannaSystemPromptOptions.skills`; the Claude suffix ignores it, since the CLI
@@ -336,28 +341,27 @@ of the turn meant to approve it.
 may be a path, or a command the provider itself knows; an unreadable `.claude`
 directory costs a skill, while failing the send costs the turn.
 
-## Restricted subagents have no file tools
+## A path-restricted subagent keeps the native file tools, confined
 
-`claude-session-start.ts` strips `SDK_RESTRICTED_FS_NATIVE_TOOLS` from a
-subagent's toolset whenever `restrictedAllowedPaths` is set, and kanna-mcp ships
-no file or shell shims, so such a subagent has no file tools at all. Giving it
-any means adding gated tools that check every path in `permission-gate.ts`, with
-allow rules, since the default policy asks for everything.
+`restrictedAllowedPaths` (a subagent's `workingDir` or `allowedPaths`) becomes a
+`confinedBoundary` (`harness-boundary.ts`), not a smaller toolset. The Claude Code
+sandbox holds Bash inside it, and the PreToolUse guard `buildBoundaryGuardMatcher`
+(`claude-boundary.ts`) checks the paths of the file tools. Only the tools that guard
+cannot see are removed (`TOOLS_THE_PATH_GUARD_CANNOT_SEE`: `LSP`, `Monitor`). Kanna
+ships no file or shell shims of its own.
 
 ## The `LSP` tool — one tool, every language
 
-`CLAUDE_TOOLSET` (`claude-session-config.ts`) is an **exclusive allowlist**, not
-a hint. The SDK documents its `tools` option as "the **base set** of available
-built-in tools" (`sdk.d.ts`), and `claude-session-start.ts` passes the array
-rather than `{type:"preset", preset:"claude_code"}` — so a native tool absent
-from that list is not merely unadvertised, it is **unreachable**, and asking for
-it by name is a silent no-op. `LSP` was missing for exactly that reason, which
-read from inside a session as "the SDK does not support LSP" (upstream
-`claude-agent-sdk-typescript#123`, filed against SDK 0.2.2 / CLI 2.1.2). It does:
-the CLI this repo ships registers `LSP` with `goToDefinition`, `findReferences`
-and `goToImplementation`. Verify the gate on a live session by reading the
-spawned process's own argv — `ps -ww -o command= -p <pid>` prints the `--tools`
-list verbatim.
+**Built-in tools are the CLI's preset minus a short denylist.** `claudeToolOptions`
+(`claude-session-config.ts`) passes `{type: "preset", preset: "claude_code"}` as
+`tools`, adds what the preset leaves out through `allowedTools` (`Grep`, `Glob`, the
+task tools), and names in `disallowedTools` the tools Kanna owns itself
+(`CLI_TOOLS_KANNA_OWNS`: the CLI's cron, wakeup, push and cross-project tools), the
+two above on a path-restricted run, and the loop-blocked ones while a loop is armed.
+Do not go back to passing `tools` as an array: that is an **exclusive** allowlist, so
+every native tool nobody listed, `LSP` and `SendMessage` included, was unreachable
+and asking for it by name failed. Verify on a live session with the spawned process's
+own argv: `ps -ww -o command= -p <pid>`.
 
 **`LSP` is ONE tool covering every language.** There is no per-language tool and
 no Kanna-side language list: the CLI picks a server from whichever `*-lsp`
@@ -382,26 +386,17 @@ of the process that spawns claude, which is not necessarily your shell's:
 `go install` and Homebrew write to `~/go/bin` and `/opt/homebrew/bin`, and a
 server launched from a profile-less context may see neither.
 
-**The restricted path deliberately strips `LSP`** — it is in
-`SDK_RESTRICTED_FS_NATIVE_TOOLS`. Restricted mode exists to confine a subagent to `restrictedAllowedPaths`, and it
-does that by removing the native FS tools. **`LSP` is a file-read primitive that
-`permission-gate.ts` cannot see**: `goToDefinition` returns file locations and contents, so a
-native `LSP` in a confined subagent would read straight past its allowed roots.
-The CLI's own boundary is no substitute — it enforces cwd + `--add-dir`, which is
-broader than `restrictedAllowedPaths` by construction. The CLI classifies `LSP`
-the same way, listing it beside Read/Grep/Glob as a file tool subject to
-working-directory checks.
+**The restricted path deliberately removes `LSP`.** It is a file-read primitive the
+path guard cannot check: `goToDefinition` returns file locations and contents, so in
+a confined subagent it would read straight past the allowed roots. The CLI's own
+boundary is no substitute — it enforces cwd + `--add-dir`, which is broader than
+`restrictedAllowedPaths` by construction.
 
-**`SendMessage` is on the list for the same reason `LSP` is.** The CLI's own
-`Agent` tool advertises it twice — in the tool description ("Use SendMessage
-with the agent's ID or name to continue a previously spawned agent") and in
-every background-launch result (`Use SendMessage with to: '<agentId>' … to
-continue this agent`, the text `claude-prompt-helpers.test.ts` pins). With it
-absent from the allowlist the model followed that advice and got `No such tool
-available: SendMessage. SendMessage is disabled for this session` (chat
-`11e60231`, 2026-09-15), then had to relaunch a fresh `Agent` with a full
-re-brief — the prior agent's context was unreachable. `SendMessage` is not a
-file-read primitive and stays available on the restricted path.
+**Never disallow `SendMessage`.** The CLI's own `Agent` tool tells the model to use it
+to continue a background agent, in its description and in every launch result. When it
+was unavailable the model followed that advice, failed, and relaunched a fresh
+`Agent` with a full re-brief (chat `11e60231`). It reads no files, so it stays
+available on the restricted path.
 
 ## A project's process never inherits Kanna's runtime env (`projectProcessEnv`)
 
@@ -521,10 +516,9 @@ when present, else exact content, and only against the TRAILING entry — in
 steady state that is a `result`, never the prompt about to run.
 
 The check is gated behind `{ replay: true }`, which ONLY `recoverQueuedMessages`
-passes. Reading the transcript costs a full load plus a deep clone, and replay
-is the only path that can hit a stale prompt — so the steady-state drain never
-pays for it. Keep it that way: dropping the gate puts a MB-scale read on every
-queued send.
+passes: replay is the only path that can hit a stale prompt. It reads one entry
+(`getRecentRawEntries(chatId, 1)`); a full transcript load here would put a
+MB-scale read on every queued send.
 
 Residual window (accepted): a crash between `recordTurnStarted` and the spawn
 still loses the wake. That is two adjacent store writes, down from the whole
@@ -559,7 +553,7 @@ measurements and the pm2 clamp: [references/transcript-cache-measurements.md](re
 
 **`startTurnForChat` no longer loads the transcript per turn.**
 `store.getMessages` loads the whole file AND deep-clones it — tens of MB of
-heap on a big chat, every turn, pinning that chat in the LRU. It is now behind
+heap on a big chat, every turn, pinning that chat in the LRU. It is behind
 `loadExistingMessages`, a thunk. The title check short-circuits on
 `chat.title === "New Chat"` and `!chat.hasMessages` first, so an established
 chat never triggers the load; the primer thunk runs only when a primer is
@@ -673,23 +667,20 @@ because "the SDK `query()` driver spawns a fresh claude subprocess per turn and
 never enters the CLI's REPL main loop, so the CLI's built-in auto-compact never
 fires by itself". It fires now: chat `ecaf0304` compacted at 167,418 tokens with
 `compact_metadata.trigger: "auto"`, and #1083 measured 19 auto-boundaries across
-4 chats. `Settings.autoCompactEnabled` defaults to on, Kanna passes
-`settingSources: ["user", "project", "local"]` and sets no compaction setting of
-its own, so the CLI's compactor is what actually runs.
+4 chats. `Settings.autoCompactEnabled` defaults to on and Kanna only passes the
+user's Auto-compact window (`autoCompactWindow`), so the CLI's compactor is what
+actually runs.
 
-Two compactors racing is worse than one: Kanna's threshold
-(`effective - 13k`) is *lower* than the CLI's, so it would always win and the
-CLI's would never be reached. The switch exists so a user who sets
-`autoCompactEnabled: false` in their CLI settings can restore Kanna's.
+Two compactors racing is worse than one: Kanna's runs before the send, so it always
+gets there first. The switch exists so a user who sets `autoCompactEnabled: false`
+in their CLI settings can restore Kanna's.
 
-**A session probe was tried and reverted.** `query.getContextUsage({detail:
-"summary"})` returns `isAutoCompactEnabled` + `autoCompactThreshold`, which
-would make the gate self-verifying. It cannot work here:
-`shouldInjectProactiveCompact` runs inside `sendCommand` **before**
-`startTurnForChat` spawns the session, so on a cold chat — every server restart,
-which is exactly the `--resume`-a-huge-transcript case #116 was built for —
-there is no session to ask. Making it work needs the answer persisted per chat;
-that is more machinery than an env switch buys.
+**The threshold is the CLI's own when known.** `claude-harness-stream.ts` reads
+`getContextUsage({detail: "summary"}).autoCompactThreshold` and stores it on each
+`context_window_updated` entry; `shouldProactivelyCompact` uses that, else
+`effective - 13k`. It has to come from the transcript, not a live session:
+`shouldInjectProactiveCompact` runs **before** `startTurnForChat` spawns one, so
+after a server restart there is no session to ask.
 
 **The proactive-compact trigger reads the TAIL, not the transcript.**
 `shouldInjectProactiveCompact` runs on every send and needs only the newest
@@ -701,7 +692,7 @@ which cost a measured regression to find:
 
 - **The scan is TRI-STATE** (`scanLatestContextWindowUsage` in
   `proactive-compact.ts`). `found: false` (nothing decisive in this window) is
-  not `found: true, usage: null` (a `compact_boundary` — conclusive). Collapsing
+  not `found: true, usage: null` (a `compact_boundary` or `context_cleared` — conclusive). Collapsing
   them makes every chat past a compact widen to BOF on every send, forever.
 - **Windows do not overlap.** Each round passes `endOffset = tail.lineOffsets[0]`
   so no byte is read twice. Re-widening from EOF instead re-parses everything
@@ -712,13 +703,9 @@ which cost a measured regression to find:
   sessions Kanna used to run, never emit one), so "scan to BOF" is the common path, not the tail case. A marker
   further back than one turn cannot describe the current context window anyway.
 
-`SendCommandStore.getLatestContextWindowUsage` is **optional by design** and must
-be resolved with an explicit `if`, never `??` — `null` is a meaningful, common
-answer, so coalescing falls straight back into the full load on exactly the
-chats this protects. Optional because the agent-suite store fakes are injected
-as `store as never`: a required member typechecks and then fails at runtime,
-which is the regression `adr-20260813-transcript-memory-budget` records as
-"tried and reverted". See `adr-20260819-context-window-usage-tail-read`.
+`null` from `getLatestContextWindowUsage` is a meaningful, common answer: never
+coalesce it into a full `getMessages` load. See
+`adr-20260819-context-window-usage-tail-read`.
 
 ## Background Task Keep-Alive (Bash + Agent + Workflow — KANNA_CLAUDE_BACKGROUND_TASK_MAX_MS)
 
@@ -759,7 +746,7 @@ is the real filename, a `c3x add adr` defect, not a typo here).
   design; claude-code gh-30008 excludes them from its own wait loop too).
   `system/task_notification` remains the per-task edge clear.
 - **Fallback detection.** The stream consumer parses each `tool_result`
-  (`backgroundTaskIdsFromToolResult`) for BashTool's
+  (`backgroundTaskLaunchesFromToolResult`) for BashTool's
   `Command running in background with ID: <id>` line AND AgentTool's
   `Async agent launched successfully… agentId: <id>` launch text (marker-gated
   so incidental "agentId:" strings never arm). It is the version-skew fallback
@@ -865,7 +852,7 @@ subagent files). See `adr-20260603-workflow-disk-watch-read-model`.
   completed/killed run is out of scope (the synthetic row has no `taskId` from
   disk, and reading the transcript taskId would couple this read-model to the
   transcript pipeline it is deliberately independent of).
-- **Transport** WS topic `{type:"workflows", chatId}` → `workflowRunsUpdated`
+- **Transport** WS topic `{type:"workflows", chatId}` → `{type:"workflows", data}`
   snapshot push; `workflows.getRun` command for the heavy drill-in payload.
 - **Client** `workflowsStore` (stable `EMPTY` ref), `WorkflowsSection` panel
   (mirrors `SubagentsSection`), `WorkflowMessage` transcript card (live pill

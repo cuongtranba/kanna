@@ -584,7 +584,7 @@
 
   /* Prevent iOS zoom on input focus. Scales UP with the typography
      preference but never below 16px — dropping this floor would reintroduce
-     iOS zoom-on-focus (Mobile-Input-16 Rule, DESIGN.md:207). */
+     iOS zoom-on-focus (Mobile-Input-16 Rule, DESIGN.md). */
   input,
   textarea,
   select {
@@ -1294,6 +1294,13 @@
   --animate-shiny-pulse: shiny-pulse 1.6s ease-in-out infinite;
   --animate-kanna-bootstrap-sweep: kanna-bootstrap-sweep 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   --animate-kanna-heartbeat: kanna-heartbeat 1.6s var(--motion-ease-arriving) infinite;
+  --animate-kanna-working: kanna-working 1.6s linear infinite;
+
+  @keyframes kanna-working {
+    to {
+      transform: rotate(360deg);
+    }
+  }
 
   /*
     Lub-dub. Two contractions inside the first third of the cycle, then a full

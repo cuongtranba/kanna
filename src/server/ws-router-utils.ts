@@ -8,7 +8,7 @@ import type { ServerEnvelope, SubscriptionTopic } from "#shared/protocol.ts"
 
 export function unhandledCommandMessage(commandType: string): string {
   return `Command "${commandType}" was not handled by any ws-router handler. `
-    + `Add a case for it in the ws-router-*.ts module that owns it.`
+    + `Add a handler for it in the ws-router-*.ts module that owns it.`
 }
 
 export interface ClientState {
@@ -171,8 +171,6 @@ const TOPIC_FILTER: TopicFilterTable = {
   "webhooks": REFRESHED_ON_EVERY_BROADCAST,
   "inbox": REFRESHED_ON_EVERY_BROADCAST,
   "mcp-sources": REFRESHED_ON_EVERY_BROADCAST,
-  "service-bus": REFRESHED_ON_EVERY_BROADCAST,
-  "chatgpt": REFRESHED_ON_EVERY_BROADCAST,
 }
 
 function matchesTopicFilter<K extends keyof TopicByType>(

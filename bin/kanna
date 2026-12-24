@@ -1,9 +1,39 @@
-#!/usr/bin/env bun
-import process from "node:process"
-import { CLI_CHILD_MODE, CLI_CHILD_MODE_ENV_VAR } from "../src/server/restart"
+#!/bin/sh
+# Starts the ahead-of-time compiled Kanna for this machine: the build of this
+# checkout (dist/server), or the platform package npm installed beside this one.
+set -eu
 
-if (process.env[CLI_CHILD_MODE_ENV_VAR] === CLI_CHILD_MODE) {
-  await import("../src/server/cli.ts")
-} else {
-  await import("../src/server/cli-supervisor.adapter.ts")
-}
+self=$0
+while [ -L "$self" ]; do
+  target=$(readlink "$self")
+  case $target in
+    /*) self=$target ;;
+    *) self=$(dirname "$self")/$target ;;
+  esac
+done
+root=$(cd "$(dirname "$self")/.." && pwd -P)
+
+case $(uname -s) in
+  Darwin) os=darwin ;;
+  Linux) os=linux ;;
+  *) os=$(uname -s) ;;
+esac
+case $(uname -m) in
+  arm64 | aarch64) arch=arm64 ;;
+  x86_64 | amd64) arch=x64 ;;
+  *) arch=$(uname -m) ;;
+esac
+platform_package="kanna-$os-$arch"
+
+for executable in \
+  "$root/dist/server/kanna" \
+  "$root/node_modules/@cuongtran001/$platform_package/kanna" \
+  "$root/../$platform_package/kanna"; do
+  if [ -x "$executable" ]; then
+    exec "$executable" "$@"
+  fi
+done
+
+echo "kanna: no executable for $os-$arch was installed with this package." >&2
+echo "Kanna ships for macOS and Linux (glibc) on arm64 and x64. On one of those, install it again without skipping optional dependencies; in a git checkout, run: bun run build" >&2
+exit 1

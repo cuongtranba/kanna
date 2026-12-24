@@ -75,7 +75,6 @@ const SUBJECT_LABEL: Readonly<Record<string, string>> = {
   harness: "Problem",
   queue: "Queue",
   transcript: "Transcript",
-  stack: "Stack",
   task: "Task",
   autocontinue: "Auto-continue",
 }

@@ -1,6 +1,6 @@
 ---
 id: c3-119
-c3-seal: f996264f3cf15f0b945fa48dd3927936c7cfeb7c1e4d2f0f4b434e02365fef14
+c3-seal: 97649383af943b02ac6b94fec4424a201801f60ea77ad177a8f9cc5caa62b9d3
 title: boards-ui
 type: component
 category: feature
@@ -30,29 +30,29 @@ Render a project's boards as a live workspace tab — drag cards, edit a card in
 
 ## Purpose
 
-Owns the board surface: `BoardsPage` and `BoardPane`, the `KannaBoard` renderer that drives pragmatic drag-and-drop directly, the card drawer, the column settings, the card-schema panel, the sync panel, and the pure client helpers that turn a drop into a move and apply it optimistically. It renders whatever the server last sent and never becomes a second source of truth: a drag applies locally so the card lands under the cursor, and the next snapshot replaces it — which is also how a rejected move self-corrects. Non-goals: persistence, rank arithmetic (the shared domain owns it), and computing an insertion index (the server resolves a rank from neighbours).
+Owns the board surface: `BoardsPage` and `BoardPane`, the `KannaBoard` renderer that drives pragmatic drag-and-drop directly, the card drawer, the column settings, the card-schema panel, the sync panel, and the pure client helpers that turn a drop into a move and apply it optimistically. It renders whatever the server last sent and never becomes a second source of truth: a drag applies locally so the card lands under the cursor, and the next snapshot replaces it; a rejected move puts the previous view back unless a newer snapshot already replaced it. Non-goals: persistence, rank arithmetic (the shared domain owns it), and computing an insertion index (the server resolves a rank from neighbours).
 
 ## Governance
 
 | Reference | Type | Governs | Precedence | Notes |
 | --- | --- | --- | --- | --- |
-| ref-ws-subscription | ref | The board topic is subscribed on mount and released on unmount; the snapshot is the authority | must follow | A rejected move self-corrects on the next push |
+| ref-ws-subscription | ref | The board topic is subscribed on mount and released on unmount; the snapshot is the authority | must follow | A rejected move restores the previous view at once |
 | ref-zustand-store | ref | Board state transitions live in stores, not in JSX attributes | must follow | BoardPane.store, BoardDrag.store, CardDrawer.store, boardsStore |
 | rule-zustand-store | rule | Compliance target for board store transitions | wired compliance target beats uncited local prose | bun run lint:usestate and bunx ast-grep test |
-| ref-strong-typing | ref | Snapshots are typed from the shared protocol, never widened to any | must follow | Board payloads decode through the shared decoders |
+| ref-strong-typing | ref | Snapshots are typed from the shared protocol, never widened to any | must follow | BoardSnapshot in src/shared/protocol.ts types the topic payload |
 | rule-colocated-bun-test | rule | Every board component and helper carries a sibling test | wired compliance target beats uncited local prose | KannaBoard, CardDrawer, ColumnSettings, dnd, optimistic |
 
 ## Contract
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| Board tab | OUT | /boards/:projectId/:boardId and /boards/stack/:stackId/:boardId both mount the same route-neutral workspace page a chat does and open a board tab | c3-112 | src/client/app/BoardsRoutePage.tsx, src/client/app/StackBoardsRoutePage.tsx |
+| Board tab | OUT | /boards/:projectId/:boardId mounts the same route-neutral workspace page a chat does and opens a board tab | c3-112 | src/client/app/BoardsRoutePage.tsx |
 | Board topic subscription | IN | Subscribes to the board topic and renders the last snapshot received | c3-101 | src/client/components/boards/BoardPane.tsx |
 | board.* commands | OUT | Emits board / column / card commands; never mutates server state locally except optimistically | c3-208 | src/client/components/boards/BoardPane.tsx |
 | Drag translation | OUT | dnd.ts resolves a drop edge to NEIGHBOURS, never to an index | c3-310 | src/client/lib/boards/dnd.ts |
 | Optimistic apply | OUT | moveCardInView / moveColumnInView apply to Kanna's own snapshot shape, replaced by the next server push | c3-310 | src/client/lib/boards/optimistic.ts |
 | Card drawer | IN/OUT | Renders the card's fields from the board's own schema, its links, its start-work status, and its cleanup question | c3-232 | src/client/components/boards/CardDrawer.tsx |
-| Sync panel | IN/OUT | Offers every project in the workspace as its own row so a Stack connects N repos in one pass, with Connect all for the unheld ones; a repo another board holds reads "Move here" and takes two clicks, naming that board and the cards it keeps; direction and agent-push are board policy that a row may override; lists the connected repos with a per-row disconnect, shows held and conflicted rows, and triggers a pull | c3-232 | src/client/components/boards/BoardSyncPanel.tsx |
+| Sync panel | IN/OUT | Offers every project in the workspace as its own row so a board connects N repos in one pass, with Connect all for the unheld ones; a repo another board holds reads "Move here" and takes two clicks, naming that board and the cards it keeps; direction and agent-push are board policy that a row may override; lists the connected repos with a per-row disconnect, shows held and conflicted rows, and triggers a pull | c3-232 | src/client/components/boards/BoardSyncPanel.tsx |
 
 ## Derived Materials
 
@@ -80,13 +80,13 @@ Owns the board surface: `BoardsPage` and `BoardPane`, the `KannaBoard` renderer 
 | Primary path | Drag → resolve neighbours → apply optimistically → send the move → server snapshot replaces it | c3-232 |
 | Alternate — start work | The drawer's one button reads Start work / Resume / Open chat from the server-derived status | c3-310 |
 | Alternate — paging | A column beyond its first page requests more rather than rendering everything | c3-208 |
-| Failure — rejected move | The server's next snapshot restores the card's real position; nothing is retried locally | c3-119 |
+| Failure — rejected move | The previous view is put back unless a newer snapshot already replaced it, and the pane shows the error; nothing is retried locally | c3-119 |
 
 ## Change Safety
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
 | Render loop | A board selector returns a fresh array or object reference each call | React error #185 in the console | bun run lint:usestate and bunx ast-grep test |
-| Unmounted root leak | A board test mounts a portal-opening component without unmounting its root | The preload sweep fails the test that leaked | bun test --conditions production src/client/components/boards/CardDrawer.test.tsx |
-| Second source of truth | Optimistic state stops being replaced by the server snapshot | A rejected move sticks on screen | bun test --conditions production src/client/lib/boards/optimistic.test.ts |
-| Index-based ordering | A drop starts computing an insertion index instead of neighbours | Two concurrent drags disagree on order | bun test --conditions production src/client/lib/boards/dnd.test.ts |
+| Unmounted root leak | A board test mounts a portal-opening component without unmounting its root | The preload sweep fails the test that leaked | bun run test src/client/components/boards/CardDrawer.test.tsx |
+| Second source of truth | Optimistic state stops being replaced by the server snapshot | A rejected move sticks on screen | bun run test src/client/lib/boards/optimistic.test.ts |
+| Index-based ordering | A drop starts computing an insertion index instead of neighbours | Two concurrent drags disagree on order | bun run test src/client/lib/boards/dnd.test.ts |

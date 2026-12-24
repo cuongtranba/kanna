@@ -24,8 +24,4 @@ describe("subagent-transcript-io.adapter", () => {
   test("returns [] for a missing file", () => {
     expect(readAgentTranscriptLines(tmp(), "nope")).toEqual([])
   })
-
-  test("returns [] when the dir does not exist", () => {
-    expect(readAgentTranscriptLines(join(tmp(), "subagents"), "x")).toEqual([])
-  })
 })

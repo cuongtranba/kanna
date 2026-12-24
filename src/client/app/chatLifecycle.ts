@@ -1,13 +1,11 @@
-import { useCallback } from "react"
 import { allProjectGroups, type SidebarGroupLists } from "#shared/sidebar-data.ts"
 import type { AgentProvider, SidebarData, SidebarProjectGroup } from "#shared/types.ts"
-import { clearCommandError, surfaceCommandError } from "#client/lib/commandFeedback.ts"
+import { clearCommandError } from "#client/lib/commandFeedback.ts"
 import { composerWithHarnessDefaults } from "#client/lib/harnessDefaults.ts"
 import { harnessOf } from "#shared/harness-profile.ts"
 import { useChatPreferencesStore, type ComposerState } from "#client/stores/chatPreferencesStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import type { ChatNavigatorPort } from "#client/app/chatNavigator.ts"
-import type { KannaSocket } from "#client/app/socket.ts"
 
 export function getNewestRemainingChatId(
   projectGroups: SidebarData["projectGroups"],
@@ -69,21 +67,4 @@ export function adoptNewChat(chatNavigator: ChatNavigatorPort, chat: AdoptedChat
   chatNavigator.openChat(chat.chatId)
   store.setSidebarOpen(false)
   clearCommandError()
-}
-
-export function useBulkArchiveChats(
-  socket: KannaSocket,
-  chatNavigator: ChatNavigatorPort,
-  activeChatId: string | null,
-  sidebarProjectGroups: SidebarData["projectGroups"],
-) {
-  return useCallback(async (chatIds: string[]) => {
-    if (!chatIds.length) return
-    await surfaceCommandError(async () => {
-      for (const chatId of chatIds) {
-        await socket.command({ type: "chat.archive", chatId })
-      }
-      leaveRemovedChats(chatIds, activeChatId, sidebarProjectGroups, chatNavigator)
-    })
-  }, [activeChatId, chatNavigator, sidebarProjectGroups, socket])
 }

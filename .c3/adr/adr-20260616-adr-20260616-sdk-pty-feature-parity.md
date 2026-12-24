@@ -1,6 +1,6 @@
 ---
 id: adr-20260616-adr-20260616-sdk-pty-feature-parity
-c3-seal: a252dd58be14a9878ff80fdd15f545a71dddeb4766708e532e7b85774107154c
+c3-seal: cc7f4c1d458bf2039d90da2a0725db695a1208a1b1bb0e25293d5beaf813bea2
 title: adr-20260616-sdk-pty-feature-parity
 type: adr
 goal: |-
@@ -100,8 +100,8 @@ verification test.
 | Surface | Behavior | Evidence |
 | --- | --- | --- |
 | subagent-provider-run.test.ts | Asserts keepAlive forwarded and turn-2 driven via pushChannelPrompt | bun test src/server/subagent-provider-run.test.ts → 29 pass |
-| agent.sdk-workflow-register.test.ts | Asserts SDK registers the correct dir once and PTY path does not | bun test → 3 pass |
-| claude-prompt-helpers.test.ts, describe backgroundTaskIdsFromToolResult (replaced the duplicate agent.background-task-sdk.test.ts on 2026-12-23) | Asserts SDK-shaped tool_result text triggers detection | bun run test src/server/claude-prompt-helpers.test.ts |
+| agent.sdk-workflow-register.test.ts | Asserts SDK registers the correct dir and PTY path does not; the once-only rule is asserted by claude-session-lifecycle.test.ts, which replaced the duplicate case on 2026-12-23 | bun test → 3 pass |
+| claude-prompt-helpers.test.ts, describe backgroundTaskLaunchesFromToolResult (replaced the duplicate agent.background-task-sdk.test.ts on 2026-12-23) | Asserts SDK-shaped tool_result text triggers detection | bun run test src/server/claude-prompt-helpers.test.ts |
 | jsonl-path.test.ts | Pins computeWorkflowsDir path shape | bun test → pass |
 | bun run lint | Side-effect seal + strong-typing enforced at error | CI gate |
 

@@ -8,6 +8,7 @@ import { isPathInside } from "#server/path-containment.ts"
 import { errorMessage } from "#shared/errors.ts"
 import { isJsonArray, isJsonObject, safeJsonParse } from "#shared/json.ts"
 import { CLIENT_HOST_MODULES, PLUGIN_HOST_GLOBAL, type PluginHostTarget } from "#shared/plugins/host-modules.ts"
+import { bunCommand, PLUGIN_BUILD_ROLE, roleCommand } from "#server/executable.adapter.ts"
 import { spawnCapture } from "#server/process-utils.adapter.ts"
 import { SERVER_HOST_MODULES } from "#server/plugins/server-host-modules.ts"
 import * as pluginRpcProtocolModule from "#server/plugins/plugin-rpc-protocol.ts"
@@ -15,7 +16,7 @@ import * as pluginRpcProtocolModule from "#server/plugins/plugin-rpc-protocol.ts
 export interface BuildPluginBundlesArgs {
   readonly sourceDir: string
   readonly entry: string
-  readonly childPath?: string
+  readonly childCommand?: readonly [string, ...string[]]
   readonly deadlineMs?: number
 }
 
@@ -24,8 +25,6 @@ export type BuildPluginBundlesResult =
   | { readonly ok: false; readonly errors: string[] }
 
 export const PLUGIN_BUILD_RESULT_MARKER = "__KANNA_PLUGIN_BUILD_RESULT__"
-
-const BUILD_CHILD_PATH = join(import.meta.dirname, "plugin-build-child.adapter.ts")
 
 const BUILD_CHILD_DEADLINE_MS = 20_000
 
@@ -251,11 +250,12 @@ interface BuildChildOutcome {
 function runBuildChild(args: {
   readonly sourceDir: string
   readonly entry: string
-  readonly childPath: string
+  readonly childCommand: readonly [string, ...string[]]
   readonly deadlineMs: number
 }): Promise<BuildChildOutcome> {
   return new Promise((resolveOutcome) => {
-    const child = spawn(process.execPath, [args.childPath, args.sourceDir, args.entry], {
+    const [command, ...commandArgs] = args.childCommand
+    const child = spawn(command, [...commandArgs, args.sourceDir, args.entry], {
       stdio: ["ignore", "pipe", "pipe"],
       env: process.env,
     })
@@ -307,10 +307,12 @@ function runBuildChild(args: {
 
 async function installPluginDependencies(sourceDir: string): Promise<string[]> {
   if (!(await Bun.file(join(sourceDir, "package.json")).exists())) return []
+  const bun = bunCommand()
+  if (bun === null) return ["This plugin has a package.json, and installing its dependencies needs Bun on your PATH: https://bun.sh"]
   const lockfiles = await Promise.all(LOCKFILE_NAMES.map((name) => Bun.file(join(sourceDir, name)).exists()))
   const deadline = AbortSignal.timeout(DEPENDENCY_INSTALL_DEADLINE_MS)
   const run = await spawnCapture(
-    [process.execPath, "install", lockfiles.some(Boolean) ? "--frozen-lockfile" : "--no-save"],
+    [bun, "install", lockfiles.some(Boolean) ? "--frozen-lockfile" : "--no-save"],
     { cwd: sourceDir, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }, signal: deadline },
   )
   if (run.exitCode === 0) return []
@@ -327,7 +329,7 @@ export async function buildPluginBundles(args: BuildPluginBundlesArgs): Promise<
   const childArgs = {
     sourceDir: args.sourceDir,
     entry: args.entry,
-    childPath: args.childPath ?? BUILD_CHILD_PATH,
+    childCommand: args.childCommand ?? roleCommand(PLUGIN_BUILD_ROLE),
     deadlineMs: args.deadlineMs ?? BUILD_CHILD_DEADLINE_MS,
   }
   const first = await runBuildChild(childArgs)

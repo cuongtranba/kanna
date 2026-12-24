@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { act } from "react"
-import { createRoot } from "react-dom/client"
+import { mountElement } from "#client/lib/testing/mountView.tsx"
 import { STAGGER_LIMIT } from "#client/lib/motion/index.ts"
 import { useArrivingRows, type ArrivingRows } from "#client/app/ChatPage/useArrivingRows.ts"
 
@@ -13,10 +12,7 @@ function rows(...ids: string[]): Row[] {
   return ids.map((id) => ({ id }))
 }
 
-function mountHook(initial: Row[], chatId: string | null) {
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
+async function mountHook(initial: Row[], chatId: string | null) {
   let latest: ArrivingRows | null = null
 
   function Probe({ data, resetKey }: { data: Row[]; resetKey: string | null }) {
@@ -24,15 +20,11 @@ function mountHook(initial: Row[], chatId: string | null) {
     return null
   }
 
-  act(() => {
-    root.render(<Probe data={initial} resetKey={chatId} />)
-  })
+  const view = await mountElement(<Probe data={initial} resetKey={chatId} />)
 
   return {
     update(data: Row[], resetKey: string | null) {
-      act(() => {
-        root.render(<Probe data={data} resetKey={resetKey} />)
-      })
+      return view.render(<Probe data={data} resetKey={resetKey} />)
     },
     indexOf(id: string) {
       return latest?.indexOf(id)
@@ -40,70 +32,58 @@ function mountHook(initial: Row[], chatId: string | null) {
     result() {
       return latest
     },
-    cleanup() {
-      act(() => {
-        root.unmount()
-      })
-      container.remove()
-    },
   }
 }
 
-describe("useArrivingRows", () => {
-  test("a chat's existing backlog never animates on open", () => {
-    const hook = mountHook(rows("a", "b", "c"), "chat-1")
+describe("useArrivingRows", async () => {
+  test("a chat's existing backlog never animates on open", async () => {
+    const hook = await mountHook(rows("a", "b", "c"), "chat-1")
     expect(hook.indexOf("a")).toBeUndefined()
     expect(hook.indexOf("c")).toBeUndefined()
-    hook.cleanup()
   })
 
-  test("only appended rows arrive, and they carry their position", () => {
-    const hook = mountHook(rows("a", "b"), "chat-1")
-    hook.update(rows("a", "b", "c", "d"), "chat-1")
+  test("only appended rows arrive, and they carry their position", async () => {
+    const hook = await mountHook(rows("a", "b"), "chat-1")
+    await hook.update(rows("a", "b", "c", "d"), "chat-1")
 
     expect(hook.indexOf("a")).toBeUndefined()
     expect(hook.indexOf("b")).toBeUndefined()
     expect(hook.indexOf("c")).toBe(0)
     expect(hook.indexOf("d")).toBe(1)
-    hook.cleanup()
   })
 
-  test("a burst past the cap shares the last delay", () => {
+  test("a burst past the cap shares the last delay", async () => {
     const before = rows("a")
     const burst = rows("a", ...Array.from({ length: 40 }, (_, i) => `row-${i}`))
-    const hook = mountHook(before, "chat-1")
-    hook.update(burst, "chat-1")
+    const hook = await mountHook(before, "chat-1")
+    await hook.update(burst, "chat-1")
 
     expect(hook.indexOf("row-0")).toBe(0)
     expect(hook.indexOf(`row-${STAGGER_LIMIT - 1}`)).toBe(STAGGER_LIMIT - 1)
     expect(hook.indexOf("row-39")).toBe(STAGGER_LIMIT - 1)
-    hook.cleanup()
   })
 
-  test("the previous burst stops arriving once a new render settles", () => {
-    const hook = mountHook(rows("a"), "chat-1")
-    hook.update(rows("a", "b"), "chat-1")
+  test("the previous burst stops arriving once a new render settles", async () => {
+    const hook = await mountHook(rows("a"), "chat-1")
+    await hook.update(rows("a", "b"), "chat-1")
     expect(hook.indexOf("b")).toBe(0)
 
-    hook.update(rows("a", "b"), "chat-1")
+    await hook.update(rows("a", "b"), "chat-1")
     expect(hook.indexOf("b")).toBeUndefined()
-    hook.cleanup()
   })
 
-  test("switching chats does not animate the new chat's backlog", () => {
-    const hook = mountHook(rows("a"), "chat-1")
-    hook.update(rows("x", "y", "z"), "chat-2")
+  test("switching chats does not animate the new chat's backlog", async () => {
+    const hook = await mountHook(rows("a"), "chat-1")
+    await hook.update(rows("x", "y", "z"), "chat-2")
 
     expect(hook.indexOf("x")).toBeUndefined()
     expect(hook.indexOf("z")).toBeUndefined()
-    hook.cleanup()
   })
 
-  test("the returned handle is reference-stable across renders", () => {
-    const hook = mountHook(rows("a"), "chat-1")
+  test("the returned handle is reference-stable across renders", async () => {
+    const hook = await mountHook(rows("a"), "chat-1")
     const first = hook.result()
-    hook.update(rows("a", "b"), "chat-1")
+    await hook.update(rows("a", "b"), "chat-1")
     expect(hook.result()).toBe(first)
-    hook.cleanup()
   })
 })

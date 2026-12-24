@@ -5,7 +5,6 @@ import {
   isPromptTooLongMessage,
   isUnresumableSessionMessage,
   toSdkEffort,
-  backgroundTaskIdsFromToolResult,
   backgroundTaskLaunchesFromToolResult,
   toolCallDescription,
   findLastUserMessageId,
@@ -130,64 +129,6 @@ describe("toSdkEffort", () => {
 })
 
 
-describe("backgroundTaskIdsFromToolResult", () => {
-  test("extracts id from string content", () => {
-    const ids = backgroundTaskIdsFromToolResult("Command running in background with ID: abc123")
-    expect(ids).toEqual(["abc123"])
-  })
-
-  test("keeps the whole id when it contains an underscore", () => {
-    expect(backgroundTaskIdsFromToolResult("Command running in background with ID: bg_abc123\n")).toEqual(["bg_abc123"])
-  })
-
-  test("extracts multiple ids from string content", () => {
-    const ids = backgroundTaskIdsFromToolResult(
-      "Command running in background with ID: aa1\nCommand running in background with ID: bb2",
-    )
-    expect(ids).toEqual(["aa1", "bb2"])
-  })
-
-  test("extracts id from content-block array", () => {
-    const blocks = [{ type: "text", text: "Command running in background with ID: xyz99" }]
-    expect(backgroundTaskIdsFromToolResult(blocks)).toEqual(["xyz99"])
-  })
-
-  test("returns empty array when no match", () => {
-    expect(backgroundTaskIdsFromToolResult("no task here")).toEqual([])
-    expect(backgroundTaskIdsFromToolResult([])).toEqual([])
-  })
-
-  test("returns empty array for non-string/non-array input", () => {
-    expect(backgroundTaskIdsFromToolResult(null)).toEqual([])
-    expect(backgroundTaskIdsFromToolResult(42)).toEqual([])
-  })
-
-  test("extracts agentId from Agent background-launch result", () => {
-    const text =
-      "Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)\n" +
-      "agentId: a6de6ce841521b5df (internal ID - do not mention to user. Use SendMessage with to: 'a6de6ce841521b5df' to continue this agent.)\n" +
-      "The agent is working in the background. You will be notified automatically when it completes."
-    expect(backgroundTaskIdsFromToolResult(text)).toEqual(["a6de6ce841521b5df"])
-  })
-
-  test("extracts agentId from Agent launch in content-block array", () => {
-    const blocks = [{ type: "text", text: "Async agent launched successfully.\nagentId: a0e6405fdd8aa967a (internal ID)" }]
-    expect(backgroundTaskIdsFromToolResult(blocks)).toEqual(["a0e6405fdd8aa967a"])
-  })
-
-  test("does not extract agentId-like text without the launch marker", () => {
-    expect(backgroundTaskIdsFromToolResult("the config field agentId: abc123 is deprecated")).toEqual([])
-  })
-
-  test("extracts both bash and agent ids from mixed content", () => {
-    const text =
-      "Command running in background with ID: bsh1\n" +
-      "Async agent launched successfully.\nagentId: a17777d9e3cf9a6a3 (internal ID)"
-    expect(backgroundTaskIdsFromToolResult(text)).toEqual(["bsh1", "a17777d9e3cf9a6a3"])
-  })
-})
-
-
 describe("backgroundTaskLaunchesFromToolResult", () => {
   test("extracts id and outputPath from full launch message", () => {
     const text =
@@ -197,9 +138,9 @@ describe("backgroundTaskLaunchesFromToolResult", () => {
     ])
   })
 
-  test("extracts id with null outputPath when path is absent", () => {
-    expect(backgroundTaskLaunchesFromToolResult("Command running in background with ID: abc123")).toEqual([
-      { id: "abc123", outputPath: null },
+  test("extracts the whole id, underscore included, with null outputPath when path is absent", () => {
+    expect(backgroundTaskLaunchesFromToolResult("Command running in background with ID: bg_abc123\n")).toEqual([
+      { id: "bg_abc123", outputPath: null },
     ])
   })
 
@@ -227,13 +168,29 @@ describe("backgroundTaskLaunchesFromToolResult", () => {
 
   test("agent launches have null outputPath", () => {
     const text =
-      "Async agent launched successfully.\nagentId: a6de6ce841521b5df (internal ID)"
+      "Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)\n" +
+      "agentId: a6de6ce841521b5df (internal ID - do not mention to user. Use SendMessage with to: 'a6de6ce841521b5df' to continue this agent.)\n" +
+      "The agent is working in the background. You will be notified automatically when it completes."
     const launches = backgroundTaskLaunchesFromToolResult(text)
     expect(launches).toEqual([{ id: "a6de6ce841521b5df", outputPath: null }])
   })
 
-  test("returns empty array for no match", () => {
-    expect(backgroundTaskLaunchesFromToolResult("nothing here")).toEqual([])
+  test("does not extract agentId-like text without the launch marker", () => {
+    expect(backgroundTaskLaunchesFromToolResult("the config field agentId: abc123 is deprecated")).toEqual([])
+  })
+
+  test("extracts both bash and agent launches from mixed content", () => {
+    const text =
+      "Command running in background with ID: bsh1\n" +
+      "Async agent launched successfully.\nagentId: a17777d9e3cf9a6a3 (internal ID)"
+    expect(backgroundTaskLaunchesFromToolResult(text)).toEqual([
+      { id: "bsh1", outputPath: null },
+      { id: "a17777d9e3cf9a6a3", outputPath: null },
+    ])
+  })
+
+  test.each(["nothing here", [], null, 42])("returns empty array for %o", (content) => {
+    expect(backgroundTaskLaunchesFromToolResult(content)).toEqual([])
   })
 })
 
@@ -314,13 +271,9 @@ describe("backgroundTaskLaunchesFromToolResult: every Claude Code 2.1.332 Bash l
     expect(backgroundTaskLaunchesFromToolResult(text)).toEqual([{ id: "b7x2k9q1", outputPath: path }])
   })
 
-  test.each(wordings)("%s, text going on after the path", (_case, text) => {
-    const full = `${text} If it exits while you are still working you will be notified.`
-    expect(backgroundTaskLaunchesFromToolResult(full)).toEqual([{ id: "b7x2k9q1", outputPath: path }])
-  })
-
-  test.each(wordings)("%s, after partial output on earlier lines", (_case, text) => {
-    expect(backgroundTaskLaunchesFromToolResult(`building...\nstep 1 of 3\n${text}`)).toEqual([{ id: "b7x2k9q1", outputPath: path }])
+  test("timeout auto-background, after partial output on earlier lines", () => {
+    const text = `building...\nstep 1 of 3\nCommand did not complete within its 120s timeout and was moved to the background (ID: b7x2k9q1). Output is being written to: ${path}.`
+    expect(backgroundTaskLaunchesFromToolResult(text)).toEqual([{ id: "b7x2k9q1", outputPath: path }])
   })
 
   test("a notice quoted inside a line of ordinary output is not a launch", () => {

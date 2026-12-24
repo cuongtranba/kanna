@@ -60,8 +60,10 @@ the SDK's `auth.js` `discovery()` helper follows RFC8414
 (`<issuer>/.well-known/oauth-authorization-server`) but some servers (e.g.
 Anthropic design MCP) serve the AS metadata only at the OpenID path
 (`<issuer>/.well-known/openid-configuration`), returning the claude.ai SPA
-HTML at the RFC8414 path — breaking auto-discovery. `mcp-oauth.adapter.ts`
-probes the OpenID path first, then falls back to RFC8414.
+HTML at the RFC8414 path — breaking auto-discovery. `resolveAuthServer`
+(`mcp-oauth.adapter.ts`) tries the RFC8414 path for the issuer first, then the
+OpenID and origin-level paths, and takes the first answer that is JSON with both an
+authorization and a token endpoint.
 
 **Kanna catches the redirect itself; pasting is the fallback.** When
 `settings.startMcpOAuth` returns an authorization URL, the router arms the
@@ -127,7 +129,11 @@ rather than casting; `registerClient` sends the metadata through verbatim.
 
 **Token lifecycle.** `ensureFreshMcpToken` (called at chat spawn) pre-fetches a
 fresh access token if the current one is within 60 s of expiry. Rotating
-refresh tokens are persisted back via `persistOAuthState`. The access-token TTL
+refresh tokens are persisted back via `persistOAuthState`. **One refresh per server
+at a time, never with a replayed token:** callers for the same server id share
+`refreshesInFlight`, the state is re-read through `readCurrent` instead of taken
+from the caller's copy, and a refusal marks the entry `error` only while the stored
+refresh token is still the one that was sent. The access-token TTL
 is determined by the AS (Anthropic design MCP issues 8 h tokens) — but refresh
 extends the session indefinitely, so the 8 h is not a re-auth interval.
 `completeMcpOAuth` persists the resolved AS `metadata` (`token_endpoint`) onto
@@ -136,15 +142,13 @@ extends the session indefinitely, so the 8 h is not a re-auth interval.
 the cached `token_endpoint` directly and never re-discovers from `issuer` (which
 may be a non-resolvable resource URL like `https://claude.ai/v1/design/mcp` —
 re-discovery there returns SPA HTML and was the cause of "token refresh failed"
-forcing an 8 h re-auth; see adr-20260630-mcp-oauth-refresh-metadata). Entries
-authenticated before this fix lack persisted metadata and must re-auth once.
+forcing an 8 h re-auth; see adr-20260630-mcp-oauth-refresh-metadata).
 Only a refusal from the AS (an `OAuthError` such as `invalid_grant`, excluding
 `server_error` and `temporarily_unavailable`) marks the entry `error`. A refresh
 that never reached the AS (DNS, connection, timeout) or hit a 5xx throws without
 persisting, so the entry stays `authenticated` and the next chat spawn retries it.
-Before this, one DNS blip at spawn flipped every OAuth server to `error`, and
-`claude-session-config-helpers.ts` skips non-`authenticated` entries, so they
-stayed dead until a manual re-auth.
+Marking it would be permanent: `buildOAuthBearers` skips non-`authenticated`
+entries, so one DNS blip would leave every OAuth server dead until a manual re-auth.
 
 **Kanna asks for `offline_access` whenever the AS advertises it.** The requested
 scope is the protected-resource metadata's `scopes_supported` plus
@@ -156,8 +160,7 @@ found it — its PRM says `undercroft:read undercroft:write`, its access tokens
 live 15 minutes, and Better Auth issues a refresh token only to a client that
 asked for `offline_access`. Without it `ensureFreshMcpToken` threw `access token
 expired and no refresh token` a quarter hour after every connect. The MCP SDK
-(1.29) does not add the scope itself. An entry authenticated before this fix
-holds no refresh token and must reconnect once.
+(1.29) does not add the scope itself.
 
 **Google ignores `offline_access`; it wants `access_type=offline`.** Google's
 AS metadata lists only `openid email profile`, and Google returns a refresh token
@@ -181,7 +184,7 @@ The `flow` field is present only mid-flow and cleared on complete or cancel.
 DCR results are keyed by AS issuer to avoid re-registering if the same AS
 serves multiple servers.
 
-**Bearer injection.** At spawn, `AgentCoordinator.buildOAuthBearers` iterates
+**Bearer injection.** At spawn, `buildOAuthBearers` iterates
 enabled network servers, calls `ensureFreshMcpToken` (refresh if needed, then
 return the access token), and returns `OAuthBearers` — the
 `ReadonlyMap<serverId, token>` plus `usableUntil`, the soonest moment any of
@@ -331,16 +334,15 @@ ADR `adr-20261011-remote-mcp-server`; users read the wiki guide
 - **Secrets are masked once, at the host, by data shape.** `buildRemoteMcpServer`
   wraps the host in `withEgressRedaction` (`remote-mcp-egress-redaction.ts`), so
   every tool, resource and follow loop reads masked data no matter which one
-  reached it. It masks the app-settings and llm-provider snapshots and the acks of
-  `settings.readAppSettings`, `writeAppSettings`, `writeAppSettingsPatch`,
-  `appSettings.setCloudflareTunnel`, `appSettings.setClaudeAuth`,
-  `settings.readLlmProvider` and `writeLlmProvider`: Claude OAuth token values,
+  reached it. It masks the app-settings and llm-provider snapshots and the ack of
+  every command whose `result` schema is one of them (`commandsReturning`): Claude OAuth token values,
   custom MCP server `env` and `headers` values, MCP OAuth state (reduced to
   enabled, status, issuer, error) and the LLM `apiKey`. Do not blanket-apply
   `redactSecrets` to results: `share.mint`, `beacons.mintPairingCode` and
-  transcript token counts are meant to reach the caller. A new command or topic
-  that returns one of these snapshots joins the sets in that module; the web
-  socket is untouched and still carries the raw token to `OAuthTokenPoolCard`.
+  transcript token counts are meant to reach the caller. A new command is
+  covered by declaring that result schema, and an ack without the expected shape is
+  withheld as an error; a new topic needs a case in `redactSnapshot`. The web socket
+  is untouched and still carries the raw token to `OAuthTokenPoolCard`.
 - **The audit sink is `remote-mcp-calls.jsonl` in the data dir.** One redacted
   record per tool call through the `StorageBackend` port, rotated to `.1` at
   10 MiB; a failed write is logged and never reaches the tool. The counter
@@ -360,6 +362,14 @@ ADR `adr-20261011-remote-mcp-server`; users read the wiki guide
   era (SSE pings) or carries a progress token (`notifications/progress` keeps the
   bytes flowing). `send_message` and `wait_for_chat` share `followChat`; a result
   is `done` or it carries a `next` that forbids resending.
+- **Events, operations and skills each have one module.** `remote-mcp-event-feed.ts`
+  is the in-memory ring behind `kanna://events` and `wait_for_events` (its cursor
+  carries a boot id, so a cursor from before a restart reads as `reset`).
+  `remote-mcp-operations.ts` derives an operation's state from the transcript and the
+  queue. `remote-mcp-events.ts` serves MCP Events (poll, push, webhook) over both,
+  posting webhooks only through `webhook-egress.adapter.ts`, which refuses
+  non-public addresses (`webhook-address-policy.ts`). `remote-mcp-skills.ts` serves local skills and rechecks the
+  disk at most every 30 seconds.
 - **Follow-up:** `handleProjectFileContent` still checks the path lexically, so
   a symlink inside a project that points outside it is served over HTTP, while
   `read_project_file` also compares real paths. Hardening the HTTP route may

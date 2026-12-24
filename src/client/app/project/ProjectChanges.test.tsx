@@ -5,7 +5,8 @@ import type { ChatDiffFile, ChatDiffSnapshot } from "#shared/git-diff-types.ts"
 import type { ClientCommand, SubscriptionTopic } from "#shared/protocol.ts"
 import { makeFakeCommandPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { buildSessionIndex, sessionsInProject } from "#client/lib/sessionIndex.ts"
-import { WORKSPACE_DATA, buttonNamed, fixtureChat, clickOn, mountView, typeInto, type MountedView } from "#client/lib/testing/workspaceFixture.ts"
+import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "#client/lib/testing/mountView.tsx"
+import { WORKSPACE_DATA, fixtureChat } from "#client/lib/testing/workspaceFixture.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 import { ProjectView, type ProjectSection } from "#client/app/ProjectPage.tsx"
@@ -302,7 +303,6 @@ function LiveProject({ socket, projectId, section }: { readonly socket: ProjectC
     project: { projectId, label: alpha ? "kanna-app · alpha" : "kanna-app · beta", localPath: mainPath, starred: false, folderMissing: false, displayPath: mainPath },
     section,
     sessions,
-    stacks: [],
     nowMs: 1_000,
     onNavigate: () => {},
     onOpenChat: () => {},

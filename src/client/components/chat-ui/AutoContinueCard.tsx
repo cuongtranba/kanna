@@ -4,6 +4,7 @@ import { AUTO_CONTINUE_TIME_FORMAT_HINT, formatLocal, parseLocal } from "#client
 import { Input } from "#client/components/ui/input.tsx"
 import { TranscriptActionCard, type CardAction } from "#client/components/chat-ui/TranscriptActionCard.tsx"
 import { AutoContinueCardStore } from "#client/components/chat-ui/AutoContinueCard.store.ts"
+import { withScopedStoreInit } from "#client/lib/createScopedStore.tsx"
 
 export interface AutoContinueCardProps {
   schedule: AutoContinueSchedule
@@ -33,20 +34,10 @@ function ScheduleTimeInput({
   )
 }
 
-export function AutoContinueCard({ schedule, onAccept, onReschedule, onCancel }: AutoContinueCardProps) {
-  const initialDraft = formatLocal(schedule.scheduledAt ?? schedule.resetAt, schedule.tz)
-  return (
-    <AutoContinueCardStore.Provider init={{ initialDraft }}>
-      <AutoContinueCardContent schedule={schedule} onAccept={onAccept} onReschedule={onReschedule} onCancel={onCancel} />
-    </AutoContinueCardStore.Provider>
-  )
-}
-
 function AutoContinueCardContent({ schedule, onAccept, onReschedule, onCancel }: AutoContinueCardProps) {
   const draft = AutoContinueCardStore.useScopedStore((state) => state.draft)
   const editing = AutoContinueCardStore.useScopedStore((state) => state.editing)
-  const setDraft = AutoContinueCardStore.useScopedStore((state) => state.setDraft)
-  const setEditing = AutoContinueCardStore.useScopedStore((state) => state.setEditing)
+  const patch = AutoContinueCardStore.useScopedStore((state) => state.patch)
 
   const effectiveAt = schedule.scheduledAt ?? schedule.resetAt
   const parsed = useMemo(() => parseLocal(draft, schedule.tz), [draft, schedule.tz])
@@ -94,7 +85,7 @@ function AutoContinueCardContent({ schedule, onAccept, onReschedule, onCancel }:
       <TranscriptActionCard
         title="Rate limit hit — schedule auto-continue?"
         description={passed ? "Reset time has passed — accept to continue now." : undefined}
-        body={<ScheduleTimeInput draft={draft} onDraftChange={setDraft} error={inputInvalid} />}
+        body={<ScheduleTimeInput draft={draft} onDraftChange={(next) => patch({ draft: next })} error={inputInvalid} />}
         actions={actions}
       />
     )
@@ -109,7 +100,7 @@ function AutoContinueCardContent({ schedule, onAccept, onReschedule, onCancel }:
         id: "change",
         label: "Change time",
         variant: "secondary",
-        onClick: () => setEditing(true),
+        onClick: () => patch({ editing: true }),
       },
       {
         id: "cancel",
@@ -135,21 +126,27 @@ function AutoContinueCardContent({ schedule, onAccept, onReschedule, onCancel }:
       onClick: async () => {
         if (parsed === null) return
         await onReschedule(parsed)
-        setEditing(false)
+        patch({ editing: false })
       },
     },
     {
       id: "back",
       label: "Back",
       variant: "ghost",
-      onClick: () => setEditing(false),
+      onClick: () => patch({ editing: false }),
     },
   ]
   return (
     <TranscriptActionCard
       title={`Auto-continue at ${displayAt} (${tzLabel})`}
-      body={<ScheduleTimeInput draft={draft} onDraftChange={setDraft} error={inputInvalid} />}
+      body={<ScheduleTimeInput draft={draft} onDraftChange={(next) => patch({ draft: next })} error={inputInvalid} />}
       actions={editActions}
     />
   )
 }
+
+export const AutoContinueCard = withScopedStoreInit(
+  AutoContinueCardStore,
+  AutoContinueCardContent,
+  ({ schedule }) => formatLocal(schedule.scheduledAt ?? schedule.resetAt, schedule.tz),
+)

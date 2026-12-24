@@ -9,7 +9,6 @@ import {
   todoToolCall,
   codexSystemInitEntry,
   IMAGE_GENERATION_TOOL_NAME,
-  DEFERRED_DYNAMIC_TOOLS,
   buildResultEntry,
   type TranslationContext,
 } from "#server/codex-transcript-translator.ts"
@@ -472,18 +471,6 @@ describe("normalizeCodexTokenUsage", () => {
     expect(snapshot!.compactsAutomatically).toBe(true)
   })
 
-  test("accepts camelCase field names", () => {
-    const notif = {
-      tokenUsage: {
-        total: { totalTokens: 800 },
-        last: { totalTokens: 800, inputTokens: 600, outputTokens: 200 },
-      },
-    } as never
-    const snapshot = normalizeCodexTokenUsage(notif)
-    expect(snapshot!.usedTokens).toBe(800)
-    expect(snapshot!.inputTokens).toBe(600)
-  })
-
   test("the turn cost charges both input and output tokens at the model price", () => {
     const notif = {
       tokenUsage: {
@@ -620,12 +607,6 @@ describe("todoToolCall", () => {
     expect((entry as { tool: { toolKind: string } }).tool.toolKind).toBe("todo_write")
     expect((entry as { tool: { toolName: string } }).tool.toolName).toBe("TodoWrite")
     expect((entry as { tool: { toolId: string } }).tool.toolId).toBe("tool-1")
-  })
-})
-
-describe("DEFERRED_DYNAMIC_TOOLS", () => {
-  test("includes IMAGE_GENERATION_TOOL_NAME", () => {
-    expect(DEFERRED_DYNAMIC_TOOLS.has(IMAGE_GENERATION_TOOL_NAME)).toBe(true)
   })
 })
 

@@ -3,28 +3,17 @@ import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinat
 import { COMPACTION_STARTED } from "#server/observability.ts"
 import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
 import type { CompactionEvent } from "#server/claude-session-start.ts"
-import type { ClaudeSessionHandle } from "#server/harness-types.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
-
-function fakeHandle(): ClaudeSessionHandle {
-  return {
-    provider: "claude",
-    stream: (async function* () {})(),
-    interrupt: async () => {},
-    close: () => {},
-    closed: Promise.resolve(),
-    sendPrompt: async () => {},
-    setModel: async () => {},
-    setPermissionMode: async () => {},
-  }
-}
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 interface CapturedCompaction {
   appended: { chatId: string; entry: TranscriptEntry }[]
   observe: (event: CompactionEvent) => void
 }
 
-async function captureCompactionObserver(): Promise<CapturedCompaction> {
+async function captureCompactionObserver(
+  appendMessage?: (chatId: string, entry: TranscriptEntry) => Promise<void>,
+): Promise<CapturedCompaction> {
   const appended: { chatId: string; entry: TranscriptEntry }[] = []
   let observe: ((event: CompactionEvent) => void) | undefined
 
@@ -33,9 +22,9 @@ async function captureCompactionObserver(): Promise<CapturedCompaction> {
     runningSubagentRuns: () => [],
     getAutoContinueEvents: () => [],
     getChat: () => ({ id: "chat-1", provider: "claude" }),
-    appendMessage: async (chatId: string, entry: TranscriptEntry) => {
+    appendMessage: appendMessage ?? (async (chatId: string, entry: TranscriptEntry) => {
       appended.push({ chatId, entry })
-    },
+    }),
     recordTurnStarted: async () => {},
   }
 
@@ -44,7 +33,7 @@ async function captureCompactionObserver(): Promise<CapturedCompaction> {
     onStateChange: () => {},
     startClaudeSession: async (args: { onCompaction?: (event: CompactionEvent) => void }) => {
       observe = args.onCompaction
-      return fakeHandle()
+      return makeFakeHandle()
     },
   } as never)
 
@@ -116,45 +105,17 @@ describe("AgentCoordinator compaction handling", () => {
     expect(appended).toEqual([])
   })
 
-  test("a failing append does not throw into the hook", async () => {
-    const appended: { chatId: string; entry: TranscriptEntry }[] = []
-    let observe: ((event: CompactionEvent) => void) | undefined
-    const store = {
-      subscribeTurnTerminal: () => () => {},
-      runningSubagentRuns: () => [],
-      getAutoContinueEvents: () => [],
-      getChat: () => ({ id: "chat-1", provider: "claude" }),
-      appendMessage: async () => { throw new Error("Chat not found") },
-      recordTurnStarted: async () => {},
+  test("a failing append is contained, not an unhandled rejection", async () => {
+    const { observe } = await captureCompactionObserver(async () => { throw new Error("Chat not found") })
+    const unhandled: unknown[] = []
+    const onUnhandled = (reason: unknown) => { unhandled.push(reason) }
+    process.on("unhandledRejection", onUnhandled)
+    try {
+      observe({ phase: "post", chatId: "chat-1", sessionId: "sess-1", trigger: "auto", summary: "x" })
+      await new Promise<void>((resolve) => setImmediate(resolve))
+      expect(unhandled).toEqual([])
+    } finally {
+      process.off("unhandledRejection", onUnhandled)
     }
-    const coordinator = createOfflineCoordinator({
-      store: store as never,
-      onStateChange: () => {},
-      startClaudeSession: async (args: { onCompaction?: (event: CompactionEvent) => void }) => {
-        observe = args.onCompaction
-        return fakeHandle()
-      },
-    } as never)
-    await coordinator.startClaudeTurn({
-      chatId: "chat-1",
-      projectId: "proj-1",
-      localPath: "/tmp/project",
-      model: "claude-opus-5",
-      planMode: false,
-      sessionToken: null,
-      forkSession: false,
-      onToolRequest: async () => null,
-      provider: "claude",
-    } as never)
-
-    expect(() => observe?.({
-      phase: "post",
-      chatId: "chat-1",
-      sessionId: "sess-1",
-      summary: "x",
-    })).not.toThrow()
-    await Promise.resolve()
-    await Promise.resolve()
-    expect(appended).toEqual([])
   })
 })

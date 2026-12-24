@@ -12,10 +12,14 @@ bun install -g @cuongtran001/kanna
 
 ## Start
 
-Port and password are CLI flags, so they go after `--`:
+Port and password are CLI flags, so they go after `--`. Keep the password in a file
+that only you can read, so it does not show in the process list or in pm2's own
+saved state:
 
 ```bash
-pm2 start --name kanna kanna -- --port 3210 --password changeme --no-open
+mkdir -p ~/.config/kanna
+(umask 077 && openssl rand -base64 24 > ~/.config/kanna/password)
+pm2 start --name kanna kanna -- --port 3210 --password-file ~/.config/kanna/password --no-open
 pm2 save
 pm2 startup
 ```
@@ -29,7 +33,7 @@ module.exports = {
     {
       name: "kanna",
       script: "/home/<user>/.bun/bin/kanna",
-      args: ["--no-open", "--port", "3210", "--password", "<UI_PASSWORD>"],
+      args: ["--no-open", "--port", "3210", "--password-file", "/home/<user>/.config/kanna/password"],
       interpreter: "none",
       exec_mode: "fork",
       autorestart: true,
@@ -49,9 +53,9 @@ The pm2 daemon keeps the environment of the shell that first started it, and eve
 process it launches inherits that environment. pm2's `env:` block can only add or
 override keys, never remove them. If the daemon was first started from inside a
 Claude Code session, it carries `CLAUDE_CODE_SESSION_ID`, `CLAUDE_CODE_EXECPATH`,
-`AI_AGENT` and similar variables. Kanna removes only `CLAUDECODE` before it starts
-Claude, so the rest reach the agent and can override the OAuth token from the pool,
-which shows up as:
+`AI_AGENT` and similar variables. Kanna removes `CLAUDECODE` and, for a pool token,
+any inherited Claude credential before it starts Claude, but the rest reach the
+agent and can break its sign-in, which shows up as:
 
 ```text
 Failed to authenticate. API Error: 401 Invalid authentication credentials
@@ -86,17 +90,10 @@ pm2 env 0 | grep -iE '^(CLAUDE|ANTHROPIC|AI_AGENT)'
 
 ## In-app self-update under pm2
 
-Two strategies, and the default is the one you want for a normal npm install.
-
-- **`supervisor` (default).** The self-update button installs the new version
-  from npm and exits; pm2 restarts the process on the new code. Nothing to
-  configure — this is what runs unless you say otherwise.
-- **`KANNA_RELOADER=pm2`.** For running Kanna from a **git checkout** rather
-  than the npm package: it pulls, rebuilds, and runs `pm2 reload`. It requires
-  `KANNA_REPO_DIR` pointing at that checkout and **throws at startup without
-  it** — the failure is loud, not silent.
-
-Kanna does not sniff for pm2. Setting neither variable is correct under pm2.
+Nothing to configure for an npm install: the default strategy installs the new
+version and Kanna's own supervisor restarts the server inside the same pm2 process.
+Set `KANNA_RELOADER=pm2` only to run Kanna from a **git checkout**. Kanna does not
+sniff for pm2. [Self-update](/guides/ops/self-update/) describes both strategies.
 
 To update by hand instead, install the new version and restart; pm2 keeps the same
 environment and arguments:
@@ -149,9 +146,9 @@ curl -sI http://127.0.0.1:3210/assets/does-not-exist.js | head -2
 
 1. `pm2 env 0 | grep CLAUDE` must print nothing. If it does, restart the daemon
    under `env -i` as above.
-2. In Settings → Claude accounts, check that the OAuth pool has at least one
-   `active` (not `limited`) token.
-3. Test a token against the `claude` binary Kanna ships with. For a `bun install -g`
+2. In **Settings → Providers → "Claude tokens"**, check that at least one token is
+   **Active**, and press **Test** on it.
+3. Test a token against the `claude` binary installed with Kanna. For a `bun install -g`
    install it is in
    `~/.bun/install/global/node_modules/@anthropic-ai/claude-agent-sdk-<platform>/`,
    where `<platform>` is for example `linux-x64` or `darwin-arm64`:
@@ -162,5 +159,6 @@ curl -sI http://127.0.0.1:3210/assets/does-not-exist.js | head -2
      -p "hi" --model claude-haiku-5-5
    ```
 
-   A reply means the token works. A 401 means it was revoked; mint a new one
-   through the OAuth pool in Settings.
+   A reply means the token works. A 401 means it was revoked or has
+   expired; [get a fresh one](/guides/ops/oauth-pool-admin/#get-a-fresh-oauth-token)
+   and add it to the pool.

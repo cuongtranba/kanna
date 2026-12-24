@@ -394,6 +394,8 @@ describe("uploads", () => {
     ["song.wav", "audio/wav"],
     ["song.m4a", "audio/mp4"],
     ["clip.m4v", "video/mp4"],
+    ["clip.mov", "video/quicktime"],
+    ["report.pdf", "application/pdf"],
     ["diagram.mmd", "text/vnd.mermaid"],
     ["diagram.mermaid", "text/vnd.mermaid"],
   ])("infers the content type of %s from its extension", (fileName, contentType) => {
@@ -492,13 +494,13 @@ describe("resumable uploads (tus)", () => {
   test("a declared size over maxFileSizeMb is refused with 413 and the limit before any bytes are sent", async () => {
     const { server, project, base } = await startProject("kanna-tus-limit-")
     try {
-      await server.appSettings.setUploads({ maxFileSizeMb: 1 })
+      await server.appSettings.writePatch({ uploads: { maxFileSizeMb: 1 } })
 
       const refused = await createTusUpload(base, project.id, { size: 2 * MIB, filename: "two-mb.bin" })
       expect(refused.response.status).toBe(413)
       expect(await refused.response.json()).toEqual({ error: "File exceeds the 1 MB limit." })
 
-      await server.appSettings.setUploads({ maxFileSizeMb: 10 })
+      await server.appSettings.writePatch({ uploads: { maxFileSizeMb: 10 } })
       const allowed = await createTusUpload(base, project.id, { size: 2 * MIB, filename: "two-mb.bin" })
       expect(allowed.response.status).toBe(201)
     } finally {

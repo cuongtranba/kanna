@@ -1,4 +1,5 @@
 import type { ClaudeSessionHandle } from "#server/harness-types.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 export function failingClaudeSession(message = "simulated rate limit"): () => Promise<ClaudeSessionHandle> {
   return async () => {
@@ -6,8 +7,7 @@ export function failingClaudeSession(message = "simulated rate limit"): () => Pr
     const sent = new Promise<void>((resolve) => {
       promptSent = resolve
     })
-    return {
-      provider: "claude",
+    return makeFakeHandle({
       stream: {
         [Symbol.asyncIterator]: () => ({
           next: async () => {
@@ -16,14 +16,10 @@ export function failingClaudeSession(message = "simulated rate limit"): () => Pr
           },
         }),
       },
-      interrupt: async () => {},
       close: () => promptSent(),
-      closed: Promise.resolve(),
       sendPrompt: async () => {
         promptSent()
       },
-      setModel: async () => {},
-      setPermissionMode: async () => {},
-    }
+    })
   }
 }

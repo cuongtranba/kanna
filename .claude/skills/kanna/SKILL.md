@@ -26,11 +26,11 @@ to the repo root, so `Read` works even if the skill does not auto-trigger.
 | Where new code belongs, module and interface design, a structural review, a `check:arch` breach | `.claude/skills/kanna-design/SKILL.md` |
 | `/loop`, `setup_loop`, `run_verify`, the native Claude task list (`TaskCreate`/`TaskList`) and Kanna's read-only projection of it, the Tasks card, an armed loop, a loop that stalled or declared GOAL MET too early | `.claude/skills/kanna-loop/SKILL.md` |
 | `delegate_subagent`, `keep_alive` / `run_in_background`, a run that failed `AUTH_REQUIRED` / `CAP_EXCEEDED` / `MAX_TURNS`, the permit pool | `.claude/skills/kanna-subagents/SKILL.md` |
-| Session/turn lifecycle: `/clear` `/compact`, compaction, a chat stuck busy, a lost queued message, background-task keep-alive, live blocks, the idle reaper, `CLAUDE_TOOLSET`, a `PROGRESS.md` tracking document (`append_tracking_row` and friends) | `.claude/skills/kanna-sessions/SKILL.md` |
+| Session/turn lifecycle: `/clear` `/compact`, compaction, a chat stuck busy, a lost queued message, background-task keep-alive, live blocks, the idle reaper, which native tools a Claude session gets (`claudeToolOptions`), a `PROGRESS.md` tracking document (`append_tracking_row` and friends) | `.claude/skills/kanna-sessions/SKILL.md` |
 | `/cron`, `arm_cron`, a cron job that never fired or stayed running | `.claude/skills/kanna-cron/SKILL.md` |
-| Model catalog, custom Anthropic-compatible endpoints, a wrong context window, a Codex turn failure | `.claude/skills/kanna-providers/SKILL.md` |
+| Model catalog, custom Anthropic-compatible endpoints, a wrong context window, a Codex turn failure, Antigravity (`agy`) | `.claude/skills/kanna-providers/SKILL.md` |
 | Custom MCP servers, MCP OAuth, Kanna's remote `/mcp` endpoint | `.claude/skills/kanna-mcp/SKILL.md` |
-| Service bus, NATS, the Inbox, MCP sources, inbound webhooks | `.claude/skills/kanna-inbox/SKILL.md` |
+| Service bus, the Inbox, MCP sources, inbound webhooks | `.claude/skills/kanna-inbox/SKILL.md` |
 | Mermaid validation, Generative UI (`kanna-ui`), charts, share links | `.claude/skills/kanna-genui/SKILL.md` |
 | Beacons — file transfer, self-update, the Windows 7 Go port | `.claude/skills/kanna-beacon/SKILL.md` |
 | Boards, project delete, tus uploads, package auto-update, the plugin system, import live-tail | `.claude/skills/kanna-features/SKILL.md` |

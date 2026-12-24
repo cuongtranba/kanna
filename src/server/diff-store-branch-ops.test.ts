@@ -93,6 +93,7 @@ describe("createBranch", () => {
       expect(result.branchName).toBe("my-feature")
       expect(result.snapshotChanged).toBe(false)
     }
+    expect((await runGit(["branch", "--show-current"], repo)).stdout.trim()).toBe("my-feature")
   }, 30_000)
 
   test("starts the branch at the explicit base branch instead of the default branch", async () => {

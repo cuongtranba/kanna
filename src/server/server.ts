@@ -3,7 +3,7 @@ import path from "node:path"
 import type { Server } from "bun"
 import { isErrnoException } from "#shared/errors.ts"
 import { serveHttp } from "#server/server-io.adapter.ts"
-import { bin as cloudflaredBin } from "cloudflared"
+import { defaultCloudflaredBin } from "#server/share-defaults.adapter.ts"
 import { getKeybindingsFilePath, getLlmProviderFilePath, getRuntimeProfile } from "#shared/branding.ts"
 import { CLOUDFLARE_TUNNEL_DEFAULTS, type McpOAuthState } from "#shared/types.ts"
 import type { ShareMode } from "#shared/share.ts"
@@ -78,6 +78,7 @@ import { TunnelLifecycle } from "#server/cloudflare-tunnel/lifecycle.ts"
 import { initToolCallbackOnBoot, type ToolCallbackService } from "#server/tool-callback.ts"
 import { SessionShareService } from "#server/session-share/index.ts"
 import { rehydrateScheduledWork } from "#server/scheduled-work-rehydrate.ts"
+import { startLeftoverProcessGuard } from "#server/leftover-process-stopper.adapter.ts"
 import { initObservability } from "#server/otel.adapter.ts"
 import { createWorkflowRegistry } from "#server/workflow-registry.ts"
 import { createSlashCommandSources } from "#server/slash-command-sources.adapter.ts"
@@ -115,7 +116,7 @@ export { buildAgentAppSettingsView }
 
 function resolveCloudflaredPath(settingsPath: string): string {
   if (settingsPath !== CLOUDFLARE_TUNNEL_DEFAULTS.cloudflaredPath) return settingsPath
-  return cloudflaredBin
+  return defaultCloudflaredBin
 }
 
 const IMPORT_FOLLOW_POLL_MS = 2000
@@ -178,7 +179,6 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   const bus = createStoreBus(store)
   lifetime.defer("teardown", async () => {
     await store.flush()
-    await bus.stop()
     await store.snapshotAndTruncateLogs()
   })
   const inbox = await createInbox(store.dataDir, bus)
@@ -244,10 +244,10 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     dataDir: store.dataDir,
     telemetry: appSettings.getSnapshot().telemetry,
     machineName: machineDisplayName,
+    onVitals: startLeftoverProcessGuard(),
   })
   lifetime.defer("quiesce", () => observability.shutdown())
   appSettings.onChange((snapshot) => observability.applyTelemetrySettings(snapshot.telemetry))
-  bus.attachMirror(appSettings, store.dataDir)
   const pushManager = new PushManager({
     store,
     sender: realWebPushSender,
@@ -397,7 +397,6 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     () => appSettings.getSnapshot().peerMessagesInbound,
     resolveCustomMcpServers,
     mcpSkills.host,
-    store.dataDir,
   )
   agent = new AgentCoordinator({
     store,
@@ -493,30 +492,19 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   }
   const suggestSyncRepos = async (boardId: string): Promise<readonly RepoSuggestion[]> => {
     const board = boardRegistry.getBoard(boardId)
-    if (!board) return []
-    const projectIds =
-      board.ownerKind === "stack"
-        ? (store.getStack(board.ownerId)?.projectIds ?? [])
-        : [board.ownerId]
-
-    const suggestions = await Promise.all(
-      projectIds.map(async (projectId): Promise<RepoSuggestion | null> => {
-        const project = store.getProject(projectId)
-        if (!project) return null
-        const slug = await readOriginRepoSlug(project.localPath)
-        const [owner, repo] = slug?.split("/") ?? []
-        const named = owner && repo ? { owner, repo } : null
-        return {
-          projectId,
-          projectName: project.title,
-          repo: named,
-          boundTo: named
-            ? boardRegistry.repoBindingOwner({ provider: "github-issues", ...named }, boardId)
-            : null,
-        }
-      }),
-    )
-    return suggestions.filter((entry): entry is RepoSuggestion => entry !== null)
+    const project = board ? store.getProject(board.ownerId) : null
+    if (!project) return []
+    const slug = await readOriginRepoSlug(project.localPath)
+    const [owner, repo] = slug?.split("/") ?? []
+    const named = owner && repo ? { owner, repo } : null
+    return [{
+      projectId: project.id,
+      projectName: project.title,
+      repo: named,
+      boundTo: named
+        ? boardRegistry.repoBindingOwner({ provider: "github-issues", ...named }, boardId)
+        : null,
+    }]
   }
   const cleanupView = (cardId: string) => worktreeCleanupView(cleanupDeps, cardId)
   const resolveCleanup = (cardId: string, decision: CleanupDecision) =>
@@ -575,7 +563,6 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     inbox,
     mcpSources,
     referencedChatIds: createReferencedChatIds({ mcpSources, webhooks: webhooks.registry, inbox }),
-    serviceBus: bus,
     inboxActions,
   })
 
@@ -590,7 +577,6 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   })
   webhooks.registry.subscribe(() => { router.pushWebhooks() })
   inbox.subscribe(() => { router.pushInbox() })
-  bus.subscribeStatus(() => { router.pushServiceBus() })
   wireInboxPush(inbox, pushManager, inboxHandlerResolver(webhooks.registry, mcpSources), mcpAutopilotSourceResolver(mcpSources))
   lifetime.defer("quiesce", await startInboxSnooze(inbox))
   broadcastChatState = (chatId: string) => { router.scheduleChatStateBroadcast(chatId) }

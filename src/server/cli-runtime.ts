@@ -1,15 +1,13 @@
-import { homedir } from "node:os"
 import process from "node:process"
+import { readSecretFile } from "#server/cli-bootstrap.adapter.ts"
 import { hasCommand, spawnDetached, spawnSyncCapture } from "#server/process-utils.adapter.ts"
 import { log } from "#shared/log.ts"
-import { APP_NAME, CLI_COMMAND, getDataDir, getDataDirDisplay, LOG_PREFIX, PACKAGE_NAME } from "#shared/branding.ts"
+import { APP_NAME, CLI_COMMAND, getDataDirDisplay, LOG_PREFIX, PACKAGE_NAME } from "#shared/branding.ts"
 import type { ShareMode } from "#shared/share.ts"
 import { assertNoHostOverride, getShareCliFlag, isShareEnabled, isTokenShareMode } from "#shared/share.ts"
 import type { UpdateInstallErrorCode } from "#shared/types.ts"
 import { PROD_SERVER_PORT } from "#shared/ports.ts"
 import { runPluginCli } from "#server/plugin-cli-dispatch.ts"
-import { openChatGptAdvisor, type ChatGptAdvisor } from "#server/chatgpt/chatgpt-advisor.ts"
-import { runChatGptCli } from "#server/chatgpt/chatgpt-cli.ts"
 import { configurePluginService } from "#server/plugins/plugin-service-host.ts"
 import { createInstalledPluginStore } from "#server/plugins/installed-plugin-store.ts"
 import { AppSettingsManager } from "#server/app-settings.ts"
@@ -54,7 +52,6 @@ type CliEnv = Readonly<Record<string, string | undefined>>
 
 export interface CliRuntimeDeps {
   version: string
-  bunVersion: string
   startServer: (options: CliOptions & {
     update: CliUpdateOptions
     onMigrationProgress?: (message: string) => void
@@ -66,7 +63,6 @@ export interface CliRuntimeDeps {
   log: (message: string) => void
   warn: (message: string) => void
   preparePluginService?: () => Promise<void>
-  chatgptAdvisor?: ChatGptAdvisor
   env?: CliEnv
   renderShareQr?: (url: string) => Promise<string>
   startShareTunnel?: (localUrl: string, shareMode: Exclude<ShareMode, false>) => Promise<StartedShareTunnel>
@@ -84,9 +80,6 @@ type ParsedArgs =
   | { kind: "help" }
   | { kind: "version" }
   | { kind: "plugin"; args: string[] }
-  | { kind: "chatgpt"; args: string[] }
-
-const MINIMUM_BUN_VERSION = "1.3.5"
 
 function throwShareConflict(share: Exclude<ShareMode, false>, hostFlag: "--host" | "--remote"): never {
   throw new Error(`${getShareCliFlag(share)} cannot be used with ${hostFlag}`)
@@ -106,12 +99,6 @@ Commands:
   plugin reload <id>   Restart a plugin, picking up a rebuilt bundle
   plugin logs <id> [--tail <n>]
                        Print a plugin's most recent log lines
-  chatgpt login [--new] [--port <number>]
-                       Sign in with ChatGPT so agents can ask GPT on your plan
-  chatgpt status       Show the host ID, profiles and plan usage state
-  chatgpt select <profileId>
-                       Choose which signed-in profile agents use
-  chatgpt logout       Revoke the selected profile's refresh token
 
 Options:
   --port <number>      Port to listen on (default: ${PROD_SERVER_PORT})
@@ -120,19 +107,27 @@ Options:
   --share              Create a public Cloudflare quick tunnel with terminal QR
   --cloudflared <token>
                        Run a named Cloudflare tunnel from a token
+  --cloudflared-token-file <path>
+                       Same, with the token read from a file
   --password <secret>  Require a password before loading the app
+  --password-file <path>
+                       Same, with the password read from a file
   --strict-port        Fail instead of trying another port
   --no-open            Don't open browser automatically
   --version            Print version and exit
   --help               Show this help message`)
 }
 
+const SECRET_FILE_FLAGS: ReadonlySet<string> = new Set(["--password-file", "--cloudflared-token-file"])
+
+function secretFlagValue(flag: string, next: string | undefined): string {
+  if (!next || next.startsWith("-")) throw new Error(`Missing value for ${flag}`)
+  return SECRET_FILE_FLAGS.has(flag) ? readSecretFile(next) : next
+}
+
 export function parseArgs(argv: string[]): ParsedArgs {
   if (argv[0] === "plugin") {
     return { kind: "plugin", args: argv.slice(1) }
-  }
-  if (argv[0] === "chatgpt") {
-    return { kind: "chatgpt", args: argv.slice(1) }
   }
 
   let port = PROD_SERVER_PORT
@@ -183,11 +178,9 @@ export function parseArgs(argv: string[]): ParsedArgs {
       share = "quick"
       continue
     }
-    if (arg === "--cloudflared") {
+    if (arg === "--cloudflared" || arg === "--cloudflared-token-file") {
       assertNoHostOverride("--cloudflared", sawHost, sawRemote)
-      const next = argv[index + 1]
-      if (!next || next.startsWith("-")) throw new Error("Missing value for --cloudflared")
-      share = { kind: "token", token: next }
+      share = { kind: "token", token: secretFlagValue(arg, argv[index + 1]) }
       index += 1
       continue
     }
@@ -195,10 +188,8 @@ export function parseArgs(argv: string[]): ParsedArgs {
       openBrowser = false
       continue
     }
-    if (arg === "--password") {
-      const next = argv[index + 1]
-      if (!next || next.startsWith("-")) throw new Error("Missing value for --password")
-      password = next
+    if (arg === "--password" || arg === "--password-file") {
+      password = secretFlagValue(arg, argv[index + 1])
       index += 1
       continue
     }
@@ -304,15 +295,6 @@ export async function runCli(argv: string[], deps: CliRuntimeDeps): Promise<CliR
   if (parsedArgs.kind === "plugin") {
     await (deps.preparePluginService ?? preparePluginServiceFromSettings)()
     return { kind: "exited", code: await runPluginCli(parsedArgs.args, { log: deps.log, warn: deps.warn }) }
-  }
-  if (parsedArgs.kind === "chatgpt") {
-    const advisor = deps.chatgptAdvisor ?? openChatGptAdvisor(getDataDir(homedir(), env))
-    return { kind: "exited", code: await runChatGptCli(parsedArgs.args, { advisor, openUrl: deps.openUrl, log: deps.log, warn: deps.warn }) }
-  }
-
-  if (compareVersions(deps.bunVersion, MINIMUM_BUN_VERSION) < 0) {
-    deps.warn(`${LOG_PREFIX} Bun ${MINIMUM_BUN_VERSION}+ is required for the embedded terminal. Current Bun: ${deps.bunVersion}`)
-    return { kind: "exited", code: 1 }
   }
 
   const shouldRestart = await maybeSelfUpdate(deps, env)
@@ -511,7 +493,7 @@ export function installPackageVersion(packageName: string, version: string) {
     version,
     env: process.env,
     hasCommand,
-    binaryPath: process.argv[1],
+    binaryPath: process.execPath,
   })
   if (resolved.kind === "missing") {
     return resolved.result

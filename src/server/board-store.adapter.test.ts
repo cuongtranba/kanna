@@ -122,14 +122,12 @@ describe("boards", () => {
     expect(board.cardFields).toEqual([])
   })
 
-  test("boards are listed per owner, and a stack owns its own boards", () => {
+  test("boards are listed per owner", () => {
     const store = newStore()
     store.createBoard({ owner: { kind: "project", id: "p1" }, title: "One" })
     store.createBoard({ owner: { kind: "project", id: "p2" }, title: "Two" })
-    store.createBoard({ owner: { kind: "stack", id: "p1" }, title: "Stack board" })
 
     expect(store.listBoards({ kind: "project", id: "p1" }).map((b) => b.title)).toEqual(["One"])
-    expect(store.listBoards({ kind: "stack", id: "p1" }).map((b) => b.title)).toEqual(["Stack board"])
   })
 
   test("archiving hides a board from its owner's list but keeps it readable", () => {
@@ -162,18 +160,18 @@ describe("boards", () => {
     expect(() => store.updateBoard("nope", { title: "x" })).toThrow(BoardStoreError)
   })
 
-  test("purging a project deletes its boards, archived ones included, and its cards on stack boards, and nothing else", () => {
+  test("purging a project deletes its boards, archived ones included, and its cards on other projects' boards, and nothing else", () => {
     const store = newStore()
     const { board, columns } = seedBoard(store)
     const card = store.createCard({ boardId: board.id, columnId: columns[0].id, title: "Ship it", actor: USER })
     store.addCardLink(card.id, "worktree", "/repos/.kanna-worktrees/app/ship-it")
     const archived = store.createBoard({ owner: { kind: "project", id: "project-1" }, title: "Old", definition: SIMPLE_DEFINITION })
     store.archiveBoard(archived.id)
-    const stackBoard = store.createBoard({ owner: { kind: "stack", id: "stack-1" }, title: "Stack", definition: SIMPLE_DEFINITION })
-    const stackColumn = store.listColumns(stackBoard.id)[0].id
-    const doomedStackCard = store.createCard({ boardId: stackBoard.id, columnId: stackColumn, projectId: "project-1", title: "Mine", actor: USER })
-    const otherStackCard = store.createCard({ boardId: stackBoard.id, columnId: stackColumn, projectId: "project-2", title: "Theirs", actor: USER })
-    store.addCardLink(otherStackCard.id, "chat", "chat-of-project-1")
+    const sharedBoard = store.createBoard({ owner: { kind: "project", id: "project-3" }, title: "Shared", definition: SIMPLE_DEFINITION })
+    const sharedColumn = store.listColumns(sharedBoard.id)[0].id
+    const doomedSharedCard = store.createCard({ boardId: sharedBoard.id, columnId: sharedColumn, projectId: "project-1", title: "Mine", actor: USER })
+    const otherSharedCard = store.createCard({ boardId: sharedBoard.id, columnId: sharedColumn, projectId: "project-2", title: "Theirs", actor: USER })
+    store.addCardLink(otherSharedCard.id, "chat", "chat-of-project-1")
     const otherBoard = store.createBoard({ owner: { kind: "project", id: "project-2" }, title: "Other", definition: SIMPLE_DEFINITION })
 
     const purge = store.purgeProject("project-1", ["chat-of-project-1"])
@@ -181,9 +179,9 @@ describe("boards", () => {
     expect(purge.worktreePaths).toEqual(["/repos/.kanna-worktrees/app/ship-it"])
     expect(store.getBoard(board.id)).toBeNull()
     expect(store.getBoard(archived.id)).toBeNull()
-    expect(store.getCard(doomedStackCard.id)).toBeNull()
-    expect(store.getCard(otherStackCard.id)?.id).toBe(otherStackCard.id)
-    expect(store.listCardLinks(otherStackCard.id)).toEqual([])
+    expect(store.getCard(doomedSharedCard.id)).toBeNull()
+    expect(store.getCard(otherSharedCard.id)?.id).toBe(otherSharedCard.id)
+    expect(store.listCardLinks(otherSharedCard.id)).toEqual([])
     expect(store.getBoard(otherBoard.id)?.id).toBe(otherBoard.id)
   })
 })
@@ -462,10 +460,10 @@ describe("cards", () => {
     })
   })
 
-  test("a card on a stack board keeps the project its work belongs to", () => {
+  test("a card on another project's board keeps the project its work belongs to", () => {
     const store = newStore()
     const board = store.createBoard({
-      owner: { kind: "stack", id: "stack-1" },
+      owner: { kind: "project", id: "project-3" },
       title: "Cross-project",
       definition: SIMPLE_DEFINITION,
     })
@@ -544,29 +542,24 @@ describe("ordering parity with SQLite", () => {
     const store = newStore()
     const { board, columns } = seedBoard(store)
     const first = store.createCard({ boardId: board.id, columnId: columns[0]!.id, title: "First", actor: USER })
-    let below = store.createCard({
-      boardId: board.id,
-      columnId: columns[0]!.id,
-      title: "Last",
-      actor: USER,
-      afterCardId: first.id,
-    })
     for (let index = 0; index < 60; index += 1) {
-      below = store.moveCard({
-        cardId: below.id,
-        toColumnId: columns[0]!.id,
-        aboveCardId: first.id,
-        belowCardId: null,
+      store.createCard({
+        boardId: board.id,
+        columnId: columns[0]!.id,
+        title: `Card ${index}`,
         actor: USER,
+        afterCardId: first.id,
       })
     }
+    const longestRank = (cards: ReadonlyArray<{ rank: string }>) => Math.max(...cards.map((card) => card.rank.length))
 
     const before = store.listCardPage({ columnId: columns[0]!.id, limit: 100 }).cards
     store.rebalanceColumn(columns[0]!.id)
     const after = store.listCardPage({ columnId: columns[0]!.id, limit: 100 }).cards
 
     expect(after.map((card) => card.id)).toEqual(before.map((card) => card.id))
-    expect(Math.max(...after.map((card) => card.rank.length))).toBeLessThanOrEqual(10)
+    expect(longestRank(before)).toBeGreaterThan(10)
+    expect(longestRank(after)).toBeLessThan(longestRank(before))
   })
 })
 

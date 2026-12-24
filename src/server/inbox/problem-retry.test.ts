@@ -3,7 +3,7 @@ import type { HarnessProblemOrigin, HarnessProblemReport } from "#shared/harness
 import { EventStore } from "#server/event-store.ts"
 import { createBusTap } from "#server/service-bus/event-store-tap.ts"
 import { createInMemoryServiceBus } from "#server/service-bus/in-memory-service-bus.ts"
-import { InMemoryStorageBackend } from "#server/storage/in-memory-storage.ts"
+import { InMemoryStorageBackend } from "#server/test-helpers/in-memory-storage.ts"
 import { createInboxHarness, createMemoryInboxLog } from "#server/test-helpers/inbox-harness.ts"
 import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"

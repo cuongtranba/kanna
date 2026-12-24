@@ -1,8 +1,8 @@
-import type { KeyboardEvent, ReactNode, Ref } from "react"
+import type { KeyboardEvent, ReactNode } from "react"
 import { Star } from "lucide-react"
 import { StateMarkLabel } from "#client/components/ui/state-mark.tsx"
 import { ProjectBadge } from "#client/components/workspace/ProjectBadge.tsx"
-import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { openProjectKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 import { cn } from "#client/lib/utils.ts"
@@ -21,18 +21,18 @@ export const EMPTY_NOTE = "my-[15px] text-15 leading-[1.65] text-row-meta"
 
 type RowKeyHandler = (event: KeyboardEvent<HTMLElement>) => void
 
-function RowTile({ icon }: { icon: WorkspaceIconName }) {
+function FolderTile() {
   return (
     <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-chip text-muted-foreground max-roomy:size-[31px]">
-      <WorkspaceIcon name={icon} />
+      <WorkspaceIcon name="folder" />
     </span>
   )
 }
 
-export function DirectorySectionHeading({ id, title, children, headingRef }: { id: string; title: string; children?: ReactNode; headingRef?: Ref<HTMLHeadingElement> }) {
+export function DirectorySectionHeading({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
   return (
     <div className="mt-[43px] mb-3.5 flex items-center gap-[9px] max-roomy:mt-[30px]">
-      <h2 id={id} ref={headingRef} tabIndex={-1} className={cn(PAGE_SECTION_TITLE_CLASS, "truncate focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand")}>{title}</h2>
+      <h2 id={id} tabIndex={-1} className={cn(PAGE_SECTION_TITLE_CLASS, "truncate focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand")}>{title}</h2>
       {children ? <span className="ml-auto flex shrink-0 items-center gap-1">{children}</span> : null}
     </div>
   )
@@ -61,18 +61,6 @@ export function ProjectListRow({ project, description, nowMs, onOpen, onKeyDown 
   )
 }
 
-export function StackRow({ stackId, title, memberLabels, onOpen, onKeyDown }: { stackId: string; title: string; memberLabels: readonly string[]; onOpen: (stackId: string) => void; onKeyDown: RowKeyHandler }) {
-  return (
-    <button type="button" data-directory-result={`stack:${stackId}`} className={DIRECTORY_ROW} onKeyDown={onKeyDown} onClick={() => onOpen(stackId)}>
-      <RowTile icon="layers" />
-      <span className="grid min-w-0 flex-1 gap-[3px]">
-        <strong className={ROW_TITLE}>{title}</strong>
-        <small className={ROW_DETAIL}>{memberLabels.join(", ")}</small>
-      </span>
-    </button>
-  )
-}
-
 function discoveredActionLabel(opening: boolean, offline: boolean): string {
   if (opening) return "Opening…"
   if (offline) return "Unavailable while reconnecting"
@@ -83,7 +71,7 @@ export function DiscoveredRow({ localPath, title, description, offline, onOpen, 
   const opening = usePendingAction(openProjectKey(localPath))
   return (
     <button type="button" data-directory-result={`folder:${localPath}`} className={DIRECTORY_ROW} aria-busy={opening || undefined} disabled={opening || offline} onKeyDown={onKeyDown} onClick={() => onOpen(localPath)}>
-      <RowTile icon="folder" />
+      <FolderTile />
       <span className="grid min-w-0 flex-1 gap-[3px]">
         <strong className={ROW_TITLE}>{title}</strong>
         <small className={ROW_DETAIL}>{description}</small>

@@ -9,22 +9,24 @@ description: Container deployment.
 FROM oven/bun:1
 RUN bun install -g @cuongtran001/kanna
 
-# Kanna's data directory is always $HOME/.kanna — it is not configurable by a
-# flag or an env var, so the volume has to be mounted where HOME points.
+# The data directory is always $HOME/.kanna, so mount the volume where HOME points.
 ENV HOME=/data
 WORKDIR /data
 VOLUME ["/data"]
 
 EXPOSE 3210
-CMD ["kanna", "--remote", "--no-open"]
+ENTRYPOINT ["kanna"]
+CMD ["--remote", "--no-open"]
 ```
 
 :::caution[`KANNA_HOME` does not exist]
-Older guides — including earlier versions of this page — told you to set
-`ENV KANNA_HOME=/data`. Kanna never read that variable, so the container wrote
-its chats to the image's own `$HOME` and lost every one of them on restart. Set
-`HOME` instead, as above.
+Setting `ENV KANNA_HOME=/data` does nothing: the container writes its chats to
+the image's own `$HOME` and loses them when it is replaced. Set `HOME` instead,
+as above; see [Self-host basics](/guides/ops/self-host/#persistence).
 :::
+
+Use a glibc image such as the Debian-based `oven/bun:1`. Kanna has no executable for
+musl, so `oven/bun:alpine` does not work.
 
 ## Build + run
 
@@ -38,7 +40,11 @@ docker run -d \
 ```
 
 The password is a **CLI flag**, not an `-e` variable. Anything after the image
-name is appended to `CMD`.
+name replaces `CMD`, so repeat `--remote --no-open`.
+
+Kanna checks npm when it starts and installs a newer version inside the
+container. Add `-e KANNA_DISABLE_SELF_UPDATE=1` to stay on the version in the
+image; see [Self-update](/guides/ops/self-update/#update-on-start).
 
 ## Check the volume is actually being used
 
@@ -49,13 +55,12 @@ the container is replaced:
 docker exec kanna ls /data/.kanna/data
 ```
 
-You should see `settings.json` and the chat directories. An empty or missing
+You should see `.jsonl` event logs and, once you have chatted, `transcripts/`. An empty or missing
 path means `HOME` is not pointing at the mount.
 
 ## The agent runs inside the container
 
 Kanna spawns the `claude` / `codex` / `agy` CLIs as subprocesses, and they inherit the
-container's filesystem and `HOME`. So a containerised install needs those CLIs
-present in the image, and the repositories you want to work on mounted in. It is
-the same trade-off as any dev-container setup — the agent can only see what the
-container can see.
+container's filesystem and `HOME`. `claude` ships with Kanna; `codex` and `agy`
+have to be added to the image if you use them. Mount in the repositories you want
+to work on: the agent can only see what the container can see.

@@ -1,34 +1,24 @@
 import { useMemo } from "react"
 import { useNavigate } from "react-router-dom"
 import type { ProjectRoute } from "#shared/commands/results/project.ts"
-import { harnessOf } from "#shared/harness-profile.ts"
-import { allProjectGroups } from "#shared/sidebar-data.ts"
+import { projectGroupIn } from "#shared/sidebar-data.ts"
 import { withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import { toSendOptions } from "#client/lib/composerSendOptions.ts"
-import { composerWithHarnessDefaults } from "#client/lib/harnessDefaults.ts"
 import { HOME_PATH } from "#client/lib/paneTree/index.ts"
-import { newSessionComposerId, useChatPreferencesStore, type ComposerState } from "#client/stores/chatPreferencesStore.ts"
+import { useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { usePreferencesStore } from "#client/stores/preferences.ts"
 import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 import { makeChatNavigator } from "#client/app/chatNavigator.ts"
 import { adoptNewChat } from "#client/app/chatLifecycle.ts"
+import { newSessionComposerFor } from "#client/app/newSessionComposer.ts"
 import { useKannaSocketInstance } from "#client/app/KannaSocketProvider.tsx"
 
 export interface SessionStarter {
   route: (message: string) => Promise<ProjectRoute>
-  start: (projectId: string, content: string) => Promise<string>
+  start: (projectId: string, content: string, owner: string) => Promise<string>
   open: (projectId: string, chatId: string) => void
   takeBack: (chatId: string) => Promise<void>
-}
-
-function projectGroupOf(projectId: string) {
-  return allProjectGroups(useKannaStateStore.getState().sidebarData).find((group) => group.groupKey === projectId)
-}
-
-function newSessionComposer(projectId: string): ComposerState {
-  const composer = useChatPreferencesStore.getState().getComposerState(newSessionComposerId(projectId))
-  return composerWithHarnessDefaults(composer, harnessOf(projectGroupOf(projectId)))
 }
 
 export function useSessionStarter(): SessionStarter {
@@ -36,8 +26,8 @@ export function useSessionStarter(): SessionStarter {
   const navigate = useNavigate()
   return useMemo(() => ({
     route: (message: string) => socket.command({ type: "project.route", message }),
-    start: async (projectId: string, content: string) => {
-      const composer = newSessionComposer(projectId)
+    start: async (projectId: string, content: string, owner: string) => {
+      const composer = newSessionComposerFor(owner, projectId)
       if (content.length === 0) {
         const created = await socket.command({ type: "chat.create", projectId })
         useChatPreferencesStore.getState().setComposerState(created.chatId, composer)
@@ -62,7 +52,7 @@ export function useSessionStarter(): SessionStarter {
         chatId,
         projectId,
         sourceState: useChatPreferencesStore.getState().getComposerState(chatId),
-        project: projectGroupOf(projectId),
+        project: projectGroupIn(useKannaStateStore.getState().sidebarData, projectId),
       })
     },
     takeBack: async (chatId: string) => {

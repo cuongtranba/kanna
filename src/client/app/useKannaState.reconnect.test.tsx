@@ -1,16 +1,15 @@
 import { expect, test } from "vite-plus/test"
 import { act } from "react"
 import { MemoryRouter } from "react-router-dom"
-import { makeFakeTimerPort, makeFakeWebSocketPort, type FakeWebSocketLike } from "#client/adapters/testing/makeFakePorts.ts"
+import { makeFakeDomPort, makeFakeTimerPort, makeFakeWebSocketPort, type FakeWebSocketLike } from "#client/adapters/testing/makeFakePorts.ts"
 import { AppGlobalProvider } from "#client/app/AppGlobalProvider.tsx"
 import { KannaSocket } from "#client/app/socket.ts"
 import { useKannaState } from "#client/app/useKannaState.ts"
 import { AppDialogProvider } from "#client/components/ui/app-dialog.tsx"
-import { makeFakeDomPort } from "#client/lib/testing/fakePorts.ts"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import type { CronJobSnapshot } from "#shared/cron/types.ts"
 import type { ServerEnvelope } from "#shared/protocol.ts"
-import type { ChatSnapshot, ResolvedStackBinding } from "#shared/types.ts"
+import type { ChatSnapshot, ResolvedProjectBinding } from "#shared/types.ts"
 
 const CHAT_ID = "chat-reconnect"
 
@@ -66,7 +65,7 @@ const CRON_JOB: CronJobSnapshot = {
   recentRuns: [],
 }
 
-const BINDING: ResolvedStackBinding = {
+const BINDING: ResolvedProjectBinding = {
   projectId: "project-2",
   projectTitle: "Widgets",
   worktreePath: "/tmp/project-2",

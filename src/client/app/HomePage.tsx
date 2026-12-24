@@ -18,7 +18,7 @@ import { SessionList } from "#client/app/SessionList.tsx"
 import { SessionStartComposer } from "#client/app/SessionStartComposer.tsx"
 import type { KannaState } from "#client/app/useKannaState.ts"
 import { WorkspacePageFrame } from "#client/app/WorkspacePageFrame.tsx"
-import { useSessionStarter } from "#client/app/useSessionStarter.ts"
+import { useSessionStarter, type SessionStarter } from "#client/app/useSessionStarter.ts"
 
 export interface HomeViewProps {
   sessions: readonly SessionEntry[]
@@ -28,7 +28,7 @@ export interface HomeViewProps {
   focusStart?: boolean
   onOpenChat: (chatId: string) => void
   onRoute?: (message: string) => Promise<ProjectRoute>
-  onStart: (projectId: string, content: string) => Promise<string>
+  onStart: SessionStarter["start"]
   onOpenStarted: (projectId: string, chatId: string) => void
   onOpenProjects: () => void
   onCreateProject: () => void
@@ -95,7 +95,7 @@ export function HomeView({
           </div>
         </section>
       ) : (
-        <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={focusStart} onRoute={onRoute} onStart={onStart} onOpen={onOpenStarted} onAddProject={onCreateProject} offline={offline} />
+        <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={focusStart} stayAfterSend onRoute={onRoute} onStart={onStart} onOpen={onOpenStarted} onAddProject={onCreateProject} offline={offline} />
       )}
 
       <SessionList scope={HOME_SCOPE} title="Sessions" sessions={sessions} nowMs={nowMs} mutedChatIds={mutedChatIds} onOpenChat={onOpenChat} />
@@ -138,7 +138,7 @@ export function HomePage() {
       }}
       onCreateProject={() => {
         navigate(PROJECTS_PATH)
-        state.openAddProjectModal()
+        useKannaStateStore.getState().setAddProjectModalOpen(true)
       }}
       onImportSessions={() => useKannaSidebarStore.getState().setImportDialogOpen(true)}
     />

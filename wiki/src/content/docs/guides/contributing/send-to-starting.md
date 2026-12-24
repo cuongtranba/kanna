@@ -9,40 +9,48 @@ showing the `Starting...` processing row.
 ## The sequence
 
 1. The composer calls `handleSend(...)` in `src/client/app/useKannaState.ts`.
-2. The client immediately inserts an optimistic `user_prompt` entry into local state.
+2. The client marks the chat as optimistically processing and inserts an optimistic
+   `user_prompt` entry into local state. While the server still reports the chat as
+   idle, `useKannaState` treats its status as `starting`, so the row appears at once.
 3. The client sends a `chat.send` WebSocket command.
 4. The server handles `chat.send` in `src/server/ws-router-chat.ts`, which delegates
    to `AgentCoordinator.send(...)` in `src/server/agent-coordinator.ts`.
-5. If this is a new chat, the server creates the chat before starting the turn.
-6. `startTurnForChat(...)` runs the preflight work: it sets the provider if missing,
-   persists plan mode, applies an optimistic title for the first message of a new
-   chat, appends the real `user_prompt` transcript entry, and records `turn_started`.
-7. The server boots the provider turn. Claude creates or reuses its session, then
-   sends the prompt; Codex starts its session, then starts the turn.
-8. The server registers the turn in `activeTurns` with runtime status `running`
-   (Claude) or `starting` (Codex).
-9. `AgentCoordinator` calls `onStateChange()`, and `broadcastSnapshots()` in
-   `src/server/ws-router-broadcast.ts` pushes fresh snapshots.
-10. `deriveChatSnapshot(...)` in `src/server/read-models.ts` merges the persisted
+5. If this is a new chat, the server creates the chat before starting the turn. If the
+   chat is already busy, the message is queued and no turn starts yet.
+6. `startTurnForChat(...)` in `src/server/claude-turn-starter.ts` records the chat in
+   `startingTurns` and emits a state change, so snapshots report `starting` for every
+   provider from here on.
+7. The preflight work runs: it sets the provider if missing, persists plan mode, applies
+   an optimistic title for the first message of a new chat, appends the real
+   `user_prompt` transcript entry, and records `turn_started`.
+8. The server boots the provider turn. Claude creates or reuses its session, then
+   is sent the prompt; Codex and Antigravity start their session, then the turn.
+9. The server registers the turn in `activeTurns` with runtime status `running` for
+   the Claude provider and `starting` for every other one, and emits another state
+   change.
+10. On each state change `src/server/ws-router-broadcast.ts` pushes fresh snapshots.
+    `deriveChatSnapshot(...)` in `src/server/read-models.ts` merges the persisted
     transcript with the in-memory runtime status.
-11. The client's chat subscription receives the new `ChatSnapshot`, and
-    `useKannaState(...)` resolves `runtime.status` from it.
-12. The chat page renders `<ProcessingMessage status="starting" />` while the chat is
-    processing and `runtime.status === "starting"`; `ProcessingMessage.tsx` maps
-    `starting` to `Starting...`.
+11. The client's chat subscription receives the new `ChatSnapshot`. Once it carries a
+    status other than idle, the client drops the optimistic flag and follows
+    `runtime.status`.
+12. The transcript renders `<ProcessingMessage>` while the chat is processing and not
+    waiting for the user; `ProcessingMessage.tsx` maps `starting` to `Starting...`.
 
-## The optimistic prompt does not control "Starting..."
+## The first "Starting..." is optimistic
 
-`Starting...` appears only after the server has accepted `chat.send`, started the
-turn, registered the runtime as `starting`, and rebroadcast a snapshot that the
-client then received and rendered. Any latency in that chain widens the gap between
-the optimistic prompt and the loading row.
+The row shows before the server has accepted anything, so seeing it does not prove a
+turn started. The server confirms it with the first snapshot whose `runtime.status` is
+`starting` (step 6). If the server acknowledges the send but still reports the chat as
+idle 300 ms later, the client drops the optimistic flag and the row goes away.
+
+The profiler below measures the confirmed status, not the optimistic row.
 
 ## Profiling the gap
 
 Each send carries a `clientTraceId`; client and server log checkpoints against it.
 
-**Client.** In the browser console, then reload:
+**Client.** In the browser console, then reload (the logs are at the Verbose level):
 
 ```js
 sessionStorage.setItem("kanna:profile-send-to-starting", "1")
@@ -66,10 +74,11 @@ Logs carry the prefix `[kanna/send->starting][server]` and come from four module
 `chat_send.chat_created`, `start_turn.begin`, `start_turn.provider_set`,
 `start_turn.plan_mode_set`, `start_turn.optimistic_title_set`,
 `start_turn.user_prompt_appended`, `start_turn.turn_started_recorded`,
-`start_turn.provider_boot.begin`, `start_turn.session_ready`,
+`start_turn.provider_boot.begin`, `start_turn.session_ready` (Codex and Antigravity),
 `start_turn.provider_boot.ready`, `start_turn.active_turn_registered`,
 `start_turn.state_change_emitted`, `start_turn.claude_prompt_sent`,
-`chat_send.ready_for_ack`, `ws.snapshot_sent`, `ws.chat_send_ack`.
+`chat_send.ready_for_ack`, `ws.snapshot_sent`, `ws.chat_send_ack`. A Claude turn logs no
+`ws.snapshot_sent`, because it registers as `running`, not `starting`.
 
 ## Reading the timeline
 

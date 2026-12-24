@@ -10,8 +10,11 @@ Nobody bumps `package.json` or runs `npm publish` by hand.
 1. Every push to `main` runs `.github/workflows/release-please.yml`, which keeps one
    release PR open (`chore(main): release X.Y.Z`) holding the next version and the
    `CHANGELOG.md` entry.
-2. Merging that PR tags `vX.Y.Z`, creates the GitHub release, and runs `publish`
-   (`npm publish --provenance` of `@cuongtran001/kanna`) plus the beacon binary jobs.
+2. Merging that PR tags `vX.Y.Z`, creates the GitHub release, and runs `server-build`
+   (the ahead-of-time executable on four native runners, installed and driven by
+   `verify:server`), then `publish` (`scripts/publish-npm.ts`: four platform versions
+   `X.Y.Z-<platform>`, then the launcher as `latest`), plus the beacon jobs (command
+   line, Windows 7, desktop app). One failed platform publishes nothing.
 
 So "cut a release" means: confirm the release PR's version and notes, then merge it
 (`gh pr list --repo cuongtranba/kanna --search "chore(main): release"`).
@@ -38,8 +41,8 @@ The same parser (`src/ops/release/commit-message.ts`) runs in `.githooks/commit-
 
 ## A failed publish
 
-Re-running the workflow does not help: release-please sees the release exists and
-skips `publish`. Publish the existing tag instead, which keeps the provenance
+"Re-run failed jobs" is enough for a flaky runner. Re-running the whole workflow does not
+help: release-please sees the release exists and skips the rest. Publish the existing tag instead, which keeps the provenance
 signature: `gh workflow run release-please.yml --repo cuongtranba/kanna -f tag=vX.Y.Z`.
 `publish` authenticates with npm Trusted Publishing (OIDC) from `release-please.yml`,
 not with `NPM_TOKEN`; an `E404 Not Found` on PUT means npm rejected the run as the

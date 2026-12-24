@@ -1,30 +1,24 @@
 import { expect, test } from "vite-plus/test"
-import { renderToStaticMarkup } from "react-dom/server"
+import { act } from "react"
+import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { AutoResumeToggleSection } from "#client/app/AutoResumeToggleSection.tsx"
-import { usePreferencesStore } from "#client/stores/preferences.ts"
 
-test("AutoResumeToggleSection renders checked and unchecked based on props", () => {
-  usePreferencesStore.setState({ autoResumeOnRateLimit: false })
-  const stateOff = usePreferencesStore.getState()
-  const htmlUnchecked = renderToStaticMarkup(
-    <AutoResumeToggleSection
-      checked={stateOff.autoResumeOnRateLimit}
-      onChange={() => {}}
-    />
+test.each([
+  { checked: false, next: true },
+  { checked: true, next: false },
+])("shows $checked and asks for $next when clicked", async ({ checked, next }) => {
+  const changes: boolean[] = []
+  const { cleanup } = await renderForLoopCheck(
+    <AutoResumeToggleSection checked={checked} onChange={(value) => { changes.push(value) }} />
   )
-  expect(htmlUnchecked).toContain("Enabled")
-  expect(htmlUnchecked).toContain('type="checkbox"')
-  expect(htmlUnchecked).not.toContain("checked")
-
-  usePreferencesStore.setState({ autoResumeOnRateLimit: true })
-  const stateOn = usePreferencesStore.getState()
-  const htmlChecked = renderToStaticMarkup(
-    <AutoResumeToggleSection
-      checked={stateOn.autoResumeOnRateLimit}
-      onChange={() => {}}
-    />
-  )
-  expect(htmlChecked).toContain("Enabled")
-  expect(htmlChecked).toContain('type="checkbox"')
-  expect(htmlChecked).toContain("checked")
+  try {
+    const checkbox = document.querySelector<HTMLInputElement>('input[type="checkbox"]')
+    expect(checkbox?.checked).toBe(checked)
+    await act(async () => {
+      checkbox?.click()
+    })
+    expect(changes).toEqual([next])
+  } finally {
+    await cleanup()
+  }
 })

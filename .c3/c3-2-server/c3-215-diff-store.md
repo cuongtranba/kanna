@@ -1,12 +1,12 @@
 ---
 id: c3-215
 c3-version: 4
-c3-seal: 2e91027087c892db5a2bdb5179d5a7d008fe76c66bf6204608c7fafd810d7a60
+c3-seal: 85f02e74aacff56d2e1b688931f5114ec58126f844e9d03da4a6f1d3bcfdf2a0
 title: diff-store
 type: component
 category: feature
 parent: c3-2
-goal: Maintain per-chat diff state for hydrated write_file/delete_file tool rendering and commit scaffolding.
+goal: Read git state for a chat's checkout (changed files, branch, history) and run the branch, commit and publish operations the changes panel offers.
 uses:
     - ref-tool-hydration
 ---
@@ -15,60 +15,59 @@ uses:
 
 ## Goal
 
-Maintain per-chat diff state for hydrated write_file/delete_file tool rendering and commit scaffolding.
+Read git state for a chat's checkout (changed files, branch, history) and run the branch, commit and publish operations the changes panel offers.
 
 ## Parent Fit
 
 | Field | Value |
 | --- | --- |
 | Container | c3-2 (server) |
-| Parent Goal Slice | "Track per-chat diffs for hydrated tool rendering and commit synthesis" |
+| Parent Goal Slice | "Show and commit the git changes in a chat's checkout" |
 | Category | feature |
-| Lifecycle | Per-chat diff state, rebuilt from event log on boot |
+| Lifecycle | In-memory snapshot per repo path, empty at boot and filled by refreshSnapshot |
 | Replaceability | Replaceable provided diff snapshot contract preserved |
 
 ## Purpose
 
-Maintains a per-chat map of file paths → cumulative diff state, hydrated from write_file/delete_file tool entries. Powers diff rendering and commit message synthesis. Non-goals: tool dispatch, transcript persistence — those live in c3-210.
+Keeps one snapshot per repo path with the changed files, branch, upstream counts and recent history that git reports, and answers patch, branch, commit, discard and GitHub publish requests for that path. Powers the changes panel and commit message synthesis. Non-goals: tool dispatch, transcript persistence — those live in c3-210.
 
 ## Foundational Flow
 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
-| Precondition | Tool hydration available | c3-303 |
-| Input — paths | Resolves file paths within data dir | c3-204 |
-| Input — tool events | Reads write_file/delete_file entries | c3-205 |
-| Internal state | Per-chat diff map | c3-215 |
+| Precondition | git on PATH; a folder that is not a repo reports status no\_repo | c3-2 |
+| Input — paths | The chat's working directory, resolved by ws-router | c3-208 |
+| Input — git | Runs git status, diff, show and log through the git runner | c3-215 |
+| Internal state | Map of repo path → snapshot | c3-215 |
 
 ## Business Flow
 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
-| Outcome | UI renders full file diffs without replaying tool history | c3-114 |
-| Primary path | Tool hydrated → diff updated → projection pushed | c3-207 |
-| Alternate — commit | Quick-response reads diff snapshot to draft commit | c3-213 |
-| Alternate — boot replay | Rebuilds diffs from event log | c3-206 |
+| Outcome | UI shows the checkout's changed files, patches and branch state | c3-208 |
+| Primary path | chat.refreshDiffs → refreshSnapshot → broadcast when the snapshot changed | c3-208 |
+| Alternate — commit | generateCommitMessage sends the selected patches to quick-response, commitFiles commits them | c3-213 |
+| Alternate — patch | readPatch builds one changed file's patch on request | c3-208 |
 
 ## Governance
 
 | Reference | Type | Governs | Precedence | Notes |
 | --- | --- | --- | --- | --- |
-| ref-tool-hydration | ref | Diff updates flow through hydration | must follow | One pipeline for tool entries |
+| ref-tool-hydration | ref | Applies to transcript tool entries, not to the git diffs read here | must follow | Keep tool entries out of this store |
 
 ## Contract
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| diffsForChat(chatId) | OUT | Returns typed diff snapshot | c3-207 | src/server/diff-store.ts |
-| Hydrate hook | IN | Tool hydration writes into store | c3-303 | src/server/diff-store.ts |
+| getSnapshot(repoPath) | OUT | Returns the ChatDiffSnapshot last read for that path, status unknown before the first refresh | c3-208 | src/server/diff-store.ts |
+| refreshSnapshot(repoPath) | IN | Re-reads git state and returns whether the snapshot changed | c3-208 | src/server/diff-store.ts |
 | Git runner | OUT | runGit(args, cwd, signal?) and tryRunGit(args, cwd, timeoutMs?) run git through spawnCapture with the non-interactive env (GIT_TERMINAL_PROMPT=0 and askpass stubs) on top of projectProcessEnv; tryRunGit returns null on spawn failure or timeout | c3-209 | src/server/git-runner.adapter.ts |
 
 ## Change Safety
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| Stale diff after delete | Delete handler skipped | UI shows file that no longer exists | bun run check against src/server/diff-store.ts |
-| Boot replay drift | Replay path differs from runtime path | Diffs differ after restart | Replay smoke from src/server/event-store.ts + boot snapshot diff |
+| Stale snapshot | A git operation returns without refreshSnapshot | UI shows a file that is no longer changed | bun run test src/server/diff-store.test.ts |
 
 ## Derived Materials
 

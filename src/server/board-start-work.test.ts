@@ -4,7 +4,7 @@ import { createBoardStore } from "#server/board-store.adapter.ts"
 import type { BoardStore } from "#server/board-store.ts"
 import { cardBranchName, cardWorktreeDir, startWork, startWorkView, type StartWorkDeps } from "#server/board-start-work.ts"
 import type { BoardTemplateDefinition } from "#shared/boards/types.ts"
-import type { GitWorktree, StackBinding } from "#shared/types.ts"
+import type { GitWorktree, ProjectBinding } from "#shared/types.ts"
 import type { AddWorktreeOpts } from "#server/worktree-store.adapter.ts"
 
 const DEFINITION: BoardTemplateDefinition = {
@@ -41,7 +41,7 @@ const REPO = "/repo/kanna"
 
 interface Recorder {
   added: AddWorktreeOpts[]
-  chats: Array<{ projectId: string; bindings: StackBinding[] }>
+  chats: Array<{ projectId: string; bindings: ProjectBinding[] }>
   prompts: Array<{ chatId: string; content: string }>
 }
 
@@ -124,9 +124,8 @@ describe("cardBranchName", () => {
   })
 
   test("truncates a very long title without leaving a dangling separator", () => {
-    const branch = cardBranchName("abcd1234", "a".repeat(200), "9")
-    expect(branch.length).toBeLessThanOrEqual("card/9-".length + 48)
-    expect(branch.endsWith("-")).toBe(false)
+    const branch = cardBranchName("abcd1234", `${"a".repeat(47)} tail`, "9")
+    expect(branch).toBe(`card/9-${"a".repeat(47)}`)
   })
 
   test("survives a title with no usable characters", () => {
@@ -152,28 +151,6 @@ describe("startWorkView", () => {
     })
     expect(recorder.added).toEqual([])
     expect(registry.cardDetail(card.id)!.links).toEqual([])
-  })
-
-  test("reports a card with no project instead of failing", async () => {
-    let counter = 0
-    store = createBoardStore({ filePath: ":memory:", now: () => 1, newId: () => `id-${(counter += 1).toString()}` })
-    registry = createBoardRegistry({ store })
-    recorder = { added: [], chats: [], prompts: [] }
-    const board = registry.createBoard({
-      owner: { kind: "stack", id: "stack-1" },
-      title: "Cross-repo",
-      definition: DEFINITION,
-    })
-    const card = registry.createCard({
-      boardId: board.id,
-      columnId: registry.listColumns(board.id)[0]!.id,
-      title: "Task",
-      actor: { kind: "user" },
-    })
-
-    const view = await startWorkView(makeDeps(), card.id)
-    expect(view.blockedReason).toMatch(/no project/u)
-    expect(view.status).toEqual({ kind: "idle" })
   })
 
   test("a card whose project folder is not a git checkout says why Start work cannot run instead of failing the card", async () => {
@@ -340,30 +317,6 @@ describe("startWork", () => {
     expect(recorder.added).toEqual([
       { kind: "existing-branch", branch: result.branch, path: result.worktreePath! },
     ])
-  })
-
-  test("refuses a card whose project cannot be resolved", async () => {
-    let counter = 0
-    store = createBoardStore({
-      filePath: ":memory:",
-      now: () => 1,
-      newId: () => `id-${(counter += 1).toString()}`,
-    })
-    registry = createBoardRegistry({ store })
-    recorder = { added: [], chats: [], prompts: [] }
-    const board = registry.createBoard({
-      owner: { kind: "stack", id: "stack-1" },
-      title: "Cross-repo",
-      definition: DEFINITION,
-    })
-    const card = registry.createCard({
-      boardId: board.id,
-      columnId: registry.listColumns(board.id)[0]!.id,
-      title: "Task",
-      actor: { kind: "user" },
-    })
-
-    await expect(startWork(makeDeps(), card.id)).rejects.toThrow(/no project/u)
   })
 
   test("refuses when the project is gone", async () => {

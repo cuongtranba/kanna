@@ -1,7 +1,6 @@
-import "#client/lib/testing/setupHappyDom.ts"
-import { afterEach, describe, expect, test } from "vite-plus/test"
+import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
-import { createRoot, type Root } from "react-dom/client"
+import { mountElement } from "#client/lib/testing/mountView.tsx"
 import { renderToStaticMarkup } from "react-dom/server"
 import type { HydratedOfferDownloadToolCall } from "#shared/types.ts"
 import { OfferDownloadMessage } from "#client/components/messages/OfferDownloadMessage.tsx"
@@ -67,18 +66,6 @@ describe("OfferDownloadMessage", () => {
 })
 
 describe("OfferDownloadMessage mounted", () => {
-  let root: Root | null = null
-  let container: HTMLElement | null = null
-
-  afterEach(async () => {
-    await act(async () => {
-      root?.unmount()
-    })
-    container?.remove()
-    root = null
-    container = null
-  })
-
   function headReturning(status: number): HttpPort {
     const http = makeFakeHttpPort()
     http.routes.push({ method: "HEAD", url: "/api/projects/", response: { ok: status < 400, status, body: null } })
@@ -95,13 +82,7 @@ describe("OfferDownloadMessage mounted", () => {
   }
 
   async function mount(message: HydratedOfferDownloadToolCall, http: HttpPort): Promise<HTMLElement> {
-    container = document.createElement("div")
-    document.body.appendChild(container)
-    await act(async () => {
-      root = createRoot(container!)
-      root.render(<OfferDownloadMessage message={message} http={http} />)
-    })
-    return container
+    return (await mountElement(<OfferDownloadMessage message={message} http={http} />)).container
   }
 
   test("clicking a previewable file opens its preview with a Download button", async () => {

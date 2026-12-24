@@ -28,6 +28,7 @@ code:
   - src/beacon/self-update.test.ts
   - src/beacon/self-update.adapter.ts
   - src/beacon/self-update.adapter.test.ts
+  - src/shared/release-sums.ts
   - src/beacon/supervisor.ts
   - src/beacon/supervisor.test.ts
   - scripts/build-beacon.ts

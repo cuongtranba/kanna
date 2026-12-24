@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react"
 import { Bot, Code2, FileCode2, FileText, Image, LayoutDashboard, ListOrdered, Network, SquareTerminal } from "lucide-react"
 import { getProviderCatalog } from "#shared/provider-model-types.ts"
-import type { ChatBackgroundTask, ChatHistoryPage, ChatRuntime, HydratedTranscriptMessage, QueuedChatMessage, ResolvedStackBinding, SubagentRunSummary, TranscriptEntry } from "#shared/types.ts"
+import type { ChatBackgroundTask, ChatHistoryPage, ChatRuntime, HydratedTranscriptMessage, QueuedChatMessage, ResolvedProjectBinding, SubagentRunSummary, TranscriptEntry } from "#shared/types.ts"
 import { BackgroundTasksSection } from "#client/app/BackgroundTasksSection.tsx"
 import { deriveLatestContextWindowSnapshot, formatContextWindowTokens } from "#client/lib/contextWindow.ts"
 import { indexArtifacts, type InspectorArtifact, type InspectorArtifactKind } from "#client/lib/inspectorArtifacts.ts"
@@ -303,7 +303,7 @@ export function ArtifactsPanel({ viewer, localPath, messages }: { viewer: Transc
 interface ContextPanelProps {
   runtime: Pick<ChatRuntime, "localPath" | "provider" | "planMode" | "policyOverride">
   entries: readonly TranscriptEntry[]
-  resolvedBindings: readonly ResolvedStackBinding[]
+  resolvedBindings: readonly ResolvedProjectBinding[]
 }
 
 function ContextRow({ label, children }: { label: string; children: ReactNode }) {
@@ -347,7 +347,7 @@ export function ContextPanel({ runtime, entries, resolvedBindings }: ContextPane
           </ContextRow>
         )}
         {resolvedBindings.length === 0 ? null : (
-          <ContextRow label="Stack projects">
+          <ContextRow label="Projects">
             <ul className="space-y-0.5">
               {resolvedBindings.map((binding) => (
                 <li key={binding.projectId} className="break-words">{binding.projectTitle} · {binding.role}{binding.projectStatus === "missing" ? " · missing" : ""}</li>

@@ -54,7 +54,6 @@ import {
   mcpServerTestResultSchema,
 } from "#shared/mcp-types.schema.ts"
 import { mcpSourceInputSchema, mcpSourcePatchSchema, mcpSourceSchema } from "#shared/mcp-sources/types.schema.ts"
-import { serviceBusSettingsPatchSchema, serviceBusSettingsPublicSchema } from "#shared/service-bus/jetstream-config.schema.ts"
 import { subagentInputSchema, subagentPatchSchema, subagentSchema } from "#shared/subagent-types.schema.ts"
 import { peerInboundModeSchema } from "#shared/peer-messaging/inbound.schema.ts"
 import { assertParity } from "#shared/type-parity.ts"
@@ -111,7 +110,6 @@ export const appSettingsPatchSchema = z.object({
   claudeCodeMode: z.boolean().optional(),
   workspaceBoundaryForNewProjects: z.boolean().optional(),
   claudeAutoCompactWindow: claudeAutoCompactWindowSchema.optional(),
-  browserSettingsMigrated: z.boolean().optional(),
   theme: appThemePreferenceSchema.optional(),
   typography: typographySettingsSchema.partial().optional(),
   chatSoundPreference: chatSoundPreferenceSchema.optional(),
@@ -171,7 +169,6 @@ export const appSettingsPatchSchema = z.object({
   packageUpdates: packageUpdateSettingsSchema.partial().optional(),
   plugins: pluginSettingsSchema.partial().optional(),
   remoteMcp: remoteMcpSettingsSchema.partial().optional(),
-  serviceBus: serviceBusSettingsPatchSchema.optional(),
   installedPlugins: z
     .object(
       collectionPatchShape(
@@ -195,7 +192,6 @@ export const appSettingsSnapshotSchema = z.object({
   claudeCodeMode: z.boolean(),
   workspaceBoundaryForNewProjects: z.boolean(),
   claudeAutoCompactWindow: claudeAutoCompactWindowSchema,
-  browserSettingsMigrated: z.boolean(),
   theme: appThemePreferenceSchema,
   typography: typographySettingsSchema,
   chatSoundPreference: chatSoundPreferenceSchema,
@@ -229,7 +225,6 @@ export const appSettingsSnapshotSchema = z.object({
   plugins: pluginSettingsSchema,
   installedPlugins: z.array(installedPluginConfigSchema),
   remoteMcp: remoteMcpSettingsSchema,
-  serviceBus: serviceBusSettingsPublicSchema,
 })
 
 assertParity<z.output<typeof claudeAuthSettingsSchema>, ClaudeAuthSettings>()

@@ -1,4 +1,3 @@
-import { applyServiceBusPatchToPublic } from "#shared/service-bus/jetstream-config.ts"
 import type { AppSettingsPatch, AppSettingsSnapshot } from "#shared/types.ts"
 
 export type SettingsSections = Pick<
@@ -92,6 +91,5 @@ export function mergeAppSettingsPatch(
     customProviders: snapshot.customProviders,
     textSnippets: snapshot.textSnippets,
     installedPlugins: snapshot.installedPlugins,
-    serviceBus: applyServiceBusPatchToPublic(snapshot.serviceBus, patch.serviceBus),
   }
 }

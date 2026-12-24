@@ -5,7 +5,9 @@ import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } 
 import { queryClient } from "#client/query/queryClient.ts"
 import { Flower } from "lucide-react"
 import { ChatPolicyDialog } from "#client/components/chat-ui/ChatPolicyDialog.tsx"
-import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { withCommandFeedback } from "#client/lib/commandFeedback.ts"
+import { POLICY_DEFAULT, type ChatPermissionPolicyOverride } from "#shared/permission-policy.ts"
 import { AppDialogProvider, useAppDialog } from "#client/components/ui/app-dialog.tsx"
 import { Button } from "#client/components/ui/button.tsx"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#client/components/ui/card.tsx"
@@ -30,8 +32,6 @@ import { QuickSwitcher } from "#client/components/quick-switcher/QuickSwitcher.t
 import { AutomationsDialog } from "#client/app/rail/RailAutomationsDialog.tsx"
 import { displayedProject, workspaceCommands } from "#client/app/workspaceCommands.ts"
 import { useQuickSwitcherHotkey } from "#client/hooks/useQuickSwitcherHotkey.ts"
-import { useJumpToStacksHotkey } from "#client/hooks/useJumpToStacksHotkey.ts"
-import { useProjectsDirectoryStore } from "#client/stores/projectsDirectoryStore.ts"
 import { AppBootstrap } from "#client/app/AppBootstrap.tsx"
 import { SharePage } from "#client/app/share-view/SharePage.tsx"
 import { useKannaState } from "#client/app/useKannaState.ts"
@@ -56,9 +56,13 @@ import { fetchAuthStatus, postAuthLogin, type AuthLoginOutcome, type AuthStatusR
 import { runDetached } from "#client/lib/runDetached.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { createChatKey, openProjectKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
-import { chatPath, CHAT_ROUTE_PATTERN, PLUGIN_PAGE_ROUTE_PATTERN, PROJECTS_PATH } from "#client/lib/paneTree/index.ts"
+import { chatPath, CHAT_ROUTE_PATTERN, PLUGIN_PAGE_ROUTE_PATTERN } from "#client/lib/paneTree/index.ts"
+import { withScopedStoreInit } from "#client/lib/createScopedStore.tsx"
 
 const drawerVisual = createDrawerVisual()
+const openSidebar = () => useKannaStateStore.getState().setSidebarOpen(true)
+const closeSidebar = () => useKannaStateStore.getState().setSidebarOpen(false)
+const collapseSidebar = () => useKannaStateStore.getState().setSidebarCollapsed(true)
 
 const EMPTY_LOCAL_PROJECTS: LocalProjectSummary[] = []
 const VERSION_SEEN_STORAGE_KEY = "kanna:last-seen-version"
@@ -69,7 +73,6 @@ const WORKSPACE_PATHS = [
   "/projects",
   "/projects/:projectId",
   "/projects/:projectId/:section",
-  "/stacks/:stackId",
   "/automations",
   "/settings/:sectionId",
   CHAT_ROUTE_PATTERN,
@@ -80,8 +83,6 @@ const WORKSPACE_PATHS = [
   "/inbox/:threadId",
   "/boards/:projectId",
   "/boards/:projectId/:boardId",
-  "/boards/stack/:stackId",
-  "/boards/stack/:stackId/:boardId",
   PLUGIN_PAGE_ROUTE_PATTERN,
 ] as const
 const WorkspacePage = lazy(() => import("#client/app/ChatPage/index.tsx").then((module) => ({ default: module.WorkspacePage })))
@@ -183,19 +184,7 @@ function PasswordScreenInner({
   )
 }
 
-function PasswordScreen({
-  error,
-  onSubmit,
-}: {
-  error: string | null
-  onSubmit: (password: string) => Promise<void>
-}) {
-  return (
-    <PasswordScreenStore.Provider init={{}}>
-      <PasswordScreenInner error={error} onSubmit={onSubmit} />
-    </PasswordScreenStore.Provider>
-  )
-}
+const PasswordScreen = withScopedStoreInit(PasswordScreenStore, PasswordScreenInner, () => ({}))
 
 const LOGIN_FAILURE_MESSAGE: Record<Exclude<AuthLoginOutcome, "ok">, string> = {
   rejected: "Incorrect password. Try again.",
@@ -293,21 +282,23 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   const currentVersion = APP_VERSION
   const viewportWidth = useViewportStore((viewport) => viewport.width)
   const drawerViewport = isDrawerViewport(viewportWidth)
-  const mobileSidebarModalOpen = state.sidebarOpen && drawerViewport
+  const sidebarOpen = useKannaStateStore((store) => store.sidebarOpen)
+  const sidebarCollapsed = useKannaStateStore((store) => store.sidebarCollapsed)
+  const mobileSidebarModalOpen = sidebarOpen && drawerViewport
   const isSpawningChat = useNewSessionStore(selectIsAnySpawning)
   useViewportSubscription()
   useSidebarSwipeGesture({
-    sidebarOpen: state.sidebarOpen,
-    onOpen: state.openSidebar,
-    onClose: state.closeSidebar,
+    sidebarOpen,
+    onOpen: openSidebar,
+    onClose: closeSidebar,
     visual: drawerVisual,
   })
-  usePresentDrawerOnToggle(state.sidebarOpen, drawerViewport, drawerVisual)
+  usePresentDrawerOnToggle(sidebarOpen, drawerViewport, drawerVisual)
   const previousSidebarDataRef = useRef<ReturnType<typeof useKannaState>["sidebarData"] | null>(null)
-  const { handleCreateChat, importClaudeSessions, importClaudeSession } = state
+  const { handleCreateChat, socket } = state
   const handleImportClaudeSessions = useCallback(async () => {
     try {
-      const result = await importClaudeSessions()
+      const result = await socket.command({ type: "sessions.importClaude" })
       const parts = [
         `Imported ${result.imported}`,
         `updated ${result.updated}`,
@@ -326,11 +317,11 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
         description: "See console for details.",
       })
     }
-  }, [dialog, importClaudeSessions])
+  }, [dialog, socket])
 
   const handleImportClaudeSessionIds = useCallback(async (sessionIds: string[]) => {
     try {
-      const result = await importClaudeSession(sessionIds)
+      const result = await socket.command({ type: "sessions.importClaudeSession", sessionIds })
       const firstChat = result.results.find((r) => r.chatId)
       const failures = result.results.filter((r) => r.status === "failed")
       if (failures.length > 0) {
@@ -344,7 +335,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
       log.error("[kanna/import] failed", String(error))
       await dialog.alert({ title: "Import failed", description: "See console for details." })
     }
-  }, [dialog, importClaudeSession, navigate])
+  }, [dialog, navigate, socket])
 
   const permissionsChatId = useAppShellStore((s) => s.permissionsChatId)
   const setPermissionsChatId = useAppShellStore((s) => s.setPermissionsChatId)
@@ -356,24 +347,18 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   }, [navigate, setPermissionsChatId, state.activeChatId])
   const policyApplyKey = pendingActionKey("chat.setPolicyOverride", permissionsChatId ?? "")
   const policyApplying = usePendingAction(policyApplyKey)
-  const { handleSetChatPolicyOverride } = state
-  const handleApplyChatPolicy = useCallback((next: Parameters<typeof handleSetChatPolicyOverride>[1]) => {
+  const handleApplyChatPolicy = useCallback((policyOverride: ChatPermissionPolicyOverride | null) => {
     if (!permissionsChatId) return
     runPendingAction(policyApplyKey, async () => {
-      await handleSetChatPolicyOverride(permissionsChatId, next)
+      await withCommandFeedback(() => socket.command({ type: "chat.setPolicyOverride", chatId: permissionsChatId, policyOverride }))
       setPermissionsChatId(null)
     })
-  }, [handleSetChatPolicyOverride, permissionsChatId, policyApplyKey, setPermissionsChatId])
+  }, [permissionsChatId, policyApplyKey, setPermissionsChatId, socket])
 
   const permissionsChatTitle = state.chatSnapshot?.runtime.title ?? "Chat"
   const permissionsCurrentOverride = state.chatSnapshot?.runtime.policyOverride ?? null
 
   useQuickSwitcherHotkey(state.keybindings, dom)
-  const handleJumpToStacks = useCallback(() => {
-    useProjectsDirectoryStore.getState().revealStacks()
-    navigate(PROJECTS_PATH)
-  }, [navigate])
-  useJumpToStacksHotkey(state.keybindings, handleJumpToStacks, dom)
   const handleQuickSwitcherOpenChat = useCallback((chatId: string) => {
     navigate(chatPath(chatId))
   }, [navigate])
@@ -402,10 +387,10 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
       data={state.sidebarData}
       activeChatId={state.activeChatId}
       connectionStatus={state.connectionStatus}
-      open={state.sidebarOpen}
-      collapsed={state.sidebarCollapsed}
-      onClose={state.closeSidebar}
-      onCollapse={state.collapseSidebar}
+      open={sidebarOpen}
+      collapsed={sidebarCollapsed}
+      onClose={closeSidebar}
+      onCollapse={collapseSidebar}
       currentProjectId={shownProjectId}
       keybindings={state.keybindings}
       actions={sidebarActions}
@@ -422,14 +407,12 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     sidebarActions,
     shownProjectId,
     state.activeChatId,
-    state.closeSidebar,
-    state.collapseSidebar,
     state.connectionStatus,
     state.editorLabel,
     state.keybindings,
-    state.sidebarCollapsed,
+    sidebarCollapsed,
     state.sidebarData,
-    state.sidebarOpen,
+    sidebarOpen,
     state.updateSnapshot,
   ])
 
@@ -508,7 +491,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
           className={cn(
             "flex flex-1 flex-col overflow-hidden",
             SHELL_CONTENT_CARD_CLASS,
-            state.sidebarCollapsed && SHELL_CONTENT_CARD_RAIL_HIDDEN_CLASS,
+            sidebarCollapsed && SHELL_CONTENT_CARD_RAIL_HIDDEN_CLASS,
             isSpawningChat && "kanna-surface-forward",
           )}
           inert={mobileSidebarModalOpen ? true : undefined}

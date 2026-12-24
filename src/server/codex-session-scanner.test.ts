@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test"
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { locateCodexRolloutFile, scanCodexSessions } from "#server/codex-session-scanner.adapter.ts"
+import { scanCodexSessions } from "#server/codex-session-scanner.adapter.ts"
 
 function makeTempCodexHome(): { home: string; cleanup: () => void } {
   const home = mkdtempSync(path.join(tmpdir(), "kanna-codex-home-"))
@@ -89,61 +89,5 @@ describe("scanCodexSessions ENOENT vs EACCES handling", () => {
     const result = scanCodexSessions(home)
     expect(result).toContain(accessiblePath)
     expect(result.length).toBe(1)
-  })
-
-  test("does not throw when a directory is inaccessible", () => {
-    if (process.getuid?.() === 0) return
-    expect(() => scanCodexSessions(home)).not.toThrow()
-  })
-})
-
-describe("locateCodexRolloutFile", () => {
-  test("finds a rollout file by session id", () => {
-    const { home, cleanup } = makeTempCodexHome()
-    try {
-      const monthDir = path.join(home, ".codex", "sessions", "2026", "07")
-      const sessionId = "019f9803-5abf-7811-9f59-9b63c088c3fa"
-      const expected = writeRollout(monthDir, sessionId)
-
-      expect(locateCodexRolloutFile(home, sessionId)).toBe(expected)
-    } finally {
-      cleanup()
-    }
-  })
-
-  test("returns null when sessions directory is missing", () => {
-    const { home, cleanup } = makeTempCodexHome()
-    try {
-      expect(locateCodexRolloutFile(home, "019f9803-5abf-7811-9f59-9b63c088c3fa")).toBeNull()
-    } finally {
-      cleanup()
-    }
-  })
-
-  test("returns null when no file matches the session id", () => {
-    const { home, cleanup } = makeTempCodexHome()
-    try {
-      const monthDir = path.join(home, ".codex", "sessions", "2026", "07")
-      writeRollout(monthDir, "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
-
-      expect(locateCodexRolloutFile(home, "019f9803-5abf-7811-9f59-9b63c088c3fa")).toBeNull()
-    } finally {
-      cleanup()
-    }
-  })
-
-  test("finds session across multiple year/month directories", () => {
-    const { home, cleanup } = makeTempCodexHome()
-    try {
-      const dir1 = path.join(home, ".codex", "sessions", "2025", "12")
-      const dir2 = path.join(home, ".codex", "sessions", "2026", "01")
-      writeRollout(dir1, "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
-      const id = "019f9803-5abf-7811-9f59-9b63c088c3fa"
-      const expected = writeRollout(dir2, id, "2026-01-15T10-00-00")
-
-      expect(locateCodexRolloutFile(home, id)).toBe(expected)
-    } finally {
-      cleanup()
-    }
   })
 })

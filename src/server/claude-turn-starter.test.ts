@@ -15,49 +15,11 @@ import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
 import { AntigravityAcpManager } from "#server/antigravity-acp.ts"
 import { FakeAcpAgent } from "#server/test-helpers/fake-acp-process.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
+import { makeFakeHandle, makeSession } from "#server/test-helpers/fake-claude-session.ts"
 
 
 function makeSdkSession(handle: Partial<ClaudeSessionHandle>): ClaudeSessionState {
-  return new ClaudeSessionState({
-    id: "sess-1",
-    chatId: "chat-1",
-    session: {
-      provider: "claude",
-      stream: (async function* () {})(),
-      interrupt: async () => {},
-      close: () => {},
-      closed: Promise.resolve(),
-      sendPrompt: async () => {},
-      setModel: async () => {},
-      setPermissionMode: async () => {},
-      ...handle,
-    },
-    localPath: "/tmp/project",
-    additionalDirectories: [],
-    model: "claude-opus-4-5",
-    planMode: false,
-    sessionToken: null,
-    accountInfoLoaded: false,
-    nextPromptSeq: 0,
-    pendingPromptSeqs: [],
-    activeTokenId: null,
-    oauthKeyMasked: null,
-    oauthLabel: null,
-    endpointKeyMasked: null,
-    endpointModel: null,
-    lastUsedAt: Date.now(),
-    backgroundTasks: new Map(),
-    backgroundTaskDeadlineAt: 0,
-    backgroundTaskWakeCount: 0,
-    backgroundTasksLevelSourced: false,
-    selfWakeActive: false,
-    recentToolDescriptions: new Map(),
-    backgroundLaunchToolIds: new Set(),
-    loopArmedAtSpawn: false,
-    cancelledResultPending: 0,
-    suppressSessionTokenPersist: false,
-    backgroundTaskWakeSuppressed: false,
-  })
+  return makeSession({ session: makeFakeHandle(handle), model: "claude-opus-4-5" })
 }
 
 function makeFakeTurn(): HarnessTurn {
@@ -362,7 +324,7 @@ describe("startTurnForChat", () => {
     expect(renameCalls[0][1]).not.toBe("New Chat")
   })
 
-  describe("9b. Codex developer_instructions carry the stack", () => {
+  describe("9b. Codex developer_instructions carry the bound projects", () => {
     function depsForBindings(stackBindings?: unknown) {
       const deps = makeDeps()
       const chat = makeFakeChatRecord(stackBindings ? { stackBindings } : {})
@@ -375,19 +337,19 @@ describe("startTurnForChat", () => {
       return (call?.[0] as { developerInstructions?: string }).developerInstructions
     }
 
-    test("names each bound project for a stack chat", async () => {
+    test("names each bound project for a chat bound to several projects", async () => {
       const deps = depsForBindings([
         { projectId: "proj-1", worktreePath: "/work/be", role: "primary" },
         { projectId: "proj-1b", worktreePath: "/work/fe", role: "additional" },
       ])
       await startTurnForChat(deps, makeArgs({ provider: "codex" }))
       const instructions = instructionsOfSession(deps) ?? ""
-      expect(instructions).toContain("## Stack projects")
+      expect(instructions).toContain("## Projects in this chat")
       expect(instructions).toContain("/work/be")
       expect(instructions).toContain("/work/fe")
     })
 
-    test("a solo chat gets the workspace block, the plan progress section, the generative UI section, and no stack block", async () => {
+    test("a solo chat gets the workspace block, the plan progress section, the generative UI section, and no bound projects block", async () => {
       const deps = depsForBindings()
       deps.getAppSettingsSnapshot = vi.fn(() => ({ globalPromptAppend: "Always TDD." })) as never
       await startTurnForChat(deps, makeArgs({ provider: "codex" }))
@@ -853,7 +815,7 @@ describe("@project mentions", () => {
     const spawnArgs = startClaudeTurn.mock.calls[0]![0]
     expect(spawnArgs.localPath).toBe("/tmp/project")
     expect(spawnArgs.additionalDirectories).toEqual(["/tmp"])
-    expect(spawnArgs.stackProjects).toEqual([
+    expect(spawnArgs.boundProjects).toEqual([
       { projectId: "proj-1", projectTitle: "Test Project", worktreePath: "/tmp/project", role: "primary", projectStatus: "active" },
       { projectId: "proj-2", projectTitle: "Peer", worktreePath: "/tmp", role: "additional", projectStatus: "active" },
     ])

@@ -3,8 +3,6 @@ claim: "settings-page is implemented at src/client/app/SettingsPage.tsx and its 
 code:
   - src/client/app/McpServersSection.test.tsx
   - src/client/app/McpServersSection.tsx
-  - src/client/app/ChatGptSection.test.tsx
-  - src/client/app/ChatGptSection.tsx
   - src/client/app/McpServerRow.tsx
   - src/client/app/McpOAuthSignInPanel.tsx
   - src/client/app/PendingSegmentedControl.tsx
@@ -35,7 +33,6 @@ code:
   - src/client/stores/beaconsStore.test.ts
   - src/client/app/KeybindingsSection.tsx
   - src/client/app/SkillsSection.tsx
-  - src/client/app/legacyProviderDefaults.ts
   - src/client/components/settings/CliPluginPackagesSection.tsx
   - src/client/components/settings/SkillCard.tsx
   - src/client/components/settings/PushNotificationsSection.tsx

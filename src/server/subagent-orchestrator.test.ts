@@ -13,11 +13,13 @@ import {
   type LiveTurnSource,
   type OrchestratorAppSettings,
   type ProviderRunStart,
+  type SubagentOrchestratorDeps,
 } from "#server/subagent-orchestrator.ts"
 import { buildSubagentProviderRun } from "#server/subagent-provider-run.ts"
 import { SUBAGENT_RUN_DURATION_MS } from "#server/observability.ts"
 import { startMetricRecorder, type MetricRecorder } from "#server/test-helpers/metric-recorder.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 const tempDirs: string[] = []
 
@@ -54,7 +56,10 @@ interface ProviderProgram {
   chunks?: string[]
   hold?: boolean
   error?: string
+  bootError?: string
 }
+
+type ProviderStartArgs = Parameters<SubagentOrchestratorDeps["startProviderRun"]>[0]
 
 type ProviderRunOverride =
   Pick<ProviderRunStart, "start" | "authReady">
@@ -74,6 +79,7 @@ interface OrchestratorHarness {
   activeStarts: { value: number; max: number }
   pendingHolds: Map<string, (text: string) => void>
   mockProviderRun: (override: ProviderRunOverride) => void
+  providerStarts: ProviderStartArgs[]
   progressCalls: Array<{ chatId: string; runId: string }>
   terminalCalls: Array<{ chatId: string; runId: string; reason: "failed" | "completed" }>
   backgroundCompletions: Array<{ chatId: string; runId: string; outcome: DelegationOutcome }>
@@ -106,6 +112,7 @@ async function setupHarness(opts: {
   const pendingHolds = new Map<string, (text: string) => void>()
 
   let providerRunOverride: ProviderRunOverride | null = null
+  const providerStarts: ProviderStartArgs[] = []
 
   const progressCalls: Array<{ chatId: string; runId: string }> = []
   const terminalCalls: Array<{ chatId: string; runId: string; reason: "failed" | "completed" }> = []
@@ -126,7 +133,9 @@ async function setupHarness(opts: {
     onRunTerminal: (chatId, runId, reason) => { terminalCalls.push({ chatId, runId, reason }) },
     onBackgroundRunComplete: (chatId, runId, outcome) => { backgroundCompletions.push({ chatId, runId, outcome }) },
     redeliverPeerMessage: async (chatId, content, origin) => { redelivered.push({ chatId, content, origin }) },
-    startProviderRun: ({ subagent }): ProviderRunStart => {
+    startProviderRun: (startArgs): ProviderRunStart => {
+      const { subagent } = startArgs
+      providerStarts.push(startArgs)
       if (providerRunOverride) {
         return {
           provider: subagent.provider,
@@ -140,6 +149,7 @@ async function setupHarness(opts: {
         }
       }
       const prog = programs.get(subagent.id) ?? { authReady: true, reply: "" }
+      if (prog.bootError) throw new Error(prog.bootError)
       return {
         provider: subagent.provider,
         model: subagent.model,
@@ -197,6 +207,7 @@ async function setupHarness(opts: {
     mockProviderRun: (override) => {
       providerRunOverride = override
     },
+    providerStarts,
     progressCalls,
     terminalCalls,
     backgroundCompletions,
@@ -221,30 +232,6 @@ describe("SubagentOrchestrator", () => {
     expect(runs[0].finalText).toBe("hello")
   })
 
-  test("forwards userContent to provider run as userInstruction", async () => {
-    const h = await setupHarness({ subagents: [makeSubagent({})] })
-    let captured: string | null | undefined
-    h.mockProviderRun({
-      authReady: async () => true,
-      start: async () => ({ text: "" }),
-    })
-    const realDeps = (h.orchestrator as unknown as {
-      deps: { startProviderRun: (a: { userInstruction: string | null }) => unknown }
-    }).deps
-    const original = realDeps.startProviderRun
-    realDeps.startProviderRun = (spawnArgs) => {
-      captured = spawnArgs.userInstruction
-      return original(spawnArgs as Parameters<typeof original>[0])
-    }
-    await h.orchestrator.runMentionsForUserMessage({
-      chatId: h.chatId,
-      userMessageId: h.userMessageId,
-      mentions: [{ kind: "subagent", subagentId: "sa-1", raw: "@agent/alpha" }],
-      userContent: "review my code",
-    })
-    expect(captured).toBe("review my code")
-  })
-
   test("chain mention forwards parent finalText as child userInstruction", async () => {
     const subagents = [
       makeSubagent({ id: "sa-1", name: "alpha" }),
@@ -253,22 +240,13 @@ describe("SubagentOrchestrator", () => {
     const h = await setupHarness({ subagents, maxChainDepth: 2 })
     h.programReply("sa-1", "delegating to @agent/beta now")
     h.programReply("sa-2", "child done")
-    const captured: Array<{ id: string; userInstruction: string | null }> = []
-    const realDeps = (h.orchestrator as unknown as {
-      deps: { startProviderRun: (a: { subagent: { id: string }; userInstruction: string | null }) => unknown }
-    }).deps
-    const original = realDeps.startProviderRun
-    realDeps.startProviderRun = (spawnArgs) => {
-      captured.push({ id: spawnArgs.subagent.id, userInstruction: spawnArgs.userInstruction })
-      return original(spawnArgs as Parameters<typeof original>[0])
-    }
     await h.orchestrator.runMentionsForUserMessage({
       chatId: h.chatId,
       userMessageId: h.userMessageId,
       mentions: [{ kind: "subagent", subagentId: "sa-1", raw: "@agent/alpha" }],
       userContent: "kick things off",
     })
-    expect(captured).toEqual([
+    expect(h.providerStarts.map(({ subagent, userInstruction }) => ({ id: subagent.id, userInstruction }))).toEqual([
       { id: "sa-1", userInstruction: "kick things off" },
       { id: "sa-2", userInstruction: "delegating to @agent/beta now" },
     ])
@@ -298,19 +276,22 @@ describe("SubagentOrchestrator", () => {
       userMessageId: h.userMessageId,
       mentions,
     })
-    await new Promise((r) => setTimeout(r, 20))
-    expect(h.activeStarts.max).toBeLessThanOrEqual(2)
+    await waitFor(
+      () => Object.keys(h.store.getSubagentRuns(h.chatId)).length === 4 && h.pendingHolds.size >= 2,
+      5_000,
+      "the first two runs to start",
+    )
 
     let resolvedCount = 0
     while (resolvedCount < subagents.length) {
-      await new Promise((r) => setTimeout(r, 10))
+      await waitFor(() => h.pendingHolds.size > 0, 5_000, "a queued run to start")
       for (const id of Array.from(h.pendingHolds.keys())) {
         h.resolveReply(id, "done")
         resolvedCount += 1
       }
     }
     await promise
-    expect(h.activeStarts.max).toBeLessThanOrEqual(2)
+    expect(h.activeStarts.max).toBe(2)
   })
 
   test("DEPTH_EXCEEDED when chained at depth>1", async () => {
@@ -410,7 +391,6 @@ describe("SubagentOrchestrator", () => {
             _id: `tc-${i}`, createdAt: i, kind: "tool_call",
             tool: { kind: "tool", toolKind: "bash", toolName: "Bash", toolId: `t${i}`, input: { command: "ls" } },
           } as TranscriptEntry)
-          await new Promise((r) => setTimeout(r, 5))
         }
         return new Promise(() => {})
       },
@@ -452,17 +432,28 @@ describe("SubagentOrchestrator", () => {
     expect(run.finalText).toBe("partial output kept")
   })
 
-  test("snapshots subagentName at start - rename mid-run is irrelevant to recorded event", async () => {
-    const alpha = makeSubagent({ id: "sa-a", name: "alpha" })
-    const h = await setupHarness({ subagents: [alpha] })
-    h.programReply("sa-a", "ok")
-    await h.orchestrator.runMentionsForUserMessage({
+  test("a queued run keeps the name its subagent had when mentioned, even if it is renamed before the run starts", async () => {
+    const beta = makeSubagent({ id: "sa-b", name: "beta" })
+    const subagents = [makeSubagent({ id: "sa-a", name: "alpha" }), beta]
+    const h = await setupHarness({ subagents, maxParallel: 1 })
+    h.holdReply("sa-a")
+    const runPromise = h.orchestrator.runMentionsForUserMessage({
       chatId: h.chatId,
       userMessageId: h.userMessageId,
-      mentions: [{ kind: "subagent", subagentId: "sa-a", raw: "@agent/alpha" }],
+      mentions: [
+        { kind: "subagent", subagentId: "sa-a", raw: "@agent/alpha" },
+        { kind: "subagent", subagentId: "sa-b", raw: "@agent/beta" },
+      ],
     })
-    const run = Object.values(h.store.getSubagentRuns(h.chatId))[0]
-    expect(run.subagentName).toBe("alpha")
+    await waitFor(() => h.pendingHolds.has("sa-a"), 5_000, "alpha to hold the only slot")
+
+    subagents[1] = { ...beta, name: "renamed" }
+    h.resolveReply("sa-a", "ok")
+    await runPromise
+
+    const run = Object.values(h.store.getSubagentRuns(h.chatId)).find((r) => r.subagentId === "sa-b")
+    expect(run?.status).toBe("completed")
+    expect(run?.subagentName).toBe("beta")
   })
 
   test("a running subagent's text grows chunk by chunk before it finishes", async () => {
@@ -530,17 +521,10 @@ describe("SubagentOrchestrator", () => {
       }
     })()
 
-    const fakeSession = {
-      provider: "claude" as const,
+    const fakeSession = makeFakeHandle({
       stream,
-      interrupt: async () => {},
-      close: () => {},
-      closed: Promise.resolve(),
-      sendPrompt: async () => {},
-      setModel: async () => {},
-      setPermissionMode: async () => {},
       getAccountInfo: async () => null,
-    }
+    })
 
     let nowCounter = 1000
     const orchestrator = new SubagentOrchestrator({
@@ -642,17 +626,12 @@ describe("SubagentOrchestrator", () => {
     let startResolve!: (result: { text: string }) => void
     const startDeferred = new Promise<{ text: string }>((resolve) => { startResolve = resolve })
 
-    let capturedRunId: string | null = null
-    const origAppendSubagentEvent = harness.store.appendSubagentEvent.bind(harness.store)
-    harness.store.appendSubagentEvent = async (event) => {
-      if (event.type === "subagent_run_started") {
-        capturedRunId = event.runId
-      }
-      return origAppendSubagentEvent(event)
-    }
-
+    let providerStarted = false
     harness.mockProviderRun({
-      async start() { return startDeferred },
+      async start() {
+        providerStarted = true
+        return startDeferred
+      },
       async authReady() { return true },
     })
 
@@ -662,14 +641,13 @@ describe("SubagentOrchestrator", () => {
       mentions: [{ kind: "subagent", subagentId: "sa-1", raw: "@agent/alpha" }],
     })
 
-    await new Promise((r) => setTimeout(r, 10))
-    expect(capturedRunId).not.toBeNull()
-
-    harness.orchestrator.notifySubagentToolPending(capturedRunId!)
+    await waitFor(() => providerStarted, 5_000, "the provider run to start")
+    const { runId } = harness.providerStarts[0]
+    harness.orchestrator.notifySubagentToolPending(runId)
 
     await new Promise((r) => setTimeout(r, 200))
 
-    harness.orchestrator.notifySubagentToolResolved(capturedRunId!)
+    harness.orchestrator.notifySubagentToolResolved(runId)
 
     startResolve({ text: "done after pause" })
 
@@ -769,51 +747,6 @@ describe("SubagentOrchestrator", () => {
     expect(runs[runId].error?.code).toBe("INTERRUPTED")
   })
 
-  test("failRun invokes onRunTerminal callback so external resolvers are released", async () => {
-    const dataDir = await createTempDataDir()
-    const store = createTestEventStore(dataDir)
-    await store.initialize()
-    const project = await store.openProject("/tmp/p-terminal")
-    const chat = await store.createChat(project.id)
-    const runId = "r-terminal"
-    const base = chat.createdAt + 1
-    await store.appendSubagentEvent({
-      v: 3, type: "subagent_run_started", timestamp: base,
-      chatId: chat.id, runId, subagentId: "s1", subagentName: "alpha",
-      provider: "claude", model: "claude-opus-4-7",
-      parentUserMessageId: "u1", parentRunId: null, depth: 0,
-    })
-    const terminalCalls: Array<{ chatId: string; runId: string; reason: string }> = []
-    const orchestrator = new SubagentOrchestrator({
-      store,
-      appSettings: { getSnapshot: () => ({ subagents: [] }) },
-      startProviderRun: () => { throw new Error("not used") },
-      onRunTerminal: (chatId, rId, reason) => {
-        terminalCalls.push({ chatId, runId: rId, reason })
-      },
-    })
-    await orchestrator.whenRecovered()
-    const failingOrchestrator = new SubagentOrchestrator({
-      store,
-      appSettings: {
-        getSnapshot: () => ({ subagents: [makeSubagent({ id: "s1", name: "alpha" })] }),
-      },
-      startProviderRun: () => { throw new Error("boom") },
-      onRunTerminal: (chatId, rId, reason) => {
-        terminalCalls.push({ chatId, runId: rId, reason })
-      },
-    })
-    await failingOrchestrator.whenRecovered()
-    await failingOrchestrator.runMentionsForUserMessage({
-      chatId: chat.id,
-      userMessageId: "u-fail",
-      mentions: [{ kind: "subagent", subagentId: "s1", raw: "@agent/alpha" }],
-    })
-    const failed = terminalCalls.find((c) => c.reason === "failed")
-    expect(failed).toBeDefined()
-    expect(failed!.chatId).toBe(chat.id)
-  }, 10_000)
-
   test("cancelRun on a queued run rejects its acquire and appends USER_CANCELLED", async () => {
     const h = await setupHarness({
       subagents: [makeSubagent({ id: "sa-a", name: "alpha" }), makeSubagent({ id: "sa-b", name: "beta" })],
@@ -831,12 +764,7 @@ describe("SubagentOrchestrator", () => {
       ],
     })
 
-    const startDeadline = Date.now() + 2000
-    while (Date.now() < startDeadline) {
-      await new Promise((r) => setTimeout(r, 20))
-      const runs = Object.values(h.store.getSubagentRuns(h.chatId))
-      if (runs.length === 2) break
-    }
+    await waitFor(() => Object.keys(h.store.getSubagentRuns(h.chatId)).length === 2, 5_000, "both runs to be recorded")
     const runs = h.store.getSubagentRuns(h.chatId)
     const beta = Object.values(runs).find((r) => r.subagentName === "beta")!
     expect(beta).toBeDefined()
@@ -844,14 +772,9 @@ describe("SubagentOrchestrator", () => {
 
     h.orchestrator.cancelRun(h.chatId, beta.runId)
 
-    const cancelDeadline = Date.now() + 5000
-    let cancelled = h.store.getSubagentRuns(h.chatId)[beta.runId]
-    while (Date.now() < cancelDeadline && cancelled.status !== "failed") {
-      await new Promise((r) => setTimeout(r, 20))
-      cancelled = h.store.getSubagentRuns(h.chatId)[beta.runId]
-    }
-    expect(cancelled.status).toBe("failed")
-    expect(cancelled.error?.code).toBe("USER_CANCELLED")
+    const betaRun = () => h.store.getSubagentRuns(h.chatId)[beta.runId]
+    await waitFor(() => betaRun().status === "failed", 5_000, "the queued run to be cancelled")
+    expect(betaRun().error?.code).toBe("USER_CANCELLED")
 
     h.resolveReply("sa-a", "alpha-done")
   }, 10_000)
@@ -890,22 +813,13 @@ describe("SubagentOrchestrator", () => {
       mentions: [{ kind: "subagent", subagentId: "sa-a", raw: "@agent/alpha" }],
     })
 
-    const startDeadline = Date.now() + 2000
-    while (Date.now() < startDeadline && signalCaptured === null) {
-      await new Promise((r) => setTimeout(r, 20))
-    }
-    expect(signalCaptured).not.toBeNull()
+    await waitFor(() => signalCaptured !== null, 5_000, "the provider run to start")
 
     const run = Object.values(store.getSubagentRuns(chat.id))[0]
     orchestrator.cancelRun(chat.id, run.runId)
     expect((signalCaptured as AbortSignal | null)?.aborted).toBe(true)
 
-    const cancelDeadline = Date.now() + 5000
-    let cancelled = store.getSubagentRuns(chat.id)[run.runId]
-    while (Date.now() < cancelDeadline && cancelled.status !== "failed") {
-      await new Promise((r) => setTimeout(r, 20))
-      cancelled = store.getSubagentRuns(chat.id)[run.runId]
-    }
+    await waitFor(() => store.getSubagentRuns(chat.id)[run.runId].status === "failed", 5_000, "the run to be cancelled")
     expect(store.getSubagentRuns(chat.id)[run.runId].error?.code).toBe("USER_CANCELLED")
   }, 10_000)
 
@@ -932,10 +846,7 @@ describe("SubagentOrchestrator", () => {
     })
 
     for (const s of subagents) {
-      const deadline = Date.now() + 2000
-      while (Date.now() < deadline && !h.pendingHolds.has(s.id)) {
-        await new Promise((r) => setTimeout(r, 10))
-      }
+      await waitFor(() => h.pendingHolds.has(s.id), 5_000, `${s.name} to start`)
       h.resolveReply(s.id, "ok")
     }
 
@@ -946,11 +857,7 @@ describe("SubagentOrchestrator", () => {
 
   test("B2 — startProviderRun throw does not double-release the slot", async () => {
     const h = await setupHarness({ subagents: [makeSubagent({})], maxParallel: 1 })
-
-    const realDeps = (h.orchestrator as unknown as {
-      deps: { startProviderRun: (a: { subagent: { id: string } }) => unknown }
-    }).deps
-    realDeps.startProviderRun = () => { throw new Error("synthetic provider boot failure") }
+    h.programs.set("sa-1", { bootError: "synthetic provider boot failure" })
 
     await h.orchestrator.runMentionsForUserMessage({
       chatId: h.chatId,
@@ -1009,34 +916,11 @@ describe("SubagentOrchestrator", () => {
     expect(outcome.status).toBe("completed")
   })
 
-  test("B5 — TIMEOUT aborts the runState abortController", async () => {
+  test("B5 — TIMEOUT aborts the signal the provider run was given", async () => {
     const subagent = makeSubagent({})
     const h = await setupHarness({ subagents: [subagent], runTimeoutMs: 50 })
 
-    const abortedRef: { value: boolean } = { value: false }
-    h.mockProviderRun({
-      authReady: async () => true,
-      start: () =>
-        new Promise<{ text: string }>((_resolve, reject) => {
-          const wait = () => {
-            const runIds = Object.keys(h.store.getSubagentRuns(h.chatId))
-            const runId = runIds[0]
-            const rs = (h.orchestrator as unknown as {
-              runStateByRunId: Map<string, { abortController: AbortController }>
-            }).runStateByRunId
-            const state = rs.get(runId)
-            if (!state) {
-              setTimeout(wait, 5)
-              return
-            }
-            state.abortController.signal.addEventListener("abort", () => {
-              abortedRef.value = true
-              reject(new Error("aborted from test mock"))
-            }, { once: true })
-          }
-          setTimeout(wait, 5)
-        }),
-    })
+    h.holdReply(subagent.id)
 
     await h.orchestrator.runMentionsForUserMessage({
       chatId: h.chatId,
@@ -1047,7 +931,8 @@ describe("SubagentOrchestrator", () => {
     const run = Object.values(h.store.getSubagentRuns(h.chatId))[0]
     expect(run.status).toBe("failed")
     expect(run.error?.code).toBe("TIMEOUT")
-    expect(abortedRef.value).toBe(true)
+    expect(h.providerStarts[0].abortSignal.aborted).toBe(true)
+    h.resolveReply(subagent.id, "late")
   }, 5_000)
 
   test("cancelling the first run of a chain also cancels the grandchild run that is still working (A → B → C)", async () => {
@@ -1128,24 +1013,6 @@ describe("SubagentOrchestrator", () => {
       expect(stallLimitMs).toBe(120_000)
       if (outcome.status !== "completed") throw new Error("expected a completed run")
       expect(outcome.durationMs).toBeGreaterThan(0)
-    })
-
-    test("returns { status: failed, errorCode: UNKNOWN_SUBAGENT } when the id is unknown", async () => {
-      const h = await setupHarness({ subagents: [makeSubagent({ id: "sa-known" })] })
-      const outcome = await h.orchestrator.delegateRun({
-        chatId: h.chatId,
-        parentUserMessageId: h.userMessageId,
-        parentRunId: null,
-        parentSubagentId: null,
-        ancestorSubagentIds: [],
-        depth: 0,
-        subagentId: "sa-missing",
-        prompt: "x",
-        mentionedSubagentIds: [],
-      })
-      expect(outcome.status).toBe("failed")
-      if (outcome.status !== "failed") throw new Error("unreachable")
-      expect(outcome.errorCode).toBe("UNKNOWN_SUBAGENT")
     })
 
     test("UNKNOWN_SUBAGENT error message lists the live roster so the model can self-correct", async () => {
@@ -1452,10 +1319,8 @@ describe("SubagentOrchestrator", () => {
       expect(progressCountInsideStart).toBe(1)
     })
 
-    test("onChunk triggers throttled onRunProgress; streaming text visible after throttle window", async () => {
+    test("a burst of streamed chunks is reported as one progress update, not one per chunk", async () => {
       const h = await setupHarness({ subagents: [makeSubagent({})] })
-
-      const runStartProgress = { value: 0 }
       h.mockProviderRun({
         authReady: async () => true,
         async start(onChunk, _onEntry) {
@@ -1477,20 +1342,28 @@ describe("SubagentOrchestrator", () => {
         prompt: "go",
         mentionedSubagentIds: [],
       })
-      runStartProgress.value = 1
 
-      await new Promise<void>((resolve) => setTimeout(resolve, 250))
-
-      expect(outcome.status).toBe("completed")
-      if (outcome.status !== "completed") throw new Error("unreachable")
-
-      expect(h.progressCalls.length).toBeGreaterThanOrEqual(2)
-
-      const run = h.store.getSubagentRuns(h.chatId)[outcome.runId]
-      expect(run.finalText).toBe("Hello world!")
+      const progress = { chatId: h.chatId, runId: outcome.runId }
+      expect(h.progressCalls).toEqual([progress, progress])
     })
 
-    test("fires onRunProgress for run start even when the run fails before any entry", async () => {
+    test("a delegated run is labelled with the chunk its prompt names", async () => {
+      const h = await setupHarness({ subagents: [makeSubagent({})] })
+      const outcome = await h.orchestrator.delegateRun({
+        chatId: h.chatId,
+        parentUserMessageId: h.userMessageId,
+        parentRunId: null,
+        parentSubagentId: null,
+        ancestorSubagentIds: [],
+        depth: 0,
+        subagentId: "sa-1",
+        prompt: "[chunk: Wire session tabs] Do the next chunk.",
+        mentionedSubagentIds: [],
+      })
+      expect(h.store.getSubagentRuns(h.chatId)[outcome.runId].label).toBe("Wire session tabs")
+    })
+
+    test("fires onRunProgress for run start and reports it terminal even when the run fails before any entry", async () => {
       const h = await setupHarness({ subagents: [makeSubagent({})] })
       h.programs.set("sa-1", { authReady: true, error: "boom" })
       const outcome = await h.orchestrator.delegateRun({
@@ -1522,30 +1395,6 @@ describe("SubagentOrchestrator", () => {
       return { live, closed }
     }
 
-    test("delegateRun keep_alive registers a live session and returns runId", async () => {
-      const { live } = makeLiveTurnSource()
-      const h = await setupHarness({ subagents: [makeSubagent({})] })
-      h.mockProviderRun({
-        authReady: async () => true,
-        async start(_onChunk, _onEntry, _opts) { return { text: "turn1", live } },
-      })
-      const out = await h.orchestrator.delegateRun({
-        chatId: h.chatId,
-        parentUserMessageId: h.userMessageId,
-        parentRunId: null,
-        parentSubagentId: null,
-        ancestorSubagentIds: [],
-        depth: 0,
-        subagentId: "sa-1",
-        prompt: "start session",
-        keepAlive: true,
-        mentionedSubagentIds: [],
-      })
-      expect(out.status).toBe("completed")
-      expect(h.orchestrator.liveSessionCount()).toBe(1)
-    })
-
-
     test("a background delegation starts its provider run as unattended and a foreground one does not", async () => {
       const h = await setupHarness({ subagents: [makeSubagent({})] })
       const background: Array<boolean | undefined> = []
@@ -1575,26 +1424,6 @@ describe("SubagentOrchestrator", () => {
       expect(background).toEqual([undefined, true])
     })
 
-    test("delegateRun background returns async_launched without awaiting the run", async () => {
-      const h = await setupHarness({ subagents: [makeSubagent({})] })
-      h.holdReply("sa-1")
-      const out = await h.orchestrator.delegateRun({
-        chatId: h.chatId,
-        parentUserMessageId: h.userMessageId,
-        parentRunId: null,
-        parentSubagentId: null,
-        ancestorSubagentIds: [],
-        depth: 0,
-        subagentId: "sa-1",
-        prompt: "do background work",
-        background: true,
-        mentionedSubagentIds: [],
-      })
-      expect(out.status).toBe("async_launched")
-      expect(out.runId).toBeTruthy()
-      expect(h.backgroundCompletions).toHaveLength(0)
-    })
-
     test("background run delivers completed outcome to onBackgroundRunComplete on terminal", async () => {
       const h = await setupHarness({ subagents: [makeSubagent({})] })
       h.holdReply("sa-1")
@@ -1610,13 +1439,9 @@ describe("SubagentOrchestrator", () => {
         background: true,
         mentionedSubagentIds: [],
       })
-      for (let i = 0; i < 50 && !h.pendingHolds.has("sa-1"); i++) {
-        await new Promise((r) => setTimeout(r, 0))
-      }
+      await waitFor(() => h.pendingHolds.has("sa-1"), 5_000, "the background run to start")
       h.resolveReply("sa-1", "background result")
-      for (let i = 0; i < 50 && h.backgroundCompletions.length === 0; i++) {
-        await new Promise((r) => setTimeout(r, 0))
-      }
+      await waitFor(() => h.backgroundCompletions.length > 0, 5_000, "the background completion")
       expect(h.backgroundCompletions).toHaveLength(1)
       const c = h.backgroundCompletions[0]
       expect(c.runId).toBe(out.runId)
@@ -1640,9 +1465,7 @@ describe("SubagentOrchestrator", () => {
         mentionedSubagentIds: [],
       })
       expect(out.status).toBe("async_launched")
-      for (let i = 0; i < 50 && h.backgroundCompletions.length === 0; i++) {
-        await new Promise((r) => setTimeout(r, 0))
-      }
+      await waitFor(() => h.backgroundCompletions.length > 0, 5_000, "the background completion")
       expect(h.backgroundCompletions).toHaveLength(1)
       const c = h.backgroundCompletions[0]
       expect(c.outcome.status).toBe("failed")
@@ -1749,50 +1572,7 @@ describe("SubagentOrchestrator", () => {
       expect(orch.liveSessionCount()).toBe(0)
     })
 
-    test("delegateRun keep_alive past cap fails CAP_EXCEEDED", async () => {
-      const { live: live1 } = makeLiveTurnSource()
-      const { live: live2 } = makeLiveTurnSource()
-      let callCount = 0
-      const h = await setupHarness({ subagents: [makeSubagent({})], maxLive: 1 })
-      h.mockProviderRun({
-        authReady: async () => true,
-        async start(_onChunk, _onEntry, _opts) {
-          callCount += 1
-          return { text: "turn1", live: callCount === 1 ? live1 : live2 }
-        },
-      })
-      const out1 = await h.orchestrator.delegateRun({
-        chatId: h.chatId,
-        parentUserMessageId: h.userMessageId,
-        parentRunId: null,
-        parentSubagentId: null,
-        ancestorSubagentIds: [],
-        depth: 0,
-        subagentId: "sa-1",
-        prompt: "first",
-        keepAlive: true,
-        mentionedSubagentIds: [],
-      })
-      expect(out1.status).toBe("completed")
-      expect(h.orchestrator.liveSessionCount()).toBe(1)
-
-      const out2 = await h.orchestrator.delegateRun({
-        chatId: h.chatId,
-        parentUserMessageId: h.userMessageId,
-        parentRunId: null,
-        parentSubagentId: null,
-        ancestorSubagentIds: [],
-        depth: 0,
-        subagentId: "sa-1",
-        prompt: "second",
-        keepAlive: true,
-        mentionedSubagentIds: [],
-      })
-      expect(out2.status).toBe("failed")
-      expect(out2.status === "failed" && out2.errorCode).toBe("CAP_EXCEEDED")
-    })
-
-    test("a CAP_EXCEEDED refusal is recorded as a visible failed run", async () => {
+    test("a keep_alive delegation past the cap is refused with CAP_EXCEEDED and recorded as a visible failed run", async () => {
       const { live } = makeLiveTurnSource()
       const h = await setupHarness({ subagents: [makeSubagent({})], maxLive: 1 })
       h.mockProviderRun({
@@ -1816,6 +1596,7 @@ describe("SubagentOrchestrator", () => {
       await delegate("first")
       const refused = await delegate("second")
       if (refused.status !== "failed") throw new Error("expected the second live session to be refused")
+      expect(refused.errorCode).toBe("CAP_EXCEEDED")
 
       const run = h.store.getSubagentRuns(h.chatId)[refused.runId]
       expect(run?.status).toBe("failed")
@@ -1860,17 +1641,6 @@ describe("SubagentOrchestrator", () => {
       })
       expect(outcome.status).toBe("completed")
     })
-
-    test("auto subagent ignores the mention set", async () => {
-      const h = await setupHarness({ subagents: [makeSubagent({ id: "sa-1", triggerMode: "auto" })] })
-      h.programReply("sa-1", "ran")
-      const outcome = await h.orchestrator.delegateRun({
-        chatId: h.chatId, parentUserMessageId: h.userMessageId, parentRunId: null,
-        parentSubagentId: null, ancestorSubagentIds: [], depth: 0,
-        subagentId: "sa-1", prompt: "x", mentionedSubagentIds: [],
-      })
-      expect(outcome.status).toBe("completed")
-    })
   })
 
   test("full-transcript scope builds primer via tail read, not getMessages", async () => {
@@ -1885,19 +1655,9 @@ describe("SubagentOrchestrator", () => {
 
     let getMessagesCalls = 0
     const origGetMessages = h.store.getMessages.bind(h.store)
-    ;(h.store as unknown as { getMessages: typeof origGetMessages }).getMessages = (chatId) => {
+    h.store.getMessages = (chatId) => {
       getMessagesCalls++
       return origGetMessages(chatId)
-    }
-
-    let capturedPrimer: string | null | undefined
-    const realDeps = (h.orchestrator as unknown as {
-      deps: { startProviderRun: (a: { primer: string | null }) => unknown }
-    }).deps
-    const origStartProviderRun = realDeps.startProviderRun
-    realDeps.startProviderRun = (spawnArgs) => {
-      capturedPrimer = spawnArgs.primer
-      return origStartProviderRun(spawnArgs as Parameters<typeof origStartProviderRun>[0])
     }
 
     await h.orchestrator.runMentionsForUserMessage({
@@ -1907,8 +1667,7 @@ describe("SubagentOrchestrator", () => {
     })
 
     expect(getMessagesCalls).toBe(0)
-    expect(capturedPrimer).not.toBeNull()
-    expect(capturedPrimer).toContain("hi there")
+    expect(h.providerStarts[0].primer).toContain("hi there")
   })
 
   const PEER_ORIGIN: PeerChatOrigin = {

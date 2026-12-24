@@ -141,7 +141,7 @@ their MCP counterpart is:
 | Boards | `list_boards`, `get_board`, `create_card`, `move_card`, `comment_card`, `start_work_on_card` |
 | Cron | `list_cron_jobs`, `pause_cron_job`, `resume_cron_job`, `remove_cron_job` |
 | Settings | `read_app_settings`, `patch_app_settings`, `list_subagents`, `list_installed_packages`, `check_package_updates` |
-| Observability | `list_workflows`, `get_workflow_run`, `get_subagent_run`, `get_background_task_output` |
+| Observability | `list_workflows`, `get_workflow_run`, `get_subagent_run`, `get_subagent_run_entries`, `get_background_task_output` |
 | Files | `upload_attachment`, `read_project_file` |
 | System | `get_update_status`, `server_info`, `wait_for_events` |
 
@@ -193,7 +193,7 @@ with SSE pings and may wait up to 600 seconds.
 | `get_operation` | Reads the operation now |
 | `cancel_operation` | Cancels only that operation: a queued one leaves the queue, a running one stops its turn, a finished one stays as it is |
 
-`status` is `queued`, `working`, `input_required` (the reply lists `pendingToolRequests`), `completed`, `failed` or `cancelled`. A cancelled or failed operation carries a `reason` (`interrupted` when the turn was cancelled or cut by a restart, `turn_failed` when the turn ended in an error), and a finished one may carry `resultText`. Unlike `wait_for_chat`, which reports a chat as idle after a cancel, an operation stays `cancelled`. Kanna reads the state from the transcript, so it survives a restart; an operation cancelled while still queued leaves no record, and `get_operation` then answers that it was not found.
+`status` is `queued`, `working`, `input_required` (the reply lists `pendingToolRequests`), `completed`, `failed` or `cancelled`. A cancelled or failed operation may carry a `reason` (`interrupted` when the turn was cancelled or cut by a restart, `turn_failed` when the turn ended in an error), and a finished one may carry `resultText`. Unlike `wait_for_chat`, which reports a chat as idle after a cancel, an operation stays `cancelled`. Kanna reads the state from the transcript, so it survives a restart; an operation cancelled while still queued leaves no record, and `get_operation` then answers that it was not found.
 
 ## Following events
 
@@ -299,7 +299,7 @@ Subscriptions belong to the client that made them (its OAuth client id, or the l
 - Redirects are never followed and responses are read up to 64 KiB.
 - Every delivery is signed with Standard Webhooks: `webhook-id` names the delivery and stays the same across its retries, `webhook-timestamp` is the time of that attempt in unix seconds, and `webhook-signature` is `v1,` plus the base64 HMAC-SHA256 of `id.timestamp.body` with the key from the `whsec_` secret. The body carries the event's `eventId`, and `X-MCP-Subscription-Id` names the subscription. When a client changes its secret, Kanna signs with both the new and the old one during a grace period.
 - A failed delivery is retried after 5 seconds, 30 seconds, 2 minutes and 10 minutes, each attempt with a fresh timestamp and signature. A `410` or `413` answer ends the attempts.
-- Subscriptions last up to 24 hours and the client refreshes them by subscribing again. They are stored with their secrets in `remote-mcp-event-subscriptions.json` in the data directory with mode 0600, survive a restart, and deliver only while the remote MCP server is enabled in Settings. After a restart Kanna resumes every stored operation subscription and delivers what changed while it was down. A subscription file written before this version is ignored, and its clients subscribe again on their next refresh.
+- Subscriptions last up to 24 hours and the client refreshes them by subscribing again. They are stored with their secrets in `remote-mcp-event-subscriptions.json` in the data directory with mode 0600, survive a restart, and deliver only while the remote MCP server is enabled in Settings. After a restart Kanna resumes every stored operation subscription and delivers what changed while it was down. A subscription file Kanna cannot read is ignored, and clients subscribe again on their next refresh.
 - `events/unsubscribe` answers `{}`, or `notFound` (`-32023`) when the subscription does not exist.
 
 **How each client learns that work finished.**

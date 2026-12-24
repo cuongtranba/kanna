@@ -1,4 +1,4 @@
-import type { ProjectInstructionBlock, ResolvedStackBinding, Subagent } from "#shared/types.ts"
+import type { ProjectInstructionBlock, ResolvedProjectBinding, Subagent } from "#shared/types.ts"
 import { renderGenUIPromptSection } from "#shared/genui/prompt.ts"
 import {
   APPEND_TRACKING_ROW_TOOL_NAME,
@@ -13,10 +13,8 @@ import {
   QUERY_TRACKING_FILE_TOOL_NAME,
   REPLACE_TRACKING_SECTION_TOOL_NAME,
   VALIDATE_MERMAID_TOOL_NAME,
-  kannaToolName,
 } from "#shared/tools.ts"
 import { READ_RESOURCE_TOOL, READ_SKILL_TOOL } from "#shared/mcp-skills/tool-specs.ts"
-import { CHATGPT_ASK_TOOL } from "#shared/chatgpt/tool-names.ts"
 import { FULL_ACCESS_HARNESS, type HarnessIdentity, type HarnessProfile } from "#shared/harness-profile.ts"
 
 const IDENTITY_OPENING: Readonly<Record<HarnessIdentity, string>> = {
@@ -127,14 +125,14 @@ export function renderSkillRosterBlock(skills: readonly SkillRosterEntry[]): str
   ].join("\n")
 }
 
-export function renderStackProjectsBlock(stackProjects: ResolvedStackBinding[]): string {
-  if (stackProjects.length === 0) return ""
-  const lines = stackProjects.map((b) => {
+export function renderBoundProjectsBlock(boundProjects: ResolvedProjectBinding[]): string {
+  if (boundProjects.length === 0) return ""
+  const lines = boundProjects.map((b) => {
     const missing = b.projectStatus === "missing" ? " (missing)" : ""
     return `- ${b.projectTitle} [${b.role}]: ${b.worktreePath}${missing}`
   })
   return [
-    "## Stack projects",
+    "## Projects in this chat",
     "",
     "Project worktrees bound to this chat. Each path below is a separate project root you can read and edit — use them to work across projects:",
     "",
@@ -160,13 +158,7 @@ export const PEER_MESSAGING_SECTION = [
   "Use these tools, not any built-in session messaging, to reach another Kanna chat.",
 ].join("\n")
 
-const CHATGPT_SECTION = [
-  "## ChatGPT",
-  "",
-  `The owner connected their ChatGPT account. When they ask you to use, ask or consult ChatGPT or GPT, whether to write, draft, translate, review or advise, call \`${kannaToolName(CHATGPT_ASK_TOOL)}\`: it sends one stateless prompt to GPT on their ChatGPT plan and returns its text answer. ChatGPT is not Codex: never run the \`codex\` CLI, start a Codex chat or delegate to a Codex subagent for a ChatGPT request. Use Codex only when the user names Codex.`,
-].join("\n")
-
-const CODEX_STACK_REACH_NOTE =
+const CODEX_BOUND_PROJECTS_REACH_NOTE =
   "Your working directory is the primary project above. The other roots are outside it, so reach them by absolute path rather than by a relative path from your cwd."
 
 function genuiOffered(options: Pick<KannaSystemPromptOptions, "genui" | "harness">): boolean {
@@ -176,17 +168,17 @@ function genuiOffered(options: Pick<KannaSystemPromptOptions, "genui" | "harness
 export function buildCodexDeveloperInstructions(
   args: KannaSystemPromptOptions,
 ): string | undefined {
-  const stackProjects = args.stackProjects ?? []
+  const boundProjects = args.boundProjects ?? []
 
   const sections: string[] = []
   const instructionSections = renderInstructionSections(args)
   if (instructionSections.length > 0) sections.push(instructionSections.join("\n"))
 
-  const stackBlock = renderStackProjectsBlock(stackProjects)
-  if (stackBlock) {
-    sections.push(stackProjects.length > 1
-      ? `${stackBlock}\n\n${CODEX_STACK_REACH_NOTE}`
-      : stackBlock)
+  const boundProjectsBlock = renderBoundProjectsBlock(boundProjects)
+  if (boundProjectsBlock) {
+    sections.push(boundProjects.length > 1
+      ? `${boundProjectsBlock}\n\n${CODEX_BOUND_PROJECTS_REACH_NOTE}`
+      : boundProjectsBlock)
   }
 
   if (args.planProgress) sections.push(CODEX_PLAN_PROGRESS_SECTION)
@@ -214,12 +206,6 @@ export function renderInstructionSections(options: KannaSystemPromptOptions): st
   const workspace = options.globalPromptAppend?.trim() ?? ""
   if (workspace) sections.push("## Workspace instructions", "", workspace)
 
-  const stack = options.stackInstructions?.trim() ?? ""
-  if (stack) {
-    if (sections.length > 0) sections.push("")
-    sections.push("## Stack instructions", "", stack)
-  }
-
   for (const block of options.projectInstructions ?? []) {
     const text = block.instructions.trim()
     if (!text) continue
@@ -233,11 +219,9 @@ export function renderInstructionSections(options: KannaSystemPromptOptions): st
 export interface KannaSystemPromptOptions {
   globalPromptAppend?: string
 
-  stackInstructions?: string
-
   projectInstructions?: ProjectInstructionBlock[]
 
-  stackProjects?: ResolvedStackBinding[]
+  boundProjects?: ResolvedProjectBinding[]
 
   skills?: readonly SkillRosterEntry[]
 
@@ -250,15 +234,13 @@ export interface KannaSystemPromptOptions {
   planProgress?: boolean
 
   peerMessaging?: boolean
-
-  chatgpt?: boolean
 }
 
 export function buildKannaSystemPromptAppend(
   subagents: Subagent[],
   options: KannaSystemPromptOptions = {},
 ): string {
-  const stackProjects = options.stackProjects ?? []
+  const boundProjects = options.boundProjects ?? []
   const instructionSections = renderInstructionSections(options)
 
   const sections: string[] = [renderKannaSystemPromptBase(options.harness)]
@@ -271,17 +253,13 @@ export function buildKannaSystemPromptAppend(
     sections.push("", ...instructionSections)
   }
 
-  const stackBlock = renderStackProjectsBlock(stackProjects)
-  if (stackBlock) {
-    sections.push("", stackBlock)
+  const boundProjectsBlock = renderBoundProjectsBlock(boundProjects)
+  if (boundProjectsBlock) {
+    sections.push("", boundProjectsBlock)
   }
 
   if (options.peerMessaging) {
     sections.push("", PEER_MESSAGING_SECTION)
-  }
-
-  if (options.chatgpt) {
-    sections.push("", CHATGPT_SECTION)
   }
 
   const mcpSkillBlock = renderMcpSkillRosterBlock(options.mcpSkills ?? [])

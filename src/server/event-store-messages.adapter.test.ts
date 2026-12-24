@@ -19,6 +19,7 @@ import {
   getRecentRawEntries,
   loadTranscriptFromDisk,
   getMessagesView,
+  ensureSeenIdsSeeded,
   seedSeenMessageIdsFromTail,
   type MessageReadDeps,
 } from "#server/event-store-messages.adapter.ts"
@@ -809,33 +810,27 @@ describe("getMessagesView seeding for oversized transcripts", () => {
     expect(transcriptCache.has("chat-1")).toBe(false)
   })
 
-  test("isSeeded guard prevents repeated disk reads (simulates ensureTranscriptLoaded fix)", () => {
+  test("ensureSeenIdsSeeded reads the transcript only the first time", () => {
     let readCount = 0
     const e1 = makeTranscriptEntry("chat-1")
     const content = `${JSON.stringify(e1)}\n`
     const files = new Map([["/data/transcripts/chat-1.jsonl", content]])
-    const spyStorage: StorageBackend = {
-      ...makeStorage(files),
-      readTextSync: (p) => {
+    const storage = makeStorage(files)
+    const countingStorage: StorageBackend = {
+      ...storage,
+      readSliceSync: (p, start, end) => {
         readCount += 1
-        return files.get(p) ?? ""
+        return storage.readSliceSync(p, start, end)
       },
     }
-    const transcriptCache = new TranscriptCache(4, 10)
-    const deps = makeDeps({ storage: spyStorage, transcriptCache })
+    const deps = makeDeps({ storage: countingStorage })
 
-    const ensureTranscriptLoaded = () => {
-      if (!transcriptCache.isSeeded("chat-1")) {
-        getMessagesView(deps, "chat-1")
-      }
-    }
+    ensureSeenIdsSeeded(deps, "chat-1")
+    const readsToSeed = readCount
+    expect(readsToSeed).toBeGreaterThan(0)
 
-    ensureTranscriptLoaded()
-    expect(readCount).toBe(1)
-
-    ensureTranscriptLoaded()
-    ensureTranscriptLoaded()
-    expect(readCount).toBe(1)
+    ensureSeenIdsSeeded(deps, "chat-1")
+    expect(readCount).toBe(readsToSeed)
   })
 })
 
@@ -860,9 +855,9 @@ describe("seedSeenMessageIdsFromTail", () => {
     return `${[...old, ...recent].join("\n")}\n`
   }
 
-  function makeSliceStorageForId(content: string): { storage: StorageBackend; readTextCallCount: number } {
+  function makeSliceStorageForId(content: string): StorageBackend {
     const buf = Buffer.from(content, "utf8")
-    const baseStorage: StorageBackend = {
+    return {
       mkdir: async () => {},
       exists: async () => true,
       existsSync: () => true,
@@ -876,24 +871,11 @@ describe("seedSeenMessageIdsFromTail", () => {
       rename: async () => {},
       remove: async () => {},
     }
-    let readTextCallCount = 0
-    return {
-      storage: {
-        ...baseStorage,
-        readTextSync: () => {
-          readTextCallCount++
-          return content
-        },
-        sizeSync: () => buf.length,
-        readSliceSync: (_p, start, end) => buf.subarray(start, end),
-      },
-      readTextCallCount,
-    }
   }
 
   test("seeds messageIds from tail and marks chat seeded", () => {
     const content = makeLargeTranscriptWithIds("old-mid", "recent-mid")
-    const { storage } = makeSliceStorageForId(content)
+    const storage = makeSliceStorageForId(content)
     const transcriptCache = new TranscriptCache(4)
     const seenMessageIds = new SeenMessageIds()
     const deps = makeDeps({ storage, transcriptCache, seenMessageIds })

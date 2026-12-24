@@ -18,7 +18,6 @@ import { LIST_PEER_CHATS_TOOL, SEND_CHAT_MESSAGE_TOOL, WAIT_FOR_CHAT_MESSAGE_TOO
 import type { PeerMessenger } from "#server/peer-messaging/peer-messenger.ts"
 import type { McpSkillTools } from "#server/kanna-mcp-skills.ts"
 import { callMcpSkillTool, MCP_SKILL_TOOL_SPECS } from "#server/mcp-skills/mcp-skill-codex-tools.ts"
-import type { ChatGptCodexTools } from "#server/chatgpt/chatgpt-tools.ts"
 
 export interface PeerSubagent {
   runId: string
@@ -111,15 +110,11 @@ async function runPeerTool(
   return waitForChatMessage(messenger, chatId, parsed.data)
 }
 
-export function createCodexKannaTools(messenger: PeerMessenger, skills?: McpSkillTools, chatgpt?: ChatGptCodexTools): CodexKannaTools {
+export function createCodexKannaTools(messenger: PeerMessenger, skills?: McpSkillTools): CodexKannaTools {
   return {
-    get specs() {
-      const base = skills ? [...PEER_TOOL_SPECS, ...MCP_SKILL_TOOL_SPECS] : PEER_TOOL_SPECS
-      return chatgpt ? [...base, ...chatgpt.specs] : base
-    },
+    specs: skills ? [...PEER_TOOL_SPECS, ...MCP_SKILL_TOOL_SPECS] : PEER_TOOL_SPECS,
     call: async (chatId, tool, args) =>
       (await runPeerTool(messenger, chatId, tool, args))
-      ?? (skills ? await callMcpSkillTool(skills, tool, args) : null)
-      ?? (chatgpt ? await chatgpt.call(tool, args) : null),
+      ?? (skills ? await callMcpSkillTool(skills, tool, args) : null),
   }
 }

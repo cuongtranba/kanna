@@ -5,9 +5,10 @@ import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
 import type { TranscriptEntry } from "#shared/types.ts"
-import type { SnapshotFile } from "#server/events.ts"
+import { createEmptyState, type SnapshotFile, type StoreEvent, type StoreState } from "#server/events.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import { EventStore } from "#server/event-store.ts"
+import { applyStoreEvent } from "#server/event-store-apply.ts"
 import { getLatestContextWindowUsage } from "#server/proactive-compact.ts"
 import { deriveCronJobs, findRunningCronRuns } from "#server/cron/read-model.ts"
 import { MAX_RECENT_CRON_RUNS } from "#shared/cron/types.ts"
@@ -565,7 +566,6 @@ describe("EventStore", () => {
         title: "Chat",
         createdAt: 1,
         updatedAt: 5,
-        unread: false,
         provider: null,
         planMode: false,
         sessionToken: null,
@@ -785,25 +785,23 @@ describe("EventStore", () => {
     expect(store.getMessages(forked.id)).toEqual(store.getMessages(source.id))
   })
 
-  test("forking a stack chat preserves stack membership", async () => {
+  test("forking a chat bound to several projects keeps its bindings", async () => {
     const dataDir = await createTempDataDir()
     const store = new EventStore(dataDir)
     await store.initialize()
 
     const primary = await store.openProject("/tmp/primary")
     const secondary = await store.openProject("/tmp/secondary")
-    const stack = await store.createStack("My Stack", [primary.id, secondary.id])
     const bindings = [
       { projectId: primary.id, role: "primary" as const, worktreePath: "/tmp/primary" },
       { projectId: secondary.id, role: "additional" as const, worktreePath: "/tmp/secondary" },
     ]
-    const source = await store.createChat(primary.id, { stackId: stack.id, stackBindings: bindings })
+    const source = await store.createChat(primary.id, { stackBindings: bindings })
     await store.setChatProvider(source.id, "claude")
-    await store.setSessionTokenForProvider(source.id, "claude", "session-stack")
+    await store.setSessionTokenForProvider(source.id, "claude", "session-bound")
 
     const forked = await store.forkChat(source.id)
 
-    expect(forked.stackId).toBe(stack.id)
     expect(forked.stackBindings).toEqual(bindings)
     expect(forked.projectId).toBe(primary.id)
   })
@@ -1385,18 +1383,18 @@ describe("EventStore push events", () => {
   })
 })
 
-function applyRaw(store: EventStore, event: Record<string, unknown>) {
-  ;(store as any).applyEvent(event)
+function applyTo(state: StoreState, event: StoreEvent) {
+  applyStoreEvent(event, state, new Map(), new Map())
 }
 
 describe("ChatTimingState accumulator", () => {
   test("turn_started transitions idle -> running and accumulates idle time", () => {
-    const store = new EventStore("/tmp/test-timings-2")
-    applyRaw(store, { v: 3, type: "project_opened", timestamp: 1000, projectId: "p1", localPath: "/x", title: "X" })
-    applyRaw(store, { v: 3, type: "chat_created", timestamp: 2000, chatId: "c1", projectId: "p1", title: "T" })
-    applyRaw(store, { v: 3, type: "turn_started", timestamp: 5000, chatId: "c1" })
+    const state = createEmptyState()
+    applyTo(state, { v: 3, type: "project_opened", timestamp: 1000, projectId: "p1", localPath: "/x", title: "X" })
+    applyTo(state, { v: 3, type: "chat_created", timestamp: 2000, chatId: "c1", projectId: "p1", title: "T" })
+    applyTo(state, { v: 3, type: "turn_started", timestamp: 5000, chatId: "c1" })
 
-    const t = store.state.chatTimingsByChatId.get("c1")!
+    const t = state.chatTimingsByChatId.get("c1")!
     expect(t.status).toBe("running")
     expect(t.stateEnteredAt).toBe(5000)
     expect(t.cumulativeMs.idle).toBe(3000)
@@ -1405,13 +1403,13 @@ describe("ChatTimingState accumulator", () => {
   })
 
   test("turn_finished transitions running -> idle, sets lastTurnDurationMs", () => {
-    const store = new EventStore("/tmp/test-timings-3")
-    applyRaw(store, { v: 3, type: "project_opened", timestamp: 1000, projectId: "p1", localPath: "/x", title: "X" })
-    applyRaw(store, { v: 3, type: "chat_created", timestamp: 2000, chatId: "c1", projectId: "p1", title: "T" })
-    applyRaw(store, { v: 3, type: "turn_started", timestamp: 5000, chatId: "c1" })
-    applyRaw(store, { v: 3, type: "turn_finished", timestamp: 8000, chatId: "c1" })
+    const state = createEmptyState()
+    applyTo(state, { v: 3, type: "project_opened", timestamp: 1000, projectId: "p1", localPath: "/x", title: "X" })
+    applyTo(state, { v: 3, type: "chat_created", timestamp: 2000, chatId: "c1", projectId: "p1", title: "T" })
+    applyTo(state, { v: 3, type: "turn_started", timestamp: 5000, chatId: "c1" })
+    applyTo(state, { v: 3, type: "turn_finished", timestamp: 8000, chatId: "c1" })
 
-    const t = store.state.chatTimingsByChatId.get("c1")!
+    const t = state.chatTimingsByChatId.get("c1")!
     expect(t.status).toBe("idle")
     expect(t.stateEnteredAt).toBe(8000)
     expect(t.cumulativeMs.idle).toBe(3000)
@@ -1420,28 +1418,28 @@ describe("ChatTimingState accumulator", () => {
   })
 
   test("turn_failed transitions running -> failed", () => {
-    const store = new EventStore("/tmp/test-timings-4")
-    applyRaw(store, { v: 3, type: "project_opened", timestamp: 1000, projectId: "p1", localPath: "/x", title: "X" })
-    applyRaw(store, { v: 3, type: "chat_created", timestamp: 2000, chatId: "c1", projectId: "p1", title: "T" })
-    applyRaw(store, { v: 3, type: "turn_started", timestamp: 5000, chatId: "c1" })
-    applyRaw(store, { v: 3, type: "turn_failed", timestamp: 7000, chatId: "c1", error: "boom" })
+    const state = createEmptyState()
+    applyTo(state, { v: 3, type: "project_opened", timestamp: 1000, projectId: "p1", localPath: "/x", title: "X" })
+    applyTo(state, { v: 3, type: "chat_created", timestamp: 2000, chatId: "c1", projectId: "p1", title: "T" })
+    applyTo(state, { v: 3, type: "turn_started", timestamp: 5000, chatId: "c1" })
+    applyTo(state, { v: 3, type: "turn_failed", timestamp: 7000, chatId: "c1", error: "boom" })
 
-    const t = store.state.chatTimingsByChatId.get("c1")!
+    const t = state.chatTimingsByChatId.get("c1")!
     expect(t.status).toBe("failed")
     expect(t.stateEnteredAt).toBe(7000)
     expect(t.cumulativeMs.running).toBe(2000)
   })
 
   test("idle gap > ACTIVE_SESSION_IDLE_GAP_MS resets activeSessionStartedAt and cumulative", () => {
-    const store = new EventStore("/tmp/test-timings-5")
+    const state = createEmptyState()
     const gap = ACTIVE_SESSION_IDLE_GAP_MS + 1
-    applyRaw(store, { v: 3, type: "project_opened", timestamp: 1000, projectId: "p1", localPath: "/x", title: "X" })
-    applyRaw(store, { v: 3, type: "chat_created", timestamp: 2000, chatId: "c1", projectId: "p1", title: "T" })
-    applyRaw(store, { v: 3, type: "turn_started", timestamp: 5000, chatId: "c1" })
-    applyRaw(store, { v: 3, type: "turn_finished", timestamp: 8000, chatId: "c1" })
-    applyRaw(store, { v: 3, type: "turn_started", timestamp: 8000 + gap, chatId: "c1" })
+    applyTo(state, { v: 3, type: "project_opened", timestamp: 1000, projectId: "p1", localPath: "/x", title: "X" })
+    applyTo(state, { v: 3, type: "chat_created", timestamp: 2000, chatId: "c1", projectId: "p1", title: "T" })
+    applyTo(state, { v: 3, type: "turn_started", timestamp: 5000, chatId: "c1" })
+    applyTo(state, { v: 3, type: "turn_finished", timestamp: 8000, chatId: "c1" })
+    applyTo(state, { v: 3, type: "turn_started", timestamp: 8000 + gap, chatId: "c1" })
 
-    const t = store.state.chatTimingsByChatId.get("c1")!
+    const t = state.chatTimingsByChatId.get("c1")!
     expect(t.activeSessionStartedAt).toBe(8000 + gap)
     expect(t.cumulativeMs.idle).toBe(0)
     expect(t.cumulativeMs.running).toBe(0)
@@ -1450,14 +1448,14 @@ describe("ChatTimingState accumulator", () => {
   })
 
   test("idle gap exactly equal to ACTIVE_SESSION_IDLE_GAP_MS does NOT reset (strict >)", () => {
-    const store = new EventStore("/tmp/test-timings-boundary")
-    applyRaw(store, { v: 3, type: "project_opened", timestamp: 1000, projectId: "p1", localPath: "/x", title: "X" })
-    applyRaw(store, { v: 3, type: "chat_created", timestamp: 2000, chatId: "c1", projectId: "p1", title: "T" })
-    applyRaw(store, { v: 3, type: "turn_started", timestamp: 5000, chatId: "c1" })
-    applyRaw(store, { v: 3, type: "turn_finished", timestamp: 8000, chatId: "c1" })
-    applyRaw(store, { v: 3, type: "turn_started", timestamp: 8000 + ACTIVE_SESSION_IDLE_GAP_MS, chatId: "c1" })
+    const state = createEmptyState()
+    applyTo(state, { v: 3, type: "project_opened", timestamp: 1000, projectId: "p1", localPath: "/x", title: "X" })
+    applyTo(state, { v: 3, type: "chat_created", timestamp: 2000, chatId: "c1", projectId: "p1", title: "T" })
+    applyTo(state, { v: 3, type: "turn_started", timestamp: 5000, chatId: "c1" })
+    applyTo(state, { v: 3, type: "turn_finished", timestamp: 8000, chatId: "c1" })
+    applyTo(state, { v: 3, type: "turn_started", timestamp: 8000 + ACTIVE_SESSION_IDLE_GAP_MS, chatId: "c1" })
 
-    const t = store.state.chatTimingsByChatId.get("c1")!
+    const t = state.chatTimingsByChatId.get("c1")!
     expect(t.activeSessionStartedAt).toBe(2000)
     expect(t.cumulativeMs.idle).toBe(3000 + ACTIVE_SESSION_IDLE_GAP_MS)
   })

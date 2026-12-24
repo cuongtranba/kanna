@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import type { KannaStatus, SidebarChatRow, SidebarData, SidebarProjectGroup, StackSummary } from "#shared/types.ts"
+import type { KannaStatus, SidebarChatRow, SidebarData, SidebarProjectGroup } from "#shared/types.ts"
 import {
   buildSessionIndex,
   countSessionsByFilter,
@@ -44,12 +44,8 @@ function group(groupKey: string, localPath: string, chats: SidebarChatRow[], ext
   }
 }
 
-function stack(id: string, title: string, projectIds: string[]): StackSummary {
-  return { id, title, projectIds, memberCount: projectIds.length, createdAt: 0, updatedAt: 0 }
-}
-
-function data(groups: SidebarProjectGroup[], stacks: StackSummary[] = [], starred: SidebarProjectGroup[] = []): SidebarData {
-  return { starredProjectGroups: starred, projectGroups: groups, stacks }
+function data(groups: SidebarProjectGroup[], starred: SidebarProjectGroup[] = []): SidebarData {
+  return { starredProjectGroups: starred, projectGroups: groups }
 }
 
 test("a chat that also appears in a project's preview rows is listed once", () => {
@@ -61,23 +57,9 @@ test("a chat that also appears in a project's preview rows is listed once", () =
 test("a starred project's chats join the same list as unstarred projects", () => {
   const index = buildSessionIndex(data(
     [group("p2", "/work/rallium", [row("c2", { lastMessageAt: 50 })])],
-    [],
     [group("p1", "/work/alpha/kanna-app", [row("c1", { lastMessageAt: 90 })], { starredAt: 1 })],
   ))
   expect(index.sessions.map((entry) => entry.chatId)).toEqual(["c1", "c2"])
-})
-
-test("a stack chat is owned by its stack, and a same-titled project chat keeps its project owner", () => {
-  const index = buildSessionIndex(data(
-    [group("p1", "/work/alpha/kanna-app", [
-      row("project-chat", { title: "Review sidebar" }),
-      row("stack-chat", { title: "Review sidebar", stackId: "s1" }),
-    ])],
-    [stack("s1", "Platform stack", ["p1", "p2"])],
-  ))
-  const owners = Object.fromEntries(index.sessions.map((entry) => [entry.chatId, entry.owner]))
-  expect(owners["project-chat"]).toMatchObject({ kind: "project", projectId: "p1", label: "kanna-app" })
-  expect(owners["stack-chat"]).toMatchObject({ kind: "stack", stackId: "s1", label: "Platform stack" })
 })
 
 test("projects that share a folder name get owner labels that tell them apart", () => {

@@ -16,6 +16,7 @@ import type { PeerChatOrigin } from "#shared/command-origin.ts"
 import { PeerMessenger, type PeerChatInfo } from "#server/peer-messaging/peer-messenger.ts"
 import { createTestEventStore, resetTestEventStorage } from "#server/storage/test-helpers.ts"
 import { parseJsonObject, stringField } from "#shared/json.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 
 const NOOP_PROMISE = () => Promise.resolve(null as unknown as never)
@@ -44,7 +45,6 @@ function makeDeps(overrides: Partial<SubagentWiringDeps> = {}): SubagentWiringDe
         tokenCount: 0,
         compactFailureCount: 0,
         policyOverride: undefined,
-        stackProjectIds: [],
       } as never),
       getProject: (_id) => ({
         id: "proj-1",
@@ -53,7 +53,6 @@ function makeDeps(overrides: Partial<SubagentWiringDeps> = {}): SubagentWiringDe
         createdAt: 0,
         updatedAt: 0,
       } as never),
-      getStack: () => null,
       appendSubagentEvent: async () => {},
       recordHarnessProblem: async () => {},
     },
@@ -227,7 +226,6 @@ describe("buildSubagentProviderRunForChat", () => {
       store: {
         requireChat: (_chatId) => ({ id: _chatId, projectId: "proj-missing" } as never),
         getProject: (_id) => undefined,
-        getStack: () => null,
         appendSubagentEvent: async () => {},
         recordHarnessProblem: async () => {},
       },
@@ -278,16 +276,7 @@ describe("a Claude subagent delegating to further subagents", () => {
               const refusal = outcome && stringField(outcome, "error_code")
               if (refusal) refusals.push(refusal)
             }
-            return {
-              provider: "claude",
-              stream: (async function* () {})(),
-              interrupt: async () => {},
-              close: () => {},
-              closed: Promise.resolve(),
-              sendPrompt: async () => {},
-              setModel: async () => {},
-              setPermissionMode: async () => {},
-            }
+            return makeFakeHandle()
           },
         }), run)
       },
@@ -464,7 +453,7 @@ describe("a Claude subagent's boundary", () => {
     expect(started?.boundary?.writeRoots).toContain("/tmp/test-project")
   })
 
-  test("a path-confined subagent is bound to its paths for writes and reads, even in a full-access project, and gets no stack directories", async () => {
+  test("a path-confined subagent is bound to its paths for writes and reads, even in a full-access project, and gets no bound project directories", async () => {
     const started = await startedWith({ allowedPaths: ["src"] })
 
     expect(started?.boundary?.writeRoots).toEqual(["/tmp/test-project/src"])

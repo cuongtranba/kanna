@@ -38,6 +38,7 @@ import {
   ContextMenuTrigger,
 } from "#client/components/ui/context-menu.tsx"
 import type { BoardColumn, BoardViewSnapshot, Card } from "#shared/boards/types.ts"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 
 export interface KannaBoardProps {
@@ -585,13 +586,7 @@ function CardAdder({
   )
 }
 
-function ColumnAdder(props: { onAdd: (title: string) => void; isFirst: boolean }) {
-  return (
-    <ColumnAdderStore.Provider init={undefined}>
-      <ColumnAdderForm {...props} />
-    </ColumnAdderStore.Provider>
-  )
-}
+const ColumnAdder = withScopedStore(ColumnAdderStore, ColumnAdderForm)
 
 function ColumnAdderForm({ onAdd, isFirst }: { onAdd: (title: string) => void; isFirst: boolean }) {
   const adder = ColumnAdderStore.useScopedStoreApi()

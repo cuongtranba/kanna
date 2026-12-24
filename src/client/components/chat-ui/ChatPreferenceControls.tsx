@@ -23,7 +23,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/p
 import { HoverHint } from "#client/components/ui/truncated-text.tsx"
 import { InputPopoverStore } from "#client/components/chat-ui/InputPopover.store.ts"
 import { SearchableModelPopoverStore } from "#client/components/chat-ui/SearchableModelPopover.store.ts"
-import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 const NO_MODELS: ProviderCatalogEntry["models"] = []
 
@@ -35,14 +37,6 @@ const PICKER_TRIGGER_CLASS = `${PICKER_TRIGGER_BASE_CLASS} cursor-pointer touch-
 const ENDPOINT_EMPTY_MESSAGE: Record<"openrouter" | "custom", string> = {
   openrouter: "Loading models… verify OpenRouter API key in Settings.",
   custom: "No models configured. Add an endpoint in Settings → Providers.",
-}
-
-export const PROVIDER_ICON_NAME: Record<AgentProvider, WorkspaceIconName> = {
-  claude: "star",
-  codex: "code",
-  antigravity: "code",
-  openrouter: "code",
-  custom: "code",
 }
 
 const TRIGGER_ICON_CLASS = "size-[18px]"
@@ -117,7 +111,7 @@ export function InputPopover({
   }
 
   return (
-    <InputPopoverStore.Provider init={undefined}>
+    <InputPopoverStore.Provider init={false}>
       <InputPopoverContent trigger={trigger} triggerClassName={triggerClassName}>
         {children}
       </InputPopoverContent>
@@ -134,8 +128,8 @@ function InputPopoverContent({
   triggerClassName?: string
   children: React.ReactNode | ((close: () => void) => React.ReactNode)
 }) {
-  const open = InputPopoverStore.useScopedStore((state) => state.open)
-  const setOpen = InputPopoverStore.useScopedStore((state) => state.setOpen)
+  const open = InputPopoverStore.useScopedStore((state) => state.value)
+  const setOpen = InputPopoverStore.useScopedStore((state) => state.set)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -151,40 +145,31 @@ function InputPopoverContent({
   )
 }
 
-function SearchableModelPopover({
-  models,
-  selectedModel,
-  onSelect,
-  emptyMessage,
-}: {
-  models: readonly { id: string; label: string }[]
+export interface SearchableModel {
+  id: string
+  label: string
+  description?: string
+}
+
+interface SearchableModelPopoverProps {
+  models: readonly SearchableModel[]
   selectedModel: string
+  triggerLabel?: string
+  triggerClassName?: string
   onSelect: (id: string) => void
   emptyMessage: string
-}) {
-  return (
-    <SearchableModelPopoverStore.Provider init={undefined}>
-      <SearchableModelPopoverContent
-        models={models}
-        selectedModel={selectedModel}
-        onSelect={onSelect}
-        emptyMessage={emptyMessage}
-      />
-    </SearchableModelPopoverStore.Provider>
-  )
 }
+
+export const SearchableModelPopover = withScopedStore(SearchableModelPopoverStore, SearchableModelPopoverContent)
 
 function SearchableModelPopoverContent({
   models,
   selectedModel,
+  triggerLabel,
+  triggerClassName,
   onSelect,
   emptyMessage,
-}: {
-  models: readonly { id: string; label: string }[]
-  selectedModel: string
-  onSelect: (id: string) => void
-  emptyMessage: string
-}) {
+}: SearchableModelPopoverProps) {
   const open = SearchableModelPopoverStore.useScopedStore((state) => state.open)
   const query = SearchableModelPopoverStore.useScopedStore((state) => state.query)
   const setPopoverOpen = SearchableModelPopoverStore.useScopedStore((state) => state.setPopoverOpen)
@@ -196,7 +181,7 @@ function SearchableModelPopoverContent({
     closeAndClearQuery()
   }, [onSelect, closeAndClearQuery])
 
-  const selectedLabel = models.find((m) => m.id === selectedModel)?.label ?? selectedModel
+  const selectedLabel = triggerLabel ?? models.find((m) => m.id === selectedModel)?.label ?? selectedModel
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return models
@@ -220,7 +205,7 @@ function SearchableModelPopoverContent({
         selected={selectedModel === candidate.id}
         icon={<ModelIcon className="size-4 text-muted-foreground" />}
         label={candidate.label}
-        description={candidate.id}
+        description={candidate.description ?? candidate.id}
       />
     ))
   }
@@ -228,7 +213,7 @@ function SearchableModelPopoverContent({
   return (
     <Popover open={open} onOpenChange={setPopoverOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={PICKER_TRIGGER_CLASS}>
+        <button type="button" className={cn(PICKER_TRIGGER_CLASS, triggerClassName)}>
           <ModelIcon className={TRIGGER_ICON_CLASS} />
           <span className="max-w-[200px] truncate">{selectedLabel}</span>
         </button>
@@ -561,7 +546,7 @@ export function ChatPreferenceControls({
           triggerClassName="bg-secondary"
           trigger={(
             <>
-              <WorkspaceIcon name={PROVIDER_ICON_NAME[activeProvider]} className="text-claude" />
+              <ProviderIcon provider={activeProvider} />
               <ProviderLabel current={providerConfig?.label ?? activeProvider} labels={availableProviders.map((provider) => provider.label)} chevron={Boolean(onProviderChange)} />
             </>
           )}
@@ -575,7 +560,7 @@ export function ChatPreferenceControls({
                   close()
                 }}
                 selected={activeProvider === provider.id}
-                icon={<WorkspaceIcon name={PROVIDER_ICON_NAME[provider.id]} className="size-4 text-claude" />}
+                icon={<ProviderIcon provider={provider.id} className="size-4" />}
                 label={provider.label}
                 description={activeProvider === provider.id
                   ? undefined

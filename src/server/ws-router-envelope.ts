@@ -25,10 +25,6 @@ import type { FollowedSessionRegistry } from "#server/followed-session-registry.
 import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 import type { McpSourcesTopic } from "#server/mcp-sources/mcp-sources-boot.ts"
 import type { WebhookRegistry } from "#server/webhooks/webhook-registry.ts"
-import type { ServiceBusController } from "#server/service-bus/service-bus-boot.ts"
-import type { ChatGptAdvisor } from "#server/chatgpt/chatgpt-advisor.ts"
-import { EMPTY_CHATGPT_OVERVIEW } from "#shared/chatgpt/types.schema.ts"
-import { DISABLED_SERVICE_BUS_STATUS } from "#shared/service-bus/jetstream-config.ts"
 import { idleUpdateSnapshot, type UpdateManager } from "#server/update-manager.ts"
 import type { PackageUpdateManager } from "#server/package-update-manager.ts"
 import type { PushManager } from "#server/push/push-manager.ts"
@@ -36,7 +32,7 @@ import type { DiffStore } from "#server/diff-store.ts"
 import type { DiscoveredProject } from "#server/discovery.adapter.ts"
 import { isSendToStartingProfilingEnabled } from "#server/ws-router-utils.ts"
 import type { ClientState, SnapshotComputationCache } from "#server/ws-router-utils.ts"
-import type { ResolvedAppSettings } from "#server/ws-router-defaults.ts"
+import type { AppSettingsManager } from "#server/app-settings.ts"
 
 const DEFAULT_CHAT_RECENT_LIMIT = 200
 
@@ -63,7 +59,7 @@ export function resolveBoardPageSize(requested: number | undefined): number | un
 export interface EnvelopeDeps {
   store: EventStore
   agent: AgentCoordinator
-  resolvedAppSettings: ResolvedAppSettings
+  resolvedAppSettings: Pick<AppSettingsManager, "getSnapshot">
   keybindings: KeybindingsManager
   resolvedDiffStore: Pick<DiffStore, "getSnapshot">
   workflowRegistry?: WorkflowRegistry
@@ -74,8 +70,6 @@ export interface EnvelopeDeps {
   webhooks?: WebhookRegistry
   inbox?: InboxRegistry
   mcpSources?: McpSourcesTopic
-  serviceBus?: Pick<ServiceBusController, "status">
-  chatgpt?: Pick<ChatGptAdvisor, "overview">
   machineDisplayName: string
   updateManager: UpdateManager | null
   packageUpdateManager?: PackageUpdateManager
@@ -168,29 +162,7 @@ export interface EnvelopeBuilder {
 }
 
 export function createEnvelopeBuilder(deps: EnvelopeDeps): EnvelopeBuilder {
-  const {
-    store,
-    agent,
-    resolvedAppSettings,
-    keybindings,
-    resolvedDiffStore,
-    workflowRegistry,
-    backgroundTaskOutputRegistry,
-    boardRegistry,
-    beaconRegistry,
-    followedSessionRegistry,
-    webhooks,
-    inbox,
-    mcpSources,
-    serviceBus,
-    chatgpt,
-    machineDisplayName,
-    updateManager,
-    packageUpdateManager,
-    getDiscoveredProjects,
-    terminals,
-    pushManager,
-  } = deps
+  const { store, agent, resolvedAppSettings } = deps
 
   function getSidebarSnapshotCacheEntry(cache?: SnapshotComputationCache) {
     return buildSidebarSnapshotCacheEntry(deps, cache)
@@ -224,21 +196,21 @@ export function createEnvelopeBuilder(deps: EnvelopeDeps): EnvelopeBuilder {
       case "local-projects":
         return {
           type: "local-projects",
-          data: deriveLocalProjectsSnapshot(store.state, getDiscoveredProjects(), machineDisplayName, os.homedir(), realFolderPath),
+          data: deriveLocalProjectsSnapshot(store.state, deps.getDiscoveredProjects(), deps.machineDisplayName, os.homedir(), realFolderPath),
         }
       case "keybindings":
-        return { type: "keybindings", data: keybindings.getSnapshot() }
+        return { type: "keybindings", data: deps.keybindings.getSnapshot() }
       case "app-settings":
         return { type: "app-settings", data: resolvedAppSettings.getSnapshot() }
       case "push-config":
-        return { type: "push-config", data: pushManager.getConfigSnapshot(connection?.data.pushDeviceId ?? null) }
+        return { type: "push-config", data: deps.pushManager.getConfigSnapshot(connection?.data.pushDeviceId ?? null) }
       case "update":
-        return { type: "update", data: updateManager?.getSnapshot() ?? idleUpdateSnapshot("unknown") }
+        return { type: "update", data: deps.updateManager?.getSnapshot() ?? idleUpdateSnapshot("unknown") }
       case "terminal":
-        return { type: "terminal", data: terminals.getSnapshot(topic.terminalId) }
+        return { type: "terminal", data: deps.terminals.getSnapshot(topic.terminalId) }
       case "project-git": {
         const repoPath = resolveTopicRepoPath(store, topic.projectId, topic.chatId)
-        return { type: "project-git", data: repoPath === null ? null : resolvedDiffStore.getSnapshot(repoPath) }
+        return { type: "project-git", data: repoPath === null ? null : deps.resolvedDiffStore.getSnapshot(repoPath) }
       }
       case "project-commands": {
         const project = store.getProject(topic.projectId)
@@ -253,9 +225,9 @@ export function createEnvelopeBuilder(deps: EnvelopeDeps): EnvelopeBuilder {
         }
       }
       case "workflows":
-        return { type: "workflows", data: { chatId: topic.chatId, runs: workflowRegistry?.snapshot(topic.chatId) ?? [] } }
+        return { type: "workflows", data: { chatId: topic.chatId, runs: deps.workflowRegistry?.snapshot(topic.chatId) ?? [] } }
       case "background-task-output": {
-        const output = backgroundTaskOutputRegistry?.getOutput(topic.chatId, topic.taskId)
+        const output = deps.backgroundTaskOutputRegistry?.getOutput(topic.chatId, topic.taskId)
         return {
           type: "background-task-output",
           data: {
@@ -272,7 +244,7 @@ export function createEnvelopeBuilder(deps: EnvelopeDeps): EnvelopeBuilder {
           data: {
             ownerKind: topic.ownerKind,
             ownerId: topic.ownerId,
-            boards: boardRegistry?.listBoards({ kind: topic.ownerKind, id: topic.ownerId }) ?? [],
+            boards: deps.boardRegistry?.listBoards({ kind: topic.ownerKind, id: topic.ownerId }) ?? [],
           },
         }
       case "board":
@@ -280,37 +252,33 @@ export function createEnvelopeBuilder(deps: EnvelopeDeps): EnvelopeBuilder {
           type: "board",
           data: {
             boardId: topic.boardId,
-            view: boardRegistry?.boardView(topic.boardId, resolveBoardPageSize(topic.pageSize)) ?? null,
+            view: deps.boardRegistry?.boardView(topic.boardId, resolveBoardPageSize(topic.pageSize)) ?? null,
           },
         }
       case "followed-sessions":
-        return { type: "followed-sessions", data: { chatIds: followedSessionRegistry?.followedChatIds() ?? [] } }
+        return { type: "followed-sessions", data: { chatIds: deps.followedSessionRegistry?.followedChatIds() ?? [] } }
       case "cron-jobs":
         return { type: "cron-jobs", data: { rows: buildCronJobsGlobalRows(store) } }
       case "webhooks":
-        return { type: "webhooks", data: webhooks?.snapshot() ?? { hooks: [] } }
+        return { type: "webhooks", data: deps.webhooks?.snapshot() ?? { hooks: [] } }
       case "inbox":
-        return { type: "inbox", data: inbox?.snapshot() ?? { threads: [], items: [], unreadCount: 0, total: 0 } }
+        return { type: "inbox", data: deps.inbox?.snapshot() ?? { threads: [], items: [], unreadCount: 0, total: 0 } }
       case "mcp-sources":
-        return { type: "mcp-sources", data: mcpSources?.snapshot() ?? { sources: [] } }
-      case "service-bus":
-        return { type: "service-bus", data: serviceBus?.status() ?? DISABLED_SERVICE_BUS_STATUS }
-      case "chatgpt":
-        return { type: "chatgpt", data: chatgpt?.overview() ?? EMPTY_CHATGPT_OVERVIEW }
+        return { type: "mcp-sources", data: deps.mcpSources?.snapshot() ?? { sources: [] } }
       case "beacons":
         return {
           type: "beacons",
           data: {
             beacons: buildBeaconStatusRows(
               resolvedAppSettings.getSnapshot().customBeacons,
-              beaconRegistry?.live() ?? [],
+              deps.beaconRegistry?.live() ?? [],
             ),
           },
         }
       case "package-updates":
         return {
           type: "package-updates",
-          data: packageUpdateManager?.getSnapshot() ?? {
+          data: deps.packageUpdateManager?.getSnapshot() ?? {
             status: "idle",
             packages: [],
             lastCheckedAt: null,

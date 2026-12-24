@@ -1,14 +1,6 @@
-import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import { createFieldStore } from "#client/lib/createFieldStore.ts"
 
-interface UserMessageState {
-  selectedAttachmentId: string | null
-  setSelectedAttachmentId: (id: string | null) => void
-}
-
-export const UserMessageStore = createScopedStore<void, UserMessageState>(
+export const UserMessageStore = createFieldStore<void, { selectedAttachmentId: string | null }>(
   "UserMessage",
-  () => (set) => ({
-    selectedAttachmentId: null,
-    setSelectedAttachmentId: (selectedAttachmentId) => set({ selectedAttachmentId }),
-  }),
+  () => ({ selectedAttachmentId: null }),
 )

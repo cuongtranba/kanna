@@ -12,57 +12,13 @@ import {
   sweepIdleClaudeSessions,
   type SessionStateQueryDeps,
 } from "#server/claude-session-state-queries.ts"
+import { makeSession, makeActiveTurn } from "#server/test-helpers/fake-claude-session.ts"
 
 type SessionInUseDeps = Parameters<typeof isSessionInUse>[0]
 import { ClaudeSessionState } from "#server/claude-session-state.ts"
-import type { ActiveTurn, StartingTurn } from "#server/claude-session-state.ts"
+import type { StartingTurn } from "#server/claude-session-state.ts"
 import { PendingToolSlots, type ParkedTool } from "#server/pending-tool-slot.ts"
 
-
-const STUB_HANDLE = {
-  provider: "claude" as const,
-  stream: (async function* () {})(),
-  interrupt: async () => {},
-  close: () => {},
-  closed: Promise.resolve(),
-  sendPrompt: async () => {},
-  setModel: async () => {},
-  setPermissionMode: async () => {},
-}
-
-function makeSession(overrides?: Partial<ConstructorParameters<typeof ClaudeSessionState>[0]>): ClaudeSessionState {
-  return new ClaudeSessionState({
-    id: "sess-1",
-    chatId: "chat-1",
-    session: STUB_HANDLE,
-    localPath: "/tmp/test",
-    additionalDirectories: [],
-    model: "claude-opus-4-5",
-    planMode: false,
-    sessionToken: null,
-    accountInfoLoaded: false,
-    nextPromptSeq: 0,
-    pendingPromptSeqs: [],
-    activeTokenId: null,
-    oauthKeyMasked: null,
-    oauthLabel: null,
-    endpointKeyMasked: null,
-    endpointModel: null,
-    lastUsedAt: Date.now(),
-    backgroundTasks: new Map(),
-    backgroundTaskDeadlineAt: 0,
-    backgroundTaskWakeCount: 0,
-    backgroundTasksLevelSourced: false,
-    selfWakeActive: false,
-    recentToolDescriptions: new Map(),
-    backgroundLaunchToolIds: new Set(),
-    loopArmedAtSpawn: false,
-    cancelledResultPending: 0,
-    suppressSessionTokenPersist: false,
-    backgroundTaskWakeSuppressed: false,
-    ...overrides,
-  })
-}
 
 function makeHoldingSession(overrides?: Partial<ConstructorParameters<typeof ClaudeSessionState>[0]>): ClaudeSessionState {
   return makeSession({
@@ -70,24 +26,6 @@ function makeHoldingSession(overrides?: Partial<ConstructorParameters<typeof Cla
     backgroundTaskDeadlineAt: Date.now() + 60_000,
     ...overrides,
   })
-}
-
-function makeActiveTurn(overrides?: Partial<ActiveTurn>): ActiveTurn {
-  return {
-    chatId: "chat-1",
-    provider: "claude",
-    turn: {} as ActiveTurn["turn"],
-    model: "claude-opus-4-5",
-    planMode: false,
-    status: "running",
-    postToolFollowUp: null,
-    hasFinalResult: false,
-    cancelRequested: false,
-    cancelRecorded: false,
-    waitStartedAt: null,
-    userMessageId: null,
-    ...overrides,
-  } as ActiveTurn
 }
 
 function makeStartingTurn(overrides?: Partial<StartingTurn>): StartingTurn {
@@ -185,13 +123,13 @@ describe("getBackgroundTasksByChatId", () => {
     const session = makeSession({
       backgroundTasks: new Map([
         ["b2", { taskType: "local_agent", description: "Later task", startedAt: 200, outputPath: null }],
-        ["a1", { taskType: "local_bash", description: "Earlier task", startedAt: 100, outputPath: null }],
+        ["a1", { taskType: "local_bash", description: "Earlier task", startedAt: 100, outputPath: "/tmp/a1.output" }],
       ]),
     })
     const deps = makeDeps({ claudeSessions: new Map([["chat-1", session]]) })
     const tasks = getBackgroundTasksByChatId(deps).get("chat-1")
     expect(tasks).toEqual([
-      { id: "a1", taskType: "local_bash", description: "Earlier task", startedAt: 100, hasOutput: false },
+      { id: "a1", taskType: "local_bash", description: "Earlier task", startedAt: 100, hasOutput: true },
       { id: "b2", taskType: "local_agent", description: "Later task", startedAt: 200, hasOutput: false },
     ])
   })

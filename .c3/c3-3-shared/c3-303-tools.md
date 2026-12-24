@@ -1,12 +1,12 @@
 ---
 id: c3-303
 c3-version: 4
-c3-seal: d365be9211ad9391fdaffb59e520a70e1cabf14ffae486e6a29cfbd96e506f14
+c3-seal: 6597f372dbb66aae5e33404970e651db8ffc093ae0b6a5b6c7169e090288a437
 title: tools
 type: component
 category: foundation
 parent: c3-3
-goal: Normalize tool-call inputs from Claude and Codex into unified transcript tool entries (read, edit, write_file, delete_file, bash, plan, diff, ...).
+goal: Normalize provider tool-call inputs into unified transcript tool entries (read_file, edit_file, write_file, delete_file, bash, exit_plan_mode, ...).
 uses:
     - ref-colocated-bun-test
     - ref-strong-typing
@@ -19,7 +19,7 @@ uses:
 
 ## Goal
 
-Normalize tool-call inputs from Claude and Codex into unified transcript tool entries (read, edit, write_file, delete_file, bash, plan, diff, ...).
+Normalize provider tool-call inputs into unified transcript tool entries (read_file, edit_file, write_file, delete_file, bash, exit_plan_mode, ...).
 
 ## Parent Fit
 
@@ -33,7 +33,7 @@ Normalize tool-call inputs from Claude and Codex into unified transcript tool en
 
 ## Purpose
 
-Hosts the hydration pipeline that turns raw provider tool-call inputs into a single typed `ToolEntry` discriminated union consumed by renderer and coordinator. Non-goals: rendering, persistence, transport.
+Hosts the hydration pipeline that turns raw tool names and inputs into a single typed `NormalizedToolCall` discriminated union consumed by renderer and coordinator. Non-goals: rendering, persistence, transport.
 
 ## Foundational Flow
 
@@ -49,8 +49,8 @@ Hosts the hydration pipeline that turns raw provider tool-call inputs into a sin
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Outcome | Renderer and coordinator share one tool vocabulary | c3-114 |
-| Primary path | Raw tool input → hydrate → typed entry | c3-210 |
-| Alternate — diff | Diff-store consumes hydrated write/delete entries | c3-215 |
+| Primary path | Raw tool name and input → normalizeToolCall → typed entry; the Codex and Antigravity translators build the same union themselves | c3-210 |
+| Alternate — changed files | Client counts write, edit and delete entries as file changes of a turn | c3-110 |
 | Alternate — renderer | Per-kind renderer reads hydrated entry | c3-113 |
 
 ## Governance
@@ -67,8 +67,8 @@ Hosts the hydration pipeline that turns raw provider tool-call inputs into a sin
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| hydrateToolInput(raw) | OUT | Returns typed ToolEntry | c3-114 | src/shared/tools.ts |
-| ToolEntry union | OUT | Consumed by renderer + coordinator | c3-210 | src/shared/tools.ts |
+| normalizeToolCall({ toolName, toolId, input }) | OUT | Returns typed NormalizedToolCall | c3-114 | src/shared/tools.ts |
+| NormalizedToolCall union | OUT | Consumed by renderer + coordinator | c3-210 | src/shared/tool-call-types.ts |
 
 ## Change Safety
 

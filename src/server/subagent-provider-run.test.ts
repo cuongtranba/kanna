@@ -10,6 +10,7 @@ import { CodexAppServerManager, type StartCodexTurnArgs } from "#server/codex-ap
 import { AntigravityAcpManager } from "#server/antigravity-acp.ts"
 import { FakeAcpAgent } from "#server/test-helpers/fake-acp-process.ts"
 import { REPORT_PROBLEM_TOOL_NAME } from "#shared/harness-problem.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 
 function makeSubagent(over: Partial<Subagent> = {}): Subagent {
@@ -117,16 +118,9 @@ async function modelPassedToSession(args: BuildSubagentProviderRunArgs): Promise
     ...args,
     startClaudeSession: async (sessionArgs) => {
       model = sessionArgs.model
-      return {
-        provider: "claude" as const,
+      return makeFakeHandle({
         stream: makeHarnessTurn([]).stream,
-        interrupt: async () => {},
-        close: () => {},
-        closed: Promise.resolve(),
-        sendPrompt: async () => {},
-        setModel: async () => {},
-        setPermissionMode: async () => {},
-      }
+      })
     },
   })
   await run.start(() => {}, () => {})
@@ -170,16 +164,9 @@ describe("background subagent runs", () => {
       ...args,
       startClaudeSession: async (sessionArgs) => {
         prompt = sessionArgs.initialPrompt
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: makeHarnessTurn([]).stream,
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        })
       },
     })
     await run.start(() => {}, () => {}, opts)
@@ -234,37 +221,28 @@ describe("composeSubagentSystemPrompt", () => {
     expect(out).toBe("## Workspace instructions\n\nAlways TDD.")
   })
 
-  test("appends a Stack projects block after the instruction blocks", () => {
+  test("appends a bound projects block after the instruction blocks", () => {
     const out = composeSubagentSystemPrompt("You are alpha.", {
       globalPromptAppend: "Always TDD.",
-      stackProjects: [
+      boundProjects: [
         { projectId: "p1", projectTitle: "Backend API", worktreePath: "/be", role: "primary", projectStatus: "active" },
         { projectId: "p2", projectTitle: "Web Client", worktreePath: "/fe", role: "additional", projectStatus: "active" },
       ],
     })
     const instrIdx = out.indexOf("## Workspace instructions")
-    const stackIdx = out.indexOf("## Stack projects")
+    const boundIdx = out.indexOf("## Projects in this chat")
     expect(out.startsWith("You are alpha.")).toBe(true)
-    expect(stackIdx).toBeGreaterThan(instrIdx)
+    expect(boundIdx).toBeGreaterThan(instrIdx)
     expect(out).toContain("- Backend API [primary]: /be")
     expect(out).toContain("- Web Client [additional]: /fe")
   })
 
-  test("omits the Stack projects block when stackProjects empty", () => {
-    const out = composeSubagentSystemPrompt("You are alpha.", { stackProjects: [] })
-    expect(out).toBe("You are alpha.")
-    expect(out).not.toContain("## Stack projects")
-  })
-
-  test("carries the stack and per-project instruction blocks", () => {
+  test("carries the per-project instruction blocks", () => {
     const out = composeSubagentSystemPrompt("You are alpha.", {
-      stackInstructions: "api is upstream of web",
       projectInstructions: [
         { projectId: "p1", projectTitle: "Backend API", instructions: "never edit generated/" },
       ],
     })
-    expect(out).toContain("## Stack instructions")
-    expect(out).toContain("api is upstream of web")
     expect(out).toContain("## Project instructions \u2014 Backend API")
     expect(out).toContain("never edit generated/")
   })
@@ -284,15 +262,9 @@ describe("buildSubagentProviderRun – Claude", () => {
 
     let sessionClosed = false
     const args = makeArgs({
-      startClaudeSession: async () => ({
-        provider: "claude" as const,
+      startClaudeSession: async () => makeFakeHandle({
         stream: makeHarnessTurn(events).stream,
-        interrupt: async () => {},
         close: () => { sessionClosed = true },
-        sendPrompt: async () => {},
-        closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
       }),
     })
 
@@ -317,16 +289,9 @@ describe("buildSubagentProviderRun – Claude", () => {
       globalPromptAppend: "Always TDD.",
       startClaudeSession: async (sessionArgs) => {
         captured = sessionArgs
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: makeHarnessTurn([]).stream,
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        })
       },
     })
     const run = buildSubagentProviderRun(args)
@@ -355,16 +320,9 @@ describe("buildSubagentProviderRun – Claude", () => {
     const args = makeArgs({
       startClaudeSession: async (sessionArgs) => {
         captured = sessionArgs
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: makeHarnessTurn([]).stream,
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        })
       },
     })
     const run = buildSubagentProviderRun(args)
@@ -386,18 +344,12 @@ describe("buildSubagentProviderRun – Claude", () => {
     let sessionClosed = false
 
     const args = makeArgs({
-      startClaudeSession: async () => ({
-        provider: "claude" as const,
+      startClaudeSession: async () => makeFakeHandle({
         stream: (async function* () {
           yield makeTextEvent("partial")
           throw new Error("stream exploded")
         })(),
-        interrupt: async () => {},
         close: () => { sessionClosed = true },
-        sendPrompt: async () => {},
-        closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
       }),
     })
 
@@ -432,16 +384,9 @@ describe("buildSubagentProviderRun – Claude", () => {
       },
       startClaudeSession: async (sessionArgs) => {
         capturedOnToolRequest = sessionArgs.onToolRequest
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: makeHarnessTurn([]).stream,
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        })
       },
     })
 
@@ -491,7 +436,7 @@ describe("buildSubagentProviderRun – Codex", () => {
     expect(calls).toEqual(["startSession", "startTurn", "stopSession:sub:run-xyz"])
   })
 
-  test("passes globalPromptAppend through as developerInstructions on startSession", async () => {
+  test("a codex subagent's own system prompt leads its developerInstructions, followed by the workspace instructions", async () => {
     let captured: StartCodexSessionArgs | undefined
     const args = makeArgs({
       subagent: makeSubagent({ provider: "codex", model: "gpt-5.5" }),
@@ -510,29 +455,6 @@ describe("buildSubagentProviderRun – Codex", () => {
     const run = buildSubagentProviderRun(args)
     await run.start(() => {}, () => {})
     expect(captured?.developerInstructions).toBe("You are alpha.\n\n## Workspace instructions\n\nBe terse.")
-  })
-
-  test("a codex subagent's own system prompt leads its developerInstructions instead of being dropped", async () => {
-    let captured: StartCodexSessionArgs | undefined
-    class CapturingCodex extends CodexAppServerManager {
-      override async startSession(sessionArgs: StartCodexSessionArgs): Promise<string | undefined> {
-        captured = sessionArgs
-        return undefined
-      }
-      override async startTurn(): Promise<HarnessTurn> {
-        return makeHarnessTurn([makeTextEvent("ok")])
-      }
-      override stopSession(): void {}
-    }
-    const args = makeArgs({
-      subagent: makeSubagent({ provider: "codex", model: "gpt-5.5", systemPrompt: "You are the researcher." }),
-      runId: "run-role",
-      globalPromptAppend: "Be terse.",
-      codexManager: new CapturingCodex(),
-    })
-    const run = buildSubagentProviderRun(args)
-    await run.start(() => {}, () => {})
-    expect(captured?.developerInstructions?.startsWith("You are the researcher.\n\n## Workspace instructions")).toBe(true)
   })
 
   test("a codex subagent with no other instructions gets just its system prompt as developerInstructions", async () => {
@@ -646,15 +568,9 @@ describe("buildSubagentProviderRun – keep-alive Claude", () => {
     let closed = false
 
     const args = makeArgs({
-      startClaudeSession: async () => ({
-        provider: "claude" as const,
+      startClaudeSession: async () => makeFakeHandle({
         stream: feedableStream,
-        interrupt: async () => {},
         close: () => { closed = true },
-        sendPrompt: async () => {},
-        closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         pushChannelPrompt: async (text: string) => {
           pushed.push(text)
           pushEvent(makeTextEvent(`r:${text}`))
@@ -686,17 +602,10 @@ describe("buildSubagentProviderRun – keep-alive Claude", () => {
     const args = makeArgs({
       startClaudeSession: async (sessionArgs) => {
         capturedKeepAlive.push(sessionArgs.keepAlive)
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: makeHarnessTurn([makeTextEvent("t1"), makeResultEvent()]).stream,
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           pushChannelPrompt: async (_text: string) => {},
-        }
+        })
       },
     })
 
@@ -709,15 +618,9 @@ describe("buildSubagentProviderRun – keep-alive Claude", () => {
     let sessionClosed = false
 
     const args = makeArgs({
-      startClaudeSession: async () => ({
-        provider: "claude" as const,
+      startClaudeSession: async () => makeFakeHandle({
         stream: makeHarnessTurn([makeTextEvent("t1"), makeResultEvent()]).stream,
-        interrupt: async () => {},
         close: () => { sessionClosed = true },
-        sendPrompt: async () => {},
-        closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
       }),
     })
 
@@ -736,15 +639,9 @@ describe("buildSubagentProviderRun – keep-alive Claude", () => {
     let sessionClosed = false
 
     const args = makeArgs({
-      startClaudeSession: async () => ({
-        provider: "claude" as const,
+      startClaudeSession: async () => makeFakeHandle({
         stream: makeHarnessTurn([makeTextEvent("one-shot"), makeResultEvent()]).stream,
-        interrupt: async () => {},
         close: () => { sessionClosed = true },
-        sendPrompt: async () => {},
-        closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
       }),
     })
 
@@ -906,8 +803,7 @@ describe("peer messages pushed into a running subagent run", () => {
     const waiting: { wake: (() => void) | null } = { wake: null }
     const pushed: { promptId: string; text: string }[] = []
     const state = { closed: false }
-    const session = {
-      provider: "claude" as const,
+    const session = makeFakeHandle({
       stream: (async function* () {
         while (true) {
           const next = queue.shift()
@@ -915,15 +811,10 @@ describe("peer messages pushed into a running subagent run", () => {
           await new Promise<void>((resolve) => { waiting.wake = resolve })
         }
       })(),
-      interrupt: async () => {},
       close: () => { state.closed = true },
-      closed: Promise.resolve(),
-      sendPrompt: async () => {},
       pushChannelPrompt: async () => {},
       injectPrompt: (promptId: string, text: string) => { pushed.push({ promptId, text }); return true },
-      setModel: async () => {},
-      setPermissionMode: async () => {},
-    }
+    })
     const emit = (...events: HarnessEvent[]) => { queue.push(...events); waiting.wake?.() }
     return { session, emit, pushed, state }
   }

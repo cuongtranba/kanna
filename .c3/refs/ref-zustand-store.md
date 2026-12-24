@@ -1,7 +1,7 @@
 ---
 id: ref-zustand-store
 c3-version: 4
-c3-seal: fcb22fc444cf64ccc44318aabef415b2ff7e1178f9bb489e25aa3c72b9783006
+c3-seal: 81a98ad48643c031104879564aa21528b9e16eea320332334b968cbf72308132
 title: Zustand Store Pattern
 type: ref
 goal: Client UI state lives in small Zustand stores scoped by concern (chat input, preferences, sidebar, terminal), persisted selectively via localStorage.
@@ -19,7 +19,7 @@ One store per concern under src/client/stores/. Prefer selectors + shallow equal
 
 ## Why
 
-Lightweight, no Provider tree, easy to test. Aligns with server-pushed snapshots (stores only hold UI-local state, server state comes via socket).
+Lightweight, no Provider tree, easy to test. Aligns with server-pushed snapshots (server state arrives over the socket into its own stores, apart from UI-local state).
 
 ## How
 
@@ -27,32 +27,4 @@ Lightweight, no Provider tree, easy to test. Aligns with server-pushed snapshots
 | --- | --- |
 | One concern per store file | chatInputStore, rightSidebarStore |
 | Colocate a *.test.ts | chatInputStore.test.ts |
-| Never store server-derived truth | server snapshots live in useKannaState hook, not a store |
-
-## Not This
-
-| Alternative | Rejected Because |
-| --- | --- |
-| ... | ... |
-
-## Scope
-
-**Applies to:**
-
-- <!-- containers/components where this ref governs behavior -->
-
-**Does NOT apply to:**
-
-- <!-- explicit exclusions -->
-
-## Override
-
-To override this ref:
-
-1. Document justification in an ADR under "Pattern Overrides"
-2. Cite this ref and explain why the override is necessary
-3. Specify the scope of the override (which components deviate)
-
-## Cited By
-
-- c3-{N}{NN} ({component name})
+| Keep server-derived truth in the WS-fed stores only | kannaStateStore and chatStateStore, written by the socket subscriptions |

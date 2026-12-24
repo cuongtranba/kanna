@@ -3,7 +3,8 @@ import { createElement } from "react"
 import "#client/lib/testing/setupHappyDom.ts"
 import type { SidebarData } from "#shared/types.ts"
 import { buildSessionIndex, sessionsInProject, type SessionEntry } from "#client/lib/sessionIndex.ts"
-import { WORKSPACE_DATA, buttonNamed, clickOn, fixtureChat, mountView, sessionRowIds, typeInto, type MountedView } from "#client/lib/testing/workspaceFixture.ts"
+import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "#client/lib/testing/mountView.tsx"
+import { WORKSPACE_DATA, fixtureChat, sessionRowIds } from "#client/lib/testing/workspaceFixture.ts"
 import { act } from "react"
 import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 import { ProjectView, type ProjectSection, type ProjectViewProps } from "#client/app/ProjectPage.tsx"
@@ -31,7 +32,6 @@ function projectProps(projectId: "p-alpha" | "p-beta", section: ProjectSection, 
     project: { projectId, label, localPath, starred: false, folderMissing: false, displayPath: localPath },
     section,
     sessions,
-    stacks: [{ stackId: "s1", title: "Platform stack" }],
     nowMs: 1_000,
     onNavigate: (path) => recorded.navigations.push(path),
     onOpenChat: (chatId) => recorded.opened.push(chatId),
@@ -90,14 +90,6 @@ test("Changes groups sessions by checkout and reviews the session chosen for tha
   expect(recorded.reviewed).toEqual(["wt1"])
 })
 
-test("Overview links to the project's boards and to the stacks it belongs to", async () => {
-  const recorded = recorder()
-  view = await mountView(createElement(ProjectView, projectProps("p-alpha", "overview", recorded)))
-  await clickOn(buttonNamed(view.container, "Boards"))
-  await clickOn(buttonNamed(view.container, "Platform stack"))
-  expect(recorded.navigations).toEqual(["/boards/p-alpha", "/stacks/s1"])
-})
-
 test("while reconnecting the project page keeps its sessions and holds the start", async () => {
   const recorded = recorder()
   view = await mountView(createElement(ProjectView, { ...projectProps("p-alpha", "overview", recorded), offline: true }))
@@ -138,7 +130,6 @@ const BUSY_ALPHA: SidebarData = {
       defaultCollapsed: false,
     },
   ],
-  stacks: [],
 }
 const BUSY_INDEX = buildSessionIndex(BUSY_ALPHA)
 

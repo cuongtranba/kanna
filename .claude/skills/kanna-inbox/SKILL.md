@@ -1,6 +1,6 @@
 ---
 name: kanna-inbox
-description: The inbound side of Kanna — the in-process service bus and EventStore tap, the embedded or external NATS JetStream mirror, the Inbox (threads, handler chats, inbox_report, needs_you, propose_send autonomy and its guard), MCP sources (subscribe and poll), inbound webhooks (/hooks/:id, secrets, delivery modes). Use whenever a task touches src/server/service-bus/**, src/server/inbox/**, src/server/inbound/**, src/server/mcp-sources/**, src/server/webhooks/**, nats-server, a webhook that returns 404/401, or an inbox thread that never escalated.
+description: The inbound side of Kanna — the in-process service bus and EventStore tap, the Inbox (threads, handler chats, inbox_report, needs_you, propose_send autonomy and its guard), MCP sources (subscribe and poll), inbound webhooks (/hooks/:id, secrets, delivery modes). Use whenever a task touches src/server/service-bus/**, src/server/inbox/**, src/server/inbound/**, src/server/mcp-sources/**, src/server/webhooks/**, a webhook that returns 404/401, or an inbox thread that never escalated.
 ---
 
 # Kanna service bus, Inbox, MCP sources, webhooks
@@ -10,7 +10,7 @@ description: The inbound side of Kanna — the in-process service bus and EventS
 `src/server/service-bus/` (component `c3-246`, ADR
 `adr-20261020-service-bus-event-store-tap`) is an in-process bus that every
 durable fact the server records is published on. It exists so the Inbox, the
-notification layer and an optional NATS mirror read ONE stream instead of each
+notification layer and the remote MCP event feed read ONE stream instead of each
 tapping the EventStore and the registries separately. The JSONL EventStore
 stays the store of record; the bus persists nothing.
 
@@ -27,96 +27,31 @@ stays the store of record; the bus persists nothing.
   replay would send the whole history to every subscriber on each restart;
   `event-store-tap.test.ts` pins it.
 - **`publish` is synchronous and never throws.** The in-memory bus
-  (`in-memory-service-bus.ts`) guards every subscriber and mirror call: a
-  failure is logged, counted (`kanna_bus_handler_errors_total`) and never
+  (`in-memory-service-bus.ts`) guards every subscriber call: a
+  failure is logged, counted (`kanna.bus.handler_errors`) and never
   reaches the EventStore write that triggered it.
 - **`STORE_EVENT_SUBJECT` decides every kind, and `null` means never.** It is
   `satisfies Record<StoreEventKind, string | null>`, so a new event kind is a
   compile error until someone decides its subject. `session_token_set`,
   `pending_fork_session_token_set`, `subagent_message_delta`,
-  `subagent_entry_appended`, `chat_read_state_set`, `chat_source_hash_set`,
-  `chat_compact_failures_set` and `sidebar_project_order_set` are `null` —
-  secrets and per-token noise stay inside the process. Transcript entries go
+  `subagent_entry_appended`, `message_appended`, `chat_read_state_set`,
+  `chat_peer_inbound_set`, `chat_source_hash_set`, `chat_compact_failures_set` and
+  `sidebar_project_order_set` are `null` — secrets and per-token noise stay inside
+  the process. Transcript entries go
   out only for the kinds in `TRANSCRIPT_BUS_KINDS`; assistant text, tool
-  calls and results never do.
+  calls and results never do. A store event does carry its payload whole, so
+  `subagent_run_completed` publishes the run's `finalContent`.
 - **Subjects are `kanna.<domain>.<event>`** (`busSubject`), matched with
   NATS semantics (`*` one token, `>` one or more trailing tokens —
   `subjectMatches`). `idempotencyKey` is deterministic
   (`store:<kind>:<entity>:<timestamp>`, `transcript:<chatId>:<entryId>`) so a
-  mirror can dedupe; it is the planned JetStream `Nats-Msg-Id`.
-- **`event-store.ts` is under the 700-line threshold** since the log catalogue,
-  route table and writer moved out (`event-logs.ts`, `event-routes.ts`,
-  `event-store-writer.ts`). Growing back past it fails `check:arch` as
+  subscriber can dedupe.
+- **`event-store.ts` is under the 700-line threshold**; the log catalogue, route
+  table and writer live in `event-logs.ts`, `event-routes.ts` and
+  `event-store-writer.ts`. Growing past it fails `check:arch` as
   `module_unlisted`; keep the tap to one call site and put new bus logic in
-  `src/server/service-bus/`.
-
-### Embedded NATS mirror
-
-`bus.addMirror` carries one optional mirror: a NATS JetStream stream, either a
-`nats-server` Kanna manages or one the user runs. **The JSONL EventStore stays
-the store of record and Kanna boots and works with NATS absent.** Settings →
-Service bus (`settings.serviceBus`, `src/server/service-bus-settings.ts`,
-`src/shared/service-bus/jetstream-config.ts`, user doc
-`wiki/src/content/docs/guides/user/service-bus.md`).
-
-- **Never block, never throw.** `NatsMirror.sink.publish` only pushes onto a
-  bounded queue (`nats-mirror-queue.ts`, 2000, drop-oldest, counted by
-  `kanna.bus.mirror_dropped`); a separate pump publishes with `msgID =
-  idempotencyKey` and a 5 s timeout, retries a failed message once at the head
-  and then drops it. The pump does not run while the link is down, so an outage
-  fills the queue instead of failing appends. Every public method catches; the
-  warning is throttled to once per 30 s. The in-memory bus already guards each
-  mirror call, this is the second wall.
-- **Embedded = a supervised child process, not a library.** No JS or WASM
-  nats-server exists, so `nats-server-install.adapter.ts` downloads the pinned
-  `NATS_SERVER_VERSION` (2.15.1) from the official GitHub release on first
-  enable, fetches `SHA256SUMS`, refuses the archive on a mismatch, extracts the
-  one binary with the minimal reader in `tar-gz.ts` and renames it into
-  `<dataDir>/nats/bin/nats-server-v<ver>` atomically (same posture as the
-  beacon self-updater; `parseSha256Sums` and `releaseAssetUrl` now live once in
-  `src/shared/release-sums.ts`). `KANNA_NATS_RELEASE_BASE` is a machine-local
-  test override read inside that adapter only. macOS and Linux are supported;
-  Windows needs a zip reader and answers "use external mode".
-- **The token lives in two places and never in argv.** `settings.json` holds it
-  (mode 0644, like `customProviders.apiKey`; the snapshot carries only
-  `tokenHint`, reachable raw only through `getServiceBusCredential()`), and
-  `nats-server-process.adapter.ts` writes it into `<dataDir>/nats/server.conf`
-  at 0600 (temp file, chmod, rename) for `nats-server -c`. A patch with no token
-  or an empty one keeps it, `null` clears it. Embedded mode generates one on
-  first start. The child gets a minimal env, not Kanna's.
-- **Supervision.** Ready is the `Server is ready` line on stderr (a `log_file`
-  would move it out of stderr, so none is configured). The port is picked once
-  and reused across restarts so the client's own reconnect finds it. An
-  unexpected exit restarts with 1 s doubling to 60 s (reset after a 60 s run),
-  counted by `kanna.nats_server.restarts`. `stop` is SIGTERM, then SIGKILL after
-  5 s. A stale pid file is reaped only if the pid is still a `nats-server`.
-- **Reconcile is create-or-update on every connect** (`jetstream-reconcile.ts`).
-  A missing stream is added; a drifted one is updated in place for subjects,
-  max age, bytes, messages, discard and duplicate window. **`retention`,
-  `storage` and `replicas` cannot change on a live stream, so the status goes to
-  `error` naming the field and the stream is left alone: Kanna never deletes a
-  stream.** Consumers are created or updated, and a consumer is deleted only if
-  it carries `metadata["kanna-managed"] === "true"` and is no longer configured;
-  consumers someone else created are never touched. An ack or deliver policy
-  change is reported, not applied, because the server forbids it.
-- **The stream prefix is configurable, the envelope subject is not.**
-  `subjectWithPrefix` swaps the leading `kanna` token for `stream.subjectPrefix`
-  at publish time; the envelope JSON keeps the original subject.
-- **One owner of status.** `service-bus-boot.ts` composes the phase it owns
-  (installing, starting, restarting, failed) over the mirror's own state
-  (connecting, connected, reconnecting, error) and pushes it on the
-  `service-bus` topic. Settings changes serialise through one promise chain: a
-  change to `enabled|mode|url|token|embedded` restarts, one to `stream` or
-  `consumers` only reconciles. `serviceBus.resetStore` stops the child, deletes
-  `<dataDir>/nats/store` and starts again.
-- **`server.ts` stays under 700 lines** because the bus is built by
-  `createStoreBus` (it also sets the EventStore tap) and carries the mirror's
-  lifecycle itself. Add new bus wiring to `service-bus-boot.ts`, not to
-  `server.ts`.
-- **The connect loop is Kanna's, not the client's.** `waitOnFirstConnect` would
-  hide a dead server behind an uncancellable promise, so the first connect is
-  retried here (2 s doubling to 30 s) and the failure is visible as `error`.
-  Later outages use the client's own reconnect (`maxReconnectAttempts: -1`).
+  `src/server/service-bus/`. `createStoreBus` (`service-bus-boot.ts`) builds
+  the bus and sets the tap, so `server.ts` holds one call.
 
 ## Inbox — inbound threads, one handler chat per thread, the agent proposes and Kanna decides
 
@@ -146,8 +81,8 @@ not an implementation detail.
   way to ask for a send is `propose_send { text, confidence, reason }`; see
   "Autonomy" below for what Kanna does with it. `InboxRegistry.report` accepts a report
   only from the thread's bound chat; `buildInboxToolList` registers the tool for
-  main chats (`depth === 0`) only. Codex handler chats get no Kanna MCP tools
-  and therefore always hit the fallback.
+  main Claude and custom-endpoint chats (`depth === 0`) only. Codex and Antigravity
+  handler chats get no `inbox_report` and therefore always hit the fallback.
 - **Unless the handler is a task.** `InboundHandler.handling` is `triage`
   (default; a missing field is triage) or `task`. A webhook stores it only when
   `task`. Task handling swaps the instruction: the template is the user's own
@@ -156,6 +91,8 @@ not an implementation detail.
   line is dropped, the untrusted-payload notice is not. Without it, a template
   like "fix the issue assigned to me" was triaged into a `needs_you` summary and
   never done. MCP sources carry the field in their schema but nothing sets it yet.
+  **The per-turn guard does not know about handling:** it reads the `webhook-`
+  schedule id as triage, so a task turn is denied Bash too.
 - **A reportless turn is not silence.** `markPending` runs BEFORE
   `enqueueMessage` (a fast handler could otherwise report first and the later
   mark would re-arm the fallback); on `kanna.turn.finished|failed` for a
@@ -195,7 +132,7 @@ not an implementation detail.
   goes to `InboxAutopilot`, whose pure `decideProposal` picks draft, approval
   card or a delayed auto-send with Undo; a restart never auto-sends, a human send
   pauses the agent, and a per-turn PreToolUse guard keeps triage and ask turns
-  from sending or running Bash. Auto is Claude-only. Read
+  from sending or running Bash. Auto is for Claude and custom endpoints only. Read
   [references/autonomy.md](references/autonomy.md) before touching any of it.
 - **Push preview, Send-from-notification and the Inbox keys are opt-in or
   single-key.** `pushPreview` (handler) and `sendFromNotification` (autonomy)
@@ -228,18 +165,16 @@ not an implementation detail.
   `INBOX_MAX_ITEMS` (2000) while never dropping an unread thread younger than
   seven days, and rewrites the file only at boot when it holds more than twice
   the live records. A StoreEvent log was rejected because it touches five
-  files that must be kept in step by hand (`chat-tasks.jsonl` drifted: it was
-  snapshotted and truncated but never replayed or counted toward the truncation
-  threshold, until #1325).
+  files that must be kept in step by hand.
 - **Activity items are every internal envelope** except `kanna.inbox.>` (no
   feedback loop). `attention` — and therefore unread — is `kanna.turn.failed`,
   a `kanna.toolRequest.put` whose `request.policyVerdict` is `ask`, a failed
-  `kanna.cron.runOutcome`, `kanna.subagent.failed` and a failed
-  `kanna.loop.runOutcome`; everything else lands already read so the badge
+  `kanna.cron.runOutcome`, `kanna.subagent.failed`, `kanna.harness.problem` and a
+  failed `kanna.loop.runOutcome`; everything else lands already read so the badge
   means "needs a look". An auto-allowed or auto-denied tool request still
   writes a put then a resolved event (`tool-callback.ts`), so the verdict check
   is what keeps those out of "Needs you".
-- **Unattended runs report problems through `report_problem`, and the report is an attention item.** `mcp__kanna__report_problem { kind, summary, detail?, path? }` (`kanna-mcp-harness.ts`, vocabulary and the 300-character summary cap once in `src/shared/harness-problem.ts`) is registered for every Claude chat and subagent at any depth and returns at once. It records `harness_problem_reported` (chats log; the field is `problemKind` because a `kind` field would make `storeEventKind` read the event as a chat-automation event), which sets the chat's unread flag and publishes `kanna.harness.problem`, an `ATTENTION_SUBJECTS` member, so the Inbox lists it unread with the chat attached and it survives a restart through `inbox.jsonl`. The Inbox item's unread state is the ONLY "seen" fact: the sidebar's "Needs you" (`hasProblem`) is derived from `InboxRegistry.unreadProblemChatIds()` at snapshot time, `chat.markRead` calls `markChatProblemsRead`, and the router re-broadcasts the sidebar when that set changes. `kanna.harness.problems{kind,origin}` counts it. Origin comes from who is reporting (`chatProblemOrigin`: inbox handler turn, cron run, armed loop, else chat; `subagentProblemOrigin`: armed loop, else subagent). A cron-origin report also records the run's `cronRun` tag. The item's **Retry** is `inbox.retryProblem { itemId, note? }` (REMOTE_ALLOWED, like `inbox.reply`): `createProblemRetry` (`src/server/inbox/problem-retry.ts`) routes by origin — chat, subagent and inbox queue `renderHarnessProblemRetryMessage` into the problem chat; cron fires that job through `fireCronJob` with the note on the run's prompt and falls back to the chat message when there is no `cronRun` or the job cannot run (route `cron_chat_fallback`); an armed loop gets nothing queued, a disarmed one is resumed, and a loop takes no note, because the loop prompt is persisted state — then appends `harness_problem_retried { chatId, reportedAt, route, note? }`, marks the item read and counts `kanna.harness.problem_retries{origin,route}`. The projection derives `InboxActivityItem.retried` from that event's activity item (`harnessProblemRetryOf`), so it survives a restart; calls run one at a time and a retried item is refused. The unattended framing (`unattendedFraming`) is appended to a cron instruction (a builtin command like `/compact` is left bare), put in the loop worker prompt and prefixed to a `run_in_background` subagent's first prompt; a Codex or Antigravity run has no Kanna tools, so it is told to state the problem at the top of its final reply instead.
+- **Unattended runs report problems through `report_problem`, and the report is an attention item.** `mcp__kanna__report_problem { kind, summary, detail?, path? }` (`kanna-mcp-harness.ts`, vocabulary and the 300-character summary cap once in `src/shared/harness-problem.ts`) is registered for every Claude chat and subagent at any depth and returns at once. It records `harness_problem_reported` (chats log; the field is `problemKind` because a `kind` field would make `storeEventKind` read the event as a chat-automation event), which sets the chat's unread flag and publishes `kanna.harness.problem`, an `ATTENTION_SUBJECTS` member, so the Inbox lists it unread with the chat attached and it survives a restart through `inbox.jsonl`. The Inbox item's unread state is the ONLY "seen" fact: the sidebar's "Needs you" (`hasProblem`) is derived from `InboxRegistry.unreadProblemChatIds()` at snapshot time, `chat.markRead` calls `markChatProblemsRead`, and the router re-broadcasts the sidebar when that set changes. `kanna.harness.problems{kind,origin}` counts it. Origin comes from who is reporting (`chatProblemContext`: inbox handler turn, cron run, armed loop, else chat; `subagentProblemOrigin`: armed loop, else subagent). A cron-origin report also records the run's `cronRun` tag. The item's **Retry** is `inbox.retryProblem { itemId, note? }` (REMOTE_ALLOWED, like `inbox.reply`): `createProblemRetry` (`src/server/inbox/problem-retry.ts`) routes by origin — chat, subagent and inbox queue `renderHarnessProblemRetryMessage` into the problem chat; cron fires that job through `fireCronJob` with the note on the run's prompt and falls back to the chat message when the job cannot run (route `cron_chat_fallback`) or there is no `cronRun` (route `chat`); an armed loop gets nothing queued, a disarmed one is resumed, and a loop takes no note, because the loop prompt is persisted state — then appends `harness_problem_retried { chatId, reportedAt, route, note? }`, marks the item read and counts `kanna.harness.problem_retries{origin,route}`. The projection derives `InboxActivityItem.retried` from that event's activity item (`harnessProblemRetryOf`), so it survives a restart; calls run one at a time and a retried item is refused. The unattended framing (`unattendedFraming`) is appended to a cron instruction (a builtin command like `/compact` is left bare), put in the loop worker prompt and prefixed to a `run_in_background` subagent's first prompt; a Codex or Antigravity run has no `report_problem`, so it is told to state the problem at the top of its final reply instead.
 - **Attention is derived in the projection, not trusted from the log.**
   `inbox-projection.ts` re-applies `isAttention` to every added item and clears
   a tool-request put once the `kanna.toolRequest.resolved` item with the same
@@ -254,8 +189,8 @@ not an implementation detail.
   Load older go through `runPendingAction` and render pending. The composer's
   reply mode comes from `inboxReplyMode` (`direct` when the thread's MCP source
   has a `reply` target, `agent` when only a handler chat exists, else `none`);
-  Enter sends unless Shift is held or an IME is composing (`isComposing`,
-  keyCode 229), and the thread detail interleaves `messages` and `outbound` by
+  Enter sends and Cmd/Ctrl+Enter asks the agent, unless Shift is held or an IME is
+  composing (`isComposing`, keyCode 229), and the thread detail interleaves `messages` and `outbound` by
   `ts` with Retry (an `unknown` row asks for `confirmDuplicate` first). The Inbox tab
   shows threads in `new | needs_you | fyi` plus attention items; filters apply
   to the Activity tab only. `useInboxToasts` diffs the needs-you thread ids per
@@ -264,7 +199,7 @@ not an implementation detail.
   the port so it stays out of the entry bundle. The sidebar badge and the
   window title count read `selectInboxUnreadCount`. Push: `PushTransitionKind`
   gained `"inbox"`, `PushManager.notifyInbox` ignores chat focus and dedupes
-  on `inbox:<threadId>:<lastMessageAt>`, `public/sw.js` tags on `threadId`
+  on `inbox:<threadId>:<lastMessageAt>`, `public/sw-notifications.js` tags on `threadId`
   with a `chatId` fallback, and `wireInboxPush` (`inbox-boot.ts`) honours the
   source handler's `pushEnabled`. Day labels come from the store's
   `snapshotAt`, because `Date.now()` in render fails the purity lint — a

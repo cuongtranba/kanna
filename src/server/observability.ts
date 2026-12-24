@@ -38,6 +38,8 @@ export const CHILD_PROCESS_RSS_BYTES = "kanna.process.children.rss_bytes"
 
 export const CHILD_PROCESS_COUNT = "kanna.process.children.count"
 
+export const LEFTOVER_PROCESS_MEMORY_BYTES = "kanna.process.leftovers.memory_bytes"
+
 export const HOST_MEMORY_TOTAL_BYTES = "kanna.host.memory_total_bytes"
 
 export const PROCESS_MEMORY_CEILING_BYTES = "kanna.process.memory_ceiling_bytes"
@@ -83,10 +85,6 @@ export const REMOTE_MCP_TOOL_CALL = "kanna.remote_mcp.tool_call"
 export const BUS_PUBLISHED_TOTAL = "kanna.bus.published"
 
 export const BUS_HANDLER_ERRORS_TOTAL = "kanna.bus.handler_errors"
-
-export const BUS_MIRROR_DROPPED_TOTAL = "kanna.bus.mirror_dropped"
-
-export const NATS_SERVER_RESTARTS_TOTAL = "kanna.nats_server.restarts"
 
 export const GENUI_SPEC_CHECKED = "kanna.genui.spec.checked"
 

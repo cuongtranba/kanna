@@ -17,7 +17,6 @@ import {
 } from "#shared/types.ts"
 import { buildAgentAppSettingsView } from "#server/server.ts"
 import { DEFAULT_TAB_MIN_WIDTH } from "#shared/pane-tab-width.ts"
-import { SERVICE_BUS_PUBLIC_DEFAULTS } from "#shared/service-bus/jetstream-config.ts"
 
 function makeSnapshot(overrides: Partial<AppSettingsSnapshot> = {}): AppSettingsSnapshot {
   return {
@@ -25,7 +24,6 @@ function makeSnapshot(overrides: Partial<AppSettingsSnapshot> = {}): AppSettings
     claudeCodeMode: true,
     workspaceBoundaryForNewProjects: false,
     claudeAutoCompactWindow: "auto",
-    browserSettingsMigrated: false,
     theme: "system",
     typography: TYPOGRAPHY_DEFAULTS,
     chatSoundPreference: "always",
@@ -80,8 +78,7 @@ function makeSnapshot(overrides: Partial<AppSettingsSnapshot> = {}): AppSettings
     packageUpdates: { ...PACKAGE_UPDATE_SETTINGS_DEFAULTS },
     plugins: PLUGIN_SETTINGS_DEFAULTS,
     remoteMcp: REMOTE_MCP_SETTINGS_DEFAULTS,
-    serviceBus: SERVICE_BUS_PUBLIC_DEFAULTS,
-    installedPlugins: [],
+      installedPlugins: [],
     ...overrides,
   }
 }

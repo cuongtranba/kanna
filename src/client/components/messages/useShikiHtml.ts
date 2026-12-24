@@ -78,7 +78,7 @@ export function useShikiHtml(source: string, lang: string | null): string | null
   const theme = useOptionalResolvedTheme() === "dark" ? "github-dark" : "github-light"
   const shouldHighlight = lang !== null && source.length <= SHIKI_SIZE_CEILING
   const highlighted = ShikiHtmlStore.useScopedStore((s) => s.highlighted)
-  const setHighlighted = ShikiHtmlStore.useScopedStore((s) => s.setHighlighted)
+  const patch = ShikiHtmlStore.useScopedStore((s) => s.patch)
 
   useEffect(() => {
     if (!shouldHighlight || lang === null) return
@@ -88,7 +88,7 @@ export function useShikiHtml(source: string, lang: string | null): string | null
         if (cancelled) return
         const html = await mod.codeToHtml(source, { lang, theme })
         if (cancelled) return
-        setHighlighted({ source, theme, lang, html })
+        patch({ highlighted: { source, theme, lang, html } })
       })
       .catch(() => {
         log.warn("[transcript] Shiki unavailable; falling back to plain code")
@@ -96,7 +96,7 @@ export function useShikiHtml(source: string, lang: string | null): string | null
     return () => {
       cancelled = true
     }
-  }, [shouldHighlight, source, lang, theme, setHighlighted])
+  }, [shouldHighlight, source, lang, theme, patch])
 
   const isCurrent =
     highlighted !== null &&

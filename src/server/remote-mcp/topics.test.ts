@@ -41,8 +41,6 @@ const MINIMAL_TOPICS: Readonly<Record<string, JsonObject>> = {
   webhooks: {},
   inbox: {},
   "mcp-sources": {},
-  "service-bus": {},
-  chatgpt: {},
 }
 
 describe("subscription topic schema", () => {

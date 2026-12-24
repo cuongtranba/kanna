@@ -10,12 +10,12 @@ note: |
     1. PURE state transition (only store state) -> one named store action.
          onClick={() => { setPanelOpen(false); setEditId(null) }}
        becomes
-         closeStackPanel: () => set({ stackCreatePanelOpen: false, stackEditId: null })
-         onClick={closeStackPanel}
+         closeProjectPanel: () => set({ projectPanelOpen: false, editingProjectId: null })
+         onClick={closeProjectPanel}
     2. Orchestration over PROPS, refs, or async I/O -> extract a useCallback
        handler in the component. Props, refs and I/O must NOT be absorbed into
        a store; a ref stays a ref.
-         onClick={() => { onRemoveStack(id); clearDeleteConfirm() }}
+         onClick={() => { onRemoveProject(id); clearDeleteConfirm() }}
        becomes
          const handleDelete = useCallback(() => { ... }, [...])
          onClick={handleDelete}
@@ -26,8 +26,7 @@ note: |
   actions are named toggleX/openY/closeZ — a ^set-only regex would be blind to
   exactly the code this rule asks you to write. When you introduce a new action
   verb, extend the regex AND add a rule-tests case in the same PR.
-  This rule is intentionally tsx-only — `jsx_attribute` does not exist in the
-  typescript grammar, so a `-ts` twin cannot be written.
+  It matches `jsx_attribute` nodes, so it only ever fires in a `.tsx` file.
   See rule-zustand-store (.c3/rules/rule-zustand-store.md).
 files:
   - src/client/**

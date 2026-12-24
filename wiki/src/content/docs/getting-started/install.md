@@ -1,14 +1,17 @@
 ---
 title: Install
-description: Install Kanna globally with Bun.
+description: Install Kanna globally with Bun or npm.
 ---
 
-Kanna ships as a global Bun CLI: `@cuongtran001/kanna`.
+Kanna ships on npm as `@cuongtran001/kanna`: a small launcher plus one native executable
+for your machine, compiled ahead of time. Kanna itself runs without Bun or Node; you only
+need a package manager to install and update it.
 
 ## Requirements
 
-- macOS or Linux (Windows not supported)
-- [Bun](https://bun.sh) 1.3.11 or newer — install with `curl -fsSL https://bun.sh/install | bash`
+- macOS or Linux with glibc, on arm64 or x64 (Windows, and musl systems such as Alpine, are not supported)
+- [Bun](https://bun.sh) (`curl -fsSL https://bun.sh/install | bash`), npm, or pnpm to install it
+- Bun on your `PATH` if you install a Kanna plugin that has its own `package.json`
 - Credentials for at least one provider:
   - **Claude** — a Claude OAuth token, added in [Settings → Providers](/getting-started/oauth-pool-setup/)
   - **Codex** — a working `codex` CLI login
@@ -18,12 +21,16 @@ Kanna ships as a global Bun CLI: `@cuongtran001/kanna`.
 ## Install
 
 ```bash
-bun install -g @cuongtran001/kanna
+bun install -g @cuongtran001/kanna   # or: npm install -g @cuongtran001/kanna
 ```
+
+The executable is an optional dependency, so do not install with `--omit=optional` or
+`--no-optional`. If `kanna` says that no executable was installed, install it again
+without that flag.
 
 ## Run
 
-From any project directory:
+From any directory:
 
 ```bash
 kanna
@@ -43,10 +50,12 @@ Your data lives in `~/.kanna`.
 bun install -g @cuongtran001/kanna@latest
 ```
 
-Or use the in-app **Update** button — see [Self-update](/guides/ops/self-update/).
+Kanna also installs a newer version by itself when it starts, and
+**Settings → Changelog** has an **Update** button — see
+[Self-update](/guides/ops/self-update/).
 
 ## Uninstall
 
 ```bash
-bun pm uninstall -g @cuongtran001/kanna
+bun remove -g @cuongtran001/kanna
 ```

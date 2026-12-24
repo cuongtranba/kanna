@@ -29,9 +29,13 @@ dev run.
 Two other shapes worth knowing:
 
 ```bash
-bun run start        # single process on :3210, production shape
+bun run build        # the client, then the native executable dist/server/kanna
+bun run start        # run that executable as a single process on :3210
 bun run install:dev  # build, then install this tree globally as the `kanna` CLI
 ```
+
+Only `bun run dev` and the tests run the server from source. `bin/kanna` is a shell
+launcher that starts `dist/server/kanna`, so build again after changing server code.
 
 ## Work in a git worktree
 
@@ -44,7 +48,7 @@ cd .worktrees/<topic>
 ```
 
 This repo routinely has a dozen or more live worktrees; that is why the
-architecture budget uses ceilings rather than exact line pins.
+architecture budget caps module sizes with ceilings rather than exact line pins.
 
 ## Fast test iteration
 
@@ -66,6 +70,5 @@ Those two are the minimum. The full gate list is in
 
 ## C3 docs
 
-Before changing component boundaries, run `/c3 query <topic>`. After, run
-`/c3 change` to keep `.c3/` in sync — code-doc drift blocks a merge. See
-[Architecture](/guides/contributing/architecture/).
+Query `.c3/` before you code and update it in the same PR when a boundary moves.
+See [Architecture](/guides/contributing/architecture/#c3-component-docs).

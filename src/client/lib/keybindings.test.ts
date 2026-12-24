@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
-import { advanceKeySequence, bindingMatchesEvent, findMatchingActionBinding, KEY_SEQUENCE_WINDOW_MS, parseKeybindingInput, type KeySequenceProgress } from "#client/lib/keybindings.ts"
+import { bindingMatchesEvent, findMatchingActionBinding, parseKeybindingInput } from "#client/lib/keybindings.ts"
 import type { KeybindingsSnapshot } from "#shared/types.ts"
 
 describe("parseKeybindingInput", () => {
@@ -39,9 +39,6 @@ describe("findMatchingActionBinding", () => {
         jumpToSidebarChat: ["cmd+alt"],
         createChatInCurrentProject: ["cmd+alt+n"],
         openAddProject: ["cmd+alt+o"],
-        newStack: ["cmd+alt+w"],
-        newStackChat: ["cmd+alt+shift+n"],
-        jumpToStacks: ["g s"],
       },
       warning: null,
       filePathDisplay: "~/.kanna/keybindings.json",
@@ -49,29 +46,5 @@ describe("findMatchingActionBinding", () => {
     const event = { key: "˜", code: "KeyN", metaKey: true, ctrlKey: false, altKey: true, shiftKey: false } as KeyboardEvent
 
     expect(findMatchingActionBinding(snapshot, "createChatInCurrentProject", event)).toBe("cmd+alt+n")
-  })
-})
-
-function press(key: string, timeStamp: number): KeyboardEvent {
-  return { key, code: `Key${key.toUpperCase()}`, timeStamp, metaKey: false, ctrlKey: false, altKey: false, shiftKey: false } as KeyboardEvent
-}
-
-function pressAll(bindings: readonly string[], presses: ReadonlyArray<readonly [string, number]>): boolean[] {
-  let progress: KeySequenceProgress | null = null
-  return presses.map(([key, at]) => {
-    const step = advanceKeySequence(bindings, progress, press(key, at))
-    progress = step.progress
-    return step.completed
-  })
-}
-
-describe("advanceKeySequence", () => {
-  test("a second step pressed after the sequence window starts over instead of completing", () => {
-    expect(pressAll(["g s"], [["g", 0], ["s", KEY_SEQUENCE_WINDOW_MS]])).toEqual([false, true])
-    expect(pressAll(["g s"], [["g", 0], ["s", KEY_SEQUENCE_WINDOW_MS + 1]])).toEqual([false, false])
-  })
-
-  test("two shortcuts sharing a first step each complete, and a held Shift between steps does not break the sequence", () => {
-    expect(pressAll(["g s", "g t"], [["g", 0], ["t", 10], ["g", 20], ["shift", 25], ["s", 30]])).toEqual([false, true, false, false, true])
   })
 })

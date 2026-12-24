@@ -15,8 +15,7 @@ note: |
     onToggle={toggleExpanded}
   Delete the updater-shaped setter from the store's state interface once the
   last caller is gone; leaving it invites the pattern straight back in.
-  This rule is intentionally tsx-only — `jsx_attribute` does not exist in the
-  typescript grammar, so a `-ts` twin cannot be written.
+  It matches `jsx_attribute` nodes, so it only ever fires in a `.tsx` file.
   See rule-zustand-store (.c3/rules/rule-zustand-store.md).
 files:
   - src/client/**

@@ -8,6 +8,55 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.139.0](https://github.com/cuongtranba/kanna/compare/v1.138.0...v1.139.0) (2026-12-24)
+
+
+### Features
+
+* remove the Stacks feature ([#1790](https://github.com/cuongtranba/kanna/issues/1790)) ([ab171c1](https://github.com/cuongtranba/kanna/commit/ab171c1c86860b52a299c84d9b31c02fab8f8ec0))
+
+## [1.138.0](https://github.com/cuongtranba/kanna/compare/v1.137.0...v1.138.0) (2026-12-24)
+
+
+### Features
+
+* **home:** stay on Home after sending a message ([#1806](https://github.com/cuongtranba/kanna/issues/1806)) ([a221feb](https://github.com/cuongtranba/kanna/commit/a221feb5820095ac85a2e43272286f5e0ed997a4))
+* **service-bus:** remove the NATS JetStream mirror ([#1807](https://github.com/cuongtranba/kanna/issues/1807)) ([5865411](https://github.com/cuongtranba/kanna/commit/5865411be9cd5d5cc1c2b6993b4ac8a5748f3768))
+
+## [1.137.0](https://github.com/cuongtranba/kanna/compare/v1.136.0...v1.137.0) (2026-12-24)
+
+
+### Features
+
+* **home:** choose the model and agent for a new session, also with Auto ([#1799](https://github.com/cuongtranba/kanna/issues/1799)) ([2c98963](https://github.com/cuongtranba/kanna/commit/2c98963ceae448d603e8dc7d98e593a826467234))
+
+## [1.136.0](https://github.com/cuongtranba/kanna/compare/v1.135.0...v1.136.0) (2026-12-24)
+
+
+### Features
+
+* **sessions:** animate the status icon of a live session ([#1804](https://github.com/cuongtranba/kanna/issues/1804)) ([d13aaf6](https://github.com/cuongtranba/kanna/commit/d13aaf63a1e66c3d86cf5b8a1dc4c2019c8f2ccd))
+
+## [1.135.0](https://github.com/cuongtranba/kanna/compare/v1.134.5...v1.135.0) (2026-12-24)
+
+
+### Features
+
+* **chatgpt:** remove the ChatGPT advisor ([#1792](https://github.com/cuongtranba/kanna/issues/1792)) ([41f9494](https://github.com/cuongtranba/kanna/commit/41f9494fa89b2746af48d55e45f1493f24017e29))
+
+
+### Bug Fixes
+
+* bound leftover agent processes, survive vanishing Codex sessions, hide startup secrets ([#1791](https://github.com/cuongtranba/kanna/issues/1791)) ([00fdc07](https://github.com/cuongtranba/kanna/commit/00fdc0797a61e6fbedc0aec886ca579bc824d6e9))
+
+## [1.134.5](https://github.com/cuongtranba/kanna/compare/v1.134.4...v1.134.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* **home:** send the message on Enter, as the chat composer does ([#1788](https://github.com/cuongtranba/kanna/issues/1788)) ([98b0166](https://github.com/cuongtranba/kanna/commit/98b0166c3abc03cf5f178dc78b2b0b99c625edbd))
+* **transcript:** show the chat's provider icon beside each reply ([#1787](https://github.com/cuongtranba/kanna/issues/1787)) ([2203b11](https://github.com/cuongtranba/kanna/commit/2203b11c470f207ef0b87f44b9d37efdc1e7ab09))
+
 ## [1.134.4](https://github.com/cuongtranba/kanna/compare/v1.134.3...v1.134.4) (2026-12-23)
 
 

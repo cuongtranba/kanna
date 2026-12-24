@@ -9,76 +9,11 @@ import { PendingToolSlots, type ParkedTool } from "#server/pending-tool-slot.ts"
 import type { HarnessEvent } from "#server/harness-types.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
 import type { LiveBlock } from "#shared/live-block.ts"
+import { makeSession, makeActiveTurn as makeRunningTurn } from "#server/test-helpers/fake-claude-session.ts"
 
-
-function makeSession(overrides: Partial<ConstructorParameters<typeof ClaudeSessionState>[0]> = {}): ClaudeSessionState {
-  const fakeHandle = {
-    provider: "claude" as const,
-    stream: (async function* () {})() as AsyncIterable<HarnessEvent>,
-    interrupt: async () => {},
-    close: () => {},
-    sendPrompt: async () => {},
-    closed: Promise.resolve(),
-    setModel: async () => {},
-    setPermissionMode: async () => {},
-  }
-  return new ClaudeSessionState({
-    id: "sess-1",
-    chatId: "chat-1",
-    session: fakeHandle,
-    localPath: "/tmp/test",
-    additionalDirectories: [],
-    model: "claude-opus-4",
-    planMode: false,
-    sessionToken: null,
-    accountInfoLoaded: false,
-    nextPromptSeq: 1,
-    pendingPromptSeqs: [],
-    activeTokenId: null,
-    oauthKeyMasked: null,
-    oauthLabel: null,
-    endpointKeyMasked: null,
-    endpointModel: null,
-    lastUsedAt: 0,
-    backgroundTasks: new Map(),
-    selfWakeActive: false,
-    recentToolDescriptions: new Map(),
-    backgroundLaunchToolIds: new Set<string>(),
-    backgroundTaskDeadlineAt: 0,
-    backgroundTaskWakeCount: 0,
-    backgroundTasksLevelSourced: false,
-    loopArmedAtSpawn: false,
-    cancelledResultPending: 0,
-    suppressSessionTokenPersist: false,
-    backgroundTaskWakeSuppressed: false,
-    ...overrides,
-  })
-}
 
 function makeActiveTurn(chatId: string, overrides: Partial<ActiveTurn> = {}): ActiveTurn {
-  const fakeTurn = {
-    provider: "claude" as const,
-    stream: (async function* () {})() as AsyncIterable<HarnessEvent>,
-    interrupt: async () => {},
-    close: () => {},
-  }
-  return {
-    chatId,
-    provider: "claude",
-    turn: fakeTurn,
-    startedAt: Date.now(),
-    model: "claude-opus-4",
-    planMode: false,
-    status: "starting",
-    postToolFollowUp: null,
-    hasFinalResult: false,
-    cancelRequested: false,
-    cancelRecorded: false,
-    waitStartedAt: null,
-    userMessageId: null,
-    claudePromptSeq: 1,
-    ...overrides,
-  }
+  return makeRunningTurn({ chatId, status: "starting", claudePromptSeq: 1, ...overrides })
 }
 
 async function* fakeStream(events: HarnessEvent[]): AsyncIterable<HarnessEvent> {
@@ -944,9 +879,11 @@ describe("runClaudeSession", () => {
   test("entries during an active Kanna turn never arm selfWakeActive", async () => {
     const session = makeSession()
     session.pendingPromptSeqs = [1]
+    const observed: boolean[] = []
     const active = makeActiveTurn(session.chatId)
     const deps = makeDeps(session, {
       activeTurns: new Map([[session.chatId, active]]),
+      emitStateChange: () => observed.push(session.selfWakeActive),
     })
     const assistantEntry = {
       _id: "sw-text-2",
@@ -960,7 +897,7 @@ describe("runClaudeSession", () => {
 
     await runClaudeSession(deps, session)
 
-    expect(session.selfWakeActive).toBe(false)
+    expect(observed).not.toContain(true)
   })
 
   test("status snapshot entries alone never arm selfWakeActive", async () => {
@@ -973,12 +910,15 @@ describe("runClaudeSession", () => {
       hidden: true,
       backgroundTaskIdsSnapshot: ["t1"],
     } as unknown as TranscriptEntry
-    const deps = makeDeps(session)
+    const observed: boolean[] = []
+    const deps = makeDeps(session, {
+      emitStateChange: () => observed.push(session.selfWakeActive),
+    })
     session.session.stream = fakeStream([{ type: "transcript", entry: snapshotEntry }])
 
     await runClaudeSession(deps, session)
 
-    expect(session.selfWakeActive).toBe(false)
+    expect(observed).not.toContain(true)
   })
 
   test("backgroundTaskWakeSuppressed blocks self-wake arming (issue #819: Stop must prevent re-entry from pre-Stop tasks)", async () => {
@@ -989,7 +929,10 @@ describe("runClaudeSession", () => {
       kind: "assistant_text",
       text: "resuming after task completion",
     } as unknown as TranscriptEntry
-    const deps = makeDeps(session)
+    const observed: boolean[] = []
+    const deps = makeDeps(session, {
+      emitStateChange: () => observed.push(session.selfWakeActive),
+    })
     session.session.stream = fakeStream([
       { type: "transcript", entry: assistantEntry },
       { type: "transcript", entry: fakeResultEntry(false) },
@@ -997,7 +940,7 @@ describe("runClaudeSession", () => {
 
     await runClaudeSession(deps, session)
 
-    expect(session.selfWakeActive).toBe(false)
+    expect(observed).not.toContain(true)
   })
 
   test("appending any transcript entry bumps lastUsedAt (self-wake turns keep the session warm)", async () => {

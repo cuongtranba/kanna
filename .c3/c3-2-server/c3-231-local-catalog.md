@@ -1,6 +1,6 @@
 ---
 id: c3-231
-c3-seal: 25f08c362274b518db58d2f7b6c65c4b82553dc4d07f008f42528be6355a376e
+c3-seal: ac4f0706dd3338a9a4ed36ecf84a81b874574502cfcc7ece53b7ac92198dfd05
 title: local-catalog
 type: component
 category: feature
@@ -36,7 +36,7 @@ Owns the disk scan + dedupe + cache that turns raw `SKILL.md` and `.md` command 
 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
-| Precondition | Server boot constructs the service with a scan adapter | c3-201 |
+| Precondition | Server boot constructs the service with a scan adapter | c3-202 |
 | Input — adapter | scanLocalCatalog({cwd, homeDir}) returns RawCatalogEntry[] | c3-2 |
 | Input — project cwd | Resolved by the ws-router envelope from project.localPath for the project-commands topic | c3-208 |
 | Internal state | cwd → SlashCommand[] map, revalidated against mtime stamps (scanned roots, gating settings files, every scanned file); TTL is only a backstop ceiling | c3-231 |
@@ -47,7 +47,7 @@ Owns the disk scan + dedupe + cache that turns raw `SKILL.md` and `.md` command 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Outcome | User sees all local skills + commands when typing / | c3-115 |
-| Primary path | The project-commands envelope reads the list synchronously per project; every scope is surfaced, no async load. Its consumer localCommandsForCwd returns Kanna's static BUILTIN\_SLASH\_COMMANDS (/clear, /compact, /cron), then the Claude Code built-ins held by the CLI command catalog (scope cli), then disk entries, dropping CLI and disk entries that share a Kanna builtin name, since dispatch intercepts that name before the CLI sees it. Disk entries sharing a CLI name stay, because the client hides scope cli for providers whose harness does not resolve /name itself. LocalCatalogService.list(cwd) is unchanged — it still returns disk entries only | c3-208 |
+| Primary path | The project-commands envelope reads the list synchronously per project; every scope is surfaced, no async load. Its consumer localCommandsForCwd returns Kanna's static BUILTIN\_SLASH\_COMMANDS (/clear, /compact, /cron), then the Claude Code built-ins held by the CLI command catalog (scope cli), then disk entries, then MCP skills (scope mcp), dropping CLI and disk entries that share a Kanna builtin name, since dispatch intercepts that name before the CLI sees it. Disk entries sharing a CLI name stay, because the client hides scope cli for providers whose harness does not resolve /name itself. LocalCatalogService.list(cwd) is unchanged — it still returns disk entries only | c3-208 |
 | Alternate — cache hit | Same cwd with every mtime stamp unchanged returns the cached list without rescanning | c3-231 |
 | Alternate — invalidate | invalidate(cwd?) drops cache row(s) | c3-231 |
 | Failure — scan throws | Error logged; the picker falls back to the builtins alone rather than an empty list, so /clear and /compact stay reachable when the disk scan fails | c3-208 |
@@ -77,9 +77,9 @@ Owns the disk scan + dedupe + cache that turns raw `SKILL.md` and `.md` command 
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| Frontmatter parser drift | Anthropic changes SKILL.md frontmatter | Wrong description / hidden entries | bun test src/server/local-catalog-io.adapter.test.ts |
-| Precedence inversion | Scope ordering bug | Personal skill shadows project skill | bun test src/server/local-catalog.test.ts |
-| Stale cache after edit | Stamp set misses a path a change touches | Edit not reflected until the TTL ceiling | bun test src/server/local-catalog.test.ts |
+| Frontmatter parser drift | Anthropic changes SKILL.md frontmatter | Wrong description / hidden entries | bun run test src/server/local-catalog-io.adapter.test.ts |
+| Precedence inversion | Scope ordering bug | Personal skill shadows project skill | bun run test src/server/local-catalog.test.ts |
+| Stale cache after edit | Stamp set misses a path a change touches | Edit not reflected until the TTL ceiling | bun run test src/server/local-catalog.test.ts |
 
 ## Derived Materials
 

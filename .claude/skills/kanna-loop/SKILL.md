@@ -65,10 +65,11 @@ worry about.
 **Waiting on a workflow:** its status shows in the disk-watch panel; to be
 woken when it finishes, `delegate_subagent` a status-check subagent.
 
-**Native `ScheduleWakeup`** is not in `CLAUDE_TOOLSET`, so the model cannot call
-it — the CLI cron is a dead-letter under Kanna's spawn model and there is no
-Kanna replacement. The native `/loop` slash command therefore has no way to
-schedule; use `delegate_subagent({run_in_background: true})` instead.
+**Native `ScheduleWakeup`** is in `CLI_TOOLS_KANNA_OWNS` (`claude-session-config.ts`),
+which every session disallows, so the model cannot call it — the CLI cron is a
+dead-letter under Kanna's spawn model and there is no Kanna replacement. The native
+`/loop` slash command therefore has no way to schedule; use
+`delegate_subagent({run_in_background: true})` instead.
 
 **Example native task list (what `TaskList` returns, structured):**
 ```json
@@ -85,24 +86,17 @@ appends to the task's description with `TaskUpdate`, read back with `TaskGet`
 (`LOOP_FAILED_APPROACH_LABEL`, `loop-progress.ts`). There is no separate note
 store.
 
-**Example `/loop` recurring prompt:**
-```
-TaskList. If every task is completed and the oracle is green → STOP (do not
-delegate). Else: TaskUpdate the next pending task to in_progress, then
-delegate_subagent({run_in_background: true, prompt: "<that task>; verify oracle;
-TaskUpdate status completed then terminate"}). End this turn.
-```
-
 ## setup_loop MCP tool (validated template)
 
 Instead of writing the recurring prompt by hand, the user can say "set up a
 /loop with goal X, verify command Y" and the model calls
-`mcp__kanna__setup_loop({ goal, verify_command, chunk_hint?, subagent_id?, workdir?, parallelism?, force? })`.
+`mcp__kanna__setup_loop({ goal, verify_command, chunk_hint?, subagent_id?, workdir?, parallelism?, time_budget_minutes?, force? })`.
 The server owns the template so the prompt is deterministic.
 
 - **Pure validator** (`src/server/loop-template.ts`): rejects blank goal /
-  unparseable verify command (unbalanced quotes), an unknown or manual-trigger
-  subagent, a relative workdir and an out-of-range parallelism. Returns a flat
+  unparseable verify command (unbalanced quotes), a missing, unknown or
+  manual-trigger subagent (`subagent_id`, else the **Default loop subagent**
+  setting), a relative workdir and an out-of-range parallelism. Returns a flat
   error list (does not fail-fast); the tool surfaces the list as `isError`.
   (There is intentionally NO length cap on `goal` / `chunkHint`.)
 - **Writes no task and no file.** Kanna cannot call the native tools, so arming
@@ -114,11 +108,10 @@ The server owns the template so the prompt is deterministic.
 - **`tracking_file` is refused.** It used to import a markdown checklist into
   Kanna's own task store; that silently turned a document into tasks, so the
   parameter now fails with "tracking_file is retired" rather than being ignored.
-- **Re-arm safety.** Arming refuses (unless `force: true`) when the chat's native list, as last observed, still has unfinished tasks from an earlier plan (`currentNativeTasks`), listing them as `#<id> <subject>`.
 - **Time budget.** Optional `time_budget_minutes`; see [references/time-budget.md](references/time-budget.md).
-- **Coordinator entry** (`AgentCoordinator.setupLoop`): after validation,
-  seeding, wipes the chat's Claude `session_token`, appends `context_cleared`,
-  and emits `auto_continue_accepted` with the templated prompt (source
+- **Coordinator entry** (`AgentCoordinator.setupLoop`): after validation, wipes the
+  chat's Claude `session_token`, appends `context_cleared`, emits `loop_armed`, then
+  emits `auto_continue_accepted` with the seeded, templated prompt (source
   `subagent_background`). Codex untouched.
 - **Registration guard**: only registered on MAIN chats (`delegationContext.depth === 0`)
   — subagent spawns lose the no-op tool.
@@ -241,7 +234,9 @@ time.
 workers, one correlated failure (expired token, bad worktree set) burns the whole
 budget in a single round, where in serial it covers three independent attempts.
 Both consumers — `deliverSubagentToMain` and `handleFailedLoopTurn` — share it,
-because they increment one counter.
+because they increment one counter. **Known gap:** `compactLoopWakeEvents` keeps only
+the newest 3 outcomes (`MAX_LIVE_LOOP_RUN_OUTCOMES`), so the derived count stops at 3
+and a `parallelism: 3` loop never reaches its budget of 5.
 
 **`/clear` during a parallel loop had to be fixed to work at all.**
 `clearClaudeSessionContext` only closed the session when `!isSessionInUse`, so a
@@ -264,14 +259,15 @@ independently so serial and parallel prompts can each change alone.
 
 **Host-owned failure backstop.** A `loop_run_outcome` auto-continue event
 records each iteration; `deriveLoopState` folds it into `consecutiveFailures`
-(reset by `loop_armed` and by any success). At
-`MAX_CONSECUTIVE_LOOP_FAILURES` (3) the host emits `loop_disarmed` with reason
+(reset by `loop_armed` and by any success). At `loopFailureBudget(parallelism)`
+(3 for a serial loop) the host emits `loop_disarmed` with reason
 `repeated_failures`. This is what lets the prompt safely tell the model to
 RETRY infra failures (`AUTH_REQUIRED`, `CAP_EXCEEDED`, timeouts) instead of
 calling `stop_loop`, so one transient auth error does not park the run until a
 human notices.
 
-**`run_verify` (oracle memoization).** The gate ran twice per productive
+**`run_verify` (oracle memoization).** The rendered prompts run the oracle with Bash;
+`run_verify` is the cached way to run the same command. The gate ran twice per productive
 iteration (orchestrator, then worker) at ~65s each, and again on iterations
 where nothing could have changed. `mcp__kanna__run_verify` runs the armed
 loop's command and caches the result on a workspace digest (`git rev-parse
@@ -294,7 +290,7 @@ a `renderToStaticMarkup` assertion cannot be satisfied by an import line,
 whereas `grep -q SplitContainer` can. Scope the oracle to the TERMINAL state
 of the plan, not the current stage.
 
-**Arm-time oracle audit (adr-20260806-loop-oracle-audit).** `setup_loop` now
+**Arm-time oracle audit (adr-20260806-loop-oracle-audit).** `setup_loop`
 says the above at the moment it matters: pure `auditOracle` +
 `extractOracleScriptPath` (`loop-template.ts`) statically inspect the verify
 command and the `.sh`/`.bash` it references (read via `readOracleScript` in
@@ -308,17 +304,16 @@ the operator owns the oracle; the audit never blocks arming. Pattern tables
 live beside `auditOracle`; extend them with a unit fixture in the same PR.
 
 **`getArmedLoop` must be SUPPLIED at every spawn site.** `ArmedLoopInfo`
-(`{verifyCommand, workdirAbs, trackingFileRel, parallelism}`) backs `run_verify`
-and the task tools' integration workdir + `requireWorktree` gate. It once shipped
-declared-but-never-passed, which silently hid `run_verify` entirely. It is wired
-from `toArmedLoopInfo(isLoopArmed(chatId))` (the single `LoopState` →
+(`{verifyCommand, workdirAbs, parallelism}`) backs `run_verify`,
+`integrate_loop_branches` and the base directory of the tracking-document tools. It
+once shipped declared-but-never-passed, which silently hid `run_verify` entirely. It
+is wired from `toArmedLoopInfo(isLoopArmed(chatId))` (the single `LoopState` →
 `ArmedLoopInfo` adapter, `claude-loop-commands.ts`) on BOTH
 the main-turn path (`claude-session-spawner.ts`) and the subagent path
-(`claude-subagent-wiring.ts` → `subagent-provider-run.ts`). The same sites also
-thread `chatTaskStore`, so a WORKER's `task_*` calls land on the PARENT chat.
-**Do NOT copy `isLoopArmed`'s `delegationContext.depth === 0` gate onto them** —
-that gate is right for tool-blocking (only the orchestrator is blocked) and wrong
-here: the task tools are registered for subagents too, which is the whole point.
+(`claude-subagent-wiring.ts`). Only the main path also passes `loopTasks`, so
+`integrate_loop_branches` is orchestrator-only.
+**Do NOT copy `setup_loop`'s `delegationContext.depth === 0` gate onto
+`getArmedLoop`** — `run_verify` is registered for subagents too.
 
 ## Loop Progress row labels (adr-20260805-loop-chunk-label)
 
@@ -353,7 +348,8 @@ for the UI, history and reconnect. It is not a second task state:
   workers write the parent chat's list. Code Mode is no exception: the CLI emits
   the nested `toolu_cc_*` frames as ordinary tool calls.
 - **Events** (`native_task_created` / `_updated` / `_deleted` / `_listed` /
-  `_fetched`, `types.ts`) carry `listId` and `sourceToolUseId`, and use
+  `_fetched`, `types.ts`) carry `listId` and `sourceToolUseId` (`native_task_list_reset`,
+  written by a cron fire, has no `sourceToolUseId`), and use
   `v: STORE_VERSION` like every store event — replay resets the WHOLE local
   history on any other version. The fold applies one tool call once (dedup by
   `sourceToolUseId`), ignores an update for a task it never saw created (no
@@ -434,12 +430,12 @@ the resolved `subagentId` + rendered prompt; replayed by `deriveLoopState`).
   consults `canUseTool` for a call the permission mode already approved, and
   under `acceptEdits` or `bypassPermissions` that is every Edit/Write inside the working
   directories. The SDK session registers a PreToolUse hook
-  (`buildLoopGuardHooks`, `claude-session-start.ts`) that reads
+  (`buildLoopGuardMatcher` in `buildSessionHooks`, `claude-session-start.ts`) that reads
   `isLoopArmed()` per call and denies the blocked tools, which also covers
   the turn in which `setup_loop` armed the loop, before the respawn.
 - **Respawn on armed flip.** Spawn args are immutable per process, so
   `ClaudeSessionState.loopArmedAtSpawn` is compared against the live
-  `isLoopArmed()` in `startClaudeTurn`'s reuse condition — any flip (arm or
+  `isLoopArmed()` in `spawnClaudeTurn`'s reuse condition — any flip (arm or
   disarm) forces a fresh session at the next turn boundary.
 - **Armed wakes re-inject the full loop prompt** (see the re-entry rules in
   `.claude/skills/kanna-subagents/SKILL.md`), never the generic "decide next
@@ -455,17 +451,17 @@ either; CC hardcodes 200 only for its fork agent). Enforcement:
 - **Claude SDK runs:** threaded natively into `query()` `options.maxTurns` —
   the SDK stops gracefully at the limit and the accumulated output is kept
   (CC's `max_turns_reached` semantics).
-- **Codex and OpenRouter runs:** no native bound — `SubagentOrchestrator`
+- **Every other provider** (Codex, OpenRouter, custom endpoints, Antigravity): no native bound — `SubagentOrchestrator`
   applies a host-side backstop (`ProviderRunStart.maxTurns` +
   `nativeMaxTurns: false`): the run is aborted with error code `MAX_TURNS`
   once its `tool_call` entry count exceeds the bound. Harder semantics than
   native (abort, not graceful); the `nativeMaxTurns` flag prevents the
   backstop from clobbering the SDK's graceful stop.
 
-## Loop wake recovery — three windows where a wake is lost
+## Loop wake recovery — two windows where a wake is lost
 
 An ARMED loop always holds exactly one pending wake: a running subagent, a
-queued message, or an active turn. Three ways that invariant broke, each fixed
+queued message, or an active turn. Two ways that invariant broke, each fixed
 by a different pass. The general queued-message durability rules live in
 kanna-sessions ("Queued messages are released on commit, not on dequeue"); what
 follows is the loop-specific half.
@@ -505,7 +501,7 @@ about it are load-bearing:
   busy. Every guard is re-evaluated at fire time, which is what makes the exact
   delay uncritical.
 - **It records `loop_run_outcome {ok: false}`** so a repeatedly-crashing
-  orchestrator feeds `MAX_CONSECUTIVE_LOOP_FAILURES` and gets disarmed with a
+  orchestrator feeds `loopFailureBudget` and gets disarmed with a
   visible reason. Without it this fix trades a silent stall for a silent hot loop.
 - **The `running`-subagent guard is RUNTIME-ONLY.** A turn that failed after
   delegating still has its wake held by that run. The boot pass must NOT consult
@@ -540,8 +536,8 @@ Any user `chat.send` disarms an armed loop as a takeover
   this chat last run" and survives it. Do not merge them.
 - **`loop_disarmed` is a transcript entry**, rendered by `LoopDisarmedMessage`
   with the worktree it recorded (and, for loops armed before the native task
-  list, the old tracking file's name). Written for `goal_met`, `user_send` and
-  `repeated_failures`; skipped for `chat_deleted` (no transcript left to read
+  list, the old tracking file's name). Written for `goal_met`, `user_send`,
+  `repeated_failures` and `time_budget`; skipped for `chat_deleted` (no transcript left to read
   it in). The append is wrapped — the durable disarm already landed, so losing
   the card costs visibility while throwing would fail the user's send.
 - **`resume_loop`** re-arms from the tombstone WITHOUT re-validating: the spec

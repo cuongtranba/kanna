@@ -71,14 +71,12 @@ function MermaidDiagramInner({ source, ports }: { source: string; ports?: Mermai
   const isStaleChunk = renderState.status === "error" && renderState.kind === "stale-chunk"
   const showSource = MermaidDiagramStore.useScopedStore((s) => s.showSource)
   const zoomOpen = MermaidDiagramStore.useScopedStore((s) => s.zoomOpen)
-  const setRenderState = MermaidDiagramStore.useScopedStore((s) => s.setRenderState)
-  const setShowSource = MermaidDiagramStore.useScopedStore((s) => s.setShowSource)
-  const setZoomOpen = MermaidDiagramStore.useScopedStore((s) => s.setZoomOpen)
+  const patch = MermaidDiagramStore.useScopedStore((s) => s.patch)
   const { copied, copy } = useCopyFeedback(ports)
   const rawId = useId()
   const domId = `mermaid-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`
 
-  const closeZoom = useCallback(() => setZoomOpen(false), [setZoomOpen])
+  const closeZoom = useCallback(() => patch({ zoomOpen: false }), [patch])
 
   const handleCopy = () => { runDetached("copy mermaid source", copy(source)) }
 
@@ -94,21 +92,21 @@ function MermaidDiagramInner({ source, ports }: { source: string; ports?: Mermai
           theme: mermaidTheme,
         })
         const { svg, repairs } = await renderWithRepair(mermaid, domId, source)
-        if (!cancelled) setRenderState({ status: "ready", svg, repairs })
+        if (!cancelled) patch({ renderState: { status: "ready", svg, repairs } })
       })
       .catch((err) => {
         if (cancelled) return
         const error = toError(err)
         if (isStaleChunkError(error)) {
-          setRenderState({ status: "error", kind: "stale-chunk" })
+          patch({ renderState: { status: "error", kind: "stale-chunk" } })
           return
         }
-        setRenderState({ status: "error", message: error.message })
+        patch({ renderState: { status: "error", message: error.message } })
       })
     return () => {
       cancelled = true
     }
-  }, [source, mermaidTheme, domId, setRenderState, load])
+  }, [source, mermaidTheme, domId, patch, load])
 
   if (isStaleChunk) {
     return (
@@ -173,7 +171,7 @@ function MermaidDiagramInner({ source, ports }: { source: string; ports?: Mermai
         <MermaidFallbackCodeBlock source={source} />
         <MermaidControls
           showSource={showSource}
-          onToggleSource={() => setShowSource(!showSource)}
+          onToggleSource={() => patch({ showSource: !showSource })}
           onCopy={handleCopy}
           copied={copied}
           onZoom={undefined}
@@ -203,10 +201,10 @@ function MermaidDiagramInner({ source, ports }: { source: string; ports?: Mermai
       />
       <MermaidControls
         showSource={showSource}
-        onToggleSource={() => setShowSource(!showSource)}
+        onToggleSource={() => patch({ showSource: !showSource })}
         onCopy={handleCopy}
         copied={copied}
-        onZoom={() => setZoomOpen(true)}
+        onZoom={() => patch({ zoomOpen: true })}
       />
       {zoomOpen && (
         <MermaidZoomModal svg={renderState.svg} onClose={closeZoom} />

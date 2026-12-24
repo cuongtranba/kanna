@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
 import "#client/lib/testing/setupHappyDom.ts"
-import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "#client/lib/testing/workspaceFixture.ts"
+import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
+import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "#client/lib/testing/mountView.tsx"
 import { newSessionComposerId, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
@@ -54,7 +55,7 @@ function props(overrides: Partial<SessionStartComposerProps> = {}): SessionStart
 }
 
 function homeProps(overrides: Partial<SessionStartComposerProps> = {}): SessionStartComposerProps {
-  return props({ scope: "home", fixedProjectId: undefined, ...overrides })
+  return props({ scope: "home", fixedProjectId: undefined, stayAfterSend: true, ...overrides })
 }
 
 function draftField(container: HTMLElement): HTMLTextAreaElement {
@@ -94,10 +95,14 @@ function newSessionProvider(projectId: string): string {
   return useChatPreferencesStore.getState().getComposerState(newSessionComposerId(projectId)).provider
 }
 
-async function pressSubmitKeys(field: HTMLTextAreaElement, isComposing = false): Promise<void> {
+async function pressEnter(field: HTMLTextAreaElement, init: KeyboardEventInit = {}): Promise<void> {
   await act(async () => {
-    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", metaKey: true, isComposing, bubbles: true, cancelable: true }))
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ...init }))
   })
+}
+
+function pressSubmitKeys(field: HTMLTextAreaElement, isComposing = false): Promise<void> {
+  return pressEnter(field, { metaKey: true, isComposing })
 }
 
 test("pressing Start and send twice while the first start is in flight starts one session", async () => {
@@ -182,6 +187,44 @@ test("Cmd+Enter starts the session but Enter during an IME composition does not"
   expect(starts).toEqual([])
   await pressSubmitKeys(field)
   expect(starts).toEqual(["Xin chào"])
+})
+
+test("Enter sends the message typed on Home, but Shift+Enter and an Enter that ends an IME composition do not", async () => {
+  const starts: string[] = []
+  view = await mountView(createElement(SessionStartComposer, homeProps({
+    onRoute: async () => ({ projectIds: ["p-beta"], sure: true }),
+    onStart: async (projectId, content) => {
+      starts.push(`${projectId}:${content}`)
+      return "chat-1"
+    },
+  })))
+  const field = draftField(view.container)
+  await typeInto(field, "Xin chào")
+  await pressEnter(field, { shiftKey: true })
+  await pressEnter(field, { isComposing: true })
+  await pressEnter(field, { keyCode: 229 })
+  expect(starts).toEqual([])
+  await pressEnter(field)
+  expect(starts).toEqual(["p-beta:Xin chào"])
+})
+
+test("Enter on a touch keyboard does not send, so a phone can type a newline", async () => {
+  const starts: string[] = []
+  view = await mountView(createElement(SessionStartComposer, props({
+    dom: makeFakeDomPort({ touchDevice: true }),
+    onStart: async (_projectId, content) => { starts.push(content); return "chat-1" },
+  })))
+  const field = draftField(view.container)
+  await typeInto(field, "First line")
+  await pressEnter(field)
+  expect(starts).toEqual([])
+})
+
+test("Enter in a blank field does not create an empty session", async () => {
+  const starts: string[] = []
+  view = await mountView(createElement(SessionStartComposer, props({ onStart: async (projectId) => { starts.push(projectId); return "chat-1" } })))
+  await pressEnter(draftField(view.container))
+  expect(starts).toEqual([])
 })
 
 test("text typed for one project stays with it when Home switches to a same-named project", async () => {
@@ -443,15 +486,15 @@ test("the Agent picker offers the provider catalogue and choosing one sets this 
   expect(buttonNamed(view.container, "Create empty session").disabled).toBe(false)
 })
 
-test("on Home the Agent picker waits for a project, says why, and then shows the chosen project's own agent", async () => {
+test("on Home an agent picked with Auto stays with Auto, and choosing a project shows that project's own agent", async () => {
   useChatPreferencesStore.getState().resetChatComposerFromProvider(newSessionComposerId("p-beta"), "codex")
   view = await mountView(createElement(SessionStartComposer, homeProps()))
-  const waiting = agentPicker(view.container)
-  expect(waiting.disabled).toBe(true)
-  expect(document.getElementById(waiting.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Choose a project first. Each project keeps its own agent.")
+  expect(agentPicker(view.container).value).toBe("")
+  await chooseAgent(view.container, "antigravity")
   await chooseProject(view.container, "p-beta")
-  expect(agentPicker(view.container).disabled).toBe(false)
   expect(agentPicker(view.container).value).toBe("codex")
+  await chooseProject(view.container, "")
+  expect(agentPicker(view.container).value).toBe("antigravity")
   await chooseProject(view.container, "p-alpha")
   expect(agentPicker(view.container).value).toBe("claude")
   expect(useSessionScopeStore.getState().views.home?.projectId).toBe("p-alpha")
@@ -464,7 +507,7 @@ function startedChat(chatId: string, title: string, createdAt: number) {
 }
 
 function sidebarWith(chats: ReturnType<typeof startedChat>[]): SidebarData {
-  return { starredProjectGroups: [], stacks: [], projectGroups: [{ groupKey: "p-alpha", localPath: "/work/alpha/kanna-app", chats, previewChats: [], olderChats: [], defaultCollapsed: false }] }
+  return { starredProjectGroups: [], projectGroups: [{ groupKey: "p-alpha", localPath: "/work/alpha/kanna-app", chats, previewChats: [], olderChats: [], defaultCollapsed: false }] }
 }
 
 function seedUnconfirmed(text: string, sent: { sendId: string; text: string | null; revision: number }) {
@@ -543,15 +586,17 @@ async function autoComposer(overrides: Partial<SessionStartComposerProps>) {
   return { container: view.container, starts, opened }
 }
 
-test("with Auto, a message Kanna is sure about starts in that project, opens, and leaves the project's own unsent draft alone", async () => {
+test("with Auto, a message Kanna is sure about starts in that project, stays on Home, and leaves the project's own unsent draft alone", async () => {
   useSessionScopeStore.getState().editDraft("p-beta", "Unsent beta idea")
   const { container, starts, opened } = await autoComposer({ onRoute: async () => ({ sure: true, projectIds: ["p-beta", "p-alpha"] }) })
   expect(buttonNamed(container, "Create empty session").disabled).toBe(true)
   await typeInto(draftField(container), "Fix the beta importer")
   await pressSubmitKeys(draftField(container))
   expect(starts).toEqual(["p-beta:Fix the beta importer"])
-  expect(opened).toEqual(["p-beta:chat-auto"])
+  expect(opened).toEqual([])
   expect(draftField(container).value).toBe("")
+  await clickOn(buttonNamed(container, "Open session"))
+  expect(opened).toEqual(["p-beta:chat-auto"])
   await chooseProject(container, "p-beta")
   expect(draftField(container).value).toBe("Unsent beta idea")
 })
@@ -564,6 +609,8 @@ test("with Auto, an unsure answer starts nothing until one of the offered projec
   expect(container.textContent).toContain("Which project is this for?")
   await clickOn(buttonNamed(container, "/work/alpha/kanna-app"))
   expect(starts).toEqual(["p-alpha:Make it faster"])
+  expect(container.textContent).not.toContain("Which project is this for?")
+  await clickOn(buttonNamed(container, "Open session"))
   expect(opened).toEqual(["p-alpha:chat-auto"])
 })
 
