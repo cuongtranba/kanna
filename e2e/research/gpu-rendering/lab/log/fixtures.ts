@@ -32,11 +32,12 @@ export interface Picture {
 }
 
 const BLOCK = { width: 32, height: 16 }
-const MOST_SCREENSHOTS = 10
+const SETTLING_MS = 15_000
 
 async function stableScreenshot(element: HTMLElement): Promise<string> {
   let previous = ""
-  for (let attempt = 0; attempt < MOST_SCREENSHOTS; attempt += 1) {
+  const startedAt = performance.now()
+  while (performance.now() - startedAt < SETTLING_MS) {
     const next = await page.screenshot({ element, save: false })
     if (next === previous) return next
     previous = next

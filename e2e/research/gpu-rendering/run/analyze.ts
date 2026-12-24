@@ -58,7 +58,7 @@ function middle(rows: readonly Row[], metric: Metric): number | null {
 const shown = (value: number | null) => (value === null ? "–" : value >= 100 ? value.toFixed(0) : value >= 10 ? value.toFixed(1) : value.toFixed(2))
 const line = (cells: readonly string[]) => `| ${cells.join(" | ")} |`
 const nameOf = ({ condition }: { condition: Condition }) => Object.entries(condition).map(([key, value]) => (typeof value === "number" ? `${key} ${value}` : value)).join(" · ")
-const baselineOf = (condition: Condition) => nameOf({ condition: condition.backend ? { ...condition, backend: "dom" } : { ...condition, variant: "baseline" } })
+const baselineOf = (condition: Condition) => nameOf({ condition: condition.backend ? { ...condition, backend: condition.backend === "xterm-webgl" ? "xterm-dom" : "dom" } : { ...condition, variant: "baseline" } })
 
 async function analyze(name: string, contended: boolean): Promise<string> {
   const [head = "", ...lines] = (await Bun.file(join(RESULTS, name)).text()).trim().split("\n")
@@ -83,7 +83,7 @@ async function analyze(name: string, contended: boolean): Promise<string> {
     const excluded = native.filter((row) => row.contended && nameOf(row) === group).length
     out.push(line([group, `${rows.length} (${excluded})`, ...Object.values(SHOWN).map((metric) => shown(middle(rows, metric))), shown(dropped), lost ? `LOST in ${lost}` : drifts.length ? shown(Math.max(...drifts.map(Math.abs))) : "–"]))
   }
-  out.push("", line(["against the shipped DOM", ...Object.keys(COMPARED).map((key) => `${key}, ratio of medians [lowest, highest trial]`)]), line(["---", ...Object.keys(COMPARED).map(() => "---")]))
+  out.push("", line(["against the baseline (the shipped chat, the DOM log, or xterm's DOM renderer)", ...Object.keys(COMPARED).map((key) => `${key}, ratio of medians [lowest, highest trial]`)]), line(["---", ...Object.keys(COMPARED).map(() => "---")]))
   for (const [group, rows] of groups) {
     const [first] = rows
     const baseline = first && groups.get(baselineOf(first.condition))

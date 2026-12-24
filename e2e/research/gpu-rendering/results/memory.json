@@ -1,0 +1,241 @@
+[
+ {
+  "query": {
+   "surface": "chat",
+   "variant": "baseline",
+   "messages": 1000
+  },
+  "megabytes": {
+   "cc/tile_memory": 73.88671875,
+   "malloc": 206.2602710723877,
+   "partition_alloc": 20.530681610107422,
+   "gpu/dawn": 0.01019287109375,
+   "gpu/shared_images": 137.364013671875,
+   "skia/gpu_resources": 0.010173797607421875,
+   "blink_gc": 6.34375,
+   "v8": 20.34457778930664
+  }
+ },
+ {
+  "query": {
+   "surface": "chat",
+   "variant": "contain",
+   "messages": 1000
+  },
+  "megabytes": {
+   "cc/tile_memory": 84.43359375,
+   "malloc": 208.81518745422363,
+   "partition_alloc": 20.46093463897705,
+   "gpu/dawn": 0.01019287109375,
+   "gpu/shared_images": 147.910888671875,
+   "skia/gpu_resources": 0.010173797607421875,
+   "blink_gc": 6.328125,
+   "v8": 20.683467864990234
+  }
+ },
+ {
+  "query": {
+   "surface": "chat",
+   "variant": "content-visibility",
+   "messages": 1000
+  },
+  "megabytes": {
+   "cc/tile_memory": 105.64453125,
+   "malloc": 208.5934009552002,
+   "partition_alloc": 20.284228324890137,
+   "gpu/dawn": 0.01019287109375,
+   "gpu/shared_images": 169.121826171875,
+   "skia/gpu_resources": 0.010173797607421875,
+   "blink_gc": 5.46875,
+   "v8": 20.86020278930664
+  }
+ },
+ {
+  "query": {
+   "surface": "chat",
+   "variant": "promote",
+   "messages": 1000
+  },
+  "megabytes": {
+   "cc/tile_memory": 45.58984375,
+   "malloc": 211.77730751037598,
+   "partition_alloc": 20.90926742553711,
+   "gpu/dawn": 8.845195770263672,
+   "gpu/shared_images": 109.067138671875,
+   "skia/gpu_resources": 4.845134735107422,
+   "blink_gc": 6.390625,
+   "v8": 20.46957778930664
+  }
+ },
+ {
+  "query": {
+   "surface": "chat",
+   "variant": "worker-set",
+   "messages": 1000
+  },
+  "megabytes": {
+   "cc/tile_memory": 84.43359375,
+   "malloc": 215.17652416229248,
+   "partition_alloc": 27.76239585876465,
+   "gpu/dawn": 0.01019287109375,
+   "gpu/shared_images": 147.910888671875,
+   "skia/gpu_resources": 0.010173797607421875,
+   "blink_gc": 6.375,
+   "v8": 22.90319061279297
+  }
+ },
+ {
+  "query": {
+   "surface": "chat",
+   "variant": "baseline",
+   "messages": 1000,
+   "background": 8
+  },
+  "megabytes": {
+   "cc/tile_memory": 57.87109375,
+   "malloc": 212.32964897155762,
+   "partition_alloc": 23.8642578125,
+   "gpu/dawn": 0.01019287109375,
+   "gpu/shared_images": 132.065673828125,
+   "skia/gpu_resources": 0.010173797607421875,
+   "blink_gc": 30.656326293945312,
+   "v8": 36.28030014038086
+  }
+ },
+ {
+  "query": {
+   "surface": "chat",
+   "variant": "baseline",
+   "messages": 100000
+  },
+  "megabytes": {
+   "cc/tile_memory": 48.84765625,
+   "malloc": 218.28326988220215,
+   "partition_alloc": 21.009596824645996,
+   "gpu/dawn": 8.293899536132812,
+   "gpu/shared_images": 112.324951171875,
+   "skia/gpu_resources": 4.293865203857422,
+   "blink_gc": 7,
+   "v8": 117.84457778930664
+  }
+ },
+ {
+  "query": {
+   "surface": "log",
+   "backend": "dom",
+   "lines": 10000
+  },
+  "megabytes": {
+   "cc/tile_memory": 43.21875,
+   "malloc": 178.20965099334717,
+   "partition_alloc": 11.294412612915039,
+   "gpu/dawn": 0.01019287109375,
+   "gpu/shared_images": 106.469970703125,
+   "skia/gpu_resources": 0.010173797607421875,
+   "blink_gc": 4.125,
+   "v8": 16.178607940673828
+  }
+ },
+ {
+  "query": {
+   "surface": "log",
+   "backend": "canvas2d",
+   "lines": 10000
+  },
+  "megabytes": {
+   "cc/tile_memory": 31.2578125,
+   "malloc": 175.42443752288818,
+   "partition_alloc": 11.434579849243164,
+   "gpu/dawn": 0.01019287109375,
+   "gpu/shared_images": 120.897705078125,
+   "skia/gpu_resources": 0.010173797607421875,
+   "blink_gc": 4.546875,
+   "v8": 16.209857940673828
+  }
+ },
+ {
+  "query": {
+   "surface": "log",
+   "backend": "offscreen",
+   "lines": 10000
+  },
+  "megabytes": {
+   "cc/tile_memory": 37.85546875,
+   "malloc": 182.12892055511475,
+   "partition_alloc": 11.691507339477539,
+   "gpu/dawn": 0.01019287109375,
+   "gpu/shared_images": 120.897705078125,
+   "skia/gpu_resources": 0.010173797607421875,
+   "blink_gc": 4.640625,
+   "v8": 16.929580688476562
+  }
+ },
+ {
+  "query": {
+   "surface": "log",
+   "backend": "webgl",
+   "lines": 10000
+  },
+  "megabytes": {
+   "cc/tile_memory": 25.91015625,
+   "malloc": 189.06114864349365,
+   "partition_alloc": 11.405061721801758,
+   "gpu/dawn": 0.01019287109375,
+   "gpu/shared_images": 148.4876708984375,
+   "skia/gpu_resources": 0.010173797607421875,
+   "blink_gc": 4.296875,
+   "v8": 16.725482940673828
+  }
+ },
+ {
+  "query": {
+   "surface": "log",
+   "backend": "webgpu",
+   "lines": 10000
+  },
+  "megabytes": {
+   "cc/tile_memory": 44.4375,
+   "malloc": 190.14977169036865,
+   "partition_alloc": 12.009309768676758,
+   "gpu/dawn": 0.01019287109375,
+   "gpu/shared_images": 147.2552490234375,
+   "skia/gpu_resources": 0.010173797607421875,
+   "blink_gc": 4.3125,
+   "v8": 16.444232940673828
+  }
+ },
+ {
+  "query": {
+   "surface": "log",
+   "backend": "xterm-dom",
+   "lines": 10000
+  },
+  "megabytes": {
+   "cc/tile_memory": 33.05859375,
+   "malloc": 189.9312925338745,
+   "partition_alloc": 61.55263710021973,
+   "gpu/dawn": 0.01019287109375,
+   "gpu/shared_images": 96.3099365234375,
+   "skia/gpu_resources": 0.010173797607421875,
+   "blink_gc": 5.5625,
+   "v8": 17.314373016357422
+  }
+ },
+ {
+  "query": {
+   "surface": "log",
+   "backend": "xterm-webgl",
+   "lines": 10000
+  },
+  "megabytes": {
+   "cc/tile_memory": 6.67578125,
+   "malloc": 196.1478910446167,
+   "partition_alloc": 66.85910224914551,
+   "gpu/dawn": 0.01019287109375,
+   "gpu/shared_images": 150.0379638671875,
+   "skia/gpu_resources": 0.010173797607421875,
+   "blink_gc": 4.171875,
+   "v8": 17.220623016357422
+  }
+ }
+]

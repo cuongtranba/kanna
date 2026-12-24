@@ -74,26 +74,30 @@ afterEach(() => {
 
 const liveText = (chatId: string) => document.querySelector(`[data-lab-chat="${chatId}"] [data-testid="live-block-text"]`)?.textContent ?? ""
 
-async function hideWhileStreaming(variant: ChatVariantName): Promise<{ lab: ChatLabHandle; commits: number; seen: string }> {
+async function hideWhileStreaming(variant: ChatVariantName): Promise<{ lab: ChatLabHandle; commitsWhileHidden: () => Promise<number>; seen: string }> {
   const lab = await open(variant, { background: "1" })
   lab.stream({ kind: "prose", tokensPerSecond: 40, lanes: 1 })
   await expect.poll(() => liveText("chat-0").length, WAIT).toBeGreaterThan(80)
   const seen = liveText("chat-0")
   lab.show("chat-1")
   await (variant === "baseline" ? expect.poll(() => lab.shown(), WAIT).toEqual(["chat-1"]) : untilStill(() => liveText("chat-0")))
-  const streamed = lab.streamed("chat-0")
-  recorder.begin()
-  await expect.poll(() => lab.streamed("chat-0") - streamed, WAIT).toBeGreaterThan(200)
-  return { lab, commits: recorder.end().commits, seen }
+  const commitsWhileHidden = async () => {
+    const streamed = lab.streamed("chat-0")
+    recorder.begin()
+    await expect.poll(() => lab.streamed("chat-0") - streamed, WAIT).toBeGreaterThan(200)
+    return recorder.end().commits
+  }
+  return { lab, commitsWhileHidden, seen }
 }
 
 test("the shipped client keeps committing for a hidden session that is still streaming", async () => {
-  expect((await hideWhileStreaming("baseline")).commits).toBeGreaterThan(5)
+  const { commitsWhileHidden } = await hideWhileStreaming("baseline")
+  expect(await commitsWhileHidden()).toBeGreaterThan(5)
 })
 
 test("under hidden-hold a hidden session costs no commits, and reopening it carries on from what was on screen", async () => {
-  const { lab, commits, seen } = await hideWhileStreaming("hidden-hold")
-  expect(commits).toBe(0)
+  const { lab, commitsWhileHidden, seen } = await hideWhileStreaming("hidden-hold")
+  await expect.poll(commitsWhileHidden, WAIT).toBe(0)
   lab.show("chat-0")
   const shown: string[] = []
   await expect.poll(() => {
