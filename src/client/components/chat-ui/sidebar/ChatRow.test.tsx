@@ -5,11 +5,15 @@ import { renderToStaticMarkup } from "react-dom/server"
 import "#client/lib/testing/setupHappyDom.ts"
 import { EMPTY_CHAT_ACTIVITY, type SidebarChatRow, type SidebarData, type SidebarProjectGroup } from "#shared/types.ts"
 import { buildSessionIndex } from "#client/lib/sessionIndex.ts"
-import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { ChatRow } from "#client/components/chat-ui/sidebar/ChatRow.tsx"
 
-const RUN_ICON = renderToStaticMarkup(<WorkspaceIcon name="run" className="size-4" />)
-const DONE_ICON = renderToStaticMarkup(<WorkspaceIcon name="done" className="size-4" />)
+function iconDrawing(name: WorkspaceIconName): string {
+  return renderToStaticMarkup(<WorkspaceIcon name={name} />).replace(/^<svg[^>]*>/, "")
+}
+
+const RUN_ICON = iconDrawing("run")
+const DONE_ICON = iconDrawing("done")
 
 const baseChat = {
   _id: "chat-row-1",

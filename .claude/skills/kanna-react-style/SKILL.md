@@ -238,7 +238,7 @@ narrowest width the row lives at before you ship.
 
 ## Design rules no linter checks
 
-- No pulse or glow on a status dot (`animate-pulse` is fine on skeletons).
+- No pulse or glow on a status dot (`animate-pulse` is fine on skeletons). A live session's status icon does move; take its class from `statusMotionClass`, never write one at the call site.
 - Kanna Coral covers at most 10% of a screen, and only for the brand mark and destructive intent.
 - Flat by default: depth comes from contrast and a 1px soft edge, not shadow.
 - Color never communicates alone; pair it with an icon, a label, or weight.
