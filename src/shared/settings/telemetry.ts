@@ -1,9 +1,8 @@
+import type { z } from "zod"
+import type { telemetrySettingsSchema } from "#shared/settings/settings.schema.ts"
 import { readSettingsSection } from "#shared/settings/read-fields.ts"
 
-export interface TelemetrySettings {
-  enabled: boolean
-  endpoint: string
-}
+export type TelemetrySettings = z.output<typeof telemetrySettingsSchema>
 
 export const TELEMETRY_DEFAULTS: TelemetrySettings = {
   enabled: true,

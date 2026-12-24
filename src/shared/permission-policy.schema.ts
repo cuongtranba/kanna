@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { ChatPermissionPolicyOverride, ToolRequestDecision } from "#shared/permission-policy.ts"
+import type { ChatPermissionPolicyOverride } from "#shared/permission-policy.ts"
 import { jsonValueSchema } from "#shared/genui/json-schema.ts"
 import { assertParity } from "#shared/type-parity.ts"
 
@@ -16,4 +16,3 @@ export const toolRequestDecisionSchema = z.object({
 })
 
 assertParity<z.output<typeof chatPermissionPolicyOverrideSchema>, ChatPermissionPolicyOverride>()
-assertParity<z.output<typeof toolRequestDecisionSchema>, ToolRequestDecision>()

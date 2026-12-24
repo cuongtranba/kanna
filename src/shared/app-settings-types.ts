@@ -1,3 +1,11 @@
+import type { z } from "zod"
+import type {
+  claudeDriverSettingsSchema,
+  claudeLifecycleSettingsSchema,
+  keybindingsSnapshotSchema,
+  packageUpdateSettingsSchema,
+  subagentRuntimeSettingsSchema,
+} from "#shared/app-settings-types.schema.ts"
 import {
   APP_THEME_PREFERENCES,
   CHAT_SOUND_IDS,
@@ -15,7 +23,6 @@ import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
 import type { BeaconConfig, BeaconPatch } from "#shared/beacon-config.ts"
 import type { BeaconScope } from "#shared/beacon-scope.ts"
 import type { McpSource, McpSourceInput, McpSourcePatch } from "#shared/mcp-sources/types.ts"
-import type { PackageKind } from "#shared/packages/types.ts"
 import type { AuthSettings } from "#shared/settings/auth.ts"
 import type { ClaudeAutoCompactWindow } from "#shared/settings/claude-auto-compact-window.ts"
 import {
@@ -150,10 +157,7 @@ export const OAUTH_TOKEN_BASE_URL_MAX = 512
 export const GLOBAL_PROMPT_APPEND_MAX_CHARS = 8_000
 
 
-export interface ClaudeLifecycleSettings {
-  idleTimeoutMs: number
-  maxConcurrent: number
-}
+export type ClaudeLifecycleSettings = z.output<typeof claudeLifecycleSettingsSchema>
 
 export const CLAUDE_LIFECYCLE_DEFAULTS: ClaudeLifecycleSettings = {
   idleTimeoutMs: 600_000,
@@ -165,9 +169,7 @@ export const CLAUDE_IDLE_TIMEOUT_MS_MAX = 3_600_000
 export const CLAUDE_MAX_CONCURRENT_MIN = 1
 export const CLAUDE_MAX_CONCURRENT_MAX = 16
 
-export interface ClaudeDriverSettings {
-  lifecycle: ClaudeLifecycleSettings
-}
+export type ClaudeDriverSettings = z.output<typeof claudeDriverSettingsSchema>
 
 export const CLAUDE_DRIVER_DEFAULTS: ClaudeDriverSettings = {
   lifecycle: { ...CLAUDE_LIFECYCLE_DEFAULTS },
@@ -261,11 +263,7 @@ export const DEFAULT_KEYBINDINGS: Record<KeybindingAction, string[]> = {
 }
 
 
-export interface KeybindingsSnapshot {
-  bindings: Record<KeybindingAction, string[]>
-  warning: string | null
-  filePathDisplay: string
-}
+export type KeybindingsSnapshot = z.output<typeof keybindingsSnapshotSchema>
 
 
 export interface AppSettingsSnapshot {
@@ -316,18 +314,9 @@ export interface AppSettingsSnapshot {
   remoteMcp: RemoteMcpSettings
 }
 
-export interface SubagentRuntimeSettings {
-  runTimeoutMs: number
-  defaultLoopSubagentId: string | null
-}
+export type SubagentRuntimeSettings = z.output<typeof subagentRuntimeSettingsSchema>
 
-export interface PackageUpdateSettings {
-  checkEnabled: boolean
-  checkIntervalMs: number
-  autoApply: boolean
-  autoApplyKinds: PackageKind[]
-  skillAgents: string[]
-}
+export type PackageUpdateSettings = z.output<typeof packageUpdateSettingsSchema>
 
 export const PACKAGE_UPDATE_CHECK_INTERVAL_MIN_MS = 3_600_000
 export const PACKAGE_UPDATE_CHECK_INTERVAL_MAX_MS = 2_592_000_000

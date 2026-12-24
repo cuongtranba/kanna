@@ -1,8 +1,5 @@
 import { z } from "zod"
-import type { BeaconConfig, BeaconMintResult, BeaconPatch, BeaconUpdateResult } from "#shared/beacon-config.ts"
 import { BEACON_OSES } from "#shared/beacon-protocol.ts"
-import type { BeaconScope } from "#shared/beacon-scope.ts"
-import { assertParity } from "#shared/type-parity.ts"
 
 export const beaconScopeSchema = z.object({
   exec: z.boolean(),
@@ -47,8 +44,3 @@ export const beaconPatchSchema = z.object({
   enabled: z.boolean().optional(),
 })
 
-assertParity<z.output<typeof beaconScopeSchema>, BeaconScope>()
-assertParity<z.output<typeof beaconPatchSchema>, BeaconPatch>()
-assertParity<z.output<typeof beaconConfigSchema>, BeaconConfig>()
-assertParity<z.output<typeof beaconMintResultSchema>, BeaconMintResult>()
-assertParity<z.output<typeof beaconUpdateResultSchema>, BeaconUpdateResult>()

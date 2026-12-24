@@ -1,6 +1,6 @@
 ---
 id: rule-strong-typing
-c3-seal: a0d3344b4753c4546dd754524272d50070bd3fbdbea7effecb82ef70ae5722db
+c3-seal: 4b89a3d2413c97a5efb20c08220559a21633a12c3332539a87eb3d7e9f9eec4e
 title: strong-typing
 type: rule
 goal: All values crossing a Kanna boundary (client↔server WebSocket envelopes, JSONL events↔read-models, provider adapter↔agent coordinator, shared module exports) must have a named TypeScript type. No `any`, no `unknown` in any position, no untyped object literals at boundaries. This is a project-wide standard for every package in `src/`.
@@ -14,7 +14,7 @@ All values crossing a Kanna boundary (client↔server WebSocket envelopes, JSONL
 
 ## Rule
 
-All boundary types must be named exports (interface or discriminated union) declared in `src/shared/**` or the owning module — never `any`, never an untyped inline object, never a `Record<string, unknown>` (JSON is `JsonValue` or `JsonObject` from `src/shared/json.ts`).
+All boundary types must be named exports declared in `src/shared/**` or the owning module — never `any`, never an untyped inline object, never a `Record<string, unknown>` (JSON is `JsonValue` or `JsonObject` from `src/shared/json.ts`). A boundary type that has a zod schema is derived from it (`export type X = z.output<typeof xSchema>`, the schema imported with `import type`); an interface hand-written beside its schema is a violation. A type with no schema is an interface or a discriminated union.
 
 ## Golden Example
 
@@ -27,22 +27,21 @@ export type AppThemePreference = (typeof APP_THEME_PREFERENCES)[number]
 export const ATTACHMENT_KINDS = ["image", "file", "mention"] as const
 export type AttachmentKind = (typeof ATTACHMENT_KINDS)[number]
 
-// src/shared/types.ts
-export interface SkillSearchResult {                     // REQUIRED: named interface, exported
-  id: string                                              // REQUIRED: every field typed
-  skillId: string
-  name: string
-  installs: number
-  source: string
-}
+// src/shared/commands/results/packages.ts
+export const skillSearchSnapshotSchema = z.object({      // REQUIRED: the schema is the single owner of the shape
+  query: z.string(),
+  searchType: z.string(),
+  skills: z.array(z.object({ id: z.string(), skillId: z.string(), name: z.string(), installs: z.number(), source: z.string() })),
+  count: z.number(),
+  duration_ms: z.number(),                                // OPTIONAL: snake_case field allowed at protocol boundary
+})
 
-export interface SkillSearchSnapshot {                    // REQUIRED: named interface for boundary value
-  query: string
-  searchType: string
-  skills: SkillSearchResult[]                            // REQUIRED: nested type by name, not inline
-  count: number
-  duration_ms: number                                     // OPTIONAL: snake_case field allowed at protocol boundary
-}
+// src/shared/types.ts
+import type { z } from "zod"                              // REQUIRED: type-only, so no schema enters a bundle through a types module
+import type { skillSearchSnapshotSchema } from "#shared/commands/results/packages.ts"
+
+export type SkillSearchSnapshot = z.output<typeof skillSearchSnapshotSchema>   // REQUIRED: named export derived from the schema
+export type SkillSearchResult = SkillSearchSnapshot["skills"][number]           // REQUIRED: nested type by name, derived, never restated
 ```
 
 Files: `src/shared/core-types.ts`, `src/shared/types.ts`

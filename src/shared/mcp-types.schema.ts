@@ -5,8 +5,6 @@ import {
   OAuthTokensSchema,
   OpenIdProviderDiscoveryMetadataSchema,
 } from "@modelcontextprotocol/sdk/shared/auth.js"
-import type { McpOAuthState, McpServerConfig, McpServerInput, McpServerPatch, McpServerTestResult } from "#shared/mcp-types.ts"
-import { assertParity } from "#shared/type-parity.ts"
 
 const stringRecordSchema = z.record(z.string(), z.string())
 
@@ -19,7 +17,7 @@ export const mcpServerTestResultSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("error"), testedAt: z.string(), message: z.string() }),
 ])
 
-const mcpOAuthFlowStateSchema = z.object({
+export const mcpOAuthFlowStateSchema = z.object({
   codeVerifier: z.string(),
   state: z.string(),
   issuer: z.string(),
@@ -27,7 +25,7 @@ const mcpOAuthFlowStateSchema = z.object({
   metadata: z.union([OAuthMetadataSchema, OpenIdProviderDiscoveryMetadataSchema]),
 })
 
-const mcpOAuthPreRegisteredClientSchema = z.object({
+export const mcpOAuthPreRegisteredClientSchema = z.object({
   clientId: z.string(),
   clientSecret: z.string().optional(),
   callbackPort: z.number().optional(),
@@ -67,9 +65,9 @@ const mcpServerInputIdentityShape = {
   skills: z.boolean().optional(),
 }
 
-const mcpServerStdioFieldsSchema = z.object({ ...mcpServerStdioShape, ...mcpServerInputIdentityShape })
+export const mcpServerStdioFieldsSchema = z.object({ ...mcpServerStdioShape, ...mcpServerInputIdentityShape })
 
-const mcpServerNetworkFieldsSchema = z.object({ ...mcpServerNetworkShape, ...mcpServerInputIdentityShape })
+export const mcpServerNetworkFieldsSchema = z.object({ ...mcpServerNetworkShape, ...mcpServerInputIdentityShape })
 
 export const mcpServerInputSchema = z.union([mcpServerStdioFieldsSchema, mcpServerNetworkFieldsSchema])
 
@@ -122,8 +120,3 @@ export const mcpOAuthCompleteResultSchema = z.discriminatedUnion("ok", [
 export type McpOAuthStartResult = z.output<typeof mcpOAuthStartResultSchema>
 export type McpOAuthCompleteResult = z.output<typeof mcpOAuthCompleteResultSchema>
 
-assertParity<z.output<typeof mcpServerTestResultSchema>, McpServerTestResult>()
-assertParity<z.output<typeof mcpOAuthStateSchema>, McpOAuthState>()
-assertParity<z.output<typeof mcpServerInputSchema>, McpServerInput>()
-assertParity<z.output<typeof mcpServerPatchSchema>, McpServerPatch>()
-assertParity<z.output<typeof mcpServerConfigSchema>, McpServerConfig>()

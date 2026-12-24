@@ -1,3 +1,5 @@
+import type { z } from "zod"
+import type { codexErrorInfoTagSchema } from "#shared/transcript-types.schema.ts"
 import { assertParity } from "#shared/type-parity.ts"
 
 export type CodexErrorInfo =
@@ -110,7 +112,7 @@ const CODEX_ERROR_TAGS = {
   },
 } as const satisfies Record<string, CodexErrorTagSpec>
 
-export type CodexErrorInfoTag = keyof typeof CODEX_ERROR_TAGS
+export type CodexErrorInfoTag = z.output<typeof codexErrorInfoTagSchema>
 
 type TagsOfShape<S extends CodexErrorTagSpec["shape"]> = {
   [K in CodexErrorInfoTag]: (typeof CODEX_ERROR_TAGS)[K]["shape"] extends S ? K : never

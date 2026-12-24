@@ -1,9 +1,9 @@
+import type { z } from "zod"
+import type { uploadSettingsSchema } from "#shared/settings/settings.schema.ts"
 import type { NumericBound } from "#shared/numeric.ts"
 import { readSettingsSection } from "#shared/settings/read-fields.ts"
 
-export interface UploadSettings {
-  maxFileSizeMb: number
-}
+export type UploadSettings = z.output<typeof uploadSettingsSchema>
 
 export const UPLOAD_DEFAULTS: UploadSettings = {
   maxFileSizeMb: 2048,

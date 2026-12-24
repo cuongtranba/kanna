@@ -1,8 +1,14 @@
+import type { z } from "zod"
+import type {
+  subagentInputSchema,
+  subagentPatchSchema,
+  subagentSchema,
+  subagentValidationErrorSchema,
+} from "#shared/subagent-types.schema.ts"
 import { type JsonObject } from "#shared/json.ts"
 import { oneOf } from "#shared/vocab.ts"
 
 import type { AgentProvider } from "#shared/core-types.ts"
-import type { AntigravityModelOptions, ClaudeModelOptions, CodexModelOptions, OpenRouterModelOptions } from "#shared/provider-model-types.ts"
 import type { TranscriptEntry } from "#shared/transcript-types.ts"
 
 export const SUBAGENT_CONTEXT_SCOPES = ["previous-assistant-reply", "full-transcript"] as const
@@ -16,70 +22,15 @@ export interface SubagentRestriction {
   allowedPaths?: string[]
 }
 
-export interface Subagent {
-  id: string
-  name: string
-  description?: string
-  provider: AgentProvider
-  model: string
-  modelOptions: ClaudeModelOptions | CodexModelOptions | AntigravityModelOptions | OpenRouterModelOptions
-  systemPrompt: string
-  contextScope: SubagentContextScope
-  triggerMode: SubagentTriggerMode
-  workingDir?: string
-  allowedPaths?: string[]
-  maxTurns?: number
-  allowBeaconTools?: boolean
-  createdAt: number
-  updatedAt: number
-}
+export type Subagent = z.output<typeof subagentSchema>
 
-export interface SubagentInput {
-  name: string
-  description?: string
-  provider: AgentProvider
-  model: string
-  modelOptions: ClaudeModelOptions | CodexModelOptions | AntigravityModelOptions | OpenRouterModelOptions
-  systemPrompt: string
-  contextScope: SubagentContextScope
-  triggerMode?: SubagentTriggerMode
-  workingDir?: string
-  allowedPaths?: string[]
-  maxTurns?: number
-  allowBeaconTools?: boolean
-}
+export type SubagentInput = z.output<typeof subagentInputSchema>
 
-export interface SubagentPatch {
-  name?: string
-  description?: string | null
-  provider?: AgentProvider
-  model?: string
-  modelOptions?: Partial<ClaudeModelOptions> | Partial<CodexModelOptions> | Partial<AntigravityModelOptions> | OpenRouterModelOptions
-  systemPrompt?: string
-  contextScope?: SubagentContextScope
-  triggerMode?: SubagentTriggerMode
-  workingDir?: string | null
-  allowedPaths?: string[] | null
-  maxTurns?: number | null
-  allowBeaconTools?: boolean
-}
+export type SubagentPatch = z.output<typeof subagentPatchSchema>
 
-export type SubagentValidationErrorCode =
-  | "EMPTY_NAME"
-  | "INVALID_CHAR"
-  | "RESERVED_NAME"
-  | "DUPLICATE_NAME"
-  | "TOO_LONG"
-  | "NOT_FOUND"
-  | "RESTRICTION_NOT_SUPPORTED"
-  | "INVALID_PATH"
-  | "PATH_ESCAPE"
-  | "EMPTY_ALLOWED_PATHS"
+export type SubagentValidationErrorCode = SubagentValidationError["code"]
 
-export interface SubagentValidationError {
-  code: SubagentValidationErrorCode
-  message: string
-}
+export type SubagentValidationError = z.output<typeof subagentValidationErrorSchema>
 
 export type SubagentErrorCode =
   | "AUTH_REQUIRED"
