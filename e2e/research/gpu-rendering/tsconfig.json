@@ -1,0 +1,5 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": { "types": ["bun", "vite/client"], "lib": ["ES2024", "DOM", "DOM.Iterable", "ESNext.Disposable"] },
+  "include": ["**/*.ts", "**/*.tsx"]
+}

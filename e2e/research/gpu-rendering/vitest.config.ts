@@ -2,15 +2,17 @@ import { resolve } from "node:path"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite-plus"
 import { playwright } from "vite-plus/test/browser-playwright"
+import { swapModules } from "#e2e/research/gpu-rendering/lab/swapModules.ts"
 
 const root = resolve(import.meta.dirname, "..", "..", "..")
 const here = "e2e/research/gpu-rendering"
 
 function engine(browser: "chromium" | "firefox" | "webkit") {
   return {
-    plugins: [react()],
+    plugins: [swapModules(), react()],
     resolve: { conditions: ["production", "browser"] },
     worker: { format: "es" as const },
+    optimizeDeps: { include: ["react", "react/jsx-dev-runtime", "react-dom/client", "react-dom/server", "shiki"], entries: [here + "/lab/**/*.{ts,tsx}"] },
     test: {
       name: browser,
       root,

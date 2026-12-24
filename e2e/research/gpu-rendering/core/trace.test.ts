@@ -18,7 +18,8 @@ function mark(name: string, atMs: number): TraceEvent {
 const THREADS = [
   threadName("CrRendererMain", MAIN),
   threadName("Compositor", { pid: 1, tid: 11 }),
-  threadName("CompositorTileWorker1/99", { pid: 1, tid: 12 }),
+  threadName("ThreadPoolForegroundWorker", { pid: 1, tid: 12 }),
+  threadName("ThreadPoolForegroundWorker", { pid: 2, tid: 21 }),
   threadName("DedicatedWorker thread", { pid: 1, tid: 13 }),
   threadName("CrGpuMain", { pid: 2, tid: 20 }),
 ]
@@ -53,18 +54,48 @@ test("work outside the marked window and work on other threads never lands on th
     ...WINDOW,
     span("FunctionCall", 20, 30),
     span("RasterTask", 120, 6, 6, { pid: 1, tid: 12 }),
+    span("RunTask", 120, 90, 90, { pid: 2, tid: 21 }),
     span("RunTask", 120, 8, 8, { pid: 2, tid: 20 }),
     span("RunTask", 120, 2, 2, { pid: 1, tid: 11 }),
     span("RunTask", 120, 9, 9, { pid: 1, tid: 13 }),
   ])
   expect(summary.mainTotal).toBe(0)
-  expect(summary.threads).toMatchObject({ raster: 6, gpu: 8, compositor: 2, worker: 9 })
+  expect(summary.threads).toMatchObject({ pool: 6, gpu: 8, compositor: 2, worker: 9 })
 })
 
 test("the cost of a frame is all main-thread work up to the next frame", () => {
-  const frame = (atMs: number): TraceEvent => ({ ...span("BeginMainThreadFrame", atMs, 0), ph: "I" })
-  const summary = summarizeTrace([...THREADS, ...WINDOW, frame(100), span("RunTask", 101, 3), span("RunTask", 106, 4), frame(116), span("RunTask", 117, 1), frame(133)])
-  expect(summary.frameCpu).toEqual([7, 1])
+  const frame = (atMs: number) => [span("RunTask", atMs, 1), span("ProxyMain::BeginMainFrame", atMs + 0.1, 0.8), span("ProxyMain::BeginMainFrame", atMs + 0.4, 0.4)]
+  const summary = summarizeTrace([...THREADS, ...WINDOW, ...frame(100), span("RunTask", 102, 3), span("RunTask", 106, 4), ...frame(116), span("RunTask", 117, 1), ...frame(133)])
+  expect(summary.frameCpu).toEqual([8, 2])
+  expect(summary.frameIntervals).toEqual([16, 17])
+})
+
+test("work a promise resumes is script, and the engine's own names for layout and paint are recognised", () => {
+  const summary = summarizeTrace([
+    ...THREADS,
+    ...WINDOW,
+    span("BlinkScheduler_PerformMicrotaskCheckpoint", 110, 30),
+    span("LocalFrameView::performLayout", 145, 4),
+    span("LocalFrameView::RunPaintLifecyclePhase", 150, 2),
+  ])
+  expect(summary.main).toMatchObject({ script: 30, layout: 4, paint: 2, other: 0 })
+})
+
+test("only frames the compositor wanted to change count as presented or dropped", () => {
+  const reported = (state: string, atMs = 120, frame_type?: string): TraceEvent => ({
+    ph: "b", name: "PipelineReporter", cat: "cc", ts: atMs * 1000, pid: 1, tid: 11, args: { frame_reporter: { state, frame_type } },
+  })
+  const summary = summarizeTrace([
+    ...THREADS,
+    ...WINDOW,
+    reported("STATE_PRESENTED_ALL"),
+    reported("STATE_PRESENTED_PARTIAL"),
+    reported("STATE_PRESENTED_ALL", 130, "FORKED"),
+    reported("STATE_DROPPED"),
+    reported("STATE_NO_UPDATE_DESIRED"),
+    reported("STATE_DROPPED", 20),
+  ])
+  expect(summary.compositorFrames).toEqual({ presented: 2, dropped: 1 })
 })
 
 test("a trace without the marks is refused instead of being summed whole", () => {

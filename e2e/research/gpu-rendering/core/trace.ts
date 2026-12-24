@@ -7,11 +7,11 @@ export interface TraceEvent {
   tdur?: number
   pid: number
   tid: number
-  args: { name?: string }
+  args: { name?: string; frame_reporter?: { state: string; frame_type?: string } }
 }
 
 export type MainWork = "script" | "gc" | "style" | "layout" | "paint" | "commit" | "parse" | "other"
-export type OtherThread = "compositor" | "raster" | "worker" | "gpu" | "viz"
+export type OtherThread = "compositor" | "pool" | "worker" | "gpu" | "viz"
 
 export interface TraceSummary {
   windowMs: number
@@ -19,28 +19,31 @@ export interface TraceSummary {
   mainTotal: number
   forced: { count: number; ms: number }
   threads: Record<OtherThread, number>
+  frameIntervals: number[]
   frameCpu: number[]
+  compositorFrames: { presented: number; dropped: number }
 }
 
 const MAIN_WORK: readonly (readonly [MainWork, RegExp])[] = [
   ["gc", /GC|MinorMC|Scavenge/],
   ["style", /^(UpdateLayoutTree|RecalculateStyles|ScheduleStyleRecalculation)$/],
-  ["layout", /^(Layout|IntersectionObserverController::computeIntersections|HitTest)$/],
-  ["paint", /^(PrePaint|Paint|PaintImage|UpdateLayer|UpdateLayerTree|Layerize|CompositeLayers)$/],
-  ["commit", /^Commit$/],
+  ["layout", /^(Layout|LocalFrameView::performLayout|IntersectionObserverController::computeIntersections|HitTest)$/],
+  ["paint", /^(PrePaint|Paint|PaintImage|UpdateLayer|UpdateLayerTree|Layerize|CullRectUpdate|LocalFrameView::Run(PrePaint|Paint|CompositingInputs)LifecyclePhase)$/],
+  ["commit", /^(Commit|LayerTreeHost::DoUpdateLayers)$/],
   ["parse", /^(ParseHTML|ParseAuthorStyleSheet)$/],
-  ["script", /^(FunctionCall|EvaluateScript|RunMicrotasks|FireAnimationFrame|TimerFire|EventDispatch|HandlePostMessage|V8\.|v8\.)/],
+  ["script", /^(FunctionCall|EvaluateScript|RunMicrotasks|BlinkScheduler_PerformMicrotaskCheckpoint|FireAnimationFrame|TimerFire|EventDispatch|HandlePostMessage|V8\.|v8\.)/],
 ]
 
 const THREAD_NAMES: readonly (readonly [OtherThread, RegExp])[] = [
   ["compositor", /^Compositor$/],
-  ["raster", /^CompositorTileWorker/],
+  ["pool", /^(ThreadPoolForegroundWorker|CompositorTileWorker)/],
   ["worker", /^DedicatedWorker/],
   ["gpu", /^CrGpuMain/],
   ["viz", /^VizCompositor/],
 ]
 
 const FORCEABLE: ReadonlySet<MainWork> = new Set(["style", "layout"])
+const FRAME_START = "ProxyMain::BeginMainFrame"
 const WINDOW_START = "lab:start"
 const WINDOW_END = "lab:end"
 
@@ -83,6 +86,16 @@ function topLevel(spans: readonly TraceEvent[]): TraceEvent[] {
   })
 }
 
+function frameTasks(tasks: readonly TraceEvent[], spans: readonly TraceEvent[]): TraceEvent[] {
+  const starts = spans.filter((span) => span.name === FRAME_START)
+  let next = 0
+  return tasks.filter((task) => {
+    const before = next
+    while (next < starts.length && (starts[next]?.ts ?? 0) < task.ts + (task.dur ?? 0)) next += 1
+    return next > before
+  })
+}
+
 function splitMainWork(spans: readonly TraceEvent[]): Pick<TraceSummary, "main" | "forced"> {
   const main: Record<MainWork, number> = { script: 0, gc: 0, style: 0, layout: 0, paint: 0, commit: 0, parse: 0, other: 0 }
   const forced = { count: 0, ms: 0 }
@@ -103,6 +116,16 @@ function splitMainWork(spans: readonly TraceEvent[]): Pick<TraceSummary, "main" 
   return { main, forced }
 }
 
+function countCompositorFrames(events: readonly TraceEvent[], start: TraceEvent, end: TraceEvent): TraceSummary["compositorFrames"] {
+  const states = events
+    .filter((event) => event.name === "PipelineReporter" && event.ph === "b" && event.pid === start.pid && event.ts >= start.ts && event.ts < end.ts && event.args.frame_reporter?.frame_type !== "FORKED")
+    .map((event) => event.args.frame_reporter?.state ?? "")
+  return {
+    presented: states.filter((state) => state.startsWith("STATE_PRESENTED")).length,
+    dropped: states.filter((state) => state === "STATE_DROPPED").length,
+  }
+}
+
 export function summarizeTrace(events: readonly TraceEvent[]): TraceSummary {
   const start = events.find((event) => event.name === WINDOW_START)
   const end = events.find((event) => event.name === WINDOW_END)
@@ -112,7 +135,7 @@ export function summarizeTrace(events: readonly TraceEvent[]): TraceSummary {
   const mainKey = threadKey(start)
   const mainSpans = byThread.get(mainKey) ?? []
   const mainTasks = topLevel(mainSpans)
-  const threads: Record<OtherThread, number> = { compositor: 0, raster: 0, worker: 0, gpu: 0, viz: 0 }
+  const threads: Record<OtherThread, number> = { compositor: 0, pool: 0, worker: 0, gpu: 0, viz: 0 }
   for (const event of events) {
     if (event.ph !== "M" || event.name !== "thread_name") continue
     const owner = THREAD_NAMES.find(([, pattern]) => pattern.test(event.args.name ?? ""))?.[0]
@@ -120,10 +143,7 @@ export function summarizeTrace(events: readonly TraceEvent[]): TraceSummary {
     threads[owner] += topLevel(byThread.get(threadKey(event)) ?? []).reduce((total, span) => total + cpuMs(span), 0)
   }
 
-  const frameStarts = events
-    .filter((event) => event.name === "BeginMainThreadFrame" && threadKey(event) === mainKey && event.ts >= start.ts && event.ts <= end.ts)
-    .map((event) => event.ts)
-    .sort((a, b) => a - b)
+  const frameStarts = frameTasks(mainTasks, mainSpans).map((task) => task.ts)
   const frameCpu = frameStarts.slice(1).map(() => 0)
   let frame = 0
   for (const task of mainTasks) {
@@ -136,6 +156,8 @@ export function summarizeTrace(events: readonly TraceEvent[]): TraceSummary {
     ...splitMainWork(mainSpans),
     mainTotal: mainTasks.reduce((total, task) => total + cpuMs(task), 0),
     threads,
+    frameIntervals: frameStarts.slice(1).map((startUs, index) => (startUs - (frameStarts[index] ?? startUs)) / 1_000),
     frameCpu,
+    compositorFrames: countCompositorFrames(events, start, end),
   }
 }
