@@ -26,11 +26,11 @@ actually happens**:
   results, file lists — never code, colours or chart-library options.
 - Kanna validates that description before anything renders. A view with an unknown
   component, a wrong setting, or an action Kanna does not offer is shown as *Unable to
-  show this view* and nothing from it runs. On Claude the agent checks its views with
-  `mcp__kanna__validate_ui` before it answers; Codex is not given Kanna's tools, so it
-  cannot. On both providers, if a broken view slips through, Kanna asks the agent once
-  to fix it at the end of the turn.
-- Views render the same on Claude and Codex, stay in the chat history, and render again
+  show this view* and nothing from it runs. On Claude the agent can check its views with
+  `mcp__kanna__validate_ui` before it answers; Codex and Antigravity are not given that
+  tool. On every provider, if a broken view slips through, Kanna asks the agent once to
+  fix it at the end of the turn.
+- Views render the same on every provider, stay in the chat history, and render again
   when you reopen the chat.
 
 ## Where the data comes from
@@ -41,11 +41,12 @@ Kanna fetches them:
 | Source | Use it for | What Kanna enforces |
 | --- | --- | --- |
 | **Inline** | the default for any data the agent already holds — a query result, numbers it computed, rows you gave it. Written as columns plus rows, or as one object per row | at most 500 rows and 64 KB |
-| **File** | a CSV or JSON file that already exists in the chat's working directory | the path must stay inside the working directory (symlinks included) and pass the chat's read-path rules |
+| **File** | a CSV or JSON file that already exists in the chat's working directory | the path must stay inside the working directory (symlinks included) and pass the chat's read-path rules; at most 20 MB |
 | **MCP** | a tool on one of your configured MCP servers, such as a BI query | the tool must declare itself read-only, or you click **Allow for this chat** first; the server's own credentials decide what data you can see |
 
-File views refresh on their own when the file changes, without asking the agent to
-redraw anything.
+File views refresh on their own: Kanna reads the file again every 10 seconds while the
+view is open. An MCP result is reused for 60 seconds. A view can set its own refresh
+interval for either.
 
 ## Exploring without the agent
 
@@ -102,4 +103,6 @@ view says the data is unavailable, when:
 ## Turning it off
 
 Set `KANNA_GENUI=disabled` to stop teaching the agent the format and to turn off the
-end-of-turn check. Views already in a transcript keep rendering.
+end-of-turn check everywhere. To do the same for one project, switch off **Generative UI**
+in its [harness profile](/guides/user/harness-profile/). Views already in a transcript
+keep rendering.

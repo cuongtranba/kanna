@@ -1,7 +1,7 @@
 ---
 id: c3-102
 c3-version: 4
-c3-seal: 676df927bee4e0f97f0750673805ac4d660ac10a485414dd14410781a119faec
+c3-seal: 6e2e55f92de1796f61cc9191b7eea370677c13d45f5dcb7bb664388f05db573d
 title: state-stores
 type: component
 category: foundation
@@ -34,7 +34,7 @@ Hold UI-local state (chat input, terminal layout, sidebar, preferences) in small
 
 ## Purpose
 
-Owns the browser-side state surface as Zustand stores in three forms: singleton per-concern stores (chat input, sidebar order, terminal layout, preferences) with selective `persist` middleware, the WS-fed `kannaStateStore` holding server snapshots (written exclusively by the `useKannaState` socket pipeline), and the `createScopedStore` factory (`src/client/lib/createScopedStore.tsx`) backing per-instance stores colocated as `<Component>.store.ts` beside their components. Additionally owns the `queryClient` server-cache surface (`src/client/query/queryClient.ts`, React Query) used by Zustand actions for imperative HTTP cache access. Raw `useState` is banned outside the frozen allowlist by the `no-react-usestate` ast-grep gate. Non-goals: route state and derived render caches — those live elsewhere.
+Owns the browser-side state surface as Zustand stores in three forms: singleton per-concern stores (chat input, sidebar view state, terminal layout, preferences) with selective `persist` middleware, the WS-fed stores holding server snapshots (app-wide ones in `kannaStateStore`, fed by `useAppGlobalState`; per-chat ones in `chatStateStore`, fed by `useKannaState`), and the `createScopedStore` factory (`src/client/lib/createScopedStore.tsx`) backing per-instance stores colocated as `<Component>.store.ts` beside their components. Additionally owns the `queryClient` server-cache surface (`src/client/query/queryClient.ts`, React Query) provided to the tree by `App.tsx` for the share page and generated UI. Raw `useState` is banned outside the frozen allowlist by the `no-react-usestate` ast-grep gate. Non-goals: route state and derived render caches — those live elsewhere.
 
 ## Foundational Flow
 
@@ -43,7 +43,7 @@ Owns the browser-side state surface as Zustand stores in three forms: singleton 
 | Precondition | Browser has localStorage available for persisted slices | c3-102 |
 | Input — types | Domain types and ports for selector typing | c3-301 |
 | Internal state | Per-store slices kept in memory; subset persisted via zustand persist | c3-102 |
-| Initialization | Store factories invoked on first hook call | c3-110 |
+| Initialization | Singleton stores are created when their module is imported; scoped stores when their Provider mounts | c3-110 |
 
 ## Business Flow
 
@@ -70,11 +70,11 @@ Owns the browser-side state surface as Zustand stores in three forms: singleton 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
 | useChatInputStore | OUT | Pending text + send actions | c3-115 | src/client/stores |
-| useSidebarStore | OUT | Project order, drag state, persistence | c3-111 | src/client/stores |
-| useTerminalStore | OUT | Layout sizes, visibility, persistence | c3-118 | src/client/stores |
-| usePreferencesStore | OUT | Theme, notifications, provider keys | c3-116 | src/client/stores |
+| useKannaSidebarStore | OUT | Rail view, sidebar width, collapsed and expanded groups, dialog state; only width and rail view are stored | c3-111 | src/client/stores/kannaSidebarStore.ts |
+| useTerminalLayoutStore | OUT | Layout sizes, visibility, persistence | c3-118 | src/client/stores/terminalLayoutStore.ts |
+| usePreferencesStore | OUT | Auto-resume on rate limit and this device's text-size override | c3-116 | src/client/stores/preferences.ts |
 | useViewportStore | OUT | Measured window size behind one shell-mounted resize subscription; 0 until first measurement | c3-110, c3-111 | src/client/stores/viewportStore.ts |
-| usePaneLayoutStore | OUT | ONE persisted pane tree for the whole app — not keyed by project — seeded from the pre-rewrite layout keys on first read; per-pane UI slices are scoped off it by the pane-scoped store factory | c3-104 | src/client/stores/paneLayoutStore.ts |
+| usePaneLayoutStore | OUT | ONE persisted pane tree for the whole app — not keyed by project — seeded from the old per-project layout while no tab is open; per-pane UI slices are scoped off it by the pane-scoped store factory | c3-104 | src/client/stores/paneLayoutStore.ts |
 | usePaneDragStore | OUT | Transient tab-drag state (dragged tab, hovered pane, drop intent); every write is value-guarded so a drag does not publish a snapshot per pointer move | c3-104 | src/client/stores/paneDragStore.ts |
 
 ## Change Safety

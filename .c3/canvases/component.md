@@ -1,6 +1,6 @@
 ---
 id: component
-c3-seal: a040a4619c3cc34f1bb3b9f56790b1ef1e669d8a6fccddc15e03ae48db258069
+c3-seal: b49e47698a30a7a47e2d77dff4a08e37558e0d9e78a1ebf28b513e0dc0e229f5
 type: canvas
 description: 'Component: an owned unit of behavior inside a container.'
 ---
@@ -153,5 +153,17 @@ sections:
       required: false
       purpose: Component-specific implementation detail (see adr-20260810-component-implementation-notes)
       min_words: 12
+    - name: Key Invariants
+      content_type: text
+      required: false
+      purpose: Component-specific invariants that code must keep
+    - name: Files
+      content_type: text
+      required: false
+      purpose: Files the component owns and what each does
+    - name: Key Types
+      content_type: text
+      required: false
+      purpose: Types the component defines for its consumers
 reject_if: []
 workorder: ""

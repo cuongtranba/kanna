@@ -5,13 +5,15 @@ description: Multi-provider chat, the OAuth pool, reasoning effort, context wind
 
 import Screenshot from '../../../components/Screenshot.astro'
 
-Kanna supports four providers — Claude, Codex (OpenAI), Antigravity (Google),
-and OpenRouter — switchable per-chat from the composer.
+Kanna supports Claude, Codex (OpenAI), Antigravity (Google), OpenRouter, and
+[custom Anthropic-compatible endpoints](/guides/user/custom-endpoints/),
+switchable per-chat from the composer.
 
 ## Provider switcher
 
 The composer's provider button picks between Claude, Codex, Antigravity, and
-OpenRouter. Each provider exposes its own model list and reasoning controls.
+OpenRouter, plus **Custom endpoints** once you have added one. Each provider
+exposes its own model list and reasoning controls.
 
 <Screenshot
   light="/screenshots/light/settings-providers.png"
@@ -21,8 +23,8 @@ OpenRouter. Each provider exposes its own model list and reasoning controls.
 
 ## Claude
 
-Register one or more Claude OAuth tokens in **Settings → Providers → "Claude
-OAuth tokens"**. Kanna rotates across them per chat and falls over automatically
+Register one or more Claude OAuth tokens or Anthropic API keys in **Settings →
+Providers → "Claude tokens"**. Kanna rotates across them per chat and falls over automatically
 when one hits a rate limit — see [OAuth Pool Setup](/getting-started/oauth-pool-setup/).
 
 | Model | Reasoning efforts | Context window |
@@ -71,6 +73,14 @@ Kanna detects that refusal and reruns the turn on a fresh session primed with th
 chat history, the same recovery it uses when a Claude session file has been
 deleted.
 
+Claude chats in a project with **Full access** run in `bypassPermissions` ("yolo")
+mode, so tool calls run without an approval prompt. Plan mode still plans first,
+and `AskUserQuestion` still asks. When Kanna runs as root and the environment is
+not marked as a sandbox (`IS_SANDBOX=1` or `CLAUDE_CODE_BUBBLEWRAP`), Claude Code
+refuses `bypassPermissions`, so Kanna falls back to `acceptEdits`. A project with
+the **Workspace** boundary runs confined instead; see
+[Project harness](/guides/user/harness-profile/).
+
 ### Auto-compact window
 
 Claude compacts a conversation as it nears its **auto-compact window**. The
@@ -93,16 +103,6 @@ configured window, or the model window under Auto. With
 `KANNA_PROACTIVE_COMPACT=enabled`, Kanna's own pre-send compaction uses the same
 reported point.
 
-Claude chats in a project with **Full access** run in `bypassPermissions` ("yolo")
-mode, so tool calls run without an approval prompt. Plan mode still plans first,
-and `AskUserQuestion` still asks. Projects created after the
-[project harness](/guides/user/harness-profile/) shipped start with the
-**Workspace** boundary instead: Claude runs in `acceptEdits` with a command
-sandbox and a check on file edits, and Codex runs sandboxed and asks before
-leaving the sandbox. When Kanna runs as root and the environment is not marked as
-a sandbox (`IS_SANDBOX=1` or `CLAUDE_CODE_BUBBLEWRAP`), Claude Code refuses
-`bypassPermissions`, so Kanna falls back to `acceptEdits`.
-
 ## Codex
 
 - **Auth** — handled entirely by the `codex` CLI. Kanna spawns
@@ -110,10 +110,13 @@ a sandbox (`IS_SANDBOX=1` or `CLAUDE_CODE_BUBBLEWRAP`), Claude Code refuses
   credentials of its own. If `codex` works in your shell it works in Kanna,
   whether that is a `codex login` session or an `OPENAI_API_KEY` you export
   before starting Kanna.
-- **Models** — GPT-5.5 *(default)*, GPT-5.4, GPT-5.3 Codex, GPT-5.3 Codex Spark.
-- **No reasoning-effort selector.** Codex models carry no effort options in
-  Kanna's catalog; the picker shows models only.
-
+- **Models** — the Codex entries in [Settings → Models](#editing-the-model-catalog):
+  GPT-5.5 *(default)*, GPT-5.4, GPT-5.3 Codex and GPT-5.3 Codex Spark until you
+  edit them. Delete every Codex entry there and the picker offers the models your
+  installed `codex` CLI reports instead, starting on the CLI's own default.
+- **Reasoning effort** — minimal / low / medium / high *(default)* / xhigh, set per
+  chat.
+- **Speed** — **Standard** or **Fast Mode**, set per chat.
 - **Plan progress** — Kanna turns on Codex's `update_plan` tool and tells the model
   to publish its plan through it. Each time Codex updates the plan, the steps and
   their status (pending, in progress, completed) show up in the chat as a task
@@ -172,8 +175,9 @@ Limits to know about:
 
 ## OpenRouter
 
-- **API key auth** — set the LLM provider to OpenRouter and paste an OpenRouter
-  API key in **Settings**. Turns run against OpenRouter's Anthropic-compatible
+- **API key auth** — in **Settings → Providers → "Quick Response SDK"**, set the
+  provider to OpenRouter and paste an OpenRouter API key. The same setting makes
+  Kanna write session titles and commit messages through OpenRouter. Turns run against OpenRouter's Anthropic-compatible
   endpoint (the key is injected as `ANTHROPIC_AUTH_TOKEN`; any
   `ANTHROPIC_API_KEY` is cleared).
 - **Live model catalog** — the OpenRouter model picker populates dynamically
@@ -188,21 +192,22 @@ previous turns stay exactly as they are.
 
 ## Editing the model catalog
 
-**Settings → Models** is full CRUD over the Claude and Codex model lists, so a
+**Settings → Models** adds, edits and deletes Claude and Codex models, so a
 model that ships before Kanna knows about it is one form away from usable.
 
 - Every built-in appears as an **editable copy**, so you can adjust a label or
   the offered efforts without waiting for a release.
-- Adding an entry whose id matches a built-in **merges** over it field by field
-  — fields you did not set keep their built-in values.
+- An entry whose id matches a built-in **merges** over it field by field —
+  fields you did not set keep their built-in values.
 - Adding a new id **appends** it to that provider's list.
-- Deleting an edited built-in **reverts to the built-in**. Deleting a purely
-  custom id removes it.
-
-Built-ins are never destroyed, so the catalog cannot end up empty.
+- Deleting an entry, built-in or custom, **removes it from the picker**. Adding a
+  built-in's id again brings its fields back.
+- A provider with no entries left falls back to its built-in models (for Codex, to
+  the CLI's own list), so its picker is never empty.
 
 :::note
-Providers themselves are fixed — you can add models, not a fifth provider.
-Antigravity and OpenRouter are not editable here: Antigravity's models are fixed,
-and OpenRouter's catalog is already fetched live.
+This page edits models, not providers. To add a provider, use a
+[custom endpoint](/guides/user/custom-endpoints/). Antigravity and OpenRouter are
+not editable here: Antigravity's models are fixed, and OpenRouter's catalog is
+already fetched live.
 :::

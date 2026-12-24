@@ -35,6 +35,10 @@ pass a hint for the first task, which the loop's first turn creates with
 `TaskCreate` unless the task list already has it. Without a hint, the loop
 writes its first task itself.
 
+The work goes to a [subagent](/guides/user/subagents/): the one you name, or the
+**Default loop subagent** in **Settings → Subagents**. `setup_loop` refuses to arm
+when there is neither.
+
 ## How an iteration runs
 
 <Diagram
@@ -68,14 +72,13 @@ lost when its context is wiped.
 - A dead end is recorded as a `Failed approach:` line in the task's
   description, so the next worker reads it with `TaskGet` and does not retry
   what the last one already burned an iteration on.
-- Kanna only **reads** the list: it watches the agents' task tool results and
-  shows them in the **Tasks** card in the chat footer. It never writes a task.
+- Kanna only **reads** the loop's list: it watches the agents' task tool results and
+  shows them in the chat footer, in a card titled **Progress** while a loop is armed
+  and **Tasks** otherwise.
 
-:::note[Older loops used a markdown file, then a Kanna task list]
-Loops used to keep their plan in a `PROGRESS.md` tracking file, and later in a
-task list Kanna kept itself (`task_create`, `task_claim` and similar tools).
-Both are retired. `setup_loop` now refuses a `tracking_file` instead of
-importing it. Unfinished tasks from Kanna's old list are kept, read-only: the
+:::note[Plans from older loops]
+`setup_loop` refuses a `tracking_file`: a loop's plan cannot live in a markdown file.
+Unfinished tasks from the task list Kanna once kept itself stay readable. The
 Tasks card counts them and offers **Recreate as native tasks**, which asks the
 agent to recreate the ones that still matter, and **Dismiss**, which stops
 counting the rest. Dismissed tasks stay on disk as history.
@@ -85,8 +88,9 @@ counting the rest. Dismissed tasks stay on disk as history.
 
 **Exit 0 means done.** That is the entire contract, and it is worth choosing
 carefully: the loop cannot be more rigorous than the command you gave it. The
-agent runs it through `run_verify`, which caches the result against the state of
-the working tree, so an unchanged tree is never checked twice.
+orchestrator runs it at the start of every iteration. The `run_verify` tool runs the
+same command and caches the result against the state of the working tree, so an
+unchanged tree is not checked twice.
 
 `setup_loop` refuses to arm rather than starting something that cannot work:
 
@@ -102,9 +106,10 @@ The first two can be overridden with `force`, if you know why.
 
 ## Time budget
 
-`setup_loop` takes an optional `time_budget_minutes`. Unset, the loop has no
-time limit. When it is set, every orchestrator turn is told the budget and how
-long has passed since arming, and Kanna disarms the loop at the first iteration
+`setup_loop` takes an optional `time_budget_minutes`. Unset, the loop uses the
+project's [unattended time budget](/guides/user/harness-profile/#the-profile), and
+has no time limit if that is unset too. With a budget, every orchestrator turn is
+told the budget and how long has passed since arming, and Kanna disarms the loop at the first iteration
 boundary after the budget is spent. The loop card then reads **Loop stopped at
 its time budget**, and `resume_loop` re-arms it with a fresh budget.
 
@@ -126,8 +131,8 @@ loop cannot tell a stale plan from a weak oracle, and only a person can tighten
 the definition of done.
 
 Before declaring the goal met, the orchestrator lists **every** task and
-confirms each one is completed. A worker about to complete
-the last task runs the same check.
+confirms each one is completed. In a loop with one worker, a worker about to
+complete the last task runs the same check.
 
 ## Parallel loops
 
@@ -150,8 +155,8 @@ checkout:
 
 The chat footer's **Progress** card lists the whole plan, one row per task,
 marked done, running, pending, blocked, failed, or missing (a task the last
-read of the native list no longer returned), with a "Loop running" pill
-while it is armed. If the loop hits a rate limit the card shows when it resumes,
+read of the native list no longer returned), with a "Loop running" pill, or
+"N workers running" when more than one is, while it is armed. If the loop hits a rate limit the card shows when it resumes,
 plus a **Resume now** button. Resume now sends the continue straight away, even
 when the reset time has already passed or a resume is already scheduled, so after
 switching to another OAuth account you need not wait for the reset.
@@ -164,6 +169,10 @@ The card outlives a disarm, so a stopped loop still shows what it got through.
 - **Ask it to stop.** The agent calls `stop_loop`.
 - **Ask it to resume.** `resume_loop` re-arms the loop it last ran, from the
   same spec, with no arguments needed.
+
+A loop with one worker also stops by itself after three failed iterations in a
+row, with the card **Loop stopped after repeated failures**, so a broken setup
+does not keep spending.
 
 While a loop is armed the orchestrator's own editing tools are blocked. It
 plans and delegates; the edits happen in the worker that owns each task.

@@ -1,6 +1,6 @@
 ---
 id: c3-244
-c3-seal: 7bd3efc3395a26afe22b7f1007657de6e6c07ea2c43c32670ade4cfe13cbbc52
+c3-seal: 5183504ec5d8c2a9fb6cf56192dd4b6ebee0b539b6c4f6f0848062dbe1991256
 title: push-notifications
 type: component
 category: feature
@@ -27,13 +27,13 @@ Tell a user's subscribed browsers when a chat needs them, failed, or finished, w
 
 ## Purpose
 
-Owns browser push notifications: the VAPID keypair in vapid.json (mode 0600), the push event log of subscriptions and mutes, the per-device focused chat, and the three notified transitions waiting_for_user, failed and completed. A completed turn is held while the chat still has background work and is released when that work ends; a turn the user stopped is never announced as done. Non-goals: it does not notify for inbound webhooks, cron runs or other devices' activity, and it does not retry a failed delivery.
+Owns browser push notifications: the VAPID keypair in vapid.json (mode 0600), the push event log of subscriptions and mutes, the per-device focused chat, and the three notified transitions waiting_for_user, failed and completed. A completed turn is held while the chat still has background work and is released when that work ends; a turn the user stopped is never announced as done. Non-goals: it has no notification of its own for a webhook delivery, a cron run or other devices' activity, only for the chat transition or the inbox thread that needs you behind it, and it does not retry a failed delivery.
 
 ## Governance
 
 | Reference | Type | Governs | Precedence | Notes |
 | --- | --- | --- | --- | --- |
-| ref-event-sourcing | ref | Subscriptions and mutes are push.jsonl events replayed at boot; dropUnmutedHistory prunes mutes whose latest state is unmuted | Mandatory | The log is pruned on load, never rewritten in place. |
+| ref-event-sourcing | ref | Subscriptions and mutes are push.jsonl events replayed at boot; dropUnmutedHistory prunes mutes whose latest state is unmuted | Mandatory | The log is rewritten only on load, when pruning drops records. |
 | ref-side-effect-adapter | ref | vapid.adapter.ts is the only file that reads or writes the keypair; the Web Push send is injected as WebPushSender | Mandatory | Tests pass a fake sender, never the web-push module. |
 | ref-local-first-data | ref | The VAPID private key stays on the machine in a file readable only by the owner | Mandatory | Keys are generated on first boot. |
 
@@ -41,7 +41,7 @@ Owns browser push notifications: the VAPID keypair in vapid.json (mode 0600), th
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| push.* WS commands | IN | identifyDevice, subscribe, unsubscribe, sendTest, setProjectMute, setChatMute and setFocusedChat, each acknowledged on the command id | The browser client drops a subscription made with a different VAPID key before subscribing again (src/client/app/pushClient.ts), so a rotated key never strands a device. | src/server/ws-router-push.ts |
+| push.* WS commands | IN | identifyDevice, subscribe, unsubscribe, test, setProjectMute, setChatMute and setFocusedChat, each acknowledged on the command id | The browser client drops a subscription made with a different VAPID key before subscribing again (src/client/app/pushClient.ts), so a rotated key never strands a device. | src/server/ws-router-push.ts |
 | PushPayload | OUT | v 1 with kind, project, chat id, chat title of at most 80 characters and chatUrl; urgency high for failed, low for completed | Never sent to a device whose focused chat is the chat the payload is about; repeats of the same chat and kind within 2 seconds are dropped. | src/server/push/push-manager.ts |
 | Completed transition | OUT | Sent on running to idle only when the chat has no pending background work; held otherwise and released when the chat goes idle with none left | A cancelled turn clears the hold and sends nothing. | src/server/push/push-manager.ts |
 | Inbox kind | OUT | notifyInbox sends kind inbox for a thread that entered needs_you, with the thread id, the sender as the title and the source as the project title, at normal urgency, deduped on inbox:threadId:lastMessageAt | Never skipped for a focused chat, because a thread belongs to no open chat; skipped when the source handler disabled push | src/server/push/push-manager.ts |

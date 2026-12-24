@@ -13,17 +13,17 @@ port and works from behind NAT. Once you pair it, the agent can work on that
 machine's files, and optionally run commands there, through a fixed set of
 tools and only inside the scope you grant.
 
-A beacon is **not remote control**. It does nothing until you pair it, it can
-touch nothing you have not granted, every action is recorded, and you can
-revoke it at any time.
+A beacon is **not remote control**. It does nothing until you pair it, Kanna's
+file tools reach only the folders you grant, commands stay off until you allow
+them, every action is recorded, and you can revoke it at any time.
 
 Setup, step by step, is in the [Beacons user guide](/guides/user/beacons/).
 This page explains what a beacon gives the agent and how it is kept safe.
 
 ## What the agent can do
 
-A paired beacon gives the main agent ten tools. Each one names the beacon it
-acts on, so one chat can work across several machines.
+A paired beacon gives the main agent ten tools. All but `beacon_list` name the
+beacon they act on, so one chat can work across several machines.
 
 | Tool | What it does |
 | --- | --- |
@@ -38,23 +38,21 @@ acts on, so one chat can work across several machines.
 | `beacon_pull` | Copies one file from the beacon into the chat's project, streamed straight to disk. |
 | `beacon_push` | Copies one project file onto the beacon, into a folder you allowed writes to. |
 
-`beacon_pull` and `beacon_push` move the bytes over HTTP in 8 MiB pieces and
-verify a SHA-256 on both ends, so the file never passes through the model and a
-failed transfer never leaves a half-written file.
+With `beacon_pull` and `beacon_push` the file never passes through the model:
+see [Moving files](/guides/user/beacons/#moving-files).
 
 ### Naming a machine in a message
 
 Type `@beacon/` in the composer to pick a machine, for example
 `@beacon/office-mac run uname`. The agent then knows which machine you mean and
-skips the `beacon_list` lookup. The handle is the machine's **short name** (see
-[Naming a machine](/guides/user/beacons/#naming-a-machine)); a machine with no
-short name gets a handle made from its hostname. The mention only tells the agent
-which machine you mean: it grants nothing, and every call is still weighed
-against that machine's scope. Providers that have no Kanna tools, such as Codex,
-receive your text unchanged.
+skips the `beacon_list` lookup. [Naming a machine](/guides/user/beacons/#naming-a-machine)
+explains where the handle comes from. The mention grants nothing: every call is
+still weighed against that machine's scope. Providers that do not get the beacon
+tools, such as Codex, receive your text unchanged.
 
-The tools are offered to the **main chat only**. A subagent does not get them,
-so delegating work never widens who can reach your machines.
+A **subagent** gets the tools only when **Beacon tools** is ticked in that
+subagent's settings. It is off by default, so delegating work does not widen who
+can reach your machines unless you choose it.
 
 ## How it stays safe
 
@@ -70,21 +68,15 @@ connection.
    real location, so a symbolic link cannot reach past your folders, and it
    refuses to run anything at all while running commands is turned off.
 
-Scope is **default-deny**. A freshly paired machine can read nothing and run
-nothing until you widen it:
+Scope is **default-deny**: on a freshly paired machine the agent can read
+nothing, write nothing and run nothing until you widen it. The folder lists
+limit the file tools only. Once running commands is on, a command or script runs
+with your account's permissions on that machine and is not confined to those
+folders. [Grant scope](/guides/user/beacons/#grant-scope) explains each setting
+and the one-time consent behind turning off approval prompts.
 
-| Setting | Default |
-| --- | --- |
-| Folders the agent may read | None |
-| Folders the agent may write to | None |
-| Allow running commands | Off |
-| Commands that run without asking | None |
-| Run without asking each time | Off |
-
-Calls are also bounded per machine: 30 seconds per call, 1 MB of output, and
-two calls at a time. The guide explains each setting and the one-time consent
-behind turning off approval prompts:
-[Grant scope](/guides/user/beacons/#grant-scope).
+A machine handles two requests at a time. A command or script stops after 30
+seconds or 1 MB of output, and the agent sees at most the first 100 KB of it.
 
 The rest of the trust model:
 
@@ -98,9 +90,8 @@ The rest of the trust model:
   made on the machine, in the app, is checked by Kanna before it applies, and
   only Kanna can add write folders or always-allowed commands.
 - **Updates come only from the official release.** Kanna tells a beacon to
-  update, but never sends it a download address or a file. The beacon fetches
-  Kanna's version from the GitHub release and checks it against the release's
-  `SHA256SUMS` before replacing itself.
+  update, but never sends it a download address or a file. See
+  [Updating](/guides/user/beacons/#updating).
 - **Every action leaves a record.** Each call shows in the chat transcript,
   and the Kanna Beacon app keeps a local record of what Kanna read and ran on
   that computer.
@@ -109,8 +100,8 @@ The rest of the trust model:
 
 | Build | For |
 | --- | --- |
-| **Kanna Beacon app** | macOS and Windows 10 or later: a small window plus a tray icon, with no terminal needed. |
-| **`kanna-beacon` CLI** | Linux, servers and scripts: one binary for macOS, Linux or Windows, with `pair`, `run` and `version`. |
+| **Kanna Beacon app** | Macs with Apple silicon, and 64-bit Windows 10 or later: a small window plus a tray icon, with no terminal needed. |
+| **`kanna-beacon` CLI** | Linux, Intel Macs, servers and scripts: one binary for macOS, Linux or Windows, with `pair`, `run` and `version`. |
 | **Windows 7 beacon** | Windows 7 and 8.1: a tray and a command-line build of the same protocol. |
 
 All three share one identity per machine (`~/.kanna-beacon`), so pair with only

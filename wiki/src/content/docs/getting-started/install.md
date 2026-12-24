@@ -23,7 +23,7 @@ bun install -g @cuongtran001/kanna
 
 ## Run
 
-From any project directory:
+From any directory:
 
 ```bash
 kanna
@@ -43,10 +43,12 @@ Your data lives in `~/.kanna`.
 bun install -g @cuongtran001/kanna@latest
 ```
 
-Or use the in-app **Update** button — see [Self-update](/guides/ops/self-update/).
+Kanna also installs a newer version by itself when it starts, and
+**Settings → Changelog** has an **Update** button — see
+[Self-update](/guides/ops/self-update/).
 
 ## Uninstall
 
 ```bash
-bun pm uninstall -g @cuongtran001/kanna
+bun remove -g @cuongtran001/kanna
 ```

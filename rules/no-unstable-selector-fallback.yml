@@ -5,7 +5,7 @@ message: Store selector returns an inline `?? []` / `?? {}` fallback — fresh r
 note: |
   Zustand re-renders when the selector result changes by reference; an inline
   [] / {} fallback is a new object every store read, so the component
-  re-renders forever (CLAUDE.md "Render-loop regression checks").
+  re-renders forever (wiki lint-and-tests.md "Render-loop regression checks").
   Fix with a hoisted stable fallback:
     const EMPTY: Subagent[] = []
     useStore((s) => s.list ?? EMPTY)

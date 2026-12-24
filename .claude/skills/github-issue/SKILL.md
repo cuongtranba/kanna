@@ -191,7 +191,7 @@ This repo's set is small and mostly self-evident; pick from what exists rather t
 inventing:
 
 `bug` · `enhancement` · `documentation` · `performance` · `agent-fix` ·
-`question` · `good first issue` · `help wanted` · `duplicate` · `wontfix` ·
+`auto-update` · `question` · `good first issue` · `help wanted` · `duplicate` · `wontfix` ·
 `invalid`
 
 `agent-fix` marks an issue intended to be picked up by an agent — which raises the

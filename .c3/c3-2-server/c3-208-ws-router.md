@@ -1,7 +1,7 @@
 ---
 id: c3-208
 c3-version: 4
-c3-seal: 3547752798e443b8fcfe257b886c3ddd29ea348a7532cadde7d5df8880d950c1
+c3-seal: cac7b306e76451d0dce013cca70d12b04c28657033a3f93341f37c34e1046238
 title: ws-router
 type: component
 category: foundation
@@ -50,7 +50,7 @@ Accepts upgraded WS sockets, decodes typed `ClientEnvelope` payloads, dispatches
 | --- | --- | --- |
 | Outcome | Every connected client mirrors the latest server state | c3-101 |
 | Primary path | subscribe → snapshot push → diff stream | c3-207 |
-| Alternate — command | command envelope → handler → commandResult push | c3-210 |
+| Alternate — command | command envelope → handler → ack or error envelope | c3-210 |
 | Alternate — terminal | PTY bytes piped over the same socket | c3-216 |
 | Failure — envelope decode | Reject with typed error envelope | c3-302 |
 
@@ -83,7 +83,7 @@ Accepts upgraded WS sockets, decodes typed `ClientEnvelope` payloads, dispatches
 | --- | --- | --- | --- |
 | Envelope drift | Protocol bump without router update | Decode errors at runtime | bun run test src/server/ws-router.test.ts |
 | Command without a reply | A handler returns true without sending an ack, snapshot or error for the command id, or a registry command has no handler | The caller receives an error envelope naming the command; the coverage test fails for an unnamed registry command | bun run test src/server/ws-router-coverage.test.ts src/server/ws-router.test.ts |
-| Subscription leak | Listener not pruned on disconnect | Memory growth across long sessions | Long-session smoke + listener count assertion in src/server/ws-router.test.ts |
+| Subscription leak | Socket not removed on disconnect | Memory growth across long sessions | Long-session smoke + bun run test src/server/ws-router.test.ts, which covers unsubscribe |
 
 ## Derived Materials
 

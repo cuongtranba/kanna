@@ -59,7 +59,7 @@ Each line is one JSON object. Common fields: `_id` (uuid), `createdAt` (epoch ms
 
 | kind            | key fields                                                             | meaning                                  |
 |-----------------|------------------------------------------------------------------------|------------------------------------------|
-| `system_init`   | `provider`, `model`, `tools[]`, `mcpServers[]`, `debugRaw`             | session start — confirms model + tools   |
+| `system_init`   | `provider`, `model`, `tools[]`, `mcpServers[]`, `debugRaw`             | start of each turn: model + tools        |
 | `account_info`  | `accountInfo.tokenSource`, `accountInfo.apiProvider`                   | which OAuth token / billing path         |
 | `user_prompt`   | `content`, `attachments[]`                                             | what the human typed                     |
 | `assistant_text`| `text`                                                                 | model's visible reply                    |
@@ -73,9 +73,9 @@ Pair `tool_call.tool.toolId` with `tool_result.toolId` to match a call to its re
 - **"Session got stuck / hung"** → check the last `tool_call` without a matching `tool_result`. The agent is waiting on something that never returned. For a beacon tool, cross-check `tool-requests.jsonl` for a pending durable approval; for `AskUserQuestion` / `ExitPlanMode`, check `turns.jsonl` for a `chat_tool_pending` with no matching `chat_tool_resolved`.
 - **"Tool failed"** → `--errors-only` lists every `isError: true`. The `content` field has the error string the SDK surfaced.
 - **"Model did the wrong thing"** → read the `user_prompt` then the next 1-2 `assistant_text` and `tool_call` entries. Often the prompt was ambiguous or an attachment was missing.
-- **"Permission denied / approval loop"** → search for `tool` names matching `mcp__kanna__*` and look at the result content; the durable approval protocol writes a deny reason there.
+- **"Permission denied / approval loop"** → find the beacon tool call (`mcp__kanna__*`) and look at the result content; the durable approval protocol writes a deny reason there. Other tools do not go through it.
 - **"Billing went to API not subscription"** → check the `system_init.debugRaw.apiKeySource` (where the SDK found its credential; `none` means no API key) and the `account_info.tokenSource` (for example `CLAUDE_CODE_OAUTH_TOKEN` for an OAuth-pool token).
-- **"Wrong model / unexpected model switch"** → `system_init.model` shows the start model; the SDK writes a new `system_init` on model switch, so multiple `system_init` lines = mid-session switch.
+- **"Wrong model / unexpected model switch"** → the SDK writes a `system_init` for every turn, so many lines are normal; compare `model` between consecutive ones to find the turn that switched.
 - **"The loop stopped waking"** → an armed loop should always hold exactly one pending wake: a running subagent, a queued message, or an active turn. Find which one is missing. Look for the last `loop_run_outcome` and whether an `auto_continue_accepted` followed it — a gap between them is a wake lost to a crash mid-delivery, which boot recovery is supposed to re-emit.
 - **"A cron job never ran / ran but nothing happened"** → a fired run should produce a `cron_run_outcome`. Runs that finish unattributed stay `running` forever, so later ticks either heal them as `orphaned` or skip them as `previous_run_active`. The tell is `turn_finished` events present with no `cron_run_outcome {ok: true}` anywhere.
 - **"My queued message vanished"** → a queued message is released when its turn is recorded, not when it is dequeued. A restart in that window is recovered at boot; a message that is simply gone with the chat idle is the case worth reporting.
@@ -101,7 +101,9 @@ Correlate with `callId`: the id on the transcript's `user_prompt.origin` is the 
 The transcript is the model-facing view. Server-side events (chat lifecycle, tool-request decisions, push notifications) live in sibling files:
 
 - `~/.kanna/data/turns.jsonl` — turn events per chat
-- `~/.kanna/data/tool-requests.jsonl` — durable approval requests
+- `~/.kanna/data/schedules.jsonl` — loop, auto-continue and cron events (`loop_*`, `auto_continue_*`, `cron_*`)
+- `~/.kanna/data/queued-messages.jsonl` — queued messages, added and removed
+- `~/.kanna/data/tool-requests.jsonl` — durable approval requests from beacon tools
 - `~/.kanna/data/chats.jsonl` — chat create/rename/archive
 - `~/.kanna/data/chat-tasks.jsonl` — `native_task_*` events (Kanna's read-only observations of the chat's native Claude task list) and frozen legacy `chat_task_*` events, since the last snapshot. The native list itself is `~/.claude/tasks/kanna-<chatId>/<id>.json`
 - `~/.kanna/data/snapshot.json` — periodic full state
@@ -112,8 +114,8 @@ Filter any of these by `chatId`:
 jq -c 'select(.chatId == "<chatId>")' ~/.kanna/data/turns.jsonl
 ```
 
-Cross-referencing a tool_call's `createdAt` with the matching `tool-requests.jsonl` entry tells you whether the user approved, denied, or the request timed out.
+Cross-referencing a tool_call's `createdAt` with the matching `tool-requests.jsonl` entry tells you whether the user approved, denied, or a server restart closed the request (`session_closed`). Only beacon tools write there, and no request times out.
 
 ## Why this matters
 
-Without the transcript you are guessing. With it you can say exactly: "at 11:03:42 the model called Bash with `rm -rf …`, the tool callback returned deny:timeout 600s later, then assistant_text said 'I cannot proceed' and the chat went idle." That precision is what makes Kanna bug reports actionable instead of "it didn't work".
+Without the transcript you are guessing. With it you can say exactly: "at 11:03:42 the model called Bash with `npm test`, the matching tool_result came back `isError: true` 40 s later, then assistant_text said 'I cannot proceed' and the chat went idle." That precision is what makes Kanna bug reports actionable instead of "it didn't work".
