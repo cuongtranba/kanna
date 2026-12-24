@@ -5,6 +5,7 @@ import type { HarnessToolRequest } from "#server/harness-types.ts"
 import { CLAUDE_ASK_USER_QUESTION_TOOL_NAME, normalizeToolCall } from "#shared/tools.ts"
 import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { toJsonObject } from "#server/json-boundary.ts"
+import { installedClaudeExecutable } from "#server/executable.adapter.ts"
 import { projectProcessEnv } from "#server/project-process-env.ts"
 import type { SdkEndpointEnv } from "#server/sdk-endpoint.ts"
 import { claudeCredentialKind } from "#shared/claude-credential.ts"
@@ -184,5 +185,5 @@ export function buildClaudeEnv(
 }
 
 export function configuredClaudeExecutable(env: NodeJS.ProcessEnv): string | undefined {
-  return env.CLAUDE_EXECUTABLE?.replace(/^~(?=\/|$)/, homedir()) || undefined
+  return env.CLAUDE_EXECUTABLE?.replace(/^~(?=\/|$)/, homedir()) || installedClaudeExecutable()
 }

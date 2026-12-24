@@ -52,11 +52,21 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  publish:
+  server-build:
     needs: release-please
     # `!cancelled()` is required: on dispatch the `release-please` job is
     # skipped, and a skipped dependency would otherwise skip this job too.
     if: ${{ !cancelled() && (needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch') }}
+    uses: ./.github/workflows/server-build.yml
+    with:
+      ref: ${{ inputs.tag || github.sha }}
+
+  # Needs every platform: the launcher package names all of them, so publishing
+  # it without one would break every install on that platform. If a runner
+  # failed, re-run the failed jobs or dispatch the tag again.
+  publish:
+    needs: [release-please, server-build]
+    if: ${{ !cancelled() && needs.server-build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -75,7 +85,7 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
-      - run: bun run build
+      - run: bun run build:client
 
       # Verification here is ADVISORY — a failure is reported on the step and
       # the publish proceeds anyway. By the time this job runs the version is
@@ -123,7 +133,16 @@ jobs:
           npm install --global "npm@^11.5.1"
           npm --version
 
-      - run: npm publish --provenance --access public
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: server-*
+          path: dist-npm
+          merge-multiple: true
+
+      # The platform executables go first and the launcher last, so `latest`
+      # never names an executable npm does not have. A re-run skips what is
+      # already published.
+      - run: bun run scripts/publish-npm.ts
 
   # Separate from `publish` on purpose: a failed beacon build must never
   # strand a tagged release unpublished on npm.

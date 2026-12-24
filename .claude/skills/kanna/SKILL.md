@@ -98,7 +98,8 @@ Every command in `src/shared/commands/` is built with `defineCommand`, which req
 `ackResult(id, command, result)`, so a reply of another shape fails to compile. A command
 that acks with nothing declares `noResult` and calls `ackResult(id, command)`. The client's
 `socket.command(command)` resolves to `CommandResult<C>` with no type-argument overload, so
-never cast it. A result type that already exists is tied to its schema with `assertParity`.
+never cast it. The schema owns the shape: a result's TypeScript type is `z.output<typeof schema>`,
+reached from a types module through `import type`, and never a hand-written twin of the schema.
 
 ## Diagrams
 

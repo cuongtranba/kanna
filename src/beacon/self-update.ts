@@ -6,7 +6,7 @@ export const UPDATE_STAGING_SUFFIX = ".kanna-update"
 export const UPDATE_OLD_SUFFIX = ".old"
 
 export interface BeaconReleaseTarget {
-  bunTarget: string
+  bunTarget: Bun.Build.CompileTarget
   platform: string
   arch: string
   asset: string

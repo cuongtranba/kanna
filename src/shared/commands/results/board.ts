@@ -9,19 +9,8 @@ import {
   remoteKindSchema,
   syncDirectionSchema,
 } from "#shared/boards/types.schema.ts"
-import type { CardDetailView, StartWorkResult } from "#shared/boards/start-work.ts"
-import type { BoardSyncStatus } from "#shared/boards/sync-types.ts"
-import type {
-  Board,
-  BoardColumn,
-  BoardTemplate,
-  Card,
-  CardComment,
-  SyncBinding,
-} from "#shared/boards/types.ts"
-import { assertParity } from "#shared/type-parity.ts"
 
-const fieldValueSchema = z.discriminatedUnion("kind", [
+export const fieldValueSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("text"), value: z.string() }),
   z.object({ kind: z.literal("longtext"), value: z.string() }),
   z.object({ kind: z.literal("url"), value: z.string() }),
@@ -32,7 +21,7 @@ const fieldValueSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("label"), values: z.array(z.string()).readonly() }),
 ])
 
-const cardActorSchema = z.discriminatedUnion("kind", [
+export const cardActorSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("user") }),
   z.object({ kind: z.literal("agent"), chatId: z.string() }),
   z.object({ kind: z.literal("sync"), providerId: z.string() }),
@@ -84,7 +73,7 @@ export const cardCommentSchema = z.object({
   createdAt: z.number(),
 })
 
-const templateColumnSchema = z.object({
+export const templateColumnSchema = z.object({
   title: z.string(),
   semantic: columnSemanticSchema.nullable(),
   colorToken: columnColorTokenSchema.nullable(),
@@ -109,7 +98,7 @@ export const boardTemplateSchema = z.object({
   updatedAt: z.number(),
 })
 
-const remoteSourceRefSchema = z.discriminatedUnion("provider", [
+export const remoteSourceRefSchema = z.discriminatedUnion("provider", [
   z.object({ provider: z.literal("github-issues"), owner: z.string(), repo: z.string() }),
   z.object({
     provider: z.literal("github-projectv2"),
@@ -131,18 +120,20 @@ export const syncBindingSchema = z.object({
   lastPulledAt: z.number().nullable(),
 })
 
+export const syncConflictSchema = z.object({
+  id: z.string(),
+  cardId: z.string(),
+  bindingId: z.string(),
+  field: z.string(),
+  localValue: fieldValueSchema.nullable(),
+  remoteValue: fieldValueSchema.nullable(),
+  resolvedAs: conflictResolutionSchema,
+  detectedAt: z.number(),
+})
+
 export const boardSyncStatusSchema = z.object({
   bindings: z.array(syncBindingSchema),
-  conflicts: z.array(z.object({
-    id: z.string(),
-    cardId: z.string(),
-    bindingId: z.string(),
-    field: z.string(),
-    localValue: fieldValueSchema.nullable(),
-    remoteValue: fieldValueSchema.nullable(),
-    resolvedAs: conflictResolutionSchema,
-    detectedAt: z.number(),
-  })).readonly(),
+  conflicts: z.array(syncConflictSchema).readonly(),
   suggestedRepos: z.array(z.object({
     projectId: z.string(),
     projectName: z.string(),
@@ -155,17 +146,24 @@ export const boardSyncStatusSchema = z.object({
   }),
 })
 
-export const cardDetailViewSchema = z.object({
+export const cardLinkSchema = z.object({
+  cardId: z.string(),
+  kind: cardLinkKindSchema,
+  targetId: z.string(),
+  createdAt: z.number(),
+})
+
+export const cardBlockerSchema = z.object({ cardId: z.string(), title: z.string(), cleared: z.boolean() })
+
+export const cardDetailSchema = z.object({
   card: cardSchema,
-  links: z.array(z.object({
-    cardId: z.string(),
-    kind: cardLinkKindSchema,
-    targetId: z.string(),
-    createdAt: z.number(),
-  })),
+  links: z.array(cardLinkSchema),
   comments: z.array(cardCommentSchema),
-  blockers: z.array(z.object({ cardId: z.string(), title: z.string(), cleared: z.boolean() })).readonly(),
+  blockers: z.array(cardBlockerSchema).readonly(),
   externalRef: z.string().nullable(),
+})
+
+export const cardDetailViewSchema = cardDetailSchema.extend({
   startWork: z.object({
     status: z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("idle") }),
@@ -232,12 +230,3 @@ export type DrainSummary = z.output<typeof drainSummarySchema>
 export type WorktreeCleanupOutcome = z.output<typeof worktreeCleanupOutcomeSchema>
 export type CardPage = z.output<typeof cardPageSchema>
 
-assertParity<z.output<typeof boardSchema>, Board>()
-assertParity<z.output<typeof boardColumnSchema>, BoardColumn>()
-assertParity<z.output<typeof cardSchema>, Card>()
-assertParity<z.output<typeof cardCommentSchema>, CardComment>()
-assertParity<z.output<typeof boardTemplateSchema>, BoardTemplate>()
-assertParity<z.output<typeof syncBindingSchema>, SyncBinding>()
-assertParity<z.output<typeof boardSyncStatusSchema>, BoardSyncStatus>()
-assertParity<z.output<typeof cardDetailViewSchema>, CardDetailView>()
-assertParity<z.output<typeof startWorkResultSchema>, StartWorkResult>()
