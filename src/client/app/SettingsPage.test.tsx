@@ -24,7 +24,7 @@ describe("settingsNavGroups", () => {
 
   test("every grouped section still resolves at its existing URL", () => {
     const ids = settingsNavGroups(true).flatMap((group) => group.items.map((item) => item.id))
-    expect(ids).toHaveLength(16)
+    expect(ids).toHaveLength(15)
     for (const id of ids) expect(resolveSettingsSectionId(id)).toBe(id)
   })
 
