@@ -3,6 +3,7 @@ import { InlinePreviewCard } from "#client/components/messages/file-preview/Inli
 import { FilePreviewSheet } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
 import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 import { createToggleStore } from "#client/lib/createToggleStore.ts"
+import { withScopedStoreInit } from "#client/lib/createScopedStore.tsx"
 
 const ImageGenerationMessageStore = createToggleStore("ImageGenerationMessage")
 
@@ -64,10 +65,4 @@ function ImageGenerationMessageInner({ message }: Props) {
   )
 }
 
-export function ImageGenerationMessage({ message }: Props) {
-  return (
-    <ImageGenerationMessageStore.Provider init={false}>
-      <ImageGenerationMessageInner message={message} />
-    </ImageGenerationMessageStore.Provider>
-  )
-}
+export const ImageGenerationMessage = withScopedStoreInit(ImageGenerationMessageStore, ImageGenerationMessageInner, () => false)

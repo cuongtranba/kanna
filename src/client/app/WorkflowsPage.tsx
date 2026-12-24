@@ -15,6 +15,7 @@ import { cn } from "#client/lib/utils.ts"
 import type { WorkflowRun, WorkflowRunSummary } from "#shared/workflow-types.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
 import { chatPath } from "#client/lib/paneTree/index.ts"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 function workflowCrumbs(navigate: WorkspaceNavigate): readonly WorkspaceCrumb[] {
   return [automationsCrumb(navigate), { label: "Workflows" }]
@@ -144,15 +145,10 @@ function WorkflowsPageViewInner({ runs, getRunDetail, getAgentTranscript, onBack
   )
 }
 
-export function WorkflowsPageView(props: WorkflowsPageViewProps) {
-  return (
-    <WorkflowRunSelectionStore.Provider init={undefined}>
-      <WorkflowsPageViewStore.Provider init={undefined}>
-        <WorkflowsPageViewInner {...props} />
-      </WorkflowsPageViewStore.Provider>
-    </WorkflowRunSelectionStore.Provider>
-  )
-}
+export const WorkflowsPageView = withScopedStore(
+  WorkflowRunSelectionStore,
+  withScopedStore(WorkflowsPageViewStore, WorkflowsPageViewInner),
+)
 
 function WorkflowDetailPlaceholder({ text }: { text: string }) {
   return (

@@ -1,14 +1,6 @@
-import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import { createFieldStore } from "#client/lib/createFieldStore.ts"
 
-interface DiffFileCardState {
-  selectedAttachmentId: string | null
-  setSelectedAttachmentId: (id: string | null) => void
-}
-
-export const DiffFileCardStore = createScopedStore<void, DiffFileCardState>(
+export const DiffFileCardStore = createFieldStore<void, { selectedAttachmentId: string | null }>(
   "DiffFileCard",
-  () => (set) => ({
-    selectedAttachmentId: null,
-    setSelectedAttachmentId: (id) => set({ selectedAttachmentId: id }),
-  }),
+  () => ({ selectedAttachmentId: null }),
 )

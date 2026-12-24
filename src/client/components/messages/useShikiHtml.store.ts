@@ -1,4 +1,4 @@
-import { createScopedStore } from "#client/lib/createScopedStore.tsx"
+import { createFieldStore } from "#client/lib/createFieldStore.ts"
 
 interface HighlightedState {
   source: string
@@ -7,15 +7,7 @@ interface HighlightedState {
   html: string
 }
 
-interface ShikiHtmlState {
-  highlighted: HighlightedState | null
-  setHighlighted: (highlighted: HighlightedState | null) => void
-}
-
-export const ShikiHtmlStore = createScopedStore<void, ShikiHtmlState>(
+export const ShikiHtmlStore = createFieldStore<void, { highlighted: HighlightedState | null }>(
   "ShikiHtml",
-  () => (set) => ({
-    highlighted: null,
-    setHighlighted: (highlighted) => set({ highlighted }),
-  }),
+  () => ({ highlighted: null }),
 )

@@ -17,6 +17,7 @@ import {
   DialogTitle,
   DialogBody,
 } from "#client/components/ui/dialog.tsx"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
 
 export interface WorkflowsSectionProps {
@@ -382,10 +383,4 @@ function WorkflowsSectionWithDetailInner({ runs, getRunDetail }: WorkflowsSectio
   )
 }
 
-export function WorkflowsSectionWithDetail(props: WorkflowsSectionWithDetailProps) {
-  return (
-    <WorkflowRunSelectionStore.Provider init={undefined}>
-      <WorkflowsSectionWithDetailInner {...props} />
-    </WorkflowRunSelectionStore.Provider>
-  )
-}
+export const WorkflowsSectionWithDetail = withScopedStore(WorkflowRunSelectionStore, WorkflowsSectionWithDetailInner)
