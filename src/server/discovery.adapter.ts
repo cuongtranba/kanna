@@ -2,6 +2,7 @@ import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, s
 import { homedir } from "node:os"
 import path from "node:path"
 import type { AgentProvider } from "#shared/types.ts"
+import { isErrnoException } from "#shared/errors.ts"
 import { isJsonObject, parseJsonObject, type JsonObject } from "#shared/json.ts"
 import { resolveLocalPath } from "#server/paths.ts"
 import { claudeProjectsRoot } from "#server/claude-projects-path.adapter.ts"
@@ -116,7 +117,8 @@ export class ClaudeProjectDiscoveryAdapter implements ProjectDiscoveryAdapter {
         continue
       }
 
-      const stat = statSync(path.join(projectsDir, entry.name))
+      const stat = statSync(path.join(projectsDir, entry.name), { throwIfNoEntry: false })
+      if (!stat) continue
       projects.push({
         provider: this.provider,
         localPath: normalizedPath,
@@ -225,21 +227,27 @@ function parseCodexSessionMetadata(sessionFile: string, mtimeMs: number): CodexS
   return { sessionId, cwd, modifiedAt }
 }
 
+function readCachedCodexSessionMetadata(sessionFile: string): CodexSessionMetadata | null {
+  try {
+    const { mtimeMs, size } = statSync(sessionFile)
+    const cached = codexSessionMetadataCache.get(sessionFile)
+    if (cached && cached.mtimeMs === mtimeMs && cached.size === size) return cached.metadata
+    const metadata = parseCodexSessionMetadata(sessionFile, mtimeMs)
+    codexSessionMetadataCache.set(sessionFile, { mtimeMs, size, metadata })
+    return metadata
+  } catch (error) {
+    if (isErrnoException(error) && error.code === "ENOENT") return null
+    throw error
+  }
+}
+
 function readCodexSessionMetadata(sessionFiles: readonly string[]) {
   const metadataById = new Map<string, { cwd: string; modifiedAt: number }>()
   const seenFiles = new Set<string>()
 
   for (const sessionFile of sessionFiles) {
     seenFiles.add(sessionFile)
-    const fileStat = statSync(sessionFile)
-    const cached = codexSessionMetadataCache.get(sessionFile)
-    let metadata: CodexSessionMetadata | null
-    if (cached && cached.mtimeMs === fileStat.mtimeMs && cached.size === fileStat.size) {
-      metadata = cached.metadata
-    } else {
-      metadata = parseCodexSessionMetadata(sessionFile, fileStat.mtimeMs)
-      codexSessionMetadataCache.set(sessionFile, { mtimeMs: fileStat.mtimeMs, size: fileStat.size, metadata })
-    }
+    const metadata = readCachedCodexSessionMetadata(sessionFile)
     if (!metadata) continue
 
     metadataById.set(metadata.sessionId, { cwd: metadata.cwd, modifiedAt: metadata.modifiedAt })
@@ -255,11 +263,13 @@ function readCodexSessionMetadata(sessionFiles: readonly string[]) {
 export class CodexProjectDiscoveryAdapter implements ProjectDiscoveryAdapter {
   readonly provider = "codex" as const
 
+  constructor(private readonly listSessionFiles: (homeDir: string) => string[] = scanCodexSessions) {}
+
   scan(homeDir: string = homedir()): ProviderDiscoveredProject[] {
     const indexPath = path.join(codexDir(homeDir), "session_index.jsonl")
     const configPath = path.join(codexDir(homeDir), "config.toml")
     const updatedAtById = readCodexSessionIndex(indexPath)
-    const metadataById = readCodexSessionMetadata(scanCodexSessions(homeDir))
+    const metadataById = readCodexSessionMetadata(this.listSessionFiles(homeDir))
     const configuredProjects = readCodexConfiguredProjects(configPath)
     const projects: ProviderDiscoveredProject[] = []
 

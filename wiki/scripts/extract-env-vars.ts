@@ -43,6 +43,7 @@ const DESCRIPTIONS: Record<string, { default: string; description: string }> = {
   KANNA_OTEL: { default: '(unset)', description: 'Overrides the Settings telemetry toggle: "disabled" hard-disables export, "enabled" turns it on even when the setting is off. Unset means the setting decides.' },
   KANNA_OTEL_SERVICE_NAME: { default: 'kanna-<machine name>', description: 'OTel service.name for this install. Overrides the name derived from the computer name.' },
   KANNA_OTEL_METRIC_INTERVAL_MS: { default: '15000', description: 'How often metrics are exported to the OTLP endpoint.' },
+  KANNA_LEFTOVER_MEMORY_LIMIT_MB: { default: "25% of the machine's memory", description: 'How much memory the processes that Claude and Codex left running may hold together before Kanna stops the largest ones. Processes of an agent that is still running do not count. Set to 0 to turn this off.' },
   KANNA_MEMLOG_MS: { default: '60000', description: 'Interval between "[kanna/mem] rss=…" process-memory log lines. Set to 0 to disable.' },
   KANNA_HEAP_SNAPSHOT: { default: 'enabled', description: 'Set to "disabled" to stop SIGUSR2 from writing a V8 heap snapshot under the data dir. `kill -USR2 <pid>` is how you find what is holding memory on a live process.' },
   KANNA_RUNTIME_PROFILE: { default: 'prod', description: 'Set to "dev" to use a separate data root (~/.kanna-dev instead of ~/.kanna), so a development run cannot touch real chats. `bun run dev` sets this for you.' },

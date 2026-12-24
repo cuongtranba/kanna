@@ -38,6 +38,8 @@ export const CHILD_PROCESS_RSS_BYTES = "kanna.process.children.rss_bytes"
 
 export const CHILD_PROCESS_COUNT = "kanna.process.children.count"
 
+export const LEFTOVER_PROCESS_MEMORY_BYTES = "kanna.process.leftovers.memory_bytes"
+
 export const HOST_MEMORY_TOTAL_BYTES = "kanna.host.memory_total_bytes"
 
 export const PROCESS_MEMORY_CEILING_BYTES = "kanna.process.memory_ceiling_bytes"

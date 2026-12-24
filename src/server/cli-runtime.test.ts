@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
 import { describe, expect, test } from "vite-plus/test"
 import { compareVersions, classifyInstallVersionFailure, parseArgs, resolveInstallCommand, runCli } from "#server/cli-runtime.ts"
 import { CLI_DISABLE_SELF_UPDATE_ENV_VAR, CLI_SUPPRESS_OPEN_ONCE_ENV_VAR } from "#server/restart.ts"
@@ -529,6 +532,42 @@ describe("runCli", () => {
     expect(calls.log).toContain("Local URL:")
     expect(calls.log).toContain("http://localhost:3210")
     expect(calls.renderShareQr).toEqual([])
+  })
+
+  test("reads the password and tunnel token from files and passes only the paths on", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "kanna-secrets-"))
+    try {
+      const passwordFile = path.join(dir, "password")
+      const tokenFile = path.join(dir, "token")
+      writeFileSync(passwordFile, "-pass word\n")
+      writeFileSync(tokenFile, "tunnel-token\n")
+      const argv = ["--password-file", passwordFile, "--cloudflared-token-file", tokenFile]
+      const { calls, deps } = createDeps()
+
+      const result = await runCli(argv, deps)
+
+      expect(result.kind).toBe("started")
+      expect(calls.startServer[0]?.password).toBe("-pass word")
+      expect(calls.shareTunnel[0]?.shareMode).toEqual({ kind: "token", token: "tunnel-token" })
+      expect(calls.startServer[0]?.update.argv).toEqual(argv)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test("does not start unprotected when the password file is missing or empty", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "kanna-secrets-"))
+    try {
+      const emptyFile = path.join(dir, "empty")
+      writeFileSync(emptyFile, "\n")
+      const { calls, deps } = createDeps()
+
+      await expect(runCli(["--password-file", path.join(dir, "missing")], deps)).rejects.toThrow("missing")
+      await expect(runCli(["--password-file", emptyFile], deps)).rejects.toThrow("is empty")
+      expect(calls.startServer).toEqual([])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   test("returns restarting when a newer version is available", async () => {

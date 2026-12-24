@@ -18,6 +18,7 @@ export const envVars: EnvVar[] = [
   { name: 'KANNA_IMPORT_FOLLOW_ACTIVE_WINDOW_MS', default: "600000", description: "A single-session import only auto-arms live-tailing when the source file mtime is within this window of \"now\"." },
   { name: 'KANNA_IMPORT_FOLLOW_IDLE_MS', default: "600000", description: "The live-tail registry stops following a session after this long with no source file growth." },
   { name: 'KANNA_IMPORT_FOLLOW_POLL_MS', default: "2000", description: "Stat-poll tick interval driving the single-session-import live-tail FollowedSessionRegistry." },
+  { name: 'KANNA_LEFTOVER_MEMORY_LIMIT_MB', default: "25% of the machine's memory", description: "How much memory the processes that Claude and Codex left running may hold together before Kanna stops the largest ones. Processes of an agent that is still running do not count. Set to 0 to turn this off." },
   { name: 'KANNA_LOG_ANALYTICS', default: "0", description: "Set to \"1\" to log analytics payloads to stderr. Debugging aid." },
   { name: 'KANNA_LOG_CLAUDE_STEER', default: "0", description: "Set to \"1\" to log mid-turn steering messages sent to Claude. Debugging aid." },
   { name: 'KANNA_MEMLOG_MS', default: "60000", description: "Interval between \"[kanna/mem] rss=…\" process-memory log lines. Set to 0 to disable." },
