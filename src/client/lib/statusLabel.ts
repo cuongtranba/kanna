@@ -75,6 +75,12 @@ export function cronRunLabel(status: CronRunStatus): string {
   }
 }
 
+export function cronJobCountLabel(jobs: ReadonlyArray<{ paused: boolean }>): string {
+  const paused = jobs.filter((job) => job.paused).length
+  const armed = `${String(jobs.length - paused)} armed`
+  return paused > 0 ? `${armed} · ${String(paused)} paused` : armed
+}
+
 export function cronRunTone(status: CronRunStatus): StatusTone {
   switch (status) {
     case "running": return "active"

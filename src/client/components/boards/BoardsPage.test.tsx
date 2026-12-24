@@ -76,7 +76,7 @@ describe("BoardsPage owner routing", () => {
 })
 
 describe("BoardsPage heading", () => {
-  test("one board is counted beside its project instead of reading \"1 boards\"", async () => {
+  test("the heading counts the boards and says whose they are, without reading \"1 boards\"", async () => {
     const harness = await mount({
       ownerKind: "project",
       ownerId: "proj-1",
@@ -86,7 +86,8 @@ describe("BoardsPage heading", () => {
 
     const heading = harness.container.querySelector("h1")
     expect(heading?.textContent).toBe("Boards")
-    expect(heading?.parentElement?.textContent).toBe("BoardsProject A · 1")
+    expect(heading?.parentElement?.textContent).toBe("Boards1")
+    expect(harness.container.textContent).toContain("in Project A.")
     expect(harness.container.textContent).not.toContain("1 boards")
   })
 })
