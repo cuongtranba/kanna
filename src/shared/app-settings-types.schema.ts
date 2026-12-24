@@ -1,15 +1,5 @@
 import { z } from "zod"
-import type {
-  AppSettingsPatch,
-  AppSettingsSnapshot,
-  ClaudeAuthSettings,
-  ClaudeDriverSettings,
-  ClaudeLifecycleSettings,
-  KeybindingsSnapshot,
-  OAuthTokenEntry,
-  PackageUpdateSettings,
-  SubagentRuntimeSettings,
-} from "#shared/app-settings-types.ts"
+import type { AppSettingsPatch, AppSettingsSnapshot, ClaudeAuthSettings, OAuthTokenEntry } from "#shared/app-settings-types.ts"
 import { KEYBINDING_ACTIONS } from "#shared/app-settings-types.ts"
 import { CLAUDE_AUTO_COMPACT_WINDOW_AUTO } from "#shared/settings/claude-auto-compact-window.ts"
 import { PACKAGE_KINDS } from "#shared/packages/types.ts"
@@ -79,9 +69,9 @@ export const claudeAuthSettingsSchema = z.object({
 
 export const keybindingsBindingsSchema = z.record(z.enum(KEYBINDING_ACTIONS), z.array(z.string()))
 
-const claudeLifecycleSettingsSchema = z.object({ idleTimeoutMs: z.number(), maxConcurrent: z.number() })
-const subagentRuntimeSettingsSchema = z.object({ runTimeoutMs: z.number(), defaultLoopSubagentId: z.string().nullable() })
-const packageUpdateSettingsSchema = z.object({
+export const claudeLifecycleSettingsSchema = z.object({ idleTimeoutMs: z.number(), maxConcurrent: z.number() })
+export const subagentRuntimeSettingsSchema = z.object({ runTimeoutMs: z.number(), defaultLoopSubagentId: z.string().nullable() })
+export const packageUpdateSettingsSchema = z.object({
   checkEnabled: z.boolean(),
   checkIntervalMs: z.number(),
   autoApply: z.boolean(),
@@ -179,7 +169,7 @@ export const appSettingsPatchSchema = z.object({
     .optional(),
 })
 
-const claudeDriverSettingsSchema = z.object({ lifecycle: claudeLifecycleSettingsSchema })
+export const claudeDriverSettingsSchema = z.object({ lifecycle: claudeLifecycleSettingsSchema })
 
 export const keybindingsSnapshotSchema = z.object({
   bindings: keybindingsBindingsSchema,
@@ -229,11 +219,5 @@ export const appSettingsSnapshotSchema = z.object({
 
 assertParity<z.output<typeof claudeAuthSettingsSchema>, ClaudeAuthSettings>()
 assertParity<z.output<typeof oauthTokenEntrySchema>, OAuthTokenEntry>()
-assertParity<z.output<typeof keybindingsBindingsSchema>, KeybindingsSnapshot["bindings"]>()
-assertParity<z.output<typeof claudeLifecycleSettingsSchema>, ClaudeLifecycleSettings>()
-assertParity<z.output<typeof subagentRuntimeSettingsSchema>, SubagentRuntimeSettings>()
-assertParity<z.output<typeof packageUpdateSettingsSchema>, PackageUpdateSettings>()
 assertParity<z.output<typeof appSettingsPatchSchema>, AppSettingsPatch>()
-assertParity<z.output<typeof claudeDriverSettingsSchema>, ClaudeDriverSettings>()
-assertParity<z.output<typeof keybindingsSnapshotSchema>, KeybindingsSnapshot>()
 assertParity<z.output<typeof appSettingsSnapshotSchema>, AppSettingsSnapshot>()

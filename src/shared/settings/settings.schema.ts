@@ -1,11 +1,7 @@
 import { z } from "zod"
 import type { AuthSettings } from "#shared/settings/auth.ts"
-import { CLOUDFLARE_TUNNEL_MODES, type CloudflareTunnelSettings } from "#shared/settings/cloudflare-tunnel.ts"
-import type { PushSettings } from "#shared/settings/push.ts"
+import { CLOUDFLARE_TUNNEL_MODES } from "#shared/settings/cloudflare-tunnel.ts"
 import type { RemoteMcpSettings } from "#shared/settings/remote-mcp.ts"
-import type { TelemetrySettings } from "#shared/settings/telemetry.ts"
-import type { TypographySettings } from "#shared/settings/typography.ts"
-import type { UploadSettings } from "#shared/settings/uploads.ts"
 import type { InstalledPluginConfig, PluginSettings } from "#shared/plugins/settings.ts"
 import { FONT_SCALE_STEPS } from "#shared/design/typography.ts"
 import { assertParity } from "#shared/type-parity.ts"
@@ -32,12 +28,7 @@ export const installedPluginConfigSchema = z.object({
   enabled: z.boolean(),
 })
 
-assertParity<z.output<typeof cloudflareTunnelSettingsSchema>, CloudflareTunnelSettings>()
-assertParity<z.output<typeof pushSettingsSchema>, PushSettings>()
-assertParity<z.output<typeof telemetrySettingsSchema>, TelemetrySettings>()
 assertParity<z.output<typeof authSettingsSchema>, AuthSettings>()
-assertParity<z.output<typeof uploadSettingsSchema>, UploadSettings>()
-assertParity<z.output<typeof typographySettingsSchema>, TypographySettings>()
 assertParity<z.output<typeof remoteMcpSettingsSchema>, RemoteMcpSettings>()
 assertParity<z.output<typeof pluginSettingsSchema>, PluginSettings>()
 assertParity<z.output<typeof installedPluginConfigSchema>, InstalledPluginConfig>()

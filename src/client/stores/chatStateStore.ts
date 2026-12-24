@@ -1,3 +1,4 @@
+import { useMemo, useSyncExternalStore } from "react"
 import { create } from "zustand"
 import type { ChatSnapshot, TranscriptEntry } from "#shared/types.ts"
 import { applyChatOps } from "#shared/chat-ops.ts"
@@ -168,3 +169,19 @@ export const useChatStateStore = create<ChatStateStoreState>()((set) => ({
       }
     }),
 }))
+
+function createChatSliceReader(chatId: string) {
+  let shown = EMPTY_CHAT_SLICE
+  const latest = () => {
+    shown = selectChatSlice(useChatStateStore.getState(), chatId)
+    return shown
+  }
+  const held = () => (shown.chatSnapshot === null ? latest() : shown)
+  return { latest, held }
+}
+
+export function useChatSlice(chatId: string, isShown: boolean): ChatSlice {
+  const reader = useMemo(() => createChatSliceReader(chatId), [chatId])
+  const read = isShown ? reader.latest : reader.held
+  return useSyncExternalStore(useChatStateStore.subscribe, read, read)
+}

@@ -1,32 +1,24 @@
-
+import type { z } from "zod"
 import type {
-  OAuthTokens,
-  OAuthClientInformationFull,
-  AuthorizationServerMetadata,
-} from "@modelcontextprotocol/sdk/shared/auth.js"
+  mcpOAuthFlowStateSchema,
+  mcpOAuthPreRegisteredClientSchema,
+  mcpOAuthStateSchema,
+  mcpServerConfigSchema,
+  mcpServerInputSchema,
+  mcpServerNetworkFieldsSchema,
+  mcpServerPatchSchema,
+  mcpServerStdioFieldsSchema,
+  mcpServerTestResultSchema,
+} from "#shared/mcp-types.schema.ts"
 
 export const MCP_SERVER_TRANSPORTS = ["stdio", "http", "sse", "ws"] as const
 export type McpServerTransport = (typeof MCP_SERVER_TRANSPORTS)[number]
 
-export type McpServerTestResult =
-  | { status: "untested" }
-  | { status: "pending"; startedAt: string }
-  | { status: "ok"; testedAt: string; toolCount: number }
-  | { status: "error"; testedAt: string; message: string }
+export type McpServerTestResult = z.output<typeof mcpServerTestResultSchema>
 
-export interface McpOAuthFlowState {
-  codeVerifier: string
-  state: string
-  issuer: string
-  authorizationUrl: string
-  metadata: AuthorizationServerMetadata
-}
+export type McpOAuthFlowState = z.output<typeof mcpOAuthFlowStateSchema>
 
-export interface McpOAuthPreRegisteredClient {
-  clientId: string
-  clientSecret?: string
-  callbackPort?: number
-}
+export type McpOAuthPreRegisteredClient = z.output<typeof mcpOAuthPreRegisteredClientSchema>
 
 export const MCP_OAUTH_DEFAULT_CALLBACK_PORT = 8765
 export const MCP_OAUTH_CALLBACK_PATH = "/callback"
@@ -39,65 +31,19 @@ export function mcpOAuthRedirectUri(preRegisteredClient?: Pick<McpOAuthPreRegist
   return `http://localhost:${mcpOAuthCallbackPort(preRegisteredClient)}${MCP_OAUTH_CALLBACK_PATH}`
 }
 
-export interface McpOAuthState {
-  enabled: boolean
-  status: "unauthenticated" | "authenticated" | "error"
-  errorMessage?: string
-  issuer?: string
-  metadata?: AuthorizationServerMetadata
-  clientByIssuer?: Record<string, OAuthClientInformationFull>
-  preRegisteredClient?: McpOAuthPreRegisteredClient
-  tokens?: OAuthTokens
-  obtainedAt?: number
-  flow?: McpOAuthFlowState
-}
+export type McpOAuthState = z.output<typeof mcpOAuthStateSchema>
 
-interface McpServerBase {
-  id: string
-  name: string
-  enabled: boolean
-  skills?: boolean
-  createdAt: string
-  updatedAt: string
-  lastTest: McpServerTestResult
-}
+type McpServerInputIdentityKey = "name" | "enabled" | "skills"
 
-export interface McpServerStdioFields {
-  transport: "stdio"
-  command: string
-  args: string[]
-  env: Record<string, string>
-  cwd?: string
-}
+export type McpServerStdioFields = Omit<z.output<typeof mcpServerStdioFieldsSchema>, McpServerInputIdentityKey>
 
-export interface McpServerNetworkFields {
-  transport: "http" | "sse" | "ws"
-  url: string
-  headers: Record<string, string>
-  oauth?: McpOAuthState
-}
+export type McpServerNetworkFields = Omit<z.output<typeof mcpServerNetworkFieldsSchema>, McpServerInputIdentityKey>
 
-export type McpServerConfig =
-  | (McpServerBase & McpServerStdioFields)
-  | (McpServerBase & McpServerNetworkFields)
+export type McpServerConfig = z.output<typeof mcpServerConfigSchema>
 
-export type McpServerInput =
-  | (McpServerStdioFields & { name: string; enabled?: boolean; skills?: boolean })
-  | (McpServerNetworkFields & { name: string; enabled?: boolean; skills?: boolean })
+export type McpServerInput = z.output<typeof mcpServerInputSchema>
 
-export type McpServerPatch = Partial<{
-  name: string
-  enabled: boolean
-  skills: boolean
-  transport: McpServerTransport
-  command: string
-  args: string[]
-  env: Record<string, string>
-  cwd: string | undefined
-  url: string
-  headers: Record<string, string>
-  oauth: McpOAuthState
-}>
+export type McpServerPatch = z.output<typeof mcpServerPatchSchema>
 
 export interface McpValidationError {
   code:

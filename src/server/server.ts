@@ -3,7 +3,7 @@ import path from "node:path"
 import type { Server } from "bun"
 import { isErrnoException } from "#shared/errors.ts"
 import { serveHttp } from "#server/server-io.adapter.ts"
-import { bin as cloudflaredBin } from "cloudflared"
+import { defaultCloudflaredBin } from "#server/share-defaults.adapter.ts"
 import { getKeybindingsFilePath, getLlmProviderFilePath, getRuntimeProfile } from "#shared/branding.ts"
 import { CLOUDFLARE_TUNNEL_DEFAULTS, type McpOAuthState } from "#shared/types.ts"
 import type { ShareMode } from "#shared/share.ts"
@@ -116,7 +116,7 @@ export { buildAgentAppSettingsView }
 
 function resolveCloudflaredPath(settingsPath: string): string {
   if (settingsPath !== CLOUDFLARE_TUNNEL_DEFAULTS.cloudflaredPath) return settingsPath
-  return cloudflaredBin
+  return defaultCloudflaredBin
 }
 
 const IMPORT_FOLLOW_POLL_MS = 2000

@@ -7,12 +7,10 @@ import { jsonObjectSchema, jsonValueSchema } from "#shared/genui/json-schema.ts"
 import { toolRequestDecisionSchema } from "#shared/permission-policy.schema.ts"
 import { normalizedToolCallSchema } from "#shared/tool-call-types.schema.ts"
 import { chatAttachmentSchema } from "#shared/types.schema.ts"
-import type { ChatHistoryPage } from "#shared/types.ts"
-import type { CodexErrorInfoTag } from "#shared/codex-error-classification.ts"
 import { LOOP_DISARM_REASONS, type TranscriptEntry } from "#shared/transcript-types.ts"
 import { assertParity } from "#shared/type-parity.ts"
 
-const codexErrorInfoTagSchema = z.enum([
+export const codexErrorInfoTagSchema = z.enum([
   "serverOverloaded",
   "internalServerError",
   "httpConnectionFailed",
@@ -238,6 +236,4 @@ export const chatHistoryPageSchema = z.object({
   olderCursor: z.string().nullable(),
 })
 
-assertParity<z.output<typeof codexErrorInfoTagSchema>, CodexErrorInfoTag>()
 assertParity<z.output<typeof transcriptEntrySchema>, TranscriptEntry>()
-assertParity<z.output<typeof chatHistoryPageSchema>, ChatHistoryPage>()

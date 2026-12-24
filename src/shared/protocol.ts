@@ -1,5 +1,15 @@
 import type { z } from "zod"
+import type {
+  subagentCommandResultSchema,
+  subagentDeleteResultSchema,
+} from "#shared/subagent-types.schema.ts"
 import type { ClientCommand, CommandResult, NoResultClientCommand } from "#shared/commands/index.ts"
+import type { backgroundTaskOutputReplySchema } from "#shared/commands/results/chat.ts"
+import type {
+  importSessionsByIdsResultSchema,
+  projectDeleteResultSchema,
+  terminalSnapshotSchema,
+} from "#shared/commands/results/project.ts"
 import type { editorOpenSettingsSchema } from "#shared/core-types.schema.ts"
 import type { BeaconsSnapshot } from "#shared/beacon-status.ts"
 import type {
@@ -12,8 +22,6 @@ import type {
   ProjectCommandsSnapshot,
   PushConfigSnapshot,
   SidebarData,
-  Subagent,
-  SubagentValidationError,
   UpdateSnapshot,
   EditorPreset,
 } from "#shared/types.ts"
@@ -52,63 +60,32 @@ export type SubscriptionTopic =
   | { type: "inbox" }
   | { type: "mcp-sources" }
 
-export interface TerminalSnapshot {
-  terminalId: string
-  title: string
-  cwd: string
-  shell: string
-  cols: number
-  rows: number
-  scrollback: number
-  serializedState: string
-  status: "running" | "exited"
-  exitCode: number | null
-  signal?: number
-}
+export type TerminalSnapshot = z.output<typeof terminalSnapshotSchema>
 
 export type TerminalEvent =
   | { type: "terminal.output"; terminalId: string; data: string }
   | { type: "terminal.exit"; terminalId: string; exitCode: number; signal?: number }
 
-export type SubagentCommandResult =
-  | { ok: true; subagent: Subagent }
-  | { ok: false; error: SubagentValidationError }
+export type SubagentCommandResult = z.output<typeof subagentCommandResultSchema>
 
-export type SubagentDeleteResult = { ok: true }
+export type SubagentDeleteResult = z.output<typeof subagentDeleteResultSchema>
 
 export interface WorkflowsSnapshot {
   chatId: string
   runs: WorkflowRunSummary[]
 }
 
-export interface BackgroundTaskOutputSnapshot {
-  chatId: string
-  taskId: string
-  content: string
-  truncated: boolean
-}
+export type BackgroundTaskOutputSnapshot = z.output<typeof backgroundTaskOutputReplySchema>["data"]
 
 export interface FollowedSessionsSnapshot {
   chatIds: string[]
 }
 
-export interface SingleImportResultRow {
-  sessionId: string
-  status: "created" | "updated" | "skipped" | "failed"
-  chatId?: string
-  title?: string
-  error?: "invalid_id" | "not_found" | "cwd_missing" | "parse_failed" | "store_error"
-}
+export type SingleImportResultRow = ImportSessionsByIdsResult["results"][number]
 
-export interface ImportSessionsByIdsResult {
-  results: SingleImportResultRow[]
-  newProjects: number
-}
+export type ImportSessionsByIdsResult = z.output<typeof importSessionsByIdsResultSchema>
 
-export interface ProjectDeleteResult {
-  deletedBoardIds: string[]
-  failures: string[]
-}
+export type ProjectDeleteResult = z.output<typeof projectDeleteResultSchema>
 
 export interface ChatLiveEvent {
   type: "chat.live"
@@ -145,7 +122,7 @@ export type ServerSnapshot =
   | { type: "followed-sessions"; data: FollowedSessionsSnapshot }
   | { type: "cron-jobs"; data: import("#shared/cron/types.ts").CronJobsGlobalSnapshot }
   | { type: "beacons"; data: BeaconsSnapshot }
-  | { type: "background-task-output"; data: BackgroundTaskOutputSnapshot }
+  | z.output<typeof backgroundTaskOutputReplySchema>
   | { type: "package-updates"; data: import("#shared/packages/types.ts").PackageUpdateSnapshot }
   | { type: "webhooks"; data: WebhooksSnapshot }
   | { type: "inbox"; data: InboxSnapshot }

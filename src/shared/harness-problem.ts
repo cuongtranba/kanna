@@ -2,6 +2,7 @@ import { oneOf } from "#shared/vocab.ts"
 import { kannaToolName } from "#shared/tools.ts"
 import type { AgentProvider } from "#shared/core-types.ts"
 import type { CronRunTag } from "#shared/cron/types.ts"
+import type { InboxActivityItem } from "#shared/inbox/types.ts"
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import { providerUsesSdkSession } from "#shared/provider-model-types.ts"
 import { cronTimeBudgetNotice } from "#shared/run-time.ts"
@@ -48,10 +49,7 @@ export const isHarnessProblemRetryRoute = oneOf(HARNESS_PROBLEM_RETRY_ROUTES)
 
 export const HARNESS_PROBLEM_RETRY_NOTE_MAX_CHARS = 200
 
-export interface HarnessProblemRetryMark {
-  at: number
-  route: HarnessProblemRetryRoute
-}
+export type HarnessProblemRetryMark = NonNullable<InboxActivityItem["retried"]>
 
 const RETRY_ROUTE_LINES: Readonly<Record<HarnessProblemRetryRoute, string>> = {
   chat: "Sent to the chat.",

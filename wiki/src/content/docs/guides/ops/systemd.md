@@ -30,9 +30,10 @@ RestartSec=3
 WantedBy=multi-user.target
 ```
 
-Both `kanna` and `bun` must be on the unit's `PATH`: the script runs under
-`#!/usr/bin/env bun`, and the supervisor starts its child as `kanna`. If they live
-in `~/.bun/bin`, add that directory with an `Environment=PATH=…` line.
+`kanna` must be on the unit's `PATH`, because the supervisor starts its child as
+`kanna`, and so must the package manager you installed it with, for
+[updates](/guides/ops/self-update/). If they live in `~/.bun/bin`, add that directory
+with an `Environment=PATH=…` line.
 
 ## Enable + start
 

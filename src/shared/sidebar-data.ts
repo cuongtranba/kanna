@@ -13,3 +13,8 @@ export function projectGroupIn(data: SidebarGroupLists, projectId: string): Side
 export function allChatRows(data: SidebarGroupLists): SidebarChatRow[] {
   return allProjectGroups(data).flatMap((group) => [...group.chats, ...group.previewChats, ...group.olderChats])
 }
+
+export function getProjectIdForChat(groups: readonly SidebarProjectGroup[], chatId: string | null): string | null {
+  if (!chatId) return null
+  return groups.find((group) => group.chats.some((chat) => chat.chatId === chatId))?.groupKey ?? null
+}

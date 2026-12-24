@@ -1,3 +1,9 @@
+import type { z } from "zod"
+import type {
+  packageApplyResultsSchema,
+  packageInventorySnapshotSchema,
+  packageUpdateSnapshotSchema,
+} from "#shared/commands/results/packages.ts"
 import { oneOf } from "#shared/vocab.ts"
 
 export const PACKAGE_KINDS = ["skill", "claude-plugin", "codex-plugin"] as const
@@ -5,80 +11,26 @@ export type PackageKind = (typeof PACKAGE_KINDS)[number]
 export const isPackageKind = oneOf(PACKAGE_KINDS)
 export type PackageId = string
 
-export interface InstalledPackage {
-  id: PackageId
-  kind: PackageKind
-  name: string
-  source: string
-  sourceUrl: string | null
-  version: string | null
-  revision: string | null
-  installedAt: string | null
-  updatedAt: string | null
-  installPath: string | null
-  versionLabel: string | null
-  agents: string[]
-  pinnedRef: string | null
-}
+export type InstalledPackage = PackageInventorySnapshot["packages"][number]
 
-export interface PackageInventorySnapshot {
-  packages: InstalledPackage[]
-  errors: Array<{ kind: PackageKind; message: string }>
-  readAt: number
-}
+export type PackageInventorySnapshot = z.output<typeof packageInventorySnapshotSchema>
 
 export interface PackageUpdateChecker {
   kind: PackageKind
   check(pkgs: readonly InstalledPackage[], signal: AbortSignal): Promise<PackageUpdateStatus[]>
 }
 
-export type UpdateAvailability = "up_to_date" | "outdated" | "partial" | "unknown"
+export type UpdateAvailability = PackageUpdateStatus["availability"]
 
-export interface PackageUpdateStatus {
-  id: PackageId
-  availability: UpdateAvailability
-  currentRevision: string | null
-  latestRevision: string | null
-  currentVersion: string | null
-  latestVersion: string | null
-  checkedAt: number
-  error: string | null
-}
+export type PackageUpdateStatus = PackageUpdateEntry["update"]
 
-export interface PackageUpdateEntry extends InstalledPackage {
-  update: PackageUpdateStatus
-}
+export type PackageUpdateEntry = PackageUpdateSnapshot["packages"][number]
 
-export interface PackageAutoApplyHistoryEntry {
-  id: PackageId
-  kind: PackageKind
-  name: string
-  appliedAt: number
-  ok: boolean
-  fromRevision: string | null
-  toRevision: string | null
-  error: string | null
-}
+export type PackageAutoApplyHistoryEntry = PackageUpdateSnapshot["autoApplyHistory"][number]
 
-export interface PackageUpdateSnapshot {
-  status: "idle" | "checking" | "applying"
-  packages: PackageUpdateEntry[]
-  lastCheckedAt: number | null
-  error: string | null
-  applying: PackageId[]
-  autoApplyHistory: PackageAutoApplyHistoryEntry[]
-}
+export type PackageUpdateSnapshot = z.output<typeof packageUpdateSnapshotSchema>
 
-export interface PackageApplyResult {
-  id: PackageId
-  ok: boolean
-  fromRevision: string | null
-  toRevision: string | null
-  command: string[]
-  stdout: string
-  stderr: string
-  error: string | null
-}
+export type PackageApplyResult = z.output<typeof packageApplyResultsSchema>[number]
 
 export interface PackageUpdateApplier {
   kind: PackageKind

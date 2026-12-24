@@ -1,3 +1,10 @@
+import type { z } from "zod"
+import type {
+  customProviderInputSchema,
+  customProviderModelSchema,
+  customProviderPatchSchema,
+  customProviderPublicSchema,
+} from "#shared/custom-providers.schema.ts"
 import { normalizeAnthropicBaseUrl } from "#shared/anthropic-base-url.ts"
 import type { ProviderCatalogEntry } from "#shared/provider-model-types.ts"
 
@@ -15,10 +22,7 @@ export const CUSTOM_PROVIDER_CONTEXT_WINDOW_MAX = 2_000_000
 
 const MODEL_ID_REGEX = /^\S+$/
 
-export interface CustomProviderModel {
-  id: string
-  label: string
-}
+export type CustomProviderModel = z.output<typeof customProviderModelSchema>
 
 export interface CustomProviderEntry {
   id: string
@@ -31,33 +35,11 @@ export interface CustomProviderEntry {
   updatedAt: number
 }
 
-export interface CustomProviderPublic {
-  id: string
-  label: string
-  baseUrl: string
-  apiKeyHint: string | null
-  models: CustomProviderModel[]
-  contextWindow?: number
-  createdAt: number
-  updatedAt: number
-}
+export type CustomProviderPublic = z.output<typeof customProviderPublicSchema>
 
-export interface CustomProviderInput {
-  id: string
-  label: string
-  baseUrl: string
-  apiKey: string
-  models: CustomProviderModel[]
-  contextWindow?: number
-}
+export type CustomProviderInput = z.output<typeof customProviderInputSchema>
 
-export interface CustomProviderPatch {
-  label?: string
-  baseUrl?: string
-  apiKey?: string
-  models?: CustomProviderModel[]
-  contextWindow?: number | null
-}
+export type CustomProviderPatch = z.output<typeof customProviderPatchSchema>
 
 export interface CustomProviderCredential {
   label: string

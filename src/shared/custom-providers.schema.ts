@@ -1,6 +1,4 @@
 import { z } from "zod"
-import type { CustomProviderInput, CustomProviderModel, CustomProviderPatch, CustomProviderPublic } from "#shared/custom-providers.ts"
-import { assertParity } from "#shared/type-parity.ts"
 
 export const customProviderModelSchema = z.object({ id: z.string(), label: z.string() })
 
@@ -32,7 +30,3 @@ export const customProviderPatchSchema = z.object({
   contextWindow: z.number().nullable().optional(),
 })
 
-assertParity<z.output<typeof customProviderModelSchema>, CustomProviderModel>()
-assertParity<z.output<typeof customProviderInputSchema>, CustomProviderInput>()
-assertParity<z.output<typeof customProviderPatchSchema>, CustomProviderPatch>()
-assertParity<z.output<typeof customProviderPublicSchema>, CustomProviderPublic>()
