@@ -25,7 +25,6 @@ interface Block {
   engine: EngineName
   display: keyof typeof DISPLAYS
   conditions: Condition[]
-  repeats: number
 }
 
 const RESULTS = join(import.meta.dirname, "..", "results")
@@ -37,8 +36,10 @@ const DISPLAYS = {
   dell_60hz: { refreshMs: 1_000 / 60, position: "100,100", dpr: 1 },
 } as const
 
-const FACTORS: ChatVariantName[] = ["baseline", "contain", "content-visibility", "promote", "composited-pulse", "no-animation", "reveal-30", "highlight-deferred", "highlight-worker", "parse-cache", "small-set", "worker-set"]
+const FACTORS: ChatVariantName[] = ["baseline", "composited-pulse", "reveal-30", "highlight-deferred", "highlight-worker", "small-set", "worker-set"]
 const SETS: ChatVariantName[] = ["baseline", "small-set", "worker-set"]
+const ENDS: ChatVariantName[] = ["baseline", "worker-set"]
+const REPEATS = 4
 const IDLE: Condition = { scenario: "idle", variant: "baseline" }
 
 function cross<A, B>(left: readonly A[], right: readonly B[], join: (a: A, b: B) => Condition): Condition[] {
@@ -47,45 +48,36 @@ function cross<A, B>(left: readonly A[], right: readonly B[], join: (a: A, b: B)
 
 const BLOCKS: Record<string, Block> = {
   factors: {
-    engine: "chromium", display: "built_in_120hz", repeats: 5,
+    engine: "chromium", display: "built_in_120hz",
     conditions: [IDLE, ...cross(FACTORS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "stream", variant, kind }))],
   },
-  scroll: {
-    engine: "chromium", display: "built_in_120hz", repeats: 5,
-    conditions: [IDLE, ...cross(["baseline", "contain", "content-visibility", "promote", "parse-cache"] as const, ["wheel", "sweep"] as const, (variant, scenario) => ({ scenario, variant, messages: 1_000 }))],
-  },
   streams: {
-    engine: "chromium", display: "built_in_120hz", repeats: 5,
+    engine: "chromium", display: "built_in_120hz",
     conditions: [
       IDLE,
-      ...cross(SETS, [1, 5, 10, 20], (variant, active) => ({ scenario: "key", variant, kind: "mixed", active })),
-      ...cross([...SETS, "hidden-hold"] as const, [4, 9, 19], (variant, background) => ({ scenario: "key", variant, kind: "mixed", background })),
+      ...cross(ENDS, [5, 20], (variant, active) => ({ scenario: "key", variant, kind: "mixed", active })),
+      ...cross(["baseline", "hidden-hold", "worker-set"] as const, [9], (variant, background) => ({ scenario: "key", variant, kind: "mixed", background })),
     ],
   },
-  rates: {
-    engine: "chromium", display: "built_in_120hz", repeats: 5,
-    conditions: [IDLE, ...cross(SETS, [50, 200], (variant, tokensPerSecond) => ({ scenario: "stream", variant, kind: "code", tokensPerSecond }))],
-  },
   sizes: {
-    engine: "chromium", display: "built_in_120hz", repeats: 4,
-    conditions: [IDLE, ...cross(["baseline", "worker-set"] as const, [10_000, 100_000], (variant, messages) => ({ scenario: "idle", variant, messages })).flatMap((condition) =>
-      (["wheel", "anchored", "prepend", "append", "switch", "resize"] as const).map((scenario) => ({ ...condition, scenario, kind: "mixed" as const, background: scenario === "switch" ? 1 : 0 })))],
+    engine: "chromium", display: "built_in_120hz",
+    conditions: [IDLE, ...cross(["wheel", "anchored", "prepend", "append", "switch", "resize"] as const, [10_000, 100_000], (scenario, messages) => ({ scenario, variant: "baseline", messages, kind: "mixed", background: scenario === "switch" ? 1 : 0 }))],
+  },
+  scroll: {
+    engine: "chromium", display: "built_in_120hz",
+    conditions: [IDLE, ...cross(["baseline", "contain", "promote"] as const, ["wheel"] as const, (variant, scenario) => ({ scenario, variant, messages: 1_000 }))],
   },
   slow: {
-    engine: "chromium", display: "built_in_120hz", repeats: 5,
-    conditions: [{ ...IDLE, cpuSlowdown: 4 }, ...cross(SETS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "key", variant, kind, cpuSlowdown: 4 }))],
-  },
-  sixty: {
-    engine: "chromium", display: "dell_60hz", repeats: 5,
-    conditions: [IDLE, ...cross(SETS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "stream", variant, kind }))],
+    engine: "chromium", display: "built_in_120hz",
+    conditions: [{ ...IDLE, cpuSlowdown: 4 }, ...cross(ENDS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "key", variant, kind, cpuSlowdown: 4 }))],
   },
   firefox: {
-    engine: "firefox", display: "dell_60hz", repeats: 4,
-    conditions: [IDLE, ...cross(SETS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "stream", variant, kind })), { scenario: "sweep", variant: "baseline", messages: 1_000 }],
+    engine: "firefox", display: "dell_60hz",
+    conditions: [IDLE, ...cross(ENDS, ["code"] as const, (variant, kind) => ({ scenario: "stream", variant, kind }))],
   },
   webkit: {
-    engine: "webkit", display: "dell_60hz", repeats: 4,
-    conditions: [IDLE, ...cross(SETS, ["code", "mixed"] as const, (variant, kind) => ({ scenario: "stream", variant, kind })), { scenario: "sweep", variant: "baseline", messages: 1_000 }],
+    engine: "webkit", display: "dell_60hz",
+    conditions: [IDLE, ...cross(ENDS, ["code"] as const, (variant, kind) => ({ scenario: "stream", variant, kind }))],
   },
 }
 
@@ -152,13 +144,13 @@ function trialOf(condition: Condition, keepTrace?: string): Trial {
 
 const rounded = (values: readonly number[]) => values.map((value) => Math.round(value * 100) / 100)
 
-async function runBlock(name: string, { engine, display, conditions, repeats }: Block, { quick, fill }: { quick: boolean; fill: boolean }): Promise<void> {
+async function runBlock(name: string, { engine, display, conditions }: Block, { quick, fill }: { quick: boolean; fill: boolean }): Promise<void> {
   const { refreshMs, position, dpr } = DISPLAYS[display]
   const path = join(RESULTS, quick ? `quick-${name}.jsonl` : `bench-${name}.jsonl`)
   const lab = await openLab({ engine, headed: true, viewport: VIEWPORT, dpr, windowPosition: position, patienceMs: quick ? 0 : fill ? PATIENT : HASTY })
-  const isDone = await resumeRows(path, { block: name, engine, version: lab.version, gpu: lab.gpu, display, refreshMs, dpr, viewport: VIEWPORT, repeats, actMs: ACT_MS }, fill)
+  const isDone = await resumeRows(path, { block: name, engine, version: lab.version, gpu: lab.gpu, display, refreshMs, dpr, viewport: VIEWPORT, repeats: REPEATS, actMs: ACT_MS }, fill)
   const random = createRandom(name.length)
-  for (let repeat = 0; repeat < (quick ? 1 : repeats); repeat += 1) {
+  for (let repeat = 0; repeat < (quick ? 1 : REPEATS); repeat += 1) {
     const order = conditions.map((condition) => ({ condition, rank: random() })).sort((a, b) => a.rank - b.rank)
     for (const { condition } of order) {
       if (isDone(repeat, condition)) continue
@@ -177,7 +169,7 @@ async function runBlock(name: string, { engine, display, conditions, repeats }: 
         appendFileSync(path, `${JSON.stringify({ repeat, condition, failed: String(error) })}\n`)
       }
     }
-    console.log(new Date().toISOString(), name, "repeat", repeat + 1, "of", repeats)
+    console.log(new Date().toISOString(), name, "repeat", repeat + 1, "of", REPEATS)
   }
   await lab.close()
 }

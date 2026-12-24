@@ -10,7 +10,7 @@ import { openLab, resumeRows, type EngineName, type Lab } from "#e2e/research/gp
 const RESULTS = join(import.meta.dirname, "..", "results")
 const VIEWPORT = { width: 1440, height: 900 }
 const BACKENDS: LogLabBackend[] = ["dom", "canvas2d", "offscreen", "webgl", "webgpu", "xterm-dom", "xterm-webgl"]
-const SCENARIOS: Scenario[] = ["append", "scroll", "resize"]
+const SCENARIOS: Scenario[] = ["append", "scroll"]
 const TASKS: Exclude<Task, "none">[] = ["highlight", "markdown", "log"]
 const PLACES: Place[] = ["main", "worker", "worker-transfer"]
 const DURATION_MS = 4_000
@@ -29,7 +29,6 @@ const rounded = (values: readonly number[]) => values.map((value) => Math.round(
 async function logs(lab: Lab, isDone: IsDone, save: Save, repeats: number): Promise<void> {
   const conditions = [
     ...BACKENDS.flatMap((backend) => SCENARIOS.map((scenario) => ({ backend, scenario, mirror: "on" }))),
-    ...BACKENDS.flatMap((backend) => (["append", "scroll"] as const).map((scenario) => ({ backend, scenario, mirror: "off" }))),
     { backend: "dom" as const, scenario: "idle" as const, mirror: "on" },
   ]
   const random = createRandom(5)
@@ -53,8 +52,8 @@ async function logs(lab: Lab, isDone: IsDone, save: Save, repeats: number): Prom
 async function worker(lab: Lab, isDone: IsDone, save: Save, repeats: number): Promise<void> {
   const conditions = [
     { task: "none" as const, place: "main" as const, chars: 0 },
-    ...TASKS.flatMap((task) => PLACES.flatMap((place) => [1_000, 6_000, 32_000].map((chars) => ({ task, place, chars })))).filter(({ task, place }) => place !== "worker-transfer" || task === "log"),
-    ...(["every", "latest"] as const satisfies readonly Policy[]).flatMap((policy) => [1, 5, 20].map((streams) => ({ policy, streams }))),
+    ...TASKS.flatMap((task) => PLACES.flatMap((place) => [6_000, 32_000].map((chars) => ({ task, place, chars })))).filter(({ task, place }) => place !== "worker-transfer" || task === "log"),
+    ...(["every", "latest"] as const satisfies readonly Policy[]).flatMap((policy) => [5, 20].map((streams) => ({ policy, streams }))),
   ]
   const random = createRandom(6)
   for (let repeat = 0; repeat < repeats; repeat += 1) {
@@ -78,7 +77,7 @@ async function worker(lab: Lab, isDone: IsDone, save: Save, repeats: number): Pr
 const BLOCKS = { logs, worker }
 const { values, positionals } = parseArgs({
   args: Bun.argv.slice(2),
-  options: { engine: { type: "string", default: "chromium" }, repeats: { type: "string", default: "5" }, fill: { type: "boolean", default: false }, quick: { type: "boolean", default: false } },
+  options: { engine: { type: "string", default: "chromium" }, repeats: { type: "string", default: "4" }, fill: { type: "boolean", default: false }, quick: { type: "boolean", default: false } },
   allowPositionals: true,
 })
 const engine = (["chromium", "firefox", "webkit"] as const satisfies readonly EngineName[]).find((name) => name === values.engine)

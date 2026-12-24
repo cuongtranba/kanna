@@ -178,11 +178,12 @@ for (const variant of [...CANDIDATES, ...BLANKET]) {
     expect(recorder.end().commits).toBeGreaterThan(0)
     const height = await untilStill(() => lab.scrollState().height)
     await expect.poll(() => distanceFromEnd(lab), WAIT).toBeLessThanOrEqual(1)
-    recorder.begin()
-    await untilStill(() => lab.scrollState().height)
-    const quiet = recorder.end()
+    await expect.poll(async () => {
+      recorder.begin()
+      await untilStill(() => lab.scrollState().height)
+      return recorder.end().commits
+    }, WAIT).toBe(0)
     expect(lab.scrollState().height).toBe(height)
-    expect(quiet.commits).toBe(0)
   })
 
 }

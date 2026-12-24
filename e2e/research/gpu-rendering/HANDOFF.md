@@ -79,6 +79,11 @@ flowchart LR
   host was under 30% idle while it measured. A first pass waits up to
   20 seconds and tries every condition once; `--fill` passes wait as long as it takes and measure again the ones
   that were contended. Raw files keep every row and the tables give the count per condition.
+- **The matrix was cut before any final trial ran.** The first plan had about 830 trials, too many for this host.
+  The one that ran keeps the comparisons that decide the recommendation, with four trials each. Not measured in
+  the final data: token rates other than 100 a second, small-set beyond the factors block, content-visibility
+  and parse-cache timing, the elapsed-time sweep, a 60 Hz Chromium block, and the log renderers without their
+  accessible mirror or while resizing.
 - **Contended trials support CPU ratios only.** On this host contention raised CPU per frame by 20 to 30%, the
   same way for every variant. Their tables are separate and say nothing about frame intervals.
 - **What was collected before the first Codex review does not count.** The review found that the replay kept
