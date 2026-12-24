@@ -1,6 +1,6 @@
 ---
 id: c3-236
-c3-seal: 47a058f4724112f4d8bb399b488b0d6e0b99d3e576ae29b03c35c400f59645ba
+c3-seal: e69639ca7db59aa4b39dd7c39a7d6a2a2d58e6a606844090e5759989ab21ec64
 title: architecture-budget
 type: component
 category: feature
@@ -48,7 +48,7 @@ Owns the machine-checkable record of how much structural debt the repository cur
 | checkModuleBudget and checkPatternBudget | OUT | Pure functions returning every BudgetBreach rather than stopping at the first, so one run reports the whole regression. | No IO. Measurements are supplied by the caller. | src/ops/architecture/budget.test.ts |
 | measureModules, measureTestSources and measurePatterns | OUT | Module lines match wc -l as a newline count; pattern counts match grep -c as matching lines, so any pin is checkable by hand. | The only filesystem reader behind the budgets; cjs-interop-scan.adapter.ts reads source for the separate CJS interop gate. | src/ops/architecture/budget-scan.adapter.ts |
 | filesScanned | OUT | A budget whose include paths reach zero files reports pattern_unmeasured, never a shrink. | Prevents a renamed target from reading as a vanished population and being pinned at zero. | src/ops/architecture/budget.test.ts |
-| LINT\_LIMIT\_PINS | IN | Each pin must equal the ceiling lint.config.ts configures for that rule. Raising it is limit_raised; lowering the ceiling without lowering the pin is limit_slack; a pin whose rule the config no longer sets is limit_unconfigured rather than a vacuous pass. | Oxlint owns the per-function measurement a regex cannot make; the budget owns only the direction. | src/ops/architecture/budget.ts |
+| LINT\_LIMIT\_PINS | IN | The single definition of the four complexity ceilings. lint.config.ts derives its eslint-js rules from the pins, so a ceiling and its pin cannot disagree; bun run lint:limits proves each is tight. A pin may only be lowered. | Oxlint owns the per-function measurement a regex cannot make; the budget owns the number and its direction. | src/ops/architecture/budget.ts |
 
 ## Derived Materials
 

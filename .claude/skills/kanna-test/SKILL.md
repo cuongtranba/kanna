@@ -174,8 +174,8 @@ so a hung credential prompt cannot eat the 30s timeout from `vite.config.ts`.
 
 **`vi.mock` and `vi.doMock` are banned.** A module mock substitutes the module for
 every importer in the file and keeps passing when the real dependency breaks. Inject the
-dependency instead (the shape above). `src/ops/testing/module-mock-guard.test.ts` fails any mock;
-its `LEGACY_MODULE_MOCKS` list is empty and stays empty. The one sanctioned module patch is the
+dependency instead (the shape above). `src/ops/testing/module-mock-guard.test.ts` fails any
+module mock under `src/`. The one sanctioned module patch is the
 `node:fs` watch shim in `scripts/test-setup.ts`, armed only by `KANNA_WATCH_LEAK=1`: it
 runs before every test file and spreads the real module, so it cannot create order
 dependence. Check it with
