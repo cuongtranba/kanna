@@ -50,11 +50,12 @@ const STUBBORN_WORKER = `
 const held = Buffer.alloc(${HELD_BYTES}, 1)
 process.on("SIGTERM", () => held.fill(2))
 setInterval(() => held.fill(3), 1000)
+console.log("ready")
 `
 
 const AGENT = `
-const worker = Bun.spawn([process.execPath, "-e", process.env.WORKER_SOURCE], { stdin: "ignore", stdout: "ignore", stderr: "ignore" })
-worker.unref()
+const worker = Bun.spawn([process.execPath, "-e", process.env.WORKER_SOURCE], { stdin: "ignore", stdout: "pipe", stderr: "ignore" })
+await worker.stdout.getReader().read()
 console.log(worker.pid)
 setInterval(() => {}, 1000)
 `
