@@ -78,6 +78,7 @@ import { TunnelLifecycle } from "#server/cloudflare-tunnel/lifecycle.ts"
 import { initToolCallbackOnBoot, type ToolCallbackService } from "#server/tool-callback.ts"
 import { SessionShareService } from "#server/session-share/index.ts"
 import { rehydrateScheduledWork } from "#server/scheduled-work-rehydrate.ts"
+import { startLeftoverProcessGuard } from "#server/leftover-process-stopper.adapter.ts"
 import { initObservability } from "#server/otel.adapter.ts"
 import { createWorkflowRegistry } from "#server/workflow-registry.ts"
 import { createSlashCommandSources } from "#server/slash-command-sources.adapter.ts"
@@ -244,6 +245,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     dataDir: store.dataDir,
     telemetry: appSettings.getSnapshot().telemetry,
     machineName: machineDisplayName,
+    onVitals: startLeftoverProcessGuard(),
   })
   lifetime.defer("quiesce", () => observability.shutdown())
   appSettings.onChange((snapshot) => observability.applyTelemetrySettings(snapshot.telemetry))

@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:2a10be8d056def74e8a5282f1fab56e0272a405c7ddb63e3118a2b11257a0e9c -->
+<!-- hash: sha256:e49cd5b4436aa40250bc0f8d95c8d82d9e93451a93f49acb6929d3740b07a35b -->
 
 ## c3-0 — Kanna (system)
 
@@ -279,7 +279,7 @@ files: src/server/cron/**/*.ts
 ## c3-234 — observability (component)
 container: c3-2 | context: c3-0
 refs: ref-local-first-data, rule-colocated-bun-test
-files: scripts/grafana-alerts.ts, scripts/perf-alert-issue.ts, src/ops/alerting/**/*.ts, src/server/memory-ceiling.test.ts, src/server/memory-ceiling.ts, src/server/observability.ts, src/server/otel-config.ts, src/server/otel.adapter.ts, src/server/process-vitals-sampler.adapter.test.ts, src/server/process-vitals-sampler.adapter.ts, src/server/process-vitals.test.ts, src/server/process-vitals.ts, src/server/test-helpers/metric-recorder.ts, src/server/tool-call-meter.ts, src/server/ws-router-observability.ts
+files: scripts/grafana-alerts.ts, scripts/perf-alert-issue.ts, src/ops/alerting/**/*.ts, src/server/leftover-process-guard.test.ts, src/server/leftover-process-guard.ts, src/server/leftover-process-stopper.adapter.ts, src/server/memory-ceiling.test.ts, src/server/memory-ceiling.ts, src/server/observability.ts, src/server/otel-config.ts, src/server/otel.adapter.ts, src/server/process-footprint.adapter.ts, src/server/process-vitals-sampler.adapter.test.ts, src/server/process-vitals-sampler.adapter.ts, src/server/process-vitals.test.ts, src/server/process-vitals.ts, src/server/test-helpers/metric-recorder.ts, src/server/tool-call-meter.ts, src/server/ws-router-observability.ts
 
 ## c3-235 — secret-scanning (component)
 container: c3-2 | context: c3-0
@@ -1178,11 +1178,15 @@ src/server/cron/**/*.ts → c3-233
 scripts/grafana-alerts.ts → c3-234
 scripts/perf-alert-issue.ts → c3-234
 src/ops/alerting/**/*.ts → c3-234
+src/server/leftover-process-guard.test.ts → c3-234
+src/server/leftover-process-guard.ts → c3-234
+src/server/leftover-process-stopper.adapter.ts → c3-234
 src/server/memory-ceiling.test.ts → c3-234
 src/server/memory-ceiling.ts → c3-234
 src/server/observability.ts → c3-234
 src/server/otel-config.ts → c3-234
 src/server/otel.adapter.ts → c3-234
+src/server/process-footprint.adapter.ts → c3-234
 src/server/process-vitals-sampler.adapter.test.ts → c3-234
 src/server/process-vitals-sampler.adapter.ts → c3-234
 src/server/process-vitals.test.ts → c3-234

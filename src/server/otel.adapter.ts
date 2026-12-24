@@ -22,6 +22,7 @@ import {
   EVENT_LOOP_DELAY_P99_MS,
   HOST_MEMORY_TOTAL_BYTES,
   PACKAGE_APPLY_DURATION_MS,
+  LEFTOVER_PROCESS_MEMORY_BYTES,
   PROCESS_MEMORY_CEILING_BYTES,
   PROCESS_RSS_BYTES,
   PROCESS_RSS_RATIO,
@@ -36,7 +37,7 @@ import {
 } from "#server/observability.ts"
 import { resolveMemoryCeiling, resolveRssRatio } from "#server/memory-ceiling.ts"
 import { startProcessVitalsSampler, type ProcessVitalsSampler } from "#server/process-vitals-sampler.adapter.ts"
-import type { ProcessVitals } from "#server/process-vitals.ts"
+import { leftoverMemoryBytes, type ProcessVitals } from "#server/process-vitals.ts"
 import { readIntEnv } from "#server/env-int.ts"
 import { resolveOtelConfig, type ResolvedOtelConfig, type TelemetrySettingsInput } from "#server/otel-config.ts"
 
@@ -70,6 +71,7 @@ export interface InitObservabilityArgs {
   dataDir: string
   telemetry?: TelemetrySettingsInput
   machineName?: string
+  onVitals?: (vitals: ProcessVitals) => void
 }
 
 const DEFAULT_METRIC_INTERVAL_MS = 15_000
@@ -78,7 +80,7 @@ function metricIntervalMs(): number {
   return readIntEnv(process.env.KANNA_OTEL_METRIC_INTERVAL_MS, DEFAULT_METRIC_INTERVAL_MS)
 }
 
-function formatVitals({ eventLoop, children }: ProcessVitals, mb: (n: number) => number): string {
+function formatVitals({ eventLoop, children, leftovers }: ProcessVitals, mb: (n: number) => number): string {
   const loopPart = eventLoop
     ? ` loopP99=${Math.round(eventLoop.p99Ms)}ms loopMax=${Math.round(eventLoop.maxMs)}ms`
     : ""
@@ -86,7 +88,8 @@ function formatVitals({ eventLoop, children }: ProcessVitals, mb: (n: number) =>
   const totalMb = mb(children.reduce((sum, usage) => sum + usage.rssBytes, 0))
   const breakdown = children.map((usage) => `${usage.kind}=${mb(usage.rssBytes)}MB×${usage.count}`).join(" ")
   const breakdownPart = breakdown ? ` (${breakdown})` : ""
-  return `${loopPart} children=${totalMb}MB${breakdownPart}`
+  const leftoverPart = leftovers?.length ? ` leftovers=${mb(leftoverMemoryBytes(leftovers))}MB×${leftovers.length}` : ""
+  return `${loopPart} children=${totalMb}MB${breakdownPart}${leftoverPart}`
 }
 
 function startOtel(config: ResolvedOtelConfig, vitals: ProcessVitalsSampler): () => Promise<void> {
@@ -136,7 +139,7 @@ export function initObservability(args: InitObservabilityArgs): ObservabilityHan
   let otelConfig: ResolvedOtelConfig | null = null
   let transition: Promise<void> = Promise.resolve()
 
-  const vitals = startProcessVitalsSampler({ intervalMs: metricIntervalMs() })
+  const vitals = startProcessVitalsSampler({ intervalMs: metricIntervalMs(), onSample: args.onVitals })
   teardowns.push(() => vitals.stop())
 
   const startFromConfig = (config: ResolvedOtelConfig | null) => {
@@ -258,6 +261,7 @@ function registerMemoryGauges(vitals: ProcessVitalsSampler): void {
   const loopMax = meter.createObservableGauge(EVENT_LOOP_DELAY_MAX_MS)
   const childRss = meter.createObservableGauge(CHILD_PROCESS_RSS_BYTES)
   const childCount = meter.createObservableGauge(CHILD_PROCESS_COUNT)
+  const leftoverMemory = meter.createObservableGauge(LEFTOVER_PROCESS_MEMORY_BYTES)
   meter.addBatchObservableCallback(
     (result) => {
       const usage = process.memoryUsage()
@@ -270,7 +274,7 @@ function registerMemoryGauges(vitals: ProcessVitalsSampler): void {
       result.observe(hostMemoryTotal, totalBytes)
       result.observe(memoryCeiling, ceilingBytes)
       result.observe(rssRatio, resolveRssRatio(usage.rss, ceilingBytes))
-      const { eventLoop, children } = vitals.latest()
+      const { eventLoop, children, leftovers } = vitals.latest()
       if (eventLoop) {
         result.observe(loopP50, eventLoop.p50Ms)
         result.observe(loopP99, eventLoop.p99Ms)
@@ -280,7 +284,8 @@ function registerMemoryGauges(vitals: ProcessVitalsSampler): void {
         result.observe(childRss, usage.rssBytes, { kind: usage.kind })
         result.observe(childCount, usage.count, { kind: usage.kind })
       }
+      if (leftovers) result.observe(leftoverMemory, leftoverMemoryBytes(leftovers))
     },
-    [rss, heapUsed, heapTotal, external, hostMemoryTotal, memoryCeiling, rssRatio, loopP50, loopP99, loopMax, childRss, childCount],
+    [rss, heapUsed, heapTotal, external, hostMemoryTotal, memoryCeiling, rssRatio, loopP50, loopP99, loopMax, childRss, childCount, leftoverMemory],
   )
 }

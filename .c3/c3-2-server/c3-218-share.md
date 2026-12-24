@@ -1,7 +1,7 @@
 ---
 id: c3-218
 c3-version: 4
-c3-seal: 2aafc9716cc4797e44fc41ce68e55c3d4f547f40e04f33aac60a1799841d5c9d
+c3-seal: d07aea5c2dbd40f0d0a857f17d57d7c05b9a62866cb9ccfc3783d444aa9236ef
 title: share
 type: component
 category: feature
@@ -60,7 +60,7 @@ Spawns `cloudflared` to obtain a public URL, prints the QR code in the terminal,
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| startTunnel(opts) | OUT | Returns public URL + QR payload | c3-201 | src/server/share.ts |
+| startTunnel(opts) | OUT | Returns public URL + QR payload. A named tunnel hands its token to cloudflared through TUNNEL_TOKEN, set only around the spawn, so the token is never an argument that ps can show | c3-201 | src/server/share.ts, src/server/share-defaults.adapter.ts |
 | Stop hook | IN | Tears down cloudflared on shutdown | c3-209 | src/server/share.ts |
 
 ## Change Safety
