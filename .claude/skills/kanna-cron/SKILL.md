@@ -79,7 +79,7 @@ exactly — same four bounds:
 | Stands aside for queued user message | Identical |
 | Never throws into the send path | Identical |
 
-**Only on the typed path.** `createCronConfirm` is wired into `cronCommandDeps()`
+**Only on the typed path.** `createCronConfirm` is wired into the coordinator's session registry
 but `armCron` (the `arm_cron` MCP tool) overrides `cronConfirm: undefined` — the
 model path already instructs the model to call `AskUserQuestion` after arming
 (see `arm_cron` post-arm review below), so double-confirming is worse than not
